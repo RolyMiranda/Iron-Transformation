@@ -208,18 +208,16 @@ Return a valid JSON object with EXACTLY these keys:
 Return ONLY the JSON object, no markdown, no explanation.`;
 
   try {
-    const stream = anthropic.messages.stream({
-      model: "claude-sonnet-4-6",
-      max_tokens: 8192,
-      system: `You are an expert SEO specialist for a custom iron fabrication company.\n${businessContext}`,
-      messages: [{ role: "user", content: prompt }],
-    });
+    const model = genAI.getGenerativeModel({ model: "gemini-2.0-flash" });
+    const systemPrompt = `You are an expert SEO specialist for a custom iron fabrication company.\n${businessContext}`;
+    const result = await model.generateContentStream(`${systemPrompt}\n\n${prompt}`);
 
     let fullText = "";
-    for await (const event of stream) {
-      if (event.type === "content_block_delta" && event.delta.type === "text_delta") {
-        fullText += event.delta.text;
-        res.write(`data: ${JSON.stringify({ content: event.delta.text })}\n\n`);
+    for await (const chunk of result.stream) {
+      const text = chunk.text();
+      if (text) {
+        fullText += text;
+        res.write(`data: ${JSON.stringify({ content: text })}\n\n`);
       }
     }
 
@@ -268,15 +266,11 @@ router.post("/seo/generate-alts", async (req, res): Promise<void> => {
       }
 
       const filename = img.url.split("/").pop()?.replace(/[-_]/g, " ").replace(/\.[^.]+$/, "") ?? img.url;
-      const msg = await anthropic.messages.create({
-        model: "claude-haiku-4-5",
-        max_tokens: 200,
-        messages: [{
-          role: "user",
-          content: `Write a concise, descriptive SEO alt text (max 125 characters) for an image of "${img.name}" (${img.context}). The image filename gives clues: "${filename}". Service area: ${serviceArea}. Industry: custom iron fabrication. Return ONLY the alt text, no quotes.`,
-        }],
-      });
-      const altText = (msg.content[0] as any)?.text?.trim() ?? filename;
+      const altModel = genAI.getGenerativeModel({ model: "gemini-2.0-flash" });
+      const altResult = await altModel.generateContent(
+        `Write a concise, descriptive SEO alt text (max 125 characters) for an image of "${img.name}" (${img.context}). The image filename gives clues: "${filename}". Service area: ${serviceArea}. Industry: custom iron fabrication. Return ONLY the alt text, no quotes.`
+      );
+      const altText = altResult.response.text().trim() || filename;
       const [saved] = await db
         .insert(seoImageAltsTable)
         .values({ imageUrl: img.url, altText, context: img.context })
