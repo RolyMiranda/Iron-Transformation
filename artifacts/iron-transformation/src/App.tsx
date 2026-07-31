@@ -28,6 +28,7 @@ import AdminQuotes from '@/pages/admin/AdminQuotes';
 import AdminOrders from '@/pages/admin/AdminOrders';
 import AdminCustomers from '@/pages/admin/AdminCustomers';
 import AdminReviews from '@/pages/admin/AdminReviews';
+import AdminSEO from '@/pages/admin/AdminSEO';
 import ReviewPage from '@/pages/ReviewPage';
 
 const queryClient = new QueryClient();
@@ -67,6 +68,9 @@ function Router() {
       </Route>
       <Route path="/admin/reviews">
         {() => <LayoutWrapper path="/admin"><AdminReviews /></LayoutWrapper>}
+      </Route>
+      <Route path="/admin/seo">
+        {() => <LayoutWrapper path="/admin"><AdminSEO /></LayoutWrapper>}
       </Route>
 
       {/* Auth Routes (standalone — no nav/footer) */}

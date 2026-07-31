@@ -541,3 +541,86 @@ components:
         totalValue:
           type: number
       required: [status, count, totalValue]
+
+    SeoPage:
+      type: object
+      properties:
+        id:
+          type: number
+        slug:
+          type: string
+        pageTitle:
+          type: ["string", "null"]
+        metaTitle:
+          type: ["string", "null"]
+        metaDescription:
+          type: ["string", "null"]
+        keywords:
+          type: ["string", "null"]
+        ogTitle:
+          type: ["string", "null"]
+        ogDescription:
+          type: ["string", "null"]
+        ogImage:
+          type: ["string", "null"]
+        canonical:
+          type: ["string", "null"]
+        robotsDirective:
+          type: string
+        schemaMarkup:
+          type: ["string", "null"]
+        h1:
+          type: ["string", "null"]
+        customNotes:
+          type: ["string", "null"]
+        updatedAt:
+          type: string
+      required: [id, slug, robotsDirective, updatedAt]
+
+    SeoSettings:
+      type: object
+      properties:
+        id:
+          type: number
+        siteName:
+          type: string
+        siteDescription:
+          type: ["string", "null"]
+        siteUrl:
+          type: ["string", "null"]
+        defaultOgImage:
+          type: ["string", "null"]
+        googleSearchConsoleCode:
+          type: ["string", "null"]
+        bingWebmasterCode:
+          type: ["string", "null"]
+        googleAnalyticsId:
+          type: ["string", "null"]
+        primaryKeywords:
+          type: ["string", "null"]
+        serviceArea:
+          type: string
+        businessPhone:
+          type: ["string", "null"]
+        businessAddress:
+          type: ["string", "null"]
+        targetAudience:
+          type: ["string", "null"]
+        updatedAt:
+          type: string
+      required: [id, siteName, serviceArea, updatedAt]
+
+    SeoImageAlt:
+      type: object
+      properties:
+        id:
+          type: number
+        imageUrl:
+          type: string
+        altText:
+          type: string
+        context:
+          type: ["string", "null"]
+        updatedAt:
+          type: string
+      required: [id, imageUrl, altText, updatedAt]

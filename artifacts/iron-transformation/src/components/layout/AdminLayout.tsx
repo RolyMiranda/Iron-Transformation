@@ -7,6 +7,7 @@ import {
   ShoppingCart, 
   Users,
   Star,
+  Search,
   LogOut
 } from "lucide-react";
 const logoPath = "/favicon.svg";
@@ -22,6 +23,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     { href: "/admin/orders", label: "Orders", icon: ShoppingCart },
     { href: "/admin/customers", label: "Customers", icon: Users },
     { href: "/admin/reviews", label: "Reviews", icon: Star },
+    { href: "/admin/seo", label: "SEO", icon: Search },
   ];
 
   return (
