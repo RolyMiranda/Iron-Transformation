@@ -9,7 +9,7 @@ import type { Product } from "@workspace/api-client-react";
 
 export default function AdminProducts() {
   const [search, setSearch] = useState("");
-  const { data: products, isLoading, refetch } = useListProducts({ search: search || undefined });
+  const { data: products, isLoading, refetch } = useListProducts({ search: search || undefined, includeInactive: true });
   const deleteProduct = useDeleteProduct();
   const { toast } = useToast();
 

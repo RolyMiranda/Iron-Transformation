@@ -24,7 +24,8 @@ export const ListProductsQueryParams = zod.object({
   "category": zod.coerce.string().optional(),
   "material": zod.coerce.string().optional(),
   "minPrice": zod.coerce.number().optional(),
-  "maxPrice": zod.coerce.number().optional()
+  "maxPrice": zod.coerce.number().optional(),
+  "includeInactive": zod.coerce.boolean().optional()
 })
 
 export const ListProductsResponseItem = zod.object({

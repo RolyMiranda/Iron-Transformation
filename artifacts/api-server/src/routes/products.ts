@@ -36,8 +36,10 @@ router.get("/products", async (req, res): Promise<void> => {
     res.status(400).json({ error: query.error.message });
     return;
   }
-  const { search, category, material, minPrice, maxPrice } = query.data;
+  const { search, category, material, minPrice, maxPrice, includeInactive } = query.data;
+  const isAdmin = req.signedCookies?.["admin_session"] === "ok";
   const conditions: SQL[] = [];
+  if (!(includeInactive && isAdmin)) conditions.push(eq(productsTable.isActive, true));
   if (search) conditions.push(ilike(productsTable.name, `%${search}%`));
   if (category) conditions.push(eq(productsTable.category, category));
   if (material) conditions.push(eq(productsTable.material, material));
@@ -55,7 +57,7 @@ router.get("/products/featured", async (_req, res): Promise<void> => {
   const products = await db
     .select()
     .from(productsTable)
-    .where(eq(productsTable.isFeatured, true))
+    .where(and(eq(productsTable.isFeatured, true), eq(productsTable.isActive, true)))
     .orderBy(productsTable.createdAt);
   res.json(products);
 });
@@ -66,8 +68,9 @@ router.get("/products/:id", async (req, res): Promise<void> => {
     res.status(400).json({ error: params.error.message });
     return;
   }
+  const isAdmin = req.signedCookies?.["admin_session"] === "ok";
   const [product] = await db.select().from(productsTable).where(eq(productsTable.id, params.data.id));
-  if (!product) {
+  if (!product || (!product.isActive && !isAdmin)) {
     res.status(404).json({ error: "Product not found" });
     return;
   }

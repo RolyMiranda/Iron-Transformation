@@ -5,7 +5,7 @@ import { Link } from "wouter";
 export default function AdminDashboard() {
   const { data: stats, isLoading: statsLoading } = useGetAdminStats();
   const { data: pipeline, isLoading: pipelineLoading } = useGetProjectPipeline();
-  const { data: products } = useListProducts({});
+  const { data: products } = useListProducts({ includeInactive: true });
   const { data: portfolioProjects } = useListPortfolio();
   const { data: analytics } = useGetAnalyticsSummary();
 

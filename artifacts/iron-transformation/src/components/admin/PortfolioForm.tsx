@@ -45,7 +45,7 @@ export default function PortfolioForm({ open, onClose, project }: PortfolioFormP
   const { toast } = useToast();
   const createProject = useCreatePortfolioProject();
   const updateProject = useUpdatePortfolioProject();
-  const { data: products } = useListProducts({});
+  const { data: products } = useListProducts({ includeInactive: true });
 
   const [form, setForm] = useState<PortfolioInput>(EMPTY);
   const [errors, setErrors] = useState<Partial<Record<keyof PortfolioInput, string>>>({});

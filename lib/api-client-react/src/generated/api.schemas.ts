@@ -284,6 +284,7 @@ category?: string;
 material?: string;
 minPrice?: number;
 maxPrice?: number;
+includeInactive?: boolean;
 };
 
 export type ListPortfolioParams = {

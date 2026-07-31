@@ -55,6 +55,9 @@ paths:
         - name: maxPrice
           in: query
           schema: { type: number }
+        - name: includeInactive
+          in: query
+          schema: { type: boolean }
       responses:
         "200":
           description: List of products
