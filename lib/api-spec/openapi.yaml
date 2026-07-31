@@ -3,20 +3,24 @@ info:
   # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: Iron Transformation API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
-    description: Health operations
+  - name: products
+  - name: portfolio
+  - name: quotes
+  - name: orders
+  - name: customers
+  - name: admin
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,6 +28,283 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  # ── Products ──────────────────────────────────────────────────────────────
+  /products:
+    get:
+      operationId: listProducts
+      tags: [products]
+      summary: List products
+      parameters:
+        - name: search
+          in: query
+          schema: { type: string }
+        - name: category
+          in: query
+          schema: { type: string }
+        - name: material
+          in: query
+          schema: { type: string }
+        - name: minPrice
+          in: query
+          schema: { type: number }
+        - name: maxPrice
+          in: query
+          schema: { type: number }
+      responses:
+        "200":
+          description: List of products
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Product"
+
+  /products/featured:
+    get:
+      operationId: getFeaturedProducts
+      tags: [products]
+      summary: Get featured products
+      responses:
+        "200":
+          description: Featured products
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Product"
+
+  /products/{id}:
+    get:
+      operationId: getProduct
+      tags: [products]
+      summary: Get a product by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: number }
+      responses:
+        "200":
+          description: Product
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Product"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    delete:
+      operationId: deleteProduct
+      tags: [products]
+      summary: Delete a product
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: number }
+      responses:
+        "204":
+          description: Deleted
+
+  # ── Portfolio ──────────────────────────────────────────────────────────────
+  /portfolio:
+    get:
+      operationId: listPortfolio
+      tags: [portfolio]
+      summary: List portfolio projects
+      parameters:
+        - name: type
+          in: query
+          schema: { type: string }
+        - name: city
+          in: query
+          schema: { type: string }
+      responses:
+        "200":
+          description: Portfolio projects
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/PortfolioProject"
+
+  /portfolio/{id}:
+    get:
+      operationId: getPortfolioProject
+      tags: [portfolio]
+      summary: Get a portfolio project
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: number }
+      responses:
+        "200":
+          description: Portfolio project
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PortfolioProject"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  # ── Quotes ─────────────────────────────────────────────────────────────────
+  /quotes:
+    get:
+      operationId: listQuotes
+      tags: [quotes]
+      summary: List quotes
+      parameters:
+        - name: status
+          in: query
+          schema: { type: string }
+      responses:
+        "200":
+          description: Quotes
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Quote"
+    post:
+      operationId: createQuote
+      tags: [quotes]
+      summary: Submit a quote request
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/QuoteInput"
+      responses:
+        "201":
+          description: Created quote
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Quote"
+
+  /quotes/{id}:
+    patch:
+      operationId: updateQuote
+      tags: [quotes]
+      summary: Update a quote
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: number }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/QuoteUpdate"
+      responses:
+        "200":
+          description: Updated quote
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Quote"
+
+  # ── Orders ─────────────────────────────────────────────────────────────────
+  /orders:
+    get:
+      operationId: listOrders
+      tags: [orders]
+      summary: List orders
+      responses:
+        "200":
+          description: Orders
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Order"
+
+  /orders/{id}/status:
+    patch:
+      operationId: updateOrderStatus
+      tags: [orders]
+      summary: Update order status
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: number }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OrderStatusUpdate"
+      responses:
+        "200":
+          description: Updated order
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Order"
+
+  # ── Customers ──────────────────────────────────────────────────────────────
+  /customers:
+    get:
+      operationId: listCustomers
+      tags: [customers]
+      summary: List customers
+      responses:
+        "200":
+          description: Customers
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Customer"
+
+  # ── Admin ──────────────────────────────────────────────────────────────────
+  /admin/stats:
+    get:
+      operationId: getAdminStats
+      tags: [admin]
+      summary: Get admin dashboard stats
+      responses:
+        "200":
+          description: Stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminStats"
+
+  /admin/pipeline:
+    get:
+      operationId: getProjectPipeline
+      tags: [admin]
+      summary: Get project pipeline
+      responses:
+        "200":
+          description: Pipeline stages
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/PipelineStage"
+
 components:
   schemas:
     HealthStatus:
@@ -31,6 +312,232 @@ components:
       properties:
         status:
           type: string
-      required:
-        - status
+      required: [status]
 
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+      required: [error]
+
+    Product:
+      type: object
+      properties:
+        id:
+          type: number
+        name:
+          type: string
+        category:
+          type: string
+        style:
+          type: string
+        material:
+          type: string
+        finish:
+          type: string
+        description:
+          type: ["string", "null"]
+        price:
+          type: ["number", "null"]
+        pricePerFt:
+          type: ["number", "null"]
+        imageUrls:
+          type: array
+          items:
+            type: string
+        isCustom:
+          type: boolean
+        isActive:
+          type: boolean
+        specs:
+          type: ["string", "null"]
+      required: [id, name, category, style, material, finish, imageUrls, isCustom, isActive]
+
+    PortfolioProject:
+      type: object
+      properties:
+        id:
+          type: number
+        title:
+          type: string
+        type:
+          type: string
+        style:
+          type: string
+        material:
+          type: string
+        city:
+          type: string
+        description:
+          type: ["string", "null"]
+        challenge:
+          type: ["string", "null"]
+        beforeImages:
+          type: array
+          items:
+            type: string
+        afterImages:
+          type: array
+          items:
+            type: string
+        isAwarded:
+          type: boolean
+        relatedProductId:
+          type: ["number", "null"]
+      required: [id, title, type, style, material, city, beforeImages, afterImages, isAwarded]
+
+    Quote:
+      type: object
+      properties:
+        id:
+          type: number
+        customerName:
+          type: string
+        customerEmail:
+          type: string
+        customerPhone:
+          type: ["string", "null"]
+        projectType:
+          type: string
+        style:
+          type: string
+        material:
+          type: string
+        finish:
+          type: string
+        width:
+          type: ["number", "null"]
+        height:
+          type: ["number", "null"]
+        sections:
+          type: ["number", "null"]
+        estimatedMin:
+          type: ["number", "null"]
+        estimatedMax:
+          type: ["number", "null"]
+        status:
+          type: string
+        notes:
+          type: ["string", "null"]
+        contactPreference:
+          type: string
+        createdAt:
+          type: string
+      required: [id, customerName, customerEmail, projectType, style, material, finish, status, contactPreference, createdAt]
+
+    QuoteInput:
+      type: object
+      properties:
+        customerName:
+          type: string
+        customerEmail:
+          type: string
+        customerPhone:
+          type: string
+        projectType:
+          type: string
+        style:
+          type: string
+        material:
+          type: string
+        finish:
+          type: string
+        width:
+          type: number
+        height:
+          type: number
+        sections:
+          type: number
+        notes:
+          type: string
+        contactPreference:
+          type: string
+      required: [customerName, customerEmail, projectType, style, material, finish]
+
+    QuoteUpdate:
+      type: object
+      properties:
+        status:
+          type: string
+        notes:
+          type: string
+
+    Order:
+      type: object
+      properties:
+        id:
+          type: number
+        customerName:
+          type: string
+        customerEmail:
+          type: string
+        customerPhone:
+          type: ["string", "null"]
+        address:
+          type: ["string", "null"]
+        city:
+          type: ["string", "null"]
+        total:
+          type: number
+        balanceDue:
+          type: number
+        status:
+          type: string
+        createdAt:
+          type: string
+      required: [id, customerName, customerEmail, total, balanceDue, status, createdAt]
+
+    OrderStatusUpdate:
+      type: object
+      properties:
+        status:
+          type: string
+      required: [status]
+
+    Customer:
+      type: object
+      properties:
+        id:
+          type: number
+        name:
+          type: string
+        email:
+          type: string
+        phone:
+          type: ["string", "null"]
+        address:
+          type: ["string", "null"]
+        city:
+          type: ["string", "null"]
+        isLead:
+          type: boolean
+        source:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+      required: [id, name, email, isLead, createdAt]
+
+    AdminStats:
+      type: object
+      properties:
+        totalRevenue:
+          type: number
+        pendingQuotes:
+          type: number
+        activeProjects:
+          type: number
+        totalCustomers:
+          type: number
+      required: [totalRevenue, pendingQuotes, activeProjects, totalCustomers]
+
+    PipelineStage:
+      type: object
+      properties:
+        status:
+          type: string
+        count:
+          type: number
+        totalValue:
+          type: number
+      required: [status, count, totalValue]

@@ -1,0 +1,135 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { Toaster } from '@/components/ui/toaster';
+import { TooltipProvider } from '@/components/ui/tooltip';
+import NotFound from '@/pages/not-found';
+import { Route, Switch, Router as WouterRouter } from 'wouter';
+
+import { CartProvider } from '@/context/CartContext';
+
+import PublicLayout from '@/components/layout/PublicLayout';
+import AdminLayout from '@/components/layout/AdminLayout';
+
+import Home from '@/pages/Home';
+import Catalog from '@/pages/Catalog';
+import ProductDetail from '@/pages/ProductDetail';
+import Portfolio from '@/pages/Portfolio';
+import ProjectDetail from '@/pages/ProjectDetail';
+import QuoteConfigurator from '@/pages/QuoteConfigurator';
+import Cart from '@/pages/Cart';
+import Checkout from '@/pages/Checkout';
+import Login from '@/pages/Login';
+import Register from '@/pages/Register';
+import Account from '@/pages/Account';
+
+import AdminDashboard from '@/pages/admin/AdminDashboard';
+import AdminProducts from '@/pages/admin/AdminProducts';
+import AdminPortfolio from '@/pages/admin/AdminPortfolio';
+import AdminQuotes from '@/pages/admin/AdminQuotes';
+import AdminOrders from '@/pages/admin/AdminOrders';
+import AdminCustomers from '@/pages/admin/AdminCustomers';
+import AdminReviews from '@/pages/admin/AdminReviews';
+import ReviewPage from '@/pages/ReviewPage';
+
+const queryClient = new QueryClient();
+
+const LayoutWrapper = ({ children, path }: { children: React.ReactNode; path: string }) => {
+  if (path.startsWith('/admin')) {
+    return <AdminLayout>{children}</AdminLayout>;
+  }
+  // Auth pages use no layout (standalone)
+  if (path === '/login' || path === '/register') {
+    return <>{children}</>;
+  }
+  return <PublicLayout>{children}</PublicLayout>;
+};
+
+function Router() {
+  return (
+    <Switch>
+      {/* Admin Routes */}
+      <Route path="/admin">
+        {() => <LayoutWrapper path="/admin"><AdminDashboard /></LayoutWrapper>}
+      </Route>
+      <Route path="/admin/products">
+        {() => <LayoutWrapper path="/admin"><AdminProducts /></LayoutWrapper>}
+      </Route>
+      <Route path="/admin/portfolio">
+        {() => <LayoutWrapper path="/admin"><AdminPortfolio /></LayoutWrapper>}
+      </Route>
+      <Route path="/admin/quotes">
+        {() => <LayoutWrapper path="/admin"><AdminQuotes /></LayoutWrapper>}
+      </Route>
+      <Route path="/admin/orders">
+        {() => <LayoutWrapper path="/admin"><AdminOrders /></LayoutWrapper>}
+      </Route>
+      <Route path="/admin/customers">
+        {() => <LayoutWrapper path="/admin"><AdminCustomers /></LayoutWrapper>}
+      </Route>
+      <Route path="/admin/reviews">
+        {() => <LayoutWrapper path="/admin"><AdminReviews /></LayoutWrapper>}
+      </Route>
+
+      {/* Auth Routes (standalone — no nav/footer) */}
+      <Route path="/login">
+        {() => <LayoutWrapper path="/login"><Login /></LayoutWrapper>}
+      </Route>
+      <Route path="/register">
+        {() => <LayoutWrapper path="/register"><Register /></LayoutWrapper>}
+      </Route>
+
+      {/* Public Routes */}
+      <Route path="/">
+        {() => <LayoutWrapper path="/"><Home /></LayoutWrapper>}
+      </Route>
+      <Route path="/catalog">
+        {() => <LayoutWrapper path="/catalog"><Catalog /></LayoutWrapper>}
+      </Route>
+      <Route path="/catalog/:id">
+        {() => <LayoutWrapper path="/catalog"><ProductDetail /></LayoutWrapper>}
+      </Route>
+      <Route path="/portfolio">
+        {() => <LayoutWrapper path="/portfolio"><Portfolio /></LayoutWrapper>}
+      </Route>
+      <Route path="/portfolio/:id">
+        {() => <LayoutWrapper path="/portfolio"><ProjectDetail /></LayoutWrapper>}
+      </Route>
+      <Route path="/quote">
+        {() => <LayoutWrapper path="/quote"><QuoteConfigurator /></LayoutWrapper>}
+      </Route>
+      <Route path="/cart">
+        {() => <LayoutWrapper path="/cart"><Cart /></LayoutWrapper>}
+      </Route>
+      <Route path="/checkout">
+        {() => <LayoutWrapper path="/checkout"><Checkout /></LayoutWrapper>}
+      </Route>
+      <Route path="/account">
+        {() => <LayoutWrapper path="/account"><Account /></LayoutWrapper>}
+      </Route>
+      <Route path="/review/:token">
+        {() => <ReviewPage />}
+      </Route>
+
+      {/* 404 */}
+      <Route>
+        {() => <LayoutWrapper path="/"><NotFound /></LayoutWrapper>}
+      </Route>
+    </Switch>
+  );
+}
+
+function App() {
+  return (
+    <QueryClientProvider client={queryClient}>
+      <CartProvider>
+        <TooltipProvider>
+          <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, '')}>
+            <Router />
+          </WouterRouter>
+          <Toaster />
+        </TooltipProvider>
+      </CartProvider>
+    </QueryClientProvider>
+  );
+}
+
+export default App;

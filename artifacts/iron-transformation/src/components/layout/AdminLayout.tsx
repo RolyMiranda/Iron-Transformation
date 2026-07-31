@@ -1,0 +1,85 @@
+import { Link, useLocation } from "wouter";
+import { 
+  LayoutDashboard, 
+  Package, 
+  Image as ImageIcon, 
+  ClipboardList, 
+  ShoppingCart, 
+  Users,
+  Star,
+  LogOut
+} from "lucide-react";
+const logoPath = "/favicon.svg";
+
+export default function AdminLayout({ children }: { children: React.ReactNode }) {
+  const [location] = useLocation();
+
+  const navItems = [
+    { href: "/admin", label: "Dashboard", icon: LayoutDashboard },
+    { href: "/admin/products", label: "Products", icon: Package },
+    { href: "/admin/portfolio", label: "Portfolio", icon: ImageIcon },
+    { href: "/admin/quotes", label: "Quotes", icon: ClipboardList },
+    { href: "/admin/orders", label: "Orders", icon: ShoppingCart },
+    { href: "/admin/customers", label: "Customers", icon: Users },
+    { href: "/admin/reviews", label: "Reviews", icon: Star },
+  ];
+
+  return (
+    <div className="min-h-screen bg-background flex flex-col md:flex-row">
+      {/* Sidebar */}
+      <aside className="w-full md:w-64 bg-card border-r border-border flex flex-col flex-shrink-0 relative z-20">
+        <div className="h-20 flex items-center px-6 border-b border-border">
+          <Link href="/">
+            <img src={logoPath} alt="Iron Transformation" className="h-10 w-auto object-contain cursor-pointer" />
+          </Link>
+        </div>
+        
+        <nav className="flex-1 overflow-y-auto py-6">
+          <div className="px-4 mb-4">
+            <h2 className="text-xs font-bold text-muted-foreground uppercase tracking-wider mb-2 px-2">Studio Admin</h2>
+          </div>
+          <ul className="space-y-1 px-3">
+            {navItems.map((item) => {
+              const isActive = location === item.href || (item.href !== "/admin" && location.startsWith(item.href));
+              const Icon = item.icon;
+              return (
+                <li key={item.href}>
+                  <Link
+                    href={item.href}
+                    className={`flex items-center gap-3 px-3 py-2.5 rounded-sm transition-colors ${
+                      isActive 
+                        ? "bg-primary/10 text-primary font-medium" 
+                        : "text-muted-foreground hover:bg-secondary hover:text-foreground"
+                    }`}
+                  >
+                    <Icon className="w-5 h-5" />
+                    <span>{item.label}</span>
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </nav>
+
+        <div className="p-4 border-t border-border mt-auto">
+          <Link
+            href="/"
+            className="flex items-center gap-3 px-3 py-2 rounded-sm text-muted-foreground hover:bg-secondary hover:text-foreground transition-colors"
+          >
+            <LogOut className="w-5 h-5" />
+            <span>Exit Admin</span>
+          </Link>
+        </div>
+      </aside>
+
+      {/* Main Content */}
+      <main className="flex-1 flex flex-col min-w-0 overflow-hidden relative z-10">
+        <div className="flex-1 overflow-y-auto p-6 md:p-10">
+          <div className="max-w-6xl mx-auto w-full">
+            {children}
+          </div>
+        </div>
+      </main>
+    </div>
+  );
+}
