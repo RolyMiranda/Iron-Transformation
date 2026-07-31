@@ -17,6 +17,7 @@ export const productsTable = pgTable("products", {
   isActive: boolean("is_active").notNull().default(true),
   specs: text("specs"),
   isFeatured: boolean("is_featured").notNull().default(false),
+  isShopItem: boolean("is_shop_item").notNull().default(false),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow().$onUpdate(() => new Date()),
 });

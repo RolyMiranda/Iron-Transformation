@@ -15,6 +15,7 @@ import ProductDetail from '@/pages/ProductDetail';
 import Portfolio from '@/pages/Portfolio';
 import ProjectDetail from '@/pages/ProjectDetail';
 import QuoteConfigurator from '@/pages/QuoteConfigurator';
+import Shop from '@/pages/Shop';
 import Cart from '@/pages/Cart';
 import Checkout from '@/pages/Checkout';
 import Login from '@/pages/Login';
@@ -84,6 +85,9 @@ function Router() {
       {/* Public Routes */}
       <Route path="/">
         {() => <LayoutWrapper path="/"><Home /></LayoutWrapper>}
+      </Route>
+      <Route path="/shop">
+        {() => <LayoutWrapper path="/shop"><Shop /></LayoutWrapper>}
       </Route>
       <Route path="/catalog">
         {() => <LayoutWrapper path="/catalog"><Catalog /></LayoutWrapper>}

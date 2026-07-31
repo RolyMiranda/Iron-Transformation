@@ -2,6 +2,7 @@ import { Link } from "wouter";
 import { ArrowRight, ArrowUpRight, ShieldCheck, Hammer, Ruler, Star, MapPin, Phone, Clock, CheckCircle2, ChevronRight } from "lucide-react";
 import { useGetFeaturedProducts } from "@workspace/api-client-react";
 import { useSEO } from "@/hooks/useSEO";
+import { useTranslation } from "react-i18next";
 
 const railingImg = "/images/railing-exterior-aluminum.jpg";
 const outdoorRailingImg = "/images/railing-exterior-aluminum.jpg";
@@ -11,87 +12,10 @@ const project3 = "/images/railing-ornamental-01.jpg";
 const project4 = "/images/gate-entrance-01.jpg";
 const project5 = "/images/railing-detail-01.jpg";
 
-const SERVICES = [
-  {
-    slug: "railings",
-    title: "Custom Iron Railings",
-    short: "Interior & Exterior",
-    description:
-      "Hand-forged stair, balcony, and deck railings built to code. Modern horizontal, classic spiral, ornamental scroll—fabricated to your exact specs.",
-    keywords: "iron railings Tampa Bay",
-    img: outdoorRailingImg,
-    href: "/catalog?category=railings",
-  },
-  {
-    slug: "gates",
-    title: "Iron Security Gates",
-    short: "Driveway & Pedestrian",
-    description:
-      "Single and double driveway gates, courtyard entries, and pedestrian security gates. Manual or automatic operators available.",
-    keywords: "iron gates Tampa FL",
-    img: project1,
-    href: "/catalog?category=gates",
-  },
-  {
-    slug: "doors",
-    title: "Iron Entry Doors",
-    short: "Single & Double",
-    description:
-      "Custom wrought iron front doors with clear or decorative glass. Add instant curb appeal and lasting security to any home or business.",
-    keywords: "wrought iron doors Florida",
-    img: project2,
-    href: "/catalog?category=doors",
-  },
-  {
-    slug: "fences",
-    title: "Iron Fences & Enclosures",
-    short: "Residential & Commercial",
-    description:
-      "Ornamental iron fencing for pool enclosures, property lines, commercial perimeters, and garden borders. Powder-coated for Florida's climate.",
-    keywords: "iron fence Hillsborough County",
-    img: project3,
-    href: "/catalog?category=fences",
-  },
-  {
-    slug: "ornamental",
-    title: "Ornamental Metalwork",
-    short: "Decorative & Architectural",
-    description:
-      "Window guards, wine racks, wall art, wine cellars, fireplace surrounds, and fully custom architectural elements — anything iron can become.",
-    keywords: "ornamental ironwork Tampa",
-    img: project4,
-    href: "/catalog?category=ornamental",
-  },
-];
-
-const STATS = [
-  { value: "500+", label: "Projects Completed" },
-  { value: "15+", label: "Years in Tampa Bay" },
-  { value: "4.9★", label: "Average Rating" },
-  { value: "100%", label: "Custom-Fabricated" },
-];
-
-const PROCESS = [
-  {
-    step: "01",
-    title: "Free Consultation",
-    desc: "We visit your property, take measurements, and listen to your vision. No obligations, no pressure.",
-  },
-  {
-    step: "02",
-    title: "Custom Design",
-    desc: "Our team draws up your piece—style, dimensions, finish options—and sends you a detailed quote.",
-  },
-  {
-    step: "03",
-    title: "Master Fabrication",
-    desc: "Every weld, scroll, and finish is done by hand in our Tampa Bay studio. Typical lead time: 2–4 weeks.",
-  },
-  {
-    step: "04",
-    title: "Professional Install",
-    desc: "Our crew installs, levels, and inspects everything on-site. We don't leave until it's perfect.",
-  },
+const SERVICE_AREAS = [
+  "Tampa", "St. Petersburg", "Clearwater", "Brandon",
+  "Wesley Chapel", "Sarasota", "Lakeland", "New Port Richey",
+  "Riverview", "Lutz", "Land O'Lakes", "Sun City Center",
 ];
 
 const TESTIMONIALS = [
@@ -118,13 +42,9 @@ const TESTIMONIALS = [
   },
 ];
 
-const SERVICE_AREAS = [
-  "Tampa", "St. Petersburg", "Clearwater", "Brandon",
-  "Wesley Chapel", "Sarasota", "Lakeland", "New Port Richey",
-  "Riverview", "Lutz", "Land O'Lakes", "Sun City Center",
-];
-
 export default function Home() {
+  const { t } = useTranslation();
+
   useSEO({
     title: "Custom Iron Railings, Gates & Doors in Tampa Bay",
     description:
@@ -133,6 +53,35 @@ export default function Home() {
   });
 
   const { data: featuredProducts, isLoading } = useGetFeaturedProducts();
+
+  const SERVICES = [
+    { slug: "railings", titleKey: "home.svc_railings_title", shortKey: "home.svc_railings_short", descKey: "home.svc_railings_desc", img: outdoorRailingImg, href: "/catalog?category=railings" },
+    { slug: "gates", titleKey: "home.svc_gates_title", shortKey: "home.svc_gates_short", descKey: "home.svc_gates_desc", img: project1, href: "/catalog?category=gates" },
+    { slug: "doors", titleKey: "home.svc_doors_title", shortKey: "home.svc_doors_short", descKey: "home.svc_doors_desc", img: project2, href: "/catalog?category=doors" },
+    { slug: "fences", titleKey: "home.svc_fences_title", shortKey: "home.svc_fences_short", descKey: "home.svc_fences_desc", img: project3, href: "/catalog?category=fences" },
+    { slug: "ornamental", titleKey: "home.svc_ornamental_title", shortKey: "home.svc_ornamental_short", descKey: "home.svc_ornamental_desc", img: project4, href: "/catalog?category=ornamental" },
+  ];
+
+  const STATS = [
+    { value: "500+", labelKey: "home.stat_projects" },
+    { value: "15+", labelKey: "home.stat_years" },
+    { value: "4.9★", labelKey: "home.stat_rating" },
+    { value: "100%", labelKey: "home.stat_custom" },
+  ];
+
+  const PROCESS = [
+    { step: "01", titleKey: "home.process_step1_title", descKey: "home.process_step1_desc" },
+    { step: "02", titleKey: "home.process_step2_title", descKey: "home.process_step2_desc" },
+    { step: "03", titleKey: "home.process_step3_title", descKey: "home.process_step3_desc" },
+    { step: "04", titleKey: "home.process_step4_title", descKey: "home.process_step4_desc" },
+  ];
+
+  const DIFF = [
+    { icon: Hammer, titleKey: "home.diff_fab_title", descKey: "home.diff_fab_desc" },
+    { icon: Ruler, titleKey: "home.diff_prec_title", descKey: "home.diff_prec_desc" },
+    { icon: ShieldCheck, titleKey: "home.diff_dur_title", descKey: "home.diff_dur_desc" },
+    { icon: CheckCircle2, titleKey: "home.diff_lic_title", descKey: "home.diff_lic_desc" },
+  ];
 
   return (
     <div className="w-full">
@@ -146,44 +95,40 @@ export default function Home() {
           <div className="max-w-2xl">
             <div className="inline-flex items-center gap-3 px-4 py-2 border border-primary/30 bg-primary/5 text-primary uppercase tracking-widest text-xs font-bold mb-8">
               <span className="w-2 h-2 rounded-full bg-primary animate-pulse" />
-              Tampa Bay's Premier Forge
+              {t("home.hero_badge")}
             </div>
             <h1 className="text-6xl md:text-7xl lg:text-8xl font-display font-bold leading-[0.9] uppercase tracking-tighter mb-8">
-              Forged In <br />
-              <span className="text-transparent bg-clip-text bg-gradient-to-r from-primary to-orange-400">Fire.</span>
-              <br /> Built For <br /> Generations.
+              {t("home.hero_title_1")} <br />
+              <span className="text-transparent bg-clip-text bg-gradient-to-r from-primary to-orange-400">{t("home.hero_title_fire")}</span>
+              <br /> {t("home.hero_title_2")} <br /> {t("home.hero_title_3")}
             </h1>
             <p className="text-xl md:text-2xl text-muted-foreground font-sans font-light mb-10 max-w-xl">
-              Tampa Bay's master craftsmen transforming raw iron into custom railings, gates, iron doors & ornamental metalwork. Licensed, insured, and built to last.
+              {t("home.hero_sub")}
             </p>
             <div className="flex flex-col sm:flex-row gap-6">
               <Link href="/quote" className="inline-flex">
                 <div className="flex items-center justify-center rounded-none uppercase tracking-widest h-14 px-8 text-sm font-bold bg-primary hover:bg-primary/90 text-primary-foreground border border-primary relative group overflow-hidden w-full">
-                  <span className="relative z-10">Get a Free Quote</span>
+                  <span className="relative z-10">{t("home.hero_cta_quote")}</span>
                   <div className="absolute inset-0 bg-white/20 transform -translate-x-full group-hover:translate-x-0 transition-transform duration-300 ease-out z-0" />
                 </div>
               </Link>
               <Link href="/portfolio" className="inline-flex">
                 <div className="flex items-center justify-center rounded-none uppercase tracking-widest h-14 px-8 text-sm font-bold border border-border hover:bg-secondary relative group overflow-hidden w-full text-foreground">
-                  <span className="relative z-10 flex items-center gap-2">View Our Work <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" /></span>
+                  <span className="relative z-10 flex items-center gap-2">{t("home.hero_cta_work")} <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" /></span>
                 </div>
               </Link>
             </div>
-            {/* Trust signals */}
             <div className="flex flex-wrap gap-x-6 gap-y-2 mt-8 text-xs text-muted-foreground uppercase tracking-widest">
-              <span className="flex items-center gap-1.5"><CheckCircle2 className="w-3.5 h-3.5 text-primary" /> Licensed & Insured</span>
-              <span className="flex items-center gap-1.5"><CheckCircle2 className="w-3.5 h-3.5 text-primary" /> Free On-Site Estimate</span>
-              <span className="flex items-center gap-1.5"><CheckCircle2 className="w-3.5 h-3.5 text-primary" /> Florida-Based Studio</span>
+              <span className="flex items-center gap-1.5"><CheckCircle2 className="w-3.5 h-3.5 text-primary" /> {t("home.hero_trust_licensed")}</span>
+              <span className="flex items-center gap-1.5"><CheckCircle2 className="w-3.5 h-3.5 text-primary" /> {t("home.hero_trust_estimate")}</span>
+              <span className="flex items-center gap-1.5"><CheckCircle2 className="w-3.5 h-3.5 text-primary" /> {t("home.hero_trust_studio")}</span>
             </div>
           </div>
 
           <div className="relative h-[600px] w-full hidden lg:block">
             <div className="absolute inset-0 bg-secondary/20" />
-            <img
-              src={railingImg}
-              alt="Custom iron staircase railing fabricated in Tampa Bay"
-              className="absolute inset-0 w-full h-full object-cover grayscale-[30%] contrast-[1.2] brightness-90 hover:grayscale-0 transition-all duration-700"
-            />
+            <img src={railingImg} alt="Custom iron staircase railing fabricated in Tampa Bay"
+              className="absolute inset-0 w-full h-full object-cover grayscale-[30%] contrast-[1.2] brightness-90 hover:grayscale-0 transition-all duration-700" />
             <div className="absolute -top-4 -left-4 w-16 h-16 border-t-4 border-l-4 border-primary" />
             <div className="absolute -bottom-4 -right-4 w-16 h-16 border-b-4 border-r-4 border-primary" />
           </div>
@@ -191,44 +136,35 @@ export default function Home() {
       </section>
 
       {/* ── Stats Bar ── */}
-      <section className="bg-primary py-6 border-y border-primary/50" aria-label="Company statistics">
+      <section className="bg-primary py-6 border-y border-primary/50">
         <div className="container mx-auto px-6 md:px-12">
           <div className="grid grid-cols-2 md:grid-cols-4 gap-6 md:gap-0 md:divide-x md:divide-primary-foreground/20">
             {STATS.map((s) => (
-              <div key={s.label} className="flex flex-col items-center text-center py-2">
+              <div key={s.labelKey} className="flex flex-col items-center text-center py-2">
                 <span className="text-3xl font-display font-bold text-primary-foreground leading-none">{s.value}</span>
-                <span className="text-xs uppercase tracking-widest text-primary-foreground/70 mt-1 font-medium">{s.label}</span>
+                <span className="text-xs uppercase tracking-widest text-primary-foreground/70 mt-1 font-medium">{t(s.labelKey)}</span>
               </div>
             ))}
           </div>
         </div>
       </section>
 
-      {/* ── Philosophy / Differentiators ── */}
+      {/* ── Philosophy ── */}
       <section className="py-32 bg-card border-b border-border">
         <div className="container mx-auto px-6 md:px-12">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-16">
             <div className="col-span-1">
               <h2 className="text-4xl md:text-5xl font-display font-bold uppercase mb-6 tracking-tight">
-                The <br />Ironwork<br /><span className="text-primary">Difference</span>
+                {t("home.diff_title_1")} <br />{t("home.diff_title_2")}<br /><span className="text-primary">{t("home.diff_title_3")}</span>
               </h2>
-              <p className="text-muted-foreground text-lg">
-                We don't assemble parts. We fabricate from raw steel in our Tampa Bay studio — pushing the limits of architectural metalwork.
-              </p>
+              <p className="text-muted-foreground text-lg">{t("home.diff_sub")}</p>
             </div>
             <div className="col-span-1 md:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-10">
-              {[
-                { icon: Hammer, title: "Master Fabrication", desc: "Every piece is cut, welded, and finished by master craftsmen in our Tampa Bay studio. No shortcuts, no outsourcing." },
-                { icon: Ruler, title: "Architectural Precision", desc: "Engineered to exact specifications. We collaborate directly with architects, builders, and contractors." },
-                { icon: ShieldCheck, title: "Generational Durability", desc: "Industrial powder coating and galvanization engineered to stand against Florida's heat, humidity, and salt air." },
-                { icon: CheckCircle2, title: "Licensed & Insured", desc: "Fully licensed general contractor in the state of Florida. Every installation is permitted, inspected, and guaranteed." },
-              ].map(({ icon: Icon, title, desc }) => (
-                <div key={title} className="space-y-4">
-                  <div className="w-12 h-12 bg-secondary flex items-center justify-center text-primary">
-                    <Icon className="w-6 h-6" />
-                  </div>
-                  <h3 className="text-xl font-display font-bold uppercase tracking-wide">{title}</h3>
-                  <p className="text-muted-foreground">{desc}</p>
+              {DIFF.map(({ icon: Icon, titleKey, descKey }) => (
+                <div key={titleKey} className="space-y-4">
+                  <div className="w-12 h-12 bg-secondary flex items-center justify-center text-primary"><Icon className="w-6 h-6" /></div>
+                  <h3 className="text-xl font-display font-bold uppercase tracking-wide">{t(titleKey)}</h3>
+                  <p className="text-muted-foreground">{t(descKey)}</p>
                 </div>
               ))}
             </div>
@@ -237,39 +173,28 @@ export default function Home() {
       </section>
 
       {/* ── Services ── */}
-      <section className="py-32 bg-background" id="services" aria-labelledby="services-heading">
+      <section className="py-32 bg-background" id="services">
         <div className="container mx-auto px-6 md:px-12">
           <div className="mb-16 max-w-2xl">
-            <div className="text-primary text-xs font-bold uppercase tracking-widest mb-4">What We Build</div>
-            <h2 id="services-heading" className="text-5xl md:text-6xl font-display font-bold uppercase tracking-tighter mb-6">
-              Custom Iron<br /><span className="text-primary">Fabrication</span><br />Services
+            <div className="text-primary text-xs font-bold uppercase tracking-widest mb-4">{t("home.svc_label")}</div>
+            <h2 className="text-5xl md:text-6xl font-display font-bold uppercase tracking-tighter mb-6">
+              {t("home.svc_title_1")}<br /><span className="text-primary">{t("home.svc_title_2")}</span><br />{t("home.svc_title_3")}
             </h2>
-            <p className="text-muted-foreground text-lg">
-              From a single stair railing to a full commercial perimeter fence — every project starts with raw steel and ends with something built to last generations.
-            </p>
+            <p className="text-muted-foreground text-lg">{t("home.svc_sub")}</p>
           </div>
-
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {SERVICES.map((svc, i) => (
               <Link key={svc.slug} href={svc.href} className={`group relative overflow-hidden border border-border bg-card flex flex-col ${i === 0 ? "md:col-span-2 lg:col-span-1" : ""}`}>
                 <div className="relative h-56 overflow-hidden">
-                  <img
-                    src={svc.img}
-                    alt={`${svc.title} – ${svc.keywords}`}
-                    className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105 grayscale-[20%] group-hover:grayscale-0"
-                  />
+                  <img src={svc.img} alt={t(svc.titleKey)} className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105 grayscale-[20%] group-hover:grayscale-0" />
                   <div className="absolute inset-0 bg-gradient-to-t from-background/80 to-transparent" />
-                  <div className="absolute top-4 left-4 px-3 py-1 border border-primary/40 bg-primary/10 text-primary text-xs font-bold uppercase tracking-widest">
-                    {svc.short}
-                  </div>
+                  <div className="absolute top-4 left-4 px-3 py-1 border border-primary/40 bg-primary/10 text-primary text-xs font-bold uppercase tracking-widest">{t(svc.shortKey)}</div>
                 </div>
                 <div className="p-6 flex flex-col flex-1">
-                  <h3 className="text-xl font-display font-bold uppercase tracking-tight mb-3 group-hover:text-primary transition-colors">
-                    {svc.title}
-                  </h3>
-                  <p className="text-muted-foreground text-sm leading-relaxed flex-1">{svc.description}</p>
+                  <h3 className="text-xl font-display font-bold uppercase tracking-tight mb-3 group-hover:text-primary transition-colors">{t(svc.titleKey)}</h3>
+                  <p className="text-muted-foreground text-sm leading-relaxed flex-1">{t(svc.descKey)}</p>
                   <div className="mt-5 flex items-center gap-2 text-xs text-primary font-bold uppercase tracking-widest group-hover:gap-3 transition-all">
-                    See Examples <ChevronRight className="w-4 h-4" />
+                    {t("home.svc_see")} <ChevronRight className="w-4 h-4" />
                   </div>
                 </div>
               </Link>
@@ -283,76 +208,65 @@ export default function Home() {
         <div className="container mx-auto px-6 md:px-12 relative z-10">
           <div className="flex flex-col md:flex-row md:items-end justify-between mb-16 gap-6">
             <div>
-              <div className="text-primary text-xs font-bold uppercase tracking-widest mb-4">From Our Studio</div>
-              <h2 className="text-5xl font-display font-bold uppercase tracking-tighter">Signature<br />Pieces</h2>
+              <div className="text-primary text-xs font-bold uppercase tracking-widest mb-4">{t("home.feat_label")}</div>
+              <h2 className="text-5xl font-display font-bold uppercase tracking-tighter">{t("home.feat_title_1")}<br />{t("home.feat_title_2")}</h2>
             </div>
             <Link href="/catalog" className="inline-flex items-center gap-2 text-primary font-bold uppercase tracking-widest text-sm hover:text-white transition-colors group">
-              Explore Full Catalog <ArrowUpRight className="w-5 h-5 transition-transform group-hover:translate-x-1 group-hover:-translate-y-1" />
+              {t("home.feat_explore")} <ArrowUpRight className="w-5 h-5 transition-transform group-hover:translate-x-1 group-hover:-translate-y-1" />
             </Link>
           </div>
-
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
             {isLoading ? (
-              [1, 2, 3].map((i) => (
-                <div key={i} className="aspect-[4/5] bg-secondary animate-pulse" />
-              ))
+              [1, 2, 3].map((i) => <div key={i} className="aspect-[4/5] bg-secondary animate-pulse" />)
             ) : featuredProducts?.length ? (
               featuredProducts.slice(0, 3).map((product) => (
                 <Link key={product.id} href={`/catalog/${product.id}`} className="group block relative overflow-hidden bg-secondary aspect-[4/5] border border-border">
                   {product.imageUrls?.[0] && (
-                    <img
-                      src={product.imageUrls[0]}
-                      alt={`${product.name} – Custom iron fabrication Tampa Bay`}
-                      className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-105 opacity-80 group-hover:opacity-100 grayscale-[20%] group-hover:grayscale-0"
-                    />
+                    <img src={product.imageUrls[0]} alt={product.name} className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-105 opacity-80 group-hover:opacity-100 grayscale-[20%] group-hover:grayscale-0" />
                   )}
                   <div className="absolute inset-0 bg-gradient-to-t from-background via-background/20 to-transparent opacity-80" />
                   <div className="absolute bottom-0 left-0 w-full p-8 translate-y-4 group-hover:translate-y-0 transition-transform duration-500">
                     <div className="text-primary text-xs font-bold uppercase tracking-widest mb-3">{product.category}</div>
                     <h3 className="text-2xl font-display font-bold uppercase tracking-tight mb-2">{product.name}</h3>
                     <div className="opacity-0 group-hover:opacity-100 transition-opacity duration-500 delay-100 flex items-center gap-2 text-sm text-muted-foreground mt-4 uppercase tracking-wider">
-                      View Details <ArrowRight className="w-4 h-4" />
+                      {t("home.feat_view")} <ArrowRight className="w-4 h-4" />
                     </div>
                   </div>
                 </Link>
               ))
             ) : (
-              <>
-                {[
-                  { img: outdoorRailingImg, cat: "Railings", name: "Modern Horizontal Railing", alt: "Custom modern horizontal iron railing Tampa Bay" },
-                  { img: project1, cat: "Gates", name: "Heavy Driveway Gate", alt: "Custom iron driveway security gate Tampa FL" },
-                  { img: project2, cat: "Doors", name: "Classic Iron Entry", alt: "Wrought iron entry door Tampa Bay Florida" },
-                ].map(({ img, cat, name, alt }) => (
-                  <Link key={name} href="/catalog" className="group block relative overflow-hidden bg-card aspect-[4/5] border border-border">
-                    <img src={img} className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-105 opacity-80 group-hover:opacity-100 grayscale-[20%] group-hover:grayscale-0" alt={alt} />
-                    <div className="absolute inset-0 bg-gradient-to-t from-background via-background/20 to-transparent opacity-80" />
-                    <div className="absolute bottom-0 left-0 w-full p-8 translate-y-4 group-hover:translate-y-0 transition-transform duration-500">
-                      <div className="text-primary text-xs font-bold uppercase tracking-widest mb-3">{cat}</div>
-                      <h3 className="text-2xl font-display font-bold uppercase tracking-tight">{name}</h3>
-                    </div>
-                  </Link>
-                ))}
-              </>
+              [
+                { img: outdoorRailingImg, cat: "Railings", name: "Modern Horizontal Railing" },
+                { img: project1, cat: "Gates", name: "Heavy Driveway Gate" },
+                { img: project2, cat: "Doors", name: "Classic Iron Entry" },
+              ].map(({ img, cat, name }) => (
+                <Link key={name} href="/catalog" className="group block relative overflow-hidden bg-card aspect-[4/5] border border-border">
+                  <img src={img} className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-105 opacity-80 group-hover:opacity-100 grayscale-[20%] group-hover:grayscale-0" alt={name} />
+                  <div className="absolute inset-0 bg-gradient-to-t from-background via-background/20 to-transparent opacity-80" />
+                  <div className="absolute bottom-0 left-0 w-full p-8 translate-y-4 group-hover:translate-y-0 transition-transform duration-500">
+                    <div className="text-primary text-xs font-bold uppercase tracking-widest mb-3">{cat}</div>
+                    <h3 className="text-2xl font-display font-bold uppercase tracking-tight">{name}</h3>
+                  </div>
+                </Link>
+              ))
             )}
           </div>
         </div>
       </section>
 
       {/* ── Our Process ── */}
-      <section className="py-32 bg-background" aria-labelledby="process-heading">
+      <section className="py-32 bg-background">
         <div className="container mx-auto px-6 md:px-12">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
             <div>
-              <div className="text-primary text-xs font-bold uppercase tracking-widest mb-4">How It Works</div>
-              <h2 id="process-heading" className="text-5xl md:text-6xl font-display font-bold uppercase tracking-tighter mb-6">
-                From Vision<br />to <span className="text-primary">Iron</span>
+              <div className="text-primary text-xs font-bold uppercase tracking-widest mb-4">{t("home.process_label")}</div>
+              <h2 className="text-5xl md:text-6xl font-display font-bold uppercase tracking-tighter mb-6">
+                {t("home.process_title_1")}<br />{t("home.process_title_2")} <span className="text-primary">{t("home.process_title_3")}</span>
               </h2>
-              <p className="text-muted-foreground text-lg mb-10">
-                A simple, transparent process designed around your schedule. No surprises — just masterwork delivered on time.
-              </p>
+              <p className="text-muted-foreground text-lg mb-10">{t("home.process_sub")}</p>
               <Link href="/quote" className="inline-flex">
                 <div className="flex items-center justify-center rounded-none uppercase tracking-widest h-14 px-8 text-sm font-bold bg-primary hover:bg-primary/90 text-primary-foreground group relative overflow-hidden">
-                  <span className="relative z-10 flex items-center gap-2">Start with a Free Quote <ArrowRight className="w-4 h-4" /></span>
+                  <span className="relative z-10 flex items-center gap-2">{t("home.process_cta")} <ArrowRight className="w-4 h-4" /></span>
                   <div className="absolute inset-0 bg-white/20 transform -translate-x-full group-hover:translate-x-0 transition-transform duration-300 ease-out z-0" />
                 </div>
               </Link>
@@ -360,12 +274,10 @@ export default function Home() {
             <div className="space-y-0 divide-y divide-border border border-border">
               {PROCESS.map((step) => (
                 <div key={step.step} className="flex gap-6 p-8 hover:bg-card transition-colors group">
-                  <div className="text-4xl font-display font-bold text-primary/20 group-hover:text-primary/40 transition-colors leading-none pt-1 tabular-nums w-12 shrink-0">
-                    {step.step}
-                  </div>
+                  <div className="text-4xl font-display font-bold text-primary/20 group-hover:text-primary/40 transition-colors leading-none pt-1 tabular-nums w-12 shrink-0">{step.step}</div>
                   <div>
-                    <h3 className="text-lg font-display font-bold uppercase tracking-wide mb-2">{step.title}</h3>
-                    <p className="text-muted-foreground text-sm leading-relaxed">{step.desc}</p>
+                    <h3 className="text-lg font-display font-bold uppercase tracking-wide mb-2">{t(step.titleKey)}</h3>
+                    <p className="text-muted-foreground text-sm leading-relaxed">{t(step.descKey)}</p>
                   </div>
                 </div>
               ))}
@@ -375,27 +287,25 @@ export default function Home() {
       </section>
 
       {/* ── Testimonials ── */}
-      <section className="py-32 bg-card border-y border-border" aria-labelledby="reviews-heading">
+      <section className="py-32 bg-card border-y border-border">
         <div className="container mx-auto px-6 md:px-12">
           <div className="text-center mb-16">
-            <div className="text-primary text-xs font-bold uppercase tracking-widest mb-4">Client Reviews</div>
-            <h2 id="reviews-heading" className="text-5xl font-display font-bold uppercase tracking-tighter">
-              What Tampa Bay<br />Homeowners Say
+            <div className="text-primary text-xs font-bold uppercase tracking-widest mb-4">{t("home.reviews_label")}</div>
+            <h2 className="text-5xl font-display font-bold uppercase tracking-tighter">
+              {t("home.reviews_title_1")}<br />{t("home.reviews_title_2")}
             </h2>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {TESTIMONIALS.map((t) => (
-              <div key={t.name} className="p-8 border border-border bg-background flex flex-col gap-5">
+            {TESTIMONIALS.map((rev) => (
+              <div key={rev.name} className="p-8 border border-border bg-background flex flex-col gap-5">
                 <div className="flex gap-1">
-                  {[...Array(t.rating)].map((_, i) => (
-                    <Star key={i} className="w-4 h-4 fill-primary text-primary" />
-                  ))}
+                  {[...Array(rev.rating)].map((_, i) => <Star key={i} className="w-4 h-4 fill-primary text-primary" />)}
                 </div>
-                <blockquote className="text-muted-foreground leading-relaxed flex-1">"{t.text}"</blockquote>
+                <blockquote className="text-muted-foreground leading-relaxed flex-1">"{rev.text}"</blockquote>
                 <div className="pt-4 border-t border-border">
-                  <div className="font-display font-bold uppercase tracking-wide">{t.name}</div>
+                  <div className="font-display font-bold uppercase tracking-wide">{rev.name}</div>
                   <div className="text-xs text-muted-foreground uppercase tracking-wider mt-1 flex items-center gap-1.5">
-                    <MapPin className="w-3 h-3" /> {t.location} · {t.project}
+                    <MapPin className="w-3 h-3" /> {rev.location} · {rev.project}
                   </div>
                 </div>
               </div>
@@ -403,31 +313,29 @@ export default function Home() {
           </div>
           <div className="text-center mt-10">
             <Link href="/portfolio" className="inline-flex items-center gap-2 text-primary font-bold uppercase tracking-widest text-sm hover:text-white transition-colors group">
-              See Our Portfolio <ArrowUpRight className="w-5 h-5 transition-transform group-hover:translate-x-1 group-hover:-translate-y-1" />
+              {t("home.reviews_see_portfolio")} <ArrowUpRight className="w-5 h-5 transition-transform group-hover:translate-x-1 group-hover:-translate-y-1" />
             </Link>
           </div>
         </div>
       </section>
 
-      {/* ── Service Areas (local SEO) ── */}
-      <section className="py-20 bg-background border-b border-border" aria-labelledby="areas-heading">
+      {/* ── Service Areas ── */}
+      <section className="py-20 bg-background border-b border-border">
         <div className="container mx-auto px-6 md:px-12">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-12 items-center">
             <div>
-              <div className="text-primary text-xs font-bold uppercase tracking-widest mb-4">Where We Work</div>
-              <h2 id="areas-heading" className="text-4xl md:text-5xl font-display font-bold uppercase tracking-tighter mb-4">
-                Serving All of<br /><span className="text-primary">Tampa Bay</span>
+              <div className="text-primary text-xs font-bold uppercase tracking-widest mb-4">{t("home.areas_label")}</div>
+              <h2 className="text-4xl md:text-5xl font-display font-bold uppercase tracking-tighter mb-4">
+                {t("home.areas_title_1")}<br /><span className="text-primary">{t("home.areas_title_2")}</span>
               </h2>
-              <p className="text-muted-foreground mb-8">
-                Based in Tampa, we fabricate and install throughout Hillsborough, Pinellas, Pasco, and Sarasota counties. If you're within 90 minutes of Tampa, we come to you.
-              </p>
+              <p className="text-muted-foreground mb-8">{t("home.areas_sub")}</p>
               <div className="flex items-center gap-3 text-sm text-muted-foreground">
                 <Phone className="w-4 h-4 text-primary shrink-0" />
-                <span>Call for availability in your area</span>
+                <span>{t("home.areas_call")}</span>
               </div>
               <div className="flex items-center gap-3 text-sm text-muted-foreground mt-2">
                 <Clock className="w-4 h-4 text-primary shrink-0" />
-                <span>Mon–Fri 8am–5pm · Sat 9am–2pm</span>
+                <span>{t("home.areas_hours")}</span>
               </div>
             </div>
             <div>
@@ -439,19 +347,19 @@ export default function Home() {
                   </div>
                 ))}
               </div>
-              <p className="text-xs text-muted-foreground mt-4 uppercase tracking-wide">+ surrounding areas — call to confirm</p>
+              <p className="text-xs text-muted-foreground mt-4 uppercase tracking-wide">{t("home.areas_note")}</p>
             </div>
           </div>
         </div>
       </section>
 
-      {/* ── Recent Work Gallery ── */}
+      {/* ── Recent Work ── */}
       <section className="py-20 bg-card border-b border-border">
         <div className="container mx-auto px-6 md:px-12">
           <div className="flex flex-col md:flex-row md:items-end justify-between mb-10 gap-4">
-            <h2 className="text-4xl font-display font-bold uppercase tracking-tighter">Recent Work<br /><span className="text-primary">from the Studio</span></h2>
+            <h2 className="text-4xl font-display font-bold uppercase tracking-tighter">{t("home.recent_title_1")}<br /><span className="text-primary">{t("home.recent_title_2")}</span></h2>
             <Link href="/portfolio" className="inline-flex items-center gap-2 text-primary font-bold uppercase tracking-widest text-sm hover:text-white transition-colors group">
-              Full Portfolio <ArrowUpRight className="w-5 h-5" />
+              {t("home.recent_portfolio")} <ArrowUpRight className="w-5 h-5" />
             </Link>
           </div>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
@@ -478,19 +386,17 @@ export default function Home() {
         <div className="container mx-auto px-6 md:px-12 relative z-10 flex flex-col items-center text-center max-w-4xl">
           <div className="w-16 h-1 bg-primary mb-10" />
           <h2 className="text-5xl md:text-7xl font-display font-bold uppercase tracking-tighter mb-8 leading-tight">
-            Ready to Build <br />
-            <span className="text-muted-foreground">Something Permanent?</span>
+            {t("home.cta_title_1")} <br />
+            <span className="text-muted-foreground">{t("home.cta_title_2")}</span>
           </h2>
-          <p className="text-xl text-muted-foreground mb-12 max-w-2xl font-light">
-            Custom iron railings, gates, doors, and fences. Fabricated in Tampa Bay, installed throughout all of South Florida. Free on-site estimates.
-          </p>
+          <p className="text-xl text-muted-foreground mb-12 max-w-2xl font-light">{t("home.cta_sub")}</p>
           <Link href="/quote" className="inline-flex mt-4 w-full sm:w-auto">
             <div className="flex items-center justify-center rounded-none uppercase tracking-widest h-16 px-12 text-lg font-bold bg-primary hover:bg-primary/90 text-primary-foreground group relative overflow-hidden w-full">
-              <span className="relative z-10 flex items-center gap-3">Request a Free Quote <ArrowRight className="w-5 h-5 transition-transform group-hover:translate-x-2" /></span>
+              <span className="relative z-10 flex items-center gap-3">{t("home.cta_btn")} <ArrowRight className="w-5 h-5 transition-transform group-hover:translate-x-2" /></span>
               <div className="absolute inset-0 bg-white/20 transform -translate-x-full group-hover:translate-x-0 transition-transform duration-300 ease-out z-0" />
             </div>
           </Link>
-          <p className="text-sm text-muted-foreground mt-6">No commitment · Fast response · Serving Tampa Bay since 2010</p>
+          <p className="text-sm text-muted-foreground mt-6">{t("home.cta_footnote")}</p>
         </div>
       </section>
     </div>

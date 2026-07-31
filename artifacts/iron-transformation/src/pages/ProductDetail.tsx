@@ -1,52 +1,75 @@
 import { useState } from "react";
-import { useParams, Link } from "wouter";
-import { useGetProduct } from "@workspace/api-client-react";
+import { useParams, Link, useLocation } from "wouter";
+import { useGetProduct, useCreateQuote } from "@workspace/api-client-react";
 import { useCart } from "@/context/CartContext";
 import { useToast } from "@/hooks/use-toast";
-import { ArrowLeft, Check, ChevronRight, ShoppingCart, ArrowRight } from "lucide-react";
+import {
+  ArrowLeft, Check, ChevronRight, ShoppingCart, ArrowRight,
+  Phone, Mail, CalendarCheck, Loader2, MessageSquare
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { useTranslation } from "react-i18next";
 
 export default function ProductDetail() {
   const { id } = useParams<{ id: string }>();
   const { data: product, isLoading } = useGetProduct(Number(id), { query: { enabled: !!id } });
   const { addItem } = useCart();
   const { toast } = useToast();
+  const [, setLocation] = useLocation();
+  const { t } = useTranslation();
   const [activeImg, setActiveImg] = useState(0);
   const [added, setAdded] = useState(false);
 
+  const [qName, setQName]     = useState("");
+  const [qEmail, setQEmail]   = useState("");
+  const [qPhone, setQPhone]   = useState("");
+  const [qContact, setQContact] = useState<"call" | "email">("call");
+  const [qNote, setQNote]     = useState("");
+  const [quoteSubmitted, setQuoteSubmitted] = useState(false);
+  const createQuote = useCreateQuote();
+
   if (isLoading) {
-    return <div className="min-h-screen bg-background pt-32 px-6"><div className="container mx-auto animate-pulse h-96 bg-card border border-border"></div></div>;
+    return <div className="min-h-screen bg-background pt-32 px-6"><div className="container mx-auto animate-pulse h-96 bg-card border border-border" /></div>;
   }
-
   if (!product) {
-    return <div className="min-h-screen bg-background pt-32 px-6 text-center text-muted-foreground"><p>Product not found.</p></div>;
+    return <div className="min-h-screen bg-background pt-32 px-6 text-center text-muted-foreground"><p>{t("common.no_image")}</p></div>;
   }
 
-  const isFixedPrice = !!product.price && !product.isCustom;
+  const isShopItem = !!(product as any).isShopItem;
+  const images = product.imageUrls ?? [];
+  const backHref = isShopItem ? "/shop" : "/catalog";
 
   const handleAddToCart = () => {
     if (!product.price) return;
-    addItem({
-      id: `product-${product.id}`,
-      productId: product.id,
-      name: product.name,
-      category: product.category,
-      price: product.price,
-      imageUrl: product.imageUrls?.[0],
-    });
+    addItem({ id: `product-${product.id}`, productId: product.id, name: product.name, category: product.category, price: product.price, imageUrl: product.imageUrls?.[0] });
     setAdded(true);
-    toast({ title: "Added to cart", description: product.name });
+    toast({ title: t("product.add_cart"), description: product.name });
     setTimeout(() => setAdded(false), 2500);
   };
 
-  const images = product.imageUrls ?? [];
+  const handleQuickQuote = (e: React.FormEvent) => {
+    e.preventDefault();
+    createQuote.mutate({
+      data: {
+        projectType: product.category,
+        style: product.style,
+        material: product.material,
+        finish: product.finish,
+        customerName: qName,
+        customerEmail: qEmail,
+        customerPhone: qPhone || undefined,
+        notes: `Product reference: ${product.name}${qNote ? `\n${qNote}` : ""}\nPreferred contact: ${qContact}`,
+        contactPreference: qContact,
+      }
+    }, { onSuccess: () => setQuoteSubmitted(true) });
+  };
 
   return (
     <div className="pt-32 pb-20 min-h-screen bg-background">
       <div className="container mx-auto px-6 md:px-12">
-        {/* Breadcrumb */}
-        <Link href="/catalog" className="inline-flex items-center gap-2 text-muted-foreground hover:text-primary transition-colors text-sm uppercase tracking-widest font-bold mb-10">
-          <ArrowLeft className="w-4 h-4" /> Back to Catalog
+        <Link href={backHref} className="inline-flex items-center gap-2 text-muted-foreground hover:text-primary transition-colors text-sm uppercase tracking-widest font-bold mb-10">
+          <ArrowLeft className="w-4 h-4" /> {isShopItem ? t("product.back_shop") : t("product.back_catalog")}
         </Link>
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-16">
@@ -54,24 +77,17 @@ export default function ProductDetail() {
           <div className="space-y-4">
             <div className="aspect-[4/5] bg-card border border-border relative overflow-hidden">
               {images[activeImg] ? (
-                <img
-                  src={images[activeImg]}
-                  alt={product.name}
-                  className="absolute inset-0 w-full h-full object-cover transition-opacity duration-300"
-                />
+                <img src={images[activeImg]} alt={product.name} className="absolute inset-0 w-full h-full object-cover transition-opacity duration-300" />
               ) : (
-                <div className="absolute inset-0 flex items-center justify-center text-muted-foreground/30 font-display text-4xl font-bold uppercase">No Image</div>
+                <div className="absolute inset-0 flex items-center justify-center text-muted-foreground/30 font-display text-4xl font-bold uppercase">IT</div>
               )}
             </div>
             {images.length > 1 && (
               <div className="grid grid-cols-4 gap-3">
                 {images.map((img, idx) => (
-                  <button
-                    key={idx}
-                    onClick={() => setActiveImg(idx)}
-                    className={`aspect-square bg-card border overflow-hidden transition-all ${idx === activeImg ? "border-primary ring-1 ring-primary/50" : "border-border hover:border-primary/50"}`}
-                  >
-                    <img src={img} alt={`${product.name} view ${idx + 1}`} className="w-full h-full object-cover" />
+                  <button key={idx} onClick={() => setActiveImg(idx)}
+                    className={`aspect-square bg-card border overflow-hidden transition-all ${idx === activeImg ? "border-primary ring-1 ring-primary/50" : "border-border hover:border-primary/50"}`}>
+                    <img src={img} alt={`${product.name} ${idx + 1}`} className="w-full h-full object-cover" />
                   </button>
                 ))}
               </div>
@@ -84,83 +100,123 @@ export default function ProductDetail() {
               <div className="text-primary text-sm font-bold uppercase tracking-widest mb-4 flex items-center gap-2">
                 {product.category} <ChevronRight className="w-3 h-3 text-muted-foreground" /> {product.style}
               </div>
-              <h1 className="text-4xl md:text-6xl font-display font-bold uppercase tracking-tighter mb-6">{product.name}</h1>
-              <div className="text-3xl font-bold">
-                {product.price
-                  ? `$${product.price.toLocaleString()}`
-                  : product.pricePerFt
-                  ? `$${product.pricePerFt} per foot`
-                  : 'Custom Pricing'}
-              </div>
-              {product.isCustom && (
-                <div className="mt-3 inline-block border border-primary/40 text-primary text-[10px] font-bold uppercase tracking-widest px-3 py-1">
-                  Custom Fabrication
+              <h1 className="text-4xl md:text-5xl font-display font-bold uppercase tracking-tighter mb-4">{product.name}</h1>
+              {isShopItem && (
+                <div className="text-3xl font-bold">
+                  {product.price ? `$${product.price.toLocaleString()}` : product.pricePerFt ? `$${product.pricePerFt} per foot` : "—"}
+                </div>
+              )}
+              {!isShopItem && (
+                <div className="inline-flex items-center gap-2 border border-primary/30 text-primary text-xs font-bold uppercase tracking-widest px-3 py-1.5">
+                  <CalendarCheck className="w-3.5 h-3.5" /> {t("product.price_after_visit")}
                 </div>
               )}
             </div>
 
-            <div className="prose prose-invert max-w-none mb-10 text-muted-foreground">
-              <p className="text-lg leading-relaxed">
+            <div className="prose prose-invert max-w-none mb-8 text-muted-foreground">
+              <p className="text-base leading-relaxed">
                 {product.description || "Premium architectural ironwork fabricated in Tampa Bay. Built to exact specifications with generational durability."}
               </p>
             </div>
 
-            <div className="grid grid-cols-2 gap-y-6 mb-12">
+            <div className="grid grid-cols-2 gap-y-5 mb-10">
               <div>
-                <span className="block text-xs text-muted-foreground uppercase tracking-widest mb-1">Material</span>
+                <span className="block text-xs text-muted-foreground uppercase tracking-widest mb-1">{t("product.specs_material")}</span>
                 <span className="font-bold text-foreground">{product.material}</span>
               </div>
               <div>
-                <span className="block text-xs text-muted-foreground uppercase tracking-widest mb-1">Finish</span>
+                <span className="block text-xs text-muted-foreground uppercase tracking-widest mb-1">{t("product.specs_finish")}</span>
                 <span className="font-bold text-foreground">{product.finish || "Powder Coated"}</span>
               </div>
               <div>
-                <span className="block text-xs text-muted-foreground uppercase tracking-widest mb-1">Style</span>
+                <span className="block text-xs text-muted-foreground uppercase tracking-widest mb-1">{t("product.specs_style")}</span>
                 <span className="font-bold text-foreground">{product.style}</span>
               </div>
               {product.specs && (
                 <div className="col-span-2">
-                  <span className="block text-xs text-muted-foreground uppercase tracking-widest mb-1">Specifications</span>
-                  <span className="font-bold text-foreground">{product.specs}</span>
+                  <span className="block text-xs text-muted-foreground uppercase tracking-widest mb-1">{t("product.specs_specs")}</span>
+                  <span className="font-bold text-foreground text-sm">{product.specs}</span>
                 </div>
               )}
             </div>
 
-            <div className="mt-auto space-y-4">
-              {isFixedPrice ? (
+            {/* SHOP ITEM: Add to Cart */}
+            {isShopItem && (
+              <div className="mt-auto space-y-4">
                 <div className="flex gap-4">
-                  <Button
-                    onClick={handleAddToCart}
+                  <Button onClick={handleAddToCart}
                     className={`flex-1 h-16 rounded-none uppercase tracking-widest text-base font-bold transition-all ${
-                      added
-                        ? "bg-primary/20 text-primary border border-primary"
-                        : "bg-primary hover:bg-primary/90 text-primary-foreground"
-                    }`}
-                  >
-                    {added ? (
-                      <span className="flex items-center gap-2"><Check className="w-5 h-5" /> Added to Cart</span>
-                    ) : (
-                      <span className="flex items-center gap-2"><ShoppingCart className="w-5 h-5" /> Add to Cart</span>
-                    )}
+                      added ? "bg-primary/20 text-primary border border-primary" : "bg-primary hover:bg-primary/90 text-primary-foreground"
+                    }`}>
+                    {added
+                      ? <span className="flex items-center gap-2"><Check className="w-5 h-5" /> {t("product.added")}</span>
+                      : <span className="flex items-center gap-2"><ShoppingCart className="w-5 h-5" /> {t("product.add_cart")}</span>}
                   </Button>
                   <Link href="/cart" className="inline-flex">
-                    <Button variant="outline" className="h-16 w-16 rounded-none border-border flex items-center justify-center" title="View cart">
+                    <Button variant="outline" className="h-16 w-16 rounded-none border-border" title="View cart">
                       <ArrowRight className="w-5 h-5" />
                     </Button>
                   </Link>
                 </div>
-              ) : (
-                <Link href={`/quote?product=${product.id}`} className="block w-full">
-                  <div className="flex items-center justify-center w-full h-16 bg-primary hover:bg-primary/90 text-primary-foreground rounded-none uppercase tracking-widest text-lg font-bold transition-colors cursor-pointer">
-                    Request Custom Quote
-                  </div>
-                </Link>
-              )}
-
-              <div className="flex items-center justify-center gap-2 text-sm text-muted-foreground pt-2">
-                <Check className="w-4 h-4 text-primary" /> Fabrication takes 4–6 weeks
+                <div className="flex items-center justify-center gap-2 text-sm text-muted-foreground">
+                  <Check className="w-4 h-4 text-primary" /> {t("product.ships_florida")}
+                </div>
               </div>
-            </div>
+            )}
+
+            {/* LARGE PROJECT: Quick Quote Form */}
+            {!isShopItem && (
+              <div className="mt-auto">
+                {quoteSubmitted ? (
+                  <div className="border border-primary/30 bg-primary/5 p-6 text-center space-y-3">
+                    <div className="w-12 h-12 bg-primary/20 flex items-center justify-center mx-auto">
+                      <Check className="w-6 h-6 text-primary" />
+                    </div>
+                    <h3 className="font-display font-bold uppercase tracking-tight text-xl">{t("product.success_title")}</h3>
+                    <p className="text-sm text-muted-foreground">{t("product.success_sub")}</p>
+                    <button onClick={() => setLocation("/")} className="text-xs text-primary hover:underline uppercase tracking-widest font-bold">
+                      {t("product.success_back")}
+                    </button>
+                  </div>
+                ) : (
+                  <form onSubmit={handleQuickQuote} className="border border-border bg-card p-6 space-y-4">
+                    <div>
+                      <div className="text-xs uppercase tracking-widest font-bold text-muted-foreground mb-1">{t("product.quick_quote_title")}</div>
+                      <p className="text-xs text-muted-foreground">{t("product.quick_quote_sub")}</p>
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <Input required placeholder={t("product.form_name")} value={qName} onChange={(e) => setQName(e.target.value)}
+                        className="h-11 bg-background border-border rounded-none focus-visible:ring-primary text-sm" />
+                      <Input required type="email" placeholder={t("product.form_email")} value={qEmail} onChange={(e) => setQEmail(e.target.value)}
+                        className="h-11 bg-background border-border rounded-none focus-visible:ring-primary text-sm" />
+                      <Input type="tel" placeholder={t("product.form_phone")} value={qPhone} onChange={(e) => setQPhone(e.target.value)}
+                        className="h-11 bg-background border-border rounded-none focus-visible:ring-primary text-sm" />
+                      <input placeholder={t("product.form_city")} value={qNote} onChange={(e) => setQNote(e.target.value)}
+                        className="h-11 px-3 bg-background border border-border text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary" />
+                    </div>
+                    <div className="flex gap-3">
+                      {[
+                        { id: "call" as const, icon: Phone, label: t("product.contact_call") },
+                        { id: "email" as const, icon: Mail, label: t("product.contact_email") },
+                      ].map(({ id: cid, icon: Icon, label }) => (
+                        <button key={cid} type="button" onClick={() => setQContact(cid)}
+                          className={`flex-1 flex items-center justify-center gap-2 h-10 border text-xs font-bold uppercase tracking-widest transition-colors ${
+                            qContact === cid ? "border-primary bg-primary/10 text-primary" : "border-border text-muted-foreground hover:border-primary/50"
+                          }`}>
+                          <Icon className="w-3.5 h-3.5" /> {label}
+                        </button>
+                      ))}
+                    </div>
+                    <Button type="submit" disabled={createQuote.isPending}
+                      className="w-full h-12 rounded-none bg-primary hover:bg-primary/90 text-primary-foreground uppercase tracking-widest font-bold text-sm">
+                      {createQuote.isPending
+                        ? <span className="flex items-center gap-2"><Loader2 className="w-4 h-4 animate-spin" /> {t("product.submitting")}</span>
+                        : <span className="flex items-center gap-2"><MessageSquare className="w-4 h-4" /> {t("product.submit_quote")}</span>}
+                    </Button>
+                  </form>
+                )}
+              </div>
+            )}
           </div>
         </div>
       </div>
