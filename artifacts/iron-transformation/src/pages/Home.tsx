@@ -93,22 +93,30 @@ export default function Home() {
 
         <div className="container mx-auto px-6 md:px-12 relative z-10 grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
           <div className="max-w-2xl">
-            <div className="inline-flex items-center gap-3 px-4 py-2 border border-primary/30 bg-primary/5 text-primary uppercase tracking-widest text-xs font-bold mb-8">
+            <div className="inline-flex items-center gap-3 px-4 py-2 border border-primary/30 bg-primary/5 text-primary uppercase tracking-widest text-xs font-bold mb-6">
               <span className="w-2 h-2 rounded-full bg-primary animate-pulse" />
               {t("home.hero_badge")}
             </div>
-            <h1 className="text-6xl md:text-7xl lg:text-8xl font-display font-bold leading-[0.9] uppercase tracking-tighter mb-8">
+            <h1 className="text-5xl md:text-6xl lg:text-7xl font-display font-bold leading-[0.92] uppercase tracking-tighter mb-6">
               {t("home.hero_title_1")} <br />
               <span className="text-transparent bg-clip-text bg-gradient-to-r from-primary to-orange-400">{t("home.hero_title_fire")}</span>
               <br /> {t("home.hero_title_2")} <br /> {t("home.hero_title_3")}
             </h1>
-            <p className="text-xl md:text-2xl text-muted-foreground font-sans font-light mb-10 max-w-xl">
+            <p className="text-lg md:text-xl text-foreground/90 font-sans font-light mb-3 max-w-xl leading-relaxed">
               {t("home.hero_sub")}
             </p>
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs uppercase tracking-widest text-muted-foreground mb-8">
+              <span className="flex items-center gap-1.5 text-primary font-bold">
+                <MapPin className="w-3.5 h-3.5" />
+                {t("home.hero_location")}
+              </span>
+              <span>{t("home.hero_services")}</span>
+            </div>
             <div className="flex flex-col sm:flex-row gap-6">
               <Link href="/quote" className="inline-flex">
-                <div className="flex items-center justify-center rounded-none uppercase tracking-widest h-14 px-8 text-sm font-bold bg-primary hover:bg-primary/90 text-primary-foreground border border-primary relative group overflow-hidden w-full">
+                <div className="flex items-center justify-center gap-2 rounded-none uppercase tracking-widest h-14 px-8 text-sm font-bold bg-primary hover:bg-primary/90 text-primary-foreground border border-primary relative group overflow-hidden w-full">
                   <span className="relative z-10">{t("home.hero_cta_quote")}</span>
+                  <ArrowRight className="w-4 h-4 relative z-10 transition-transform group-hover:translate-x-1" />
                   <div className="absolute inset-0 bg-white/20 transform -translate-x-full group-hover:translate-x-0 transition-transform duration-300 ease-out z-0" />
                 </div>
               </Link>
@@ -118,6 +126,9 @@ export default function Home() {
                 </div>
               </Link>
             </div>
+            <p className="text-xs text-muted-foreground mt-4 max-w-lg">
+              {t("home.hero_cta_note")}
+            </p>
             <div className="flex flex-wrap gap-x-6 gap-y-2 mt-8 text-xs text-muted-foreground uppercase tracking-widest">
               <span className="flex items-center gap-1.5"><CheckCircle2 className="w-3.5 h-3.5 text-primary" /> {t("home.hero_trust_licensed")}</span>
               <span className="flex items-center gap-1.5"><CheckCircle2 className="w-3.5 h-3.5 text-primary" /> {t("home.hero_trust_estimate")}</span>
@@ -131,6 +142,22 @@ export default function Home() {
               className="absolute inset-0 w-full h-full object-cover grayscale-[30%] contrast-[1.2] brightness-90 hover:grayscale-0 transition-all duration-700" />
             <div className="absolute -top-4 -left-4 w-16 h-16 border-t-4 border-l-4 border-primary" />
             <div className="absolute -bottom-4 -right-4 w-16 h-16 border-b-4 border-r-4 border-primary" />
+             <div className="absolute bottom-6 left-6 right-6 bg-background/90 backdrop-blur-sm border border-border p-4 flex items-center justify-between gap-4">
+               <div>
+                 <div className="text-primary text-2xl font-display font-bold leading-none">500+</div>
+                 <div className="text-[10px] uppercase tracking-widest text-muted-foreground mt-1">{t("home.hero_proof_projects")}</div>
+               </div>
+               <div className="h-10 w-px bg-border" />
+               <div>
+                 <div className="text-primary text-2xl font-display font-bold leading-none">4.9★</div>
+                 <div className="text-[10px] uppercase tracking-widest text-muted-foreground mt-1">{t("home.hero_proof_rating")}</div>
+               </div>
+               <div className="hidden sm:block h-10 w-px bg-border" />
+               <div className="hidden sm:block text-right">
+                 <div className="text-sm font-bold">{t("home.hero_proof_local")}</div>
+                 <div className="text-[10px] uppercase tracking-widest text-muted-foreground mt-1">{t("home.hero_proof_since")}</div>
+               </div>
+             </div>
           </div>
         </div>
       </section>
