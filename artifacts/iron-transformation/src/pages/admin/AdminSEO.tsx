@@ -116,6 +116,7 @@ function PageEditor({
   const [generatingAll, setGeneratingAll] = useState(false);
   const [generatingField, setGeneratingField] = useState<string | null>(null);
   const [savedAt, setSavedAt] = useState<string | null>(null);
+  const [aiError, setAiError] = useState<string | null>(null);
   const [section, setSection] = useState<"basic" | "social" | "schema">("basic");
 
   useEffect(() => setForm(page), [page]);
@@ -123,33 +124,55 @@ function PageEditor({
   const f = (key: keyof SeoPage) => (v: string) =>
     setForm((prev) => ({ ...prev, [key]: v }));
 
+  async function readSSE(
+    body: ReadableStream<Uint8Array>,
+    onChunk: (data: Record<string, any>) => boolean | void // return true to stop
+  ) {
+    const reader = body.getReader();
+    const dec = new TextDecoder();
+    let buf = "";
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      buf += dec.decode(value, { stream: true });
+      const lines = buf.split("\n\n");
+      buf = lines.pop() ?? "";
+      for (const line of lines) {
+        if (!line.startsWith("data: ")) continue;
+        try {
+          const data = JSON.parse(line.slice(6));
+          if (onChunk(data)) return;
+        } catch { /* malformed line, skip */ }
+      }
+    }
+  }
+
+  function parseAiError(msg: string): string {
+    try {
+      const inner = JSON.parse(msg);
+      return inner?.error?.message ?? msg;
+    } catch {
+      return msg;
+    }
+  }
+
   async function streamField(field: string) {
     setGeneratingField(field);
+    setAiError(null);
     try {
       const r = await fetch(`${BASE}/api/seo/generate`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ slug: form.slug, pageTitle: form.pageTitle, h1: form.h1, settings, field }),
       });
-      const reader = r.body!.getReader();
-      const dec = new TextDecoder();
-      let buf = "";
       let result = "";
-      while (true) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        buf += dec.decode(value, { stream: true });
-        const lines = buf.split("\n\n");
-        buf = lines.pop() ?? "";
-        for (const line of lines) {
-          if (!line.startsWith("data: ")) continue;
-          const data = JSON.parse(line.slice(6));
-          if (data.content) result += data.content;
-          if (data.done) {
-            setForm((prev) => ({ ...prev, [field]: result.trim() }));
-          }
-        }
-      }
+      await readSSE(r.body!, (data) => {
+        if (data.error) { setAiError(parseAiError(data.error)); return true; }
+        if (data.content) result += data.content;
+        if (data.done) setForm((prev) => ({ ...prev, [field]: result.trim() }));
+      });
+    } catch (e: any) {
+      setAiError(e.message ?? "Error de red");
     } finally {
       setGeneratingField(null);
     }
@@ -157,34 +180,28 @@ function PageEditor({
 
   async function generateAll() {
     setGeneratingAll(true);
+    setAiError(null);
     try {
       const r = await fetch(`${BASE}/api/seo/generate`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ slug: form.slug, pageTitle: form.pageTitle, h1: form.h1, settings }),
       });
-      const reader = r.body!.getReader();
-      const dec = new TextDecoder();
-      let buf = "";
       let full = "";
-      while (true) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        buf += dec.decode(value, { stream: true });
-        const lines = buf.split("\n\n");
-        buf = lines.pop() ?? "";
-        for (const line of lines) {
-          if (!line.startsWith("data: ")) continue;
-          const data = JSON.parse(line.slice(6));
-          if (data.content) full += data.content;
-          if (data.done) {
-            try {
-              const parsed = JSON.parse(full);
-              setForm((prev) => ({ ...prev, ...parsed }));
-            } catch { /* ignore */ }
+      await readSSE(r.body!, (data) => {
+        if (data.error) { setAiError(parseAiError(data.error)); return true; }
+        if (data.content) full += data.content;
+        if (data.done) {
+          try {
+            const parsed = JSON.parse(full);
+            setForm((prev) => ({ ...prev, ...parsed }));
+          } catch {
+            setAiError("La IA devolvió un formato inesperado. Intenta de nuevo.");
           }
         }
-      }
+      });
+    } catch (e: any) {
+      setAiError(e.message ?? "Error de red");
     } finally {
       setGeneratingAll(false);
     }
@@ -247,6 +264,28 @@ function PageEditor({
           </button>
         </div>
       </div>
+
+      {/* AI error banner */}
+      {aiError && (
+        <div className="flex items-start gap-3 p-4 rounded-lg border border-red-500/30 bg-red-500/10">
+          <AlertCircle className="w-5 h-5 text-red-400 flex-shrink-0 mt-0.5" />
+          <div className="flex-1 min-w-0">
+            <p className="text-sm font-semibold text-red-400 mb-0.5">Error de IA</p>
+            <p className="text-xs text-red-300/80 break-words">{aiError}</p>
+            {aiError.toLowerCase().includes("credit") && (
+              <a
+                href="https://console.anthropic.com/settings/billing"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 text-xs text-red-400 hover:underline mt-1"
+              >
+                <ExternalLink className="w-3 h-3" /> Recargar créditos en console.anthropic.com
+              </a>
+            )}
+          </div>
+          <button onClick={() => setAiError(null)} className="text-red-400/60 hover:text-red-400 text-xs">✕</button>
+        </div>
+      )}
 
       {/* Score bar */}
       <div className="bg-card border border-border rounded-lg p-4">
