@@ -15,6 +15,7 @@ import {
 } from "@workspace/api-client-react";
 import { useToast } from "@/hooks/use-toast";
 import type { PortfolioProject } from "@workspace/api-client-react";
+import { ImageUploadButton } from "./ImageUploadButton";
 
 interface PortfolioFormProps {
   open: boolean;
@@ -231,12 +232,13 @@ export default function PortfolioForm({ open, onClose, project }: PortfolioFormP
               </button>
             </div>
             {(form.beforeImages ?? [""]).map((url, i) => (
-              <div key={i} className="flex gap-2">
+              <div key={i} className="flex gap-2 items-center">
+                <ImageUploadButton onUploaded={(uploaded) => setBeforeImg(i, uploaded)} />
                 <Input
                   value={url}
                   onChange={e => setBeforeImg(i, e.target.value)}
                   className="rounded-none border-border flex-1"
-                  placeholder="https://..."
+                  placeholder="https://... or upload above"
                 />
                 {(form.beforeImages ?? []).length > 1 && (
                   <button type="button" onClick={() => removeBeforeImg(i)} className="p-2 text-muted-foreground hover:text-destructive">
@@ -256,12 +258,13 @@ export default function PortfolioForm({ open, onClose, project }: PortfolioFormP
               </button>
             </div>
             {(form.afterImages ?? [""]).map((url, i) => (
-              <div key={i} className="flex gap-2">
+              <div key={i} className="flex gap-2 items-center">
+                <ImageUploadButton onUploaded={(uploaded) => setAfterImg(i, uploaded)} />
                 <Input
                   value={url}
                   onChange={e => setAfterImg(i, e.target.value)}
                   className="rounded-none border-border flex-1"
-                  placeholder="https://..."
+                  placeholder="https://... or upload above"
                 />
                 {(form.afterImages ?? []).length > 1 && (
                   <button type="button" onClick={() => removeAfterImg(i)} className="p-2 text-muted-foreground hover:text-destructive">

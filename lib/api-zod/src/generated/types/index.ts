@@ -8,6 +8,7 @@
 
 export * from './adminStats';
 export * from './customer';
+export * from './errorEnvelope';
 export * from './errorResponse';
 export * from './healthStatus';
 export * from './listPortfolioParams';
@@ -21,3 +22,8 @@ export * from './product';
 export * from './quote';
 export * from './quoteInput';
 export * from './quoteUpdate';
+export * from './seoImageAlt';
+export * from './seoPage';
+export * from './seoSettings';
+export * from './uploadUrlRequest';
+export * from './uploadUrlResponse';

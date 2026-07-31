@@ -12,6 +12,7 @@ import { Plus, X } from "lucide-react";
 import { useCreateProduct, useUpdateProduct, type ProductInput } from "@workspace/api-client-react";
 import { useToast } from "@/hooks/use-toast";
 import type { Product } from "@workspace/api-client-react";
+import { ImageUploadButton } from "./ImageUploadButton";
 
 interface ProductFormProps {
   open: boolean;
@@ -238,7 +239,7 @@ export default function ProductForm({ open, onClose, product }: ProductFormProps
           {/* Image URLs */}
           <div className="space-y-3">
             <div className="flex justify-between items-center">
-              <Label className="uppercase tracking-widest text-xs font-bold">Image URLs</Label>
+              <Label className="uppercase tracking-widest text-xs font-bold">Images</Label>
               <button
                 type="button"
                 onClick={addImg}
@@ -248,12 +249,13 @@ export default function ProductForm({ open, onClose, product }: ProductFormProps
               </button>
             </div>
             {(form.imageUrls ?? [""]).map((url, i) => (
-              <div key={i} className="flex gap-2">
+              <div key={i} className="flex gap-2 items-center">
+                <ImageUploadButton onUploaded={(uploaded) => setImg(i, uploaded)} />
                 <Input
                   value={url}
                   onChange={e => setImg(i, e.target.value)}
                   className="rounded-none border-border flex-1"
-                  placeholder="https://..."
+                  placeholder="https://... or upload above"
                 />
                 {(form.imageUrls ?? []).length > 1 && (
                   <button type="button" onClick={() => removeImg(i)} className="p-2 text-muted-foreground hover:text-destructive">

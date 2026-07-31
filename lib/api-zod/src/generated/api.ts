@@ -40,11 +40,7 @@ export const ListProductsResponseItem = zod.object({
   "imageUrls": zod.array(zod.string()),
   "isCustom": zod.boolean(),
   "isActive": zod.boolean(),
-  "isFeatured": zod.boolean(),
-  "isShopItem": zod.boolean(),
-  "specs": zod.string().nullish(),
-  "createdAt": zod.string(),
-  "updatedAt": zod.string()
+  "specs": zod.string().nullish()
 })
 export const ListProductsResponse = zod.array(ListProductsResponseItem)
 
@@ -65,11 +61,7 @@ export const GetFeaturedProductsResponseItem = zod.object({
   "imageUrls": zod.array(zod.string()),
   "isCustom": zod.boolean(),
   "isActive": zod.boolean(),
-  "isFeatured": zod.boolean(),
-  "isShopItem": zod.boolean(),
-  "specs": zod.string().nullish(),
-  "createdAt": zod.string(),
-  "updatedAt": zod.string()
+  "specs": zod.string().nullish()
 })
 export const GetFeaturedProductsResponse = zod.array(GetFeaturedProductsResponseItem)
 
@@ -94,11 +86,7 @@ export const GetProductResponse = zod.object({
   "imageUrls": zod.array(zod.string()),
   "isCustom": zod.boolean(),
   "isActive": zod.boolean(),
-  "isFeatured": zod.boolean(),
-  "isShopItem": zod.boolean(),
-  "specs": zod.string().nullish(),
-  "createdAt": zod.string(),
-  "updatedAt": zod.string()
+  "specs": zod.string().nullish()
 })
 
 
@@ -132,9 +120,7 @@ export const ListPortfolioResponseItem = zod.object({
   "beforeImages": zod.array(zod.string()),
   "afterImages": zod.array(zod.string()),
   "isAwarded": zod.boolean(),
-  "relatedProductId": zod.number().nullish(),
-  "createdAt": zod.string(),
-  "updatedAt": zod.string()
+  "relatedProductId": zod.number().nullish()
 })
 export const ListPortfolioResponse = zod.array(ListPortfolioResponseItem)
 
@@ -158,9 +144,7 @@ export const GetPortfolioProjectResponse = zod.object({
   "beforeImages": zod.array(zod.string()),
   "afterImages": zod.array(zod.string()),
   "isAwarded": zod.boolean(),
-  "relatedProductId": zod.number().nullish(),
-  "createdAt": zod.string(),
-  "updatedAt": zod.string()
+  "relatedProductId": zod.number().nullish()
 })
 
 
@@ -345,5 +329,35 @@ export const GetProjectPipelineResponseItem = zod.object({
   "totalValue": zod.number()
 })
 export const GetProjectPipelineResponse = zod.array(GetProjectPipelineResponseItem)
+
+
+/**
+ * @summary Request a presigned URL for file upload
+ */
+export const RequestUploadUrlBody = zod.object({
+  "name": zod.string(),
+  "size": zod.number(),
+  "contentType": zod.string()
+})
+
+export const RequestUploadUrlResponse = zod.object({
+  "uploadURL": zod.string(),
+  "objectPath": zod.string(),
+  "metadata": zod.object({
+  "name": zod.string(),
+  "size": zod.number(),
+  "contentType": zod.string()
+}).optional()
+})
+
+
+/**
+ * @summary Serve an object entity from PRIVATE_OBJECT_DIR
+ */
+export const GetStorageObjectParams = zod.object({
+  "objectPath": zod.coerce.string()
+})
+
+export const GetStorageObjectResponse = zod.unknown()
 
 

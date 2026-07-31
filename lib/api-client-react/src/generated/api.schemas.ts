@@ -29,12 +29,8 @@ export interface Product {
   imageUrls: string[];
   isCustom: boolean;
   isActive: boolean;
-  isFeatured: boolean;
-  isShopItem: boolean;
   /** @nullable */
   specs?: string | null;
-  createdAt: string;
-  updatedAt: string;
 }
 
 export interface PortfolioProject {
@@ -53,8 +49,6 @@ export interface PortfolioProject {
   isAwarded: boolean;
   /** @nullable */
   relatedProductId?: number | null;
-  createdAt: string;
-  updatedAt: string;
 }
 
 export interface Quote {
@@ -151,6 +145,87 @@ export interface PipelineStage {
   status: string;
   count: number;
   totalValue: number;
+}
+
+export interface SeoPage {
+  id: number;
+  slug: string;
+  /** @nullable */
+  pageTitle?: string | null;
+  /** @nullable */
+  metaTitle?: string | null;
+  /** @nullable */
+  metaDescription?: string | null;
+  /** @nullable */
+  keywords?: string | null;
+  /** @nullable */
+  ogTitle?: string | null;
+  /** @nullable */
+  ogDescription?: string | null;
+  /** @nullable */
+  ogImage?: string | null;
+  /** @nullable */
+  canonical?: string | null;
+  robotsDirective: string;
+  /** @nullable */
+  schemaMarkup?: string | null;
+  /** @nullable */
+  h1?: string | null;
+  /** @nullable */
+  customNotes?: string | null;
+  updatedAt: string;
+}
+
+export interface SeoSettings {
+  id: number;
+  siteName: string;
+  /** @nullable */
+  siteDescription?: string | null;
+  /** @nullable */
+  siteUrl?: string | null;
+  /** @nullable */
+  defaultOgImage?: string | null;
+  /** @nullable */
+  googleSearchConsoleCode?: string | null;
+  /** @nullable */
+  bingWebmasterCode?: string | null;
+  /** @nullable */
+  googleAnalyticsId?: string | null;
+  /** @nullable */
+  primaryKeywords?: string | null;
+  serviceArea: string;
+  /** @nullable */
+  businessPhone?: string | null;
+  /** @nullable */
+  businessAddress?: string | null;
+  /** @nullable */
+  targetAudience?: string | null;
+  updatedAt: string;
+}
+
+export interface SeoImageAlt {
+  id: number;
+  imageUrl: string;
+  altText: string;
+  /** @nullable */
+  context?: string | null;
+  updatedAt: string;
+}
+
+export interface UploadUrlRequest {
+  name: string;
+  size: number;
+  contentType: string;
+}
+
+export interface UploadUrlResponse {
+  uploadURL: string;
+  objectPath: string;
+  metadata?: UploadUrlRequest;
+}
+
+export interface ErrorEnvelope {
+  error: string;
 }
 
 export type ListProductsParams = {
