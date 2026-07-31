@@ -1,6 +1,6 @@
 import { Router, type IRouter } from "express";
 import { eq } from "drizzle-orm";
-import { GoogleGenerativeAI } from "@google/generative-ai";
+import Groq from "groq-sdk";
 import {
   db,
   seoPagesTable,
@@ -12,7 +12,7 @@ import {
 
 const router: IRouter = Router();
 
-const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY ?? "");
+const groq = new Groq({ apiKey: process.env.GROQ_API_KEY });
 
 // ── Predefined pages ─────────────────────────────────────────────────────────
 const DEFAULT_PAGES = [
@@ -208,13 +208,22 @@ Return a valid JSON object with EXACTLY these keys:
 Return ONLY the JSON object, no markdown, no explanation.`;
 
   try {
-    const model = genAI.getGenerativeModel({ model: "gemini-2.0-flash" });
-    const systemPrompt = `You are an expert SEO specialist for a custom iron fabrication company.\n${businessContext}`;
-    const result = await model.generateContentStream(`${systemPrompt}\n\n${prompt}`);
+    const stream = await groq.chat.completions.create({
+      model: "llama-3.3-70b-versatile",
+      messages: [
+        {
+          role: "system",
+          content: `You are an expert SEO specialist for a custom iron fabrication company.\n${businessContext}`,
+        },
+        { role: "user", content: prompt },
+      ],
+      stream: true,
+      max_tokens: 8192,
+    });
 
     let fullText = "";
-    for await (const chunk of result.stream) {
-      const text = chunk.text();
+    for await (const chunk of stream) {
+      const text = chunk.choices[0]?.delta?.content ?? "";
       if (text) {
         fullText += text;
         res.write(`data: ${JSON.stringify({ content: text })}\n\n`);
@@ -266,11 +275,15 @@ router.post("/seo/generate-alts", async (req, res): Promise<void> => {
       }
 
       const filename = img.url.split("/").pop()?.replace(/[-_]/g, " ").replace(/\.[^.]+$/, "") ?? img.url;
-      const altModel = genAI.getGenerativeModel({ model: "gemini-2.0-flash" });
-      const altResult = await altModel.generateContent(
-        `Write a concise, descriptive SEO alt text (max 125 characters) for an image of "${img.name}" (${img.context}). The image filename gives clues: "${filename}". Service area: ${serviceArea}. Industry: custom iron fabrication. Return ONLY the alt text, no quotes.`
-      );
-      const altText = altResult.response.text().trim() || filename;
+      const altResp = await groq.chat.completions.create({
+        model: "llama-3.1-8b-instant",
+        messages: [{
+          role: "user",
+          content: `Write a concise, descriptive SEO alt text (max 125 characters) for an image of "${img.name}" (${img.context}). The image filename gives clues: "${filename}". Service area: ${serviceArea}. Industry: custom iron fabrication. Return ONLY the alt text, no quotes.`,
+        }],
+        max_tokens: 200,
+      });
+      const altText = altResp.choices[0]?.message?.content?.trim() || filename;
       const [saved] = await db
         .insert(seoImageAltsTable)
         .values({ imageUrl: img.url, altText, context: img.context })
