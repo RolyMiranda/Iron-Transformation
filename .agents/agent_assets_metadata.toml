@@ -1,0 +1,8 @@
+uploads = []
+generated = []
+
+[[outputs]]
+id = "li2LnzAieBWUNbpUQD4W7"
+uri = "file://iron-transformation-project.zip"
+type = "unspecified"
+title = "Descargar proyecto Iron Transformation"
