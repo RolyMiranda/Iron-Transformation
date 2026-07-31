@@ -117,6 +117,7 @@ function PageEditor({
   const [generatingField, setGeneratingField] = useState<string | null>(null);
   const [savedAt, setSavedAt] = useState<string | null>(null);
   const [aiError, setAiError] = useState<string | null>(null);
+  const [saveError, setSaveError] = useState<string | null>(null);
   const [section, setSection] = useState<"basic" | "social" | "schema">("basic");
 
   useEffect(() => setForm(page), [page]);
@@ -213,15 +214,35 @@ function PageEditor({
 
   async function save() {
     setSaving(true);
+    setSaveError(null);
     try {
-      await fetch(`${BASE}/api/seo/pages/${form.slug}`, {
+      const response = await fetch(`${BASE}/api/seo/pages/${form.slug}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         credentials: "include",
-        body: JSON.stringify(form),
+        body: JSON.stringify({
+          pageTitle: form.pageTitle,
+          metaTitle: form.metaTitle ?? null,
+          metaDescription: form.metaDescription ?? null,
+          keywords: form.keywords ?? null,
+          ogTitle: form.ogTitle ?? null,
+          ogDescription: form.ogDescription ?? null,
+          ogImage: form.ogImage ?? null,
+          canonical: form.canonical ?? null,
+          robotsDirective: form.robotsDirective,
+          schemaMarkup: form.schemaMarkup ?? null,
+          h1: form.h1 ?? null,
+          customNotes: form.customNotes ?? null,
+        }),
       });
+      if (!response.ok) {
+        const payload = await response.json().catch(() => null);
+        throw new Error(payload?.error ?? `No se pudo guardar el SEO (${response.status})`);
+      }
       setSavedAt(new Date().toLocaleTimeString());
       onSaved();
+    } catch (error: any) {
+      setSaveError(error?.message ?? "No se pudo guardar el SEO");
     } finally {
       setSaving(false);
     }
@@ -289,6 +310,16 @@ function PageEditor({
             )}
           </div>
           <button onClick={() => setAiError(null)} className="text-red-400/60 hover:text-red-400 text-xs">✕</button>
+        </div>
+      )}
+      {saveError && (
+        <div className="flex items-start gap-3 p-4 rounded-lg border border-red-500/30 bg-red-500/10">
+          <AlertCircle className="w-5 h-5 text-red-400 flex-shrink-0 mt-0.5" />
+          <div>
+            <p className="text-sm font-semibold text-red-400 mb-0.5">No se pudo guardar</p>
+            <p className="text-xs text-red-300/80 break-words">{saveError}</p>
+          </div>
+          <button onClick={() => setSaveError(null)} className="ml-auto text-red-400/60 hover:text-red-400 text-xs">✕</button>
         </div>
       )}
 

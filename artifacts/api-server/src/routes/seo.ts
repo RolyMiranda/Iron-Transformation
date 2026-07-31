@@ -96,16 +96,36 @@ router.get("/seo/pages/:slug", adminAuth, async (req, res): Promise<void> => {
 
 router.patch("/seo/pages/:slug", adminAuth, async (req, res): Promise<void> => {
   const slug = Array.isArray(req.params.slug) ? req.params.slug[0] : req.params.slug;
+  const editableFields = [
+    "pageTitle",
+    "metaTitle",
+    "metaDescription",
+    "keywords",
+    "ogTitle",
+    "ogDescription",
+    "ogImage",
+    "canonical",
+    "robotsDirective",
+    "schemaMarkup",
+    "h1",
+    "customNotes",
+  ] as const;
+  const values = Object.fromEntries(
+    editableFields
+      .filter((field) => Object.prototype.hasOwnProperty.call(req.body ?? {}, field))
+      .map((field) => [field, req.body[field] ?? null]),
+  );
+
   const [existing] = await db.select().from(seoPagesTable).where(eq(seoPagesTable.slug, slug));
   if (existing) {
     const [updated] = await db
       .update(seoPagesTable)
-      .set(req.body)
+      .set(values)
       .where(eq(seoPagesTable.id, existing.id))
       .returning();
     res.json(updated);
   } else {
-    const [created] = await db.insert(seoPagesTable).values({ slug, ...req.body }).returning();
+    const [created] = await db.insert(seoPagesTable).values({ slug, ...values }).returning();
     res.json(created);
   }
 });
