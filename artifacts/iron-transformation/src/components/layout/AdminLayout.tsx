@@ -11,6 +11,7 @@ import {
   Search,
   LogOut,
   Lock,
+  Share2,
 } from "lucide-react";
 
 const logoPath = "/favicon.svg";
@@ -47,6 +48,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     { href: "/admin/customers", label: "Customers", icon: Users },
     { href: "/admin/reviews", label: "Reviews", icon: Star },
     { href: "/admin/seo", label: "SEO", icon: Search },
+    { href: "/admin/social", label: "Social Media", icon: Share2 },
   ];
 
   const handleLogout = async () => {

@@ -8,6 +8,7 @@ import customersRouter from "./customers";
 import adminRouter from "./admin";
 import reviewsRouter from "./reviews";
 import seoRouter from "./seo";
+import socialRouter from "./social";
 
 const router: IRouter = Router();
 
@@ -20,5 +21,6 @@ router.use(customersRouter);
 router.use(adminRouter);
 router.use(reviewsRouter);
 router.use(seoRouter);
+router.use(socialRouter);
 
 export default router;
