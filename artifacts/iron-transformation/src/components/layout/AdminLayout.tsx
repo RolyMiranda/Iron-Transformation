@@ -1,19 +1,42 @@
+import { useEffect, useState } from "react";
 import { Link, useLocation } from "wouter";
-import { 
-  LayoutDashboard, 
-  Package, 
-  Image as ImageIcon, 
-  ClipboardList, 
-  ShoppingCart, 
+import {
+  LayoutDashboard,
+  Package,
+  Image as ImageIcon,
+  ClipboardList,
+  ShoppingCart,
   Users,
   Star,
   Search,
-  LogOut
+  LogOut,
+  Lock,
 } from "lucide-react";
+
 const logoPath = "/favicon.svg";
+const BASE = import.meta.env.BASE_URL?.replace(/\/$/, "") || "";
+
+type AuthState = "loading" | "authenticated" | "unauthenticated";
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
-  const [location] = useLocation();
+  const [location, setLocation] = useLocation();
+  const [authState, setAuthState] = useState<AuthState>("loading");
+
+  useEffect(() => {
+    fetch(`${BASE}/api/admin/me`, { credentials: "include" })
+      .then(async (res) => {
+        if (res.status === 401) {
+          setAuthState("unauthenticated");
+          setLocation("/admin/login");
+        } else {
+          setAuthState("authenticated");
+        }
+      })
+      .catch(() => {
+        setAuthState("unauthenticated");
+        setLocation("/admin/login");
+      });
+  }, []);
 
   const navItems = [
     { href: "/admin", label: "Dashboard", icon: LayoutDashboard },
@@ -26,6 +49,26 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     { href: "/admin/seo", label: "SEO", icon: Search },
   ];
 
+  const handleLogout = async () => {
+    await fetch(`${BASE}/api/admin/logout`, { method: "POST", credentials: "include" });
+    setLocation("/admin/login");
+  };
+
+  if (authState === "loading") {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <div className="flex flex-col items-center gap-4 text-muted-foreground">
+          <Lock className="w-8 h-8 animate-pulse" />
+          <p className="text-sm uppercase tracking-widest">Verifying access…</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (authState === "unauthenticated") {
+    return null;
+  }
+
   return (
     <div className="min-h-screen bg-background flex flex-col md:flex-row">
       {/* Sidebar */}
@@ -35,7 +78,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
             <img src={logoPath} alt="Iron Transformation" className="h-10 w-auto object-contain cursor-pointer" />
           </Link>
         </div>
-        
+
         <nav className="flex-1 overflow-y-auto py-6">
           <div className="px-4 mb-4">
             <h2 className="text-xs font-bold text-muted-foreground uppercase tracking-wider mb-2 px-2">Studio Admin</h2>
@@ -49,8 +92,8 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                   <Link
                     href={item.href}
                     className={`flex items-center gap-3 px-3 py-2.5 rounded-sm transition-colors ${
-                      isActive 
-                        ? "bg-primary/10 text-primary font-medium" 
+                      isActive
+                        ? "bg-primary/10 text-primary font-medium"
                         : "text-muted-foreground hover:bg-secondary hover:text-foreground"
                     }`}
                   >
@@ -63,7 +106,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           </ul>
         </nav>
 
-        <div className="p-4 border-t border-border mt-auto">
+        <div className="p-4 border-t border-border mt-auto space-y-1">
           <Link
             href="/"
             className="flex items-center gap-3 px-3 py-2 rounded-sm text-muted-foreground hover:bg-secondary hover:text-foreground transition-colors"
@@ -71,6 +114,13 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
             <LogOut className="w-5 h-5" />
             <span>Exit Admin</span>
           </Link>
+          <button
+            onClick={handleLogout}
+            className="w-full flex items-center gap-3 px-3 py-2 rounded-sm text-muted-foreground hover:bg-secondary hover:text-foreground transition-colors text-left"
+          >
+            <Lock className="w-5 h-5" />
+            <span>Sign Out</span>
+          </button>
         </div>
       </aside>
 

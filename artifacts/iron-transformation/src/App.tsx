@@ -30,6 +30,7 @@ import AdminOrders from '@/pages/admin/AdminOrders';
 import AdminCustomers from '@/pages/admin/AdminCustomers';
 import AdminReviews from '@/pages/admin/AdminReviews';
 import AdminSEO from '@/pages/admin/AdminSEO';
+import AdminLogin from '@/pages/admin/AdminLogin';
 import ReviewPage from '@/pages/ReviewPage';
 
 const queryClient = new QueryClient();
@@ -72,6 +73,11 @@ function Router() {
       </Route>
       <Route path="/admin/seo">
         {() => <LayoutWrapper path="/admin"><AdminSEO /></LayoutWrapper>}
+      </Route>
+
+      {/* Admin login — standalone (no admin sidebar, no auth check) */}
+      <Route path="/admin/login">
+        {() => <AdminLogin />}
       </Route>
 
       {/* Auth Routes (standalone — no nav/footer) */}

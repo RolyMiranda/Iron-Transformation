@@ -6,8 +6,29 @@ import {
   GetProductParams,
   DeleteProductParams,
 } from "@workspace/api-zod";
+import { z } from "zod";
+import { adminAuth } from "../middleware/adminAuth";
 
 const router: IRouter = Router();
+
+const ProductBody = z.object({
+  name: z.string().min(1, "Name is required"),
+  category: z.string().min(1, "Category is required"),
+  style: z.string().min(1, "Style is required"),
+  material: z.string().min(1, "Material is required"),
+  finish: z.string().min(1, "Finish is required"),
+  description: z.string().optional().nullable(),
+  price: z.number().optional().nullable(),
+  pricePerFt: z.number().optional().nullable(),
+  imageUrls: z.array(z.string()).optional().default([]),
+  isCustom: z.boolean().optional().default(false),
+  isActive: z.boolean().optional().default(true),
+  specs: z.string().optional().nullable(),
+  isFeatured: z.boolean().optional().default(false),
+  isShopItem: z.boolean().optional().default(false),
+});
+
+// ── Public reads ───────────────────────────────────────────────────────────
 
 router.get("/products", async (req, res): Promise<void> => {
   const query = ListProductsQueryParams.safeParse(req.query);
@@ -53,7 +74,42 @@ router.get("/products/:id", async (req, res): Promise<void> => {
   res.json(product);
 });
 
-router.delete("/products/:id", async (req, res): Promise<void> => {
+// ── Admin mutations (require auth) ─────────────────────────────────────────
+
+router.post("/products", adminAuth, async (req, res): Promise<void> => {
+  const body = ProductBody.safeParse(req.body);
+  if (!body.success) {
+    res.status(400).json({ error: body.error.message });
+    return;
+  }
+  const [product] = await db.insert(productsTable).values(body.data).returning();
+  res.status(201).json(product);
+});
+
+router.patch("/products/:id", adminAuth, async (req, res): Promise<void> => {
+  const params = GetProductParams.safeParse(req.params);
+  if (!params.success) {
+    res.status(400).json({ error: params.error.message });
+    return;
+  }
+  const body = ProductBody.partial().safeParse(req.body);
+  if (!body.success) {
+    res.status(400).json({ error: body.error.message });
+    return;
+  }
+  const [updated] = await db
+    .update(productsTable)
+    .set({ ...body.data, updatedAt: new Date() })
+    .where(eq(productsTable.id, params.data.id))
+    .returning();
+  if (!updated) {
+    res.status(404).json({ error: "Product not found" });
+    return;
+  }
+  res.json(updated);
+});
+
+router.delete("/products/:id", adminAuth, async (req, res): Promise<void> => {
   const params = DeleteProductParams.safeParse(req.params);
   if (!params.success) {
     res.status(400).json({ error: params.error.message });

@@ -1,16 +1,35 @@
-import { useGetAdminStats, useGetProjectPipeline } from "@workspace/api-client-react";
-import { DollarSign, FileText, ClipboardList, Hammer, CheckCircle2, TrendingUp, Users, ArrowRight } from "lucide-react";
+import { useGetAdminStats, useGetProjectPipeline, useListProducts, useListPortfolio } from "@workspace/api-client-react";
+import { DollarSign, FileText, ClipboardList, Hammer, CheckCircle2, TrendingUp, Users, ArrowRight, Package, ImageIcon } from "lucide-react";
 import { Link } from "wouter";
 
 export default function AdminDashboard() {
   const { data: stats, isLoading: statsLoading } = useGetAdminStats();
   const { data: pipeline, isLoading: pipelineLoading } = useGetProjectPipeline();
+  const { data: products } = useListProducts({});
+  const { data: portfolioProjects } = useListPortfolio();
 
   const statCards = [
     { label: "Total Revenue", value: stats?.totalRevenue ? `$${stats.totalRevenue.toLocaleString()}` : "$0", icon: DollarSign, trend: "+12%" },
     { label: "Pending Quotes", value: stats?.pendingQuotes || 0, icon: FileText, href: "/admin/quotes" },
     { label: "Active Projects", value: stats?.activeProjects || 0, icon: Hammer, href: "/admin/orders" },
     { label: "Total Customers", value: stats?.totalCustomers || 0, icon: Users, href: "/admin/customers" },
+  ];
+
+  const catalogCards = [
+    {
+      label: "Products",
+      value: products?.length ?? "—",
+      subLabel: `${products?.filter(p => p.isActive).length ?? 0} active`,
+      icon: Package,
+      href: "/admin/products",
+    },
+    {
+      label: "Portfolio Projects",
+      value: portfolioProjects?.length ?? "—",
+      subLabel: `${portfolioProjects?.filter(p => p.isAwarded).length ?? 0} awarded`,
+      icon: ImageIcon,
+      href: "/admin/portfolio",
+    },
   ];
 
   return (
@@ -25,7 +44,7 @@ export default function AdminDashboard() {
         </Link>
       </div>
 
-      {/* Stats Grid */}
+      {/* Business Stats Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
         {statsLoading ? (
           Array.from({ length: 4 }).map((_, i) => <div key={i} className="h-32 bg-card border border-border animate-pulse"></div>)
@@ -57,6 +76,31 @@ export default function AdminDashboard() {
         )}
       </div>
 
+      {/* Catalog Quick Stats */}
+      <div>
+        <h2 className="text-xl font-display font-bold uppercase tracking-tight mb-4">Catalog</h2>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          {catalogCards.map((card, i) => (
+            <div key={i} className="bg-card border border-border p-6 flex items-center gap-6 group relative overflow-hidden">
+              <div className="w-14 h-14 bg-secondary flex items-center justify-center text-primary shrink-0">
+                <card.icon className="w-6 h-6" />
+              </div>
+              <div className="flex-1">
+                <div className="text-4xl font-display font-bold">{card.value}</div>
+                <div className="text-xs uppercase tracking-widest text-muted-foreground mt-1">{card.label}</div>
+                <div className="text-xs text-muted-foreground/60 mt-0.5">{card.subLabel}</div>
+              </div>
+              <Link href={card.href} className="absolute inset-0 z-10">
+                <span className="sr-only">Manage {card.label}</span>
+              </Link>
+              <div className="absolute right-6 opacity-0 group-hover:opacity-100 transition-opacity text-primary">
+                <ArrowRight className="w-5 h-5" />
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+
       {/* Pipeline */}
       <div>
         <h2 className="text-xl font-display font-bold uppercase tracking-tight mb-6">Production Pipeline</h2>
@@ -68,10 +112,9 @@ export default function AdminDashboard() {
           ) : (
             <div className="space-y-6">
               {pipeline?.map((stage) => {
-                // Determine icon and color based on stage
                 let Icon = ClipboardList;
                 let colorClass = "text-blue-500 bg-blue-500/10";
-                
+
                 if (stage.status.includes("quoted")) { Icon = FileText; colorClass = "text-yellow-500 bg-yellow-500/10"; }
                 if (stage.status.includes("deposit")) { Icon = DollarSign; colorClass = "text-green-500 bg-green-500/10"; }
                 if (stage.status.includes("fabrication")) { Icon = Hammer; colorClass = "text-primary bg-primary/10"; }
@@ -105,4 +148,3 @@ export default function AdminDashboard() {
     </div>
   );
 }
-

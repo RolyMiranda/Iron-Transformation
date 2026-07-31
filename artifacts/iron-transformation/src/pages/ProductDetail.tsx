@@ -13,7 +13,8 @@ import { useTranslation } from "react-i18next";
 
 export default function ProductDetail() {
   const { id } = useParams<{ id: string }>();
-  const { data: product, isLoading } = useGetProduct(Number(id), { query: { enabled: !!id } });
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { data: product, isLoading } = useGetProduct(Number(id), { query: { enabled: !!id } as any });
   const { addItem } = useCart();
   const { toast } = useToast();
   const [, setLocation] = useLocation();

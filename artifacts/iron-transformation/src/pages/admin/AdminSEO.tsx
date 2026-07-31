@@ -170,6 +170,7 @@ function PageEditor({
         if (data.error) { setAiError(parseAiError(data.error)); return true; }
         if (data.content) result += data.content;
         if (data.done) setForm((prev) => ({ ...prev, [field]: result.trim() }));
+        return;
       });
     } catch (e: any) {
       setAiError(e.message ?? "Error de red");
@@ -199,6 +200,7 @@ function PageEditor({
             setAiError("La IA devolvió un formato inesperado. Intenta de nuevo.");
           }
         }
+        return;
       });
     } catch (e: any) {
       setAiError(e.message ?? "Error de red");

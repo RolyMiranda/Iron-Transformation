@@ -5,7 +5,8 @@ import { useTranslation } from "react-i18next";
 
 export default function ProjectDetail() {
   const { id } = useParams<{ id: string }>();
-  const { data: project, isLoading } = useGetPortfolioProject(Number(id), { query: { enabled: !!id } });
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { data: project, isLoading } = useGetPortfolioProject(Number(id), { query: { enabled: !!id } as any });
   const { t } = useTranslation();
 
   if (isLoading) {

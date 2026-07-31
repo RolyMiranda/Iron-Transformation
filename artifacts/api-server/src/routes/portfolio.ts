@@ -5,8 +5,26 @@ import {
   ListPortfolioQueryParams,
   GetPortfolioProjectParams,
 } from "@workspace/api-zod";
+import { z } from "zod";
+import { adminAuth } from "../middleware/adminAuth";
 
 const router: IRouter = Router();
+
+const PortfolioBody = z.object({
+  title: z.string().min(1, "Title is required"),
+  type: z.string().min(1, "Type is required"),
+  style: z.string().min(1, "Style is required"),
+  material: z.string().min(1, "Material is required"),
+  city: z.string().min(1, "City is required"),
+  description: z.string().optional().nullable(),
+  challenge: z.string().optional().nullable(),
+  beforeImages: z.array(z.string()).optional().default([]),
+  afterImages: z.array(z.string()).optional().default([]),
+  isAwarded: z.boolean().optional().default(false),
+  relatedProductId: z.number().optional().nullable(),
+});
+
+// ── Public reads ───────────────────────────────────────────────────────────
 
 router.get("/portfolio", async (req, res): Promise<void> => {
   const query = ListPortfolioQueryParams.safeParse(req.query);
@@ -41,6 +59,56 @@ router.get("/portfolio/:id", async (req, res): Promise<void> => {
     return;
   }
   res.json(project);
+});
+
+// ── Admin mutations (require auth) ─────────────────────────────────────────
+
+router.post("/portfolio", adminAuth, async (req, res): Promise<void> => {
+  const body = PortfolioBody.safeParse(req.body);
+  if (!body.success) {
+    res.status(400).json({ error: body.error.message });
+    return;
+  }
+  const [project] = await db.insert(portfolioTable).values(body.data).returning();
+  res.status(201).json(project);
+});
+
+router.patch("/portfolio/:id", adminAuth, async (req, res): Promise<void> => {
+  const params = GetPortfolioProjectParams.safeParse(req.params);
+  if (!params.success) {
+    res.status(400).json({ error: params.error.message });
+    return;
+  }
+  const body = PortfolioBody.partial().safeParse(req.body);
+  if (!body.success) {
+    res.status(400).json({ error: body.error.message });
+    return;
+  }
+  const [updated] = await db
+    .update(portfolioTable)
+    .set({ ...body.data, updatedAt: new Date() })
+    .where(eq(portfolioTable.id, params.data.id))
+    .returning();
+  if (!updated) {
+    res.status(404).json({ error: "Portfolio project not found" });
+    return;
+  }
+  res.json(updated);
+});
+
+router.delete("/portfolio/:id", adminAuth, async (req, res): Promise<void> => {
+  const params = GetPortfolioProjectParams.safeParse(req.params);
+  if (!params.success) {
+    res.status(400).json({ error: params.error.message });
+    return;
+  }
+  const existing = await db.select({ id: portfolioTable.id }).from(portfolioTable).where(eq(portfolioTable.id, params.data.id));
+  if (!existing.length) {
+    res.status(404).json({ error: "Portfolio project not found" });
+    return;
+  }
+  await db.delete(portfolioTable).where(eq(portfolioTable.id, params.data.id));
+  res.sendStatus(204);
 });
 
 export default router;

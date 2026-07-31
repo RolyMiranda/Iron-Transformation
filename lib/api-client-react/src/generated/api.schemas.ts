@@ -29,8 +29,12 @@ export interface Product {
   imageUrls: string[];
   isCustom: boolean;
   isActive: boolean;
+  isFeatured: boolean;
+  isShopItem: boolean;
   /** @nullable */
   specs?: string | null;
+  createdAt: string;
+  updatedAt: string;
 }
 
 export interface PortfolioProject {
@@ -49,6 +53,8 @@ export interface PortfolioProject {
   isAwarded: boolean;
   /** @nullable */
   relatedProductId?: number | null;
+  createdAt: string;
+  updatedAt: string;
 }
 
 export interface Quote {

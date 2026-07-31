@@ -123,7 +123,7 @@ router.get("/seo/sitemap", async (req, res): Promise<void> => {
 
   const now = new Date().toISOString().split("T")[0];
 
-  const staticUrls = [
+  const staticUrls: Array<{ loc: string; priority: string; changefreq: string; lastmod?: string }> = [
     { loc: siteUrl, priority: "1.0", changefreq: "weekly" },
     { loc: `${siteUrl}/catalog`, priority: "0.9", changefreq: "weekly" },
     { loc: `${siteUrl}/portfolio`, priority: "0.8", changefreq: "weekly" },

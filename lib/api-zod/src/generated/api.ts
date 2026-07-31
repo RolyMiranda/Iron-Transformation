@@ -40,7 +40,11 @@ export const ListProductsResponseItem = zod.object({
   "imageUrls": zod.array(zod.string()),
   "isCustom": zod.boolean(),
   "isActive": zod.boolean(),
-  "specs": zod.string().nullish()
+  "isFeatured": zod.boolean(),
+  "isShopItem": zod.boolean(),
+  "specs": zod.string().nullish(),
+  "createdAt": zod.string(),
+  "updatedAt": zod.string()
 })
 export const ListProductsResponse = zod.array(ListProductsResponseItem)
 
@@ -61,7 +65,11 @@ export const GetFeaturedProductsResponseItem = zod.object({
   "imageUrls": zod.array(zod.string()),
   "isCustom": zod.boolean(),
   "isActive": zod.boolean(),
-  "specs": zod.string().nullish()
+  "isFeatured": zod.boolean(),
+  "isShopItem": zod.boolean(),
+  "specs": zod.string().nullish(),
+  "createdAt": zod.string(),
+  "updatedAt": zod.string()
 })
 export const GetFeaturedProductsResponse = zod.array(GetFeaturedProductsResponseItem)
 
@@ -86,7 +94,11 @@ export const GetProductResponse = zod.object({
   "imageUrls": zod.array(zod.string()),
   "isCustom": zod.boolean(),
   "isActive": zod.boolean(),
-  "specs": zod.string().nullish()
+  "isFeatured": zod.boolean(),
+  "isShopItem": zod.boolean(),
+  "specs": zod.string().nullish(),
+  "createdAt": zod.string(),
+  "updatedAt": zod.string()
 })
 
 
@@ -120,7 +132,9 @@ export const ListPortfolioResponseItem = zod.object({
   "beforeImages": zod.array(zod.string()),
   "afterImages": zod.array(zod.string()),
   "isAwarded": zod.boolean(),
-  "relatedProductId": zod.number().nullish()
+  "relatedProductId": zod.number().nullish(),
+  "createdAt": zod.string(),
+  "updatedAt": zod.string()
 })
 export const ListPortfolioResponse = zod.array(ListPortfolioResponseItem)
 
@@ -144,7 +158,9 @@ export const GetPortfolioProjectResponse = zod.object({
   "beforeImages": zod.array(zod.string()),
   "afterImages": zod.array(zod.string()),
   "isAwarded": zod.boolean(),
-  "relatedProductId": zod.number().nullish()
+  "relatedProductId": zod.number().nullish(),
+  "createdAt": zod.string(),
+  "updatedAt": zod.string()
 })
 
 
