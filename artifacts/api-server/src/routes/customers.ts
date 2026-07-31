@@ -13,7 +13,9 @@ const CustomerBody = z.object({
   address: z.string().optional().nullable(),
   city: z.string().optional().nullable(),
   isLead: z.boolean().optional().default(false),
+  leadStatus: z.enum(["new", "contacted", "qualified", "quoted", "won", "lost"]).optional().default("new"),
   source: z.string().optional().nullable(),
+  notes: z.string().optional().nullable(),
 });
 
 // ── Admin-only: full customer CRUD ────────────────────────────────────────
@@ -33,6 +35,46 @@ router.post("/customers", adminAuth, async (req, res): Promise<void> => {
     return;
   }
   const [customer] = await db.insert(customersTable).values(body.data).returning();
+  res.status(201).json({ ...customer, createdAt: customer.createdAt.toISOString() });
+});
+
+// Public quote flow: keep the CRM record in sync with every new inquiry.
+router.post("/customers/lead", async (req, res): Promise<void> => {
+  const body = CustomerBody.pick({
+    name: true,
+    email: true,
+    phone: true,
+    city: true,
+    source: true,
+  }).safeParse(req.body);
+  if (!body.success) {
+    res.status(400).json({ error: body.error.message });
+    return;
+  }
+
+  const [existing] = await db.select().from(customersTable).where(eq(customersTable.email, body.data.email));
+  if (existing) {
+    const [updated] = await db.update(customersTable)
+      .set({
+        name: body.data.name,
+        phone: body.data.phone ?? existing.phone,
+        city: body.data.city ?? existing.city,
+        isLead: true,
+        leadStatus: existing.leadStatus === "won" ? existing.leadStatus : "new",
+        source: body.data.source ?? existing.source,
+        updatedAt: new Date(),
+      })
+      .where(eq(customersTable.id, existing.id))
+      .returning();
+    res.json({ ...updated, createdAt: updated.createdAt.toISOString() });
+    return;
+  }
+
+  const [customer] = await db.insert(customersTable).values({
+    ...body.data,
+    isLead: true,
+    leadStatus: "new",
+  }).returning();
   res.status(201).json({ ...customer, createdAt: customer.createdAt.toISOString() });
 });
 

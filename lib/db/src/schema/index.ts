@@ -6,3 +6,4 @@ export * from "./customers";
 export * from "./reviews";
 export * from "./seo";
 export * from "./social";
+export * from "./analytics";

@@ -31,8 +31,10 @@ import AdminCustomers from '@/pages/admin/AdminCustomers';
 import AdminReviews from '@/pages/admin/AdminReviews';
 import AdminSEO from '@/pages/admin/AdminSEO';
 import AdminSocial from '@/pages/admin/AdminSocial';
+import AdminAnalytics from '@/pages/admin/AdminAnalytics';
 import AdminLogin from '@/pages/admin/AdminLogin';
 import ReviewPage from '@/pages/ReviewPage';
+import CityServicePage from '@/pages/CityServicePage';
 
 const queryClient = new QueryClient();
 
@@ -68,6 +70,9 @@ function Router() {
       </Route>
       <Route path="/admin/customers">
         {() => <LayoutWrapper path="/admin"><AdminCustomers /></LayoutWrapper>}
+      </Route>
+      <Route path="/admin/analytics">
+        {() => <LayoutWrapper path="/admin"><AdminAnalytics /></LayoutWrapper>}
       </Route>
       <Route path="/admin/reviews">
         {() => <LayoutWrapper path="/admin"><AdminReviews /></LayoutWrapper>}
@@ -110,6 +115,9 @@ function Router() {
       </Route>
       <Route path="/portfolio/:id">
         {() => <LayoutWrapper path="/portfolio"><ProjectDetail /></LayoutWrapper>}
+      </Route>
+      <Route path="/services/:city">
+        {() => <LayoutWrapper path="/services"><CityServicePage /></LayoutWrapper>}
       </Route>
       <Route path="/quote">
         {() => <LayoutWrapper path="/quote"><QuoteConfigurator /></LayoutWrapper>}

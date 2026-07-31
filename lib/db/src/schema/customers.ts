@@ -10,7 +10,9 @@ export const customersTable = pgTable("customers", {
   address: text("address"),
   city: text("city"),
   isLead: boolean("is_lead").notNull().default(false),
+  leadStatus: text("lead_status").notNull().default("new"),
   source: text("source"),
+  notes: text("notes"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow().$onUpdate(() => new Date()),
 });

@@ -32,6 +32,30 @@ export function useSEO({ title, description, canonical, noindex = false }: SEOOp
     }
     metaDesc.content = description ?? defaultDesc;
 
+    let ogTitle = document.querySelector<HTMLMetaElement>('meta[property="og:title"]');
+    if (!ogTitle) {
+      ogTitle = document.createElement("meta");
+      ogTitle.setAttribute("property", "og:title");
+      document.head.appendChild(ogTitle);
+    }
+    ogTitle.content = fullTitle;
+
+    let ogDescription = document.querySelector<HTMLMetaElement>('meta[property="og:description"]');
+    if (!ogDescription) {
+      ogDescription = document.createElement("meta");
+      ogDescription.setAttribute("property", "og:description");
+      document.head.appendChild(ogDescription);
+    }
+    ogDescription.content = description ?? defaultDesc;
+
+    let ogUrl = document.querySelector<HTMLMetaElement>('meta[property="og:url"]');
+    if (!ogUrl) {
+      ogUrl = document.createElement("meta");
+      ogUrl.setAttribute("property", "og:url");
+      document.head.appendChild(ogUrl);
+    }
+    ogUrl.content = canonical ?? window.location.href;
+
     // Canonical
     let link = document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
     if (canonical) {

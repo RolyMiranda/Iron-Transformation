@@ -21,6 +21,13 @@ import { logger } from "./lib/logger";
 function buildAllowedOrigins(): Set<string> {
   const origins = new Set<string>();
 
+  // The Replit preview proxy can present the browser origin as localhost
+  // rather than the configured Replit dev domain. Keep these local-only.
+  if (process.env.NODE_ENV !== "production") {
+    origins.add("http://localhost");
+    origins.add("http://127.0.0.1");
+  }
+
   const devDomain = process.env.REPLIT_DEV_DOMAIN;
   if (devDomain) origins.add(`https://${devDomain}`);
 

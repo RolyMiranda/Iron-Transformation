@@ -1,0 +1,2 @@
+- [Preview proxy y CORS](preview-cors.md) — el proxy local puede presentar `127.0.0.1`; permitirlo solo en desarrollo evita romper eventos same-origin.
+- [OpenAPI y Zod](openapi-zod-compatibility.md) — mantener formatos de email compatibles con la versión instalada del generador antes de regenerar clientes.

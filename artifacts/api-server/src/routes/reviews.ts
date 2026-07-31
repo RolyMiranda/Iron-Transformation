@@ -55,7 +55,7 @@ router.patch("/review-requests/:id", adminAuth, async (req, res): Promise<void> 
   const id = parseInt(raw, 10);
   if (isNaN(id)) { res.status(400).json({ error: "Invalid id" }); return; }
   // `optOut` field is a UI convenience; the source of truth is `status`.
-  const { status } = req.body as { status?: string; optOut?: boolean };
+  const { status, isPublished } = req.body as { status?: string; optOut?: boolean; isPublished?: boolean };
   if (!status) { res.status(400).json({ error: "status is required" }); return; }
   if (!ALLOWED_STATUSES.has(status)) {
     res.status(400).json({ error: `Invalid status. Allowed: ${[...ALLOWED_STATUSES].join(", ")}` });
@@ -64,7 +64,7 @@ router.patch("/review-requests/:id", adminAuth, async (req, res): Promise<void> 
 
   const [updated] = await db
     .update(reviewRequestsTable)
-    .set({ status })
+    .set({ status, ...(typeof isPublished === "boolean" ? { isPublished } : {}) })
     .where(eq(reviewRequestsTable.id, id))
     .returning();
   if (!updated) { res.status(404).json({ error: "Not found" }); return; }
@@ -189,6 +189,16 @@ router.get("/review-settings", async (_req, res): Promise<void> => {
     yelpUrl: null,
     platformOrder: ["google", "facebook", "yelp"],
   });
+});
+
+// Public testimonials shown on the marketing site. Only approved submitted reviews are exposed.
+router.get("/testimonials", async (_req, res): Promise<void> => {
+  const reviews = await db
+    .select()
+    .from(reviewRequestsTable)
+    .where(eq(reviewRequestsTable.isPublished, true))
+    .orderBy(reviewRequestsTable.createdAt);
+  res.json(reviews.filter((review) => review.status === "submitted" && review.rating && review.reviewText));
 });
 
 // ── Admin: update review settings ─────────────────────────────────────────

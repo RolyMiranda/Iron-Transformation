@@ -1,0 +1,26 @@
+export type AnalyticsEventName =
+  | "page_view"
+  | "quote_started"
+  | "quote_submitted"
+  | "phone_click"
+  | "whatsapp_click"
+  | "portfolio_view";
+
+const BASE = import.meta.env.BASE_URL?.replace(/\/$/, "") || "";
+
+export function trackEvent(
+  eventName: AnalyticsEventName,
+  metadata?: Record<string, string | number | boolean | null>,
+) {
+  void fetch(`${BASE}/api/analytics/events`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    credentials: "include",
+    keepalive: true,
+    body: JSON.stringify({
+      eventName,
+      pagePath: window.location.pathname,
+      metadata,
+    }),
+  }).catch(() => undefined);
+}

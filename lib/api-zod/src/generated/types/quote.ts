@@ -12,6 +12,8 @@ export interface Quote {
   customerEmail: string;
   /** @nullable */
   customerPhone?: string | null;
+  /** @nullable */
+  city?: string | null;
   projectType: string;
   style: string;
   material: string;
@@ -30,5 +32,6 @@ export interface Quote {
   /** @nullable */
   notes?: string | null;
   contactPreference: string;
+  imageUrls: string[];
   createdAt: string;
 }

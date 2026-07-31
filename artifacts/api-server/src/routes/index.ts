@@ -10,6 +10,7 @@ import adminRouter from "./admin";
 import reviewsRouter from "./reviews";
 import seoRouter from "./seo";
 import socialRouter from "./social";
+import analyticsRouter from "./analytics";
 
 const router: IRouter = Router();
 
@@ -24,5 +25,6 @@ router.use(adminRouter);
 router.use(reviewsRouter);
 router.use(seoRouter);
 router.use(socialRouter);
+router.use(analyticsRouter);
 
 export default router;

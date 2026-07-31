@@ -91,7 +91,7 @@ function TrackingTab({ settings }: { settings: any }) {
           <tr>
             <th className="px-5 py-3 font-bold">Client / Order</th>
             <th className="px-5 py-3 font-bold">Status</th>
-            <th className="px-5 py-3 font-bold">Submitted</th>
+            <th className="px-5 py-3 font-bold">Published</th>
             <th className="px-5 py-3 font-bold text-right">Actions</th>
           </tr>
         </thead>
@@ -108,7 +108,15 @@ function TrackingTab({ settings }: { settings: any }) {
                 <StatusBadge status={r.status} />
                 {r.optOut && <div className="text-[10px] text-muted-foreground mt-1">Opted out</div>}
               </td>
-              <td className="px-5 py-3 text-xs text-muted-foreground">{fmt(r.createdAt)}</td>
+              <td className="px-5 py-3">
+                {r.isPublished ? (
+                  <span className="inline-flex items-center gap-1 text-[10px] uppercase tracking-widest font-bold text-green-500">
+                    <CheckCircle2 className="w-3 h-3" /> Home
+                  </span>
+                ) : (
+                  <span className="text-xs text-muted-foreground">{fmt(r.createdAt)}</span>
+                )}
+              </td>
               <td className="px-5 py-3">
                 <div className="flex items-center gap-1 justify-end flex-wrap">
                   {/* Mark SMS sent */}
@@ -139,6 +147,15 @@ function TrackingTab({ settings }: { settings: any }) {
                       className="p-1.5 text-green-500 hover:bg-green-500/10 border border-transparent hover:border-green-500/30 transition-all"
                     >
                       <CheckCircle2 className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                  {r.status === "submitted" && (
+                    <button
+                      onClick={() => patch.mutate({ id: r.id, body: { status: "submitted", isPublished: !r.isPublished } })}
+                      title={r.isPublished ? "Remove from Home" : "Publish on Home"}
+                      className={`p-1.5 border border-transparent transition-all ${r.isPublished ? "text-green-500 hover:bg-green-500/10" : "text-primary hover:bg-primary/10"}`}
+                    >
+                      <Eye className="w-3.5 h-3.5" />
                     </button>
                   )}
                   {/* Copy review link */}

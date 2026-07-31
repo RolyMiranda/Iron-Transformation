@@ -1,8 +1,9 @@
 import { Link } from "wouter";
 import { ArrowRight, ArrowUpRight, ShieldCheck, Hammer, Ruler, Star, MapPin, Phone, Clock, CheckCircle2, ChevronRight } from "lucide-react";
-import { useGetFeaturedProducts } from "@workspace/api-client-react";
+import { useGetFeaturedProducts, useListTestimonials } from "@workspace/api-client-react";
 import { useSEO } from "@/hooks/useSEO";
 import { useTranslation } from "react-i18next";
+import { trackEvent } from "@/lib/analytics";
 
 const railingImg = "/images/railing-exterior-aluminum.jpg";
 const outdoorRailingImg = "/images/railing-exterior-aluminum.jpg";
@@ -53,6 +54,16 @@ export default function Home() {
   });
 
   const { data: featuredProducts, isLoading } = useGetFeaturedProducts();
+  const { data: publishedTestimonials } = useListTestimonials();
+  const displayTestimonials = publishedTestimonials?.length
+    ? publishedTestimonials.map((review) => ({
+        name: review.customerName,
+        location: "Tampa Bay, FL",
+        rating: review.rating,
+        text: review.reviewText,
+        project: "Verified customer review",
+      }))
+    : TESTIMONIALS;
 
   const SERVICES = [
     { slug: "railings", titleKey: "home.svc_railings_title", shortKey: "home.svc_railings_short", descKey: "home.svc_railings_desc", img: outdoorRailingImg, href: "/catalog?category=railings" },
@@ -323,7 +334,7 @@ export default function Home() {
             </h2>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {TESTIMONIALS.map((rev) => (
+            {displayTestimonials.slice(0, 3).map((rev) => (
               <div key={rev.name} className="p-8 border border-border bg-background flex flex-col gap-5">
                 <div className="flex gap-1">
                   {[...Array(rev.rating)].map((_, i) => <Star key={i} className="w-4 h-4 fill-primary text-primary" />)}
@@ -367,12 +378,15 @@ export default function Home() {
             </div>
             <div>
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-                {SERVICE_AREAS.map((city) => (
-                  <div key={city} className="flex items-center gap-2 px-4 py-3 border border-border bg-card text-sm">
+               {SERVICE_AREAS.map((city) => {
+                 const slug = city.toLowerCase().replace(/\./g, "").replace(/\s+/g, "-");
+                 return (
+                  <Link key={city} href={`/services/${slug}`} className="flex items-center gap-2 px-4 py-3 border border-border bg-card text-sm hover:border-primary hover:text-primary transition-colors">
                     <MapPin className="w-3.5 h-3.5 text-primary shrink-0" />
                     <span className="font-medium">{city}</span>
-                  </div>
-                ))}
+                  </Link>
+                 );
+               })}
               </div>
               <p className="text-xs text-muted-foreground mt-4 uppercase tracking-wide">{t("home.areas_note")}</p>
             </div>

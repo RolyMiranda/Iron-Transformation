@@ -12,6 +12,7 @@ export const reviewRequestsTable = pgTable("review_requests", {
   status: text("status").notNull().default("pending"), // pending | submitted
   rating: integer("rating"),
   reviewText: text("review_text"),
+  isPublished: boolean("is_published").notNull().default(false),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 

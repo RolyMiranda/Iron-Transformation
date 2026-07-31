@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useListQuotes, useUpdateQuote } from "@workspace/api-client-react";
-import { Search, Eye, Filter } from "lucide-react";
+import { Search, Eye, Filter, Image as ImageIcon } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { useQueryClient } from "@tanstack/react-query";
 
@@ -66,12 +66,18 @@ export default function AdminQuotes() {
                       <div className="font-bold">{quote.customerName}</div>
                       <div className="text-xs text-muted-foreground">{quote.customerEmail}</div>
                       {quote.customerPhone && <div className="text-xs text-muted-foreground">{quote.customerPhone}</div>}
+                      {quote.city && <div className="text-xs text-primary/70">{quote.city}</div>}
                     </td>
                     <td className="px-6 py-4">
                       <div className="font-bold uppercase tracking-widest text-[10px] text-primary">{quote.projectType}</div>
                       <div className="text-muted-foreground">{quote.style} • {quote.material}</div>
                       {quote.width && quote.height && (
                         <div className="text-xs text-muted-foreground mt-1">Dims: {quote.width}' x {quote.height}' ({quote.sections} sections)</div>
+                      )}
+                      {!!quote.imageUrls?.length && (
+                        <div className="flex items-center gap-1 text-xs text-primary mt-2">
+                          <ImageIcon className="w-3 h-3" /> {quote.imageUrls.length} photo{quote.imageUrls.length === 1 ? "" : "s"}
+                        </div>
                       )}
                     </td>
                     <td className="px-6 py-4 font-mono">
@@ -97,9 +103,15 @@ export default function AdminQuotes() {
                       </select>
                     </td>
                     <td className="px-6 py-4 text-right">
-                      <button className="p-2 text-muted-foreground hover:text-primary transition-colors inline-flex items-center gap-2 text-xs font-bold uppercase tracking-widest">
-                        <Eye className="w-4 h-4" /> View
-                      </button>
+                      {!!quote.imageUrls?.length && (
+                        <div className="flex justify-end gap-1">
+                          {quote.imageUrls.slice(0, 3).map((url, index) => (
+                            <a key={url} href={url} target="_blank" rel="noopener noreferrer" title={`Open photo ${index + 1}`}>
+                              <img src={url} alt={`Quote photo ${index + 1}`} className="w-10 h-10 object-cover border border-border hover:border-primary" />
+                            </a>
+                          ))}
+                        </div>
+                      )}
                     </td>
                   </tr>
                 ))

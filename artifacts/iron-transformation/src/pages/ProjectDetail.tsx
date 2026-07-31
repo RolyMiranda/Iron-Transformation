@@ -2,12 +2,25 @@ import { useParams, Link } from "wouter";
 import { useGetPortfolioProject } from "@workspace/api-client-react";
 import { ArrowLeft, MapPin, Hammer } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import { useEffect } from "react";
+import { useSEO } from "@/hooks/useSEO";
+import { trackEvent } from "@/lib/analytics";
 
 export default function ProjectDetail() {
   const { id } = useParams<{ id: string }>();
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const { data: project, isLoading } = useGetPortfolioProject(Number(id), { query: { enabled: !!id } as any });
   const { t } = useTranslation();
+
+  useEffect(() => {
+    if (project) trackEvent("portfolio_view", { projectId: project.id, city: project.city });
+  }, [project]);
+
+  useSEO({
+    title: project ? `${project.title} – Custom Ironwork in ${project.city}` : "Ironwork Case Study",
+    description: project?.description ?? `See the before and after transformation for ${project?.title ?? "this custom ironwork project"} in ${project?.city ?? "Tampa Bay"}.`,
+    canonical: project ? `https://irontransformation.com/portfolio/${project.id}` : undefined,
+  });
 
   if (isLoading) {
     return <div className="min-h-screen bg-background pt-32 px-6"><div className="container mx-auto animate-pulse h-96 bg-card border border-border" /></div>;

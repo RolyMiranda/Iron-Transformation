@@ -7,10 +7,15 @@
  */
 
 export * from './adminStats';
+export * from './analyticsEventInput';
+export * from './analyticsEventInputEventName';
+export * from './analyticsEventInputMetadata';
 export * from './customer';
 export * from './errorEnvelope';
 export * from './errorResponse';
+export * from './getAnalyticsSummary200';
 export * from './healthStatus';
+export * from './leadInput';
 export * from './listPortfolioParams';
 export * from './listProductsParams';
 export * from './listQuotesParams';
@@ -25,5 +30,6 @@ export * from './quoteUpdate';
 export * from './seoImageAlt';
 export * from './seoPage';
 export * from './seoSettings';
+export * from './testimonial';
 export * from './uploadUrlRequest';
 export * from './uploadUrlResponse';

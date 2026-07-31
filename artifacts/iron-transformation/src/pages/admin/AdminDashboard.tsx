@@ -1,4 +1,4 @@
-import { useGetAdminStats, useGetProjectPipeline, useListProducts, useListPortfolio } from "@workspace/api-client-react";
+import { useGetAdminStats, useGetProjectPipeline, useListProducts, useListPortfolio, useGetAnalyticsSummary } from "@workspace/api-client-react";
 import { DollarSign, FileText, ClipboardList, Hammer, CheckCircle2, TrendingUp, Users, ArrowRight, Package, ImageIcon } from "lucide-react";
 import { Link } from "wouter";
 
@@ -7,6 +7,7 @@ export default function AdminDashboard() {
   const { data: pipeline, isLoading: pipelineLoading } = useGetProjectPipeline();
   const { data: products } = useListProducts({});
   const { data: portfolioProjects } = useListPortfolio();
+  const { data: analytics } = useGetAnalyticsSummary();
 
   const statCards = [
     { label: "Total Revenue", value: stats?.totalRevenue ? `$${stats.totalRevenue.toLocaleString()}` : "$0", icon: DollarSign, trend: "+12%" },
@@ -74,6 +75,25 @@ export default function AdminDashboard() {
             </div>
           ))
         )}
+      </div>
+
+      {/* Catalog Quick Stats */}
+      <div>
+        <h2 className="text-xl font-display font-bold uppercase tracking-tight mb-4">Conversion Analytics · Last 30 Days</h2>
+        <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
+          {[
+            ["Quote submissions", analytics?.quote_submitted ?? 0],
+            ["Quote starts", analytics?.quote_started ?? 0],
+            ["Phone clicks", analytics?.phone_click ?? 0],
+            ["WhatsApp clicks", analytics?.whatsapp_click ?? 0],
+            ["Portfolio views", analytics?.portfolio_view ?? 0],
+          ].map(([label, value]) => (
+            <div key={String(label)} className="bg-card border border-border p-5">
+              <div className="text-3xl font-display font-bold text-primary">{String(value)}</div>
+              <div className="text-[10px] uppercase tracking-widest text-muted-foreground mt-2">{String(label)}</div>
+            </div>
+          ))}
+        </div>
       </div>
 
       {/* Catalog Quick Stats */}

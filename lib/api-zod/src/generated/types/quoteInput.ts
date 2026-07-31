@@ -10,6 +10,7 @@ export interface QuoteInput {
   customerName: string;
   customerEmail: string;
   customerPhone?: string;
+  city?: string;
   projectType: string;
   style: string;
   material: string;
@@ -19,4 +20,5 @@ export interface QuoteInput {
   sections?: number;
   notes?: string;
   contactPreference?: string;
+  imageUrls?: string[];
 }

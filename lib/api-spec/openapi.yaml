@@ -17,6 +17,8 @@ tags:
   - name: admin
   - name: Storage
     description: Object storage upload and serving endpoints.
+  - name: testimonials
+  - name: analytics
 paths:
   /healthz:
     get:
@@ -278,6 +280,75 @@ paths:
                 items:
                   $ref: "#/components/schemas/Customer"
 
+  /customers/lead:
+    post:
+      operationId: createLead
+      tags: [customers]
+      summary: Create or update a lead from a public inquiry
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LeadInput"
+      responses:
+        "201":
+          description: Lead created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Customer"
+        "200":
+          description: Existing lead updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Customer"
+
+  /testimonials:
+    get:
+      operationId: listTestimonials
+      tags: [testimonials]
+      summary: List approved customer testimonials
+      responses:
+        "200":
+          description: Approved testimonials
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Testimonial"
+
+  /analytics/events:
+    post:
+      operationId: createAnalyticsEvent
+      tags: [analytics]
+      summary: Record a public conversion event
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AnalyticsEventInput"
+      responses:
+        "204":
+          description: Event recorded
+
+  /analytics/summary:
+    get:
+      operationId: getAnalyticsSummary
+      tags: [analytics]
+      summary: Get the last 30 days of conversion events
+      responses:
+        "200":
+          description: Analytics summary
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+
   # ── Admin ──────────────────────────────────────────────────────────────────
   /admin/stats:
     get:
@@ -411,7 +482,11 @@ components:
           type: boolean
         specs:
           type: ["string", "null"]
-      required: [id, name, category, style, material, finish, imageUrls, isCustom, isActive]
+        isFeatured:
+          type: boolean
+        isShopItem:
+          type: boolean
+      required: [id, name, category, style, material, finish, imageUrls, isCustom, isActive, isFeatured, isShopItem]
 
     PortfolioProject:
       type: object
@@ -457,6 +532,8 @@ components:
           type: string
         customerPhone:
           type: ["string", "null"]
+        city:
+          type: ["string", "null"]
         projectType:
           type: string
         style:
@@ -481,9 +558,13 @@ components:
           type: ["string", "null"]
         contactPreference:
           type: string
+        imageUrls:
+          type: array
+          items:
+            type: string
         createdAt:
           type: string
-      required: [id, customerName, customerEmail, projectType, style, material, finish, status, contactPreference, createdAt]
+      required: [id, customerName, customerEmail, projectType, style, material, finish, status, contactPreference, imageUrls, createdAt]
 
     QuoteInput:
       type: object
@@ -493,6 +574,8 @@ components:
         customerEmail:
           type: string
         customerPhone:
+          type: string
+        city:
           type: string
         projectType:
           type: string
@@ -512,6 +595,10 @@ components:
           type: string
         contactPreference:
           type: string
+        imageUrls:
+          type: array
+          items:
+            type: string
       required: [customerName, customerEmail, projectType, style, material, finish]
 
     QuoteUpdate:
@@ -573,9 +660,58 @@ components:
           type: boolean
         source:
           type: ["string", "null"]
+        leadStatus:
+          type: string
+        notes:
+          type: ["string", "null"]
         createdAt:
           type: string
-      required: [id, name, email, isLead, createdAt]
+      required: [id, name, email, isLead, leadStatus, createdAt]
+
+    LeadInput:
+      type: object
+      properties:
+        name:
+          type: string
+        email:
+          type: string
+        phone:
+          type: ["string", "null"]
+        city:
+          type: ["string", "null"]
+        source:
+          type: ["string", "null"]
+      required: [name, email]
+
+    Testimonial:
+      type: object
+      properties:
+        id:
+          type: number
+        customerName:
+          type: string
+        rating:
+          type: number
+        reviewText:
+          type: string
+        createdAt:
+          type: string
+      required: [id, customerName, rating, reviewText, createdAt]
+
+    AnalyticsEventInput:
+      type: object
+      properties:
+        eventName:
+          type: string
+          enum: [page_view, quote_started, quote_submitted, phone_click, whatsapp_click, portfolio_view]
+        pagePath:
+          type: string
+        source:
+          type: string
+        metadata:
+          type: object
+          additionalProperties: true
+      required: [eventName]
 
     AdminStats:
       type: object

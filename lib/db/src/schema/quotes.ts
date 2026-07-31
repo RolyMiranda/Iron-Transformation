@@ -1,4 +1,4 @@
-import { pgTable, text, serial, timestamp, real, integer } from "drizzle-orm/pg-core";
+import { pgTable, text, serial, timestamp, real, integer, jsonb } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod/v4";
 
@@ -7,6 +7,7 @@ export const quotesTable = pgTable("quotes", {
   customerName: text("customer_name").notNull(),
   customerEmail: text("customer_email").notNull(),
   customerPhone: text("customer_phone"),
+  city: text("city"),
   projectType: text("project_type").notNull(),
   style: text("style").notNull(),
   material: text("material").notNull(),
@@ -19,6 +20,7 @@ export const quotesTable = pgTable("quotes", {
   status: text("status").notNull().default("pending"),
   notes: text("notes"),
   contactPreference: text("contact_preference").notNull().default("email"),
+  imageUrls: jsonb("image_urls").$type<string[]>().notNull().default([]),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow().$onUpdate(() => new Date()),
 });

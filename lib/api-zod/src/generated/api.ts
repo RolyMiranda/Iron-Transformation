@@ -40,7 +40,9 @@ export const ListProductsResponseItem = zod.object({
   "imageUrls": zod.array(zod.string()),
   "isCustom": zod.boolean(),
   "isActive": zod.boolean(),
-  "specs": zod.string().nullish()
+  "specs": zod.string().nullish(),
+  "isFeatured": zod.boolean(),
+  "isShopItem": zod.boolean()
 })
 export const ListProductsResponse = zod.array(ListProductsResponseItem)
 
@@ -61,7 +63,9 @@ export const GetFeaturedProductsResponseItem = zod.object({
   "imageUrls": zod.array(zod.string()),
   "isCustom": zod.boolean(),
   "isActive": zod.boolean(),
-  "specs": zod.string().nullish()
+  "specs": zod.string().nullish(),
+  "isFeatured": zod.boolean(),
+  "isShopItem": zod.boolean()
 })
 export const GetFeaturedProductsResponse = zod.array(GetFeaturedProductsResponseItem)
 
@@ -86,7 +90,9 @@ export const GetProductResponse = zod.object({
   "imageUrls": zod.array(zod.string()),
   "isCustom": zod.boolean(),
   "isActive": zod.boolean(),
-  "specs": zod.string().nullish()
+  "specs": zod.string().nullish(),
+  "isFeatured": zod.boolean(),
+  "isShopItem": zod.boolean()
 })
 
 
@@ -160,6 +166,7 @@ export const ListQuotesResponseItem = zod.object({
   "customerName": zod.string(),
   "customerEmail": zod.string(),
   "customerPhone": zod.string().nullish(),
+  "city": zod.string().nullish(),
   "projectType": zod.string(),
   "style": zod.string(),
   "material": zod.string(),
@@ -172,6 +179,7 @@ export const ListQuotesResponseItem = zod.object({
   "status": zod.string(),
   "notes": zod.string().nullish(),
   "contactPreference": zod.string(),
+  "imageUrls": zod.array(zod.string()),
   "createdAt": zod.string()
 })
 export const ListQuotesResponse = zod.array(ListQuotesResponseItem)
@@ -184,6 +192,7 @@ export const CreateQuoteBody = zod.object({
   "customerName": zod.string(),
   "customerEmail": zod.string(),
   "customerPhone": zod.string().optional(),
+  "city": zod.string().optional(),
   "projectType": zod.string(),
   "style": zod.string(),
   "material": zod.string(),
@@ -192,7 +201,8 @@ export const CreateQuoteBody = zod.object({
   "height": zod.number().optional(),
   "sections": zod.number().optional(),
   "notes": zod.string().optional(),
-  "contactPreference": zod.string().optional()
+  "contactPreference": zod.string().optional(),
+  "imageUrls": zod.array(zod.string()).optional()
 })
 
 export const CreateQuoteResponse = zod.object({
@@ -200,6 +210,7 @@ export const CreateQuoteResponse = zod.object({
   "customerName": zod.string(),
   "customerEmail": zod.string(),
   "customerPhone": zod.string().nullish(),
+  "city": zod.string().nullish(),
   "projectType": zod.string(),
   "style": zod.string(),
   "material": zod.string(),
@@ -212,6 +223,7 @@ export const CreateQuoteResponse = zod.object({
   "status": zod.string(),
   "notes": zod.string().nullish(),
   "contactPreference": zod.string(),
+  "imageUrls": zod.array(zod.string()),
   "createdAt": zod.string()
 })
 
@@ -233,6 +245,7 @@ export const UpdateQuoteResponse = zod.object({
   "customerName": zod.string(),
   "customerEmail": zod.string(),
   "customerPhone": zod.string().nullish(),
+  "city": zod.string().nullish(),
   "projectType": zod.string(),
   "style": zod.string(),
   "material": zod.string(),
@@ -245,6 +258,7 @@ export const UpdateQuoteResponse = zod.object({
   "status": zod.string(),
   "notes": zod.string().nullish(),
   "contactPreference": zod.string(),
+  "imageUrls": zod.array(zod.string()),
   "createdAt": zod.string()
 })
 
@@ -304,9 +318,69 @@ export const ListCustomersResponseItem = zod.object({
   "city": zod.string().nullish(),
   "isLead": zod.boolean(),
   "source": zod.string().nullish(),
+  "leadStatus": zod.string(),
+  "notes": zod.string().nullish(),
   "createdAt": zod.string()
 })
 export const ListCustomersResponse = zod.array(ListCustomersResponseItem)
+
+
+/**
+ * @summary Create or update a lead from a public inquiry
+ */
+export const CreateLeadBody = zod.object({
+  "name": zod.string(),
+  "email": zod.string(),
+  "phone": zod.string().nullish(),
+  "city": zod.string().nullish(),
+  "source": zod.string().nullish()
+})
+
+export const CreateLeadResponse = zod.object({
+  "id": zod.number(),
+  "name": zod.string(),
+  "email": zod.string(),
+  "phone": zod.string().nullish(),
+  "address": zod.string().nullish(),
+  "city": zod.string().nullish(),
+  "isLead": zod.boolean(),
+  "source": zod.string().nullish(),
+  "leadStatus": zod.string(),
+  "notes": zod.string().nullish(),
+  "createdAt": zod.string()
+})
+
+
+/**
+ * @summary List approved customer testimonials
+ */
+export const ListTestimonialsResponseItem = zod.object({
+  "id": zod.number(),
+  "customerName": zod.string(),
+  "rating": zod.number(),
+  "reviewText": zod.string(),
+  "createdAt": zod.string()
+})
+export const ListTestimonialsResponse = zod.array(ListTestimonialsResponseItem)
+
+
+/**
+ * @summary Record a public conversion event
+ */
+export const CreateAnalyticsEventBody = zod.object({
+  "eventName": zod.enum(['page_view', 'quote_started', 'quote_submitted', 'phone_click', 'whatsapp_click', 'portfolio_view']),
+  "pagePath": zod.string().optional(),
+  "source": zod.string().optional(),
+  "metadata": zod.record(zod.string(), zod.unknown()).optional()
+})
+
+export const CreateAnalyticsEventResponse = zod.void()
+
+
+/**
+ * @summary Get the last 30 days of conversion events
+ */
+export const GetAnalyticsSummaryResponse = zod.record(zod.string(), zod.unknown())
 
 
 /**

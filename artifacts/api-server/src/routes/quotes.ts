@@ -1,6 +1,6 @@
 import { Router, type IRouter } from "express";
 import { eq, type SQL } from "drizzle-orm";
-import { db, quotesTable } from "@workspace/db";
+import { db, quotesTable, customersTable } from "@workspace/db";
 import {
   ListQuotesQueryParams,
   CreateQuoteBody,
@@ -43,6 +43,34 @@ router.post("/quotes", async (req, res): Promise<void> => {
     .insert(quotesTable)
     .values({ ...parsed.data, estimatedMin, estimatedMax })
     .returning();
+  const [existingCustomer] = await db
+    .select()
+    .from(customersTable)
+    .where(eq(customersTable.email, parsed.data.customerEmail));
+  if (existingCustomer) {
+    await db
+      .update(customersTable)
+      .set({
+        name: parsed.data.customerName,
+        phone: parsed.data.customerPhone ?? existingCustomer.phone,
+        city: parsed.data.city ?? existingCustomer.city,
+        isLead: true,
+        leadStatus: existingCustomer.leadStatus === "won" ? "won" : "new",
+        source: existingCustomer.source ?? "quote-form",
+        updatedAt: new Date(),
+      })
+      .where(eq(customersTable.id, existingCustomer.id));
+  } else {
+    await db.insert(customersTable).values({
+      name: parsed.data.customerName,
+      email: parsed.data.customerEmail,
+      phone: parsed.data.customerPhone ?? null,
+      city: parsed.data.city ?? null,
+      isLead: true,
+      leadStatus: "new",
+      source: "quote-form",
+    });
+  }
   res.status(201).json({ ...quote, createdAt: quote.createdAt.toISOString() });
 });
 

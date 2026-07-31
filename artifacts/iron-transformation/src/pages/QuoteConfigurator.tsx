@@ -1,4 +1,4 @@
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import { useLocation, useSearch } from "wouter";
 import { useCreateQuote } from "@workspace/api-client-react";
 import { Check, ArrowRight, ArrowLeft, Loader2, Upload, X, ImagePlus, Phone, MessageSquare, Mail } from "lucide-react";
@@ -6,6 +6,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useSEO } from "@/hooks/useSEO";
 import { useTranslation } from "react-i18next";
+import { useUpload } from "@workspace/object-storage-web";
+import { trackEvent } from "@/lib/analytics";
 
 const styleModern = "/images/railing-exterior-aluminum.jpg";
 const styleClassic = "/images/railing-classic-01.webp";
@@ -25,6 +27,10 @@ export default function QuoteConfigurator() {
   const searchString = useSearch();
   const createQuote = useCreateQuote();
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const storageBase = `${import.meta.env.BASE_URL?.replace(/\/$/, "") || ""}/api/storage`;
+  const { uploadFile, isUploading } = useUpload({
+    basePath: storageBase,
+  });
 
   const [formData, setFormData] = useState({
     projectType: "",
@@ -37,11 +43,16 @@ export default function QuoteConfigurator() {
     customerName: "",
     customerEmail: "",
     customerPhone: "",
+    city: "",
     notes: "",
     contactPreference: "call" as "call" | "email",
   });
 
   const [uploadedPhotos, setUploadedPhotos] = useState<{ name: string; url: string }[]>([]);
+
+  useEffect(() => {
+    trackEvent("quote_started");
+  }, []);
 
   const STYLE_OPTIONS = [
     { id: "Modern Minimalist", img: styleModern, descKey: "style_modern_desc" },
@@ -84,13 +95,18 @@ export default function QuoteConfigurator() {
     setFormData(prev => ({ ...prev, [field]: value }));
   };
 
-  const handlePhotoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handlePhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files;
     if (!files) return;
-    Array.from(files).forEach(file => {
-      const url = URL.createObjectURL(file);
-      setUploadedPhotos(prev => [...prev, { name: file.name, url }]);
-    });
+    for (const file of Array.from(files).slice(0, 6 - uploadedPhotos.length)) {
+      const response = await uploadFile(file);
+      if (response) {
+        setUploadedPhotos(prev => [...prev, {
+          name: file.name,
+          url: `${storageBase}${response.objectPath}`,
+        }]);
+      }
+    }
     if (fileInputRef.current) fileInputRef.current.value = "";
   };
 
@@ -116,14 +132,19 @@ export default function QuoteConfigurator() {
         customerName: formData.customerName,
         customerEmail: formData.customerEmail,
         customerPhone: formData.customerPhone,
-        notes: [
-          formData.notes,
+        imageUrls: uploadedPhotos.map((photo) => photo.url),
+         city: formData.city,
+         notes: [
+           formData.notes,
           `Preferred contact: ${contactLabel}`,
           uploadedPhotos.length ? `[${uploadedPhotos.length} photo(s) attached]` : "",
         ].filter(Boolean).join("\n\n"),
       }
     }, {
-      onSuccess: () => setStep(6),
+       onSuccess: () => {
+         trackEvent("quote_submitted", { photos: uploadedPhotos.length });
+         setStep(6);
+       },
     });
   };
 
@@ -400,11 +421,11 @@ export default function QuoteConfigurator() {
                 <label className="block text-xs uppercase tracking-widest font-bold mb-4 text-muted-foreground">
                   {t("quote.photos_label")} <span className="text-muted-foreground/50 normal-case tracking-normal font-normal">{t("quote.photos_hint")}</span>
                 </label>
-                <div onClick={() => fileInputRef.current?.click()}
+                <div onClick={() => !isUploading && fileInputRef.current?.click()}
                   className="border-2 border-dashed border-border hover:border-primary/50 transition-colors cursor-pointer p-8 flex flex-col items-center justify-center gap-3 bg-background/50 mb-4">
-                  <ImagePlus className="w-8 h-8 text-muted-foreground" />
+                   {isUploading ? <Loader2 className="w-8 h-8 text-primary animate-spin" /> : <ImagePlus className="w-8 h-8 text-muted-foreground" />}
                   <div className="text-sm text-muted-foreground text-center">
-                    <span className="font-bold text-foreground">{t("quote.photos_upload")}</span> {t("quote.photos_drop")}<br />
+                     <span className="font-bold text-foreground">{isUploading ? "Uploading…" : t("quote.photos_upload")}</span> {!isUploading && t("quote.photos_drop")}<br />
                     {t("quote.photos_types")}
                   </div>
                 </div>
@@ -451,9 +472,9 @@ export default function QuoteConfigurator() {
                         <Input type="tel" value={formData.customerPhone} onChange={e => updateForm("customerPhone", e.target.value)}
                           className="h-14 bg-background border-border rounded-none focus-visible:ring-primary" placeholder="(813) 000-0000" />
                       </div>
-                      <div className="space-y-2">
+                       <div className="space-y-2">
                         <label className="text-xs uppercase tracking-widest font-bold text-muted-foreground">{t("quote.contact_city")}</label>
-                        <Input value={formData.notes} onChange={e => updateForm("notes", e.target.value)}
+                         <Input value={formData.city} onChange={e => updateForm("city", e.target.value)}
                           className="h-14 bg-background border-border rounded-none focus-visible:ring-primary"
                           placeholder={t("quote.contact_city_ph")} />
                       </div>

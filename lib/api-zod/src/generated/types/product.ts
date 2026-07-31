@@ -24,4 +24,6 @@ export interface Product {
   isActive: boolean;
   /** @nullable */
   specs?: string | null;
+  isFeatured: boolean;
+  isShopItem: boolean;
 }

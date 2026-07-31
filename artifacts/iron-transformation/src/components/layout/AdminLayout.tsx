@@ -12,6 +12,7 @@ import {
   LogOut,
   Lock,
   Share2,
+  BarChart3,
 } from "lucide-react";
 
 const logoPath = "/favicon.svg";
@@ -46,6 +47,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     { href: "/admin/quotes", label: "Quotes", icon: ClipboardList },
     { href: "/admin/orders", label: "Orders", icon: ShoppingCart },
     { href: "/admin/customers", label: "Customers", icon: Users },
+    { href: "/admin/analytics", label: "Analytics", icon: BarChart3 },
     { href: "/admin/reviews", label: "Reviews", icon: Star },
     { href: "/admin/seo", label: "SEO", icon: Search },
     { href: "/admin/social", label: "Social Media", icon: Share2 },

@@ -33,8 +33,6 @@ export interface Product {
   specs?: string | null;
   isFeatured: boolean;
   isShopItem: boolean;
-  createdAt: string;
-  updatedAt: string;
 }
 
 export interface PortfolioProject {
@@ -61,6 +59,8 @@ export interface Quote {
   customerEmail: string;
   /** @nullable */
   customerPhone?: string | null;
+  /** @nullable */
+  city?: string | null;
   projectType: string;
   style: string;
   material: string;
@@ -79,6 +79,7 @@ export interface Quote {
   /** @nullable */
   notes?: string | null;
   contactPreference: string;
+  imageUrls: string[];
   createdAt: string;
 }
 
@@ -86,6 +87,7 @@ export interface QuoteInput {
   customerName: string;
   customerEmail: string;
   customerPhone?: string;
+  city?: string;
   projectType: string;
   style: string;
   material: string;
@@ -95,6 +97,7 @@ export interface QuoteInput {
   sections?: number;
   notes?: string;
   contactPreference?: string;
+  imageUrls?: string[];
 }
 
 export interface QuoteUpdate {
@@ -135,7 +138,50 @@ export interface Customer {
   isLead: boolean;
   /** @nullable */
   source?: string | null;
+  leadStatus: string;
+  /** @nullable */
+  notes?: string | null;
   createdAt: string;
+}
+
+export interface LeadInput {
+  name: string;
+  email: string;
+  /** @nullable */
+  phone?: string | null;
+  /** @nullable */
+  city?: string | null;
+  /** @nullable */
+  source?: string | null;
+}
+
+export interface Testimonial {
+  id: number;
+  customerName: string;
+  rating: number;
+  reviewText: string;
+  createdAt: string;
+}
+
+export type AnalyticsEventInputEventName = typeof AnalyticsEventInputEventName[keyof typeof AnalyticsEventInputEventName];
+
+
+export const AnalyticsEventInputEventName = {
+  page_view: 'page_view',
+  quote_started: 'quote_started',
+  quote_submitted: 'quote_submitted',
+  phone_click: 'phone_click',
+  whatsapp_click: 'whatsapp_click',
+  portfolio_view: 'portfolio_view',
+} as const;
+
+export type AnalyticsEventInputMetadata = { [key: string]: unknown };
+
+export interface AnalyticsEventInput {
+  eventName: AnalyticsEventInputEventName;
+  pagePath?: string;
+  source?: string;
+  metadata?: AnalyticsEventInputMetadata;
 }
 
 export interface AdminStats {
@@ -248,4 +294,6 @@ city?: string;
 export type ListQuotesParams = {
 status?: string;
 };
+
+export type GetAnalyticsSummary200 = { [key: string]: unknown };
 

@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetFooter } from "@/components/ui/sheet";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
@@ -15,6 +16,8 @@ export interface CustomerData {
   address?: string | null;
   city?: string | null;
   isLead?: boolean;
+  leadStatus?: string;
+  notes?: string | null;
   source?: string | null;
 }
 
@@ -32,7 +35,9 @@ const EMPTY: CustomerData = {
   address: "",
   city: "",
   isLead: false,
+  leadStatus: "new",
   source: "",
+  notes: "",
 };
 
 export default function CustomerForm({ open, onClose, initialData, onSuccess }: CustomerFormProps) {
@@ -99,6 +104,19 @@ export default function CustomerForm({ open, onClose, initialData, onSuccess }: 
             </div>
 
             <div className="col-span-2 space-y-1.5">
+              <label className="text-xs uppercase tracking-widest font-bold">Lead Status</label>
+              <select
+                value={form.leadStatus ?? "new"}
+                onChange={(e) => setForm((p) => ({ ...p, leadStatus: e.target.value }))}
+                className="w-full h-10 px-3 bg-background border border-border rounded-none text-sm"
+              >
+                {["new", "contacted", "qualified", "quoted", "won", "lost"].map((status) => (
+                  <option key={status} value={status}>{status.replace("-", " ")}</option>
+                ))}
+              </select>
+            </div>
+
+            <div className="col-span-2 space-y-1.5">
               <Label className="uppercase tracking-widest text-xs font-bold">Email *</Label>
               <Input type="email" value={form.email} onChange={set("email")} className="rounded-none" placeholder="john@example.com" required />
             </div>
@@ -121,6 +139,16 @@ export default function CustomerForm({ open, onClose, initialData, onSuccess }: 
             <div className="col-span-2 space-y-1.5">
               <Label className="uppercase tracking-widest text-xs font-bold">Source</Label>
               <Input value={form.source ?? ""} onChange={set("source")} className="rounded-none" placeholder="Referral, Google, Facebook…" />
+            </div>
+
+            <div className="col-span-2 space-y-1.5">
+              <Label className="uppercase tracking-widest text-xs font-bold">Notes</Label>
+              <Textarea
+                value={form.notes ?? ""}
+                onChange={(event) => setForm((p) => ({ ...p, notes: event.target.value }))}
+                className="rounded-none min-h-24 resize-y"
+                placeholder="Project details, follow-up reminders, preferences…"
+              />
             </div>
           </div>
 

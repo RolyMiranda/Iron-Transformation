@@ -19,5 +19,8 @@ export interface Customer {
   isLead: boolean;
   /** @nullable */
   source?: string | null;
+  leadStatus: string;
+  /** @nullable */
+  notes?: string | null;
   createdAt: string;
 }
