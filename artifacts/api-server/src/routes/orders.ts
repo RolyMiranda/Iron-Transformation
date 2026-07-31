@@ -5,10 +5,13 @@ import {
   UpdateOrderStatusParams,
   UpdateOrderStatusBody,
 } from "@workspace/api-zod";
+import { adminAuth } from "../middleware/adminAuth";
 
 const router: IRouter = Router();
 
-router.get("/orders", async (_req, res): Promise<void> => {
+// ── Admin-only: order management ──────────────────────────────────────────
+
+router.get("/orders", adminAuth, async (_req, res): Promise<void> => {
   const orders = await db
     .select()
     .from(ordersTable)
@@ -16,7 +19,7 @@ router.get("/orders", async (_req, res): Promise<void> => {
   res.json(orders.map(o => ({ ...o, createdAt: o.createdAt.toISOString() })));
 });
 
-router.patch("/orders/:id/status", async (req, res): Promise<void> => {
+router.patch("/orders/:id/status", adminAuth, async (req, res): Promise<void> => {
   const params = UpdateOrderStatusParams.safeParse(req.params);
   if (!params.success) {
     res.status(400).json({ error: params.error.message });

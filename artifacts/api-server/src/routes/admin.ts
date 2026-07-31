@@ -12,7 +12,12 @@ const COOKIE_OPTS = {
   signed: true,
   httpOnly: true,
   maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
-  sameSite: "lax" as const,
+  // SameSite=Strict: the web app and API share the same hostname in Replit's
+  // path-based routing (web @ "/", api @ "/api"), so all browser→API traffic
+  // is same-site.  Strict prevents the cookie from being sent by any
+  // cross-site request, giving us CSRF protection without a token.
+  sameSite: "strict" as const,
+  secure: process.env.NODE_ENV === "production",
 };
 
 /**

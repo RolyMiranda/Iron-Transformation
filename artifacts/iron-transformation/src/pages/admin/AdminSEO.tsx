@@ -163,6 +163,7 @@ function PageEditor({
       const r = await fetch(`${BASE}/api/seo/generate`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
+        credentials: "include",
         body: JSON.stringify({ slug: form.slug, pageTitle: form.pageTitle, h1: form.h1, settings, field }),
       });
       let result = "";
@@ -186,6 +187,7 @@ function PageEditor({
       const r = await fetch(`${BASE}/api/seo/generate`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
+        credentials: "include",
         body: JSON.stringify({ slug: form.slug, pageTitle: form.pageTitle, h1: form.h1, settings }),
       });
       let full = "";
@@ -215,6 +217,7 @@ function PageEditor({
       await fetch(`${BASE}/api/seo/pages/${form.slug}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
+        credentials: "include",
         body: JSON.stringify(form),
       });
       setSavedAt(new Date().toLocaleTimeString());
@@ -489,7 +492,7 @@ function SitemapTab({ settings }: { settings: SeoSettings }) {
 
   async function load() {
     setLoading(true);
-    const r = await fetch(`${BASE}/api/seo/sitemap`);
+    const r = await fetch(`${BASE}/api/seo/sitemap`, { credentials: "include" });
     const text = await r.text();
     setXml(text);
     setLoading(false);
@@ -586,7 +589,7 @@ function ImageAltsTab() {
   const [editValue, setEditValue] = useState("");
 
   async function loadAlts() {
-    const r = await fetch(`${BASE}/api/seo/image-alts`);
+    const r = await fetch(`${BASE}/api/seo/image-alts`, { credentials: "include" });
     setAlts(await r.json());
   }
 
@@ -595,7 +598,7 @@ function ImageAltsTab() {
   async function generateAll() {
     setGenerating(true);
     setProgress({ done: 0, total: 0 });
-    const r = await fetch(`${BASE}/api/seo/generate-alts`, { method: "POST" });
+    const r = await fetch(`${BASE}/api/seo/generate-alts`, { method: "POST", credentials: "include" });
     const reader = r.body!.getReader();
     const dec = new TextDecoder();
     let buf = "";
@@ -623,6 +626,7 @@ function ImageAltsTab() {
     await fetch(`${BASE}/api/seo/image-alts/${id}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
+      credentials: "include",
       body: JSON.stringify({ altText: editValue }),
     });
     setEditingId(null);
@@ -722,6 +726,7 @@ function SettingsTab({ settings, onSaved }: { settings: SeoSettings; onSaved: (s
     const r = await fetch(`${BASE}/api/seo/settings`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
+      credentials: "include",
       body: JSON.stringify(form),
     });
     const updated = await r.json();
@@ -870,8 +875,8 @@ export default function AdminSEO() {
 
   async function load() {
     const [pRes, sRes] = await Promise.all([
-      fetch(`${BASE}/api/seo/pages`),
-      fetch(`${BASE}/api/seo/settings`),
+      fetch(`${BASE}/api/seo/pages`, { credentials: "include" }),
+      fetch(`${BASE}/api/seo/settings`, { credentials: "include" }),
     ]);
     const pData = await pRes.json();
     const sData = await sRes.json();

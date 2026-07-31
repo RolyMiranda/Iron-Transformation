@@ -7,6 +7,7 @@ import {
   UpdateQuoteParams,
   UpdateQuoteBody,
 } from "@workspace/api-zod";
+import { adminAuth } from "../middleware/adminAuth";
 
 const router: IRouter = Router();
 
@@ -29,21 +30,7 @@ function estimateQuote(data: { projectType: string; material: string; width?: nu
   return { estimatedMin, estimatedMax };
 }
 
-router.get("/quotes", async (req, res): Promise<void> => {
-  const query = ListQuotesQueryParams.safeParse(req.query);
-  if (!query.success) {
-    res.status(400).json({ error: query.error.message });
-    return;
-  }
-  const conditions: SQL[] = [];
-  if (query.data.status) conditions.push(eq(quotesTable.status, query.data.status));
-  const quotes = await db
-    .select()
-    .from(quotesTable)
-    .where(conditions.length ? conditions[0] : undefined)
-    .orderBy(quotesTable.createdAt);
-  res.json(quotes.map(q => ({ ...q, createdAt: q.createdAt.toISOString() })));
-});
+// ── Public: customer submits a quote ──────────────────────────────────────
 
 router.post("/quotes", async (req, res): Promise<void> => {
   const parsed = CreateQuoteBody.safeParse(req.body);
@@ -59,7 +46,25 @@ router.post("/quotes", async (req, res): Promise<void> => {
   res.status(201).json({ ...quote, createdAt: quote.createdAt.toISOString() });
 });
 
-router.patch("/quotes/:id", async (req, res): Promise<void> => {
+// ── Admin: list and manage quotes ─────────────────────────────────────────
+
+router.get("/quotes", adminAuth, async (req, res): Promise<void> => {
+  const query = ListQuotesQueryParams.safeParse(req.query);
+  if (!query.success) {
+    res.status(400).json({ error: query.error.message });
+    return;
+  }
+  const conditions: SQL[] = [];
+  if (query.data.status) conditions.push(eq(quotesTable.status, query.data.status));
+  const quotes = await db
+    .select()
+    .from(quotesTable)
+    .where(conditions.length ? conditions[0] : undefined)
+    .orderBy(quotesTable.createdAt);
+  res.json(quotes.map(q => ({ ...q, createdAt: q.createdAt.toISOString() })));
+});
+
+router.patch("/quotes/:id", adminAuth, async (req, res): Promise<void> => {
   const params = UpdateQuoteParams.safeParse(req.params);
   if (!params.success) {
     res.status(400).json({ error: params.error.message });

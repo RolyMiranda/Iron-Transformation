@@ -9,6 +9,7 @@ async function createReviewRequest(order: any) {
     await fetch(`${BASE}/api/review-requests`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
+      credentials: "include",
       body: JSON.stringify({
         orderId: order.id,
         customerName: order.customerName,

@@ -9,6 +9,7 @@ import {
   productsTable,
   portfolioTable,
 } from "@workspace/db";
+import { adminAuth } from "../middleware/adminAuth";
 
 const router: IRouter = Router();
 
@@ -24,96 +25,7 @@ const DEFAULT_PAGES = [
   { slug: "about", pageTitle: "About Us", h1: "Tampa Bay's Premier Iron Fabricators" },
 ];
 
-// ── GET /seo/pages ─────────────────────────────────────────────────────────
-router.get("/seo/pages", async (_req, res): Promise<void> => {
-  const rows = await db.select().from(seoPagesTable);
-  const bySlug = Object.fromEntries(rows.map((r) => [r.slug, r]));
-  const pages = DEFAULT_PAGES.map((p) =>
-    bySlug[p.slug]
-      ? bySlug[p.slug]
-      : { ...p, id: null, metaTitle: null, metaDescription: null, keywords: null,
-          ogTitle: null, ogDescription: null, ogImage: null, canonical: null,
-          robotsDirective: "index, follow", schemaMarkup: null, customNotes: null, updatedAt: null }
-  );
-  res.json(pages);
-});
-
-// ── GET /seo/pages/:slug ───────────────────────────────────────────────────
-router.get("/seo/pages/:slug", async (req, res): Promise<void> => {
-  const [page] = await db
-    .select()
-    .from(seoPagesTable)
-    .where(eq(seoPagesTable.slug, req.params.slug));
-  if (!page) {
-    res.status(404).json({ error: "Page not found" });
-    return;
-  }
-  res.json(page);
-});
-
-// ── PATCH /seo/pages/:slug ─────────────────────────────────────────────────
-router.patch("/seo/pages/:slug", async (req, res): Promise<void> => {
-  const { slug } = req.params;
-  const [existing] = await db.select().from(seoPagesTable).where(eq(seoPagesTable.slug, slug));
-  if (existing) {
-    const [updated] = await db
-      .update(seoPagesTable)
-      .set(req.body)
-      .where(eq(seoPagesTable.id, existing.id))
-      .returning();
-    res.json(updated);
-  } else {
-    const [created] = await db.insert(seoPagesTable).values({ slug, ...req.body }).returning();
-    res.json(created);
-  }
-});
-
-// ── GET /seo/settings ─────────────────────────────────────────────────────
-router.get("/seo/settings", async (_req, res): Promise<void> => {
-  const [settings] = await db.select().from(seoSettingsTable);
-  res.json(settings ?? {
-    id: null, siteName: "Iron Transformation", siteDescription: null,
-    siteUrl: null, defaultOgImage: null, googleSearchConsoleCode: null,
-    bingWebmasterCode: null, googleAnalyticsId: null, primaryKeywords: null,
-    serviceArea: "Tampa Bay, FL", businessPhone: null, businessAddress: null,
-    targetAudience: null, updatedAt: null,
-  });
-});
-
-// ── PATCH /seo/settings ───────────────────────────────────────────────────
-router.patch("/seo/settings", async (req, res): Promise<void> => {
-  const [existing] = await db.select().from(seoSettingsTable);
-  if (existing) {
-    const [updated] = await db
-      .update(seoSettingsTable)
-      .set(req.body)
-      .where(eq(seoSettingsTable.id, existing.id))
-      .returning();
-    res.json(updated);
-  } else {
-    const [created] = await db.insert(seoSettingsTable).values(req.body).returning();
-    res.json(created);
-  }
-});
-
-// ── GET /seo/image-alts ───────────────────────────────────────────────────
-router.get("/seo/image-alts", async (_req, res): Promise<void> => {
-  const alts = await db.select().from(seoImageAltsTable);
-  res.json(alts);
-});
-
-// ── PATCH /seo/image-alts/:id ─────────────────────────────────────────────
-router.patch("/seo/image-alts/:id", async (req, res): Promise<void> => {
-  const id = parseInt(req.params.id, 10);
-  const [updated] = await db
-    .update(seoImageAltsTable)
-    .set(req.body)
-    .where(eq(seoImageAltsTable.id, id))
-    .returning();
-  res.json(updated);
-});
-
-// ── GET /seo/sitemap ──────────────────────────────────────────────────────
+// ── Public: sitemap (no auth) ─────────────────────────────────────────────
 router.get("/seo/sitemap", async (req, res): Promise<void> => {
   const [settings] = await db.select().from(seoSettingsTable);
   const siteUrl = settings?.siteUrl?.replace(/\/$/, "") || "https://yourdomain.com";
@@ -154,16 +66,102 @@ router.get("/seo/sitemap", async (req, res): Promise<void> => {
   res.send(xml);
 });
 
-// ── POST /seo/generate ────────────────────────────────────────────────────
-// Streaming AI generation. Returns SSE.
-router.post("/seo/generate", async (req, res): Promise<void> => {
+// ── Admin: all SEO management endpoints (require auth) ────────────────────
+
+router.get("/seo/pages", adminAuth, async (_req, res): Promise<void> => {
+  const rows = await db.select().from(seoPagesTable);
+  const bySlug = Object.fromEntries(rows.map((r) => [r.slug, r]));
+  const pages = DEFAULT_PAGES.map((p) =>
+    bySlug[p.slug]
+      ? bySlug[p.slug]
+      : { ...p, id: null, metaTitle: null, metaDescription: null, keywords: null,
+          ogTitle: null, ogDescription: null, ogImage: null, canonical: null,
+          robotsDirective: "index, follow", schemaMarkup: null, customNotes: null, updatedAt: null }
+  );
+  res.json(pages);
+});
+
+router.get("/seo/pages/:slug", adminAuth, async (req, res): Promise<void> => {
+  const slug = Array.isArray(req.params.slug) ? req.params.slug[0] : req.params.slug;
+  const [page] = await db
+    .select()
+    .from(seoPagesTable)
+    .where(eq(seoPagesTable.slug, slug));
+  if (!page) {
+    res.status(404).json({ error: "Page not found" });
+    return;
+  }
+  res.json(page);
+});
+
+router.patch("/seo/pages/:slug", adminAuth, async (req, res): Promise<void> => {
+  const slug = Array.isArray(req.params.slug) ? req.params.slug[0] : req.params.slug;
+  const [existing] = await db.select().from(seoPagesTable).where(eq(seoPagesTable.slug, slug));
+  if (existing) {
+    const [updated] = await db
+      .update(seoPagesTable)
+      .set(req.body)
+      .where(eq(seoPagesTable.id, existing.id))
+      .returning();
+    res.json(updated);
+  } else {
+    const [created] = await db.insert(seoPagesTable).values({ slug, ...req.body }).returning();
+    res.json(created);
+  }
+});
+
+router.get("/seo/settings", adminAuth, async (_req, res): Promise<void> => {
+  const [settings] = await db.select().from(seoSettingsTable);
+  res.json(settings ?? {
+    id: null, siteName: "Iron Transformation", siteDescription: null,
+    siteUrl: null, defaultOgImage: null, googleSearchConsoleCode: null,
+    bingWebmasterCode: null, googleAnalyticsId: null, primaryKeywords: null,
+    serviceArea: "Tampa Bay, FL", businessPhone: null, businessAddress: null,
+    targetAudience: null, updatedAt: null,
+  });
+});
+
+router.patch("/seo/settings", adminAuth, async (req, res): Promise<void> => {
+  const [existing] = await db.select().from(seoSettingsTable);
+  if (existing) {
+    const [updated] = await db
+      .update(seoSettingsTable)
+      .set(req.body)
+      .where(eq(seoSettingsTable.id, existing.id))
+      .returning();
+    res.json(updated);
+  } else {
+    const [created] = await db.insert(seoSettingsTable).values(req.body).returning();
+    res.json(created);
+  }
+});
+
+router.get("/seo/image-alts", adminAuth, async (_req, res): Promise<void> => {
+  const alts = await db.select().from(seoImageAltsTable);
+  res.json(alts);
+});
+
+router.patch("/seo/image-alts/:id", adminAuth, async (req, res): Promise<void> => {
+  const rawId = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+  const id = parseInt(rawId, 10);
+  const [updated] = await db
+    .update(seoImageAltsTable)
+    .set(req.body)
+    .where(eq(seoImageAltsTable.id, id))
+    .returning();
+  res.json(updated);
+});
+
+// ── POST /seo/generate (SSE, admin only) ─────────────────────────────────
+
+router.post("/seo/generate", adminAuth, async (req, res): Promise<void> => {
   const { slug, pageTitle, h1, context, settings, field } = req.body as {
     slug: string;
     pageTitle: string;
     h1?: string;
     context?: string;
     settings?: Record<string, string>;
-    field?: string; // if set, generate only this field
+    field?: string;
   };
 
   res.setHeader("Content-Type", "text/event-stream");
@@ -238,9 +236,9 @@ Return ONLY the JSON object, no markdown, no explanation.`;
   }
 });
 
-// ── POST /seo/generate-alts ───────────────────────────────────────────────
-// Batch generate alt text for all product + portfolio images
-router.post("/seo/generate-alts", async (req, res): Promise<void> => {
+// ── POST /seo/generate-alts (admin only) ─────────────────────────────────
+
+router.post("/seo/generate-alts", adminAuth, async (req, res): Promise<void> => {
   res.setHeader("Content-Type", "text/event-stream");
   res.setHeader("Cache-Control", "no-cache");
   res.setHeader("Connection", "keep-alive");

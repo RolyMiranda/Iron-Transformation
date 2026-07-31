@@ -13,7 +13,7 @@ const BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
 // ── API helpers ────────────────────────────────────────────────────────────
 
 async function fetchJSON(path: string) {
-  const res = await fetch(`${BASE}${path}`);
+  const res = await fetch(`${BASE}${path}`, { credentials: "include" });
   if (!res.ok) throw new Error(await res.text());
   return res.json();
 }
@@ -23,6 +23,7 @@ async function patchJSON(path: string, body: unknown) {
     method: "PATCH",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
+    credentials: "include",
   });
   if (!res.ok) throw new Error(await res.text());
   return res.json();
@@ -90,10 +91,7 @@ function TrackingTab({ settings }: { settings: any }) {
           <tr>
             <th className="px-5 py-3 font-bold">Client / Order</th>
             <th className="px-5 py-3 font-bold">Status</th>
-            <th className="px-5 py-3 font-bold">SMS Sent</th>
-            <th className="px-5 py-3 font-bold">Opened</th>
-            <th className="px-5 py-3 font-bold">Reminder</th>
-            <th className="px-5 py-3 font-bold">Review</th>
+            <th className="px-5 py-3 font-bold">Submitted</th>
             <th className="px-5 py-3 font-bold text-right">Actions</th>
           </tr>
         </thead>
@@ -104,24 +102,13 @@ function TrackingTab({ settings }: { settings: any }) {
                 <div className="font-bold text-xs">{r.customerName}</div>
                 <div className="text-muted-foreground text-[10px]">{r.customerEmail}</div>
                 {r.customerPhone && <div className="text-muted-foreground text-[10px]">{r.customerPhone}</div>}
-                <div className="text-[10px] text-primary/70 mt-0.5">ORD-{String(r.orderId).padStart(4, "0")} · {r.projectType || "Project"}</div>
+                <div className="text-[10px] text-primary/70 mt-0.5">ORD-{String(r.orderId).padStart(4, "0")}</div>
               </td>
               <td className="px-5 py-3">
                 <StatusBadge status={r.status} />
                 {r.optOut && <div className="text-[10px] text-muted-foreground mt-1">Opted out</div>}
               </td>
-              <td className="px-5 py-3 text-xs text-muted-foreground">{fmt(r.sentAt)}</td>
-              <td className="px-5 py-3 text-xs">
-                {r.linkOpenedAt ? (
-                  <span className="text-indigo-400 flex items-center gap-1"><Eye className="w-3 h-3" />{fmt(r.linkOpenedAt)}</span>
-                ) : "—"}
-              </td>
-              <td className="px-5 py-3 text-xs text-muted-foreground">{fmt(r.reminderSentAt)}</td>
-              <td className="px-5 py-3 text-xs">
-                {r.reviewDetectedAt ? (
-                  <span className="text-green-500 flex items-center gap-1"><CheckCircle2 className="w-3 h-3" />{fmt(r.reviewDetectedAt)}</span>
-                ) : "—"}
-              </td>
+              <td className="px-5 py-3 text-xs text-muted-foreground">{fmt(r.createdAt)}</td>
               <td className="px-5 py-3">
                 <div className="flex items-center gap-1 justify-end flex-wrap">
                   {/* Mark SMS sent */}
