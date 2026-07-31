@@ -781,23 +781,23 @@ function SettingsTab({ settings, onSaved }: { settings: SeoSettings; onSaved: (s
       <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
         <Field label="Nombre del sitio" value={form.siteName} onChange={f("siteName")} placeholder="Iron Transformation" />
         <Field label="URL del sitio" value={form.siteUrl ?? ""} onChange={f("siteUrl")} placeholder="https://www.irontransformation.com" />
-        <Field label="Área de servicio" value={form.serviceArea} onChange={f("serviceArea")} placeholder="Tampa Bay, FL" />
+        <Field label="Área de servicio" value={form.serviceArea} onChange={f("serviceArea")} placeholder="All of Florida – based in Clearwater, FL" />
         <Field label="Teléfono" value={form.businessPhone ?? ""} onChange={f("businessPhone")} placeholder="(813) 555-0000" />
-        <Field label="Dirección" value={form.businessAddress ?? ""} onChange={f("businessAddress")} placeholder="123 Main St, Tampa, FL 33602" />
+        <Field label="Dirección" value={form.businessAddress ?? ""} onChange={f("businessAddress")} placeholder="123 Main St, Clearwater, FL 33755" />
         <Field label="Imagen OG por defecto" value={form.defaultOgImage ?? ""} onChange={f("defaultOgImage")} placeholder="https://...og-default.jpg" />
       </div>
       <Field
         label="Descripción del sitio"
         value={form.siteDescription ?? ""}
         onChange={f("siteDescription")}
-        placeholder="Tampa Bay's premier iron fabrication company..."
+        placeholder="Clearwater-based custom iron fabrication serving all of Florida..."
         multiline
       />
       <Field
         label="Keywords principales del negocio"
         value={form.primaryKeywords ?? ""}
         onChange={f("primaryKeywords")}
-        placeholder="iron railings Tampa Bay, custom gates Tampa, iron fabrication Florida, ..."
+        placeholder="custom iron railings Florida, iron gates Clearwater FL, ornamental ironwork Pinellas County, iron doors Florida, ..."
         multiline
         hint="Estas keywords se usan como contexto cuando la IA genera SEO para cada página."
       />
@@ -805,7 +805,7 @@ function SettingsTab({ settings, onSaved }: { settings: SeoSettings; onSaved: (s
         label="Audiencia objetivo"
         value={form.targetAudience ?? ""}
         onChange={f("targetAudience")}
-        placeholder="Homeowners and commercial property owners in Tampa Bay looking for custom iron fabrication..."
+        placeholder="Homeowners and commercial property owners across Florida looking for custom iron fabrication..."
         multiline
       />
 
@@ -899,7 +899,7 @@ export default function AdminSEO() {
   const [tab, setTab] = useState<Tab>("pages");
   const [pages, setPages] = useState<SeoPage[]>([]);
   const [settings, setSettings] = useState<SeoSettings>({
-    siteName: "Iron Transformation", serviceArea: "Tampa Bay, FL",
+    siteName: "Iron Transformation", serviceArea: "All of Florida – based in Clearwater, FL",
   });
   const [selectedSlug, setSelectedSlug] = useState("home");
   const [loading, setLoading] = useState(true);

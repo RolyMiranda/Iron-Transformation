@@ -14,9 +14,11 @@ const project4 = "/images/gate-entrance-01.jpg";
 const project5 = "/images/railing-detail-01.jpg";
 
 const SERVICE_AREAS = [
-  "Tampa", "St. Petersburg", "Clearwater", "Brandon",
-  "Wesley Chapel", "Sarasota", "Lakeland", "New Port Richey",
-  "Riverview", "Lutz", "Land O'Lakes", "Sun City Center",
+  "Clearwater", "Tampa", "St. Petersburg", "Orlando",
+  "Jacksonville", "Sarasota", "Fort Lauderdale", "Miami",
+  "Naples", "Fort Myers", "Lakeland", "Gainesville",
+  "Ocala", "Daytona Beach", "Brandon", "Wesley Chapel",
+  "New Port Richey", "Riverview", "Lutz", "Land O'Lakes",
 ];
 
 const TESTIMONIALS = [
@@ -47,9 +49,9 @@ export default function Home() {
   const { t } = useTranslation();
 
   useSEO({
-    title: "Custom Iron Railings, Gates & Doors in Tampa Bay",
+    title: "Custom Iron Railings, Gates & Doors – Clearwater, FL | All of Florida",
     description:
-      "Tampa Bay's premier custom iron fabrication studio. Hand-forged railings, security gates, iron entry doors, fences & ornamental metalwork. Licensed & insured. Free estimates – call today.",
+      "Clearwater-based custom iron fabrication serving all of Florida. Hand-forged railings, security gates, iron entry doors, fences & ornamental metalwork. Licensed & insured. Free estimates – call today.",
     canonical: "https://irontransformation.com/",
   });
 
@@ -58,7 +60,7 @@ export default function Home() {
   const displayTestimonials = publishedTestimonials?.length
     ? publishedTestimonials.map((review) => ({
         name: review.customerName,
-        location: "Tampa Bay, FL",
+        location: "Florida",
         rating: review.rating,
         text: review.reviewText,
         project: "Verified customer review",
@@ -149,7 +151,7 @@ export default function Home() {
 
           <div className="relative h-[600px] w-full hidden lg:block">
             <div className="absolute inset-0 bg-secondary/20" />
-            <img src={railingImg} alt="Custom iron staircase railing fabricated in Tampa Bay"
+            <img src={railingImg} alt="Custom iron staircase railing fabricated in Clearwater, FL"
               className="absolute inset-0 w-full h-full object-cover grayscale-[30%] contrast-[1.2] brightness-90 hover:grayscale-0 transition-all duration-700" />
             <div className="absolute -top-4 -left-4 w-16 h-16 border-t-4 border-l-4 border-primary" />
             <div className="absolute -bottom-4 -right-4 w-16 h-16 border-b-4 border-r-4 border-primary" />
@@ -405,10 +407,10 @@ export default function Home() {
           </div>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
             {[
-              { img: project3, alt: "Custom iron railing installation Tampa Bay" },
+              { img: project3, alt: "Custom iron railing installation Florida" },
               { img: project4, alt: "Ornamental iron gate fabricated in Tampa FL" },
-              { img: project5, alt: "Iron door and railing project Tampa Bay" },
-              { img: outdoorRailingImg, alt: "Exterior aluminum iron railing Tampa Bay" },
+              { img: project5, alt: "Iron door and railing project Clearwater FL" },
+              { img: outdoorRailingImg, alt: "Exterior aluminum iron railing Florida" },
             ].map(({ img, alt }, i) => (
               <div key={i} className={`relative overflow-hidden border border-border bg-secondary group ${i === 0 ? "row-span-2" : ""}`} style={{ aspectRatio: i === 0 ? "3/4" : "4/3" }}>
                 <img src={img} alt={alt} className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105 grayscale-[15%] group-hover:grayscale-0" />

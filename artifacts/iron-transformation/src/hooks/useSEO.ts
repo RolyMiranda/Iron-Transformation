@@ -13,13 +13,13 @@ interface SEOOptions {
  */
 export function useSEO({ title, description, canonical, noindex = false }: SEOOptions) {
   const defaultTitle =
-    "Iron Transformation | Custom Iron Railings, Gates & Doors – Tampa Bay, FL";
+    "Iron Transformation | Custom Iron Railings, Gates & Doors – Clearwater, FL";
   const defaultDesc =
-    "Tampa Bay's premier custom iron fabrication studio. Hand-forged railings, security gates, iron entry doors, fences & ornamental metalwork. Free estimates.";
+    "Clearwater-based custom iron fabrication serving all of Florida. Hand-forged railings, security gates, iron entry doors, fences & ornamental metalwork. Free estimates.";
 
   useEffect(() => {
     const fullTitle = title
-      ? `${title} | Iron Transformation – Tampa Bay`
+      ? `${title} | Iron Transformation – Clearwater, FL`
       : defaultTitle;
 
     document.title = fullTitle;

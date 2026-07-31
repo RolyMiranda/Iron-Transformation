@@ -4,6 +4,11 @@ import { useListPortfolio } from "@workspace/api-client-react";
 import { useSEO } from "@/hooks/useSEO";
 
 const CITY_DATA: Record<string, { name: string; county: string; intro: string }> = {
+  clearwater: {
+    name: "Clearwater",
+    county: "Pinellas County",
+    intro: "Iron Transformation is based in Clearwater — delivering durable, custom metalwork for homes, coastal properties, and local businesses across Pinellas County.",
+  },
   tampa: {
     name: "Tampa",
     county: "Hillsborough County",
@@ -14,20 +19,35 @@ const CITY_DATA: Record<string, { name: string; county: string; intro: string }>
     county: "Pinellas County",
     intro: "Handcrafted gates, railings, iron doors, and architectural metalwork for St. Petersburg properties.",
   },
-  clearwater: {
-    name: "Clearwater",
-    county: "Pinellas County",
-    intro: "Durable, beautiful custom metalwork for Clearwater homes, coastal properties, and local businesses.",
+  orlando: {
+    name: "Orlando",
+    county: "Orange County",
+    intro: "Custom iron railings, gates, doors, and fences fabricated and installed for Orlando homes and commercial properties.",
   },
-  brandon: {
-    name: "Brandon",
-    county: "Hillsborough County",
-    intro: "Made-to-measure gates, fences, railings, and iron doors fabricated for Brandon homeowners and builders.",
+  jacksonville: {
+    name: "Jacksonville",
+    county: "Duval County",
+    intro: "Premium custom iron fabrication serving Jacksonville homeowners, builders, and commercial clients across Northeast Florida.",
   },
-  "wesley-chapel": {
-    name: "Wesley Chapel",
-    county: "Pasco County",
-    intro: "Premium custom iron fabrication and professional installation for Wesley Chapel homes and businesses.",
+  miami: {
+    name: "Miami",
+    county: "Miami-Dade County",
+    intro: "Handcrafted iron gates, railings, entry doors, and ornamental metalwork built for Miami residences and commercial properties.",
+  },
+  "fort-lauderdale": {
+    name: "Fort Lauderdale",
+    county: "Broward County",
+    intro: "Custom ironwork — gates, railings, iron doors, and fences — fabricated and installed throughout Fort Lauderdale.",
+  },
+  naples: {
+    name: "Naples",
+    county: "Collier County",
+    intro: "Architectural iron fabrication for Naples luxury homes, estates, and commercial developments across Collier County.",
+  },
+  "fort-myers": {
+    name: "Fort Myers",
+    county: "Lee County",
+    intro: "Custom gates, railings, iron doors, and fences built for Fort Myers homeowners and businesses.",
   },
   sarasota: {
     name: "Sarasota",
@@ -38,6 +58,31 @@ const CITY_DATA: Record<string, { name: string; county: string; intro: string }>
     name: "Lakeland",
     county: "Polk County",
     intro: "Local craftsmanship for custom Lakeland gates, railings, doors, fences, and ornamental metalwork.",
+  },
+  gainesville: {
+    name: "Gainesville",
+    county: "Alachua County",
+    intro: "Custom iron fabrication and professional installation for Gainesville homes, businesses, and university-area properties.",
+  },
+  ocala: {
+    name: "Ocala",
+    county: "Marion County",
+    intro: "Made-to-measure iron gates, railings, fences, and entry doors for Ocala horse farms, estates, and commercial properties.",
+  },
+  "daytona-beach": {
+    name: "Daytona Beach",
+    county: "Volusia County",
+    intro: "Durable custom ironwork for Daytona Beach coastal homes, commercial properties, and beachside developments.",
+  },
+  brandon: {
+    name: "Brandon",
+    county: "Hillsborough County",
+    intro: "Made-to-measure gates, fences, railings, and iron doors fabricated for Brandon homeowners and builders.",
+  },
+  "wesley-chapel": {
+    name: "Wesley Chapel",
+    county: "Pasco County",
+    intro: "Premium custom iron fabrication and professional installation for Wesley Chapel homes and businesses.",
   },
   "new-port-richey": {
     name: "New Port Richey",
@@ -75,7 +120,7 @@ export default function CityServicePage() {
   useSEO({
     title: `Custom Ironwork in ${cityName}, FL`,
     description: `${city?.intro ?? `Custom iron fabrication and installation serving ${cityName}, Florida.`} Get a free on-site estimate from Iron Transformation.`,
-    canonical: `https://irontransformation.com/services/${citySlug}`,
+    canonical: `https://irontransformation.com/city/${citySlug}`,
   });
 
   return (
@@ -83,7 +128,7 @@ export default function CityServicePage() {
       <div className="container mx-auto px-6 md:px-12">
         <div className="max-w-4xl mb-16">
           <div className="flex items-center gap-2 text-primary text-xs uppercase tracking-widest font-bold mb-6">
-            <MapPin className="w-4 h-4" /> Tampa Bay · {city?.county ?? "Florida"}
+            <MapPin className="w-4 h-4" /> Florida · {city?.county ?? "Florida"}
           </div>
           <h1 className="text-5xl md:text-7xl font-display font-bold uppercase tracking-tighter leading-[0.9] mb-6">
             Custom Ironwork<br /><span className="text-primary">in {cityName}</span>

@@ -116,7 +116,7 @@ export default function ProductDetail() {
 
             <div className="prose prose-invert max-w-none mb-8 text-muted-foreground">
               <p className="text-base leading-relaxed">
-                {product.description || "Premium architectural ironwork fabricated in Tampa Bay. Built to exact specifications with generational durability."}
+                {product.description || "Premium architectural ironwork fabricated in Clearwater, FL. Built to exact specifications with generational durability."}
               </p>
             </div>
 

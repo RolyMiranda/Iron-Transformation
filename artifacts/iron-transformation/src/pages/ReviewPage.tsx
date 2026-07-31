@@ -55,7 +55,7 @@ export default function ReviewPage() {
     ?? [
       "The quality of the work exceeded our expectations.",
       "Professional team, on-time delivery, beautiful result.",
-      "Highly recommend Iron Transformation to anyone in Tampa Bay.",
+      "Highly recommend Iron Transformation to anyone in Florida.",
     ];
 
   const googleReviewUrl = settings?.googlePlaceId
@@ -77,7 +77,7 @@ export default function ReviewPage() {
             Your project<br />is complete.
           </h1>
           <p className="text-muted-foreground">
-            We'd love to hear about your experience. Your review helps other homeowners in Tampa Bay discover our work.
+            We'd love to hear about your experience. Your review helps other homeowners in Florida discover our work.
           </p>
         </div>
 

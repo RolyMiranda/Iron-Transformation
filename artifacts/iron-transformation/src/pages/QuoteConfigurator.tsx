@@ -16,9 +16,9 @@ const styleMediterranean = "/images/railing-ornamental-01.jpg";
 export default function QuoteConfigurator() {
   const { t } = useTranslation();
   useSEO({
-    title: "Get a Free Custom Iron Quote – Tampa Bay",
+    title: "Get a Free Custom Iron Quote – Clearwater, FL | All of Florida",
     description:
-      "Request a free estimate for custom iron railings, gates, doors, and fences in Tampa Bay. Our step-by-step configurator makes it easy. We respond within 24 hours.",
+      "Request a free estimate for custom iron railings, gates, doors, and fences anywhere in Florida. Based in Clearwater — our step-by-step configurator makes it easy. We respond within 24 hours.",
     canonical: "https://irontransformation.com/quote",
   });
 

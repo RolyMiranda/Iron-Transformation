@@ -5,29 +5,40 @@ import pinoHttp from "pino-http";
 import router from "./routes";
 import { logger } from "./lib/logger";
 
-// ── Derive allowed origins from Replit environment ─────────────────────────
+// ── CORS origin allowlist ──────────────────────────────────────────────────
 //
-// In this project both the web artifact and the API are path-routed under the
-// SAME hostname (artifact.toml: web @ "/" and api-server @ "/api").  They are
-// therefore same-origin from the browser's perspective, so CORS headers are
-// not required for normal page → API traffic.  We still configure an explicit
-// allowlist so that CORS credentials cannot be granted to arbitrary third-party
-// origins.
+// The web front-end and this API share the same hostname in path-based
+// deployments (web @ "/" + api @ "/api"), so normal page→API traffic is
+// same-origin and needs no CORS header.  We still configure an explicit
+// allowlist to prevent credentials from being sent to arbitrary origins.
 //
-// REPLIT_DEV_DOMAIN  — set automatically by the platform in development.
-// REPLIT_DOMAINS     — comma-separated production domain(s), also set by the
-//                      platform when a deployment exists.
+// Configuration (all optional, comma-separated):
+//   ALLOWED_ORIGINS   — canonical list for any hosting provider
+//                       e.g. "https://irontransformation.com,https://www.irontransformation.com"
+//
+// Replit-specific fallbacks (auto-injected by Replit, ignored on other hosts):
+//   REPLIT_DEV_DOMAIN — preview domain in Replit workspace
+//   REPLIT_DOMAINS    — production domain(s) after Replit deployment
 
 function buildAllowedOrigins(): Set<string> {
   const origins = new Set<string>();
 
-  // The Replit preview proxy can present the browser origin as localhost
-  // rather than the configured Replit dev domain. Keep these local-only.
+  // Development: allow localhost variants (preview proxies, curl, etc.)
   if (process.env.NODE_ENV !== "production") {
     origins.add("http://localhost");
     origins.add("http://127.0.0.1");
   }
 
+  // Primary — works on any hosting provider
+  const allowedOrigins = process.env.ALLOWED_ORIGINS;
+  if (allowedOrigins) {
+    for (const o of allowedOrigins.split(",")) {
+      const trimmed = o.trim();
+      if (trimmed) origins.add(trimmed);
+    }
+  }
+
+  // Replit-specific fallbacks (no-ops on other hosts)
   const devDomain = process.env.REPLIT_DEV_DOMAIN;
   if (devDomain) origins.add(`https://${devDomain}`);
 

@@ -9,9 +9,9 @@ import { useTranslation } from "react-i18next";
 export default function Portfolio() {
   const { t } = useTranslation();
   useSEO({
-    title: "Portfolio – Custom Iron Fabrication Projects in Tampa Bay",
+    title: "Portfolio – Custom Iron Fabrication Projects Across Florida",
     description:
-      "See our completed custom iron projects across Tampa Bay — railings, driveway gates, iron entry doors, fences, and ornamental metalwork installed throughout Hillsborough, Pinellas & Pasco counties.",
+      "See our completed custom iron projects across Florida — railings, driveway gates, iron entry doors, fences, and ornamental metalwork installed statewide from Clearwater to Miami.",
     canonical: "https://irontransformation.com/portfolio",
   });
 

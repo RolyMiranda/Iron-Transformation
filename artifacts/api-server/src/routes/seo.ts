@@ -190,12 +190,12 @@ router.post("/seo/generate", adminAuth, async (req, res): Promise<void> => {
 
   const businessContext = `
 Business: ${settings?.siteName ?? "Iron Transformation"}
-Service area: ${settings?.serviceArea ?? "Tampa Bay, FL"}
+Location: ${settings?.businessAddress ?? "Clearwater, FL (Pinellas County)"}
+Service area: ${settings?.serviceArea ?? "All of Florida — Clearwater, Tampa, St. Petersburg, Orlando, Jacksonville, Miami, Fort Lauderdale, Naples, Fort Myers, Sarasota, and more"}
 Industry: Custom iron fabrication — railings, gates, iron doors, ornamental metalwork
-Primary keywords: ${settings?.primaryKeywords ?? "iron railings Tampa Bay, custom gates Tampa, iron fabrication Florida"}
-Target audience: ${settings?.targetAudience ?? "homeowners and commercial property owners in Tampa Bay area"}
+Primary keywords: ${settings?.primaryKeywords ?? "custom iron railings Florida, iron gates Clearwater FL, ornamental ironwork Tampa Bay, iron doors Florida, custom metalwork Pinellas County"}
+Target audience: ${settings?.targetAudience ?? "homeowners and commercial property owners throughout Florida seeking custom iron fabrication and installation"}
 Phone: ${settings?.businessPhone ?? ""}
-Address: ${settings?.businessAddress ?? ""}
 `.trim();
 
   const fieldInstructions: Record<string, string> = {
@@ -278,7 +278,7 @@ router.post("/seo/generate-alts", adminAuth, async (req, res): Promise<void> => 
     }
 
     const [settings] = await db.select().from(seoSettingsTable);
-    const serviceArea = settings?.serviceArea ?? "Tampa Bay, FL";
+    const serviceArea = settings?.serviceArea ?? "All of Florida – based in Clearwater, FL";
 
     let processed = 0;
     for (const img of images) {

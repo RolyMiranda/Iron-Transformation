@@ -18,7 +18,7 @@ export default function ProjectDetail() {
 
   useSEO({
     title: project ? `${project.title} – Custom Ironwork in ${project.city}` : "Ironwork Case Study",
-    description: project?.description ?? `See the before and after transformation for ${project?.title ?? "this custom ironwork project"} in ${project?.city ?? "Tampa Bay"}.`,
+    description: project?.description ?? `See the before and after transformation for ${project?.title ?? "this custom ironwork project"} in ${project?.city ?? "Florida"}.`,
     canonical: project ? `https://irontransformation.com/portfolio/${project.id}` : undefined,
   });
 

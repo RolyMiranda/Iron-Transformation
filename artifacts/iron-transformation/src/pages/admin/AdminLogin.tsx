@@ -47,7 +47,7 @@ export default function AdminLogin() {
             <Lock className="w-7 h-7 text-primary-foreground" />
           </div>
           <h1 className="text-2xl font-display font-bold uppercase tracking-tight">Studio Admin</h1>
-          <p className="text-muted-foreground text-sm mt-1">Iron Transformation — Tampa Bay</p>
+          <p className="text-muted-foreground text-sm mt-1">Iron Transformation — Clearwater, FL</p>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-5">
