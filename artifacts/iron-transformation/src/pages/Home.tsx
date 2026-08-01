@@ -1,4 +1,5 @@
 import { Link } from "wouter";
+import { useState, useEffect } from "react";
 import { ArrowRight, ArrowUpRight, ShieldCheck, Hammer, Ruler, Star, MapPin, Phone, Clock, CheckCircle2, ChevronRight } from "lucide-react";
 import { useGetFeaturedProducts, useListTestimonials } from "@workspace/api-client-react";
 import { useSEO } from "@/hooks/useSEO";
@@ -45,8 +46,36 @@ const TESTIMONIALS = [
   },
 ];
 
+const SLOGANS_EN = [
+  "Craftsmanship with purpose, design with soul.",
+  "Behind every gate, a craftsman with vision.",
+  "We don't sell metal. We sell mastery.",
+];
+const SLOGANS_ES = [
+  "Herrería con oficio, diseño con propósito.",
+  "Detrás de cada portón, un artesano con visión.",
+  "No vendemos metal. Vendemos maestría.",
+];
+
 export default function Home() {
   const { t } = useTranslation();
+
+  const { i18n } = useTranslation();
+  const slogans = i18n.language.startsWith("es") ? SLOGANS_ES : SLOGANS_EN;
+
+  const [sloganIdx, setSloganIdx] = useState(0);
+  const [visible, setVisible] = useState(true);
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setVisible(false);
+      setTimeout(() => {
+        setSloganIdx(i => (i + 1) % slogans.length);
+        setVisible(true);
+      }, 400);
+    }, 5000);
+    return () => clearInterval(timer);
+  }, [slogans.length]);
 
   useSEO({
     title: "Custom Iron Railings, Gates & Doors – Clearwater, FL | All of Florida",
@@ -103,11 +132,18 @@ export default function Home() {
               <span className="w-2 h-2 rounded-full bg-primary animate-pulse" />
               {t("home.hero_badge")}
             </div>
-            <h1 className="text-5xl md:text-6xl lg:text-7xl font-display font-bold leading-[0.92] uppercase tracking-tighter mb-6">
-              {t("home.hero_title_1")} <br />
-              <span className="text-transparent bg-clip-text bg-gradient-to-r from-primary to-orange-400">{t("home.hero_title_fire")}</span>
-              <br /> {t("home.hero_title_2")} <br /> {t("home.hero_title_3")}
+            {/* ── Rotating slogan headline ── */}
+            <h1
+              style={{
+                transition: "opacity 0.4s ease, transform 0.4s ease",
+                opacity: visible ? 1 : 0,
+                transform: visible ? "translateY(0)" : "translateY(10px)",
+              }}
+              className="text-4xl md:text-5xl lg:text-6xl font-display font-bold leading-[1.05] tracking-tight mb-6 text-foreground"
+            >
+              {slogans[sloganIdx]}
             </h1>
+
             <p className="text-lg md:text-xl text-foreground/90 font-sans font-light mb-3 max-w-xl leading-relaxed">
               {t("home.hero_sub")}
             </p>
