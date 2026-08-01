@@ -11,9 +11,11 @@ import reviewsRouter from "./reviews";
 import seoRouter from "./seo";
 import socialRouter from "./social";
 import analyticsRouter from "./analytics";
+import heroRouter from "./hero";
 
 const router: IRouter = Router();
 
+router.use(heroRouter);
 router.use(healthRouter);
 router.use(storageRouter);
 router.use(productsRouter);

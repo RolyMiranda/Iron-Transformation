@@ -1,18 +1,29 @@
 import { Link } from "wouter";
 import { useState, useEffect } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { ArrowRight, ArrowUpRight, ShieldCheck, Hammer, Ruler, Star, MapPin, Phone, Clock, CheckCircle2, ChevronRight } from "lucide-react";
 import { useGetFeaturedProducts, useListTestimonials } from "@workspace/api-client-react";
 import { useSEO } from "@/hooks/useSEO";
 import { useTranslation } from "react-i18next";
 import { trackEvent } from "@/lib/analytics";
 
-const railingImg = "/images/railing-exterior-aluminum.jpg";
+const BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
+
 const outdoorRailingImg = "/images/railing-exterior-aluminum.jpg";
 const project1 = "/images/railing-interior-01.jpg";
 const project2 = "/images/railing-staircase-01.jpg";
 const project3 = "/images/railing-ornamental-01.jpg";
 const project4 = "/images/gate-entrance-01.jpg";
 const project5 = "/images/railing-detail-01.jpg";
+
+interface HeroSlide { id: number; sloganEn: string; sloganEs: string; imageUrl: string; }
+
+// Fallback slides used when no slides have been configured in admin
+const FALLBACK_SLIDES: HeroSlide[] = [
+  { id: 0, sloganEn: "Craftsmanship with purpose, design with soul.",   sloganEs: "Herrería con oficio, diseño con propósito.",        imageUrl: outdoorRailingImg },
+  { id: 1, sloganEn: "Behind every gate, a craftsman with vision.",      sloganEs: "Detrás de cada portón, un artesano con visión.",   imageUrl: project4 },
+  { id: 2, sloganEn: "We don't sell metal. We sell mastery.",            sloganEs: "No vendemos metal. Vendemos maestría.",             imageUrl: project2 },
+];
 
 const SERVICE_AREAS = [
   "Clearwater", "Tampa", "St. Petersburg", "Orlando",
@@ -46,36 +57,35 @@ const TESTIMONIALS = [
   },
 ];
 
-const SLOGANS_EN = [
-  "Craftsmanship with purpose, design with soul.",
-  "Behind every gate, a craftsman with vision.",
-  "We don't sell metal. We sell mastery.",
-];
-const SLOGANS_ES = [
-  "Herrería con oficio, diseño con propósito.",
-  "Detrás de cada portón, un artesano con visión.",
-  "No vendemos metal. Vendemos maestría.",
-];
-
 export default function Home() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const isEs = i18n.language.startsWith("es");
 
-  const { i18n } = useTranslation();
-  const slogans = i18n.language.startsWith("es") ? SLOGANS_ES : SLOGANS_EN;
+  // Fetch hero slides from API, fall back to hardcoded defaults
+  const { data: apiSlides } = useQuery<HeroSlide[]>({
+    queryKey: ["/api/hero-slides"],
+    queryFn: () => fetch(`${BASE}/api/hero-slides`).then(r => r.json()),
+    staleTime: 60_000,
+  });
+  const slides = apiSlides?.length ? apiSlides : FALLBACK_SLIDES;
 
-  const [sloganIdx, setSloganIdx] = useState(0);
+  const [slideIdx, setSlideIdx] = useState(0);
   const [visible, setVisible] = useState(true);
 
   useEffect(() => {
     const timer = setInterval(() => {
       setVisible(false);
       setTimeout(() => {
-        setSloganIdx(i => (i + 1) % slogans.length);
+        setSlideIdx(i => (i + 1) % slides.length);
         setVisible(true);
       }, 400);
     }, 5000);
     return () => clearInterval(timer);
-  }, [slogans.length]);
+  }, [slides.length]);
+
+  const currentSlide = slides[slideIdx] ?? FALLBACK_SLIDES[0];
+  const currentSlogan = isEs ? currentSlide.sloganEs : currentSlide.sloganEn;
+  const currentImage = currentSlide.imageUrl;
 
   useSEO({
     title: "Custom Iron Railings, Gates & Doors – Clearwater, FL | All of Florida",
@@ -141,7 +151,7 @@ export default function Home() {
               }}
               className="text-4xl md:text-5xl lg:text-6xl font-display font-bold leading-[1.05] tracking-tight mb-6 text-foreground"
             >
-              {slogans[sloganIdx]}
+              {currentSlogan}
             </h1>
 
             <p className="text-lg md:text-xl text-foreground/90 font-sans font-light mb-3 max-w-xl leading-relaxed">
@@ -180,8 +190,12 @@ export default function Home() {
 
           <div className="relative h-[600px] w-full hidden lg:block">
             <div className="absolute inset-0 bg-secondary/20" />
-            <img src={railingImg} alt="Custom iron staircase railing fabricated in Clearwater, FL"
-              className="absolute inset-0 w-full h-full object-cover grayscale-[30%] contrast-[1.2] brightness-90 hover:grayscale-0 transition-all duration-700" />
+            <img
+              src={currentImage}
+              alt="Custom iron fabrication – Iron Transformation, Clearwater FL"
+              style={{ transition: "opacity 0.4s ease", opacity: visible ? 1 : 0 }}
+              className="absolute inset-0 w-full h-full object-cover grayscale-[30%] contrast-[1.2] brightness-90"
+            />
             <div className="absolute -top-4 -left-4 w-16 h-16 border-t-4 border-l-4 border-primary" />
             <div className="absolute -bottom-4 -right-4 w-16 h-16 border-b-4 border-r-4 border-primary" />
              <div className="absolute bottom-6 left-6 right-6 bg-background/90 backdrop-blur-sm border border-border p-4 flex items-center justify-between gap-4">

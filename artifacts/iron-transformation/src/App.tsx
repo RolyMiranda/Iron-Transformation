@@ -33,6 +33,7 @@ import AdminSEO from '@/pages/admin/AdminSEO';
 import AdminSocial from '@/pages/admin/AdminSocial';
 import AdminAnalytics from '@/pages/admin/AdminAnalytics';
 import AdminLogin from '@/pages/admin/AdminLogin';
+import AdminHero from '@/pages/admin/AdminHero';
 import ReviewPage from '@/pages/ReviewPage';
 import CityServicePage from '@/pages/CityServicePage';
 
@@ -82,6 +83,9 @@ function Router() {
       </Route>
       <Route path="/admin/social">
         {() => <LayoutWrapper path="/admin"><AdminSocial /></LayoutWrapper>}
+      </Route>
+      <Route path="/admin/hero">
+        {() => <LayoutWrapper path="/admin"><AdminHero /></LayoutWrapper>}
       </Route>
 
       {/* Admin login — standalone (no admin sidebar, no auth check) */}
