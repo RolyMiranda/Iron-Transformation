@@ -6,3 +6,10 @@ id = "li2LnzAieBWUNbpUQD4W7"
 uri = "file://iron-transformation-project.zip"
 type = "unspecified"
 title = "Descargar proyecto Iron Transformation actualizado"
+
+[[outputs]]
+id = "MXHExgO1e9Kmrqh-uWs23"
+uri = "file://iron-transformation-guia-instalacion.zip"
+type = "unspecified"
+title = "Guía de Instalación — Iron Transformation"
+description = "ZIP con README completo, .env.example, nginx.conf, Caddyfile y servicio systemd para instalar en cualquier servidor externo a Replit."

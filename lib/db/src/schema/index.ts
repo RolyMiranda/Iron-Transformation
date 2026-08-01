@@ -8,3 +8,4 @@ export * from "./seo";
 export * from "./social";
 export * from "./analytics";
 export * from "./hero";
+export * from "./settings";

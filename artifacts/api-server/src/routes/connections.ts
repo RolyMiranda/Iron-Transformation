@@ -1,0 +1,135 @@
+/**
+ * Admin-only: manage system connections (AI providers, social media APIs, etc.)
+ * Keys stored in system_settings table. Secrets are masked on GET.
+ */
+import { Router, type IRouter } from "express";
+import { eq } from "drizzle-orm";
+import { db, systemSettingsTable } from "@workspace/db";
+import { adminAuth } from "../middleware/adminAuth";
+import { invalidateSettingsCache } from "../lib/aiProvider";
+
+const router: IRouter = Router();
+
+// ── Default setting definitions (used to seed the response shape) ─────────────
+const SETTING_DEFINITIONS: Array<{
+  key: string;
+  label: string;
+  category: string;
+  isSecret: boolean;
+}> = [
+  // AI Providers
+  { key: "ai_provider_active", label: "Active AI Provider", category: "ai", isSecret: false },
+  { key: "openai_api_key",     label: "OpenAI API Key",     category: "ai", isSecret: true },
+  { key: "openai_model",       label: "OpenAI Model",       category: "ai", isSecret: false },
+  { key: "anthropic_api_key",  label: "Anthropic API Key",  category: "ai", isSecret: true },
+  { key: "anthropic_model",    label: "Anthropic Model",    category: "ai", isSecret: false },
+  { key: "gemini_api_key",     label: "Gemini API Key",     category: "ai", isSecret: true },
+  { key: "gemini_model",       label: "Gemini Model",       category: "ai", isSecret: false },
+  { key: "groq_api_key",       label: "Groq API Key",       category: "ai", isSecret: true },
+  { key: "groq_model",         label: "Groq Model",         category: "ai", isSecret: false },
+  // Social / Meta
+  { key: "meta_app_id",              label: "Meta App ID",               category: "social", isSecret: false },
+  { key: "meta_app_secret",          label: "Meta App Secret",           category: "social", isSecret: true },
+  { key: "meta_page_access_token",   label: "Meta Page Access Token",    category: "social", isSecret: true },
+  { key: "meta_pixel_id",            label: "Meta Pixel ID",             category: "social", isSecret: false },
+  { key: "instagram_access_token",   label: "Instagram Access Token",    category: "social", isSecret: true },
+  { key: "instagram_business_id",    label: "Instagram Business Account ID", category: "social", isSecret: false },
+  { key: "whatsapp_phone_number_id", label: "WhatsApp Phone Number ID",  category: "social", isSecret: false },
+  { key: "whatsapp_access_token",    label: "WhatsApp Access Token",     category: "social", isSecret: true },
+];
+
+function maskSecret(value: string | null | undefined): string | null {
+  if (!value) return null;
+  if (value.length <= 8) return "••••••••";
+  return value.slice(0, 4) + "••••••••" + value.slice(-4);
+}
+
+// ── GET /connections/settings ─────────────────────────────────────────────────
+// Returns all settings. Secrets have their values masked.
+router.get("/connections/settings", adminAuth, async (_req, res): Promise<void> => {
+  const rows = await db.select().from(systemSettingsTable);
+  const byKey = Object.fromEntries(rows.map((r) => [r.key, r]));
+
+  const result = SETTING_DEFINITIONS.map((def) => {
+    const row = byKey[def.key];
+    return {
+      key: def.key,
+      label: def.label,
+      category: def.category,
+      isSecret: def.isSecret,
+      value: def.isSecret ? maskSecret(row?.value) : (row?.value ?? null),
+      isSet: !!(row?.value),
+      updatedAt: row?.updatedAt ?? null,
+    };
+  });
+
+  res.json(result);
+});
+
+// ── PATCH /connections/settings ───────────────────────────────────────────────
+// Bulk upsert. Body: { [key]: value }
+// Empty-string values are treated as "clear this setting".
+// Values that are null / undefined are skipped (no change).
+router.patch("/connections/settings", adminAuth, async (req, res): Promise<void> => {
+  const body = req.body as Record<string, string | null>;
+  const allowed = new Set(SETTING_DEFINITIONS.map((d) => d.key));
+
+  const updates: Array<{ key: string; value: string | null }> = [];
+  for (const [key, value] of Object.entries(body)) {
+    if (!allowed.has(key)) continue;
+    if (value === undefined) continue;
+    updates.push({ key, value: value === "" ? null : value });
+  }
+
+  for (const { key, value } of updates) {
+    const def = SETTING_DEFINITIONS.find((d) => d.key === key)!;
+    const [existing] = await db
+      .select()
+      .from(systemSettingsTable)
+      .where(eq(systemSettingsTable.key, key));
+
+    if (existing) {
+      await db
+        .update(systemSettingsTable)
+        .set({ value })
+        .where(eq(systemSettingsTable.key, key));
+    } else {
+      await db.insert(systemSettingsTable).values({
+        key,
+        value,
+        label: def.label,
+        category: def.category,
+        isSecret: def.isSecret,
+      });
+    }
+  }
+
+  // Invalidate the in-memory cache so the AI provider picks up new keys immediately
+  invalidateSettingsCache();
+
+  res.json({ ok: true, updated: updates.map((u) => u.key) });
+});
+
+// ── GET /connections/status ───────────────────────────────────────────────────
+// Quick overview: which providers are configured?
+router.get("/connections/status", adminAuth, async (_req, res): Promise<void> => {
+  const rows = await db.select().from(systemSettingsTable);
+  const byKey = Object.fromEntries(rows.map((r) => [r.key, r.value]));
+
+  res.json({
+    activeAiProvider: byKey["ai_provider_active"] ?? "groq",
+    providers: {
+      groq:      { configured: !!(byKey["groq_api_key"]      || process.env.GROQ_API_KEY) },
+      openai:    { configured: !!(byKey["openai_api_key"]    || process.env.OPENAI_API_KEY) },
+      anthropic: { configured: !!(byKey["anthropic_api_key"] || process.env.ANTHROPIC_API_KEY) },
+      gemini:    { configured: !!(byKey["gemini_api_key"]    || process.env.GEMINI_API_KEY) },
+    },
+    social: {
+      meta:      { configured: !!(byKey["meta_app_id"]) },
+      instagram: { configured: !!(byKey["instagram_access_token"]) },
+      whatsapp:  { configured: !!(byKey["whatsapp_access_token"]) },
+    },
+  });
+});
+
+export default router;

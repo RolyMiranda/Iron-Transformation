@@ -12,10 +12,12 @@ import seoRouter from "./seo";
 import socialRouter from "./social";
 import analyticsRouter from "./analytics";
 import heroRouter from "./hero";
+import connectionsRouter from "./connections";
 
 const router: IRouter = Router();
 
 router.use(heroRouter);
+router.use(connectionsRouter);
 router.use(healthRouter);
 router.use(storageRouter);
 router.use(productsRouter);

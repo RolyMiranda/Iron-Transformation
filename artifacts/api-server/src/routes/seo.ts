@@ -1,6 +1,5 @@
 import { Router, type IRouter } from "express";
 import { eq } from "drizzle-orm";
-import Groq from "groq-sdk";
 import {
   db,
   seoPagesTable,
@@ -10,10 +9,9 @@ import {
   portfolioTable,
 } from "@workspace/db";
 import { adminAuth } from "../middleware/adminAuth";
+import { streamCompletion, callCompletion } from "../lib/aiProvider";
 
 const router: IRouter = Router();
-
-const groq = new Groq({ apiKey: process.env.GROQ_API_KEY });
 
 // ── Predefined pages ─────────────────────────────────────────────────────────
 const DEFAULT_PAGES = [
@@ -226,27 +224,18 @@ Return a valid JSON object with EXACTLY these keys:
 Return ONLY the JSON object, no markdown, no explanation.`;
 
   try {
-    const stream = await groq.chat.completions.create({
-      model: "llama-3.3-70b-versatile",
-      messages: [
-        {
-          role: "system",
-          content: `You are an expert SEO specialist for a custom iron fabrication company.\n${businessContext}`,
-        },
-        { role: "user", content: prompt },
-      ],
-      stream: true,
-      max_tokens: 8192,
-    });
+    const messages = [
+      {
+        role: "system" as const,
+        content: `You are an expert SEO specialist for a custom iron fabrication company.\n${businessContext}`,
+      },
+      { role: "user" as const, content: prompt },
+    ];
 
     let fullText = "";
-    for await (const chunk of stream) {
-      const text = chunk.choices[0]?.delta?.content ?? "";
-      if (text) {
-        fullText += text;
-        res.write(`data: ${JSON.stringify({ content: text })}\n\n`);
-      }
-    }
+    fullText = await streamCompletion(messages, { max_tokens: 8192 }, (text) => {
+      res.write(`data: ${JSON.stringify({ content: text })}\n\n`);
+    });
 
     res.write(`data: ${JSON.stringify({ done: true, fullText })}\n\n`);
     res.end();
@@ -293,15 +282,10 @@ router.post("/seo/generate-alts", adminAuth, async (req, res): Promise<void> => 
       }
 
       const filename = img.url.split("/").pop()?.replace(/[-_]/g, " ").replace(/\.[^.]+$/, "") ?? img.url;
-      const altResp = await groq.chat.completions.create({
-        model: "llama-3.1-8b-instant",
-        messages: [{
-          role: "user",
-          content: `Write a concise, descriptive SEO alt text (max 125 characters) for an image of "${img.name}" (${img.context}). The image filename gives clues: "${filename}". Service area: ${serviceArea}. Industry: custom iron fabrication. Return ONLY the alt text, no quotes.`,
-        }],
-        max_tokens: 200,
-      });
-      const altText = altResp.choices[0]?.message?.content?.trim() || filename;
+      const altText = (await callCompletion(
+        [{ role: "user", content: `Write a concise, descriptive SEO alt text (max 125 characters) for an image of "${img.name}" (${img.context}). The image filename gives clues: "${filename}". Service area: ${serviceArea}. Industry: custom iron fabrication. Return ONLY the alt text, no quotes.` }],
+        { max_tokens: 200 },
+      )) || filename;
       const [saved] = await db
         .insert(seoImageAltsTable)
         .values({ imageUrl: img.url, altText, context: img.context })

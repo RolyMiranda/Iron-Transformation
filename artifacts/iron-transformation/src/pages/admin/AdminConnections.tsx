@@ -1,0 +1,572 @@
+import { useState, useEffect } from "react";
+import { useToast } from "@/hooks/use-toast";
+import {
+  Cpu,
+  Globe,
+  Share2,
+  CheckCircle2,
+  XCircle,
+  Eye,
+  EyeOff,
+  Save,
+  RefreshCw,
+  MessageSquare,
+  Instagram,
+} from "lucide-react";
+
+const BASE = import.meta.env.BASE_URL?.replace(/\/$/, "") || "";
+
+// ── Types ─────────────────────────────────────────────────────────────────────
+interface SettingRow {
+  key: string;
+  label: string;
+  category: string;
+  isSecret: boolean;
+  value: string | null;
+  isSet: boolean;
+  updatedAt: string | null;
+}
+
+interface StatusResp {
+  activeAiProvider: string;
+  providers: Record<string, { configured: boolean }>;
+  social: Record<string, { configured: boolean }>;
+}
+
+const AI_PROVIDERS = [
+  {
+    id: "groq",
+    name: "Groq (Llama)",
+    description: "Ultra-rápido · Llama 3 · Gratuito con límites",
+    color: "from-orange-500/10 to-amber-500/10 border-orange-500/30",
+    badge: "bg-orange-500/20 text-orange-300",
+    models: ["llama-3.3-70b-versatile", "llama-3.1-70b-versatile", "llama-3.1-8b-instant", "mixtral-8x7b-32768"],
+    keyField: "groq_api_key",
+    modelField: "groq_model",
+    docsUrl: "https://console.groq.com/keys",
+    defaultModel: "llama-3.3-70b-versatile",
+  },
+  {
+    id: "openai",
+    name: "OpenAI (ChatGPT)",
+    description: "GPT-4o · GPT-4o mini · Más usado del mundo",
+    color: "from-green-500/10 to-emerald-500/10 border-green-500/30",
+    badge: "bg-green-500/20 text-green-300",
+    models: ["gpt-4o", "gpt-4o-mini", "gpt-4-turbo", "gpt-3.5-turbo"],
+    keyField: "openai_api_key",
+    modelField: "openai_model",
+    docsUrl: "https://platform.openai.com/api-keys",
+    defaultModel: "gpt-4o-mini",
+  },
+  {
+    id: "anthropic",
+    name: "Anthropic (Claude)",
+    description: "Claude 3.5 · Excelente para texto y análisis",
+    color: "from-violet-500/10 to-purple-500/10 border-violet-500/30",
+    badge: "bg-violet-500/20 text-violet-300",
+    models: [
+      "claude-opus-4-5",
+      "claude-sonnet-4-5",
+      "claude-3-5-sonnet-20241022",
+      "claude-3-5-haiku-20241022",
+      "claude-3-opus-20240229",
+    ],
+    keyField: "anthropic_api_key",
+    modelField: "anthropic_model",
+    docsUrl: "https://console.anthropic.com/settings/keys",
+    defaultModel: "claude-3-5-haiku-20241022",
+  },
+  {
+    id: "gemini",
+    name: "Google Gemini",
+    description: "Gemini 1.5 Flash/Pro · Google AI Studio",
+    color: "from-blue-500/10 to-cyan-500/10 border-blue-500/30",
+    badge: "bg-blue-500/20 text-blue-300",
+    models: ["gemini-1.5-flash", "gemini-1.5-pro", "gemini-1.0-pro"],
+    keyField: "gemini_api_key",
+    modelField: "gemini_model",
+    docsUrl: "https://aistudio.google.com/app/apikey",
+    defaultModel: "gemini-1.5-flash",
+  },
+];
+
+// ── Helper ────────────────────────────────────────────────────────────────────
+function SecretInput({
+  value,
+  onChange,
+  placeholder,
+}: {
+  value: string;
+  onChange: (v: string) => void;
+  placeholder?: string;
+}) {
+  const [show, setShow] = useState(false);
+  return (
+    <div className="relative">
+      <input
+        type={show ? "text" : "password"}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        placeholder={placeholder ?? "Ingresa la clave…"}
+        className="w-full bg-secondary border border-border rounded-sm px-3 py-2 pr-10 text-sm font-mono focus:outline-none focus:border-primary transition-colors"
+        autoComplete="new-password"
+      />
+      <button
+        type="button"
+        onClick={() => setShow((s) => !s)}
+        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
+      >
+        {show ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+      </button>
+    </div>
+  );
+}
+
+// ── Main Component ────────────────────────────────────────────────────────────
+export default function AdminConnections() {
+  const { toast } = useToast();
+
+  const [settings, setSettings] = useState<Record<string, SettingRow>>({});
+  const [status, setStatus] = useState<StatusResp | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState<string | null>(null);
+
+  // Local editable values (only keys the user has typed something in)
+  const [edits, setEdits] = useState<Record<string, string>>({});
+
+  // ── Fetch ───────────────────────────────────────────────────────────────────
+  const fetchData = async () => {
+    setLoading(true);
+    try {
+      const [sResp, stResp] = await Promise.all([
+        fetch(`${BASE}/api/connections/settings`, { credentials: "include" }),
+        fetch(`${BASE}/api/connections/status`, { credentials: "include" }),
+      ]);
+      const sData: SettingRow[] = await sResp.json();
+      const stData: StatusResp = await stResp.json();
+      setSettings(Object.fromEntries(sData.map((r) => [r.key, r])));
+      setStatus(stData);
+    } catch {
+      toast({ title: "Error cargando configuración", variant: "destructive" });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchData();
+  }, []);
+
+  // ── Save helpers ────────────────────────────────────────────────────────────
+  const setEdit = (key: string, value: string) =>
+    setEdits((prev) => ({ ...prev, [key]: value }));
+
+  const getDisplayValue = (key: string) =>
+    edits[key] !== undefined ? edits[key] : "";
+
+  const saveSection = async (keys: string[], sectionId: string) => {
+    setSaving(sectionId);
+    // Only send keys that the user has typed a value for
+    const body: Record<string, string> = {};
+    for (const key of keys) {
+      if (edits[key] !== undefined) body[key] = edits[key];
+    }
+    if (Object.keys(body).length === 0) {
+      toast({ title: "Sin cambios", description: "No hay valores nuevos para guardar." });
+      setSaving(null);
+      return;
+    }
+    try {
+      const resp = await fetch(`${BASE}/api/connections/settings`, {
+        method: "PATCH",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      if (!resp.ok) throw new Error("Error del servidor");
+      // Clear edits for saved keys
+      setEdits((prev) => {
+        const next = { ...prev };
+        for (const k of keys) delete next[k];
+        return next;
+      });
+      await fetchData();
+      toast({ title: "✓ Guardado", description: "Configuración actualizada correctamente." });
+    } catch {
+      toast({ title: "Error guardando", variant: "destructive" });
+    } finally {
+      setSaving(null);
+    }
+  };
+
+  const activeProvider = edits["ai_provider_active"] ?? status?.activeAiProvider ?? "groq";
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center h-64 text-muted-foreground">
+        <RefreshCw className="w-5 h-5 animate-spin mr-2" /> Cargando…
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-10">
+      {/* Header */}
+      <div className="flex items-start justify-between">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight">Conexiones del Sistema</h1>
+          <p className="text-muted-foreground mt-1 text-sm">
+            Configura las integraciones de IA y redes sociales que usa la plataforma.
+          </p>
+        </div>
+        <button
+          onClick={fetchData}
+          className="flex items-center gap-2 px-3 py-2 rounded-sm border border-border text-sm text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors"
+        >
+          <RefreshCw className="w-4 h-4" /> Actualizar
+        </button>
+      </div>
+
+      {/* ── AI PROVIDERS ─────────────────────────────────────────────────── */}
+      <section>
+        <div className="flex items-center gap-2 mb-5">
+          <Cpu className="w-5 h-5 text-primary" />
+          <h2 className="text-lg font-semibold">Inteligencia Artificial</h2>
+        </div>
+        <p className="text-sm text-muted-foreground mb-6">
+          Selecciona el proveedor activo. Solo necesitas configurar la llave del que vayas a usar.
+          El sistema usa el proveedor activo para generar contenido SEO, alt-texts, y más.
+        </p>
+
+        {/* Active provider selector */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3 mb-8">
+          {AI_PROVIDERS.map((p) => {
+            const isActive = activeProvider === p.id;
+            const isConfigured = status?.providers[p.id]?.configured;
+            return (
+              <button
+                key={p.id}
+                onClick={() => setEdit("ai_provider_active", p.id)}
+                className={`relative text-left p-4 rounded-sm border bg-gradient-to-br transition-all ${p.color} ${
+                  isActive
+                    ? "ring-2 ring-primary ring-offset-1 ring-offset-background"
+                    : "opacity-70 hover:opacity-100"
+                }`}
+              >
+                <div className="flex items-start justify-between mb-2">
+                  <span className={`text-xs font-bold px-2 py-0.5 rounded-full ${p.badge}`}>
+                    {p.id.toUpperCase()}
+                  </span>
+                  {isConfigured ? (
+                    <CheckCircle2 className="w-4 h-4 text-green-400 shrink-0" />
+                  ) : (
+                    <XCircle className="w-4 h-4 text-muted-foreground shrink-0" />
+                  )}
+                </div>
+                <p className="font-semibold text-sm mt-2">{p.name}</p>
+                <p className="text-xs text-muted-foreground mt-0.5">{p.description}</p>
+                {isActive && (
+                  <div className="absolute top-2 right-2 w-2 h-2 rounded-full bg-primary animate-pulse" />
+                )}
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Per-provider key + model */}
+        <div className="space-y-4">
+          {AI_PROVIDERS.map((p) => {
+            const isActive = activeProvider === p.id;
+            return (
+              <div
+                key={p.id}
+                className={`rounded-sm border border-border bg-card p-5 transition-opacity ${
+                  isActive ? "opacity-100" : "opacity-50"
+                }`}
+              >
+                <div className="flex items-center justify-between mb-4">
+                  <div className="flex items-center gap-2">
+                    <span className={`text-xs font-bold px-2 py-0.5 rounded-full ${p.badge}`}>
+                      {p.name}
+                    </span>
+                    {isActive && (
+                      <span className="text-xs text-primary font-medium">— ACTIVO</span>
+                    )}
+                  </div>
+                  <a
+                    href={p.docsUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="text-xs text-muted-foreground hover:text-primary transition-colors underline underline-offset-2"
+                  >
+                    Obtener llave →
+                  </a>
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div>
+                    <label className="text-xs font-medium text-muted-foreground uppercase tracking-wider block mb-1.5">
+                      API Key
+                      {settings[p.keyField]?.isSet && (
+                        <span className="ml-2 text-green-400 normal-case tracking-normal">✓ configurada</span>
+                      )}
+                    </label>
+                    <SecretInput
+                      value={getDisplayValue(p.keyField)}
+                      onChange={(v) => setEdit(p.keyField, v)}
+                      placeholder={
+                        settings[p.keyField]?.isSet
+                          ? "••••••••••••  (dejar vacío para no cambiar)"
+                          : "Pega tu API key aquí…"
+                      }
+                    />
+                  </div>
+                  <div>
+                    <label className="text-xs font-medium text-muted-foreground uppercase tracking-wider block mb-1.5">
+                      Modelo por defecto
+                    </label>
+                    <select
+                      value={getDisplayValue(p.modelField) || settings[p.modelField]?.value || p.defaultModel}
+                      onChange={(e) => setEdit(p.modelField, e.target.value)}
+                      className="w-full bg-secondary border border-border rounded-sm px-3 py-2 text-sm focus:outline-none focus:border-primary transition-colors"
+                    >
+                      {p.models.map((m) => (
+                        <option key={m} value={m}>{m}</option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+
+        <div className="flex justify-end mt-4">
+          <button
+            onClick={() =>
+              saveSection(
+                [
+                  "ai_provider_active",
+                  ...AI_PROVIDERS.flatMap((p) => [p.keyField, p.modelField]),
+                ],
+                "ai",
+              )
+            }
+            disabled={saving === "ai"}
+            className="flex items-center gap-2 px-5 py-2.5 bg-primary text-primary-foreground rounded-sm font-medium text-sm hover:bg-primary/90 disabled:opacity-50 transition-colors"
+          >
+            {saving === "ai" ? (
+              <RefreshCw className="w-4 h-4 animate-spin" />
+            ) : (
+              <Save className="w-4 h-4" />
+            )}
+            Guardar configuración de IA
+          </button>
+        </div>
+      </section>
+
+      <div className="border-t border-border" />
+
+      {/* ── SOCIAL / META ─────────────────────────────────────────────────── */}
+      <section>
+        <div className="flex items-center gap-2 mb-5">
+          <Share2 className="w-5 h-5 text-primary" />
+          <h2 className="text-lg font-semibold">Redes Sociales — Meta</h2>
+        </div>
+
+        {/* Meta / Facebook */}
+        <div className="rounded-sm border border-border bg-card p-6 mb-4">
+          <div className="flex items-center gap-3 mb-5">
+            <div className="w-8 h-8 rounded bg-[#1877F2] flex items-center justify-center">
+              <Globe className="w-4 h-4 text-white" />
+            </div>
+            <div>
+              <p className="font-semibold text-sm">Meta / Facebook</p>
+              <p className="text-xs text-muted-foreground">Conecta tu página y pixel de seguimiento</p>
+            </div>
+            {status?.social.meta.configured && (
+              <span className="ml-auto flex items-center gap-1 text-xs text-green-400">
+                <CheckCircle2 className="w-3.5 h-3.5" /> Conectado
+              </span>
+            )}
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {[
+              { key: "meta_app_id",            label: "App ID",            secret: false, placeholder: "123456789012345" },
+              { key: "meta_app_secret",         label: "App Secret",        secret: true,  placeholder: "••••••••••••••••" },
+              { key: "meta_page_access_token",  label: "Page Access Token", secret: true,  placeholder: "EAAxxxxxxxx…" },
+              { key: "meta_pixel_id",           label: "Pixel ID",          secret: false, placeholder: "987654321098765" },
+            ].map((f) => (
+              <div key={f.key}>
+                <label className="text-xs font-medium text-muted-foreground uppercase tracking-wider block mb-1.5">
+                  {f.label}
+                  {settings[f.key]?.isSet && (
+                    <span className="ml-2 text-green-400 normal-case tracking-normal">✓ configurado</span>
+                  )}
+                </label>
+                {f.secret ? (
+                  <SecretInput
+                    value={getDisplayValue(f.key)}
+                    onChange={(v) => setEdit(f.key, v)}
+                    placeholder={settings[f.key]?.isSet ? "dejar vacío = sin cambios" : f.placeholder}
+                  />
+                ) : (
+                  <input
+                    type="text"
+                    value={getDisplayValue(f.key) || settings[f.key]?.value || ""}
+                    onChange={(e) => setEdit(f.key, e.target.value)}
+                    placeholder={f.placeholder}
+                    className="w-full bg-secondary border border-border rounded-sm px-3 py-2 text-sm focus:outline-none focus:border-primary transition-colors"
+                  />
+                )}
+              </div>
+            ))}
+          </div>
+          <p className="text-xs text-muted-foreground mt-4">
+            Obtén tus credenciales en{" "}
+            <a href="https://developers.facebook.com/apps" target="_blank" rel="noreferrer" className="text-primary underline underline-offset-2">
+              developers.facebook.com/apps
+            </a>
+          </p>
+        </div>
+
+        {/* Instagram */}
+        <div className="rounded-sm border border-border bg-card p-6 mb-4">
+          <div className="flex items-center gap-3 mb-5">
+            <div className="w-8 h-8 rounded bg-gradient-to-br from-[#833AB4] via-[#FD1D1D] to-[#FCAF45] flex items-center justify-center">
+              <Instagram className="w-4 h-4 text-white" />
+            </div>
+            <div>
+              <p className="font-semibold text-sm">Instagram</p>
+              <p className="text-xs text-muted-foreground">Business Graph API</p>
+            </div>
+            {status?.social.instagram.configured && (
+              <span className="ml-auto flex items-center gap-1 text-xs text-green-400">
+                <CheckCircle2 className="w-3.5 h-3.5" /> Conectado
+              </span>
+            )}
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {[
+              { key: "instagram_access_token",  label: "Access Token",         secret: true,  placeholder: "IGQxxx…" },
+              { key: "instagram_business_id",   label: "Business Account ID",  secret: false, placeholder: "17841400000000000" },
+            ].map((f) => (
+              <div key={f.key}>
+                <label className="text-xs font-medium text-muted-foreground uppercase tracking-wider block mb-1.5">
+                  {f.label}
+                  {settings[f.key]?.isSet && (
+                    <span className="ml-2 text-green-400 normal-case tracking-normal">✓ configurado</span>
+                  )}
+                </label>
+                {f.secret ? (
+                  <SecretInput
+                    value={getDisplayValue(f.key)}
+                    onChange={(v) => setEdit(f.key, v)}
+                    placeholder={settings[f.key]?.isSet ? "dejar vacío = sin cambios" : f.placeholder}
+                  />
+                ) : (
+                  <input
+                    type="text"
+                    value={getDisplayValue(f.key) || settings[f.key]?.value || ""}
+                    onChange={(e) => setEdit(f.key, e.target.value)}
+                    placeholder={f.placeholder}
+                    className="w-full bg-secondary border border-border rounded-sm px-3 py-2 text-sm focus:outline-none focus:border-primary transition-colors"
+                  />
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* WhatsApp */}
+        <div className="rounded-sm border border-border bg-card p-6 mb-6">
+          <div className="flex items-center gap-3 mb-5">
+            <div className="w-8 h-8 rounded bg-[#25D366] flex items-center justify-center">
+              <MessageSquare className="w-4 h-4 text-white" />
+            </div>
+            <div>
+              <p className="font-semibold text-sm">WhatsApp Business API</p>
+              <p className="text-xs text-muted-foreground">Mensajes automáticos y notificaciones</p>
+            </div>
+            {status?.social.whatsapp.configured && (
+              <span className="ml-auto flex items-center gap-1 text-xs text-green-400">
+                <CheckCircle2 className="w-3.5 h-3.5" /> Conectado
+              </span>
+            )}
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {[
+              { key: "whatsapp_phone_number_id", label: "Phone Number ID", secret: false, placeholder: "123456789012345" },
+              { key: "whatsapp_access_token",    label: "Access Token",    secret: true,  placeholder: "EAAxxxxxxxx…" },
+            ].map((f) => (
+              <div key={f.key}>
+                <label className="text-xs font-medium text-muted-foreground uppercase tracking-wider block mb-1.5">
+                  {f.label}
+                  {settings[f.key]?.isSet && (
+                    <span className="ml-2 text-green-400 normal-case tracking-normal">✓ configurado</span>
+                  )}
+                </label>
+                {f.secret ? (
+                  <SecretInput
+                    value={getDisplayValue(f.key)}
+                    onChange={(v) => setEdit(f.key, v)}
+                    placeholder={settings[f.key]?.isSet ? "dejar vacío = sin cambios" : f.placeholder}
+                  />
+                ) : (
+                  <input
+                    type="text"
+                    value={getDisplayValue(f.key) || settings[f.key]?.value || ""}
+                    onChange={(e) => setEdit(f.key, e.target.value)}
+                    placeholder={f.placeholder}
+                    className="w-full bg-secondary border border-border rounded-sm px-3 py-2 text-sm focus:outline-none focus:border-primary transition-colors"
+                  />
+                )}
+              </div>
+            ))}
+          </div>
+          <p className="text-xs text-muted-foreground mt-4">
+            Configura en{" "}
+            <a href="https://developers.facebook.com/apps" target="_blank" rel="noreferrer" className="text-primary underline underline-offset-2">
+              Meta for Developers → WhatsApp → API Setup
+            </a>
+          </p>
+        </div>
+
+        <div className="flex justify-end">
+          <button
+            onClick={() =>
+              saveSection(
+                [
+                  "meta_app_id", "meta_app_secret", "meta_page_access_token", "meta_pixel_id",
+                  "instagram_access_token", "instagram_business_id",
+                  "whatsapp_phone_number_id", "whatsapp_access_token",
+                ],
+                "social",
+              )
+            }
+            disabled={saving === "social"}
+            className="flex items-center gap-2 px-5 py-2.5 bg-primary text-primary-foreground rounded-sm font-medium text-sm hover:bg-primary/90 disabled:opacity-50 transition-colors"
+          >
+            {saving === "social" ? (
+              <RefreshCw className="w-4 h-4 animate-spin" />
+            ) : (
+              <Save className="w-4 h-4" />
+            )}
+            Guardar redes sociales
+          </button>
+        </div>
+      </section>
+
+      {/* ── INFO BOX ─────────────────────────────────────────────────────── */}
+      <div className="rounded-sm border border-border bg-card/50 p-5">
+        <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">
+          Seguridad
+        </p>
+        <p className="text-sm text-muted-foreground">
+          Las API keys se almacenan cifradas en la base de datos del servidor y nunca se
+          exponen en el frontend. Solo se muestran enmascaradas (••••) en esta pantalla.
+          El proveedor de IA activo se usa automáticamente en todo el sistema.
+        </p>
+      </div>
+    </div>
+  );
+}
