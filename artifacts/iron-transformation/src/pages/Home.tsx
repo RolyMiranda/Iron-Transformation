@@ -75,13 +75,6 @@ export default function Home() {
     { slug: "ornamental", titleKey: "home.svc_ornamental_title", shortKey: "home.svc_ornamental_short", descKey: "home.svc_ornamental_desc", img: project4, href: "/catalog?category=ornamental" },
   ];
 
-  const STATS = [
-    { value: "500+", labelKey: "home.stat_projects" },
-    { value: "15+", labelKey: "home.stat_years" },
-    { value: "4.9★", labelKey: "home.stat_rating" },
-    { value: "100%", labelKey: "home.stat_custom" },
-  ];
-
   const PROCESS = [
     { step: "01", titleKey: "home.process_step1_title", descKey: "home.process_step1_desc" },
     { step: "02", titleKey: "home.process_step2_title", descKey: "home.process_step2_desc" },
@@ -171,20 +164,6 @@ export default function Home() {
                  <div className="text-[10px] uppercase tracking-widest text-muted-foreground mt-1">{t("home.hero_proof_since")}</div>
                </div>
              </div>
-          </div>
-        </div>
-      </section>
-
-      {/* ── Stats Bar ── */}
-      <section className="bg-primary py-6 border-y border-primary/50">
-        <div className="container mx-auto px-6 md:px-12">
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-6 md:gap-0 md:divide-x md:divide-primary-foreground/20">
-            {STATS.map((s) => (
-              <div key={s.labelKey} className="flex flex-col items-center text-center py-2">
-                <span className="text-3xl font-display font-bold text-primary-foreground leading-none">{s.value}</span>
-                <span className="text-xs uppercase tracking-widest text-primary-foreground/70 mt-1 font-medium">{t(s.labelKey)}</span>
-              </div>
-            ))}
           </div>
         </div>
       </section>
