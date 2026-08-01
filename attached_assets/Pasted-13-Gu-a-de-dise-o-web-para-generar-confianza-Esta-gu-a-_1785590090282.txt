@@ -1,0 +1,21 @@
+13. Guía de diseño web para generar confianza
+Esta guía traduce las tendencias de diseño de lujo identificadas en el mercado de Florida (arquitectura Mediterranean Revival y Organic Modern, y la preferencia creciente por el llamado “quiet luxury”) a decisiones concretas de diseño del sitio, orientadas a un comprador de alto poder adquisitivo que va a dejar un depósito de miles de dólares en un proyecto que todavía no existe físicamente.
+13.1 Paleta de colores
+La paleta se construye sobre tonos neutros y cálidos, coherentes con los acabados físicos de tendencia (champagne gold y charcoal) que ya se identificaron para el producto. Usar los mismos tonos en el sitio que en el metal genera coherencia entre lo que se promete en pantalla y lo que se entrega en la instalación.
+Color	Hex	Rol	Uso recomendado
+Blanco cálido / crema	#FAF7F2	Fondo principal	Fondo base de todo el sitio. Nunca blanco puro (#FFFFFF): el blanco puro se percibe frío y clínico.
+Ivory / hueso	#F3EEE6	Fondo secundario	Alternancia de secciones y tarjetas, para crear jerarquía sin usar líneas duras.
+Charcoal	#2B2A28	Color principal / texto	Texto principal, encabezados, y elementos estructurales. Reemplaza al negro puro (#000000), que se ve genérico y duro en pantalla.
+Negro carbón profundo	#1C1B19	Acento oscuro	Barra de navegación, footer, fondos de sección de alto contraste.
+Champagne gold	#C6A664	Acento principal	Uso deliberadamente limitado: botón principal, líneas divisorias, íconos y detalles. Corresponde al mismo acabado premium disponible en el configurador de producto.
+Taupe / piedra	#A9A29A	Texto secundario	Subtítulos, descripciones breves, texto de apoyo y bordes sutiles.
+Verde salvia apagado	#6B7A61	Confirmación / éxito	Mensajes de confirmación (pedido recibido, depósito exitoso). Se evita el verde brillante estándar de e-commerce.
+
+Colores a evitar de forma explícita: rojo y naranja saturados (asociados a ofertas y urgencia), azul corporativo genérico, y cualquier combinación de alto contraste tipo neón, propias de e-commerce masivo y contrarias al posicionamiento artesanal de la marca.
+13.2 Tipografía
+Uso	Tipografía sugerida	Justificación
+Encabezados / títulos	Playfair Display o Cormorant Garamond (serif)	Una serif elegante comunica herencia, artesanía y permanencia — el mismo lenguaje que transmite el hierro forjado clásico.
+Texto de cuerpo	Inter o Söhne (sans-serif)	Máxima legibilidad en pantalla para descripciones, especificaciones y formularios.
+Etiquetas / eyebrows	Misma sans-serif, en versalitas y letter-spacing amplio	Pequeños textos guía (ej. “PORTAFOLIO”, “ACABADOS DISPONIBLES”) que refuerzan la sensación editorial del sitio.
+
+Recomendación de jerarquía visual: mucho espacio en blanco alrededor de cada bloque de contenido. Un sitio con espacios generosos se percibe de mayor valor; un sitio denso y con muchos elementos compitiendo por atención se percibe como descuento, independientemente del producto que se venda.
