@@ -60,12 +60,30 @@ async function twilioRequest(
   path: string,
   options?: { method?: string; body?: URLSearchParams },
 ): Promise<TwilioPayload> {
-  const connectors = new ReplitConnectors();
-  const response = await connectors.proxy("twilio", path, {
-    method: options?.method || "GET",
-    headers: options?.body ? { "Content-Type": "application/x-www-form-urlencoded" } : undefined,
-    body: options?.body,
-  });
+  const accountSid = process.env.TWILIO_ACCOUNT_SID?.trim();
+  const apiKeySid = process.env.TWILIO_API_KEY_SID?.trim();
+  const apiKeySecret = process.env.TWILIO_API_KEY_SECRET?.trim();
+  const useDirectCredentials = process.env.TWILIO_DIRECT_API === "true";
+  const hasDirectCredentials = useDirectCredentials && Boolean(accountSid || apiKeySid || apiKeySecret);
+
+  if (useDirectCredentials && (!accountSid || !apiKeySid || !apiKeySecret)) {
+    throw new Error("Twilio direct credentials are incomplete. Set Account SID, API Key SID, and API Key Secret.");
+  }
+
+  const response = hasDirectCredentials
+    ? await fetch(`https://api.twilio.com${path}`, {
+        method: options?.method || "GET",
+        headers: {
+          ...(options?.body ? { "Content-Type": "application/x-www-form-urlencoded" } : {}),
+          Authorization: `Basic ${Buffer.from(`${apiKeySid}:${apiKeySecret}`).toString("base64")}`,
+        },
+        body: options?.body,
+      })
+    : await new ReplitConnectors().proxy("twilio", path, {
+        method: options?.method || "GET",
+        headers: options?.body ? { "Content-Type": "application/x-www-form-urlencoded" } : undefined,
+        body: options?.body,
+      });
   const raw = await response.text();
   let payload: TwilioPayload = {};
   try {
@@ -82,9 +100,16 @@ async function twilioRequest(
 }
 
 async function getTwilioAccountAndSender(): Promise<{ accountSid: string; from: string }> {
-  const accounts = await twilioRequest("/2010-04-01/Accounts.json?PageSize=1");
-  const account = Array.isArray(accounts.accounts) ? accounts.accounts[0] as Record<string, unknown> | undefined : undefined;
-  const accountSid = typeof account?.sid === "string" ? account.sid : "";
+  const configuredAccountSid = process.env.TWILIO_DIRECT_API === "true"
+    ? process.env.TWILIO_ACCOUNT_SID?.trim()
+    : undefined;
+  const accountSid = configuredAccountSid || await (async () => {
+    const accounts = await twilioRequest("/2010-04-01/Accounts.json?PageSize=1");
+    const account = Array.isArray(accounts.accounts)
+      ? accounts.accounts[0] as Record<string, unknown> | undefined
+      : undefined;
+    return typeof account?.sid === "string" ? account.sid : "";
+  })();
   if (!accountSid) throw new Error("Twilio account is connected but no account SID was returned");
 
   const configuredFrom = process.env.TWILIO_FROM_NUMBER?.trim();

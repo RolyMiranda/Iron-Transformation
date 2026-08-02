@@ -96,6 +96,12 @@ define también `TWILIO_FROM_NUMBER` con un número SMS comprado y habilitado en
 Twilio. En una cuenta Twilio Trial, el número destinatario debe estar verificado
 en Twilio.
 
+Para despliegues externos, configura también `TWILIO_ACCOUNT_SID`,
+`TWILIO_API_KEY_SID` y `TWILIO_API_KEY_SECRET`. La aplicación usa las API Keys
+directamente en el despliegue Docker externo cuando `TWILIO_DIRECT_API=true`;
+no imprime estos valores en los logs. En Replit usa el conector Twilio autorizado,
+porque las llamadas directas externas están bloqueadas por la política de red.
+
 La prueba está disponible en **Admin → Reviews → Templates → Test SMS Delivery**.
 El panel solo muestra “enviado” cuando Twilio acepta el mensaje; los errores del
 proveedor se muestran para poder corregirlos.
