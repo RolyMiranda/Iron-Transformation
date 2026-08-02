@@ -34,6 +34,8 @@ services:
       DB_MIGRATE_ON_START: ${DB_MIGRATE_ON_START:-true}
       STORAGE_PROVIDER: local
       STORAGE_LOCAL_DIR: /data/uploads
+      PUBLIC_SITE_URL: ${PUBLIC_SITE_URL:-http://localhost}
+      TWILIO_FROM_NUMBER: ${TWILIO_FROM_NUMBER:-}
       LOG_LEVEL: ${LOG_LEVEL:-info}
       GROQ_API_KEY: ${GROQ_API_KEY:-}
       OPENAI_API_KEY: ${OPENAI_API_KEY:-}

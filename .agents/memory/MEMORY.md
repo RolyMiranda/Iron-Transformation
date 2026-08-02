@@ -2,3 +2,4 @@
 - [OpenAPI y Zod](openapi-zod-compatibility.md) — mantener formatos de email compatibles con la versión instalada del generador antes de regenerar clientes.
 - [Build externo](external-build-requirements.md) — Vite necesita `PORT`/`BASE_PATH` y el typecheck del API puede requerir regenerar declaraciones de `lib/db`.
 - [Despliegue externo Docker](external-deployment.md) — fuera de Replit usar Compose con PostgreSQL, Nginx, almacenamiento local persistente y migración automática.
+- [SMS con Twilio](twilio-sms.md) — una conexión puede figurar como añadida y aun así devolver credenciales inválidas; nunca marcar el SMS como enviado sin confirmación del proveedor.

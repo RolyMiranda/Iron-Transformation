@@ -1,8 +1,15 @@
 import { Router, type IRouter } from "express";
-import { eq, count, inArray } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { db, reviewRequestsTable, reviewSettingsTable } from "@workspace/db";
 import { randomBytes } from "crypto";
 import { adminAuth } from "../middleware/adminAuth";
+import {
+  DEFAULT_INITIAL_REVIEW_SMS,
+  DEFAULT_REMINDER_REVIEW_SMS,
+  getReviewUrl,
+  renderSmsTemplate,
+  sendSms,
+} from "../lib/twilioSms";
 
 const router: IRouter = Router();
 
@@ -19,7 +26,34 @@ router.post("/review-requests", adminAuth, async (req, res): Promise<void> => {
     .insert(reviewRequestsTable)
     .values({ token, orderId: Number(orderId), customerName, customerEmail, customerPhone })
     .returning();
-  res.status(201).json(request);
+  const reviewUrl = getReviewUrl(request.token);
+  let sms: Awaited<ReturnType<typeof sendSms>> | null = null;
+
+  if (customerPhone) {
+    const [settings] = await db.select().from(reviewSettingsTable);
+    const body = renderSmsTemplate(
+      settings?.initialSmsTemplate || DEFAULT_INITIAL_REVIEW_SMS,
+      { name: customerName.split(/\s+/)[0], link: reviewUrl },
+    );
+    sms = await sendSms(customerPhone, body);
+    if (sms.ok) {
+      await db.update(reviewRequestsTable).set({
+        status: "sent",
+        smsSentAt: new Date(),
+        smsMessageSid: sms.messageSid,
+        smsError: null,
+      }).where(eq(reviewRequestsTable.id, request.id));
+    } else {
+      await db.update(reviewRequestsTable).set({ smsError: sms.error }).where(eq(reviewRequestsTable.id, request.id));
+    }
+  }
+
+  res.status(201).json({
+    ...request,
+    status: sms?.ok ? "sent" : request.status,
+    reviewUrl,
+    sms,
+  });
 });
 
 // ── Admin: list all review requests ──────────────────────────────────────
@@ -33,8 +67,62 @@ router.get("/review-requests", adminAuth, async (_req, res): Promise<void> => {
   const payload = requests.map(r => ({
     ...r,
     optOut: r.status === "opted_out",
+    reviewUrl: getReviewUrl(r.token),
   }));
   res.json(payload);
+});
+
+// ── Admin: send or resend a review SMS ─────────────────────────────────────
+
+router.post("/review-requests/:id/send-sms", adminAuth, async (req, res): Promise<void> => {
+  const raw = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+  const id = parseInt(raw, 10);
+  if (isNaN(id)) { res.status(400).json({ error: "Invalid id" }); return; }
+
+  const [request] = await db.select().from(reviewRequestsTable).where(eq(reviewRequestsTable.id, id));
+  if (!request) { res.status(404).json({ error: "Not found" }); return; }
+  if (request.status === "opted_out") { res.status(409).json({ error: "This contact opted out" }); return; }
+  if (!request.customerPhone) { res.status(400).json({ error: "This review request has no phone number" }); return; }
+
+  const mode = req.body?.mode === "reminder" ? "reminder" : "initial";
+  const [settings] = await db.select().from(reviewSettingsTable);
+  const template = mode === "reminder"
+    ? settings?.reminderSmsTemplate || DEFAULT_REMINDER_REVIEW_SMS
+    : settings?.initialSmsTemplate || DEFAULT_INITIAL_REVIEW_SMS;
+  const body = renderSmsTemplate(template, {
+    name: request.customerName.split(/\s+/)[0],
+    link: getReviewUrl(request.token),
+    projectType: "project",
+  });
+  const sms = await sendSms(request.customerPhone, body);
+
+  if (sms.ok) {
+    const status = mode === "reminder" ? "reminder_sent" : "sent";
+    const [updated] = await db.update(reviewRequestsTable).set({
+      status,
+      smsSentAt: new Date(),
+      smsMessageSid: sms.messageSid,
+      smsError: null,
+    }).where(eq(reviewRequestsTable.id, id)).returning();
+    res.json({ ...updated, reviewUrl: getReviewUrl(request.token), sms });
+    return;
+  }
+
+  await db.update(reviewRequestsTable).set({ smsError: sms.error }).where(eq(reviewRequestsTable.id, id));
+  res.status(502).json({ error: sms.error, reviewUrl: getReviewUrl(request.token), sms });
+});
+
+// ── Admin: one-off Twilio delivery test ────────────────────────────────────
+
+router.post("/sms/test", adminAuth, async (req, res): Promise<void> => {
+  const to = typeof req.body?.to === "string" ? req.body.to : "";
+  const body = typeof req.body?.body === "string" && req.body.body.trim()
+    ? req.body.body
+    : "Prueba de SMS de Iron Transformation. Twilio está conectado correctamente.";
+  if (!to) { res.status(400).json({ error: "to is required" }); return; }
+  const sms = await sendSms(to, body);
+  if (!sms.ok) { res.status(502).json({ error: sms.error, sms }); return; }
+  res.json({ ok: true, sms });
 });
 
 // Allowed manual status transitions managed by admin
@@ -185,6 +273,10 @@ router.get("/review-settings", async (_req, res): Promise<void> => {
   const [settings] = await db.select().from(reviewSettingsTable);
   res.json(settings ?? {
     googleReviewUrl: null,
+    initialSmsTemplate: DEFAULT_INITIAL_REVIEW_SMS,
+    reminderSmsTemplate: DEFAULT_REMINDER_REVIEW_SMS,
+    guidePhrases: {},
+    moduleEnabled: true,
     facebookUrl: null,
     yelpUrl: null,
     platformOrder: ["google", "facebook", "yelp"],

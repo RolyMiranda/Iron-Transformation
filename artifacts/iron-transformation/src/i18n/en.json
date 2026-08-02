@@ -327,6 +327,8 @@
     "success_next_label": "What happens next",
     "success_sms_label": "SMS Confirmation Sent",
     "success_sms_desc": "A confirmation text was sent to {{phone}} letting you know we received your request.",
+    "success_sms_pending_label": "SMS Confirmation Not Delivered",
+    "success_sms_pending_desc": "We received your request, but could not deliver a text to {{phone}}. Our team will still contact you using your selected method.",
     "success_step1_label": "Within 24 hours",
     "success_step1_text": "Our team reviews your project and prepares a personalized proposal.",
     "success_step2_label": "On-site visit",

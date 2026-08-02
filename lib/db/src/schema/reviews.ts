@@ -13,12 +13,19 @@ export const reviewRequestsTable = pgTable("review_requests", {
   rating: integer("rating"),
   reviewText: text("review_text"),
   isPublished: boolean("is_published").notNull().default(false),
+  smsSentAt: timestamp("sms_sent_at", { withTimezone: true }),
+  smsMessageSid: text("sms_message_sid"),
+  smsError: text("sms_error"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
 export const reviewSettingsTable = pgTable("review_settings", {
   id: serial("id").primaryKey(),
   googleReviewUrl: text("google_review_url"),
+  initialSmsTemplate: text("initial_sms_template"),
+  reminderSmsTemplate: text("reminder_sms_template"),
+  guidePhrases: jsonb("guide_phrases").$type<Record<string, string[]>>().notNull().default({}),
+  moduleEnabled: boolean("module_enabled").notNull().default(true),
   platformOrder: jsonb("platform_order").$type<string[]>().notNull().default(["google", "facebook", "yelp"]),
   facebookUrl: text("facebook_url"),
   yelpUrl: text("yelp_url"),

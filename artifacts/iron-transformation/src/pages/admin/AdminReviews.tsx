@@ -29,6 +29,18 @@ async function patchJSON(path: string, body: unknown) {
   return res.json();
 }
 
+async function postJSON(path: string, body: unknown) {
+  const res = await fetch(`${BASE}${path}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+    credentials: "include",
+  });
+  const payload = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(payload.error || "Request failed");
+  return payload;
+}
+
 // ── Sub-components ─────────────────────────────────────────────────────────
 
 const STATUS_LABELS: Record<string, { label: string; color: string }> = {
@@ -67,10 +79,6 @@ function TrackingTab({ settings }: { settings: any }) {
     mutationFn: ({ id, body }: { id: number; body: unknown }) => patchJSON(`/api/review-requests/${id}`, body),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["/api/review-requests"] }),
   });
-
-  const googleReviewUrl = settings?.googlePlaceId
-    ? `https://search.google.com/local/writereview?placeid=${settings.googlePlaceId}`
-    : "#";
 
   if (isLoading) return <div className="text-muted-foreground text-sm py-8 text-center">Loading…</div>;
 
@@ -119,11 +127,13 @@ function TrackingTab({ settings }: { settings: any }) {
               </td>
               <td className="px-5 py-3">
                 <div className="flex items-center gap-1 justify-end flex-wrap">
-                  {/* Mark SMS sent */}
+                  {/* Send initial SMS */}
                   {r.status === "pending" && !r.optOut && (
                     <button
-                      onClick={() => patch.mutate({ id: r.id, body: { status: "sent" } })}
-                      title="Mark SMS as sent"
+                      onClick={() => postJSON(`/api/review-requests/${r.id}/send-sms`, { mode: "initial" })
+                        .then(() => qc.invalidateQueries({ queryKey: ["/api/review-requests"] }))
+                        .catch((error) => window.alert(error.message))}
+                      title="Send review SMS"
                       className="p-1.5 text-blue-400 hover:bg-blue-400/10 border border-transparent hover:border-blue-400/30 transition-all"
                     >
                       <Send className="w-3.5 h-3.5" />
@@ -132,8 +142,10 @@ function TrackingTab({ settings }: { settings: any }) {
                   {/* Send reminder */}
                   {["sent", "opened"].includes(r.status) && !r.optOut && (
                     <button
-                      onClick={() => patch.mutate({ id: r.id, body: { status: "reminder_sent" } })}
-                      title="Mark reminder sent"
+                      onClick={() => postJSON(`/api/review-requests/${r.id}/send-sms`, { mode: "reminder" })
+                        .then(() => qc.invalidateQueries({ queryKey: ["/api/review-requests"] }))
+                        .catch((error) => window.alert(error.message))}
+                      title="Send reminder SMS"
                       className="p-1.5 text-orange-400 hover:bg-orange-400/10 border border-transparent hover:border-orange-400/30 transition-all"
                     >
                       <RotateCcw className="w-3.5 h-3.5" />
@@ -160,13 +172,18 @@ function TrackingTab({ settings }: { settings: any }) {
                   )}
                   {/* Copy review link */}
                   <a
-                    href={`${window.location.origin}${BASE}/review/${r.token}`}
+                    href={r.reviewUrl || `${window.location.origin}${BASE}/review/${r.token}`}
                     target="_blank"
                     title="Preview review page"
                     className="p-1.5 text-muted-foreground hover:text-primary border border-transparent hover:border-border transition-all"
                   >
                     <LinkIcon className="w-3.5 h-3.5" />
                   </a>
+                   {r.smsError && (
+                     <span title={r.smsError} className="text-[10px] text-destructive max-w-32 truncate">
+                       SMS failed
+                     </span>
+                   )}
                   {/* Opt out toggle */}
                   {!r.optOut ? (
                     <button
@@ -199,13 +216,16 @@ function TrackingTab({ settings }: { settings: any }) {
 
 function TemplatesTab({ settings, onSave }: { settings: any; onSave: (data: any) => void }) {
   const [form, setForm] = useState({
-    googlePlaceId: settings?.googlePlaceId ?? "",
+    googleReviewUrl: settings?.googleReviewUrl ?? "",
     initialSmsTemplate: settings?.initialSmsTemplate ?? "",
     reminderSmsTemplate: settings?.reminderSmsTemplate ?? "",
     guidePhrases: settings?.guidePhrases ?? {},
   });
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
+  const [testPhone, setTestPhone] = useState("");
+  const [testMessage, setTestMessage] = useState("Prueba de SMS de Iron Transformation. Twilio está conectado correctamente.");
+  const [testStatus, setTestStatus] = useState("");
 
   const projectTypes = ["Railing", "Gate", "Iron Door", "Fence", "Default"];
 
@@ -226,22 +246,31 @@ function TemplatesTab({ settings, onSave }: { settings: any; onSave: (data: any)
     setForm(f => ({ ...f, guidePhrases: { ...f.guidePhrases, [type]: phrases } }));
   };
 
+  const sendTestSms = async () => {
+    setTestStatus("Sending…");
+    try {
+      await postJSON("/api/sms/test", { to: testPhone, body: testMessage });
+      setTestStatus("SMS accepted by Twilio.");
+    } catch (error) {
+      setTestStatus(error instanceof Error ? error.message : "SMS failed.");
+    }
+  };
+
   return (
     <div className="space-y-8">
-      {/* Google Place ID */}
+      {/* Google review link */}
       <div className="bg-card border border-border p-6">
         <h3 className="text-xs uppercase tracking-widest font-bold text-muted-foreground mb-4">Google Business</h3>
         <div className="space-y-2">
-          <label className="text-xs uppercase tracking-widest font-bold text-muted-foreground">Google Place ID</label>
+          <label className="text-xs uppercase tracking-widest font-bold text-muted-foreground">Google review URL</label>
           <Input
-            value={form.googlePlaceId}
-            onChange={e => setForm(f => ({ ...f, googlePlaceId: e.target.value }))}
-            placeholder="ChIJ..."
+            value={form.googleReviewUrl}
+            onChange={e => setForm(f => ({ ...f, googleReviewUrl: e.target.value }))}
+            placeholder="https://g.page/r/..."
             className="h-12 bg-background border-border rounded-none focus-visible:ring-primary font-mono text-sm"
           />
           <p className="text-xs text-muted-foreground">
-            Find it at <a href="https://developers.google.com/maps/documentation/places/web-service/place-id" target="_blank" className="text-primary underline">Google Place ID Finder</a>.
-            Used to build the direct review link sent to clients.
+            Paste the direct Google review link for Iron Transformation. It is used on the secure review page after the SMS link is opened.
           </p>
         </div>
       </div>
@@ -271,6 +300,39 @@ function TemplatesTab({ settings, onSave }: { settings: any; onSave: (data: any)
             className="bg-background border-border rounded-none focus-visible:ring-primary text-sm resize-none"
           />
           <div className="text-[10px] text-muted-foreground text-right">{form.reminderSmsTemplate.length} chars</div>
+        </div>
+      </div>
+
+      {/* SMS delivery test */}
+      <div className="bg-card border border-border p-6 space-y-5">
+        <div>
+          <h3 className="text-xs uppercase tracking-widest font-bold text-muted-foreground">Test SMS Delivery</h3>
+          <p className="text-xs text-muted-foreground mt-1">
+            Sends one real SMS through Twilio. Use an E.164 number such as +18636127558.
+          </p>
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <Input
+            value={testPhone}
+            onChange={e => setTestPhone(e.target.value)}
+            placeholder="+18636127558"
+            className="h-12 bg-background border-border rounded-none focus-visible:ring-primary"
+          />
+          <Input
+            value={testMessage}
+            onChange={e => setTestMessage(e.target.value)}
+            className="h-12 bg-background border-border rounded-none focus-visible:ring-primary"
+          />
+        </div>
+        <div className="flex items-center gap-4">
+          <Button
+            onClick={sendTestSms}
+            disabled={!testPhone || !testMessage || testStatus === "Sending…"}
+            className="rounded-none h-11 px-6 uppercase tracking-widest text-xs font-bold bg-primary hover:bg-primary/90"
+          >
+            <Send className="w-4 h-4 mr-2" /> Send Test SMS
+          </Button>
+          {testStatus && <span className="text-xs text-muted-foreground">{testStatus}</span>}
         </div>
       </div>
 

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useParams, useLocation } from "wouter";
-import { Star, ArrowRight, Loader2 } from "lucide-react";
+import { Star, ArrowRight, Loader2, CheckCircle2 } from "lucide-react";
 
 const BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
 
@@ -11,6 +11,11 @@ export default function ReviewPage() {
   const [settings, setSettings] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
+  const [rating, setRating] = useState(0);
+  const [reviewText, setReviewText] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [submitted, setSubmitted] = useState(false);
+  const [submitError, setSubmitError] = useState("");
 
   useEffect(() => {
     if (!token) return;
@@ -58,9 +63,31 @@ export default function ReviewPage() {
       "Highly recommend Iron Transformation to anyone in Florida.",
     ];
 
-  const googleReviewUrl = settings?.googlePlaceId
-    ? `https://search.google.com/local/writereview?placeid=${settings.googlePlaceId}`
+  const googleReviewUrl = settings?.googleReviewUrl
+    ? settings.googleReviewUrl
     : `https://www.google.com/search?q=Iron+Transformation+Tampa+Bay`;
+
+  const submitReview = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!token || rating < 1 || !reviewText.trim()) return;
+    setSubmitting(true);
+    setSubmitError("");
+    try {
+      const response = await fetch(`${BASE}/api/review-requests/token/${token}/submit`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ rating, reviewText: reviewText.trim() }),
+      });
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(payload.error || "Unable to submit review");
+      setRequest(payload);
+      setSubmitted(true);
+    } catch (err) {
+      setSubmitError(err instanceof Error ? err.message : "Unable to submit review");
+    } finally {
+      setSubmitting(false);
+    }
+  };
 
   return (
     <div className="min-h-screen bg-background">
@@ -113,20 +140,68 @@ export default function ReviewPage() {
           </p>
         </div>
 
-        {/* CTA */}
-        <a
-          href={googleReviewUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="w-full flex items-center justify-center gap-3 bg-primary hover:bg-primary/90 text-primary-foreground h-16 uppercase tracking-widest font-bold text-sm transition-colors"
-        >
-          <Star className="w-5 h-5" />
-          Leave a Review on Google
-          <ArrowRight className="w-4 h-4" />
-        </a>
-        <p className="text-[11px] text-center text-muted-foreground mt-4">
-          Opens Google Maps — sign in with your Google account to post.
-        </p>
+        {!submitted && request.status !== "submitted" ? (
+          <form onSubmit={submitReview} className="bg-card border border-border p-6 space-y-6">
+            <div>
+              <div className="text-xs uppercase tracking-widest font-bold text-muted-foreground mb-3">
+                Share your experience
+              </div>
+              <div className="flex gap-2" aria-label="Choose a rating">
+                {[1, 2, 3, 4, 5].map((value) => (
+                  <button
+                    key={value}
+                    type="button"
+                    aria-label={`${value} star${value === 1 ? "" : "s"}`}
+                    onClick={() => setRating(value)}
+                    className={`p-1 transition-colors ${value <= rating ? "text-yellow-500" : "text-muted-foreground/30 hover:text-yellow-500"}`}
+                  >
+                    <Star className="w-7 h-7 fill-current" />
+                  </button>
+                ))}
+              </div>
+            </div>
+            <textarea
+              value={reviewText}
+              onChange={(event) => setReviewText(event.target.value)}
+              required
+              rows={5}
+              placeholder="Tell us about your experience in your own words…"
+              className="w-full bg-background border border-border p-4 text-sm outline-none focus:border-primary resize-y"
+            />
+            {submitError && <p className="text-sm text-destructive">{submitError}</p>}
+            <button
+              type="submit"
+              disabled={submitting || rating < 1 || !reviewText.trim()}
+              className="w-full flex items-center justify-center gap-3 bg-primary hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed text-primary-foreground h-14 uppercase tracking-widest font-bold text-sm transition-colors"
+            >
+              {submitting ? <Loader2 className="w-5 h-5 animate-spin" /> : <CheckCircle2 className="w-5 h-5" />}
+              Submit Feedback
+            </button>
+          </form>
+        ) : (
+          <div className="space-y-4">
+            <div className="bg-primary/10 border border-primary/30 p-5 flex items-start gap-3">
+              <CheckCircle2 className="w-5 h-5 text-primary shrink-0 mt-0.5" />
+              <div>
+                <div className="font-bold uppercase tracking-widest text-xs text-primary">Thank you for your feedback</div>
+                <p className="text-sm text-muted-foreground mt-1">Your feedback was recorded. If you are willing, please share it publicly on Google too.</p>
+              </div>
+            </div>
+            <a
+              href={googleReviewUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="w-full flex items-center justify-center gap-3 bg-primary hover:bg-primary/90 text-primary-foreground h-16 uppercase tracking-widest font-bold text-sm transition-colors"
+            >
+              <Star className="w-5 h-5" />
+              Leave a Review on Google
+              <ArrowRight className="w-4 h-4" />
+            </a>
+            <p className="text-[11px] text-center text-muted-foreground">
+              Opens Google Maps — sign in with your Google account to post.
+            </p>
+          </div>
+        )}
       </div>
     </div>
   );

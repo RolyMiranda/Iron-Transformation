@@ -86,6 +86,20 @@ Después de copiar nuevos archivos o hacer `git pull`:
 Las migraciones se aplican automáticamente al arrancar el API porque
 `DB_MIGRATE_ON_START=true`.
 
+## SMS y enlaces de reseña
+
+La aplicación usa la conexión de Twilio para enviar confirmaciones de cotización,
+enlaces seguros de reseña y recordatorios desde el panel administrativo. Define
+`PUBLIC_SITE_URL` con el dominio público real para que los enlaces enviados por SMS
+apunten al sitio correcto. Si Twilio no devuelve automáticamente un remitente,
+define también `TWILIO_FROM_NUMBER` con un número SMS comprado y habilitado en
+Twilio. En una cuenta Twilio Trial, el número destinatario debe estar verificado
+en Twilio.
+
+La prueba está disponible en **Admin → Reviews → Templates → Test SMS Delivery**.
+El panel solo muestra “enviado” cuando Twilio acepta el mensaje; los errores del
+proveedor se muestran para poder corregirlos.
+
 ## Backups y restauración
 
 ```bash

@@ -49,6 +49,7 @@ export default function QuoteConfigurator() {
   });
 
   const [uploadedPhotos, setUploadedPhotos] = useState<{ name: string; url: string }[]>([]);
+  const [smsStatus, setSmsStatus] = useState<"sent" | "failed" | null>(null);
 
   useEffect(() => {
     trackEvent("quote_started");
@@ -141,8 +142,9 @@ export default function QuoteConfigurator() {
         ].filter(Boolean).join("\n\n"),
       }
     }, {
-       onSuccess: () => {
+        onSuccess: (response) => {
          trackEvent("quote_submitted", { photos: uploadedPhotos.length });
+          setSmsStatus((response as any)?.sms?.ok ? "sent" : formData.customerPhone ? "failed" : null);
          setStep(6);
        },
     });
@@ -186,16 +188,20 @@ export default function QuoteConfigurator() {
                 </div>
               </div>
 
-              {/* SMS confirmation */}
+               {/* SMS confirmation */}
               {formData.customerPhone && (
                 <div className="flex items-start gap-4 p-4 bg-card border border-border">
                   <div className="w-10 h-10 bg-background border border-border flex items-center justify-center text-muted-foreground shrink-0">
                     <MessageSquare className="w-5 h-5" />
                   </div>
                   <div>
-                    <div className="font-bold uppercase tracking-widest text-xs text-muted-foreground mb-1">{t("quote.success_sms_label")}</div>
+                     <div className="font-bold uppercase tracking-widest text-xs text-muted-foreground mb-1">
+                       {smsStatus === "sent" ? t("quote.success_sms_label") : t("quote.success_sms_pending_label")}
+                     </div>
                     <div className="text-sm text-foreground">
-                      {t("quote.success_sms_desc", { phone: formData.customerPhone })}
+                       {smsStatus === "sent"
+                         ? t("quote.success_sms_desc", { phone: formData.customerPhone })
+                         : t("quote.success_sms_pending_desc", { phone: formData.customerPhone })}
                     </div>
                   </div>
                 </div>

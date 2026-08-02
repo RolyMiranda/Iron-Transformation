@@ -32,5 +32,5 @@ description = "ZIP actualizado con frontend, API, esquema de base de datos, asse
 id = "mwDPMBDvYuY0Y23UFtP31"
 uri = "file://iron-transformation-deployable.zip"
 type = "unspecified"
-title = "Iron Transformation — ZIP desplegable actualizado"
-description = "Paquete de despliegue externo actualizado con la página /about, traducciones bilingües, navegación, premios y los últimos cambios del proyecto."
+title = "Iron Transformation — ZIP con SMS y reseñas funcionales"
+description = "Paquete actualizado con integración Twilio, envío de SMS de cotización y reseñas, enlaces seguros, formulario de feedback, prueba SMS en el panel y configuración Docker."

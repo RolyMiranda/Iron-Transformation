@@ -8,6 +8,8 @@ import {
   UpdateQuoteBody,
 } from "@workspace/api-zod";
 import { adminAuth } from "../middleware/adminAuth";
+import { DEFAULT_QUOTE_SMS, renderSmsTemplate, sendSms } from "../lib/twilioSms";
+import { reviewSettingsTable } from "@workspace/db";
 
 const router: IRouter = Router();
 
@@ -71,7 +73,22 @@ router.post("/quotes", async (req, res): Promise<void> => {
       source: "quote-form",
     });
   }
-  res.status(201).json({ ...quote, createdAt: quote.createdAt.toISOString() });
+
+  let sms: Awaited<ReturnType<typeof sendSms>> | null = null;
+  if (parsed.data.customerPhone) {
+    sms = await sendSms(
+      parsed.data.customerPhone,
+      renderSmsTemplate(DEFAULT_QUOTE_SMS, {
+        name: parsed.data.customerName.split(/\s+/)[0],
+      }),
+    );
+  }
+
+  res.status(201).json({
+    ...quote,
+    createdAt: quote.createdAt.toISOString(),
+    sms,
+  });
 });
 
 // ── Admin: list and manage quotes ─────────────────────────────────────────
