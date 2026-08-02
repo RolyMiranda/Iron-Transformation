@@ -3,7 +3,7 @@
  * Streams responses from the active AI provider via /api/chat (SSE).
  */
 import { useState, useRef, useEffect, useCallback } from "react";
-import { MessageSquare, X, Send, Phone, Minimize2 } from "lucide-react";
+import { MessageSquare, X, Send, Phone, Minimize2, ClipboardList, CheckCircle2 } from "lucide-react";
 
 const BASE = import.meta.env.BASE_URL?.replace(/\/$/, "") || "";
 const PHONE = "+1 (813) 797-2316";
@@ -27,6 +27,17 @@ export default function AISecretary() {
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
   const [unread, setUnread] = useState(0);
+  const [showLeadForm, setShowLeadForm] = useState(false);
+  const [lead, setLead] = useState({
+    customerName: "",
+    customerPhone: "",
+    customerEmail: "",
+    projectType: "",
+    city: "",
+    notes: "",
+  });
+  const [leadSaving, setLeadSaving] = useState(false);
+  const [leadSaved, setLeadSaved] = useState(false);
   const bottomRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const abortRef = useRef<AbortController | null>(null);
@@ -140,6 +151,37 @@ export default function AISecretary() {
     }
   };
 
+  const submitLead = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setLeadSaving(true);
+    try {
+      const response = await fetch(`${BASE}/api/chat/lead`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(lead),
+      });
+      if (!response.ok) throw new Error("Unable to save lead");
+      setLeadSaved(true);
+      setMessages((prev) => [
+        ...prev,
+        {
+          role: "assistant",
+          content: "Thank you — your request is with our team. We’ll contact you at your preferred number to arrange your free consultation.",
+        },
+      ]);
+    } catch {
+      setMessages((prev) => [
+        ...prev,
+        {
+          role: "assistant",
+          content: `I couldn't save the request right now. Please call us at ${PHONE}.`,
+        },
+      ]);
+    } finally {
+      setLeadSaving(false);
+    }
+  };
+
   return (
     <>
       {/* ── Chat panel ─────────────────────────────────────────────────── */}
@@ -208,11 +250,78 @@ export default function AISecretary() {
 
         {/* Call CTA strip */}
         <div className="px-4 py-2 border-t border-border bg-card flex items-center justify-between">
-          <p className="text-xs text-muted-foreground">Prefer to call?</p>
-          <a href={PHONE_TEL} className="text-xs font-semibold text-primary hover:underline underline-offset-2">
-            {PHONE}
+          <button
+            onClick={() => setShowLeadForm((value) => !value)}
+            className="flex items-center gap-1.5 text-xs font-semibold text-primary hover:underline underline-offset-2"
+          >
+            <ClipboardList className="w-3.5 h-3.5" /> Get a free quote
+          </button>
+          <a href={PHONE_TEL} className="text-xs text-muted-foreground hover:text-primary transition-colors">
+            Call {PHONE}
           </a>
         </div>
+
+        {showLeadForm && (
+          <form onSubmit={submitLead} className="px-4 py-3 border-t border-border space-y-2.5 bg-card">
+            {leadSaved ? (
+              <div className="flex items-center gap-2 text-sm text-green-700">
+                <CheckCircle2 className="w-4 h-4" /> Request received — we’ll be in touch.
+              </div>
+            ) : (
+              <>
+                <p className="text-xs font-semibold text-foreground">Tell us a little about your project</p>
+                <input
+                  required
+                  value={lead.customerName}
+                  onChange={(e) => setLead((p) => ({ ...p, customerName: e.target.value }))}
+                  placeholder="Your name"
+                  className="w-full bg-background border border-border px-2.5 py-2 text-xs focus:outline-none focus:border-primary"
+                />
+                <input
+                  required
+                  value={lead.customerPhone}
+                  onChange={(e) => setLead((p) => ({ ...p, customerPhone: e.target.value }))}
+                  placeholder="Phone number"
+                  className="w-full bg-background border border-border px-2.5 py-2 text-xs focus:outline-none focus:border-primary"
+                />
+                <input
+                  type="email"
+                  value={lead.customerEmail}
+                  onChange={(e) => setLead((p) => ({ ...p, customerEmail: e.target.value }))}
+                  placeholder="Email (optional)"
+                  className="w-full bg-background border border-border px-2.5 py-2 text-xs focus:outline-none focus:border-primary"
+                />
+                <input
+                  required
+                  value={lead.projectType}
+                  onChange={(e) => setLead((p) => ({ ...p, projectType: e.target.value }))}
+                  placeholder="Project: gate, railing, door…"
+                  className="w-full bg-background border border-border px-2.5 py-2 text-xs focus:outline-none focus:border-primary"
+                />
+                <input
+                  value={lead.city}
+                  onChange={(e) => setLead((p) => ({ ...p, city: e.target.value }))}
+                  placeholder="City"
+                  className="w-full bg-background border border-border px-2.5 py-2 text-xs focus:outline-none focus:border-primary"
+                />
+                <textarea
+                  value={lead.notes}
+                  onChange={(e) => setLead((p) => ({ ...p, notes: e.target.value }))}
+                  placeholder="What would you like us to build?"
+                  rows={2}
+                  className="w-full bg-background border border-border px-2.5 py-2 text-xs focus:outline-none focus:border-primary resize-none"
+                />
+                <button
+                  type="submit"
+                  disabled={leadSaving}
+                  className="w-full bg-primary text-primary-foreground py-2 text-xs font-semibold disabled:opacity-50"
+                >
+                  {leadSaving ? "Sending…" : "Request my free consultation"}
+                </button>
+              </>
+            )}
+          </form>
+        )}
 
         {/* Input */}
         <div className="flex items-center gap-2 px-3 py-3 border-t border-border">

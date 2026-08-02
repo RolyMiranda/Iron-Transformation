@@ -55,7 +55,8 @@ router.post("/hero-slides", adminAuth, async (req, res): Promise<void> => {
 
 // ── Admin: update slide ─────────────────────────────────────────────────────
 router.patch("/hero-slides/:id", adminAuth, async (req, res): Promise<void> => {
-  const id = parseInt(req.params.id, 10);
+  const rawId = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+  const id = parseInt(rawId, 10);
   if (isNaN(id)) { res.status(400).json({ error: "Invalid id" }); return; }
   const body = SlideBody.partial().safeParse(req.body);
   if (!body.success) { res.status(400).json({ error: body.error.message }); return; }
@@ -74,7 +75,8 @@ router.patch("/hero-slides/:id", adminAuth, async (req, res): Promise<void> => {
 
 // ── Admin: delete slide ─────────────────────────────────────────────────────
 router.delete("/hero-slides/:id", adminAuth, async (req, res): Promise<void> => {
-  const id = parseInt(req.params.id, 10);
+  const rawId = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+  const id = parseInt(rawId, 10);
   if (isNaN(id)) { res.status(400).json({ error: "Invalid id" }); return; }
   try {
     await db.delete(heroSlidesTable).where(eq(heroSlidesTable.id, id));

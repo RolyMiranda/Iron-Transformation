@@ -33,6 +33,7 @@ export const seoSettingsTable = pgTable("seo_settings", {
   serviceArea: text("service_area").notNull().default("Tampa Bay, FL"),
   businessPhone: text("business_phone"),
   businessAddress: text("business_address"),
+  businessHours: text("business_hours"),
   targetAudience: text("target_audience"),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow().$onUpdate(() => new Date()),
 });

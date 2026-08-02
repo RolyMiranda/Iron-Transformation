@@ -195,7 +195,7 @@ export default function Account() {
             {[
               { label: "Full Name", value: "John Carter" },
               { label: "Email Address", value: "john.carter@email.com" },
-              { label: "Phone Number", value: "(813) 555-0192" },
+              { label: "Phone Number", value: "+1 813 797 2316" },
             ].map(({ label, value }) => (
               <div key={label} className="space-y-2">
                 <label className="text-xs uppercase tracking-widest font-bold text-muted-foreground">{label}</label>

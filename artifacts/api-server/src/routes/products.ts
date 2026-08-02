@@ -36,10 +36,10 @@ router.get("/products", async (req, res): Promise<void> => {
     res.status(400).json({ error: query.error.message });
     return;
   }
-  const { search, category, material, minPrice, maxPrice, includeInactive } = query.data;
+  const { search, category, material, minPrice, maxPrice } = query.data;
   const isAdmin = req.signedCookies?.["admin_session"] === "ok";
   const conditions: SQL[] = [];
-  if (!(includeInactive && isAdmin)) conditions.push(eq(productsTable.isActive, true));
+  if (!isAdmin) conditions.push(eq(productsTable.isActive, true));
   if (search) conditions.push(ilike(productsTable.name, `%${search}%`));
   if (category) conditions.push(eq(productsTable.category, category));
   if (material) conditions.push(eq(productsTable.material, material));

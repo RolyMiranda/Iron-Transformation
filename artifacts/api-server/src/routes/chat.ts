@@ -5,6 +5,8 @@
  */
 import { Router, type IRouter } from "express";
 import { streamCompletion } from "../lib/aiProvider";
+import { db, quotesTable, customersTable } from "@workspace/db";
+import { eq } from "drizzle-orm";
 
 const router: IRouter = Router();
 
@@ -72,6 +74,105 @@ router.post("/chat", async (req, res): Promise<void> => {
   } catch (err: any) {
     res.write(`data: ${JSON.stringify({ error: err.message ?? "Chat unavailable" })}\n\n`);
     res.end();
+  }
+});
+
+// Capture a qualified lead from Sofia without requiring the customer to leave
+// the conversation. This creates the same quote record the normal quote form uses.
+router.post("/chat/lead", async (req, res): Promise<void> => {
+  const {
+    customerName,
+    customerPhone,
+    customerEmail,
+    projectType,
+    city,
+    notes,
+  } = req.body as Record<string, unknown>;
+
+  if (
+    typeof customerName !== "string" ||
+    customerName.trim().length < 2 ||
+    typeof customerPhone !== "string" ||
+    customerPhone.trim().length < 7 ||
+    typeof projectType !== "string" ||
+    projectType.trim().length < 2
+  ) {
+    res.status(400).json({
+      error: "Name, phone, and project type are required.",
+    });
+    return;
+  }
+
+  const email =
+    typeof customerEmail === "string" && customerEmail.includes("@")
+      ? customerEmail.trim().toLowerCase()
+      : `chat-lead-${Date.now()}@irontransformation.local`;
+  const cleanName = customerName.trim();
+  const cleanPhone = customerPhone.trim();
+  const cleanProjectType = projectType.trim();
+  const cleanCity = typeof city === "string" ? city.trim() : null;
+  const cleanNotes =
+    typeof notes === "string"
+      ? `Lead captured by Sofia (AI Secretary).\n\n${notes.trim()}`.slice(0, 5000)
+      : "Lead captured by Sofia (AI Secretary).";
+
+  try {
+    const [quote] = await db
+      .insert(quotesTable)
+      .values({
+        customerName: cleanName,
+        customerEmail: email,
+        customerPhone: cleanPhone,
+        city: cleanCity,
+        projectType: cleanProjectType,
+        style: "To discuss",
+        material: "To discuss",
+        finish: "To discuss",
+        status: "chat-lead",
+        notes: cleanNotes,
+        contactPreference: "phone",
+        imageUrls: [],
+      })
+      .returning();
+
+    const [existingCustomer] = await db
+      .select()
+      .from(customersTable)
+      .where(eq(customersTable.email, email));
+
+    if (existingCustomer) {
+      await db
+        .update(customersTable)
+        .set({
+          name: cleanName,
+          phone: cleanPhone,
+          city: cleanCity ?? existingCustomer.city,
+          isLead: true,
+          leadStatus: existingCustomer.leadStatus === "won" ? "won" : "new",
+          source: "sofia-chat",
+          updatedAt: new Date(),
+        })
+        .where(eq(customersTable.id, existingCustomer.id));
+    } else {
+      await db.insert(customersTable).values({
+        name: cleanName,
+        email,
+        phone: cleanPhone,
+        city: cleanCity,
+        isLead: true,
+        leadStatus: "new",
+        source: "sofia-chat",
+      });
+    }
+
+    res.status(201).json({
+      ok: true,
+      quoteId: quote.id,
+      message: "Your request was sent to Iron Transformation.",
+    });
+  } catch (error) {
+    console.error("chat lead capture failed", error);
+    res.status(500).json({ error: "Unable to save your request right now." });
   }
 });
 

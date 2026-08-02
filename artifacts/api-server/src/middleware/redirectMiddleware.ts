@@ -6,7 +6,7 @@
  * Hits are logged (hitCount++) asynchronously so they don't slow down the response.
  */
 import type { Request, Response, NextFunction } from "express";
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { db, redirectsTable } from "@workspace/db";
 
 // Simple in-memory cache (TTL: 60 s) to avoid a DB hit on every request
@@ -31,7 +31,7 @@ export async function redirectMiddleware(
     if (hit.expires > now) {
       // Async increment without awaiting
       db.update(redirectsTable)
-        .set({ hitCount: hit.id }) // placeholder — we increment below
+        .set({ hitCount: sql`${redirectsTable.hitCount} + 1` })
         .where(eq(redirectsTable.id, hit.id))
         .execute()
         .catch(() => {});

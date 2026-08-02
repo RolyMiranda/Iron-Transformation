@@ -20,3 +20,10 @@ uri = "file://iron-transformation-source-code.zip"
 type = "unspecified"
 title = "Código fuente — Iron Transformation"
 description = "Todo el código fuente del proyecto (.ts, .tsx, .css, .html, .json, .svg). Sin node_modules ni dist. 356 KB."
+
+[[outputs]]
+id = "WfQ2IFaLo8vRL9oPY-Wlb"
+uri = "file://iron-transformation-proyecto-actualizado.zip"
+type = "unspecified"
+title = "Iron Transformation — Proyecto actualizado"
+description = "ZIP actualizado con frontend, API, esquema de base de datos, assets y configuraciones. Excluye node_modules, dist y archivos generados pesados. Incluye NAP/SEO dinámico, redirects 301 y secretaria IA Sofia."

@@ -7,6 +7,34 @@ import { trackEvent } from "@/lib/analytics";
 import AISecretary from "@/components/AISecretary";
 
 const logoPath = "/logo.png";
+const BASE = import.meta.env.BASE_URL?.replace(/\/$/, "") || "";
+
+interface BusinessProfile {
+  siteName: string;
+  siteUrl: string;
+  siteDescription: string;
+  businessPhone: string;
+  businessAddress: string;
+  serviceArea: string;
+  businessHours: string;
+  email: string;
+  openingHoursSpecification: Array<Record<string, unknown>>;
+}
+
+const FALLBACK_PROFILE: BusinessProfile = {
+  siteName: "Iron Transformation",
+  siteUrl: "https://irontransformation.com",
+  siteDescription: "Custom iron fabrication studio specializing in hand-forged railings, gates, doors, fences, and architectural metalwork throughout Florida.",
+  businessPhone: "+1 813 797 2316",
+  businessAddress: "Clearwater, FL",
+  serviceArea: "All of Florida",
+  businessHours: "Mon–Fri 8:00 AM–5:00 PM · Sat 9:00 AM–2:00 PM",
+  email: "info@irontransformation.com",
+  openingHoursSpecification: [
+    { "@type": "OpeningHoursSpecification", dayOfWeek: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"], opens: "08:00", closes: "17:00" },
+    { "@type": "OpeningHoursSpecification", dayOfWeek: "Saturday", opens: "09:00", closes: "14:00" },
+  ],
+};
 
 function LangSwitcher() {
   const { i18n } = useTranslation();
@@ -36,6 +64,7 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
   const [location] = useLocation();
   const { itemCount } = useCart();
   const { t } = useTranslation();
+  const [profile, setProfile] = useState<BusinessProfile>(FALLBACK_PROFILE);
 
   useEffect(() => {
     const handleScroll = () => setIsScrolled(window.scrollY > 50);
@@ -47,6 +76,48 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
     window.scrollTo({ top: 0, behavior: "instant" });
     trackEvent("page_view");
   }, [location]);
+
+  useEffect(() => {
+    fetch(`${BASE}/api/seo/business-profile`)
+      .then((response) => (response.ok ? response.json() : null))
+      .then((data) => {
+        if (data) setProfile(data);
+      })
+      .catch(() => {
+        // Keep the canonical fallback profile if the API is temporarily unavailable.
+      });
+  }, []);
+
+  useEffect(() => {
+    const schema = {
+      "@context": "https://schema.org",
+      "@type": "LocalBusiness",
+      "@id": `${profile.siteUrl.replace(/\/$/, "")}#localbusiness`,
+      name: profile.siteName,
+      description: profile.siteDescription,
+      url: profile.siteUrl,
+      telephone: profile.businessPhone,
+      email: profile.email,
+      address: {
+        "@type": "PostalAddress",
+        addressLocality: profile.businessAddress,
+        addressRegion: "FL",
+        addressCountry: "US",
+      },
+      areaServed: profile.serviceArea,
+      openingHoursSpecification: profile.openingHoursSpecification,
+    };
+    let script = document.querySelector<HTMLScriptElement>(
+      'script[data-business-schema="true"]',
+    );
+    if (!script) {
+      script = document.createElement("script");
+      script.type = "application/ld+json";
+      script.dataset.businessSchema = "true";
+      document.head.appendChild(script);
+    }
+    script.textContent = JSON.stringify(schema);
+  }, [profile]);
 
   const navLinks = [
     { href: "/", label: t("nav.home") },
@@ -186,16 +257,19 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
             </div>
             <div>
               <h4 className="font-display text-xl mb-6 uppercase tracking-wider">{t("footer.contact")}</h4>
-              <ul className="space-y-4 text-muted-foreground">
-                <li>Clearwater, FL</li>
-                <li>St. Petersburg, FL</li>
+               <ul className="space-y-4 text-muted-foreground">
+                 <li>{profile.businessAddress}</li>
+                 <li>{profile.serviceArea}</li>
                 <li className="pt-4">
-                  <a href="mailto:info@irontransformation.com" className="text-primary hover:underline">
-                    info@irontransformation.com
+                   <a href={`mailto:${profile.email}`} className="text-primary hover:underline">
+                     {profile.email}
                   </a>
                 </li>
                 <li>
-                   <a href="tel:+18137972316" onClick={() => trackEvent("phone_click")} className="hover:text-primary transition-colors">(813) 797-2316</a>
+                    <a href={`tel:${profile.businessPhone.replace(/[^\d+]/g, "")}`} onClick={() => trackEvent("phone_click")} className="hover:text-primary transition-colors">{profile.businessPhone}</a>
+                 </li>
+                 <li>
+                   <span className="text-xs">{profile.businessHours}</span>
                 </li>
               </ul>
             </div>

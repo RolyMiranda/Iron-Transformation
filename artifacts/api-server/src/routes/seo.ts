@@ -13,6 +13,32 @@ import { streamCompletion, callCompletion } from "../lib/aiProvider";
 
 const router: IRouter = Router();
 
+const DEFAULT_BUSINESS_PROFILE = {
+  siteName: "Iron Transformation",
+  siteUrl: "https://irontransformation.com",
+  siteDescription:
+    "Custom iron fabrication studio specializing in hand-forged railings, gates, doors, fences, and architectural metalwork throughout Florida.",
+  businessPhone: "+1 813 797 2316",
+  businessAddress: "Clearwater, FL",
+  serviceArea: "All of Florida",
+  businessHours: "Mon–Fri 8:00 AM–5:00 PM · Sat 9:00 AM–2:00 PM",
+  email: "info@irontransformation.com",
+  openingHoursSpecification: [
+    {
+      "@type": "OpeningHoursSpecification",
+      dayOfWeek: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"],
+      opens: "08:00",
+      closes: "17:00",
+    },
+    {
+      "@type": "OpeningHoursSpecification",
+      dayOfWeek: "Saturday",
+      opens: "09:00",
+      closes: "14:00",
+    },
+  ],
+};
+
 // ── Predefined pages ─────────────────────────────────────────────────────────
 const DEFAULT_PAGES = [
   { slug: "home", pageTitle: "Home", h1: "Forged in Fire. Built for Generations." },
@@ -62,6 +88,22 @@ router.get("/seo/sitemap", async (req, res): Promise<void> => {
   const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${allUrls.join("\n")}\n</urlset>`;
   res.setHeader("Content-Type", "application/xml");
   res.send(xml);
+});
+
+// ── Public: canonical business identity for footer + JSON-LD ───────────────
+// Every public page consumes this same response so NAP and hours cannot drift.
+router.get("/seo/business-profile", async (_req, res): Promise<void> => {
+  const [settings] = await db.select().from(seoSettingsTable);
+  res.json({
+    ...DEFAULT_BUSINESS_PROFILE,
+    siteName: settings?.siteName || DEFAULT_BUSINESS_PROFILE.siteName,
+    siteUrl: settings?.siteUrl || DEFAULT_BUSINESS_PROFILE.siteUrl,
+    siteDescription: settings?.siteDescription || DEFAULT_BUSINESS_PROFILE.siteDescription,
+    businessPhone: settings?.businessPhone || DEFAULT_BUSINESS_PROFILE.businessPhone,
+    businessAddress: settings?.businessAddress || DEFAULT_BUSINESS_PROFILE.businessAddress,
+    serviceArea: settings?.serviceArea || DEFAULT_BUSINESS_PROFILE.serviceArea,
+    businessHours: settings?.businessHours || DEFAULT_BUSINESS_PROFILE.businessHours,
+  });
 });
 
 // ── Admin: all SEO management endpoints (require auth) ────────────────────
@@ -132,9 +174,10 @@ router.get("/seo/settings", adminAuth, async (_req, res): Promise<void> => {
   const [settings] = await db.select().from(seoSettingsTable);
   res.json(settings ?? {
     id: null, siteName: "Iron Transformation", siteDescription: null,
-    siteUrl: null, defaultOgImage: null, googleSearchConsoleCode: null,
+     siteUrl: null, defaultOgImage: null, googleSearchConsoleCode: null,
     bingWebmasterCode: null, googleAnalyticsId: null, primaryKeywords: null,
-    serviceArea: "Tampa Bay, FL", businessPhone: null, businessAddress: null,
+     serviceArea: "All of Florida", businessPhone: "+1 813 797 2316", businessAddress: "Clearwater, FL",
+     businessHours: "Mon–Fri 8:00 AM–5:00 PM · Sat 9:00 AM–2:00 PM",
     targetAudience: null, updatedAt: null,
   });
 });

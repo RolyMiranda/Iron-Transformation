@@ -37,6 +37,7 @@ interface SeoSettings {
   serviceArea: string;
   businessPhone?: string | null;
   businessAddress?: string | null;
+  businessHours?: string | null;
   targetAudience?: string | null;
 }
 
@@ -782,8 +783,9 @@ function SettingsTab({ settings, onSaved }: { settings: SeoSettings; onSaved: (s
         <Field label="Nombre del sitio" value={form.siteName} onChange={f("siteName")} placeholder="Iron Transformation" />
         <Field label="URL del sitio" value={form.siteUrl ?? ""} onChange={f("siteUrl")} placeholder="https://www.irontransformation.com" />
         <Field label="Área de servicio" value={form.serviceArea} onChange={f("serviceArea")} placeholder="All of Florida – based in Clearwater, FL" />
-        <Field label="Teléfono" value={form.businessPhone ?? ""} onChange={f("businessPhone")} placeholder="(813) 555-0000" />
+         <Field label="Teléfono" value={form.businessPhone ?? ""} onChange={f("businessPhone")} placeholder="+1 813 797 2316" />
         <Field label="Dirección" value={form.businessAddress ?? ""} onChange={f("businessAddress")} placeholder="123 Main St, Clearwater, FL 33755" />
+         <Field label="Horario de atención" value={form.businessHours ?? ""} onChange={f("businessHours")} placeholder="Mon–Fri 8:00 AM–5:00 PM · Sat 9:00 AM–2:00 PM" />
         <Field label="Imagen OG por defecto" value={form.defaultOgImage ?? ""} onChange={f("defaultOgImage")} placeholder="https://...og-default.jpg" />
       </div>
       <Field
