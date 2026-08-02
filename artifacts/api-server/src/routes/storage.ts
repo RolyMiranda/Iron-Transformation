@@ -9,6 +9,12 @@ import {
   ObjectNotFoundError,
   ObjectStorageService,
 } from '../lib/objectStorage';
+import {
+  createLocalUpload,
+  isLocalStorage,
+  receiveLocalUpload,
+  serveLocalObject,
+} from '../lib/localStorage';
 
 const router: IRouter = Router();
 const objectStorageService = new ObjectStorageService();
@@ -32,6 +38,17 @@ router.post(
     try {
       const { name, size, contentType } = parsed.data;
 
+      if (isLocalStorage()) {
+        const local = await createLocalUpload(name, contentType);
+        res.json(
+          RequestUploadUrlResponse.parse({
+            ...local,
+            metadata: { name, size, contentType },
+          }),
+        );
+        return;
+      }
+
       const uploadURL = await objectStorageService.getObjectEntityUploadURL();
       const objectPath =
         objectStorageService.normalizeObjectEntityPath(uploadURL);
@@ -46,6 +63,23 @@ router.post(
     } catch (error) {
       req.log.error({ err: error }, 'Error generating upload URL');
       res.status(500).json({ error: 'Failed to generate upload URL' });
+    }
+  },
+);
+
+// Local Docker storage uses a same-origin PUT instead of a Replit signed URL.
+router.put(
+  '/storage/local-upload/:objectId',
+  async (req: Request, res: Response) => {
+    if (!isLocalStorage()) {
+      res.status(404).json({ error: 'Local storage is not enabled' });
+      return;
+    }
+    try {
+      await receiveLocalUpload(req, res);
+    } catch (error) {
+      req.log.error({ err: error }, 'Error receiving local upload');
+      if (!res.headersSent) res.status(500).json({ error: 'Failed to save upload' });
     }
   },
 );
@@ -94,6 +128,11 @@ router.get(
  * Serve object entities from PRIVATE_OBJECT_DIR.
  */
 router.get('/storage/objects/*path', async (req: Request, res: Response) => {
+  if (isLocalStorage()) {
+    await serveLocalObject(req, res);
+    return;
+  }
+
   try {
     const raw = req.params.path;
     const wildcardPath = Array.isArray(raw) ? raw.join('/') : raw;

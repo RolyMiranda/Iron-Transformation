@@ -1,6 +1,6 @@
-# [Project name]
+# Iron Transformation
 
-_Replace the heading above with the project's name, and this line with one sentence describing what this app does for users._
+Luxury custom iron fabrication website, quote configurator, admin panel, SEO tools, and Sofia AI secretary.
 
 ## Run & Operate
 
@@ -10,6 +10,8 @@ _Replace the heading above with the project's name, and this line with one sente
 - `pnpm --filter @workspace/api-spec run codegen` — regenerate API hooks and Zod schemas from the OpenAPI spec
 - `pnpm --filter @workspace/db run push` — push DB schema changes (dev only)
 - Required env: `DATABASE_URL` — Postgres connection string
+- External deployment: `./scripts/deploy.sh` — Docker Compose setup for PostgreSQL, API, Nginx, and persistent local uploads
+- External updates: `./scripts/update.sh`; database backup: `./scripts/backup.sh`
 
 ## Stack
 
@@ -38,7 +40,9 @@ _Populate as you build — explicit user instructions worth remembering across s
 
 ## Gotchas
 
-_Populate as you build — sharp edges, "always run X before Y" rules._
+- External Vite builds require `PORT` and `BASE_PATH`; the Dockerfile supplies both.
+- Replit uses managed Object Storage; external Docker deployments use `STORAGE_PROVIDER=local` with the `uploads_data` volume.
+- Never run `docker compose down -v` unless you intentionally want to delete the database and uploaded files.
 
 ## Pointers
 

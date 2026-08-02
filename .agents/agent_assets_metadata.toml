@@ -27,3 +27,10 @@ uri = "file://iron-transformation-proyecto-actualizado.zip"
 type = "unspecified"
 title = "Iron Transformation — Proyecto actualizado"
 description = "ZIP actualizado con frontend, API, esquema de base de datos, assets y configuraciones. Excluye node_modules, dist y archivos generados pesados. Incluye NAP/SEO dinámico, redirects 301 y secretaria IA Sofia."
+
+[[outputs]]
+id = "mwDPMBDvYuY0Y23UFtP31"
+uri = "file://iron-transformation-deployable.zip"
+type = "unspecified"
+title = "Iron Transformation — paquete desplegable externo"
+description = "Proyecto actualizado con Docker Compose, PostgreSQL, API, Nginx, almacenamiento local persistente, migraciones automáticas, backups y scripts de deploy/update/logs/restore. Sin node_modules, dist ni secretos."

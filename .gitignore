@@ -5,6 +5,7 @@ dist
 tmp
 out-tsc
 *.tsbuildinfo
+backups/
 .expo
 .expo-shared
 
@@ -31,6 +32,9 @@ node_modules
 /.sass-cache
 /connect.lock
 /coverage
+.env
+.env.*
+!.env.example
 /libpeerconnection.log
 npm-debug.log
 yarn-error.log

@@ -59,7 +59,7 @@ function ImageUploader({ value, onChange }: { value: string; onChange: (url: str
       const put = await fetch(uploadURL, { method: "PUT", body: file, headers: { "Content-Type": file.type } });
       if (!put.ok) throw new Error("Upload failed");
       // Build public URL — same pattern used in other admin forms
-      const publicUrl = objectPath.startsWith("http") ? objectPath : `${BASE}/api/storage/files/${objectPath}`;
+      const publicUrl = objectPath.startsWith("http") ? objectPath : `${BASE}/api/storage${objectPath}`;
       onChange(publicUrl);
     } catch (e: any) {
       alert("Upload error: " + e.message);
