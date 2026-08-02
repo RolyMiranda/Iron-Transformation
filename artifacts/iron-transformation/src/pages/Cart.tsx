@@ -67,30 +67,21 @@ export default function Cart() {
                     <div>
                       <div className="text-xs text-muted-foreground uppercase tracking-widest mb-1">{item.category}</div>
                       <h3 className="font-display font-bold text-lg uppercase tracking-tight leading-tight">{item.name}</h3>
-                      {item.isDeposit && (
-                        <span className="inline-block text-[10px] uppercase tracking-widest border border-primary/40 text-primary px-2 py-0.5 mt-1">
-                          {item.depositPercent ?? 25}{t("cart.deposit")}
-                        </span>
-                      )}
                     </div>
                     <button onClick={() => removeItem(item.id)} className="text-muted-foreground hover:text-destructive transition-colors shrink-0">
                       <Trash2 className="w-4 h-4" />
                     </button>
                   </div>
                   <div className="flex items-center justify-between mt-4">
-                    {!item.isDeposit ? (
-                      <div className="flex items-center border border-border">
-                        <button onClick={() => updateQty(item.id, item.quantity - 1)} className="w-10 h-10 flex items-center justify-center hover:bg-secondary transition-colors">
-                          <Minus className="w-3 h-3" />
-                        </button>
-                        <span className="w-12 text-center font-bold text-sm">{item.quantity}</span>
-                        <button onClick={() => updateQty(item.id, item.quantity + 1)} className="w-10 h-10 flex items-center justify-center hover:bg-secondary transition-colors">
-                          <Plus className="w-3 h-3" />
-                        </button>
-                      </div>
-                    ) : (
-                      <span className="text-sm text-muted-foreground">{t("cart.custom_project")}</span>
-                    )}
+                    <div className="flex items-center border border-border">
+                      <button onClick={() => updateQty(item.id, item.quantity - 1)} className="w-10 h-10 flex items-center justify-center hover:bg-secondary transition-colors">
+                        <Minus className="w-3 h-3" />
+                      </button>
+                      <span className="w-12 text-center font-bold text-sm">{item.quantity}</span>
+                      <button onClick={() => updateQty(item.id, item.quantity + 1)} className="w-10 h-10 flex items-center justify-center hover:bg-secondary transition-colors">
+                        <Plus className="w-3 h-3" />
+                      </button>
+                    </div>
                     <span className="font-bold text-lg">${(item.price * item.quantity).toLocaleString()}</span>
                   </div>
                 </div>
@@ -127,8 +118,8 @@ export default function Cart() {
                 <ArrowLeft className="w-3 h-3 inline mr-1" /> {t("cart.continue")}
               </Link>
               <div className="mt-8 pt-6 border-t border-border space-y-3 text-xs text-muted-foreground">
-                <p className="flex items-start gap-2"><span className="text-primary font-bold shrink-0">✓</span>{t("cart.deposit_note_1")}</p>
-                <p className="flex items-start gap-2"><span className="text-primary font-bold shrink-0">✓</span>{t("cart.deposit_note_2")}</p>
+                <p className="flex items-start gap-2"><span className="text-primary font-bold shrink-0">✓</span>{t("cart.store_security_1")}</p>
+                <p className="flex items-start gap-2"><span className="text-primary font-bold shrink-0">✓</span>{t("cart.store_security_2")}</p>
               </div>
             </div>
           </div>

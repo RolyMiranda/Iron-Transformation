@@ -14,6 +14,17 @@ import {
 import { useSEO } from "@/hooks/useSEO";
 import { useTranslation } from "react-i18next";
 
+async function readApiResponse(response: Response): Promise<Record<string, unknown>> {
+  const raw = await response.text();
+  if (!raw.trim()) return {};
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    return parsed && typeof parsed === "object" ? parsed as Record<string, unknown> : {};
+  } catch {
+    return {};
+  }
+}
+
 // ─── Inner payment form (must live inside <Elements>) ──────────────────────
 interface PaymentFormProps {
   onSuccess: (paymentIntentId: string) => void;
@@ -106,10 +117,11 @@ export default function Checkout() {
 
   useEffect(() => {
     fetch("/api/payments/config")
-      .then((r) => r.json())
+      .then((r) => readApiResponse(r))
       .then((data) => {
-        if (data.publishableKey) {
-          setStripePromise(loadStripe(data.publishableKey));
+        const publishableKey = typeof data.publishableKey === "string" ? data.publishableKey : "";
+        if (publishableKey) {
+          setStripePromise(loadStripe(publishableKey));
           setStripeConfigured(true);
         } else {
           setStripeConfigured(false);
@@ -148,14 +160,23 @@ export default function Checkout() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(body),
       });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error ?? "Failed to create payment");
+      const data = await readApiResponse(res);
+      if (!res.ok) {
+        throw new Error(
+          typeof data.error === "string"
+            ? data.error
+            : t("checkout.payment_unavailable"),
+        );
+      }
 
+      if (typeof data.clientSecret !== "string" || typeof data.orderId !== "number") {
+        throw new Error(t("checkout.payment_unavailable"));
+      }
       setClientSecret(data.clientSecret);
       setOrderId(data.orderId);
       setStep("payment");
-    } catch (err: any) {
-      setApiError(err.message);
+    } catch (err: unknown) {
+      setApiError(err instanceof Error ? err.message : t("checkout.payment_unavailable"));
     } finally {
       setLoading(false);
     }
@@ -378,7 +399,7 @@ export default function Checkout() {
                     <div className="min-w-0 mr-4">
                       <div className="font-bold truncate">{item.name}</div>
                       <div className="text-xs text-muted-foreground">
-                        {item.isDeposit ? t("cart.custom_project") : `Qty: ${item.quantity}`}
+                        Qty: {item.quantity}
                       </div>
                     </div>
                     <span className="shrink-0 font-bold">${(item.price * item.quantity).toLocaleString()}</span>
@@ -402,11 +423,11 @@ export default function Checkout() {
               <div className="mt-6 pt-5 border-t border-border space-y-2 text-xs text-muted-foreground">
                 <p className="flex items-start gap-2">
                   <span className="text-primary font-bold shrink-0">✓</span>
-                  {t("cart.deposit_note_1")}
+                  {t("cart.store_security_1")}
                 </p>
                 <p className="flex items-start gap-2">
                   <span className="text-primary font-bold shrink-0">✓</span>
-                  {t("cart.deposit_note_2")}
+                  {t("cart.store_security_2")}
                 </p>
               </div>
             </div>

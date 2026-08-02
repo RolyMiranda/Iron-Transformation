@@ -3,3 +3,4 @@
 - [Build externo](external-build-requirements.md) — Vite necesita `PORT`/`BASE_PATH` y el typecheck del API puede requerir regenerar declaraciones de `lib/db`.
 - [Despliegue externo Docker](external-deployment.md) — fuera de Replit usar Compose con PostgreSQL, Nginx, almacenamiento local persistente y migración automática.
 - [SMS con Twilio](twilio-sms.md) — una conexión puede figurar como añadida y aun así devolver credenciales inválidas; nunca marcar el SMS como enviado sin confirmación del proveedor.
+- [Regla comercial de la tienda](store-commerce-rule.md) — la tienda vende artículos con precio; los proyectos grandes se cotizan después de la primera visita y no requieren depósito en checkout.

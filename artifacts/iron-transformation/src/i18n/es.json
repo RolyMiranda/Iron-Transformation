@@ -383,8 +383,8 @@
     "total_due": "Total a Pagar Ahora",
     "checkout": "Proceder al Pago",
     "continue": "Continuar Comprando",
-    "deposit_note_1": "Los depósitos reservan tu lugar en el calendario de diseño y agendan la visita de medición.",
-    "deposit_note_2": "El saldo restante se cobra al finalizar el proyecto y la instalación."
+    "store_security_1": "Pago protegido: tu información se cifra y Stripe procesa los datos de pago de forma segura.",
+    "store_security_2": "Los proyectos grandes no se venden desde la tienda: primero hacemos la visita y después presentamos la cotización. Cualquier pago se conversa luego de esa visita."
   },
   "checkout": {
     "title": "Pago",
@@ -407,6 +407,7 @@
     "ssl": "Cifrado SSL 256 bits · Procesado por Stripe",
     "err_payment": "Pago fallido. Por favor intenta de nuevo.",
     "err_unexpected": "Estado de pago inesperado. Por favor contáctanos.",
+    "payment_unavailable": "El pago en línea no está disponible en este momento. Tu información no fue cobrada; contáctanos para ayudarte.",
     "stripe_not_config": "Stripe No Configurado",
     "stripe_add_keys": "Para aceptar pagos con tarjeta, agrega tus claves de API de Stripe como Secrets:",
     "stripe_get_keys": "Obtén tus claves en",

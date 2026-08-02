@@ -383,8 +383,8 @@
     "total_due": "Total Due Now",
     "checkout": "Proceed to Checkout",
     "continue": "Continue Shopping",
-    "deposit_note_1": "Custom deposits reserve your design slot and schedule the site measurement visit.",
-    "deposit_note_2": "Remaining balance is collected upon project completion and installation."
+    "store_security_1": "Secure checkout: your information is encrypted and Stripe processes payment details securely.",
+    "store_security_2": "Large projects are not sold through the shop: we schedule the first visit and provide a quote afterward. Any project payment is discussed only after that visit."
   },
   "checkout": {
     "title": "Checkout",
@@ -407,6 +407,7 @@
     "ssl": "256-bit SSL encryption · Powered by Stripe",
     "err_payment": "Payment failed. Please try again.",
     "err_unexpected": "Unexpected payment status. Please contact us.",
+    "payment_unavailable": "Online payment is unavailable right now. You were not charged; please contact us and we will help.",
     "stripe_not_config": "Stripe Not Configured",
     "stripe_add_keys": "To accept card payments, add your Stripe API keys as Secrets:",
     "stripe_get_keys": "Get your keys at",
