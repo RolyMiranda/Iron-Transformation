@@ -13,3 +13,10 @@ uri = "file://iron-transformation-guia-instalacion.zip"
 type = "unspecified"
 title = "Guía de Instalación — Iron Transformation"
 description = "ZIP con README completo, .env.example, nginx.conf, Caddyfile y servicio systemd para instalar en cualquier servidor externo a Replit."
+
+[[outputs]]
+id = "0Szi94kcKGDV7xpFcBzSP"
+uri = "file://iron-transformation-source-code.zip"
+type = "unspecified"
+title = "Código fuente — Iron Transformation"
+description = "Todo el código fuente del proyecto (.ts, .tsx, .css, .html, .json, .svg). Sin node_modules ni dist. 356 KB."

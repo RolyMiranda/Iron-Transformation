@@ -4,6 +4,7 @@ import cors, { type CorsOptions } from "cors";
 import pinoHttp from "pino-http";
 import router from "./routes";
 import { logger } from "./lib/logger";
+import { redirectMiddleware } from "./middleware/redirectMiddleware";
 
 // ── CORS origin allowlist ──────────────────────────────────────────────────
 //
@@ -93,6 +94,8 @@ app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser(process.env.SESSION_SECRET));
 
+// 301 redirects — must be before the API router so they fire on any path
+app.use(redirectMiddleware);
 app.use("/api", router);
 
 export default app;

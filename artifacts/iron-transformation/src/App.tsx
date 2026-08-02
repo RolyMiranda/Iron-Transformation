@@ -35,6 +35,7 @@ import AdminAnalytics from '@/pages/admin/AdminAnalytics';
 import AdminLogin from '@/pages/admin/AdminLogin';
 import AdminHero from '@/pages/admin/AdminHero';
 import AdminConnections from '@/pages/admin/AdminConnections';
+import AdminRedirects from '@/pages/admin/AdminRedirects';
 import ReviewPage from '@/pages/ReviewPage';
 import CityServicePage from '@/pages/CityServicePage';
 
@@ -90,6 +91,9 @@ function Router() {
       </Route>
       <Route path="/admin/connections">
         {() => <LayoutWrapper path="/admin"><AdminConnections /></LayoutWrapper>}
+      </Route>
+      <Route path="/admin/redirects">
+        {() => <LayoutWrapper path="/admin"><AdminRedirects /></LayoutWrapper>}
       </Route>
 
       {/* Admin login — standalone (no admin sidebar, no auth check) */}

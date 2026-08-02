@@ -15,6 +15,7 @@ import {
   BarChart3,
   Layers,
   Plug,
+  ArrowRightLeft,
 } from "lucide-react";
 
 const logoPath = "/favicon.svg";
@@ -54,6 +55,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     { href: "/admin/reviews", label: "Reviews", icon: Star },
     { href: "/admin/seo", label: "SEO", icon: Search },
     { href: "/admin/social", label: "Social Media", icon: Share2 },
+    { href: "/admin/redirects", label: "Redirects 301", icon: ArrowRightLeft },
     { href: "/admin/connections", label: "Conexiones", icon: Plug },
   ];
 

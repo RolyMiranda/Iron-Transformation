@@ -13,11 +13,15 @@ import socialRouter from "./social";
 import analyticsRouter from "./analytics";
 import heroRouter from "./hero";
 import connectionsRouter from "./connections";
+import chatRouter from "./chat";
+import redirectsRouter from "./redirects";
 
 const router: IRouter = Router();
 
 router.use(heroRouter);
 router.use(connectionsRouter);
+router.use(chatRouter);
+router.use(redirectsRouter);
 router.use(healthRouter);
 router.use(storageRouter);
 router.use(productsRouter);
