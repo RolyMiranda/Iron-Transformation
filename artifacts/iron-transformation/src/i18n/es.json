@@ -6,7 +6,8 @@
     "portfolio": "Portfolio",
     "about": "Nosotros",
     "getQuote": "Solicitar Cotización",
-    "myAccount": "Mi Cuenta"
+    "myAccount": "Mi Cuenta",
+    "help": "Ayuda y Preguntas"
   },
   "footer": {
     "tagline": "Hecho a mano. Hecho para la belleza. Construido para durar más que todo lo que lo rodea.",
@@ -425,5 +426,24 @@
     "customizable": "Personalizable",
     "no_image": "Sin Imagen",
     "loading": "Cargando..."
+  },
+  "help": {
+    "title": "Ayuda y Preguntas",
+    "subtitle": "Respuestas claras antes de visitar tu propiedad. Creemos en la transparencia, el oficio y en asegurarnos de que sepas exactamente qué esperar.",
+    "cta_title": "¿Listo para hablar de tu proyecto?",
+    "cta_text": "Comenzamos cada proyecto a medida con una medición y consulta gratuita en sitio.",
+    "cta_button": "Solicitar Visita Gratis",
+    "faq": {
+      "q1": "¿Qué tipos de herrería construyen?",
+      "a1": "Nos especializamos en puertas de hierro personalizadas, cercas, portones, barandas, escaleras de acero y aluminio, y diversas estructuras arquitectónicas de metal. Cada pieza es adaptable a tu propiedad y estilo.",
+      "q2": "¿Con qué materiales trabajan?",
+      "a2": "Fabricamos utilizando hierro forjado, aluminio y acero. Seleccionamos el mejor material basado en tu diseño, necesidades estructurales y el clima de Florida para asegurar una durabilidad duradera.",
+      "q3": "¿Dónde ofrecen sus servicios?",
+      "a3": "Servimos a todo Tampa Bay y Florida, incluyendo Clearwater, St. Petersburg, Palm Harbor, New Port Richey, Wesley Chapel, Plant City y Apollo Beach. Vamos directamente a tu propiedad.",
+      "q4": "¿Cómo funciona el proceso de cotización?",
+      "a4": "Ofrecemos un presupuesto y medición en sitio gratuitos para todos los proyectos personalizados. No se requiere pago ni compromiso para solicitar una cotización. Los proyectos grandes solo se cotizan después de nuestra primera visita para garantizar total precisión.",
+      "q5": "¿Qué idiomas hablan?",
+      "a5": "Nuestro equipo está encantado de atenderte en inglés, español y portugués. Solo indícanos tu preferencia al contactarnos."
+    }
   }
 }

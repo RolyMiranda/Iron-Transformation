@@ -125,6 +125,7 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
     { href: "/catalog", label: t("nav.projects") },
     { href: "/shop", label: t("nav.shop") },
     { href: "/portfolio", label: t("nav.portfolio") },
+    { href: "/help", label: t("nav.help") },
   ];
 
   return (
@@ -256,6 +257,7 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
                 <li><Link href="/catalog" className="hover:text-primary transition-colors">{t("nav.projects")}</Link></li>
                 <li><Link href="/shop" className="hover:text-primary transition-colors">{t("nav.shop")}</Link></li>
                 <li><Link href="/portfolio" className="hover:text-primary transition-colors">{t("nav.portfolio")}</Link></li>
+                <li><Link href="/help" className="hover:text-primary transition-colors">{t("nav.help")}</Link></li>
                 <li><Link href="/quote" className="hover:text-primary transition-colors">{t("nav.getQuote")}</Link></li>
                 <li><Link href="/account" className="hover:text-primary transition-colors">{t("nav.myAccount")}</Link></li>
               </ul>

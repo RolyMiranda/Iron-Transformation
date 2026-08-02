@@ -39,6 +39,7 @@ import AdminRedirects from '@/pages/admin/AdminRedirects';
 import ReviewPage from '@/pages/ReviewPage';
 import CityServicePage from '@/pages/CityServicePage';
 import About from '@/pages/About';
+import Help from '@/pages/Help';
 
 const queryClient = new QueryClient();
 
@@ -128,6 +129,9 @@ function Router() {
       </Route>
       <Route path="/about">
         {() => <LayoutWrapper path="/about"><About /></LayoutWrapper>}
+      </Route>
+      <Route path="/help">
+        {() => <LayoutWrapper path="/help"><Help /></LayoutWrapper>}
       </Route>
       <Route path="/portfolio/:id">
         {() => <LayoutWrapper path="/portfolio"><ProjectDetail /></LayoutWrapper>}
