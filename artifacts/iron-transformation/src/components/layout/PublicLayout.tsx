@@ -121,6 +121,7 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
 
   const navLinks = [
     { href: "/", label: t("nav.home") },
+    { href: "/about", label: t("nav.about") },
     { href: "/catalog", label: t("nav.projects") },
     { href: "/shop", label: t("nav.shop") },
     { href: "/portfolio", label: t("nav.portfolio") },
@@ -251,6 +252,7 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
               <h4 className="font-display text-xl mb-6 uppercase tracking-wider">{t("footer.navigation")}</h4>
               <ul className="space-y-4 text-muted-foreground">
                 <li><Link href="/" className="hover:text-primary transition-colors">{t("nav.home")}</Link></li>
+                <li><Link href="/about" className="hover:text-primary transition-colors">{t("nav.about")}</Link></li>
                 <li><Link href="/catalog" className="hover:text-primary transition-colors">{t("nav.projects")}</Link></li>
                 <li><Link href="/shop" className="hover:text-primary transition-colors">{t("nav.shop")}</Link></li>
                 <li><Link href="/portfolio" className="hover:text-primary transition-colors">{t("nav.portfolio")}</Link></li>
