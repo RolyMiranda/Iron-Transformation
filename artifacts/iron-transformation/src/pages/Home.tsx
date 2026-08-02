@@ -6,6 +6,7 @@ import { useGetFeaturedProducts, useListTestimonials } from "@workspace/api-clie
 import { useSEO } from "@/hooks/useSEO";
 import { useTranslation } from "react-i18next";
 import { trackEvent } from "@/lib/analytics";
+import AwardsSection from "@/components/AwardsSection";
 
 const BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
 
@@ -217,6 +218,9 @@ export default function Home() {
           </div>
         </div>
       </section>
+
+      {/* ── Awards / trust proof ── */}
+      <AwardsSection compact />
 
       {/* ── Philosophy ── */}
       <section className="py-32 bg-card border-b border-border">

@@ -13,7 +13,23 @@
     "navigation": "Navigation",
     "contact": "Contact",
     "rights": "Iron Transformation. All rights reserved.",
-    "forged": "Shaped in Clearwater, FL"
+    "forged": "Shaped in Clearwater, FL",
+    "awards": "Award-winning ironwork · Recognized in 2018, 2023 & 2024"
+  },
+  "awards": {
+    "eyebrow": "A reputation built over time",
+    "title": "Recognized craftsmanship",
+    "subtitle": "Iron Transformation has been honored as Best of Pinellas County across three different years.",
+    "best_of_pinellas": "Best of Pinellas County",
+    "award_2018_desc": "Community recognition · 2018",
+    "award_2023_desc": "Community recognition · 2023",
+    "award_2024_desc": "Business Hall of Fame · 2024",
+    "award_2018_alt": "Iron Transformation LLC 2018 award trophy, recognized as Best of Pinellas County",
+    "award_2023_alt": "Iron Transformation LLC 2023 Best of Pinellas County award trophy",
+    "award_2024_alt": "Iron Transformation LLC 2024 Best of Pinellas County Business Hall of Fame trophy",
+    "view": "View award",
+    "tap_to_enlarge": "Select an award to view it larger",
+    "close": "Close award preview"
   },
   "home": {
     "hero_badge": "Custom Iron · Clearwater, FL",

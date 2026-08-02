@@ -13,7 +13,23 @@
     "navigation": "Navegación",
     "contact": "Contacto",
     "rights": "Iron Transformation. Todos los derechos reservados.",
-    "forged": "Moldeado en Clearwater, FL"
+    "forged": "Moldeado en Clearwater, FL",
+    "awards": "Herrería premiada · Reconocidos en 2018, 2023 y 2024"
+  },
+  "awards": {
+    "eyebrow": "Una reputación construida con el tiempo",
+    "title": "Oficio reconocido",
+    "subtitle": "Iron Transformation ha sido reconocido como Best of Pinellas County en tres años diferentes.",
+    "best_of_pinellas": "Best of Pinellas County",
+    "award_2018_desc": "Reconocimiento comunitario · 2018",
+    "award_2023_desc": "Reconocimiento comunitario · 2023",
+    "award_2024_desc": "Business Hall of Fame · 2024",
+    "award_2018_alt": "Trofeo 2018 de Iron Transformation LLC, reconocido como Best of Pinellas County",
+    "award_2023_alt": "Trofeo 2023 de Iron Transformation LLC como Best of Pinellas County",
+    "award_2024_alt": "Trofeo 2024 de Iron Transformation LLC como Best of Pinellas County Business Hall of Fame",
+    "view": "Ver premio",
+    "tap_to_enlarge": "Selecciona un premio para verlo más grande",
+    "close": "Cerrar vista del premio"
   },
   "home": {
     "hero_badge": "Hierro Personalizado · Clearwater, FL",

@@ -234,6 +234,9 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
                 <img src={logoPath} alt="Iron Transformation" className="h-12 w-auto object-contain" />
               </div>
               <p className="text-muted-foreground max-w-sm font-sans">{t("footer.tagline")}</p>
+              <p className="mt-5 border-l-2 border-primary pl-4 text-xs uppercase tracking-widest text-muted-foreground">
+                {t("footer.awards")}
+              </p>
               <div className="flex items-center gap-4 mt-6">
                    <a href="https://wa.me/18137972316" target="_blank" rel="noopener noreferrer" onClick={() => trackEvent("whatsapp_click")}
                   className="text-xs uppercase tracking-widest font-bold text-muted-foreground hover:text-primary transition-colors flex items-center gap-2">
