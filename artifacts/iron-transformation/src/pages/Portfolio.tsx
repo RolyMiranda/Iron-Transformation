@@ -5,7 +5,6 @@ import { ArrowRight, MapPin } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useSEO } from "@/hooks/useSEO";
 import { useTranslation } from "react-i18next";
-import AwardsSection from "@/components/AwardsSection";
 
 export default function Portfolio() {
   const { t } = useTranslation();
@@ -43,8 +42,6 @@ export default function Portfolio() {
             <p className="text-muted-foreground text-xl font-light">{t("portfolio.subtitle")}</p>
           </div>
         </div>
-
-        <AwardsSection />
 
         {/* Filters */}
         <div className="flex flex-wrap gap-4 mb-12 items-center">
