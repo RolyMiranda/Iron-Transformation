@@ -243,6 +243,58 @@ paths:
                 items:
                   $ref: "#/components/schemas/Order"
 
+  /orders/track:
+    get:
+      operationId: trackOrder
+      tags: [orders]
+      summary: Look up a customer's Shop shipment
+      parameters:
+        - name: orderId
+          in: query
+          required: true
+          schema: { type: integer }
+        - name: email
+          in: query
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Shipping-safe order details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Order"
+        "404":
+          description: Order not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /orders/{id}/shipping:
+    patch:
+      operationId: updateOrderShipping
+      tags: [orders]
+      summary: Update Shop fulfillment and tracking
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: number }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OrderShippingUpdate"
+      responses:
+        "200":
+          description: Updated order
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Order"
+
   /orders/{id}/status:
     patch:
       operationId: updateOrderStatus
@@ -489,6 +541,18 @@ components:
           type: boolean
         isShopItem:
           type: boolean
+        shippingPackageType:
+          type: ["string", "null"]
+        shippingWeightOz:
+          type: ["number", "null"]
+        shippingLengthIn:
+          type: ["number", "null"]
+        shippingWidthIn:
+          type: ["number", "null"]
+        shippingHeightIn:
+          type: ["number", "null"]
+        shippingNotes:
+          type: ["string", "null"]
       required: [id, name, category, style, material, finish, imageUrls, isCustom, isActive, isFeatured, isShopItem]
 
     PortfolioProject:
@@ -633,9 +697,42 @@ components:
           type: number
         status:
           type: string
+        orderType:
+          type: string
+        items:
+          type: array
+          items:
+            type: object
+            additionalProperties: true
+        shippingStatus:
+          type: string
+        shippingCarrier:
+          type: ["string", "null"]
+        shippingTrackingNumber:
+          type: ["string", "null"]
+        shippingTrackingUrl:
+          type: ["string", "null"]
+        shippingPackageType:
+          type: ["string", "null"]
+        shippingWeightOz:
+          type: ["number", "null"]
+        shippingLengthIn:
+          type: ["number", "null"]
+        shippingWidthIn:
+          type: ["number", "null"]
+        shippingHeightIn:
+          type: ["number", "null"]
+        shippingNotes:
+          type: ["string", "null"]
+        shippedAt:
+          type: ["string", "null"]
+          format: date-time
+        deliveredAt:
+          type: ["string", "null"]
+          format: date-time
         createdAt:
           type: string
-      required: [id, customerName, customerEmail, total, balanceDue, status, createdAt]
+      required: [id, customerName, customerEmail, total, balanceDue, status, orderType, items, shippingStatus, createdAt]
 
     OrderStatusUpdate:
       type: object
@@ -643,6 +740,32 @@ components:
         status:
           type: string
       required: [status]
+
+    OrderShippingUpdate:
+      type: object
+      properties:
+        shippingStatus:
+          type: string
+          enum: [not_applicable, pending, processing, packed, shipped, delivered, exception]
+        shippingCarrier:
+          type: ["string", "null"]
+        shippingTrackingNumber:
+          type: ["string", "null"]
+        shippingTrackingUrl:
+          type: ["string", "null"]
+        shippingPackageType:
+          type: ["string", "null"]
+        shippingWeightOz:
+          type: ["number", "null"]
+        shippingLengthIn:
+          type: ["number", "null"]
+        shippingWidthIn:
+          type: ["number", "null"]
+        shippingHeightIn:
+          type: ["number", "null"]
+        shippingNotes:
+          type: ["string", "null"]
+      required: [shippingStatus]
 
     Customer:
       type: object

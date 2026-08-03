@@ -41,7 +41,7 @@ chmod +x scripts/*.sh
 Si descargaste el ZIP, el flujo completo es:
 
 ```bash
-unzip iron-transformation-proyecto-actualizado.zip
+unzip iron-transformation-deployable.zip
 cd iron-transformation
 chmod +x scripts/*.sh
 ./scripts/deploy.sh

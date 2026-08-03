@@ -26,4 +26,16 @@ export interface Product {
   specs?: string | null;
   isFeatured: boolean;
   isShopItem: boolean;
+  /** @nullable */
+  shippingPackageType?: string | null;
+  /** @nullable */
+  shippingWeightOz?: number | null;
+  /** @nullable */
+  shippingLengthIn?: number | null;
+  /** @nullable */
+  shippingWidthIn?: number | null;
+  /** @nullable */
+  shippingHeightIn?: number | null;
+  /** @nullable */
+  shippingNotes?: string | null;
 }

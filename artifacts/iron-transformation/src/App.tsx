@@ -40,6 +40,7 @@ import ReviewPage from '@/pages/ReviewPage';
 import CityServicePage from '@/pages/CityServicePage';
 import About from '@/pages/About';
 import Help from '@/pages/Help';
+import TrackOrder from '@/pages/TrackOrder';
 
 const queryClient = new QueryClient();
 
@@ -132,6 +133,9 @@ function Router() {
       </Route>
       <Route path="/help">
         {() => <LayoutWrapper path="/help"><Help /></LayoutWrapper>}
+      </Route>
+      <Route path="/track-order">
+        {() => <LayoutWrapper path="/track-order"><TrackOrder /></LayoutWrapper>}
       </Route>
       <Route path="/portfolio/:id">
         {() => <LayoutWrapper path="/portfolio"><ProjectDetail /></LayoutWrapper>}

@@ -260,6 +260,7 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
                 <li><Link href="/help" className="hover:text-primary transition-colors">{t("nav.help")}</Link></li>
                 <li><Link href="/quote" className="hover:text-primary transition-colors">{t("nav.getQuote")}</Link></li>
                 <li><Link href="/account" className="hover:text-primary transition-colors">{t("nav.myAccount")}</Link></li>
+                 <li><Link href="/track-order" className="hover:text-primary transition-colors">Track an order</Link></li>
               </ul>
             </div>
             <div>

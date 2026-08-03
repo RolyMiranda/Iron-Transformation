@@ -33,6 +33,18 @@ export interface Product {
   specs?: string | null;
   isFeatured: boolean;
   isShopItem: boolean;
+  /** @nullable */
+  shippingPackageType?: string | null;
+  /** @nullable */
+  shippingWeightOz?: number | null;
+  /** @nullable */
+  shippingLengthIn?: number | null;
+  /** @nullable */
+  shippingWidthIn?: number | null;
+  /** @nullable */
+  shippingHeightIn?: number | null;
+  /** @nullable */
+  shippingNotes?: string | null;
 }
 
 export interface PortfolioProject {
@@ -105,6 +117,8 @@ export interface QuoteUpdate {
   notes?: string;
 }
 
+export type OrderItemsItem = { [key: string]: unknown };
+
 export interface Order {
   id: number;
   customerName: string;
@@ -118,11 +132,71 @@ export interface Order {
   total: number;
   balanceDue: number;
   status: string;
+  orderType: string;
+  items: OrderItemsItem[];
+  shippingStatus: string;
+  /** @nullable */
+  shippingCarrier?: string | null;
+  /** @nullable */
+  shippingTrackingNumber?: string | null;
+  /** @nullable */
+  shippingTrackingUrl?: string | null;
+  /** @nullable */
+  shippingPackageType?: string | null;
+  /** @nullable */
+  shippingWeightOz?: number | null;
+  /** @nullable */
+  shippingLengthIn?: number | null;
+  /** @nullable */
+  shippingWidthIn?: number | null;
+  /** @nullable */
+  shippingHeightIn?: number | null;
+  /** @nullable */
+  shippingNotes?: string | null;
+  /** @nullable */
+  shippedAt?: string | null;
+  /** @nullable */
+  deliveredAt?: string | null;
   createdAt: string;
 }
 
 export interface OrderStatusUpdate {
   status: string;
+}
+
+export type OrderShippingUpdateShippingStatus = typeof OrderShippingUpdateShippingStatus[keyof typeof OrderShippingUpdateShippingStatus];
+
+
+export const OrderShippingUpdateShippingStatus = {
+  not_applicable: 'not_applicable',
+  pending: 'pending',
+  processing: 'processing',
+  packed: 'packed',
+  shipped: 'shipped',
+  delivered: 'delivered',
+  exception: 'exception',
+} as const;
+
+export interface OrderShippingUpdate {
+  shippingStatus: OrderShippingUpdateShippingStatus;
+  /** @nullable */
+  shippingCarrier?: string | null;
+  /** @nullable */
+  shippingTrackingNumber?: string | null;
+  /** @nullable */
+  shippingTrackingUrl?: string | null;
+  /** @nullable */
+  shippingPackageType?: string | null;
+  /** @nullable */
+  shippingWeightOz?: number | null;
+  /** @nullable */
+  shippingLengthIn?: number | null;
+  /** @nullable */
+  shippingWidthIn?: number | null;
+  /** @nullable */
+  shippingHeightIn?: number | null;
+  /** @nullable */
+  shippingNotes?: string | null;
 }
 
 export interface Customer {
@@ -294,6 +368,11 @@ city?: string;
 
 export type ListQuotesParams = {
 status?: string;
+};
+
+export type TrackOrderParams = {
+orderId: number;
+email: string;
 };
 
 export type GetAnalyticsSummary200 = { [key: string]: unknown };

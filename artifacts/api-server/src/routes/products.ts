@@ -26,6 +26,12 @@ const ProductBody = z.object({
   specs: z.string().optional().nullable(),
   isFeatured: z.boolean().optional().default(false),
   isShopItem: z.boolean().optional().default(false),
+  shippingPackageType: z.string().optional().nullable(),
+  shippingWeightOz: z.number().nonnegative().optional().nullable(),
+  shippingLengthIn: z.number().nonnegative().optional().nullable(),
+  shippingWidthIn: z.number().nonnegative().optional().nullable(),
+  shippingHeightIn: z.number().nonnegative().optional().nullable(),
+  shippingNotes: z.string().optional().nullable(),
 });
 
 // ── Public reads ───────────────────────────────────────────────────────────

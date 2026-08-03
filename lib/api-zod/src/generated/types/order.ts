@@ -5,6 +5,7 @@
  * Iron Transformation API
  * OpenAPI spec version: 0.1.0
  */
+import type { OrderItemsItem } from './orderItemsItem';
 
 export interface Order {
   id: number;
@@ -19,5 +20,30 @@ export interface Order {
   total: number;
   balanceDue: number;
   status: string;
+  orderType: string;
+  items: OrderItemsItem[];
+  shippingStatus: string;
+  /** @nullable */
+  shippingCarrier?: string | null;
+  /** @nullable */
+  shippingTrackingNumber?: string | null;
+  /** @nullable */
+  shippingTrackingUrl?: string | null;
+  /** @nullable */
+  shippingPackageType?: string | null;
+  /** @nullable */
+  shippingWeightOz?: number | null;
+  /** @nullable */
+  shippingLengthIn?: number | null;
+  /** @nullable */
+  shippingWidthIn?: number | null;
+  /** @nullable */
+  shippingHeightIn?: number | null;
+  /** @nullable */
+  shippingNotes?: string | null;
+  /** @nullable */
+  shippedAt?: Date | null;
+  /** @nullable */
+  deliveredAt?: Date | null;
   createdAt: string;
 }

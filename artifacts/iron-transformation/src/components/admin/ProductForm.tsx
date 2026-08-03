@@ -40,6 +40,12 @@ const EMPTY: ProductInput = {
   isActive: true,
   isFeatured: false,
   isShopItem: false,
+  shippingPackageType: "",
+  shippingWeightOz: null,
+  shippingLengthIn: null,
+  shippingWidthIn: null,
+  shippingHeightIn: null,
+  shippingNotes: "",
 };
 
 export default function ProductForm({ open, onClose, product }: ProductFormProps) {
@@ -67,6 +73,12 @@ export default function ProductForm({ open, onClose, product }: ProductFormProps
         isActive: product.isActive,
         isFeatured: product.isFeatured,
         isShopItem: product.isShopItem,
+        shippingPackageType: product.shippingPackageType ?? "",
+        shippingWeightOz: product.shippingWeightOz ?? null,
+        shippingLengthIn: product.shippingLengthIn ?? null,
+        shippingWidthIn: product.shippingWidthIn ?? null,
+        shippingHeightIn: product.shippingHeightIn ?? null,
+        shippingNotes: product.shippingNotes ?? "",
       });
     } else {
       setForm(EMPTY);
@@ -276,6 +288,67 @@ export default function ProductForm({ open, onClose, product }: ProductFormProps
               placeholder="Dimensions, gauge, load rating..."
             />
           </div>
+
+          {/* Shop logistics */}
+          {form.isShopItem && (
+            <div className="space-y-4 border border-primary/30 bg-primary/5 p-4">
+              <div>
+                <p className="text-xs uppercase tracking-widest font-bold text-primary">Shipping & Packaging</p>
+                <p className="text-xs text-muted-foreground mt-1">
+                  Defaults used by the team when preparing this store item for shipment.
+                </p>
+              </div>
+              <div className="space-y-2">
+                <Label className="uppercase tracking-widest text-xs font-bold">Package type</Label>
+                <Select
+                  value={form.shippingPackageType || "none"}
+                  onValueChange={v => setForm(f => ({ ...f, shippingPackageType: v === "none" ? "" : v }))}
+                >
+                  <SelectTrigger className="rounded-none border-border">
+                    <SelectValue placeholder="Select package type" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="none">Not specified</SelectItem>
+                    <SelectItem value="mailer">Padded mailer</SelectItem>
+                    <SelectItem value="small-box">Small box</SelectItem>
+                    <SelectItem value="medium-box">Medium box</SelectItem>
+                    <SelectItem value="large-box">Large box</SelectItem>
+                    <SelectItem value="custom-box">Custom box / crate</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="grid grid-cols-2 gap-4">
+                {([
+                  ["shippingWeightOz", "Packed weight (oz)", "e.g. 40"],
+                  ["shippingLengthIn", "Length (in)", "e.g. 12"],
+                  ["shippingWidthIn", "Width (in)", "e.g. 8"],
+                  ["shippingHeightIn", "Height (in)", "e.g. 6"],
+                ] as const).map(([key, label, placeholder]) => (
+                  <div className="space-y-2" key={key}>
+                    <Label className="uppercase tracking-widest text-xs font-bold">{label}</Label>
+                    <Input
+                      type="number"
+                      min="0"
+                      step="0.01"
+                      value={form[key] ?? ""}
+                      onChange={e => setForm(f => ({ ...f, [key]: e.target.value ? parseFloat(e.target.value) : null }))}
+                      className="rounded-none border-border"
+                      placeholder={placeholder}
+                    />
+                  </div>
+                ))}
+              </div>
+              <div className="space-y-2">
+                <Label className="uppercase tracking-widest text-xs font-bold">Packing notes</Label>
+                <Textarea
+                  value={form.shippingNotes ?? ""}
+                  onChange={e => setForm(f => ({ ...f, shippingNotes: e.target.value }))}
+                  className="rounded-none border-border"
+                  placeholder="Fragile, hardware included, protect corners..."
+                />
+              </div>
+            </div>
+          )}
 
           {/* Flags */}
           <div className="space-y-3 border border-border p-4">

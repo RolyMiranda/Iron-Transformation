@@ -43,7 +43,13 @@ export const ListProductsResponseItem = zod.object({
   "isActive": zod.boolean(),
   "specs": zod.string().nullish(),
   "isFeatured": zod.boolean(),
-  "isShopItem": zod.boolean()
+  "isShopItem": zod.boolean(),
+  "shippingPackageType": zod.string().nullish(),
+  "shippingWeightOz": zod.number().nullish(),
+  "shippingLengthIn": zod.number().nullish(),
+  "shippingWidthIn": zod.number().nullish(),
+  "shippingHeightIn": zod.number().nullish(),
+  "shippingNotes": zod.string().nullish()
 })
 export const ListProductsResponse = zod.array(ListProductsResponseItem)
 
@@ -66,7 +72,13 @@ export const GetFeaturedProductsResponseItem = zod.object({
   "isActive": zod.boolean(),
   "specs": zod.string().nullish(),
   "isFeatured": zod.boolean(),
-  "isShopItem": zod.boolean()
+  "isShopItem": zod.boolean(),
+  "shippingPackageType": zod.string().nullish(),
+  "shippingWeightOz": zod.number().nullish(),
+  "shippingLengthIn": zod.number().nullish(),
+  "shippingWidthIn": zod.number().nullish(),
+  "shippingHeightIn": zod.number().nullish(),
+  "shippingNotes": zod.string().nullish()
 })
 export const GetFeaturedProductsResponse = zod.array(GetFeaturedProductsResponseItem)
 
@@ -93,7 +105,13 @@ export const GetProductResponse = zod.object({
   "isActive": zod.boolean(),
   "specs": zod.string().nullish(),
   "isFeatured": zod.boolean(),
-  "isShopItem": zod.boolean()
+  "isShopItem": zod.boolean(),
+  "shippingPackageType": zod.string().nullish(),
+  "shippingWeightOz": zod.number().nullish(),
+  "shippingLengthIn": zod.number().nullish(),
+  "shippingWidthIn": zod.number().nullish(),
+  "shippingHeightIn": zod.number().nullish(),
+  "shippingNotes": zod.string().nullish()
 })
 
 
@@ -277,9 +295,107 @@ export const ListOrdersResponseItem = zod.object({
   "total": zod.number(),
   "balanceDue": zod.number(),
   "status": zod.string(),
+  "orderType": zod.string(),
+  "items": zod.array(zod.record(zod.string(), zod.unknown())),
+  "shippingStatus": zod.string(),
+  "shippingCarrier": zod.string().nullish(),
+  "shippingTrackingNumber": zod.string().nullish(),
+  "shippingTrackingUrl": zod.string().nullish(),
+  "shippingPackageType": zod.string().nullish(),
+  "shippingWeightOz": zod.number().nullish(),
+  "shippingLengthIn": zod.number().nullish(),
+  "shippingWidthIn": zod.number().nullish(),
+  "shippingHeightIn": zod.number().nullish(),
+  "shippingNotes": zod.string().nullish(),
+  "shippedAt": zod.coerce.date().nullish(),
+  "deliveredAt": zod.coerce.date().nullish(),
   "createdAt": zod.string()
 })
 export const ListOrdersResponse = zod.array(ListOrdersResponseItem)
+
+
+/**
+ * @summary Look up a customer's Shop shipment
+ */
+export const TrackOrderQueryParams = zod.object({
+  "orderId": zod.coerce.number().int(),
+  "email": zod.coerce.string()
+})
+
+export const TrackOrderResponse = zod.object({
+  "id": zod.number(),
+  "customerName": zod.string(),
+  "customerEmail": zod.string(),
+  "customerPhone": zod.string().nullish(),
+  "address": zod.string().nullish(),
+  "city": zod.string().nullish(),
+  "total": zod.number(),
+  "balanceDue": zod.number(),
+  "status": zod.string(),
+  "orderType": zod.string(),
+  "items": zod.array(zod.record(zod.string(), zod.unknown())),
+  "shippingStatus": zod.string(),
+  "shippingCarrier": zod.string().nullish(),
+  "shippingTrackingNumber": zod.string().nullish(),
+  "shippingTrackingUrl": zod.string().nullish(),
+  "shippingPackageType": zod.string().nullish(),
+  "shippingWeightOz": zod.number().nullish(),
+  "shippingLengthIn": zod.number().nullish(),
+  "shippingWidthIn": zod.number().nullish(),
+  "shippingHeightIn": zod.number().nullish(),
+  "shippingNotes": zod.string().nullish(),
+  "shippedAt": zod.coerce.date().nullish(),
+  "deliveredAt": zod.coerce.date().nullish(),
+  "createdAt": zod.string()
+})
+
+
+/**
+ * @summary Update Shop fulfillment and tracking
+ */
+export const UpdateOrderShippingParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const UpdateOrderShippingBody = zod.object({
+  "shippingStatus": zod.enum(['not_applicable', 'pending', 'processing', 'packed', 'shipped', 'delivered', 'exception']),
+  "shippingCarrier": zod.string().nullish(),
+  "shippingTrackingNumber": zod.string().nullish(),
+  "shippingTrackingUrl": zod.string().nullish(),
+  "shippingPackageType": zod.string().nullish(),
+  "shippingWeightOz": zod.number().nullish(),
+  "shippingLengthIn": zod.number().nullish(),
+  "shippingWidthIn": zod.number().nullish(),
+  "shippingHeightIn": zod.number().nullish(),
+  "shippingNotes": zod.string().nullish()
+})
+
+export const UpdateOrderShippingResponse = zod.object({
+  "id": zod.number(),
+  "customerName": zod.string(),
+  "customerEmail": zod.string(),
+  "customerPhone": zod.string().nullish(),
+  "address": zod.string().nullish(),
+  "city": zod.string().nullish(),
+  "total": zod.number(),
+  "balanceDue": zod.number(),
+  "status": zod.string(),
+  "orderType": zod.string(),
+  "items": zod.array(zod.record(zod.string(), zod.unknown())),
+  "shippingStatus": zod.string(),
+  "shippingCarrier": zod.string().nullish(),
+  "shippingTrackingNumber": zod.string().nullish(),
+  "shippingTrackingUrl": zod.string().nullish(),
+  "shippingPackageType": zod.string().nullish(),
+  "shippingWeightOz": zod.number().nullish(),
+  "shippingLengthIn": zod.number().nullish(),
+  "shippingWidthIn": zod.number().nullish(),
+  "shippingHeightIn": zod.number().nullish(),
+  "shippingNotes": zod.string().nullish(),
+  "shippedAt": zod.coerce.date().nullish(),
+  "deliveredAt": zod.coerce.date().nullish(),
+  "createdAt": zod.string()
+})
 
 
 /**
@@ -303,6 +419,20 @@ export const UpdateOrderStatusResponse = zod.object({
   "total": zod.number(),
   "balanceDue": zod.number(),
   "status": zod.string(),
+  "orderType": zod.string(),
+  "items": zod.array(zod.record(zod.string(), zod.unknown())),
+  "shippingStatus": zod.string(),
+  "shippingCarrier": zod.string().nullish(),
+  "shippingTrackingNumber": zod.string().nullish(),
+  "shippingTrackingUrl": zod.string().nullish(),
+  "shippingPackageType": zod.string().nullish(),
+  "shippingWeightOz": zod.number().nullish(),
+  "shippingLengthIn": zod.number().nullish(),
+  "shippingWidthIn": zod.number().nullish(),
+  "shippingHeightIn": zod.number().nullish(),
+  "shippingNotes": zod.string().nullish(),
+  "shippedAt": zod.coerce.date().nullish(),
+  "deliveredAt": zod.coerce.date().nullish(),
   "createdAt": zod.string()
 })
 

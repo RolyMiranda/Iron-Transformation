@@ -18,6 +18,12 @@ export const productsTable = pgTable("products", {
   specs: text("specs"),
   isFeatured: boolean("is_featured").notNull().default(false),
   isShopItem: boolean("is_shop_item").notNull().default(false),
+  shippingPackageType: text("shipping_package_type"),
+  shippingWeightOz: real("shipping_weight_oz"),
+  shippingLengthIn: real("shipping_length_in"),
+  shippingWidthIn: real("shipping_width_in"),
+  shippingHeightIn: real("shipping_height_in"),
+  shippingNotes: text("shipping_notes"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow().$onUpdate(() => new Date()),
 });

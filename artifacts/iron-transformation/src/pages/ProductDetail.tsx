@@ -5,7 +5,7 @@ import { useCart } from "@/context/CartContext";
 import { useToast } from "@/hooks/use-toast";
 import {
   ArrowLeft, Check, ChevronRight, ShoppingCart, ArrowRight,
-  Phone, Mail, CalendarCheck, Loader2, MessageSquare
+  Phone, Mail, CalendarCheck, Loader2, MessageSquare, Truck
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -140,6 +140,39 @@ export default function ProductDetail() {
                 </div>
               )}
             </div>
+
+            {isShopItem && (
+              <div className="border-t border-border pt-6 mb-8">
+                <div className="flex items-center gap-2 text-primary text-xs uppercase tracking-widest font-bold mb-4">
+                  <Truck className="w-4 h-4" /> Shipping information
+                </div>
+                <div className="grid grid-cols-2 gap-y-4 text-sm">
+                  {product.shippingPackageType && (
+                    <div>
+                      <span className="block text-[10px] text-muted-foreground uppercase tracking-widest mb-1">Package</span>
+                      <span className="font-bold">{product.shippingPackageType.replace(/-/g, " ")}</span>
+                    </div>
+                  )}
+                  {product.shippingWeightOz != null && (
+                    <div>
+                      <span className="block text-[10px] text-muted-foreground uppercase tracking-widest mb-1">Packed weight</span>
+                      <span className="font-bold">{product.shippingWeightOz} oz</span>
+                    </div>
+                  )}
+                  {(product.shippingLengthIn != null || product.shippingWidthIn != null || product.shippingHeightIn != null) && (
+                    <div className="col-span-2">
+                      <span className="block text-[10px] text-muted-foreground uppercase tracking-widest mb-1">Package dimensions</span>
+                      <span className="font-bold">
+                        {[product.shippingLengthIn, product.shippingWidthIn, product.shippingHeightIn].map((value) => value ?? "—").join(" × ")} in
+                      </span>
+                    </div>
+                  )}
+                </div>
+                <p className="text-xs text-muted-foreground mt-4">
+                  Shipping is prepared by our team for delivery within Florida. The carrier and tracking number are provided after your order ships.
+                </p>
+              </div>
+            )}
 
             {/* SHOP ITEM: Add to Cart */}
             {isShopItem && (

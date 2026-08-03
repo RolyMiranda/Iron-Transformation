@@ -25,6 +25,12 @@ export interface ProductInput {
   specs?: string | null;
   isFeatured?: boolean;
   isShopItem?: boolean;
+  shippingPackageType?: string | null;
+  shippingWeightOz?: number | null;
+  shippingLengthIn?: number | null;
+  shippingWidthIn?: number | null;
+  shippingHeightIn?: number | null;
+  shippingNotes?: string | null;
 }
 
 // ─── Create Product ───────────────────────────────────────────────────────────
@@ -75,6 +81,7 @@ export const useUpdateProduct = (
     ...options,
   });
 };
+
 
 // ─── Portfolio input ──────────────────────────────────────────────────────────
 

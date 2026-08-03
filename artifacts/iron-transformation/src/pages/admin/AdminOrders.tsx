@@ -1,5 +1,6 @@
-import { useListOrders, useUpdateOrderStatus } from "@workspace/api-client-react";
-import { Eye, Star } from "lucide-react";
+import { useEffect, useState } from "react";
+import { useListOrders, useUpdateOrderStatus, useUpdateOrderShipping, type OrderShippingUpdate } from "@workspace/api-client-react";
+import { PackageCheck, Save, Truck } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 
 const BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
@@ -18,14 +19,49 @@ async function createReviewRequest(order: any) {
       }),
     });
   } catch {
-    // non-blocking
+    // Non-blocking.
   }
 }
+
+type OrderShippingInput = OrderShippingUpdate;
+
+const EMPTY_SHIPPING: OrderShippingInput = {
+  shippingStatus: "pending",
+  shippingCarrier: "",
+  shippingTrackingNumber: "",
+  shippingTrackingUrl: "",
+  shippingPackageType: "",
+  shippingWeightOz: null,
+  shippingLengthIn: null,
+  shippingWidthIn: null,
+  shippingHeightIn: null,
+  shippingNotes: "",
+};
 
 export default function AdminOrders() {
   const { data: orders, isLoading } = useListOrders();
   const updateOrder = useUpdateOrderStatus();
+  const updateShipping = useUpdateOrderShipping();
   const queryClient = useQueryClient();
+  const [shippingOrderId, setShippingOrderId] = useState<number | null>(null);
+  const [shipping, setShipping] = useState<OrderShippingInput>(EMPTY_SHIPPING);
+
+  useEffect(() => {
+    const order = orders?.find((candidate) => candidate.id === shippingOrderId);
+    if (!order) return;
+    setShipping({
+      shippingStatus: (order.shippingStatus as OrderShippingInput["shippingStatus"]) || "pending",
+      shippingCarrier: order.shippingCarrier ?? "",
+      shippingTrackingNumber: order.shippingTrackingNumber ?? "",
+      shippingTrackingUrl: order.shippingTrackingUrl ?? "",
+      shippingPackageType: order.shippingPackageType ?? "",
+      shippingWeightOz: order.shippingWeightOz ?? null,
+      shippingLengthIn: order.shippingLengthIn ?? null,
+      shippingWidthIn: order.shippingWidthIn ?? null,
+      shippingHeightIn: order.shippingHeightIn ?? null,
+      shippingNotes: order.shippingNotes ?? "",
+    });
+  }, [orders, shippingOrderId]);
 
   const handleStatusChange = (order: any, newStatus: string) => {
     updateOrder.mutate(
@@ -33,13 +69,31 @@ export default function AdminOrders() {
       {
         onSuccess: (updated) => {
           queryClient.invalidateQueries({ queryKey: ["/api/orders"] });
-          // Trigger review request 24h after installation
-          if (newStatus === "installed") {
-            createReviewRequest(updated ?? order);
-          }
+          if (newStatus === "installed") createReviewRequest(updated ?? order);
         },
-      }
+      },
     );
+  };
+
+  const openShipping = (order: any) => {
+    setShippingOrderId((current) => current === order.id ? null : order.id);
+  };
+
+  const saveShipping = () => {
+    if (!shippingOrderId) return;
+    updateShipping.mutate(
+      { id: shippingOrderId, data: shipping },
+      {
+        onSuccess: () => {
+          queryClient.invalidateQueries({ queryKey: ["/api/orders"] });
+          setShippingOrderId(null);
+        },
+      },
+    );
+  };
+
+  const setShippingField = <K extends keyof OrderShippingInput>(key: K, value: OrderShippingInput[K]) => {
+    setShipping((current) => ({ ...current, [key]: value }));
   };
 
   return (
@@ -47,7 +101,7 @@ export default function AdminOrders() {
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
           <h1 className="text-3xl font-display font-bold uppercase tracking-tight">Active Orders</h1>
-          <p className="text-muted-foreground">Track fabrication and installation pipeline.</p>
+          <p className="text-muted-foreground">Track fabrication, installation, and Shop fulfillment.</p>
         </div>
       </div>
 
@@ -68,39 +122,131 @@ export default function AdminOrders() {
               ) : orders?.length === 0 ? (
                 <tr><td colSpan={4} className="px-6 py-8 text-center text-muted-foreground">No orders found.</td></tr>
               ) : (
-                orders?.map(order => (
-                  <tr key={order.id} className="hover:bg-secondary/50 transition-colors">
-                    <td className="px-6 py-4">
-                      <div className="font-bold">ORD-{String(order.id).padStart(4, '0')}</div>
-                      <div className="text-primary font-bold text-xs uppercase tracking-widest mt-1">{order.customerName}</div>
-                      <div className="text-muted-foreground mt-1">{order.city || order.address || 'No address'}</div>
-                    </td>
-                    <td className="px-6 py-4">
-                      <div className="font-bold">${order.total?.toLocaleString() || 0}</div>
-                      <div className="text-xs text-muted-foreground mt-1">Due: ${order.balanceDue?.toLocaleString() || 0}</div>
-                    </td>
-                    <td className="px-6 py-4">
-                      <select 
-                        value={order.status}
-                        onChange={(e) => handleStatusChange(order, e.target.value)}
-                        className={`text-[10px] uppercase tracking-widest font-bold px-3 py-1.5 outline-none border-0 ${
-                          order.status === 'installed' ? 'bg-secondary text-muted-foreground' : 'bg-primary/10 text-primary border border-primary/20'
-                        }`}
-                      >
-                        <option value="quoted">Quoted</option>
-                        <option value="deposit-paid">Deposit Paid</option>
-                        <option value="measurement-scheduled">Measurement Scheduled</option>
-                        <option value="in-fabrication">In Fabrication</option>
-                        <option value="ready-for-install">Ready For Install</option>
-                        <option value="installed">Installed</option>
-                      </select>
-                    </td>
-                    <td className="px-6 py-4 text-right">
-                      <button className="p-2 text-muted-foreground hover:text-primary transition-colors inline-flex items-center gap-2 text-xs font-bold uppercase tracking-widest">
-                        <Eye className="w-4 h-4" /> Manage
-                      </button>
-                    </td>
-                  </tr>
+                orders?.map((order) => (
+                  <>
+                    <tr key={order.id} className="hover:bg-secondary/50 transition-colors">
+                      <td className="px-6 py-4">
+                        <div className="font-bold">ORD-{String(order.id).padStart(4, "0")}</div>
+                        <div className="text-primary font-bold text-xs uppercase tracking-widest mt-1">{order.customerName}</div>
+                        <div className="text-muted-foreground mt-1">{order.city || order.address || "No address"}</div>
+                        {order.orderType === "shop" && (
+                          <div className="text-[10px] uppercase tracking-widest text-blue-400 font-bold mt-2">Shop order</div>
+                        )}
+                      </td>
+                      <td className="px-6 py-4">
+                        <div className="font-bold">${order.total?.toLocaleString() || 0}</div>
+                        <div className="text-xs text-muted-foreground mt-1">Due: ${order.balanceDue?.toLocaleString() || 0}</div>
+                      </td>
+                      <td className="px-6 py-4">
+                        {order.orderType === "shop" ? (
+                          <span className="inline-flex items-center gap-2 text-[10px] uppercase tracking-widest font-bold px-3 py-1.5 bg-primary/10 text-primary border border-primary/20">
+                            <Truck className="w-3.5 h-3.5" /> {order.shippingStatus || "pending"}
+                          </span>
+                        ) : (
+                          <select
+                            value={order.status}
+                            onChange={(e) => handleStatusChange(order, e.target.value)}
+                            className={`text-[10px] uppercase tracking-widest font-bold px-3 py-1.5 outline-none border-0 ${
+                              order.status === "installed" ? "bg-secondary text-muted-foreground" : "bg-primary/10 text-primary border border-primary/20"
+                            }`}
+                          >
+                            <option value="quoted">Quoted</option>
+                            <option value="deposit-paid">Deposit Paid</option>
+                            <option value="measurement-scheduled">Measurement Scheduled</option>
+                            <option value="in-fabrication">In Fabrication</option>
+                            <option value="ready-for-install">Ready For Install</option>
+                            <option value="installed">Installed</option>
+                          </select>
+                        )}
+                      </td>
+                      <td className="px-6 py-4 text-right">
+                        {order.orderType === "shop" ? (
+                          <button onClick={() => openShipping(order)} className="p-2 text-muted-foreground hover:text-primary transition-colors inline-flex items-center gap-2 text-xs font-bold uppercase tracking-widest">
+                            <Truck className="w-4 h-4" /> {shippingOrderId === order.id ? "Close" : "Shipping"}
+                          </button>
+                        ) : (
+                          <span className="text-xs text-muted-foreground uppercase tracking-widest">Project</span>
+                        )}
+                      </td>
+                    </tr>
+                    {shippingOrderId === order.id && order.orderType === "shop" && (
+                      <tr key={`${order.id}-shipping`} className="bg-background/70">
+                        <td colSpan={4} className="px-6 py-6">
+                          <div className="border border-primary/30 bg-primary/5 p-5 space-y-5">
+                            <div className="flex items-center gap-3">
+                              <PackageCheck className="w-5 h-5 text-primary" />
+                              <div>
+                                <h3 className="font-bold uppercase tracking-widest text-sm">Shop fulfillment</h3>
+                                <p className="text-xs text-muted-foreground">USPS, UPS, FedEx, DHL eCommerce, and other carriers serving Florida.</p>
+                              </div>
+                            </div>
+                            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                              <label className="space-y-2 text-xs uppercase tracking-widest font-bold">
+                                Shipping status
+                                <select value={shipping.shippingStatus} onChange={(e) => setShippingField("shippingStatus", e.target.value as OrderShippingInput["shippingStatus"])} className="w-full h-10 px-3 bg-background border border-border font-normal tracking-normal">
+                                  <option value="pending">Pending</option>
+                                  <option value="processing">Processing</option>
+                                  <option value="packed">Packed</option>
+                                  <option value="shipped">Shipped</option>
+                                  <option value="delivered">Delivered</option>
+                                  <option value="exception">Exception</option>
+                                </select>
+                              </label>
+                              <label className="space-y-2 text-xs uppercase tracking-widest font-bold">
+                                Carrier
+                                <select value={shipping.shippingCarrier ?? ""} onChange={(e) => setShippingField("shippingCarrier", e.target.value)} className="w-full h-10 px-3 bg-background border border-border font-normal tracking-normal">
+                                  <option value="">Select carrier</option>
+                                  <option>USPS</option>
+                                  <option>UPS</option>
+                                  <option>FedEx</option>
+                                  <option>DHL eCommerce</option>
+                                  <option>OnTrac</option>
+                                  <option>Other</option>
+                                </select>
+                              </label>
+                              <label className="space-y-2 text-xs uppercase tracking-widest font-bold">
+                                Tracking number
+                                <input value={shipping.shippingTrackingNumber ?? ""} onChange={(e) => setShippingField("shippingTrackingNumber", e.target.value)} className="w-full h-10 px-3 bg-background border border-border font-normal tracking-normal" placeholder="9400..." />
+                              </label>
+                            </div>
+                            <div className="grid grid-cols-2 sm:grid-cols-5 gap-4">
+                              {([
+                                ["shippingPackageType", "Package type"],
+                                ["shippingWeightOz", "Weight (oz)"],
+                                ["shippingLengthIn", "Length (in)"],
+                                ["shippingWidthIn", "Width (in)"],
+                                ["shippingHeightIn", "Height (in)"],
+                              ] as const).map(([key, label]) => (
+                                <label key={key} className="space-y-2 text-xs uppercase tracking-widest font-bold">
+                                  {label}
+                                  <input
+                                    type={key === "shippingPackageType" ? "text" : "number"}
+                                    min={key === "shippingPackageType" ? undefined : 0}
+                                    value={shipping[key] ?? ""}
+                                    onChange={(e) => setShippingField(key, key === "shippingPackageType" ? e.target.value : (e.target.value ? parseFloat(e.target.value) : null) as never)}
+                                    className="w-full h-10 px-3 bg-background border border-border font-normal tracking-normal"
+                                  />
+                                </label>
+                              ))}
+                            </div>
+                            <div className="grid grid-cols-1 sm:grid-cols-[1fr_auto] gap-4 items-end">
+                              <label className="space-y-2 text-xs uppercase tracking-widest font-bold">
+                                Tracking URL (optional)
+                                <input type="url" value={shipping.shippingTrackingUrl ?? ""} onChange={(e) => setShippingField("shippingTrackingUrl", e.target.value)} className="w-full h-10 px-3 bg-background border border-border font-normal tracking-normal" placeholder="https://..." />
+                              </label>
+                              <button onClick={saveShipping} disabled={updateShipping.isPending} className="h-10 px-5 bg-primary text-primary-foreground uppercase tracking-widest text-xs font-bold inline-flex items-center gap-2 disabled:opacity-50">
+                                <Save className="w-4 h-4" /> {updateShipping.isPending ? "Saving..." : "Save shipping"}
+                              </button>
+                            </div>
+                            <label className="block space-y-2 text-xs uppercase tracking-widest font-bold">
+                              Shipping notes
+                              <textarea value={shipping.shippingNotes ?? ""} onChange={(e) => setShippingField("shippingNotes", e.target.value)} className="w-full min-h-20 px-3 py-2 bg-background border border-border font-normal tracking-normal" placeholder="Internal packing or carrier notes..." />
+                            </label>
+                          </div>
+                        </td>
+                      </tr>
+                    )}
+                  </>
                 ))
               )}
             </tbody>

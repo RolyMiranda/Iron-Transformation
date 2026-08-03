@@ -32,6 +32,7 @@ import type {
   ListProductsParams,
   ListQuotesParams,
   Order,
+  OrderShippingUpdate,
   OrderStatusUpdate,
   PipelineStage,
   PortfolioProject,
@@ -40,6 +41,7 @@ import type {
   QuoteInput,
   QuoteUpdate,
   Testimonial,
+  TrackOrderParams,
   UploadUrlRequest,
   UploadUrlResponse
 } from './api.schemas';
@@ -921,6 +923,162 @@ export function useListOrders<TData = Awaited<ReturnType<typeof listOrders>>, TE
 
 
 
+
+export const getTrackOrderUrl = (params: TrackOrderParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/orders/track?${stringifiedParams}` : `/api/orders/track`
+}
+
+/**
+ * @summary Look up a customer's Shop shipment
+ */
+export const trackOrder = async (params: TrackOrderParams, options?: Parameters<typeof customFetch>[1]): Promise<Order> => {
+
+  return customFetch<Order>(getTrackOrderUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getTrackOrderQueryKey = (params?: TrackOrderParams,) => {
+    return [
+    `/api/orders/track`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getTrackOrderQueryOptions = <TData = Awaited<ReturnType<typeof trackOrder>>, TError = ErrorType<ErrorResponse>>(params: TrackOrderParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof trackOrder>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getTrackOrderQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof trackOrder>>> = ({ signal }) => trackOrder(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof trackOrder>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type TrackOrderQueryResult = NonNullable<Awaited<ReturnType<typeof trackOrder>>>
+export type TrackOrderQueryError = ErrorType<ErrorResponse>
+
+
+/**
+ * @summary Look up a customer's Shop shipment
+ */
+
+export function useTrackOrder<TData = Awaited<ReturnType<typeof trackOrder>>, TError = ErrorType<ErrorResponse>>(
+ params: TrackOrderParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof trackOrder>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getTrackOrderQueryOptions(params,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getUpdateOrderShippingUrl = (id: number,) => {
+
+
+
+
+  return `/api/orders/${id}/shipping`
+}
+
+/**
+ * @summary Update Shop fulfillment and tracking
+ */
+export const updateOrderShipping = async (id: number,
+    orderShippingUpdate: OrderShippingUpdate, options?: Parameters<typeof customFetch>[1]): Promise<Order> => {
+
+  return customFetch<Order>(getUpdateOrderShippingUrl(id),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(orderShippingUpdate)
+  }
+);}
+
+
+
+
+
+export const getUpdateOrderShippingMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateOrderShipping>>, TError,{id: number;data: BodyType<OrderShippingUpdate>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateOrderShipping>>, TError,{id: number;data: BodyType<OrderShippingUpdate>}, TContext> => {
+
+const mutationKey = ['updateOrderShipping'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateOrderShipping>>, {id: number;data: BodyType<OrderShippingUpdate>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  updateOrderShipping(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateOrderShippingMutationResult = NonNullable<Awaited<ReturnType<typeof updateOrderShipping>>>
+    export type UpdateOrderShippingMutationBody = BodyType<OrderShippingUpdate>
+    export type UpdateOrderShippingMutationError = ErrorType<unknown>
+
+    /**
+ * @summary Update Shop fulfillment and tracking
+ */
+export const useUpdateOrderShipping = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateOrderShipping>>, TError,{id: number;data: BodyType<OrderShippingUpdate>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof updateOrderShipping>>,
+        TError,
+        {id: number;data: BodyType<OrderShippingUpdate>},
+        TContext
+      > => {
+      return useMutation(getUpdateOrderShippingMutationOptions(options));
+    }
 
 export const getUpdateOrderStatusUrl = (id: number,) => {
 

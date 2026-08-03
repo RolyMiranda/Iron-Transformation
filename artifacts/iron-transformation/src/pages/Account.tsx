@@ -186,6 +186,13 @@ export default function Account() {
                 No orders yet. <Link href="/catalog" className="text-primary hover:underline">Browse the catalog</Link>.
               </div>
             )}
+            <div className="pt-4">
+              <Link href="/track-order">
+                <Button variant="outline" className="rounded-none h-12 px-8 border-border uppercase tracking-widest text-xs font-bold">
+                  Track a Shop order <ChevronRight className="w-4 h-4 ml-1" />
+                </Button>
+              </Link>
+            </div>
           </div>
         )}
 

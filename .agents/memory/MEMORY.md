@@ -5,3 +5,4 @@
 - [SMS con Twilio](twilio-sms.md) — una conexión puede figurar como añadida y aun así devolver credenciales inválidas; nunca marcar el SMS como enviado sin confirmación del proveedor.
 - [Regla comercial de la tienda](store-commerce-rule.md) — la tienda vende artículos con precio; los proyectos grandes se cotizan después de la primera visita y no requieren depósito en checkout.
 - [FAQ pública externa](external-faq-source.md) — la URL pública de FAQ devuelve 404; la ayuda local debe basarse en servicios y contacto verificables.
+- [Fulfillment de la tienda](store-fulfillment.md) — el despacho inicial es manual con transportista y tracking; las tarifas y etiquetas automáticas requieren elegir un proveedor externo.

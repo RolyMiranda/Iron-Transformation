@@ -32,5 +32,5 @@ description = "ZIP actualizado con frontend, API, esquema de base de datos, asse
 id = "mwDPMBDvYuY0Y23UFtP31"
 uri = "file://iron-transformation-deployable.zip"
 type = "unspecified"
-title = "Iron Transformation — página de ayuda FAQ"
-description = "ZIP actualizado con la nueva página bilingüe /help, acordeones de preguntas frecuentes, SEO y enlace desde navegación y footer."
+title = "Iron Transformation — paquete desplegable actualizado"
+description = "ZIP actualizado con logística de productos Shop, embalaje, peso, dimensiones, transportistas, tracking, panel administrativo, rastreo público y documentación Docker. Verificado sin dependencias, cachés ni secretos."
