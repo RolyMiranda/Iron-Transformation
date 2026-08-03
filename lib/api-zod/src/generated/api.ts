@@ -292,6 +292,15 @@ export const ListOrdersResponseItem = zod.object({
   "customerPhone": zod.string().nullish(),
   "address": zod.string().nullish(),
   "city": zod.string().nullish(),
+  "state": zod.string().nullish(),
+  "zip": zod.string().nullish(),
+  "subtotal": zod.number().optional(),
+  "tax": zod.number().optional(),
+  "paymentStatus": zod.string().optional(),
+  "checkoutReference": zod.string().nullish(),
+  "shippingRateId": zod.string().nullish(),
+  "shippingService": zod.string().nullish(),
+  "shippingLabelUrl": zod.string().nullish(),
   "total": zod.number(),
   "balanceDue": zod.number(),
   "status": zod.string(),
@@ -329,6 +338,15 @@ export const TrackOrderResponse = zod.object({
   "customerPhone": zod.string().nullish(),
   "address": zod.string().nullish(),
   "city": zod.string().nullish(),
+  "state": zod.string().nullish(),
+  "zip": zod.string().nullish(),
+  "subtotal": zod.number().optional(),
+  "tax": zod.number().optional(),
+  "paymentStatus": zod.string().optional(),
+  "checkoutReference": zod.string().nullish(),
+  "shippingRateId": zod.string().nullish(),
+  "shippingService": zod.string().nullish(),
+  "shippingLabelUrl": zod.string().nullish(),
   "total": zod.number(),
   "balanceDue": zod.number(),
   "status": zod.string(),
@@ -377,6 +395,15 @@ export const UpdateOrderShippingResponse = zod.object({
   "customerPhone": zod.string().nullish(),
   "address": zod.string().nullish(),
   "city": zod.string().nullish(),
+  "state": zod.string().nullish(),
+  "zip": zod.string().nullish(),
+  "subtotal": zod.number().optional(),
+  "tax": zod.number().optional(),
+  "paymentStatus": zod.string().optional(),
+  "checkoutReference": zod.string().nullish(),
+  "shippingRateId": zod.string().nullish(),
+  "shippingService": zod.string().nullish(),
+  "shippingLabelUrl": zod.string().nullish(),
   "total": zod.number(),
   "balanceDue": zod.number(),
   "status": zod.string(),
@@ -416,6 +443,15 @@ export const UpdateOrderStatusResponse = zod.object({
   "customerPhone": zod.string().nullish(),
   "address": zod.string().nullish(),
   "city": zod.string().nullish(),
+  "state": zod.string().nullish(),
+  "zip": zod.string().nullish(),
+  "subtotal": zod.number().optional(),
+  "tax": zod.number().optional(),
+  "paymentStatus": zod.string().optional(),
+  "checkoutReference": zod.string().nullish(),
+  "shippingRateId": zod.string().nullish(),
+  "shippingService": zod.string().nullish(),
+  "shippingLabelUrl": zod.string().nullish(),
   "total": zod.number(),
   "balanceDue": zod.number(),
   "status": zod.string(),
@@ -434,6 +470,222 @@ export const UpdateOrderStatusResponse = zod.object({
   "shippedAt": zod.coerce.date().nullish(),
   "deliveredAt": zod.coerce.date().nullish(),
   "createdAt": zod.string()
+})
+
+
+/**
+ * @summary Get public Stripe checkout configuration
+ */
+export const GetPaymentConfigResponse = zod.object({
+  "publishableKey": zod.string().nullable(),
+  "configured": zod.boolean()
+})
+
+
+/**
+ * @summary Create or reuse a Shop payment intent
+ */
+export const createPaymentIntentBodyCheckoutReferenceMin = 16;
+
+export const createPaymentIntentBodyItemsItemQuantityMax = 99;
+
+
+
+export const CreatePaymentIntentBody = zod.object({
+  "checkoutReference": zod.string().min(createPaymentIntentBodyCheckoutReferenceMin),
+  "customerName": zod.string(),
+  "customerEmail": zod.string(),
+  "customerPhone": zod.string(),
+  "address": zod.string(),
+  "city": zod.string(),
+  "state": zod.string(),
+  "zip": zod.string(),
+  "notes": zod.string().optional(),
+  "items": zod.array(zod.object({
+  "productId": zod.number(),
+  "quantity": zod.number().min(1).max(createPaymentIntentBodyItemsItemQuantityMax)
+})),
+  "shippingRateId": zod.string().nullish()
+})
+
+export const CreatePaymentIntentResponse = zod.object({
+  "orderId": zod.number(),
+  "clientSecret": zod.string().nullable(),
+  "total": zod.number(),
+  "reused": zod.boolean().optional()
+})
+
+
+/**
+ * @summary Verify a completed Stripe payment
+ */
+export const ConfirmPaymentParams = zod.object({
+  "orderId": zod.coerce.number().int()
+})
+
+export const ConfirmPaymentBody = zod.object({
+  "paymentIntentId": zod.string()
+})
+
+export const ConfirmPaymentResponse = zod.object({
+  "ok": zod.boolean(),
+  "order": zod.object({
+  "id": zod.number(),
+  "customerName": zod.string(),
+  "customerEmail": zod.string(),
+  "customerPhone": zod.string().nullish(),
+  "address": zod.string().nullish(),
+  "city": zod.string().nullish(),
+  "state": zod.string().nullish(),
+  "zip": zod.string().nullish(),
+  "subtotal": zod.number().optional(),
+  "tax": zod.number().optional(),
+  "paymentStatus": zod.string().optional(),
+  "checkoutReference": zod.string().nullish(),
+  "shippingRateId": zod.string().nullish(),
+  "shippingService": zod.string().nullish(),
+  "shippingLabelUrl": zod.string().nullish(),
+  "total": zod.number(),
+  "balanceDue": zod.number(),
+  "status": zod.string(),
+  "orderType": zod.string(),
+  "items": zod.array(zod.record(zod.string(), zod.unknown())),
+  "shippingStatus": zod.string(),
+  "shippingCarrier": zod.string().nullish(),
+  "shippingTrackingNumber": zod.string().nullish(),
+  "shippingTrackingUrl": zod.string().nullish(),
+  "shippingPackageType": zod.string().nullish(),
+  "shippingWeightOz": zod.number().nullish(),
+  "shippingLengthIn": zod.number().nullish(),
+  "shippingWidthIn": zod.number().nullish(),
+  "shippingHeightIn": zod.number().nullish(),
+  "shippingNotes": zod.string().nullish(),
+  "shippedAt": zod.coerce.date().nullish(),
+  "deliveredAt": zod.coerce.date().nullish(),
+  "createdAt": zod.string()
+})
+})
+
+
+/**
+ * @summary Calculate shipping rates for Shop items
+ */
+export const GetShippingRatesBody = zod.object({
+  "address": zod.object({
+  "name": zod.string(),
+  "street1": zod.string(),
+  "city": zod.string(),
+  "state": zod.string(),
+  "zip": zod.string(),
+  "country": zod.enum(['US'])
+}),
+  "lines": zod.array(zod.object({
+  "productId": zod.number(),
+  "quantity": zod.number()
+}))
+})
+
+export const GetShippingRatesResponse = zod.object({
+  "rates": zod.array(zod.object({
+  "id": zod.string(),
+  "provider": zod.string(),
+  "carrier": zod.string(),
+  "service": zod.string(),
+  "amount": zod.number(),
+  "currency": zod.string(),
+  "estimatedDays": zod.number().nullable()
+})),
+  "automaticAvailable": zod.boolean(),
+  "message": zod.string().nullish()
+})
+
+
+/**
+ * @summary Get administrative shipping configuration
+ */
+export const GetShippingConfigResponse = zod.object({
+  "mode": zod.enum(['manual', 'automatic']),
+  "provider": zod.enum(['manual', 'shippo']),
+  "providerConfigured": zod.boolean(),
+  "originConfigured": zod.boolean(),
+  "origin": zod.union([zod.object({
+  "name": zod.string(),
+  "street1": zod.string(),
+  "city": zod.string(),
+  "state": zod.string(),
+  "zip": zod.string(),
+  "country": zod.enum(['US'])
+}),zod.null()])
+})
+
+
+/**
+ * @summary Update administrative shipping configuration
+ */
+export const UpdateShippingConfigBody = zod.object({
+  "mode": zod.enum(['manual', 'automatic']),
+  "provider": zod.enum(['manual', 'shippo']),
+  "apiKey": zod.string().optional(),
+  "originName": zod.string(),
+  "originAddress": zod.string(),
+  "originCity": zod.string(),
+  "originState": zod.string(),
+  "originZip": zod.string()
+})
+
+export const UpdateShippingConfigResponse = zod.object({
+  "ok": zod.boolean()
+})
+
+
+/**
+ * @summary Buy a shipping label for a Shop order
+ */
+export const BuyShippingLabelParams = zod.object({
+  "id": zod.coerce.number().int()
+})
+
+export const BuyShippingLabelBody = zod.object({
+  "rateId": zod.string().optional()
+})
+
+export const BuyShippingLabelResponse = zod.object({
+  "order": zod.object({
+  "id": zod.number(),
+  "customerName": zod.string(),
+  "customerEmail": zod.string(),
+  "customerPhone": zod.string().nullish(),
+  "address": zod.string().nullish(),
+  "city": zod.string().nullish(),
+  "state": zod.string().nullish(),
+  "zip": zod.string().nullish(),
+  "subtotal": zod.number().optional(),
+  "tax": zod.number().optional(),
+  "paymentStatus": zod.string().optional(),
+  "checkoutReference": zod.string().nullish(),
+  "shippingRateId": zod.string().nullish(),
+  "shippingService": zod.string().nullish(),
+  "shippingLabelUrl": zod.string().nullish(),
+  "total": zod.number(),
+  "balanceDue": zod.number(),
+  "status": zod.string(),
+  "orderType": zod.string(),
+  "items": zod.array(zod.record(zod.string(), zod.unknown())),
+  "shippingStatus": zod.string(),
+  "shippingCarrier": zod.string().nullish(),
+  "shippingTrackingNumber": zod.string().nullish(),
+  "shippingTrackingUrl": zod.string().nullish(),
+  "shippingPackageType": zod.string().nullish(),
+  "shippingWeightOz": zod.number().nullish(),
+  "shippingLengthIn": zod.number().nullish(),
+  "shippingWidthIn": zod.number().nullish(),
+  "shippingHeightIn": zod.number().nullish(),
+  "shippingNotes": zod.string().nullish(),
+  "shippedAt": zod.coerce.date().nullish(),
+  "deliveredAt": zod.coerce.date().nullish(),
+  "createdAt": zod.string()
+}),
+  "transaction": zod.record(zod.string(), zod.unknown())
 })
 
 

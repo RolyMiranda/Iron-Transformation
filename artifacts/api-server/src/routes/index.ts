@@ -15,6 +15,8 @@ import heroRouter from "./hero";
 import connectionsRouter from "./connections";
 import chatRouter from "./chat";
 import redirectsRouter from "./redirects";
+import paymentsRouter from "./payments";
+import shippingRouter from "./shipping";
 
 const router: IRouter = Router();
 
@@ -34,5 +36,7 @@ router.use(reviewsRouter);
 router.use(seoRouter);
 router.use(socialRouter);
 router.use(analyticsRouter);
+router.use(paymentsRouter);
+router.use(shippingRouter);
 
 export default router;

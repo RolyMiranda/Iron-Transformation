@@ -1,0 +1,272 @@
+import { Router, type IRouter } from "express";
+import { and, eq, inArray } from "drizzle-orm";
+import { z } from "zod";
+import { db, customersTable, ordersTable, productsTable } from "@workspace/db";
+import { getUncachableStripeClient } from "../lib/stripeClient";
+import { getShippingRate } from "../lib/shipping";
+
+const router: IRouter = Router();
+
+const CheckoutItem = z.object({
+  productId: z.number().int().positive(),
+  quantity: z.number().int().min(1).max(99),
+});
+
+const CheckoutBody = z.object({
+  checkoutReference: z.string().min(16).max(100),
+  customerName: z.string().trim().min(2).max(160),
+  customerEmail: z.string().trim().email().max(254),
+  customerPhone: z.string().trim().min(7).max(40),
+  address: z.string().trim().min(3).max(240),
+  city: z.string().trim().min(2).max(100),
+  state: z.string().trim().length(2),
+  zip: z.string().trim().min(5).max(12),
+  notes: z.string().trim().max(2000).optional(),
+  items: z.array(CheckoutItem).min(1).max(50),
+  shippingRateId: z.string().trim().max(160).optional().nullable(),
+});
+
+const ConfirmBody = z.object({
+  paymentIntentId: z.string().regex(/^pi_[A-Za-z0-9_]+$/),
+});
+
+const money = (value: number) => Math.round(value * 100) / 100;
+
+async function createOrUpdateStripeCustomer(
+  stripe: Awaited<ReturnType<typeof getUncachableStripeClient>>,
+  input: z.infer<typeof CheckoutBody>,
+) {
+  const existing = await db
+    .select()
+    .from(customersTable)
+    .where(eq(customersTable.email, input.customerEmail.toLowerCase()))
+    .limit(1);
+
+  let stripeCustomerId = existing[0]?.stripeCustomerId ?? null;
+  if (!stripeCustomerId) {
+    const found = await stripe.customers.list({ email: input.customerEmail.toLowerCase(), limit: 1 });
+    stripeCustomerId = found.data[0]?.id ?? null;
+  }
+
+  const address = {
+    line1: input.address,
+    city: input.city,
+    state: input.state,
+    postal_code: input.zip,
+    country: "US",
+  };
+
+  if (stripeCustomerId) {
+    await stripe.customers.update(stripeCustomerId, {
+      name: input.customerName,
+      phone: input.customerPhone,
+      address,
+      shipping: { name: input.customerName, address },
+    });
+  } else {
+    const customer = await stripe.customers.create({
+      email: input.customerEmail.toLowerCase(),
+      name: input.customerName,
+      phone: input.customerPhone,
+      address,
+      shipping: { name: input.customerName, address },
+    });
+    stripeCustomerId = customer.id;
+  }
+
+  const customerValues = {
+    name: input.customerName,
+    email: input.customerEmail.toLowerCase(),
+    phone: input.customerPhone,
+    address: input.address,
+    city: input.city,
+    state: input.state,
+    zip: input.zip,
+    isLead: false,
+    source: "shop-checkout",
+    stripeCustomerId,
+    updatedAt: new Date(),
+  };
+
+  if (existing[0]) {
+    await db.update(customersTable).set(customerValues).where(eq(customersTable.id, existing[0].id));
+  } else {
+    await db.insert(customersTable).values(customerValues);
+  }
+  return stripeCustomerId;
+}
+
+async function resolveCheckout(
+  input: z.infer<typeof CheckoutBody>,
+) {
+  const ids = input.items.map((item) => item.productId);
+  const products = await db
+    .select()
+    .from(productsTable)
+    .where(and(inArray(productsTable.id, ids), eq(productsTable.isActive, true), eq(productsTable.isShopItem, true)));
+  const byId = new Map(products.map((product) => [product.id, product]));
+  if (products.length !== new Set(ids).size) {
+    throw new Error("One or more Shop products are unavailable");
+  }
+
+  const items = input.items.map((item) => {
+    const product = byId.get(item.productId)!;
+    if (product.price == null || product.price < 0) {
+      throw new Error(`Product ${product.name} has no valid price`);
+    }
+    return {
+      productId: product.id,
+      name: product.name,
+      quantity: item.quantity,
+      unitPrice: money(product.price),
+    };
+  });
+
+  const subtotal = money(items.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0));
+  const tax = money(subtotal * 0.07);
+  let shipping = 0;
+  let shippingRateId: string | null = null;
+  let shippingCarrier: string | null = null;
+  let shippingService: string | null = null;
+  if (input.shippingRateId) {
+    const rate = await getShippingRate(input.shippingRateId);
+    shippingRateId = input.shippingRateId;
+    shipping = money(rate.amount);
+    shippingCarrier = rate.carrier;
+    shippingService = rate.service;
+  }
+  const total = money(subtotal + tax + shipping);
+  return { items, subtotal, tax, shipping, shippingRateId, total, shippingCarrier, shippingService };
+}
+
+router.get("/payments/config", async (_req, res): Promise<void> => {
+  try {
+    const credentials = await import("../lib/stripeClient").then((module) => module.getStripeCredentialsForServer());
+    res.json({ publishableKey: credentials.publishableKey ?? null, configured: Boolean(credentials.publishableKey) });
+  } catch {
+    res.json({ publishableKey: null, configured: false });
+  }
+});
+
+router.post("/payments/create-intent", async (req, res): Promise<void> => {
+  const parsed = CheckoutBody.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.message });
+    return;
+  }
+  const input = { ...parsed.data, customerEmail: parsed.data.customerEmail.toLowerCase() };
+
+  try {
+    const [existingOrder] = await db
+      .select()
+      .from(ordersTable)
+      .where(eq(ordersTable.checkoutReference, input.checkoutReference))
+      .limit(1);
+    if (existingOrder?.stripePaymentIntentId) {
+      const stripe = await getUncachableStripeClient();
+      const intent = await stripe.paymentIntents.retrieve(existingOrder.stripePaymentIntentId);
+      res.json({ orderId: existingOrder.id, clientSecret: intent.client_secret, total: existingOrder.total, reused: true });
+      return;
+    }
+
+    const resolved = await resolveCheckout(input);
+    const stripe = await getUncachableStripeClient();
+    const stripeCustomerId = await createOrUpdateStripeCustomer(stripe, input);
+    const intent = await stripe.paymentIntents.create(
+      {
+        amount: Math.round(resolved.total * 100),
+        currency: "usd",
+        customer: stripeCustomerId,
+        automatic_payment_methods: { enabled: true },
+        description: `Iron Transformation Shop order for ${input.customerName}`,
+        metadata: {
+          checkoutReference: input.checkoutReference,
+          customerEmail: input.customerEmail,
+          orderType: "shop",
+        },
+        shipping: {
+          name: input.customerName,
+          address: {
+            line1: input.address,
+            city: input.city,
+            state: input.state,
+            postal_code: input.zip,
+            country: "US",
+          },
+        },
+      },
+      { idempotencyKey: `iron-checkout-${input.checkoutReference}` },
+    );
+
+    const [order] = await db.insert(ordersTable).values({
+      checkoutReference: input.checkoutReference,
+      customerName: input.customerName,
+      customerEmail: input.customerEmail,
+      customerPhone: input.customerPhone,
+      address: input.address,
+      city: input.city,
+      state: input.state,
+      zip: input.zip,
+      orderNotes: input.notes ?? null,
+      total: resolved.total,
+      subtotal: resolved.subtotal,
+      tax: resolved.tax,
+      balanceDue: resolved.total,
+      status: "pending-payment",
+      paymentStatus: "requires_payment",
+      stripePaymentIntentId: intent.id,
+      orderType: "shop",
+      items: resolved.items,
+      shippingStatus: "pending",
+      shippingRateId: resolved.shippingRateId,
+      shippingCarrier: resolved.shippingCarrier,
+      shippingNotes: resolved.shippingService ? `Selected service: ${resolved.shippingService}` : "Shipping rate will be confirmed before fulfillment.",
+    }).returning();
+
+    await stripe.paymentIntents.update(intent.id, { metadata: { ...intent.metadata, orderId: String(order.id) } });
+    res.status(201).json({ orderId: order.id, clientSecret: intent.client_secret, total: resolved.total });
+  } catch (error) {
+    res.status(400).json({ error: error instanceof Error ? error.message : "Unable to start checkout" });
+  }
+});
+
+router.post("/payments/confirm/:orderId", async (req, res): Promise<void> => {
+  const orderId = Number(req.params.orderId);
+  const parsed = ConfirmBody.safeParse(req.body);
+  if (!Number.isInteger(orderId) || !parsed.success) {
+    res.status(400).json({ error: "Invalid payment confirmation" });
+    return;
+  }
+
+  try {
+    const [order] = await db.select().from(ordersTable).where(eq(ordersTable.id, orderId)).limit(1);
+    if (!order || order.orderType !== "shop") {
+      res.status(404).json({ error: "Order not found" });
+      return;
+    }
+    if (order.stripePaymentIntentId !== parsed.data.paymentIntentId) {
+      res.status(400).json({ error: "Payment does not match this order" });
+      return;
+    }
+    const stripe = await getUncachableStripeClient();
+    const intent = await stripe.paymentIntents.retrieve(parsed.data.paymentIntentId);
+    if (intent.amount !== Math.round(order.total * 100) || intent.currency !== "usd") {
+      res.status(400).json({ error: "Payment amount does not match this order" });
+      return;
+    }
+    if (intent.status !== "succeeded") {
+      res.status(409).json({ error: `Payment is not complete: ${intent.status}` });
+      return;
+    }
+    const [updated] = await db.update(ordersTable).set({
+      status: "paid",
+      paymentStatus: "paid",
+      balanceDue: 0,
+    }).where(eq(ordersTable.id, order.id)).returning();
+    res.json({ ok: true, order: updated });
+  } catch (error) {
+    res.status(400).json({ error: error instanceof Error ? error.message : "Unable to confirm payment" });
+  }
+});
+
+export default router;

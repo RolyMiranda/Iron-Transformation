@@ -100,6 +100,10 @@ async function buildAll() {
       "puppeteer",
       "puppeteer-core",
       "electron",
+      // stripe-replit-sync resolves its bundled SQL migrations from the
+      // package directory at runtime; keep the package external so those
+      // migration assets remain available in the deployed workspace.
+      "stripe-replit-sync",
     ],
     sourcemap: "linked",
     plugins: [

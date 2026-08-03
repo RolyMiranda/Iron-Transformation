@@ -31,6 +31,16 @@ interface PaymentFormProps {
   total: number;
 }
 
+type ShippingRate = {
+  id: string;
+  provider: string;
+  carrier: string;
+  service: string;
+  amount: number;
+  currency: string;
+  estimatedDays: number | null;
+};
+
 function StripePaymentForm({ onSuccess, total }: PaymentFormProps) {
   const stripe = useStripe();
   const elements = useElements();
@@ -104,6 +114,12 @@ export default function Checkout() {
   const [apiError, setApiError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [stripeConfigured, setStripeConfigured] = useState<boolean | null>(null);
+  const [serverTotal, setServerTotal] = useState<number | null>(null);
+  const [shippingRates, setShippingRates] = useState<ShippingRate[]>([]);
+  const [selectedShippingRate, setSelectedShippingRate] = useState<ShippingRate | null>(null);
+  const [shippingMessage, setShippingMessage] = useState<string | null>(null);
+  const [shippingLoading, setShippingLoading] = useState(false);
+  const [checkoutReference] = useState(() => crypto.randomUUID());
 
   const [info, setInfo] = useState({
     firstName: "", lastName: "", email: "", phone: "",
@@ -112,6 +128,7 @@ export default function Checkout() {
 
   const tax = subtotal * 0.07;
   const total = subtotal + tax;
+  const displayTotal = serverTotal ?? total + (selectedShippingRate?.amount ?? 0);
 
   const updateInfo = (k: string, v: string) => setInfo((p) => ({ ...p, [k]: v }));
 
@@ -134,6 +151,16 @@ export default function Checkout() {
     setLoading(true);
     setApiError(null);
 
+    setShippingLoading(true);
+    const address = {
+      name: `${info.firstName} ${info.lastName}`.trim(),
+      street1: info.address,
+      city: info.city,
+      state: info.state.toUpperCase(),
+      zip: info.zip,
+      country: "US",
+    };
+    const lines = items.map((item) => ({ productId: item.productId, quantity: item.quantity }));
     const body = {
       customerName: `${info.firstName} ${info.lastName}`.trim(),
       customerEmail: info.email,
@@ -143,18 +170,26 @@ export default function Checkout() {
       state: info.state,
       zip: info.zip,
       notes: info.notes || undefined,
-      items: items.map((item) => ({
-        productId: item.productId,
-        name: item.name,
-        category: item.category,
-        price: item.price,
-        quantity: item.quantity,
-        isDeposit: item.isDeposit,
-        depositPercent: item.depositPercent,
-      })),
+      checkoutReference,
+      items: lines,
+      shippingRateId: selectedShippingRate?.id ?? null,
     };
 
     try {
+      if (!selectedShippingRate && shippingRates.length === 0) {
+        const ratesResponse = await fetch("/api/shipping/rates", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ address, lines }),
+        });
+        const ratesData = await readApiResponse(ratesResponse);
+        if (ratesResponse.ok && Array.isArray(ratesData.rates) && ratesData.rates.length > 0) {
+          setShippingRates(ratesData.rates as ShippingRate[]);
+          setShippingMessage(typeof ratesData.message === "string" ? ratesData.message : null);
+          return;
+        }
+        if (typeof ratesData.message === "string") setShippingMessage(ratesData.message);
+      }
       const res = await fetch("/api/payments/create-intent", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -174,27 +209,34 @@ export default function Checkout() {
       }
       setClientSecret(data.clientSecret);
       setOrderId(data.orderId);
+      setServerTotal(typeof data.total === "number" ? data.total : null);
       setStep("payment");
     } catch (err: unknown) {
       setApiError(err instanceof Error ? err.message : t("checkout.payment_unavailable"));
     } finally {
+      setShippingLoading(false);
       setLoading(false);
     }
-  }, [info, items]);
+  }, [checkoutReference, info, items, selectedShippingRate, shippingRates.length]);
 
   const handlePaymentSuccess = useCallback(
     async (paymentIntentId: string) => {
       if (orderId) {
-        await fetch(`/api/payments/confirm/${orderId}`, {
+        const response = await fetch(`/api/payments/confirm/${orderId}`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ paymentIntentId }),
-        }).catch(() => {});
+        });
+        const data = await readApiResponse(response);
+        if (!response.ok) {
+          setApiError(typeof data.error === "string" ? data.error : t("checkout.err_unexpected"));
+          return;
+        }
       }
       clearCart();
       setStep("confirm");
     },
-    [orderId, clearCart]
+    [orderId, clearCart, t]
   );
 
   // Redirect if cart empty
@@ -227,11 +269,11 @@ export default function Checkout() {
           <div className="bg-card border border-border p-6 text-left mb-10 space-y-3 text-sm">
             <div className="flex justify-between">
               <span className="text-muted-foreground uppercase tracking-widest">{t("checkout.confirmed_order", { id: orderId ?? "—" })}</span>
-              <span className="font-bold text-primary">{orderId ?? "—"}</span>
+                  <span className="font-bold text-primary">{orderId ?? "—"}</span>
             </div>
             <div className="flex justify-between">
               <span className="text-muted-foreground uppercase tracking-widest">{t("checkout.confirmed_total")}</span>
-              <span className="font-bold">${total.toFixed(2)}</span>
+                  <span className="font-bold">${displayTotal.toFixed(2)}</span>
             </div>
             <div className="flex justify-between">
               <span className="text-muted-foreground uppercase tracking-widest">{t("checkout.confirmed_email")}</span>
@@ -328,6 +370,28 @@ export default function Checkout() {
                 {apiError && (
                   <div className="p-4 border border-destructive/50 bg-destructive/10 text-destructive text-sm">{apiError}</div>
                 )}
+
+                {shippingRates.length > 0 && (
+                  <div className="border border-primary/30 bg-primary/5 p-5 space-y-3">
+                    <div className="flex items-center justify-between">
+                      <p className="text-xs uppercase tracking-widest font-bold text-primary">Shipping options</p>
+                      <span className="text-xs text-muted-foreground">Rates calculated for this address</span>
+                    </div>
+                    {shippingRates.map((rate) => (
+                      <label key={rate.id} className={`flex items-center justify-between gap-4 border p-4 cursor-pointer ${selectedShippingRate?.id === rate.id ? "border-primary bg-primary/10" : "border-border"}`}>
+                        <span className="flex items-center gap-3">
+                          <input type="radio" name="shipping-rate" checked={selectedShippingRate?.id === rate.id} onChange={() => setSelectedShippingRate(rate)} />
+                          <span>
+                            <span className="block font-bold text-sm">{rate.carrier} · {rate.service}</span>
+                            {rate.estimatedDays ? <span className="block text-xs text-muted-foreground">{rate.estimatedDays} business days</span> : null}
+                          </span>
+                        </span>
+                        <span className="font-bold text-primary">${rate.amount.toFixed(2)}</span>
+                      </label>
+                    ))}
+                  </div>
+                )}
+                {shippingMessage && <p className="text-xs text-muted-foreground border border-border p-3">{shippingMessage}</p>}
 
                 <Button onClick={handleContinueToPayment}
                   disabled={loading || !info.firstName || !info.lastName || !info.email || !info.phone || !info.address}

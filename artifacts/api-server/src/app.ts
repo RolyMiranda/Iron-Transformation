@@ -5,6 +5,7 @@ import pinoHttp from "pino-http";
 import router from "./routes";
 import { logger } from "./lib/logger";
 import { redirectMiddleware } from "./middleware/redirectMiddleware";
+import { WebhookHandlers } from "./lib/webhookHandlers";
 
 // ── CORS origin allowlist ──────────────────────────────────────────────────
 //
@@ -90,6 +91,27 @@ app.use(
   }),
 );
 app.use(cors(corsOptions));
+
+// Stripe signs webhook payloads, so this route must receive the raw body
+// before express.json() is registered.
+app.post("/api/stripe/webhook", express.raw({ type: "application/json" }), async (req, res) => {
+  const signature = req.headers["stripe-signature"];
+  try {
+    if (!signature) {
+      res.status(400).json({ error: "Missing stripe-signature" });
+      return;
+    }
+    await WebhookHandlers.processWebhook(
+      req.body as Buffer,
+      Array.isArray(signature) ? signature[0] : signature,
+    );
+    res.status(200).json({ received: true });
+  } catch (error) {
+    logger.error({ err: error }, "Stripe webhook processing failed");
+    res.status(400).json({ error: "Webhook processing failed" });
+  }
+});
+
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser(process.env.SESSION_SECRET));

@@ -19,6 +19,8 @@ tags:
     description: Object storage upload and serving endpoints.
   - name: testimonials
   - name: analytics
+  - name: payments
+  - name: shipping
 paths:
   /healthz:
     get:
@@ -318,6 +320,146 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Order"
+
+  # ── Payments ────────────────────────────────────────────────────────────────
+  /payments/config:
+    get:
+      operationId: getPaymentConfig
+      tags: [payments]
+      summary: Get public Stripe checkout configuration
+      responses:
+        "200":
+          description: Payment configuration
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PaymentConfig"
+
+  /payments/create-intent:
+    post:
+      operationId: createPaymentIntent
+      tags: [payments]
+      summary: Create or reuse a Shop payment intent
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CheckoutInput"
+      responses:
+        "201":
+          description: Payment intent created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PaymentIntentResponse"
+        "400":
+          description: Invalid checkout
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /payments/confirm/{orderId}:
+    post:
+      operationId: confirmPayment
+      tags: [payments]
+      summary: Verify a completed Stripe payment
+      parameters:
+        - name: orderId
+          in: path
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PaymentConfirmationInput"
+      responses:
+        "200":
+          description: Payment confirmed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PaymentConfirmationResponse"
+
+  # ── Shipping ────────────────────────────────────────────────────────────────
+  /shipping/rates:
+    post:
+      operationId: getShippingRates
+      tags: [shipping]
+      summary: Calculate shipping rates for Shop items
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ShippingRateInput"
+      responses:
+        "200":
+          description: Available shipping rates
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ShippingRatesResponse"
+
+  /shipping/config:
+    get:
+      operationId: getShippingConfig
+      tags: [shipping]
+      summary: Get administrative shipping configuration
+      responses:
+        "200":
+          description: Shipping configuration
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ShippingConfig"
+    patch:
+      operationId: updateShippingConfig
+      tags: [shipping]
+      summary: Update administrative shipping configuration
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ShippingConfigInput"
+      responses:
+        "200":
+          description: Configuration updated
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok: { type: boolean }
+                required: [ok]
+
+  /orders/{id}/shipping-label:
+    post:
+      operationId: buyShippingLabel
+      tags: [shipping]
+      summary: Buy a shipping label for a Shop order
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ShippingLabelInput"
+      responses:
+        "200":
+          description: Shipping label purchased
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ShippingLabelResponse"
 
   # ── Customers ──────────────────────────────────────────────────────────────
   /customers:
@@ -691,6 +833,24 @@ components:
           type: ["string", "null"]
         city:
           type: ["string", "null"]
+        state:
+          type: ["string", "null"]
+        zip:
+          type: ["string", "null"]
+        subtotal:
+          type: number
+        tax:
+          type: number
+        paymentStatus:
+          type: string
+        checkoutReference:
+          type: ["string", "null"]
+        shippingRateId:
+          type: ["string", "null"]
+        shippingService:
+          type: ["string", "null"]
+        shippingLabelUrl:
+          type: ["string", "null"]
         total:
           type: number
         balanceDue:
@@ -733,6 +893,213 @@ components:
         createdAt:
           type: string
       required: [id, customerName, customerEmail, total, balanceDue, status, orderType, items, shippingStatus, createdAt]
+
+    PaymentConfig:
+      type: object
+      properties:
+        publishableKey:
+          type: ["string", "null"]
+        configured:
+          type: boolean
+      required: [publishableKey, configured]
+
+    CheckoutLineInput:
+      type: object
+      properties:
+        productId:
+          type: number
+        quantity:
+          type: number
+          minimum: 1
+          maximum: 99
+      required: [productId, quantity]
+
+    CheckoutInput:
+      type: object
+      properties:
+        checkoutReference:
+          type: string
+          minLength: 16
+        customerName:
+          type: string
+        customerEmail:
+          type: string
+        customerPhone:
+          type: string
+        address:
+          type: string
+        city:
+          type: string
+        state:
+          type: string
+        zip:
+          type: string
+        notes:
+          type: string
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/CheckoutLineInput"
+        shippingRateId:
+          type: ["string", "null"]
+      required: [checkoutReference, customerName, customerEmail, customerPhone, address, city, state, zip, items]
+
+    PaymentIntentResponse:
+      type: object
+      properties:
+        orderId:
+          type: number
+        clientSecret:
+          type: ["string", "null"]
+        total:
+          type: number
+        reused:
+          type: boolean
+      required: [orderId, clientSecret, total]
+
+    PaymentConfirmationInput:
+      type: object
+      properties:
+        paymentIntentId:
+          type: string
+      required: [paymentIntentId]
+
+    PaymentConfirmationResponse:
+      type: object
+      properties:
+        ok:
+          type: boolean
+        order:
+          $ref: "#/components/schemas/Order"
+      required: [ok, order]
+
+    ShippingAddress:
+      type: object
+      properties:
+        name:
+          type: string
+        street1:
+          type: string
+        city:
+          type: string
+        state:
+          type: string
+        zip:
+          type: string
+        country:
+          type: string
+          enum: [US]
+      required: [name, street1, city, state, zip, country]
+
+    ShippingRateLine:
+      type: object
+      properties:
+        productId:
+          type: number
+        quantity:
+          type: number
+      required: [productId, quantity]
+
+    ShippingRateInput:
+      type: object
+      properties:
+        address:
+          $ref: "#/components/schemas/ShippingAddress"
+        lines:
+          type: array
+          items:
+            $ref: "#/components/schemas/ShippingRateLine"
+      required: [address, lines]
+
+    ShippingRate:
+      type: object
+      properties:
+        id:
+          type: string
+        provider:
+          type: string
+        carrier:
+          type: string
+        service:
+          type: string
+        amount:
+          type: number
+        currency:
+          type: string
+        estimatedDays:
+          type: ["number", "null"]
+      required: [id, provider, carrier, service, amount, currency, estimatedDays]
+
+    ShippingRatesResponse:
+      type: object
+      properties:
+        rates:
+          type: array
+          items:
+            $ref: "#/components/schemas/ShippingRate"
+        automaticAvailable:
+          type: boolean
+        message:
+          type: ["string", "null"]
+      required: [rates, automaticAvailable]
+
+    ShippingConfig:
+      type: object
+      properties:
+        mode:
+          type: string
+          enum: [manual, automatic]
+        provider:
+          type: string
+          enum: [manual, shippo]
+        providerConfigured:
+          type: boolean
+        originConfigured:
+          type: boolean
+        origin:
+          oneOf:
+            - $ref: "#/components/schemas/ShippingAddress"
+            - type: "null"
+      required: [mode, provider, providerConfigured, originConfigured, origin]
+
+    ShippingConfigInput:
+      type: object
+      properties:
+        mode:
+          type: string
+          enum: [manual, automatic]
+        provider:
+          type: string
+          enum: [manual, shippo]
+        apiKey:
+          type: string
+        originName:
+          type: string
+        originAddress:
+          type: string
+        originCity:
+          type: string
+        originState:
+          type: string
+        originZip:
+          type: string
+      required: [mode, provider, originName, originAddress, originCity, originState, originZip]
+
+    ShippingLabelInput:
+      type: object
+      properties:
+        rateId:
+          type: string
+
+    ShippingLabelResponse:
+      type: object
+      properties:
+        order:
+          $ref: "#/components/schemas/Order"
+        transaction:
+          type: object
+          additionalProperties: true
+      required: [order, transaction]
 
     OrderStatusUpdate:
       type: object

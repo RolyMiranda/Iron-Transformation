@@ -22,6 +22,7 @@ import type {
 import type {
   AdminStats,
   AnalyticsEventInput,
+  CheckoutInput,
   Customer,
   ErrorEnvelope,
   ErrorResponse,
@@ -34,14 +35,25 @@ import type {
   Order,
   OrderShippingUpdate,
   OrderStatusUpdate,
+  PaymentConfig,
+  PaymentConfirmationInput,
+  PaymentConfirmationResponse,
+  PaymentIntentResponse,
   PipelineStage,
   PortfolioProject,
   Product,
   Quote,
   QuoteInput,
   QuoteUpdate,
+  ShippingConfig,
+  ShippingConfigInput,
+  ShippingLabelInput,
+  ShippingLabelResponse,
+  ShippingRateInput,
+  ShippingRatesResponse,
   Testimonial,
   TrackOrderParams,
+  UpdateShippingConfig200,
   UploadUrlRequest,
   UploadUrlResponse
 } from './api.schemas';
@@ -1150,6 +1162,517 @@ export const useUpdateOrderStatus = <TError = ErrorType<unknown>,
         TContext
       > => {
       return useMutation(getUpdateOrderStatusMutationOptions(options));
+    }
+
+export const getGetPaymentConfigUrl = () => {
+
+
+
+
+  return `/api/payments/config`
+}
+
+/**
+ * @summary Get public Stripe checkout configuration
+ */
+export const getPaymentConfig = async ( options?: Parameters<typeof customFetch>[1]): Promise<PaymentConfig> => {
+
+  return customFetch<PaymentConfig>(getGetPaymentConfigUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetPaymentConfigQueryKey = () => {
+    return [
+    `/api/payments/config`
+    ] as const;
+    }
+
+
+export const getGetPaymentConfigQueryOptions = <TData = Awaited<ReturnType<typeof getPaymentConfig>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getPaymentConfig>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetPaymentConfigQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getPaymentConfig>>> = ({ signal }) => getPaymentConfig({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getPaymentConfig>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetPaymentConfigQueryResult = NonNullable<Awaited<ReturnType<typeof getPaymentConfig>>>
+export type GetPaymentConfigQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary Get public Stripe checkout configuration
+ */
+
+export function useGetPaymentConfig<TData = Awaited<ReturnType<typeof getPaymentConfig>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getPaymentConfig>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetPaymentConfigQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getCreatePaymentIntentUrl = () => {
+
+
+
+
+  return `/api/payments/create-intent`
+}
+
+/**
+ * @summary Create or reuse a Shop payment intent
+ */
+export const createPaymentIntent = async (checkoutInput: CheckoutInput, options?: Parameters<typeof customFetch>[1]): Promise<PaymentIntentResponse> => {
+
+  return customFetch<PaymentIntentResponse>(getCreatePaymentIntentUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(checkoutInput)
+  }
+);}
+
+
+
+
+
+export const getCreatePaymentIntentMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createPaymentIntent>>, TError,{data: BodyType<CheckoutInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createPaymentIntent>>, TError,{data: BodyType<CheckoutInput>}, TContext> => {
+
+const mutationKey = ['createPaymentIntent'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createPaymentIntent>>, {data: BodyType<CheckoutInput>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  createPaymentIntent(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreatePaymentIntentMutationResult = NonNullable<Awaited<ReturnType<typeof createPaymentIntent>>>
+    export type CreatePaymentIntentMutationBody = BodyType<CheckoutInput>
+    export type CreatePaymentIntentMutationError = ErrorType<ErrorResponse>
+
+    /**
+ * @summary Create or reuse a Shop payment intent
+ */
+export const useCreatePaymentIntent = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createPaymentIntent>>, TError,{data: BodyType<CheckoutInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof createPaymentIntent>>,
+        TError,
+        {data: BodyType<CheckoutInput>},
+        TContext
+      > => {
+      return useMutation(getCreatePaymentIntentMutationOptions(options));
+    }
+
+export const getConfirmPaymentUrl = (orderId: number,) => {
+
+
+
+
+  return `/api/payments/confirm/${orderId}`
+}
+
+/**
+ * @summary Verify a completed Stripe payment
+ */
+export const confirmPayment = async (orderId: number,
+    paymentConfirmationInput: PaymentConfirmationInput, options?: Parameters<typeof customFetch>[1]): Promise<PaymentConfirmationResponse> => {
+
+  return customFetch<PaymentConfirmationResponse>(getConfirmPaymentUrl(orderId),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(paymentConfirmationInput)
+  }
+);}
+
+
+
+
+
+export const getConfirmPaymentMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof confirmPayment>>, TError,{orderId: number;data: BodyType<PaymentConfirmationInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof confirmPayment>>, TError,{orderId: number;data: BodyType<PaymentConfirmationInput>}, TContext> => {
+
+const mutationKey = ['confirmPayment'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof confirmPayment>>, {orderId: number;data: BodyType<PaymentConfirmationInput>}> = (props) => {
+          const {orderId,data} = props ?? {};
+
+          return  confirmPayment(orderId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ConfirmPaymentMutationResult = NonNullable<Awaited<ReturnType<typeof confirmPayment>>>
+    export type ConfirmPaymentMutationBody = BodyType<PaymentConfirmationInput>
+    export type ConfirmPaymentMutationError = ErrorType<unknown>
+
+    /**
+ * @summary Verify a completed Stripe payment
+ */
+export const useConfirmPayment = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof confirmPayment>>, TError,{orderId: number;data: BodyType<PaymentConfirmationInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof confirmPayment>>,
+        TError,
+        {orderId: number;data: BodyType<PaymentConfirmationInput>},
+        TContext
+      > => {
+      return useMutation(getConfirmPaymentMutationOptions(options));
+    }
+
+export const getGetShippingRatesUrl = () => {
+
+
+
+
+  return `/api/shipping/rates`
+}
+
+/**
+ * @summary Calculate shipping rates for Shop items
+ */
+export const getShippingRates = async (shippingRateInput: ShippingRateInput, options?: Parameters<typeof customFetch>[1]): Promise<ShippingRatesResponse> => {
+
+  return customFetch<ShippingRatesResponse>(getGetShippingRatesUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(shippingRateInput)
+  }
+);}
+
+
+
+
+
+export const getGetShippingRatesMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof getShippingRates>>, TError,{data: BodyType<ShippingRateInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof getShippingRates>>, TError,{data: BodyType<ShippingRateInput>}, TContext> => {
+
+const mutationKey = ['getShippingRates'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof getShippingRates>>, {data: BodyType<ShippingRateInput>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  getShippingRates(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type GetShippingRatesMutationResult = NonNullable<Awaited<ReturnType<typeof getShippingRates>>>
+    export type GetShippingRatesMutationBody = BodyType<ShippingRateInput>
+    export type GetShippingRatesMutationError = ErrorType<unknown>
+
+    /**
+ * @summary Calculate shipping rates for Shop items
+ */
+export const useGetShippingRates = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof getShippingRates>>, TError,{data: BodyType<ShippingRateInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof getShippingRates>>,
+        TError,
+        {data: BodyType<ShippingRateInput>},
+        TContext
+      > => {
+      return useMutation(getGetShippingRatesMutationOptions(options));
+    }
+
+export const getGetShippingConfigUrl = () => {
+
+
+
+
+  return `/api/shipping/config`
+}
+
+/**
+ * @summary Get administrative shipping configuration
+ */
+export const getShippingConfig = async ( options?: Parameters<typeof customFetch>[1]): Promise<ShippingConfig> => {
+
+  return customFetch<ShippingConfig>(getGetShippingConfigUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetShippingConfigQueryKey = () => {
+    return [
+    `/api/shipping/config`
+    ] as const;
+    }
+
+
+export const getGetShippingConfigQueryOptions = <TData = Awaited<ReturnType<typeof getShippingConfig>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getShippingConfig>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetShippingConfigQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getShippingConfig>>> = ({ signal }) => getShippingConfig({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getShippingConfig>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetShippingConfigQueryResult = NonNullable<Awaited<ReturnType<typeof getShippingConfig>>>
+export type GetShippingConfigQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary Get administrative shipping configuration
+ */
+
+export function useGetShippingConfig<TData = Awaited<ReturnType<typeof getShippingConfig>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getShippingConfig>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetShippingConfigQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getUpdateShippingConfigUrl = () => {
+
+
+
+
+  return `/api/shipping/config`
+}
+
+/**
+ * @summary Update administrative shipping configuration
+ */
+export const updateShippingConfig = async (shippingConfigInput: ShippingConfigInput, options?: Parameters<typeof customFetch>[1]): Promise<UpdateShippingConfig200> => {
+
+  return customFetch<UpdateShippingConfig200>(getUpdateShippingConfigUrl(),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(shippingConfigInput)
+  }
+);}
+
+
+
+
+
+export const getUpdateShippingConfigMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateShippingConfig>>, TError,{data: BodyType<ShippingConfigInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateShippingConfig>>, TError,{data: BodyType<ShippingConfigInput>}, TContext> => {
+
+const mutationKey = ['updateShippingConfig'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateShippingConfig>>, {data: BodyType<ShippingConfigInput>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  updateShippingConfig(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateShippingConfigMutationResult = NonNullable<Awaited<ReturnType<typeof updateShippingConfig>>>
+    export type UpdateShippingConfigMutationBody = BodyType<ShippingConfigInput>
+    export type UpdateShippingConfigMutationError = ErrorType<unknown>
+
+    /**
+ * @summary Update administrative shipping configuration
+ */
+export const useUpdateShippingConfig = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateShippingConfig>>, TError,{data: BodyType<ShippingConfigInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof updateShippingConfig>>,
+        TError,
+        {data: BodyType<ShippingConfigInput>},
+        TContext
+      > => {
+      return useMutation(getUpdateShippingConfigMutationOptions(options));
+    }
+
+export const getBuyShippingLabelUrl = (id: number,) => {
+
+
+
+
+  return `/api/orders/${id}/shipping-label`
+}
+
+/**
+ * @summary Buy a shipping label for a Shop order
+ */
+export const buyShippingLabel = async (id: number,
+    shippingLabelInput?: ShippingLabelInput, options?: Parameters<typeof customFetch>[1]): Promise<ShippingLabelResponse> => {
+
+  return customFetch<ShippingLabelResponse>(getBuyShippingLabelUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(shippingLabelInput)
+  }
+);}
+
+
+
+
+
+export const getBuyShippingLabelMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof buyShippingLabel>>, TError,{id: number;data?: BodyType<ShippingLabelInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof buyShippingLabel>>, TError,{id: number;data?: BodyType<ShippingLabelInput>}, TContext> => {
+
+const mutationKey = ['buyShippingLabel'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof buyShippingLabel>>, {id: number;data?: BodyType<ShippingLabelInput>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  buyShippingLabel(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type BuyShippingLabelMutationResult = NonNullable<Awaited<ReturnType<typeof buyShippingLabel>>>
+    export type BuyShippingLabelMutationBody = BodyType<ShippingLabelInput> | undefined
+    export type BuyShippingLabelMutationError = ErrorType<unknown>
+
+    /**
+ * @summary Buy a shipping label for a Shop order
+ */
+export const useBuyShippingLabel = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof buyShippingLabel>>, TError,{id: number;data?: BodyType<ShippingLabelInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof buyShippingLabel>>,
+        TError,
+        {id: number;data?: BodyType<ShippingLabelInput>},
+        TContext
+      > => {
+      return useMutation(getBuyShippingLabelMutationOptions(options));
     }
 
 export const getListCustomersUrl = () => {

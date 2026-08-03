@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useListOrders, useUpdateOrderStatus, useUpdateOrderShipping, type OrderShippingUpdate } from "@workspace/api-client-react";
-import { PackageCheck, Save, Truck } from "lucide-react";
+import { PackageCheck, Save, Truck, ExternalLink } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 
 const BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
@@ -45,6 +45,7 @@ export default function AdminOrders() {
   const queryClient = useQueryClient();
   const [shippingOrderId, setShippingOrderId] = useState<number | null>(null);
   const [shipping, setShipping] = useState<OrderShippingInput>(EMPTY_SHIPPING);
+  const [labelBuying, setLabelBuying] = useState<number | null>(null);
 
   useEffect(() => {
     const order = orders?.find((candidate) => candidate.id === shippingOrderId);
@@ -90,6 +91,27 @@ export default function AdminOrders() {
         },
       },
     );
+  };
+
+  const buyLabel = async (order: any) => {
+    const rateId = order.shippingRateId;
+    if (!rateId) return;
+    setLabelBuying(order.id);
+    try {
+      const response = await fetch(`${BASE}/api/orders/${order.id}/shipping-label`, {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ rateId }),
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || "Unable to buy label");
+      queryClient.invalidateQueries({ queryKey: ["/api/orders"] });
+    } catch (error) {
+      window.alert(error instanceof Error ? error.message : "Unable to buy label");
+    } finally {
+      setLabelBuying(null);
+    }
   };
 
   const setShippingField = <K extends keyof OrderShippingInput>(key: K, value: OrderShippingInput[K]) => {
@@ -238,6 +260,20 @@ export default function AdminOrders() {
                                 <Save className="w-4 h-4" /> {updateShipping.isPending ? "Saving..." : "Save shipping"}
                               </button>
                             </div>
+                            {order.shippingRateId && !order.shippingLabelUrl && (
+                              <button
+                                onClick={() => buyLabel(order)}
+                                disabled={labelBuying === order.id}
+                                className="h-10 px-5 border border-primary text-primary uppercase tracking-widest text-xs font-bold inline-flex items-center gap-2 disabled:opacity-50"
+                              >
+                                <PackageCheck className="w-4 h-4" /> {labelBuying === order.id ? "Buying label..." : "Buy shipping label"}
+                              </button>
+                            )}
+                            {order.shippingLabelUrl && (
+                              <a href={order.shippingLabelUrl} target="_blank" rel="noreferrer" className="text-primary text-xs uppercase tracking-widest font-bold inline-flex items-center gap-2">
+                                <ExternalLink className="w-4 h-4" /> Open shipping label
+                              </a>
+                            )}
                             <label className="block space-y-2 text-xs uppercase tracking-widest font-bold">
                               Shipping notes
                               <textarea value={shipping.shippingNotes ?? ""} onChange={(e) => setShippingField("shippingNotes", e.target.value)} className="w-full min-h-20 px-3 py-2 bg-background border border-border font-normal tracking-normal" placeholder="Internal packing or carrier notes..." />

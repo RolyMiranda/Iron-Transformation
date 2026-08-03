@@ -36,6 +36,15 @@ const SETTING_DEFINITIONS: Array<{
   { key: "instagram_business_id",    label: "Instagram Business Account ID", category: "social", isSecret: false },
   { key: "whatsapp_phone_number_id", label: "WhatsApp Phone Number ID",  category: "social", isSecret: false },
   { key: "whatsapp_access_token",    label: "WhatsApp Access Token",     category: "social", isSecret: true },
+  // Shipping
+  { key: "shipping_mode",            label: "Shipping fulfillment mode", category: "shipping", isSecret: false },
+  { key: "shipping_provider",        label: "Shipping provider",         category: "shipping", isSecret: false },
+  { key: "shipping_api_key",         label: "Shippo API Key",            category: "shipping", isSecret: true },
+  { key: "shipping_origin_name",     label: "Shipping origin name",      category: "shipping", isSecret: false },
+  { key: "shipping_origin_address",  label: "Shipping origin street",    category: "shipping", isSecret: false },
+  { key: "shipping_origin_city",     label: "Shipping origin city",      category: "shipping", isSecret: false },
+  { key: "shipping_origin_state",    label: "Shipping origin state",     category: "shipping", isSecret: false },
+  { key: "shipping_origin_zip",      label: "Shipping origin ZIP",       category: "shipping", isSecret: false },
 ];
 
 function maskSecret(value: string | null | undefined): string | null {

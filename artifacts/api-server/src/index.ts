@@ -1,5 +1,7 @@
 import app from "./app";
 import { logger } from "./lib/logger";
+import { initializeStripeSync } from "./lib/stripeClient";
+import { startTrackingPoller } from "./lib/shipping";
 
 // PORT defaults to 3000 so the server starts on any host without extra config.
 // Override with the PORT environment variable (recommended for production).
@@ -10,11 +12,22 @@ if (Number.isNaN(port) || port <= 0) {
   throw new Error(`Invalid PORT value: "${rawPort}"`);
 }
 
-app.listen(port, (err) => {
-  if (err) {
-    logger.error({ err }, "Error listening on port");
+async function start() {
+  try {
+    await initializeStripeSync();
+    await startTrackingPoller();
+  } catch (error) {
+    logger.error({ err: error }, "Stripe initialization failed");
     process.exit(1);
   }
 
-  logger.info({ port }, "Server listening");
-});
+  app.listen(port, (err) => {
+    if (err) {
+      logger.error({ err }, "Error listening on port");
+      process.exit(1);
+    }
+    logger.info({ port }, "Server listening");
+  });
+}
+
+void start();

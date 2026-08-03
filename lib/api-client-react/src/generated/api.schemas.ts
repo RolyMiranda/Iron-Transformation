@@ -129,6 +129,21 @@ export interface Order {
   address?: string | null;
   /** @nullable */
   city?: string | null;
+  /** @nullable */
+  state?: string | null;
+  /** @nullable */
+  zip?: string | null;
+  subtotal?: number;
+  tax?: number;
+  paymentStatus?: string;
+  /** @nullable */
+  checkoutReference?: string | null;
+  /** @nullable */
+  shippingRateId?: string | null;
+  /** @nullable */
+  shippingService?: string | null;
+  /** @nullable */
+  shippingLabelUrl?: string | null;
   total: number;
   balanceDue: number;
   status: string;
@@ -158,6 +173,160 @@ export interface Order {
   /** @nullable */
   deliveredAt?: string | null;
   createdAt: string;
+}
+
+export interface PaymentConfig {
+  /** @nullable */
+  publishableKey: string | null;
+  configured: boolean;
+}
+
+export interface CheckoutLineInput {
+  productId: number;
+  /**
+     * @minimum 1
+     * @maximum 99
+     */
+  quantity: number;
+}
+
+export interface CheckoutInput {
+  /** @minLength 16 */
+  checkoutReference: string;
+  customerName: string;
+  customerEmail: string;
+  customerPhone: string;
+  address: string;
+  city: string;
+  state: string;
+  zip: string;
+  notes?: string;
+  items: CheckoutLineInput[];
+  /** @nullable */
+  shippingRateId?: string | null;
+}
+
+export interface PaymentIntentResponse {
+  orderId: number;
+  /** @nullable */
+  clientSecret: string | null;
+  total: number;
+  reused?: boolean;
+}
+
+export interface PaymentConfirmationInput {
+  paymentIntentId: string;
+}
+
+export interface PaymentConfirmationResponse {
+  ok: boolean;
+  order: Order;
+}
+
+export type ShippingAddressCountry = typeof ShippingAddressCountry[keyof typeof ShippingAddressCountry];
+
+
+export const ShippingAddressCountry = {
+  US: 'US',
+} as const;
+
+export interface ShippingAddress {
+  name: string;
+  street1: string;
+  city: string;
+  state: string;
+  zip: string;
+  country: ShippingAddressCountry;
+}
+
+export interface ShippingRateLine {
+  productId: number;
+  quantity: number;
+}
+
+export interface ShippingRateInput {
+  address: ShippingAddress;
+  lines: ShippingRateLine[];
+}
+
+export interface ShippingRate {
+  id: string;
+  provider: string;
+  carrier: string;
+  service: string;
+  amount: number;
+  currency: string;
+  /** @nullable */
+  estimatedDays: number | null;
+}
+
+export interface ShippingRatesResponse {
+  rates: ShippingRate[];
+  automaticAvailable: boolean;
+  /** @nullable */
+  message?: string | null;
+}
+
+export type ShippingConfigMode = typeof ShippingConfigMode[keyof typeof ShippingConfigMode];
+
+
+export const ShippingConfigMode = {
+  manual: 'manual',
+  automatic: 'automatic',
+} as const;
+
+export type ShippingConfigProvider = typeof ShippingConfigProvider[keyof typeof ShippingConfigProvider];
+
+
+export const ShippingConfigProvider = {
+  manual: 'manual',
+  shippo: 'shippo',
+} as const;
+
+export interface ShippingConfig {
+  mode: ShippingConfigMode;
+  provider: ShippingConfigProvider;
+  providerConfigured: boolean;
+  originConfigured: boolean;
+  origin: ShippingAddress | null;
+}
+
+export type ShippingConfigInputMode = typeof ShippingConfigInputMode[keyof typeof ShippingConfigInputMode];
+
+
+export const ShippingConfigInputMode = {
+  manual: 'manual',
+  automatic: 'automatic',
+} as const;
+
+export type ShippingConfigInputProvider = typeof ShippingConfigInputProvider[keyof typeof ShippingConfigInputProvider];
+
+
+export const ShippingConfigInputProvider = {
+  manual: 'manual',
+  shippo: 'shippo',
+} as const;
+
+export interface ShippingConfigInput {
+  mode: ShippingConfigInputMode;
+  provider: ShippingConfigInputProvider;
+  apiKey?: string;
+  originName: string;
+  originAddress: string;
+  originCity: string;
+  originState: string;
+  originZip: string;
+}
+
+export interface ShippingLabelInput {
+  rateId?: string;
+}
+
+export type ShippingLabelResponseTransaction = { [key: string]: unknown };
+
+export interface ShippingLabelResponse {
+  order: Order;
+  transaction: ShippingLabelResponseTransaction;
 }
 
 export interface OrderStatusUpdate {
@@ -373,6 +542,10 @@ status?: string;
 export type TrackOrderParams = {
 orderId: number;
 email: string;
+};
+
+export type UpdateShippingConfig200 = {
+  ok: boolean;
 };
 
 export type GetAnalyticsSummary200 = { [key: string]: unknown };

@@ -12,6 +12,7 @@ import {
   RefreshCw,
   MessageSquare,
   Instagram,
+  Truck,
 } from "lucide-react";
 
 const BASE = import.meta.env.BASE_URL?.replace(/\/$/, "") || "";
@@ -31,6 +32,21 @@ interface StatusResp {
   activeAiProvider: string;
   providers: Record<string, { configured: boolean }>;
   social: Record<string, { configured: boolean }>;
+}
+
+interface ShippingConfig {
+  mode: "manual" | "automatic";
+  provider: "manual" | "shippo";
+  providerConfigured: boolean;
+  originConfigured: boolean;
+  origin: {
+    name: string;
+    street1: string;
+    city: string;
+    state: string;
+    zip: string;
+    country: string;
+  } | null;
 }
 
 const AI_PROVIDERS = [
@@ -133,19 +149,23 @@ export default function AdminConnections() {
 
   // Local editable values (only keys the user has typed something in)
   const [edits, setEdits] = useState<Record<string, string>>({});
+  const [shippingConfig, setShippingConfig] = useState<ShippingConfig | null>(null);
 
   // ── Fetch ───────────────────────────────────────────────────────────────────
   const fetchData = async () => {
     setLoading(true);
     try {
-      const [sResp, stResp] = await Promise.all([
+      const [sResp, stResp, shipResp] = await Promise.all([
         fetch(`${BASE}/api/connections/settings`, { credentials: "include" }),
         fetch(`${BASE}/api/connections/status`, { credentials: "include" }),
+        fetch(`${BASE}/api/shipping/config`, { credentials: "include" }),
       ]);
       const sData: SettingRow[] = await sResp.json();
       const stData: StatusResp = await stResp.json();
+      const shipData: ShippingConfig = await shipResp.json();
       setSettings(Object.fromEntries(sData.map((r) => [r.key, r])));
       setStatus(stData);
+      setShippingConfig(shipData);
     } catch {
       toast({ title: "Error cargando configuración", variant: "destructive" });
     } finally {
@@ -200,6 +220,43 @@ export default function AdminConnections() {
   };
 
   const activeProvider = edits["ai_provider_active"] ?? status?.activeAiProvider ?? "groq";
+
+  const saveShipping = async () => {
+    setSaving("shipping");
+    try {
+      const response = await fetch(`${BASE}/api/shipping/config`, {
+        method: "PATCH",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          mode: edits.shipping_mode ?? shippingConfig?.mode ?? "manual",
+          provider: edits.shipping_provider ?? shippingConfig?.provider ?? "manual",
+          apiKey: edits.shipping_api_key || undefined,
+          originName: edits.shipping_origin_name ?? shippingConfig?.origin?.name ?? "",
+          originAddress: edits.shipping_origin_address ?? shippingConfig?.origin?.street1 ?? "",
+          originCity: edits.shipping_origin_city ?? shippingConfig?.origin?.city ?? "",
+          originState: edits.shipping_origin_state ?? shippingConfig?.origin?.state ?? "FL",
+          originZip: edits.shipping_origin_zip ?? shippingConfig?.origin?.zip ?? "",
+        }),
+      });
+      if (!response.ok) throw new Error("Error del servidor");
+      setEdits((previous) => {
+        const next = { ...previous };
+        [
+          "shipping_mode", "shipping_provider", "shipping_api_key",
+          "shipping_origin_name", "shipping_origin_address", "shipping_origin_city",
+          "shipping_origin_state", "shipping_origin_zip",
+        ].forEach((key) => delete next[key]);
+        return next;
+      });
+      await fetchData();
+      toast({ title: "✓ Guardado", description: "Configuración de envíos actualizada." });
+    } catch {
+      toast({ title: "Error guardando envíos", variant: "destructive" });
+    } finally {
+      setSaving(null);
+    }
+  };
 
   if (loading) {
     return (
@@ -553,6 +610,85 @@ export default function AdminConnections() {
             )}
             Guardar redes sociales
           </button>
+        </div>
+      </section>
+
+      <div className="border-t border-border" />
+
+      {/* ── PAYMENTS / SHIPPING ───────────────────────────────────────────── */}
+      <section>
+        <div className="flex items-center gap-2 mb-5">
+          <Truck className="w-5 h-5 text-primary" />
+          <h2 className="text-lg font-semibold">Pagos y envíos</h2>
+        </div>
+        <div className="rounded-sm border border-border bg-card p-6 space-y-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <label className="space-y-2 text-xs uppercase tracking-widest font-bold">
+              Fulfillment
+              <select
+                value={edits.shipping_mode ?? shippingConfig?.mode ?? "manual"}
+                onChange={(event) => setEdit("shipping_mode", event.target.value)}
+                className="w-full h-10 px-3 bg-secondary border border-border font-normal tracking-normal"
+              >
+                <option value="manual">Manual — confirm and ship from Admin</option>
+                <option value="automatic">Automatic — calculate rates with provider</option>
+              </select>
+            </label>
+            <label className="space-y-2 text-xs uppercase tracking-widest font-bold">
+              Provider
+              <select
+                value={edits.shipping_provider ?? shippingConfig?.provider ?? "manual"}
+                onChange={(event) => setEdit("shipping_provider", event.target.value)}
+                className="w-full h-10 px-3 bg-secondary border border-border font-normal tracking-normal"
+              >
+                <option value="manual">Manual</option>
+                <option value="shippo">Shippo</option>
+              </select>
+            </label>
+          </div>
+          <div className="flex flex-wrap gap-3 text-xs">
+            <span className={`px-3 py-1 border ${shippingConfig?.providerConfigured ? "border-green-500/40 text-green-400" : "border-border text-muted-foreground"}`}>
+              {shippingConfig?.providerConfigured ? "Shippo key configured" : "Shippo key not configured"}
+            </span>
+            <span className={`px-3 py-1 border ${shippingConfig?.originConfigured ? "border-green-500/40 text-green-400" : "border-border text-muted-foreground"}`}>
+              {shippingConfig?.originConfigured ? "Origin address configured" : "Origin address incomplete"}
+            </span>
+          </div>
+          <div>
+            <label className="text-xs font-medium text-muted-foreground uppercase tracking-wider block mb-1.5">
+              Shippo API key
+              {shippingConfig?.providerConfigured && <span className="ml-2 text-green-400 normal-case tracking-normal">✓ configured</span>}
+            </label>
+            <SecretInput
+              value={getDisplayValue("shipping_api_key")}
+              onChange={(value) => setEdit("shipping_api_key", value)}
+              placeholder={shippingConfig?.providerConfigured ? "leave empty to keep current key" : "ShippoToken…"}
+            />
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {[
+              ["shipping_origin_name", "Origin name", shippingConfig?.origin?.name ?? "Iron Transformation"],
+              ["shipping_origin_address", "Origin street", shippingConfig?.origin?.street1 ?? ""],
+              ["shipping_origin_city", "Origin city", shippingConfig?.origin?.city ?? ""],
+              ["shipping_origin_state", "Origin state", shippingConfig?.origin?.state ?? "FL"],
+              ["shipping_origin_zip", "Origin ZIP", shippingConfig?.origin?.zip ?? ""],
+            ].map(([key, label, fallback]) => (
+              <label key={key} className="space-y-2 text-xs uppercase tracking-widest font-bold">
+                {label}
+                <input
+                  value={edits[key] ?? fallback}
+                  onChange={(event) => setEdit(key, event.target.value)}
+                  className="w-full h-10 px-3 bg-secondary border border-border font-normal tracking-normal"
+                />
+              </label>
+            ))}
+          </div>
+          <div className="flex justify-end">
+            <button onClick={saveShipping} disabled={saving === "shipping"} className="flex items-center gap-2 px-5 py-2.5 bg-primary text-primary-foreground rounded-sm font-medium text-sm hover:bg-primary/90 disabled:opacity-50">
+              {saving === "shipping" ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
+              Guardar pagos y envíos
+            </button>
+          </div>
         </div>
       </section>
 

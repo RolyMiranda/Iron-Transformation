@@ -12,6 +12,8 @@ const CustomerBody = z.object({
   phone: z.string().optional().nullable(),
   address: z.string().optional().nullable(),
   city: z.string().optional().nullable(),
+  state: z.string().optional().nullable(),
+  zip: z.string().optional().nullable(),
   isLead: z.boolean().optional().default(false),
   leadStatus: z.enum(["new", "contacted", "qualified", "quoted", "won", "lost"]).optional().default("new"),
   source: z.string().optional().nullable(),

@@ -17,6 +17,21 @@ export interface Order {
   address?: string | null;
   /** @nullable */
   city?: string | null;
+  /** @nullable */
+  state?: string | null;
+  /** @nullable */
+  zip?: string | null;
+  subtotal?: number;
+  tax?: number;
+  paymentStatus?: string;
+  /** @nullable */
+  checkoutReference?: string | null;
+  /** @nullable */
+  shippingRateId?: string | null;
+  /** @nullable */
+  shippingService?: string | null;
+  /** @nullable */
+  shippingLabelUrl?: string | null;
   total: number;
   balanceDue: number;
   status: string;

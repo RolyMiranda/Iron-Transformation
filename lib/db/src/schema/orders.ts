@@ -1,4 +1,5 @@
-import { pgTable, text, serial, timestamp, real, jsonb } from "drizzle-orm/pg-core";
+import { pgTable, text, serial, timestamp, real, jsonb, uniqueIndex } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod/v4";
 
@@ -9,9 +10,17 @@ export const ordersTable = pgTable("orders", {
   customerPhone: text("customer_phone"),
   address: text("address"),
   city: text("city"),
+  state: text("state"),
+  zip: text("zip"),
+  orderNotes: text("order_notes"),
+  checkoutReference: text("checkout_reference"),
   total: real("total").notNull().default(0),
+  subtotal: real("subtotal").notNull().default(0),
+  tax: real("tax").notNull().default(0),
   balanceDue: real("balance_due").notNull().default(0),
   status: text("status").notNull().default("quoted"),
+  paymentStatus: text("payment_status").notNull().default("pending"),
+  stripePaymentIntentId: text("stripe_payment_intent_id"),
   orderType: text("order_type").notNull().default("project"),
   items: jsonb("items").$type<Array<{
     productId?: number;
@@ -20,6 +29,9 @@ export const ordersTable = pgTable("orders", {
     unitPrice: number;
   }>>().notNull().default([]),
   shippingStatus: text("shipping_status").notNull().default("not_applicable"),
+  shippingRateId: text("shipping_rate_id"),
+  shippingService: text("shipping_service"),
+  shippingLabelUrl: text("shipping_label_url"),
   shippingCarrier: text("shipping_carrier"),
   shippingTrackingNumber: text("shipping_tracking_number"),
   shippingTrackingUrl: text("shipping_tracking_url"),
@@ -33,7 +45,14 @@ export const ordersTable = pgTable("orders", {
   deliveredAt: timestamp("delivered_at", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow().$onUpdate(() => new Date()),
-});
+}, (table) => ({
+  checkoutReferenceUnique: uniqueIndex("orders_checkout_reference_unique")
+    .on(table.checkoutReference)
+    .where(sql`${table.checkoutReference} IS NOT NULL`),
+  stripePaymentIntentUnique: uniqueIndex("orders_stripe_payment_intent_id_unique")
+    .on(table.stripePaymentIntentId)
+    .where(sql`${table.stripePaymentIntentId} IS NOT NULL`),
+}));
 
 export const insertOrderSchema = createInsertSchema(ordersTable).omit({ id: true, createdAt: true, updatedAt: true });
 export type InsertOrder = z.infer<typeof insertOrderSchema>;
