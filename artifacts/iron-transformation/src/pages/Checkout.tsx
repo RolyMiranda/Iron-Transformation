@@ -41,6 +41,27 @@ type ShippingRate = {
   estimatedDays: number | null;
 };
 
+const STATE_CODES: Record<string, string> = {
+  alabama: "AL", alaska: "AK", arizona: "AZ", arkansas: "AR", california: "CA",
+  colorado: "CO", connecticut: "CT", delaware: "DE", florida: "FL", georgia: "GA",
+  hawaii: "HI", idaho: "ID", illinois: "IL", indiana: "IN", iowa: "IA",
+  kansas: "KS", kentucky: "KY", louisiana: "LA", maine: "ME", maryland: "MD",
+  massachusetts: "MA", michigan: "MI", minnesota: "MN", mississippi: "MS",
+  missouri: "MO", montana: "MT", nebraska: "NE", nevada: "NV", "new hampshire": "NH",
+  "new jersey": "NJ", "new mexico": "NM", "new york": "NY", "north carolina": "NC",
+  "north dakota": "ND", ohio: "OH", oklahoma: "OK", oregon: "OR", pennsylvania: "PA",
+  "rhode island": "RI", "south carolina": "SC", "south dakota": "SD", tennessee: "TN",
+  texas: "TX", utah: "UT", vermont: "VT", virginia: "VA", washington: "WA",
+  "west virginia": "WV", wisconsin: "WI", wyoming: "WY",
+};
+
+function normalizeState(value: string): string {
+  const normalized = value.trim().toLowerCase();
+  return normalized.length === 2
+    ? normalized.toUpperCase()
+    : STATE_CODES[normalized] ?? value.trim().toUpperCase();
+}
+
 function StripePaymentForm({ onSuccess, total }: PaymentFormProps) {
   const stripe = useStripe();
   const elements = useElements();
@@ -156,7 +177,7 @@ export default function Checkout() {
       name: `${info.firstName} ${info.lastName}`.trim(),
       street1: info.address,
       city: info.city,
-      state: info.state.toUpperCase(),
+      state: normalizeState(info.state),
       zip: info.zip,
       country: "US",
     };
@@ -167,7 +188,7 @@ export default function Checkout() {
       customerPhone: info.phone,
       address: info.address,
       city: info.city,
-      state: info.state,
+       state: normalizeState(info.state),
       zip: info.zip,
       notes: info.notes || undefined,
       checkoutReference,

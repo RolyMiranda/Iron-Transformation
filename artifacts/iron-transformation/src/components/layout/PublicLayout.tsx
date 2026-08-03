@@ -1,5 +1,5 @@
 import { Link, useLocation } from "wouter";
-import { Menu, X, ArrowRight, ShoppingCart, User } from "lucide-react";
+import { Menu, X, ArrowRight, ShoppingCart, User, Facebook, Instagram, Youtube } from "lucide-react";
 import { useState, useEffect } from "react";
 import { useCart } from "@/context/CartContext";
 import { useTranslation } from "react-i18next";
@@ -19,6 +19,12 @@ interface BusinessProfile {
   businessHours: string;
   email: string;
   openingHoursSpecification: Array<Record<string, unknown>>;
+}
+
+interface SocialLinks {
+  facebookUrl: string | null;
+  instagramUrl: string | null;
+  youtubeUrl: string | null;
 }
 
 const FALLBACK_PROFILE: BusinessProfile = {
@@ -65,11 +71,27 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
   const { itemCount } = useCart();
   const { t } = useTranslation();
   const [profile, setProfile] = useState<BusinessProfile>(FALLBACK_PROFILE);
+  const [socialLinks, setSocialLinks] = useState<SocialLinks>({
+    facebookUrl: null,
+    instagramUrl: null,
+    youtubeUrl: null,
+  });
 
   useEffect(() => {
     const handleScroll = () => setIsScrolled(window.scrollY > 50);
     window.addEventListener("scroll", handleScroll);
     return () => window.removeEventListener("scroll", handleScroll);
+  }, []);
+
+  useEffect(() => {
+    fetch(`${BASE}/api/social/public`)
+      .then((response) => (response.ok ? response.json() : null))
+      .then((data) => {
+        if (data) setSocialLinks(data);
+      })
+      .catch(() => {
+        // Social links are optional; keep the footer clean if unavailable.
+      });
   }, []);
 
   useEffect(() => {
@@ -248,6 +270,37 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
                   {t("footer.whatsapp")}
                 </a>
               </div>
+              {(socialLinks.facebookUrl || socialLinks.instagramUrl || socialLinks.youtubeUrl) && (
+                <div className="flex items-center gap-3 mt-5" aria-label="Social media">
+                  {([
+                    ["facebookUrl", "Facebook", Facebook],
+                    ["instagramUrl", "Instagram", Instagram],
+                    ["youtubeUrl", "YouTube", Youtube],
+                  ] as const).map(([key, label, Icon]) => {
+                    const href = socialLinks[key];
+                    return href ? (
+                      <a
+                        key={key}
+                        href={href}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        onClick={() => trackEvent(
+                          key === "facebookUrl"
+                            ? "social_facebook_click"
+                            : key === "instagramUrl"
+                              ? "social_instagram_click"
+                              : "social_youtube_click",
+                        )}
+                        className="w-9 h-9 border border-border flex items-center justify-center text-muted-foreground hover:text-primary hover:border-primary transition-colors"
+                        aria-label={label}
+                        title={label}
+                      >
+                        <Icon className="w-4 h-4" />
+                      </a>
+                    ) : null;
+                  })}
+                </div>
+              )}
             </div>
             <div>
               <h4 className="font-display text-xl mb-6 uppercase tracking-wider">{t("footer.navigation")}</h4>

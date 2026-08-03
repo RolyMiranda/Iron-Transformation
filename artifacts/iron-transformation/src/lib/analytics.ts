@@ -4,6 +4,9 @@ export type AnalyticsEventName =
   | "quote_submitted"
   | "phone_click"
   | "whatsapp_click"
+  | "social_facebook_click"
+  | "social_instagram_click"
+  | "social_youtube_click"
   | "portfolio_view";
 
 const BASE = import.meta.env.BASE_URL?.replace(/\/$/, "") || "";

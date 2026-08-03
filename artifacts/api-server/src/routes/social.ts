@@ -10,6 +10,10 @@ const DEFAULTS = {
   siteUrl: null,
   facebookEnabled: false,
   instagramEnabled: false,
+  youtubeEnabled: false,
+  facebookUrl: null,
+  instagramUrl: null,
+  youtubeUrl: null,
   autoIncludeUrl: true,
   defaultHashtags: "#IronTransformation #TampaBay #CustomIronwork",
   defaultCaption: "",
@@ -27,6 +31,26 @@ function publicSettings(settings: typeof DEFAULTS | typeof socialSettingsTable.$
   };
 }
 
+function cleanUrl(value: unknown): string | null {
+  if (typeof value !== "string" || !value.trim()) return null;
+  try {
+    const url = new URL(value.trim());
+    return url.protocol === "http:" || url.protocol === "https:" ? url.toString() : null;
+  } catch {
+    return null;
+  }
+}
+
+router.get("/social/public", async (_req, res): Promise<void> => {
+  const [settings] = await db.select().from(socialSettingsTable);
+
+  res.json({
+    facebookUrl: settings?.facebookEnabled ? settings.facebookUrl ?? null : null,
+    instagramUrl: settings?.instagramEnabled ? settings.instagramUrl ?? null : null,
+    youtubeUrl: settings?.youtubeEnabled ? settings.youtubeUrl ?? null : null,
+  });
+});
+
 router.get("/social/settings", adminAuth, async (_req, res): Promise<void> => {
   const [settings] = await db.select().from(socialSettingsTable);
   res.json(publicSettings(settings ?? DEFAULTS));
@@ -34,10 +58,21 @@ router.get("/social/settings", adminAuth, async (_req, res): Promise<void> => {
 
 router.patch("/social/settings", adminAuth, async (req, res): Promise<void> => {
   const body = req.body as Record<string, unknown>;
+  const facebookUrl = cleanUrl(body.facebookUrl);
+  const instagramUrl = cleanUrl(body.instagramUrl);
+  const youtubeUrl = cleanUrl(body.youtubeUrl);
+  if ((body.facebookUrl && !facebookUrl) || (body.instagramUrl && !instagramUrl) || (body.youtubeUrl && !youtubeUrl)) {
+    res.status(400).json({ error: "Social URLs must be valid HTTP or HTTPS links" });
+    return;
+  }
   const values = {
     siteUrl: typeof body.siteUrl === "string" ? body.siteUrl.trim() || null : null,
     facebookEnabled: body.facebookEnabled === true,
     instagramEnabled: body.instagramEnabled === true,
+    youtubeEnabled: body.youtubeEnabled === true,
+    facebookUrl,
+    instagramUrl,
+    youtubeUrl,
     autoIncludeUrl: body.autoIncludeUrl !== false,
     defaultHashtags:
       typeof body.defaultHashtags === "string" ? body.defaultHashtags.trim() || null : null,

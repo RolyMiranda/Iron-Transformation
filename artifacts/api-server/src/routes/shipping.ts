@@ -12,11 +12,32 @@ import {
 
 const router: IRouter = Router();
 
+const STATE_CODES: Record<string, string> = {
+  alabama: "AL", alaska: "AK", arizona: "AZ", arkansas: "AR", california: "CA",
+  colorado: "CO", connecticut: "CT", delaware: "DE", florida: "FL", georgia: "GA",
+  hawaii: "HI", idaho: "ID", illinois: "IL", indiana: "IN", iowa: "IA",
+  kansas: "KS", kentucky: "KY", louisiana: "LA", maine: "ME", maryland: "MD",
+  massachusetts: "MA", michigan: "MI", minnesota: "MN", mississippi: "MS",
+  missouri: "MO", montana: "MT", nebraska: "NE", nevada: "NV", "new hampshire": "NH",
+  "new jersey": "NJ", "new mexico": "NM", "new york": "NY", "north carolina": "NC",
+  "north dakota": "ND", ohio: "OH", oklahoma: "OK", oregon: "OR", pennsylvania: "PA",
+  "rhode island": "RI", "south carolina": "SC", "south dakota": "SD", tennessee: "TN",
+  texas: "TX", utah: "UT", vermont: "VT", virginia: "VA", washington: "WA",
+  "west virginia": "WV", wisconsin: "WI", wyoming: "WY",
+};
+
+function normalizeState(value: string): string {
+  const normalized = value.trim().toLowerCase();
+  return normalized.length === 2
+    ? normalized.toUpperCase()
+    : STATE_CODES[normalized] ?? value.trim().toUpperCase();
+}
+
 const Address = z.object({
   name: z.string().trim().min(2).max(160),
   street1: z.string().trim().min(3).max(240),
   city: z.string().trim().min(2).max(100),
-  state: z.string().trim().length(2),
+  state: z.string().trim().min(2).max(30).transform(normalizeState),
   zip: z.string().trim().min(5).max(12),
   country: z.literal("US").default("US"),
 });
@@ -38,7 +59,7 @@ const ConfigBody = z.object({
   originName: z.string().trim().max(160),
   originAddress: z.string().trim().max(240),
   originCity: z.string().trim().max(100),
-  originState: z.string().trim().length(2),
+  originState: z.string().trim().min(2).max(30).transform(normalizeState),
   originZip: z.string().trim().max(12),
 });
 

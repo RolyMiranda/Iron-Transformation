@@ -32,5 +32,5 @@ description = "ZIP actualizado con frontend, API, esquema de base de datos, asse
 id = "mwDPMBDvYuY0Y23UFtP31"
 uri = "file://iron-transformation-deployable.zip"
 type = "unspecified"
-title = "Iron Transformation — deployable ZIP"
-description = "Proyecto actualizado listo para despliegue externo con Docker Compose, pagos Stripe, checkout idempotente, fulfillment manual/Shippo, tracking y migraciones Stripe incluidas correctamente."
+title = "Iron Transformation — paquete deployable actualizado"
+description = "ZIP listo para despliegue externo con Docker Compose. Incluye normalización de estados en checkout, URLs sociales configurables para Facebook, Instagram y YouTube, migración aditiva y configuración del footer. No incluye dependencias, cachés ni secretos."

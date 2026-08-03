@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { AlertCircle, CheckCircle2, ExternalLink, Facebook, Instagram, Save, Share2 } from "lucide-react";
+import { AlertCircle, CheckCircle2, ExternalLink, Facebook, Instagram, Save, Share2, Youtube } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { useToast } from "@/hooks/use-toast";
@@ -10,6 +10,10 @@ type SocialSettings = {
   siteUrl: string | null;
   facebookEnabled: boolean;
   instagramEnabled: boolean;
+  youtubeEnabled: boolean;
+  facebookUrl: string | null;
+  instagramUrl: string | null;
+  youtubeUrl: string | null;
   autoIncludeUrl: boolean;
   defaultHashtags: string | null;
   defaultCaption: string | null;
@@ -22,6 +26,10 @@ const EMPTY_SETTINGS: SocialSettings = {
   siteUrl: "",
   facebookEnabled: false,
   instagramEnabled: false,
+  youtubeEnabled: false,
+  facebookUrl: "",
+  instagramUrl: "",
+  youtubeUrl: "",
   autoIncludeUrl: true,
   defaultHashtags: "#IronTransformation #TampaBay #CustomIronwork",
   defaultCaption: "",
@@ -47,14 +55,13 @@ function ConnectionCard({
   enabled,
   onEnabledChange,
 }: {
-  network: "facebook" | "instagram";
+  network: "facebook" | "instagram" | "youtube";
   connected: boolean;
   enabled: boolean;
   onEnabledChange: (value: boolean) => void;
 }) {
-  const isFacebook = network === "facebook";
-  const Icon = isFacebook ? Facebook : Instagram;
-  const name = isFacebook ? "Facebook Page" : "Instagram Business";
+  const Icon = network === "facebook" ? Facebook : network === "instagram" ? Instagram : Youtube;
+  const name = network === "facebook" ? "Facebook Page" : network === "instagram" ? "Instagram Business" : "YouTube Channel";
 
   return (
     <div className="bg-card border border-border p-6">
@@ -85,7 +92,7 @@ function ConnectionCard({
         variant="outline"
         disabled
         className="mt-5 rounded-none uppercase tracking-widest text-[10px] font-bold"
-        title="Configure the Facebook or Instagram connector first"
+         title="Public social URL settings are managed below"
       >
         <ExternalLink className="w-3.5 h-3.5" />
         {connected ? "Manage connection" : "Connect account"}
@@ -120,6 +127,10 @@ export default function AdminSocial() {
           siteUrl: form.siteUrl,
           facebookEnabled: form.facebookEnabled,
           instagramEnabled: form.instagramEnabled,
+          youtubeEnabled: form.youtubeEnabled,
+          facebookUrl: form.facebookUrl,
+          instagramUrl: form.instagramUrl,
+          youtubeUrl: form.youtubeUrl,
           autoIncludeUrl: form.autoIncludeUrl,
           defaultHashtags: form.defaultHashtags,
           defaultCaption: form.defaultCaption,
@@ -144,7 +155,7 @@ export default function AdminSocial() {
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
           <h1 className="text-3xl font-display font-bold uppercase tracking-tight">Social Media</h1>
-          <p className="text-muted-foreground">Prepare project posts for Facebook and Instagram.</p>
+           <p className="text-muted-foreground">Configure the public Facebook, Instagram, and YouTube links shown in the footer.</p>
         </div>
         <Button type="submit" disabled={saving} className="rounded-none uppercase tracking-widest text-xs font-bold">
           <Save className="w-4 h-4" />
@@ -155,9 +166,9 @@ export default function AdminSocial() {
       <div className="border border-primary/30 bg-primary/5 p-5 flex gap-3">
         <AlertCircle className="w-5 h-5 text-primary shrink-0 mt-0.5" />
         <div className="text-sm">
-          <p className="font-bold">Publishing connections are not active yet</p>
+           <p className="font-bold">Configure your public social links</p>
           <p className="text-muted-foreground mt-1">
-            You can configure all defaults now. When the Facebook and Instagram connectors are authorized, these settings will be used by the publishing studio. No access tokens are stored in this form.
+             Add each public URL, enable the networks you want to show, and save. No access tokens are stored in this form.
           </p>
         </div>
       </div>
@@ -180,6 +191,12 @@ export default function AdminSocial() {
             enabled={form.instagramEnabled}
             onEnabledChange={(value) => update("instagramEnabled", value)}
           />
+          <ConnectionCard
+            network="youtube"
+            connected={Boolean(form.youtubeUrl)}
+            enabled={form.youtubeEnabled}
+            onEnabledChange={(value) => update("youtubeEnabled", value)}
+          />
         </div>
       </section>
 
@@ -190,6 +207,25 @@ export default function AdminSocial() {
             <h2 className="font-bold">Publishing defaults</h2>
             <p className="text-sm text-muted-foreground">These values will prefill the post composer.</p>
           </div>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-5 border-b border-border pb-6">
+          {([
+            ["facebookUrl", "Facebook URL", "https://www.facebook.com/your-page"],
+            ["instagramUrl", "Instagram URL", "https://www.instagram.com/your-account"],
+            ["youtubeUrl", "YouTube URL", "https://www.youtube.com/@your-channel"],
+          ] as const).map(([key, label, placeholder]) => (
+            <label key={key} className="block space-y-2">
+              <span className="text-xs uppercase tracking-widest font-bold text-muted-foreground">{label}</span>
+              <input
+                type="url"
+                value={form[key] ?? ""}
+                onChange={(event) => update(key, event.target.value)}
+                placeholder={placeholder}
+                className="w-full h-11 bg-background border border-border px-3 text-sm focus:outline-none focus:ring-1 focus:ring-primary"
+              />
+            </label>
+          ))}
         </div>
 
         <label className="block space-y-2">

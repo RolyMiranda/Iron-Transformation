@@ -7,6 +7,27 @@ import { getShippingRate } from "../lib/shipping";
 
 const router: IRouter = Router();
 
+const STATE_CODES: Record<string, string> = {
+  alabama: "AL", alaska: "AK", arizona: "AZ", arkansas: "AR", california: "CA",
+  colorado: "CO", connecticut: "CT", delaware: "DE", florida: "FL", georgia: "GA",
+  hawaii: "HI", idaho: "ID", illinois: "IL", indiana: "IN", iowa: "IA",
+  kansas: "KS", kentucky: "KY", louisiana: "LA", maine: "ME", maryland: "MD",
+  massachusetts: "MA", michigan: "MI", minnesota: "MN", mississippi: "MS",
+  missouri: "MO", montana: "MT", nebraska: "NE", nevada: "NV", "new hampshire": "NH",
+  "new jersey": "NJ", "new mexico": "NM", "new york": "NY", "north carolina": "NC",
+  "north dakota": "ND", ohio: "OH", oklahoma: "OK", oregon: "OR", pennsylvania: "PA",
+  "rhode island": "RI", "south carolina": "SC", "south dakota": "SD", tennessee: "TN",
+  texas: "TX", utah: "UT", vermont: "VT", virginia: "VA", washington: "WA",
+  "west virginia": "WV", wisconsin: "WI", wyoming: "WY",
+};
+
+function normalizeState(value: string): string {
+  const normalized = value.trim().toLowerCase();
+  return normalized.length === 2
+    ? normalized.toUpperCase()
+    : STATE_CODES[normalized] ?? value.trim().toUpperCase();
+}
+
 const CheckoutItem = z.object({
   productId: z.number().int().positive(),
   quantity: z.number().int().min(1).max(99),
@@ -19,7 +40,7 @@ const CheckoutBody = z.object({
   customerPhone: z.string().trim().min(7).max(40),
   address: z.string().trim().min(3).max(240),
   city: z.string().trim().min(2).max(100),
-  state: z.string().trim().length(2),
+  state: z.string().trim().min(2).max(30).transform(normalizeState),
   zip: z.string().trim().min(5).max(12),
   notes: z.string().trim().max(2000).optional(),
   items: z.array(CheckoutItem).min(1).max(50),

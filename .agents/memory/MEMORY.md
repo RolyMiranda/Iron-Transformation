@@ -7,3 +7,4 @@
 - [FAQ pública externa](external-faq-source.md) — la URL pública de FAQ devuelve 404; la ayuda local debe basarse en servicios y contacto verificables.
 - [Fulfillment de la tienda](store-fulfillment.md) — el despacho inicial es manual con transportista y tracking; las tarifas y etiquetas automáticas requieren elegir un proveedor externo.
 - [Migraciones Stripe en bundles](stripe-bundle-migrations.md) — mantener `stripe-replit-sync` externo en esbuild para que sus migraciones SQL estén disponibles al arrancar.
+- [Estados en checkout](checkout-state-normalization.md) — aceptar nombres completos de estados en formularios y normalizarlos a códigos USPS antes de validar envíos y pagos.
