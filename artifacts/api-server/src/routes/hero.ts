@@ -6,10 +6,15 @@ import { adminAuth } from "../middleware/adminAuth";
 
 const router: IRouter = Router();
 
+const imageUrlSchema = z.string().refine(
+  (value) => value.startsWith("/") || value.startsWith("http://") || value.startsWith("https://"),
+  "Image URL must be an absolute URL or a local path",
+);
+
 const SlideBody = z.object({
   sloganEn: z.string().min(1),
   sloganEs: z.string().min(1),
-  imageUrl: z.string().url(),
+  imageUrl: imageUrlSchema,
   sortOrder: z.number().int().optional().default(0),
   isActive: z.boolean().optional().default(true),
 });
@@ -35,7 +40,7 @@ router.get("/hero-slides/all", adminAuth, async (_req, res): Promise<void> => {
       .select()
       .from(heroSlidesTable)
       .orderBy(asc(heroSlidesTable.sortOrder), asc(heroSlidesTable.id));
-    res.json(slides);
+    res.json({ slides, count: slides.length });
   } catch (err) {
     res.status(500).json({ error: "Failed to fetch hero slides" });
   }

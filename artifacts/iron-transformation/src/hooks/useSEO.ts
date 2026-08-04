@@ -24,6 +24,28 @@ export function useSEO({ title, description, canonical, noindex = false }: SEOOp
 
     document.title = fullTitle;
 
+    // The favicon is managed from Admin > SEO. Keep the bundled icon as a
+    // safe fallback while the public settings request is loading.
+    fetch(`${import.meta.env.BASE_URL.replace(/\/$/, "")}/api/seo/public-settings`)
+      .then((response) => (response.ok ? response.json() : null))
+      .then((settings: { faviconUrl?: string } | null) => {
+        if (!settings?.faviconUrl) return;
+        const favicon = document.querySelector<HTMLLinkElement>('link[rel="icon"]')
+          ?? (() => {
+            const link = document.createElement("link");
+            link.rel = "icon";
+            document.head.appendChild(link);
+            return link;
+          })();
+        const configuredUrl = settings.faviconUrl;
+        favicon.href = configuredUrl.startsWith("http") || configuredUrl.startsWith("data:")
+          ? configuredUrl
+          : `${import.meta.env.BASE_URL.replace(/\/$/, "")}/${configuredUrl.replace(/^\//, "")}`;
+      })
+      .catch(() => {
+        // Keep the bundled favicon if the API is temporarily unavailable.
+      });
+
     let metaDesc = document.querySelector<HTMLMetaElement>('meta[name="description"]');
     if (!metaDesc) {
       metaDesc = document.createElement("meta");

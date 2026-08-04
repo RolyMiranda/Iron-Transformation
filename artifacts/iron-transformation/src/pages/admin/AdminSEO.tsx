@@ -30,6 +30,8 @@ interface SeoSettings {
   siteDescription?: string | null;
   siteUrl?: string | null;
   defaultOgImage?: string | null;
+  faviconUrl?: string | null;
+  showShopOnHome: boolean;
   googleSearchConsoleCode?: string | null;
   bingWebmasterCode?: string | null;
   googleAnalyticsId?: string | null;
@@ -787,6 +789,30 @@ function SettingsTab({ settings, onSaved }: { settings: SeoSettings; onSaved: (s
         <Field label="Dirección" value={form.businessAddress ?? ""} onChange={f("businessAddress")} placeholder="123 Main St, Clearwater, FL 33755" />
          <Field label="Horario de atención" value={form.businessHours ?? ""} onChange={f("businessHours")} placeholder="Mon–Fri 8:00 AM–5:00 PM · Sat 9:00 AM–2:00 PM" />
         <Field label="Imagen OG por defecto" value={form.defaultOgImage ?? ""} onChange={f("defaultOgImage")} placeholder="https://...og-default.jpg" />
+        <Field
+          label="Favicon del sitio"
+          value={form.faviconUrl ?? ""}
+          onChange={f("faviconUrl")}
+          placeholder="/favicon.svg o https://.../favicon.png"
+          hint="Usa una URL pública de un archivo .svg, .png o .ico. Se aplicará al sitio después de guardar."
+        />
+      </div>
+      <div className="border border-border bg-card p-4 flex items-start gap-3">
+        <input
+          id="show-shop-on-home"
+          type="checkbox"
+          checked={form.showShopOnHome ?? true}
+          onChange={(e) => setForm((p) => ({ ...p, showShopOnHome: e.target.checked }))}
+          className="mt-1 h-4 w-4 accent-primary"
+        />
+        <div>
+          <label htmlFor="show-shop-on-home" className="text-sm font-semibold text-foreground cursor-pointer">
+            Mostrar productos de la tienda en Home
+          </label>
+          <p className="text-xs text-muted-foreground mt-1">
+            Muestra hasta tres artículos activos de /shop. Los proyectos de cotización no se mezclan en esta sección.
+          </p>
+        </div>
       </div>
       <Field
         label="Descripción del sitio"
@@ -901,7 +927,9 @@ export default function AdminSEO() {
   const [tab, setTab] = useState<Tab>("pages");
   const [pages, setPages] = useState<SeoPage[]>([]);
   const [settings, setSettings] = useState<SeoSettings>({
-    siteName: "Iron Transformation", serviceArea: "All of Florida – based in Clearwater, FL",
+    siteName: "Iron Transformation",
+    serviceArea: "All of Florida – based in Clearwater, FL",
+    showShopOnHome: true,
   });
   const [selectedSlug, setSelectedSlug] = useState("home");
   const [loading, setLoading] = useState(true);

@@ -1,5 +1,5 @@
 import { Router, type IRouter } from "express";
-import { eq, ilike, and, gte, lte, type SQL } from "drizzle-orm";
+import { eq, ilike, and, asc, desc, gte, lte, type SQL } from "drizzle-orm";
 import { db, productsTable } from "@workspace/db";
 import {
   ListProductsQueryParams,
@@ -65,6 +65,17 @@ router.get("/products/featured", async (_req, res): Promise<void> => {
     .from(productsTable)
     .where(and(eq(productsTable.isFeatured, true), eq(productsTable.isActive, true)))
     .orderBy(productsTable.createdAt);
+  res.json(products);
+});
+
+// Public homepage sample: only purchasable products that also exist in /shop.
+// Featured shop items are shown first, then the remaining active shop catalog.
+router.get("/products/home-shop", async (_req, res): Promise<void> => {
+  const products = await db
+    .select()
+    .from(productsTable)
+    .where(and(eq(productsTable.isShopItem, true), eq(productsTable.isActive, true)))
+    .orderBy(desc(productsTable.isFeatured), asc(productsTable.createdAt));
   res.json(products);
 });
 

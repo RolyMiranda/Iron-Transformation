@@ -106,6 +106,18 @@ router.get("/seo/business-profile", async (_req, res): Promise<void> => {
   });
 });
 
+// ── Public: lightweight presentation settings used by the document head/home ─
+router.get("/seo/public-settings", async (_req, res): Promise<void> => {
+  const [settings] = await db.select({
+    faviconUrl: seoSettingsTable.faviconUrl,
+    showShopOnHome: seoSettingsTable.showShopOnHome,
+  }).from(seoSettingsTable);
+  res.json({
+    faviconUrl: settings?.faviconUrl || "/favicon.svg",
+    showShopOnHome: settings?.showShopOnHome ?? true,
+  });
+});
+
 // ── Admin: all SEO management endpoints (require auth) ────────────────────
 
 router.get("/seo/pages", adminAuth, async (_req, res): Promise<void> => {
@@ -174,7 +186,8 @@ router.get("/seo/settings", adminAuth, async (_req, res): Promise<void> => {
   const [settings] = await db.select().from(seoSettingsTable);
   res.json(settings ?? {
     id: null, siteName: "Iron Transformation", siteDescription: null,
-     siteUrl: null, defaultOgImage: null, googleSearchConsoleCode: null,
+     siteUrl: null, defaultOgImage: null, faviconUrl: "/favicon.svg", showShopOnHome: true,
+     googleSearchConsoleCode: null,
     bingWebmasterCode: null, googleAnalyticsId: null, primaryKeywords: null,
      serviceArea: "All of Florida", businessPhone: "+1 813 797 2316", businessAddress: "Clearwater, FL",
      businessHours: "Mon–Fri 8:00 AM–5:00 PM · Sat 9:00 AM–2:00 PM",
@@ -184,15 +197,26 @@ router.get("/seo/settings", adminAuth, async (_req, res): Promise<void> => {
 
 router.patch("/seo/settings", adminAuth, async (req, res): Promise<void> => {
   const [existing] = await db.select().from(seoSettingsTable);
+  const editableFields = [
+    "siteName", "siteDescription", "siteUrl", "defaultOgImage", "faviconUrl",
+    "showShopOnHome", "googleSearchConsoleCode", "bingWebmasterCode",
+    "googleAnalyticsId", "primaryKeywords", "serviceArea", "businessPhone",
+    "businessAddress", "businessHours", "targetAudience",
+  ] as const;
+  const values = Object.fromEntries(
+    editableFields
+      .filter((field) => Object.prototype.hasOwnProperty.call(req.body ?? {}, field))
+      .map((field) => [field, req.body[field] ?? (field === "showShopOnHome" ? true : null)]),
+  );
   if (existing) {
     const [updated] = await db
       .update(seoSettingsTable)
-      .set(req.body)
+      .set(values)
       .where(eq(seoSettingsTable.id, existing.id))
       .returning();
     res.json(updated);
   } else {
-    const [created] = await db.insert(seoSettingsTable).values(req.body).returning();
+    const [created] = await db.insert(seoSettingsTable).values(values).returning();
     res.json(created);
   }
 });

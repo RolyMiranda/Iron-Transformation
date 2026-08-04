@@ -94,7 +94,22 @@ export default function Home() {
     canonical: "https://irontransformation.com/",
   });
 
-  const { data: featuredProducts, isLoading } = useGetFeaturedProducts();
+  const { data: homeShopProducts, isLoading: isShopProductsLoading } = useQuery<any[]>({
+    queryKey: ["/api/products/home-shop"],
+    queryFn: async () => {
+      const response = await fetch(`${BASE}/api/products/home-shop`);
+      if (!response.ok) throw new Error("Failed to load shop products");
+      return response.json();
+    },
+  });
+  const { data: publicSettings } = useQuery<{ showShopOnHome?: boolean }>({
+    queryKey: ["/api/seo/public-settings"],
+    queryFn: async () => {
+      const response = await fetch(`${BASE}/api/seo/public-settings`);
+      if (!response.ok) throw new Error("Failed to load public settings");
+      return response.json();
+    },
+  });
   const { data: publishedTestimonials } = useListTestimonials();
   const displayTestimonials = publishedTestimonials?.length
     ? publishedTestimonials.map((review) => ({
@@ -272,23 +287,23 @@ export default function Home() {
         </div>
       </section>
 
-      {/* ── Featured Work ── */}
+      {/* ── Shop sample ── */}
+      {publicSettings?.showShopOnHome !== false && (isShopProductsLoading || homeShopProducts?.length) ? (
       <section className="py-32 bg-card border-y border-border relative overflow-hidden">
         <div className="container mx-auto px-6 md:px-12 relative z-10">
           <div className="flex flex-col md:flex-row md:items-end justify-between mb-16 gap-6">
             <div>
-              <div className="text-primary text-xs font-bold uppercase tracking-widest mb-4">{t("home.feat_label")}</div>
-              <h2 className="text-5xl font-display font-bold uppercase tracking-tighter">{t("home.feat_title_1")}<br />{t("home.feat_title_2")}</h2>
+            <div className="text-primary text-xs font-bold uppercase tracking-widest mb-4">{t("nav.shop")}</div>
+            <h2 className="text-5xl font-display font-bold uppercase tracking-tighter">SHOP<br />THE COLLECTION</h2>
             </div>
-            <Link href="/catalog" className="inline-flex items-center gap-2 text-primary font-bold uppercase tracking-widest text-sm hover:text-white transition-colors group">
-              {t("home.feat_explore")} <ArrowUpRight className="w-5 h-5 transition-transform group-hover:translate-x-1 group-hover:-translate-y-1" />
+            <Link href="/shop" className="inline-flex items-center gap-2 text-primary font-bold uppercase tracking-widest text-sm hover:text-white transition-colors group">
+              VIEW ALL PRODUCTS <ArrowUpRight className="w-5 h-5 transition-transform group-hover:translate-x-1 group-hover:-translate-y-1" />
             </Link>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-            {isLoading ? (
+            {isShopProductsLoading ? (
               [1, 2, 3].map((i) => <div key={i} className="aspect-[4/5] bg-secondary animate-pulse" />)
-            ) : featuredProducts?.length ? (
-              featuredProducts.slice(0, 3).map((product) => (
+            ) : homeShopProducts?.slice(0, 3).map((product) => (
                 <Link key={product.id} href={`/catalog/${product.id}`} className="group block relative overflow-hidden bg-secondary aspect-[4/5] border border-border">
                   {product.imageUrls?.[0] && (
                     <img src={product.imageUrls[0]} alt={product.name} className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-105 opacity-80 group-hover:opacity-100 grayscale-[20%] group-hover:grayscale-0" />
@@ -302,26 +317,11 @@ export default function Home() {
                     </div>
                   </div>
                 </Link>
-              ))
-            ) : (
-              [
-                { img: outdoorRailingImg, cat: "Railings", name: "Modern Horizontal Railing" },
-                { img: project1, cat: "Gates", name: "Heavy Driveway Gate" },
-                { img: project2, cat: "Doors", name: "Classic Iron Entry" },
-              ].map(({ img, cat, name }) => (
-                <Link key={name} href="/catalog" className="group block relative overflow-hidden bg-card aspect-[4/5] border border-border">
-                  <img src={img} className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-105 opacity-80 group-hover:opacity-100 grayscale-[20%] group-hover:grayscale-0" alt={name} />
-                  <div className="absolute inset-0 bg-gradient-to-t from-background via-background/20 to-transparent opacity-80" />
-                  <div className="absolute bottom-0 left-0 w-full p-8 translate-y-4 group-hover:translate-y-0 transition-transform duration-500">
-                    <div className="text-primary text-xs font-bold uppercase tracking-widest mb-3">{cat}</div>
-                    <h3 className="text-2xl font-display font-bold uppercase tracking-tight">{name}</h3>
-                  </div>
-                </Link>
-              ))
-            )}
+              ))}
           </div>
         </div>
       </section>
+      ) : null}
 
       {/* ── Our Process ── */}
       <section className="py-32 bg-background">

@@ -212,9 +212,14 @@ export default function AdminHero() {
   const [adding, setAdding] = useState(false);
   const [editing, setEditing] = useState<HeroSlide | null>(null);
 
-  const { data: slides = [], isLoading } = useQuery<HeroSlide[]>({
+  const { data: slides = [], isLoading, error } = useQuery<HeroSlide[]>({
     queryKey: ["/api/hero-slides/all"],
-    queryFn: () => fetchJSON("/api/hero-slides/all"),
+    queryFn: async () => {
+      const response = await fetchJSON("/api/hero-slides/all");
+      // Accept the current envelope and the legacy bare-array response so
+      // existing deployments continue to render their saved slides.
+      return Array.isArray(response) ? response : response.slides ?? [];
+    },
   });
 
   const create = useMutation({
@@ -275,6 +280,11 @@ export default function AdminHero() {
           </Button>
         )}
       </div>
+      {error && (
+        <div className="border border-destructive/40 bg-destructive/10 p-4 text-sm text-destructive">
+          No se pudieron cargar los heroes. Tu sesión administrativa puede haber expirado; vuelve a iniciar sesión e inténtalo de nuevo.
+        </div>
+      )}
 
       {/* Add form */}
       {adding && (
