@@ -9,8 +9,6 @@
 attached_assets
 node_modules
 **/node_modules
-dist
-**/dist
 *.tsbuildinfo
 *.map
 attached_assets/*.zip

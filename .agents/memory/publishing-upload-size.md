@@ -7,4 +7,4 @@ Generated project ZIPs are workspace deliverables, not runtime dependencies. The
 
 **Why:** a failed build can still complete compilation and then fail with HTTP 413 `Payload Too Large` while pushing the Repl layer; the application code is not necessarily the cause.
 
-**How to apply:** when publishing fails after build completion, inspect the deployment build tail for 413/blob upload errors, check large tracked files, exclude archives and generated artifacts, then rerun the exact production builds before publishing again.
+**How to apply:** when publishing fails after build completion, inspect the deployment build tail for 413/blob upload errors, check large tracked files, exclude archives and local artifacts, then rerun the exact production builds before publishing again. Never exclude `dist` from the publish context when artifact builds generate the files that `artifact.toml` serves or runs.
