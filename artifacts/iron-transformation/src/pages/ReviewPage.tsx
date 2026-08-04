@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useParams, useLocation } from "wouter";
-import { Star, ArrowRight, Loader2, CheckCircle2 } from "lucide-react";
+import { Star, ArrowRight, Loader2, CheckCircle2, ExternalLink, MessageSquare } from "lucide-react";
 import { useSEO } from "@/hooks/useSEO";
 
 const BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
@@ -57,17 +57,31 @@ export default function ReviewPage() {
   }
 
   const projectType = request.projectType ?? "Default";
-  const phrases: string[] = (settings?.guidePhrases ?? {})[projectType]
-    ?? (settings?.guidePhrases ?? {})["Default"]
-    ?? [
-      "The quality of the work exceeded our expectations.",
-      "Professional team, on-time delivery, beautiful result.",
-      "Highly recommend Iron Transformation to anyone in Florida.",
-    ];
+  const googleReviewUrl = typeof settings?.googleReviewUrl === "string"
+    ? settings.googleReviewUrl.trim()
+    : "";
 
-  const googleReviewUrl = settings?.googleReviewUrl
-    ? settings.googleReviewUrl
-    : `https://www.google.com/search?q=Iron+Transformation+Tampa+Bay`;
+  const isShopOrder = request.orderType === "shop";
+  const neutralQuestions = isShopOrder
+    ? [
+        "What did you purchase?",
+        "How was the ordering and delivery experience?",
+        "How are you using the product?",
+      ]
+    : [
+        "What did we build or install for you?",
+        "How was the communication and installation experience?",
+        "What would you like another homeowner to know?",
+      ];
+
+  const trackClick = (path: string) => {
+    const url = `${window.location.origin}${BASE}/api/review-requests/token/${token}/${path}`;
+    if (navigator.sendBeacon) {
+      navigator.sendBeacon(url, new Blob([], { type: "application/json" }));
+      return;
+    }
+    fetch(url, { method: "POST", keepalive: true }).catch(() => {});
+  };
 
   const submitReview = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -106,7 +120,7 @@ export default function ReviewPage() {
             Your project<br />is complete.
           </h1>
           <p className="text-muted-foreground">
-            We'd love to hear about your experience. Your review helps other homeowners in Florida discover our work.
+            We’d appreciate your honest experience. Choose Google first, or leave private feedback below if that is more comfortable.
           </p>
         </div>
 
@@ -124,84 +138,107 @@ export default function ReviewPage() {
           </div>
         )}
 
-        {/* Guide phrases */}
-        <div className="bg-card border border-border p-6 mb-8">
-          <div className="text-xs uppercase tracking-widest font-bold text-muted-foreground mb-4">
-            What others have said — use these as inspiration, not a script
+        {/* Google first: never require an internal review before showing it. */}
+        <div className="bg-card border border-primary/40 p-6 mb-6">
+          <div className="flex items-start gap-3 mb-5">
+            <div className="w-10 h-10 bg-primary/10 text-primary flex items-center justify-center shrink-0">
+              <Star className="w-5 h-5 fill-current" />
+            </div>
+            <div>
+              <div className="text-xs uppercase tracking-widest font-bold text-primary mb-1">Public review</div>
+              <h2 className="text-xl font-display font-bold uppercase tracking-tight">Share your experience on Google</h2>
+              <p className="text-sm text-muted-foreground mt-2">All honest feedback is welcome. Google will open in a new tab.</p>
+            </div>
           </div>
-          <ul className="space-y-3">
-            {phrases.slice(0, 3).map((phrase, i) => (
-              <li key={i} className="flex items-start gap-3 text-sm text-foreground">
-                <Star className="w-4 h-4 text-yellow-500 shrink-0 mt-0.5" />
-                <span className="italic text-muted-foreground">"{phrase}"</span>
-              </li>
-            ))}
-          </ul>
-          <p className="text-[11px] text-muted-foreground/60 mt-5">
-            Write your review in your own words — Google's guidelines prohibit copying pre-written text.
-          </p>
+          {googleReviewUrl ? (
+            <>
+              <a
+                href={googleReviewUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => trackClick("google-click")}
+                className="w-full flex items-center justify-center gap-3 bg-primary hover:bg-primary/90 text-primary-foreground h-14 uppercase tracking-widest font-bold text-sm transition-colors"
+              >
+                Leave a Google review
+                <ExternalLink className="w-4 h-4" />
+              </a>
+              <p className="text-[11px] text-center text-muted-foreground mt-3">
+                You can close this page after posting. No rating or wording is required.
+              </p>
+            </>
+          ) : (
+            <div className="border border-yellow-500/30 bg-yellow-500/5 p-4 text-sm text-muted-foreground">
+              The direct Google review link is not configured yet. You can still leave private feedback below.
+            </div>
+          )}
         </div>
 
         {!submitted && request.status !== "submitted" ? (
-          <form onSubmit={submitReview} className="bg-card border border-border p-6 space-y-6">
-            <div>
-              <div className="text-xs uppercase tracking-widest font-bold text-muted-foreground mb-3">
-                Share your experience
+          <details className="bg-card border border-border group">
+            <summary
+              onClick={() => trackClick("site-review-click")}
+              className="list-none cursor-pointer p-6 flex items-center justify-between gap-4"
+            >
+              <span className="flex items-center gap-3">
+                <MessageSquare className="w-5 h-5 text-muted-foreground" />
+                <span>
+                  <span className="block text-xs uppercase tracking-widest font-bold">Private feedback</span>
+                  <span className="block text-sm text-muted-foreground mt-1">Prefer to share feedback with our team?</span>
+                </span>
+              </span>
+              <ArrowRight className="w-4 h-4 text-muted-foreground transition-transform group-open:rotate-90" />
+            </summary>
+            <form onSubmit={submitReview} className="px-6 pb-6 pt-1 space-y-6 border-t border-border">
+              <div className="pt-5">
+                <div className="text-xs uppercase tracking-widest font-bold text-muted-foreground mb-3">
+                  Optional private rating
+                </div>
+                <div className="flex gap-2" aria-label="Choose a rating">
+                  {[1, 2, 3, 4, 5].map((value) => (
+                    <button
+                      key={value}
+                      type="button"
+                      aria-label={`${value} star${value === 1 ? "" : "s"}`}
+                      onClick={() => setRating(value)}
+                      className={`p-1 transition-colors ${value <= rating ? "text-yellow-500" : "text-muted-foreground/30 hover:text-yellow-500"}`}
+                    >
+                      <Star className="w-7 h-7 fill-current" />
+                    </button>
+                  ))}
+                </div>
               </div>
-              <div className="flex gap-2" aria-label="Choose a rating">
-                {[1, 2, 3, 4, 5].map((value) => (
-                  <button
-                    key={value}
-                    type="button"
-                    aria-label={`${value} star${value === 1 ? "" : "s"}`}
-                    onClick={() => setRating(value)}
-                    className={`p-1 transition-colors ${value <= rating ? "text-yellow-500" : "text-muted-foreground/30 hover:text-yellow-500"}`}
-                  >
-                    <Star className="w-7 h-7 fill-current" />
-                  </button>
+              <div className="space-y-3">
+                <p className="text-xs text-muted-foreground">Answer any questions that feel useful. Please use your own words.</p>
+                {neutralQuestions.map((question) => (
+                  <p key={question} className="text-sm text-muted-foreground">• {question}</p>
                 ))}
               </div>
-            </div>
-            <textarea
-              value={reviewText}
-              onChange={(event) => setReviewText(event.target.value)}
-              required
-              rows={5}
-              placeholder="Tell us about your experience in your own words…"
-              className="w-full bg-background border border-border p-4 text-sm outline-none focus:border-primary resize-y"
-            />
-            {submitError && <p className="text-sm text-destructive">{submitError}</p>}
-            <button
-              type="submit"
-              disabled={submitting || rating < 1 || !reviewText.trim()}
-              className="w-full flex items-center justify-center gap-3 bg-primary hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed text-primary-foreground h-14 uppercase tracking-widest font-bold text-sm transition-colors"
-            >
-              {submitting ? <Loader2 className="w-5 h-5 animate-spin" /> : <CheckCircle2 className="w-5 h-5" />}
-              Submit Feedback
-            </button>
-          </form>
+              <textarea
+                value={reviewText}
+                onChange={(event) => setReviewText(event.target.value)}
+                required
+                rows={5}
+                placeholder="Share anything you would like our team to know…"
+                className="w-full bg-background border border-border p-4 text-sm outline-none focus:border-primary resize-y"
+              />
+              {submitError && <p className="text-sm text-destructive">{submitError}</p>}
+              <button
+                type="submit"
+                disabled={submitting || rating < 1 || !reviewText.trim()}
+                className="w-full flex items-center justify-center gap-3 border border-primary text-primary hover:bg-primary/10 disabled:opacity-50 disabled:cursor-not-allowed h-14 uppercase tracking-widest font-bold text-sm transition-colors"
+              >
+                {submitting ? <Loader2 className="w-5 h-5 animate-spin" /> : <CheckCircle2 className="w-5 h-5" />}
+                Send private feedback
+              </button>
+            </form>
+          </details>
         ) : (
-          <div className="space-y-4">
-            <div className="bg-primary/10 border border-primary/30 p-5 flex items-start gap-3">
-              <CheckCircle2 className="w-5 h-5 text-primary shrink-0 mt-0.5" />
-              <div>
-                <div className="font-bold uppercase tracking-widest text-xs text-primary">Thank you for your feedback</div>
-                <p className="text-sm text-muted-foreground mt-1">Your feedback was recorded. If you are willing, please share it publicly on Google too.</p>
-              </div>
+          <div className="bg-primary/10 border border-primary/30 p-5 flex items-start gap-3">
+            <CheckCircle2 className="w-5 h-5 text-primary shrink-0 mt-0.5" />
+            <div>
+              <div className="font-bold uppercase tracking-widest text-xs text-primary">Thank you for your feedback</div>
+              <p className="text-sm text-muted-foreground mt-1">Your private feedback was recorded. You can still use the Google button above if you would like to share publicly.</p>
             </div>
-            <a
-              href={googleReviewUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="w-full flex items-center justify-center gap-3 bg-primary hover:bg-primary/90 text-primary-foreground h-16 uppercase tracking-widest font-bold text-sm transition-colors"
-            >
-              <Star className="w-5 h-5" />
-              Leave a Review on Google
-              <ArrowRight className="w-4 h-4" />
-            </a>
-            <p className="text-[11px] text-center text-muted-foreground">
-              Opens Google Maps — sign in with your Google account to post.
-            </p>
           </div>
         )}
       </div>

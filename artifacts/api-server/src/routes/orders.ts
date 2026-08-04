@@ -6,6 +6,7 @@ import {
   UpdateOrderStatusBody,
 } from "@workspace/api-zod";
 import { adminAuth } from "../middleware/adminAuth";
+import { ensureReviewRequestForOrder } from "../lib/reviewAutomation";
 import { z } from "zod";
 
 const router: IRouter = Router();
@@ -60,6 +61,7 @@ router.patch("/orders/:id/status", adminAuth, async (req, res): Promise<void> =>
     res.status(404).json({ error: "Order not found" });
     return;
   }
+  if (order.status === "installed") await ensureReviewRequestForOrder(order);
   res.json(serializeOrder(order));
 });
 
@@ -109,6 +111,7 @@ router.patch("/orders/:id/shipping", adminAuth, async (req, res): Promise<void> 
     res.status(404).json({ error: "Order not found" });
     return;
   }
+  if (order.shippingStatus === "delivered") await ensureReviewRequestForOrder(order);
   res.json(serializeOrder(order));
 });
 

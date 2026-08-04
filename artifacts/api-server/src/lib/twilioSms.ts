@@ -1,4 +1,7 @@
 import { ReplitConnectors } from "@replit/connectors-sdk";
+import { db, systemSettingsTable } from "@workspace/db";
+import { eq } from "drizzle-orm";
+import { createHmac, timingSafeEqual } from "crypto";
 
 type TwilioPayload = Record<string, unknown> & {
   message?: string;
@@ -17,7 +20,7 @@ export type SmsSendResult = {
   to: string;
 };
 
-function normalizePhone(value: string): string {
+export function normalizePhone(value: string): string {
   const trimmed = value.trim();
   if (trimmed.startsWith("+")) {
     return `+${trimmed.slice(1).replace(/\D/g, "")}`;
@@ -28,8 +31,73 @@ function normalizePhone(value: string): string {
   return `+${digits}`;
 }
 
-function getPublicSiteUrl(): string {
+export function getPublicSiteUrl(): string {
   return (process.env.PUBLIC_SITE_URL || "https://irontransformation.com").replace(/\/+$/, "");
+}
+
+async function getConfiguredValue(key: string): Promise<string | undefined> {
+  const environmentValue = process.env[key]?.trim();
+  if (environmentValue) return environmentValue;
+  const [setting] = await db
+    .select({ value: systemSettingsTable.value })
+    .from(systemSettingsTable)
+    .where(eq(systemSettingsTable.key, key.toLowerCase()))
+    .limit(1);
+  return setting?.value?.trim() || undefined;
+}
+
+export async function getTwilioAuthToken(): Promise<string | undefined> {
+  return getConfiguredValue("TWILIO_AUTH_TOKEN");
+}
+
+export function validateTwilioSignature(
+  url: string,
+  params: Record<string, unknown>,
+  signature: string | undefined,
+  authToken: string | undefined,
+): boolean {
+  if (!signature || !authToken) return false;
+  const data = url + Object.keys(params).sort().map((key) => `${key}${String(params[key] ?? "")}`).join("");
+  const expected = createHmac("sha1", authToken).update(data).digest("base64");
+  const providedBuffer = Buffer.from(signature);
+  const expectedBuffer = Buffer.from(expected);
+  return providedBuffer.length === expectedBuffer.length
+    && timingSafeEqual(providedBuffer, expectedBuffer);
+}
+
+export async function isTwilioEnabled(): Promise<boolean> {
+  const value = await getConfiguredValue("TWILIO_ENABLED");
+  return value === "true";
+}
+
+export async function getTwilioStatus() {
+  const enabled = await isTwilioEnabled();
+  const accountSid = await getConfiguredValue("TWILIO_ACCOUNT_SID");
+  const apiKeySid = await getConfiguredValue("TWILIO_API_KEY_SID");
+  const apiKeySecret = await getConfiguredValue("TWILIO_API_KEY_SECRET");
+  const fromNumber = await getConfiguredValue("TWILIO_FROM_NUMBER");
+  const authToken = await getTwilioAuthToken();
+  const confirmedAt = await getConfiguredValue("TWILIO_CONFIRMED_AT");
+  const directApiValue = await getConfiguredValue("TWILIO_DIRECT_API");
+  const connectorConfigured = !directApiValue || directApiValue !== "true";
+  const credentialsConfigured = connectorConfigured
+    ? true
+    : Boolean(accountSid && apiKeySid && apiKeySecret);
+  return {
+    enabled,
+    mode: directApiValue === "true" ? "direct" : "replit_connector",
+    credentialsConfigured,
+    senderConfigured: Boolean(fromNumber),
+    authTokenConfigured: Boolean(authToken),
+    confirmed: Boolean(confirmedAt),
+    // Keep the integration visibly "not ready" until a sender is configured.
+    // The connector may be installed while Twilio itself is still unconfigured.
+    configured: credentialsConfigured && Boolean(fromNumber) && Boolean(authToken),
+    accountSidConfigured: Boolean(accountSid),
+    apiKeySidConfigured: Boolean(apiKeySid),
+    apiKeySecretConfigured: Boolean(apiKeySecret),
+    fromNumber: fromNumber ? `${fromNumber.slice(0, 3)}••••${fromNumber.slice(-2)}` : null,
+  };
 }
 
 export function getReviewUrl(token: string): string {
@@ -60,10 +128,10 @@ async function twilioRequest(
   path: string,
   options?: { method?: string; body?: URLSearchParams },
 ): Promise<TwilioPayload> {
-  const accountSid = process.env.TWILIO_ACCOUNT_SID?.trim();
-  const apiKeySid = process.env.TWILIO_API_KEY_SID?.trim();
-  const apiKeySecret = process.env.TWILIO_API_KEY_SECRET?.trim();
-  const useDirectCredentials = process.env.TWILIO_DIRECT_API === "true";
+  const accountSid = await getConfiguredValue("TWILIO_ACCOUNT_SID");
+  const apiKeySid = await getConfiguredValue("TWILIO_API_KEY_SID");
+  const apiKeySecret = await getConfiguredValue("TWILIO_API_KEY_SECRET");
+  const useDirectCredentials = (await getConfiguredValue("TWILIO_DIRECT_API")) === "true";
   const hasDirectCredentials = useDirectCredentials && Boolean(accountSid || apiKeySid || apiKeySecret);
 
   if (useDirectCredentials && (!accountSid || !apiKeySid || !apiKeySecret)) {
@@ -100,8 +168,8 @@ async function twilioRequest(
 }
 
 async function getTwilioAccountAndSender(): Promise<{ accountSid: string; from: string }> {
-  const configuredAccountSid = process.env.TWILIO_DIRECT_API === "true"
-    ? process.env.TWILIO_ACCOUNT_SID?.trim()
+  const configuredAccountSid = (await getConfiguredValue("TWILIO_DIRECT_API")) === "true"
+    ? await getConfiguredValue("TWILIO_ACCOUNT_SID")
     : undefined;
   const accountSid = configuredAccountSid || await (async () => {
     const accounts = await twilioRequest("/2010-04-01/Accounts.json?PageSize=1");
@@ -112,7 +180,7 @@ async function getTwilioAccountAndSender(): Promise<{ accountSid: string; from: 
   })();
   if (!accountSid) throw new Error("Twilio account is connected but no account SID was returned");
 
-  const configuredFrom = process.env.TWILIO_FROM_NUMBER?.trim();
+  const configuredFrom = await getConfiguredValue("TWILIO_FROM_NUMBER");
   if (configuredFrom) return { accountSid, from: normalizePhone(configuredFrom) };
 
   const phoneNumbers = await twilioRequest(`/2010-04-01/Accounts/${accountSid}/IncomingPhoneNumbers.json?PageSize=20`);
@@ -141,6 +209,8 @@ export async function sendSms(toValue: string, body: string): Promise<SmsSendRes
       To: to,
       From: from,
       Body: body.trim(),
+      StatusCallback: `${getPublicSiteUrl()}/api/twilio/status`,
+      StatusCallbackMethod: "POST",
     });
     const message = await twilioRequest(`/2010-04-01/Accounts/${accountSid}/Messages.json`, {
       method: "POST",

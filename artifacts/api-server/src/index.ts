@@ -2,6 +2,7 @@ import app from "./app";
 import { logger } from "./lib/logger";
 import { initializeStripeSync } from "./lib/stripeClient";
 import { startTrackingPoller } from "./lib/shipping";
+import { startReviewAutomationPoller } from "./lib/reviewAutomation";
 
 // PORT defaults to 3000 so the server starts on any host without extra config.
 // Override with the PORT environment variable (recommended for production).
@@ -16,6 +17,7 @@ async function start() {
   try {
     await initializeStripeSync();
     await startTrackingPoller();
+    startReviewAutomationPoller();
   } catch (error) {
     logger.error({ err: error }, "Stripe initialization failed");
     process.exit(1);

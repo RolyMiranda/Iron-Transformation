@@ -4,10 +4,11 @@
  */
 import { Router, type IRouter } from "express";
 import { eq } from "drizzle-orm";
-import { db, systemSettingsTable } from "@workspace/db";
+import { db, reviewSettingsTable, systemSettingsTable } from "@workspace/db";
 import { adminAuth } from "../middleware/adminAuth";
 import { invalidateSettingsCache } from "../lib/aiProvider";
 import { getStripeCredentialsForServer } from "../lib/stripeClient";
+import { getTwilioStatus, sendSms } from "../lib/twilioSms";
 
 const router: IRouter = Router();
 
@@ -38,6 +39,15 @@ const SETTING_DEFINITIONS: Array<{
   { key: "whatsapp_phone_number_id", label: "WhatsApp Phone Number ID",  category: "social", isSecret: false },
   { key: "whatsapp_access_token",    label: "WhatsApp Access Token",     category: "social", isSecret: true },
   { key: "stripe_enabled",           label: "Enable Stripe checkout",    category: "payments", isSecret: false },
+  // Twilio SMS review automation
+  { key: "twilio_enabled",            label: "Enable Twilio review SMS",   category: "twilio", isSecret: false },
+  { key: "twilio_direct_api",         label: "Use Twilio direct API",      category: "twilio", isSecret: false },
+  { key: "twilio_account_sid",        label: "Twilio Account SID",         category: "twilio", isSecret: true },
+  { key: "twilio_api_key_sid",        label: "Twilio API Key SID",         category: "twilio", isSecret: true },
+  { key: "twilio_api_key_secret",     label: "Twilio API Key Secret",      category: "twilio", isSecret: true },
+  { key: "twilio_auth_token",         label: "Twilio Auth Token",           category: "twilio", isSecret: true },
+  { key: "twilio_from_number",       label: "Twilio From Number",          category: "twilio", isSecret: false },
+  { key: "twilio_confirmed_at",      label: "Twilio confirmed at",         category: "twilio", isSecret: false },
   // Shipping
   { key: "shipping_mode",            label: "Shipping fulfillment mode", category: "shipping", isSecret: false },
   { key: "shipping_provider",        label: "Shipping provider",         category: "shipping", isSecret: false },
@@ -85,6 +95,19 @@ router.patch("/connections/settings", adminAuth, async (req, res): Promise<void>
   const body = req.body as Record<string, string | null>;
   const allowed = new Set(SETTING_DEFINITIONS.map((d) => d.key));
 
+  if (body.twilio_enabled === "true") {
+    const [reviewSettings] = await db.select({ googleReviewUrl: reviewSettingsTable.googleReviewUrl }).from(reviewSettingsTable).limit(1);
+    const twilio = await getTwilioStatus();
+    if (!reviewSettings?.googleReviewUrl?.trim()) {
+      res.status(400).json({ error: "Configure and save the direct Google review URL before enabling review SMS." });
+      return;
+    }
+    if (!twilio.configured || !twilio.confirmed) {
+      res.status(400).json({ error: "Save Twilio configuration and complete a successful SMS test before enabling review SMS." });
+      return;
+    }
+  }
+
   const updates: Array<{ key: string; value: string | null }> = [];
   for (const [key, value] of Object.entries(body)) {
     if (!allowed.has(key)) continue;
@@ -126,6 +149,16 @@ router.patch("/connections/settings", adminAuth, async (req, res): Promise<void>
         category: def.category,
         isSecret: def.isSecret,
       });
+    }
+  }
+
+  if (updates.some(({ key }) => [
+    "twilio_direct_api", "twilio_account_sid", "twilio_api_key_sid",
+    "twilio_api_key_secret", "twilio_auth_token", "twilio_from_number",
+  ].includes(key))) {
+    const [confirmed] = await db.select().from(systemSettingsTable).where(eq(systemSettingsTable.key, "twilio_confirmed_at"));
+    if (confirmed) {
+      await db.update(systemSettingsTable).set({ value: null }).where(eq(systemSettingsTable.key, "twilio_confirmed_at"));
     }
   }
 
@@ -200,6 +233,7 @@ router.get("/connections/status", adminAuth, async (_req, res): Promise<void> =>
   } catch {
     stripeConfigured = false;
   }
+  const twilio = await getTwilioStatus();
 
   res.json({
     activeAiProvider: byKey["ai_provider_active"] ?? "groq",
@@ -218,7 +252,35 @@ router.get("/connections/status", adminAuth, async (_req, res): Promise<void> =>
       configured: stripeConfigured,
       enabled: byKey["stripe_enabled"] === "true",
     },
+    twilio,
   });
+});
+
+router.post("/connections/twilio/test", adminAuth, async (req, res): Promise<void> => {
+  const to = typeof req.body?.to === "string" ? req.body.to.trim() : "";
+  if (!to) {
+    res.status(400).json({ ok: false, error: "Enter a test phone number first." });
+    return;
+  }
+  const status = await getTwilioStatus();
+  if (!status.configured) {
+    res.status(400).json({ ok: false, error: "Twilio is not configured. Add credentials and a sender first.", status });
+    return;
+  }
+  const result = await sendSms(to, "Iron Transformation Twilio test. No review request was created.");
+  if (!result.ok) {
+    res.status(502).json({ ok: false, error: result.error, status });
+    return;
+  }
+  const confirmedAt = new Date().toISOString();
+  await db.insert(systemSettingsTable).values({
+    key: "twilio_confirmed_at",
+    value: confirmedAt,
+    label: "Twilio confirmed at",
+    category: "twilio",
+    isSecret: false,
+  }).onConflictDoUpdate({ target: systemSettingsTable.key, set: { value: confirmedAt } });
+  res.json({ ok: true, status: { ...status, confirmed: true }, messageSid: result.messageSid });
 });
 
 export default router;

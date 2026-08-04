@@ -5,24 +5,6 @@ import { useQueryClient } from "@tanstack/react-query";
 
 const BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
 
-async function createReviewRequest(order: any) {
-  try {
-    await fetch(`${BASE}/api/review-requests`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      credentials: "include",
-      body: JSON.stringify({
-        orderId: order.id,
-        customerName: order.customerName,
-        customerEmail: order.customerEmail,
-        customerPhone: order.customerPhone,
-      }),
-    });
-  } catch {
-    // Non-blocking.
-  }
-}
-
 type OrderShippingInput = OrderShippingUpdate;
 
 const EMPTY_SHIPPING: OrderShippingInput = {
@@ -70,7 +52,6 @@ export default function AdminOrders() {
       {
         onSuccess: (updated) => {
           queryClient.invalidateQueries({ queryKey: ["/api/orders"] });
-          if (newStatus === "installed") createReviewRequest(updated ?? order);
         },
       },
     );

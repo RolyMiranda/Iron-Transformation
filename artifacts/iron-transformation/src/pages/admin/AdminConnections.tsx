@@ -41,6 +41,16 @@ interface StatusResp {
   providers: Record<string, { configured: boolean }>;
   social: Record<string, { configured: boolean }>;
   stripe: { configured: boolean; enabled: boolean };
+  twilio: {
+    enabled: boolean;
+    mode: "direct" | "replit_connector";
+    configured: boolean;
+    credentialsConfigured: boolean;
+    senderConfigured: boolean;
+    authTokenConfigured: boolean;
+    confirmed: boolean;
+    fromNumber: string | null;
+  };
 }
 
 interface StripeAccount {
@@ -209,6 +219,8 @@ export default function AdminConnections() {
   const [adminUsers, setAdminUsers] = useState<AdminUser[]>([]);
   const [adminForm, setAdminForm] = useState({ name: "", email: "", password: "" });
   const [adminSaving, setAdminSaving] = useState(false);
+  const [twilioTesting, setTwilioTesting] = useState(false);
+  const [twilioTestPhone, setTwilioTestPhone] = useState("");
 
   // ── Fetch ───────────────────────────────────────────────────────────────────
   const fetchData = async () => {
@@ -310,6 +322,29 @@ export default function AdminConnections() {
       });
     } finally {
       setStripeTesting(false);
+    }
+  };
+
+  const testTwilioConnection = async () => {
+    setTwilioTesting(true);
+    try {
+      const response = await fetch(`${BASE}/api/connections/twilio/test`, {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ to: twilioTestPhone }),
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok || !result.ok) throw new Error(result.error ?? "Twilio could not be verified.");
+      toast({ title: "✓ SMS aceptado por Twilio", description: "La prueba fue enviada al número indicado." });
+    } catch (error) {
+      toast({
+        title: "Twilio no está listo",
+        description: error instanceof Error ? error.message : "No se pudo enviar la prueba.",
+        variant: "destructive",
+      });
+    } finally {
+      setTwilioTesting(false);
     }
   };
 
@@ -788,6 +823,149 @@ export default function AdminConnections() {
                 </div>
               </div>
             )}
+          </div>
+        </div>
+      </section>
+
+      {/* ── TWILIO REVIEW SMS ─────────────────────────────────────────────── */}
+      <section className="rounded-sm border border-border bg-card shadow-sm">
+        <div className="border-b border-border px-6 py-5">
+          <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-5">
+            <div className="flex items-start gap-4">
+              <div className="w-11 h-11 shrink-0 bg-[#F22F46] flex items-center justify-center">
+                <MessageSquare className="w-5 h-5 text-white" />
+              </div>
+              <div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <h2 className="text-lg font-semibold">Twilio — SMS de reseñas</h2>
+                  <span className={`px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider border ${
+                    status?.twilio.configured ? "border-green-500/40 text-green-400" : "border-border text-muted-foreground"
+                  }`}>
+                    {status?.twilio.configured ? "Conexión disponible" : "No configurado"}
+                  </span>
+                  <span className={`px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider border ${
+                    status?.twilio.enabled ? "border-green-500/40 text-green-400" : "border-border text-muted-foreground"
+                  }`}>
+                    {status?.twilio.enabled ? "SMS activo" : "SMS desactivado"}
+                  </span>
+                </div>
+                <p className="text-sm text-muted-foreground mt-2 max-w-3xl">
+                  Las campañas se ponen en cola automáticamente al instalar un proyecto o entregar un producto.
+                  El envío real permanece apagado hasta activarlo aquí. Nunca mostramos secretos en el panel.
+                </p>
+              </div>
+            </div>
+            <div className="flex flex-wrap gap-2 text-[10px] uppercase tracking-wider font-bold shrink-0">
+              <span className={`px-2.5 py-1 border ${status?.twilio.credentialsConfigured ? "border-green-500/40 text-green-400" : "border-border text-muted-foreground"}`}>
+                {status?.twilio.mode === "direct" ? "API directa" : "Conector Replit"}
+              </span>
+              <span className={`px-2.5 py-1 border ${status?.twilio.senderConfigured ? "border-green-500/40 text-green-400" : "border-yellow-500/40 text-yellow-400"}`}>
+                Remitente: {status?.twilio.fromNumber ?? "auto"}
+              </span>
+            </div>
+          </div>
+        </div>
+        <div className="p-6 space-y-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <label className="space-y-2 text-xs uppercase tracking-widest font-bold">
+              Método de conexión
+              <select
+                value={(edits.twilio_direct_api ?? (status?.twilio.mode === "direct" ? "true" : "false"))}
+                onChange={(event) => setEdit("twilio_direct_api", event.target.value)}
+                className="w-full h-10 px-3 bg-secondary border border-border font-normal tracking-normal"
+              >
+                <option value="false">Conexión Twilio de Replit</option>
+                <option value="true">API directa con credenciales</option>
+              </select>
+            </label>
+            <label className="space-y-2 text-xs uppercase tracking-widest font-bold">
+              Número remitente (E.164)
+              <input
+                value={getDisplayValue("twilio_from_number") || ""}
+                onChange={(event) => setEdit("twilio_from_number", event.target.value)}
+                placeholder={status?.twilio.fromNumber ?? "+1… (opcional: se detecta automáticamente)"}
+                className="w-full h-10 px-3 bg-secondary border border-border font-normal tracking-normal"
+              />
+            </label>
+          </div>
+          <div className="border-t border-border pt-5">
+            <label className="text-xs uppercase tracking-widest font-bold block mb-2">Auth Token para webhooks</label>
+            <SecretInput
+              value={getDisplayValue("twilio_auth_token")}
+              onChange={(value) => setEdit("twilio_auth_token", value)}
+              placeholder="dejar vacío para conservar"
+            />
+            <p className="text-xs text-muted-foreground mt-2">
+              Se usa para validar STOP y estados de entrega enviados por Twilio. Nunca se muestra.
+            </p>
+          </div>
+          {(edits.twilio_direct_api ?? (status?.twilio.mode === "direct" ? "true" : "false")) === "true" && (
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 border-t border-border pt-5">
+              {[
+                ["twilio_account_sid", "Account SID"],
+                ["twilio_api_key_sid", "API Key SID"],
+                ["twilio_api_key_secret", "API Key Secret"],
+              ].map(([key, label]) => (
+                <div key={key}>
+                  <label className="text-xs uppercase tracking-widest font-bold block mb-2">{label}</label>
+                  <SecretInput
+                    value={getDisplayValue(key)}
+                    onChange={(value) => setEdit(key, value)}
+                    placeholder="dejar vacío para conservar"
+                  />
+                </div>
+              ))}
+            </div>
+          )}
+          <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5 border-t border-border pt-5">
+            <div>
+              <p className="text-sm font-semibold">
+                {status?.twilio.enabled ? "La automatización puede enviar SMS." : "Las campañas se guardan, pero no envían SMS todavía."}
+              </p>
+              <p className="text-xs text-muted-foreground mt-1">
+                Configura el webhook de mensajes entrantes en Twilio a <code>/api/twilio/incoming</code> y el de estados a <code>/api/twilio/status</code> para procesar STOP y entregas.
+              </p>
+            </div>
+            <label className="flex items-center gap-3 cursor-pointer shrink-0">
+              <input
+                type="checkbox"
+                checked={(edits.twilio_enabled ?? (status?.twilio.enabled ? "true" : "false")) === "true"}
+                onChange={(event) => setEdit("twilio_enabled", event.target.checked ? "true" : "false")}
+                className="h-5 w-5 accent-primary"
+              />
+              <span className="text-xs uppercase tracking-widest font-bold">Activar envíos</span>
+            </label>
+          </div>
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+            <button
+              type="button"
+              onClick={() => saveSection([
+                "twilio_enabled", "twilio_direct_api", "twilio_from_number",
+                "twilio_account_sid", "twilio_api_key_sid", "twilio_api_key_secret", "twilio_auth_token",
+              ], "twilio")}
+              disabled={saving === "twilio"}
+              className="flex items-center justify-center gap-2 px-5 py-2.5 bg-primary text-primary-foreground rounded-sm font-medium text-sm hover:bg-primary/90 disabled:opacity-50"
+            >
+              {saving === "twilio" ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
+              Guardar configuración de Twilio
+            </button>
+            <div className="flex items-center gap-2">
+              <input
+                value={twilioTestPhone}
+                onChange={(event) => setTwilioTestPhone(event.target.value)}
+                placeholder="+1 863 612 7558"
+                className="h-10 w-48 px-3 bg-secondary border border-border text-sm"
+              />
+              <button
+                type="button"
+                onClick={testTwilioConnection}
+                disabled={!twilioTestPhone || twilioTesting || !status?.twilio.configured}
+                className="h-10 flex items-center gap-2 px-4 border border-border text-xs font-bold uppercase tracking-wider hover:bg-secondary disabled:opacity-40"
+              >
+                {twilioTesting ? <RefreshCw className="w-4 h-4 animate-spin" /> : <MessageSquare className="w-4 h-4" />}
+                Probar SMS
+              </button>
+            </div>
           </div>
         </div>
       </section>

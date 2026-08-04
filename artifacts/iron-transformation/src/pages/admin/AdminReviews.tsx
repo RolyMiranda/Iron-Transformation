@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   Star, Send, RotateCcw, CheckCircle2, XCircle, Eye, MessageSquare,
-  BarChart2, Settings, Users, TrendingUp, Clock, Link as LinkIcon,
+  BarChart2, Settings, Users, TrendingUp, Clock, Link as LinkIcon, QrCode,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -49,7 +49,9 @@ const STATUS_LABELS: Record<string, { label: string; color: string }> = {
   opened:          { label: "Link Opened",      color: "text-indigo-400 bg-indigo-400/10 border-indigo-400/30" },
   reminder_sent:   { label: "Reminder Sent",    color: "text-orange-400 bg-orange-400/10 border-orange-400/30" },
   review_received: { label: "Review Received",  color: "text-green-500 bg-green-500/10 border-green-500/30" },
+  submitted:       { label: "Private Review",   color: "text-green-500 bg-green-500/10 border-green-500/30" },
   opted_out:       { label: "Opted Out",        color: "text-muted-foreground bg-secondary border-border" },
+  closed:          { label: "Closed",           color: "text-muted-foreground bg-secondary border-border" },
 };
 
 function StatusBadge({ status }: { status: string }) {
@@ -110,7 +112,9 @@ function TrackingTab({ settings }: { settings: any }) {
                 <div className="font-bold text-xs">{r.customerName}</div>
                 <div className="text-muted-foreground text-[10px]">{r.customerEmail}</div>
                 {r.customerPhone && <div className="text-muted-foreground text-[10px]">{r.customerPhone}</div>}
-                <div className="text-[10px] text-primary/70 mt-0.5">ORD-{String(r.orderId).padStart(4, "0")}</div>
+                <div className="text-[10px] text-primary/70 mt-0.5">
+                  ORD-{String(r.orderId).padStart(4, "0")} · {r.orderType === "shop" ? "Product" : "Project"}
+                </div>
               </td>
               <td className="px-5 py-3">
                 <StatusBadge status={r.status} />
@@ -140,7 +144,7 @@ function TrackingTab({ settings }: { settings: any }) {
                     </button>
                   )}
                   {/* Send reminder */}
-                  {["sent", "opened"].includes(r.status) && !r.optOut && (
+                  {["sent", "opened"].includes(r.status) && !r.optOut && !r.reminderSentAt && (
                     <button
                       onClick={() => postJSON(`/api/review-requests/${r.id}/send-sms`, { mode: "reminder" })
                         .then(() => qc.invalidateQueries({ queryKey: ["/api/review-requests"] }))
@@ -220,14 +224,17 @@ function TemplatesTab({ settings, onSave }: { settings: any; onSave: (data: any)
     initialSmsTemplate: settings?.initialSmsTemplate ?? "",
     reminderSmsTemplate: settings?.reminderSmsTemplate ?? "",
     guidePhrases: settings?.guidePhrases ?? {},
+    projectDelayHours: settings?.projectDelayHours ?? 2,
+    shopDelayDays: settings?.shopDelayDays ?? 3,
+    reminderDelayDays: settings?.reminderDelayDays ?? 6,
+    tokenLifetimeDays: settings?.tokenLifetimeDays ?? 30,
   });
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [testPhone, setTestPhone] = useState("");
   const [testMessage, setTestMessage] = useState("Prueba de SMS de Iron Transformation. Twilio está conectado correctamente.");
   const [testStatus, setTestStatus] = useState("");
-
-  const projectTypes = ["Railing", "Gate", "Iron Door", "Fence", "Default"];
+  const [showQr, setShowQr] = useState(false);
 
   const handleSave = async () => {
     setSaving(true);
@@ -240,12 +247,6 @@ function TemplatesTab({ settings, onSave }: { settings: any; onSave: (data: any)
     }
   };
 
-  const updatePhrase = (type: string, idx: number, val: string) => {
-    const phrases = [...(form.guidePhrases[type] ?? [])];
-    phrases[idx] = val;
-    setForm(f => ({ ...f, guidePhrases: { ...f.guidePhrases, [type]: phrases } }));
-  };
-
   const sendTestSms = async () => {
     setTestStatus("Sending…");
     try {
@@ -255,6 +256,11 @@ function TemplatesTab({ settings, onSave }: { settings: any; onSave: (data: any)
       setTestStatus(error instanceof Error ? error.message : "SMS failed.");
     }
   };
+
+  const googleReviewUrl = form.googleReviewUrl.trim();
+  const qrImageUrl = googleReviewUrl
+    ? `https://quickchart.io/qr?text=${encodeURIComponent(googleReviewUrl)}&size=360&margin=2`
+    : "";
 
   return (
     <div className="space-y-8">
@@ -275,11 +281,52 @@ function TemplatesTab({ settings, onSave }: { settings: any; onSave: (data: any)
         </div>
       </div>
 
+      {/* Printed QR */}
+      <div className="bg-card border border-border p-6">
+        <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-5">
+          <div>
+            <h3 className="text-xs uppercase tracking-widest font-bold text-muted-foreground">
+              QR para tarjetas, recibos y entregas
+            </h3>
+            <p className="text-xs text-muted-foreground mt-2 max-w-2xl">
+              Este QR abre el enlace directo de Google configurado arriba. Puedes imprimirlo
+              en una tarjeta de agradecimiento, recibo o entrega. Solicita una opinión honesta:
+              no exige una calificación positiva.
+            </p>
+            <button
+              type="button"
+              onClick={() => setShowQr((current) => !current)}
+              disabled={!googleReviewUrl}
+              className="mt-4 flex items-center gap-2 px-4 py-2 border border-border text-xs font-bold uppercase tracking-wider hover:bg-secondary disabled:opacity-40"
+            >
+              <QrCode className="w-4 h-4" />
+              {showQr ? "Ocultar QR" : "Mostrar QR"}
+            </button>
+          </div>
+          {showQr && qrImageUrl && (
+            <div className="border border-border bg-white p-3 shrink-0">
+              <img src={qrImageUrl} alt="QR para reseñas de Google" width={180} height={180} className="block" />
+              <a
+                href={qrImageUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="block text-center text-[10px] uppercase tracking-wider font-bold text-slate-700 mt-2"
+              >
+                Abrir / guardar imagen
+              </a>
+            </div>
+          )}
+        </div>
+      </div>
+
       {/* SMS Templates */}
       <div className="bg-card border border-border p-6 space-y-6">
         <h3 className="text-xs uppercase tracking-widest font-bold text-muted-foreground">SMS Templates</h3>
         <p className="text-xs text-muted-foreground -mt-4">
-          Use <code className="text-primary bg-primary/10 px-1">{"{{name}}"}</code> for client name and <code className="text-primary bg-primary/10 px-1">{"{{link}}"}</code> for the review page link.
+          Usa <code className="text-primary bg-primary/10 px-1">{"{{name}}"}</code>,
+          <code className="text-primary bg-primary/10 px-1">{"{{link}}"}</code> y
+          <code className="text-primary bg-primary/10 px-1">{"{{projectType}}"}</code>.
+          Incluye “Reply STOP to opt out”.
         </p>
         <div className="space-y-2">
           <label className="text-xs uppercase tracking-widest font-bold text-muted-foreground">Initial Message</label>
@@ -300,6 +347,29 @@ function TemplatesTab({ settings, onSave }: { settings: any; onSave: (data: any)
             className="bg-background border-border rounded-none focus-visible:ring-primary text-sm resize-none"
           />
           <div className="text-[10px] text-muted-foreground text-right">{form.reminderSmsTemplate.length} chars</div>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 pt-2">
+          {[
+            ["projectDelayHours", "Project delay (hours)", 0, 168],
+            ["shopDelayDays", "Product delay (days)", 0, 30],
+            ["reminderDelayDays", "One reminder after (days)", 1, 30],
+            ["tokenLifetimeDays", "Link lifetime (days)", 1, 365],
+          ].map(([key, label, min, max]) => (
+            <label key={String(key)} className="space-y-2 text-xs uppercase tracking-widest font-bold">
+              {label}
+              <Input
+                type="number"
+                min={Number(min)}
+                max={Number(max)}
+                value={String(form[key as keyof typeof form] ?? "")}
+                onChange={(event) => setForm((current) => ({
+                  ...current,
+                  [key]: Number(event.target.value),
+                }))}
+                className="h-10 bg-background border-border rounded-none focus-visible:ring-primary"
+              />
+            </label>
+          ))}
         </div>
       </div>
 
@@ -336,28 +406,6 @@ function TemplatesTab({ settings, onSave }: { settings: any; onSave: (data: any)
         </div>
       </div>
 
-      {/* Guide Phrases */}
-      <div className="bg-card border border-border p-6 space-y-6">
-        <div>
-          <h3 className="text-xs uppercase tracking-widest font-bold text-muted-foreground">Guide Phrases by Project Type</h3>
-          <p className="text-xs text-muted-foreground mt-1">Shown to the client on the review page as inspiration — not pre-written reviews to copy.</p>
-        </div>
-        {projectTypes.map(type => (
-          <div key={type} className="space-y-2">
-            <label className="text-xs uppercase tracking-widest font-bold text-primary/70">{type}</label>
-            {(form.guidePhrases[type] ?? ["", "", ""]).map((phrase: string, idx: number) => (
-              <Input
-                key={idx}
-                value={phrase}
-                onChange={e => updatePhrase(type, idx, e.target.value)}
-                placeholder={`Phrase ${idx + 1}…`}
-                className="h-10 bg-background border-border rounded-none focus-visible:ring-primary text-sm"
-              />
-            ))}
-          </div>
-        ))}
-      </div>
-
       <div className="flex justify-end">
         <Button
           onClick={handleSave}
@@ -381,8 +429,9 @@ function ReportsTab() {
 
   if (isLoading) return <div className="text-muted-foreground text-sm py-8 text-center">Loading…</div>;
 
-  const convRate = stats.sent > 0 ? Math.round((stats.received / stats.sent) * 100) : 0;
+  const convRate = stats.sent > 0 ? Math.round((stats.googleClicked / stats.sent) * 100) : 0;
   const openRate = stats.sent > 0 ? Math.round((stats.opened / stats.sent) * 100) : 0;
+  const deliveryRate = stats.sent > 0 ? Math.round((stats.delivered / stats.sent) * 100) : 0;
 
   return (
     <div className="space-y-8">
@@ -391,8 +440,8 @@ function ReportsTab() {
         {[
           { label: "Requested", value: stats.total, icon: MessageSquare, color: "text-foreground" },
           { label: "SMS Sent", value: stats.sent, icon: Send, color: "text-blue-400" },
-          { label: "Reviews Received", value: stats.received, icon: Star, color: "text-yellow-500" },
-          { label: "Conversion Rate", value: `${convRate}%`, icon: TrendingUp, color: "text-green-500" },
+          { label: "Google Clicks", value: stats.googleClicked, icon: Star, color: "text-yellow-500" },
+          { label: "Google Click Rate", value: `${convRate}%`, icon: TrendingUp, color: "text-green-500" },
         ].map(({ label, value, icon: Icon, color }) => (
           <div key={label} className="bg-card border border-border p-5">
             <Icon className={`w-5 h-5 mb-3 ${color}`} />
@@ -403,7 +452,7 @@ function ReportsTab() {
       </div>
 
       {/* Secondary metrics */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
         <div className="bg-card border border-border p-5">
           <div className="flex items-center gap-2 mb-3">
             <Eye className="w-4 h-4 text-indigo-400" />
@@ -420,7 +469,7 @@ function ReportsTab() {
           <div className="text-3xl font-display font-bold text-orange-400">
             {stats.avgDays != null ? stats.avgDays.toFixed(1) : "—"}
           </div>
-          <div className="text-xs text-muted-foreground mt-1">days from SMS to review</div>
+          <div className="text-xs text-muted-foreground mt-1">days from request to Google click</div>
         </div>
         <div className="bg-card border border-border p-5">
           <div className="flex items-center gap-2 mb-3">
@@ -430,6 +479,33 @@ function ReportsTab() {
           <div className="text-3xl font-display font-bold text-muted-foreground">{stats.optedOut}</div>
           <div className="text-xs text-muted-foreground mt-1">do not contact</div>
         </div>
+        <div className="bg-card border border-border p-5">
+          <div className="flex items-center gap-2 mb-3">
+            <Send className="w-4 h-4 text-blue-400" />
+            <span className="text-xs uppercase tracking-widest font-bold text-muted-foreground">Delivery Rate</span>
+          </div>
+          <div className="text-3xl font-display font-bold text-blue-400">{deliveryRate}%</div>
+          <div className="text-xs text-muted-foreground mt-1">{stats.delivered} of {stats.sent} sent</div>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        {(stats.byType ?? []).map((item: any) => {
+          const typeRate = item.sent > 0 ? Math.round((item.googleClicked / item.sent) * 100) : 0;
+          return (
+            <div key={item.orderType} className="bg-card border border-border p-6">
+              <p className="text-xs uppercase tracking-widest font-bold text-muted-foreground">
+                {item.orderType === "shop" ? "Products sold" : "Installed projects"}
+              </p>
+              <div className="grid grid-cols-4 gap-3 mt-5">
+                <div><p className="text-2xl font-display font-bold">{item.total}</p><p className="text-[10px] text-muted-foreground uppercase">Queued</p></div>
+                <div><p className="text-2xl font-display font-bold text-blue-400">{item.sent}</p><p className="text-[10px] text-muted-foreground uppercase">Sent</p></div>
+                <div><p className="text-2xl font-display font-bold text-yellow-500">{item.googleClicked}</p><p className="text-[10px] text-muted-foreground uppercase">Clicks</p></div>
+                <div><p className="text-2xl font-display font-bold text-green-500">{typeRate}%</p><p className="text-[10px] text-muted-foreground uppercase">Rate</p></div>
+              </div>
+            </div>
+          );
+        })}
       </div>
 
       {/* Month-over-month */}

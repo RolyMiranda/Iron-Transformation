@@ -1,5 +1,6 @@
 import { and, eq, inArray } from "drizzle-orm";
 import { db, productsTable, systemSettingsTable, ordersTable } from "@workspace/db";
+import { ensureReviewRequestForOrder } from "./reviewAutomation";
 
 export type ShippingAddress = {
   name: string;
@@ -208,6 +209,10 @@ export async function startTrackingPoller() {
             shippingStatus: status,
             deliveredAt: status === "delivered" ? new Date() : order.deliveredAt,
           }).where(eq(ordersTable.id, order.id));
+          if (status === "delivered") {
+            const [updatedOrder] = await db.select().from(ordersTable).where(eq(ordersTable.id, order.id)).limit(1);
+            if (updatedOrder) await ensureReviewRequestForOrder(updatedOrder);
+          }
         }
       }
     } catch (error) {
