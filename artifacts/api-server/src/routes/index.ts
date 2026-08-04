@@ -17,6 +17,7 @@ import chatRouter from "./chat";
 import redirectsRouter from "./redirects";
 import paymentsRouter from "./payments";
 import shippingRouter from "./shipping";
+import qaRouter from "./qa";
 
 const router: IRouter = Router();
 
@@ -38,5 +39,6 @@ router.use(socialRouter);
 router.use(analyticsRouter);
 router.use(paymentsRouter);
 router.use(shippingRouter);
+router.use(qaRouter);
 
 export default router;

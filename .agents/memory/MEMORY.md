@@ -11,3 +11,4 @@
 - [Stripe controlado por administración](stripe-admin-checkout.md) — el checkout público permanece apagado hasta activarlo explícitamente y solo acepta tarjeta, no métodos automáticos.
 - [Heroes administrables](hero-admin-data.md) — un fallback visual en Home no crea registros; si el contenido debe editarse desde administración, hay que persistir esos defaults en `hero_slides`.
 - [Catálogo SEO dinámico](dynamic-seo-catalog.md) — el panel SEO descubre rutas estáticas, ciudades, productos y proyectos automáticamente desde el catálogo del sitio.
+- [Administradores individuales](admin-user-auth.md) — las cuentas adicionales usan contraseñas cifradas; la contraseña maestra queda como acceso de emergencia.

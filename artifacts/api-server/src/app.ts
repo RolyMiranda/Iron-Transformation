@@ -70,6 +70,18 @@ const corsOptions: CorsOptions = {
 };
 
 const app: Express = express();
+app.disable("etag");
+
+// Dynamic HTML/API responses must always reflect the latest admin/content
+// changes. Fingerprinted static assets remain cacheable by the static host.
+app.use((req, res, next) => {
+  if (req.path === "/" || !req.path.includes(".")) {
+    res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate");
+    res.setHeader("Pragma", "no-cache");
+    res.setHeader("Expires", "0");
+  }
+  next();
+});
 
 app.use(
   pinoHttp({

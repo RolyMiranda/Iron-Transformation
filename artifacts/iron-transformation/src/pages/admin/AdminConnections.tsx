@@ -14,6 +14,13 @@ import {
   Instagram,
   Truck,
   CreditCard,
+  Activity,
+  ExternalLink,
+  PlayCircle,
+  ShieldCheck,
+  Users,
+  UserPlus,
+  Power,
 } from "lucide-react";
 
 const BASE = import.meta.env.BASE_URL?.replace(/\/$/, "") || "";
@@ -34,6 +41,48 @@ interface StatusResp {
   providers: Record<string, { configured: boolean }>;
   social: Record<string, { configured: boolean }>;
   stripe: { configured: boolean; enabled: boolean };
+}
+
+interface StripeAccount {
+  ok: boolean;
+  accountId: string;
+  businessName: string | null;
+  email: string | null;
+  country: string | null;
+  defaultCurrency: string | null;
+  livemode: boolean;
+  chargesEnabled: boolean;
+  payoutsEnabled: boolean;
+  detailsSubmitted: boolean;
+  connectEnabled: boolean;
+  dashboardUrl: string;
+  accountSettingsUrl: string;
+}
+
+interface QaCheck {
+  id: string;
+  label: string;
+  status: "passed" | "failed" | "skipped";
+  detail: string;
+  durationMs: number;
+}
+
+interface QaReport {
+  ok: boolean;
+  ranAt: string;
+  actor: string;
+  safeMode: boolean;
+  summary: { total: number; passed: number; failed: number; skipped: number };
+  checks: QaCheck[];
+}
+
+interface AdminUser {
+  id: number;
+  name: string;
+  email: string;
+  isActive: boolean;
+  lastLoginAt: string | null;
+  createdAt: string;
 }
 
 interface ShippingConfig {
@@ -153,22 +202,35 @@ export default function AdminConnections() {
   const [edits, setEdits] = useState<Record<string, string>>({});
   const [shippingConfig, setShippingConfig] = useState<ShippingConfig | null>(null);
   const [stripeTesting, setStripeTesting] = useState(false);
+  const [stripeAccount, setStripeAccount] = useState<StripeAccount | null>(null);
+  const [stripeAccountLoading, setStripeAccountLoading] = useState(false);
+  const [qaRunning, setQaRunning] = useState(false);
+  const [qaReport, setQaReport] = useState<QaReport | null>(null);
+  const [adminUsers, setAdminUsers] = useState<AdminUser[]>([]);
+  const [adminForm, setAdminForm] = useState({ name: "", email: "", password: "" });
+  const [adminSaving, setAdminSaving] = useState(false);
 
   // ── Fetch ───────────────────────────────────────────────────────────────────
   const fetchData = async () => {
     setLoading(true);
     try {
-      const [sResp, stResp, shipResp] = await Promise.all([
+      const [sResp, stResp, shipResp, stripeResp, usersResp] = await Promise.all([
         fetch(`${BASE}/api/connections/settings`, { credentials: "include" }),
         fetch(`${BASE}/api/connections/status`, { credentials: "include" }),
         fetch(`${BASE}/api/shipping/config`, { credentials: "include" }),
+        fetch(`${BASE}/api/connections/stripe/account`, { credentials: "include" }),
+        fetch(`${BASE}/api/admin/users`, { credentials: "include" }),
       ]);
       const sData: SettingRow[] = await sResp.json();
       const stData: StatusResp = await stResp.json();
       const shipData: ShippingConfig = await shipResp.json();
+      const stripeData = await stripeResp.json().catch(() => null);
+      const usersData: AdminUser[] = usersResp.ok ? await usersResp.json() : [];
       setSettings(Object.fromEntries(sData.map((r) => [r.key, r])));
       setStatus(stData);
       setShippingConfig(shipData);
+      setStripeAccount(stripeResp.ok && stripeData?.ok ? stripeData : null);
+      setAdminUsers(usersData);
     } catch {
       toast({ title: "Error cargando configuración", variant: "destructive" });
     } finally {
@@ -248,6 +310,103 @@ export default function AdminConnections() {
       });
     } finally {
       setStripeTesting(false);
+    }
+  };
+
+  const loadStripeAccount = async () => {
+    setStripeAccountLoading(true);
+    try {
+      const response = await fetch(`${BASE}/api/connections/stripe/account`, {
+        credentials: "include",
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok || !result.ok) throw new Error(result.error ?? "No se pudo cargar la cuenta Stripe.");
+      setStripeAccount(result);
+      toast({ title: "✓ Cuenta Stripe identificada", description: "Los cobros se crean en esta cuenta conectada." });
+    } catch (error) {
+      toast({
+        title: "No se pudo cargar la cuenta",
+        description: error instanceof Error ? error.message : "Verifica la conexión de Stripe.",
+        variant: "destructive",
+      });
+    } finally {
+      setStripeAccountLoading(false);
+    }
+  };
+
+  const runQaBot = async () => {
+    setQaRunning(true);
+    try {
+      const response = await fetch(`${BASE}/api/admin/qa/run`, {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({}),
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(result.error ?? "No se pudo ejecutar el QA Bot.");
+      setQaReport(result);
+      toast({
+        title: result.ok ? "✓ QA Bot terminó sin errores" : "QA Bot encontró errores",
+        description: `${result.summary.passed}/${result.summary.total} pruebas pasaron.`,
+        variant: result.ok ? "default" : "destructive",
+      });
+    } catch (error) {
+      toast({
+        title: "No se pudo ejecutar QA Bot",
+        description: error instanceof Error ? error.message : "Error inesperado.",
+        variant: "destructive",
+      });
+    } finally {
+      setQaRunning(false);
+    }
+  };
+
+  const createAdminUser = async (event: React.FormEvent) => {
+    event.preventDefault();
+    setAdminSaving(true);
+    try {
+      const response = await fetch(`${BASE}/api/admin/users`, {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(adminForm),
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(result.error ?? "No se pudo crear el administrador.");
+      setAdminForm({ name: "", email: "", password: "" });
+      const usersResponse = await fetch(`${BASE}/api/admin/users`, { credentials: "include" });
+      if (usersResponse.ok) setAdminUsers(await usersResponse.json());
+      toast({ title: "✓ Administrador creado", description: `${result.email} ya puede iniciar sesión.` });
+    } catch (error) {
+      toast({
+        title: "No se pudo crear el administrador",
+        description: error instanceof Error ? error.message : "Revisa los datos e inténtalo de nuevo.",
+        variant: "destructive",
+      });
+    } finally {
+      setAdminSaving(false);
+    }
+  };
+
+  const toggleAdminUser = async (user: AdminUser) => {
+    try {
+      const response = await fetch(`${BASE}/api/admin/users/${user.id}`, {
+        method: "PATCH",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ isActive: !user.isActive }),
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(result.error ?? "No se pudo actualizar el administrador.");
+      setAdminUsers((current) => current.map((item) => item.id === user.id ? { ...item, isActive: result.isActive } : item));
+      toast({ title: user.isActive ? "Administrador desactivado" : "Administrador activado" });
+    } catch (error) {
+      toast({
+        title: "No se pudo actualizar el administrador",
+        description: error instanceof Error ? error.message : "Inténtalo de nuevo.",
+        variant: "destructive",
+      });
     }
   };
 
@@ -351,6 +510,101 @@ export default function AdminConnections() {
         </button>
       </div>
 
+      {/* ── ADMIN USERS ─────────────────────────────────────────────────────── */}
+      <section className="rounded-sm border border-border bg-card">
+        <div className="border-b border-border px-6 py-5">
+          <div className="flex items-start gap-4">
+            <div className="w-11 h-11 shrink-0 bg-primary/10 text-primary flex items-center justify-center">
+              <Users className="w-5 h-5" />
+            </div>
+            <div>
+              <h2 className="text-lg font-semibold">Administradores del panel</h2>
+              <p className="text-sm text-muted-foreground mt-1 max-w-3xl">
+                Crea accesos individuales para tu equipo. Las contraseñas se guardan cifradas y nunca se muestran en esta pantalla.
+              </p>
+            </div>
+          </div>
+        </div>
+        <div className="p-6 space-y-6">
+          <form onSubmit={createAdminUser} className="grid grid-cols-1 md:grid-cols-4 gap-3 items-end">
+            <label className="space-y-2 text-xs uppercase tracking-widest font-bold">
+              Nombre
+              <input
+                required
+                minLength={2}
+                value={adminForm.name}
+                onChange={(event) => setAdminForm((current) => ({ ...current, name: event.target.value }))}
+                placeholder="Nombre del administrador"
+                className="w-full h-10 px-3 bg-secondary border border-border font-normal tracking-normal"
+              />
+            </label>
+            <label className="space-y-2 text-xs uppercase tracking-widest font-bold">
+              Email
+              <input
+                required
+                type="email"
+                value={adminForm.email}
+                onChange={(event) => setAdminForm((current) => ({ ...current, email: event.target.value }))}
+                placeholder="admin@empresa.com"
+                autoComplete="username"
+                className="w-full h-10 px-3 bg-secondary border border-border font-normal tracking-normal"
+              />
+            </label>
+            <label className="space-y-2 text-xs uppercase tracking-widest font-bold">
+              Contraseña
+              <input
+                required
+                minLength={12}
+                type="password"
+                value={adminForm.password}
+                onChange={(event) => setAdminForm((current) => ({ ...current, password: event.target.value }))}
+                placeholder="Mínimo 12 caracteres"
+                autoComplete="new-password"
+                className="w-full h-10 px-3 bg-secondary border border-border font-normal tracking-normal"
+              />
+            </label>
+            <button
+              type="submit"
+              disabled={adminSaving}
+              className="h-10 flex items-center justify-center gap-2 px-4 bg-primary text-primary-foreground text-xs font-bold uppercase tracking-widest hover:bg-primary/90 disabled:opacity-50"
+            >
+              {adminSaving ? <RefreshCw className="w-4 h-4 animate-spin" /> : <UserPlus className="w-4 h-4" />}
+              Crear administrador
+            </button>
+          </form>
+          <p className="text-xs text-muted-foreground">
+            La contraseña maestra configurada en Replit sigue disponible como acceso de emergencia. Los nuevos administradores entran con su email y su propia contraseña.
+          </p>
+          <div className="border border-border divide-y divide-border">
+            {adminUsers.length === 0 ? (
+              <p className="p-4 text-sm text-muted-foreground">Todavía no hay administradores individuales creados.</p>
+            ) : adminUsers.map((user) => (
+              <div key={user.id} className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4">
+                <div className="min-w-0">
+                  <p className="font-medium text-sm">{user.name}</p>
+                  <p className="text-xs text-muted-foreground truncate">{user.email}</p>
+                  <p className="text-[10px] text-muted-foreground mt-1">
+                    {user.lastLoginAt ? `Último acceso: ${new Date(user.lastLoginAt).toLocaleString()}` : "Sin accesos todavía"}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => toggleAdminUser(user)}
+                  className={`flex items-center justify-center gap-2 px-3 py-2 border text-xs font-medium shrink-0 ${
+                    user.isActive
+                      ? "border-green-500/40 text-green-400 hover:bg-green-500/10"
+                      : "border-border text-muted-foreground hover:bg-secondary"
+                  }`}
+                >
+                  <Power className="w-3.5 h-3.5" />
+                  {user.isActive ? "Activo — desactivar" : "Inactivo — activar"}
+                </button>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
       {/* ── STRIPE PAYMENTS ───────────────────────────────────────────────── */}
       <section className="rounded-sm border border-primary/40 bg-card shadow-sm">
         <div className="border-b border-primary/20 bg-primary/5 px-6 py-5">
@@ -432,6 +686,108 @@ export default function AdminConnections() {
               {saving === "stripe" ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
               Guardar estado de Stripe
             </button>
+          </div>
+          <div className="mt-6 pt-6 border-t border-border space-y-5">
+            <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-4">
+              <div className="flex items-start gap-3">
+                <div className="w-9 h-9 bg-secondary flex items-center justify-center text-primary shrink-0">
+                  <ShieldCheck className="w-4 h-4" />
+                </div>
+                <div>
+                  <p className="text-sm font-semibold">Cuenta que recibe los cobros</p>
+                  <p className="text-xs text-muted-foreground mt-1 max-w-2xl">
+                    Los pagos entran directamente en la cuenta Stripe conectada. La cuenta bancaria y el calendario de transferencias se configuran en Stripe, no en este sitio.
+                  </p>
+                </div>
+              </div>
+              <div className="flex flex-wrap gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={loadStripeAccount}
+                  disabled={stripeAccountLoading || !status?.stripe.configured}
+                  className="flex items-center gap-2 px-3 py-2 border border-border text-xs font-medium hover:bg-secondary disabled:opacity-50"
+                >
+                  {stripeAccountLoading ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Activity className="w-3.5 h-3.5" />}
+                  Ver cuenta conectada
+                </button>
+                <a
+                  href={stripeAccount?.dashboardUrl ?? "https://dashboard.stripe.com/settings/payouts"}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="flex items-center gap-2 px-3 py-2 border border-primary/40 text-primary text-xs font-medium hover:bg-primary/10"
+                >
+                  Configurar transferencias <ExternalLink className="w-3.5 h-3.5" />
+                </a>
+              </div>
+            </div>
+            {stripeAccount && (
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                {[
+                  ["Cuenta", stripeAccount.businessName || stripeAccount.accountId],
+                  ["Modo", stripeAccount.livemode ? "Live" : "Test"],
+                  ["Cobros", stripeAccount.chargesEnabled ? "Habilitados" : "Pendientes"],
+                  ["Transferencias", stripeAccount.payoutsEnabled ? "Habilitadas" : "Pendientes"],
+                ].map(([label, value]) => (
+                  <div key={label} className="bg-secondary/60 border border-border p-3">
+                    <p className="text-[10px] uppercase tracking-widest text-muted-foreground">{label}</p>
+                    <p className="text-sm font-semibold mt-1 break-words">{value}</p>
+                  </div>
+                ))}
+              </div>
+            )}
+            <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 bg-secondary/40 border border-border p-4">
+              <div className="flex items-start gap-3">
+                <PlayCircle className="w-5 h-5 text-primary mt-0.5 shrink-0" />
+                <div>
+                  <p className="text-sm font-semibold">Iron QA Bot — revisión automática</p>
+                  <p className="text-xs text-muted-foreground mt-1">
+                    Prueba API, catálogo, slugs, SEO, checkout, tracking, webhook y Stripe. Modo seguro: no cobra, no envía SMS y no modifica ni borra datos.
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={runQaBot}
+                disabled={qaRunning}
+                className="flex items-center justify-center gap-2 px-4 py-2.5 bg-primary text-primary-foreground text-xs font-bold uppercase tracking-widest hover:bg-primary/90 disabled:opacity-50 shrink-0"
+              >
+                {qaRunning ? <RefreshCw className="w-4 h-4 animate-spin" /> : <PlayCircle className="w-4 h-4" />}
+                {qaRunning ? "Probando…" : "Ejecutar QA Bot"}
+              </button>
+            </div>
+            {qaReport && (
+              <div className="border border-border">
+                <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 border-b border-border">
+                  <div>
+                    <p className="text-sm font-semibold">{qaReport.actor}</p>
+                    <p className="text-xs text-muted-foreground">
+                      {new Date(qaReport.ranAt).toLocaleString()} · modo seguro
+                    </p>
+                  </div>
+                  <span className={`px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider border ${
+                    qaReport.ok ? "border-green-500/40 text-green-400" : "border-red-500/40 text-red-400"
+                  }`}>
+                    {qaReport.summary.passed}/{qaReport.summary.total} aprobadas
+                  </span>
+                </div>
+                <div className="divide-y divide-border">
+                  {qaReport.checks.map((item) => (
+                    <div key={item.id} className="flex items-start gap-3 px-4 py-3">
+                      {item.status === "passed" ? (
+                        <CheckCircle2 className="w-4 h-4 text-green-400 mt-0.5 shrink-0" />
+                      ) : (
+                        <XCircle className="w-4 h-4 text-red-400 mt-0.5 shrink-0" />
+                      )}
+                      <div className="min-w-0">
+                        <p className="text-xs font-semibold">{item.label}</p>
+                        <p className="text-xs text-muted-foreground mt-0.5">{item.detail}</p>
+                      </div>
+                      <span className="ml-auto text-[10px] text-muted-foreground font-mono shrink-0">{item.durationMs} ms</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
         </div>
       </section>

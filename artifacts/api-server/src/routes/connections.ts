@@ -160,6 +160,34 @@ router.post("/connections/stripe/test", adminAuth, async (_req, res): Promise<vo
   }
 });
 
+// ── GET /connections/stripe/account ──────────────────────────────────────────
+// Returns safe account-level details so the admin can identify the receiving
+// Stripe account without exposing credentials or payment data.
+router.get("/connections/stripe/account", adminAuth, async (_req, res): Promise<void> => {
+  try {
+    const stripe = await import("../lib/stripeClient").then((module) => module.getUncachableStripeClient());
+    const account = await stripe.accounts.retrieve(null);
+    const accountData = account as StripeAccountSummary;
+    res.json({
+      ok: true,
+      accountId: accountData.id,
+      businessName: accountData.business_profile?.name ?? accountData.settings?.dashboard?.display_name ?? null,
+      email: accountData.email ?? null,
+      country: accountData.country ?? null,
+      defaultCurrency: accountData.default_currency ?? null,
+      livemode: Boolean(accountData.livemode),
+      chargesEnabled: Boolean(accountData.charges_enabled),
+      payoutsEnabled: Boolean(accountData.payouts_enabled),
+      detailsSubmitted: Boolean(accountData.details_submitted),
+      connectEnabled: false,
+      dashboardUrl: "https://dashboard.stripe.com/settings/payouts",
+      accountSettingsUrl: "https://dashboard.stripe.com/settings/user",
+    });
+  } catch {
+    res.status(400).json({ ok: false, error: "Stripe could not be verified. Connect Stripe before viewing the account." });
+  }
+});
+
 // ── GET /connections/status ───────────────────────────────────────────────────
 // Quick overview: which providers are configured?
 router.get("/connections/status", adminAuth, async (_req, res): Promise<void> => {
@@ -194,3 +222,16 @@ router.get("/connections/status", adminAuth, async (_req, res): Promise<void> =>
 });
 
 export default router;
+
+type StripeAccountSummary = {
+  id: string;
+  email?: string | null;
+  country?: string | null;
+  default_currency?: string | null;
+  livemode?: boolean;
+  charges_enabled?: boolean;
+  payouts_enabled?: boolean;
+  details_submitted?: boolean;
+  business_profile?: { name?: string | null };
+  settings?: { dashboard?: { display_name?: string | null } };
+};

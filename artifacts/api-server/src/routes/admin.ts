@@ -1,7 +1,11 @@
 import { Router, type IRouter } from "express";
 import { db, quotesTable, ordersTable, customersTable } from "@workspace/db";
-import { eq, count, sum, ne } from "drizzle-orm";
+import { adminUsersTable } from "@workspace/db";
+import { eq, count, sum, ne, desc } from "drizzle-orm";
 import rateLimit from "express-rate-limit";
+import { z } from "zod";
+import { adminAuth } from "../middleware/adminAuth";
+import { hashAdminPassword, verifyAdminPassword } from "../lib/adminPasswords";
 
 const router: IRouter = Router();
 
@@ -14,13 +18,17 @@ const loginRateLimiter = rateLimit({
   skipSuccessfulRequests: true, // only count failed (non-2xx) attempts
   standardHeaders: "draft-8",
   legacyHeaders: false,
+  // Do not use X-Forwarded-For as an authentication/rate-limit identity.
+  // A caller can spoof that header when it reaches the app directly; using
+  // the socket address keeps repeated failures on the same connection locked.
+  keyGenerator: (req) => req.socket.remoteAddress ?? "unknown",
+  validate: { xForwardedForHeader: false },
   message: { error: "Too many failed login attempts. Please try again in 15 minutes." },
 });
 
 // ── Auth endpoints ─────────────────────────────────────────────────────────
 
 const COOKIE_NAME = "admin_session";
-const COOKIE_VALUE = "ok";
 const COOKIE_OPTS = {
   signed: true,
   httpOnly: true,
@@ -33,24 +41,47 @@ const COOKIE_OPTS = {
   secure: process.env.NODE_ENV === "production",
 };
 
+const AdminUserBody = z.object({
+  name: z.string().trim().min(2).max(120),
+  email: z.string().trim().email().max(254).transform((value) => value.toLowerCase()),
+  password: z.string().min(12).max(200),
+});
+
 /**
  * POST /api/admin/login
  * Body: { password: string }
  * Sets a signed session cookie on success.
  */
 router.post("/admin/login", loginRateLimiter, (req, res): void => {
-  const adminPassword = process.env.ADMIN_PASSWORD;
-  if (!adminPassword) {
-    res.status(503).json({ error: "Admin password not configured. Set the ADMIN_PASSWORD environment variable." });
-    return;
-  }
-  const { password } = req.body as { password?: string };
-  if (!password || password !== adminPassword) {
-    res.status(401).json({ error: "Invalid password" });
-    return;
-  }
-  res.cookie(COOKIE_NAME, COOKIE_VALUE, COOKIE_OPTS);
-  res.json({ ok: true });
+  void (async () => {
+    const { email, password } = req.body as { email?: string; password?: string };
+    const adminPassword = process.env.ADMIN_PASSWORD;
+    if (!password) {
+      res.status(401).json({ error: "Invalid credentials" });
+      return;
+    }
+
+    if (adminPassword && password === adminPassword) {
+      res.cookie(COOKIE_NAME, "legacy:master", COOKIE_OPTS);
+      res.json({ ok: true, account: "master" });
+      return;
+    }
+
+    if (!email) {
+      res.status(401).json({ error: "Enter your admin email and password." });
+      return;
+    }
+    const [admin] = await db.select().from(adminUsersTable)
+      .where(eq(adminUsersTable.email, email.trim().toLowerCase()))
+      .limit(1);
+    if (!admin || !admin.isActive || !(await verifyAdminPassword(password, admin.passwordHash))) {
+      res.status(401).json({ error: "Invalid credentials" });
+      return;
+    }
+    await db.update(adminUsersTable).set({ lastLoginAt: new Date() }).where(eq(adminUsersTable.id, admin.id));
+    res.cookie(COOKIE_NAME, `admin:${admin.id}`, COOKIE_OPTS);
+    res.json({ ok: true, account: { id: admin.id, name: admin.name, email: admin.email } });
+  })().catch(() => res.status(500).json({ error: "Unable to sign in right now." }));
 });
 
 /**
@@ -68,16 +99,98 @@ router.post("/admin/logout", (_req, res): void => {
  */
 router.get("/admin/me", (req, res): void => {
   const token = req.signedCookies?.[COOKIE_NAME];
-  if (token !== COOKIE_VALUE) {
+  if (token === "legacy:master") {
+    res.json({ authenticated: true, account: "master" });
+    return;
+  }
+  if (typeof token !== "string" || !token.startsWith("admin:")) {
     res.status(401).json({ authenticated: false });
     return;
   }
-  res.json({ authenticated: true });
+  const id = Number(token.slice("admin:".length));
+  void db.select({ id: adminUsersTable.id, name: adminUsersTable.name, email: adminUsersTable.email, isActive: adminUsersTable.isActive })
+    .from(adminUsersTable)
+    .where(eq(adminUsersTable.id, id))
+    .limit(1)
+    .then(([admin]) => {
+      if (!admin?.isActive) {
+        res.status(401).json({ authenticated: false });
+        return;
+      }
+      res.json({ authenticated: true, account: admin });
+    })
+    .catch(() => res.status(401).json({ authenticated: false }));
+});
+
+// ── Admin user management ───────────────────────────────────────────────────
+router.get("/admin/users", adminAuth, async (_req, res): Promise<void> => {
+  const users = await db.select({
+    id: adminUsersTable.id,
+    name: adminUsersTable.name,
+    email: adminUsersTable.email,
+    isActive: adminUsersTable.isActive,
+    lastLoginAt: adminUsersTable.lastLoginAt,
+    createdAt: adminUsersTable.createdAt,
+  }).from(adminUsersTable).orderBy(desc(adminUsersTable.createdAt));
+  res.json(users.map((user) => ({
+    ...user,
+    lastLoginAt: user.lastLoginAt?.toISOString() ?? null,
+    createdAt: user.createdAt.toISOString(),
+  })));
+});
+
+router.post("/admin/users", adminAuth, async (req, res): Promise<void> => {
+  const parsed = AdminUserBody.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.issues[0]?.message ?? "Invalid administrator data" });
+    return;
+  }
+  const existing = await db.select({ id: adminUsersTable.id }).from(adminUsersTable)
+    .where(eq(adminUsersTable.email, parsed.data.email)).limit(1);
+  if (existing.length) {
+    res.status(409).json({ error: "An administrator with that email already exists." });
+    return;
+  }
+  const [created] = await db.insert(adminUsersTable).values({
+    name: parsed.data.name,
+    email: parsed.data.email,
+    passwordHash: await hashAdminPassword(parsed.data.password),
+  }).returning({
+    id: adminUsersTable.id,
+    name: adminUsersTable.name,
+    email: adminUsersTable.email,
+    isActive: adminUsersTable.isActive,
+    createdAt: adminUsersTable.createdAt,
+  });
+  res.status(201).json({ ...created, createdAt: created.createdAt.toISOString() });
+});
+
+router.patch("/admin/users/:id", adminAuth, async (req, res): Promise<void> => {
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id) || id <= 0 || typeof req.body?.isActive !== "boolean") {
+    res.status(400).json({ error: "Invalid administrator update" });
+    return;
+  }
+  if (!req.body.isActive) {
+    const active = await db.select({ id: adminUsersTable.id }).from(adminUsersTable)
+      .where(eq(adminUsersTable.isActive, true));
+    if (active.length <= 1) {
+      res.status(409).json({ error: "At least one administrator must remain active." });
+      return;
+    }
+  }
+  const [updated] = await db.update(adminUsersTable)
+    .set({ isActive: req.body.isActive, updatedAt: new Date() })
+    .where(eq(adminUsersTable.id, id))
+    .returning({ id: adminUsersTable.id, isActive: adminUsersTable.isActive });
+  if (!updated) {
+    res.status(404).json({ error: "Administrator not found" });
+    return;
+  }
+  res.json(updated);
 });
 
 // ── Stats & pipeline (require auth) ───────────────────────────────────────
-
-import { adminAuth } from "../middleware/adminAuth";
 
 router.get("/admin/stats", adminAuth, async (_req, res): Promise<void> => {
   const [pendingQuotesResult] = await db

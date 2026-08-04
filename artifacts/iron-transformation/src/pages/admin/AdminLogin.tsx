@@ -10,6 +10,7 @@ const BASE = import.meta.env.BASE_URL?.replace(/\/$/, "") || "";
 export default function AdminLogin() {
   const [, setLocation] = useLocation();
   const [password, setPassword] = useState("");
+  const [email, setEmail] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -22,7 +23,7 @@ export default function AdminLogin() {
       const res = await fetch(`${BASE}/api/admin/login`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ password }),
+        body: JSON.stringify({ email: email || undefined, password }),
         credentials: "include",
       });
       if (res.ok) {
@@ -58,6 +59,20 @@ export default function AdminLogin() {
 
         <form onSubmit={handleSubmit} className="space-y-5">
           <div className="space-y-2">
+            <Label htmlFor="email" className="uppercase tracking-widest text-xs font-bold">
+              Admin Email <span className="text-muted-foreground normal-case tracking-normal">(optional for master access)</span>
+            </Label>
+            <Input
+              id="email"
+              type="email"
+              value={email}
+              onChange={e => setEmail(e.target.value)}
+              className="rounded-none border-border"
+              placeholder="admin@irontransformation.com"
+              autoComplete="username"
+            />
+          </div>
+          <div className="space-y-2">
             <Label htmlFor="password" className="uppercase tracking-widest text-xs font-bold">
               Admin Password
             </Label>
@@ -70,6 +85,7 @@ export default function AdminLogin() {
                 className="rounded-none border-border pr-10"
                 placeholder="Enter admin password"
                 autoFocus
+                autoComplete="current-password"
                 required
               />
               <button

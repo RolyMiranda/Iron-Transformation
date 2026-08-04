@@ -76,8 +76,8 @@ router.get("/portfolio/:slug", async (req, res): Promise<void> => {
   }
   let relatedProductSlug: string | null = null;
   if (project.relatedProductId) {
-    const [relatedProduct] = await db.select({ slug: productsTable.slug }).from(productsTable).where(eq(productsTable.id, project.relatedProductId));
-    relatedProductSlug = relatedProduct?.slug ?? null;
+    const [relatedProduct] = await db.select({ slug: productsTable.slug, name: productsTable.name }).from(productsTable).where(eq(productsTable.id, project.relatedProductId));
+    relatedProductSlug = relatedProduct ? publicProductSlug(relatedProduct) : null;
   }
   res.json({ ...project, slug: publicProjectSlug(project), relatedProductSlug });
 });
