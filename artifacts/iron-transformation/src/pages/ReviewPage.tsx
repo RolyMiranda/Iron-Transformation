@@ -95,7 +95,7 @@ export default function ReviewPage() {
     <div className="min-h-screen bg-background">
       {/* Top bar */}
       <div className="h-16 border-b border-border flex items-center px-8">
-        <img src="/favicon.svg" alt="Iron Transformation" className="h-8 w-auto" />
+        <img src="/logo.png" alt="Iron Transformation" className="h-8 w-auto object-contain" />
       </div>
 
       <div className="max-w-2xl mx-auto px-6 pt-16 pb-24">

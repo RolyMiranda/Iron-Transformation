@@ -162,7 +162,7 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
       >
         <div className="container mx-auto px-6 md:px-12 flex items-center justify-between">
           <Link href="/">
-            <div className="bg-white px-3 py-1.5 cursor-pointer transition-transform hover:scale-105 inline-flex items-center">
+            <div className="px-3 py-1.5 cursor-pointer transition-transform hover:scale-105 inline-flex items-center">
               <img src={logoPath} alt="Iron Transformation" className="h-10 md:h-12 w-auto object-contain" />
             </div>
           </Link>
@@ -258,7 +258,7 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
         <div className="container mx-auto px-6 md:px-12">
           <div className="grid grid-cols-1 md:grid-cols-4 gap-12 mb-16">
             <div className="col-span-1 md:col-span-2">
-              <div className="bg-white inline-flex px-3 py-2 mb-6">
+              <div className="inline-flex px-3 py-2 mb-6">
                 <img src={logoPath} alt="Iron Transformation" className="h-12 w-auto object-contain" />
               </div>
               <p className="text-muted-foreground max-w-sm font-sans">{t("footer.tagline")}</p>

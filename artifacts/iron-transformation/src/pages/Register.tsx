@@ -4,7 +4,7 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { ArrowRight, Loader2, Eye, EyeOff } from "lucide-react";
 import { useSEO } from "@/hooks/useSEO";
-const logoPath = "/favicon.svg";
+const logoPath = "/logo.png";
 
 export default function Register() {
   useSEO({ title: "Create Account", noindex: true });

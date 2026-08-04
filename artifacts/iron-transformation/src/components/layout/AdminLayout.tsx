@@ -18,7 +18,7 @@ import {
   ArrowRightLeft,
 } from "lucide-react";
 
-const logoPath = "/favicon.svg";
+const logoPath = "/logo.png";
 const BASE = import.meta.env.BASE_URL?.replace(/\/$/, "") || "";
 
 type AuthState = "loading" | "authenticated" | "unauthenticated";

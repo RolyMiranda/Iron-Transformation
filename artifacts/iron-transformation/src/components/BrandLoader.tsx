@@ -20,7 +20,7 @@ export default function BrandLoader() {
 
   return (
     <div
-      className={`brand-loader fixed inset-0 z-[100] flex items-center justify-center bg-[#211f1b] ${
+      className={`brand-loader fixed inset-0 z-[100] flex items-center justify-center bg-[#faf7f2] ${
         exiting ? "brand-loader--exit" : ""
       }`}
       aria-label="Loading Iron Transformation"
@@ -31,7 +31,7 @@ export default function BrandLoader() {
       <div className="relative flex w-[min(82vw,360px)] flex-col items-center">
         <div className="brand-loader__bracket absolute -inset-5 border border-primary/25" aria-hidden="true" />
         <div className="brand-loader__bracket brand-loader__bracket--inner absolute -inset-2 border border-primary/45" aria-hidden="true" />
-        <div className="relative bg-[#fffdf8] px-5 py-3 shadow-[0_0_50px_rgba(198,166,100,0.12)]">
+        <div className="relative px-5 py-3">
           <img src={logoPath} alt="Iron Transformation" className="h-16 w-auto object-contain sm:h-20" />
         </div>
         <div className="mt-9 w-full">
@@ -39,10 +39,10 @@ export default function BrandLoader() {
             <span>Ironwork / Studio</span>
             <span className="brand-loader__dots">///</span>
           </div>
-          <div className="h-1 overflow-hidden bg-[#4a4238]">
+          <div className="h-1 overflow-hidden bg-[#ded5c5]">
             <div className="brand-loader__progress h-full bg-primary" />
           </div>
-          <p className="mt-3 text-center text-[10px] uppercase tracking-[0.32em] text-[#a9a096]">
+          <p className="mt-3 text-center text-[10px] uppercase tracking-[0.32em] text-[#6f685e]">
             Shaping something lasting
           </p>
         </div>
