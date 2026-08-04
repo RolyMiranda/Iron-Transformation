@@ -13,6 +13,7 @@ import {
   MessageSquare,
   Instagram,
   Truck,
+  CreditCard,
 } from "lucide-react";
 
 const BASE = import.meta.env.BASE_URL?.replace(/\/$/, "") || "";
@@ -151,6 +152,7 @@ export default function AdminConnections() {
   // Local editable values (only keys the user has typed something in)
   const [edits, setEdits] = useState<Record<string, string>>({});
   const [shippingConfig, setShippingConfig] = useState<ShippingConfig | null>(null);
+  const [stripeTesting, setStripeTesting] = useState(false);
 
   // ── Fetch ───────────────────────────────────────────────────────────────────
   const fetchData = async () => {
@@ -222,6 +224,70 @@ export default function AdminConnections() {
 
   const activeProvider = edits["ai_provider_active"] ?? status?.activeAiProvider ?? "groq";
 
+  const testStripeConnection = async () => {
+    setStripeTesting(true);
+    try {
+      const response = await fetch(`${BASE}/api/connections/stripe/test`, {
+        method: "POST",
+        credentials: "include",
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok || !result.ok) {
+        throw new Error(result.error ?? "Stripe no pudo verificarse.");
+      }
+      toast({
+        title: "✓ Stripe conectado",
+        description: result.message,
+      });
+      await fetchData();
+    } catch (error) {
+      toast({
+        title: "Stripe no está listo",
+        description: error instanceof Error ? error.message : "No se pudo verificar Stripe.",
+        variant: "destructive",
+      });
+    } finally {
+      setStripeTesting(false);
+    }
+  };
+
+  const saveStripe = async () => {
+    const enabled = edits.stripe_enabled ?? (status?.stripe.enabled ? "true" : "false");
+    setSaving("stripe");
+    try {
+      const response = await fetch(`${BASE}/api/connections/settings`, {
+        method: "PATCH",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ stripe_enabled: enabled }),
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        throw new Error(result.error ?? "No se pudo actualizar Stripe.");
+      }
+      setEdits((previous) => {
+        const next = { ...previous };
+        delete next.stripe_enabled;
+        return next;
+      });
+      await fetchData();
+      toast({
+        title: enabled === "true" ? "✓ Checkout Stripe activado" : "Stripe desactivado",
+        description: enabled === "true"
+          ? "Los clientes ya pueden pagar con tarjeta mediante transacciones reales de Stripe."
+          : "El checkout online permanece cerrado para los clientes.",
+      });
+    } catch (error) {
+      toast({
+        title: "No se pudo actualizar Stripe",
+        description: error instanceof Error ? error.message : "Verifica la conexión de Stripe.",
+        variant: "destructive",
+      });
+    } finally {
+      setSaving(null);
+    }
+  };
+
   const saveShipping = async () => {
     setSaving("shipping");
     try {
@@ -274,7 +340,7 @@ export default function AdminConnections() {
         <div>
           <h1 className="text-2xl font-bold tracking-tight">Conexiones del Sistema</h1>
           <p className="text-muted-foreground mt-1 text-sm">
-            Configura las integraciones de IA y redes sociales que usa la plataforma.
+            Configura pagos, integraciones de IA y redes sociales que usa la plataforma.
           </p>
         </div>
         <button
@@ -284,6 +350,91 @@ export default function AdminConnections() {
           <RefreshCw className="w-4 h-4" /> Actualizar
         </button>
       </div>
+
+      {/* ── STRIPE PAYMENTS ───────────────────────────────────────────────── */}
+      <section className="rounded-sm border border-primary/40 bg-card shadow-sm">
+        <div className="border-b border-primary/20 bg-primary/5 px-6 py-5">
+          <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-5">
+            <div className="flex items-start gap-4">
+              <div className="w-11 h-11 shrink-0 bg-[#635bff] flex items-center justify-center">
+                <CreditCard className="w-5 h-5 text-white" />
+              </div>
+              <div>
+                <div className="flex flex-wrap items-center gap-3">
+                  <h2 className="text-lg font-semibold">Stripe — pagos con tarjeta</h2>
+                  <span className={`px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider border ${
+                    status?.stripe.configured
+                      ? "border-green-500/40 text-green-400"
+                      : "border-border text-muted-foreground"
+                  }`}>
+                    {status?.stripe.configured ? "Conectado" : "No conectado"}
+                  </span>
+                  <span className={`px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider border ${
+                    status?.stripe.enabled
+                      ? "border-green-500/40 text-green-400"
+                      : "border-border text-muted-foreground"
+                  }`}>
+                    {status?.stripe.enabled ? "Checkout activo" : "Checkout desactivado"}
+                  </span>
+                </div>
+                <p className="text-sm text-muted-foreground mt-2 max-w-3xl">
+                  Usa la conexión segura de Stripe del proyecto. No necesitas pegar claves aquí.
+                  Al activarlo, los clientes podrán pagar con tarjeta y los pagos se crearán en la cuenta Stripe conectada.
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={testStripeConnection}
+              disabled={stripeTesting}
+              className="flex items-center justify-center gap-2 px-4 py-2.5 border border-border text-sm font-medium hover:bg-secondary disabled:opacity-50 shrink-0"
+            >
+              {stripeTesting ? <RefreshCw className="w-4 h-4 animate-spin" /> : <CheckCircle2 className="w-4 h-4" />}
+              {stripeTesting ? "Verificando…" : "Probar conexión"}
+            </button>
+          </div>
+        </div>
+        <div className="px-6 py-5">
+          <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-5">
+            <div>
+              <p className="text-sm font-semibold">
+                {status?.stripe.enabled ? "El checkout está abierto para clientes." : "El checkout está cerrado para clientes."}
+              </p>
+              <p className="text-xs text-muted-foreground mt-1">
+                Solo se mostrará el formulario de tarjeta; no se mostrarán bancos, wallets ni herramientas de desarrollador.
+              </p>
+            </div>
+            <label className="flex items-center gap-3 cursor-pointer shrink-0">
+              <input
+                type="checkbox"
+                checked={(edits.stripe_enabled ?? (status?.stripe.enabled ? "true" : "false")) === "true"}
+                onChange={(event) => setEdit("stripe_enabled", event.target.checked ? "true" : "false")}
+                disabled={!status?.stripe.configured}
+                className="h-5 w-5 accent-primary disabled:opacity-40"
+              />
+              <span className="text-xs uppercase tracking-widest font-bold">
+                Activar checkout
+              </span>
+            </label>
+          </div>
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mt-5 pt-5 border-t border-border">
+            <p className="text-xs text-muted-foreground">
+              {status?.stripe.configured
+                ? "Stripe está disponible para validar y activar."
+                : "Primero conecta Stripe en las integraciones de Replit; después pulsa “Probar conexión”."}
+            </p>
+            <button
+              type="button"
+              onClick={saveStripe}
+              disabled={saving === "stripe" || !status?.stripe.configured}
+              className="flex items-center justify-center gap-2 px-5 py-2.5 bg-primary text-primary-foreground rounded-sm font-medium text-sm hover:bg-primary/90 disabled:opacity-50"
+            >
+              {saving === "stripe" ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
+              Guardar estado de Stripe
+            </button>
+          </div>
+        </div>
+      </section>
 
       {/* ── AI PROVIDERS ─────────────────────────────────────────────────── */}
       <section>
@@ -623,44 +774,6 @@ export default function AdminConnections() {
           <h2 className="text-lg font-semibold">Pagos y envíos</h2>
         </div>
         <div className="rounded-sm border border-border bg-card p-6 space-y-6">
-          <div className="border border-primary/30 bg-primary/5 p-5">
-            <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-              <div>
-                <p className="font-semibold text-sm">Pagos online con Stripe</p>
-                <p className="text-xs text-muted-foreground mt-1">
-                  El cliente solo verá el formulario de tarjeta cuando Stripe esté configurado y activado aquí.
-                </p>
-                <div className="flex flex-wrap gap-2 mt-3 text-xs">
-                  <span className={`px-3 py-1 border ${status?.stripe.configured ? "border-green-500/40 text-green-400" : "border-border text-muted-foreground"}`}>
-                    {status?.stripe.configured ? "Stripe configurado" : "Stripe no configurado"}
-                  </span>
-                  <span className={`px-3 py-1 border ${status?.stripe.enabled ? "border-green-500/40 text-green-400" : "border-border text-muted-foreground"}`}>
-                    {status?.stripe.enabled ? "Checkout activo" : "Checkout desactivado"}
-                  </span>
-                </div>
-              </div>
-              <label className="flex items-center gap-3 shrink-0 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={(edits.stripe_enabled ?? (status?.stripe.enabled ? "true" : "false")) === "true"}
-                  onChange={(event) => setEdit("stripe_enabled", event.target.checked ? "true" : "false")}
-                  className="h-5 w-5 accent-primary"
-                />
-                <span className="text-xs uppercase tracking-widest font-bold">Activar Stripe</span>
-              </label>
-            </div>
-            <div className="flex justify-end mt-4">
-              <button
-                onClick={() => saveSection(["stripe_enabled"], "stripe")}
-                disabled={saving === "stripe"}
-                className="flex items-center gap-2 px-5 py-2.5 bg-primary text-primary-foreground rounded-sm font-medium text-sm hover:bg-primary/90 disabled:opacity-50"
-              >
-                {saving === "stripe" ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
-                Guardar Stripe
-              </button>
-            </div>
-          </div>
-
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <label className="space-y-2 text-xs uppercase tracking-widest font-bold">
               Fulfillment

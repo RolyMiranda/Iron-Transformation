@@ -176,13 +176,14 @@ router.get("/payments/config", async (_req, res): Promise<void> => {
   }
   try {
     const credentials = await import("../lib/stripeClient").then((module) => module.getStripeCredentialsForServer());
+    const configured = Boolean(credentials.secretKey && credentials.publishableKey);
     res.json({
       publishableKey: credentials.publishableKey ?? null,
-      configured: Boolean(credentials.publishableKey),
-      enabled: true,
+      configured,
+      enabled: configured,
     });
   } catch {
-    res.json({ publishableKey: null, configured: false, enabled: true });
+    res.json({ publishableKey: null, configured: false, enabled: false });
   }
 });
 

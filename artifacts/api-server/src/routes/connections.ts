@@ -89,6 +89,20 @@ router.patch("/connections/settings", adminAuth, async (req, res): Promise<void>
   for (const [key, value] of Object.entries(body)) {
     if (!allowed.has(key)) continue;
     if (value === undefined) continue;
+    if (key === "stripe_enabled" && value === "true") {
+      try {
+        const credentials = await getStripeCredentialsForServer();
+        if (!credentials.secretKey || !credentials.publishableKey) {
+          res.status(400).json({ error: "Stripe is connected but its payment keys are incomplete." });
+          return;
+        }
+        const stripe = await import("../lib/stripeClient").then((module) => module.getUncachableStripeClient());
+        await stripe.accounts.retrieve(null);
+      } catch {
+        res.status(400).json({ error: "Stripe could not be verified. Connect Stripe before activating checkout." });
+        return;
+      }
+    }
     updates.push({ key, value: value === "" ? null : value });
   }
 
@@ -119,6 +133,31 @@ router.patch("/connections/settings", adminAuth, async (req, res): Promise<void>
   invalidateSettingsCache();
 
   res.json({ ok: true, updated: updates.map((u) => u.key) });
+});
+
+// ── POST /connections/stripe/test ─────────────────────────────────────────────
+// Verifies the installed Stripe connection without exposing credentials.
+router.post("/connections/stripe/test", adminAuth, async (_req, res): Promise<void> => {
+  try {
+    const credentials = await getStripeCredentialsForServer();
+    if (!credentials.secretKey || !credentials.publishableKey) {
+      res.status(400).json({ ok: false, error: "Stripe is connected but its payment keys are incomplete." });
+      return;
+    }
+    const stripe = await import("../lib/stripeClient").then((module) => module.getUncachableStripeClient());
+    const account = await stripe.accounts.retrieve(null);
+    const livemode = Boolean((account as unknown as { livemode?: boolean }).livemode);
+    res.json({
+      ok: true,
+      configured: true,
+      livemode,
+      message: livemode
+        ? "Stripe is connected in live mode and ready for real transactions."
+        : "Stripe is connected in test mode. Test transactions are enabled.",
+    });
+  } catch {
+    res.status(400).json({ ok: false, error: "Stripe could not be verified. Connect Stripe before activating checkout." });
+  }
 });
 
 // ── GET /connections/status ───────────────────────────────────────────────────
