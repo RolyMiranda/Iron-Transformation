@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useParams, Link, useLocation } from "wouter";
 import { useGetProduct, useCreateQuote } from "@workspace/api-client-react";
 import { useCart } from "@/context/CartContext";
@@ -10,11 +10,11 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useTranslation } from "react-i18next";
+import { useSEO } from "@/hooks/useSEO";
 
 export default function ProductDetail() {
-  const { id } = useParams<{ id: string }>();
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const { data: product, isLoading } = useGetProduct(Number(id), { query: { enabled: !!id } as any });
+  const { slug } = useParams<{ slug: string }>();
+  const { data: product, isLoading } = useGetProduct(slug ?? "", { query: { enabled: !!slug } as any });
   const { addItem } = useCart();
   const { toast } = useToast();
   const [, setLocation] = useLocation();
@@ -29,6 +29,16 @@ export default function ProductDetail() {
   const [qNote, setQNote]     = useState("");
   const [quoteSubmitted, setQuoteSubmitted] = useState(false);
   const createQuote = useCreateQuote();
+
+  useEffect(() => {
+    if (product?.slug && product.slug !== slug) setLocation(`/catalog/${product.slug}`);
+  }, [product?.slug, setLocation, slug]);
+
+  useSEO({
+    title: product ? product.name : "Product Details",
+    description: product?.description ?? undefined,
+    seoSlug: product?.slug ? `catalog/${product.slug}` : slug ? `catalog/${slug}` : undefined,
+  });
 
   if (isLoading) {
     return <div className="min-h-screen bg-background pt-32 px-6"><div className="container mx-auto animate-pulse h-96 bg-card border border-border" /></div>;

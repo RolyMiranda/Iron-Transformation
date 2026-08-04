@@ -1,15 +1,13 @@
 import { Router, type IRouter } from "express";
 import { eq, ilike, and, asc, desc, gte, lte, type SQL } from "drizzle-orm";
 import { db, productsTable } from "@workspace/db";
-import {
-  ListProductsQueryParams,
-  GetProductParams,
-  DeleteProductParams,
-} from "@workspace/api-zod";
+import { ListProductsQueryParams, GetProductParams } from "@workspace/api-zod";
 import { z } from "zod";
 import { adminAuth } from "../middleware/adminAuth";
+import { isLegacyNumericSlug, slugify } from "../lib/seoSlug";
 
 const router: IRouter = Router();
+const NumericProductIdParams = z.object({ id: z.coerce.number().int().positive() });
 
 const ProductBody = z.object({
   name: z.string().min(1, "Name is required"),
@@ -79,14 +77,17 @@ router.get("/products/home-shop", async (_req, res): Promise<void> => {
   res.json(products);
 });
 
-router.get("/products/:id", async (req, res): Promise<void> => {
+router.get("/products/:slug", async (req, res): Promise<void> => {
   const params = GetProductParams.safeParse(req.params);
   if (!params.success) {
     res.status(400).json({ error: params.error.message });
     return;
   }
   const isAdmin = req.signedCookies?.["admin_session"] === "ok";
-  const [product] = await db.select().from(productsTable).where(eq(productsTable.id, params.data.id));
+  const requestedSlug = params.data.slug;
+  const [product] = isLegacyNumericSlug(requestedSlug)
+    ? await db.select().from(productsTable).where(eq(productsTable.id, Number(requestedSlug)))
+    : await db.select().from(productsTable).where(eq(productsTable.slug, requestedSlug));
   if (!product || (!product.isActive && !isAdmin)) {
     res.status(404).json({ error: "Product not found" });
     return;
@@ -102,12 +103,19 @@ router.post("/products", adminAuth, async (req, res): Promise<void> => {
     res.status(400).json({ error: body.error.message });
     return;
   }
-  const [product] = await db.insert(productsTable).values(body.data).returning();
+  const baseSlug = slugify(body.data.name);
+  let uniqueSlug = baseSlug;
+  for (let suffix = 2; ; suffix += 1) {
+    const [taken] = await db.select({ id: productsTable.id }).from(productsTable).where(eq(productsTable.slug, uniqueSlug));
+    if (!taken) break;
+    uniqueSlug = `${baseSlug}-${suffix}`;
+  }
+  const [product] = await db.insert(productsTable).values({ ...body.data, slug: uniqueSlug }).returning();
   res.status(201).json(product);
 });
 
 router.patch("/products/:id", adminAuth, async (req, res): Promise<void> => {
-  const params = GetProductParams.safeParse(req.params);
+  const params = NumericProductIdParams.safeParse(req.params);
   if (!params.success) {
     res.status(400).json({ error: params.error.message });
     return;
@@ -129,13 +137,17 @@ router.patch("/products/:id", adminAuth, async (req, res): Promise<void> => {
   res.json(updated);
 });
 
-router.delete("/products/:id", adminAuth, async (req, res): Promise<void> => {
-  const params = DeleteProductParams.safeParse(req.params);
+router.delete("/products/:slug", adminAuth, async (req, res): Promise<void> => {
+  const params = GetProductParams.safeParse(req.params);
   if (!params.success) {
     res.status(400).json({ error: params.error.message });
     return;
   }
-  await db.delete(productsTable).where(eq(productsTable.id, params.data.id));
+  const requestedSlug = params.data.slug;
+  const condition = isLegacyNumericSlug(requestedSlug)
+    ? eq(productsTable.id, Number(requestedSlug))
+    : eq(productsTable.slug, requestedSlug);
+  await db.delete(productsTable).where(condition);
   res.sendStatus(204);
 });
 

@@ -3,8 +3,10 @@ import { useCart } from "@/context/CartContext";
 import { Button } from "@/components/ui/button";
 import { ArrowRight, ArrowLeft, Trash2, Plus, Minus, ShoppingCart } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import { useSEO } from "@/hooks/useSEO";
 
 export default function Cart() {
+  useSEO({ title: "Shopping Cart", noindex: true });
   const { items, removeItem, updateQty, subtotal, clearCart } = useCart();
   const [, setLocation] = useLocation();
   const { t } = useTranslation();

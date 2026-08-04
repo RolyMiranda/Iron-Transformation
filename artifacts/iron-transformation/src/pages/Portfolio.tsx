@@ -4,6 +4,7 @@ import { useListPortfolio } from "@workspace/api-client-react";
 import { ArrowRight, MapPin } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useSEO } from "@/hooks/useSEO";
+import { projectPath } from "@/lib/seoPaths";
 import { useTranslation } from "react-i18next";
 
 export default function Portfolio() {
@@ -86,7 +87,7 @@ export default function Portfolio() {
             </div>
           ) : (
             filtered?.map((project, idx) => (
-              <Link key={project.id} href={`/portfolio/${project.id}`}
+              <Link key={project.id} href={projectPath(project)}
                 className={`group block relative ${idx % 2 === 1 ? 'md:mt-24' : ''}`}>
                 <div className="relative aspect-[4/3] overflow-hidden bg-card border border-border mb-6">
                   {project.afterImages?.[0] ? (

@@ -15,6 +15,7 @@ export interface ErrorResponse {
 
 export interface Product {
   id: number;
+  slug?: string;
   name: string;
   category: string;
   style: string;
@@ -49,6 +50,7 @@ export interface Product {
 
 export interface PortfolioProject {
   id: number;
+  slug?: string;
   title: string;
   type: string;
   style: string;
@@ -63,6 +65,8 @@ export interface PortfolioProject {
   isAwarded: boolean;
   /** @nullable */
   relatedProductId?: number | null;
+  /** @nullable */
+  relatedProductSlug?: string | null;
 }
 
 export interface Quote {

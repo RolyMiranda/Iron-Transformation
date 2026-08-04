@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link } from "wouter";
 import { User, Package, FileText, MessageSquare, LogOut, ChevronRight, Clock, CheckCircle, Wrench, Ruler, DollarSign } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useSEO } from "@/hooks/useSEO";
 
 const PROJECT_STAGES = [
   { id: "quoted", label: "Quoted", icon: FileText },
@@ -42,6 +43,7 @@ const MOCK_ORDERS = [
 ];
 
 export default function Account() {
+  useSEO({ title: "Account", noindex: true });
   const [tab, setTab] = useState<"projects" | "orders" | "profile">("projects");
 
   const tabs = [

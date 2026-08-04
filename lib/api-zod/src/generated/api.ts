@@ -30,6 +30,7 @@ export const ListProductsQueryParams = zod.object({
 
 export const ListProductsResponseItem = zod.object({
   "id": zod.number(),
+  "slug": zod.string().optional(),
   "name": zod.string(),
   "category": zod.string(),
   "style": zod.string(),
@@ -59,6 +60,7 @@ export const ListProductsResponse = zod.array(ListProductsResponseItem)
  */
 export const GetFeaturedProductsResponseItem = zod.object({
   "id": zod.number(),
+  "slug": zod.string().optional(),
   "name": zod.string(),
   "category": zod.string(),
   "style": zod.string(),
@@ -84,14 +86,15 @@ export const GetFeaturedProductsResponse = zod.array(GetFeaturedProductsResponse
 
 
 /**
- * @summary Get a product by ID
+ * @summary Get a product by SEO slug
  */
 export const GetProductParams = zod.object({
-  "id": zod.coerce.number()
+  "slug": zod.coerce.string()
 })
 
 export const GetProductResponse = zod.object({
   "id": zod.number(),
+  "slug": zod.string().optional(),
   "name": zod.string(),
   "category": zod.string(),
   "style": zod.string(),
@@ -119,7 +122,7 @@ export const GetProductResponse = zod.object({
  * @summary Delete a product
  */
 export const DeleteProductParams = zod.object({
-  "id": zod.coerce.number()
+  "slug": zod.coerce.string()
 })
 
 export const DeleteProductResponse = zod.void()
@@ -135,6 +138,7 @@ export const ListPortfolioQueryParams = zod.object({
 
 export const ListPortfolioResponseItem = zod.object({
   "id": zod.number(),
+  "slug": zod.string().optional(),
   "title": zod.string(),
   "type": zod.string(),
   "style": zod.string(),
@@ -145,20 +149,22 @@ export const ListPortfolioResponseItem = zod.object({
   "beforeImages": zod.array(zod.string()),
   "afterImages": zod.array(zod.string()),
   "isAwarded": zod.boolean(),
-  "relatedProductId": zod.number().nullish()
+  "relatedProductId": zod.number().nullish(),
+  "relatedProductSlug": zod.string().nullish()
 })
 export const ListPortfolioResponse = zod.array(ListPortfolioResponseItem)
 
 
 /**
- * @summary Get a portfolio project
+ * @summary Get a portfolio project by SEO slug
  */
 export const GetPortfolioProjectParams = zod.object({
-  "id": zod.coerce.number()
+  "slug": zod.coerce.string()
 })
 
 export const GetPortfolioProjectResponse = zod.object({
   "id": zod.number(),
+  "slug": zod.string().optional(),
   "title": zod.string(),
   "type": zod.string(),
   "style": zod.string(),
@@ -169,7 +175,8 @@ export const GetPortfolioProjectResponse = zod.object({
   "beforeImages": zod.array(zod.string()),
   "afterImages": zod.array(zod.string()),
   "isAwarded": zod.boolean(),
-  "relatedProductId": zod.number().nullish()
+  "relatedProductId": zod.number().nullish(),
+  "relatedProductSlug": zod.string().nullish()
 })
 
 

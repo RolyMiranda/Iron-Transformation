@@ -1,10 +1,11 @@
-import { pgTable, text, serial, timestamp, boolean, integer, jsonb } from "drizzle-orm/pg-core";
+import { pgTable, text, serial, timestamp, boolean, integer, jsonb, uniqueIndex } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod/v4";
 
 export const portfolioTable = pgTable("portfolio_projects", {
   id: serial("id").primaryKey(),
   title: text("title").notNull(),
+  slug: text("slug"),
   type: text("type").notNull(),
   style: text("style").notNull(),
   material: text("material").notNull(),
@@ -17,7 +18,9 @@ export const portfolioTable = pgTable("portfolio_projects", {
   relatedProductId: integer("related_product_id"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow().$onUpdate(() => new Date()),
-});
+}, (table) => ({
+  slugUnique: uniqueIndex("portfolio_projects_slug_unique").on(table.slug),
+}));
 
 export const insertPortfolioSchema = createInsertSchema(portfolioTable).omit({ id: true, createdAt: true, updatedAt: true });
 export type InsertPortfolio = z.infer<typeof insertPortfolioSchema>;

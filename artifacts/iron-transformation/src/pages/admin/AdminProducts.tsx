@@ -23,7 +23,7 @@ export default function AdminProducts() {
   const handleDelete = (product: Product) => {
     if (!confirm(`Delete "${product.name}"? This cannot be undone.`)) return;
     deleteProduct.mutate(
-      { id: product.id },
+      { slug: product.slug ?? String(product.id) },
       {
         onSuccess: () => {
           toast({ title: "Product deleted", description: product.name });

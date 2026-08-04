@@ -323,20 +323,20 @@ export function useGetFeaturedProducts<TData = Awaited<ReturnType<typeof getFeat
 
 
 
-export const getGetProductUrl = (id: number,) => {
+export const getGetProductUrl = (slug: string,) => {
 
 
 
 
-  return `/api/products/${id}`
+  return `/api/products/${slug}`
 }
 
 /**
- * @summary Get a product by ID
+ * @summary Get a product by SEO slug
  */
-export const getProduct = async (id: number, options?: Parameters<typeof customFetch>[1]): Promise<Product> => {
+export const getProduct = async (slug: string, options?: Parameters<typeof customFetch>[1]): Promise<Product> => {
 
-  return customFetch<Product>(getGetProductUrl(id),
+  return customFetch<Product>(getGetProductUrl(slug),
   {
     ...options,
     method: 'GET'
@@ -349,29 +349,29 @@ export const getProduct = async (id: number, options?: Parameters<typeof customF
 
 
 
-export const getGetProductQueryKey = (id: number,) => {
+export const getGetProductQueryKey = (slug: string,) => {
     return [
-    `/api/products/${id}`
+    `/api/products/${slug}`
     ] as const;
     }
 
 
-export const getGetProductQueryOptions = <TData = Awaited<ReturnType<typeof getProduct>>, TError = ErrorType<ErrorResponse>>(id: number, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getProduct>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+export const getGetProductQueryOptions = <TData = Awaited<ReturnType<typeof getProduct>>, TError = ErrorType<ErrorResponse>>(slug: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getProduct>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
 
-  const queryKey =  queryOptions?.queryKey ?? getGetProductQueryKey(id);
+  const queryKey =  queryOptions?.queryKey ?? getGetProductQueryKey(slug);
 
 
 
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof getProduct>>> = ({ signal }) => getProduct(id, { signal, ...requestOptions });
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getProduct>>> = ({ signal }) => getProduct(slug, { signal, ...requestOptions });
 
 
 
 
 
-   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getProduct>>, TError, TData> & { queryKey: QueryKey }
+   return  { queryKey, queryFn, enabled: slug !== null && slug !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getProduct>>, TError, TData> & { queryKey: QueryKey }
 }
 
 export type GetProductQueryResult = NonNullable<Awaited<ReturnType<typeof getProduct>>>
@@ -379,15 +379,15 @@ export type GetProductQueryError = ErrorType<ErrorResponse>
 
 
 /**
- * @summary Get a product by ID
+ * @summary Get a product by SEO slug
  */
 
 export function useGetProduct<TData = Awaited<ReturnType<typeof getProduct>>, TError = ErrorType<ErrorResponse>>(
- id: number, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getProduct>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+ slug: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getProduct>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
 
  ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
 
-  const queryOptions = getGetProductQueryOptions(id,options)
+  const queryOptions = getGetProductQueryOptions(slug,options)
 
   const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
 
@@ -400,20 +400,20 @@ export function useGetProduct<TData = Awaited<ReturnType<typeof getProduct>>, TE
 
 
 
-export const getDeleteProductUrl = (id: number,) => {
+export const getDeleteProductUrl = (slug: string,) => {
 
 
 
 
-  return `/api/products/${id}`
+  return `/api/products/${slug}`
 }
 
 /**
  * @summary Delete a product
  */
-export const deleteProduct = async (id: number, options?: Parameters<typeof customFetch>[1]): Promise<void> => {
+export const deleteProduct = async (slug: string, options?: Parameters<typeof customFetch>[1]): Promise<void> => {
 
-  return customFetch<void>(getDeleteProductUrl(id),
+  return customFetch<void>(getDeleteProductUrl(slug),
   {
     ...options,
     method: 'DELETE'
@@ -427,8 +427,8 @@ export const deleteProduct = async (id: number, options?: Parameters<typeof cust
 
 
 export const getDeleteProductMutationOptions = <TError = ErrorType<unknown>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteProduct>>, TError,{id: number}, TContext>, request?: SecondParameter<typeof customFetch>}
-): UseMutationOptions<Awaited<ReturnType<typeof deleteProduct>>, TError,{id: number}, TContext> => {
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteProduct>>, TError,{slug: string}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteProduct>>, TError,{slug: string}, TContext> => {
 
 const mutationKey = ['deleteProduct'];
 const {mutation: mutationOptions, request: requestOptions} = options ?
@@ -440,10 +440,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteProduct>>, {id: number}> = (props) => {
-          const {id} = props ?? {};
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteProduct>>, {slug: string}> = (props) => {
+          const {slug} = props ?? {};
 
-          return  deleteProduct(id,requestOptions)
+          return  deleteProduct(slug,requestOptions)
         }
 
 
@@ -461,11 +461,11 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
  * @summary Delete a product
  */
 export const useDeleteProduct = <TError = ErrorType<unknown>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteProduct>>, TError,{id: number}, TContext>, request?: SecondParameter<typeof customFetch>}
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteProduct>>, TError,{slug: string}, TContext>, request?: SecondParameter<typeof customFetch>}
  ): UseMutationResult<
         Awaited<ReturnType<typeof deleteProduct>>,
         TError,
-        {id: number},
+        {slug: string},
         TContext
       > => {
       return useMutation(getDeleteProductMutationOptions(options));
@@ -555,20 +555,20 @@ export function useListPortfolio<TData = Awaited<ReturnType<typeof listPortfolio
 
 
 
-export const getGetPortfolioProjectUrl = (id: number,) => {
+export const getGetPortfolioProjectUrl = (slug: string,) => {
 
 
 
 
-  return `/api/portfolio/${id}`
+  return `/api/portfolio/${slug}`
 }
 
 /**
- * @summary Get a portfolio project
+ * @summary Get a portfolio project by SEO slug
  */
-export const getPortfolioProject = async (id: number, options?: Parameters<typeof customFetch>[1]): Promise<PortfolioProject> => {
+export const getPortfolioProject = async (slug: string, options?: Parameters<typeof customFetch>[1]): Promise<PortfolioProject> => {
 
-  return customFetch<PortfolioProject>(getGetPortfolioProjectUrl(id),
+  return customFetch<PortfolioProject>(getGetPortfolioProjectUrl(slug),
   {
     ...options,
     method: 'GET'
@@ -581,29 +581,29 @@ export const getPortfolioProject = async (id: number, options?: Parameters<typeo
 
 
 
-export const getGetPortfolioProjectQueryKey = (id: number,) => {
+export const getGetPortfolioProjectQueryKey = (slug: string,) => {
     return [
-    `/api/portfolio/${id}`
+    `/api/portfolio/${slug}`
     ] as const;
     }
 
 
-export const getGetPortfolioProjectQueryOptions = <TData = Awaited<ReturnType<typeof getPortfolioProject>>, TError = ErrorType<ErrorResponse>>(id: number, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getPortfolioProject>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+export const getGetPortfolioProjectQueryOptions = <TData = Awaited<ReturnType<typeof getPortfolioProject>>, TError = ErrorType<ErrorResponse>>(slug: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getPortfolioProject>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
 
-  const queryKey =  queryOptions?.queryKey ?? getGetPortfolioProjectQueryKey(id);
+  const queryKey =  queryOptions?.queryKey ?? getGetPortfolioProjectQueryKey(slug);
 
 
 
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof getPortfolioProject>>> = ({ signal }) => getPortfolioProject(id, { signal, ...requestOptions });
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getPortfolioProject>>> = ({ signal }) => getPortfolioProject(slug, { signal, ...requestOptions });
 
 
 
 
 
-   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getPortfolioProject>>, TError, TData> & { queryKey: QueryKey }
+   return  { queryKey, queryFn, enabled: slug !== null && slug !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getPortfolioProject>>, TError, TData> & { queryKey: QueryKey }
 }
 
 export type GetPortfolioProjectQueryResult = NonNullable<Awaited<ReturnType<typeof getPortfolioProject>>>
@@ -611,15 +611,15 @@ export type GetPortfolioProjectQueryError = ErrorType<ErrorResponse>
 
 
 /**
- * @summary Get a portfolio project
+ * @summary Get a portfolio project by SEO slug
  */
 
 export function useGetPortfolioProject<TData = Awaited<ReturnType<typeof getPortfolioProject>>, TError = ErrorType<ErrorResponse>>(
- id: number, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getPortfolioProject>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+ slug: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getPortfolioProject>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
 
  ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
 
-  const queryOptions = getGetPortfolioProjectQueryOptions(id,options)
+  const queryOptions = getGetPortfolioProjectQueryOptions(slug,options)
 
   const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
 

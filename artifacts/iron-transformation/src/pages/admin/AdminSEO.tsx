@@ -10,6 +10,12 @@ const BASE = import.meta.env.BASE_URL?.replace(/\/$/, "") || "";
 // ── types ─────────────────────────────────────────────────────────────────
 interface SeoPage {
   slug: string;
+  path: string;
+  category: string;
+  source?: string;
+  isDynamic?: boolean;
+  entityId?: number;
+  isConfigured?: boolean;
   pageTitle: string;
   metaTitle?: string | null;
   metaDescription?: string | null;
@@ -219,11 +225,12 @@ function PageEditor({
     setSaving(true);
     setSaveError(null);
     try {
-      const response = await fetch(`${BASE}/api/seo/pages/${form.slug}`, {
+      const response = await fetch(`${BASE}/api/seo/page`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         credentials: "include",
         body: JSON.stringify({
+          slug: form.slug,
           pageTitle: form.pageTitle,
           metaTitle: form.metaTitle ?? null,
           metaDescription: form.metaDescription ?? null,
@@ -267,7 +274,7 @@ function PageEditor({
       <div className="flex items-center justify-between">
         <div>
           <h2 className="text-xl font-bold text-foreground">{form.pageTitle}</h2>
-          <p className="text-sm text-muted-foreground">/{form.slug}</p>
+          <p className="text-sm text-muted-foreground">{form.path}</p>
         </div>
         <div className="flex items-center gap-3">
           {savedAt && (
@@ -960,6 +967,7 @@ export default function AdminSEO() {
   ];
 
   const selectedPage = pages.find((p) => p.slug === selectedSlug);
+  const categories = [...new Set(pages.map((page) => page.category || "Otras páginas"))];
 
   if (loading) {
     return (
@@ -1004,21 +1012,34 @@ export default function AdminSEO() {
         <div className="grid grid-cols-[220px_1fr] gap-6 items-start">
           {/* Page list */}
           <div className="bg-card border border-border rounded-lg overflow-hidden">
-            <div className="px-4 py-3 border-b border-border text-xs font-bold text-muted-foreground uppercase tracking-wider">Páginas</div>
-            <nav className="divide-y divide-border">
-              {pages.map((p) => {
-                const hasData = !!(p.metaTitle && p.metaDescription);
-                return (
-                  <button
-                    key={p.slug}
-                    onClick={() => setSelectedSlug(p.slug)}
-                    className={`w-full text-left px-4 py-3 flex items-center justify-between transition-colors ${selectedSlug === p.slug ? "bg-primary/10 text-primary" : "text-muted-foreground hover:bg-secondary hover:text-foreground"}`}
-                  >
-                    <span className="text-sm font-medium">{p.pageTitle}</span>
-                    <div className={`w-2 h-2 rounded-full ${hasData ? "bg-green-400" : "bg-muted-foreground/30"}`} />
-                  </button>
-                );
-              })}
+            <div className="px-4 py-3 border-b border-border">
+              <div className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Páginas del sitio</div>
+              <div className="text-[11px] text-muted-foreground mt-1">{pages.length} rutas configurables</div>
+            </div>
+            <nav className="divide-y divide-border max-h-[calc(100vh-260px)] overflow-y-auto">
+              {categories.map((category) => (
+                <div key={category}>
+                  <div className="px-4 py-2 bg-secondary/40 text-[10px] font-bold text-muted-foreground uppercase tracking-widest sticky top-0">
+                    {category}
+                  </div>
+                  {pages.filter((page) => (page.category || "Otras páginas") === category).map((p) => {
+                    const hasData = Boolean(p.isConfigured || (p.metaTitle && p.metaDescription));
+                    return (
+                      <button
+                        key={p.slug}
+                        onClick={() => setSelectedSlug(p.slug)}
+                        className={`w-full text-left px-4 py-3 transition-colors ${selectedSlug === p.slug ? "bg-primary/10 text-primary" : "text-muted-foreground hover:bg-secondary hover:text-foreground"}`}
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-sm font-medium truncate">{p.pageTitle}</span>
+                          <div className={`w-2 h-2 rounded-full shrink-0 ${hasData ? "bg-green-400" : "bg-muted-foreground/30"}`} />
+                        </div>
+                        <div className="text-[11px] text-muted-foreground truncate mt-1">{p.path}</div>
+                      </button>
+                    );
+                  })}
+                </div>
+              ))}
             </nav>
           </div>
 

@@ -3,9 +3,11 @@ import { Link, useLocation } from "wouter";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { ArrowRight, Loader2, Eye, EyeOff } from "lucide-react";
+import { useSEO } from "@/hooks/useSEO";
 const logoPath = "/favicon.svg";
 
 export default function Register() {
+  useSEO({ title: "Create Account", noindex: true });
   const [, setLocation] = useLocation();
   const [form, setForm] = useState({ name: "", email: "", phone: "", password: "", confirm: "" });
   const [showPw, setShowPw] = useState(false);

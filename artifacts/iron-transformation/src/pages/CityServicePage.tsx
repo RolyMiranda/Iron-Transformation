@@ -2,6 +2,7 @@ import { Link, useParams } from "wouter";
 import { ArrowRight, MapPin, Star } from "lucide-react";
 import { useListPortfolio } from "@workspace/api-client-react";
 import { useSEO } from "@/hooks/useSEO";
+import { projectPath } from "@/lib/seoPaths";
 
 const CITY_DATA: Record<string, { name: string; county: string; intro: string }> = {
   clearwater: {
@@ -120,7 +121,7 @@ export default function CityServicePage() {
   useSEO({
     title: `Custom Ironwork in ${cityName}, FL`,
     description: `${city?.intro ?? `Custom iron fabrication and installation serving ${cityName}, Florida.`} Get a free on-site estimate from Iron Transformation.`,
-    canonical: `https://irontransformation.com/city/${citySlug}`,
+    seoSlug: `services/${citySlug}`,
   });
 
   return (
@@ -181,7 +182,7 @@ export default function CityServicePage() {
           ) : projects?.length ? (
             <div className="grid md:grid-cols-2 gap-8">
               {projects.map((project) => (
-                <Link key={project.id} href={`/portfolio/${project.id}`} className="group block">
+                <Link key={project.id} href={projectPath(project)} className="group block">
                   <div className="relative aspect-[4/3] overflow-hidden border border-border bg-card">
                     {project.afterImages?.[0] && (
                       <img src={project.afterImages[0]} alt={`${project.title} custom ironwork in ${cityName}`} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700" />

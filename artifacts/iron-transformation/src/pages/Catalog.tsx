@@ -5,6 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Search, ArrowRight, CalendarCheck, ShoppingBag } from "lucide-react";
 import { useSEO } from "@/hooks/useSEO";
 import { useTranslation } from "react-i18next";
+import { productPath } from "@/lib/seoPaths";
 
 export default function Catalog() {
   const { t } = useTranslation();
@@ -103,7 +104,7 @@ export default function Catalog() {
             </div>
           ) : (
             products.map((product) => (
-              <Link key={product.id} href={`/catalog/${product.id}`}
+              <Link key={product.id} href={productPath(product)}
                 className="group flex flex-col bg-card border border-border hover:border-primary/50 transition-colors">
                 <div className="relative aspect-[4/5] overflow-hidden bg-secondary/30">
                   {product.imageUrls?.[0] ? (

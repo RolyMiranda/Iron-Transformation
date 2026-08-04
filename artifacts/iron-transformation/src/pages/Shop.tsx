@@ -6,9 +6,15 @@ import { useToast } from "@/hooks/use-toast";
 import { ShoppingCart, Check, ArrowRight, Search, Package } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { useTranslation } from "react-i18next";
+import { useSEO } from "@/hooks/useSEO";
+import { productPath } from "@/lib/seoPaths";
 
 export default function Shop() {
   const { t } = useTranslation();
+  useSEO({
+    title: "Shop the Collection",
+    description: "Shop Iron Transformation's ready-to-order collection of premium ironwork, designed and fabricated in Florida.",
+  });
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("");
   const [addedIds, setAddedIds] = useState<Set<number>>(new Set());
@@ -103,7 +109,7 @@ export default function Shop() {
         ) : (
           <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
             {products.map((p) => (
-              <Link key={p.id} href={`/catalog/${p.id}`} className="group flex flex-col bg-card border border-border hover:border-primary/50 transition-all">
+              <Link key={p.id} href={productPath(p)} className="group flex flex-col bg-card border border-border hover:border-primary/50 transition-all">
                 <div className="aspect-square relative overflow-hidden bg-secondary/30">
                   {p.imageUrls?.[0] ? (
                     <img src={p.imageUrls[0]} alt={p.name}

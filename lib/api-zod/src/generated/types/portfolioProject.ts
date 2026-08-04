@@ -8,6 +8,7 @@
 
 export interface PortfolioProject {
   id: number;
+  slug?: string;
   title: string;
   type: string;
   style: string;
@@ -22,4 +23,6 @@ export interface PortfolioProject {
   isAwarded: boolean;
   /** @nullable */
   relatedProductId?: number | null;
+  /** @nullable */
+  relatedProductSlug?: string | null;
 }

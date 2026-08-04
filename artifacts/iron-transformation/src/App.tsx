@@ -122,7 +122,7 @@ function Router() {
       <Route path="/catalog">
         {() => <LayoutWrapper path="/catalog"><Catalog /></LayoutWrapper>}
       </Route>
-      <Route path="/catalog/:id">
+      <Route path="/catalog/:slug">
         {() => <LayoutWrapper path="/catalog"><ProductDetail /></LayoutWrapper>}
       </Route>
       <Route path="/portfolio">
@@ -137,7 +137,7 @@ function Router() {
       <Route path="/track-order">
         {() => <LayoutWrapper path="/track-order"><TrackOrder /></LayoutWrapper>}
       </Route>
-      <Route path="/portfolio/:id">
+      <Route path="/portfolio/:slug">
         {() => <LayoutWrapper path="/portfolio"><ProjectDetail /></LayoutWrapper>}
       </Route>
       <Route path="/services/:city">

@@ -3,9 +3,11 @@ import { Link, useLocation } from "wouter";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { ArrowRight, Loader2, Eye, EyeOff } from "lucide-react";
+import { useSEO } from "@/hooks/useSEO";
 const logoPath = "/favicon.svg";
 
 export default function Login() {
+  useSEO({ title: "Sign In", noindex: true });
   const [, setLocation] = useLocation();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");

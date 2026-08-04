@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { ArrowRight, ArrowUpRight, ShieldCheck, Hammer, Ruler, Star, MapPin, Phone, Clock, CheckCircle2, ChevronRight } from "lucide-react";
 import { useGetFeaturedProducts, useListTestimonials } from "@workspace/api-client-react";
 import { useSEO } from "@/hooks/useSEO";
+import { productPath } from "@/lib/seoPaths";
 import { useTranslation } from "react-i18next";
 import { trackEvent } from "@/lib/analytics";
 
@@ -304,7 +305,7 @@ export default function Home() {
             {isShopProductsLoading ? (
               [1, 2, 3].map((i) => <div key={i} className="aspect-[4/5] bg-secondary animate-pulse" />)
             ) : homeShopProducts?.slice(0, 3).map((product) => (
-                <Link key={product.id} href={`/catalog/${product.id}`} className="group block relative overflow-hidden bg-secondary aspect-[4/5] border border-border">
+                <Link key={product.id} href={productPath(product)} className="group block relative overflow-hidden bg-secondary aspect-[4/5] border border-border">
                   {product.imageUrls?.[0] && (
                     <img src={product.imageUrls[0]} alt={product.name} className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-105 opacity-80 group-hover:opacity-100 grayscale-[20%] group-hover:grayscale-0" />
                   )}

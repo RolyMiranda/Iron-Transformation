@@ -1,11 +1,13 @@
 import { useEffect, useState } from "react";
 import { useParams, useLocation } from "wouter";
 import { Star, ArrowRight, Loader2, CheckCircle2 } from "lucide-react";
+import { useSEO } from "@/hooks/useSEO";
 
 const BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
 
 export default function ReviewPage() {
   const { token } = useParams<{ token: string }>();
+  useSEO({ title: "Customer Review", noindex: true, seoSlug: "review/:token" });
   const [, setLocation] = useLocation();
   const [request, setRequest] = useState<any>(null);
   const [settings, setSettings] = useState<any>(null);

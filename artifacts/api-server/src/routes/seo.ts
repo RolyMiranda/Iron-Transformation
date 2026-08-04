@@ -10,6 +10,7 @@ import {
 } from "@workspace/db";
 import { adminAuth } from "../middleware/adminAuth";
 import { streamCompletion, callCompletion } from "../lib/aiProvider";
+import { slugify } from "../lib/seoSlug";
 
 const router: IRouter = Router();
 
@@ -39,23 +40,184 @@ const DEFAULT_BUSINESS_PROFILE = {
   ],
 };
 
-// ── Predefined pages ─────────────────────────────────────────────────────────
-const DEFAULT_PAGES = [
-  { slug: "home", pageTitle: "Home", h1: "Forged in Fire. Built for Generations." },
-  { slug: "catalog", pageTitle: "Product Catalog", h1: "Iron Railings, Gates & Doors" },
-  { slug: "portfolio", pageTitle: "Portfolio", h1: "Our Work Across Tampa Bay" },
-  { slug: "quote", pageTitle: "Get a Quote", h1: "Request a Free Estimate" },
-  { slug: "checkout", pageTitle: "Checkout", h1: null },
-  { slug: "about", pageTitle: "About Us", h1: "Tampa Bay's Premier Iron Fabricators" },
+// ── SEO page catalog ─────────────────────────────────────────────────────────
+// This is the source of truth for routes that are not backed by a database
+// record. Database-backed routes (products, projects and city pages) are
+// appended dynamically below, so new content automatically appears in the
+// admin SEO manager without a second manual registration step.
+const STATIC_SEO_PAGES = [
+  { slug: "home", path: "/", pageTitle: "Home", category: "Páginas principales", h1: "Forged in Fire. Built for Generations." },
+  { slug: "shop", path: "/shop", pageTitle: "Shop", category: "Páginas principales", h1: "The Iron Transformation Collection" },
+  { slug: "catalog", path: "/catalog", pageTitle: "Product Catalog", category: "Páginas principales", h1: "Iron Railings, Gates & Doors" },
+  { slug: "portfolio", path: "/portfolio", pageTitle: "Portfolio", category: "Páginas principales", h1: "Our Work Across Tampa Bay" },
+  { slug: "about", path: "/about", pageTitle: "About Us", category: "Páginas principales", h1: "Tampa Bay's Premier Iron Fabricators" },
+  { slug: "help", path: "/help", pageTitle: "Help & FAQ", category: "Páginas principales", h1: "How Can We Help?" },
+  { slug: "track-order", path: "/track-order", pageTitle: "Track Order", category: "Páginas principales", h1: "Track Your Order" },
+  { slug: "quote", path: "/quote", pageTitle: "Get a Quote", category: "Conversiones", h1: "Request a Free Estimate" },
+  { slug: "cart", path: "/cart", pageTitle: "Cart", category: "Conversiones", h1: "Your Cart", robotsDirective: "noindex, follow" },
+  { slug: "checkout", path: "/checkout", pageTitle: "Checkout", category: "Conversiones", h1: "Checkout", robotsDirective: "noindex, follow" },
+  { slug: "account", path: "/account", pageTitle: "Account", category: "Cuenta", h1: "Your Account", robotsDirective: "noindex, nofollow" },
+  { slug: "login", path: "/login", pageTitle: "Sign In", category: "Cuenta", h1: "Sign In", robotsDirective: "noindex, nofollow" },
+  { slug: "register", path: "/register", pageTitle: "Create Account", category: "Cuenta", h1: "Create Account", robotsDirective: "noindex, nofollow" },
+  { slug: "review/:token", path: "/review/:token", pageTitle: "Customer Review", category: "Sistema", h1: "Share Your Experience", robotsDirective: "noindex, nofollow" },
 ];
+
+const CITY_SEO_PAGES = [
+  ["clearwater", "Clearwater", "Pinellas County"],
+  ["tampa", "Tampa", "Hillsborough County"],
+  ["st-petersburg", "St. Petersburg", "Pinellas County"],
+  ["orlando", "Orlando", "Orange County"],
+  ["jacksonville", "Jacksonville", "Duval County"],
+  ["miami", "Miami", "Miami-Dade County"],
+  ["fort-lauderdale", "Fort Lauderdale", "Broward County"],
+  ["naples", "Naples", "Collier County"],
+  ["fort-myers", "Fort Myers", "Lee County"],
+  ["sarasota", "Sarasota", "Sarasota County"],
+  ["lakeland", "Lakeland", "Polk County"],
+  ["gainesville", "Gainesville", "Alachua County"],
+  ["ocala", "Ocala", "Marion County"],
+  ["daytona-beach", "Daytona Beach", "Volusia County"],
+  ["brandon", "Brandon", "Hillsborough County"],
+  ["wesley-chapel", "Wesley Chapel", "Pasco County"],
+  ["new-port-richey", "New Port Richey", "Pasco County"],
+  ["riverview", "Riverview", "Hillsborough County"],
+  ["lutz", "Lutz", "Hillsborough County"],
+  ["land-o-lakes", "Land O Lakes", "Pasco County"],
+  ["sun-city-center", "Sun City Center", "Hillsborough County"],
+] as const;
+
+type SeoCatalogEntry = {
+  slug: string;
+  path: string;
+  pageTitle: string;
+  category: string;
+  h1?: string | null;
+  robotsDirective?: string;
+  isDynamic?: boolean;
+  source?: string;
+  entityId?: number;
+  defaultMetaTitle?: string;
+  defaultMetaDescription?: string;
+  defaultOgImage?: string | null;
+};
+
+function cityCatalogEntries(): SeoCatalogEntry[] {
+  return CITY_SEO_PAGES.map(([slug, name, county]) => ({
+    slug: `services/${slug}`,
+    path: `/services/${slug}`,
+    pageTitle: `${name} Service Area`,
+    category: "Páginas locales",
+    h1: `Custom Ironwork in ${name}`,
+    isDynamic: true,
+    source: "city",
+    defaultMetaTitle: `Custom Ironwork in ${name}, FL | Iron Transformation`,
+    defaultMetaDescription: `Custom iron gates, railings, doors, fences, and architectural metalwork for ${name}, Florida. Serving ${county} with free estimates.`,
+  }));
+}
+
+function staticCatalogEntries(): SeoCatalogEntry[] {
+  return STATIC_SEO_PAGES.map((page) => ({
+    ...page,
+    robotsDirective: page.robotsDirective ?? "index, follow",
+    source: "static",
+  }));
+}
+
+function mergeSeoRow(entry: SeoCatalogEntry, row?: typeof seoPagesTable.$inferSelect) {
+  return {
+    ...entry,
+    ...(row ?? {}),
+    pageTitle: row?.pageTitle || entry.pageTitle,
+    h1: row?.h1 ?? entry.h1 ?? null,
+    robotsDirective: row?.robotsDirective || entry.robotsDirective || "index, follow",
+    isConfigured: Boolean(row),
+  };
+}
+
+async function buildSeoCatalog() {
+  const [rows, products, projects] = await Promise.all([
+    db.select().from(seoPagesTable),
+    db.select().from(productsTable),
+    db.select().from(portfolioTable),
+  ]);
+  const bySlug = new Map(rows.map((row) => [row.slug, row]));
+  const entries: SeoCatalogEntry[] = [
+    ...staticCatalogEntries(),
+    ...cityCatalogEntries(),
+    ...products.map((product): SeoCatalogEntry => ({
+      slug: `catalog/${product.slug || slugify(product.name)}`,
+      path: `/catalog/${product.slug || slugify(product.name)}`,
+      pageTitle: product.name,
+      category: "Productos",
+      h1: product.name,
+      isDynamic: true,
+      source: "product",
+      entityId: product.id,
+      robotsDirective: product.isActive ? "index, follow" : "noindex, nofollow",
+      defaultMetaTitle: `${product.name} | Custom Ironwork | Iron Transformation`,
+      defaultMetaDescription: product.description || `Explore ${product.name}, custom ${product.category.toLowerCase()} fabricated by Iron Transformation in Florida.`,
+      defaultOgImage: product.imageUrls?.[0] ?? null,
+    })),
+    ...projects.map((project): SeoCatalogEntry => ({
+      slug: `portfolio/${project.slug || slugify(project.title)}`,
+      path: `/portfolio/${project.slug || slugify(project.title)}`,
+      pageTitle: project.title,
+      category: "Portfolio",
+      h1: project.title,
+      isDynamic: true,
+      source: "portfolio",
+      entityId: project.id,
+      defaultMetaTitle: `${project.title} | Custom Ironwork Portfolio | Iron Transformation`,
+      defaultMetaDescription: project.description || `See ${project.title}, a custom ${project.type.toLowerCase()} project in ${project.city}, Florida.`,
+      defaultOgImage: project.afterImages?.[0] ?? null,
+    })),
+  ];
+
+  // Keep manually saved SEO records visible even if a future content type is
+  // not yet known by this catalog. This prevents an editor's saved work from
+  // disappearing from the admin panel.
+  const known = new Set(entries.map((entry) => entry.slug));
+  for (const row of rows) {
+    if (!known.has(row.slug)) {
+      entries.push({
+        slug: row.slug,
+        path: `/${row.slug}`,
+        pageTitle: row.pageTitle || row.slug,
+        category: "Otras páginas",
+        source: "saved",
+      });
+    }
+  }
+
+  return { entries, bySlug };
+}
+
+function defaultSeoPayload(entry: SeoCatalogEntry) {
+  return {
+    metaTitle: entry.defaultMetaTitle ?? `${entry.pageTitle} | Iron Transformation – Clearwater, FL`,
+    metaDescription: entry.defaultMetaDescription ?? null,
+    ogTitle: entry.defaultMetaTitle ?? entry.pageTitle,
+    ogDescription: entry.defaultMetaDescription ?? null,
+    ogImage: entry.defaultOgImage ?? null,
+    canonical: `https://irontransformation.com${entry.path.replace(":token", "")}`,
+  };
+}
 
 // ── Public: sitemap (no auth) ─────────────────────────────────────────────
 router.get("/seo/sitemap", async (req, res): Promise<void> => {
   const [settings] = await db.select().from(seoSettingsTable);
   const siteUrl = settings?.siteUrl?.replace(/\/$/, "") || "https://yourdomain.com";
 
-  const products = await db.select({ id: productsTable.id, updatedAt: productsTable.updatedAt }).from(productsTable);
-  const portfolio = await db.select({ id: portfolioTable.id, updatedAt: portfolioTable.updatedAt }).from(portfolioTable);
+  const products = await db.select({
+    name: productsTable.name,
+    slug: productsTable.slug,
+    updatedAt: productsTable.updatedAt,
+  }).from(productsTable);
+  const portfolio = await db.select({
+    title: portfolioTable.title,
+    slug: portfolioTable.slug,
+    updatedAt: portfolioTable.updatedAt,
+  }).from(portfolioTable);
 
   const now = new Date().toISOString().split("T")[0];
 
@@ -67,22 +229,32 @@ router.get("/seo/sitemap", async (req, res): Promise<void> => {
   ];
 
   const productUrls = products.map((p) => ({
-    loc: `${siteUrl}/product/${p.id}`,
+    loc: `${siteUrl}/catalog/${p.slug || slugify(p.name)}`,
     priority: "0.7",
     changefreq: "monthly",
     lastmod: p.updatedAt?.toISOString().split("T")[0] ?? now,
   }));
 
   const portfolioUrls = portfolio.map((p) => ({
-    loc: `${siteUrl}/portfolio/${p.id}`,
+    loc: `${siteUrl}/portfolio/${p.slug || slugify(p.title)}`,
     priority: "0.6",
     changefreq: "monthly",
     lastmod: p.updatedAt?.toISOString().split("T")[0] ?? now,
   }));
 
-  const allUrls = [...staticUrls, ...productUrls, ...portfolioUrls].map(
-    (u) =>
-      `  <url>\n    <loc>${u.loc}</loc>\n    <changefreq>${u.changefreq}</changefreq>\n    <priority>${u.priority}</priority>${u.lastmod ? `\n    <lastmod>${u.lastmod}</lastmod>` : ""}\n  </url>`
+  const cityUrls = cityCatalogEntries().map((city) => ({
+    loc: `${siteUrl}${city.path}`,
+    priority: "0.7",
+    changefreq: "monthly",
+  }));
+
+  const allUrls = [
+    ...staticUrls,
+    ...productUrls,
+    ...portfolioUrls,
+    ...cityUrls,
+  ].map((u: { loc: string; priority: string; changefreq: string; lastmod?: string }) =>
+    `  <url>\n    <loc>${u.loc}</loc>\n    <changefreq>${u.changefreq}</changefreq>\n    <priority>${u.priority}</priority>${u.lastmod ? `\n    <lastmod>${u.lastmod}</lastmod>` : ""}\n  </url>`
   );
 
   const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${allUrls.join("\n")}\n</urlset>`;
@@ -106,6 +278,37 @@ router.get("/seo/business-profile", async (_req, res): Promise<void> => {
   });
 });
 
+// ── Public: metadata for the current page (no auth) ─────────────────────────
+// The frontend passes the route slug (home, catalog/product-name, services/tampa, ...)
+// and receives saved values merged with safe content-based defaults.
+router.get("/seo/page-metadata", async (req, res): Promise<void> => {
+  const rawSlug = typeof req.query.slug === "string" ? req.query.slug.trim() : "";
+  if (!rawSlug) {
+    res.status(400).json({ error: "slug is required" });
+    return;
+  }
+
+  const { entries, bySlug } = await buildSeoCatalog();
+  const entry = entries.find((item) => item.slug === rawSlug);
+  if (!entry) {
+    res.status(404).json({ error: "SEO page not found" });
+    return;
+  }
+
+  const [settings] = await db.select().from(seoSettingsTable);
+  const defaults = defaultSeoPayload(entry);
+  const row = bySlug.get(rawSlug);
+  res.json({
+    slug: entry.slug,
+    path: entry.path,
+    pageTitle: entry.pageTitle,
+    ...defaults,
+    ...(row ?? {}),
+    robotsDirective: row?.robotsDirective || entry.robotsDirective || "index, follow",
+    canonical: row?.canonical || defaults.canonical.replace("https://irontransformation.com", settings?.siteUrl?.replace(/\/$/, "") || "https://irontransformation.com"),
+  });
+});
+
 // ── Public: lightweight presentation settings used by the document head/home ─
 router.get("/seo/public-settings", async (_req, res): Promise<void> => {
   const [settings] = await db.select({
@@ -121,29 +324,51 @@ router.get("/seo/public-settings", async (_req, res): Promise<void> => {
 // ── Admin: all SEO management endpoints (require auth) ────────────────────
 
 router.get("/seo/pages", adminAuth, async (_req, res): Promise<void> => {
-  const rows = await db.select().from(seoPagesTable);
-  const bySlug = Object.fromEntries(rows.map((r) => [r.slug, r]));
-  const pages = DEFAULT_PAGES.map((p) =>
-    bySlug[p.slug]
-      ? bySlug[p.slug]
-      : { ...p, id: null, metaTitle: null, metaDescription: null, keywords: null,
-          ogTitle: null, ogDescription: null, ogImage: null, canonical: null,
-          robotsDirective: "index, follow", schemaMarkup: null, customNotes: null, updatedAt: null }
-  );
+  const { entries, bySlug } = await buildSeoCatalog();
+  const pages = entries.map((entry) => ({
+    ...mergeSeoRow(entry, bySlug.get(entry.slug)),
+    ...defaultSeoPayload(entry),
+    ...(() => {
+      const row = bySlug.get(entry.slug);
+      return row ? {
+        ...row,
+        pageTitle: row.pageTitle || entry.pageTitle,
+        h1: row.h1 ?? entry.h1 ?? null,
+        robotsDirective: row.robotsDirective || entry.robotsDirective || "index, follow",
+      } : {
+        id: null,
+        pageTitle: entry.pageTitle,
+        metaTitle: defaultSeoPayload(entry).metaTitle,
+        metaDescription: defaultSeoPayload(entry).metaDescription,
+        keywords: null,
+        ogTitle: defaultSeoPayload(entry).ogTitle,
+        ogDescription: defaultSeoPayload(entry).ogDescription,
+        ogImage: defaultSeoPayload(entry).ogImage,
+        canonical: defaultSeoPayload(entry).canonical,
+        robotsDirective: entry.robotsDirective || "index, follow",
+        schemaMarkup: null,
+        h1: entry.h1 ?? null,
+        customNotes: null,
+        updatedAt: null,
+      };
+    })(),
+  }));
   res.json(pages);
 });
 
 router.get("/seo/pages/:slug", adminAuth, async (req, res): Promise<void> => {
   const slug = Array.isArray(req.params.slug) ? req.params.slug[0] : req.params.slug;
-  const [page] = await db
-    .select()
-    .from(seoPagesTable)
-    .where(eq(seoPagesTable.slug, slug));
-  if (!page) {
+  const { entries, bySlug } = await buildSeoCatalog();
+  const entry = entries.find((item) => item.slug === slug);
+  if (!entry) {
     res.status(404).json({ error: "Page not found" });
     return;
   }
-  res.json(page);
+  res.json({
+    ...mergeSeoRow(entry, bySlug.get(slug)),
+    ...defaultSeoPayload(entry),
+    ...(bySlug.get(slug) ?? {}),
+  });
 });
 
 router.patch("/seo/pages/:slug", adminAuth, async (req, res): Promise<void> => {
@@ -168,7 +393,13 @@ router.patch("/seo/pages/:slug", adminAuth, async (req, res): Promise<void> => {
       .map((field) => [field, req.body[field] ?? null]),
   );
 
-  const [existing] = await db.select().from(seoPagesTable).where(eq(seoPagesTable.slug, slug));
+  const { entries, bySlug } = await buildSeoCatalog();
+  const entry = entries.find((item) => item.slug === slug);
+  if (!entry) {
+    res.status(404).json({ error: "Page not found" });
+    return;
+  }
+  const existing = bySlug.get(slug);
   if (existing) {
     const [updated] = await db
       .update(seoPagesTable)
@@ -177,9 +408,61 @@ router.patch("/seo/pages/:slug", adminAuth, async (req, res): Promise<void> => {
       .returning();
     res.json(updated);
   } else {
-    const [created] = await db.insert(seoPagesTable).values({ slug, ...values }).returning();
+    const [created] = await db.insert(seoPagesTable).values({
+      slug,
+      pageTitle: entry.pageTitle,
+      robotsDirective: entry.robotsDirective || "index, follow",
+      ...values,
+    }).returning();
     res.json(created);
   }
+});
+
+// Slugs for dynamic pages contain a slash (catalog/product-name, portfolio/project-name). Keep a
+// body-based mutation endpoint so those identifiers are never truncated by
+// Express path parameters.
+router.patch("/seo/page", adminAuth, async (req, res): Promise<void> => {
+  const slug = typeof req.body?.slug === "string" ? req.body.slug.trim() : "";
+  if (!slug) {
+    res.status(400).json({ error: "slug is required" });
+    return;
+  }
+
+  const editableFields = [
+    "pageTitle", "metaTitle", "metaDescription", "keywords", "ogTitle",
+    "ogDescription", "ogImage", "canonical", "robotsDirective",
+    "schemaMarkup", "h1", "customNotes",
+  ] as const;
+  const values = Object.fromEntries(
+    editableFields
+      .filter((field) => Object.prototype.hasOwnProperty.call(req.body ?? {}, field))
+      .map((field) => [field, req.body[field] ?? null]),
+  );
+
+  const { entries, bySlug } = await buildSeoCatalog();
+  const entry = entries.find((item) => item.slug === slug);
+  if (!entry) {
+    res.status(404).json({ error: "Page not found" });
+    return;
+  }
+
+  const existing = bySlug.get(slug);
+  if (existing) {
+    const [updated] = await db.update(seoPagesTable)
+      .set(values)
+      .where(eq(seoPagesTable.id, existing.id))
+      .returning();
+    res.json(updated);
+    return;
+  }
+
+  const [created] = await db.insert(seoPagesTable).values({
+    slug,
+    pageTitle: entry.pageTitle,
+    robotsDirective: entry.robotsDirective || "index, follow",
+    ...values,
+  }).returning();
+  res.json(created);
 });
 
 router.get("/seo/settings", adminAuth, async (_req, res): Promise<void> => {

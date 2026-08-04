@@ -1,25 +1,30 @@
-import { useParams, Link } from "wouter";
+import { useParams, Link, useLocation } from "wouter";
 import { useGetPortfolioProject } from "@workspace/api-client-react";
 import { ArrowLeft, MapPin, Hammer } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useEffect } from "react";
 import { useSEO } from "@/hooks/useSEO";
 import { trackEvent } from "@/lib/analytics";
+import { productPath } from "@/lib/seoPaths";
 
 export default function ProjectDetail() {
-  const { id } = useParams<{ id: string }>();
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const { data: project, isLoading } = useGetPortfolioProject(Number(id), { query: { enabled: !!id } as any });
+  const { slug } = useParams<{ slug: string }>();
+  const { data: project, isLoading } = useGetPortfolioProject(slug ?? "", { query: { enabled: !!slug } as any });
+  const [, setLocation] = useLocation();
   const { t } = useTranslation();
 
   useEffect(() => {
     if (project) trackEvent("portfolio_view", { projectId: project.id, city: project.city });
   }, [project]);
 
+  useEffect(() => {
+    if (project?.slug && project.slug !== slug) setLocation(`/portfolio/${project.slug}`);
+  }, [project?.slug, setLocation, slug]);
+
   useSEO({
     title: project ? `${project.title} – Custom Ironwork in ${project.city}` : "Ironwork Case Study",
     description: project?.description ?? `See the before and after transformation for ${project?.title ?? "this custom ironwork project"} in ${project?.city ?? "Florida"}.`,
-    canonical: project ? `https://irontransformation.com/portfolio/${project.id}` : undefined,
+    seoSlug: project?.slug ? `portfolio/${project.slug}` : slug ? `portfolio/${slug}` : undefined,
   });
 
   if (isLoading) {
@@ -74,7 +79,7 @@ export default function ProjectDetail() {
                 {project.relatedProductId && (
                   <div className="pt-6 border-t border-border">
                     <div className="text-xs text-muted-foreground uppercase tracking-widest mb-3">{t("projectDetail.based_on")}</div>
-                    <Link href={`/catalog/${project.relatedProductId}`} className="text-primary hover:underline font-bold flex items-center gap-2">
+                    <Link href={project.relatedProductSlug ? `/catalog/${project.relatedProductSlug}` : "/catalog"} className="text-primary hover:underline font-bold flex items-center gap-2">
                       {t("projectDetail.view_product")} <ArrowLeft className="w-4 h-4 rotate-180" />
                     </Link>
                   </div>

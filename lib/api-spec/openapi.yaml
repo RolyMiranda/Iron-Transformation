@@ -85,16 +85,16 @@ paths:
                 items:
                   $ref: "#/components/schemas/Product"
 
-  /products/{id}:
+  /products/{slug}:
     get:
       operationId: getProduct
       tags: [products]
-      summary: Get a product by ID
+      summary: Get a product by SEO slug
       parameters:
-        - name: id
+        - name: slug
           in: path
           required: true
-          schema: { type: number }
+          schema: { type: string }
       responses:
         "200":
           description: Product
@@ -113,10 +113,10 @@ paths:
       tags: [products]
       summary: Delete a product
       parameters:
-        - name: id
+        - name: slug
           in: path
           required: true
-          schema: { type: number }
+          schema: { type: string }
       responses:
         "204":
           description: Deleted
@@ -144,16 +144,16 @@ paths:
                 items:
                   $ref: "#/components/schemas/PortfolioProject"
 
-  /portfolio/{id}:
+  /portfolio/{slug}:
     get:
       operationId: getPortfolioProject
       tags: [portfolio]
-      summary: Get a portfolio project
+      summary: Get a portfolio project by SEO slug
       parameters:
-        - name: id
+        - name: slug
           in: path
           required: true
-          schema: { type: number }
+          schema: { type: string }
       responses:
         "200":
           description: Portfolio project
@@ -653,6 +653,8 @@ components:
       properties:
         id:
           type: number
+        slug:
+          type: string
         name:
           type: string
         category:
@@ -702,6 +704,8 @@ components:
       properties:
         id:
           type: number
+        slug:
+          type: string
         title:
           type: string
         type:
@@ -728,6 +732,8 @@ components:
           type: boolean
         relatedProductId:
           type: ["number", "null"]
+        relatedProductSlug:
+          type: ["string", "null"]
       required: [id, title, type, style, material, city, beforeImages, afterImages, isAwarded]
 
     Quote:
