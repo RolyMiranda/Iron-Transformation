@@ -1,0 +1,279 @@
+import { useEffect, useMemo, useState } from "react";
+import {
+  AlertTriangle, CheckCircle2, Edit3, Mail, Plus, Save, Send, ShieldCheck,
+  Trash2, Users, XCircle,
+} from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { useToast } from "@/hooks/use-toast";
+
+const BASE = import.meta.env.BASE_URL?.replace(/\/$/, "") || "";
+
+type Contact = {
+  id: number; email: string; name: string | null; company: string | null;
+  city: string | null; state: string; source: string; sourceUrl: string | null;
+  consentStatus: "subscribed" | "unknown" | "unsubscribed"; consentSource: string | null;
+  createdAt: string;
+};
+type Template = { id: number; name: string; subject: string; preheader: string | null; htmlBody: string; textBody: string | null; category: string; isSystem: boolean };
+type Campaign = { id: number; name: string; subject: string; htmlBody: string; textBody: string | null; status: string; audience: string; totalRecipients: number; deliveredCount: number; failedCount: number; createdAt: string };
+type Overview = { contacts: Contact[]; templates: Template[]; campaigns: Campaign[]; email: { provider: "resend" | "smtp"; configured: boolean; confirmed: boolean; fromAddress: string | null; host: string | null } };
+
+const emptyContact = { email: "", name: "", company: "", city: "", state: "FL", source: "admin", sourceUrl: "", consentStatus: "unknown", consentSource: "", notes: "" };
+const emptyCampaign = { name: "", subject: "", htmlBody: "", textBody: "" };
+
+async function requestJSON(path: string, options?: RequestInit) {
+  const response = await fetch(`${BASE}${path}`, {
+    ...options,
+    credentials: "include",
+    headers: { "Content-Type": "application/json", ...(options?.headers ?? {}) },
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(data.error || "Request failed");
+  return data;
+}
+
+function Field({ label, children }: { label: string; children: React.ReactNode }) {
+  return <label className="block space-y-1.5"><span className="text-[10px] uppercase tracking-widest font-bold text-muted-foreground">{label}</span>{children}</label>;
+}
+
+export default function AdminEmailMarketing() {
+  const { toast } = useToast();
+  const [data, setData] = useState<Overview | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [activeTab, setActiveTab] = useState<"contacts" | "templates" | "campaigns">("contacts");
+  const [contactForm, setContactForm] = useState(emptyContact);
+  const [contactOpen, setContactOpen] = useState(false);
+  const [campaignForm, setCampaignForm] = useState(emptyCampaign);
+  const [smtp, setSmtp] = useState({
+    provider: "smtp", host: "smtpout.secureserver.net", port: "465",
+    secure: true, user: "", password: "", fromName: "Iron Transformation",
+    fromAddress: "", replyTo: "", domain: "",
+    businessAddress: "", siteUrl: "",
+  });
+  const [resendApiKey, setResendApiKey] = useState("");
+  const [smtpSaving, setSmtpSaving] = useState(false);
+  const [testTo, setTestTo] = useState("");
+  const [testing, setTesting] = useState(false);
+  const [selectedTemplate, setSelectedTemplate] = useState<number | null>(null);
+  const [editingTemplate, setEditingTemplate] = useState<Template | null>(null);
+
+  const load = async () => {
+    setLoading(true);
+    try {
+      const [overview, settings] = await Promise.all([
+        requestJSON("/api/email-marketing/overview"),
+        requestJSON("/api/connections/settings"),
+      ]);
+      const byKey = Object.fromEntries((settings as Array<{ key: string; value: string | null }>).map((row) => [row.key, row.value ?? ""]));
+      setData(overview);
+      setSmtp((current) => ({
+        ...current,
+        provider: byKey.email_provider === "resend" ? "resend" : "smtp",
+        host: byKey.email_smtp_host || current.host,
+        port: byKey.email_smtp_port || current.port,
+        secure: byKey.email_smtp_secure ? byKey.email_smtp_secure === "true" : current.secure,
+        user: byKey.email_smtp_user || current.user,
+        fromName: byKey.email_from_name || current.fromName,
+        fromAddress: byKey.email_from_address || current.fromAddress,
+        replyTo: byKey.email_reply_to || current.replyTo,
+        domain: byKey.email_domain || current.domain,
+        businessAddress: byKey.email_business_address || current.businessAddress,
+        siteUrl: byKey.email_site_url || current.siteUrl,
+      }));
+    }
+    catch (error) { toast({ title: "Could not load email marketing", description: error instanceof Error ? error.message : "Try again.", variant: "destructive" }); }
+    finally { setLoading(false); }
+  };
+
+  useEffect(() => { void load(); }, []);
+
+  const subscribedCount = useMemo(() => data?.contacts.filter((contact) => contact.consentStatus === "subscribed").length ?? 0, [data]);
+  const eligibleCount = subscribedCount;
+
+  const saveSmtp = async (event: React.FormEvent) => {
+    event.preventDefault();
+    setSmtpSaving(true);
+    try {
+      const body: Record<string, string> = {
+        email_provider: smtp.provider, email_smtp_host: smtp.host, email_smtp_port: smtp.port,
+        email_smtp_secure: String(smtp.secure), email_smtp_user: smtp.user,
+        email_from_name: smtp.fromName, email_from_address: smtp.fromAddress,
+        email_reply_to: smtp.replyTo, email_domain: smtp.domain,
+        email_business_address: smtp.businessAddress, email_site_url: smtp.siteUrl,
+      };
+      if (smtp.password) body.email_smtp_password = smtp.password;
+      if (resendApiKey) body.email_resend_api_key = resendApiKey;
+      await requestJSON("/api/connections/settings", { method: "PATCH", body: JSON.stringify(body) });
+      setResendApiKey("");
+      toast({ title: `${smtp.provider === "resend" ? "Resend" : "SMTP"} settings saved`, description: "Send a test email to verify the connection." });
+      await load();
+    } catch (error) { toast({ title: "Could not save email settings", description: error instanceof Error ? error.message : "Try again.", variant: "destructive" }); }
+    finally { setSmtpSaving(false); }
+  };
+
+  const sendTest = async () => {
+    if (!testTo) return;
+    setTesting(true);
+    try {
+      const template = data?.templates[0];
+      await requestJSON("/api/email-marketing/test", {
+        method: "POST",
+        body: JSON.stringify({
+          to: testTo, subject: template?.subject ?? "Iron Transformation test email",
+          htmlBody: template?.htmlBody ?? "<p>Email provider test from Iron Transformation.</p>",
+          textBody: template?.textBody ?? "Email provider test from Iron Transformation.",
+        }),
+      });
+      toast({ title: "Test email sent", description: `${smtp.provider === "resend" ? "Resend" : "SMTP"} is verified. Campaigns still only target subscribed contacts.` });
+      await load();
+    } catch (error) { toast({ title: "Email provider test failed", description: error instanceof Error ? error.message : "Check your settings.", variant: "destructive" }); }
+    finally { setTesting(false); }
+  };
+
+  const addContact = async (event: React.FormEvent) => {
+    event.preventDefault();
+    try {
+      await requestJSON("/api/email-marketing/contacts", { method: "POST", body: JSON.stringify(contactForm) });
+      setContactForm(emptyContact); setContactOpen(false);
+      toast({ title: "Contact added", description: "The contact is blocked from campaigns until subscribed." });
+      await load();
+    } catch (error) { toast({ title: "Could not add contact", description: error instanceof Error ? error.message : "Check the email.", variant: "destructive" }); }
+  };
+
+  const updateConsent = async (contact: Contact, consentStatus: Contact["consentStatus"]) => {
+    try {
+      await requestJSON(`/api/email-marketing/contacts/${contact.id}`, { method: "PATCH", body: JSON.stringify({ consentStatus }) });
+      await load();
+    } catch (error) { toast({ title: "Could not update contact", description: error instanceof Error ? error.message : "Try again.", variant: "destructive" }); }
+  };
+
+  const deleteContact = async (contact: Contact) => {
+    if (!confirm(`Delete ${contact.email}? This cannot be undone.`)) return;
+    try { await requestJSON(`/api/email-marketing/contacts/${contact.id}`, { method: "DELETE" }); await load(); }
+    catch (error) { toast({ title: "Could not delete contact", description: error instanceof Error ? error.message : "Try again.", variant: "destructive" }); }
+  };
+
+  const saveTemplate = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!editingTemplate) return;
+    try {
+      await requestJSON(`/api/email-marketing/templates/${editingTemplate.id}`, {
+        method: "PATCH",
+        body: JSON.stringify({ name: editingTemplate.name, subject: editingTemplate.subject, preheader: editingTemplate.preheader, htmlBody: editingTemplate.htmlBody, textBody: editingTemplate.textBody, category: editingTemplate.category }),
+      });
+      toast({ title: "Template saved" }); setEditingTemplate(null); await load();
+    } catch (error) { toast({ title: "Could not save template", description: error instanceof Error ? error.message : "Try again.", variant: "destructive" }); }
+  };
+
+  const createCampaign = async (event: React.FormEvent) => {
+    event.preventDefault();
+    try {
+      await requestJSON("/api/email-marketing/campaigns", { method: "POST", body: JSON.stringify({ ...campaignForm, audience: "subscribed" }) });
+      setCampaignForm(emptyCampaign); toast({ title: "Campaign saved", description: "Only subscribed contacts can be selected by the server." }); await load();
+    } catch (error) { toast({ title: "Could not save campaign", description: error instanceof Error ? error.message : "Try again.", variant: "destructive" }); }
+  };
+
+  const sendCampaign = async (campaign: Campaign) => {
+    if (!confirm(`Send "${campaign.name}" to ${eligibleCount} subscribed contact(s)?`)) return;
+    try {
+      const result = await requestJSON(`/api/email-marketing/campaigns/${campaign.id}/send`, { method: "POST" });
+      toast({ title: "Campaign processed", description: `${result.sent} sent, ${result.failed} failed.` }); await load();
+    } catch (error) { toast({ title: "Campaign blocked", description: error instanceof Error ? error.message : "Verify the email provider and consent first.", variant: "destructive" }); }
+  };
+
+  const useTemplate = (template: Template) => {
+    setCampaignForm({
+      name: template.name,
+      subject: template.subject,
+      htmlBody: template.htmlBody,
+      textBody: template.textBody || "",
+    });
+    setActiveTab("campaigns");
+    toast({ title: "Template loaded", description: "You can customize it before saving the campaign." });
+  };
+
+  if (loading || !data) return <div className="py-16 text-center text-muted-foreground">Loading email marketing…</div>;
+
+  return (
+    <div className="space-y-8">
+      <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+        <div>
+          <p className="text-xs uppercase tracking-[0.3em] text-primary font-bold">Marketing studio</p>
+          <h1 className="text-3xl font-display font-bold uppercase tracking-tight">Email Marketing</h1>
+          <p className="text-muted-foreground max-w-2xl">Manage contacts, write campaigns, and keep consent controls in one place.</p>
+        </div>
+        <div className="flex items-center gap-2 text-xs uppercase tracking-widest font-bold">
+          {data.email.confirmed ? <><CheckCircle2 className="w-4 h-4 text-green-600" /> {data.email.provider === "resend" ? "Resend verified" : "SMTP verified"}</> : <><XCircle className="w-4 h-4 text-amber-600" /> Sending locked</>}
+        </div>
+      </div>
+
+      <div className="grid gap-4 md:grid-cols-3">
+        <div className="bg-card border border-border p-5"><Users className="w-5 h-5 text-primary mb-4" /><p className="text-3xl font-bold">{data.contacts.length}</p><p className="text-xs uppercase tracking-widest text-muted-foreground">All contacts</p></div>
+        <div className="bg-card border border-border p-5"><ShieldCheck className="w-5 h-5 text-green-600 mb-4" /><p className="text-3xl font-bold">{subscribedCount}</p><p className="text-xs uppercase tracking-widest text-muted-foreground">Subscribed</p></div>
+        <div className={`border p-5 ${data.email.confirmed ? "bg-green-500/5 border-green-500/30" : "bg-amber-500/5 border-amber-500/30"}`}><Mail className={`w-5 h-5 mb-4 ${data.email.confirmed ? "text-green-600" : "text-amber-600"}`} /><p className="font-bold">{data.email.confirmed ? data.email.fromAddress : `Configure ${data.email.provider === "resend" ? "Resend" : "SMTP"}`}</p><p className="text-xs uppercase tracking-widest text-muted-foreground mt-1">Sender status</p></div>
+      </div>
+
+      <section className="border border-primary/30 bg-primary/5 p-5 flex gap-3">
+        <AlertTriangle className="w-5 h-5 text-primary shrink-0 mt-0.5" />
+        <div className="text-sm"><p className="font-bold">Consent-first sending</p><p className="text-muted-foreground mt-1">Imported business contacts are marked “Unknown” and cannot receive campaigns. The server only sends to contacts explicitly marked “Subscribed”. Every commercial email must include a clear identity, business address, and unsubscribe path before activation.</p></div>
+      </section>
+
+      <section className="bg-card border border-border p-6 space-y-5">
+        <div className="flex items-center justify-between gap-4"><div><h2 className="font-bold uppercase tracking-widest text-sm">Email provider setup</h2><p className="text-sm text-muted-foreground mt-1">{smtp.provider === "resend" ? "Manual Resend connection using the Resend API. Verify your sending domain in Resend before testing." : "GoDaddy Professional Email commonly uses smtpout.secureserver.net. Confirm the exact host in your GoDaddy plan."}</p></div><span className={`text-xs uppercase tracking-widest font-bold ${data.email.confirmed ? "text-green-600" : "text-amber-600"}`}>{data.email.confirmed ? "Verified" : "Not verified"}</span></div>
+        <form onSubmit={saveSmtp} className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+          <Field label="Provider"><select value={smtp.provider} onChange={e => setSmtp({ ...smtp, provider: e.target.value as "resend" | "smtp" })} className="h-9 w-full border border-input bg-background px-3 text-sm"><option value="resend">Resend API</option><option value="smtp">GoDaddy SMTP</option></select></Field>
+          {smtp.provider === "resend" ? <Field label="Resend API key"><Input type="password" value={resendApiKey} onChange={e => setResendApiKey(e.target.value)} className="rounded-none" placeholder="Leave blank to keep saved key" /></Field> : <><Field label="SMTP host"><Input value={smtp.host} onChange={e => setSmtp({ ...smtp, host: e.target.value })} className="rounded-none" /></Field>
+          <Field label="Port"><Input value={smtp.port} onChange={e => setSmtp({ ...smtp, port: e.target.value })} className="rounded-none" inputMode="numeric" /></Field>
+          <Field label="SMTP username"><Input type="email" value={smtp.user} onChange={e => setSmtp({ ...smtp, user: e.target.value })} className="rounded-none" placeholder="hello@yourdomain.com" /></Field>
+          <Field label="SMTP password"><Input type="password" value={smtp.password} onChange={e => setSmtp({ ...smtp, password: e.target.value })} className="rounded-none" placeholder="Leave blank to keep saved password" /></Field></>}
+          <Field label="From name"><Input value={smtp.fromName} onChange={e => setSmtp({ ...smtp, fromName: e.target.value })} className="rounded-none" /></Field>
+          <Field label="From address"><Input type="email" value={smtp.fromAddress} onChange={e => setSmtp({ ...smtp, fromAddress: e.target.value })} className="rounded-none" placeholder="hello@yourdomain.com" /></Field>
+          <Field label="Reply-to"><Input type="email" value={smtp.replyTo} onChange={e => setSmtp({ ...smtp, replyTo: e.target.value })} className="rounded-none" placeholder="Optional" /></Field>
+          <Field label="Authenticated domain"><Input value={smtp.domain} onChange={e => setSmtp({ ...smtp, domain: e.target.value })} className="rounded-none" placeholder="yourdomain.com" /></Field>
+          <Field label="Business mailing address"><Input value={smtp.businessAddress} onChange={e => setSmtp({ ...smtp, businessAddress: e.target.value })} className="rounded-none" placeholder="123 Main St, Tampa, FL 33602" /></Field>
+          <Field label="Public site URL"><Input type="url" value={smtp.siteUrl} onChange={e => setSmtp({ ...smtp, siteUrl: e.target.value })} className="rounded-none" placeholder="https://irontransformation.com" /></Field>
+          <div className="flex items-end gap-2 md:col-span-2 lg:col-span-3"><label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={smtp.secure} onChange={e => setSmtp({ ...smtp, secure: e.target.checked })} /> Use secure TLS/SSL</label></div>
+           <div className="flex items-end"><Button type="submit" disabled={smtpSaving} className="rounded-none uppercase tracking-widest text-xs font-bold gap-2 w-full"><Save className="w-4 h-4" />{smtpSaving ? "Saving…" : "Save settings"}</Button></div>
+        </form>
+        <div className="border-t border-border pt-5 flex flex-col sm:flex-row gap-3 items-start sm:items-end">
+          <Field label="Test recipient"><Input type="email" value={testTo} onChange={e => setTestTo(e.target.value)} className="rounded-none sm:w-80" placeholder="your-inbox@example.com" /></Field>
+           <Button type="button" variant="outline" disabled={testing || !testTo} onClick={() => void sendTest()} className="rounded-none uppercase tracking-widest text-xs font-bold gap-2"><Send className="w-4 h-4" />{testing ? "Sending…" : `Test ${smtp.provider === "resend" ? "Resend" : "SMTP"}`}</Button>
+        </div>
+      </section>
+
+      <div className="flex border-b border-border gap-6">
+        {(["contacts", "templates", "campaigns"] as const).map(tab => <button key={tab} onClick={() => setActiveTab(tab)} className={`pb-3 text-xs uppercase tracking-widest font-bold border-b-2 ${activeTab === tab ? "border-primary text-primary" : "border-transparent text-muted-foreground"}`}>{tab}</button>)}
+      </div>
+
+      {activeTab === "contacts" && <section className="space-y-4">
+        <div className="flex justify-between items-center"><div><h2 className="font-bold">Contact list</h2><p className="text-sm text-muted-foreground">Source and consent are recorded for every contact.</p></div><Button onClick={() => setContactOpen(!contactOpen)} className="rounded-none uppercase tracking-widest text-xs font-bold gap-2"><Plus className="w-4 h-4" /> Add contact</Button></div>
+        {contactOpen && <form onSubmit={addContact} className="bg-card border border-border p-5 grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+          <Field label="Email *"><Input required type="email" value={contactForm.email} onChange={e => setContactForm({ ...contactForm, email: e.target.value })} className="rounded-none" /></Field>
+          <Field label="Contact name"><Input value={contactForm.name} onChange={e => setContactForm({ ...contactForm, name: e.target.value })} className="rounded-none" /></Field>
+          <Field label="Company"><Input value={contactForm.company} onChange={e => setContactForm({ ...contactForm, company: e.target.value })} className="rounded-none" /></Field>
+          <Field label="City"><Input value={contactForm.city} onChange={e => setContactForm({ ...contactForm, city: e.target.value })} className="rounded-none" /></Field>
+          <Field label="Source"><Input value={contactForm.source} onChange={e => setContactForm({ ...contactForm, source: e.target.value })} className="rounded-none" /></Field>
+          <Field label="Source URL"><Input type="url" value={contactForm.sourceUrl} onChange={e => setContactForm({ ...contactForm, sourceUrl: e.target.value })} className="rounded-none" /></Field>
+          <Field label="Consent status"><select value={contactForm.consentStatus} onChange={e => setContactForm({ ...contactForm, consentStatus: e.target.value })} className="h-9 w-full border border-input bg-background px-3 text-sm"><option value="unknown">Unknown — blocked</option><option value="subscribed">Subscribed</option><option value="unsubscribed">Unsubscribed</option></select></Field>
+          <div className="flex items-end gap-2"><Button type="submit" className="rounded-none uppercase tracking-widest text-xs font-bold">Save contact</Button><Button type="button" variant="outline" onClick={() => setContactOpen(false)} className="rounded-none">Cancel</Button></div>
+        </form>}
+        <div className="bg-card border border-border overflow-x-auto"><table className="w-full text-sm text-left"><thead className="text-[10px] uppercase tracking-widest text-muted-foreground border-b border-border"><tr><th className="px-5 py-4">Contact</th><th className="px-5 py-4">Company</th><th className="px-5 py-4">Source</th><th className="px-5 py-4">Consent</th><th className="px-5 py-4 text-right">Actions</th></tr></thead><tbody className="divide-y divide-border">{data.contacts.map(contact => <tr key={contact.id}><td className="px-5 py-4"><p className="font-bold">{contact.name || "Unnamed"}</p><p className="text-xs text-muted-foreground">{contact.email}</p><p className="text-[10px] text-muted-foreground mt-1">{new Date(contact.createdAt).toLocaleDateString()}</p></td><td className="px-5 py-4">{contact.company || "—"}<p className="text-xs text-muted-foreground">{contact.city || ""}{contact.city ? `, ${contact.state}` : ""}</p></td><td className="px-5 py-4 text-xs text-muted-foreground max-w-56 truncate" title={contact.sourceUrl || undefined}>{contact.sourceUrl ? <a href={contact.sourceUrl} target="_blank" rel="noreferrer" className="text-primary hover:underline">{contact.source}</a> : contact.source}</td><td className="px-5 py-4"><select value={contact.consentStatus} onChange={e => void updateConsent(contact, e.target.value as Contact["consentStatus"])} className={`border-0 px-2 py-1 text-[10px] uppercase tracking-widest font-bold ${contact.consentStatus === "subscribed" ? "bg-green-500/10 text-green-700" : contact.consentStatus === "unsubscribed" ? "bg-red-500/10 text-red-700" : "bg-amber-500/10 text-amber-700"}`}><option value="unknown">unknown</option><option value="subscribed">subscribed</option><option value="unsubscribed">unsubscribed</option></select></td><td className="px-5 py-4 text-right"><button onClick={() => void deleteContact(contact)} className="p-2 text-muted-foreground hover:text-destructive"><Trash2 className="w-4 h-4" /></button></td></tr>)}</tbody></table></div>
+      </section>}
+
+      {activeTab === "templates" && <section className="space-y-4">
+        <div><h2 className="font-bold">Professional templates</h2><p className="text-sm text-muted-foreground">Three starting templates are created automatically. Use <code>{"{{site_url}}"}</code> for the configured site URL.</p></div>
+        <div className="grid gap-4 lg:grid-cols-3">{data.templates.map(template => <div key={template.id} className="bg-card border border-border p-5 flex flex-col"><span className="text-[10px] uppercase tracking-widest text-primary font-bold">{template.category}</span><h3 className="font-bold mt-3">{template.name}</h3><p className="text-sm text-muted-foreground mt-2 flex-1">{template.subject}</p><div className="flex flex-wrap gap-2 mt-5"><Button variant="outline" onClick={() => setSelectedTemplate(selectedTemplate === template.id ? null : template.id)} className="rounded-none text-xs uppercase tracking-widest">Preview</Button><Button variant="outline" onClick={() => useTemplate(template)} className="rounded-none text-xs uppercase tracking-widest">Use template</Button><Button onClick={() => setEditingTemplate({ ...template })} className="rounded-none text-xs uppercase tracking-widest gap-1"><Edit3 className="w-3.5 h-3.5" /> Edit</Button></div>{selectedTemplate === template.id && <div className="mt-4 border-t border-border pt-4"><p className="text-xs font-bold">{template.subject}</p><div className="mt-3 max-h-48 overflow-auto text-xs" dangerouslySetInnerHTML={{ __html: template.htmlBody }} /></div>}</div>)}</div>
+        {editingTemplate && <form onSubmit={saveTemplate} className="bg-card border border-border p-5 space-y-4"><div className="flex justify-between"><h3 className="font-bold">Edit template</h3><button type="button" onClick={() => setEditingTemplate(null)}><XCircle className="w-5 h-5" /></button></div><Field label="Name"><Input value={editingTemplate.name} onChange={e => setEditingTemplate({ ...editingTemplate, name: e.target.value })} className="rounded-none" /></Field><Field label="Subject"><Input value={editingTemplate.subject} onChange={e => setEditingTemplate({ ...editingTemplate, subject: e.target.value })} className="rounded-none" /></Field><Field label="HTML body"><Textarea value={editingTemplate.htmlBody} onChange={e => setEditingTemplate({ ...editingTemplate, htmlBody: e.target.value })} className="rounded-none min-h-64 font-mono text-xs" /></Field><Field label="Plain text fallback"><Textarea value={editingTemplate.textBody || ""} onChange={e => setEditingTemplate({ ...editingTemplate, textBody: e.target.value })} className="rounded-none" /></Field><Button type="submit" className="rounded-none uppercase tracking-widest text-xs font-bold gap-2"><Save className="w-4 h-4" /> Save template</Button></form>}
+      </section>}
+
+      {activeTab === "campaigns" && <section className="space-y-5">
+        <div><h2 className="font-bold">Campaign composer</h2><p className="text-sm text-muted-foreground">Campaigns are saved as drafts. Sending is limited to subscribed contacts on the server.</p></div>
+        <form onSubmit={createCampaign} className="bg-card border border-border p-5 space-y-4"><div className="grid gap-4 md:grid-cols-2"><Field label="Campaign name"><Input required value={campaignForm.name} onChange={e => setCampaignForm({ ...campaignForm, name: e.target.value })} className="rounded-none" /></Field><Field label="Subject"><Input required value={campaignForm.subject} onChange={e => setCampaignForm({ ...campaignForm, subject: e.target.value })} className="rounded-none" /></Field></div><Field label="HTML body"><Textarea required value={campaignForm.htmlBody} onChange={e => setCampaignForm({ ...campaignForm, htmlBody: e.target.value })} className="rounded-none min-h-48 font-mono text-xs" placeholder="Paste or write the email HTML here." /></Field><Field label="Plain text fallback"><Textarea value={campaignForm.textBody} onChange={e => setCampaignForm({ ...campaignForm, textBody: e.target.value })} className="rounded-none" /></Field><Button type="submit" className="rounded-none uppercase tracking-widest text-xs font-bold gap-2"><Save className="w-4 h-4" /> Save draft</Button></form>
+        <div className="space-y-3">{data.campaigns.length === 0 ? <div className="border border-dashed border-border p-8 text-center text-muted-foreground">No campaigns yet.</div> : data.campaigns.map(campaign => <div key={campaign.id} className="bg-card border border-border p-5 flex flex-col md:flex-row md:items-center gap-4"><div className="flex-1"><p className="font-bold">{campaign.name}</p><p className="text-sm text-muted-foreground">{campaign.subject}</p></div><span className="text-[10px] uppercase tracking-widest font-bold text-muted-foreground">{campaign.status} · {campaign.deliveredCount}/{campaign.totalRecipients}</span><Button disabled={campaign.status === "sending" || !data.email.confirmed || eligibleCount === 0} onClick={() => void sendCampaign(campaign)} className="rounded-none uppercase tracking-widest text-xs font-bold gap-2"><Send className="w-4 h-4" /> Send</Button></div>)}</div>
+      </section>}
+    </div>
+  );
+}

@@ -1,0 +1,257 @@
+import { Router, type IRouter } from "express";
+import { and, asc, desc, eq } from "drizzle-orm";
+import {
+  db,
+  marketingCampaignRecipientsTable,
+  marketingCampaignsTable,
+  marketingContactsTable,
+  marketingTemplatesTable,
+  systemSettingsTable,
+} from "@workspace/db";
+import { adminAuth } from "../middleware/adminAuth";
+import { emailConfigReady, getEmailConfig, getUnsubscribeToken, sendMarketingEmail } from "../lib/emailMarketing";
+import { z } from "zod";
+
+const router: IRouter = Router();
+
+const contactSchema = z.object({
+  email: z.string().email(),
+  name: z.string().max(160).optional().nullable(),
+  company: z.string().max(200).optional().nullable(),
+  city: z.string().max(100).optional().nullable(),
+  state: z.string().max(2).default("FL"),
+  source: z.string().max(200).default("admin"),
+  sourceUrl: z.string().url().optional().nullable(),
+  consentStatus: z.enum(["subscribed", "unknown", "unsubscribed"]).default("unknown"),
+  consentSource: z.string().max(200).optional().nullable(),
+  notes: z.string().max(2000).optional().nullable(),
+});
+
+const templateSchema = z.object({
+  name: z.string().min(1).max(160),
+  subject: z.string().min(1).max(240),
+  preheader: z.string().max(240).optional().nullable(),
+  htmlBody: z.string().min(1),
+  textBody: z.string().optional().nullable(),
+  category: z.string().max(80).default("general"),
+});
+
+const campaignSchema = z.object({
+  name: z.string().min(1).max(160),
+  subject: z.string().min(1).max(240),
+  htmlBody: z.string().min(1),
+  textBody: z.string().optional().nullable(),
+  audience: z.enum(["subscribed"]).default("subscribed"),
+});
+
+const DEFAULT_TEMPLATES = [
+  {
+    name: "Iron Transformation — Brand introduction",
+    subject: "Crafted ironwork for spaces built to last",
+    preheader: "A premium partner for custom gates, railings, and architectural metalwork.",
+    category: "introduction",
+    htmlBody: `<div style="font-family:Arial,sans-serif;max-width:640px;margin:auto;color:#242321"><div style="background:#242321;padding:34px;color:#f4eee5"><p style="letter-spacing:3px;font-size:12px;color:#c9a66b">IRON TRANSFORMATION</p><h1 style="font-size:32px;margin:18px 0">Metalwork with presence.</h1><p style="font-size:17px;line-height:1.6">We design and build custom ironwork for homes, hospitality, and construction partners across Florida.</p></div><div style="padding:30px;background:#fff"><h2>Built for the details people remember.</h2><p style="line-height:1.7">From statement gates and stair railings to architectural accents, our team combines precise fabrication with a refined, durable finish.</p><p style="line-height:1.7">If you have an upcoming project that needs a dependable ironwork partner, we would love to learn more.</p><a href="{{site_url}}" style="display:inline-block;background:#c9a66b;color:#242321;padding:14px 22px;text-decoration:none;font-weight:bold">Explore our work</a></div></div>`,
+    textBody: "Iron Transformation creates custom ironwork for homes, hospitality, and construction partners across Florida. Explore our work at {{site_url}}.",
+  },
+  {
+    name: "Builder partnership",
+    subject: "A reliable ironwork partner for your next build",
+    preheader: "Custom fabrication, clear communication, and installation-ready coordination.",
+    category: "builders",
+    htmlBody: `<div style="font-family:Arial,sans-serif;max-width:640px;margin:auto;color:#242321;background:#f4eee5"><div style="padding:34px"><p style="letter-spacing:3px;font-size:12px;color:#9b7845">FOR BUILDERS & CONTRACTORS</p><h1 style="font-size:30px">Make the metalwork one less thing to worry about.</h1><p style="font-size:17px;line-height:1.6">Iron Transformation helps construction teams deliver custom ironwork with a clear process from concept to installation.</p><div style="background:#fff;padding:24px;margin:24px 0"><p><strong>What partners value:</strong></p><p>• Detailed site coordination<br>• Premium finishes and durable materials<br>• Responsive project communication<br>• Fabrication tailored to the design intent</p></div><a href="{{site_url}}/quote" style="display:inline-block;background:#242321;color:#fff;padding:14px 22px;text-decoration:none;font-weight:bold">Discuss a project</a></div></div>`,
+    textBody: "Iron Transformation helps builders deliver custom ironwork with a clear process from concept to installation. Discuss a project at {{site_url}}/quote.",
+  },
+  {
+    name: "Project follow-up",
+    subject: "Ready to bring your ironwork vision to life?",
+    preheader: "A quick next step for your gate, railing, or architectural metalwork project.",
+    category: "follow-up",
+    htmlBody: `<div style="font-family:Arial,sans-serif;max-width:640px;margin:auto;color:#242321"><div style="border-top:7px solid #c9a66b;padding:32px"><p style="letter-spacing:3px;font-size:12px;color:#9b7845">IRON TRANSFORMATION</p><h1 style="font-size:30px">Your project deserves a strong first step.</h1><p style="font-size:17px;line-height:1.6">Whether you are refining a design or ready to schedule a site visit, we can help turn the idea into a buildable plan.</p><a href="{{site_url}}/quote" style="display:inline-block;background:#242321;color:#fff;padding:14px 22px;text-decoration:none;font-weight:bold">Start a conversation</a><p style="font-size:13px;line-height:1.6;color:#666;margin-top:30px">We respect your inbox. You can unsubscribe at any time using the link below.</p></div></div>`,
+    textBody: "Your project deserves a strong first step. Start a conversation at {{site_url}}/quote.",
+  },
+];
+
+function serializeDates<T extends Record<string, unknown>>(row: T): T {
+  return Object.fromEntries(Object.entries(row).map(([key, value]) => [key, value instanceof Date ? value.toISOString() : value])) as T;
+}
+
+async function ensureDefaultTemplates() {
+  const existing = await db.select({ id: marketingTemplatesTable.id }).from(marketingTemplatesTable).limit(1);
+  if (existing.length) return;
+  await db.insert(marketingTemplatesTable).values(DEFAULT_TEMPLATES.map((template) => ({ ...template, isSystem: true })));
+}
+
+router.get("/email-marketing/overview", adminAuth, async (_req, res): Promise<void> => {
+  await ensureDefaultTemplates();
+  const [contacts, templates, campaigns] = await Promise.all([
+    db.select().from(marketingContactsTable).orderBy(desc(marketingContactsTable.createdAt)),
+    db.select().from(marketingTemplatesTable).orderBy(asc(marketingTemplatesTable.id)),
+    db.select().from(marketingCampaignsTable).orderBy(desc(marketingCampaignsTable.createdAt)),
+  ]);
+  const config = await getEmailConfig();
+  res.json({
+    contacts: contacts.map(serializeDates),
+    templates: templates.map(serializeDates),
+    campaigns: campaigns.map(serializeDates),
+    email: {
+      provider: config.provider,
+      configured: emailConfigReady(config),
+      confirmed: Boolean(config.confirmedAt),
+      fromAddress: config.fromAddress || null,
+      host: config.provider === "smtp" ? (config.host || null) : "api.resend.com",
+    },
+  });
+});
+
+router.get("/email-marketing/unsubscribe/:token", async (req, res): Promise<void> => {
+  const token = Array.isArray(req.params.token) ? req.params.token[0] : req.params.token;
+  const contacts = await db.select().from(marketingContactsTable);
+  const contact = contacts.find((candidate) => getUnsubscribeToken(candidate.email) === token);
+  res.setHeader("Content-Type", "text/html; charset=utf-8");
+  if (!contact) {
+    res.status(404).send("<h1>Link unavailable</h1><p>This unsubscribe link is no longer valid.</p>");
+    return;
+  }
+  await db.update(marketingContactsTable).set({
+    consentStatus: "unsubscribed",
+    isActive: false,
+    unsubscribedAt: new Date(),
+    updatedAt: new Date(),
+  }).where(eq(marketingContactsTable.id, contact.id));
+  res.send("<h1>You are unsubscribed</h1><p>You will no longer receive marketing emails from Iron Transformation.</p>");
+});
+
+router.post("/email-marketing/contacts", adminAuth, async (req, res): Promise<void> => {
+  const parsed = contactSchema.safeParse(req.body);
+  if (!parsed.success) { res.status(400).json({ error: parsed.error.message }); return; }
+  const data = parsed.data;
+  const email = data.email.trim().toLowerCase();
+  const [existing] = await db.select().from(marketingContactsTable).where(eq(marketingContactsTable.email, email));
+  if (existing) {
+    res.status(409).json({ error: "A marketing contact with this email already exists." });
+    return;
+  }
+  const [contact] = await db.insert(marketingContactsTable).values({
+    ...data, email,
+    name: data.name || null, company: data.company || null, city: data.city || null,
+    sourceUrl: data.sourceUrl || null, consentSource: data.consentSource || null, notes: data.notes || null,
+    consentedAt: data.consentStatus === "subscribed" ? new Date() : null,
+  }).returning();
+  res.status(201).json(serializeDates(contact));
+});
+
+router.patch("/email-marketing/contacts/:id", adminAuth, async (req, res): Promise<void> => {
+  const id = Number(req.params.id);
+  const parsed = contactSchema.partial().safeParse(req.body);
+  if (!Number.isInteger(id) || !parsed.success) { res.status(400).json({ error: "Invalid contact data." }); return; }
+  const data = parsed.data;
+  const [contact] = await db.update(marketingContactsTable).set({
+    ...data,
+    email: data.email?.trim().toLowerCase(),
+    consentedAt: data.consentStatus === "subscribed" ? new Date() : undefined,
+    unsubscribedAt: data.consentStatus === "unsubscribed" ? new Date() : undefined,
+    updatedAt: new Date(),
+  }).where(eq(marketingContactsTable.id, id)).returning();
+  if (!contact) { res.status(404).json({ error: "Contact not found." }); return; }
+  res.json(serializeDates(contact));
+});
+
+router.delete("/email-marketing/contacts/:id", adminAuth, async (req, res): Promise<void> => {
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id)) { res.status(400).json({ error: "Invalid contact id." }); return; }
+  await db.delete(marketingContactsTable).where(eq(marketingContactsTable.id, id));
+  res.sendStatus(204);
+});
+
+router.post("/email-marketing/templates", adminAuth, async (req, res): Promise<void> => {
+  const parsed = templateSchema.safeParse(req.body);
+  if (!parsed.success) { res.status(400).json({ error: parsed.error.message }); return; }
+  const [template] = await db.insert(marketingTemplatesTable).values(parsed.data).returning();
+  res.status(201).json(serializeDates(template));
+});
+
+router.patch("/email-marketing/templates/:id", adminAuth, async (req, res): Promise<void> => {
+  const id = Number(req.params.id);
+  const parsed = templateSchema.partial().safeParse(req.body);
+  if (!Number.isInteger(id) || !parsed.success) { res.status(400).json({ error: "Invalid template data." }); return; }
+  const [template] = await db.update(marketingTemplatesTable).set({ ...parsed.data, updatedAt: new Date() })
+    .where(eq(marketingTemplatesTable.id, id)).returning();
+  if (!template) { res.status(404).json({ error: "Template not found." }); return; }
+  res.json(serializeDates(template));
+});
+
+router.post("/email-marketing/campaigns", adminAuth, async (req, res): Promise<void> => {
+  const parsed = campaignSchema.safeParse(req.body);
+  if (!parsed.success) { res.status(400).json({ error: parsed.error.message }); return; }
+  const [campaign] = await db.insert(marketingCampaignsTable).values(parsed.data).returning();
+  res.status(201).json(serializeDates(campaign));
+});
+
+router.post("/email-marketing/test", adminAuth, async (req, res): Promise<void> => {
+  const body = z.object({ to: z.string().email(), subject: z.string().min(1), htmlBody: z.string().min(1), textBody: z.string().optional() }).safeParse(req.body);
+  if (!body.success) { res.status(400).json({ error: body.error.message }); return; }
+  try {
+    const result = await sendMarketingEmail({ to: body.data.to, subject: body.data.subject, html: body.data.htmlBody, text: body.data.textBody });
+    const now = new Date().toISOString();
+    const [setting] = await db.select().from(systemSettingsTable).where(eq(systemSettingsTable.key, "email_smtp_confirmed_at"));
+    if (setting) await db.update(systemSettingsTable).set({ value: now }).where(eq(systemSettingsTable.key, "email_smtp_confirmed_at"));
+    else await db.insert(systemSettingsTable).values({ key: "email_smtp_confirmed_at", value: now, label: "SMTP confirmed at", category: "email", isSecret: false });
+    res.json({
+      ok: true,
+      messageId: result.messageId,
+      message: `${(await getEmailConfig()).provider === "resend" ? "Resend" : "SMTP"} test email sent and provider marked as verified.`,
+    });
+  } catch (error) {
+    res.status(400).json({ ok: false, error: error instanceof Error ? error.message : "Email provider test failed." });
+  }
+});
+
+router.post("/email-marketing/campaigns/:id/send", adminAuth, async (req, res): Promise<void> => {
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id)) { res.status(400).json({ error: "Invalid campaign id." }); return; }
+  const [campaign] = await db.select().from(marketingCampaignsTable).where(eq(marketingCampaignsTable.id, id));
+  if (!campaign) { res.status(404).json({ error: "Campaign not found." }); return; }
+  const config = await getEmailConfig();
+  if (!emailConfigReady(config) || !config.confirmedAt) {
+    res.status(400).json({ error: `Verify ${config.provider === "resend" ? "Resend" : "SMTP"} with a successful test email before sending a campaign.` });
+    return;
+  }
+  if (!config.businessAddress?.trim() || !config.siteUrl?.trim()) {
+    res.status(400).json({ error: "Add the business mailing address and public site URL before sending a campaign." });
+    return;
+  }
+  const contacts = await db.select().from(marketingContactsTable).where(and(
+    eq(marketingContactsTable.isActive, true),
+    eq(marketingContactsTable.consentStatus, "subscribed"),
+  ));
+  if (!contacts.length) { res.status(400).json({ error: "No subscribed contacts are eligible for this campaign." }); return; }
+  await db.update(marketingCampaignsTable).set({ status: "sending", totalRecipients: contacts.length, updatedAt: new Date() }).where(eq(marketingCampaignsTable.id, id));
+  let sent = 0;
+  let failed = 0;
+  for (const contact of contacts) {
+    try {
+      const unsubscribeUrl = `${config.siteUrl.replace(/\/$/, "")}/api/email-marketing/unsubscribe/${getUnsubscribeToken(contact.email)}`;
+      const html = `${campaign.htmlBody
+        .replaceAll("{{site_url}}", config.siteUrl.replace(/\/$/, ""))
+        .replaceAll("{{unsubscribe_url}}", unsubscribeUrl)}
+        <div style="font-family:Arial,sans-serif;font-size:12px;line-height:1.6;color:#666;max-width:640px;margin:24px auto;border-top:1px solid #ddd;padding-top:16px">
+          <p>Iron Transformation · ${config.businessAddress}</p>
+          <p><a href="${unsubscribeUrl}">Unsubscribe from marketing emails</a></p>
+        </div>`;
+      const text = `${(campaign.textBody || "").replaceAll("{{site_url}}", config.siteUrl.replace(/\/$/, ""))}\n\nIron Transformation · ${config.businessAddress}\nUnsubscribe: ${unsubscribeUrl}`;
+      const result = await sendMarketingEmail({ to: contact.email, recipientName: contact.name, subject: campaign.subject, html, text });
+      await db.insert(marketingCampaignRecipientsTable).values({ campaignId: id, contactId: contact.id, status: "sent", providerMessageId: result.messageId, sentAt: new Date() });
+      sent++;
+    } catch (error) {
+      await db.insert(marketingCampaignRecipientsTable).values({ campaignId: id, contactId: contact.id, status: "failed", error: error instanceof Error ? error.message : "Send failed" });
+      failed++;
+    }
+  }
+  const [updated] = await db.update(marketingCampaignsTable).set({
+    status: failed ? (sent ? "sent" : "failed") : "sent",
+    sentAt: new Date(), deliveredCount: sent, failedCount: failed, updatedAt: new Date(),
+  }).where(eq(marketingCampaignsTable.id, id)).returning();
+  res.json({ campaign: serializeDates(updated), sent, failed });
+});
+
+export default router;

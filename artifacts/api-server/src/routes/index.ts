@@ -18,6 +18,7 @@ import redirectsRouter from "./redirects";
 import paymentsRouter from "./payments";
 import shippingRouter from "./shipping";
 import qaRouter from "./qa";
+import emailMarketingRouter from "./emailMarketing";
 
 const router: IRouter = Router();
 
@@ -40,5 +41,6 @@ router.use(analyticsRouter);
 router.use(paymentsRouter);
 router.use(shippingRouter);
 router.use(qaRouter);
+router.use(emailMarketingRouter);
 
 export default router;

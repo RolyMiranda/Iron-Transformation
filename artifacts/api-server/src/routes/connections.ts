@@ -57,6 +57,21 @@ const SETTING_DEFINITIONS: Array<{
   { key: "shipping_origin_city",     label: "Shipping origin city",      category: "shipping", isSecret: false },
   { key: "shipping_origin_state",    label: "Shipping origin state",     category: "shipping", isSecret: false },
   { key: "shipping_origin_zip",      label: "Shipping origin ZIP",       category: "shipping", isSecret: false },
+  // Email marketing / SMTP
+  { key: "email_provider",           label: "Email provider",            category: "email", isSecret: false },
+  { key: "email_resend_api_key",     label: "Resend API key",              category: "email", isSecret: true },
+  { key: "email_smtp_host",          label: "SMTP host",                  category: "email", isSecret: false },
+  { key: "email_smtp_port",          label: "SMTP port",                  category: "email", isSecret: false },
+  { key: "email_smtp_secure",        label: "SMTP secure connection",     category: "email", isSecret: false },
+  { key: "email_smtp_user",          label: "SMTP username",              category: "email", isSecret: false },
+  { key: "email_smtp_password",      label: "SMTP password",              category: "email", isSecret: true },
+  { key: "email_from_name",          label: "Email sender name",           category: "email", isSecret: false },
+  { key: "email_from_address",       label: "Email sender address",        category: "email", isSecret: false },
+  { key: "email_reply_to",           label: "Email reply-to address",      category: "email", isSecret: false },
+  { key: "email_domain",             label: "Authenticated email domain", category: "email", isSecret: false },
+  { key: "email_business_address",   label: "Business mailing address",    category: "email", isSecret: false },
+  { key: "email_site_url",            label: "Public site URL",             category: "email", isSecret: false },
+  { key: "email_smtp_confirmed_at",  label: "SMTP confirmed at",           category: "email", isSecret: false },
 ];
 
 function maskSecret(value: string | null | undefined): string | null {
@@ -159,6 +174,20 @@ router.patch("/connections/settings", adminAuth, async (req, res): Promise<void>
     const [confirmed] = await db.select().from(systemSettingsTable).where(eq(systemSettingsTable.key, "twilio_confirmed_at"));
     if (confirmed) {
       await db.update(systemSettingsTable).set({ value: null }).where(eq(systemSettingsTable.key, "twilio_confirmed_at"));
+    }
+  }
+
+  if (updates.some(({ key }) => [
+    "email_provider", "email_smtp_host", "email_smtp_port", "email_smtp_secure",
+    "email_resend_api_key",
+    "email_smtp_user", "email_smtp_password", "email_from_name", "email_from_address",
+    "email_reply_to", "email_domain", "email_business_address", "email_site_url",
+  ].includes(key))) {
+    const [confirmed] = await db.select().from(systemSettingsTable)
+      .where(eq(systemSettingsTable.key, "email_smtp_confirmed_at"));
+    if (confirmed) {
+      await db.update(systemSettingsTable).set({ value: null })
+        .where(eq(systemSettingsTable.key, "email_smtp_confirmed_at"));
     }
   }
 
