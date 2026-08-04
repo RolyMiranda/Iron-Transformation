@@ -7,6 +7,7 @@ import { eq } from "drizzle-orm";
 import { db, systemSettingsTable } from "@workspace/db";
 import { adminAuth } from "../middleware/adminAuth";
 import { invalidateSettingsCache } from "../lib/aiProvider";
+import { getStripeCredentialsForServer } from "../lib/stripeClient";
 
 const router: IRouter = Router();
 
@@ -36,6 +37,7 @@ const SETTING_DEFINITIONS: Array<{
   { key: "instagram_business_id",    label: "Instagram Business Account ID", category: "social", isSecret: false },
   { key: "whatsapp_phone_number_id", label: "WhatsApp Phone Number ID",  category: "social", isSecret: false },
   { key: "whatsapp_access_token",    label: "WhatsApp Access Token",     category: "social", isSecret: true },
+  { key: "stripe_enabled",           label: "Enable Stripe checkout",    category: "payments", isSecret: false },
   // Shipping
   { key: "shipping_mode",            label: "Shipping fulfillment mode", category: "shipping", isSecret: false },
   { key: "shipping_provider",        label: "Shipping provider",         category: "shipping", isSecret: false },
@@ -124,6 +126,13 @@ router.patch("/connections/settings", adminAuth, async (req, res): Promise<void>
 router.get("/connections/status", adminAuth, async (_req, res): Promise<void> => {
   const rows = await db.select().from(systemSettingsTable);
   const byKey = Object.fromEntries(rows.map((r) => [r.key, r.value]));
+  let stripeConfigured = false;
+  try {
+    const credentials = await getStripeCredentialsForServer();
+    stripeConfigured = Boolean(credentials.secretKey && credentials.publishableKey);
+  } catch {
+    stripeConfigured = false;
+  }
 
   res.json({
     activeAiProvider: byKey["ai_provider_active"] ?? "groq",
@@ -137,6 +146,10 @@ router.get("/connections/status", adminAuth, async (_req, res): Promise<void> =>
       meta:      { configured: !!(byKey["meta_app_id"]) },
       instagram: { configured: !!(byKey["instagram_access_token"]) },
       whatsapp:  { configured: !!(byKey["whatsapp_access_token"]) },
+    },
+    stripe: {
+      configured: stripeConfigured,
+      enabled: byKey["stripe_enabled"] === "true",
     },
   });
 });

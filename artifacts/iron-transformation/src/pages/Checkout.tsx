@@ -7,7 +7,7 @@ import { ArrowLeft, Check, Loader2, CreditCard, ShieldCheck, Lock } from "lucide
 import { loadStripe, type Stripe as StripeType } from "@stripe/stripe-js";
 import {
   Elements,
-  PaymentElement,
+  CardElement,
   useStripe,
   useElements,
 } from "@stripe/react-stripe-js";
@@ -29,6 +29,7 @@ async function readApiResponse(response: Response): Promise<Record<string, unkno
 interface PaymentFormProps {
   onSuccess: (paymentIntentId: string) => void;
   total: number;
+  clientSecret: string;
 }
 
 type ShippingRate = {
@@ -62,7 +63,7 @@ function normalizeState(value: string): string {
     : STATE_CODES[normalized] ?? value.trim().toUpperCase();
 }
 
-function StripePaymentForm({ onSuccess, total }: PaymentFormProps) {
+function StripePaymentForm({ onSuccess, total, clientSecret }: PaymentFormProps) {
   const stripe = useStripe();
   const elements = useElements();
   const [loading, setLoading] = useState(false);
@@ -74,9 +75,17 @@ function StripePaymentForm({ onSuccess, total }: PaymentFormProps) {
     setLoading(true);
     setError(null);
 
-    const { error: confirmError, paymentIntent } = await stripe.confirmPayment({
-      elements,
-      redirect: "if_required",
+    const card = elements.getElement(CardElement);
+    if (!card) {
+      setError(t("checkout.err_payment"));
+      setLoading(false);
+      return;
+    }
+
+    const { error: confirmError, paymentIntent } = await stripe.confirmCardPayment(clientSecret, {
+      payment_method: {
+        card,
+      },
     });
 
     if (confirmError) {
@@ -93,7 +102,20 @@ function StripePaymentForm({ onSuccess, total }: PaymentFormProps) {
   return (
     <div className="space-y-6">
       <div className="p-6 border border-border bg-background rounded-none">
-        <PaymentElement options={{ layout: "tabs", wallets: { applePay: "auto", googlePay: "auto" } }} />
+        <CardElement
+          options={{
+            hidePostalCode: false,
+            style: {
+              base: {
+                color: "#ffffff",
+                fontFamily: "Inter, sans-serif",
+                fontSize: "16px",
+                "::placeholder": { color: "#8b8b8b" },
+              },
+              invalid: { color: "#ef4444" },
+            },
+          }}
+        />
       </div>
 
       {error && (
@@ -171,6 +193,11 @@ export default function Checkout() {
   const handleContinueToPayment = useCallback(async () => {
     setLoading(true);
     setApiError(null);
+    if (stripeConfigured !== true) {
+      setApiError(t("checkout.stripe_unavailable_message"));
+      setLoading(false);
+      return;
+    }
 
     setShippingLoading(true);
     const address = {
@@ -238,7 +265,7 @@ export default function Checkout() {
       setShippingLoading(false);
       setLoading(false);
     }
-  }, [checkoutReference, info, items, selectedShippingRate, shippingRates.length]);
+  }, [checkoutReference, info, items, selectedShippingRate, shippingRates.length, stripeConfigured, t]);
 
   const handlePaymentSuccess = useCallback(
     async (paymentIntentId: string) => {
@@ -415,7 +442,7 @@ export default function Checkout() {
                 {shippingMessage && <p className="text-xs text-muted-foreground border border-border p-3">{shippingMessage}</p>}
 
                 <Button onClick={handleContinueToPayment}
-                  disabled={loading || !info.firstName || !info.lastName || !info.email || !info.phone || !info.address}
+                  disabled={loading || stripeConfigured !== true || !info.firstName || !info.lastName || !info.email || !info.phone || !info.address}
                   className="w-full h-14 rounded-none bg-primary hover:bg-primary/90 text-primary-foreground uppercase tracking-widest text-sm font-bold">
                   {loading ? (
                     <Loader2 className="w-5 h-5 animate-spin" />
@@ -432,42 +459,37 @@ export default function Checkout() {
             {step === "payment" && (
               <div className="space-y-6">
                 {stripeConfigured === false ? (
-                  <div className="p-6 border border-yellow-500/30 bg-yellow-500/10 text-yellow-200 text-sm space-y-2">
-                    <p className="font-bold uppercase tracking-widest text-xs">{t("checkout.stripe_not_config")}</p>
-                    <p>
-                      {t("checkout.stripe_add_keys")}<br />
-                      • <code className="text-yellow-300">STRIPE_SECRET_KEY</code> — starts with <code>sk_</code><br />
-                      • <code className="text-yellow-300">STRIPE_PUBLISHABLE_KEY</code> — starts with <code>pk_</code>
-                    </p>
-                    <p>{t("checkout.stripe_get_keys")} <a href="https://dashboard.stripe.com/apikeys" className="text-primary underline" target="_blank" rel="noopener noreferrer">dashboard.stripe.com/apikeys</a></p>
+                  <div className="p-6 border border-border bg-card text-muted-foreground text-sm space-y-2">
+                    <p className="font-bold uppercase tracking-widest text-xs text-foreground">{t("checkout.stripe_unavailable_title")}</p>
+                    <p>{t("checkout.stripe_unavailable_message")}</p>
                   </div>
                 ) : stripeConfigured === null || !stripePromise || !clientSecret ? (
                   <div className="flex items-center justify-center py-12">
                     <Loader2 className="w-8 h-8 animate-spin text-primary" />
                   </div>
                 ) : (
-                  <Elements stripe={stripePromise} options={{
-                    clientSecret,
-                    appearance: {
-                      theme: "night",
-                      variables: {
-                        colorPrimary: "#f97316",
-                        colorBackground: "#0a0a0a",
-                        colorText: "#ffffff",
-                        colorDanger: "#ef4444",
-                        fontFamily: "Inter, sans-serif",
-                        borderRadius: "0px",
-                        spacingUnit: "4px",
+                  <Elements
+                    stripe={stripePromise}
+                    options={{
+                      appearance: {
+                        theme: "night",
+                        variables: {
+                          colorPrimary: "#f97316",
+                          colorBackground: "#0a0a0a",
+                          colorText: "#ffffff",
+                          colorDanger: "#ef4444",
+                          fontFamily: "Inter, sans-serif",
+                          borderRadius: "0px",
+                          spacingUnit: "4px",
+                        },
                       },
-                      rules: {
-                        ".Input": { border: "1px solid #2a2a2a", backgroundColor: "#111111" },
-                        ".Input:focus": { border: "1px solid #f97316", boxShadow: "none" },
-                        ".Tab": { border: "1px solid #2a2a2a", backgroundColor: "#111111" },
-                        ".Tab--selected": { border: "1px solid #f97316" },
-                      },
-                    },
-                  }}>
-                    <StripePaymentForm onSuccess={handlePaymentSuccess} total={total} />
+                    }}
+                  >
+                    <StripePaymentForm
+                      onSuccess={handlePaymentSuccess}
+                      total={total}
+                      clientSecret={clientSecret}
+                    />
                   </Elements>
                 )}
               </div>

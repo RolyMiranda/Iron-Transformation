@@ -1,7 +1,7 @@
 import { Router, type IRouter } from "express";
 import { and, eq, inArray } from "drizzle-orm";
 import { z } from "zod";
-import { db, customersTable, ordersTable, productsTable } from "@workspace/db";
+import { db, customersTable, ordersTable, productsTable, systemSettingsTable } from "@workspace/db";
 import { getUncachableStripeClient } from "../lib/stripeClient";
 import { getShippingRate } from "../lib/shipping";
 
@@ -52,6 +52,15 @@ const ConfirmBody = z.object({
 });
 
 const money = (value: number) => Math.round(value * 100) / 100;
+
+async function isStripeCheckoutEnabled(): Promise<boolean> {
+  const [setting] = await db
+    .select({ value: systemSettingsTable.value })
+    .from(systemSettingsTable)
+    .where(eq(systemSettingsTable.key, "stripe_enabled"))
+    .limit(1);
+  return setting?.value === "true";
+}
 
 async function createOrUpdateStripeCustomer(
   stripe: Awaited<ReturnType<typeof getUncachableStripeClient>>,
@@ -161,15 +170,27 @@ async function resolveCheckout(
 }
 
 router.get("/payments/config", async (_req, res): Promise<void> => {
+  if (!(await isStripeCheckoutEnabled())) {
+    res.json({ publishableKey: null, configured: false, enabled: false });
+    return;
+  }
   try {
     const credentials = await import("../lib/stripeClient").then((module) => module.getStripeCredentialsForServer());
-    res.json({ publishableKey: credentials.publishableKey ?? null, configured: Boolean(credentials.publishableKey) });
+    res.json({
+      publishableKey: credentials.publishableKey ?? null,
+      configured: Boolean(credentials.publishableKey),
+      enabled: true,
+    });
   } catch {
-    res.json({ publishableKey: null, configured: false });
+    res.json({ publishableKey: null, configured: false, enabled: true });
   }
 });
 
 router.post("/payments/create-intent", async (req, res): Promise<void> => {
+  if (!(await isStripeCheckoutEnabled())) {
+    res.status(503).json({ error: "Online payments are not available right now." });
+    return;
+  }
   const parsed = CheckoutBody.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: parsed.error.message });
@@ -198,7 +219,7 @@ router.post("/payments/create-intent", async (req, res): Promise<void> => {
         amount: Math.round(resolved.total * 100),
         currency: "usd",
         customer: stripeCustomerId,
-        automatic_payment_methods: { enabled: true },
+         payment_method_types: ["card"],
         description: `Iron Transformation Shop order for ${input.customerName}`,
         metadata: {
           checkoutReference: input.checkoutReference,
@@ -247,7 +268,8 @@ router.post("/payments/create-intent", async (req, res): Promise<void> => {
     await stripe.paymentIntents.update(intent.id, { metadata: { ...intent.metadata, orderId: String(order.id) } });
     res.status(201).json({ orderId: order.id, clientSecret: intent.client_secret, total: resolved.total });
   } catch (error) {
-    res.status(400).json({ error: error instanceof Error ? error.message : "Unable to start checkout" });
+    console.error("Unable to start checkout", error);
+    res.status(400).json({ error: "Online payment is temporarily unavailable. Please contact us." });
   }
 });
 
@@ -286,7 +308,8 @@ router.post("/payments/confirm/:orderId", async (req, res): Promise<void> => {
     }).where(eq(ordersTable.id, order.id)).returning();
     res.json({ ok: true, order: updated });
   } catch (error) {
-    res.status(400).json({ error: error instanceof Error ? error.message : "Unable to confirm payment" });
+    console.error("Unable to confirm payment", error);
+    res.status(400).json({ error: "We could not confirm the payment. Please contact us." });
   }
 });
 

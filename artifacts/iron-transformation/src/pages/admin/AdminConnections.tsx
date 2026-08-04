@@ -32,6 +32,7 @@ interface StatusResp {
   activeAiProvider: string;
   providers: Record<string, { configured: boolean }>;
   social: Record<string, { configured: boolean }>;
+  stripe: { configured: boolean; enabled: boolean };
 }
 
 interface ShippingConfig {
@@ -622,6 +623,44 @@ export default function AdminConnections() {
           <h2 className="text-lg font-semibold">Pagos y envíos</h2>
         </div>
         <div className="rounded-sm border border-border bg-card p-6 space-y-6">
+          <div className="border border-primary/30 bg-primary/5 p-5">
+            <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+              <div>
+                <p className="font-semibold text-sm">Pagos online con Stripe</p>
+                <p className="text-xs text-muted-foreground mt-1">
+                  El cliente solo verá el formulario de tarjeta cuando Stripe esté configurado y activado aquí.
+                </p>
+                <div className="flex flex-wrap gap-2 mt-3 text-xs">
+                  <span className={`px-3 py-1 border ${status?.stripe.configured ? "border-green-500/40 text-green-400" : "border-border text-muted-foreground"}`}>
+                    {status?.stripe.configured ? "Stripe configurado" : "Stripe no configurado"}
+                  </span>
+                  <span className={`px-3 py-1 border ${status?.stripe.enabled ? "border-green-500/40 text-green-400" : "border-border text-muted-foreground"}`}>
+                    {status?.stripe.enabled ? "Checkout activo" : "Checkout desactivado"}
+                  </span>
+                </div>
+              </div>
+              <label className="flex items-center gap-3 shrink-0 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={(edits.stripe_enabled ?? (status?.stripe.enabled ? "true" : "false")) === "true"}
+                  onChange={(event) => setEdit("stripe_enabled", event.target.checked ? "true" : "false")}
+                  className="h-5 w-5 accent-primary"
+                />
+                <span className="text-xs uppercase tracking-widest font-bold">Activar Stripe</span>
+              </label>
+            </div>
+            <div className="flex justify-end mt-4">
+              <button
+                onClick={() => saveSection(["stripe_enabled"], "stripe")}
+                disabled={saving === "stripe"}
+                className="flex items-center gap-2 px-5 py-2.5 bg-primary text-primary-foreground rounded-sm font-medium text-sm hover:bg-primary/90 disabled:opacity-50"
+              >
+                {saving === "stripe" ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
+                Guardar Stripe
+              </button>
+            </div>
+          </div>
+
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <label className="space-y-2 text-xs uppercase tracking-widest font-bold">
               Fulfillment

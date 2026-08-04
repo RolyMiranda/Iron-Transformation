@@ -8,3 +8,4 @@
 - [Fulfillment de la tienda](store-fulfillment.md) — el despacho inicial es manual con transportista y tracking; las tarifas y etiquetas automáticas requieren elegir un proveedor externo.
 - [Migraciones Stripe en bundles](stripe-bundle-migrations.md) — mantener `stripe-replit-sync` externo en esbuild para que sus migraciones SQL estén disponibles al arrancar.
 - [Estados en checkout](checkout-state-normalization.md) — aceptar nombres completos de estados en formularios y normalizarlos a códigos USPS antes de validar envíos y pagos.
+- [Stripe controlado por administración](stripe-admin-checkout.md) — el checkout público permanece apagado hasta activarlo explícitamente y solo acepta tarjeta, no métodos automáticos.
