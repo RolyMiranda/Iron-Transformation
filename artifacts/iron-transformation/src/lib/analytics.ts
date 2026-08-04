@@ -9,12 +9,16 @@ export type AnalyticsEventName =
   | "social_youtube_click"
   | "portfolio_view";
 
+import { hasAnalyticsConsent } from "@/lib/cookieConsent";
+
 const BASE = import.meta.env.BASE_URL?.replace(/\/$/, "") || "";
 
 export function trackEvent(
   eventName: AnalyticsEventName,
   metadata?: Record<string, string | number | boolean | null>,
 ) {
+  // Analytics is optional and must never be sent before consent.
+  if (!hasAnalyticsConsent()) return;
   void fetch(`${BASE}/api/analytics/events`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },

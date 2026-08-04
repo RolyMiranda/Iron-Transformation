@@ -5,6 +5,8 @@ import { useCart } from "@/context/CartContext";
 import { useTranslation } from "react-i18next";
 import { trackEvent } from "@/lib/analytics";
 import AISecretary from "@/components/AISecretary";
+import PageTransition from "@/components/PageTransition";
+import { requestCookiePreferences } from "@/lib/cookieConsent";
 
 const logoPath = "/logo.png";
 const BASE = import.meta.env.BASE_URL?.replace(/\/$/, "") || "";
@@ -247,7 +249,9 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
         </div>
       </header>
 
-      <main className="flex-grow flex flex-col">{children}</main>
+      <main className="flex-grow flex flex-col">
+        <PageTransition>{children}</PageTransition>
+      </main>
 
       {/* Footer */}
       <footer className="bg-card border-t border-border pt-20 pb-10">
@@ -337,7 +341,16 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
           </div>
           <div className="border-t border-border pt-8 flex flex-col md:flex-row justify-between items-center text-sm text-muted-foreground">
             <p>&copy; {new Date().getFullYear()} {t("footer.rights")}</p>
-            <p className="mt-4 md:mt-0 uppercase tracking-widest text-xs">{t("footer.forged")}</p>
+             <div className="mt-4 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 md:mt-0">
+               <p className="uppercase tracking-widest text-xs">{t("footer.forged")}</p>
+               <button
+                 type="button"
+                 onClick={requestCookiePreferences}
+                 className="text-xs uppercase tracking-widest text-muted-foreground underline decoration-primary/50 underline-offset-4 transition-colors hover:text-primary"
+               >
+                 {t("footer.cookie_preferences")}
+               </button>
+             </div>
           </div>
         </div>
       </footer>

@@ -41,6 +41,8 @@ import CityServicePage from '@/pages/CityServicePage';
 import About from '@/pages/About';
 import Help from '@/pages/Help';
 import TrackOrder from '@/pages/TrackOrder';
+import BrandLoader from '@/components/BrandLoader';
+import CookieConsent from '@/components/CookieConsent';
 
 const queryClient = new QueryClient();
 
@@ -174,10 +176,12 @@ function App() {
         <TooltipProvider>
           <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, '')}>
             <Router />
+            <CookieConsent />
           </WouterRouter>
           <Toaster />
         </TooltipProvider>
       </CartProvider>
+      <BrandLoader />
     </QueryClientProvider>
   );
 }
