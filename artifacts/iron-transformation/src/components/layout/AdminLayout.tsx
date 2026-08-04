@@ -32,16 +32,25 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       .then(async (res) => {
         if (res.status === 401) {
           setAuthState("unauthenticated");
-          setLocation("/admin/login");
+          // Preserve the admin section the user originally requested. The
+          // login page otherwise always sent users to the dashboard, making
+          // direct links such as /admin/seo and /admin/hero appear missing.
+          const returnTo = location.startsWith("/admin/") && location !== "/admin/login"
+            ? `?returnTo=${encodeURIComponent(location)}`
+            : "";
+          setLocation(`/admin/login${returnTo}`);
         } else {
           setAuthState("authenticated");
         }
       })
       .catch(() => {
         setAuthState("unauthenticated");
-        setLocation("/admin/login");
+        const returnTo = location.startsWith("/admin/") && location !== "/admin/login"
+          ? `?returnTo=${encodeURIComponent(location)}`
+          : "";
+        setLocation(`/admin/login${returnTo}`);
       });
-  }, []);
+  }, [location, setLocation]);
 
   const navItems = [
     { href: "/admin", label: "Dashboard", icon: LayoutDashboard },

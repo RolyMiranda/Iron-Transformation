@@ -26,7 +26,13 @@ export default function AdminLogin() {
         credentials: "include",
       });
       if (res.ok) {
-        setLocation("/admin");
+        const requestedPath = new URLSearchParams(window.location.search).get("returnTo");
+        // Only allow internal admin destinations. Never turn this redirect
+        // parameter into an open redirect.
+        const destination = requestedPath?.startsWith("/admin/") && requestedPath !== "/admin/login"
+          ? requestedPath
+          : "/admin";
+        setLocation(destination);
       } else {
         const data = await res.json().catch(() => ({}));
         setError(data.error ?? "Login failed");

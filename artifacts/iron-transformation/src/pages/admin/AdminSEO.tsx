@@ -924,7 +924,10 @@ function ChecklistTab({ pages, settings }: { pages: SeoPage[]; settings: SeoSett
 
 // ── Main component ─────────────────────────────────────────────────────────
 export default function AdminSEO() {
-  const [tab, setTab] = useState<Tab>("pages");
+  // Open the page on the settings that users need most often. Previously the
+  // favicon control existed under Configuración but SEO always opened on
+  // Páginas, which made the new setting look like it had not been added.
+  const [tab, setTab] = useState<Tab>("settings");
   const [pages, setPages] = useState<SeoPage[]>([]);
   const [settings, setSettings] = useState<SeoSettings>({
     siteName: "Iron Transformation",

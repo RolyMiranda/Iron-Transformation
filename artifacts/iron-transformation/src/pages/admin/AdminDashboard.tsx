@@ -1,5 +1,5 @@
 import { useGetAdminStats, useGetProjectPipeline, useListProducts, useListPortfolio, useGetAnalyticsSummary } from "@workspace/api-client-react";
-import { DollarSign, FileText, ClipboardList, Hammer, CheckCircle2, TrendingUp, Users, ArrowRight, Package, ImageIcon } from "lucide-react";
+import { DollarSign, FileText, ClipboardList, Hammer, CheckCircle2, TrendingUp, Users, ArrowRight, Package, ImageIcon, Search, Layers } from "lucide-react";
 import { Link } from "wouter";
 
 export default function AdminDashboard() {
@@ -33,6 +33,21 @@ export default function AdminDashboard() {
     },
   ];
 
+  const studioTools = [
+    {
+      label: "Hero Slides",
+      description: "Edit the rotating home page headlines and images.",
+      href: "/admin/hero",
+      icon: Layers,
+    },
+    {
+      label: "SEO Configuration",
+      description: "Set the favicon, site details, and Home shop visibility.",
+      href: "/admin/seo",
+      icon: Search,
+    },
+  ];
+
   return (
     <div className="space-y-10">
       <div className="flex items-center justify-between">
@@ -43,6 +58,29 @@ export default function AdminDashboard() {
         <Link href="/admin/quotes" className="bg-primary hover:bg-primary/90 text-primary-foreground px-6 py-3 rounded-none uppercase tracking-widest text-xs font-bold transition-colors">
           View New Quotes
         </Link>
+      </div>
+
+      {/* Frequently missed configuration areas */}
+      <div>
+        <h2 className="text-xl font-display font-bold uppercase tracking-tight mb-4">Website Configuration</h2>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          {studioTools.map((tool) => (
+            <Link
+              key={tool.href}
+              href={tool.href}
+              className="bg-card border border-border p-6 flex items-center gap-5 group hover:border-primary/50 transition-colors"
+            >
+              <div className="w-12 h-12 bg-primary/10 flex items-center justify-center text-primary shrink-0">
+                <tool.icon className="w-6 h-6" />
+              </div>
+              <div className="flex-1">
+                <div className="font-bold uppercase tracking-widest text-sm">{tool.label}</div>
+                <p className="text-sm text-muted-foreground mt-1">{tool.description}</p>
+              </div>
+              <ArrowRight className="w-5 h-5 text-muted-foreground group-hover:text-primary group-hover:translate-x-1 transition-all" />
+            </Link>
+          ))}
+        </div>
       </div>
 
       {/* Business Stats Grid */}
