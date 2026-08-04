@@ -4,7 +4,7 @@ import { db, productsTable } from "@workspace/db";
 import { ListProductsQueryParams, GetProductParams } from "@workspace/api-zod";
 import { z } from "zod";
 import { adminAuth } from "../middleware/adminAuth";
-import { isLegacyNumericSlug, slugify } from "../lib/seoSlug";
+import { isLegacyNumericSlug, publicProductSlug, slugify } from "../lib/seoSlug";
 
 const router: IRouter = Router();
 const NumericProductIdParams = z.object({ id: z.coerce.number().int().positive() });
@@ -54,7 +54,7 @@ router.get("/products", async (req, res): Promise<void> => {
     .from(productsTable)
     .where(conditions.length ? and(...conditions) : undefined)
     .orderBy(productsTable.createdAt);
-  res.json(products);
+  res.json(products.map((product) => ({ ...product, slug: publicProductSlug(product) })));
 });
 
 router.get("/products/featured", async (_req, res): Promise<void> => {
@@ -63,7 +63,7 @@ router.get("/products/featured", async (_req, res): Promise<void> => {
     .from(productsTable)
     .where(and(eq(productsTable.isFeatured, true), eq(productsTable.isActive, true)))
     .orderBy(productsTable.createdAt);
-  res.json(products);
+  res.json(products.map((product) => ({ ...product, slug: publicProductSlug(product) })));
 });
 
 // Public homepage sample: only purchasable products that also exist in /shop.
@@ -74,7 +74,7 @@ router.get("/products/home-shop", async (_req, res): Promise<void> => {
     .from(productsTable)
     .where(and(eq(productsTable.isShopItem, true), eq(productsTable.isActive, true)))
     .orderBy(desc(productsTable.isFeatured), asc(productsTable.createdAt));
-  res.json(products);
+  res.json(products.map((product) => ({ ...product, slug: publicProductSlug(product) })));
 });
 
 router.get("/products/:slug", async (req, res): Promise<void> => {
@@ -85,14 +85,19 @@ router.get("/products/:slug", async (req, res): Promise<void> => {
   }
   const isAdmin = req.signedCookies?.["admin_session"] === "ok";
   const requestedSlug = params.data.slug;
-  const [product] = isLegacyNumericSlug(requestedSlug)
+  let [product] = isLegacyNumericSlug(requestedSlug)
     ? await db.select().from(productsTable).where(eq(productsTable.id, Number(requestedSlug)))
     : await db.select().from(productsTable).where(eq(productsTable.slug, requestedSlug));
+  if (!product && !isLegacyNumericSlug(requestedSlug)) {
+    const candidates = await db.select().from(productsTable);
+    const matchedProduct = candidates.find((candidate) => publicProductSlug(candidate) === requestedSlug);
+    if (matchedProduct) product = matchedProduct;
+  }
   if (!product || (!product.isActive && !isAdmin)) {
     res.status(404).json({ error: "Product not found" });
     return;
   }
-  res.json(product);
+  res.json({ ...product, slug: publicProductSlug(product) });
 });
 
 // ── Admin mutations (require auth) ─────────────────────────────────────────

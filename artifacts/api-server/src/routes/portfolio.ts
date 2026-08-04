@@ -7,7 +7,7 @@ import {
 } from "@workspace/api-zod";
 import { z } from "zod";
 import { adminAuth } from "../middleware/adminAuth";
-import { isLegacyNumericSlug, slugify } from "../lib/seoSlug";
+import { isLegacyNumericSlug, publicProjectSlug, publicProductSlug, slugify } from "../lib/seoSlug";
 
 const router: IRouter = Router();
 const NumericPortfolioIdParams = z.object({ id: z.coerce.number().int().positive() });
@@ -45,11 +45,12 @@ router.get("/portfolio", async (req, res): Promise<void> => {
     .orderBy(portfolioTable.createdAt);
   const relatedProductIds = projects.flatMap((project) => project.relatedProductId ? [project.relatedProductId] : []);
   const relatedProducts = relatedProductIds.length
-    ? await db.select({ id: productsTable.id, slug: productsTable.slug }).from(productsTable)
+    ? await db.select({ id: productsTable.id, slug: productsTable.slug, name: productsTable.name }).from(productsTable)
     : [];
-  const productSlugs = new Map(relatedProducts.map((product) => [product.id, product.slug]));
+  const productSlugs = new Map(relatedProducts.map((product) => [product.id, publicProductSlug(product)]));
   res.json(projects.map((project) => ({
     ...project,
+    slug: publicProjectSlug(project),
     relatedProductSlug: project.relatedProductId ? productSlugs.get(project.relatedProductId) ?? null : null,
   })));
 });
@@ -61,9 +62,14 @@ router.get("/portfolio/:slug", async (req, res): Promise<void> => {
     return;
   }
   const requestedSlug = params.data.slug;
-  const [project] = isLegacyNumericSlug(requestedSlug)
+  let [project] = isLegacyNumericSlug(requestedSlug)
     ? await db.select().from(portfolioTable).where(eq(portfolioTable.id, Number(requestedSlug)))
     : await db.select().from(portfolioTable).where(eq(portfolioTable.slug, requestedSlug));
+  if (!project && !isLegacyNumericSlug(requestedSlug)) {
+    const candidates = await db.select().from(portfolioTable);
+    const matchedProject = candidates.find((candidate) => publicProjectSlug(candidate) === requestedSlug);
+    if (matchedProject) project = matchedProject;
+  }
   if (!project) {
     res.status(404).json({ error: "Portfolio project not found" });
     return;
@@ -73,7 +79,7 @@ router.get("/portfolio/:slug", async (req, res): Promise<void> => {
     const [relatedProduct] = await db.select({ slug: productsTable.slug }).from(productsTable).where(eq(productsTable.id, project.relatedProductId));
     relatedProductSlug = relatedProduct?.slug ?? null;
   }
-  res.json({ ...project, relatedProductSlug });
+  res.json({ ...project, slug: publicProjectSlug(project), relatedProductSlug });
 });
 
 // ── Admin mutations (require auth) ─────────────────────────────────────────

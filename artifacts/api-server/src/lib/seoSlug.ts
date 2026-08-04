@@ -17,3 +17,11 @@ export function slugify(value: string): string {
 export function isLegacyNumericSlug(value: string): boolean {
   return /^\d+$/.test(value);
 }
+
+export function publicProductSlug(product: { slug?: string | null; name: string }): string {
+  return product.slug || slugify(product.name);
+}
+
+export function publicProjectSlug(project: { slug?: string | null; title: string }): string {
+  return project.slug || slugify(project.title);
+}
