@@ -3,3 +3,6 @@
 
 # No need to store the pnpm store twice.
 .local
+
+# Downloadable project archives are not runtime files.
+*.zip

@@ -5,6 +5,7 @@ dist
 tmp
 out-tsc
 *.tsbuildinfo
+*.zip
 backups/
 .expo
 .expo-shared
