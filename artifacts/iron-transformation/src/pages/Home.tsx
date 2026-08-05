@@ -7,6 +7,7 @@ import { useSEO } from "@/hooks/useSEO";
 import { productPath } from "@/lib/seoPaths";
 import { useTranslation } from "react-i18next";
 import { trackEvent } from "@/lib/analytics";
+import { ImagePreview } from "@/components/ImagePreview";
 
 const BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
 
@@ -443,8 +444,13 @@ export default function Home() {
               { img: outdoorRailingImg, alt: "Exterior aluminum iron railing Florida" },
             ].map(({ img, alt }, i) => (
               <div key={i} className={`relative overflow-hidden border border-border bg-secondary group ${i === 0 ? "row-span-2" : ""}`} style={{ aspectRatio: i === 0 ? "3/4" : "4/3" }}>
-                <img src={img} alt={alt} className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105 grayscale-[15%] group-hover:grayscale-0" />
-                <div className="absolute inset-0 bg-background/30 opacity-0 group-hover:opacity-100 transition-opacity" />
+                <ImagePreview
+                  src={img}
+                  alt={alt}
+                  className="absolute inset-0 z-10 h-full w-full"
+                  imageClassName="transition-transform duration-700 group-hover:scale-105 grayscale-[15%] group-hover:grayscale-0"
+                />
+                <div className="pointer-events-none absolute inset-0 z-20 bg-background/30 opacity-0 transition-opacity group-hover:opacity-100" />
               </div>
             ))}
           </div>

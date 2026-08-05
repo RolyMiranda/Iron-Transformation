@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { useTranslation } from "react-i18next";
 import { useSEO } from "@/hooks/useSEO";
 import { productPath } from "@/lib/seoPaths";
+import { ImagePreview } from "@/components/ImagePreview";
 
 export default function Shop() {
   const { t } = useTranslation();
@@ -112,8 +113,16 @@ export default function Shop() {
               <Link key={p.id} href={productPath(p)} className="group flex flex-col bg-card border border-border hover:border-primary/50 transition-all">
                 <div className="aspect-square relative overflow-hidden bg-secondary/30">
                   {p.imageUrls?.[0] ? (
-                    <img src={p.imageUrls[0]} alt={p.name}
-                      className="absolute inset-0 w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" />
+                    <ImagePreview
+                      src={p.imageUrls[0]}
+                      alt={p.name}
+                      className="absolute inset-0 h-full w-full"
+                      imageClassName="transition-transform duration-500 group-hover:scale-105"
+                      onTriggerClick={(event) => {
+                        event.preventDefault();
+                        event.stopPropagation();
+                      }}
+                    />
                   ) : (
                     <div className="absolute inset-0 flex items-center justify-center text-muted-foreground/20 font-display text-3xl font-bold uppercase">IT</div>
                   )}

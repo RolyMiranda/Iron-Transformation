@@ -11,6 +11,7 @@ import {
 import { useTranslation } from "react-i18next";
 import { useSEO } from "@/hooks/useSEO";
 import AwardsSection from "@/components/AwardsSection";
+import { ImagePreview } from "@/components/ImagePreview";
 
 const workshopImage = "/images/gate-entrance-01.jpg";
 const railingImage = "/images/railing-staircase-01.jpg";
@@ -79,12 +80,16 @@ export default function About() {
           </div>
 
           <div className="relative min-h-[360px] overflow-hidden border-l border-t border-primary/40 md:min-h-[520px]">
-            <img
+            <ImagePreview
               src={workshopImage}
               alt={t("about.hero_image_alt")}
-              className="absolute inset-0 h-full w-full object-cover grayscale-[15%]"
+              className="absolute inset-0 z-10 h-full w-full"
+              imageClassName="grayscale-[15%]"
+              onTriggerClick={(event) => {
+                event.stopPropagation();
+              }}
             />
-            <div className="absolute inset-0 bg-gradient-to-t from-background/85 via-transparent to-transparent" />
+            <div className="pointer-events-none absolute inset-0 z-20 bg-gradient-to-t from-background/85 via-transparent to-transparent" />
             <div className="absolute bottom-6 left-6 border border-primary/50 bg-background/90 px-5 py-4 backdrop-blur-sm">
               <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-primary">
                 <MapPin className="h-3.5 w-3.5" />
@@ -130,10 +135,10 @@ export default function About() {
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div className="relative col-span-2 aspect-[16/9] overflow-hidden border border-border">
-              <img src={railingImage} alt={t("about.story_image_alt")} className="h-full w-full object-cover" loading="lazy" />
+              <ImagePreview src={railingImage} alt={t("about.story_image_alt")} className="h-full w-full" imageClassName="object-cover" />
             </div>
             <div className="relative aspect-square overflow-hidden border border-border">
-              <img src={detailImage} alt={t("about.detail_image_alt")} className="h-full w-full object-cover" loading="lazy" />
+              <ImagePreview src={detailImage} alt={t("about.detail_image_alt")} className="h-full w-full" imageClassName="object-cover" />
             </div>
             <div className="flex aspect-square flex-col justify-between border border-primary/40 bg-card p-5 md:p-7">
               <Hammer className="h-7 w-7 text-primary" />

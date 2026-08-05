@@ -6,6 +6,7 @@ import { useEffect } from "react";
 import { useSEO } from "@/hooks/useSEO";
 import { trackEvent } from "@/lib/analytics";
 import { productPath } from "@/lib/seoPaths";
+import { ImagePreview } from "@/components/ImagePreview";
 
 export default function ProjectDetail() {
   const { slug } = useParams<{ slug: string }>();
@@ -56,7 +57,7 @@ export default function ProjectDetail() {
         <div className="mb-20">
           {project.afterImages?.[0] ? (
             <div className="w-full aspect-[21/9] bg-card border border-border overflow-hidden">
-              <img src={project.afterImages[0]} alt={project.title} className="w-full h-full object-cover" />
+              <ImagePreview src={project.afterImages[0]} alt={project.title} className="h-full w-full" />
             </div>
           ) : (
             <div className="w-full aspect-[21/9] bg-card border border-border flex items-center justify-center text-muted-foreground">{t("projectDetail.no_image")}</div>
@@ -114,12 +115,12 @@ export default function ProjectDetail() {
                   {project.beforeImages?.map((img, i) => (
                     <div key={`before-${i}`} className="aspect-square bg-card border border-border relative">
                       <div className="absolute top-4 left-4 bg-black/80 px-3 py-1 text-xs font-bold uppercase tracking-widest z-10 text-white border border-white/20">{t("projectDetail.before")}</div>
-                      <img src={img} alt="Before" className="w-full h-full object-cover opacity-60" />
+                      <ImagePreview src={img} alt="Before" className="h-full w-full" imageClassName="opacity-60" />
                     </div>
                   ))}
                   {project.afterImages?.slice(1).map((img, i) => (
                     <div key={`after-${i}`} className="aspect-square bg-card border border-border">
-                      <img src={img} alt={t("projectDetail.detail")} className="w-full h-full object-cover" />
+                      <ImagePreview src={img} alt={t("projectDetail.detail")} className="h-full w-full" />
                     </div>
                   ))}
                 </div>

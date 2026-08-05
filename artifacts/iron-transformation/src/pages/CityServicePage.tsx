@@ -2,6 +2,7 @@ import { Link, useParams } from "wouter";
 import { ArrowRight, MapPin, Star } from "lucide-react";
 import { useListPortfolio } from "@workspace/api-client-react";
 import { useSEO } from "@/hooks/useSEO";
+import { ImagePreview } from "@/components/ImagePreview";
 import { projectPath } from "@/lib/seoPaths";
 
 const CITY_DATA: Record<string, { name: string; county: string; intro: string }> = {
@@ -185,7 +186,16 @@ export default function CityServicePage() {
                 <Link key={project.id} href={projectPath(project)} className="group block">
                   <div className="relative aspect-[4/3] overflow-hidden border border-border bg-card">
                     {project.afterImages?.[0] && (
-                      <img src={project.afterImages[0]} alt={`${project.title} custom ironwork in ${cityName}`} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700" />
+                      <ImagePreview
+                        src={project.afterImages[0]}
+                        alt={`${project.title} custom ironwork in ${cityName}`}
+                        className="absolute inset-0 h-full w-full"
+                        imageClassName="group-hover:scale-105 transition-transform duration-700"
+                        onTriggerClick={(event) => {
+                          event.preventDefault();
+                          event.stopPropagation();
+                        }}
+                      />
                     )}
                     {project.beforeImages?.[0] && (
                       <span className="absolute bottom-4 left-4 bg-background/90 border border-border px-3 py-1 text-[10px] uppercase tracking-widest font-bold">

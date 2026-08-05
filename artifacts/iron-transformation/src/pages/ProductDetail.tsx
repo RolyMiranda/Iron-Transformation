@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useTranslation } from "react-i18next";
 import { useSEO } from "@/hooks/useSEO";
+import { ImagePreview } from "@/components/ImagePreview";
 
 export default function ProductDetail() {
   const { slug } = useParams<{ slug: string }>();
@@ -88,7 +89,7 @@ export default function ProductDetail() {
           <div className="space-y-4">
             <div className="aspect-[4/5] bg-card border border-border relative overflow-hidden">
               {images[activeImg] ? (
-                <img src={images[activeImg]} alt={product.name} className="absolute inset-0 w-full h-full object-cover transition-opacity duration-300" />
+                <ImagePreview src={images[activeImg]} alt={product.name} className="absolute inset-0 h-full w-full" />
               ) : (
                 <div className="absolute inset-0 flex items-center justify-center text-muted-foreground/30 font-display text-4xl font-bold uppercase">IT</div>
               )}

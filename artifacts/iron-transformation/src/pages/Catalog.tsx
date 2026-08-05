@@ -6,6 +6,7 @@ import { Search, ArrowRight, CalendarCheck, ShoppingBag } from "lucide-react";
 import { useSEO } from "@/hooks/useSEO";
 import { useTranslation } from "react-i18next";
 import { productPath } from "@/lib/seoPaths";
+import { ImagePreview } from "@/components/ImagePreview";
 
 export default function Catalog() {
   const { t } = useTranslation();
@@ -108,8 +109,16 @@ export default function Catalog() {
                 className="group flex flex-col bg-card border border-border hover:border-primary/50 transition-colors">
                 <div className="relative aspect-[4/5] overflow-hidden bg-secondary/30">
                   {product.imageUrls?.[0] ? (
-                    <img src={product.imageUrls[0]} alt={product.name}
-                      className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-105 grayscale-[10%] group-hover:grayscale-0" />
+                    <ImagePreview
+                      src={product.imageUrls[0]}
+                      alt={product.name}
+                      className="absolute inset-0 h-full w-full"
+                      imageClassName="grayscale-[10%] group-hover:grayscale-0 transition-transform duration-700 group-hover:scale-105"
+                      onTriggerClick={(event) => {
+                        event.preventDefault();
+                        event.stopPropagation();
+                      }}
+                    />
                   ) : (
                     <div className="absolute inset-0 flex items-center justify-center text-muted-foreground/30 font-display text-4xl font-bold uppercase">IT</div>
                   )}

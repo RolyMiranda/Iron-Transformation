@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { useSEO } from "@/hooks/useSEO";
 import { projectPath } from "@/lib/seoPaths";
 import { useTranslation } from "react-i18next";
+import { ImagePreview } from "@/components/ImagePreview";
 
 export default function Portfolio() {
   const { t } = useTranslation();
@@ -91,8 +92,16 @@ export default function Portfolio() {
                 className={`group block relative ${idx % 2 === 1 ? 'md:mt-24' : ''}`}>
                 <div className="relative aspect-[4/3] overflow-hidden bg-card border border-border mb-6">
                   {project.afterImages?.[0] ? (
-                    <img src={project.afterImages[0]} alt={project.title}
-                      className="absolute inset-0 w-full h-full object-cover transition-transform duration-1000 group-hover:scale-105" />
+                    <ImagePreview
+                      src={project.afterImages[0]}
+                      alt={project.title}
+                      className="absolute inset-0 h-full w-full"
+                      imageClassName="transition-transform duration-1000 group-hover:scale-105"
+                      onTriggerClick={(event) => {
+                        event.preventDefault();
+                        event.stopPropagation();
+                      }}
+                    />
                   ) : (
                     <div className="absolute inset-0 flex items-center justify-center text-muted-foreground bg-secondary">{t("common.no_image")}</div>
                   )}
