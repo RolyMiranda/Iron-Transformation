@@ -128,8 +128,16 @@ app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser(process.env.SESSION_SECRET));
 
+// Keep the artifact base-path probe completely dependency-free. This must be
+// registered before redirectMiddleware because that middleware performs a
+// database lookup for non-API paths and `/api` is the mounted service root.
+app.get("/api", (_req, res) => {
+  res.status(200).json({ status: "ok" });
+});
+
 // 301 redirects — must be before the API router so they fire on any path
 app.use(redirectMiddleware);
+
 app.use("/api", router);
 
 export default app;

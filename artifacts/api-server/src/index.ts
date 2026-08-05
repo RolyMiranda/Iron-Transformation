@@ -13,23 +13,39 @@ if (Number.isNaN(port) || port <= 0) {
   throw new Error(`Invalid PORT value: "${rawPort}"`);
 }
 
-async function start() {
-  try {
-    await initializeStripeSync();
-    await startTrackingPoller();
-    startReviewAutomationPoller();
-  } catch (error) {
-    logger.error({ err: error }, "Stripe initialization failed");
-    process.exit(1);
-  }
-
-  app.listen(port, (err) => {
-    if (err) {
-      logger.error({ err }, "Error listening on port");
-      process.exit(1);
+function startBackgroundServices() {
+  void (async () => {
+    try {
+      await initializeStripeSync();
+      logger.info("Stripe synchronization initialized");
+    } catch (error) {
+      // Third-party/database synchronization must not prevent the HTTP
+      // service from becoming ready for the publishing health probe.
+      logger.error({ err: error }, "Stripe initialization failed; continuing without startup sync");
     }
-    logger.info({ port }, "Server listening");
-  });
+
+    try {
+      await startTrackingPoller();
+    } catch (error) {
+      logger.error({ err: error }, "Shipping tracking poller failed to start");
+    }
+
+    startReviewAutomationPoller();
+  })();
 }
 
-void start();
+const server = app.listen(port, (err) => {
+  if (err) {
+    logger.error({ err }, "Error listening on port");
+    process.exit(1);
+  }
+  logger.info({ port }, "Server listening");
+  startBackgroundServices();
+});
+
+process.on("SIGTERM", () => {
+  server.close(() => {
+    logger.info("Server closed");
+    process.exit(0);
+  });
+});
