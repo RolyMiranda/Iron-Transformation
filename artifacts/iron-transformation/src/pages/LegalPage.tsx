@@ -21,7 +21,12 @@ type LegalDocument = {
   icon: typeof ShieldCheck;
 };
 
-const DOCUMENTS: Record<"en" | "es", Record<LegalSlug, LegalDocument>> = {
+type LegalDocuments = Record<LegalSlug, LegalDocument>;
+
+// Spanish legal copy can be added incrementally without making an untranslated
+// page crash. Until a Spanish document exists, the English document is used as
+// the content fallback while the surrounding navigation remains localized.
+const DOCUMENTS: Partial<Record<"en" | "es", LegalDocuments>> & { en: LegalDocuments } = {
   en: {
     privacy: {
       label: "Legal & privacy",
@@ -371,7 +376,8 @@ const PAGE_META: Record<LegalSlug, { path: string; seoTitle: string; seoDescript
 export default function LegalPage({ slug }: { slug: LegalSlug }) {
   const { i18n } = useTranslation();
   const lang = i18n.language?.startsWith("es") ? "es" : "en";
-  const document = DOCUMENTS[lang][slug];
+  const localizedDocuments = DOCUMENTS[lang] ?? DOCUMENTS.en;
+  const document = localizedDocuments[slug];
   const meta = PAGE_META[slug];
   const Icon = document.icon;
   const canonical = `https://iron-transformation.replit.app${meta.path}`;
@@ -442,7 +448,7 @@ export default function LegalPage({ slug }: { slug: LegalSlug }) {
                   href={PAGE_META[item].path}
                   className={`block transition-colors hover:text-primary ${item === slug ? "font-bold text-primary" : "text-muted-foreground"}`}
                 >
-                  {DOCUMENTS[lang][item].title}
+                  {localizedDocuments[item].title}
                 </Link>
               ))}
             </nav>
