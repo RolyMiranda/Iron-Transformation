@@ -17,7 +17,14 @@
     "rights": "Iron Transformation. Todos los derechos reservados.",
     "forged": "Moldeado en Clearwater, FL",
     "awards": "Herrería premiada · Reconocidos en 2018, 2023 y 2024",
-    "cookie_preferences": "Preferencias de cookies"
+    "cookie_preferences": "Preferencias de cookies",
+    "legal": "Legal",
+    "privacy": "Privacidad",
+    "terms": "Términos",
+    "shipping": "Envíos",
+    "returns": "Devoluciones",
+    "cookies": "Cookies",
+    "accessibility": "Accesibilidad"
   },
   "cookies": {
     "aria_label": "Preferencias de cookies",

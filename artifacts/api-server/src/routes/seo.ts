@@ -16,7 +16,7 @@ const router: IRouter = Router();
 
 const DEFAULT_BUSINESS_PROFILE = {
   siteName: "Iron Transformation",
-  siteUrl: "https://irontransformation.com",
+  siteUrl: "https://iron-transformation.replit.app",
   siteDescription:
     "Custom iron fabrication studio specializing in hand-forged railings, gates, doors, fences, and architectural metalwork throughout Florida.",
   businessPhone: "+1 813 797 2316",
@@ -40,6 +40,16 @@ const DEFAULT_BUSINESS_PROFILE = {
   ],
 };
 
+const PUBLIC_SITE_URL = "https://iron-transformation.replit.app";
+
+function normalizeSiteUrl(value: string | null | undefined): string {
+  const candidate = value?.trim().replace(/\/$/, "");
+  if (!candidate || /yourdomain\.com|example\.com/i.test(candidate)) {
+    return PUBLIC_SITE_URL;
+  }
+  return candidate;
+}
+
 // ── SEO page catalog ─────────────────────────────────────────────────────────
 // This is the source of truth for routes that are not backed by a database
 // record. Database-backed routes (products, projects and city pages) are
@@ -53,6 +63,12 @@ const STATIC_SEO_PAGES = [
   { slug: "about", path: "/about", pageTitle: "About Us", category: "Páginas principales", h1: "Tampa Bay's Premier Iron Fabricators" },
   { slug: "help", path: "/help", pageTitle: "Help & FAQ", category: "Páginas principales", h1: "How Can We Help?" },
   { slug: "track-order", path: "/track-order", pageTitle: "Track Order", category: "Páginas principales", h1: "Track Your Order" },
+  { slug: "privacy-policy", path: "/privacy-policy", pageTitle: "Privacy Policy", category: "Legal", h1: "Privacy Policy", defaultMetaTitle: "Privacy Policy | Iron Transformation", defaultMetaDescription: "Learn how Iron Transformation handles information from quote requests, store orders, accounts, cookies, and customer communications." },
+  { slug: "terms-and-conditions", path: "/terms-and-conditions", pageTitle: "Terms & Conditions", category: "Legal", h1: "Terms & Conditions", defaultMetaTitle: "Terms & Conditions | Iron Transformation", defaultMetaDescription: "Review the terms for Iron Transformation website use, custom ironwork quotes, store orders, payments, and customer communications." },
+  { slug: "shipping-delivery", path: "/shipping-delivery", pageTitle: "Shipping & Delivery", category: "Legal", h1: "Shipping & Delivery", defaultMetaTitle: "Shipping & Delivery | Iron Transformation", defaultMetaDescription: "Learn how Iron Transformation coordinates store delivery, tracking, custom project installation, estimates, and damaged shipments." },
+  { slug: "returns-refunds", path: "/returns-refunds", pageTitle: "Returns & Refunds", category: "Legal", h1: "Returns & Refunds", defaultMetaTitle: "Returns & Refunds | Iron Transformation", defaultMetaDescription: "Review Iron Transformation return, refund, exchange, damaged shipment, and custom-made project guidelines." },
+  { slug: "cookie-policy", path: "/cookie-policy", pageTitle: "Cookie Policy", category: "Legal", h1: "Cookie Policy", defaultMetaTitle: "Cookie Policy | Iron Transformation", defaultMetaDescription: "Learn how Iron Transformation uses essential cookies and optional analytics and how to update your preferences." },
+  { slug: "accessibility", path: "/accessibility", pageTitle: "Accessibility Statement", category: "Legal", h1: "Accessibility Statement", defaultMetaTitle: "Accessibility Statement | Iron Transformation", defaultMetaDescription: "Read Iron Transformation’s accessibility commitment and learn how to request assistance using our website." },
   { slug: "quote", path: "/quote", pageTitle: "Get a Quote", category: "Conversiones", h1: "Request a Free Estimate" },
   { slug: "cart", path: "/cart", pageTitle: "Cart", category: "Conversiones", h1: "Your Cart", robotsDirective: "noindex, follow" },
   { slug: "checkout", path: "/checkout", pageTitle: "Checkout", category: "Conversiones", h1: "Checkout", robotsDirective: "noindex, follow" },
@@ -199,14 +215,14 @@ function defaultSeoPayload(entry: SeoCatalogEntry) {
     ogTitle: entry.defaultMetaTitle ?? entry.pageTitle,
     ogDescription: entry.defaultMetaDescription ?? null,
     ogImage: entry.defaultOgImage ?? null,
-    canonical: `https://irontransformation.com${entry.path.replace(":token", "")}`,
+     canonical: `${PUBLIC_SITE_URL}${entry.path.replace(":token", "")}`,
   };
 }
 
 // ── Public: sitemap (no auth) ─────────────────────────────────────────────
 router.get("/seo/sitemap", async (req, res): Promise<void> => {
   const [settings] = await db.select().from(seoSettingsTable);
-  const siteUrl = settings?.siteUrl?.replace(/\/$/, "") || "https://yourdomain.com";
+  const siteUrl = normalizeSiteUrl(settings?.siteUrl || DEFAULT_BUSINESS_PROFILE.siteUrl);
 
   const products = await db.select({
     name: productsTable.name,
@@ -226,6 +242,12 @@ router.get("/seo/sitemap", async (req, res): Promise<void> => {
     { loc: `${siteUrl}/catalog`, priority: "0.9", changefreq: "weekly" },
     { loc: `${siteUrl}/portfolio`, priority: "0.8", changefreq: "weekly" },
     { loc: `${siteUrl}/quote`, priority: "0.8", changefreq: "monthly" },
+    { loc: `${siteUrl}/privacy-policy`, priority: "0.4", changefreq: "yearly" },
+    { loc: `${siteUrl}/terms-and-conditions`, priority: "0.4", changefreq: "yearly" },
+    { loc: `${siteUrl}/shipping-delivery`, priority: "0.5", changefreq: "monthly" },
+    { loc: `${siteUrl}/returns-refunds`, priority: "0.5", changefreq: "monthly" },
+    { loc: `${siteUrl}/cookie-policy`, priority: "0.3", changefreq: "yearly" },
+    { loc: `${siteUrl}/accessibility`, priority: "0.3", changefreq: "yearly" },
   ];
 
   const productUrls = products.map((p) => ({
@@ -269,7 +291,7 @@ router.get("/seo/business-profile", async (_req, res): Promise<void> => {
   res.json({
     ...DEFAULT_BUSINESS_PROFILE,
     siteName: settings?.siteName || DEFAULT_BUSINESS_PROFILE.siteName,
-    siteUrl: settings?.siteUrl || DEFAULT_BUSINESS_PROFILE.siteUrl,
+     siteUrl: normalizeSiteUrl(settings?.siteUrl || DEFAULT_BUSINESS_PROFILE.siteUrl),
     siteDescription: settings?.siteDescription || DEFAULT_BUSINESS_PROFILE.siteDescription,
     businessPhone: settings?.businessPhone || DEFAULT_BUSINESS_PROFILE.businessPhone,
     businessAddress: settings?.businessAddress || DEFAULT_BUSINESS_PROFILE.businessAddress,
@@ -305,7 +327,7 @@ router.get("/seo/page-metadata", async (req, res): Promise<void> => {
     ...defaults,
     ...(row ?? {}),
     robotsDirective: row?.robotsDirective || entry.robotsDirective || "index, follow",
-    canonical: row?.canonical || defaults.canonical.replace("https://irontransformation.com", settings?.siteUrl?.replace(/\/$/, "") || "https://irontransformation.com"),
+    canonical: row?.canonical || defaults.canonical.replace(PUBLIC_SITE_URL, normalizeSiteUrl(settings?.siteUrl || DEFAULT_BUSINESS_PROFILE.siteUrl)),
   });
 });
 

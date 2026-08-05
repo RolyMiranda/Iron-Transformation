@@ -254,18 +254,18 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
       </main>
 
       {/* Footer */}
-      <footer className="bg-card border-t border-border pt-20 pb-10">
+      <footer className="bg-card border-t border-border pt-12 pb-6">
         <div className="container mx-auto px-6 md:px-12">
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-12 mb-16">
+          <div className="grid grid-cols-1 gap-8 mb-8 md:grid-cols-4 md:gap-8">
             <div className="col-span-1 md:col-span-2">
-              <div className="inline-flex px-3 py-2 mb-6">
-                <img src={logoPath} alt="Iron Transformation" className="h-12 w-auto object-contain" />
+              <div className="inline-flex px-2 py-1 mb-3">
+                <img src={logoPath} alt="Iron Transformation" className="h-10 w-auto object-contain" />
               </div>
-              <p className="text-muted-foreground max-w-sm font-sans">{t("footer.tagline")}</p>
-              <p className="mt-5 border-l-2 border-primary pl-4 text-xs uppercase tracking-widest text-muted-foreground">
+              <p className="max-w-sm text-sm leading-6 text-muted-foreground font-sans">{t("footer.tagline")}</p>
+              <p className="mt-3 border-l-2 border-primary pl-3 text-[10px] uppercase tracking-widest text-muted-foreground">
                 {t("footer.awards")}
               </p>
-              <div className="flex items-center gap-4 mt-6">
+              <div className="flex items-center gap-4 mt-4">
                    <a href="https://wa.me/18137972316" target="_blank" rel="noopener noreferrer" onClick={() => trackEvent("whatsapp_click")}
                   className="text-xs uppercase tracking-widest font-bold text-muted-foreground hover:text-primary transition-colors flex items-center gap-2">
                   <svg className="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">
@@ -307,8 +307,8 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
               )}
             </div>
             <div>
-              <h4 className="font-display text-xl mb-6 uppercase tracking-wider">{t("footer.navigation")}</h4>
-              <ul className="space-y-4 text-muted-foreground">
+              <h4 className="font-display text-sm mb-3 uppercase tracking-wider">{t("footer.navigation")}</h4>
+              <ul className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm text-muted-foreground">
                 <li><Link href="/" className="hover:text-primary transition-colors">{t("nav.home")}</Link></li>
                 <li><Link href="/about" className="hover:text-primary transition-colors">{t("nav.about")}</Link></li>
                 <li><Link href="/catalog" className="hover:text-primary transition-colors">{t("nav.projects")}</Link></li>
@@ -321,11 +321,11 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
               </ul>
             </div>
             <div>
-              <h4 className="font-display text-xl mb-6 uppercase tracking-wider">{t("footer.contact")}</h4>
-               <ul className="space-y-4 text-muted-foreground">
+              <h4 className="font-display text-sm mb-3 uppercase tracking-wider">{t("footer.contact")}</h4>
+               <ul className="space-y-2 text-sm leading-6 text-muted-foreground">
                  <li>{profile.businessAddress}</li>
                  <li>{profile.serviceArea}</li>
-                <li className="pt-4">
+                 <li className="pt-1">
                    <a href={`mailto:${profile.email}`} className="text-primary hover:underline">
                      {profile.email}
                   </a>
@@ -339,17 +339,28 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
               </ul>
             </div>
           </div>
-          <div className="border-t border-border pt-8 flex flex-col md:flex-row justify-between items-center text-sm text-muted-foreground">
-            <p>&copy; {new Date().getFullYear()} {t("footer.rights")}</p>
-             <div className="mt-4 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 md:mt-0">
-               <p className="uppercase tracking-widest text-xs">{t("footer.forged")}</p>
+           <div className="border-t border-border pt-5">
+             <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-[11px] uppercase tracking-widest text-muted-foreground">
+               <span className="font-bold text-foreground/70">{t("footer.legal")}</span>
+               <Link href="/privacy-policy" className="hover:text-primary transition-colors">{t("footer.privacy")}</Link>
+               <Link href="/terms-and-conditions" className="hover:text-primary transition-colors">{t("footer.terms")}</Link>
+               <Link href="/shipping-delivery" className="hover:text-primary transition-colors">{t("footer.shipping")}</Link>
+               <Link href="/returns-refunds" className="hover:text-primary transition-colors">{t("footer.returns")}</Link>
+               <Link href="/cookie-policy" className="hover:text-primary transition-colors">{t("footer.cookies")}</Link>
+               <Link href="/accessibility" className="hover:text-primary transition-colors">{t("footer.accessibility")}</Link>
+             </div>
+             <div className="mt-4 flex flex-col gap-3 text-xs text-muted-foreground md:flex-row md:items-center md:justify-between">
+             <p>&copy; {new Date().getFullYear()} {t("footer.rights")}</p>
+              <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+                <p className="uppercase tracking-widest">{t("footer.forged")}</p>
                <button
                  type="button"
                  onClick={requestCookiePreferences}
-                 className="text-xs uppercase tracking-widest text-muted-foreground underline decoration-primary/50 underline-offset-4 transition-colors hover:text-primary"
+                  className="uppercase tracking-widest text-muted-foreground underline decoration-primary/50 underline-offset-4 transition-colors hover:text-primary"
                >
                  {t("footer.cookie_preferences")}
                </button>
+             </div>
              </div>
           </div>
         </div>

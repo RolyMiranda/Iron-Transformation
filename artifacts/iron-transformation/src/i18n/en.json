@@ -17,7 +17,14 @@
     "rights": "Iron Transformation. All rights reserved.",
     "forged": "Shaped in Clearwater, FL",
     "awards": "Award-winning ironwork · Recognized in 2018, 2023 & 2024",
-    "cookie_preferences": "Cookie preferences"
+    "cookie_preferences": "Cookie preferences",
+    "legal": "Legal",
+    "privacy": "Privacy",
+    "terms": "Terms",
+    "shipping": "Shipping",
+    "returns": "Returns",
+    "cookies": "Cookies",
+    "accessibility": "Accessibility"
   },
   "cookies": {
     "aria_label": "Cookie preferences",

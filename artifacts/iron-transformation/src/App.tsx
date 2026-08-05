@@ -42,6 +42,7 @@ import CityServicePage from '@/pages/CityServicePage';
 import About from '@/pages/About';
 import Help from '@/pages/Help';
 import TrackOrder from '@/pages/TrackOrder';
+import LegalPage from '@/pages/LegalPage';
 import BrandLoader from '@/components/BrandLoader';
 import CookieConsent from '@/components/CookieConsent';
 
@@ -142,6 +143,24 @@ function Router() {
       </Route>
       <Route path="/track-order">
         {() => <LayoutWrapper path="/track-order"><TrackOrder /></LayoutWrapper>}
+      </Route>
+      <Route path="/privacy-policy">
+        {() => <LayoutWrapper path="/privacy-policy"><LegalPage slug="privacy" /></LayoutWrapper>}
+      </Route>
+      <Route path="/terms-and-conditions">
+        {() => <LayoutWrapper path="/terms-and-conditions"><LegalPage slug="terms" /></LayoutWrapper>}
+      </Route>
+      <Route path="/shipping-delivery">
+        {() => <LayoutWrapper path="/shipping-delivery"><LegalPage slug="shipping" /></LayoutWrapper>}
+      </Route>
+      <Route path="/returns-refunds">
+        {() => <LayoutWrapper path="/returns-refunds"><LegalPage slug="returns" /></LayoutWrapper>}
+      </Route>
+      <Route path="/cookie-policy">
+        {() => <LayoutWrapper path="/cookie-policy"><LegalPage slug="cookies" /></LayoutWrapper>}
+      </Route>
+      <Route path="/accessibility">
+        {() => <LayoutWrapper path="/accessibility"><LegalPage slug="accessibility" /></LayoutWrapper>}
       </Route>
       <Route path="/portfolio/:slug">
         {() => <LayoutWrapper path="/portfolio"><ProjectDetail /></LayoutWrapper>}
