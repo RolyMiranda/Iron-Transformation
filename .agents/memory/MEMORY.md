@@ -16,3 +16,4 @@
 - [Automatización de reseñas](review-automation.md) — campañas idempotentes desde el servidor, Google primero, un recordatorio máximo y Twilio apagado hasta verificar remitente.
 - [Email marketing y consentimiento](email-marketing-consent.md) — prospectos públicos entran bloqueados; SMTP, dirección comercial, URL pública y baja son obligatorios antes de enviar.
 - [Publishing upload size](publishing-upload-size.md) — large generated ZIP deliverables can cause a 413 while uploading deployment layers; keep archives out of the publish context.
+- [Dependencias runtime por artefacto](artifact-runtime-dependencies.md) — cada artefacto debe declarar sus imports de producción; el workspace raíz no garantiza resolución tras el pruning.
