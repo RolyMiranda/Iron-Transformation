@@ -1,6 +1,6 @@
 import { Link, useLocation } from "wouter";
 import { Menu, X, ArrowRight, ShoppingCart, User, Facebook, Instagram, Youtube, ChevronDown } from "lucide-react";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useCart } from "@/context/CartContext";
 import { useTranslation } from "react-i18next";
 import { trackEvent } from "@/lib/analytics";
@@ -71,6 +71,7 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
   const [isScrolled, setIsScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [servicesOpen, setServicesOpen] = useState(false);
+  const servicesMenuRef = useRef<HTMLDivElement>(null);
   const [location] = useLocation();
   const { itemCount } = useCart();
   const { t } = useTranslation();
@@ -104,6 +105,19 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
     window.scrollTo({ top: 0, behavior: "instant" });
     trackEvent("page_view");
   }, [location]);
+
+  useEffect(() => {
+    if (!servicesOpen) return;
+
+    const closeOnOutsideClick = (event: MouseEvent) => {
+      if (!servicesMenuRef.current?.contains(event.target as Node)) {
+        setServicesOpen(false);
+      }
+    };
+
+    document.addEventListener("mousedown", closeOnOutsideClick);
+    return () => document.removeEventListener("mousedown", closeOnOutsideClick);
+  }, [servicesOpen]);
 
   useEffect(() => {
     fetch(`${BASE}/api/seo/business-profile`)
@@ -178,7 +192,7 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
           </Link>
 
           {/* Desktop Nav */}
-          <nav className="hidden md:flex items-center gap-8">
+          <nav className="hidden xl:flex items-center gap-5 2xl:gap-7">
             {navLinks.map((link) => (
               <Link key={link.href} href={link.href}
                 className={`text-sm uppercase tracking-widest font-medium transition-colors hover:text-primary ${
@@ -188,9 +202,8 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
               </Link>
             ))}
             <div
+              ref={servicesMenuRef}
               className="relative"
-              onMouseEnter={() => setServicesOpen(true)}
-              onMouseLeave={() => setServicesOpen(false)}
             >
               <button
                 type="button"
@@ -207,7 +220,7 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
               </button>
               {servicesOpen && (
                 <div
-                  className="absolute left-1/2 top-full z-50 mt-4 w-56 -translate-x-1/2 border border-border bg-background p-2 shadow-xl"
+                  className="absolute left-1/2 top-full z-50 w-56 -translate-x-1/2 border border-border bg-background p-2 shadow-xl"
                   role="menu"
                 >
                   {serviceLinks.map((link) => (
@@ -253,7 +266,7 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
           </nav>
 
           {/* Mobile menu button */}
-          <div className="flex items-center gap-3 md:hidden">
+          <div className="flex items-center gap-3 xl:hidden">
             <LangSwitcher />
             {shopEnabled && <Link href="/cart" className="relative inline-flex items-center justify-center w-10 h-10 text-foreground/80 hover:text-primary transition-colors">
               <ShoppingCart className="w-5 h-5" />
@@ -273,7 +286,7 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
         </div>
 
         {/* Mobile menu */}
-        <div className={`md:hidden absolute top-full left-0 right-0 bg-background/98 backdrop-blur-md border-b border-border transition-all duration-300 overflow-hidden ${
+        <div className={`xl:hidden absolute top-full left-0 right-0 bg-background/98 backdrop-blur-md border-b border-border transition-all duration-300 overflow-hidden ${
           mobileMenuOpen ? "max-h-screen py-8" : "max-h-0"
         }`}>
           <div className="container mx-auto px-6 flex flex-col gap-6">
