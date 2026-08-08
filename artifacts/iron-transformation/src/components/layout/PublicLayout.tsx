@@ -1,5 +1,5 @@
 import { Link, useLocation } from "wouter";
-import { Menu, X, ArrowRight, ShoppingCart, User, Facebook, Instagram, Youtube } from "lucide-react";
+import { Menu, X, ArrowRight, ShoppingCart, User, Facebook, Instagram, Youtube, ChevronDown } from "lucide-react";
 import { useState, useEffect } from "react";
 import { useCart } from "@/context/CartContext";
 import { useTranslation } from "react-i18next";
@@ -70,6 +70,7 @@ function LangSwitcher() {
 export default function PublicLayout({ children }: { children: React.ReactNode }) {
   const [isScrolled, setIsScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [servicesOpen, setServicesOpen] = useState(false);
   const [location] = useLocation();
   const { itemCount } = useCart();
   const { t } = useTranslation();
@@ -154,6 +155,12 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
     { href: "/portfolio", label: t("nav.portfolio") },
     { href: "/help", label: t("nav.help") },
   ];
+  const serviceLinks = [
+    { href: "/gates", label: t("nav.services_gates") },
+    { href: "/fencing", label: t("nav.services_fencing") },
+    { href: "/railings", label: t("nav.services_railings") },
+    { href: "/iron-doors", label: t("nav.services_doors") },
+  ];
 
   return (
     <div className="min-h-screen flex flex-col bg-background text-foreground selection:bg-primary selection:text-white">
@@ -180,6 +187,45 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
                 {link.label}
               </Link>
             ))}
+            <div
+              className="relative"
+              onMouseEnter={() => setServicesOpen(true)}
+              onMouseLeave={() => setServicesOpen(false)}
+            >
+              <button
+                type="button"
+                onClick={() => setServicesOpen((open) => !open)}
+                onFocus={() => setServicesOpen(true)}
+                className={`inline-flex items-center gap-1 text-sm uppercase tracking-widest font-medium transition-colors hover:text-primary ${
+                  serviceLinks.some((link) => location === link.href) ? "text-primary" : "text-foreground/80"
+                }`}
+                aria-expanded={servicesOpen}
+                aria-haspopup="menu"
+              >
+                {t("nav.services")}
+                <ChevronDown className={`h-3.5 w-3.5 transition-transform ${servicesOpen ? "rotate-180" : ""}`} />
+              </button>
+              {servicesOpen && (
+                <div
+                  className="absolute left-1/2 top-full z-50 mt-4 w-56 -translate-x-1/2 border border-border bg-background p-2 shadow-xl"
+                  role="menu"
+                >
+                  {serviceLinks.map((link) => (
+                    <Link
+                      key={link.href}
+                      href={link.href}
+                      onClick={() => setServicesOpen(false)}
+                      className={`block px-4 py-3 text-xs font-bold uppercase tracking-[0.14em] transition-colors hover:bg-primary hover:text-primary-foreground ${
+                        location === link.href ? "bg-primary/10 text-primary" : "text-foreground"
+                      }`}
+                      role="menuitem"
+                    >
+                      {link.label}
+                    </Link>
+                  ))}
+                </div>
+              )}
+            </div>
 
             {/* Language switcher */}
             <LangSwitcher />
@@ -239,6 +285,36 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
                 {link.label}
               </Link>
             ))}
+            <div className="border-y border-border/70 py-4">
+              <button
+                type="button"
+                onClick={() => setServicesOpen((open) => !open)}
+                className="flex w-full items-center justify-between text-2xl font-display uppercase tracking-widest text-foreground"
+                aria-expanded={servicesOpen}
+              >
+                {t("nav.services")}
+                <ChevronDown className={`h-5 w-5 text-primary transition-transform ${servicesOpen ? "rotate-180" : ""}`} />
+              </button>
+              {servicesOpen && (
+                <div className="mt-4 flex flex-col gap-4 border-l border-primary pl-4">
+                  {serviceLinks.map((link) => (
+                    <Link
+                      key={link.href}
+                      href={link.href}
+                      onClick={() => {
+                        setMobileMenuOpen(false);
+                        setServicesOpen(false);
+                      }}
+                      className={`text-base font-bold uppercase tracking-[0.14em] transition-colors hover:text-primary ${
+                        location === link.href ? "text-primary" : "text-foreground/80"
+                      }`}
+                    >
+                      {link.label}
+                    </Link>
+                  ))}
+                </div>
+              )}
+            </div>
             <Link href="/account" onClick={() => setMobileMenuOpen(false)}
               className="text-2xl font-display uppercase tracking-widest text-foreground hover:text-primary transition-colors">
               {t("nav.myAccount")}
@@ -317,6 +393,10 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
                 <li><Link href="/catalog" className="hover:text-primary transition-colors">{t("nav.projects")}</Link></li>
                 {shopEnabled && <li><Link href="/shop" className="hover:text-primary transition-colors">{t("nav.shop")}</Link></li>}
                 <li><Link href="/portfolio" className="hover:text-primary transition-colors">{t("nav.portfolio")}</Link></li>
+                <li><Link href="/gates" className="hover:text-primary transition-colors">{t("nav.services_gates")}</Link></li>
+                <li><Link href="/fencing" className="hover:text-primary transition-colors">{t("nav.services_fencing")}</Link></li>
+                <li><Link href="/railings" className="hover:text-primary transition-colors">{t("nav.services_railings")}</Link></li>
+                <li><Link href="/iron-doors" className="hover:text-primary transition-colors">{t("nav.services_doors")}</Link></li>
                 <li><Link href="/help" className="hover:text-primary transition-colors">{t("nav.help")}</Link></li>
                 <li><Link href="/quote" className="hover:text-primary transition-colors">{t("nav.getQuote")}</Link></li>
                 <li><Link href="/account" className="hover:text-primary transition-colors">{t("nav.myAccount")}</Link></li>

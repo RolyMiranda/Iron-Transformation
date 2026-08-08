@@ -5,6 +5,11 @@
     "shop": "Shop",
     "portfolio": "Portfolio",
     "about": "About Us",
+    "services": "Services",
+    "services_gates": "Iron Gates",
+    "services_fencing": "Iron Fencing",
+    "services_railings": "Iron Railings",
+    "services_doors": "Iron Doors",
     "getQuote": "Get a Quote",
     "myAccount": "Account",
     "help": "Help & FAQ"
