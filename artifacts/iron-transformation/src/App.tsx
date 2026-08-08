@@ -43,6 +43,8 @@ import About from '@/pages/About';
 import Help from '@/pages/Help';
 import TrackOrder from '@/pages/TrackOrder';
 import LegalPage from '@/pages/LegalPage';
+import ServiceLandingRoute from '@/pages/ServiceLandingRoute';
+import ShopAvailabilityGate from '@/components/ShopAvailabilityGate';
 import BrandLoader from '@/components/BrandLoader';
 import CookieConsent from '@/components/CookieConsent';
 
@@ -124,13 +126,25 @@ function Router() {
         {() => <LayoutWrapper path="/"><Home /></LayoutWrapper>}
       </Route>
       <Route path="/shop">
-        {() => <LayoutWrapper path="/shop"><Shop /></LayoutWrapper>}
+        {() => <LayoutWrapper path="/shop"><ShopAvailabilityGate><Shop /></ShopAvailabilityGate></LayoutWrapper>}
       </Route>
       <Route path="/catalog">
-        {() => <LayoutWrapper path="/catalog"><Catalog /></LayoutWrapper>}
+        {() => <LayoutWrapper path="/catalog"><ShopAvailabilityGate><Catalog /></ShopAvailabilityGate></LayoutWrapper>}
       </Route>
       <Route path="/catalog/:slug">
-        {() => <LayoutWrapper path="/catalog"><ProductDetail /></LayoutWrapper>}
+        {() => <LayoutWrapper path="/catalog"><ShopAvailabilityGate><ProductDetail /></ShopAvailabilityGate></LayoutWrapper>}
+      </Route>
+      <Route path="/gates">
+        {() => <LayoutWrapper path="/gates"><ServiceLandingRoute /></LayoutWrapper>}
+      </Route>
+      <Route path="/fencing">
+        {() => <LayoutWrapper path="/fencing"><ServiceLandingRoute /></LayoutWrapper>}
+      </Route>
+      <Route path="/railings">
+        {() => <LayoutWrapper path="/railings"><ServiceLandingRoute /></LayoutWrapper>}
+      </Route>
+      <Route path="/iron-doors">
+        {() => <LayoutWrapper path="/iron-doors"><ServiceLandingRoute /></LayoutWrapper>}
       </Route>
       <Route path="/portfolio">
         {() => <LayoutWrapper path="/portfolio"><Portfolio /></LayoutWrapper>}
@@ -172,10 +186,10 @@ function Router() {
         {() => <LayoutWrapper path="/quote"><QuoteConfigurator /></LayoutWrapper>}
       </Route>
       <Route path="/cart">
-        {() => <LayoutWrapper path="/cart"><Cart /></LayoutWrapper>}
+        {() => <LayoutWrapper path="/cart"><ShopAvailabilityGate><Cart /></ShopAvailabilityGate></LayoutWrapper>}
       </Route>
       <Route path="/checkout">
-        {() => <LayoutWrapper path="/checkout"><Checkout /></LayoutWrapper>}
+        {() => <LayoutWrapper path="/checkout"><ShopAvailabilityGate><Checkout /></ShopAvailabilityGate></LayoutWrapper>}
       </Route>
       <Route path="/account">
         {() => <LayoutWrapper path="/account"><Account /></LayoutWrapper>}

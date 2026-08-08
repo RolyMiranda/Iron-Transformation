@@ -773,6 +773,8 @@ components:
           type: ["string", "null"]
         contactPreference:
           type: string
+        pageSource:
+          type: ["string", "null"]
         imageUrls:
           type: array
           items:
@@ -809,6 +811,8 @@ components:
         notes:
           type: string
         contactPreference:
+          type: string
+        pageSource:
           type: string
         imageUrls:
           type: array

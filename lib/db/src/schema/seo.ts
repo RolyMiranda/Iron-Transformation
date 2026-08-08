@@ -28,6 +28,7 @@ export const seoSettingsTable = pgTable("seo_settings", {
   defaultOgImage: text("default_og_image"),
   faviconUrl: text("favicon_url"),
   showShopOnHome: boolean("show_shop_on_home").notNull().default(true),
+  shopEnabled: boolean("shop_enabled").notNull().default(true),
   googleSearchConsoleCode: text("google_search_console_code"),
   bingWebmasterCode: text("bing_webmaster_code"),
   googleAnalyticsId: text("google_analytics_id"),

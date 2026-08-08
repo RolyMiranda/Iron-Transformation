@@ -104,7 +104,7 @@ export default function Home() {
       return response.json();
     },
   });
-  const { data: publicSettings } = useQuery<{ showShopOnHome?: boolean }>({
+  const { data: publicSettings } = useQuery<{ showShopOnHome?: boolean; shopEnabled?: boolean }>({
     queryKey: ["/api/seo/public-settings"],
     queryFn: async () => {
       const response = await fetch(`${BASE}/api/seo/public-settings`);
@@ -290,7 +290,7 @@ export default function Home() {
       </section>
 
       {/* ── Shop sample ── */}
-      {publicSettings?.showShopOnHome !== false && (isShopProductsLoading || homeShopProducts?.length) ? (
+      {publicSettings?.shopEnabled !== false && publicSettings?.showShopOnHome !== false && (isShopProductsLoading || homeShopProducts?.length) ? (
       <section className="py-32 bg-card border-y border-border relative overflow-hidden">
         <div className="container mx-auto px-6 md:px-12 relative z-10">
           <div className="flex flex-col md:flex-row md:items-end justify-between mb-16 gap-6">

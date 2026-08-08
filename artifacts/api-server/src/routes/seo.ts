@@ -59,6 +59,10 @@ const STATIC_SEO_PAGES = [
   { slug: "home", path: "/", pageTitle: "Home", category: "Páginas principales", h1: "Forged in Fire. Built for Generations." },
   { slug: "shop", path: "/shop", pageTitle: "Shop", category: "Páginas principales", h1: "The Iron Transformation Collection" },
   { slug: "catalog", path: "/catalog", pageTitle: "Product Catalog", category: "Páginas principales", h1: "Iron Railings, Gates & Doors" },
+  { slug: "gates", path: "/gates", pageTitle: "Custom Iron Gates", category: "Landing pages", h1: "Custom Iron Gates in Florida" },
+  { slug: "fencing", path: "/fencing", pageTitle: "Custom Iron Fencing", category: "Landing pages", h1: "Custom Iron Fencing in Florida" },
+  { slug: "railings", path: "/railings", pageTitle: "Custom Iron Railings", category: "Landing pages", h1: "Custom Iron Railings in Florida" },
+  { slug: "iron-doors", path: "/iron-doors", pageTitle: "Custom Iron Doors", category: "Landing pages", h1: "Custom Iron Doors in Florida" },
   { slug: "portfolio", path: "/portfolio", pageTitle: "Portfolio", category: "Páginas principales", h1: "Our Work Across Tampa Bay" },
   { slug: "about", path: "/about", pageTitle: "About Us", category: "Páginas principales", h1: "Tampa Bay's Premier Iron Fabricators" },
   { slug: "help", path: "/help", pageTitle: "Help & FAQ", category: "Páginas principales", h1: "How Can We Help?" },
@@ -239,9 +243,12 @@ router.get("/seo/sitemap", async (req, res): Promise<void> => {
 
   const staticUrls: Array<{ loc: string; priority: string; changefreq: string; lastmod?: string }> = [
     { loc: siteUrl, priority: "1.0", changefreq: "weekly" },
-    { loc: `${siteUrl}/catalog`, priority: "0.9", changefreq: "weekly" },
     { loc: `${siteUrl}/portfolio`, priority: "0.8", changefreq: "weekly" },
     { loc: `${siteUrl}/quote`, priority: "0.8", changefreq: "monthly" },
+    { loc: `${siteUrl}/gates`, priority: "0.9", changefreq: "monthly" },
+    { loc: `${siteUrl}/fencing`, priority: "0.9", changefreq: "monthly" },
+    { loc: `${siteUrl}/railings`, priority: "0.9", changefreq: "monthly" },
+    { loc: `${siteUrl}/iron-doors`, priority: "0.9", changefreq: "monthly" },
     { loc: `${siteUrl}/privacy-policy`, priority: "0.4", changefreq: "yearly" },
     { loc: `${siteUrl}/terms-and-conditions`, priority: "0.4", changefreq: "yearly" },
     { loc: `${siteUrl}/shipping-delivery`, priority: "0.5", changefreq: "monthly" },
@@ -250,12 +257,18 @@ router.get("/seo/sitemap", async (req, res): Promise<void> => {
     { loc: `${siteUrl}/accessibility`, priority: "0.3", changefreq: "yearly" },
   ];
 
-  const productUrls = products.map((p) => ({
+  const shopUrls = settings?.shopEnabled !== false
+    ? [
+        { loc: `${siteUrl}/shop`, priority: "0.9", changefreq: "weekly" },
+        { loc: `${siteUrl}/catalog`, priority: "0.9", changefreq: "weekly" },
+      ]
+    : [];
+  const productUrls = settings?.shopEnabled !== false ? products.map((p) => ({
     loc: `${siteUrl}/catalog/${p.slug || slugify(p.name)}`,
     priority: "0.7",
     changefreq: "monthly",
     lastmod: p.updatedAt?.toISOString().split("T")[0] ?? now,
-  }));
+  })) : [];
 
   const portfolioUrls = portfolio.map((p) => ({
     loc: `${siteUrl}/portfolio/${p.slug || slugify(p.title)}`,
@@ -272,6 +285,7 @@ router.get("/seo/sitemap", async (req, res): Promise<void> => {
 
   const allUrls = [
     ...staticUrls,
+    ...shopUrls,
     ...productUrls,
     ...portfolioUrls,
     ...cityUrls,
@@ -336,10 +350,12 @@ router.get("/seo/public-settings", async (_req, res): Promise<void> => {
   const [settings] = await db.select({
     faviconUrl: seoSettingsTable.faviconUrl,
     showShopOnHome: seoSettingsTable.showShopOnHome,
+    shopEnabled: seoSettingsTable.shopEnabled,
   }).from(seoSettingsTable);
   res.json({
     faviconUrl: settings?.faviconUrl || "/favicon.svg",
     showShopOnHome: settings?.showShopOnHome ?? true,
+    shopEnabled: settings?.shopEnabled ?? true,
   });
 });
 
@@ -490,8 +506,8 @@ router.patch("/seo/page", adminAuth, async (req, res): Promise<void> => {
 router.get("/seo/settings", adminAuth, async (_req, res): Promise<void> => {
   const [settings] = await db.select().from(seoSettingsTable);
   res.json(settings ?? {
-    id: null, siteName: "Iron Transformation", siteDescription: null,
-     siteUrl: null, defaultOgImage: null, faviconUrl: "/favicon.svg", showShopOnHome: true,
+     id: null, siteName: "Iron Transformation", siteDescription: null,
+      siteUrl: null, defaultOgImage: null, faviconUrl: "/favicon.svg", showShopOnHome: true, shopEnabled: true,
      googleSearchConsoleCode: null,
     bingWebmasterCode: null, googleAnalyticsId: null, primaryKeywords: null,
      serviceArea: "All of Florida", businessPhone: "+1 813 797 2316", businessAddress: "Clearwater, FL",
@@ -504,14 +520,14 @@ router.patch("/seo/settings", adminAuth, async (req, res): Promise<void> => {
   const [existing] = await db.select().from(seoSettingsTable);
   const editableFields = [
     "siteName", "siteDescription", "siteUrl", "defaultOgImage", "faviconUrl",
-    "showShopOnHome", "googleSearchConsoleCode", "bingWebmasterCode",
+     "showShopOnHome", "shopEnabled", "googleSearchConsoleCode", "bingWebmasterCode",
     "googleAnalyticsId", "primaryKeywords", "serviceArea", "businessPhone",
     "businessAddress", "businessHours", "targetAudience",
   ] as const;
   const values = Object.fromEntries(
     editableFields
       .filter((field) => Object.prototype.hasOwnProperty.call(req.body ?? {}, field))
-      .map((field) => [field, req.body[field] ?? (field === "showShopOnHome" ? true : null)]),
+       .map((field) => [field, req.body[field] ?? (field === "showShopOnHome" || field === "shopEnabled" ? true : null)]),
   );
   if (existing) {
     const [updated] = await db

@@ -21,6 +21,7 @@ router.post("/analytics/events", async (req, res): Promise<void> => {
   }
   await db.insert(analyticsEventsTable).values({
     ...parsed.data,
+    source: parsed.data.source ?? (typeof parsed.data.metadata?.page_source === "string" ? parsed.data.metadata.page_source : null),
     metadata: parsed.data.metadata ?? {},
   });
   res.sendStatus(204);

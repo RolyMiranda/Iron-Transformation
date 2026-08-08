@@ -5,6 +5,7 @@ import { ListProductsQueryParams, GetProductParams } from "@workspace/api-zod";
 import { z } from "zod";
 import { adminAuth } from "../middleware/adminAuth";
 import { isLegacyNumericSlug, publicProductSlug, slugify } from "../lib/seoSlug";
+import { isShopEnabled } from "../lib/shopStatus";
 
 const router: IRouter = Router();
 const NumericProductIdParams = z.object({ id: z.coerce.number().int().positive() });
@@ -35,13 +36,17 @@ const ProductBody = z.object({
 // ── Public reads ───────────────────────────────────────────────────────────
 
 router.get("/products", async (req, res): Promise<void> => {
+  const isAdmin = req.signedCookies?.["admin_session"] === "ok";
+  if (!isAdmin && !(await isShopEnabled())) {
+    res.status(404).json({ error: "Shop is not available" });
+    return;
+  }
   const query = ListProductsQueryParams.safeParse(req.query);
   if (!query.success) {
     res.status(400).json({ error: query.error.message });
     return;
   }
   const { search, category, material, minPrice, maxPrice } = query.data;
-  const isAdmin = req.signedCookies?.["admin_session"] === "ok";
   const conditions: SQL[] = [];
   if (!isAdmin) conditions.push(eq(productsTable.isActive, true));
   if (search) conditions.push(ilike(productsTable.name, `%${search}%`));
@@ -57,7 +62,12 @@ router.get("/products", async (req, res): Promise<void> => {
   res.json(products.map((product) => ({ ...product, slug: publicProductSlug(product) })));
 });
 
-router.get("/products/featured", async (_req, res): Promise<void> => {
+router.get("/products/featured", async (req, res): Promise<void> => {
+  const isAdmin = req.signedCookies?.["admin_session"] === "ok";
+  if (!isAdmin && !(await isShopEnabled())) {
+    res.status(404).json({ error: "Shop is not available" });
+    return;
+  }
   const products = await db
     .select()
     .from(productsTable)
@@ -68,7 +78,12 @@ router.get("/products/featured", async (_req, res): Promise<void> => {
 
 // Public homepage sample: only purchasable products that also exist in /shop.
 // Featured shop items are shown first, then the remaining active shop catalog.
-router.get("/products/home-shop", async (_req, res): Promise<void> => {
+router.get("/products/home-shop", async (req, res): Promise<void> => {
+  const isAdmin = req.signedCookies?.["admin_session"] === "ok";
+  if (!isAdmin && !(await isShopEnabled())) {
+    res.status(404).json({ error: "Shop is not available" });
+    return;
+  }
   const products = await db
     .select()
     .from(productsTable)
@@ -84,6 +99,10 @@ router.get("/products/:slug", async (req, res): Promise<void> => {
     return;
   }
   const isAdmin = req.signedCookies?.["admin_session"] === "ok";
+  if (!isAdmin && !(await isShopEnabled())) {
+    res.status(404).json({ error: "Shop is not available" });
+    return;
+  }
   const requestedSlug = params.data.slug;
   let [product] = isLegacyNumericSlug(requestedSlug)
     ? await db.select().from(productsTable).where(eq(productsTable.id, Number(requestedSlug)))

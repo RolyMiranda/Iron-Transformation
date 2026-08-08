@@ -4,6 +4,7 @@ import { z } from "zod";
 import { db, customersTable, ordersTable, productsTable, systemSettingsTable } from "@workspace/db";
 import { getUncachableStripeClient } from "../lib/stripeClient";
 import { getShippingRate } from "../lib/shipping";
+import { isShopEnabled } from "../lib/shopStatus";
 
 const router: IRouter = Router();
 
@@ -60,6 +61,10 @@ async function isStripeCheckoutEnabled(): Promise<boolean> {
     .where(eq(systemSettingsTable.key, "stripe_enabled"))
     .limit(1);
   return setting?.value === "true";
+}
+
+async function isPublicCheckoutEnabled(): Promise<boolean> {
+  return (await isShopEnabled()) && (await isStripeCheckoutEnabled());
 }
 
 async function createOrUpdateStripeCustomer(
@@ -170,7 +175,7 @@ async function resolveCheckout(
 }
 
 router.get("/payments/config", async (_req, res): Promise<void> => {
-  if (!(await isStripeCheckoutEnabled())) {
+  if (!(await isPublicCheckoutEnabled())) {
     res.json({ publishableKey: null, configured: false, enabled: false });
     return;
   }
@@ -188,7 +193,7 @@ router.get("/payments/config", async (_req, res): Promise<void> => {
 });
 
 router.post("/payments/create-intent", async (req, res): Promise<void> => {
-  if (!(await isStripeCheckoutEnabled())) {
+  if (!(await isPublicCheckoutEnabled())) {
     res.status(503).json({ error: "Online payments are not available right now." });
     return;
   }
@@ -275,6 +280,10 @@ router.post("/payments/create-intent", async (req, res): Promise<void> => {
 });
 
 router.post("/payments/confirm/:orderId", async (req, res): Promise<void> => {
+  if (!(await isPublicCheckoutEnabled())) {
+    res.status(503).json({ error: "Online payments are not available right now." });
+    return;
+  }
   const orderId = Number(req.params.orderId);
   const parsed = ConfirmBody.safeParse(req.body);
   if (!Number.isInteger(orderId) || !parsed.success) {

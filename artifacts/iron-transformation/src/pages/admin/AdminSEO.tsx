@@ -38,6 +38,7 @@ interface SeoSettings {
   defaultOgImage?: string | null;
   faviconUrl?: string | null;
   showShopOnHome: boolean;
+  shopEnabled: boolean;
   googleSearchConsoleCode?: string | null;
   bingWebmasterCode?: string | null;
   googleAnalyticsId?: string | null;
@@ -821,6 +822,23 @@ function SettingsTab({ settings, onSaved }: { settings: SeoSettings; onSaved: (s
           </p>
         </div>
       </div>
+      <div className="border border-primary/40 bg-primary/5 p-4 flex items-start gap-3">
+        <input
+          id="shop-enabled"
+          type="checkbox"
+          checked={form.shopEnabled ?? true}
+          onChange={(e) => setForm((p) => ({ ...p, shopEnabled: e.target.checked }))}
+          className="mt-1 h-4 w-4 accent-primary"
+        />
+        <div>
+          <label htmlFor="shop-enabled" className="text-sm font-semibold text-foreground cursor-pointer">
+            Tienda activa
+          </label>
+          <p className="text-xs text-muted-foreground mt-1">
+            Apaga toda la experiencia pública de tienda, catálogo, carrito y checkout sin borrar productos ni órdenes.
+          </p>
+        </div>
+      </div>
       <Field
         label="Descripción del sitio"
         value={form.siteDescription ?? ""}
@@ -940,6 +958,7 @@ export default function AdminSEO() {
     siteName: "Iron Transformation",
     serviceArea: "All of Florida – based in Clearwater, FL",
     showShopOnHome: true,
+    shopEnabled: true,
   });
   const [selectedSlug, setSelectedSlug] = useState("home");
   const [loading, setLoading] = useState(true);

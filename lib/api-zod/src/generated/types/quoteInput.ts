@@ -20,5 +20,6 @@ export interface QuoteInput {
   sections?: number;
   notes?: string;
   contactPreference?: string;
+  pageSource?: string;
   imageUrls?: string[];
 }

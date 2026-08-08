@@ -32,6 +32,8 @@ export interface Quote {
   /** @nullable */
   notes?: string | null;
   contactPreference: string;
+  /** @nullable */
+  pageSource?: string | null;
   imageUrls: string[];
   createdAt: string;
 }

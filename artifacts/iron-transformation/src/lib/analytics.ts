@@ -19,6 +19,7 @@ export function trackEvent(
 ) {
   // Analytics is optional and must never be sent before consent.
   if (!hasAnalyticsConsent()) return;
+  const pageSource = metadata?.page_source ?? (window.location.pathname.replace(/^\/+|\/+$/g, "") || null);
   void fetch(`${BASE}/api/analytics/events`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -27,7 +28,7 @@ export function trackEvent(
     body: JSON.stringify({
       eventName,
       pagePath: window.location.pathname,
-      metadata,
+      metadata: { ...metadata, page_source: pageSource },
     }),
   }).catch(() => undefined);
 }

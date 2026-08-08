@@ -205,6 +205,7 @@ export const ListQuotesResponseItem = zod.object({
   "status": zod.string(),
   "notes": zod.string().nullish(),
   "contactPreference": zod.string(),
+  "pageSource": zod.string().nullish(),
   "imageUrls": zod.array(zod.string()),
   "createdAt": zod.string()
 })
@@ -228,6 +229,7 @@ export const CreateQuoteBody = zod.object({
   "sections": zod.number().optional(),
   "notes": zod.string().optional(),
   "contactPreference": zod.string().optional(),
+  "pageSource": zod.string().optional(),
   "imageUrls": zod.array(zod.string()).optional()
 })
 
@@ -249,6 +251,7 @@ export const CreateQuoteResponse = zod.object({
   "status": zod.string(),
   "notes": zod.string().nullish(),
   "contactPreference": zod.string(),
+  "pageSource": zod.string().nullish(),
   "imageUrls": zod.array(zod.string()),
   "createdAt": zod.string()
 })
@@ -284,6 +287,7 @@ export const UpdateQuoteResponse = zod.object({
   "status": zod.string(),
   "notes": zod.string().nullish(),
   "contactPreference": zod.string(),
+  "pageSource": zod.string().nullish(),
   "imageUrls": zod.array(zod.string()),
   "createdAt": zod.string()
 })

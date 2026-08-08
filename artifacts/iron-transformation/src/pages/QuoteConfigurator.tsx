@@ -25,6 +25,7 @@ export default function QuoteConfigurator() {
   const [step, setStep] = useState(1);
   const [, setLocation] = useLocation();
   const searchString = useSearch();
+  const pageSource = new URLSearchParams(searchString).get("page_source") || undefined;
   const createQuote = useCreateQuote();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const storageBase = `${import.meta.env.BASE_URL?.replace(/\/$/, "") || ""}/api/storage`;
@@ -52,8 +53,8 @@ export default function QuoteConfigurator() {
   const [smsStatus, setSmsStatus] = useState<"sent" | "failed" | null>(null);
 
   useEffect(() => {
-    trackEvent("quote_started");
-  }, []);
+    trackEvent("quote_started", pageSource ? { page_source: pageSource } : undefined);
+  }, [pageSource]);
 
   const STYLE_OPTIONS = [
     { id: "Modern Minimalist", img: styleModern, descKey: "style_modern_desc" },
@@ -134,6 +135,7 @@ export default function QuoteConfigurator() {
         customerEmail: formData.customerEmail,
         customerPhone: formData.customerPhone,
         imageUrls: uploadedPhotos.map((photo) => photo.url),
+         pageSource,
          city: formData.city,
          notes: [
            formData.notes,
@@ -143,7 +145,7 @@ export default function QuoteConfigurator() {
       }
     }, {
         onSuccess: (response) => {
-         trackEvent("quote_submitted", { photos: uploadedPhotos.length });
+          trackEvent("quote_submitted", { photos: uploadedPhotos.length, ...(pageSource ? { page_source: pageSource } : {}) });
           setSmsStatus((response as any)?.sms?.ok ? "sent" : formData.customerPhone ? "failed" : null);
          setStep(6);
        },

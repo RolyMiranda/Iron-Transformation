@@ -7,6 +7,7 @@ import { trackEvent } from "@/lib/analytics";
 import AISecretary from "@/components/AISecretary";
 import PageTransition from "@/components/PageTransition";
 import { requestCookiePreferences } from "@/lib/cookieConsent";
+import { useShopStatus } from "@/hooks/useShopStatus";
 
 const logoPath = "/logo.png";
 const BASE = import.meta.env.BASE_URL?.replace(/\/$/, "") || "";
@@ -72,6 +73,8 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
   const [location] = useLocation();
   const { itemCount } = useCart();
   const { t } = useTranslation();
+  const { data: shopSettings } = useShopStatus();
+  const shopEnabled = shopSettings?.shopEnabled !== false;
   const [profile, setProfile] = useState<BusinessProfile>(FALLBACK_PROFILE);
   const [socialLinks, setSocialLinks] = useState<SocialLinks>({
     facebookUrl: null,
@@ -147,7 +150,7 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
     { href: "/", label: t("nav.home") },
     { href: "/about", label: t("nav.about") },
     { href: "/catalog", label: t("nav.projects") },
-    { href: "/shop", label: t("nav.shop") },
+    ...(shopEnabled ? [{ href: "/shop", label: t("nav.shop") }] : []),
     { href: "/portfolio", label: t("nav.portfolio") },
     { href: "/help", label: t("nav.help") },
   ];
@@ -182,14 +185,14 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
             <LangSwitcher />
 
             {/* Cart icon */}
-            <Link href="/cart" className="relative inline-flex items-center justify-center w-10 h-10 text-foreground/80 hover:text-primary transition-colors">
+            {shopEnabled && <Link href="/cart" className="relative inline-flex items-center justify-center w-10 h-10 text-foreground/80 hover:text-primary transition-colors">
               <ShoppingCart className="w-5 h-5" />
               {itemCount > 0 && (
                 <span className="absolute -top-1 -right-1 w-5 h-5 bg-primary text-primary-foreground text-[10px] font-bold flex items-center justify-center rounded-full">
                   {itemCount > 9 ? "9+" : itemCount}
                 </span>
               )}
-            </Link>
+            </Link>}
 
             {/* Account icon */}
             <Link href="/account" className="inline-flex items-center justify-center w-10 h-10 text-foreground/80 hover:text-primary transition-colors">
@@ -206,14 +209,14 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
           {/* Mobile menu button */}
           <div className="flex items-center gap-3 md:hidden">
             <LangSwitcher />
-            <Link href="/cart" className="relative inline-flex items-center justify-center w-10 h-10 text-foreground/80 hover:text-primary transition-colors">
+            {shopEnabled && <Link href="/cart" className="relative inline-flex items-center justify-center w-10 h-10 text-foreground/80 hover:text-primary transition-colors">
               <ShoppingCart className="w-5 h-5" />
               {itemCount > 0 && (
                 <span className="absolute -top-1 -right-1 w-5 h-5 bg-primary text-primary-foreground text-[10px] font-bold flex items-center justify-center rounded-full">
                   {itemCount > 9 ? "9+" : itemCount}
                 </span>
               )}
-            </Link>
+            </Link>}
             <button
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
               className="w-10 h-10 flex items-center justify-center text-foreground hover:text-primary transition-colors"
@@ -312,7 +315,7 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
                 <li><Link href="/" className="hover:text-primary transition-colors">{t("nav.home")}</Link></li>
                 <li><Link href="/about" className="hover:text-primary transition-colors">{t("nav.about")}</Link></li>
                 <li><Link href="/catalog" className="hover:text-primary transition-colors">{t("nav.projects")}</Link></li>
-                <li><Link href="/shop" className="hover:text-primary transition-colors">{t("nav.shop")}</Link></li>
+                {shopEnabled && <li><Link href="/shop" className="hover:text-primary transition-colors">{t("nav.shop")}</Link></li>}
                 <li><Link href="/portfolio" className="hover:text-primary transition-colors">{t("nav.portfolio")}</Link></li>
                 <li><Link href="/help" className="hover:text-primary transition-colors">{t("nav.help")}</Link></li>
                 <li><Link href="/quote" className="hover:text-primary transition-colors">{t("nav.getQuote")}</Link></li>
