@@ -1,10 +1,10 @@
 ---
-name: Completed projects map
-description: Architecture and publishing boundary for installation maps.
+name: Local map ranking tracker
+description: Product direction for using completed installations as local SEO ranking data.
 ---
 
-The installation map reuses portfolio projects as its source of truth. A project is publicly mappable only when it is marked completed, explicitly published, has valid coordinates, and the global map setting is enabled. Google Maps is an optional rendering layer; without a browser key, the site uses a branded fallback map with links to Google Maps.
+The completed installations are the business's proprietary local evidence layer, not the final product. The product direction is a MapRanking-style local rank tracker: use projects, services, cities, ZIP codes, and real search areas to measure Iron Transformation's Google Maps/Local Pack visibility over time. The current installation map remains a separate public proof-of-work view.
 
-**Why:** Google Maps does not provide a supported way to create arbitrary public business locations for every residential installation. Keeping the site map authoritative avoids misrepresenting installations as Google Business Profile listings while still giving visitors directions.
+**Why:** A portfolio map shows where work was done but does not measure search visibility. Rankings must come from an approved external data source; never fabricate positions or treat an installation URL as a Google Business Profile listing.
 
-**How to apply:** Keep public map data separate from private/full addresses, use neighborhood or city-level labels when appropriate, and treat an external Google Maps URL as an outbound reference rather than a publication API.
+**How to apply:** Model campaigns around service + city/ZIP + keyword + search point, store dated snapshots and historical position/visibility metrics, and keep customer addresses private. Use a real provider such as the available Semrush integration when the user authorizes it; Google Maps remains an optional display layer.
