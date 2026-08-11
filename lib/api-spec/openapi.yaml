@@ -817,6 +817,10 @@ components:
           type: boolean
         mapAddress:
           type: ["string", "null"]
+        mapNeighborhood:
+          type: ["string", "null"]
+        mapPostalCodePartial:
+          type: ["string", "null"]
         mapLatitude:
           type: ["number", "null"]
         mapLongitude:
@@ -871,6 +875,10 @@ components:
         mapPublished:
           type: boolean
         mapAddress:
+          type: ["string", "null"]
+        mapNeighborhood:
+          type: ["string", "null"]
+        mapPostalCodePartial:
           type: ["string", "null"]
         mapLatitude:
           type: ["number", "null"]
@@ -943,6 +951,16 @@ components:
           type: array
           items:
             type: string
+        chatHistory:
+          type: ["array", "null"]
+          items:
+            type: object
+            properties:
+              role:
+                type: string
+              content:
+                type: string
+            required: [role, content]
         createdAt:
           type: string
       required: [id, customerName, customerEmail, projectType, style, material, finish, status, contactPreference, imageUrls, createdAt]

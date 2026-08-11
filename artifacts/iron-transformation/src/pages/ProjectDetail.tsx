@@ -143,7 +143,11 @@ export default function ProjectDetail() {
                 <h3 className="text-sm font-bold uppercase tracking-widest text-muted-foreground mb-4">Work location</h3>
                 <p className="flex items-start gap-2 text-muted-foreground leading-relaxed">
                   <MapPin className="mt-1 h-4 w-4 shrink-0 text-primary" />
-                  <span>{project.mapAddress || project.city}</span>
+                  <span>
+                    {[project.mapNeighborhood, project.city, project.mapPostalCodePartial && `ZIP ${project.mapPostalCodePartial}`]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </span>
                 </p>
                 {(project.googleMapsUrl || (project.mapLatitude != null && project.mapLongitude != null)) && (
                   <a

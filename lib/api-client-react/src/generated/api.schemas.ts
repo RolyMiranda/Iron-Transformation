@@ -74,6 +74,10 @@ export interface PortfolioProject {
   /** @nullable */
   mapAddress?: string | null;
   /** @nullable */
+  mapNeighborhood?: string | null;
+  /** @nullable */
+  mapPostalCodePartial?: string | null;
+  /** @nullable */
   mapLatitude?: number | null;
   /** @nullable */
   mapLongitude?: number | null;
@@ -122,6 +126,10 @@ export interface PortfolioMapUpdate {
   /** @nullable */
   mapAddress?: string | null;
   /** @nullable */
+  mapNeighborhood?: string | null;
+  /** @nullable */
+  mapPostalCodePartial?: string | null;
+  /** @nullable */
   mapLatitude?: number | null;
   /** @nullable */
   mapLongitude?: number | null;
@@ -145,6 +153,11 @@ export interface PublicMapSettings {
   /** @nullable */
   googleMapsApiKey: string | null;
 }
+
+export type QuoteChatHistoryItem = {
+  role: string;
+  content: string;
+};
 
 export interface Quote {
   id: number;
@@ -176,7 +189,7 @@ export interface Quote {
   pageSource?: string | null;
   imageUrls: string[];
   /** @nullable */
-  chatHistory?: Array<{ role: 'user' | 'assistant'; content: string }> | null;
+  chatHistory?: QuoteChatHistoryItem[] | null;
   createdAt: string;
 }
 

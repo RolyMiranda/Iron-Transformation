@@ -37,6 +37,7 @@ export * from './portfolioProject';
 export * from './product';
 export * from './publicMapSettings';
 export * from './quote';
+export * from './quoteChatHistoryItem';
 export * from './quoteInput';
 export * from './quoteUpdate';
 export * from './seoImageAlt';

@@ -155,6 +155,8 @@ export const ListPortfolioResponseItem = zod.object({
   "completedAt": zod.coerce.date().nullish(),
   "mapPublished": zod.boolean(),
   "mapAddress": zod.string().nullish(),
+  "mapNeighborhood": zod.string().nullish(),
+  "mapPostalCodePartial": zod.string().nullish(),
   "mapLatitude": zod.number().nullish(),
   "mapLongitude": zod.number().nullish(),
   "mapTitle": zod.string().nullish(),
@@ -193,6 +195,8 @@ export const GetPortfolioProjectResponse = zod.object({
   "completedAt": zod.coerce.date().nullish(),
   "mapPublished": zod.boolean(),
   "mapAddress": zod.string().nullish(),
+  "mapNeighborhood": zod.string().nullish(),
+  "mapPostalCodePartial": zod.string().nullish(),
   "mapLatitude": zod.number().nullish(),
   "mapLongitude": zod.number().nullish(),
   "mapTitle": zod.string().nullish(),
@@ -226,6 +230,8 @@ export const ListPublishedMapProjectsResponseItem = zod.object({
   "completedAt": zod.coerce.date().nullish(),
   "mapPublished": zod.boolean(),
   "mapAddress": zod.string().nullish(),
+  "mapNeighborhood": zod.string().nullish(),
+  "mapPostalCodePartial": zod.string().nullish(),
   "mapLatitude": zod.number().nullish(),
   "mapLongitude": zod.number().nullish(),
   "mapTitle": zod.string().nullish(),
@@ -260,6 +266,8 @@ export const ListMapProjectsAdminResponseItem = zod.object({
   "completedAt": zod.coerce.date().nullish(),
   "mapPublished": zod.boolean(),
   "mapAddress": zod.string().nullish(),
+  "mapNeighborhood": zod.string().nullish(),
+  "mapPostalCodePartial": zod.string().nullish(),
   "mapLatitude": zod.number().nullish(),
   "mapLongitude": zod.number().nullish(),
   "mapTitle": zod.string().nullish(),
@@ -295,6 +303,8 @@ export const UpdateMapProjectBody = zod.object({
   "completedAt": zod.coerce.date().nullish(),
   "mapPublished": zod.boolean().optional(),
   "mapAddress": zod.string().nullish(),
+  "mapNeighborhood": zod.string().nullish(),
+  "mapPostalCodePartial": zod.string().nullish(),
   "mapLatitude": zod.number().nullish(),
   "mapLongitude": zod.number().nullish(),
   "mapTitle": zod.string().nullish(),
@@ -324,6 +334,8 @@ export const UpdateMapProjectResponse = zod.object({
   "completedAt": zod.coerce.date().nullish(),
   "mapPublished": zod.boolean(),
   "mapAddress": zod.string().nullish(),
+  "mapNeighborhood": zod.string().nullish(),
+  "mapPostalCodePartial": zod.string().nullish(),
   "mapLatitude": zod.number().nullish(),
   "mapLongitude": zod.number().nullish(),
   "mapTitle": zod.string().nullish(),
@@ -372,6 +384,10 @@ export const ListQuotesResponseItem = zod.object({
   "contactPreference": zod.string(),
   "pageSource": zod.string().nullish(),
   "imageUrls": zod.array(zod.string()),
+  "chatHistory": zod.array(zod.object({
+  "role": zod.string(),
+  "content": zod.string()
+})).nullish(),
   "createdAt": zod.string()
 })
 export const ListQuotesResponse = zod.array(ListQuotesResponseItem)
@@ -418,6 +434,10 @@ export const CreateQuoteResponse = zod.object({
   "contactPreference": zod.string(),
   "pageSource": zod.string().nullish(),
   "imageUrls": zod.array(zod.string()),
+  "chatHistory": zod.array(zod.object({
+  "role": zod.string(),
+  "content": zod.string()
+})).nullish(),
   "createdAt": zod.string()
 })
 
@@ -454,6 +474,10 @@ export const UpdateQuoteResponse = zod.object({
   "contactPreference": zod.string(),
   "pageSource": zod.string().nullish(),
   "imageUrls": zod.array(zod.string()),
+  "chatHistory": zod.array(zod.object({
+  "role": zod.string(),
+  "content": zod.string()
+})).nullish(),
   "createdAt": zod.string()
 })
 

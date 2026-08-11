@@ -5,6 +5,7 @@
  * Iron Transformation API
  * OpenAPI spec version: 0.1.0
  */
+import type { QuoteChatHistoryItem } from './quoteChatHistoryItem';
 
 export interface Quote {
   id: number;
@@ -35,5 +36,7 @@ export interface Quote {
   /** @nullable */
   pageSource?: string | null;
   imageUrls: string[];
+  /** @nullable */
+  chatHistory?: QuoteChatHistoryItem[] | null;
   createdAt: string;
 }

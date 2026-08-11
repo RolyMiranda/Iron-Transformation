@@ -42,6 +42,8 @@ export default function AdminCompletedProjects() {
       completedAt: selected.completedAt ? selected.completedAt.slice(0, 10) + "T12:00:00.000Z" : null,
       mapPublished: selected.mapPublished,
       mapAddress: selected.mapAddress ?? selected.city,
+      mapNeighborhood: selected.mapNeighborhood ?? null,
+      mapPostalCodePartial: selected.mapPostalCodePartial ?? null,
       mapLatitude: selected.mapLatitude ?? null,
       mapLongitude: selected.mapLongitude ?? null,
       mapTitle: selected.mapTitle ?? selected.title,
@@ -248,7 +250,21 @@ export default function AdminCompletedProjects() {
                 <label className="space-y-2 text-xs font-bold uppercase tracking-widest">Latitude<input type="number" step="any" value={form.mapLatitude ?? ""} onChange={(e) => setField("mapLatitude", e.target.value === "" ? null : Number(e.target.value))} className="h-10 w-full border border-border bg-secondary px-3 text-sm font-normal tracking-normal" placeholder="27.9659" /></label>
                 <label className="space-y-2 text-xs font-bold uppercase tracking-widest">Longitude<input type="number" step="any" value={form.mapLongitude ?? ""} onChange={(e) => setField("mapLongitude", e.target.value === "" ? null : Number(e.target.value))} className="h-10 w-full border border-border bg-secondary px-3 text-sm font-normal tracking-normal" placeholder="-82.8001" /></label>
               </div>
-              <label className="block space-y-2 text-xs font-bold uppercase tracking-widest">Public address<input value={form.mapAddress ?? ""} onChange={(e) => setField("mapAddress", e.target.value || null)} className="h-10 w-full border border-border bg-secondary px-3 text-sm font-normal normal-case tracking-normal" placeholder="City or public-facing address" /></label>
+               <div className="border border-primary/20 bg-primary/5 p-4">
+                 <p className="mb-3 text-xs font-bold uppercase tracking-widest text-primary">Public privacy-safe location</p>
+                 <p className="mb-4 text-xs leading-5 text-muted-foreground">These fields are shown publicly. Never publish a client’s exact residential address.</p>
+                 <div className="space-y-3">
+                   <label className="block space-y-2 text-xs font-bold uppercase tracking-widest">Neighborhood
+                     <input value={form.mapNeighborhood ?? ""} onChange={(e) => setField("mapNeighborhood", e.target.value || null)} className="h-10 w-full border border-border bg-secondary px-3 text-sm font-normal normal-case tracking-normal" placeholder="Clearwater Beach, Downtown Tampa…" />
+                   </label>
+                   <label className="block space-y-2 text-xs font-bold uppercase tracking-widest">Partial ZIP code
+                     <input inputMode="numeric" maxLength={10} value={form.mapPostalCodePartial ?? ""} onChange={(e) => setField("mapPostalCodePartial", e.target.value.replace(/[^\d-]/g, "").slice(0, 10) || null)} className="h-10 w-full border border-border bg-secondary px-3 text-sm font-normal normal-case tracking-normal" placeholder="337 or 3370" />
+                   </label>
+                 </div>
+               </div>
+               <label className="block space-y-2 text-xs font-bold uppercase tracking-widest">Exact client address (private admin record)
+                 <input value={form.mapAddress ?? ""} onChange={(e) => setField("mapAddress", e.target.value || null)} className="h-10 w-full border border-border bg-secondary px-3 text-sm font-normal normal-case tracking-normal" placeholder="Stored for administration only; never shown publicly" />
+               </label>
               <label className="block space-y-2 text-xs font-bold uppercase tracking-widest">Map title<input value={form.mapTitle ?? ""} onChange={(e) => setField("mapTitle", e.target.value || null)} className="h-10 w-full border border-border bg-secondary px-3 text-sm font-normal normal-case tracking-normal" /></label>
               <label className="block space-y-2 text-xs font-bold uppercase tracking-widest">Map description<textarea value={form.mapDescription ?? ""} onChange={(e) => setField("mapDescription", e.target.value || null)} className="min-h-24 w-full border border-border bg-secondary px-3 py-2 text-sm font-normal normal-case tracking-normal" /></label>
               <div className="space-y-2">
@@ -261,10 +277,10 @@ export default function AdminCompletedProjects() {
               <label className="block space-y-2 text-xs font-bold uppercase tracking-widest">Enlace manual de Google Maps <span className="font-normal normal-case tracking-normal">(opcional)</span>
                 <input type="url" value={form.googleMapsUrl ?? ""} onChange={(e) => setField("googleMapsUrl", e.target.value || null)} className="h-10 w-full border border-border bg-secondary px-3 text-sm font-normal normal-case tracking-normal" placeholder="Déjalo vacío para generarlo con las coordenadas" />
               </label>
-              <p className="text-xs leading-5 text-muted-foreground">
+               <p className="text-xs leading-5 text-muted-foreground">
                 {generatedMapsUrl
-                  ? "Al guardar, las coordenadas generarán automáticamente el enlace de este trabajo en Google Maps si no has introducido uno manual."
-                  : "Añade latitud y longitud para generar automáticamente el enlace de Google Maps."}
+                   ? "Al guardar, las coordenadas exactas se conservarán solo para administración; el pin público usará una ubicación redondeada y un enlace aproximado."
+                   : "Añade latitud y longitud para generar el pin público aproximado de Google Maps."}
               </p>
               <div className="border-t border-border pt-5">
                  <p className="mb-3 text-xs font-bold uppercase tracking-widest text-primary">SEO de la página pública del trabajo</p>
@@ -281,7 +297,7 @@ export default function AdminCompletedProjects() {
           )}
         </div>
       </div>
-       <p className="text-xs text-muted-foreground">Cada registro guardado crea un pin permanente dentro del mapa público de tu sitio. El marcador enlaza a la página SEO del proyecto y a su ubicación en Google Maps. Para propiedades residenciales, publica ciudad o vecindario en vez de la dirección exacta.</p>
+       <p className="text-xs text-muted-foreground">Cada registro guardado crea un pin permanente dentro del mapa público de tu sitio. Los visitantes solo reciben ciudad, vecindario, ZIP parcial y una ubicación aproximada; la dirección y coordenadas exactas quedan privadas para administración.</p>
     </div>
   );
 }

@@ -28,6 +28,8 @@ const PortfolioBody = z.object({
   completedAt: z.coerce.date().optional().nullable(),
   mapPublished: z.boolean().optional().default(false),
   mapAddress: z.string().optional().nullable(),
+  mapNeighborhood: z.string().optional().nullable(),
+  mapPostalCodePartial: z.string().regex(/^\d{3,5}(?:-\d{1,4})?$/, "Use a partial ZIP code, such as 337 or 3370").optional().nullable(),
   mapLatitude: z.number().min(-90).max(90).optional().nullable(),
   mapLongitude: z.number().min(-180).max(180).optional().nullable(),
   mapTitle: z.string().optional().nullable(),
@@ -54,6 +56,8 @@ const MapUpdateBody = z.object({
   completedAt: z.coerce.date().optional().nullable(),
   mapPublished: z.boolean().optional(),
   mapAddress: z.string().optional().nullable(),
+  mapNeighborhood: z.string().optional().nullable(),
+  mapPostalCodePartial: z.string().regex(/^\d{3,5}(?:-\d{1,4})?$/, "Use a partial ZIP code, such as 337 or 3370").optional().nullable(),
   mapLatitude: z.number().min(-90).max(90).optional().nullable(),
   mapLongitude: z.number().min(-180).max(180).optional().nullable(),
   mapTitle: z.string().optional().nullable(),
@@ -67,6 +71,29 @@ const MapUpdateBody = z.object({
 function mapsUrlForCoordinates(latitude: number | null | undefined, longitude: number | null | undefined): string | null {
   if (latitude == null || longitude == null) return null;
   return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${latitude},${longitude}`)}`;
+}
+
+function approximateCoordinate(value: number | null | undefined): number | null {
+  return value == null ? null : Number(value.toFixed(3));
+}
+
+function publicMapsUrlForCoordinates(latitude: number | null | undefined, longitude: number | null | undefined): string | null {
+  const publicLatitude = approximateCoordinate(latitude);
+  const publicLongitude = approximateCoordinate(longitude);
+  return mapsUrlForCoordinates(publicLatitude, publicLongitude);
+}
+
+function toPublicProject(project: typeof portfolioTable.$inferSelect) {
+  const publicLatitude = approximateCoordinate(project.mapLatitude);
+  const publicLongitude = approximateCoordinate(project.mapLongitude);
+  const publicArea = [project.mapNeighborhood, project.city].filter(Boolean).join(", ");
+  return {
+    ...project,
+    mapAddress: publicArea || project.city,
+    mapLatitude: publicLatitude,
+    mapLongitude: publicLongitude,
+    googleMapsUrl: publicMapsUrlForCoordinates(project.mapLatitude, project.mapLongitude),
+  };
 }
 
 // ── Public reads ───────────────────────────────────────────────────────────
@@ -92,7 +119,7 @@ router.get("/portfolio", async (req, res): Promise<void> => {
     : [];
   const productSlugs = new Map(relatedProducts.map((product) => [product.id, publicProductSlug(product)]));
   res.json(projects.map((project) => ({
-    ...project,
+    ...toPublicProject(project),
     slug: publicProjectSlug(project),
     relatedProductSlug: project.relatedProductId ? productSlugs.get(project.relatedProductId) ?? null : null,
   })));
@@ -119,7 +146,7 @@ router.get("/portfolio/map", async (_req, res): Promise<void> => {
       isNotNull(portfolioTable.mapLongitude),
     ))
     .orderBy(portfolioTable.completedAt);
-  res.json(projects.map((project) => ({ ...project, slug: publicProjectSlug(project), relatedProductSlug: null })));
+  res.json(projects.map((project) => ({ ...toPublicProject(project), slug: publicProjectSlug(project), relatedProductSlug: null })));
 });
 
 router.get("/portfolio/map/admin", adminAuth, async (_req, res): Promise<void> => {
@@ -207,7 +234,7 @@ router.get("/portfolio/:slug", async (req, res): Promise<void> => {
     const [relatedProduct] = await db.select({ slug: productsTable.slug, name: productsTable.name }).from(productsTable).where(eq(productsTable.id, project.relatedProductId));
     relatedProductSlug = relatedProduct ? publicProductSlug(relatedProduct) : null;
   }
-  res.json({ ...project, slug: publicProjectSlug(project), relatedProductSlug });
+  res.json({ ...toPublicProject(project), slug: publicProjectSlug(project), relatedProductSlug });
 });
 
 // ── Admin mutations (require auth) ─────────────────────────────────────────

@@ -20,6 +20,8 @@ export const portfolioTable = pgTable("portfolio_projects", {
   completedAt: timestamp("completed_at", { withTimezone: true }),
   mapPublished: boolean("map_published").notNull().default(false),
   mapAddress: text("map_address"),
+  mapNeighborhood: text("map_neighborhood"),
+  mapPostalCodePartial: text("map_postal_code_partial"),
   mapLatitude: real("map_latitude"),
   mapLongitude: real("map_longitude"),
   mapTitle: text("map_title"),

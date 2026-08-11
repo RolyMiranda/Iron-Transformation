@@ -29,6 +29,10 @@ export interface PortfolioMapUpdate {
   /** @nullable */
   mapAddress?: string | null;
   /** @nullable */
+  mapNeighborhood?: string | null;
+  /** @nullable */
+  mapPostalCodePartial?: string | null;
+  /** @nullable */
   mapLatitude?: number | null;
   /** @nullable */
   mapLongitude?: number | null;
