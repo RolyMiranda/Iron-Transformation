@@ -113,6 +113,9 @@ export default function AdminCompletedProjects() {
       ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${form.mapLatitude},${form.mapLongitude}`)}`
       : null
   );
+  const generatedMapsUrl = form.mapLatitude != null && form.mapLongitude != null
+    ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${form.mapLatitude},${form.mapLongitude}`)}`
+    : null;
 
   return (
     <div className="space-y-8">
@@ -180,9 +183,9 @@ export default function AdminCompletedProjects() {
           ) : (
             <div className="space-y-5">
               <div>
-                <p className="text-xs font-bold uppercase tracking-widest text-primary">Completed client project</p>
+                <p className="text-xs font-bold uppercase tracking-widest text-primary">Completed client project + work pin</p>
                 <h2 className="mt-2 font-display text-2xl font-bold uppercase tracking-tight">{selected.title}</h2>
-                <p className="mt-2 text-xs leading-5 text-muted-foreground">Add the complete case study here. The public map only shows projects that you explicitly publish.</p>
+                <p className="mt-2 text-xs leading-5 text-muted-foreground">Save the project to create or update its permanent work pin on your site. The public map only shows projects that you explicitly publish.</p>
               </div>
               <div className="border-b border-border pb-5">
                 <p className="mb-4 text-xs font-bold uppercase tracking-widest text-primary">Project information</p>
@@ -255,23 +258,30 @@ export default function AdminCompletedProjects() {
                   <input value={form.mapImageUrl ?? ""} onChange={(e) => setField("mapImageUrl", e.target.value || null)} className="h-9 min-w-0 flex-1 border border-border bg-secondary px-3 text-sm" placeholder="Upload or paste an image URL" />
                 </div>
               </div>
-              <label className="block space-y-2 text-xs font-bold uppercase tracking-widest">Enlace de este trabajo en Google Maps <span className="font-normal normal-case tracking-normal">(opcional)</span><input type="url" value={form.googleMapsUrl ?? ""} onChange={(e) => setField("googleMapsUrl", e.target.value || null)} className="h-10 w-full border border-border bg-secondary px-3 text-sm font-normal normal-case tracking-normal" placeholder="Pega el enlace del pin de Google Maps" /></label>
+              <label className="block space-y-2 text-xs font-bold uppercase tracking-widest">Enlace manual de Google Maps <span className="font-normal normal-case tracking-normal">(opcional)</span>
+                <input type="url" value={form.googleMapsUrl ?? ""} onChange={(e) => setField("googleMapsUrl", e.target.value || null)} className="h-10 w-full border border-border bg-secondary px-3 text-sm font-normal normal-case tracking-normal" placeholder="Déjalo vacío para generarlo con las coordenadas" />
+              </label>
+              <p className="text-xs leading-5 text-muted-foreground">
+                {generatedMapsUrl
+                  ? "Al guardar, las coordenadas generarán automáticamente el enlace de este trabajo en Google Maps si no has introducido uno manual."
+                  : "Añade latitud y longitud para generar automáticamente el enlace de Google Maps."}
+              </p>
               <div className="border-t border-border pt-5">
-                <p className="mb-3 text-xs font-bold uppercase tracking-widest text-primary">SEO for this map listing</p>
+                 <p className="mb-3 text-xs font-bold uppercase tracking-widest text-primary">SEO de la página pública del trabajo</p>
                 <div className="space-y-3">
-                  <input value={form.mapSeoTitle ?? ""} onChange={(e) => setField("mapSeoTitle", e.target.value || null)} className="h-10 w-full border border-border bg-secondary px-3 text-sm" placeholder="SEO title" />
-                  <textarea value={form.mapSeoDescription ?? ""} onChange={(e) => setField("mapSeoDescription", e.target.value || null)} className="min-h-20 w-full border border-border bg-secondary px-3 py-2 text-sm" placeholder="SEO description" />
+                 <input value={form.mapSeoTitle ?? ""} onChange={(e) => setField("mapSeoTitle", e.target.value || null)} className="h-10 w-full border border-border bg-secondary px-3 text-sm" placeholder="Ej. Iron Driveway Gate Installation in Tampa | Iron Transformation" />
+                   <textarea value={form.mapSeoDescription ?? ""} onChange={(e) => setField("mapSeoDescription", e.target.value || null)} className="min-h-20 w-full border border-border bg-secondary px-3 py-2 text-sm" placeholder="Describe el servicio, la ciudad y el resultado en 1–2 frases." />
                 </div>
               </div>
               <button type="button" onClick={save} disabled={updateProject.isPending} className="flex w-full items-center justify-center gap-2 bg-primary px-5 py-3 text-sm font-bold uppercase tracking-widest text-primary-foreground disabled:opacity-50">
-                <Save className="h-4 w-4" /> {updateProject.isPending ? "Saving…" : "Save map project"}
+                 <Save className="h-4 w-4" /> {updateProject.isPending ? "Saving…" : "Save project + work pin"}
               </button>
               {googleMapsHref && <a href={googleMapsHref} target="_blank" rel="noreferrer" className="flex items-center justify-center gap-2 text-xs font-bold uppercase tracking-widest text-primary hover:underline">Abrir este trabajo en Google Maps <ExternalLink className="h-3.5 w-3.5" /></a>}
             </div>
           )}
         </div>
       </div>
-      <p className="text-xs text-muted-foreground">Pon la dirección pública o las coordenadas del trabajo. El mapa de arriba es Google Maps real y cada marcador abre su ubicación en Google Maps.</p>
+       <p className="text-xs text-muted-foreground">Cada registro guardado crea un pin permanente dentro del mapa público de tu sitio. El marcador enlaza a la página SEO del proyecto y a su ubicación en Google Maps. Para propiedades residenciales, publica ciudad o vecindario en vez de la dirección exacta.</p>
     </div>
   );
 }

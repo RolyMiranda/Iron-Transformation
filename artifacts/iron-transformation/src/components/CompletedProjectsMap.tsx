@@ -64,9 +64,12 @@ export default function CompletedProjectsMap({
       bounds.extend(position);
       const marker = new window.google.maps.Marker({ map, position, title: project.mapTitle || project.title });
       const mapsUrl = project.googleMapsUrl || `https://www.google.com/maps/search/?api=1&query=${project.mapLatitude},${project.mapLongitude}`;
+      const projectPath = `${import.meta.env.BASE_URL.replace(/\/$/, "")}/portfolio/${encodeURIComponent(project.slug || String(project.id))}`;
       const title = (project.mapTitle || project.title).replace(/[&<>"']/g, (character) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[character] || character);
       const address = (project.mapAddress || project.city).replace(/[&<>"']/g, (character) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[character] || character);
-      const content = `<div style="max-width:220px;color:#171717"><strong>${title}</strong><br/><span>${address}</span><br/><a href="${mapsUrl}" target="_blank" rel="noreferrer">Abrir en Google Maps</a></div>`;
+      const type = project.type.replace(/[&<>"']/g, (character) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[character] || character);
+      const description = (project.mapDescription || project.description || "").replace(/[&<>"']/g, (character) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[character] || character);
+      const content = `<div style="max-width:260px;color:#171717"><strong>${title}</strong><br/><span>${type} · ${address}</span>${description ? `<br/><span>${description}</span>` : ""}<br/><a href="${projectPath}">Ver proyecto</a> · <a href="${mapsUrl}" target="_blank" rel="noreferrer">Abrir en Google Maps</a></div>`;
       const info = new window.google.maps.InfoWindow({ content });
       marker.addListener("click", () => info.open({ map, anchor: marker }));
     });

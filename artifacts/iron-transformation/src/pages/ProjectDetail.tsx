@@ -1,11 +1,10 @@
 import { useParams, Link, useLocation } from "wouter";
 import { useGetPortfolioProject } from "@workspace/api-client-react";
-import { ArrowLeft, MapPin, Hammer } from "lucide-react";
+import { ArrowLeft, ExternalLink, MapPin, Hammer } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useEffect } from "react";
 import { useSEO } from "@/hooks/useSEO";
 import { trackEvent } from "@/lib/analytics";
-import { productPath } from "@/lib/seoPaths";
 import { ImagePreview } from "@/components/ImagePreview";
 
 export default function ProjectDetail() {
@@ -23,10 +22,52 @@ export default function ProjectDetail() {
   }, [project?.slug, setLocation, slug]);
 
   useSEO({
-    title: project ? `${project.title} – Custom Ironwork in ${project.city}` : "Ironwork Case Study",
-    description: project?.description ?? `See the before and after transformation for ${project?.title ?? "this custom ironwork project"} in ${project?.city ?? "Florida"}.`,
+    title: project?.mapSeoTitle ?? (project ? `${project.title} – ${project.type} in ${project.city}` : "Ironwork Case Study"),
+    description: project?.mapSeoDescription ?? project?.description ?? `See the before and after transformation for ${project?.title ?? "this custom ironwork project"} in ${project?.city ?? "Florida"}.`,
     seoSlug: project?.slug ? `portfolio/${project.slug}` : slug ? `portfolio/${slug}` : undefined,
   });
+
+  useEffect(() => {
+    if (!project) return;
+    const mapsUrl = project.googleMapsUrl
+      || (project.mapLatitude != null && project.mapLongitude != null
+        ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${project.mapLatitude},${project.mapLongitude}`)}`
+        : undefined);
+    const schema = {
+      "@context": "https://schema.org",
+      "@type": "CreativeWork",
+      name: project.title,
+      description: project.mapSeoDescription || project.description || undefined,
+      url: window.location.href,
+      image: project.afterImages?.length ? project.afterImages : undefined,
+      about: {
+        "@type": "Service",
+        name: project.type,
+        areaServed: { "@type": "City", name: project.city },
+        material: project.material,
+      },
+      location: {
+        "@type": "Place",
+        name: project.mapAddress || project.city,
+        address: {
+          "@type": "PostalAddress",
+          addressLocality: project.city,
+          addressRegion: "FL",
+          addressCountry: "US",
+        },
+        ...(project.mapLatitude != null && project.mapLongitude != null
+          ? { geo: { "@type": "GeoCoordinates", latitude: project.mapLatitude, longitude: project.mapLongitude } }
+          : {}),
+      },
+      ...(mapsUrl ? { sameAs: mapsUrl } : {}),
+    };
+    const script = document.createElement("script");
+    script.type = "application/ld+json";
+    script.dataset.projectSchema = "true";
+    script.textContent = JSON.stringify(schema);
+    document.head.appendChild(script);
+    return () => script.remove();
+  }, [project]);
 
   if (isLoading) {
     return <div className="min-h-screen bg-background pt-32 px-6"><div className="container mx-auto animate-pulse h-96 bg-card border border-border" /></div>;
@@ -97,6 +138,25 @@ export default function ProjectDetail() {
                 </div>
               </Link>
             </div>
+            {(project.mapAddress || project.mapLatitude != null || project.googleMapsUrl) && (
+              <div className="bg-card border border-border p-8">
+                <h3 className="text-sm font-bold uppercase tracking-widest text-muted-foreground mb-4">Work location</h3>
+                <p className="flex items-start gap-2 text-muted-foreground leading-relaxed">
+                  <MapPin className="mt-1 h-4 w-4 shrink-0 text-primary" />
+                  <span>{project.mapAddress || project.city}</span>
+                </p>
+                {(project.googleMapsUrl || (project.mapLatitude != null && project.mapLongitude != null)) && (
+                  <a
+                    href={project.googleMapsUrl || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${project.mapLatitude},${project.mapLongitude}`)}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="mt-5 inline-flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-primary hover:underline"
+                  >
+                    Open location in Google Maps <ExternalLink className="h-3.5 w-3.5" />
+                  </a>
+                )}
+              </div>
+            )}
           </div>
 
           <div className="lg:col-span-2 space-y-16">

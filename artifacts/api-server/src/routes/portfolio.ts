@@ -64,6 +64,11 @@ const MapUpdateBody = z.object({
   mapSeoDescription: z.string().optional().nullable(),
 });
 
+function mapsUrlForCoordinates(latitude: number | null | undefined, longitude: number | null | undefined): string | null {
+  if (latitude == null || longitude == null) return null;
+  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${latitude},${longitude}`)}`;
+}
+
 // ── Public reads ───────────────────────────────────────────────────────────
 
 router.get("/portfolio", async (req, res): Promise<void> => {
@@ -140,7 +145,14 @@ router.patch("/portfolio/:id/map", adminAuth, async (req, res): Promise<void> =>
     return;
   }
 
-  const next = { ...existing, ...body.data };
+  const next = {
+    ...existing,
+    ...body.data,
+    googleMapsUrl: body.data.googleMapsUrl || mapsUrlForCoordinates(
+      body.data.mapLatitude ?? existing.mapLatitude,
+      body.data.mapLongitude ?? existing.mapLongitude,
+    ),
+  };
   if (next.mapPublished && (
     next.installationStatus !== "completed" ||
     next.mapLatitude == null ||
@@ -151,7 +163,11 @@ router.patch("/portfolio/:id/map", adminAuth, async (req, res): Promise<void> =>
   }
 
   const [updated] = await db.update(portfolioTable)
-    .set({ ...body.data, updatedAt: new Date() })
+    .set({
+      ...body.data,
+      googleMapsUrl: next.googleMapsUrl,
+      updatedAt: new Date(),
+    })
     .where(eq(portfolioTable.id, params.data.id))
     .returning();
   res.json({ ...updated, slug: publicProjectSlug(updated), relatedProductSlug: null });
