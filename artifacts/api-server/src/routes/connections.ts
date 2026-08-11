@@ -57,6 +57,10 @@ const SETTING_DEFINITIONS: Array<{
   { key: "shipping_origin_city",     label: "Shipping origin city",      category: "shipping", isSecret: false },
   { key: "shipping_origin_state",    label: "Shipping origin state",     category: "shipping", isSecret: false },
   { key: "shipping_origin_zip",      label: "Shipping origin ZIP",       category: "shipping", isSecret: false },
+  // Completed installation map
+  { key: "maps_enabled",             label: "Enable completed-project map", category: "maps", isSecret: false },
+  { key: "maps_widget_enabled",      label: "Show map widget on Home",      category: "maps", isSecret: false },
+  { key: "google_maps_api_key",      label: "Google Maps browser API key",  category: "maps", isSecret: true },
   // Email marketing / SMTP
   { key: "email_provider",           label: "Email provider",            category: "email", isSecret: false },
   { key: "email_resend_api_key",     label: "Resend API key",              category: "email", isSecret: true },

@@ -150,7 +150,19 @@ export const ListPortfolioResponseItem = zod.object({
   "afterImages": zod.array(zod.string()),
   "isAwarded": zod.boolean(),
   "relatedProductId": zod.number().nullish(),
-  "relatedProductSlug": zod.string().nullish()
+  "relatedProductSlug": zod.string().nullish(),
+  "installationStatus": zod.string(),
+  "completedAt": zod.coerce.date().nullish(),
+  "mapPublished": zod.boolean(),
+  "mapAddress": zod.string().nullish(),
+  "mapLatitude": zod.number().nullish(),
+  "mapLongitude": zod.number().nullish(),
+  "mapTitle": zod.string().nullish(),
+  "mapDescription": zod.string().nullish(),
+  "mapImageUrl": zod.string().nullish(),
+  "googleMapsUrl": zod.string().nullish(),
+  "mapSeoTitle": zod.string().nullish(),
+  "mapSeoDescription": zod.string().nullish()
 })
 export const ListPortfolioResponse = zod.array(ListPortfolioResponseItem)
 
@@ -176,7 +188,149 @@ export const GetPortfolioProjectResponse = zod.object({
   "afterImages": zod.array(zod.string()),
   "isAwarded": zod.boolean(),
   "relatedProductId": zod.number().nullish(),
-  "relatedProductSlug": zod.string().nullish()
+  "relatedProductSlug": zod.string().nullish(),
+  "installationStatus": zod.string(),
+  "completedAt": zod.coerce.date().nullish(),
+  "mapPublished": zod.boolean(),
+  "mapAddress": zod.string().nullish(),
+  "mapLatitude": zod.number().nullish(),
+  "mapLongitude": zod.number().nullish(),
+  "mapTitle": zod.string().nullish(),
+  "mapDescription": zod.string().nullish(),
+  "mapImageUrl": zod.string().nullish(),
+  "googleMapsUrl": zod.string().nullish(),
+  "mapSeoTitle": zod.string().nullish(),
+  "mapSeoDescription": zod.string().nullish()
+})
+
+
+/**
+ * @summary List published completed installation projects
+ */
+export const ListPublishedMapProjectsResponseItem = zod.object({
+  "id": zod.number(),
+  "slug": zod.string().optional(),
+  "title": zod.string(),
+  "type": zod.string(),
+  "style": zod.string(),
+  "material": zod.string(),
+  "city": zod.string(),
+  "description": zod.string().nullish(),
+  "challenge": zod.string().nullish(),
+  "beforeImages": zod.array(zod.string()),
+  "afterImages": zod.array(zod.string()),
+  "isAwarded": zod.boolean(),
+  "relatedProductId": zod.number().nullish(),
+  "relatedProductSlug": zod.string().nullish(),
+  "installationStatus": zod.string(),
+  "completedAt": zod.coerce.date().nullish(),
+  "mapPublished": zod.boolean(),
+  "mapAddress": zod.string().nullish(),
+  "mapLatitude": zod.number().nullish(),
+  "mapLongitude": zod.number().nullish(),
+  "mapTitle": zod.string().nullish(),
+  "mapDescription": zod.string().nullish(),
+  "mapImageUrl": zod.string().nullish(),
+  "googleMapsUrl": zod.string().nullish(),
+  "mapSeoTitle": zod.string().nullish(),
+  "mapSeoDescription": zod.string().nullish()
+})
+export const ListPublishedMapProjectsResponse = zod.array(ListPublishedMapProjectsResponseItem)
+
+
+/**
+ * @summary List completed installation projects for administration
+ */
+export const ListMapProjectsAdminResponseItem = zod.object({
+  "id": zod.number(),
+  "slug": zod.string().optional(),
+  "title": zod.string(),
+  "type": zod.string(),
+  "style": zod.string(),
+  "material": zod.string(),
+  "city": zod.string(),
+  "description": zod.string().nullish(),
+  "challenge": zod.string().nullish(),
+  "beforeImages": zod.array(zod.string()),
+  "afterImages": zod.array(zod.string()),
+  "isAwarded": zod.boolean(),
+  "relatedProductId": zod.number().nullish(),
+  "relatedProductSlug": zod.string().nullish(),
+  "installationStatus": zod.string(),
+  "completedAt": zod.coerce.date().nullish(),
+  "mapPublished": zod.boolean(),
+  "mapAddress": zod.string().nullish(),
+  "mapLatitude": zod.number().nullish(),
+  "mapLongitude": zod.number().nullish(),
+  "mapTitle": zod.string().nullish(),
+  "mapDescription": zod.string().nullish(),
+  "mapImageUrl": zod.string().nullish(),
+  "googleMapsUrl": zod.string().nullish(),
+  "mapSeoTitle": zod.string().nullish(),
+  "mapSeoDescription": zod.string().nullish()
+})
+export const ListMapProjectsAdminResponse = zod.array(ListMapProjectsAdminResponseItem)
+
+
+/**
+ * @summary Update installation and map publishing fields
+ */
+export const UpdateMapProjectParams = zod.object({
+  "id": zod.coerce.number().int()
+})
+
+export const UpdateMapProjectBody = zod.object({
+  "installationStatus": zod.enum(['planned', 'in_progress', 'completed']).optional(),
+  "completedAt": zod.coerce.date().nullish(),
+  "mapPublished": zod.boolean().optional(),
+  "mapAddress": zod.string().nullish(),
+  "mapLatitude": zod.number().nullish(),
+  "mapLongitude": zod.number().nullish(),
+  "mapTitle": zod.string().nullish(),
+  "mapDescription": zod.string().nullish(),
+  "mapImageUrl": zod.string().nullish(),
+  "googleMapsUrl": zod.string().nullish(),
+  "mapSeoTitle": zod.string().nullish(),
+  "mapSeoDescription": zod.string().nullish()
+})
+
+export const UpdateMapProjectResponse = zod.object({
+  "id": zod.number(),
+  "slug": zod.string().optional(),
+  "title": zod.string(),
+  "type": zod.string(),
+  "style": zod.string(),
+  "material": zod.string(),
+  "city": zod.string(),
+  "description": zod.string().nullish(),
+  "challenge": zod.string().nullish(),
+  "beforeImages": zod.array(zod.string()),
+  "afterImages": zod.array(zod.string()),
+  "isAwarded": zod.boolean(),
+  "relatedProductId": zod.number().nullish(),
+  "relatedProductSlug": zod.string().nullish(),
+  "installationStatus": zod.string(),
+  "completedAt": zod.coerce.date().nullish(),
+  "mapPublished": zod.boolean(),
+  "mapAddress": zod.string().nullish(),
+  "mapLatitude": zod.number().nullish(),
+  "mapLongitude": zod.number().nullish(),
+  "mapTitle": zod.string().nullish(),
+  "mapDescription": zod.string().nullish(),
+  "mapImageUrl": zod.string().nullish(),
+  "googleMapsUrl": zod.string().nullish(),
+  "mapSeoTitle": zod.string().nullish(),
+  "mapSeoDescription": zod.string().nullish()
+})
+
+
+/**
+ * @summary Get public map widget settings
+ */
+export const GetPublicMapSettingsResponse = zod.object({
+  "enabled": zod.boolean(),
+  "widgetEnabled": zod.boolean(),
+  "googleMapsApiKey": zod.string().nullable()
 })
 
 

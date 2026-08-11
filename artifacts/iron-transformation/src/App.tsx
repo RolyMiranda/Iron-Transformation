@@ -37,6 +37,7 @@ import AdminHero from '@/pages/admin/AdminHero';
 import AdminConnections from '@/pages/admin/AdminConnections';
 import AdminRedirects from '@/pages/admin/AdminRedirects';
 import AdminEmailMarketing from '@/pages/admin/AdminEmailMarketing';
+import AdminCompletedProjects from '@/pages/admin/AdminCompletedProjects';
 import ReviewPage from '@/pages/ReviewPage';
 import CityServicePage from '@/pages/CityServicePage';
 import About from '@/pages/About';
@@ -106,6 +107,9 @@ function Router() {
       </Route>
       <Route path="/admin/email-marketing">
         {() => <LayoutWrapper path="/admin"><AdminEmailMarketing /></LayoutWrapper>}
+      </Route>
+      <Route path="/admin/completed-projects">
+        {() => <LayoutWrapper path="/admin"><AdminCompletedProjects /></LayoutWrapper>}
       </Route>
 
       {/* Admin login — standalone (no admin sidebar, no auth check) */}

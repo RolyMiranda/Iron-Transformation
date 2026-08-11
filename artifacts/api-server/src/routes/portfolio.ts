@@ -1,6 +1,6 @@
 import { Router, type IRouter } from "express";
-import { eq, and, type SQL } from "drizzle-orm";
-import { db, portfolioTable, productsTable } from "@workspace/db";
+import { eq, and, isNotNull, type SQL } from "drizzle-orm";
+import { db, portfolioTable, productsTable, systemSettingsTable } from "@workspace/db";
 import {
   ListPortfolioQueryParams,
   GetPortfolioProjectParams,
@@ -24,6 +24,33 @@ const PortfolioBody = z.object({
   afterImages: z.array(z.string()).optional().default([]),
   isAwarded: z.boolean().optional().default(false),
   relatedProductId: z.number().optional().nullable(),
+  installationStatus: z.enum(["planned", "in_progress", "completed"]).optional().default("planned"),
+  completedAt: z.coerce.date().optional().nullable(),
+  mapPublished: z.boolean().optional().default(false),
+  mapAddress: z.string().optional().nullable(),
+  mapLatitude: z.number().min(-90).max(90).optional().nullable(),
+  mapLongitude: z.number().min(-180).max(180).optional().nullable(),
+  mapTitle: z.string().optional().nullable(),
+  mapDescription: z.string().optional().nullable(),
+  mapImageUrl: z.string().min(1).optional().nullable(),
+  googleMapsUrl: z.string().url().optional().nullable(),
+  mapSeoTitle: z.string().optional().nullable(),
+  mapSeoDescription: z.string().optional().nullable(),
+});
+
+const MapUpdateBody = z.object({
+  installationStatus: z.enum(["planned", "in_progress", "completed"]).optional(),
+  completedAt: z.coerce.date().optional().nullable(),
+  mapPublished: z.boolean().optional(),
+  mapAddress: z.string().optional().nullable(),
+  mapLatitude: z.number().min(-90).max(90).optional().nullable(),
+  mapLongitude: z.number().min(-180).max(180).optional().nullable(),
+  mapTitle: z.string().optional().nullable(),
+  mapDescription: z.string().optional().nullable(),
+  mapImageUrl: z.string().min(1).optional().nullable(),
+  googleMapsUrl: z.string().url().optional().nullable(),
+  mapSeoTitle: z.string().optional().nullable(),
+  mapSeoDescription: z.string().optional().nullable(),
 });
 
 // ── Public reads ───────────────────────────────────────────────────────────
@@ -53,6 +80,80 @@ router.get("/portfolio", async (req, res): Promise<void> => {
     slug: publicProjectSlug(project),
     relatedProductSlug: project.relatedProductId ? productSlugs.get(project.relatedProductId) ?? null : null,
   })));
+});
+
+// Public map data is intentionally stricter than the regular portfolio feed.
+// A project must be completed, explicitly published, and geocoded.
+router.get("/portfolio/map", async (_req, res): Promise<void> => {
+  const [mapSetting] = await db
+    .select({ value: systemSettingsTable.value })
+    .from(systemSettingsTable)
+    .where(eq(systemSettingsTable.key, "maps_enabled"));
+  if (mapSetting?.value !== "true") {
+    res.json([]);
+    return;
+  }
+  const projects = await db
+    .select()
+    .from(portfolioTable)
+    .where(and(
+      eq(portfolioTable.installationStatus, "completed"),
+      eq(portfolioTable.mapPublished, true),
+      isNotNull(portfolioTable.mapLatitude),
+      isNotNull(portfolioTable.mapLongitude),
+    ))
+    .orderBy(portfolioTable.completedAt);
+  res.json(projects.map((project) => ({ ...project, slug: publicProjectSlug(project), relatedProductSlug: null })));
+});
+
+router.get("/portfolio/map/admin", adminAuth, async (_req, res): Promise<void> => {
+  const projects = await db.select().from(portfolioTable).orderBy(portfolioTable.updatedAt);
+  res.json(projects.map((project) => ({ ...project, slug: publicProjectSlug(project), relatedProductSlug: null })));
+});
+
+router.patch("/portfolio/:id/map", adminAuth, async (req, res): Promise<void> => {
+  const params = NumericPortfolioIdParams.safeParse(req.params);
+  const body = MapUpdateBody.safeParse(req.body);
+  if (!params.success) {
+    res.status(400).json({ error: params.error.message });
+    return;
+  }
+  if (!body.success) {
+    res.status(400).json({ error: body.error.message });
+    return;
+  }
+
+  const [existing] = await db.select().from(portfolioTable).where(eq(portfolioTable.id, params.data.id));
+  if (!existing) {
+    res.status(404).json({ error: "Portfolio project not found" });
+    return;
+  }
+
+  const next = { ...existing, ...body.data };
+  if (next.mapPublished && (
+    next.installationStatus !== "completed" ||
+    next.mapLatitude == null ||
+    next.mapLongitude == null
+  )) {
+    res.status(400).json({ error: "A published map project must be completed and have valid coordinates." });
+    return;
+  }
+
+  const [updated] = await db.update(portfolioTable)
+    .set({ ...body.data, updatedAt: new Date() })
+    .where(eq(portfolioTable.id, params.data.id))
+    .returning();
+  res.json({ ...updated, slug: publicProjectSlug(updated), relatedProductSlug: null });
+});
+
+router.get("/maps/public-settings", async (_req, res): Promise<void> => {
+  const rows = await db.select().from(systemSettingsTable);
+  const values = Object.fromEntries(rows.map((row) => [row.key, row.value]));
+  res.json({
+    enabled: values.maps_enabled === "true",
+    widgetEnabled: values.maps_widget_enabled === "true",
+    googleMapsApiKey: values.google_maps_api_key || null,
+  });
 });
 
 router.get("/portfolio/:slug", async (req, res): Promise<void> => {

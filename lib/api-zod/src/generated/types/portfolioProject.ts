@@ -25,4 +25,26 @@ export interface PortfolioProject {
   relatedProductId?: number | null;
   /** @nullable */
   relatedProductSlug?: string | null;
+  installationStatus: string;
+  /** @nullable */
+  completedAt?: Date | null;
+  mapPublished: boolean;
+  /** @nullable */
+  mapAddress?: string | null;
+  /** @nullable */
+  mapLatitude?: number | null;
+  /** @nullable */
+  mapLongitude?: number | null;
+  /** @nullable */
+  mapTitle?: string | null;
+  /** @nullable */
+  mapDescription?: string | null;
+  /** @nullable */
+  mapImageUrl?: string | null;
+  /** @nullable */
+  googleMapsUrl?: string | null;
+  /** @nullable */
+  mapSeoTitle?: string | null;
+  /** @nullable */
+  mapSeoDescription?: string | null;
 }

@@ -67,6 +67,69 @@ export interface PortfolioProject {
   relatedProductId?: number | null;
   /** @nullable */
   relatedProductSlug?: string | null;
+  installationStatus: string;
+  /** @nullable */
+  completedAt?: string | null;
+  mapPublished: boolean;
+  /** @nullable */
+  mapAddress?: string | null;
+  /** @nullable */
+  mapLatitude?: number | null;
+  /** @nullable */
+  mapLongitude?: number | null;
+  /** @nullable */
+  mapTitle?: string | null;
+  /** @nullable */
+  mapDescription?: string | null;
+  /** @nullable */
+  mapImageUrl?: string | null;
+  /** @nullable */
+  googleMapsUrl?: string | null;
+  /** @nullable */
+  mapSeoTitle?: string | null;
+  /** @nullable */
+  mapSeoDescription?: string | null;
+}
+
+export type PortfolioMapUpdateInstallationStatus = typeof PortfolioMapUpdateInstallationStatus[keyof typeof PortfolioMapUpdateInstallationStatus];
+
+
+export const PortfolioMapUpdateInstallationStatus = {
+  planned: 'planned',
+  in_progress: 'in_progress',
+  completed: 'completed',
+} as const;
+
+export interface PortfolioMapUpdate {
+  installationStatus?: PortfolioMapUpdateInstallationStatus;
+  /** @nullable */
+  completedAt?: string | null;
+  mapPublished?: boolean;
+  /** @nullable */
+  mapAddress?: string | null;
+  /** @nullable */
+  mapLatitude?: number | null;
+  /** @nullable */
+  mapLongitude?: number | null;
+  /** @nullable */
+  mapTitle?: string | null;
+  /** @nullable */
+  mapDescription?: string | null;
+  /** @nullable */
+  mapImageUrl?: string | null;
+  /** @nullable */
+  googleMapsUrl?: string | null;
+  /** @nullable */
+  mapSeoTitle?: string | null;
+  /** @nullable */
+  mapSeoDescription?: string | null;
+}
+
+export interface PublicMapSettings {
+  enabled: boolean;
+  widgetEnabled: boolean;
+  /** @nullable */
+  googleMapsApiKey: string | null;
 }
 
 export interface Quote {

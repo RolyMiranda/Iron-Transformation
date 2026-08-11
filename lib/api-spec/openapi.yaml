@@ -11,6 +11,7 @@ tags:
   - name: health
   - name: products
   - name: portfolio
+  - name: completed-projects
   - name: quotes
   - name: orders
   - name: customers
@@ -167,6 +168,79 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+
+  /portfolio/map:
+    get:
+      operationId: listPublishedMapProjects
+      tags: [completed-projects]
+      summary: List published completed installation projects
+      responses:
+        "200":
+          description: Published completed projects
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/PortfolioProject"
+
+  /portfolio/map/admin:
+    get:
+      operationId: listMapProjectsAdmin
+      tags: [completed-projects]
+      summary: List completed installation projects for administration
+      responses:
+        "200":
+          description: Map projects
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/PortfolioProject"
+
+  /portfolio/{id}/map:
+    patch:
+      operationId: updateMapProject
+      tags: [completed-projects]
+      summary: Update installation and map publishing fields
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PortfolioMapUpdate"
+      responses:
+        "200":
+          description: Updated project
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PortfolioProject"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /maps/public-settings:
+    get:
+      operationId: getPublicMapSettings
+      tags: [completed-projects]
+      summary: Get public map widget settings
+      responses:
+        "200":
+          description: Public map settings
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PublicMapSettings"
 
   # ── Quotes ─────────────────────────────────────────────────────────────────
   /quotes:
@@ -734,7 +808,73 @@ components:
           type: ["number", "null"]
         relatedProductSlug:
           type: ["string", "null"]
-      required: [id, title, type, style, material, city, beforeImages, afterImages, isAwarded]
+        installationStatus:
+          type: string
+        completedAt:
+          type: ["string", "null"]
+          format: date-time
+        mapPublished:
+          type: boolean
+        mapAddress:
+          type: ["string", "null"]
+        mapLatitude:
+          type: ["number", "null"]
+        mapLongitude:
+          type: ["number", "null"]
+        mapTitle:
+          type: ["string", "null"]
+        mapDescription:
+          type: ["string", "null"]
+        mapImageUrl:
+          type: ["string", "null"]
+        googleMapsUrl:
+          type: ["string", "null"]
+        mapSeoTitle:
+          type: ["string", "null"]
+        mapSeoDescription:
+          type: ["string", "null"]
+      required: [id, title, type, style, material, city, beforeImages, afterImages, isAwarded, installationStatus, mapPublished]
+
+    PortfolioMapUpdate:
+      type: object
+      properties:
+        installationStatus:
+          type: string
+          enum: [planned, in_progress, completed]
+        completedAt:
+          type: ["string", "null"]
+          format: date-time
+        mapPublished:
+          type: boolean
+        mapAddress:
+          type: ["string", "null"]
+        mapLatitude:
+          type: ["number", "null"]
+        mapLongitude:
+          type: ["number", "null"]
+        mapTitle:
+          type: ["string", "null"]
+        mapDescription:
+          type: ["string", "null"]
+        mapImageUrl:
+          type: ["string", "null"]
+        googleMapsUrl:
+          type: ["string", "null"]
+        mapSeoTitle:
+          type: ["string", "null"]
+        mapSeoDescription:
+          type: ["string", "null"]
+
+    PublicMapSettings:
+      type: object
+      properties:
+        enabled:
+          type: boolean
+        widgetEnabled:
+          type: boolean
+        googleMapsApiKey:
+          type: ["string", "null"]
+      required: [enabled, widgetEnabled, googleMapsApiKey]
 
     Quote:
       type: object

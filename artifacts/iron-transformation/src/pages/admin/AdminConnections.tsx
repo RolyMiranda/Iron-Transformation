@@ -21,6 +21,7 @@ import {
   Users,
   UserPlus,
   Power,
+  Map,
 } from "lucide-react";
 
 const BASE = import.meta.env.BASE_URL?.replace(/\/$/, "") || "";
@@ -1104,6 +1105,74 @@ export default function AdminConnections() {
             )}
             Guardar configuración de IA
           </button>
+        </div>
+      </section>
+
+      <div className="border-t border-border" />
+
+      {/* ── COMPLETED PROJECT MAP ─────────────────────────────────────────── */}
+      <section>
+        <div className="flex items-center gap-2 mb-5">
+          <Map className="w-5 h-5 text-primary" />
+          <div>
+            <h2 className="text-lg font-semibold">Mapa de trabajos finalizados</h2>
+            <p className="text-xs text-muted-foreground">Mapa propio del sitio para mostrar instalaciones completadas.</p>
+          </div>
+        </div>
+        <div className="rounded-sm border border-border bg-card p-6 space-y-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <label className="flex items-center gap-3 border border-border p-4 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={(edits.maps_enabled ?? (settings.maps_enabled?.value === "true" ? "true" : "false")) === "true"}
+                onChange={(event) => setEdit("maps_enabled", event.target.checked ? "true" : "false")}
+                className="h-5 w-5 accent-primary"
+              />
+              <span>
+                <span className="block text-sm font-semibold">Activar mapa público</span>
+                <span className="block text-xs text-muted-foreground mt-1">Permite mostrar trabajos publicados fuera del panel.</span>
+              </span>
+            </label>
+            <label className="flex items-center gap-3 border border-border p-4 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={(edits.maps_widget_enabled ?? (settings.maps_widget_enabled?.value === "true" ? "true" : "false")) === "true"}
+                onChange={(event) => setEdit("maps_widget_enabled", event.target.checked ? "true" : "false")}
+                className="h-5 w-5 accent-primary"
+              />
+              <span>
+                <span className="block text-sm font-semibold">Widget en Home</span>
+                <span className="block text-xs text-muted-foreground mt-1">Inserta el mapa después de los trabajos recientes.</span>
+              </span>
+            </label>
+          </div>
+          <div>
+            <label className="text-xs font-medium text-muted-foreground uppercase tracking-wider block mb-1.5">
+              Google Maps browser API key
+              {settings.google_maps_api_key?.isSet && <span className="ml-2 text-green-400 normal-case tracking-normal">✓ configurada</span>}
+            </label>
+            <SecretInput
+              value={getDisplayValue("google_maps_api_key")}
+              onChange={(value) => setEdit("google_maps_api_key", value)}
+              placeholder={settings.google_maps_api_key?.isSet ? "dejar vacío para conservar" : "AIza…"}
+            />
+            <p className="text-xs text-muted-foreground mt-2">
+              Usa una clave restringida por dominio y habilita Maps JavaScript API. Si se deja vacía, el sitio conserva un mapa visual con enlaces a Google Maps.
+            </p>
+          </div>
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+            <p className="text-xs text-muted-foreground">
+              Configura trabajos, coordenadas, imágenes y SEO desde <strong className="text-foreground">Completed Map</strong> en el menú lateral.
+            </p>
+            <button
+              onClick={() => saveSection(["maps_enabled", "maps_widget_enabled", "google_maps_api_key"], "maps")}
+              disabled={saving === "maps"}
+              className="flex items-center justify-center gap-2 px-5 py-2.5 bg-primary text-primary-foreground rounded-sm font-medium text-sm hover:bg-primary/90 disabled:opacity-50"
+            >
+              {saving === "maps" ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
+              Guardar mapa
+            </button>
+          </div>
         </div>
       </section>
 

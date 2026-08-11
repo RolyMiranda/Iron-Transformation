@@ -40,8 +40,10 @@ import type {
   PaymentConfirmationResponse,
   PaymentIntentResponse,
   PipelineStage,
+  PortfolioMapUpdate,
   PortfolioProject,
   Product,
+  PublicMapSettings,
   Quote,
   QuoteInput,
   QuoteUpdate,
@@ -620,6 +622,309 @@ export function useGetPortfolioProject<TData = Awaited<ReturnType<typeof getPort
  ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
 
   const queryOptions = getGetPortfolioProjectQueryOptions(slug,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getListPublishedMapProjectsUrl = () => {
+
+
+
+
+  return `/api/portfolio/map`
+}
+
+/**
+ * @summary List published completed installation projects
+ */
+export const listPublishedMapProjects = async ( options?: Parameters<typeof customFetch>[1]): Promise<PortfolioProject[]> => {
+
+  return customFetch<PortfolioProject[]>(getListPublishedMapProjectsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListPublishedMapProjectsQueryKey = () => {
+    return [
+    `/api/portfolio/map`
+    ] as const;
+    }
+
+
+export const getListPublishedMapProjectsQueryOptions = <TData = Awaited<ReturnType<typeof listPublishedMapProjects>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listPublishedMapProjects>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListPublishedMapProjectsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listPublishedMapProjects>>> = ({ signal }) => listPublishedMapProjects({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listPublishedMapProjects>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListPublishedMapProjectsQueryResult = NonNullable<Awaited<ReturnType<typeof listPublishedMapProjects>>>
+export type ListPublishedMapProjectsQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary List published completed installation projects
+ */
+
+export function useListPublishedMapProjects<TData = Awaited<ReturnType<typeof listPublishedMapProjects>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listPublishedMapProjects>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListPublishedMapProjectsQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getListMapProjectsAdminUrl = () => {
+
+
+
+
+  return `/api/portfolio/map/admin`
+}
+
+/**
+ * @summary List completed installation projects for administration
+ */
+export const listMapProjectsAdmin = async ( options?: Parameters<typeof customFetch>[1]): Promise<PortfolioProject[]> => {
+
+  return customFetch<PortfolioProject[]>(getListMapProjectsAdminUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListMapProjectsAdminQueryKey = () => {
+    return [
+    `/api/portfolio/map/admin`
+    ] as const;
+    }
+
+
+export const getListMapProjectsAdminQueryOptions = <TData = Awaited<ReturnType<typeof listMapProjectsAdmin>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listMapProjectsAdmin>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListMapProjectsAdminQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listMapProjectsAdmin>>> = ({ signal }) => listMapProjectsAdmin({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listMapProjectsAdmin>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListMapProjectsAdminQueryResult = NonNullable<Awaited<ReturnType<typeof listMapProjectsAdmin>>>
+export type ListMapProjectsAdminQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary List completed installation projects for administration
+ */
+
+export function useListMapProjectsAdmin<TData = Awaited<ReturnType<typeof listMapProjectsAdmin>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listMapProjectsAdmin>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListMapProjectsAdminQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getUpdateMapProjectUrl = (id: number,) => {
+
+
+
+
+  return `/api/portfolio/${id}/map`
+}
+
+/**
+ * @summary Update installation and map publishing fields
+ */
+export const updateMapProject = async (id: number,
+    portfolioMapUpdate: PortfolioMapUpdate, options?: Parameters<typeof customFetch>[1]): Promise<PortfolioProject> => {
+
+  return customFetch<PortfolioProject>(getUpdateMapProjectUrl(id),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(portfolioMapUpdate)
+  }
+);}
+
+
+
+
+
+export const getUpdateMapProjectMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateMapProject>>, TError,{id: number;data: BodyType<PortfolioMapUpdate>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateMapProject>>, TError,{id: number;data: BodyType<PortfolioMapUpdate>}, TContext> => {
+
+const mutationKey = ['updateMapProject'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateMapProject>>, {id: number;data: BodyType<PortfolioMapUpdate>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  updateMapProject(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateMapProjectMutationResult = NonNullable<Awaited<ReturnType<typeof updateMapProject>>>
+    export type UpdateMapProjectMutationBody = BodyType<PortfolioMapUpdate>
+    export type UpdateMapProjectMutationError = ErrorType<ErrorResponse>
+
+    /**
+ * @summary Update installation and map publishing fields
+ */
+export const useUpdateMapProject = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateMapProject>>, TError,{id: number;data: BodyType<PortfolioMapUpdate>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof updateMapProject>>,
+        TError,
+        {id: number;data: BodyType<PortfolioMapUpdate>},
+        TContext
+      > => {
+      return useMutation(getUpdateMapProjectMutationOptions(options));
+    }
+
+export const getGetPublicMapSettingsUrl = () => {
+
+
+
+
+  return `/api/maps/public-settings`
+}
+
+/**
+ * @summary Get public map widget settings
+ */
+export const getPublicMapSettings = async ( options?: Parameters<typeof customFetch>[1]): Promise<PublicMapSettings> => {
+
+  return customFetch<PublicMapSettings>(getGetPublicMapSettingsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetPublicMapSettingsQueryKey = () => {
+    return [
+    `/api/maps/public-settings`
+    ] as const;
+    }
+
+
+export const getGetPublicMapSettingsQueryOptions = <TData = Awaited<ReturnType<typeof getPublicMapSettings>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getPublicMapSettings>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetPublicMapSettingsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getPublicMapSettings>>> = ({ signal }) => getPublicMapSettings({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getPublicMapSettings>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetPublicMapSettingsQueryResult = NonNullable<Awaited<ReturnType<typeof getPublicMapSettings>>>
+export type GetPublicMapSettingsQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary Get public map widget settings
+ */
+
+export function useGetPublicMapSettings<TData = Awaited<ReturnType<typeof getPublicMapSettings>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getPublicMapSettings>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetPublicMapSettingsQueryOptions(options)
 
   const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
 

@@ -2,12 +2,13 @@ import { Link } from "wouter";
 import { useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowRight, ArrowUpRight, ShieldCheck, Hammer, Ruler, Star, MapPin, Phone, Clock, CheckCircle2, ChevronRight } from "lucide-react";
-import { useGetFeaturedProducts, useListTestimonials } from "@workspace/api-client-react";
+import { useGetFeaturedProducts, useGetPublicMapSettings, useListPublishedMapProjects, useListTestimonials } from "@workspace/api-client-react";
 import { useSEO } from "@/hooks/useSEO";
 import { productPath } from "@/lib/seoPaths";
 import { useTranslation } from "react-i18next";
 import { trackEvent } from "@/lib/analytics";
 import { ImagePreview } from "@/components/ImagePreview";
+import CompletedProjectsMap from "@/components/CompletedProjectsMap";
 
 const BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
 
@@ -113,6 +114,8 @@ export default function Home() {
     },
   });
   const { data: publishedTestimonials } = useListTestimonials();
+  const { data: publicMapSettings } = useGetPublicMapSettings();
+  const { data: publishedMapProjects } = useListPublishedMapProjects();
   const displayTestimonials = publishedTestimonials?.length
     ? publishedTestimonials.map((review) => ({
         name: review.customerName,
@@ -458,6 +461,26 @@ export default function Home() {
       </section>
 
       {/* ── Final CTA ── */}
+      {publicMapSettings?.enabled && publicMapSettings.widgetEnabled && publishedMapProjects?.length ? (
+        <section className="py-24 bg-card border-b border-border">
+          <div className="container mx-auto px-6 md:px-12">
+            <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10">
+              <div>
+                <div className="text-primary text-xs font-bold uppercase tracking-widest mb-4">Completed installations</div>
+                <h2 className="text-4xl md:text-5xl font-display font-bold uppercase tracking-tighter">
+                  Work across <span className="text-primary">Florida</span>
+                </h2>
+                <p className="text-muted-foreground mt-4 max-w-xl">Explore selected Iron Transformation installations completed across the state.</p>
+              </div>
+              <Link href="/portfolio" className="inline-flex items-center gap-2 text-primary font-bold uppercase tracking-widest text-sm hover:text-white transition-colors">
+                View portfolio <ArrowUpRight className="w-5 h-5" />
+              </Link>
+            </div>
+            <CompletedProjectsMap projects={publishedMapProjects} googleMapsApiKey={publicMapSettings.googleMapsApiKey} compact />
+          </div>
+        </section>
+      ) : null}
+
       <section className="py-32 relative bg-background border-t border-border overflow-hidden">
         <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full text-center pointer-events-none opacity-5 mix-blend-overlay">
           <span className="text-[20vw] font-display font-bold uppercase tracking-tighter leading-none whitespace-nowrap">Ironwork</span>

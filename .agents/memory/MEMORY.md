@@ -19,3 +19,4 @@
 - [Dependencias runtime por artefacto](artifact-runtime-dependencies.md) — cada artefacto debe declarar sus imports de producción; el workspace raíz no garantiza resolución tras el pruning.
 - [Dominio SEO público](seo-site-url-normalization.md) — sanitizar placeholders guardados en configuración antes de emitir sitemap, canonicals o metadatos públicos.
 - [Fallback de documentos bilingües](legal-document-language-fallback.md) — las páginas legales pueden traducirse por partes; si falta un idioma, usar inglés sin romper navegación ni renderizado.
+- [Mapa de instalaciones](completed-projects-map.md) — reutilizar Portfolio como fuente, publicar solo trabajos completados con coordenadas y usar Google Maps como capa opcional.
