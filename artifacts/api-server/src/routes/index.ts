@@ -19,7 +19,6 @@ import paymentsRouter from "./payments";
 import shippingRouter from "./shipping";
 import qaRouter from "./qa";
 import emailMarketingRouter from "./emailMarketing";
-import rankTrackingRouter from "./rankTracking";
 
 const router: IRouter = Router();
 
@@ -43,6 +42,5 @@ router.use(paymentsRouter);
 router.use(shippingRouter);
 router.use(qaRouter);
 router.use(emailMarketingRouter);
-router.use(rankTrackingRouter);
 
 export default router;

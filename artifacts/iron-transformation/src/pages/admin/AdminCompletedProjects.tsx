@@ -53,6 +53,12 @@ export default function AdminCompletedProjects() {
     });
   };
 
+  const googleMapsHref = form.googleMapsUrl || (
+    form.mapLatitude != null && form.mapLongitude != null
+      ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${form.mapLatitude},${form.mapLongitude}`)}`
+      : null
+  );
+
   return (
     <div className="space-y-8">
       <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
@@ -74,7 +80,7 @@ export default function AdminCompletedProjects() {
           <div className="border border-border bg-card p-4">
             <div className="mb-4 flex items-center justify-between">
               <div>
-                <p className="text-xs font-bold uppercase tracking-widest text-primary">Map preview</p>
+                <p className="text-xs font-bold uppercase tracking-widest text-primary">Google Maps real</p>
                 <p className="mt-1 text-sm text-muted-foreground">{projects?.filter((p) => p.mapPublished).length ?? 0} published · {projects?.filter((p) => p.installationStatus === "completed").length ?? 0} completed</p>
               </div>
               <span className={`border px-3 py-1 text-[10px] font-bold uppercase tracking-wider ${mapSettings?.enabled ? "border-green-500/30 text-green-400" : "border-border text-muted-foreground"}`}>
@@ -119,7 +125,7 @@ export default function AdminCompletedProjects() {
           ) : (
             <div className="space-y-5">
               <div>
-                <p className="text-xs font-bold uppercase tracking-widest text-primary">Map listing</p>
+                <p className="text-xs font-bold uppercase tracking-widest text-primary">Trabajo en Google Maps</p>
                 <h2 className="mt-2 font-display text-2xl font-bold uppercase tracking-tight">{selected.title}</h2>
               </div>
               <label className="block space-y-2 text-xs font-bold uppercase tracking-widest">
@@ -136,7 +142,7 @@ export default function AdminCompletedProjects() {
               </label>
               <label className="flex items-center gap-3 border border-border p-3 text-sm">
                 <input type="checkbox" checked={!!form.mapPublished} onChange={(event) => setField("mapPublished", event.target.checked)} className="h-4 w-4 accent-primary" />
-                <span><strong>Publish on public map</strong><small className="mt-1 block text-xs text-muted-foreground">Only completed projects with coordinates are shown.</small></span>
+                <span><strong>Mostrar este trabajo en el mapa público del sitio</strong><small className="mt-1 block text-xs text-muted-foreground">Solo trabajos completados con coordenadas aparecen en el sitio.</small></span>
               </label>
               <div className="grid grid-cols-2 gap-3">
                 <label className="space-y-2 text-xs font-bold uppercase tracking-widest">Latitude<input type="number" step="any" value={form.mapLatitude ?? ""} onChange={(e) => setField("mapLatitude", e.target.value === "" ? null : Number(e.target.value))} className="h-10 w-full border border-border bg-secondary px-3 text-sm font-normal tracking-normal" placeholder="27.9659" /></label>
@@ -152,7 +158,7 @@ export default function AdminCompletedProjects() {
                   <input value={form.mapImageUrl ?? ""} onChange={(e) => setField("mapImageUrl", e.target.value || null)} className="h-9 min-w-0 flex-1 border border-border bg-secondary px-3 text-sm" placeholder="Upload or paste an image URL" />
                 </div>
               </div>
-              <label className="block space-y-2 text-xs font-bold uppercase tracking-widest">Google Maps link<input type="url" value={form.googleMapsUrl ?? ""} onChange={(e) => setField("googleMapsUrl", e.target.value || null)} className="h-10 w-full border border-border bg-secondary px-3 text-sm font-normal normal-case tracking-normal" placeholder="https://www.google.com/maps/..." /></label>
+              <label className="block space-y-2 text-xs font-bold uppercase tracking-widest">Enlace de este trabajo en Google Maps <span className="font-normal normal-case tracking-normal">(opcional)</span><input type="url" value={form.googleMapsUrl ?? ""} onChange={(e) => setField("googleMapsUrl", e.target.value || null)} className="h-10 w-full border border-border bg-secondary px-3 text-sm font-normal normal-case tracking-normal" placeholder="Pega el enlace del pin de Google Maps" /></label>
               <div className="border-t border-border pt-5">
                 <p className="mb-3 text-xs font-bold uppercase tracking-widest text-primary">SEO for this map listing</p>
                 <div className="space-y-3">
@@ -163,12 +169,12 @@ export default function AdminCompletedProjects() {
               <button type="button" onClick={save} disabled={updateProject.isPending} className="flex w-full items-center justify-center gap-2 bg-primary px-5 py-3 text-sm font-bold uppercase tracking-widest text-primary-foreground disabled:opacity-50">
                 <Save className="h-4 w-4" /> {updateProject.isPending ? "Saving…" : "Save map project"}
               </button>
-              {form.googleMapsUrl && <a href={form.googleMapsUrl} target="_blank" rel="noreferrer" className="flex items-center justify-center gap-2 text-xs font-bold uppercase tracking-widest text-primary hover:underline">Open Google Maps link <ExternalLink className="h-3.5 w-3.5" /></a>}
+              {googleMapsHref && <a href={googleMapsHref} target="_blank" rel="noreferrer" className="flex items-center justify-center gap-2 text-xs font-bold uppercase tracking-widest text-primary hover:underline">Abrir este trabajo en Google Maps <ExternalLink className="h-3.5 w-3.5" /></a>}
             </div>
           )}
         </div>
       </div>
-      <p className="text-xs text-muted-foreground">Use a neighborhood, city, or public-facing address instead of a private residential address. Google Maps publication is represented by the link for each project; the site map remains the source of truth for all installations.</p>
+      <p className="text-xs text-muted-foreground">Pon la dirección pública o las coordenadas del trabajo. El mapa de arriba es Google Maps real y cada marcador abre su ubicación en Google Maps.</p>
     </div>
   );
 }

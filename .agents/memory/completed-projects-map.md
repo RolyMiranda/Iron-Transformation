@@ -1,10 +1,10 @@
 ---
-name: Local map ranking tracker
-description: Product direction for using completed installations as local SEO ranking data.
+name: Google Maps work pins
+description: Product direction for placing real completed work locations on Google Maps.
 ---
 
-The completed installations are the business's proprietary local evidence layer, not the final product. The product direction is a MapRanking-style local rank tracker: use projects, services, cities, ZIP codes, and real search areas to measure Iron Transformation's Google Maps/Local Pack visibility over time. The current installation map remains a separate public proof-of-work view.
+The user wants one simple workflow: select a real completed installation, save its public address or coordinates, and show it as a marker on the actual Google Maps JavaScript map. This is about displaying work locations, not measuring rankings.
 
-**Why:** A portfolio map shows where work was done but does not measure search visibility. Rankings must come from an approved external data source; never fabricate positions or treat an installation URL as a Google Business Profile listing.
+**Why:** The requested product is a Google Maps work-location map, not MapRanking, Local Pack monitoring, Google Business Profile posting, or a Semrush integration.
 
-**How to apply:** Model campaigns around service + city/ZIP + keyword + search point, store dated snapshots and historical position/visibility metrics, and keep customer addresses private. Use a real provider such as the available Semrush integration when the user authorizes it; Google Maps remains an optional display layer.
+**How to apply:** Use the real Google Maps JavaScript API with stored project coordinates and optional per-project Google Maps URLs. Never fabricate a map fallback, ranking, check-in, or provider result. Keep private residential addresses out of public listings.

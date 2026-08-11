@@ -18,7 +18,6 @@ import {
   ArrowRightLeft,
   Mail,
   Map,
-  Radar,
 } from "lucide-react";
 
 const logoPath = "/logo.png";
@@ -60,8 +59,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     { href: "/admin/hero", label: "Hero Slides", icon: Layers },
     { href: "/admin/products", label: "Products", icon: Package },
     { href: "/admin/portfolio", label: "Portfolio", icon: ImageIcon },
-    { href: "/admin/completed-projects", label: "Completed Map", icon: Map },
-    { href: "/admin/rank-tracking", label: "Rank Tracking", icon: Radar },
+    { href: "/admin/completed-projects", label: "Trabajos en Google Maps", icon: Map },
     { href: "/admin/quotes", label: "Quotes", icon: ClipboardList },
     { href: "/admin/orders", label: "Orders", icon: ShoppingCart },
     { href: "/admin/customers", label: "Customers", icon: Users },

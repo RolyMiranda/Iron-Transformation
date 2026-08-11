@@ -38,7 +38,6 @@ import AdminConnections from '@/pages/admin/AdminConnections';
 import AdminRedirects from '@/pages/admin/AdminRedirects';
 import AdminEmailMarketing from '@/pages/admin/AdminEmailMarketing';
 import AdminCompletedProjects from '@/pages/admin/AdminCompletedProjects';
-import AdminRankTracking from '@/pages/admin/AdminRankTracking';
 import ReviewPage from '@/pages/ReviewPage';
 import CityServicePage from '@/pages/CityServicePage';
 import About from '@/pages/About';
@@ -112,10 +111,6 @@ function Router() {
       <Route path="/admin/completed-projects">
         {() => <LayoutWrapper path="/admin"><AdminCompletedProjects /></LayoutWrapper>}
       </Route>
-      <Route path="/admin/rank-tracking">
-        {() => <LayoutWrapper path="/admin"><AdminRankTracking /></LayoutWrapper>}
-      </Route>
-
       {/* Admin login — standalone (no admin sidebar, no auth check) */}
       <Route path="/admin/login">
         {() => <AdminLogin />}
