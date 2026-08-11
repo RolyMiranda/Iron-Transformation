@@ -838,6 +838,30 @@ components:
     PortfolioMapUpdate:
       type: object
       properties:
+        title:
+          type: string
+        type:
+          type: string
+        style:
+          type: string
+        material:
+          type: string
+        city:
+          type: string
+        description:
+          type: ["string", "null"]
+        challenge:
+          type: ["string", "null"]
+        beforeImages:
+          type: array
+          items: { type: string }
+        afterImages:
+          type: array
+          items: { type: string }
+        isAwarded:
+          type: boolean
+        relatedProductId:
+          type: ["number", "null"]
         installationStatus:
           type: string
           enum: [planned, in_progress, completed]

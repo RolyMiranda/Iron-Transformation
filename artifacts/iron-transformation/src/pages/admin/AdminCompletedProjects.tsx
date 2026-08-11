@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { CheckCircle2, ExternalLink, Map, MapPin, Save, Wrench } from "lucide-react";
+import { CheckCircle2, ExternalLink, Map, MapPin, Plus, Save, Trash2, Wrench } from "lucide-react";
 import {
   useGetPublicMapSettings,
   useListMapProjectsAdmin,
@@ -11,7 +11,7 @@ import { ImageUploadButton } from "@/components/admin/ImageUploadButton";
 import { useToast } from "@/hooks/use-toast";
 
 export default function AdminCompletedProjects() {
-  const { data: projects, isLoading } = useListMapProjectsAdmin();
+  const { data: projects, isLoading, refetch } = useListMapProjectsAdmin();
   const { data: mapSettings } = useGetPublicMapSettings();
   const updateProject = useUpdateMapProject();
   const { toast } = useToast();
@@ -27,6 +27,17 @@ export default function AdminCompletedProjects() {
     if (!selected) return;
     setSelectedId((id) => id ?? selected.id);
     setForm({
+      title: selected.title,
+      type: selected.type,
+      style: selected.style,
+      material: selected.material,
+      city: selected.city,
+      description: selected.description ?? "",
+      challenge: selected.challenge ?? "",
+      beforeImages: selected.beforeImages ?? [],
+      afterImages: selected.afterImages ?? [],
+      isAwarded: selected.isAwarded,
+      relatedProductId: selected.relatedProductId ?? null,
       installationStatus: selected.installationStatus as PortfolioMapUpdate["installationStatus"],
       completedAt: selected.completedAt ? selected.completedAt.slice(0, 10) + "T12:00:00.000Z" : null,
       mapPublished: selected.mapPublished,
@@ -48,9 +59,53 @@ export default function AdminCompletedProjects() {
   const save = () => {
     if (!selected) return;
     updateProject.mutate({ id: selected.id, data: form }, {
-      onSuccess: () => toast({ title: "Map project saved", description: selected.title }),
+      onSuccess: () => {
+        toast({ title: "Project saved", description: selected.title });
+        refetch();
+      },
       onError: (error) => toast({ title: "Could not save map project", description: error.message, variant: "destructive" }),
     });
+  };
+
+  const updateImage = (kind: "beforeImages" | "afterImages", index: number, value: string) => {
+    const images = [...(form[kind] ?? [])];
+    images[index] = value;
+    setField(kind, images);
+  };
+
+  const addImage = (kind: "beforeImages" | "afterImages") =>
+    setField(kind, [...(form[kind] ?? []), ""]);
+
+  const removeImage = (kind: "beforeImages" | "afterImages", index: number) =>
+    setField(kind, (form[kind] ?? []).filter((_, imageIndex) => imageIndex !== index));
+
+  const imageEditor = (kind: "beforeImages" | "afterImages", label: string) => {
+    const images = form[kind] ?? [];
+    return (
+      <div className="space-y-3">
+        <div className="flex items-center justify-between">
+          <label className="text-xs font-bold uppercase tracking-widest">{label}</label>
+          <button type="button" onClick={() => addImage(kind)} className="inline-flex items-center gap-1 text-xs font-bold uppercase tracking-widest text-primary hover:underline">
+            <Plus className="h-3 w-3" /> Add photo
+          </button>
+        </div>
+        {images.length === 0 && <p className="text-xs text-muted-foreground">No photos added yet.</p>}
+        {images.map((url, index) => (
+          <div key={`${kind}-${index}`} className="flex items-center gap-2">
+            <ImageUploadButton onUploaded={(uploaded) => updateImage(kind, index, uploaded)} />
+            <input
+              value={url}
+              onChange={(event) => updateImage(kind, index, event.target.value)}
+              className="h-9 min-w-0 flex-1 border border-border bg-secondary px-3 text-sm"
+              placeholder="Upload or paste an image URL"
+            />
+            <button type="button" onClick={() => removeImage(kind, index)} className="p-2 text-muted-foreground hover:text-destructive" title="Remove photo">
+              <Trash2 className="h-4 w-4" />
+            </button>
+          </div>
+        ))}
+      </div>
+    );
   };
 
   const googleMapsHref = form.googleMapsUrl || (
@@ -125,8 +180,43 @@ export default function AdminCompletedProjects() {
           ) : (
             <div className="space-y-5">
               <div>
-                <p className="text-xs font-bold uppercase tracking-widest text-primary">Trabajo en Google Maps</p>
+                <p className="text-xs font-bold uppercase tracking-widest text-primary">Completed client project</p>
                 <h2 className="mt-2 font-display text-2xl font-bold uppercase tracking-tight">{selected.title}</h2>
+                <p className="mt-2 text-xs leading-5 text-muted-foreground">Add the complete case study here. The public map only shows projects that you explicitly publish.</p>
+              </div>
+              <div className="border-b border-border pb-5">
+                <p className="mb-4 text-xs font-bold uppercase tracking-widest text-primary">Project information</p>
+                <div className="space-y-3">
+                  <label className="block space-y-2 text-xs font-bold uppercase tracking-widest">Project title
+                    <input value={form.title ?? ""} onChange={(e) => setField("title", e.target.value)} className="h-10 w-full border border-border bg-secondary px-3 text-sm font-normal normal-case tracking-normal" />
+                  </label>
+                  <div className="grid grid-cols-2 gap-3">
+                    <label className="space-y-2 text-xs font-bold uppercase tracking-widest">Service / type
+                      <input value={form.type ?? ""} onChange={(e) => setField("type", e.target.value)} className="h-10 w-full border border-border bg-secondary px-3 text-sm font-normal normal-case tracking-normal" placeholder="Gates, railings…" />
+                    </label>
+                    <label className="space-y-2 text-xs font-bold uppercase tracking-widest">Style
+                      <input value={form.style ?? ""} onChange={(e) => setField("style", e.target.value)} className="h-10 w-full border border-border bg-secondary px-3 text-sm font-normal normal-case tracking-normal" />
+                    </label>
+                  </div>
+                  <div className="grid grid-cols-2 gap-3">
+                    <label className="space-y-2 text-xs font-bold uppercase tracking-widest">Material
+                      <input value={form.material ?? ""} onChange={(e) => setField("material", e.target.value)} className="h-10 w-full border border-border bg-secondary px-3 text-sm font-normal normal-case tracking-normal" />
+                    </label>
+                    <label className="space-y-2 text-xs font-bold uppercase tracking-widest">City / market
+                      <input value={form.city ?? ""} onChange={(e) => setField("city", e.target.value)} className="h-10 w-full border border-border bg-secondary px-3 text-sm font-normal normal-case tracking-normal" />
+                    </label>
+                  </div>
+                  <label className="block space-y-2 text-xs font-bold uppercase tracking-widest">Project description
+                    <textarea value={form.description ?? ""} onChange={(e) => setField("description", e.target.value || null)} className="min-h-24 w-full border border-border bg-secondary px-3 py-2 text-sm font-normal normal-case tracking-normal" placeholder="What was installed and what was the result?" />
+                  </label>
+                  <label className="block space-y-2 text-xs font-bold uppercase tracking-widest">Client need / project story
+                    <textarea value={form.challenge ?? ""} onChange={(e) => setField("challenge", e.target.value || null)} className="min-h-20 w-full border border-border bg-secondary px-3 py-2 text-sm font-normal normal-case tracking-normal" placeholder="Describe the design challenge or customer need." />
+                  </label>
+                  <label className="flex items-center gap-3 border border-border p-3 text-sm">
+                    <input type="checkbox" checked={!!form.isAwarded} onChange={(event) => setField("isAwarded", event.target.checked)} className="h-4 w-4 accent-primary" />
+                    <span>Featured or award-winning project</span>
+                  </label>
+                </div>
               </div>
               <label className="block space-y-2 text-xs font-bold uppercase tracking-widest">
                 Installation status
@@ -136,6 +226,13 @@ export default function AdminCompletedProjects() {
                   <option value="completed">Completed</option>
                 </select>
               </label>
+              <div className="border-b border-border pb-5">
+                <p className="mb-4 text-xs font-bold uppercase tracking-widest text-primary">Project photos</p>
+                <div className="space-y-5">
+                  {imageEditor("beforeImages", "Before photos")}
+                  {imageEditor("afterImages", "After photos")}
+                </div>
+              </div>
               <label className="block space-y-2 text-xs font-bold uppercase tracking-widest">
                 Completion date
                 <input type="date" value={form.completedAt ? form.completedAt.slice(0, 10) : ""} onChange={(event) => setField("completedAt", event.target.value ? `${event.target.value}T12:00:00.000Z` : null)} className="h-10 w-full border border-border bg-secondary px-3 text-sm font-normal normal-case tracking-normal" />

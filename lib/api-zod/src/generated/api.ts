@@ -280,6 +280,17 @@ export const UpdateMapProjectParams = zod.object({
 })
 
 export const UpdateMapProjectBody = zod.object({
+  "title": zod.string().optional(),
+  "type": zod.string().optional(),
+  "style": zod.string().optional(),
+  "material": zod.string().optional(),
+  "city": zod.string().optional(),
+  "description": zod.string().nullish(),
+  "challenge": zod.string().nullish(),
+  "beforeImages": zod.array(zod.string()).optional(),
+  "afterImages": zod.array(zod.string()).optional(),
+  "isAwarded": zod.boolean().optional(),
+  "relatedProductId": zod.number().nullish(),
   "installationStatus": zod.enum(['planned', 'in_progress', 'completed']).optional(),
   "completedAt": zod.coerce.date().nullish(),
   "mapPublished": zod.boolean().optional(),

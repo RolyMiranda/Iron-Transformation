@@ -39,6 +39,17 @@ const PortfolioBody = z.object({
 });
 
 const MapUpdateBody = z.object({
+  title: z.string().min(1, "Title is required").optional(),
+  type: z.string().min(1, "Type is required").optional(),
+  style: z.string().min(1, "Style is required").optional(),
+  material: z.string().min(1, "Material is required").optional(),
+  city: z.string().min(1, "City is required").optional(),
+  description: z.string().optional().nullable(),
+  challenge: z.string().optional().nullable(),
+  beforeImages: z.array(z.string()).optional(),
+  afterImages: z.array(z.string()).optional(),
+  isAwarded: z.boolean().optional(),
+  relatedProductId: z.number().optional().nullable(),
   installationStatus: z.enum(["planned", "in_progress", "completed"]).optional(),
   completedAt: z.coerce.date().optional().nullable(),
   mapPublished: z.boolean().optional(),

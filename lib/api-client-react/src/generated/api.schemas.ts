@@ -101,6 +101,20 @@ export const PortfolioMapUpdateInstallationStatus = {
 } as const;
 
 export interface PortfolioMapUpdate {
+  title?: string;
+  type?: string;
+  style?: string;
+  material?: string;
+  city?: string;
+  /** @nullable */
+  description?: string | null;
+  /** @nullable */
+  challenge?: string | null;
+  beforeImages?: string[];
+  afterImages?: string[];
+  isAwarded?: boolean;
+  /** @nullable */
+  relatedProductId?: number | null;
   installationStatus?: PortfolioMapUpdateInstallationStatus;
   /** @nullable */
   completedAt?: string | null;
