@@ -20,4 +20,3 @@
 - [Dominio SEO público](seo-site-url-normalization.md) — sanitizar placeholders guardados en configuración antes de emitir sitemap, canonicals o metadatos públicos.
 - [Fallback de documentos bilingües](legal-document-language-fallback.md) — las páginas legales pueden traducirse por partes; si falta un idioma, usar inglés sin romper navegación ni renderizado.
 - [Rank tracker local](completed-projects-map.md) — los trabajos propios alimentan el rastreo tipo MapRanking; medir servicio, ciudad/ZIP y zonas reales con históricos, sin inventar posiciones.
-- [Google Business Profile](google-business-profile.md) — autorizar la ficha verificada existente y publicar posts de instalaciones; nunca crear fichas por domicilio de cliente.

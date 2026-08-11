@@ -116,45 +116,87 @@ function StatBlock({ icon: Icon, label, value, note }: { icon: typeof Gauge; lab
 function GridStatus({ campaign }: { campaign: RankTrackingCampaign }) {
   const points = campaign.points ?? [];
   const visiblePoints = points.slice(0, Math.min(points.length, 81));
+  const latitudeValues = visiblePoints.map((point) => point.latitude);
+  const longitudeValues = visiblePoints.map((point) => point.longitude);
+  const minLatitude = Math.min(...latitudeValues, campaign.centerLatitude ?? 0);
+  const maxLatitude = Math.max(...latitudeValues, campaign.centerLatitude ?? 0);
+  const minLongitude = Math.min(...longitudeValues, campaign.centerLongitude ?? 0);
+  const maxLongitude = Math.max(...longitudeValues, campaign.centerLongitude ?? 0);
+  const latitudeSpan = Math.max(maxLatitude - minLatitude, 0.001);
+  const longitudeSpan = Math.max(maxLongitude - minLongitude, 0.001);
+  const mapsSearchUrl = campaign.centerLatitude != null && campaign.centerLongitude != null
+    ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${campaign.keyword} ${campaign.locationName}`)}&query_place_id=&center=${campaign.centerLatitude},${campaign.centerLongitude}`
+    : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${campaign.keyword} ${campaign.locationName}`)}`;
   return (
     <div className="border border-border bg-card">
       <div className="flex flex-col gap-3 border-b border-border px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-primary">Point-grid visibility</p>
+          <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-primary">Google Maps check-ins</p>
           <h3 className="mt-1 font-display text-xl font-bold uppercase tracking-tight">{campaign.locationName}</h3>
         </div>
-        <div className="flex items-center gap-2 text-xs text-muted-foreground">
-          <Crosshair className="h-4 w-4 text-primary" />
-          {campaign.gridSize} × {campaign.gridSize} grid · {campaign.gridRadiusMiles} mi radius
+        <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
+          <span className="flex items-center gap-2"><Crosshair className="h-4 w-4 text-primary" />{campaign.gridSize} × {campaign.gridSize}</span>
+          <span>{campaign.gridRadiusMiles} mi radius</span>
+          <a href={mapsSearchUrl} target="_blank" rel="noreferrer" className="font-bold uppercase tracking-wider text-primary hover:underline">Open in Google Maps</a>
         </div>
       </div>
       <div className="p-5">
         {visiblePoints.length === 0 ? (
-          <div className="flex min-h-48 flex-col items-center justify-center border border-dashed border-border bg-background px-5 text-center">
+          <div className="flex min-h-64 flex-col items-center justify-center border border-dashed border-border bg-background px-5 text-center">
             <Radar className="h-8 w-8 text-primary/60" />
-            <p className="mt-3 text-sm font-semibold">Grid points are ready for a provider scan</p>
+            <p className="mt-3 text-sm font-semibold">Add a center point to create Google Maps check-ins</p>
             <p className="mt-1 max-w-sm text-xs leading-5 text-muted-foreground">
-              No position data is shown until an approved local search provider returns a real snapshot.
+              The tracker creates a search point at each grid location. It does not use the completed-installations map.
             </p>
           </div>
         ) : (
-          <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-5 md:grid-cols-7 lg:grid-cols-9">
-            {visiblePoints.map((point) => (
-              <div
-                key={point.id}
-                title={`${point.label} · ${point.latitude.toFixed(4)}, ${point.longitude.toFixed(4)}`}
-                className={`flex aspect-square flex-col items-center justify-center border text-center ${statusTone(point.lastStatus)}`}
-              >
-                <span className="font-display text-sm font-bold">{formatRank(point.lastRank)}</span>
-                <span className="mt-1 max-w-full truncate px-1 text-[8px] uppercase tracking-wider">{point.lastRank == null ? "Pending" : `${point.lastVisibilityScore ?? 0}% visible`}</span>
+          <div className="relative min-h-[360px] overflow-hidden border border-slate-700 bg-[#111827]">
+            <div className="absolute inset-0 opacity-60" style={{
+              backgroundImage: "linear-gradient(rgba(148,163,184,.13) 1px, transparent 1px), linear-gradient(90deg, rgba(148,163,184,.13) 1px, transparent 1px)",
+              backgroundSize: "42px 42px",
+            }} />
+            <div className="absolute inset-[12%] rounded-[42%] border border-sky-400/20 bg-sky-400/5" />
+            <div className="absolute left-4 top-4 z-10">
+              <p className="text-[9px] font-bold uppercase tracking-[0.2em] text-sky-300">Google Maps search area</p>
+              <p className="mt-1 text-xs text-slate-300">{campaign.keyword} · {campaign.device}</p>
+            </div>
+            {visiblePoints.map((point) => {
+              const left = `${((point.longitude - minLongitude) / longitudeSpan) * 76 + 12}%`;
+              const top = `${((maxLatitude - point.latitude) / latitudeSpan) * 68 + 16}%`;
+              const pointSearchUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${campaign.keyword} ${point.latitude},${point.longitude}`)}`;
+              return (
+                <a
+                  key={point.id}
+                  href={pointSearchUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  title={`${point.label} · ${point.latitude.toFixed(4)}, ${point.longitude.toFixed(4)} · Open Google Maps`}
+                  className={`group absolute z-10 flex h-11 w-11 -translate-x-1/2 -translate-y-1/2 flex-col items-center justify-center rounded-full border text-center shadow-lg transition-transform hover:z-20 hover:scale-110 ${statusTone(point.lastStatus)}`}
+                  style={{ left, top }}
+                >
+                  <span className="font-display text-xs font-bold">{formatRank(point.lastRank)}</span>
+                  <span className="text-[7px] uppercase tracking-wider">{point.lastRank == null ? point.label : `${point.lastVisibilityScore ?? 0}%`}</span>
+                  <span className="pointer-events-none absolute bottom-full left-1/2 mb-2 hidden w-44 -translate-x-1/2 border border-slate-600 bg-slate-950 px-2 py-1.5 text-[9px] leading-4 text-slate-200 shadow-xl group-hover:block">
+                    {point.label} · {point.latitude.toFixed(4)}, {point.longitude.toFixed(4)}<br />Click to open this search in Google Maps
+                  </span>
+                </a>
+              );
+            })}
+            {campaign.centerLatitude != null && campaign.centerLongitude != null && (
+              <div className="absolute left-1/2 top-1/2 z-10 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white bg-slate-950 p-1.5 shadow-[0_0_0_5px_rgba(255,255,255,.18)]" title="Campaign center">
+                <MapPinned className="h-4 w-4 text-white" />
               </div>
-            ))}
+            )}
+            <div className="absolute bottom-3 left-3 z-10 flex items-center gap-2 text-[9px] font-bold uppercase tracking-wider text-slate-400">
+              <i className="h-2 w-2 rounded-full border border-white bg-slate-950" /> Search center
+              <span className="ml-2">Click a point to inspect Google Maps</span>
+            </div>
           </div>
         )}
         <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-[10px] uppercase tracking-wider text-muted-foreground">
-          <span className="flex items-center gap-2"><i className="h-2 w-2 bg-emerald-600" /> Provider result</span>
-          <span className="flex items-center gap-2"><i className="h-2 w-2 bg-primary" /> Awaiting provider</span>
-          <span className="flex items-center gap-2"><i className="h-2 w-2 bg-secondary ring-1 ring-border" /> No result</span>
+          <span className="flex items-center gap-2"><i className="h-2 w-2 rounded-full bg-emerald-600" /> Real provider result</span>
+          <span className="flex items-center gap-2"><i className="h-2 w-2 rounded-full bg-primary" /> Awaiting scan</span>
+          <span className="flex items-center gap-2"><i className="h-2 w-2 rounded-full bg-secondary ring-1 ring-border" /> No result</span>
         </div>
       </div>
     </div>
@@ -277,7 +319,7 @@ export default function AdminRankTracking() {
           </div>
           <h1 className="font-display text-3xl font-bold uppercase tracking-tight sm:text-4xl">Local rank tracking</h1>
           <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">
-            Measure Iron Transformation visibility around the Florida cities, services, and completed work that matter to the business.
+            Measure how Iron Transformation appears in Google Maps around each city, ZIP code, service, and keyword that matters to the business.
           </p>
         </div>
         <button type="button" onClick={() => setShowCreate((value) => !value)} className="inline-flex h-11 items-center justify-center gap-2 bg-primary px-5 text-xs font-bold uppercase tracking-[0.16em] text-primary-foreground transition-opacity hover:opacity-90">

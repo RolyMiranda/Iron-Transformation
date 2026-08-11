@@ -20,7 +20,6 @@ import shippingRouter from "./shipping";
 import qaRouter from "./qa";
 import emailMarketingRouter from "./emailMarketing";
 import rankTrackingRouter from "./rankTracking";
-import googleBusinessProfileRouter from "./googleBusinessProfile";
 
 const router: IRouter = Router();
 
@@ -45,6 +44,5 @@ router.use(shippingRouter);
 router.use(qaRouter);
 router.use(emailMarketingRouter);
 router.use(rankTrackingRouter);
-router.use(googleBusinessProfileRouter);
 
 export default router;

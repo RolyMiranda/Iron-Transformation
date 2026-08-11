@@ -13,54 +13,6 @@ export interface ErrorResponse {
   error: string;
 }
 
-export interface GoogleBusinessProfileStatus {
-  configured: boolean;
-  connected: boolean;
-  selected: boolean;
-  /** @nullable */
-  accountName: string | null;
-  /** @nullable */
-  locationName: string | null;
-  autoPublish: boolean;
-  message: string;
-}
-
-export interface GoogleBusinessProfileLocation {
-  accountName: string;
-  locationName: string;
-  title: string;
-  address: string;
-}
-
-export interface GoogleBusinessProfileSelection {
-  accountName: string;
-  locationName: string;
-  autoPublish: boolean;
-}
-
-export type GoogleBusinessProfilePublicationStatus = typeof GoogleBusinessProfilePublicationStatus[keyof typeof GoogleBusinessProfilePublicationStatus];
-
-
-export const GoogleBusinessProfilePublicationStatus = {
-  not_published: 'not_published',
-  published: 'published',
-  failed: 'failed',
-} as const;
-
-export interface GoogleBusinessProfilePublication {
-  id: number;
-  portfolioProjectId: number;
-  /** @nullable */
-  googlePostName?: string | null;
-  status: GoogleBusinessProfilePublicationStatus;
-  /** @nullable */
-  errorMessage: string | null;
-  /** @nullable */
-  publishedAt: string | null;
-  createdAt: string;
-  updatedAt: string;
-}
-
 export interface Product {
   id: number;
   slug?: string;
@@ -884,9 +836,4 @@ export type UpdateShippingConfig200 = {
 };
 
 export type GetAnalyticsSummary200 = { [key: string]: unknown };
-
-export type CompleteGoogleBusinessProfileOAuthParams = {
-code?: string;
-state?: string;
-};
 
