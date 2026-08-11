@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { CheckCircle2, ExternalLink, Map, MapPin, Save, Wrench } from "lucide-react";
+import { CheckCircle2, ExternalLink, Map, MapPin, RefreshCw, Save, Wrench, XCircle } from "lucide-react";
 import {
   useGetPublicMapSettings,
   useListMapProjectsAdmin,
@@ -17,6 +17,12 @@ export default function AdminCompletedProjects() {
   const { toast } = useToast();
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [form, setForm] = useState<PortfolioMapUpdate>({});
+  const [googlePublication, setGooglePublication] = useState<{
+    status: "not_published" | "published" | "failed";
+    errorMessage: string | null;
+    publishedAt: string | null;
+  } | null>(null);
+  const [publishingToGoogle, setPublishingToGoogle] = useState(false);
 
   const selected = useMemo(
     () => projects?.find((project) => project.id === selectedId) ?? projects?.[0] ?? null,
@@ -42,6 +48,19 @@ export default function AdminCompletedProjects() {
     });
   }, [selected?.id]);
 
+  useEffect(() => {
+    if (!selected) {
+      setGooglePublication(null);
+      return;
+    }
+    fetch(`${import.meta.env.BASE_URL?.replace(/\/$/, "") || ""}/api/google-business-profile/publication/${selected.id}`, {
+      credentials: "include",
+    })
+      .then((response) => response.ok ? response.json() : null)
+      .then((publication) => setGooglePublication(publication))
+      .catch(() => setGooglePublication(null));
+  }, [selected?.id]);
+
   const setField = <K extends keyof PortfolioMapUpdate>(key: K, value: PortfolioMapUpdate[K]) =>
     setForm((current) => ({ ...current, [key]: value }));
 
@@ -51,6 +70,27 @@ export default function AdminCompletedProjects() {
       onSuccess: () => toast({ title: "Map project saved", description: selected.title }),
       onError: (error) => toast({ title: "Could not save map project", description: error.message, variant: "destructive" }),
     });
+  };
+
+  const publishToGoogle = async () => {
+    if (!selected) return;
+    setPublishingToGoogle(true);
+    try {
+      const response = await fetch(`${import.meta.env.BASE_URL?.replace(/\/$/, "") || ""}/api/google-business-profile/publish/${selected.id}`, {
+        method: "POST",
+        credentials: "include",
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(result.error ?? "Could not publish to Google Business Profile.");
+      setGooglePublication(result);
+      toast({ title: "Published to Google Business Profile", description: "The project update was accepted by Google." });
+    } catch (error) {
+      toast({ title: "Could not publish to Google", description: error instanceof Error ? error.message : "Publication failed.", variant: "destructive" });
+      const publication = await fetch(`${import.meta.env.BASE_URL?.replace(/\/$/, "") || ""}/api/google-business-profile/publication/${selected.id}`, { credentials: "include" }).then((response) => response.ok ? response.json() : null).catch(() => null);
+      setGooglePublication(publication);
+    } finally {
+      setPublishingToGoogle(false);
+    }
   };
 
   return (
@@ -163,6 +203,37 @@ export default function AdminCompletedProjects() {
               <button type="button" onClick={save} disabled={updateProject.isPending} className="flex w-full items-center justify-center gap-2 bg-primary px-5 py-3 text-sm font-bold uppercase tracking-widest text-primary-foreground disabled:opacity-50">
                 <Save className="h-4 w-4" /> {updateProject.isPending ? "Saving…" : "Save map project"}
               </button>
+              <div className="border-t border-border pt-5">
+                <div className="mb-3 flex items-start justify-between gap-3">
+                  <div>
+                    <p className="text-xs font-bold uppercase tracking-widest text-primary">Google Business Profile</p>
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      {googlePublication?.status === "published"
+                        ? `Published${googlePublication.publishedAt ? ` on ${new Date(googlePublication.publishedAt).toLocaleDateString()}` : ""}`
+                        : googlePublication?.status === "failed"
+                          ? googlePublication.errorMessage || "Last publication failed."
+                          : "Not published yet"}
+                    </p>
+                  </div>
+                  {googlePublication?.status === "published" ? (
+                    <CheckCircle2 className="h-4 w-4 text-green-400" />
+                  ) : googlePublication?.status === "failed" ? (
+                    <XCircle className="h-4 w-4 text-destructive" />
+                  ) : null}
+                </div>
+                <button
+                  type="button"
+                  onClick={publishToGoogle}
+                  disabled={publishingToGoogle || form.installationStatus !== "completed" || googlePublication?.status === "published"}
+                  className="flex w-full items-center justify-center gap-2 border border-primary px-5 py-3 text-xs font-bold uppercase tracking-widest text-primary hover:bg-primary/10 disabled:opacity-50"
+                >
+                  {publishingToGoogle ? <RefreshCw className="h-4 w-4 animate-spin" /> : <ExternalLink className="h-4 w-4" />}
+                  {googlePublication?.status === "failed" ? "Retry Google publication" : "Publish to Google"}
+                </button>
+                <p className="mt-2 text-[11px] text-muted-foreground">
+                  Publishes an update on Iron Transformation’s existing verified profile. Use a city or public area, never a private client address.
+                </p>
+              </div>
               {form.googleMapsUrl && <a href={form.googleMapsUrl} target="_blank" rel="noreferrer" className="flex items-center justify-center gap-2 text-xs font-bold uppercase tracking-widest text-primary hover:underline">Open Google Maps link <ExternalLink className="h-3.5 w-3.5" /></a>}
             </div>
           )}

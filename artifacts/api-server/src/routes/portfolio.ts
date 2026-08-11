@@ -8,6 +8,8 @@ import {
 import { z } from "zod";
 import { adminAuth } from "../middleware/adminAuth";
 import { isLegacyNumericSlug, publicProjectSlug, publicProductSlug, slugify } from "../lib/seoSlug";
+import { publishPortfolioProjectToGoogle, shouldAutoPublishGoogleBusinessProfile } from "../lib/googleBusinessProfile";
+import { logger } from "../lib/logger";
 
 const router: IRouter = Router();
 const NumericPortfolioIdParams = z.object({ id: z.coerce.number().int().positive() });
@@ -143,6 +145,13 @@ router.patch("/portfolio/:id/map", adminAuth, async (req, res): Promise<void> =>
     .set({ ...body.data, updatedAt: new Date() })
     .where(eq(portfolioTable.id, params.data.id))
     .returning();
+  if (next.installationStatus === "completed" && await shouldAutoPublishGoogleBusinessProfile()) {
+    try {
+      await publishPortfolioProjectToGoogle(updated);
+    } catch (error) {
+      logger.warn({ err: error, portfolioProjectId: updated.id }, "Completed project saved but Google Business Profile publication failed");
+    }
+  }
   res.json({ ...updated, slug: publicProjectSlug(updated), relatedProductSlug: null });
 });
 

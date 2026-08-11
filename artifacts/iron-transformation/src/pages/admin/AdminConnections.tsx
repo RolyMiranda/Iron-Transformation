@@ -22,6 +22,7 @@ import {
   UserPlus,
   Power,
   Map,
+  Building2,
 } from "lucide-react";
 
 const BASE = import.meta.env.BASE_URL?.replace(/\/$/, "") || "";
@@ -109,6 +110,23 @@ interface ShippingConfig {
     zip: string;
     country: string;
   } | null;
+}
+
+interface GoogleBusinessProfileStatus {
+  configured: boolean;
+  connected: boolean;
+  selected: boolean;
+  accountName: string | null;
+  locationName: string | null;
+  autoPublish: boolean;
+  message: string;
+}
+
+interface GoogleBusinessProfileLocation {
+  accountName: string;
+  locationName: string;
+  title: string;
+  address: string;
 }
 
 const AI_PROVIDERS = [
@@ -222,28 +240,41 @@ export default function AdminConnections() {
   const [adminSaving, setAdminSaving] = useState(false);
   const [twilioTesting, setTwilioTesting] = useState(false);
   const [twilioTestPhone, setTwilioTestPhone] = useState("");
+  const [googleBusinessProfile, setGoogleBusinessProfile] = useState<GoogleBusinessProfileStatus | null>(null);
+  const [googleLocations, setGoogleLocations] = useState<GoogleBusinessProfileLocation[]>([]);
+  const [googleLocationsLoading, setGoogleLocationsLoading] = useState(false);
+  const [googleSaving, setGoogleSaving] = useState(false);
+  const [googleSelectedLocation, setGoogleSelectedLocation] = useState("");
+  const [googleAutoPublish, setGoogleAutoPublish] = useState(false);
 
   // ── Fetch ───────────────────────────────────────────────────────────────────
   const fetchData = async () => {
     setLoading(true);
     try {
-      const [sResp, stResp, shipResp, stripeResp, usersResp] = await Promise.all([
+      const [sResp, stResp, shipResp, stripeResp, usersResp, googleResp] = await Promise.all([
         fetch(`${BASE}/api/connections/settings`, { credentials: "include" }),
         fetch(`${BASE}/api/connections/status`, { credentials: "include" }),
         fetch(`${BASE}/api/shipping/config`, { credentials: "include" }),
         fetch(`${BASE}/api/connections/stripe/account`, { credentials: "include" }),
         fetch(`${BASE}/api/admin/users`, { credentials: "include" }),
+        fetch(`${BASE}/api/google-business-profile/status`, { credentials: "include" }),
       ]);
       const sData: SettingRow[] = await sResp.json();
       const stData: StatusResp = await stResp.json();
       const shipData: ShippingConfig = await shipResp.json();
       const stripeData = await stripeResp.json().catch(() => null);
       const usersData: AdminUser[] = usersResp.ok ? await usersResp.json() : [];
+      const googleData: GoogleBusinessProfileStatus | null = googleResp.ok ? await googleResp.json() : null;
       setSettings(Object.fromEntries(sData.map((r) => [r.key, r])));
       setStatus(stData);
       setShippingConfig(shipData);
       setStripeAccount(stripeResp.ok && stripeData?.ok ? stripeData : null);
       setAdminUsers(usersData);
+      setGoogleBusinessProfile(googleData);
+      setGoogleAutoPublish(googleData?.autoPublish ?? false);
+      if (googleData?.accountName && googleData.locationName) {
+        setGoogleSelectedLocation(`${googleData.accountName}|${googleData.locationName}`);
+      }
     } catch {
       toast({ title: "Error cargando configuración", variant: "destructive" });
     } finally {
@@ -253,6 +284,18 @@ export default function AdminConnections() {
 
   useEffect(() => {
     fetchData();
+    const result = new URLSearchParams(window.location.search).get("googleBusinessProfile");
+    if (result) {
+      const messages: Record<string, { title: string; description: string; variant?: "destructive" }> = {
+        connected: { title: "✓ Google autorizado", description: "Ahora carga y selecciona la ficha verificada de Iron Transformation." },
+        cancelled: { title: "Autorización cancelada", description: "No se modificó la conexión de Google." },
+        state_error: { title: "Autorización rechazada", description: "La sesión OAuth expiró o no coincide. Intenta conectar de nuevo.", variant: "destructive" },
+        error: { title: "No se pudo conectar Google", description: "Revisa la configuración OAuth y vuelve a intentarlo.", variant: "destructive" },
+      };
+      const message = messages[result];
+      if (message) toast(message);
+      window.history.replaceState({}, "", window.location.pathname);
+    }
   }, []);
 
   // ── Save helpers ────────────────────────────────────────────────────────────
@@ -298,6 +341,52 @@ export default function AdminConnections() {
   };
 
   const activeProvider = edits["ai_provider_active"] ?? status?.activeAiProvider ?? "groq";
+
+  const connectGoogleBusinessProfile = () => {
+    window.location.assign(`${BASE}/api/google-business-profile/oauth/start`);
+  };
+
+  const loadGoogleBusinessProfileLocations = async () => {
+    setGoogleLocationsLoading(true);
+    try {
+      const response = await fetch(`${BASE}/api/google-business-profile/locations`, { credentials: "include" });
+      const result = await response.json().catch(() => []);
+      if (!response.ok) throw new Error(result.error ?? "No se pudieron cargar las fichas de Google.");
+      setGoogleLocations(result);
+      if (result.length === 0) {
+        toast({ title: "No hay fichas disponibles", description: "La cuenta autorizada no tiene ubicaciones accesibles para esta API.", variant: "destructive" });
+      }
+    } catch (error) {
+      toast({ title: "No se pudieron cargar las fichas", description: error instanceof Error ? error.message : "Error de Google Business Profile.", variant: "destructive" });
+    } finally {
+      setGoogleLocationsLoading(false);
+    }
+  };
+
+  const saveGoogleBusinessProfileSelection = async () => {
+    const [accountName, locationName] = googleSelectedLocation.split("|");
+    if (!accountName || !locationName) {
+      toast({ title: "Selecciona una ficha", description: "Elige la ficha verificada de Iron Transformation antes de guardar.", variant: "destructive" });
+      return;
+    }
+    setGoogleSaving(true);
+    try {
+      const response = await fetch(`${BASE}/api/google-business-profile/selection`, {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ accountName, locationName, autoPublish: googleAutoPublish }),
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(result.error ?? "No se pudo guardar la ficha.");
+      setGoogleBusinessProfile(result);
+      toast({ title: "✓ Ficha de Google guardada", description: googleAutoPublish ? "La publicación automática quedó activada." : "La publicación automática permanece apagada." });
+    } catch (error) {
+      toast({ title: "No se pudo guardar la ficha", description: error instanceof Error ? error.message : "Error de Google Business Profile.", variant: "destructive" });
+    } finally {
+      setGoogleSaving(false);
+    }
+  };
 
   const testStripeConnection = async () => {
     setStripeTesting(true);
@@ -1173,6 +1262,119 @@ export default function AdminConnections() {
               Guardar mapa
             </button>
           </div>
+        </div>
+      </section>
+
+      <div className="border-t border-border" />
+
+      {/* ── GOOGLE BUSINESS PROFILE ─────────────────────────────────────────── */}
+      <section>
+        <div className="flex items-center gap-2 mb-5">
+          <Building2 className="w-5 h-5 text-primary" />
+          <div>
+            <h2 className="text-lg font-semibold">Google Business Profile</h2>
+            <p className="text-xs text-muted-foreground">
+              Publica instalaciones terminadas como actualizaciones en la ficha verificada de Iron Transformation.
+            </p>
+          </div>
+        </div>
+        <div className="rounded-sm border border-border bg-card p-6 space-y-5">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+            <div className="flex items-start gap-3">
+              <div className="w-10 h-10 border border-border flex items-center justify-center text-primary shrink-0">
+                <Globe className="w-5 h-5" />
+              </div>
+              <div>
+                <p className="font-semibold text-sm">
+                  {googleBusinessProfile?.connected ? "Cuenta de Google autorizada" : "Conecta la cuenta que administra la ficha"}
+                </p>
+                <p className="text-xs text-muted-foreground mt-1 max-w-2xl">
+                  {googleBusinessProfile?.message ?? "Comprueba el estado de la conexión para continuar."}
+                </p>
+              </div>
+            </div>
+            <span className={`flex items-center gap-1 text-xs shrink-0 ${
+              googleBusinessProfile?.selected ? "text-green-400" : "text-muted-foreground"
+            }`}>
+              {googleBusinessProfile?.selected ? <CheckCircle2 className="w-3.5 h-3.5" /> : <XCircle className="w-3.5 h-3.5" />}
+              {googleBusinessProfile?.selected ? "Ficha seleccionada" : "Pendiente"}
+            </span>
+          </div>
+
+          <div className="rounded-sm border border-primary/20 bg-primary/5 p-4 text-xs text-muted-foreground">
+            <p className="font-semibold text-foreground mb-1">Importante</p>
+            <p>
+              Esto publica un post en la ficha existente de Iron Transformation. No crea fichas nuevas para las direcciones de los clientes y no muestra direcciones privadas.
+            </p>
+          </div>
+
+          <div className="flex flex-wrap gap-3">
+            <button
+              type="button"
+              onClick={connectGoogleBusinessProfile}
+              disabled={!googleBusinessProfile?.configured}
+              className="flex items-center gap-2 px-4 py-2.5 bg-primary text-primary-foreground rounded-sm font-medium text-sm hover:bg-primary/90 disabled:opacity-50"
+            >
+              <ExternalLink className="w-4 h-4" />
+              {googleBusinessProfile?.connected ? "Volver a autorizar Google" : "Autorizar con Google"}
+            </button>
+            <button
+              type="button"
+              onClick={loadGoogleBusinessProfileLocations}
+              disabled={!googleBusinessProfile?.connected || googleLocationsLoading}
+              className="flex items-center gap-2 px-4 py-2.5 border border-border rounded-sm font-medium text-sm hover:bg-secondary disabled:opacity-50"
+            >
+              {googleLocationsLoading ? <RefreshCw className="w-4 h-4 animate-spin" /> : <RefreshCw className="w-4 h-4" />}
+              Cargar fichas disponibles
+            </button>
+          </div>
+
+          {googleBusinessProfile?.connected && (
+            <div className="border-t border-border pt-5 space-y-4">
+              <label className="block text-xs font-medium text-muted-foreground uppercase tracking-wider">
+                Ficha que se usará para las publicaciones
+                <select
+                  value={googleSelectedLocation}
+                  onChange={(event) => setGoogleSelectedLocation(event.target.value)}
+                  className="mt-1.5 w-full h-10 px-3 bg-secondary border border-border font-normal tracking-normal text-foreground"
+                >
+                  <option value="">Selecciona la ficha verificada de Iron Transformation</option>
+                  {googleLocations.map((location) => (
+                    <option key={`${location.accountName}|${location.locationName}`} value={`${location.accountName}|${location.locationName}`}>
+                      {location.title}{location.address ? ` — ${location.address}` : ""}
+                    </option>
+                  ))}
+                </select>
+              </label>
+
+              <label className="flex items-start gap-3 border border-border p-4 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={googleAutoPublish}
+                  onChange={(event) => setGoogleAutoPublish(event.target.checked)}
+                  className="h-5 w-5 mt-0.5 accent-primary"
+                />
+                <span>
+                  <span className="block text-sm font-semibold">Publicar automáticamente al marcar un montaje como terminado</span>
+                  <span className="block text-xs text-muted-foreground mt-1">
+                    Si Google falla, el montaje se guarda y el error queda registrado para reintentar manualmente. No se crean posts duplicados.
+                  </span>
+                </span>
+              </label>
+
+              <div className="flex justify-end">
+                <button
+                  type="button"
+                  onClick={saveGoogleBusinessProfileSelection}
+                  disabled={googleSaving || !googleSelectedLocation}
+                  className="flex items-center gap-2 px-5 py-2.5 bg-primary text-primary-foreground rounded-sm font-medium text-sm hover:bg-primary/90 disabled:opacity-50"
+                >
+                  {googleSaving ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
+                  Guardar ficha y automatización
+                </button>
+              </div>
+            </div>
+          )}
         </div>
       </section>
 
