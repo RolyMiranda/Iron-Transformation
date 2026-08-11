@@ -12,3 +12,4 @@ export * from "./settings";
 export * from "./redirects";
 export * from "./adminUsers";
 export * from "./marketing";
+export * from "./rankTracking";

@@ -205,6 +205,327 @@ export const GetPortfolioProjectResponse = zod.object({
 
 
 /**
+ * @summary Get the local rank tracking dashboard
+ */
+export const GetRankTrackingDashboardResponse = zod.object({
+  "provider": zod.object({
+  "connected": zod.boolean(),
+  "name": zod.string(),
+  "message": zod.string()
+}),
+  "totals": zod.object({
+  "campaigns": zod.number(),
+  "activeCampaigns": zod.number(),
+  "trackedPoints": zod.number(),
+  "rankedPoints": zod.number(),
+  "averageRank": zod.number().nullish(),
+  "visibilityScore": zod.number().nullish()
+}),
+  "campaigns": zod.array(zod.object({
+  "id": zod.number(),
+  "name": zod.string(),
+  "service": zod.string(),
+  "keyword": zod.string(),
+  "locationName": zod.string(),
+  "locationType": zod.string(),
+  "locationZip": zod.string().nullish(),
+  "centerLatitude": zod.number().nullish(),
+  "centerLongitude": zod.number().nullish(),
+  "gridSize": zod.number(),
+  "gridRadiusMiles": zod.number(),
+  "device": zod.string(),
+  "language": zod.string(),
+  "provider": zod.string(),
+  "status": zod.string(),
+  "portfolioProjectIds": zod.array(zod.number()),
+  "lastScanAt": zod.coerce.date().nullish(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date(),
+  "points": zod.array(zod.object({
+  "id": zod.number(),
+  "campaignId": zod.number(),
+  "label": zod.string(),
+  "latitude": zod.number(),
+  "longitude": zod.number(),
+  "lastRank": zod.number().nullish(),
+  "lastVisibilityScore": zod.number().nullish(),
+  "lastStatus": zod.string(),
+  "lastScannedAt": zod.coerce.date().nullish()
+})).optional(),
+  "latestAverageRank": zod.number().nullish(),
+  "latestVisibilityScore": zod.number().nullish()
+}))
+})
+
+
+/**
+ * @summary List local rank tracking campaigns
+ */
+export const ListRankTrackingCampaignsResponseItem = zod.object({
+  "id": zod.number(),
+  "name": zod.string(),
+  "service": zod.string(),
+  "keyword": zod.string(),
+  "locationName": zod.string(),
+  "locationType": zod.string(),
+  "locationZip": zod.string().nullish(),
+  "centerLatitude": zod.number().nullish(),
+  "centerLongitude": zod.number().nullish(),
+  "gridSize": zod.number(),
+  "gridRadiusMiles": zod.number(),
+  "device": zod.string(),
+  "language": zod.string(),
+  "provider": zod.string(),
+  "status": zod.string(),
+  "portfolioProjectIds": zod.array(zod.number()),
+  "lastScanAt": zod.coerce.date().nullish(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date(),
+  "points": zod.array(zod.object({
+  "id": zod.number(),
+  "campaignId": zod.number(),
+  "label": zod.string(),
+  "latitude": zod.number(),
+  "longitude": zod.number(),
+  "lastRank": zod.number().nullish(),
+  "lastVisibilityScore": zod.number().nullish(),
+  "lastStatus": zod.string(),
+  "lastScannedAt": zod.coerce.date().nullish()
+})).optional(),
+  "latestAverageRank": zod.number().nullish(),
+  "latestVisibilityScore": zod.number().nullish()
+})
+export const ListRankTrackingCampaignsResponse = zod.array(ListRankTrackingCampaignsResponseItem)
+
+
+/**
+ * @summary Create a local rank tracking campaign
+ */
+
+
+
+
+export const createRankTrackingCampaignBodyGridSizeMax = 9;
+
+export const createRankTrackingCampaignBodyGridRadiusMilesMin = 0;
+export const createRankTrackingCampaignBodyGridRadiusMilesMax = 50;
+
+
+
+export const CreateRankTrackingCampaignBody = zod.object({
+  "name": zod.string().min(1),
+  "service": zod.string().min(1),
+  "keyword": zod.string().min(1),
+  "locationName": zod.string().min(1),
+  "locationType": zod.enum(['city', 'zip', 'neighborhood', 'custom']).optional(),
+  "locationZip": zod.string().nullish(),
+  "centerLatitude": zod.number().nullish(),
+  "centerLongitude": zod.number().nullish(),
+  "gridSize": zod.number().min(1).max(createRankTrackingCampaignBodyGridSizeMax).optional(),
+  "gridRadiusMiles": zod.number().min(createRankTrackingCampaignBodyGridRadiusMilesMin).max(createRankTrackingCampaignBodyGridRadiusMilesMax).optional(),
+  "device": zod.enum(['desktop', 'mobile']).optional(),
+  "language": zod.string().optional(),
+  "portfolioProjectIds": zod.array(zod.number()).optional()
+})
+
+export const CreateRankTrackingCampaignResponse = zod.object({
+  "id": zod.number(),
+  "name": zod.string(),
+  "service": zod.string(),
+  "keyword": zod.string(),
+  "locationName": zod.string(),
+  "locationType": zod.string(),
+  "locationZip": zod.string().nullish(),
+  "centerLatitude": zod.number().nullish(),
+  "centerLongitude": zod.number().nullish(),
+  "gridSize": zod.number(),
+  "gridRadiusMiles": zod.number(),
+  "device": zod.string(),
+  "language": zod.string(),
+  "provider": zod.string(),
+  "status": zod.string(),
+  "portfolioProjectIds": zod.array(zod.number()),
+  "lastScanAt": zod.coerce.date().nullish(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date(),
+  "points": zod.array(zod.object({
+  "id": zod.number(),
+  "campaignId": zod.number(),
+  "label": zod.string(),
+  "latitude": zod.number(),
+  "longitude": zod.number(),
+  "lastRank": zod.number().nullish(),
+  "lastVisibilityScore": zod.number().nullish(),
+  "lastStatus": zod.string(),
+  "lastScannedAt": zod.coerce.date().nullish()
+})).optional(),
+  "latestAverageRank": zod.number().nullish(),
+  "latestVisibilityScore": zod.number().nullish()
+})
+
+
+/**
+ * @summary Update a local rank tracking campaign
+ */
+export const UpdateRankTrackingCampaignParams = zod.object({
+  "id": zod.coerce.number().int()
+})
+
+
+
+
+
+export const updateRankTrackingCampaignBodyGridSizeMax = 9;
+
+export const updateRankTrackingCampaignBodyGridRadiusMilesMin = 0;
+export const updateRankTrackingCampaignBodyGridRadiusMilesMax = 50;
+
+
+
+export const UpdateRankTrackingCampaignBody = zod.object({
+  "name": zod.string().min(1).optional(),
+  "service": zod.string().min(1).optional(),
+  "keyword": zod.string().min(1).optional(),
+  "locationName": zod.string().min(1).optional(),
+  "locationType": zod.enum(['city', 'zip', 'neighborhood', 'custom']).optional(),
+  "locationZip": zod.string().nullish(),
+  "centerLatitude": zod.number().nullish(),
+  "centerLongitude": zod.number().nullish(),
+  "gridSize": zod.number().min(1).max(updateRankTrackingCampaignBodyGridSizeMax).optional(),
+  "gridRadiusMiles": zod.number().min(updateRankTrackingCampaignBodyGridRadiusMilesMin).max(updateRankTrackingCampaignBodyGridRadiusMilesMax).optional(),
+  "device": zod.enum(['desktop', 'mobile']).optional(),
+  "language": zod.string().optional(),
+  "status": zod.enum(['active', 'paused']).optional(),
+  "portfolioProjectIds": zod.array(zod.number()).optional()
+})
+
+export const UpdateRankTrackingCampaignResponse = zod.object({
+  "id": zod.number(),
+  "name": zod.string(),
+  "service": zod.string(),
+  "keyword": zod.string(),
+  "locationName": zod.string(),
+  "locationType": zod.string(),
+  "locationZip": zod.string().nullish(),
+  "centerLatitude": zod.number().nullish(),
+  "centerLongitude": zod.number().nullish(),
+  "gridSize": zod.number(),
+  "gridRadiusMiles": zod.number(),
+  "device": zod.string(),
+  "language": zod.string(),
+  "provider": zod.string(),
+  "status": zod.string(),
+  "portfolioProjectIds": zod.array(zod.number()),
+  "lastScanAt": zod.coerce.date().nullish(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date(),
+  "points": zod.array(zod.object({
+  "id": zod.number(),
+  "campaignId": zod.number(),
+  "label": zod.string(),
+  "latitude": zod.number(),
+  "longitude": zod.number(),
+  "lastRank": zod.number().nullish(),
+  "lastVisibilityScore": zod.number().nullish(),
+  "lastStatus": zod.string(),
+  "lastScannedAt": zod.coerce.date().nullish()
+})).optional(),
+  "latestAverageRank": zod.number().nullish(),
+  "latestVisibilityScore": zod.number().nullish()
+})
+
+
+/**
+ * @summary Delete a local rank tracking campaign
+ */
+export const DeleteRankTrackingCampaignParams = zod.object({
+  "id": zod.coerce.number().int()
+})
+
+export const DeleteRankTrackingCampaignResponse = zod.void()
+
+
+/**
+ * @summary Run a real provider scan for a local rank tracking campaign
+ */
+export const ScanRankTrackingCampaignParams = zod.object({
+  "id": zod.coerce.number().int()
+})
+
+export const ScanRankTrackingCampaignResponse = zod.object({
+  "campaign": zod.object({
+  "id": zod.number(),
+  "name": zod.string(),
+  "service": zod.string(),
+  "keyword": zod.string(),
+  "locationName": zod.string(),
+  "locationType": zod.string(),
+  "locationZip": zod.string().nullish(),
+  "centerLatitude": zod.number().nullish(),
+  "centerLongitude": zod.number().nullish(),
+  "gridSize": zod.number(),
+  "gridRadiusMiles": zod.number(),
+  "device": zod.string(),
+  "language": zod.string(),
+  "provider": zod.string(),
+  "status": zod.string(),
+  "portfolioProjectIds": zod.array(zod.number()),
+  "lastScanAt": zod.coerce.date().nullish(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date(),
+  "points": zod.array(zod.object({
+  "id": zod.number(),
+  "campaignId": zod.number(),
+  "label": zod.string(),
+  "latitude": zod.number(),
+  "longitude": zod.number(),
+  "lastRank": zod.number().nullish(),
+  "lastVisibilityScore": zod.number().nullish(),
+  "lastStatus": zod.string(),
+  "lastScannedAt": zod.coerce.date().nullish()
+})).optional(),
+  "latestAverageRank": zod.number().nullish(),
+  "latestVisibilityScore": zod.number().nullish()
+}),
+  "provider": zod.string(),
+  "status": zod.string(),
+  "scannedPoints": zod.number(),
+  "message": zod.string()
+})
+
+
+/**
+ * @summary Get historical ranking snapshots for a campaign
+ */
+export const GetRankTrackingHistoryParams = zod.object({
+  "id": zod.coerce.number().int()
+})
+
+export const GetRankTrackingHistoryResponseItem = zod.object({
+  "id": zod.number(),
+  "campaignId": zod.number(),
+  "pointId": zod.number(),
+  "provider": zod.string(),
+  "providerStatus": zod.string(),
+  "rank": zod.number().nullish(),
+  "found": zod.string(),
+  "visibilityScore": zod.number().nullish(),
+  "businessName": zod.string().nullish(),
+  "placeId": zod.string().nullish(),
+  "rating": zod.number().nullish(),
+  "reviewCount": zod.number().nullish(),
+  "distanceMiles": zod.number().nullish(),
+  "competitorResults": zod.array(zod.object({
+  "name": zod.string(),
+  "rank": zod.number().nullish()
+})),
+  "errorMessage": zod.string().nullish(),
+  "scannedAt": zod.coerce.date()
+})
+export const GetRankTrackingHistoryResponse = zod.array(GetRankTrackingHistoryResponseItem)
+
+
+/**
  * @summary List published completed installation projects
  */
 export const ListPublishedMapProjectsResponseItem = zod.object({

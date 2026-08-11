@@ -1178,6 +1178,71 @@ export default function AdminConnections() {
 
       <div className="border-t border-border" />
 
+      {/* ── LOCAL RANK TRACKING ─────────────────────────────────────────────── */}
+      <section>
+        <div className="flex items-center gap-2 mb-5">
+          <Activity className="w-5 h-5 text-primary" />
+          <div>
+            <h2 className="text-lg font-semibold">Rank tracking local</h2>
+            <p className="text-xs text-muted-foreground">
+              Fuente autorizada para medir posiciones reales en Google Maps y Local Pack.
+            </p>
+          </div>
+        </div>
+        <div className="rounded-sm border border-border bg-card p-6 space-y-5">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+            <div>
+              <p className="font-semibold text-sm">Semrush</p>
+              <p className="text-xs text-muted-foreground mt-1 max-w-2xl">
+                Las campañas del Local Rank Tracker permanecen pendientes hasta que una fuente autorizada devuelva observaciones reales. Nunca se calculan posiciones estimadas.
+              </p>
+            </div>
+            {settings.semrush_api_key?.isSet && (
+              <span className="flex items-center gap-1 text-xs text-green-400 shrink-0">
+                <CheckCircle2 className="w-3.5 h-3.5" /> configurado
+              </span>
+            )}
+          </div>
+          <div className="max-w-xl">
+            <label className="text-xs font-medium text-muted-foreground uppercase tracking-wider block mb-1.5">
+              Semrush API key
+              {settings.semrush_api_key?.isSet && (
+                <span className="ml-2 text-green-400 normal-case tracking-normal">✓ guardada</span>
+              )}
+            </label>
+            <SecretInput
+              value={getDisplayValue("semrush_api_key")}
+              onChange={(value) => setEdit("semrush_api_key", value)}
+              placeholder={settings.semrush_api_key?.isSet ? "dejar vacío = conservar" : "Pega la clave solo si usarás acceso directo"}
+            />
+          </div>
+          <div className="flex flex-col gap-4 border-t border-border pt-5 sm:flex-row sm:items-center sm:justify-between">
+            <p className="text-xs text-muted-foreground">
+              También puedes autorizar el conector administrado de Semrush desde el flujo de conexiones del workspace.
+              {" "}
+              <a
+                href="https://www.semrush.com/kb/8-api"
+                target="_blank"
+                rel="noreferrer"
+                className="text-primary underline underline-offset-2"
+              >
+                Ver documentación de API →
+              </a>
+            </p>
+            <button
+              onClick={() => saveSection(["semrush_api_key"], "rank_tracking")}
+              disabled={saving === "rank_tracking"}
+              className="flex items-center justify-center gap-2 px-5 py-2.5 bg-primary text-primary-foreground rounded-sm font-medium text-sm hover:bg-primary/90 disabled:opacity-50 shrink-0"
+            >
+              {saving === "rank_tracking" ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
+              Guardar proveedor
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <div className="border-t border-border" />
+
       {/* ── SOCIAL / META ─────────────────────────────────────────────────── */}
       <section>
         <div className="flex items-center gap-2 mb-5">
