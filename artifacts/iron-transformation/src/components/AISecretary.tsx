@@ -28,6 +28,8 @@ export default function AISecretary() {
   const [loading, setLoading] = useState(false);
   const [unread, setUnread] = useState(0);
   const [showLeadForm, setShowLeadForm] = useState(false);
+  // Track whether the lead form was already auto-triggered this session
+  const leadFormTriggeredRef = useRef(false);
   const [lead, setLead] = useState({
     customerName: "",
     customerPhone: "",
@@ -120,6 +122,14 @@ export default function AISecretary() {
                 }
                 return updated;
               });
+
+              // Auto-show the lead form if Sofia signalled it (only once per session)
+              if (data.showLeadForm && !leadFormTriggeredRef.current) {
+                leadFormTriggeredRef.current = true;
+                setShowLeadForm(true);
+                // Ensure the chat panel is open so the user sees the form
+                setOpen(true);
+              }
             }
           } catch {}
         }
@@ -155,10 +165,15 @@ export default function AISecretary() {
     e.preventDefault();
     setLeadSaving(true);
     try {
+      // Send the full chat history alongside the lead data so it's stored in the quote record
+      const chatHistory = messages
+        .filter((m) => !m.streaming)
+        .map((m) => ({ role: m.role, content: m.content }));
+
       const response = await fetch(`${BASE}/api/chat/lead`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(lead),
+        body: JSON.stringify({ ...lead, chatHistory }),
       });
       if (!response.ok) throw new Error("Unable to save lead");
       setLeadSaved(true);
@@ -166,7 +181,7 @@ export default function AISecretary() {
         ...prev,
         {
           role: "assistant",
-          content: "Thank you — your request is with our team. We’ll contact you at your preferred number to arrange your free consultation.",
+          content: "Thank you — your request is with our team. We'll contact you at your preferred number to arrange your free consultation.",
         },
       ]);
     } catch {
@@ -262,10 +277,10 @@ export default function AISecretary() {
         </div>
 
         {showLeadForm && (
-          <form onSubmit={submitLead} className="px-4 py-3 border-t border-border space-y-2.5 bg-card">
+          <form onSubmit={submitLead} className="px-4 py-3 border-t border-border space-y-2.5 bg-card overflow-y-auto" style={{ maxHeight: "260px" }}>
             {leadSaved ? (
               <div className="flex items-center gap-2 text-sm text-green-700">
-                <CheckCircle2 className="w-4 h-4" /> Request received — we’ll be in touch.
+                <CheckCircle2 className="w-4 h-4" /> Request received — we'll be in touch.
               </div>
             ) : (
               <>

@@ -175,6 +175,8 @@ export interface Quote {
   /** @nullable */
   pageSource?: string | null;
   imageUrls: string[];
+  /** @nullable */
+  chatHistory?: Array<{ role: 'user' | 'assistant'; content: string }> | null;
   createdAt: string;
 }
 

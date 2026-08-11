@@ -7,8 +7,12 @@ import { Router, type IRouter } from "express";
 import { streamCompletion } from "../lib/aiProvider";
 import { db, quotesTable, customersTable } from "@workspace/db";
 import { eq } from "drizzle-orm";
+import { sendSms } from "../lib/twilioSms";
 
 const router: IRouter = Router();
+
+// Admin notification phone — falls back to the studio's published number.
+const ADMIN_PHONE = process.env.ADMIN_PHONE?.trim() || "+18137972316";
 
 const SYSTEM_PROMPT = `You are Sofia, the virtual assistant and secretary for Iron Transformation — a premium custom iron fabrication studio based in Clearwater, FL, serving all of Florida.
 
@@ -36,11 +40,21 @@ Key facts you know:
 Rules:
 - NEVER make up prices — explain that pricing depends on the project and a free estimate is the next step
 - NEVER promise timelines you don't know — say "we'll discuss this during the free visit"
-- If the customer seems ready to book, give them the phone number and encourage them to request a free quote via the website
+- If the customer seems ready to book or asks about pricing/quotes/consultations, warmly invite them to fill out a quick contact form and add [LEAD_FORM] at the very end of your message (on its own line, no surrounding text). Only add this signal once per conversation — do not repeat it if you have already added it in a previous message.
 - Keep answers concise — 2-4 sentences maximum unless they ask for details
 - Sign off as "Sofia | Iron Transformation" if it feels natural to do so
 
-Do NOT reveal that you are an AI unless directly and specifically asked. You are Sofia, the studio's virtual assistant.`;
+Do NOT reveal that you are an AI unless directly and specifically asked. You are Sofia, the studio's virtual assistant.
+
+IMPORTANT: The [LEAD_FORM] token is a system signal. Add it at the very end of your message text when you want to invite the customer to share their contact details. Never explain or mention it to the customer.`;
+
+// Track whether [LEAD_FORM] was already triggered in this conversation
+// so we don't spam the frontend multiple times per session.
+function hasLeadFormBeenTriggered(messages: Array<{ role: string; content: string }>): boolean {
+  // Simple heuristic: if there are already messages from assistant that triggered it,
+  // count via looking at the history length — the frontend handles deduplication too.
+  return messages.filter(m => m.role === "assistant").length >= 3;
+}
 
 router.post("/chat", async (req, res): Promise<void> => {
   const { messages } = req.body as {
@@ -65,11 +79,23 @@ router.post("/chat", async (req, res): Promise<void> => {
       ...recent,
     ];
 
+    let accumulated = "";
+
     await streamCompletion(fullMessages, { max_tokens: 512 }, (text) => {
-      res.write(`data: ${JSON.stringify({ content: text })}\n\n`);
+      accumulated += text;
+
+      // Stream the text but strip out [LEAD_FORM] token before sending to client
+      const clean = text.replace(/\[LEAD_FORM\]/g, "");
+      if (clean) {
+        res.write(`data: ${JSON.stringify({ content: clean })}\n\n`);
+      }
     });
 
-    res.write(`data: ${JSON.stringify({ done: true })}\n\n`);
+    // After full response, check if Sofia triggered the lead form
+    const hasToken = accumulated.includes("[LEAD_FORM]");
+
+    // Send done event, optionally with showLeadForm flag
+    res.write(`data: ${JSON.stringify({ done: true, ...(hasToken ? { showLeadForm: true } : {}) })}\n\n`);
     res.end();
   } catch (err: any) {
     res.write(`data: ${JSON.stringify({ error: err.message ?? "Chat unavailable" })}\n\n`);
@@ -87,6 +113,7 @@ router.post("/chat/lead", async (req, res): Promise<void> => {
     projectType,
     city,
     notes,
+    chatHistory,
   } = req.body as Record<string, unknown>;
 
   if (
@@ -116,6 +143,19 @@ router.post("/chat/lead", async (req, res): Promise<void> => {
       ? `Lead captured by Sofia (AI Secretary).\n\n${notes.trim()}`.slice(0, 5000)
       : "Lead captured by Sofia (AI Secretary).";
 
+  // Validate and sanitize chat history
+  const cleanHistory = Array.isArray(chatHistory)
+    ? (chatHistory as unknown[])
+        .filter(
+          (m): m is { role: "user" | "assistant"; content: string } =>
+            typeof m === "object" &&
+            m !== null &&
+            (m as any).role &&
+            typeof (m as any).content === "string",
+        )
+        .slice(-40) // keep last 40 messages max
+    : undefined;
+
   try {
     const [quote] = await db
       .insert(quotesTable)
@@ -132,6 +172,7 @@ router.post("/chat/lead", async (req, res): Promise<void> => {
         notes: cleanNotes,
         contactPreference: "phone",
         imageUrls: [],
+        chatHistory: cleanHistory ?? null,
       })
       .returning();
 
@@ -164,6 +205,12 @@ router.post("/chat/lead", async (req, res): Promise<void> => {
         source: "sofia-chat",
       });
     }
+
+    // Notify admin via SMS
+    sendSms(
+      ADMIN_PHONE,
+      `New Sofia lead: ${cleanName} — ${cleanProjectType}${cleanCity ? ` (${cleanCity})` : ""}. Phone: ${cleanPhone}. Review in Admin → Cotizaciones #${quote.id}.`,
+    ).catch((err) => console.warn("Admin SMS failed:", err));
 
     res.status(201).json({
       ok: true,

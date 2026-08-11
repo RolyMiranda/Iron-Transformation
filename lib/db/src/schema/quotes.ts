@@ -22,6 +22,7 @@ export const quotesTable = pgTable("quotes", {
   contactPreference: text("contact_preference").notNull().default("email"),
   pageSource: text("page_source"),
   imageUrls: jsonb("image_urls").$type<string[]>().notNull().default([]),
+  chatHistory: jsonb("chat_history").$type<Array<{ role: "user" | "assistant"; content: string }>>(),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow().$onUpdate(() => new Date()),
 });
