@@ -2,6 +2,53 @@
 @import 'tw-animate-css';
 @plugin "@tailwindcss/typography";
 
+.iron-map-marker {
+  background: transparent;
+  border: 0;
+}
+
+.iron-map-marker span {
+  display: block;
+  width: 18px;
+  height: 18px;
+  border: 3px solid #faf7f2;
+  border-radius: 999px 999px 999px 0;
+  background: #b99754;
+  box-shadow: 0 2px 8px rgb(0 0 0 / 35%);
+  transform: rotate(-45deg);
+}
+
+.iron-map-popup {
+  display: flex;
+  min-width: 210px;
+  max-width: 270px;
+  flex-direction: column;
+  gap: 6px;
+  color: #171717;
+  font-family: var(--app-font-sans);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.iron-map-popup strong {
+  font-family: var(--app-font-display);
+  font-size: 16px;
+  line-height: 1.1;
+}
+
+.iron-map-popup-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 3px;
+}
+
+.iron-map-popup-links a {
+  color: #8a6d31;
+  font-weight: 700;
+  text-decoration: underline;
+}
+
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {

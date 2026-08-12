@@ -150,8 +150,6 @@ export interface PortfolioMapUpdate {
 export interface PublicMapSettings {
   enabled: boolean;
   widgetEnabled: boolean;
-  /** @nullable */
-  googleMapsApiKey: string | null;
 }
 
 export type QuoteChatHistoryItem = {

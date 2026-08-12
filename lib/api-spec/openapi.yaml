@@ -904,9 +904,7 @@ components:
           type: boolean
         widgetEnabled:
           type: boolean
-        googleMapsApiKey:
-          type: ["string", "null"]
-      required: [enabled, widgetEnabled, googleMapsApiKey]
+      required: [enabled, widgetEnabled]
 
     Quote:
       type: object

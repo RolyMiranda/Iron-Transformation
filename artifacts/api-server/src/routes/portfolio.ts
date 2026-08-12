@@ -68,31 +68,52 @@ const MapUpdateBody = z.object({
   mapSeoDescription: z.string().optional().nullable(),
 });
 
-function mapsUrlForCoordinates(latitude: number | null | undefined, longitude: number | null | undefined): string | null {
-  if (latitude == null || longitude == null) return null;
-  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${latitude},${longitude}`)}`;
+function publicLocationLabel(project: Pick<typeof portfolioTable.$inferSelect, "city" | "mapNeighborhood" | "mapPostalCodePartial">): string {
+  return [project.mapNeighborhood, project.city, project.mapPostalCodePartial]
+    .filter(Boolean)
+    .join(", ");
+}
+
+function mapsUrlForAddress(address: string | null | undefined): string | null {
+  if (!address?.trim()) return null;
+  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address.trim())}`;
+}
+
+async function geocodePublicAddress(address: string): Promise<{ latitude: number; longitude: number } | null> {
+  try {
+    const url = new URL("https://nominatim.openstreetmap.org/search");
+    url.searchParams.set("format", "jsonv2");
+    url.searchParams.set("limit", "1");
+    url.searchParams.set("countrycodes", "us");
+    url.searchParams.set("q", `${address}, Florida, USA`);
+    const response = await fetch(url, {
+      headers: { "User-Agent": "Iron Transformation public work map/1.0" },
+      signal: AbortSignal.timeout(5000),
+    });
+    if (!response.ok) return null;
+    const results = await response.json() as Array<{ lat?: string; lon?: string }>;
+    const latitude = Number(results[0]?.lat);
+    const longitude = Number(results[0]?.lon);
+    return Number.isFinite(latitude) && Number.isFinite(longitude) ? { latitude, longitude } : null;
+  } catch {
+    return null;
+  }
 }
 
 function approximateCoordinate(value: number | null | undefined): number | null {
   return value == null ? null : Number(value.toFixed(3));
 }
 
-function publicMapsUrlForCoordinates(latitude: number | null | undefined, longitude: number | null | undefined): string | null {
-  const publicLatitude = approximateCoordinate(latitude);
-  const publicLongitude = approximateCoordinate(longitude);
-  return mapsUrlForCoordinates(publicLatitude, publicLongitude);
-}
-
 function toPublicProject(project: typeof portfolioTable.$inferSelect) {
   const publicLatitude = approximateCoordinate(project.mapLatitude);
   const publicLongitude = approximateCoordinate(project.mapLongitude);
-  const publicArea = [project.mapNeighborhood, project.city].filter(Boolean).join(", ");
+  const publicArea = publicLocationLabel(project);
   return {
     ...project,
     mapAddress: publicArea || project.city,
     mapLatitude: publicLatitude,
     mapLongitude: publicLongitude,
-    googleMapsUrl: publicMapsUrlForCoordinates(project.mapLatitude, project.mapLongitude),
+    googleMapsUrl: mapsUrlForAddress(publicArea || project.city),
   };
 }
 
@@ -126,7 +147,7 @@ router.get("/portfolio", async (req, res): Promise<void> => {
 });
 
 // Public map data is intentionally stricter than the regular portfolio feed.
-// A project must be completed, explicitly published, and geocoded.
+// A project must be completed, explicitly published, and geocoded from its public area.
 router.get("/portfolio/map", async (_req, res): Promise<void> => {
   const [mapSetting] = await db
     .select({ value: systemSettingsTable.value })
@@ -172,26 +193,41 @@ router.patch("/portfolio/:id/map", adminAuth, async (req, res): Promise<void> =>
     return;
   }
 
-  const next = {
+   const publicAddress = publicLocationLabel({
+     city: body.data.city ?? existing.city,
+     mapNeighborhood: body.data.mapNeighborhood ?? existing.mapNeighborhood,
+     mapPostalCodePartial: body.data.mapPostalCodePartial ?? existing.mapPostalCodePartial,
+   });
+   const publicAddressChanged = (
+     body.data.city !== undefined ||
+     body.data.mapNeighborhood !== undefined ||
+     body.data.mapPostalCodePartial !== undefined
+   );
+   const geocoded = publicAddress && (publicAddressChanged || existing.mapLatitude == null || existing.mapLongitude == null)
+     ? await geocodePublicAddress(publicAddress)
+     : null;
+   const next = {
     ...existing,
     ...body.data,
-    googleMapsUrl: body.data.googleMapsUrl || mapsUrlForCoordinates(
-      body.data.mapLatitude ?? existing.mapLatitude,
-      body.data.mapLongitude ?? existing.mapLongitude,
-    ),
+     mapLatitude: geocoded?.latitude ?? body.data.mapLatitude ?? existing.mapLatitude,
+     mapLongitude: geocoded?.longitude ?? body.data.mapLongitude ?? existing.mapLongitude,
+     googleMapsUrl: mapsUrlForAddress(publicAddress),
   };
   if (next.mapPublished && (
     next.installationStatus !== "completed" ||
+     !publicAddress ||
     next.mapLatitude == null ||
     next.mapLongitude == null
   )) {
-    res.status(400).json({ error: "A published map project must be completed and have valid coordinates." });
+     res.status(400).json({ error: "A published map project must be completed and have a locatable public area." });
     return;
   }
 
   const [updated] = await db.update(portfolioTable)
     .set({
       ...body.data,
+       mapLatitude: next.mapLatitude,
+       mapLongitude: next.mapLongitude,
       googleMapsUrl: next.googleMapsUrl,
       updatedAt: new Date(),
     })
@@ -206,7 +242,6 @@ router.get("/maps/public-settings", async (_req, res): Promise<void> => {
   res.json({
     enabled: values.maps_enabled === "true",
     widgetEnabled: values.maps_widget_enabled === "true",
-    googleMapsApiKey: values.google_maps_api_key || null,
   });
 });
 

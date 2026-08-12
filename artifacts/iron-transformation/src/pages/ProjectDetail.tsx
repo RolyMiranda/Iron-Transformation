@@ -29,9 +29,12 @@ export default function ProjectDetail() {
 
   useEffect(() => {
     if (!project) return;
+    const publicLocation = [project.mapNeighborhood, project.city, project.mapPostalCodePartial]
+      .filter(Boolean)
+      .join(", ");
     const mapsUrl = project.googleMapsUrl
-      || (project.mapLatitude != null && project.mapLongitude != null
-        ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${project.mapLatitude},${project.mapLongitude}`)}`
+      || (publicLocation
+        ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(publicLocation)}`
         : undefined);
     const schema = {
       "@context": "https://schema.org",
@@ -52,12 +55,10 @@ export default function ProjectDetail() {
         address: {
           "@type": "PostalAddress",
           addressLocality: project.city,
+           ...(project.mapNeighborhood ? { addressSubLocality: project.mapNeighborhood } : {}),
           addressRegion: "FL",
           addressCountry: "US",
         },
-        ...(project.mapLatitude != null && project.mapLongitude != null
-          ? { geo: { "@type": "GeoCoordinates", latitude: project.mapLatitude, longitude: project.mapLongitude } }
-          : {}),
       },
       ...(mapsUrl ? { sameAs: mapsUrl } : {}),
     };
@@ -138,7 +139,7 @@ export default function ProjectDetail() {
                 </div>
               </Link>
             </div>
-            {(project.mapAddress || project.mapLatitude != null || project.googleMapsUrl) && (
+            {(project.mapNeighborhood || project.city || project.mapPostalCodePartial || project.googleMapsUrl) && (
               <div className="bg-card border border-border p-8">
                 <h3 className="text-sm font-bold uppercase tracking-widest text-muted-foreground mb-4">Work location</h3>
                 <p className="flex items-start gap-2 text-muted-foreground leading-relaxed">
@@ -149,9 +150,9 @@ export default function ProjectDetail() {
                       .join(" · ")}
                   </span>
                 </p>
-                {(project.googleMapsUrl || (project.mapLatitude != null && project.mapLongitude != null)) && (
+                {(project.googleMapsUrl || project.mapNeighborhood || project.city) && (
                   <a
-                    href={project.googleMapsUrl || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${project.mapLatitude},${project.mapLongitude}`)}`}
+                    href={project.googleMapsUrl || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([project.mapNeighborhood, project.city, project.mapPostalCodePartial].filter(Boolean).join(", "))}`}
                     target="_blank"
                     rel="noreferrer"
                     className="mt-5 inline-flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-primary hover:underline"

@@ -44,8 +44,8 @@ export default function AdminCompletedProjects() {
       mapAddress: selected.mapAddress ?? selected.city,
       mapNeighborhood: selected.mapNeighborhood ?? null,
       mapPostalCodePartial: selected.mapPostalCodePartial ?? null,
-      mapLatitude: selected.mapLatitude ?? null,
-      mapLongitude: selected.mapLongitude ?? null,
+       mapLatitude: null,
+       mapLongitude: null,
       mapTitle: selected.mapTitle ?? selected.title,
       mapDescription: selected.mapDescription ?? selected.description ?? null,
       mapImageUrl: selected.mapImageUrl ?? selected.afterImages?.[0] ?? null,
@@ -110,13 +110,9 @@ export default function AdminCompletedProjects() {
     );
   };
 
-  const googleMapsHref = form.googleMapsUrl || (
-    form.mapLatitude != null && form.mapLongitude != null
-      ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${form.mapLatitude},${form.mapLongitude}`)}`
-      : null
-  );
-  const generatedMapsUrl = form.mapLatitude != null && form.mapLongitude != null
-    ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${form.mapLatitude},${form.mapLongitude}`)}`
+  const publicLocation = [form.mapNeighborhood, form.city, form.mapPostalCodePartial].filter(Boolean).join(", ");
+  const googleMapsHref = publicLocation
+    ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(publicLocation)}`
     : null;
 
   return (
@@ -128,7 +124,7 @@ export default function AdminCompletedProjects() {
             <span className="text-xs font-bold uppercase tracking-[0.2em]">Installations</span>
           </div>
           <h1 className="font-display text-3xl font-bold uppercase tracking-tight">Completed Projects Map</h1>
-          <p className="mt-2 max-w-2xl text-muted-foreground">Mark finished installations, place them on the Florida map, and decide which ones are visible to visitors.</p>
+            <p className="mt-2 max-w-2xl text-muted-foreground">Mark finished installations by address, place them on the Florida map, and decide which ones are visible to visitors.</p>
         </div>
         <a href="/portfolio" target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-primary hover:underline">
           View public portfolio <ExternalLink className="h-4 w-4" />
@@ -140,14 +136,14 @@ export default function AdminCompletedProjects() {
           <div className="border border-border bg-card p-4">
             <div className="mb-4 flex items-center justify-between">
               <div>
-                <p className="text-xs font-bold uppercase tracking-widest text-primary">Google Maps real</p>
+               <p className="text-xs font-bold uppercase tracking-widest text-primary">Work map</p>
                 <p className="mt-1 text-sm text-muted-foreground">{projects?.filter((p) => p.mapPublished).length ?? 0} published · {projects?.filter((p) => p.installationStatus === "completed").length ?? 0} completed</p>
               </div>
               <span className={`border px-3 py-1 text-[10px] font-bold uppercase tracking-wider ${mapSettings?.enabled ? "border-green-500/30 text-green-400" : "border-border text-muted-foreground"}`}>
                 {mapSettings?.enabled ? "Public map on" : "Public map off"}
               </span>
             </div>
-            <CompletedProjectsMap projects={projects ?? []} googleMapsApiKey={mapSettings?.googleMapsApiKey} admin />
+             <CompletedProjectsMap projects={projects ?? []} admin />
           </div>
 
           <div className="border border-border bg-card">
@@ -164,7 +160,7 @@ export default function AdminCompletedProjects() {
                   </div>
                   <div className="min-w-0 flex-1">
                     <p className="truncate font-semibold">{project.mapTitle || project.title}</p>
-                    <p className="mt-1 flex items-center gap-1 text-xs text-muted-foreground"><MapPin className="h-3 w-3" /> {project.mapAddress || project.city}</p>
+                     <p className="mt-1 flex items-center gap-1 text-xs text-muted-foreground"><MapPin className="h-3 w-3" /> {[project.mapNeighborhood, project.city].filter(Boolean).join(", ")}</p>
                   </div>
                   <span className={`shrink-0 text-[10px] font-bold uppercase tracking-wider ${project.installationStatus === "completed" ? "text-green-400" : "text-muted-foreground"}`}>
                     {project.installationStatus.replace("_", " ")}
@@ -187,7 +183,7 @@ export default function AdminCompletedProjects() {
               <div>
                 <p className="text-xs font-bold uppercase tracking-widest text-primary">Completed client project + work pin</p>
                 <h2 className="mt-2 font-display text-2xl font-bold uppercase tracking-tight">{selected.title}</h2>
-                <p className="mt-2 text-xs leading-5 text-muted-foreground">Save the project to create or update its permanent work pin on your site. The public map only shows projects that you explicitly publish.</p>
+                 <p className="mt-2 text-xs leading-5 text-muted-foreground">Save the project to geocode its public area and create or update its permanent work pin. The public map only shows projects that you explicitly publish.</p>
               </div>
               <div className="border-b border-border pb-5">
                 <p className="mb-4 text-xs font-bold uppercase tracking-widest text-primary">Project information</p>
@@ -244,15 +240,11 @@ export default function AdminCompletedProjects() {
               </label>
               <label className="flex items-center gap-3 border border-border p-3 text-sm">
                 <input type="checkbox" checked={!!form.mapPublished} onChange={(event) => setField("mapPublished", event.target.checked)} className="h-4 w-4 accent-primary" />
-                <span><strong>Mostrar este trabajo en el mapa público del sitio</strong><small className="mt-1 block text-xs text-muted-foreground">Solo trabajos completados con coordenadas aparecen en el sitio.</small></span>
+                 <span><strong>Mostrar este trabajo en el mapa público del sitio</strong><small className="mt-1 block text-xs text-muted-foreground">Solo trabajos completados con un área pública localizable aparecen en el sitio.</small></span>
               </label>
-              <div className="grid grid-cols-2 gap-3">
-                <label className="space-y-2 text-xs font-bold uppercase tracking-widest">Latitude<input type="number" step="any" value={form.mapLatitude ?? ""} onChange={(e) => setField("mapLatitude", e.target.value === "" ? null : Number(e.target.value))} className="h-10 w-full border border-border bg-secondary px-3 text-sm font-normal tracking-normal" placeholder="27.9659" /></label>
-                <label className="space-y-2 text-xs font-bold uppercase tracking-widest">Longitude<input type="number" step="any" value={form.mapLongitude ?? ""} onChange={(e) => setField("mapLongitude", e.target.value === "" ? null : Number(e.target.value))} className="h-10 w-full border border-border bg-secondary px-3 text-sm font-normal tracking-normal" placeholder="-82.8001" /></label>
-              </div>
                <div className="border border-primary/20 bg-primary/5 p-4">
                  <p className="mb-3 text-xs font-bold uppercase tracking-widest text-primary">Public privacy-safe location</p>
-                 <p className="mb-4 text-xs leading-5 text-muted-foreground">These fields are shown publicly. Never publish a client’s exact residential address.</p>
+                 <p className="mb-4 text-xs leading-5 text-muted-foreground">These fields are shown publicly and are used to place the approximate pin. Never publish a client’s exact residential address.</p>
                  <div className="space-y-3">
                    <label className="block space-y-2 text-xs font-bold uppercase tracking-widest">Neighborhood
                      <input value={form.mapNeighborhood ?? ""} onChange={(e) => setField("mapNeighborhood", e.target.value || null)} className="h-10 w-full border border-border bg-secondary px-3 text-sm font-normal normal-case tracking-normal" placeholder="Clearwater Beach, Downtown Tampa…" />
@@ -274,13 +266,10 @@ export default function AdminCompletedProjects() {
                   <input value={form.mapImageUrl ?? ""} onChange={(e) => setField("mapImageUrl", e.target.value || null)} className="h-9 min-w-0 flex-1 border border-border bg-secondary px-3 text-sm" placeholder="Upload or paste an image URL" />
                 </div>
               </div>
-              <label className="block space-y-2 text-xs font-bold uppercase tracking-widest">Enlace manual de Google Maps <span className="font-normal normal-case tracking-normal">(opcional)</span>
-                <input type="url" value={form.googleMapsUrl ?? ""} onChange={(e) => setField("googleMapsUrl", e.target.value || null)} className="h-10 w-full border border-border bg-secondary px-3 text-sm font-normal normal-case tracking-normal" placeholder="Déjalo vacío para generarlo con las coordenadas" />
-              </label>
                <p className="text-xs leading-5 text-muted-foreground">
-                {generatedMapsUrl
-                   ? "Al guardar, las coordenadas exactas se conservarán solo para administración; el pin público usará una ubicación redondeada y un enlace aproximado."
-                   : "Añade latitud y longitud para generar el pin público aproximado de Google Maps."}
+                 {publicLocation
+                    ? "Al guardar, el servidor convertirá esta área pública en una ubicación técnica aproximada. El enlace de Google Maps también se generará desde esta dirección pública."
+                    : "Añade ciudad y vecindario o ZIP parcial para generar el pin y el enlace de Google Maps."}
               </p>
               <div className="border-t border-border pt-5">
                  <p className="mb-3 text-xs font-bold uppercase tracking-widest text-primary">SEO de la página pública del trabajo</p>

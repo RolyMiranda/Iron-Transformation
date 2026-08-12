@@ -476,7 +476,7 @@ export default function Home() {
                 View portfolio <ArrowUpRight className="w-5 h-5" />
               </Link>
             </div>
-            <CompletedProjectsMap projects={publishedMapProjects} googleMapsApiKey={publicMapSettings.googleMapsApiKey} compact />
+            <CompletedProjectsMap projects={publishedMapProjects} compact />
           </div>
         </section>
       ) : null}

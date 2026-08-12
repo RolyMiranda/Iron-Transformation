@@ -1,110 +1,126 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { Navigation } from "lucide-react";
+import L from "leaflet";
+import "leaflet/dist/leaflet.css";
 import type { PortfolioProject } from "@workspace/api-client-react";
-
-declare global {
-  interface Window {
-    google?: any;
-  }
-}
 
 type CompletedProjectsMapProps = {
   projects: PortfolioProject[];
-  googleMapsApiKey?: string | null;
   compact?: boolean;
   admin?: boolean;
 };
 
+function escapeHtml(value: string) {
+  return value.replace(/[&<>"']/g, (character) => (
+    { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[character] || character
+  ));
+}
+
+function publicLocationLabel(project: PortfolioProject) {
+  return [project.mapNeighborhood, project.city, project.mapPostalCodePartial]
+    .filter(Boolean)
+    .join(", ") || project.city;
+}
+
+function googleMapsUrl(project: PortfolioProject) {
+  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(publicLocationLabel(project))}`;
+}
+
 export default function CompletedProjectsMap({
   projects,
-  googleMapsApiKey,
   compact = false,
   admin = false,
 }: CompletedProjectsMapProps) {
   const mapRef = useRef<HTMLDivElement>(null);
-  const [googleReady, setGoogleReady] = useState(false);
+  const mapInstance = useRef<L.Map | null>(null);
   const mappableProjects = useMemo(
     () => projects.filter((project) => project.mapLatitude != null && project.mapLongitude != null),
     [projects],
   );
 
   useEffect(() => {
-    if (!googleMapsApiKey || window.google?.maps || document.querySelector("script[data-google-maps]")) {
-      if (window.google?.maps) setGoogleReady(true);
-      return;
-    }
-    const script = document.createElement("script");
-    script.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(googleMapsApiKey)}`;
-    script.async = true;
-    script.defer = true;
-    script.dataset.googleMaps = "true";
-    script.onload = () => setGoogleReady(true);
-    script.onerror = () => setGoogleReady(false);
-    document.head.appendChild(script);
-  }, [googleMapsApiKey]);
+    if (!mapRef.current) return;
+    mapInstance.current?.remove();
 
-  useEffect(() => {
-    if (!googleReady || !mapRef.current || !window.google?.maps) return;
-    const map = new window.google.maps.Map(mapRef.current, {
-      center: { lat: 27.8, lng: -81.7 },
-      zoom: compact ? 6 : 7,
-      mapTypeControl: false,
-      streetViewControl: false,
-      fullscreenControl: false,
-      styles: [
-        { elementType: "geometry", stylers: [{ color: "#242424" }] },
-        { elementType: "labels.text.fill", stylers: [{ color: "#b8b8b8" }] },
-        { elementType: "labels.text.stroke", stylers: [{ color: "#242424" }] },
-        { featureType: "water", elementType: "geometry", stylers: [{ color: "#161616" }] },
-      ],
+    const map = L.map(mapRef.current, {
+      attributionControl: true,
+      scrollWheelZoom: false,
+    }).setView([27.8, -81.7], compact ? 6 : 7);
+    mapInstance.current = map;
+
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      maxZoom: 19,
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a>',
+    }).addTo(map);
+
+    const bounds = L.latLngBounds([]);
+    const markerIcon = L.divIcon({
+      className: "iron-map-marker",
+      html: "<span></span>",
+      iconSize: [24, 24],
+      iconAnchor: [12, 12],
     });
-    const bounds = new window.google.maps.LatLngBounds();
+
     mappableProjects.forEach((project) => {
-      const position = { lat: project.mapLatitude!, lng: project.mapLongitude! };
+      const position: L.LatLngExpression = [project.mapLatitude!, project.mapLongitude!];
       bounds.extend(position);
-      const marker = new window.google.maps.Marker({ map, position, title: project.mapTitle || project.title });
-      const mapsUrl = project.googleMapsUrl || `https://www.google.com/maps/search/?api=1&query=${project.mapLatitude},${project.mapLongitude}`;
+      const title = escapeHtml(project.mapTitle || project.title);
+      const address = escapeHtml(publicLocationLabel(project));
+      const type = escapeHtml(project.type);
+      const description = escapeHtml(project.mapDescription || project.description || "");
       const projectPath = `${import.meta.env.BASE_URL.replace(/\/$/, "")}/portfolio/${encodeURIComponent(project.slug || String(project.id))}`;
-      const title = (project.mapTitle || project.title).replace(/[&<>"']/g, (character) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[character] || character);
-      const address = (project.mapAddress || project.city).replace(/[&<>"']/g, (character) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[character] || character);
-      const type = project.type.replace(/[&<>"']/g, (character) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[character] || character);
-      const description = (project.mapDescription || project.description || "").replace(/[&<>"']/g, (character) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[character] || character);
-      const content = `<div style="max-width:260px;color:#171717"><strong>${title}</strong><br/><span>${type} · ${address}</span>${description ? `<br/><span>${description}</span>` : ""}<br/><a href="${projectPath}">Ver proyecto</a> · <a href="${mapsUrl}" target="_blank" rel="noreferrer">Abrir en Google Maps</a></div>`;
-      const info = new window.google.maps.InfoWindow({ content });
-      marker.addListener("click", () => info.open({ map, anchor: marker }));
+      const content = `
+        <div class="iron-map-popup">
+          <strong>${title}</strong>
+          <span>${type} · ${address}</span>
+          ${description ? `<span>${description}</span>` : ""}
+          <div class="iron-map-popup-links">
+            <a href="${projectPath}">Ver proyecto</a>
+            <a href="${googleMapsUrl(project)}" target="_blank" rel="noreferrer">Abrir en Google Maps</a>
+          </div>
+        </div>
+      `;
+      L.marker(position, { icon: markerIcon })
+        .addTo(map)
+        .bindPopup(content);
     });
-    if (mappableProjects.length > 1) map.fitBounds(bounds, 48);
-  }, [compact, googleReady, mappableProjects]);
 
-  if (googleReady && googleMapsApiKey) {
-    return (
+    if (mappableProjects.length > 1) {
+      map.fitBounds(bounds, { padding: [36, 36], maxZoom: compact ? 10 : 13 });
+    } else if (mappableProjects.length === 1) {
+      map.setView([mappableProjects[0].mapLatitude!, mappableProjects[0].mapLongitude!], compact ? 10 : 12);
+    }
+
+    const resizeTimer = window.setTimeout(() => map.invalidateSize(), 100);
+    return () => {
+      window.clearTimeout(resizeTimer);
+      map.remove();
+      mapInstance.current = null;
+    };
+  }, [compact, mappableProjects]);
+
+  return (
+    <div className="relative">
       <div
         ref={mapRef}
         className={compact ? "h-72 w-full bg-secondary" : "h-[520px] w-full bg-secondary"}
-        aria-label="Google Maps with completed Iron Transformation installations"
+        aria-label="Mapa de OpenStreetMap con instalaciones de Iron Transformation"
       />
-    );
-  }
-
-  return (
-    <div
-      className={`flex items-center justify-center border border-border bg-card px-6 text-center ${compact ? "h-72" : "h-[520px]"}`}
-      aria-label="Google Maps configuration required"
-    >
-      <div className="max-w-md">
-        <Navigation className="mx-auto mb-4 h-8 w-8 text-primary" />
-        <p className="text-sm font-semibold uppercase tracking-widest text-foreground">
-          Google Maps necesita configuración
-        </p>
-        <p className="mt-3 text-sm leading-6 text-muted-foreground">
-          Añade una clave de Google Maps JavaScript API en Conexiones para ver aquí Google Maps real y los marcadores de tus trabajos.
-        </p>
-        {admin && (
-          <p className="mt-3 text-xs text-muted-foreground">
-            Los proyectos sin latitud y longitud no pueden colocarse en Google Maps.
-          </p>
-        )}
-      </div>
+      {mappableProjects.length === 0 && (
+        <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-background/60 px-6 text-center backdrop-blur-[1px]">
+          <div className="max-w-md">
+            <Navigation className="mx-auto mb-4 h-8 w-8 text-primary" />
+            <p className="text-sm font-semibold uppercase tracking-widest text-foreground">
+              {admin ? "Añade una dirección pública para colocar este pin" : "Todavía no hay trabajos ubicados en el mapa"}
+            </p>
+            <p className="mt-3 text-sm leading-6 text-muted-foreground">
+              {admin
+                ? "El servidor convertirá la ciudad, vecindario y ZIP parcial en una ubicación técnica aproximada. No necesitas introducir coordenadas."
+                : "Los trabajos publicados aparecerán aquí cuando tengan un área pública válida."}
+            </p>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

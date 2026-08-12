@@ -1146,26 +1146,18 @@ export default function AdminConnections() {
               </span>
             </label>
           </div>
-          <div>
-            <label className="text-xs font-medium text-muted-foreground uppercase tracking-wider block mb-1.5">
-              Google Maps browser API key
-              {settings.google_maps_api_key?.isSet && <span className="ml-2 text-green-400 normal-case tracking-normal">✓ configurada</span>}
-            </label>
-            <SecretInput
-              value={getDisplayValue("google_maps_api_key")}
-              onChange={(value) => setEdit("google_maps_api_key", value)}
-              placeholder={settings.google_maps_api_key?.isSet ? "dejar vacío para conservar" : "AIza…"}
-            />
-            <p className="text-xs text-muted-foreground mt-2">
-              Usa una clave restringida por dominio y habilita Maps JavaScript API. Sin esta clave no se mostrará ningún mapa falso o alternativo.
-            </p>
-          </div>
+           <div className="border border-primary/20 bg-primary/5 p-4">
+             <p className="text-sm font-semibold">Leaflet + OpenStreetMap activo</p>
+             <p className="mt-2 text-xs leading-5 text-muted-foreground">
+               El mapa propio usa OpenStreetMap y no necesita una clave de Google Maps. Los botones de cada trabajo todavía pueden abrir Google Maps mediante una dirección pública aproximada.
+             </p>
+           </div>
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <p className="text-xs text-muted-foreground">
-              Configura trabajos, coordenadas, imágenes y enlaces desde <strong className="text-foreground">Trabajos en Google Maps</strong> en el menú lateral.
+               Configura direcciones, privacidad, imágenes y enlaces desde <strong className="text-foreground">Mapa de trabajos</strong> en el menú lateral.
             </p>
             <button
-              onClick={() => saveSection(["maps_enabled", "maps_widget_enabled", "google_maps_api_key"], "maps")}
+               onClick={() => saveSection(["maps_enabled", "maps_widget_enabled"], "maps")}
               disabled={saving === "maps"}
               className="flex items-center justify-center gap-2 px-5 py-2.5 bg-primary text-primary-foreground rounded-sm font-medium text-sm hover:bg-primary/90 disabled:opacity-50"
             >

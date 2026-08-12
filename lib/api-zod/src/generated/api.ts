@@ -352,8 +352,7 @@ export const UpdateMapProjectResponse = zod.object({
  */
 export const GetPublicMapSettingsResponse = zod.object({
   "enabled": zod.boolean(),
-  "widgetEnabled": zod.boolean(),
-  "googleMapsApiKey": zod.string().nullable()
+  "widgetEnabled": zod.boolean()
 })
 
 
