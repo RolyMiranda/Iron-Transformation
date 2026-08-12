@@ -342,7 +342,13 @@
 }
 
 .cookie-consent {
-  animation: cookie-rise 520ms cubic-bezier(.2,.75,.25,1) both;
+  animation: cookie-rise-mobile 520ms cubic-bezier(.2,.75,.25,1) both;
+}
+
+@media (min-width: 640px) {
+  .cookie-consent {
+    animation-name: cookie-rise;
+  }
 }
 
 @keyframes loader-progress {
@@ -380,6 +386,11 @@
 @keyframes cookie-rise {
   from { opacity: 0; transform: translate(-50%, 18px); }
   to { opacity: 1; transform: translate(-50%, 0); }
+}
+
+@keyframes cookie-rise-mobile {
+  from { opacity: 0; transform: translateY(18px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 
 @media (prefers-reduced-motion: reduce) {
