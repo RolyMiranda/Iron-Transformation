@@ -301,7 +301,7 @@ function ServiceLandingRoute() {
     <ServiceLandingPage
       config={config}
       projects={projects}
-      businessProfile={{ ...businessProfile, whatsappNumber: "18137972316" }}
+      businessProfile={businessProfile}
       sourceSlug={config.slug}
       onSubmit={submitLead}
     />

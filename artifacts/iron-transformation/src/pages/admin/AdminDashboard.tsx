@@ -118,11 +118,12 @@ export default function AdminDashboard() {
       {/* Catalog Quick Stats */}
       <div>
         <h2 className="text-xl font-display font-bold uppercase tracking-tight mb-4">Conversion Analytics · Last 30 Days</h2>
-        <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
+         <div className="grid grid-cols-2 md:grid-cols-6 gap-4">
           {[
             ["Quote submissions", analytics?.quote_submitted ?? 0],
             ["Quote starts", analytics?.quote_started ?? 0],
             ["Phone clicks", analytics?.phone_click ?? 0],
+            ["SMS clicks", analytics?.sms_click ?? 0],
             ["WhatsApp clicks", analytics?.whatsapp_click ?? 0],
             ["Portfolio views", analytics?.portfolio_view ?? 0],
           ].map(([label, value]) => (

@@ -1,9 +1,13 @@
+import { useEffect, useState } from "react";
 import { Link, useParams } from "wouter";
-import { ArrowRight, MapPin, Star } from "lucide-react";
+import { ArrowRight, MapPin, MessageSquare, Phone, Star } from "lucide-react";
 import { useListPortfolio } from "@workspace/api-client-react";
 import { useSEO } from "@/hooks/useSEO";
 import { ImagePreview } from "@/components/ImagePreview";
 import { projectPath } from "@/lib/seoPaths";
+import { trackEvent } from "@/lib/analytics";
+
+const BASE = import.meta.env.BASE_URL?.replace(/\/$/, "") || "";
 
 const CITY_DATA: Record<string, { name: string; county: string; intro: string }> = {
   clearwater: {
@@ -118,6 +122,24 @@ export default function CityServicePage() {
   const city = CITY_DATA[citySlug.toLowerCase()];
   const cityName = city?.name ?? citySlug.replace(/-/g, " ");
   const { data: projects, isLoading } = useListPortfolio({ city: city?.name });
+  const [businessPhone, setBusinessPhone] = useState("+1 813 797 2316");
+
+  useEffect(() => {
+    fetch(`${BASE}/api/seo/business-profile`)
+      .then((response) => response.ok ? response.json() : null)
+      .then((profile) => {
+        if (profile?.businessPhone) setBusinessPhone(profile.businessPhone);
+      })
+      .catch(() => undefined);
+  }, []);
+
+  const phoneHref = `tel:${businessPhone.replace(/[^\d+]/g, "")}`;
+  const smsHref = `sms:${businessPhone.replace(/[^\d+]/g, "")}?body=${encodeURIComponent(
+    `Hi, I am interested in custom ironwork in ${cityName}. I would like to send photos.`,
+  )}`;
+
+  const handlePhoneClick = () => trackEvent("phone_click", { page_source: `services/${citySlug}`, city: cityName });
+  const handleSmsClick = () => trackEvent("sms_click", { page_source: `services/${citySlug}`, city: cityName });
 
   useSEO({
     title: `Custom Ironwork in ${cityName}, FL`,
@@ -138,15 +160,21 @@ export default function CityServicePage() {
           <p className="text-xl text-muted-foreground font-light leading-relaxed max-w-2xl">
             {city?.intro ?? `Iron Transformation serves ${cityName} with custom gates, railings, doors, fences, and architectural metalwork.`}
           </p>
-          <div className="flex flex-wrap gap-4 mt-8">
-            <Link href={`/quote?city=${encodeURIComponent(cityName)}`}>
-              <span className="inline-flex items-center gap-2 h-12 px-7 bg-primary text-primary-foreground uppercase tracking-widest text-xs font-bold hover:bg-primary/90 transition-colors">
+          <div className="flex flex-col gap-3 mt-8 sm:flex-row sm:flex-wrap">
+            <a href={phoneHref} onClick={handlePhoneClick} className="inline-flex items-center justify-center gap-2 h-14 px-7 bg-primary text-primary-foreground uppercase tracking-widest text-xs font-bold hover:bg-primary/90 transition-colors" data-testid="link-city-call">
+              <Phone className="w-4 h-4" /> Call for a Free Estimate
+            </a>
+            <Link href={`/quote?city=${encodeURIComponent(cityName)}`} onClick={() => trackEvent("quote_started", { page_source: `services/${citySlug}`, city: cityName })}>
+              <span className="inline-flex items-center justify-center gap-2 h-14 px-7 border border-border uppercase tracking-widest text-xs font-bold hover:border-primary hover:text-primary transition-colors">
                 Get a Free Quote <ArrowRight className="w-4 h-4" />
               </span>
             </Link>
-            <a href="tel:+18137972316" className="inline-flex items-center h-12 px-7 border border-border uppercase tracking-widest text-xs font-bold hover:border-primary hover:text-primary transition-colors">
-              Call +1 813 797 2316
+          </div>
+          <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs uppercase tracking-widest text-muted-foreground">
+            <a href={phoneHref} onClick={handlePhoneClick} className="inline-flex items-center gap-2 font-bold text-foreground hover:text-primary" data-testid="link-city-phone-number">
+              <Phone className="w-3.5 h-3.5 text-primary" /> {businessPhone}
             </a>
+            <span>Free on-site estimate · No commitment</span>
           </div>
         </div>
 
@@ -162,6 +190,26 @@ export default function CityServicePage() {
                 <div className="text-xs uppercase tracking-widest text-muted-foreground">{label}</div>
               </div>
             ))}
+          </div>
+        </section>
+
+        <section className="mb-20 border border-primary/30 bg-primary/5 p-6 md:p-8" data-testid="section-city-direct-call">
+          <div className="flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
+            <div>
+              <div className="text-primary text-xs uppercase tracking-widest font-bold mb-3">Talk to the studio</div>
+              <h2 className="text-3xl md:text-4xl font-display font-bold uppercase tracking-tighter">
+                Planning a project in {cityName}?
+              </h2>
+              <p className="mt-3 text-muted-foreground">Call now or text photos of the space and we will point you in the right direction.</p>
+            </div>
+            <div className="flex shrink-0 flex-col gap-3 sm:flex-row">
+              <a href={phoneHref} onClick={handlePhoneClick} className="inline-flex min-h-14 items-center justify-center gap-2 bg-primary px-6 text-xs font-bold uppercase tracking-widest text-primary-foreground hover:bg-primary/90" data-testid="link-city-direct-call">
+                <Phone className="h-4 w-4" /> Call {businessPhone}
+              </a>
+              <a href={smsHref} onClick={handleSmsClick} className="inline-flex min-h-14 items-center justify-center gap-2 border border-border px-6 text-xs font-bold uppercase tracking-widest hover:border-primary hover:text-primary" data-testid="link-city-direct-sms">
+                <MessageSquare className="h-4 w-4" /> Text photos
+              </a>
+            </div>
           </div>
         </section>
 
@@ -222,6 +270,32 @@ export default function CityServicePage() {
             </div>
           )}
         </section>
+
+        <section className="mt-20 border-t border-primary/30 bg-primary px-6 py-14 text-primary-foreground md:px-10" data-testid="section-city-final-call">
+          <div className="flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
+            <div>
+              <div className="text-xs font-bold uppercase tracking-widest text-primary-foreground/70">Your next step</div>
+              <h2 className="mt-3 max-w-2xl text-4xl font-display font-bold uppercase leading-[0.95] tracking-tighter">
+                Ready to transform your {cityName} property?
+              </h2>
+            </div>
+            <a href={phoneHref} onClick={handlePhoneClick} className="inline-flex min-h-14 shrink-0 items-center justify-center gap-2 border border-primary-foreground/60 px-7 text-xs font-bold uppercase tracking-widest hover:bg-primary-foreground hover:text-primary" data-testid="link-city-final-call">
+              <Phone className="h-4 w-4" /> Call for a Free Estimate
+            </a>
+          </div>
+        </section>
+      </div>
+
+      <div className="fixed bottom-0 left-0 right-0 z-40 grid min-h-16 grid-cols-3 border-t border-primary-foreground/20 bg-foreground text-[10px] font-bold uppercase tracking-[0.12em] text-background shadow-2xl md:hidden" data-testid="bar-city-mobile-contact">
+        <a href={phoneHref} onClick={handlePhoneClick} className="flex items-center justify-center gap-1.5 border-r border-background/20 px-2 text-center">
+          <Phone className="h-4 w-4 text-primary" /> Call
+        </a>
+        <a href={smsHref} onClick={handleSmsClick} className="flex items-center justify-center gap-1.5 border-r border-background/20 px-2 text-center">
+          <MessageSquare className="h-4 w-4 text-primary" /> Text
+        </a>
+        <Link href={`/quote?city=${encodeURIComponent(cityName)}`} className="flex items-center justify-center gap-1.5 bg-primary px-2 text-center text-primary-foreground">
+          <ArrowRight className="h-4 w-4" /> Quote
+        </Link>
       </div>
     </div>
   );

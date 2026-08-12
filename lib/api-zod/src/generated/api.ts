@@ -950,7 +950,7 @@ export const ListTestimonialsResponse = zod.array(ListTestimonialsResponseItem)
  * @summary Record a public conversion event
  */
 export const CreateAnalyticsEventBody = zod.object({
-  "eventName": zod.enum(['page_view', 'quote_started', 'quote_submitted', 'phone_click', 'whatsapp_click', 'portfolio_view']),
+  "eventName": zod.enum(['page_view', 'quote_started', 'quote_submitted', 'phone_click', 'sms_click', 'whatsapp_click', 'portfolio_view']),
   "pagePath": zod.string().optional(),
   "source": zod.string().optional(),
   "metadata": zod.record(zod.string(), zod.unknown()).optional()

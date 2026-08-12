@@ -1,10 +1,11 @@
 import { useGetAnalyticsSummary } from "@workspace/api-client-react";
-import { BarChart3, Eye, FileText, MessageCircle, Phone, Send } from "lucide-react";
+import { BarChart3, Eye, FileText, MessageCircle, MessageSquare, Phone, Send } from "lucide-react";
 
 const METRICS = [
   { key: "quote_submitted", label: "Quote submissions", icon: Send, color: "text-green-500" },
   { key: "quote_started", label: "Quote starts", icon: FileText, color: "text-primary" },
   { key: "phone_click", label: "Phone clicks", icon: Phone, color: "text-blue-400" },
+  { key: "sms_click", label: "SMS clicks", icon: MessageSquare, color: "text-cyan-400" },
   { key: "whatsapp_click", label: "WhatsApp clicks", icon: MessageCircle, color: "text-[#25D366]" },
   { key: "portfolio_view", label: "Portfolio views", icon: Eye, color: "text-violet-400" },
   { key: "page_view", label: "Page views", icon: BarChart3, color: "text-muted-foreground" },

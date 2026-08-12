@@ -7,7 +7,7 @@ import { z } from "zod";
 const router: IRouter = Router();
 
 const AnalyticsEventBody = z.object({
-  eventName: z.enum(["page_view", "quote_started", "quote_submitted", "phone_click", "whatsapp_click", "portfolio_view"]),
+  eventName: z.enum(["page_view", "quote_started", "quote_submitted", "phone_click", "sms_click", "whatsapp_click", "portfolio_view"]),
   pagePath: z.string().max(300).optional(),
   source: z.string().max(100).optional(),
   metadata: z.record(z.union([z.string(), z.number(), z.boolean(), z.null()])).optional(),

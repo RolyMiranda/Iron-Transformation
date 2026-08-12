@@ -10,6 +10,7 @@ import {
   Compass,
   Hammer,
   MapPin,
+  MessageSquare,
   Phone,
   Ruler,
   ShieldCheck,
@@ -78,7 +79,6 @@ export interface ServiceBusinessProfile {
   serviceArea: string;
   businessHours: string;
   email: string;
-  whatsappNumber?: string;
   responseTime?: string;
   licensedLabel?: string;
 }
@@ -99,7 +99,6 @@ export interface ServiceLandingPageProps {
   businessProfile: ServiceBusinessProfile;
   sourceSlug: string;
   onSubmit?: (lead: ServiceQuoteLead) => void | Promise<void>;
-  onWhatsAppClick?: (source: string) => void;
   onPhoneClick?: (source: string) => void;
 }
 
@@ -147,12 +146,14 @@ function ArrowButton({
   onClick,
   secondary = false,
   testId,
+  icon: Icon = ArrowRight,
 }: {
   href?: string;
   children: React.ReactNode;
   onClick?: () => void;
   secondary?: boolean;
   testId: string;
+  icon?: LucideIcon;
 }) {
   const className = `group inline-flex min-h-14 items-center justify-center gap-3 border px-7 text-center text-[11px] font-bold uppercase tracking-[0.18em] transition-all duration-300 ${
     secondary
@@ -162,7 +163,7 @@ function ArrowButton({
   const content = (
     <>
       <span>{children}</span>
-      <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" />
+      <Icon className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" />
     </>
   );
 
@@ -187,7 +188,6 @@ export default function ServiceLandingPage({
   businessProfile,
   sourceSlug,
   onSubmit,
-  onWhatsAppClick,
   onPhoneClick,
 }: ServiceLandingPageProps) {
   const { t, i18n } = useTranslation();
@@ -207,7 +207,13 @@ export default function ServiceLandingPage({
     formIntro: isSpanish
       ? "Cuéntanos dónde está el proyecto y qué imaginas. Una persona real del estudio te responderá con los próximos pasos."
       : "Tell us where the project is and what you are imagining. A real person from the studio will follow up with useful next steps.",
-    whatsapp: isSpanish ? "¿Prefieres WhatsApp? Envía una foto" : "Prefer WhatsApp? Send a photo",
+    callEstimate: isSpanish ? "Llama para una cotización gratis" : "Call for a free estimate",
+    textPhotos: isSpanish ? "Envíanos fotos por mensaje" : "Text us photos",
+    textPhotosShort: isSpanish ? "Enviar fotos por SMS" : "Text us photos",
+    quoteOnline: isSpanish ? "Solicitar cotización online" : "Get a quote online",
+    mobileCall: isSpanish ? "Llamar" : "Call",
+    mobileText: isSpanish ? "Texto" : "Text",
+    mobileQuote: isSpanish ? "Cotizar" : "Quote",
     projectBrief: isSpanish ? "Resumen del proyecto" : "Project brief",
     projectBriefSub: isSpanish ? "Sin presión. Un buen lugar para comenzar." : "No pressure. Just a good place to begin.",
     name: isSpanish ? "Nombre" : "Name",
@@ -227,8 +233,6 @@ export default function ServiceLandingPage({
     finalKicker: isSpanish ? "El siguiente detalle importa" : "The next detail matters",
     finalTitle: isSpanish ? "Un buen trabajo de hierro comienza con una buena conversación." : "Good ironwork starts with a good conversation.",
     call: isSpanish ? "Llamar" : "Call",
-    whatsappShort: isSpanish ? "Escríbenos por WhatsApp" : "WhatsApp us",
-    mobileCall: isSpanish ? "Llama para una cotización gratis" : "Call for a free quote",
   };
   const [selectedProject, setSelectedProject] = useState<ServiceProject | null>(null);
   const [openFaq, setOpenFaq] = useState<number | null>(null);
@@ -252,9 +256,8 @@ export default function ServiceLandingPage({
   const process = config.process?.length ? config.process : FALLBACK_PROCESS;
   const areas = config.serviceAreas?.length ? config.serviceAreas : FALLBACK_AREAS;
   const phoneHref = `tel:${businessProfile.businessPhone.replace(/[^\d+]/g, "")}`;
-  const whatsappDigits = (businessProfile.whatsappNumber || businessProfile.businessPhone).replace(/\D/g, "");
-  const whatsappHref = `https://wa.me/${whatsappDigits}?text=${encodeURIComponent(
-    `Hello, I am interested in ${config.title}.`,
+  const smsHref = `sms:${businessProfile.businessPhone.replace(/[^\d+]/g, "")}?body=${encodeURIComponent(
+    `Hi, I am interested in ${config.title}. I would like to send photos of my project.`,
   )}`;
   const pageCanonical = `${businessProfile.siteUrl.replace(/\/$/, "")}/${sourceSlug.replace(/^\/+/, "")}`;
 
@@ -270,9 +273,8 @@ export default function ServiceLandingPage({
     onPhoneClick?.(sourceSlug);
   };
 
-  const handleWhatsAppClick = () => {
-    trackEvent("whatsapp_click", { page_source: sourceSlug, service: config.slug });
-    onWhatsAppClick?.(sourceSlug);
+  const handleSmsClick = () => {
+    trackEvent("sms_click", { page_source: sourceSlug, service: config.slug });
   };
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
@@ -320,16 +322,26 @@ export default function ServiceLandingPage({
               </p>
               <div className="mt-9 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
                 <ArrowButton
-                  href="#request-estimate"
+                  href={phoneHref}
                   testId="link-service-request-estimate"
+                  onClick={handlePhoneClick}
+                  icon={Phone}
+                >
+                  {labels.callEstimate}
+                </ArrowButton>
+                <ArrowButton
+                  href="#request-estimate"
+                  secondary
+                  testId="link-service-request-estimate-online"
                   onClick={() => trackEvent("quote_started", { page_source: sourceSlug, service: config.slug })}
                 >
-                  {config.primaryCtaLabel ?? t("serviceLanding.requestEstimate", { defaultValue: "Get a Free Quote" })}
-                </ArrowButton>
-                <ArrowButton href="/portfolio" secondary testId="link-service-view-work">
-                  {config.secondaryCtaLabel ?? t("serviceLanding.viewWork", { defaultValue: "View recent work" })}
+                  {labels.quoteOnline}
                 </ArrowButton>
               </div>
+              <Link href="/portfolio" className="group mt-5 inline-flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.18em] text-primary" data-testid="link-service-view-work">
+                {config.secondaryCtaLabel ?? t("serviceLanding.viewWork", { defaultValue: "View recent work" })}
+                <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-1" />
+              </Link>
               <div className="mt-8 flex flex-wrap gap-x-5 gap-y-3 text-[10px] font-bold uppercase tracking-[0.16em] text-muted-foreground">
                 <span className="inline-flex items-center gap-2" data-testid="text-service-licensed">
                   <ShieldCheck className="h-4 w-4 text-primary" />
@@ -574,10 +586,19 @@ export default function ServiceLandingPage({
               <p className="mt-7 max-w-sm text-sm leading-7 text-muted-foreground">
                 {labels.formIntro}
               </p>
-              <a href={whatsappHref} target="_blank" rel="noopener noreferrer" onClick={handleWhatsAppClick} className="mt-9 inline-flex items-center gap-3 border-b border-primary/50 pb-2 text-[11px] font-bold uppercase tracking-[0.16em] text-primary transition-colors hover:border-primary hover:text-foreground" data-testid="link-service-whatsapp">
-                <span className="flex h-7 w-7 items-center justify-center border border-primary text-[10px]">WA</span>
-                {labels.whatsapp}
-              </a>
+              <div className="mt-9 border border-primary/30 bg-primary/5 p-5" data-testid="card-service-direct-contact">
+                <div className="text-[10px] font-bold uppercase tracking-[0.2em] text-primary">
+                  {isSpanish ? "¿Quieres hablar con el estudio?" : "Want to talk to the studio?"}
+                </div>
+                <a href={phoneHref} onClick={handlePhoneClick} className="mt-3 flex items-center gap-3 font-display text-2xl font-bold tracking-tight transition-colors hover:text-primary" data-testid="link-service-form-phone">
+                  <Phone className="h-5 w-5 text-primary" />
+                  {businessProfile.businessPhone}
+                </a>
+                <a href={smsHref} onClick={handleSmsClick} className="mt-3 inline-flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.16em] text-muted-foreground transition-colors hover:text-primary" data-testid="link-service-form-sms">
+                  <MessageSquare className="h-3.5 w-3.5 text-primary" />
+                  {labels.textPhotos}
+                </a>
+              </div>
             </div>
 
             <div className="relative">
@@ -680,22 +701,27 @@ export default function ServiceLandingPage({
             <a href={phoneHref} onClick={handlePhoneClick} className="group inline-flex min-h-14 items-center justify-center gap-3 border border-primary-foreground/50 px-6 text-[11px] font-bold uppercase tracking-[0.16em] transition-colors hover:bg-primary-foreground hover:text-primary" data-testid="link-service-final-phone">
               <Phone className="h-4 w-4" /> {labels.call} {businessProfile.businessPhone}
             </a>
-            <a href={whatsappHref} target="_blank" rel="noopener noreferrer" onClick={handleWhatsAppClick} className="group inline-flex min-h-14 items-center justify-center gap-3 bg-primary-foreground px-6 text-[11px] font-bold uppercase tracking-[0.16em] text-primary transition-colors hover:bg-primary-foreground/90" data-testid="link-service-final-whatsapp">
-              {labels.whatsappShort} <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
+            <a href={smsHref} onClick={handleSmsClick} className="group inline-flex min-h-14 items-center justify-center gap-3 bg-primary-foreground px-6 text-[11px] font-bold uppercase tracking-[0.16em] text-primary transition-colors hover:bg-primary-foreground/90" data-testid="link-service-final-sms">
+              <MessageSquare className="h-4 w-4" /> {labels.textPhotosShort} <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
             </a>
           </div>
         </div>
       </section>
 
-      <a
-        href={phoneHref}
-        onClick={handlePhoneClick}
-        className="fixed bottom-0 left-0 right-0 z-40 flex min-h-14 items-center justify-center gap-3 border-t border-primary-foreground/20 bg-foreground px-5 text-[11px] font-bold uppercase tracking-[0.18em] text-background shadow-2xl md:hidden"
-        data-testid="link-service-mobile-call"
+      <div
+        className="fixed bottom-0 left-0 right-0 z-40 grid min-h-16 grid-cols-3 border-t border-primary-foreground/20 bg-foreground text-[10px] font-bold uppercase tracking-[0.12em] text-background shadow-2xl md:hidden"
+        data-testid="bar-service-mobile-contact"
       >
-        <Phone className="h-4 w-4 text-primary" />
-        {labels.mobileCall}
-      </a>
+        <a href={phoneHref} onClick={handlePhoneClick} className="flex items-center justify-center gap-1.5 border-r border-background/20 px-2 text-center">
+          <Phone className="h-4 w-4 text-primary" /> {labels.mobileCall}
+        </a>
+        <a href={smsHref} onClick={handleSmsClick} className="flex items-center justify-center gap-1.5 border-r border-background/20 px-2 text-center">
+          <MessageSquare className="h-4 w-4 text-primary" /> {labels.mobileText}
+        </a>
+        <a href="#request-estimate" onClick={() => trackEvent("quote_started", { page_source: sourceSlug, service: config.slug })} className="flex items-center justify-center gap-1.5 bg-primary px-2 text-center text-primary-foreground">
+          <ArrowRight className="h-4 w-4" /> {labels.mobileQuote}
+        </a>
+      </div>
 
       {selectedProject && (
         <div className="fixed inset-0 z-[70] flex items-center justify-center bg-background/90 p-5 backdrop-blur-sm md:p-10" role="dialog" aria-modal="true" aria-label={selectedProject.title} data-testid="dialog-service-project">
