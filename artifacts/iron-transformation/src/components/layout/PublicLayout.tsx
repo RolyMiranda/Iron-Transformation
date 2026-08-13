@@ -168,9 +168,8 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
   const navLinks = [
     { href: "/", label: t("nav.home") },
     { href: "/about", label: t("nav.about") },
-    { href: "/catalog", label: t("nav.projects") },
+    { href: "/portfolio", label: t("nav.projects") },
     ...(shopEnabled ? [{ href: "/shop", label: t("nav.shop") }] : []),
-    { href: "/portfolio", label: t("nav.portfolio") },
     { href: "/help", label: t("nav.help") },
   ];
   const serviceLinks = [
@@ -449,9 +448,8 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
               <ul className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm text-muted-foreground">
                 <li><Link href="/" className="hover:text-primary transition-colors">{t("nav.home")}</Link></li>
                 <li><Link href="/about" className="hover:text-primary transition-colors">{t("nav.about")}</Link></li>
-                <li><Link href="/catalog" className="hover:text-primary transition-colors">{t("nav.projects")}</Link></li>
+                <li><Link href="/portfolio" className="hover:text-primary transition-colors">{t("nav.projects")}</Link></li>
                 {shopEnabled && <li><Link href="/shop" className="hover:text-primary transition-colors">{t("nav.shop")}</Link></li>}
-                <li><Link href="/portfolio" className="hover:text-primary transition-colors">{t("nav.portfolio")}</Link></li>
                 <li><Link href="/gates" className="hover:text-primary transition-colors">{t("nav.services_gates")}</Link></li>
                 <li><Link href="/fencing" className="hover:text-primary transition-colors">{t("nav.services_fencing")}</Link></li>
                 <li><Link href="/railings" className="hover:text-primary transition-colors">{t("nav.services_railings")}</Link></li>

@@ -497,17 +497,19 @@ export default function ServiceLandingPage({
               {heroProject && (
                 <Link
                   href={config.portfolioHref ?? "/portfolio"}
-                  className="group relative min-h-[24rem] overflow-hidden text-left md:col-span-7 md:row-span-4 md:min-h-0"
+                  className="group flex min-h-[24rem] flex-col overflow-hidden border border-border bg-foreground text-left md:col-span-7 md:row-span-4 md:min-h-0"
                   data-testid={`link-project-${heroProject.id}`}
                 >
-                  <img src={heroProject.imageUrl} alt={heroProject.alt ?? heroProject.title} className="h-full w-full object-cover grayscale-[22%] transition-transform duration-700 group-hover:scale-105 group-hover:grayscale-0" data-testid={`img-project-${heroProject.id}`} />
-                  <div className="absolute inset-0 bg-gradient-to-t from-background/90 via-background/5 to-transparent" />
-                  <div className="absolute bottom-0 left-0 right-0 p-6 md:p-8">
-                    <div className="text-[9px] font-bold uppercase tracking-[0.2em] text-primary">{heroProject.type ?? config.eyebrow}</div>
-                    <div className="mt-2 font-display text-2xl font-bold uppercase tracking-tight md:text-3xl">{heroProject.title}</div>
-                    {heroProject.location && <div className="mt-2 flex items-center gap-1.5 text-xs text-white/70"><MapPin className="h-3.5 w-3.5 text-primary" />{heroProject.location}</div>}
+                  <div className="min-h-0 flex-1 overflow-hidden">
+                    <img src={heroProject.imageUrl} alt={heroProject.alt ?? heroProject.title} className="h-full w-full object-cover grayscale-[22%] transition-transform duration-700 group-hover:scale-105 group-hover:grayscale-0" data-testid={`img-project-${heroProject.id}`} />
                   </div>
-                  <span className="absolute right-5 top-5 flex h-11 w-11 items-center justify-center border border-white/40 bg-background/30 text-white opacity-0 backdrop-blur-sm transition-opacity duration-300 group-hover:opacity-100">
+                  <div className="shrink-0 bg-foreground p-6 text-background md:p-8">
+                    <div className="text-[9px] font-bold uppercase tracking-[0.2em] text-primary">{heroProject.type ?? config.eyebrow}</div>
+                    <div className="mt-2 font-display text-2xl font-bold uppercase leading-tight tracking-tight md:text-3xl">{heroProject.title}</div>
+                    {heroProject.description && <p className="mt-3 max-w-2xl text-sm leading-6 text-background/80">{heroProject.description}</p>}
+                    {heroProject.location && <div className="mt-3 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-background/75"><MapPin className="h-3.5 w-3.5 text-primary" />{heroProject.location}</div>}
+                  </div>
+                  <span className="absolute right-5 top-5 flex h-11 w-11 items-center justify-center border border-white/60 bg-foreground/75 text-background opacity-0 backdrop-blur-sm transition-opacity duration-300 group-hover:opacity-100">
                     <ArrowDownRight className="h-5 w-5" />
                   </span>
                 </Link>
@@ -516,17 +518,18 @@ export default function ServiceLandingPage({
                 <Link
                   href={config.portfolioHref ?? "/portfolio"}
                   key={project.id}
-                  className={`group relative min-h-[15rem] overflow-hidden text-left md:min-h-0 ${
+                  className={`group flex min-h-[15rem] flex-col overflow-hidden border border-border bg-foreground text-left md:min-h-0 ${
                     index === 0 ? "md:col-span-5 md:row-span-2" : index === 1 ? "md:col-span-5 md:row-span-2" : "md:col-span-4 md:row-span-2"
                   }`}
                   data-testid={`link-project-${project.id}`}
                 >
-                  <img src={project.imageUrl} alt={project.alt ?? project.title} className="h-full w-full object-cover grayscale-[28%] transition-transform duration-700 group-hover:scale-105 group-hover:grayscale-0" data-testid={`img-project-${project.id}`} />
-                  <div className="absolute inset-0 bg-gradient-to-t from-background/85 to-transparent opacity-80" />
-                  <div className="absolute bottom-0 left-0 right-0 p-5">
-                    <div className="font-display text-lg font-bold uppercase tracking-tight">{project.title}</div>
-                    {project.description && <p className="mt-1 line-clamp-2 max-w-sm text-[11px] leading-4 text-white/70">{project.description}</p>}
-                    {project.location && <div className="mt-1 text-[10px] uppercase tracking-widest text-white/65">{project.location}</div>}
+                  <div className="min-h-0 flex-1 overflow-hidden">
+                    <img src={project.imageUrl} alt={project.alt ?? project.title} className="h-full w-full object-cover grayscale-[28%] transition-transform duration-700 group-hover:scale-105 group-hover:grayscale-0" data-testid={`img-project-${project.id}`} />
+                  </div>
+                  <div className="shrink-0 bg-foreground p-5 text-background">
+                    <div className="font-display text-lg font-bold leading-tight tracking-tight">{project.title}</div>
+                    {project.description && <p className="mt-2 line-clamp-2 max-w-sm text-xs leading-5 text-background/80">{project.description}</p>}
+                    {project.location && <div className="mt-2 text-[10px] font-semibold uppercase tracking-widest text-background/75">{project.location}</div>}
                   </div>
                 </Link>
               ))}

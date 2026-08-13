@@ -308,7 +308,6 @@ export default function Home() {
               <Link key={svc.slug} href={svc.href} className={`group relative overflow-hidden border border-border bg-card flex flex-col ${i === 0 ? "md:col-span-2 lg:col-span-1" : ""}`}>
                 <div className="relative h-56 overflow-hidden">
                   <img src={svc.img} alt={t(svc.titleKey)} className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105 grayscale-[20%] group-hover:grayscale-0" />
-                  <div className="absolute inset-0 bg-gradient-to-t from-background/80 to-transparent" />
                   <div className="absolute top-4 left-4 px-3 py-1 border border-primary/40 bg-primary/10 text-primary text-xs font-bold uppercase tracking-widest">{t(svc.shortKey)}</div>
                 </div>
                 <div className="p-6 flex flex-col flex-1">
@@ -341,16 +340,17 @@ export default function Home() {
             {isShopProductsLoading ? (
               [1, 2, 3].map((i) => <div key={i} className="aspect-[4/5] bg-secondary animate-pulse" />)
             ) : homeShopProducts?.slice(0, 3).map((product) => (
-                <Link key={product.id} href={productPath(product)} className="group block relative overflow-hidden bg-secondary aspect-[4/5] border border-border">
-                  {product.imageUrls?.[0] && (
-                    <img src={product.imageUrls[0]} alt={product.name} className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-105 opacity-80 group-hover:opacity-100 grayscale-[20%] group-hover:grayscale-0" />
-                  )}
-                  <div className="absolute inset-0 bg-gradient-to-t from-background via-background/20 to-transparent opacity-80" />
-                  <div className="absolute bottom-0 left-0 w-full p-8 translate-y-4 group-hover:translate-y-0 transition-transform duration-500">
+                <Link key={product.id} href={productPath(product)} className="group flex flex-col overflow-hidden border border-border bg-card">
+                  <div className="relative aspect-[4/5] overflow-hidden bg-secondary">
+                    {product.imageUrls?.[0] && (
+                      <img src={product.imageUrls[0]} alt={product.name} className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-105 grayscale-[20%] group-hover:grayscale-0" />
+                    )}
+                  </div>
+                  <div className="flex flex-1 flex-col bg-card p-6">
                     <div className="text-primary text-xs font-bold uppercase tracking-widest mb-3">{product.category}</div>
-                    <h3 className="text-2xl font-display font-bold uppercase tracking-tight mb-2">{product.name}</h3>
-                    <div className="opacity-0 group-hover:opacity-100 transition-opacity duration-500 delay-100 flex items-center gap-2 text-sm text-muted-foreground mt-4 uppercase tracking-wider">
-                      {t("home.feat_view")} <ArrowRight className="w-4 h-4" />
+                    <h3 className="text-2xl font-display font-bold uppercase leading-tight tracking-tight">{product.name}</h3>
+                    <div className="mt-auto flex items-center gap-2 pt-6 text-sm font-bold uppercase tracking-wider text-primary">
+                      {t("home.feat_view")} <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
                     </div>
                   </div>
                 </Link>
