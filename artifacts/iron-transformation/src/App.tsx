@@ -1,8 +1,9 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { useEffect, useState } from 'react';
 import { Toaster } from '@/components/ui/toaster';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import NotFound from '@/pages/not-found';
-import { Route, Switch, Router as WouterRouter } from 'wouter';
+import { Route, Switch, Router as WouterRouter, useLocation } from 'wouter';
 
 import { CartProvider } from '@/context/CartContext';
 
@@ -38,6 +39,7 @@ import AdminConnections from '@/pages/admin/AdminConnections';
 import AdminRedirects from '@/pages/admin/AdminRedirects';
 import AdminEmailMarketing from '@/pages/admin/AdminEmailMarketing';
 import AdminCompletedProjects from '@/pages/admin/AdminCompletedProjects';
+import AdminMaintenance from '@/pages/admin/AdminMaintenance';
 import ReviewPage from '@/pages/ReviewPage';
 import CityServicePage from '@/pages/CityServicePage';
 import About from '@/pages/About';
@@ -49,6 +51,7 @@ import ShopAvailabilityGate from '@/components/ShopAvailabilityGate';
 import BrandLoader from '@/components/BrandLoader';
 import CookieConsent from '@/components/CookieConsent';
 import CallIntentModal from '@/components/CallIntentModal';
+import MaintenancePage from '@/pages/MaintenancePage';
 
 const queryClient = new QueryClient();
 
@@ -111,6 +114,9 @@ function Router() {
       </Route>
       <Route path="/admin/completed-projects">
         {() => <LayoutWrapper path="/admin"><AdminCompletedProjects /></LayoutWrapper>}
+      </Route>
+      <Route path="/admin/maintenance">
+        {() => <LayoutWrapper path="/admin"><AdminMaintenance /></LayoutWrapper>}
       </Route>
       {/* Admin login — standalone (no admin sidebar, no auth check) */}
       <Route path="/admin/login">
@@ -210,15 +216,60 @@ function Router() {
   );
 }
 
+type MaintenanceStatus = {
+  enabled: boolean;
+  message: string;
+};
+
+function MaintenanceGate({ children }: { children: React.ReactNode }) {
+  const [location] = useLocation();
+  const [status, setStatus] = useState<MaintenanceStatus | null>(null);
+  const isAdmin = location === "/admin" || location.startsWith("/admin/");
+  const BASE = import.meta.env.BASE_URL?.replace(/\/$/, "") || "";
+
+  useEffect(() => {
+    let cancelled = false;
+    setStatus(null);
+    fetch(`${BASE}/api/maintenance/status`, { credentials: "include" })
+      .then(async (response) => {
+        if (!response.ok) throw new Error("Maintenance status unavailable");
+        return response.json() as Promise<MaintenanceStatus>;
+      })
+      .then((data) => {
+        if (!cancelled) setStatus({ enabled: Boolean(data.enabled), message: data.message });
+      })
+      .catch(() => {
+        // If the status endpoint is unavailable, keep the public site visible
+        // rather than taking it offline because of a transient read failure.
+        if (!cancelled) setStatus({ enabled: false, message: "" });
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [BASE, isAdmin]);
+
+  if (!isAdmin && status === null) {
+    return <MaintenancePage loading />;
+  }
+
+  if (!isAdmin && status?.enabled) {
+    return <MaintenancePage message={status.message} />;
+  }
+
+  return <>{children}</>;
+}
+
 function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <CartProvider>
         <TooltipProvider>
           <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, '')}>
-            <Router />
-            <CookieConsent />
-            <CallIntentModal />
+            <MaintenanceGate>
+              <Router />
+              <CookieConsent />
+              <CallIntentModal />
+            </MaintenanceGate>
           </WouterRouter>
           <Toaster />
         </TooltipProvider>
