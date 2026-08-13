@@ -64,6 +64,7 @@ export interface ServiceLandingConfig {
 export interface ServiceProject {
   id: string | number;
   title: string;
+  href?: string;
   imageUrl: string;
   alt?: string;
   location?: string;
@@ -157,7 +158,6 @@ export default function ServiceLandingPage({
     response: isSpanish ? "Respondemos en 24 horas" : "Replies within 24 hours",
     measured: isSpanish ? "Medido en Florida" : "Measured in Florida",
     selectedWork: isSpanish ? "Proyectos seleccionados" : "Selected work",
-    allProjects: isSpanish ? "Ver el portfolio completo" : "See the full portfolio",
     processMarker: isSpanish ? "Cómo toma forma" : "How it takes shape",
     processIntro: isSpanish
       ? "Un proceso claro mantiene el trabajo personal, los detalles precisos y la instalación tranquila."
@@ -367,8 +367,8 @@ export default function ServiceLandingPage({
                     {heroProject.location && <div className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-widest text-background/70"><MapPin className="h-3.5 w-3.5 text-primary" />{heroProject.location}</div>}
                   </div>
                   {heroProject.description && <p className="mt-3 max-w-xl text-sm leading-6 text-background/75">{heroProject.description}</p>}
-                  <Link href={config.portfolioHref ?? "/portfolio"} className="group mt-5 inline-flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.17em] text-primary" data-testid="link-service-view-work">
-                    {config.secondaryCtaLabel ?? labels.workCta} <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-1" />
+                   <Link href={heroProject.href ?? "/portfolio"} className="group mt-5 inline-flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.17em] text-primary" data-testid="link-service-view-work">
+                     {labels.viewProject} <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-1" />
                   </Link>
                 </div>
               )}
@@ -415,7 +415,7 @@ export default function ServiceLandingPage({
         </div>
       </section>
 
-      <section className="bg-background py-20 md:py-28" data-testid="section-service-projects">
+       <section id="projects" className="scroll-mt-24 bg-background py-20 md:py-28" data-testid="section-service-projects">
         <div className="container mx-auto px-6 md:px-12">
           <div className="mb-10 flex flex-col justify-between gap-5 border-b border-border pb-8 md:mb-12 md:flex-row md:items-end">
             <div>
@@ -423,15 +423,17 @@ export default function ServiceLandingPage({
               <h2 className="text-5xl font-display font-bold uppercase leading-[0.88] tracking-[-0.06em] md:text-7xl" data-testid="text-service-projects-title">{labels.projectsTitle}<br /><span className="text-primary">{labels.projectsTitleAccent}</span></h2>
               <p className="mt-5 max-w-lg text-sm leading-6 text-muted-foreground">{labels.workIntro}</p>
             </div>
-            <Link href={config.portfolioHref ?? "/portfolio"} className="group inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.18em] text-primary" data-testid="link-service-all-projects">{labels.allProjects}<ArrowUpRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1 group-hover:-translate-y-1" /></Link>
+             <div className="inline-flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">
+               {projects.length} {isSpanish ? "proyectos reales" : "real projects"}
+             </div>
           </div>
           {projects.length ? (
             <div className="grid gap-4 md:grid-cols-12">
-              {[heroProject, ...galleryProjects.slice(0, 4)].filter(Boolean).map((project, index) => {
+              {[heroProject, ...galleryProjects].filter(Boolean).map((project, index) => {
                 if (!project) return null;
                 const featured = index === 0;
                 return (
-                  <Link key={project.id} href={config.portfolioHref ?? "/portfolio"} className={`group flex flex-col overflow-hidden border border-border bg-card text-left transition-shadow duration-300 hover:shadow-[8px_8px_0_hsl(var(--primary)/.18)] ${featured ? "md:col-span-7" : "md:col-span-5"}`} data-testid={`link-project-${project.id}`}>
+                   <Link key={project.id} href={project.href ?? "/portfolio"} className={`group flex flex-col overflow-hidden border border-border bg-card text-left transition-shadow duration-300 hover:shadow-[8px_8px_0_hsl(var(--primary)/.18)] ${featured ? "md:col-span-7" : index === 1 ? "md:col-span-5" : "md:col-span-6"}`} data-testid={`link-project-${project.id}`}>
                     <div className={`${featured ? "aspect-[1.35] md:aspect-[1.18]" : "aspect-[1.28]"} overflow-hidden bg-secondary`}>
                       <img src={project.imageUrl} alt={project.alt ?? project.title} className="h-full w-full object-cover grayscale-[20%] transition-transform duration-700 group-hover:scale-105 group-hover:grayscale-0" data-testid={`img-project-${project.id}`} />
                     </div>

@@ -17,6 +17,7 @@ import ServiceLandingPage, {
 } from "@/components/ServiceLandingPage";
 import { useSEO } from "@/hooks/useSEO";
 import { localizedText } from "@/lib/localizedText";
+import { projectPath } from "@/lib/seoPaths";
 
 const BASE = import.meta.env.BASE_URL?.replace(/\/$/, "") || "";
 
@@ -305,15 +306,16 @@ function ServiceLandingRoute() {
 
   const projects = useMemo<ServiceProject[]>(() => {
     const matches = portfolio.filter((project) => project.collectionSlugs?.includes(config.slug));
-    return matches.slice(0, config.slug === "iron-doors" ? 8 : 6).map((project) => ({
+    return matches.map((project) => ({
       id: project.id,
       title: project.title,
+      href: projectPath(project),
       imageUrl: project.afterImages?.[0] ?? project.beforeImages?.[0] ?? "",
       alt: `${project.title} custom ${config.slug.replace("-", " ")}`,
-      location: project.city,
+      location: project.city === "Multiple Florida locations" ? undefined : project.city,
       type: project.type,
-       description: localizedText(project.description, spanish ? "es" : "en") || undefined,
-       featured: true,
+      description: localizedText(project.description, spanish ? "es" : "en") || undefined,
+      featured: matches.indexOf(project) === 0,
     })).filter((project) => project.imageUrl);
   }, [config.slug, portfolio, spanish]);
 

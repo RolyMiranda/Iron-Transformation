@@ -258,7 +258,7 @@ export default function QuoteConfigurator() {
               className="flex-1 inline-flex items-center justify-center bg-primary hover:bg-primary/90 text-primary-foreground h-12 px-8 rounded-none uppercase tracking-widest font-bold text-xs">
               {t("quote.btn_return_home")}
             </button>
-            <button onClick={() => setLocation(isIronDoorsQuote ? "/iron-doors/portfolio" : isIronGatesQuote ? "/gates/portfolio" : "/portfolio")}
+            <button onClick={() => setLocation(isIronDoorsQuote ? "/iron-doors#projects" : isIronGatesQuote ? "/gates#projects" : "/portfolio")}
               className="flex-1 inline-flex items-center justify-center border border-border hover:border-primary text-foreground h-12 px-8 rounded-none uppercase tracking-widest font-bold text-xs transition-colors">
               {t("quote.btn_view_work")}
             </button>

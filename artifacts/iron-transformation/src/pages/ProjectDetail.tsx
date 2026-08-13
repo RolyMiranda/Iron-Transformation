@@ -15,6 +15,7 @@ export default function ProjectDetail() {
   const { t, i18n } = useTranslation();
   const language = i18n.language?.startsWith("es") ? "es" : "en";
   const localizedDescription = localizedText(project?.description, language);
+  const displayCity = project?.city === "Multiple Florida locations" ? undefined : project?.city;
 
   useEffect(() => {
     if (project) trackEvent("portfolio_view", { projectId: project.id, city: project.city });
@@ -25,14 +26,14 @@ export default function ProjectDetail() {
   }, [project?.slug, setLocation, slug]);
 
   useSEO({
-    title: project?.mapSeoTitle ?? (project ? `${project.title} – ${project.type} in ${project.city}` : "Ironwork Case Study"),
-    description: project?.mapSeoDescription ?? localizedDescription ?? `See the before and after transformation for ${project?.title ?? "this custom ironwork project"} in ${project?.city ?? "Florida"}.`,
+    title: project?.mapSeoTitle ?? (project ? `${project.title} – ${project.type}${displayCity ? ` in ${displayCity}` : " in Florida"}` : "Ironwork Case Study"),
+    description: project?.mapSeoDescription ?? localizedDescription ?? `See the before and after transformation for ${project?.title ?? "this custom ironwork project"} in ${displayCity ?? "Florida"}.`,
     seoSlug: project?.slug ? `portfolio/${project.slug}` : slug ? `portfolio/${slug}` : undefined,
   });
 
   useEffect(() => {
     if (!project) return;
-    const publicLocation = [project.mapNeighborhood, project.city, project.mapPostalCodePartial]
+    const publicLocation = [project.mapNeighborhood, displayCity, project.mapPostalCodePartial]
       .filter(Boolean)
       .join(", ");
     const mapsUrl = project.googleMapsUrl
@@ -46,23 +47,27 @@ export default function ProjectDetail() {
        description: project.mapSeoDescription || localizedDescription || undefined,
       url: window.location.href,
       image: project.afterImages?.length ? project.afterImages : undefined,
-      about: {
+       about: {
         "@type": "Service",
         name: project.type,
-        areaServed: { "@type": "City", name: project.city },
+         areaServed: displayCity
+           ? { "@type": "City", name: displayCity }
+           : { "@type": "AdministrativeArea", name: "Florida" },
         material: project.material,
       },
-      location: {
-        "@type": "Place",
-        name: project.mapAddress || project.city,
-        address: {
-          "@type": "PostalAddress",
-          addressLocality: project.city,
-           ...(project.mapNeighborhood ? { addressSubLocality: project.mapNeighborhood } : {}),
-          addressRegion: "FL",
-          addressCountry: "US",
-        },
-      },
+       ...(displayCity ? {
+         location: {
+           "@type": "Place",
+           name: project.mapAddress || displayCity,
+           address: {
+             "@type": "PostalAddress",
+             addressLocality: displayCity,
+              ...(project.mapNeighborhood ? { addressSubLocality: project.mapNeighborhood } : {}),
+             addressRegion: "FL",
+             addressCountry: "US",
+           },
+         },
+       } : {}),
       ...(mapsUrl ? { sameAs: mapsUrl } : {}),
     };
     const script = document.createElement("script");
@@ -86,15 +91,15 @@ export default function ProjectDetail() {
   const isRailingProject = project.collectionSlugs?.includes("railings") ?? false;
   const isFencingProject = project.collectionSlugs?.includes("fencing") ?? false;
   const portfolioHref = isGateProject
-    ? "/gates/portfolio"
+    ? "/gates#projects"
     : isEntranceProject
-      ? "/iron-doors/portfolio"
+      ? "/iron-doors#projects"
       : isStairProject
-        ? "/stairs/portfolio"
+        ? "/stairs#projects"
         : isRailingProject
-          ? "/railings/portfolio"
+          ? "/railings#projects"
           : isFencingProject
-            ? "/fencing/portfolio"
+            ? "/fencing#projects"
           : "/portfolio";
   const quoteService = isGateProject ? "gates" : isEntranceProject ? "iron-doors" : isStairProject ? "stairs" : isRailingProject ? "railings" : isFencingProject ? "fencing" : "ironwork";
   const galleryImages = [
@@ -112,8 +117,12 @@ export default function ProjectDetail() {
         <div className="max-w-4xl mb-16">
           <div className="flex items-center gap-4 text-primary text-sm font-bold uppercase tracking-widest mb-6">
             <span>{project.type}</span>
-            <span className="w-1 h-1 bg-primary rounded-full" />
-            <span className="flex items-center gap-1"><MapPin className="w-4 h-4" /> {project.city}</span>
+            {displayCity && (
+              <>
+                <span className="w-1 h-1 bg-primary rounded-full" />
+                <span className="flex items-center gap-1"><MapPin className="w-4 h-4" /> {displayCity}</span>
+              </>
+            )}
           </div>
           <h1 className="text-5xl md:text-7xl font-display font-bold uppercase tracking-tighter mb-8 leading-tight">{project.title}</h1>
           {localizedDescription && (
@@ -167,20 +176,20 @@ export default function ProjectDetail() {
                 </div>
               </Link>
             </div>
-            {(project.mapNeighborhood || project.city || project.mapPostalCodePartial || project.googleMapsUrl) && (
+            {(project.mapNeighborhood || displayCity || project.mapPostalCodePartial || project.googleMapsUrl) && (
               <div className="bg-card border border-border p-8">
                 <h3 className="text-sm font-bold uppercase tracking-widest text-muted-foreground mb-4">Work location</h3>
                 <p className="flex items-start gap-2 text-muted-foreground leading-relaxed">
                   <MapPin className="mt-1 h-4 w-4 shrink-0 text-primary" />
                   <span>
-                    {[project.mapNeighborhood, project.city, project.mapPostalCodePartial && `ZIP ${project.mapPostalCodePartial}`]
+                    {[project.mapNeighborhood, displayCity, project.mapPostalCodePartial && `ZIP ${project.mapPostalCodePartial}`]
                       .filter(Boolean)
                       .join(" · ")}
                   </span>
                 </p>
-                {(project.googleMapsUrl || project.mapNeighborhood || project.city) && (
+                {(project.googleMapsUrl || project.mapNeighborhood || displayCity) && (
                   <a
-                    href={project.googleMapsUrl || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([project.mapNeighborhood, project.city, project.mapPostalCodePartial].filter(Boolean).join(", "))}`}
+                    href={project.googleMapsUrl || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([project.mapNeighborhood, displayCity, project.mapPostalCodePartial].filter(Boolean).join(", "))}`}
                     target="_blank"
                     rel="noreferrer"
                     className="mt-5 inline-flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-primary hover:underline"

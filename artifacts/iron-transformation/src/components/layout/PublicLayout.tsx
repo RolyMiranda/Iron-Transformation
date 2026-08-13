@@ -168,11 +168,11 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
   const navLinks = [
     { href: "/", label: t("nav.home") },
     { href: "/about", label: t("nav.about") },
-    { href: "/portfolio", label: t("nav.projects") },
     ...(shopEnabled ? [{ href: "/shop", label: t("nav.shop") }] : []),
     { href: "/help", label: t("nav.help") },
   ];
-  const serviceLinks = [
+  const workLinks = [
+    { href: "/portfolio", label: t("nav.projects") },
     { href: "/gates", label: t("nav.services_gates") },
     { href: "/fencing", label: t("nav.services_fencing") },
     { href: "/railings", label: t("nav.services_railings") },
@@ -214,12 +214,12 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
                 onClick={() => setServicesOpen((open) => !open)}
                 onFocus={() => setServicesOpen(true)}
                 className={`inline-flex items-center gap-1 text-sm uppercase tracking-widest font-medium transition-colors hover:text-primary ${
-                  serviceLinks.some((link) => location === link.href) ? "text-primary" : "text-foreground/80"
+                   workLinks.some((link) => location === link.href || location.startsWith(`${link.href}/`)) ? "text-primary" : "text-foreground/80"
                 }`}
                 aria-expanded={servicesOpen}
                 aria-haspopup="menu"
               >
-                {t("nav.services")}
+                 {t("nav.projects")}
                 <ChevronDown className={`h-3.5 w-3.5 transition-transform ${servicesOpen ? "rotate-180" : ""}`} />
               </button>
               {servicesOpen && (
@@ -227,7 +227,7 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
                   className="absolute left-1/2 top-full z-50 w-56 -translate-x-1/2 border border-border bg-background p-2 shadow-xl"
                   role="menu"
                 >
-                  {serviceLinks.map((link) => (
+                   {workLinks.map((link) => (
                     <Link
                       key={link.href}
                       href={link.href}
@@ -320,12 +320,12 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
                 className="flex w-full items-center justify-between text-2xl font-display uppercase tracking-widest text-foreground"
                 aria-expanded={servicesOpen}
               >
-                {t("nav.services")}
+                 {t("nav.projects")}
                 <ChevronDown className={`h-5 w-5 text-primary transition-transform ${servicesOpen ? "rotate-180" : ""}`} />
               </button>
               {servicesOpen && (
                 <div className="mt-4 flex flex-col gap-4 border-l border-primary pl-4">
-                  {serviceLinks.map((link) => (
+                   {workLinks.map((link) => (
                     <Link
                       key={link.href}
                       href={link.href}
@@ -334,7 +334,7 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
                         setServicesOpen(false);
                       }}
                       className={`text-base font-bold uppercase tracking-[0.14em] transition-colors hover:text-primary ${
-                        location === link.href ? "text-primary" : "text-foreground/80"
+                         location === link.href || location.startsWith(`${link.href}/`) ? "text-primary" : "text-foreground/80"
                       }`}
                     >
                       {link.label}
