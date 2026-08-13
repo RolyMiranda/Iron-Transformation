@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { useParams } from "wouter";
+import { useLocation, useParams } from "wouter";
 import { useTranslation } from "react-i18next";
 import { useListPortfolio, useCreateQuote } from "@workspace/api-client-react";
 import {
@@ -106,13 +106,14 @@ const SERVICE_CONFIGS: Record<string, ServiceLandingConfig> = {
   },
   "iron-doors": {
     slug: "iron-doors",
-    eyebrow: "Custom iron doors",
-    title: "Custom Iron Doors",
+    eyebrow: "Custom iron doors & gates",
+    title: "Custom Iron Doors & Gates",
     titleAccent: "Make the entrance.",
-    intro: "Statement entry doors with the weight, detail, and proportion to make the front elevation feel complete.",
-    description: "The front door is the first piece of architecture your guests experience. Make it count.",
-    seoTitle: "Custom Iron Doors in Florida | Free Design & Estimate",
-    seoDescription: "Custom iron entry doors fabricated for Florida homes and businesses. Explore real projects and request a free design consultation.",
+    intro: "Statement entry doors, pedestrian gates, and driveway gates with the weight, detail, and proportion to make the front elevation feel complete.",
+    description: "The entrance is the first piece of architecture your guests experience. Make it count.",
+    seoTitle: "Custom Iron Doors & Gates in Florida | Free Design & Estimate",
+    seoDescription: "Custom iron entry doors, pedestrian gates, and driveway gates fabricated for Florida homes and businesses. Explore real projects and request a free design consultation.",
+    portfolioHref: "/iron-doors/portfolio",
     serviceFeatures: [
       { title: "Designed around the opening", description: "We work with the existing masonry, transom, sidelights, threshold, and surrounding elevation.", icon: Ruler },
       { title: "Security without heaviness", description: "Strong construction, dependable hardware, and glazing options create a door that feels substantial and refined.", icon: LockKeyhole },
@@ -134,7 +135,7 @@ const SERVICE_CONFIGS: Record<string, ServiceLandingConfig> = {
   },
 };
 
-const SPANISH_COPY: Record<string, Pick<ServiceLandingConfig, "eyebrow" | "title" | "titleAccent" | "intro" | "description" | "serviceFeatures" | "faqs" | "seoTitle" | "seoDescription">> = {
+const SPANISH_COPY: Record<string, Pick<ServiceLandingConfig, "eyebrow" | "title" | "titleAccent" | "intro" | "description" | "serviceFeatures" | "faqs" | "seoTitle" | "seoDescription" | "portfolioHref">> = {
   gates: {
     eyebrow: "Portones de hierro a medida",
     title: "Portones de Hierro",
@@ -199,13 +200,14 @@ const SPANISH_COPY: Record<string, Pick<ServiceLandingConfig, "eyebrow" | "title
     ],
   },
   "iron-doors": {
-    eyebrow: "Puertas de hierro a medida",
-    title: "Puertas de Hierro",
+    eyebrow: "Puertas y portones de hierro a medida",
+    title: "Puertas y Portones de Hierro",
     titleAccent: "Haz la entrada.",
-    intro: "Puertas de entrada con el peso, detalle y proporción para completar la fachada de tu hogar.",
-    description: "La puerta principal es la primera pieza de arquitectura que viven tus invitados. Haz que importe.",
-    seoTitle: "Puertas de Hierro a Medida en Florida | Cotización Gratis",
-    seoDescription: "Puertas de entrada de hierro fabricadas para hogares y negocios en Florida. Explora proyectos reales y solicita una consulta gratis.",
+    intro: "Puertas de entrada y portones peatonales o vehiculares con el peso, detalle y proporción para completar la fachada de tu hogar.",
+    description: "La entrada es la primera pieza de arquitectura que viven tus invitados. Haz que importe.",
+    seoTitle: "Puertas y Portones de Hierro a Medida en Florida | Cotización Gratis",
+    seoDescription: "Puertas de entrada, portones peatonales y portones vehiculares de hierro fabricados para hogares y negocios en Florida. Explora proyectos reales y solicita una consulta gratis.",
+    portfolioHref: "/iron-doors/portfolio",
     serviceFeatures: [
       { title: "Diseñadas para tu abertura", description: "Trabajamos con mampostería, tragaluz, laterales, umbral y fachada existente." },
       { title: "Seguridad sin peso visual", description: "Construcción fuerte, herrajes confiables y vidrio opcional para una puerta refinada." },
@@ -223,8 +225,18 @@ const SPANISH_COPY: Record<string, Pick<ServiceLandingConfig, "eyebrow" | "title
 
 function ServiceLandingRoute() {
   const { slug = "gates" } = useParams<{ slug: string }>();
+  const [location] = useLocation();
   const { i18n } = useTranslation();
-  const baseConfig = SERVICE_CONFIGS[slug] ?? SERVICE_CONFIGS.gates;
+  const routeSlug = location === "/iron-doors"
+    ? "iron-doors"
+    : location === "/gates"
+      ? "gates"
+      : location === "/fencing"
+        ? "fencing"
+        : location === "/railings"
+          ? "railings"
+          : slug;
+  const baseConfig = SERVICE_CONFIGS[routeSlug] ?? SERVICE_CONFIGS.gates;
   const spanish = i18n.language?.startsWith("es");
   const config: ServiceLandingConfig = spanish
     ? { ...baseConfig, ...SPANISH_COPY[baseConfig.slug] }
@@ -234,18 +246,21 @@ function ServiceLandingRoute() {
 
   const projects = useMemo<ServiceProject[]>(() => {
     const serviceTerms: Record<string, string[]> = {
-      gates: ["gate", "gates"],
+       gates: ["gate", "gates"],
       fencing: ["fence", "fencing"],
       railings: ["railing", "railings", "balcony"],
-      "iron-doors": ["door", "doors"],
+       "iron-doors": ["door", "doors", "gate", "gates"],
     };
     const terms = serviceTerms[config.slug] ?? [];
-    const matches = portfolio.filter((project) => {
+     const matches = portfolio.filter((project) => {
       const haystack = `${project.type} ${project.title} ${project.description ?? ""}`.toLowerCase();
-      return terms.some((term) => haystack.includes(term));
+         const isDoorsAndGatesCollection = config.slug === "iron-doors"
+           ? project.city === "Tampa Bay" && ["Iron Doors", "Gates", "Doors", "Entrances"].includes(project.type)
+         : true;
+       return isDoorsAndGatesCollection && terms.some((term) => haystack.includes(term));
     });
-    const selected = matches.length >= 5 ? matches : portfolio;
-    return selected.slice(0, 6).map((project) => ({
+     const selected = config.slug === "iron-doors" ? matches : matches.length >= 5 ? matches : portfolio;
+     return selected.slice(0, config.slug === "iron-doors" ? 8 : 6).map((project) => ({
       id: project.id,
       title: project.title,
       imageUrl: project.afterImages?.[0] ?? project.beforeImages?.[0] ?? "",

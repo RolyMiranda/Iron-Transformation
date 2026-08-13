@@ -58,6 +58,7 @@ export interface ServiceLandingConfig {
   proofStats?: Array<{ value: string; label: string }>;
   primaryCtaLabel?: string;
   secondaryCtaLabel?: string;
+  portfolioHref?: string;
 }
 
 export interface ServiceProject {
@@ -356,7 +357,7 @@ export default function ServiceLandingPage({
                   {isSpanish ? "Visita gratis · Sin compromiso" : "Free site visit · No commitment"}
                 </span>
               </div>
-              <Link href="/portfolio" className="group mt-5 inline-flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.18em] text-primary" data-testid="link-service-view-work">
+              <Link href={config.portfolioHref ?? "/portfolio"} className="group mt-5 inline-flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.18em] text-primary" data-testid="link-service-view-work">
                 {config.secondaryCtaLabel ?? t("serviceLanding.viewWork", { defaultValue: "View recent work" })}
                 <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-1" />
               </Link>
@@ -486,7 +487,7 @@ export default function ServiceLandingPage({
                 Built for<br /><span className="text-primary">the place.</span>
               </h2>
             </div>
-            <Link href="/portfolio" className="group inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.18em] text-primary" data-testid="link-service-all-projects">
+            <Link href={config.portfolioHref ?? "/portfolio"} className="group inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.18em] text-primary" data-testid="link-service-all-projects">
               {labels.allProjects}
               <ArrowDownRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1 group-hover:translate-y-1" />
             </Link>

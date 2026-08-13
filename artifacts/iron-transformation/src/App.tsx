@@ -14,6 +14,7 @@ import Home from '@/pages/Home';
 import Catalog from '@/pages/Catalog';
 import ProductDetail from '@/pages/ProductDetail';
 import Portfolio from '@/pages/Portfolio';
+import DoorPortfolio from '@/pages/DoorPortfolio';
 import ProjectDetail from '@/pages/ProjectDetail';
 import QuoteConfigurator from '@/pages/QuoteConfigurator';
 import Shop from '@/pages/Shop';
@@ -155,6 +156,9 @@ function Router() {
       </Route>
       <Route path="/iron-doors">
         {() => <LayoutWrapper path="/iron-doors"><ServiceLandingRoute /></LayoutWrapper>}
+      </Route>
+      <Route path="/iron-doors/portfolio">
+        {() => <LayoutWrapper path="/iron-doors/portfolio"><DoorPortfolio /></LayoutWrapper>}
       </Route>
       <Route path="/portfolio">
         {() => <LayoutWrapper path="/portfolio"><Portfolio /></LayoutWrapper>}
