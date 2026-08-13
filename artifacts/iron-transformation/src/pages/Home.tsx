@@ -2,7 +2,7 @@ import { Link } from "wouter";
 import { useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowRight, ArrowUpRight, ShieldCheck, Hammer, Ruler, Star, MapPin, Phone, Clock, CheckCircle2, ChevronRight } from "lucide-react";
-import { useGetFeaturedProducts, useGetPublicMapSettings, useListPublishedMapProjects, useListTestimonials } from "@workspace/api-client-react";
+import { useGetFeaturedProducts, useGetPublicMapSettings, useListPortfolio, useListPublishedMapProjects, useListTestimonials } from "@workspace/api-client-react";
 import { useSEO } from "@/hooks/useSEO";
 import { productPath } from "@/lib/seoPaths";
 import { useTranslation } from "react-i18next";
@@ -124,6 +124,7 @@ export default function Home() {
     },
   });
   const { data: publishedTestimonials } = useListTestimonials();
+  const { data: portfolioProjects } = useListPortfolio();
   const { data: publicMapSettings } = useGetPublicMapSettings();
   const { data: publishedMapProjects } = useListPublishedMapProjects();
   const displayTestimonials = publishedTestimonials?.length
@@ -136,12 +137,15 @@ export default function Home() {
       }))
     : TESTIMONIALS;
 
+  const portfolioImage = (matches: (project: { title: string; type: string; style: string }) => boolean, fallback: string) =>
+    portfolioProjects?.find((project) => matches(project) && project.afterImages?.[0])?.afterImages?.[0] ?? fallback;
+
   const SERVICES = [
-    { slug: "railings", titleKey: "home.svc_railings_title", shortKey: "home.svc_railings_short", descKey: "home.svc_railings_desc", img: outdoorRailingImg, href: "/catalog?category=railings" },
-    { slug: "entrances", titleKey: "home.svc_entrances_title", shortKey: "home.svc_entrances_short", descKey: "home.svc_entrances_desc", img: project4, href: "/iron-doors/portfolio" },
-    { slug: "gates", titleKey: "home.svc_gates_title", shortKey: "home.svc_gates_short", descKey: "home.svc_gates_desc", img: project4, href: "/gates/portfolio" },
-    { slug: "fences", titleKey: "home.svc_fences_title", shortKey: "home.svc_fences_short", descKey: "home.svc_fences_desc", img: project3, href: "/catalog?category=fences" },
-    { slug: "ornamental", titleKey: "home.svc_ornamental_title", shortKey: "home.svc_ornamental_short", descKey: "home.svc_ornamental_desc", img: project4, href: "/catalog?category=ornamental" },
+    { slug: "railings", titleKey: "home.svc_railings_title", shortKey: "home.svc_railings_short", descKey: "home.svc_railings_desc", img: portfolioImage((project) => /railing/i.test(`${project.type} ${project.title}`), outdoorRailingImg), href: "/catalog?category=railings" },
+    { slug: "entrances", titleKey: "home.svc_entrances_title", shortKey: "home.svc_entrances_short", descKey: "home.svc_entrances_desc", img: portfolioImage((project) => /door|entrance/i.test(`${project.type} ${project.title}`), project4), href: "/iron-doors/portfolio" },
+    { slug: "gates", titleKey: "home.svc_gates_title", shortKey: "home.svc_gates_short", descKey: "home.svc_gates_desc", img: portfolioImage((project) => project.title === "Driveway Iron Gate Systems", project4), href: "/gates/portfolio" },
+    { slug: "fences", titleKey: "home.svc_fences_title", shortKey: "home.svc_fences_short", descKey: "home.svc_fences_desc", img: portfolioImage((project) => /fence|enclosure/i.test(`${project.type} ${project.title}`), project3), href: "/catalog?category=fences" },
+    { slug: "ornamental", titleKey: "home.svc_ornamental_title", shortKey: "home.svc_ornamental_short", descKey: "home.svc_ornamental_desc", img: portfolioImage((project) => /ornamental/i.test(`${project.style} ${project.title}`), project4), href: "/catalog?category=ornamental" },
   ];
 
   const PROCESS = [
