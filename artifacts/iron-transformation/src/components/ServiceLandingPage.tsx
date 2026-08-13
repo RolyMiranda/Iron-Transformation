@@ -16,7 +16,6 @@ import {
   Ruler,
   ShieldCheck,
   Sparkles,
-  Star,
   X,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
@@ -237,7 +236,6 @@ export default function ServiceLandingPage({
     finalTitle: isSpanish ? "Un buen trabajo de hierro comienza con una buena conversación." : "Good ironwork starts with a good conversation.",
     call: isSpanish ? "Llamar" : "Call",
   };
-  const [selectedProject, setSelectedProject] = useState<ServiceProject | null>(null);
   const [openFaq, setOpenFaq] = useState<number | null>(null);
   const [formState, setFormState] = useState({
     name: "",
@@ -497,11 +495,10 @@ export default function ServiceLandingPage({
           {projects.length ? (
             <div className="grid gap-3 md:grid-cols-12 md:auto-rows-[8rem]">
               {heroProject && (
-                <button
-                  type="button"
-                  onClick={() => setSelectedProject(heroProject)}
+                <Link
+                  href={config.portfolioHref ?? "/portfolio"}
                   className="group relative min-h-[24rem] overflow-hidden text-left md:col-span-7 md:row-span-4 md:min-h-0"
-                  data-testid={`button-project-${heroProject.id}`}
+                  data-testid={`link-project-${heroProject.id}`}
                 >
                   <img src={heroProject.imageUrl} alt={heroProject.alt ?? heroProject.title} className="h-full w-full object-cover grayscale-[22%] transition-transform duration-700 group-hover:scale-105 group-hover:grayscale-0" data-testid={`img-project-${heroProject.id}`} />
                   <div className="absolute inset-0 bg-gradient-to-t from-background/90 via-background/5 to-transparent" />
@@ -513,17 +510,16 @@ export default function ServiceLandingPage({
                   <span className="absolute right-5 top-5 flex h-11 w-11 items-center justify-center border border-white/40 bg-background/30 text-white opacity-0 backdrop-blur-sm transition-opacity duration-300 group-hover:opacity-100">
                     <ArrowDownRight className="h-5 w-5" />
                   </span>
-                </button>
+                </Link>
               )}
               {galleryProjects.slice(0, 4).map((project, index) => (
-                <button
-                  type="button"
+                <Link
+                  href={config.portfolioHref ?? "/portfolio"}
                   key={project.id}
-                  onClick={() => setSelectedProject(project)}
                   className={`group relative min-h-[15rem] overflow-hidden text-left md:min-h-0 ${
                     index === 0 ? "md:col-span-5 md:row-span-2" : index === 1 ? "md:col-span-5 md:row-span-2" : "md:col-span-4 md:row-span-2"
                   }`}
-                  data-testid={`button-project-${project.id}`}
+                  data-testid={`link-project-${project.id}`}
                 >
                   <img src={project.imageUrl} alt={project.alt ?? project.title} className="h-full w-full object-cover grayscale-[28%] transition-transform duration-700 group-hover:scale-105 group-hover:grayscale-0" data-testid={`img-project-${project.id}`} />
                   <div className="absolute inset-0 bg-gradient-to-t from-background/85 to-transparent opacity-80" />
@@ -532,7 +528,7 @@ export default function ServiceLandingPage({
                     {project.description && <p className="mt-1 line-clamp-2 max-w-sm text-[11px] leading-4 text-white/70">{project.description}</p>}
                     {project.location && <div className="mt-1 text-[10px] uppercase tracking-widest text-white/65">{project.location}</div>}
                   </div>
-                </button>
+                </Link>
               ))}
             </div>
           ) : (
@@ -756,29 +752,6 @@ export default function ServiceLandingPage({
         </a>
       </div>
 
-      {selectedProject && (
-        <div className="fixed inset-0 z-[70] flex items-center justify-center bg-background/90 p-5 backdrop-blur-sm md:p-10" role="dialog" aria-modal="true" aria-label={selectedProject.title} data-testid="dialog-service-project">
-          <button type="button" onClick={() => setSelectedProject(null)} className="absolute inset-0 cursor-default" aria-label="Close project preview" data-testid="button-close-project-backdrop" />
-          <div className="relative z-10 grid max-h-[90vh] w-full max-w-5xl overflow-auto border border-border bg-card md:grid-cols-[1.2fr_0.8fr]" data-testid="panel-service-project">
-            <div className="min-h-[18rem] bg-background md:min-h-[32rem]">
-              <img src={selectedProject.imageUrl} alt={selectedProject.alt ?? selectedProject.title} className="h-full w-full object-cover" data-testid="img-selected-service-project" />
-            </div>
-            <div className="flex flex-col p-7 md:p-10">
-              <button type="button" onClick={() => setSelectedProject(null)} className="mb-12 flex h-9 w-9 items-center justify-center self-end border border-border text-muted-foreground transition-colors hover:border-primary hover:text-primary" aria-label="Close project preview" data-testid="button-close-project">
-                <X className="h-4 w-4" />
-              </button>
-              <div className="text-[10px] font-bold uppercase tracking-[0.2em] text-primary">{selectedProject.type ?? config.eyebrow}</div>
-              <h3 className="mt-3 text-3xl font-display font-bold uppercase leading-none tracking-tight md:text-4xl">{selectedProject.title}</h3>
-              {selectedProject.location && <div className="mt-4 flex items-center gap-2 text-xs uppercase tracking-widest text-muted-foreground"><MapPin className="h-4 w-4 text-primary" />{selectedProject.location}</div>}
-              {selectedProject.description && <p className="mt-8 text-sm leading-7 text-muted-foreground">{selectedProject.description}</p>}
-              <div className="mt-auto border-t border-border pt-7">
-                <div className="mb-3 flex items-center gap-1 text-primary" aria-label="Five star rating"><Star className="h-3.5 w-3.5 fill-current" /><Star className="h-3.5 w-3.5 fill-current" /><Star className="h-3.5 w-3.5 fill-current" /><Star className="h-3.5 w-3.5 fill-current" /><Star className="h-3.5 w-3.5 fill-current" /></div>
-                <p className="text-xs uppercase tracking-[0.15em] text-muted-foreground">Custom fabrication by {businessProfile.siteName}</p>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 }
