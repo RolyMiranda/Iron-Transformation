@@ -43,8 +43,15 @@ export default function DoorPortfolio() {
     canonical: "https://irontransformation.com/iron-doors/portfolio",
   });
 
+  const legacyEntranceGateSlugs = new Set([
+    "tampa-bay-pedestrian-garden-iron-gates",
+    "tampa-bay-driveway-fence-gate-systems",
+  ]);
   const entranceProjects = projects?.filter((project) =>
-    project.city === "Tampa Bay" && ["Iron Doors", "Gates", "Doors", "Entrances"].includes(project.type),
+    project.city === "Tampa Bay" && (
+      ["Iron Doors", "Doors", "Entrances"].includes(project.type)
+      || (project.type === "Gates" && legacyEntranceGateSlugs.has(project.slug ?? ""))
+    ),
   ) ?? [];
   const orderedProjects = [
     ...ENTRANCE_PROJECT_ORDER

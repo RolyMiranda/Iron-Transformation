@@ -21,6 +21,7 @@ export default function QuoteConfigurator() {
   const referenceId = params.get("reference") || undefined;
   const referencedProject = params.get("project") || undefined;
   const isIronDoorsQuote = params.get("service") === "iron-doors";
+  const isIronGatesQuote = params.get("service") === "gates";
   useSEO({
     title: "Get a Free Custom Iron Quote – Clearwater, FL | All of Florida",
     description:
@@ -38,7 +39,7 @@ export default function QuoteConfigurator() {
   });
 
   const [formData, setFormData] = useState({
-    projectType: isIronDoorsQuote ? t("quote.type_door") : "",
+    projectType: isIronDoorsQuote ? t("quote.type_door") : isIronGatesQuote ? t("quote.type_gate") : "",
     style: "",
     material: t("quote.mat_iron"),
     finish: t("quote.fin_black"),
@@ -257,7 +258,7 @@ export default function QuoteConfigurator() {
               className="flex-1 inline-flex items-center justify-center bg-primary hover:bg-primary/90 text-primary-foreground h-12 px-8 rounded-none uppercase tracking-widest font-bold text-xs">
               {t("quote.btn_return_home")}
             </button>
-            <button onClick={() => setLocation(isIronDoorsQuote ? "/iron-doors/portfolio" : "/portfolio")}
+            <button onClick={() => setLocation(isIronDoorsQuote ? "/iron-doors/portfolio" : isIronGatesQuote ? "/gates/portfolio" : "/portfolio")}
               className="flex-1 inline-flex items-center justify-center border border-border hover:border-primary text-foreground h-12 px-8 rounded-none uppercase tracking-widest font-bold text-xs transition-colors">
               {t("quote.btn_view_work")}
             </button>

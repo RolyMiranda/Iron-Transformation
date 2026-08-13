@@ -16,6 +16,8 @@ import ServiceLandingPage, {
   type ServiceProject,
 } from "@/components/ServiceLandingPage";
 import { useSEO } from "@/hooks/useSEO";
+import { GATE_PORTFOLIO_SLUGS } from "@/pages/GatePortfolio";
+import { localizedText } from "@/lib/localizedText";
 
 const BASE = import.meta.env.BASE_URL?.replace(/\/$/, "") || "";
 
@@ -29,6 +31,7 @@ const SERVICE_CONFIGS: Record<string, ServiceLandingConfig> = {
     description: "A gate should protect the property without hiding the character of the home.",
     seoTitle: "Custom Iron Gates in Florida | Free Design & Estimate",
     seoDescription: "Custom driveway and pedestrian iron gates fabricated and installed across Florida. Book a free on-site visit with Iron Transformation.",
+    portfolioHref: "/gates/portfolio",
     serviceFeatures: [
       { title: "Made to measure", description: "Every opening, slope, hinge point, and sightline is measured before fabrication.", icon: Ruler },
       { title: "Built for Florida", description: "Durable finishes and installation details selected for heat, rain, and coastal air.", icon: ShieldCheck },
@@ -245,6 +248,10 @@ function ServiceLandingRoute() {
   const createQuote = useCreateQuote();
 
   const projects = useMemo<ServiceProject[]>(() => {
+    const legacyEntranceGateSlugs = new Set([
+      "tampa-bay-pedestrian-garden-iron-gates",
+      "tampa-bay-driveway-fence-gate-systems",
+    ]);
     const serviceTerms: Record<string, string[]> = {
        gates: ["gate", "gates"],
       fencing: ["fence", "fencing"],
@@ -252,14 +259,19 @@ function ServiceLandingRoute() {
        "iron-doors": ["door", "doors", "gate", "gates"],
     };
     const terms = serviceTerms[config.slug] ?? [];
-     const matches = portfolio.filter((project) => {
+       const matches = portfolio.filter((project) => {
       const haystack = `${project.type} ${project.title} ${project.description ?? ""}`.toLowerCase();
-         const isDoorsAndGatesCollection = config.slug === "iron-doors"
-           ? project.city === "Tampa Bay" && ["Iron Doors", "Gates", "Doors", "Entrances"].includes(project.type)
-         : true;
+          const isDoorsAndGatesCollection = config.slug === "iron-doors"
+            ? project.city === "Tampa Bay" && (
+              ["Iron Doors", "Doors", "Entrances"].includes(project.type)
+              || (project.type === "Gates" && legacyEntranceGateSlugs.has(project.slug ?? ""))
+            )
+            : config.slug === "gates"
+              ? project.city === "Tampa Bay" && project.type === "Gates" && GATE_PORTFOLIO_SLUGS.includes(project.slug as typeof GATE_PORTFOLIO_SLUGS[number])
+              : true;
        return isDoorsAndGatesCollection && terms.some((term) => haystack.includes(term));
     });
-     const selected = config.slug === "iron-doors" ? matches : matches.length >= 5 ? matches : portfolio;
+      const selected = config.slug === "iron-doors" || config.slug === "gates" ? matches : matches.length >= 5 ? matches : portfolio;
      return selected.slice(0, config.slug === "iron-doors" ? 8 : 6).map((project) => ({
       id: project.id,
       title: project.title,
@@ -267,7 +279,7 @@ function ServiceLandingRoute() {
       alt: `${project.title} custom ${config.slug.replace("-", " ")}`,
       location: project.city,
       type: project.type,
-      description: project.description ?? undefined,
+       description: localizedText(project.description, spanish ? "es" : "en") || undefined,
       featured: matches.some((match) => match.id === project.id),
     })).filter((project) => project.imageUrl);
   }, [config.slug, portfolio]);

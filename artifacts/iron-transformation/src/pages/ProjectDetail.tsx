@@ -7,6 +7,7 @@ import { useSEO } from "@/hooks/useSEO";
 import { trackEvent } from "@/lib/analytics";
 import { ImagePreview } from "@/components/ImagePreview";
 import { localizedText } from "@/lib/localizedText";
+import { GATE_PORTFOLIO_SLUGS } from "@/pages/GatePortfolio";
 
 export default function ProjectDetail() {
   const { slug } = useParams<{ slug: string }>();
@@ -81,7 +82,9 @@ export default function ProjectDetail() {
   }
 
   const isEntranceProject = /door|gate|entrance|fence/i.test(`${project.type} ${project.title}`);
-  const portfolioHref = isEntranceProject ? "/iron-doors/portfolio" : "/portfolio";
+  const isNewGateProject = GATE_PORTFOLIO_SLUGS.includes(project.slug as typeof GATE_PORTFOLIO_SLUGS[number]);
+  const portfolioHref = isNewGateProject ? "/gates/portfolio" : isEntranceProject ? "/iron-doors/portfolio" : "/portfolio";
+  const quoteService = isNewGateProject ? "gates" : isEntranceProject ? "iron-doors" : "ironwork";
   const galleryImages = [
     ...(project.afterImages ?? []).map((src) => ({ src, label: t("projectDetail.detail") })),
     ...(project.beforeImages ?? []).map((src) => ({ src, label: t("projectDetail.before") })),
@@ -144,7 +147,7 @@ export default function ProjectDetail() {
               <h3 className="font-display font-bold text-xl uppercase tracking-wide mb-4">{t("projectDetail.want_similar")}</h3>
               <p className="text-muted-foreground mb-6">{t("projectDetail.want_similar_sub")}</p>
               <Link
-                href={`/quote?service=iron-doors&reference=${project.id}&project=${encodeURIComponent(project.title)}&page_source=portfolio-project`}
+                href={`/quote?service=${quoteService}&reference=${project.id}&project=${encodeURIComponent(project.title)}&page_source=portfolio-project`}
                 className="block"
               >
                 <div className="flex items-center justify-center w-full bg-primary hover:bg-primary/90 text-primary-foreground rounded-none h-12 uppercase tracking-widest text-xs font-bold">
