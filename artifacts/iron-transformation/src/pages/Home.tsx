@@ -137,8 +137,17 @@ export default function Home() {
       }))
     : TESTIMONIALS;
 
-  const portfolioImage = (matches: (project: { title: string; type: string; style: string; slug?: string | null; collectionSlugs?: string[] }) => boolean, fallback: string) =>
-    portfolioProjects?.find((project) => matches(project) && project.afterImages?.[0])?.afterImages?.[0] ?? fallback;
+  const portfolioImage = (
+    projectSlug: string,
+    collectionSlug: string,
+    fallback: string,
+  ) =>
+    portfolioProjects?.find(
+      (project) =>
+        project.slug === projectSlug &&
+        project.collectionSlugs?.includes(collectionSlug) &&
+        project.afterImages?.[0],
+    )?.afterImages?.[0] ?? fallback;
 
   const SERVICES = [
     {
@@ -146,7 +155,7 @@ export default function Home() {
       titleKey: "home.svc_railings_title",
       shortKey: "home.svc_railings_short",
       descKey: "home.svc_railings_desc",
-      img: portfolioImage((project) => project.collectionSlugs?.includes("railings") ?? false, outdoorRailingImg),
+      img: portfolioImage("tampa-bay-front-porch-railings", "railings", outdoorRailingImg),
       href: "/railings",
     },
     {
@@ -154,7 +163,7 @@ export default function Home() {
       titleKey: "home.svc_stairs_title",
       shortKey: "home.svc_stairs_short",
       descKey: "home.svc_stairs_desc",
-      img: portfolioImage((project) => project.collectionSlugs?.includes("stairs") ?? false, project2),
+      img: portfolioImage("tampa-bay-curved-ornamental-staircase", "stairs", project2),
       href: "/stairs",
     },
     {
@@ -162,7 +171,7 @@ export default function Home() {
       titleKey: "home.svc_entrances_title",
       shortKey: "home.svc_entrances_short",
       descKey: "home.svc_entrances_desc",
-      img: portfolioImage((project) => project.collectionSlugs?.includes("iron-doors") ?? false, project4),
+      img: portfolioImage("tampa-bay-classic-ornamental-double-entry-doors", "iron-doors", project4),
       href: "/iron-doors",
     },
     {
@@ -170,7 +179,7 @@ export default function Home() {
       titleKey: "home.svc_gates_title",
       shortKey: "home.svc_gates_short",
       descKey: "home.svc_gates_desc",
-      img: portfolioImage((project) => project.collectionSlugs?.includes("gates") ?? false, project4),
+      img: portfolioImage("tampa-bay-driveway-iron-gates", "gates", project4),
       href: "/gates",
     },
     {
@@ -178,7 +187,7 @@ export default function Home() {
       titleKey: "home.svc_fences_title",
       shortKey: "home.svc_fences_short",
       descKey: "home.svc_fences_desc",
-      img: portfolioImage((project) => project.collectionSlugs?.includes("fencing") ?? false, project3),
+      img: portfolioImage("tampa-bay-garden-safety-railings", "fencing", project3),
       href: "/fencing",
     },
   ];
