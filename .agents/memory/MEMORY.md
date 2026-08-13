@@ -10,6 +10,7 @@
 - [Estados en checkout](checkout-state-normalization.md) — aceptar nombres completos de estados en formularios y normalizarlos a códigos USPS antes de validar envíos y pagos.
 - [Stripe controlado por administración](stripe-admin-checkout.md) — el checkout público permanece apagado hasta activarlo explícitamente y solo acepta tarjeta, no métodos automáticos.
 - [Heroes administrables](hero-admin-data.md) — un fallback visual en Home no crea registros; si el contenido debe editarse desde administración, hay que persistir esos defaults en `hero_slides`.
+- [Home editorial del estudio](home-studio-editorial.md) — la Home usa la dirección quiet-industrial del mockup, pero conserva las fuentes reales de heroes, galería, portfolio, tienda, cotizaciones y mapa.
 - [Galería Home administrable](home-gallery.md) — Recent Work usa una colección persistente y separada de la tienda para seguir mostrando trabajo cuando Shop está desactivado.
 - [Catálogo SEO dinámico](dynamic-seo-catalog.md) — el panel SEO descubre rutas estáticas, ciudades, productos y proyectos automáticamente desde el catálogo del sitio.
 - [Administradores individuales](admin-user-auth.md) — las cuentas adicionales usan contraseñas cifradas; la contraseña maestra queda como acceso de emergencia.
