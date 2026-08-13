@@ -422,7 +422,9 @@ router.get("/portfolio/:slug", async (req, res): Promise<void> => {
     : await db.select().from(portfolioTable).where(eq(portfolioTable.slug, requestedSlug));
   if (!project && !isLegacyNumericSlug(requestedSlug)) {
     const candidates = await db.select().from(portfolioTable);
-    const matchedProject = candidates.find((candidate) => publicProjectSlug(candidate) === requestedSlug);
+    const matchedProject = candidates.find((candidate) =>
+      publicProjectSlug(candidate) === requestedSlug || slugify(candidate.title) === requestedSlug
+    );
     if (matchedProject) project = matchedProject;
   }
   if (!project) {
