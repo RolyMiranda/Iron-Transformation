@@ -22,6 +22,10 @@ El proyecto incluye:
 - `documents/` — documentos entregables del proyecto.
 - `README_DEPLOY.md` — manual completo de despliegue externo.
 
+Los archivos originales de `attached_assets/` son material de trabajo/carga y
+no forman parte del despliegue Docker; el runtime usa los assets publicados en
+`artifacts/*/public`. Por eso no se incluyen en la copia del repositorio.
+
 ## Desarrollo local
 
 Requisitos: Node.js, pnpm y PostgreSQL o una instancia compatible.
