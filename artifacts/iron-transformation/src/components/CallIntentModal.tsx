@@ -6,8 +6,9 @@ import { trackEvent } from "@/lib/analytics";
 
 const BASE = import.meta.env.BASE_URL?.replace(/\/$/, "") || "";
 const FALLBACK_PHONE = "+1 813 797 2316";
-const INITIAL_DELAY = 10_000;
-const REPEAT_DELAY = 15_000;
+// Give visitors time to understand the page before asking for contact.
+const INITIAL_DELAY = 45_000;
+const REPEAT_DELAY = 5 * 60_000;
 
 export default function CallIntentModal() {
   const { t } = useTranslation();
