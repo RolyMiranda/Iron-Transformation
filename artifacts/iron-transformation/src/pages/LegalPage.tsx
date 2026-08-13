@@ -380,7 +380,7 @@ export default function LegalPage({ slug }: { slug: LegalSlug }) {
   const document = localizedDocuments[slug];
   const meta = PAGE_META[slug];
   const Icon = document.icon;
-  const canonical = `https://iron-transformation.replit.app${meta.path}`;
+  const canonical = `https://irontransformation.com${meta.path}`;
 
   useSEO({
     title: meta.seoTitle,

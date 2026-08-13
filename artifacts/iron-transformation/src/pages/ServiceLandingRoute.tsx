@@ -283,7 +283,7 @@ function ServiceLandingRoute() {
 
   const [businessProfile, setBusinessProfile] = useState<any>({
     siteName: "Iron Transformation",
-    siteUrl: "https://iron-transformation.replit.app",
+    siteUrl: "https://irontransformation.com",
     businessPhone: "+1 813 797 2316",
     businessAddress: "Clearwater, FL",
     serviceArea: "All of Florida",

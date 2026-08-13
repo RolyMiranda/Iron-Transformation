@@ -16,7 +16,7 @@ const router: IRouter = Router();
 
 const DEFAULT_BUSINESS_PROFILE = {
   siteName: "Iron Transformation",
-  siteUrl: "https://iron-transformation.replit.app",
+  siteUrl: "https://irontransformation.com",
   siteDescription:
     "Custom iron fabrication studio specializing in hand-forged railings, gates, doors, fences, and architectural metalwork throughout Florida.",
   businessPhone: "+1 813 797 2316",
@@ -40,11 +40,15 @@ const DEFAULT_BUSINESS_PROFILE = {
   ],
 };
 
-const PUBLIC_SITE_URL = "https://iron-transformation.replit.app";
+const PUBLIC_SITE_URL = "https://irontransformation.com";
 
 function normalizeSiteUrl(value: string | null | undefined): string {
   const candidate = value?.trim().replace(/\/$/, "");
-  if (!candidate || /yourdomain\.com|example\.com/i.test(candidate)) {
+  if (
+    !candidate
+    || /yourdomain\.com|example\.com/i.test(candidate)
+    || /^https?:\/\/iron-transformation\.replit\.app$/i.test(candidate)
+  ) {
     return PUBLIC_SITE_URL;
   }
   return candidate;

@@ -78,10 +78,11 @@ export async function initializeStripeSync(): Promise<void> {
   await runMigrations({ databaseUrl });
   const sync = await getStripeSync();
   const baseUrl =
-    (process.env.REPLIT_DOMAINS ? `https://${process.env.REPLIT_DOMAINS.split(",")[0]}` : null) ||
-    (process.env.REPLIT_DEV_DOMAIN ? `https://${process.env.REPLIT_DEV_DOMAIN}` : null) ||
     process.env.PUBLIC_SITE_URL ||
-    null;
+    (process.env.NODE_ENV !== "production" && process.env.REPLIT_DEV_DOMAIN
+      ? `https://${process.env.REPLIT_DEV_DOMAIN}`
+      : null) ||
+    "https://irontransformation.com";
 
   if (baseUrl) {
     await sync.findOrCreateManagedWebhook(`${baseUrl.replace(/\/$/, "")}/api/stripe/webhook`);
