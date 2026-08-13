@@ -36,7 +36,9 @@ _Describe the high-level user-facing capabilities of this app once they exist._
 
 ## User preferences
 
-_Populate as you build — explicit user instructions worth remembering across sessions._
+- Todo el contenido público debe ser configurable desde administración, sin editar código: imágenes, títulos, descripciones, traducciones, proyectos, categorías, memberships y landings.
+- El administrador debe poder agregar o quitar proyectos de cualquier portfolio o landing, crear nuevas categorías/landings cuando corresponda y cambiar la navegación derivada de esas categorías.
+- Las descripciones deben poder editarse manualmente y, cuando sea posible, generarse o proponerse con IA para que el administrador las revise antes de publicar.
 
 ## Gotchas
 
