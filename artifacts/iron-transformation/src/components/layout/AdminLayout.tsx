@@ -58,6 +58,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   const navItems = [
     { href: "/admin", label: "Dashboard", icon: LayoutDashboard },
     { href: "/admin/hero", label: "Hero Slides", icon: Layers },
+    { href: "/admin/home-gallery", label: "Home Gallery", icon: ImageIcon },
     { href: "/admin/products", label: "Products", icon: Package },
     { href: "/admin/portfolio", label: "Portfolio", icon: ImageIcon },
     { href: "/admin/completed-projects", label: "Mapa de trabajos", icon: Map },

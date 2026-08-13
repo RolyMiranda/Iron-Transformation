@@ -20,10 +20,12 @@ import shippingRouter from "./shipping";
 import qaRouter from "./qa";
 import emailMarketingRouter from "./emailMarketing";
 import maintenanceRouter from "./maintenance";
+import homeGalleryRouter from "./homeGallery";
 
 const router: IRouter = Router();
 
 router.use(heroRouter);
+router.use(homeGalleryRouter);
 router.use(connectionsRouter);
 router.use(chatRouter);
 router.use(redirectsRouter);

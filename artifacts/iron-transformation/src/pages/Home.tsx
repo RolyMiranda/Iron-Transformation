@@ -20,6 +20,7 @@ const project4 = "/images/gate-entrance-01.jpg";
 const project5 = "/images/railing-detail-01.jpg";
 
 interface HeroSlide { id: number; sloganEn: string; sloganEs: string; imageUrl: string; }
+interface HomeGalleryImage { id: number; imageUrl: string; altText: string; sortOrder: number; }
 
 // Fallback slides used when no slides have been configured in admin
 const FALLBACK_SLIDES: HeroSlide[] = [
@@ -107,14 +108,6 @@ export default function Home() {
     canonical: "https://irontransformation.com/",
   });
 
-  const { data: homeShopProducts, isLoading: isShopProductsLoading } = useQuery<any[]>({
-    queryKey: ["/api/products/home-shop"],
-    queryFn: async () => {
-      const response = await fetch(`${BASE}/api/products/home-shop`);
-      if (!response.ok) throw new Error("Failed to load shop products");
-      return response.json();
-    },
-  });
   const { data: publicSettings } = useQuery<{ showShopOnHome?: boolean; shopEnabled?: boolean }>({
     queryKey: ["/api/seo/public-settings"],
     queryFn: async () => {
@@ -122,6 +115,24 @@ export default function Home() {
       if (!response.ok) throw new Error("Failed to load public settings");
       return response.json();
     },
+  });
+  const { data: homeShopProducts, isLoading: isShopProductsLoading } = useQuery<any[]>({
+    queryKey: ["/api/products/home-shop"],
+    queryFn: async () => {
+      const response = await fetch(`${BASE}/api/products/home-shop`);
+      if (!response.ok) throw new Error("Failed to load shop products");
+      return response.json();
+    },
+    enabled: publicSettings?.shopEnabled === true && publicSettings?.showShopOnHome !== false,
+  });
+  const { data: homeGalleryImages = [], isLoading: isHomeGalleryLoading } = useQuery<HomeGalleryImage[]>({
+    queryKey: ["/api/home-gallery"],
+    queryFn: async () => {
+      const response = await fetch(`${BASE}/api/home-gallery`);
+      if (!response.ok) throw new Error("Failed to load home gallery");
+      return response.json();
+    },
+    staleTime: 60_000,
   });
   const { data: publishedTestimonials } = useListTestimonials();
   const { data: portfolioProjects } = useListPortfolio();
@@ -392,7 +403,7 @@ export default function Home() {
       </section>
 
       {/* ── Shop sample ── */}
-      {publicSettings?.shopEnabled !== false && publicSettings?.showShopOnHome !== false && (isShopProductsLoading || homeShopProducts?.length) ? (
+      {publicSettings?.shopEnabled === true && publicSettings?.showShopOnHome !== false && (isShopProductsLoading || homeShopProducts?.length) ? (
       <section className="py-32 bg-card border-y border-border relative overflow-hidden">
         <div className="container mx-auto px-6 md:px-12 relative z-10">
           <div className="flex flex-col md:flex-row md:items-end justify-between mb-16 gap-6">
@@ -426,6 +437,58 @@ export default function Home() {
           </div>
         </div>
       </section>
+      ) : null}
+
+      {/* ── Consultation-first SEO content when shop is paused ── */}
+      {publicSettings?.shopEnabled === false ? (
+        <>
+          <section className="border-y border-border bg-card py-24">
+            <div className="container mx-auto px-6 md:px-12">
+              <div className="grid grid-cols-1 items-start gap-12 lg:grid-cols-[0.8fr_1.2fr]">
+                <div>
+                  <div className="mb-4 text-xs font-bold uppercase tracking-widest text-primary">{t("home.shop_paused_label")}</div>
+                  <h2 className="text-4xl font-display font-bold uppercase tracking-tighter md:text-6xl">
+                    {t("home.shop_paused_title_1")}<br /><span className="text-primary">{t("home.shop_paused_title_2")}</span>
+                  </h2>
+                  <p className="mt-6 max-w-xl text-lg leading-relaxed text-muted-foreground">{t("home.shop_paused_sub")}</p>
+                  <Link href="/quote" className="mt-8 inline-flex items-center gap-2 bg-primary px-7 py-4 text-xs font-bold uppercase tracking-widest text-primary-foreground transition-colors hover:bg-primary/90">
+                    {t("home.shop_paused_cta")} <ArrowRight className="h-4 w-4" />
+                  </Link>
+                </div>
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  {[
+                    { title: t("home.shop_paused_card1_title"), desc: t("home.shop_paused_card1_desc"), href: "/iron-doors" },
+                    { title: t("home.shop_paused_card2_title"), desc: t("home.shop_paused_card2_desc"), href: "/gates" },
+                    { title: t("home.shop_paused_card3_title"), desc: t("home.shop_paused_card3_desc"), href: "/railings" },
+                    { title: t("home.shop_paused_card4_title"), desc: t("home.shop_paused_card4_desc"), href: "/fencing" },
+                  ].map((card) => (
+                    <Link key={card.href} href={card.href} className="group border border-border bg-background p-6 transition-colors hover:border-primary">
+                      <h3 className="font-display text-2xl font-bold uppercase tracking-tight group-hover:text-primary">{card.title}</h3>
+                      <p className="mt-3 text-sm leading-relaxed text-muted-foreground">{card.desc}</p>
+                      <span className="mt-5 inline-flex items-center gap-2 text-[10px] font-bold uppercase tracking-widest text-primary">
+                        {t("home.shop_paused_explore")} <ArrowUpRight className="h-4 w-4 transition-transform group-hover:translate-x-1 group-hover:-translate-y-1" />
+                      </span>
+                    </Link>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </section>
+          <section className="bg-background py-20">
+            <div className="container mx-auto px-6 md:px-12">
+              <div className="mx-auto max-w-4xl border-l-2 border-primary pl-6 md:pl-10">
+                <div className="mb-4 text-xs font-bold uppercase tracking-widest text-primary">{t("home.shop_paused_process_label")}</div>
+                <h2 className="text-3xl font-display font-bold uppercase tracking-tight md:text-5xl">{t("home.shop_paused_process_title")}</h2>
+                <p className="mt-5 text-lg leading-relaxed text-muted-foreground">{t("home.shop_paused_process_sub")}</p>
+                <div className="mt-8 flex flex-wrap gap-x-8 gap-y-3 text-xs font-bold uppercase tracking-widest text-foreground">
+                  <Link href="/quote" className="text-primary hover:underline">{t("home.shop_paused_process_quote")}</Link>
+                  <Link href="/portfolio" className="text-primary hover:underline">{t("home.shop_paused_process_work")}</Link>
+                  <Link href="/services/clearwater" className="text-primary hover:underline">{t("home.shop_paused_process_area")}</Link>
+                </div>
+              </div>
+            </div>
+          </section>
+        </>
       ) : null}
 
       {/* ── Our Process ── */}
@@ -539,17 +602,12 @@ export default function Home() {
               {t("home.recent_portfolio")} <ArrowUpRight className="w-5 h-5" />
             </Link>
           </div>
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-            {[
-              { img: project3, alt: "Custom iron railing installation Florida" },
-              { img: project4, alt: "Ornamental iron gate fabricated in Tampa FL" },
-              { img: project5, alt: "Iron door and railing project Clearwater FL" },
-              { img: outdoorRailingImg, alt: "Exterior aluminum iron railing Florida" },
-            ].map(({ img, alt }, i) => (
-              <div key={i} className={`relative overflow-hidden border border-border bg-secondary group ${i === 0 ? "row-span-2" : ""}`} style={{ aspectRatio: i === 0 ? "3/4" : "4/3" }}>
+          <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+            {(isHomeGalleryLoading ? [] : homeGalleryImages).map((image, i) => (
+              <div key={image.id} className={`relative overflow-hidden border border-border bg-secondary group ${i === 0 ? "row-span-2" : ""}`} style={{ aspectRatio: i === 0 ? "3/4" : "4/3" }}>
                 <ImagePreview
-                  src={img}
-                  alt={alt}
+                  src={image.imageUrl}
+                  alt={image.altText}
                   className="absolute inset-0 z-10 h-full w-full"
                   imageClassName="transition-transform duration-700 group-hover:scale-105 grayscale-[15%] group-hover:grayscale-0"
                 />
