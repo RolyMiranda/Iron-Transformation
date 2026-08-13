@@ -158,6 +158,30 @@ export default function Home() {
       img: portfolioImage((project) => STAIR_PROJECT_SLUGS.includes(project.slug as typeof STAIR_PROJECT_SLUGS[number]), project2),
       href: "/stairs",
     },
+    {
+      slug: "entrances",
+      titleKey: "home.svc_entrances_title",
+      shortKey: "home.svc_entrances_short",
+      descKey: "home.svc_entrances_desc",
+      img: portfolioImage((project) => /door|entrance/i.test(`${project.type} ${project.title}`), project4),
+      href: "/iron-doors",
+    },
+    {
+      slug: "gates",
+      titleKey: "home.svc_gates_title",
+      shortKey: "home.svc_gates_short",
+      descKey: "home.svc_gates_desc",
+      img: portfolioImage((project) => /gate/i.test(`${project.type} ${project.title}`), project4),
+      href: "/gates",
+    },
+    {
+      slug: "fences",
+      titleKey: "home.svc_fences_title",
+      shortKey: "home.svc_fences_short",
+      descKey: "home.svc_fences_desc",
+      img: portfolioImage((project) => /fence|enclosure/i.test(`${project.type} ${project.title}`), project3),
+      href: "/fencing",
+    },
   ];
 
   const PROCESS = [
