@@ -8,10 +8,15 @@ import AISecretary from "@/components/AISecretary";
 import PageTransition from "@/components/PageTransition";
 import { requestCookiePreferences } from "@/lib/cookieConsent";
 import { useShopStatus } from "@/hooks/useShopStatus";
+import { Menu, X, ArrowRight, ShoppingCart, User, Facebook, Instagram, Youtube, ChevronDown, Clock, MapPin, Phone, Mail } from "lucide-react";
 
 const logoPath = "/logo.png";
 const BASE = import.meta.env.BASE_URL?.replace(/\/$/, "") || "";
 
+const DAY_ABBR: Record<string, string> = {
+  Monday: "Mo", Tuesday: "Tu", Wednesday: "We", Thursday: "Th",
+  Friday: "Fr", Saturday: "Sa", Sunday: "Su",
+};
 interface BusinessProfile {
   siteName: string;
   siteUrl: string;
@@ -37,7 +42,7 @@ const FALLBACK_PROFILE: BusinessProfile = {
   businessPhone: "+1 813 797 2316",
   businessAddress: "Clearwater, FL",
   serviceArea: "All of Florida",
-  businessHours: "Mon–Fri 8:00 AM–5:00 PM · Sat 9:00 AM–2:00 PM",
+  businessHours: "Lun–Vie 8AM–5PM · Sáb 9AM–2PM",
   email: "info@irontransformation.com",
   openingHoursSpecification: [
     { "@type": "OpeningHoursSpecification", dayOfWeek: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"], opens: "08:00", closes: "17:00" },
@@ -460,21 +465,51 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
             </div>
             <div>
               <h4 className="font-display text-sm mb-3 uppercase tracking-wider">{t("footer.contact")}</h4>
-               <ul className="space-y-2 text-sm leading-6 text-muted-foreground">
-                 <li>{profile.businessAddress}</li>
-                 <li>{profile.serviceArea}</li>
-                 <li className="pt-1">
-                   <a href={`mailto:${profile.email}`} className="text-primary hover:underline">
-                     {profile.email}
-                  </a>
-                </li>
-                <li>
-                    <a href={`tel:${profile.businessPhone.replace(/[^\d+]/g, "")}`} onClick={() => trackEvent("phone_click")} className="hover:text-primary transition-colors">{profile.businessPhone}</a>
-                 </li>
-                 <li>
-                   <span className="text-xs">{profile.businessHours}</span>
-                </li>
-              </ul>
+              <address
+                itemScope
+                itemType="https://schema.org/LocalBusiness"
+                className="not-italic"
+              >
+                <meta itemProp="name" content={profile.siteName} />
+                <ul className="space-y-2 text-sm leading-6 text-muted-foreground">
+                  <li className="flex items-start gap-2" itemProp="address" itemScope itemType="https://schema.org/PostalAddress">
+                    <MapPin className="w-3.5 h-3.5 mt-0.5 shrink-0 text-primary/60" aria-hidden="true" />
+                    <span>
+                      <span itemProp="addressLocality">{profile.businessAddress}</span>
+                      {profile.serviceArea && (
+                        <span className="block text-xs text-muted-foreground/70" itemProp="areaServed">{profile.serviceArea}</span>
+                      )}
+                    </span>
+                  </li>
+                  <li className="flex items-center gap-2">
+                    <Phone className="w-3.5 h-3.5 shrink-0 text-primary/60" aria-hidden="true" />
+                    <a
+                      href={`tel:${profile.businessPhone.replace(/[^\d+]/g, "")}`}
+                      onClick={() => trackEvent("phone_click")}
+                      className="hover:text-primary transition-colors"
+                      itemProp="telephone"
+                    >
+                      {profile.businessPhone}
+                    </a>
+                  </li>
+                  <li className="flex items-center gap-2">
+                    <Mail className="w-3.5 h-3.5 shrink-0 text-primary/60" aria-hidden="true" />
+                    <a href={`mailto:${profile.email}`} className="text-primary hover:underline" itemProp="email">
+                      {profile.email}
+                    </a>
+                  </li>
+                  <li className="flex items-center gap-2 pt-1 border-t border-border/40">
+                    <Clock className="w-3.5 h-3.5 shrink-0 text-primary/60" aria-hidden="true" />
+                    <span className="text-xs font-medium">
+                      {/* Machine-readable schema.org openingHours derived from the loaded profile */}
+                      {profile.openingHoursSpecification.map((spec, i) => (
+                        <meta key={i} itemProp="openingHours" content={toOpeningHoursMeta(spec)} />
+                      ))}
+                      {profile.businessHours}
+                    </span>
+                  </li>
+                </ul>
+              </address>
             </div>
           </div>
            <div className="border-t border-border pt-5">
@@ -535,4 +570,12 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
       <AISecretary />
     </div>
   );
+}
+
+function toOpeningHoursMeta(spec: Record<string, unknown>): string {
+  const rawDays = spec.dayOfWeek;
+  const days = Array.isArray(rawDays)
+    ? (rawDays as string[]).map((d) => DAY_ABBR[d] ?? d)
+    : [DAY_ABBR[rawDays as string] ?? (rawDays as string)];
+  return `${days.join(" ")} ${spec.opens}-${spec.closes}`;
 }

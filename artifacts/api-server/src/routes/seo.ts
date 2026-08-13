@@ -22,7 +22,7 @@ const DEFAULT_BUSINESS_PROFILE = {
   businessPhone: "+1 813 797 2316",
   businessAddress: "Clearwater, FL",
   serviceArea: "All of Florida",
-  businessHours: "Mon–Fri 8:00 AM–5:00 PM · Sat 9:00 AM–2:00 PM",
+  businessHours: "Lun–Vie 8AM–5PM · Sáb 9AM–2PM",
   email: "info@irontransformation.com",
   openingHoursSpecification: [
     {
@@ -511,7 +511,7 @@ router.get("/seo/settings", adminAuth, async (_req, res): Promise<void> => {
      googleSearchConsoleCode: null,
     bingWebmasterCode: null, googleAnalyticsId: null, primaryKeywords: null,
      serviceArea: "All of Florida", businessPhone: "+1 813 797 2316", businessAddress: "Clearwater, FL",
-     businessHours: "Mon–Fri 8:00 AM–5:00 PM · Sat 9:00 AM–2:00 PM",
+     businessHours: "Lun–Vie 8AM–5PM · Sáb 9AM–2PM",
     targetAudience: null, updatedAt: null,
   });
 });
