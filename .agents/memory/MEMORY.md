@@ -16,6 +16,7 @@
 - [Automatización de reseñas](review-automation.md) — campañas idempotentes desde el servidor, Google primero, un recordatorio máximo y Twilio apagado hasta verificar remitente.
 - [Email marketing y consentimiento](email-marketing-consent.md) — prospectos públicos entran bloqueados; SMTP, dirección comercial, URL pública y baja son obligatorios antes de enviar.
 - [Publishing upload size](publishing-upload-size.md) — large generated ZIP deliverables can cause a 413 while uploading deployment layers; keep archives out of the publish context.
+- [Exportación a GitHub](github-repository-export.md) — el proxy limita blobs grandes y la velocidad de la API; inicializar repositorios vacíos y cargar archivos con ritmo controlado.
 - [Dependencias runtime por artefacto](artifact-runtime-dependencies.md) — cada artefacto debe declarar sus imports de producción; el workspace raíz no garantiza resolución tras el pruning.
 - [Dominio SEO público](seo-site-url-normalization.md) — sanitizar placeholders guardados en configuración antes de emitir sitemap, canonicals o metadatos públicos.
 - [Fallback de documentos bilingües](legal-document-language-fallback.md) — las páginas legales pueden traducirse por partes; si falta un idioma, usar inglés sin romper navegación ni renderizado.
