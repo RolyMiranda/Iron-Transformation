@@ -16,6 +16,7 @@ import {
 import { useToast } from "@/hooks/use-toast";
 import type { PortfolioProject } from "@workspace/api-client-react";
 import { ImageUploadButton } from "./ImageUploadButton";
+import { localizedText } from "@/lib/localizedText";
 
 interface PortfolioFormProps {
   open: boolean;
@@ -23,18 +24,36 @@ interface PortfolioFormProps {
   project?: PortfolioProject | null;
 }
 
-const TYPES = ["Residential", "Commercial", "Industrial", "Public / Municipal", "Hospitality"];
+const TYPES = [
+  "Iron Doors",
+  "Gates",
+  "Doors",
+  "Entrances",
+  "Fences",
+  "Railings",
+  "Residential",
+  "Commercial",
+  "Industrial",
+  "Public / Municipal",
+  "Hospitality",
+];
 const STYLES = ["Modern", "Industrial", "Traditional", "Ornamental", "Rustic", "Minimalist"];
 const MATERIALS = ["Wrought Iron", "Steel", "Aluminum", "Mixed Metal", "Cast Iron"];
 
-const EMPTY: PortfolioInput = {
+type PortfolioFormState = PortfolioInput & {
+  descriptionEn: string;
+  descriptionEs: string;
+};
+
+const EMPTY: PortfolioFormState = {
   title: "",
   type: "",
   style: "",
   material: "",
   city: "",
   description: "",
-  challenge: "",
+  descriptionEn: "",
+  descriptionEs: "",
   beforeImages: [""],
   afterImages: [""],
   isAwarded: false,
@@ -47,7 +66,7 @@ export default function PortfolioForm({ open, onClose, project }: PortfolioFormP
   const updateProject = useUpdatePortfolioProject();
   const { data: products } = useListProducts({ includeInactive: true });
 
-  const [form, setForm] = useState<PortfolioInput>(EMPTY);
+  const [form, setForm] = useState<PortfolioFormState>(EMPTY);
   const [errors, setErrors] = useState<Partial<Record<keyof PortfolioInput, string>>>({});
 
   useEffect(() => {
@@ -58,8 +77,9 @@ export default function PortfolioForm({ open, onClose, project }: PortfolioFormP
         style: project.style,
         material: project.material,
         city: project.city,
-        description: project.description ?? "",
-        challenge: project.challenge ?? "",
+         description: project.description ?? "",
+         descriptionEn: localizedText(project.description, "en"),
+         descriptionEs: localizedText(project.description, "es"),
         beforeImages: project.beforeImages?.length ? project.beforeImages : [""],
         afterImages: project.afterImages?.length ? project.afterImages : [""],
         isAwarded: project.isAwarded,
@@ -84,12 +104,24 @@ export default function PortfolioForm({ open, onClose, project }: PortfolioFormP
 
   const handleSave = () => {
     if (!validate()) return;
+    const localizedDescription = form.descriptionEn.trim() || form.descriptionEs.trim()
+      ? JSON.stringify({
+        en: form.descriptionEn.trim(),
+        es: form.descriptionEs.trim(),
+      })
+      : null;
     const payload: PortfolioInput = {
-      ...form,
+      title: form.title,
+      type: form.type,
+      style: form.style,
+      material: form.material,
+      city: form.city,
+      description: localizedDescription,
+      challenge: null,
       beforeImages: (form.beforeImages ?? []).filter(Boolean),
       afterImages: (form.afterImages ?? []).filter(Boolean),
-      description: form.description || null,
-      challenge: form.challenge || null,
+      isAwarded: form.isAwarded,
+      relatedProductId: form.relatedProductId,
     };
     const onSuccess = () => {
       toast({ title: project ? "Project updated" : "Project created", description: form.title });
@@ -201,26 +233,32 @@ export default function PortfolioForm({ open, onClose, project }: PortfolioFormP
             </div>
           </div>
 
-          {/* Description */}
-          <div className="space-y-2">
-            <Label className="uppercase tracking-widest text-xs font-bold">Description</Label>
-            <Textarea
-              value={form.description ?? ""}
-              onChange={e => setForm(f => ({ ...f, description: e.target.value }))}
-              className="rounded-none border-border min-h-[100px]"
-              placeholder="Describe the project outcome..."
-            />
-          </div>
-
-          {/* Challenge */}
-          <div className="space-y-2">
-            <Label className="uppercase tracking-widest text-xs font-bold">Challenge / Story</Label>
-            <Textarea
-              value={form.challenge ?? ""}
-              onChange={e => setForm(f => ({ ...f, challenge: e.target.value }))}
-              className="rounded-none border-border"
-              placeholder="What was the design challenge or client need?"
-            />
+          {/* Localized project descriptions */}
+          <div className="space-y-4 border-y border-border py-5">
+            <div>
+              <Label className="uppercase tracking-widest text-xs font-bold">Project Description</Label>
+              <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
+                Write only verified details about this specific installation: what was built, visible materials, and relevant features. Do not add collection notes or assumptions.
+              </p>
+            </div>
+            <div className="space-y-2">
+              <Label className="uppercase tracking-widest text-xs font-bold">English</Label>
+              <Textarea
+                value={form.descriptionEn}
+                onChange={e => setForm(f => ({ ...f, descriptionEn: e.target.value }))}
+                className="rounded-none border-border min-h-[110px]"
+                placeholder="Describe this specific project in English..."
+              />
+            </div>
+            <div className="space-y-2">
+              <Label className="uppercase tracking-widest text-xs font-bold">Español</Label>
+              <Textarea
+                value={form.descriptionEs}
+                onChange={e => setForm(f => ({ ...f, descriptionEs: e.target.value }))}
+                className="rounded-none border-border min-h-[110px]"
+                placeholder="Describe este proyecto específico en español..."
+              />
+            </div>
           </div>
 
           {/* Before Images */}

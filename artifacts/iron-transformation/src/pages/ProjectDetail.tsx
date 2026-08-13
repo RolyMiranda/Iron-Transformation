@@ -80,6 +80,8 @@ export default function ProjectDetail() {
     return <div className="min-h-screen bg-background pt-32 px-6 text-center text-muted-foreground"><p>{t("projectDetail.not_found")}</p></div>;
   }
 
+  const isEntranceProject = /door|gate|entrance|fence/i.test(`${project.type} ${project.title}`);
+  const portfolioHref = isEntranceProject ? "/iron-doors/portfolio" : "/portfolio";
   const galleryImages = [
     ...(project.afterImages ?? []).map((src) => ({ src, label: t("projectDetail.detail") })),
     ...(project.beforeImages ?? []).map((src) => ({ src, label: t("projectDetail.before") })),
@@ -88,7 +90,7 @@ export default function ProjectDetail() {
   return (
     <div className="pt-32 pb-32 min-h-screen bg-background">
       <div className="container mx-auto px-6 md:px-12">
-        <Link href="/portfolio" className="inline-flex items-center gap-2 text-muted-foreground hover:text-primary transition-colors text-sm uppercase tracking-widest font-bold mb-12">
+        <Link href={portfolioHref} className="inline-flex items-center gap-2 text-muted-foreground hover:text-primary transition-colors text-sm uppercase tracking-widest font-bold mb-12">
           <ArrowLeft className="w-4 h-4" /> {t("projectDetail.back")}
         </Link>
 
@@ -141,7 +143,10 @@ export default function ProjectDetail() {
             <div className="bg-primary/10 border border-primary/20 p-8">
               <h3 className="font-display font-bold text-xl uppercase tracking-wide mb-4">{t("projectDetail.want_similar")}</h3>
               <p className="text-muted-foreground mb-6">{t("projectDetail.want_similar_sub")}</p>
-              <Link href={`/quote?reference=${project.id}`} className="block">
+              <Link
+                href={`/quote?service=iron-doors&reference=${project.id}&project=${encodeURIComponent(project.title)}&page_source=portfolio-project`}
+                className="block"
+              >
                 <div className="flex items-center justify-center w-full bg-primary hover:bg-primary/90 text-primary-foreground rounded-none h-12 uppercase tracking-widest text-xs font-bold">
                   {t("projectDetail.start_quote")}
                 </div>

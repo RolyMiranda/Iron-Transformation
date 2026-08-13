@@ -30,6 +30,55 @@ const MIGRATIONS: { name: string; sql: string }[] = [
     sql: `ALTER TABLE marketing_contacts
             ADD COLUMN IF NOT EXISTS phone TEXT;`,
   },
+  {
+    name: "refresh_entry_portfolio_descriptions",
+    sql: `UPDATE portfolio_projects
+          SET description = CASE slug
+            WHEN 'tampa-bay-classic-ornamental-double-entry-doors' THEN json_build_object(
+              'en', 'Custom black wrought-iron double entry doors with glass panels, scrollwork, and matching hand-finished hardware. The design uses symmetrical ornamental details across both door leaves.',
+              'es', 'Puertas dobles de entrada en hierro forjado negro con paneles de vidrio, volutas y herrajes terminados a mano a juego. El diseño utiliza detalles ornamentales simétricos en ambas hojas.'
+            )::text
+            WHEN 'tampa-bay-single-ornamental-iron-entry-doors' THEN json_build_object(
+              'en', 'Single custom iron entry doors with privacy glass, decorative scrollwork, and a black metal frame. The assembly combines the metalwork with a glazed front entry.',
+              'es', 'Puertas individuales de entrada en hierro con vidrio de privacidad, volutas decorativas y marco metálico negro. El conjunto combina la herrería con una entrada frontal acristalada.'
+            )::text
+            WHEN 'tampa-bay-arched-iron-entry-doors' THEN json_build_object(
+              'en', 'Arched-top iron entry doors and gates with decorative scrolls, spear details, and clear or textured glass fitted to curved masonry openings.',
+              'es', 'Puertas y portones de entrada en hierro con parte superior arqueada, volutas decorativas, remates en punta y vidrio claro o texturizado adaptados a aberturas curvas de mampostería.'
+            )::text
+            WHEN 'tampa-bay-modern-geometric-double-glass-doors' THEN json_build_object(
+              'en', 'Double iron doors with geometric glass openings, slim sightlines, and substantial pull handles. The metal frames and glass panels define a clean modern entry assembly.',
+              'es', 'Puertas dobles de hierro con aberturas geométricas de vidrio, perfiles delgados y manijas de gran presencia. Los marcos metálicos y los paneles de vidrio definen un conjunto de entrada moderno.'
+            )::text
+            WHEN 'tampa-bay-pedestrian-garden-iron-gates' THEN json_build_object(
+              'en', 'Handcrafted pedestrian and garden gates with ornamental scrollwork, finials, and custom proportions for side yards, porches, and formal walkways.',
+              'es', 'Portones peatonales y de jardín hechos a medida con volutas ornamentales, remates y proporciones personalizadas para laterales, porches y accesos formales.'
+            )::text
+            WHEN 'tampa-bay-driveway-fence-gate-systems' THEN json_build_object(
+              'en', 'Iron gate and fence systems for driveways and side access, including arched pedestrian gates, double swing gates, and coordinated spear-top fence sections.',
+              'es', 'Sistemas de portones y cercas de hierro para driveways y accesos laterales, incluyendo portones peatonales arqueados, portones dobles abatibles y tramos coordinados de cerca con remates en punta.'
+            )::text
+            WHEN 'tampa-bay-interior-ornamental-iron-double-doors' THEN json_build_object(
+              'en', 'Interior double iron doors with open scrollwork, arched proportions, and glass panels connecting adjoining rooms while preserving the architectural character of the opening.',
+              'es', 'Puertas dobles interiores de hierro con volutas abiertas, proporciones arqueadas y paneles de vidrio que conectan espacios sin perder el carácter arquitectónico de la abertura.'
+            )::text
+            WHEN 'tampa-bay-privacy-security-iron-entry-doors' THEN json_build_object(
+              'en', 'Single iron entry doors combining decorative scrollwork, privacy glass, and a black metal frame for a defined front entrance.',
+              'es', 'Puertas individuales de entrada en hierro que combinan volutas decorativas, vidrio de privacidad y marco metálico negro para una entrada frontal definida.'
+            )::text
+          END
+          WHERE slug IN (
+            'tampa-bay-classic-ornamental-double-entry-doors',
+            'tampa-bay-single-ornamental-iron-entry-doors',
+            'tampa-bay-arched-iron-entry-doors',
+            'tampa-bay-modern-geometric-double-glass-doors',
+            'tampa-bay-pedestrian-garden-iron-gates',
+            'tampa-bay-driveway-fence-gate-systems',
+            'tampa-bay-interior-ornamental-iron-double-doors',
+            'tampa-bay-privacy-security-iron-entry-doors'
+          )
+          AND description LIKE 'EN:%';`,
+  },
 ];
 
 export async function runStartupMigrations(): Promise<void> {

@@ -15,6 +15,12 @@ const styleMediterranean = "/images/railing-ornamental-01.jpg";
 
 export default function QuoteConfigurator() {
   const { t } = useTranslation();
+  const searchString = useSearch();
+  const params = new URLSearchParams(searchString);
+  const pageSource = params.get("page_source") || undefined;
+  const referenceId = params.get("reference") || undefined;
+  const referencedProject = params.get("project") || undefined;
+  const isIronDoorsQuote = params.get("service") === "iron-doors";
   useSEO({
     title: "Get a Free Custom Iron Quote – Clearwater, FL | All of Florida",
     description:
@@ -24,8 +30,6 @@ export default function QuoteConfigurator() {
 
   const [step, setStep] = useState(1);
   const [, setLocation] = useLocation();
-  const searchString = useSearch();
-  const pageSource = new URLSearchParams(searchString).get("page_source") || undefined;
   const createQuote = useCreateQuote();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const storageBase = `${import.meta.env.BASE_URL?.replace(/\/$/, "") || ""}/api/storage`;
@@ -34,7 +38,7 @@ export default function QuoteConfigurator() {
   });
 
   const [formData, setFormData] = useState({
-    projectType: "",
+    projectType: isIronDoorsQuote ? t("quote.type_door") : "",
     style: "",
     material: t("quote.mat_iron"),
     finish: t("quote.fin_black"),
@@ -140,6 +144,7 @@ export default function QuoteConfigurator() {
          notes: [
            formData.notes,
           `Preferred contact: ${contactLabel}`,
+           referenceId ? `Portfolio project reference: ${referencedProject || referenceId}` : "",
           uploadedPhotos.length ? `[${uploadedPhotos.length} photo(s) attached]` : "",
         ].filter(Boolean).join("\n\n"),
       }
@@ -252,7 +257,7 @@ export default function QuoteConfigurator() {
               className="flex-1 inline-flex items-center justify-center bg-primary hover:bg-primary/90 text-primary-foreground h-12 px-8 rounded-none uppercase tracking-widest font-bold text-xs">
               {t("quote.btn_return_home")}
             </button>
-            <button onClick={() => setLocation("/portfolio")}
+            <button onClick={() => setLocation(isIronDoorsQuote ? "/iron-doors/portfolio" : "/portfolio")}
               className="flex-1 inline-flex items-center justify-center border border-border hover:border-primary text-foreground h-12 px-8 rounded-none uppercase tracking-widest font-bold text-xs transition-colors">
               {t("quote.btn_view_work")}
             </button>

@@ -22,3 +22,4 @@
 - [Fallback de documentos bilingües](legal-document-language-fallback.md) — las páginas legales pueden traducirse por partes; si falta un idioma, usar inglés sin romper navegación ni renderizado.
 - [Trabajos en Google Maps](completed-projects-map.md) — solo colocar instalaciones reales como marcadores en Google Maps; no rankings, check-ins, publicaciones de GBP ni Semrush.
 - [CTA de llamadas](call-first-ctas.md) — las landings de servicios priorizan llamada, ofrecen SMS como alternativa y dejan la cotización online como tercer camino.
+- [Copy localizado del portafolio](localized-portfolio-copy.md) — las descripciones EN/ES se editan por separado y se conservan compatibles con el campo legado.
