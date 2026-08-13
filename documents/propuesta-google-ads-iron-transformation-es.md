@@ -546,3 +546,649 @@ Si el presupuesto es inferior a $1,500/mes, eliminar temporalmente la prueba de 
 Lanzar primero Search por **servicio + llamada**, con `/gates`, `/railings`, `/iron-doors` y `/fencing` como destinos principales. Añadir Search local con `/services/{city}` para capturar la intención geográfica y mantener el HOME para marca y búsquedas generales. La ventaja competitiva no será prometer más que otros, sino responder rápido, mostrar trabajo real y convertir cada clic en una conversación clara con el estudio.
 
 **Próxima decisión operativa:** definir el presupuesto mensual, confirmar las ciudades prioritarias y elegir el umbral de llamada calificada —recomendación inicial: 60 segundos— antes de activar la cuenta.
+
+
+# ANEXO OPERATIVO — CAMPAÑAS DESARROLLADAS PARA CARGAR EN GOOGLE ADS
+
+Este anexo convierte la propuesta en una estructura de implementación. Los nombres de campaña, grupos, keywords y URLs están pensados para una cuenta de Search orientada a llamadas. Los porcentajes usan como ejemplo un presupuesto de $3,000 USD/mes; ajustar importes sin cambiar la lógica de separación por intención.
+
+## Estándares de carga para todas las campañas Search
+
+| Campo | Configuración recomendada |
+|---|---|
+| Tipo | Search estándar con Responsive Search Ads (RSA). |
+| Redes | Google Search únicamente al inicio; Search Partners y Display desactivados durante la validación. |
+| Ubicación | Florida con prioridad por áreas atendidas; opción de presencia física en la ubicación. |
+| Idioma | Inglés como campaña principal; español en campañas separadas cuando haya volumen. |
+| Horario | Lun–Vie 8:00–17:00 ET y sábados 9:00–14:00 ET para call assets. |
+| Puja | Maximize Conversions con conversiones configuradas; tCPA solo después de suficientes leads calificados. |
+| Anuncio | Hasta 15 titulares de máximo 30 caracteres y 4 descripciones de máximo 90 caracteres. |
+| Landing | Una URL final por intención; evitar enviar todos los servicios al HOME. |
+| Seguimiento | Call asset, llamadas web, quote_submitted, sms_click y conversiones offline de calidad. |
+| URL suffix | utm_source=google&utm_medium=cpc&utm_campaign={campaignid}&utm_content={creative}&utm_term={keyword} |
+**Regla de concordancia:** cargar primero exacta y frase. Añadir amplia solo después de revisar términos de búsqueda y llamadas. En las tablas, `[keyword]` significa concordancia exacta y `"keyword"` concordancia de frase. Las negativas se cargan como lista inicial y se amplían semanalmente.
+
+## Campaña 1 — SRCH | FL | Gates | Calls
+
+**Servicio:** Portones de hierro
+**Objetivo:** Llamadas de personas que buscan portones vehiculares o peatonales a medida.
+**URL final:** `https://irontransformation.com/gates`
+**Presupuesto inicial:** 20% · $20/día si el presupuesto es $3,000/mes
+**Conversión primaria:** llamada de 60+ segundos desde anuncio o sitio.
+**Conversiones secundarias:** `quote_submitted`, `sms_click`, inicio de cotización.
+
+### Configuración
+
+| Ajuste | Valor |
+|---|---|
+| Campaña | SRCH \| FL \| Gates \| Calls |
+| Tipo | Search · llamadas y formularios |
+| Ubicación | Florida; priorizar mercados con capacidad real de atención |
+| Horario | Lun–Vie 8:00–17:00 ET; sábado 9:00–14:00 ET |
+| Dispositivos | Móvil prioritario; mantener desktop para investigación |
+| Puja | Maximize Conversions; tCPA después de datos de calidad |
+| URL | https://irontransformation.com/gates |
+| Call asset | +1 (813) 797-2316 |
+| Extensiones | Call asset + sitelinks Railings, Iron Doors, Fencing, Portfolio + callouts Free On-Site Visit, No Deposit, Licensed & Insured. |
+
+### Grupos de anuncios y keywords positivas
+
+| Grupo de anuncios | Keywords iniciales |
+|---|---|
+| Custom Gates | [custom iron gates]<br>"custom iron gates"<br>[custom gate installer]<br>"custom gate company" |
+| Driveway Gates | [wrought iron driveway gate]<br>"custom driveway gate"<br>[iron driveway gate installer]<br>"driveway gate company" |
+| Pedestrian & Security Gates | [iron pedestrian gate]<br>"custom security gate"<br>[wrought iron entry gate]<br>"iron property gate" |
+| Automatic Gate Options | [automatic iron gate]<br>"automated driveway gate"<br>[iron gate automation]<br>"custom electric gate" |
+### Keywords negativas de esta campaña
+
+**Lista compartida:**
+
+- `jobs`
+- `job`
+- `career`
+- `careers`
+- `salary`
+- `apprenticeship`
+- `school`
+- `class`
+- `course`
+- `training`
+- `DIY`
+- `how to`
+- `plans`
+- `blueprint`
+- `kit`
+- `used`
+- `scrap`
+- `wholesale`
+- `parts`
+- `hinges only`
+- `home depot`
+- `lowes`
+- `amazon`
+- `welding jobs`
+- `metalworking class`
+- `free plans`
+- `pdf`
+- `tutorial`
+- `youtube`
+
+**Negativas específicas para evitar solapamiento o tráfico equivocado:**
+
+- `railings`
+- `railing`
+- `doors`
+- `door`
+- `fence`
+- `fencing`
+- `chain link`
+- `wood gate`
+- `aluminum gate`
+- `gate plans`
+
+### Anuncios y assets
+
+- Cargar la RSA de **Portones de hierro** incluida en el banco de anuncios del documento principal: 15 titulares y 4 descripciones.
+- Priorizar titulares con `Call for a Free Estimate`, `Free On-Site Visit`, `Licensed & Insured` y el servicio exacto.
+- Call asset: `+1 (813) 797-2316` durante horario contestable.
+- Sitelinks: las otras tres páginas de servicio, `/portfolio` y `/quote`.
+- Callouts: `Free On-Site Visit`, `No Deposit`, `Licensed & Insured`, `Serving Florida`.
+- Structured snippets: categorías o tipos del servicio, sin inventar estilos o certificaciones.
+
+**Control de calidad:** revisar que cada búsqueda específica de portones de hierro aterrice en `/gates`, que el teléfono funcione desde móvil y que la llamada se registre en Google Ads y en la analítica del proyecto.
+
+**Nota:** Usar la RSA de Portones de hierro del banco de anuncios. Mantener el CTA principal como Call for a Free Estimate. Las búsquedas con “repair” no se bloquean hasta confirmar que el negocio no las atiende.
+
+## Campaña 2 — SRCH | FL | Railings | Calls
+
+**Servicio:** Barandas de hierro
+**Objetivo:** Llamadas de propietarios, constructores y negocios que necesitan barandas interiores o exteriores.
+**URL final:** `https://irontransformation.com/railings`
+**Presupuesto inicial:** 15% · $15/día si el presupuesto es $3,000/mes
+**Conversión primaria:** llamada de 60+ segundos desde anuncio o sitio.
+**Conversiones secundarias:** `quote_submitted`, `sms_click`, inicio de cotización.
+
+### Configuración
+
+| Ajuste | Valor |
+|---|---|
+| Campaña | SRCH \| FL \| Railings \| Calls |
+| Tipo | Search · llamadas y formularios |
+| Ubicación | Florida; priorizar mercados con capacidad real de atención |
+| Horario | Lun–Vie 8:00–17:00 ET; sábado 9:00–14:00 ET |
+| Dispositivos | Móvil prioritario; mantener desktop para investigación |
+| Puja | Maximize Conversions; tCPA después de datos de calidad |
+| URL | https://irontransformation.com/railings |
+| Call asset | +1 (813) 797-2316 |
+| Extensiones | Call asset + sitelinks Gates, Iron Doors, Fencing, Portfolio + structured snippet Services: Stair, Balcony, Porch, Commercial. |
+
+### Grupos de anuncios y keywords positivas
+
+| Grupo de anuncios | Keywords iniciales |
+|---|---|
+| Custom Railings | [custom iron railings]<br>"custom iron railings"<br>[custom railing installer]<br>"iron railing company" |
+| Stair Railings | [wrought iron stair railing]<br>"iron stair railing installer"<br>[custom interior railing]<br>"stair railing company" |
+| Balcony & Porch Railings | [iron balcony railing]<br>"custom porch railing"<br>[wrought iron balcony railing]<br>"exterior iron railing" |
+| Commercial Railings | [commercial iron railing]<br>"commercial stair railing"<br>[metal handrail installer]<br>"custom railing contractor" |
+### Keywords negativas de esta campaña
+
+**Lista compartida:**
+
+- `jobs`
+- `job`
+- `career`
+- `careers`
+- `salary`
+- `apprenticeship`
+- `school`
+- `class`
+- `course`
+- `training`
+- `DIY`
+- `how to`
+- `plans`
+- `blueprint`
+- `kit`
+- `used`
+- `scrap`
+- `wholesale`
+- `parts`
+- `hinges only`
+- `home depot`
+- `lowes`
+- `amazon`
+- `welding jobs`
+- `metalworking class`
+- `free plans`
+- `pdf`
+- `tutorial`
+- `youtube`
+
+**Negativas específicas para evitar solapamiento o tráfico equivocado:**
+
+- `gates`
+- `gate`
+- `doors`
+- `door`
+- `fence`
+- `fencing`
+- `stair runner`
+- `wood railing`
+- `cable railing`
+- `glass railing kit`
+
+### Anuncios y assets
+
+- Cargar la RSA de **Barandas de hierro** incluida en el banco de anuncios del documento principal: 15 titulares y 4 descripciones.
+- Priorizar titulares con `Call for a Free Estimate`, `Free On-Site Visit`, `Licensed & Insured` y el servicio exacto.
+- Call asset: `+1 (813) 797-2316` durante horario contestable.
+- Sitelinks: las otras tres páginas de servicio, `/portfolio` y `/quote`.
+- Callouts: `Free On-Site Visit`, `No Deposit`, `Licensed & Insured`, `Serving Florida`.
+- Structured snippets: categorías o tipos del servicio, sin inventar estilos o certificaciones.
+
+**Control de calidad:** revisar que cada búsqueda específica de barandas de hierro aterrice en `/railings`, que el teléfono funcione desde móvil y que la llamada se registre en Google Ads y en la analítica del proyecto.
+
+**Nota:** Usar la RSA de Barandas de hierro. Separar interior, exterior y comercial para adaptar el texto y revisar qué tipo de lead genera mejores llamadas.
+
+## Campaña 3 — SRCH | FL | Iron Doors | Calls
+
+**Servicio:** Puertas de hierro
+**Objetivo:** Llamadas de propietarios y negocios interesados en puertas de entrada de hierro sencillas o dobles.
+**URL final:** `https://irontransformation.com/iron-doors`
+**Presupuesto inicial:** 15% · $15/día si el presupuesto es $3,000/mes
+**Conversión primaria:** llamada de 60+ segundos desde anuncio o sitio.
+**Conversiones secundarias:** `quote_submitted`, `sms_click`, inicio de cotización.
+
+### Configuración
+
+| Ajuste | Valor |
+|---|---|
+| Campaña | SRCH \| FL \| Iron Doors \| Calls |
+| Tipo | Search · llamadas y formularios |
+| Ubicación | Florida; priorizar mercados con capacidad real de atención |
+| Horario | Lun–Vie 8:00–17:00 ET; sábado 9:00–14:00 ET |
+| Dispositivos | Móvil prioritario; mantener desktop para investigación |
+| Puja | Maximize Conversions; tCPA después de datos de calidad |
+| URL | https://irontransformation.com/iron-doors |
+| Call asset | +1 (813) 797-2316 |
+| Extensiones | Call asset + sitelinks Gates, Railings, Fencing, Portfolio + callouts Statement Entrance, Free On-Site Visit, No Deposit. |
+
+### Grupos de anuncios y keywords positivas
+
+| Grupo de anuncios | Keywords iniciales |
+|---|---|
+| Custom Entry Doors | [custom iron entry doors]<br>"custom iron entry door"<br>[iron front door company]<br>"custom iron door installer" |
+| Wrought Iron Front Doors | [wrought iron front door]<br>"wrought iron exterior door"<br>[iron front entrance door]<br>"custom wrought iron door" |
+| Double & Arched Doors | [double iron entry doors]<br>"double wrought iron doors"<br>[arched iron front door]<br>"custom double entry door" |
+| Door Installation | [iron door installation]<br>"iron entry door installation"<br>[iron door replacement]<br>"iron door contractor" |
+### Keywords negativas de esta campaña
+
+**Lista compartida:**
+
+- `jobs`
+- `job`
+- `career`
+- `careers`
+- `salary`
+- `apprenticeship`
+- `school`
+- `class`
+- `course`
+- `training`
+- `DIY`
+- `how to`
+- `plans`
+- `blueprint`
+- `kit`
+- `used`
+- `scrap`
+- `wholesale`
+- `parts`
+- `hinges only`
+- `home depot`
+- `lowes`
+- `amazon`
+- `welding jobs`
+- `metalworking class`
+- `free plans`
+- `pdf`
+- `tutorial`
+- `youtube`
+
+**Negativas específicas para evitar solapamiento o tráfico equivocado:**
+
+- `gates`
+- `gate`
+- `railings`
+- `railing`
+- `fence`
+- `fencing`
+- `door knob`
+- `door hardware`
+- `replacement glass`
+- `interior wood door`
+
+### Anuncios y assets
+
+- Cargar la RSA de **Puertas de hierro** incluida en el banco de anuncios del documento principal: 15 titulares y 4 descripciones.
+- Priorizar titulares con `Call for a Free Estimate`, `Free On-Site Visit`, `Licensed & Insured` y el servicio exacto.
+- Call asset: `+1 (813) 797-2316` durante horario contestable.
+- Sitelinks: las otras tres páginas de servicio, `/portfolio` y `/quote`.
+- Callouts: `Free On-Site Visit`, `No Deposit`, `Licensed & Insured`, `Serving Florida`.
+- Structured snippets: categorías o tipos del servicio, sin inventar estilos o certificaciones.
+
+**Control de calidad:** revisar que cada búsqueda específica de puertas de hierro aterrice en `/iron-doors`, que el teléfono funcione desde móvil y que la llamada se registre en Google Ads y en la analítica del proyecto.
+
+**Nota:** Usar la RSA de Puertas de hierro. No prometer eficiencia energética, seguridad certificada o precio fijo si no existe una especificación verificable para cada proyecto.
+
+## Campaña 4 — SRCH | FL | Fencing | Calls
+
+**Servicio:** Cercas de hierro
+**Objetivo:** Llamadas para cercas ornamentales, perímetros y sistemas de cerca con portones a juego.
+**URL final:** `https://irontransformation.com/fencing`
+**Presupuesto inicial:** 10% · $10/día si el presupuesto es $3,000/mes
+**Conversión primaria:** llamada de 60+ segundos desde anuncio o sitio.
+**Conversiones secundarias:** `quote_submitted`, `sms_click`, inicio de cotización.
+
+### Configuración
+
+| Ajuste | Valor |
+|---|---|
+| Campaña | SRCH \| FL \| Fencing \| Calls |
+| Tipo | Search · llamadas y formularios |
+| Ubicación | Florida; priorizar mercados con capacidad real de atención |
+| Horario | Lun–Vie 8:00–17:00 ET; sábado 9:00–14:00 ET |
+| Dispositivos | Móvil prioritario; mantener desktop para investigación |
+| Puja | Maximize Conversions; tCPA después de datos de calidad |
+| URL | https://irontransformation.com/fencing |
+| Call asset | +1 (813) 797-2316 |
+| Extensiones | Call asset + sitelinks Gates, Railings, Iron Doors, Portfolio + structured snippet Styles: Ornamental, Modern, Classic, Custom. |
+
+### Grupos de anuncios y keywords positivas
+
+| Grupo de anuncios | Keywords iniciales |
+|---|---|
+| Custom Iron Fencing | [custom iron fencing]<br>"custom iron fence"<br>[iron fence contractor]<br>"custom metal fence company" |
+| Ornamental Iron Fence | [ornamental iron fence]<br>"ornamental metal fencing"<br>[decorative iron fence]<br>"wrought iron fence installer" |
+| Perimeter & Estate Fencing | [custom perimeter fencing]<br>"estate iron fence"<br>[iron property fence]<br>"residential iron fencing" |
+| Fence With Matching Gates | [iron fence and gate]<br>"matching iron fence gate"<br>[custom fence gate system]<br>"driveway gate and fence" |
+### Keywords negativas de esta campaña
+
+**Lista compartida:**
+
+- `jobs`
+- `job`
+- `career`
+- `careers`
+- `salary`
+- `apprenticeship`
+- `school`
+- `class`
+- `course`
+- `training`
+- `DIY`
+- `how to`
+- `plans`
+- `blueprint`
+- `kit`
+- `used`
+- `scrap`
+- `wholesale`
+- `parts`
+- `hinges only`
+- `home depot`
+- `lowes`
+- `amazon`
+- `welding jobs`
+- `metalworking class`
+- `free plans`
+- `pdf`
+- `tutorial`
+- `youtube`
+
+**Negativas específicas para evitar solapamiento o tráfico equivocado:**
+
+- `gates`
+- `gate installer`
+- `railings`
+- `railing`
+- `doors`
+- `door`
+- `chain link`
+- `vinyl fence`
+- `wood fence`
+- `temporary fence`
+- `pool fence kit`
+
+### Anuncios y assets
+
+- Cargar la RSA de **Cercas de hierro** incluida en el banco de anuncios del documento principal: 15 titulares y 4 descripciones.
+- Priorizar titulares con `Call for a Free Estimate`, `Free On-Site Visit`, `Licensed & Insured` y el servicio exacto.
+- Call asset: `+1 (813) 797-2316` durante horario contestable.
+- Sitelinks: las otras tres páginas de servicio, `/portfolio` y `/quote`.
+- Callouts: `Free On-Site Visit`, `No Deposit`, `Licensed & Insured`, `Serving Florida`.
+- Structured snippets: categorías o tipos del servicio, sin inventar estilos o certificaciones.
+
+**Control de calidad:** revisar que cada búsqueda específica de cercas de hierro aterrice en `/fencing`, que el teléfono funcione desde móvil y que la llamada se registre en Google Ads y en la analítica del proyecto.
+
+**Nota:** Usar la RSA de Cercas de hierro. Mantener “matching gates available” como complemento y no como promesa de automatización incluida.
+
+## Campaña 5 — SRCH | Local | City Intent
+
+**Objetivo:** captar búsquedas genéricas de herrería personalizada por ciudad y convertirlas en llamadas.
+**URL final:** `/services/{city}`
+**Presupuesto inicial:** 25% — $25/día en el ejemplo de $3,000/mes.
+**Conversión primaria:** llamada de 60+ segundos.
+**Estructura:** una campaña con un grupo de anuncios por ciudad; iniciar con Nivel 1 y activar Nivel 2 cuando el presupuesto y la calidad lo permitan.
+
+### Grupos de anuncios por ciudad
+
+Cada fila es un grupo separado. Sustituir `{city}` en las keywords por el nombre real de la ciudad y usar la URL indicada.
+
+| Grupo / ciudad | URL final | Keywords positivas iniciales |
+|---|---|---|
+| Clearwater | `/services/clearwater` | [custom ironwork Clearwater] · "custom ironwork Clearwater" · [ironwork near Clearwater] · "metal fabrication Clearwater" · [custom metalwork Clearwater] · "wrought iron Clearwater" · "ironwork contractor Clearwater" |
+| Tampa | `/services/tampa` | [custom ironwork Tampa] · "custom ironwork Tampa" · [ironwork near Tampa] · "metal fabrication Tampa" · [custom metalwork Tampa] · "wrought iron Tampa" · "ironwork contractor Tampa" |
+| St. Petersburg | `/services/st-petersburg` | [custom ironwork St. Petersburg] · "custom ironwork St. Petersburg" · [ironwork near St. Petersburg] · "metal fabrication St. Petersburg" · [custom metalwork St. Petersburg] · "wrought iron St. Petersburg" · "ironwork contractor St. Petersburg" |
+| Orlando | `/services/orlando` | [custom ironwork Orlando] · "custom ironwork Orlando" · [ironwork near Orlando] · "metal fabrication Orlando" · [custom metalwork Orlando] · "wrought iron Orlando" · "ironwork contractor Orlando" |
+| Jacksonville | `/services/jacksonville` | [custom ironwork Jacksonville] · "custom ironwork Jacksonville" · [ironwork near Jacksonville] · "metal fabrication Jacksonville" · [custom metalwork Jacksonville] · "wrought iron Jacksonville" · "ironwork contractor Jacksonville" |
+| Miami | `/services/miami` | [custom ironwork Miami] · "custom ironwork Miami" · [ironwork near Miami] · "metal fabrication Miami" · [custom metalwork Miami] · "wrought iron Miami" · "ironwork contractor Miami" |
+| Fort Lauderdale | `/services/fort-lauderdale` | [custom ironwork Fort Lauderdale] · "custom ironwork Fort Lauderdale" · [ironwork near Fort Lauderdale] · "metal fabrication Fort Lauderdale" · [custom metalwork Fort Lauderdale] · "wrought iron Fort Lauderdale" · "ironwork contractor Fort Lauderdale" |
+| Naples | `/services/naples` | [custom ironwork Naples] · "custom ironwork Naples" · [ironwork near Naples] · "metal fabrication Naples" · [custom metalwork Naples] · "wrought iron Naples" · "ironwork contractor Naples" |
+| Fort Myers | `/services/fort-myers` | [custom ironwork Fort Myers] · "custom ironwork Fort Myers" · [ironwork near Fort Myers] · "metal fabrication Fort Myers" · [custom metalwork Fort Myers] · "wrought iron Fort Myers" · "ironwork contractor Fort Myers" |
+| Sarasota | `/services/sarasota` | [custom ironwork Sarasota] · "custom ironwork Sarasota" · [ironwork near Sarasota] · "metal fabrication Sarasota" · [custom metalwork Sarasota] · "wrought iron Sarasota" · "ironwork contractor Sarasota" |
+| Lakeland | `/services/lakeland` | [custom ironwork Lakeland] · "custom ironwork Lakeland" · [ironwork near Lakeland] · "metal fabrication Lakeland" · [custom metalwork Lakeland] · "wrought iron Lakeland" · "ironwork contractor Lakeland" |
+| Gainesville | `/services/gainesville` | [custom ironwork Gainesville] · "custom ironwork Gainesville" · [ironwork near Gainesville] · "metal fabrication Gainesville" · [custom metalwork Gainesville] · "wrought iron Gainesville" · "ironwork contractor Gainesville" |
+| Ocala | `/services/ocala` | [custom ironwork Ocala] · "custom ironwork Ocala" · [ironwork near Ocala] · "metal fabrication Ocala" · [custom metalwork Ocala] · "wrought iron Ocala" · "ironwork contractor Ocala" |
+| Daytona Beach | `/services/daytona-beach` | [custom ironwork Daytona Beach] · "custom ironwork Daytona Beach" · [ironwork near Daytona Beach] · "metal fabrication Daytona Beach" · [custom metalwork Daytona Beach] · "wrought iron Daytona Beach" · "ironwork contractor Daytona Beach" |
+| Brandon | `/services/brandon` | [custom ironwork Brandon] · "custom ironwork Brandon" · [ironwork near Brandon] · "metal fabrication Brandon" · [custom metalwork Brandon] · "wrought iron Brandon" · "ironwork contractor Brandon" |
+| Wesley Chapel | `/services/wesley-chapel` | [custom ironwork Wesley Chapel] · "custom ironwork Wesley Chapel" · [ironwork near Wesley Chapel] · "metal fabrication Wesley Chapel" · [custom metalwork Wesley Chapel] · "wrought iron Wesley Chapel" · "ironwork contractor Wesley Chapel" |
+| New Port Richey | `/services/new-port-richey` | [custom ironwork New Port Richey] · "custom ironwork New Port Richey" · [ironwork near New Port Richey] · "metal fabrication New Port Richey" · [custom metalwork New Port Richey] · "wrought iron New Port Richey" · "ironwork contractor New Port Richey" |
+| Riverview | `/services/riverview` | [custom ironwork Riverview] · "custom ironwork Riverview" · [ironwork near Riverview] · "metal fabrication Riverview" · [custom metalwork Riverview] · "wrought iron Riverview" · "ironwork contractor Riverview" |
+| Lutz | `/services/lutz` | [custom ironwork Lutz] · "custom ironwork Lutz" · [ironwork near Lutz] · "metal fabrication Lutz" · [custom metalwork Lutz] · "wrought iron Lutz" · "ironwork contractor Lutz" |
+| Land O Lakes | `/services/land-o-lakes` | [custom ironwork Land O Lakes] · "custom ironwork Land O Lakes" · [ironwork near Land O Lakes] · "metal fabrication Land O Lakes" · [custom metalwork Land O Lakes] · "wrought iron Land O Lakes" · "ironwork contractor Land O Lakes" |
+| Sun City Center | `/services/sun-city-center` | [custom ironwork Sun City Center] · "custom ironwork Sun City Center" · [ironwork near Sun City Center] · "metal fabrication Sun City Center" · [custom metalwork Sun City Center] · "wrought iron Sun City Center" · "ironwork contractor Sun City Center" |
+### Configuración local
+
+| Ajuste | Valor |
+|---|---|
+| Tipo | Search · intención local |
+| Ubicación | Presencia física en cada ciudad o radio realmente atendido |
+| Idioma | Inglés; español en campaña separada |
+| Horario | Lun–Vie 8:00–17:00 ET; sábado 9:00–14:00 ET |
+| Puja | Maximize Conversions |
+| Call asset | +1 (813) 797-2316 |
+| Landing | /services/{{city}} |
+
+### Keywords negativas
+
+**Lista compartida inicial:**
+
+- `jobs`
+- `job`
+- `career`
+- `careers`
+- `salary`
+- `apprenticeship`
+- `school`
+- `class`
+- `course`
+- `training`
+- `DIY`
+- `how to`
+- `plans`
+- `blueprint`
+- `kit`
+- `used`
+- `scrap`
+- `wholesale`
+- `parts`
+- `hinges only`
+- `home depot`
+- `lowes`
+- `amazon`
+- `welding jobs`
+- `metalworking class`
+- `free plans`
+- `pdf`
+- `tutorial`
+- `youtube`
+
+**Negativas para evitar competir con las campañas específicas de servicio:**
+
+- `gate`
+- `gates`
+- `railing`
+- `railings`
+- `door`
+- `doors`
+- `fence`
+- `fencing`
+- `repair parts`
+- `scrap metal`
+
+Estas negativas deben revisarse después de la primera semana. Si una ciudad no tiene campaña de servicio con presupuesto suficiente, no bloquear una consulta de alto valor solo para evitar solapamiento.
+
+### RSA local
+
+Usar el banco de anuncios local del documento principal, reemplazando la ciudad en titulares y descripciones. El titular y la landing deben coincidir: “Custom Ironwork in Tampa” → `/services/tampa`.
+
+### Extensiones
+
+Call asset, sitelinks a los cuatro servicios, Portfolio y Quote; callouts `Serving Sun City Center`, `Free On-Site Visit`, `No Deposit`, `Talk to the Studio`. No usar inserción dinámica de ciudad si el texto no coincide con la página.
+
+## Campaña 6 — SRCH | Brand | Iron Transformation
+
+**Objetivo:** capturar demanda de marca, proteger el nombre y convertir usuarios que ya conocen Iron Transformation.
+**URL final:** `/`
+**Presupuesto inicial:** 10% — $10/día en el ejemplo.
+**Conversión primaria:** llamada de 60+ segundos o formulario enviado.
+**Estrategia:** presencia en Florida; mantener presupuesto controlado y comprobar que no esté canibalizando tráfico orgánico de forma innecesaria.
+
+### Keywords positivas
+
+- `[iron transformation]`
+- `[iron transformation llc]`
+- `"iron transformation clearwater"`
+- `"iron transformation phone"`
+- `"iron transformation gates"`
+- `"iron transformation reviews"`
+- `"iron transformation bbb"`
+- `"iron transformation address"`
+- `"iron transformation portfolio"`
+### Keywords negativas
+
+**Lista compartida:**
+
+- `jobs`
+- `job`
+- `career`
+- `careers`
+- `salary`
+- `apprenticeship`
+- `school`
+- `class`
+- `course`
+- `training`
+- `DIY`
+- `how to`
+- `plans`
+- `blueprint`
+- `kit`
+- `used`
+- `scrap`
+- `wholesale`
+- `parts`
+- `hinges only`
+- `home depot`
+- `lowes`
+- `amazon`
+- `welding jobs`
+- `metalworking class`
+- `free plans`
+- `pdf`
+- `tutorial`
+- `youtube`
+
+**Negativas específicas:**
+
+- `login`
+- `sign in`
+- `account`
+- `vendor`
+- `supplier`
+- `wholesale parts`
+
+No bloquear `BBB`, `reviews`, `complaint` o `contact`: son búsquedas de reputación o intención comercial que deben poder llegar al perfil y al sitio.
+
+### Configuración y anuncios
+
+- Usar la RSA de Marca del documento principal, con el teléfono y `Free On-Site Visit`.
+- Sitelinks: Gates, Railings, Iron Doors, Fencing, Portfolio y Quote.
+- Callouts: `Clearwater Studio`, `Serving Florida`, `Licensed & Insured`, `No Deposit`.
+- No usar keywords de competidores en la campaña de marca sin una revisión legal y de políticas.
+- Medir llamadas de marca por separado para saber cuánta demanda es nueva y cuánta ya conocía el negocio.
+
+## Campaña 7 — TEST | Remarketing + PMax | Qualified Intent
+
+Esta campaña se activa en fase 2. No reemplaza las campañas Search de alta intención.
+
+**Condición de activación:** tener al menos 30 conversiones calificadas en 30 días, audiencias con consentimiento y capacidad de responder las llamadas/SMS.
+**Presupuesto inicial:** 5% — $5/día en el ejemplo.
+**Objetivo:** recuperar usuarios que vieron una landing, portfolio o cotización pero no completaron una acción.
+
+### Asset groups y URLs
+
+| Asset group | URL final | Search themes / señales de intención |
+|---|---|---|
+| Asset Group — Gates | /gates | custom iron gates Florida · wrought iron driveway gate · iron gate installer near me |
+| Asset Group — Railings | /railings | custom iron railings Florida · wrought iron stair railing · iron balcony railing |
+| Asset Group — Iron Doors | /iron-doors | custom iron entry doors Florida · wrought iron front door · double iron entry doors |
+| Asset Group — Fencing | /fencing | custom iron fencing Florida · ornamental iron fence · iron fence installation |
+| Asset Group — General / Home | / | custom ironwork Florida · ironwork Clearwater · custom metalwork near me |
+### Configuración PMax / remarketing
+
+- Campaña PMax separada de Search; no mezclar datos de marca y servicios en el mismo asset group.
+- Desactivar expansión de URL al inicio para controlar que el tráfico use HOME o landing específica.
+- Subir logo real, imágenes de proyectos, textos RSA adaptados, 3 proporciones de imagen y video propio si está disponible.
+- Audiencias de señal: visitantes de `/gates`, `/railings`, `/iron-doors`, `/fencing`, `/quote` iniciado sin envío, visitantes de portfolio y listas de clientes con consentimiento válido.
+- Conversiones: llamadas calificadas, formularios enviados y visitas agendadas; mantener page views como señal secundaria, no como objetivo principal.
+- Revisar placements, términos de búsqueda y calidad de llamadas cada semana.
+
+### Keywords positivas y negativas en PMax
+
+PMax utiliza **Search themes**, no keywords positivas con el mismo control de una campaña Search. Las señales positivas son las que aparecen en la tabla de asset groups. No tratarlas como una restricción exacta.
+
+Las negativas se aplican mediante exclusiones de cuenta/campaña disponibles para la cuenta y deben incluir como mínimo:
+
+- `jobs`
+- `job`
+- `career`
+- `careers`
+- `salary`
+- `apprenticeship`
+- `school`
+- `class`
+- `course`
+- `training`
+- `DIY`
+- `how to`
+- `plans`
+- `blueprint`
+- `kit`
+- `used`
+- `scrap`
+- `wholesale`
+- `parts`
+- `hinges only`
+- `home depot`
+- `lowes`
+- `amazon`
+- `welding jobs`
+- `metalworking class`
+- `free plans`
+- `pdf`
+- `tutorial`
+- `youtube`
+Añadir exclusiones de marca solo si la campaña de marca Search está funcionando y se quiere medir PMax sin demanda de marca. No excluir automáticamente términos de servicio de PMax hasta comprobar que no esté generando llamadas calificadas.
+
+### Remarketing Display opcional
+
+Si se crea una campaña Display separada, usar solo audiencias de visitantes de los últimos 30 días, quote starters sin envío y usuarios que vieron una landing de servicio. Excluir conversiones ya logradas y mantener frecuencia baja para no molestar: máximo 2–3 impresiones por usuario por semana. El mensaje debe ser recordatorio, no una promesa de descuento inventada.
+
+## Checklist de carga y QA antes de activar
+
+1. Crear las campañas con los nombres exactos y presupuestos definidos.
+2. Crear cada grupo de anuncios con una sola intención.
+3. Cargar keywords positivas en exacta y frase.
+4. Cargar negativas compartidas y específicas por campaña.
+5. Crear una RSA por grupo con 15 titulares y 4 descripciones dentro de los límites.
+6. Añadir call asset con horario de atención y revisar el número.
+7. Añadir sitelinks, callouts y structured snippets.
+8. Revisar que la URL final corresponda al servicio o ciudad del anuncio.
+9. Probar en móvil: llamada, SMS, formulario, idioma y navegación.
+10. Confirmar que `phone_click`, `sms_click` y `quote_submitted` llegan a la analítica.
+11. Activar primero Search; esperar datos antes de abrir amplia, Partners, Display o PMax.
+12. Revisar Search Terms y calidad de llamadas a diario en la primera semana.
+
+**Criterio de optimización:** subir presupuesto a campañas y grupos que generen llamadas calificadas y visitas agendadas; no premiar únicamente impresiones, clics baratos o formularios sin respuesta.

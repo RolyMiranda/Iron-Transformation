@@ -39,12 +39,19 @@ description = "ZIP listo para despliegue externo con Docker Compose. Incluye nor
 id = "GUhb64DKqakaziq3pkmFA"
 uri = "file://documents/propuesta-google-ads-iron-transformation-es.docx"
 type = "word_document"
-title = "Propuesta Google Ads — Iron Transformation (DOCX)"
-description = "Documento editable en español con campañas Search, copies RSA, segmentación por servicio y ciudad, presupuesto, conversiones y plan de 30 días."
+title = "Propuesta Google Ads Iron Transformation — editable"
+description = "Documento Word actualizado con las campañas 1–7 desarrolladas, keywords positivas y negativas, grupos de anuncios, RSA, presupuestos, segmentación, assets y checklist de implementación."
 
 [[outputs]]
 id = "uLEcmwr7Bz0SJE_f1irIO"
 uri = "file://documents/propuesta-google-ads-iron-transformation-es.html"
 type = "text"
-title = "Propuesta Google Ads — Iron Transformation (HTML)"
-description = "Versión web de consulta rápida del plan de campañas orientado a llamadas, SMS y formularios."
+title = "Propuesta Google Ads Iron Transformation — web"
+description = "Versión HTML navegable del plan completo de campañas Google Ads."
+
+[[outputs]]
+id = "c7lcdqdCD9AiR5itW9gDs"
+uri = "file://documents/propuesta-google-ads-iron-transformation-es.md"
+type = "text"
+title = "Propuesta Google Ads Iron Transformation — Markdown"
+description = "Fuente Markdown editable con la estrategia y el anexo operativo completo."
