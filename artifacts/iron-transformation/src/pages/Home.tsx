@@ -142,8 +142,8 @@ export default function Home() {
 
   const SERVICES = [
     { slug: "railings", titleKey: "home.svc_railings_title", shortKey: "home.svc_railings_short", descKey: "home.svc_railings_desc", img: portfolioImage((project) => /railing/i.test(`${project.type} ${project.title}`), outdoorRailingImg), href: "/catalog?category=railings" },
-    { slug: "entrances", titleKey: "home.svc_entrances_title", shortKey: "home.svc_entrances_short", descKey: "home.svc_entrances_desc", img: portfolioImage((project) => /door|entrance/i.test(`${project.type} ${project.title}`), project4), href: "/iron-doors/portfolio" },
-    { slug: "gates", titleKey: "home.svc_gates_title", shortKey: "home.svc_gates_short", descKey: "home.svc_gates_desc", img: portfolioImage((project) => project.title === "Driveway Iron Gate Systems", project4), href: "/gates/portfolio" },
+    { slug: "entrances", titleKey: "home.svc_entrances_title", shortKey: "home.svc_entrances_short", descKey: "home.svc_entrances_desc", img: portfolioImage((project) => /door|entrance/i.test(`${project.type} ${project.title}`), project4), href: "/iron-doors" },
+    { slug: "gates", titleKey: "home.svc_gates_title", shortKey: "home.svc_gates_short", descKey: "home.svc_gates_desc", img: portfolioImage((project) => project.title === "Driveway Iron Gate Systems", project4), href: "/gates" },
     { slug: "fences", titleKey: "home.svc_fences_title", shortKey: "home.svc_fences_short", descKey: "home.svc_fences_desc", img: portfolioImage((project) => /fence|enclosure/i.test(`${project.type} ${project.title}`), project3), href: "/catalog?category=fences" },
     { slug: "ornamental", titleKey: "home.svc_ornamental_title", shortKey: "home.svc_ornamental_short", descKey: "home.svc_ornamental_desc", img: portfolioImage((project) => /ornamental/i.test(`${project.style} ${project.title}`), project4), href: "/catalog?category=ornamental" },
   ];
