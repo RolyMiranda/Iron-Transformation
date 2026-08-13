@@ -210,7 +210,7 @@ export default function ServiceLandingPage({
     callEstimate: isSpanish ? "Llama para una cotización gratis" : "Call for a free estimate",
     textPhotos: isSpanish ? "Envíanos fotos por mensaje" : "Text us photos",
     textPhotosShort: isSpanish ? "Enviar fotos por SMS" : "Text us photos",
-    quoteOnline: isSpanish ? "Solicitar cotización online" : "Get a quote online",
+    talkToStudio: isSpanish ? "Habla con el estudio" : "Talk to the studio",
     mobileCall: isSpanish ? "Llamar" : "Call",
     mobileText: isSpanish ? "Texto" : "Text",
     mobileQuote: isSpanish ? "Cotizar" : "Quote",
@@ -336,12 +336,13 @@ export default function ServiceLandingPage({
                   {labels.callEstimate}
                 </ArrowButton>
                 <ArrowButton
-                  href="#request-estimate"
+                  href={phoneHref}
                   secondary
-                  testId="link-service-request-estimate-online"
-                  onClick={() => trackEvent("quote_started", { page_source: sourceSlug, service: config.slug })}
+                  testId="link-service-talk-to-studio"
+                  onClick={handlePhoneClick}
+                  icon={Phone}
                 >
-                  {labels.quoteOnline}
+                  {labels.talkToStudio}
                 </ArrowButton>
               </div>
               <div className="mt-5 flex flex-col gap-2 border-l-2 border-primary bg-primary/5 px-4 py-3 sm:flex-row sm:items-center sm:gap-5" data-testid="service-hero-callout">

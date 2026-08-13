@@ -165,11 +165,9 @@ export default function CityServicePage() {
             <a href={phoneHref} onClick={handlePhoneClick} className="inline-flex w-full items-center justify-center gap-2 h-14 px-7 bg-primary text-primary-foreground uppercase tracking-widest text-xs font-bold hover:bg-primary/90 transition-colors sm:w-auto" data-testid="link-city-call">
               <Phone className="w-4 h-4" /> Call for a Free Estimate
             </a>
-            <Link href={`/quote?city=${encodeURIComponent(cityName)}`} onClick={() => trackEvent("quote_started", { page_source: `services/${citySlug}`, city: cityName })}>
-              <span className="inline-flex w-full items-center justify-center gap-2 h-14 px-7 border border-border uppercase tracking-widest text-xs font-bold hover:border-primary hover:text-primary transition-colors sm:w-auto">
-                Get a Free Quote <ArrowRight className="w-4 h-4" />
-              </span>
-            </Link>
+            <a href={phoneHref} onClick={handlePhoneClick} className="inline-flex w-full items-center justify-center gap-2 h-14 px-7 border border-border uppercase tracking-widest text-xs font-bold hover:border-primary hover:text-primary transition-colors sm:w-auto" data-testid="link-city-talk-to-studio">
+              Talk to the Studio <Phone className="w-4 h-4" />
+            </a>
           </div>
           <div className="mt-5 flex flex-col gap-2 border-l-2 border-primary bg-primary/5 px-4 py-3 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-5 text-xs uppercase tracking-widest text-muted-foreground">
             <a href={phoneHref} onClick={handlePhoneClick} className="inline-flex items-center gap-2 font-bold text-foreground hover:text-primary" data-testid="link-city-phone-number">
