@@ -1,6 +1,6 @@
 import { useParams, Link, useLocation } from "wouter";
 import { useGetPortfolioProject } from "@workspace/api-client-react";
-import { ArrowLeft, ExternalLink, MapPin, Hammer } from "lucide-react";
+import { ArrowLeft, ExternalLink, MapPin } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useEffect } from "react";
 import { useSEO } from "@/hooks/useSEO";
@@ -15,7 +15,6 @@ export default function ProjectDetail() {
   const { t, i18n } = useTranslation();
   const language = i18n.language?.startsWith("es") ? "es" : "en";
   const localizedDescription = localizedText(project?.description, language);
-  const localizedChallenge = localizedText(project?.challenge, language);
 
   useEffect(() => {
     if (project) trackEvent("portfolio_view", { projectId: project.id, city: project.city });
@@ -174,14 +173,6 @@ export default function ProjectDetail() {
           </div>
 
           <div className="lg:col-span-2 space-y-16">
-            {localizedChallenge && (
-              <div className="prose prose-invert max-w-none">
-                <h2 className="text-3xl font-display font-bold uppercase tracking-tight mb-6 flex items-center gap-3">
-                  <Hammer className="w-8 h-8 text-primary" /> {t("projectDetail.challenge")}
-                </h2>
-                <p className="text-lg leading-relaxed text-muted-foreground">{localizedChallenge}</p>
-              </div>
-            )}
             {galleryImages.length > 0 && (
               <div>
                 <h2 className="text-3xl font-display font-bold uppercase tracking-tight mb-8">{t("projectDetail.gallery")}</h2>
