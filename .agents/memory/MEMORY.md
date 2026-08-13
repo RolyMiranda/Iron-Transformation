@@ -23,6 +23,7 @@
 - [Fallback de documentos bilingües](legal-document-language-fallback.md) — las páginas legales pueden traducirse por partes; si falta un idioma, usar inglés sin romper navegación ni renderizado.
 - [Trabajos en Google Maps](completed-projects-map.md) — solo colocar instalaciones reales como marcadores en Google Maps; no rankings, check-ins, publicaciones de GBP ni Semrush.
 - [CTA de llamadas](call-first-ctas.md) — las landings de servicios priorizan llamada, ofrecen SMS como alternativa y dejan la cotización online como tercer camino.
+- [Concierge de cotización](quote-concierge.md) — el flujo público de `/quote` debe sentirse como un brief guiado de tres pasos, con resumen vivo y contacto visible.
 - [Copy localizado del portafolio](localized-portfolio-copy.md) — las descripciones EN/ES se editan por separado y se conservan compatibles con el campo legado.
 - [Rutas de App Storage](object-storage-upload-paths.md) — el `objectPath` interno necesita `/api/storage` para que las imágenes guardadas carguen desde el frontend.
 - [Separación de portafolios](portfolio-separation.md) — las colecciones públicas de puertas y portones deben mantenerse separadas; las fichas históricas de portones no se muestran como duplicados.
