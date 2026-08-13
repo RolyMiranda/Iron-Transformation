@@ -63,6 +63,16 @@ const TESTIMONIALS = [
 export default function Home() {
   const { t, i18n } = useTranslation();
   const isEs = i18n.language.startsWith("es");
+  const [businessPhone, setBusinessPhone] = useState("+1 813 797 2316");
+
+  useEffect(() => {
+    fetch(`${BASE}/api/seo/business-profile`)
+      .then((response) => (response.ok ? response.json() : null))
+      .then((profile) => {
+        if (profile?.businessPhone) setBusinessPhone(profile.businessPhone);
+      })
+      .catch(() => undefined);
+  }, []);
 
   // Fetch hero slides from API, fall back to hardcoded defaults
   const { data: apiSlides } = useQuery<HeroSlide[]>({
@@ -184,22 +194,28 @@ export default function Home() {
               </span>
               <span>{t("home.hero_services")}</span>
             </div>
-            <div className="flex flex-col sm:flex-row gap-6">
-              <Link href="/quote" className="inline-flex">
-                <div className="flex items-center justify-center gap-2 rounded-none uppercase tracking-widest h-14 px-8 text-sm font-bold bg-primary hover:bg-primary/90 text-primary-foreground border border-primary relative group overflow-hidden w-full">
-                  <span className="relative z-10">{t("home.hero_cta_quote")}</span>
-                  <ArrowRight className="w-4 h-4 relative z-10 transition-transform group-hover:translate-x-1" />
-                  <div className="absolute inset-0 bg-white/20 transform -translate-x-full group-hover:translate-x-0 transition-transform duration-300 ease-out z-0" />
-                </div>
-              </Link>
+             <div className="flex flex-col gap-3 sm:flex-row">
+               <a
+                 href={`tel:${businessPhone.replace(/[^\d+]/g, "")}`}
+                 onClick={() => trackEvent("phone_click", { page_source: "home", source: "home_hero" })}
+                 className="inline-flex min-h-14 w-full items-center justify-center gap-2 rounded-none border border-primary bg-primary px-8 text-sm font-bold uppercase tracking-widest text-primary-foreground transition-colors hover:bg-primary/90 sm:w-auto"
+                 data-testid="link-home-hero-call"
+               >
+                 <Phone className="w-4 h-4" />
+                 <span>{t("home.hero_cta_call")}</span>
+               </a>
               <Link href="/portfolio" className="inline-flex">
-                <div className="flex items-center justify-center rounded-none uppercase tracking-widest h-14 px-8 text-sm font-bold border border-border hover:bg-secondary relative group overflow-hidden w-full text-foreground">
+                 <div className="group flex min-h-14 w-full items-center justify-center rounded-none border border-border px-8 text-sm font-bold uppercase tracking-widest text-foreground transition-colors hover:bg-secondary sm:w-auto">
                   <span className="relative z-10 flex items-center gap-2">{t("home.hero_cta_work")} <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" /></span>
                 </div>
               </Link>
             </div>
-            <p className="text-xs text-muted-foreground mt-4 max-w-lg">
-              {t("home.hero_cta_note")}
+             <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-muted-foreground">
+               <span className="font-display text-lg font-bold tracking-tight text-foreground">{businessPhone}</span>
+               <span>{t("home.hero_call_note")}</span>
+             </div>
+             <p className="sr-only">
+               {t("home.hero_cta_note")}
             </p>
             <div className="flex flex-wrap gap-x-6 gap-y-2 mt-8 text-xs text-muted-foreground uppercase tracking-widest">
               <span className="flex items-center gap-1.5"><CheckCircle2 className="w-3.5 h-3.5 text-primary" /> {t("home.hero_trust_licensed")}</span>

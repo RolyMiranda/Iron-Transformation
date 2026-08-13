@@ -48,6 +48,7 @@ import ServiceLandingRoute from '@/pages/ServiceLandingRoute';
 import ShopAvailabilityGate from '@/components/ShopAvailabilityGate';
 import BrandLoader from '@/components/BrandLoader';
 import CookieConsent from '@/components/CookieConsent';
+import CallIntentModal from '@/components/CallIntentModal';
 
 const queryClient = new QueryClient();
 
@@ -217,6 +218,7 @@ function App() {
           <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, '')}>
             <Router />
             <CookieConsent />
+            <CallIntentModal />
           </WouterRouter>
           <Toaster />
         </TooltipProvider>
