@@ -138,8 +138,7 @@ export default function Home() {
 
   const SERVICES = [
     { slug: "railings", titleKey: "home.svc_railings_title", shortKey: "home.svc_railings_short", descKey: "home.svc_railings_desc", img: outdoorRailingImg, href: "/catalog?category=railings" },
-    { slug: "gates", titleKey: "home.svc_gates_title", shortKey: "home.svc_gates_short", descKey: "home.svc_gates_desc", img: project1, href: "/iron-doors/portfolio" },
-    { slug: "doors", titleKey: "home.svc_doors_title", shortKey: "home.svc_doors_short", descKey: "home.svc_doors_desc", img: project2, href: "/iron-doors/portfolio" },
+    { slug: "entrances", titleKey: "home.svc_entrances_title", shortKey: "home.svc_entrances_short", descKey: "home.svc_entrances_desc", img: project4, href: "/iron-doors/portfolio" },
     { slug: "fences", titleKey: "home.svc_fences_title", shortKey: "home.svc_fences_short", descKey: "home.svc_fences_desc", img: project3, href: "/catalog?category=fences" },
     { slug: "ornamental", titleKey: "home.svc_ornamental_title", shortKey: "home.svc_ornamental_short", descKey: "home.svc_ornamental_desc", img: project4, href: "/catalog?category=ornamental" },
   ];
