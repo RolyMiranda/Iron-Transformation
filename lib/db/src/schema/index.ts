@@ -1,5 +1,6 @@
 export * from "./products";
 export * from "./portfolio";
+export * from "./portfolioCollections";
 export * from "./quotes";
 export * from "./orders";
 export * from "./customers";

@@ -20,6 +20,7 @@ export interface PortfolioProject {
   challenge?: string | null;
   beforeImages: string[];
   afterImages: string[];
+  collectionSlugs: string[];
   isAwarded: boolean;
   /** @nullable */
   relatedProductId?: number | null;

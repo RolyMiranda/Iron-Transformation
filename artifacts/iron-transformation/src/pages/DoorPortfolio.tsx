@@ -1,19 +1,10 @@
 import { Link } from "wouter";
 import { ArrowRight, MapPin } from "lucide-react";
-import { useListPortfolio } from "@workspace/api-client-react";
+import { useListPortfolio, useListPortfolioCollections } from "@workspace/api-client-react";
 import { useTranslation } from "react-i18next";
 import { useSEO } from "@/hooks/useSEO";
 import { projectPath } from "@/lib/seoPaths";
 import { ImagePreview } from "@/components/ImagePreview";
-
-const ENTRANCE_PROJECT_ORDER = [
-  "tampa-bay-classic-ornamental-double-entry-doors",
-  "tampa-bay-single-ornamental-iron-entry-doors",
-  "tampa-bay-arched-iron-entry-doors",
-  "tampa-bay-modern-geometric-double-glass-doors",
-  "tampa-bay-interior-ornamental-iron-double-doors",
-  "tampa-bay-privacy-security-iron-entry-doors",
-];
 
 const SPANISH_TITLES: Record<string, string> = {
   "tampa-bay-classic-ornamental-double-entry-doors": "Puertas dobles ornamentales clásicas",
@@ -28,6 +19,8 @@ export default function DoorPortfolio() {
   const { i18n } = useTranslation();
   const isSpanish = i18n.language?.startsWith("es");
   const { data: projects, isLoading } = useListPortfolio();
+  const { data: collections } = useListPortfolioCollections();
+  const collection = collections?.find((item) => item.slug === "iron-doors");
 
   useSEO({
     title: isSpanish
@@ -39,15 +32,9 @@ export default function DoorPortfolio() {
     canonical: "https://irontransformation.com/iron-doors/portfolio",
   });
 
-  const entranceProjects = projects?.filter((project) =>
-    project.city === "Tampa Bay" && ["Iron Doors", "Doors", "Entrances"].includes(project.type),
+  const orderedProjects = projects?.filter((project) =>
+    project.collectionSlugs?.includes("iron-doors"),
   ) ?? [];
-  const orderedProjects = [
-    ...ENTRANCE_PROJECT_ORDER
-      .map((slug) => entranceProjects.find((project) => project.slug === slug))
-      .filter((project): project is NonNullable<typeof project> => Boolean(project)),
-    ...entranceProjects.filter((project) => !ENTRANCE_PROJECT_ORDER.includes(project.slug ?? "")),
-  ];
 
   return (
     <div className="min-h-screen bg-background pb-24 pt-32">
@@ -64,7 +51,7 @@ export default function DoorPortfolio() {
             {isSpanish ? "Portafolio de puertas" : "Iron door portfolio"}
           </div>
           <h1 className="mb-6 text-5xl font-display font-bold uppercase leading-[0.9] tracking-[-0.05em] md:text-8xl">
-            {isSpanish ? "Puertas de hierro" : "Iron doors"}<br />
+            {isSpanish ? collection?.nameEs ?? "Puertas de hierro" : collection?.nameEn ?? "Iron doors"}<br />
             <span className="text-primary">{isSpanish ? "a medida." : "made to last."}</span>
           </h1>
           <p className="max-w-3xl text-xl font-light leading-relaxed text-muted-foreground md:text-2xl">

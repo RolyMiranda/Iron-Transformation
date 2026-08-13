@@ -11,7 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Plus, X } from "lucide-react";
 import {
   useCreatePortfolioProject, useUpdatePortfolioProject,
-  useListProducts, type PortfolioInput
+  useListProducts, useListPortfolioCollections, type PortfolioInput
 } from "@workspace/api-client-react";
 import { useToast } from "@/hooks/use-toast";
 import type { PortfolioProject } from "@workspace/api-client-react";
@@ -59,6 +59,7 @@ const EMPTY: PortfolioFormState = {
   afterImages: [""],
   isAwarded: false,
   relatedProductId: null,
+  collectionSlugs: [],
 };
 
 export default function PortfolioForm({ open, onClose, project }: PortfolioFormProps) {
@@ -66,6 +67,7 @@ export default function PortfolioForm({ open, onClose, project }: PortfolioFormP
   const createProject = useCreatePortfolioProject();
   const updateProject = useUpdatePortfolioProject();
   const { data: products } = useListProducts({ includeInactive: true });
+  const { data: collections = [] } = useListPortfolioCollections(true);
 
   const [form, setForm] = useState<PortfolioFormState>(EMPTY);
   const [errors, setErrors] = useState<Partial<Record<keyof PortfolioInput, string>>>({});
@@ -85,6 +87,7 @@ export default function PortfolioForm({ open, onClose, project }: PortfolioFormP
         afterImages: project.afterImages?.length ? project.afterImages : [""],
         isAwarded: project.isAwarded,
         relatedProductId: project.relatedProductId ?? null,
+         collectionSlugs: project.collectionSlugs ?? [],
       });
     } else {
       setForm(EMPTY);
@@ -123,6 +126,7 @@ export default function PortfolioForm({ open, onClose, project }: PortfolioFormP
       afterImages: (form.afterImages ?? []).filter(Boolean),
       isAwarded: form.isAwarded,
       relatedProductId: form.relatedProductId,
+      collectionSlugs: form.collectionSlugs,
     };
     const onSuccess = () => {
       toast({ title: project ? "Project updated" : "Project created", description: form.title });
@@ -260,6 +264,39 @@ export default function PortfolioForm({ open, onClose, project }: PortfolioFormP
                 placeholder="Describe este proyecto específico en español..."
               />
             </div>
+          </div>
+
+          {/* Before Images */}
+          <div className="space-y-3 border-y border-border py-5">
+            <div>
+              <Label className="uppercase tracking-widest text-xs font-bold">Portfolio Collections</Label>
+              <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
+                Choose every public portfolio where this project should appear. Removing a collection only removes the membership; it does not delete the project.
+              </p>
+            </div>
+            {collections.length === 0 ? (
+              <p className="text-sm text-muted-foreground">Create a portfolio collection first.</p>
+            ) : (
+              <div className="grid gap-3 sm:grid-cols-2">
+                {collections.filter((collection) => collection.isActive).map((collection) => (
+                  <label key={collection.id} className="flex cursor-pointer items-start gap-3 border border-border p-3 hover:bg-secondary/40">
+                    <Checkbox
+                      checked={form.collectionSlugs?.includes(collection.slug)}
+                      onCheckedChange={(checked) => setForm((current) => ({
+                        ...current,
+                        collectionSlugs: checked
+                          ? [...new Set([...(current.collectionSlugs ?? []), collection.slug])]
+                          : (current.collectionSlugs ?? []).filter((slug) => slug !== collection.slug),
+                      }))}
+                    />
+                    <span className="text-sm">
+                      <span className="block font-bold">{collection.nameEn}</span>
+                      <span className="text-xs text-muted-foreground">{collection.nameEs}</span>
+                    </span>
+                  </label>
+                ))}
+              </div>
+            )}
           </div>
 
           {/* Before Images */}

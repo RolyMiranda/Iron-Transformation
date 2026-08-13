@@ -26,3 +26,4 @@
 - [Rutas de App Storage](object-storage-upload-paths.md) — el `objectPath` interno necesita `/api/storage` para que las imágenes guardadas carguen desde el frontend.
 - [Separación de portafolios](portfolio-separation.md) — las colecciones públicas de puertas y portones deben mantenerse separadas; las fichas históricas de portones no se muestran como duplicados.
 - [Landing pages de campaña](campaign-landing-pages.md) — las landings de servicio deben priorizar conversión, prueba real, proceso, zonas, FAQ y contacto directo.
+- [Membresías de portafolio](portfolio-collection-memberships.md) — las colecciones públicas usan relaciones editables muchos-a-muchos; no agregar listas de slugs ni heurísticas de títulos.

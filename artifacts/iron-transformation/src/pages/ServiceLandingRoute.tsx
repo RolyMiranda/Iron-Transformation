@@ -16,8 +16,6 @@ import ServiceLandingPage, {
   type ServiceProject,
 } from "@/components/ServiceLandingPage";
 import { useSEO } from "@/hooks/useSEO";
-import { GATE_PORTFOLIO_SLUGS } from "@/pages/GatePortfolio";
-import { RAILING_PROJECT_SLUGS, STAIR_PROJECT_SLUGS } from "@/pages/CategoryPortfolio";
 import { localizedText } from "@/lib/localizedText";
 
 const BASE = import.meta.env.BASE_URL?.replace(/\/$/, "") || "";
@@ -61,6 +59,7 @@ const SERVICE_CONFIGS: Record<string, ServiceLandingConfig> = {
     description: "The best fence does more than mark a line. It completes the architecture.",
     seoTitle: "Custom Iron Fencing in Florida | Free Estimate",
     seoDescription: "Premium custom iron fencing for homes and businesses across Florida. Durable, measured, and installed by Iron Transformation.",
+    portfolioHref: "/fencing/portfolio",
     serviceFeatures: [
       { title: "A continuous line", description: "Posts, panels, transitions, and gates are designed together for a composed result.", icon: Ruler },
       { title: "Built for weather", description: "We specify materials and protective finishes for Florida’s sun, rain, and salt air.", icon: ShieldCheck },
@@ -199,6 +198,7 @@ const SPANISH_COPY: Record<string, Pick<ServiceLandingConfig, "eyebrow" | "title
     description: "La mejor cerca hace más que marcar un límite: completa la arquitectura.",
     seoTitle: "Cercas de Hierro a Medida en Florida | Cotización Gratis",
     seoDescription: "Cercas de hierro personalizadas para hogares y negocios en Florida. Resistentes, medidas e instaladas por Iron Transformation.",
+    portfolioHref: "/fencing/portfolio",
     serviceFeatures: [
       { title: "Una línea continua", description: "Postes, paneles, transiciones y portones se diseñan juntos para un resultado uniforme." },
       { title: "Hechas para el clima", description: "Especificamos materiales y acabados para el sol, la lluvia y el aire salino de Florida." },
@@ -304,39 +304,8 @@ function ServiceLandingRoute() {
   const createQuote = useCreateQuote();
 
   const projects = useMemo<ServiceProject[]>(() => {
-    const serviceTerms: Record<string, string[]> = {
-       gates: ["gate", "gates"],
-      fencing: ["fence", "fencing"],
-      railings: ["railing", "railings", "balcony"],
-      stairs: ["stair", "stairs", "staircase"],
-       "iron-doors": ["door", "doors", "entrance", "entrances"],
-    };
-    const terms = serviceTerms[config.slug] ?? [];
-      const categorySlugs = config.slug === "stairs"
-        ? STAIR_PROJECT_SLUGS
-        : config.slug === "railings"
-          ? RAILING_PROJECT_SLUGS
-          : null;
-      const matches = categorySlugs
-        ? categorySlugs
-          .map((slug) => portfolio.find((project) => project.slug === slug))
-          .filter((project): project is NonNullable<typeof project> => Boolean(project))
-        : portfolio.filter((project) => {
-      const haystack = `${project.type} ${project.title} ${project.description ?? ""}`.toLowerCase();
-          const isDoorsAndGatesCollection = config.slug === "iron-doors"
-            ? project.city === "Tampa Bay" && ["Iron Doors", "Doors", "Entrances"].includes(project.type)
-            : config.slug === "gates"
-              ? project.city === "Tampa Bay" && project.type === "Gates" && GATE_PORTFOLIO_SLUGS.includes(project.slug as typeof GATE_PORTFOLIO_SLUGS[number])
-              : true;
-        const isCategoryCollection = config.slug === "stairs"
-          ? project.type === "Stairs"
-          : config.slug === "railings"
-            ? project.type === "Railings"
-            : true;
-        return isDoorsAndGatesCollection && isCategoryCollection && terms.some((term) => haystack.includes(term));
-      });
-      const selected = config.slug === "iron-doors" || config.slug === "gates" ? matches : matches.length >= 5 ? matches : portfolio;
-     return selected.slice(0, config.slug === "iron-doors" ? 8 : 6).map((project) => ({
+    const matches = portfolio.filter((project) => project.collectionSlugs?.includes(config.slug));
+    return matches.slice(0, config.slug === "iron-doors" ? 8 : 6).map((project) => ({
       id: project.id,
       title: project.title,
       imageUrl: project.afterImages?.[0] ?? project.beforeImages?.[0] ?? "",
@@ -344,7 +313,7 @@ function ServiceLandingRoute() {
       location: project.city,
       type: project.type,
        description: localizedText(project.description, spanish ? "es" : "en") || undefined,
-      featured: matches.some((match) => match.id === project.id),
+       featured: true,
     })).filter((project) => project.imageUrl);
   }, [config.slug, portfolio, spanish]);
 

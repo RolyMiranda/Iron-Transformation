@@ -1,33 +1,16 @@
 import { ArrowRight, MapPin } from "lucide-react";
 import { Link } from "wouter";
 import { useTranslation } from "react-i18next";
-import { useListPortfolio } from "@workspace/api-client-react";
+import { useListPortfolio, useListPortfolioCollections } from "@workspace/api-client-react";
 import { ImagePreview } from "@/components/ImagePreview";
 import { projectPath } from "@/lib/seoPaths";
 import { localizedText } from "@/lib/localizedText";
 import { useSEO } from "@/hooks/useSEO";
 
-type Category = "stairs" | "railings";
-
-export const STAIR_PROJECT_SLUGS = [
-  "tampa-bay-modern-black-stair-railings",
-  "tampa-bay-ornamental-interior-staircase",
-  "tampa-bay-wood-and-iron-staircase",
-  "tampa-bay-classic-stair-landing",
-  "tampa-bay-spiral-staircase-railing",
-  "tampa-bay-curved-ornamental-staircase",
-] as const;
-
-export const RAILING_PROJECT_SLUGS = [
-  "tampa-bay-balcony-iron-railings",
-  "tampa-bay-front-porch-railings",
-  "tampa-bay-poolside-terrace-railings",
-  "tampa-bay-horizontal-deck-railings",
-  "tampa-bay-residential-entry-railings",
-  "tampa-bay-garden-safety-railings",
-] as const;
+type Category = "stairs" | "railings" | "fencing";
 
 const CATEGORY_CONFIG: Record<Category, {
+  collectionSlug: string;
   type: string;
   backHref: string;
   title: string;
@@ -42,6 +25,7 @@ const CATEGORY_CONFIG: Record<Category, {
   seoDescriptionEs: string;
 }> = {
   stairs: {
+    collectionSlug: "stairs",
     type: "Stairs",
     backHref: "/stairs",
     title: "Custom Staircase Projects",
@@ -56,6 +40,7 @@ const CATEGORY_CONFIG: Record<Category, {
     seoDescriptionEs: "Explora seis proyectos de escaleras y barandas de hierro fabricados e instalados por Iron Transformation en Florida.",
   },
   railings: {
+    collectionSlug: "railings",
     type: "Railings",
     backHref: "/railings",
     title: "Custom Railing Projects",
@@ -68,6 +53,21 @@ const CATEGORY_CONFIG: Record<Category, {
     seoTitleEs: "Portafolio de Barandales de Hierro | Iron Transformation",
     seoDescription: "Explore six custom iron railing projects fabricated and installed for Florida homes and properties.",
     seoDescriptionEs: "Explora seis proyectos de barandales de hierro fabricados e instalados para hogares y propiedades en Florida.",
+  },
+  fencing: {
+    collectionSlug: "fencing",
+    type: "Fences",
+    backHref: "/fencing",
+    title: "Custom Fencing Projects",
+    titleEs: "Proyectos de cercas",
+    accent: "Made for the boundary.",
+    accentEs: "Hechos para delimitar.",
+    intro: "Iron fencing installations that add security, rhythm, and a finished architectural edge to the property.",
+    introEs: "Instalaciones de cercas de hierro que aportan seguridad, ritmo y un borde arquitectónico terminado.",
+    seoTitle: "Custom Iron Fencing Portfolio | Iron Transformation",
+    seoTitleEs: "Portafolio de Cercas de Hierro | Iron Transformation",
+    seoDescription: "Explore custom iron fencing projects fabricated and installed for Florida homes and properties.",
+    seoDescriptionEs: "Explora proyectos de cercas de hierro fabricados e instalados para hogares y propiedades en Florida.",
   },
 };
 
@@ -91,6 +91,8 @@ export default function CategoryPortfolio({ category }: { category: Category }) 
   const isSpanish = i18n.language?.startsWith("es");
   const config = CATEGORY_CONFIG[category];
   const { data: projects, isLoading } = useListPortfolio();
+  const { data: collections } = useListPortfolioCollections();
+  const collection = collections?.find((item) => item.slug === config.collectionSlug);
 
   useSEO({
     title: isSpanish ? config.seoTitleEs : config.seoTitle,
@@ -98,10 +100,9 @@ export default function CategoryPortfolio({ category }: { category: Category }) 
     canonical: `https://irontransformation.com/${category}/portfolio`,
   });
 
-  const projectOrder = category === "stairs" ? STAIR_PROJECT_SLUGS : RAILING_PROJECT_SLUGS;
-  const categoryProjects = projectOrder
-    .map((slug) => (projects ?? []).find((project) => project.slug === slug))
-    .filter((project): project is NonNullable<typeof project> => Boolean(project));
+  const categoryProjects = projects?.filter((project) =>
+    project.collectionSlugs?.includes(config.collectionSlug),
+  ) ?? [];
 
   return (
     <div className="min-h-screen bg-background pb-24 pt-32">
@@ -115,10 +116,12 @@ export default function CategoryPortfolio({ category }: { category: Category }) 
           </Link>
           <div className="mb-5 flex items-center gap-3 text-xs font-bold uppercase tracking-[0.24em] text-primary">
             <span className="h-px w-8 bg-primary" />
-            {isSpanish ? `Portafolio de ${category === "stairs" ? "escaleras" : "barandales"}` : `${category === "stairs" ? "Staircase" : "Railing"} portfolio`}
+            {isSpanish
+              ? `Portafolio de ${category === "stairs" ? "escaleras" : category === "railings" ? "barandales" : "cercas"}`
+              : `${category === "stairs" ? "Staircase" : category === "railings" ? "Railing" : "Fencing"} portfolio`}
           </div>
           <h1 className="mb-6 text-5xl font-display font-bold uppercase leading-[0.9] tracking-[-0.05em] md:text-8xl">
-            {isSpanish ? config.titleEs : config.title}<br />
+            {isSpanish ? collection?.nameEs ?? config.titleEs : collection?.nameEn ?? config.title}<br />
             <span className="text-primary">{isSpanish ? config.accentEs : config.accent}</span>
           </h1>
           <p className="max-w-3xl text-xl font-light leading-relaxed text-muted-foreground md:text-2xl">
@@ -172,7 +175,9 @@ export default function CategoryPortfolio({ category }: { category: Category }) 
                       {isSpanish ? SPANISH_TITLES[project.slug ?? ""] ?? project.title : project.title}
                     </h2>
                     <div className="flex items-center gap-3 text-xs font-bold uppercase tracking-widest text-muted-foreground">
-                      <span>{isSpanish ? (category === "stairs" ? "Escaleras" : "Barandales") : category === "stairs" ? "Staircases" : "Railings"}</span>
+                      <span>{isSpanish
+                        ? category === "stairs" ? "Escaleras" : category === "railings" ? "Barandales" : "Cercas"
+                        : category === "stairs" ? "Staircases" : category === "railings" ? "Railings" : "Fencing"}</span>
                       <span className="h-1 w-1 rounded-full bg-primary" />
                       <span>{project.style}</span>
                     </div>

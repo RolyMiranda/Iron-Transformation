@@ -802,6 +802,10 @@ components:
           type: array
           items:
             type: string
+        collectionSlugs:
+          type: array
+          items:
+            type: string
         isAwarded:
           type: boolean
         relatedProductId:
@@ -837,7 +841,7 @@ components:
           type: ["string", "null"]
         mapSeoDescription:
           type: ["string", "null"]
-      required: [id, title, type, style, material, city, beforeImages, afterImages, isAwarded, installationStatus, mapPublished]
+      required: [id, title, type, style, material, city, beforeImages, afterImages, collectionSlugs, isAwarded, installationStatus, mapPublished]
 
     PortfolioMapUpdate:
       type: object

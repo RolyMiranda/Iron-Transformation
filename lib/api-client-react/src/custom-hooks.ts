@@ -2,7 +2,7 @@
  * Hand-written React Query mutation hooks for CRUD operations not yet in the
  * Orval-generated client.  Uses the same customFetch pattern as generated hooks.
  */
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { UseMutationOptions, UseMutationResult } from "@tanstack/react-query";
 import { customFetch } from "./custom-fetch";
 import type { ErrorType } from "./custom-fetch";
@@ -97,7 +97,99 @@ export interface PortfolioInput {
   afterImages?: string[];
   isAwarded?: boolean;
   relatedProductId?: number | null;
+  collectionSlugs?: string[];
 }
+
+export interface PortfolioCollection {
+  id: number;
+  slug: string;
+  nameEn: string;
+  nameEs: string;
+  sortOrder: number;
+  isActive: boolean;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export type PortfolioCollectionInput = Pick<PortfolioCollection, "slug" | "nameEn" | "nameEs"> & {
+  sortOrder?: number;
+  isActive?: boolean;
+};
+
+export const listPortfolioCollections = (includeInactive = false): Promise<PortfolioCollection[]> =>
+  customFetch<PortfolioCollection[]>(includeInactive ? "/api/portfolio/collections/admin" : "/api/portfolio/collections");
+
+export const useListPortfolioCollections = (includeInactive = false) => {
+  return useQuery({
+    queryKey: ["/api/portfolio/collections", includeInactive ? "admin" : "public"],
+    queryFn: () => listPortfolioCollections(includeInactive),
+  });
+};
+
+export const createPortfolioCollection = (data: PortfolioCollectionInput): Promise<PortfolioCollection> =>
+  customFetch<PortfolioCollection>("/api/portfolio/collections", {
+    method: "POST",
+    body: JSON.stringify(data),
+  });
+
+export interface UpdatePortfolioCollectionVars {
+  id: number;
+  data: Partial<PortfolioCollectionInput>;
+}
+
+export const updatePortfolioCollection = ({ id, data }: UpdatePortfolioCollectionVars): Promise<PortfolioCollection> =>
+  customFetch<PortfolioCollection>(`/api/portfolio/collections/${id}`, {
+    method: "PATCH",
+    body: JSON.stringify(data),
+  });
+
+export const deletePortfolioCollection = (id: number): Promise<void> =>
+  customFetch<void>(`/api/portfolio/collections/${id}`, { method: "DELETE" });
+
+export const useCreatePortfolioCollection = (
+  options?: UseMutationOptions<PortfolioCollection, ErrorType<unknown>, PortfolioCollectionInput>,
+): UseMutationResult<PortfolioCollection, ErrorType<unknown>, PortfolioCollectionInput> => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: createPortfolioCollection,
+    onSuccess: (...args) => {
+      qc.invalidateQueries({ queryKey: ["/api/portfolio/collections"] });
+      qc.invalidateQueries({ queryKey: ["/api/portfolio"] });
+      options?.onSuccess?.(...args);
+    },
+    ...options,
+  });
+};
+
+export const useUpdatePortfolioCollection = (
+  options?: UseMutationOptions<PortfolioCollection, ErrorType<unknown>, UpdatePortfolioCollectionVars>,
+): UseMutationResult<PortfolioCollection, ErrorType<unknown>, UpdatePortfolioCollectionVars> => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: updatePortfolioCollection,
+    onSuccess: (...args) => {
+      qc.invalidateQueries({ queryKey: ["/api/portfolio/collections"] });
+      qc.invalidateQueries({ queryKey: ["/api/portfolio"] });
+      options?.onSuccess?.(...args);
+    },
+    ...options,
+  });
+};
+
+export const useDeletePortfolioCollection = (
+  options?: UseMutationOptions<void, ErrorType<unknown>, number>,
+): UseMutationResult<void, ErrorType<unknown>, number> => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: deletePortfolioCollection,
+    onSuccess: (...args) => {
+      qc.invalidateQueries({ queryKey: ["/api/portfolio/collections"] });
+      qc.invalidateQueries({ queryKey: ["/api/portfolio"] });
+      options?.onSuccess?.(...args);
+    },
+    ...options,
+  });
+};
 
 // ─── Create Portfolio Project ─────────────────────────────────────────────────
 

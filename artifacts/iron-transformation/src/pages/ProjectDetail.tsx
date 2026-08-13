@@ -7,7 +7,6 @@ import { useSEO } from "@/hooks/useSEO";
 import { trackEvent } from "@/lib/analytics";
 import { ImagePreview } from "@/components/ImagePreview";
 import { localizedText } from "@/lib/localizedText";
-import { GATE_PORTFOLIO_SLUGS } from "@/pages/GatePortfolio";
 
 export default function ProjectDetail() {
   const { slug } = useParams<{ slug: string }>();
@@ -81,11 +80,11 @@ export default function ProjectDetail() {
     return <div className="min-h-screen bg-background pt-32 px-6 text-center text-muted-foreground"><p>{t("projectDetail.not_found")}</p></div>;
   }
 
-  const isEntranceProject = /door|gate|entrance|fence/i.test(`${project.type} ${project.title}`);
-  const isNewGateProject = GATE_PORTFOLIO_SLUGS.includes(project.slug as typeof GATE_PORTFOLIO_SLUGS[number]);
-  const isGateProject = project.type === "Gates" || isNewGateProject;
-  const isStairProject = project.type === "Stairs";
-  const isRailingProject = project.type === "Railings";
+  const isEntranceProject = project.collectionSlugs?.includes("iron-doors") ?? false;
+  const isGateProject = project.collectionSlugs?.includes("gates") ?? false;
+  const isStairProject = project.collectionSlugs?.includes("stairs") ?? false;
+  const isRailingProject = project.collectionSlugs?.includes("railings") ?? false;
+  const isFencingProject = project.collectionSlugs?.includes("fencing") ?? false;
   const portfolioHref = isGateProject
     ? "/gates/portfolio"
     : isEntranceProject
@@ -94,8 +93,10 @@ export default function ProjectDetail() {
         ? "/stairs/portfolio"
         : isRailingProject
           ? "/railings/portfolio"
+          : isFencingProject
+            ? "/fencing/portfolio"
           : "/portfolio";
-  const quoteService = isGateProject ? "gates" : isEntranceProject ? "iron-doors" : isStairProject ? "stairs" : isRailingProject ? "railings" : "ironwork";
+  const quoteService = isGateProject ? "gates" : isEntranceProject ? "iron-doors" : isStairProject ? "stairs" : isRailingProject ? "railings" : isFencingProject ? "fencing" : "ironwork";
   const galleryImages = [
     ...(project.afterImages ?? []).map((src) => ({ src, label: t("projectDetail.detail") })),
     ...(project.beforeImages ?? []).map((src) => ({ src, label: t("projectDetail.before") })),

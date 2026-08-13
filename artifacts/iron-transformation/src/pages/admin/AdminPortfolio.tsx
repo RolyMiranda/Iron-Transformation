@@ -3,6 +3,7 @@ import { useListPortfolio, useDeletePortfolioProject } from "@workspace/api-clie
 import { Plus, Edit, Trash2, Award } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import PortfolioForm from "@/components/admin/PortfolioForm";
+import PortfolioCollectionManager from "@/components/admin/PortfolioCollectionManager";
 import { useToast } from "@/hooks/use-toast";
 import type { PortfolioProject } from "@workspace/api-client-react";
 
@@ -128,6 +129,7 @@ export default function AdminPortfolio() {
         </div>
       </div>
 
+      <PortfolioCollectionManager />
       <PortfolioForm open={formOpen} onClose={closeForm} project={editing} />
     </div>
   );

@@ -147,11 +147,23 @@ function Router() {
       <Route path="/catalog/:slug">
         {() => <LayoutWrapper path="/catalog"><ShopAvailabilityGate><ProductDetail /></ShopAvailabilityGate></LayoutWrapper>}
       </Route>
+      <Route path="/gates/portfolio">
+        {() => <LayoutWrapper path="/gates/portfolio"><GatePortfolio /></LayoutWrapper>}
+      </Route>
+      <Route path="/railings/portfolio">
+        {() => <LayoutWrapper path="/railings/portfolio"><CategoryPortfolio category="railings" /></LayoutWrapper>}
+      </Route>
+      <Route path="/stairs/portfolio">
+        {() => <LayoutWrapper path="/stairs/portfolio"><CategoryPortfolio category="stairs" /></LayoutWrapper>}
+      </Route>
+      <Route path="/iron-doors/portfolio">
+        {() => <LayoutWrapper path="/iron-doors/portfolio"><DoorPortfolio /></LayoutWrapper>}
+      </Route>
       <Route path="/gates">
         {() => <LayoutWrapper path="/gates"><ServiceLandingRoute /></LayoutWrapper>}
       </Route>
-      <Route path="/gates/portfolio">
-        {() => <LayoutWrapper path="/gates/portfolio"><GatePortfolio /></LayoutWrapper>}
+      <Route path="/fencing/portfolio">
+        {() => <LayoutWrapper path="/fencing/portfolio"><CategoryPortfolio category="fencing" /></LayoutWrapper>}
       </Route>
       <Route path="/fencing">
         {() => <LayoutWrapper path="/fencing"><ServiceLandingRoute /></LayoutWrapper>}
@@ -159,20 +171,11 @@ function Router() {
       <Route path="/railings">
         {() => <LayoutWrapper path="/railings"><ServiceLandingRoute /></LayoutWrapper>}
       </Route>
-      <Route path="/railings/portfolio">
-        {() => <LayoutWrapper path="/railings/portfolio"><CategoryPortfolio category="railings" /></LayoutWrapper>}
-      </Route>
       <Route path="/stairs">
         {() => <LayoutWrapper path="/stairs"><ServiceLandingRoute /></LayoutWrapper>}
       </Route>
-      <Route path="/stairs/portfolio">
-        {() => <LayoutWrapper path="/stairs/portfolio"><CategoryPortfolio category="stairs" /></LayoutWrapper>}
-      </Route>
       <Route path="/iron-doors">
         {() => <LayoutWrapper path="/iron-doors"><ServiceLandingRoute /></LayoutWrapper>}
-      </Route>
-      <Route path="/iron-doors/portfolio">
-        {() => <LayoutWrapper path="/iron-doors/portfolio"><DoorPortfolio /></LayoutWrapper>}
       </Route>
       <Route path="/portfolio">
         {() => <LayoutWrapper path="/portfolio"><Portfolio /></LayoutWrapper>}

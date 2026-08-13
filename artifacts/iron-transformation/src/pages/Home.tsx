@@ -9,7 +9,6 @@ import { useTranslation } from "react-i18next";
 import { trackEvent } from "@/lib/analytics";
 import { ImagePreview } from "@/components/ImagePreview";
 import CompletedProjectsMap from "@/components/CompletedProjectsMap";
-import { RAILING_PROJECT_SLUGS, STAIR_PROJECT_SLUGS } from "@/pages/CategoryPortfolio";
 
 const BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
 
@@ -138,7 +137,7 @@ export default function Home() {
       }))
     : TESTIMONIALS;
 
-  const portfolioImage = (matches: (project: { title: string; type: string; style: string; slug?: string | null }) => boolean, fallback: string) =>
+  const portfolioImage = (matches: (project: { title: string; type: string; style: string; slug?: string | null; collectionSlugs?: string[] }) => boolean, fallback: string) =>
     portfolioProjects?.find((project) => matches(project) && project.afterImages?.[0])?.afterImages?.[0] ?? fallback;
 
   const SERVICES = [
@@ -147,7 +146,7 @@ export default function Home() {
       titleKey: "home.svc_railings_title",
       shortKey: "home.svc_railings_short",
       descKey: "home.svc_railings_desc",
-      img: portfolioImage((project) => RAILING_PROJECT_SLUGS.includes(project.slug as typeof RAILING_PROJECT_SLUGS[number]), outdoorRailingImg),
+      img: portfolioImage((project) => project.collectionSlugs?.includes("railings") ?? false, outdoorRailingImg),
       href: "/railings",
     },
     {
@@ -155,7 +154,7 @@ export default function Home() {
       titleKey: "home.svc_stairs_title",
       shortKey: "home.svc_stairs_short",
       descKey: "home.svc_stairs_desc",
-      img: portfolioImage((project) => STAIR_PROJECT_SLUGS.includes(project.slug as typeof STAIR_PROJECT_SLUGS[number]), project2),
+      img: portfolioImage((project) => project.collectionSlugs?.includes("stairs") ?? false, project2),
       href: "/stairs",
     },
     {
@@ -163,7 +162,7 @@ export default function Home() {
       titleKey: "home.svc_entrances_title",
       shortKey: "home.svc_entrances_short",
       descKey: "home.svc_entrances_desc",
-      img: portfolioImage((project) => /door|entrance/i.test(`${project.type} ${project.title}`), project4),
+      img: portfolioImage((project) => project.collectionSlugs?.includes("iron-doors") ?? false, project4),
       href: "/iron-doors",
     },
     {
@@ -171,7 +170,7 @@ export default function Home() {
       titleKey: "home.svc_gates_title",
       shortKey: "home.svc_gates_short",
       descKey: "home.svc_gates_desc",
-      img: portfolioImage((project) => /gate/i.test(`${project.type} ${project.title}`), project4),
+      img: portfolioImage((project) => project.collectionSlugs?.includes("gates") ?? false, project4),
       href: "/gates",
     },
     {
@@ -179,7 +178,7 @@ export default function Home() {
       titleKey: "home.svc_fences_title",
       shortKey: "home.svc_fences_short",
       descKey: "home.svc_fences_desc",
-      img: portfolioImage((project) => /fence|enclosure/i.test(`${project.type} ${project.title}`), project3),
+      img: portfolioImage((project) => project.collectionSlugs?.includes("fencing") ?? false, project3),
       href: "/fencing",
     },
   ];

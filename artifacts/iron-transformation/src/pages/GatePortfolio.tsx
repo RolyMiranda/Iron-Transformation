@@ -1,19 +1,10 @@
 import { Link } from "wouter";
 import { ArrowRight, MapPin } from "lucide-react";
-import { useListPortfolio } from "@workspace/api-client-react";
+import { useListPortfolio, useListPortfolioCollections } from "@workspace/api-client-react";
 import { useTranslation } from "react-i18next";
 import { useSEO } from "@/hooks/useSEO";
 import { projectPath } from "@/lib/seoPaths";
 import { ImagePreview } from "@/components/ImagePreview";
-
-export const GATE_PORTFOLIO_SLUGS = [
-  "tampa-bay-driveway-iron-gates",
-  "tampa-bay-ornamental-arched-iron-gates",
-  "tampa-bay-pedestrian-garden-gates",
-  "tampa-bay-privacy-side-gates",
-  "tampa-bay-porch-entry-gates",
-  "tampa-bay-fence-gate-systems",
-] as const;
 
 const SPANISH_TITLES: Record<string, string> = {
   "tampa-bay-driveway-iron-gates": "Portones vehiculares de hierro",
@@ -28,6 +19,8 @@ export default function GatePortfolio() {
   const { i18n } = useTranslation();
   const isSpanish = i18n.language?.startsWith("es");
   const { data: projects, isLoading } = useListPortfolio();
+  const { data: collections } = useListPortfolioCollections();
+  const collection = collections?.find((item) => item.slug === "gates");
 
   useSEO({
     title: isSpanish
@@ -39,9 +32,9 @@ export default function GatePortfolio() {
     canonical: "https://irontransformation.com/gates/portfolio",
   });
 
-  const gateProjects = GATE_PORTFOLIO_SLUGS
-    .map((slug) => projects?.find((project) => project.slug === slug))
-    .filter((project): project is NonNullable<typeof project> => Boolean(project));
+  const gateProjects = projects?.filter((project) =>
+    project.collectionSlugs?.includes("gates"),
+  ) ?? [];
 
   return (
     <div className="min-h-screen bg-background pb-24 pt-32">
@@ -58,7 +51,7 @@ export default function GatePortfolio() {
             {isSpanish ? "Portafolio de portones" : "Iron gate portfolio"}
           </div>
           <h1 className="mb-6 text-5xl font-display font-bold uppercase leading-[0.9] tracking-[-0.05em] md:text-8xl">
-            {isSpanish ? "Portones de hierro" : "Iron gates"}<br />
+            {isSpanish ? collection?.nameEs ?? "Portones de hierro" : collection?.nameEn ?? "Iron gates"}<br />
             <span className="text-primary">{isSpanish ? "por categoría." : "by category."}</span>
           </h1>
           <p className="max-w-3xl text-xl font-light leading-relaxed text-muted-foreground md:text-2xl">

@@ -1,6 +1,13 @@
 import { Router, type IRouter } from "express";
-import { eq, and, isNotNull, type SQL } from "drizzle-orm";
-import { db, portfolioTable, productsTable, systemSettingsTable } from "@workspace/db";
+import { eq, and, isNotNull, inArray, type SQL } from "drizzle-orm";
+import {
+  db,
+  portfolioTable,
+  portfolioCollectionsTable,
+  portfolioProjectCollectionsTable,
+  productsTable,
+  systemSettingsTable,
+} from "@workspace/db";
 import {
   ListPortfolioQueryParams,
   GetPortfolioProjectParams,
@@ -11,6 +18,7 @@ import { isLegacyNumericSlug, publicProjectSlug, publicProductSlug, slugify } fr
 
 const router: IRouter = Router();
 const NumericPortfolioIdParams = z.object({ id: z.coerce.number().int().positive() });
+const NumericCollectionIdParams = z.object({ id: z.coerce.number().int().positive() });
 
 const PortfolioBody = z.object({
   title: z.string().min(1, "Title is required"),
@@ -38,6 +46,7 @@ const PortfolioBody = z.object({
   googleMapsUrl: z.string().url().optional().nullable(),
   mapSeoTitle: z.string().optional().nullable(),
   mapSeoDescription: z.string().optional().nullable(),
+  collectionSlugs: z.array(z.string().min(1)).optional().default([]),
 });
 
 const MapUpdateBody = z.object({
@@ -66,6 +75,15 @@ const MapUpdateBody = z.object({
   googleMapsUrl: z.string().url().optional().nullable(),
   mapSeoTitle: z.string().optional().nullable(),
   mapSeoDescription: z.string().optional().nullable(),
+  collectionSlugs: z.array(z.string().min(1)).optional(),
+});
+
+const CollectionBody = z.object({
+  slug: z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "Use a lowercase URL slug"),
+  nameEn: z.string().min(1, "English name is required"),
+  nameEs: z.string().min(1, "Spanish name is required"),
+  sortOrder: z.number().int().optional().default(0),
+  isActive: z.boolean().optional().default(true),
 });
 
 function publicLocationLabel(project: Pick<typeof portfolioTable.$inferSelect, "city" | "mapNeighborhood" | "mapPostalCodePartial">): string {
@@ -117,6 +135,57 @@ function toPublicProject(project: typeof portfolioTable.$inferSelect) {
   };
 }
 
+async function attachCollectionSlugs<T extends typeof portfolioTable.$inferSelect>(projects: T[]) {
+  if (!projects.length) return projects.map((project) => ({ ...project, collectionSlugs: [] as string[] }));
+  const projectIds = projects.map((project) => project.id);
+  const memberships = await db
+    .select({
+      projectId: portfolioProjectCollectionsTable.projectId,
+      slug: portfolioCollectionsTable.slug,
+      sortOrder: portfolioProjectCollectionsTable.sortOrder,
+    })
+    .from(portfolioProjectCollectionsTable)
+    .innerJoin(
+      portfolioCollectionsTable,
+      eq(portfolioCollectionsTable.id, portfolioProjectCollectionsTable.collectionId),
+    )
+    .where(inArray(portfolioProjectCollectionsTable.projectId, projectIds));
+  const byProject = new Map<number, Array<{ slug: string; sortOrder: number }>>();
+  for (const membership of memberships) {
+    const current = byProject.get(membership.projectId) ?? [];
+    current.push({ slug: membership.slug, sortOrder: membership.sortOrder });
+    byProject.set(membership.projectId, current);
+  }
+  return projects.map((project) => ({
+    ...project,
+    collectionSlugs: (byProject.get(project.id) ?? [])
+      .sort((a, b) => a.sortOrder - b.sortOrder || a.slug.localeCompare(b.slug))
+      .map((membership) => membership.slug),
+  }));
+}
+
+async function replaceProjectCollections(projectId: number, collectionSlugs: string[]) {
+  const uniqueSlugs = [...new Set(collectionSlugs)];
+  const collections = uniqueSlugs.length
+    ? await db
+      .select({ id: portfolioCollectionsTable.id, slug: portfolioCollectionsTable.slug })
+      .from(portfolioCollectionsTable)
+      .where(inArray(portfolioCollectionsTable.slug, uniqueSlugs))
+    : [];
+  if (collections.length !== uniqueSlugs.length) {
+    const found = new Set(collections.map((collection) => collection.slug));
+    const missing = uniqueSlugs.filter((slug) => !found.has(slug));
+    throw new Error(`Unknown portfolio collection: ${missing.join(", ")}`);
+  }
+  await db.delete(portfolioProjectCollectionsTable)
+    .where(eq(portfolioProjectCollectionsTable.projectId, projectId));
+  if (collections.length) {
+    await db.insert(portfolioProjectCollectionsTable).values(
+      collections.map((collection) => ({ projectId, collectionId: collection.id })),
+    );
+  }
+}
+
 // ── Public reads ───────────────────────────────────────────────────────────
 
 router.get("/portfolio", async (req, res): Promise<void> => {
@@ -139,11 +208,104 @@ router.get("/portfolio", async (req, res): Promise<void> => {
     ? await db.select({ id: productsTable.id, slug: productsTable.slug, name: productsTable.name }).from(productsTable)
     : [];
   const productSlugs = new Map(relatedProducts.map((product) => [product.id, publicProductSlug(product)]));
-  res.json(projects.map((project) => ({
+  const projectsWithCollections = await attachCollectionSlugs(projects);
+  res.json(projectsWithCollections.map((project) => ({
     ...toPublicProject(project),
     slug: publicProjectSlug(project),
     relatedProductSlug: project.relatedProductId ? productSlugs.get(project.relatedProductId) ?? null : null,
   })));
+});
+
+router.get("/portfolio/collections", async (_req, res): Promise<void> => {
+  const collections = await db
+    .select()
+    .from(portfolioCollectionsTable)
+    .where(eq(portfolioCollectionsTable.isActive, true))
+    .orderBy(portfolioCollectionsTable.sortOrder, portfolioCollectionsTable.nameEn);
+  res.json(collections);
+});
+
+router.get("/portfolio/collections/admin", adminAuth, async (_req, res): Promise<void> => {
+  const collections = await db
+    .select()
+    .from(portfolioCollectionsTable)
+    .orderBy(portfolioCollectionsTable.sortOrder, portfolioCollectionsTable.nameEn);
+  res.json(collections);
+});
+
+router.post("/portfolio/collections", adminAuth, async (req, res): Promise<void> => {
+  const body = CollectionBody.safeParse(req.body);
+  if (!body.success) {
+    res.status(400).json({ error: body.error.message });
+    return;
+  }
+  try {
+    const [collection] = await db.insert(portfolioCollectionsTable).values(body.data).returning();
+    res.status(201).json(collection);
+  } catch (error) {
+    res.status(409).json({ error: error instanceof Error ? error.message : "Unable to create portfolio collection" });
+  }
+});
+
+router.patch("/portfolio/collections/:id", adminAuth, async (req, res): Promise<void> => {
+  const params = NumericCollectionIdParams.safeParse(req.params);
+  const body = CollectionBody.partial().safeParse(req.body);
+  if (!params.success) {
+    res.status(400).json({ error: params.error.message });
+    return;
+  }
+  if (!body.success) {
+    res.status(400).json({ error: body.error.message });
+    return;
+  }
+  try {
+    const [collection] = await db
+      .update(portfolioCollectionsTable)
+      .set({ ...body.data, updatedAt: new Date() })
+      .where(eq(portfolioCollectionsTable.id, params.data.id))
+      .returning();
+    if (!collection) {
+      res.status(404).json({ error: "Portfolio collection not found" });
+      return;
+    }
+    res.json(collection);
+  } catch (error) {
+    res.status(409).json({ error: error instanceof Error ? error.message : "Unable to update portfolio collection" });
+  }
+});
+
+router.delete("/portfolio/collections/:id", adminAuth, async (req, res): Promise<void> => {
+  const params = NumericCollectionIdParams.safeParse(req.params);
+  if (!params.success) {
+    res.status(400).json({ error: params.error.message });
+    return;
+  }
+  const [collection] = await db
+    .delete(portfolioCollectionsTable)
+    .where(eq(portfolioCollectionsTable.id, params.data.id))
+    .returning({ id: portfolioCollectionsTable.id });
+  if (!collection) {
+    res.status(404).json({ error: "Portfolio collection not found" });
+    return;
+  }
+  res.sendStatus(204);
+});
+
+router.get("/portfolio/collections", async (_req, res): Promise<void> => {
+  const collections = await db
+    .select()
+    .from(portfolioCollectionsTable)
+    .where(eq(portfolioCollectionsTable.isActive, true))
+    .orderBy(portfolioCollectionsTable.sortOrder, portfolioCollectionsTable.nameEn);
+  res.json(collections);
+});
+
+router.get("/portfolio/collections/admin", adminAuth, async (_req, res): Promise<void> => {
+  const collections = await db
+    .select()
+    .from(portfolioCollectionsTable)
+    .orderBy(portfolioCollectionsTable.sortOrder, portfolioCollectionsTable.nameEn);
+  res.json(collections);
 });
 
 // Public map data is intentionally stricter than the regular portfolio feed.
@@ -167,12 +329,14 @@ router.get("/portfolio/map", async (_req, res): Promise<void> => {
       isNotNull(portfolioTable.mapLongitude),
     ))
     .orderBy(portfolioTable.completedAt);
-  res.json(projects.map((project) => ({ ...toPublicProject(project), slug: publicProjectSlug(project), relatedProductSlug: null })));
+  const projectsWithCollections = await attachCollectionSlugs(projects);
+  res.json(projectsWithCollections.map((project) => ({ ...toPublicProject(project), slug: publicProjectSlug(project), relatedProductSlug: null })));
 });
 
 router.get("/portfolio/map/admin", adminAuth, async (_req, res): Promise<void> => {
   const projects = await db.select().from(portfolioTable).orderBy(portfolioTable.updatedAt);
-  res.json(projects.map((project) => ({ ...project, slug: publicProjectSlug(project), relatedProductSlug: null })));
+  const projectsWithCollections = await attachCollectionSlugs(projects);
+  res.json(projectsWithCollections.map((project) => ({ ...project, slug: publicProjectSlug(project), relatedProductSlug: null })));
 });
 
 router.patch("/portfolio/:id/map", adminAuth, async (req, res): Promise<void> => {
@@ -233,7 +397,8 @@ router.patch("/portfolio/:id/map", adminAuth, async (req, res): Promise<void> =>
     })
     .where(eq(portfolioTable.id, params.data.id))
     .returning();
-  res.json({ ...updated, slug: publicProjectSlug(updated), relatedProductSlug: null });
+   const [updatedWithCollections] = await attachCollectionSlugs([updated]);
+   res.json({ ...updatedWithCollections, slug: publicProjectSlug(updated), relatedProductSlug: null });
 });
 
 router.get("/maps/public-settings", async (_req, res): Promise<void> => {
@@ -269,7 +434,8 @@ router.get("/portfolio/:slug", async (req, res): Promise<void> => {
     const [relatedProduct] = await db.select({ slug: productsTable.slug, name: productsTable.name }).from(productsTable).where(eq(productsTable.id, project.relatedProductId));
     relatedProductSlug = relatedProduct ? publicProductSlug(relatedProduct) : null;
   }
-  res.json({ ...toPublicProject(project), slug: publicProjectSlug(project), relatedProductSlug });
+  const [projectWithCollections] = await attachCollectionSlugs([project]);
+  res.json({ ...toPublicProject(projectWithCollections), slug: publicProjectSlug(project), relatedProductSlug });
 });
 
 // ── Admin mutations (require auth) ─────────────────────────────────────────
@@ -287,8 +453,17 @@ router.post("/portfolio", adminAuth, async (req, res): Promise<void> => {
     if (!taken) break;
     uniqueSlug = `${baseSlug}-${suffix}`;
   }
-  const [project] = await db.insert(portfolioTable).values({ ...body.data, slug: uniqueSlug }).returning();
-  res.status(201).json(project);
+  const { collectionSlugs, ...projectData } = body.data;
+  const [project] = await db.insert(portfolioTable).values({ ...projectData, slug: uniqueSlug }).returning();
+  try {
+    await replaceProjectCollections(project.id, collectionSlugs);
+  } catch (error) {
+    await db.delete(portfolioTable).where(eq(portfolioTable.id, project.id));
+    res.status(400).json({ error: error instanceof Error ? error.message : "Unable to assign portfolio collections" });
+    return;
+  }
+  const [projectWithCollections] = await attachCollectionSlugs([project]);
+  res.status(201).json(projectWithCollections);
 });
 
 router.patch("/portfolio/:id", adminAuth, async (req, res): Promise<void> => {
@@ -302,16 +477,26 @@ router.patch("/portfolio/:id", adminAuth, async (req, res): Promise<void> => {
     res.status(400).json({ error: body.error.message });
     return;
   }
+  const { collectionSlugs, ...projectData } = body.data;
   const [updated] = await db
     .update(portfolioTable)
-    .set({ ...body.data, updatedAt: new Date() })
+    .set({ ...projectData, updatedAt: new Date() })
     .where(eq(portfolioTable.id, params.data.id))
     .returning();
   if (!updated) {
     res.status(404).json({ error: "Portfolio project not found" });
     return;
   }
-  res.json(updated);
+  if (collectionSlugs !== undefined) {
+    try {
+      await replaceProjectCollections(updated.id, collectionSlugs);
+    } catch (error) {
+      res.status(400).json({ error: error instanceof Error ? error.message : "Unable to assign portfolio collections" });
+      return;
+    }
+  }
+  const [updatedWithCollections] = await attachCollectionSlugs([updated]);
+  res.json(updatedWithCollections);
 });
 
 router.delete("/portfolio/:id", adminAuth, async (req, res): Promise<void> => {
