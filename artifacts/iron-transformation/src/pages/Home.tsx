@@ -9,6 +9,7 @@ import { useTranslation } from "react-i18next";
 import { trackEvent } from "@/lib/analytics";
 import { ImagePreview } from "@/components/ImagePreview";
 import CompletedProjectsMap from "@/components/CompletedProjectsMap";
+import { RAILING_PROJECT_SLUGS, STAIR_PROJECT_SLUGS } from "@/pages/CategoryPortfolio";
 
 const BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
 
@@ -137,16 +138,26 @@ export default function Home() {
       }))
     : TESTIMONIALS;
 
-  const portfolioImage = (matches: (project: { title: string; type: string; style: string }) => boolean, fallback: string) =>
+  const portfolioImage = (matches: (project: { title: string; type: string; style: string; slug?: string | null }) => boolean, fallback: string) =>
     portfolioProjects?.find((project) => matches(project) && project.afterImages?.[0])?.afterImages?.[0] ?? fallback;
 
   const SERVICES = [
-    { slug: "railings", titleKey: "home.svc_railings_title", shortKey: "home.svc_railings_short", descKey: "home.svc_railings_desc", img: portfolioImage((project) => project.type === "Railings", outdoorRailingImg), href: "/railings" },
-    { slug: "stairs", titleKey: "home.svc_stairs_title", shortKey: "home.svc_stairs_short", descKey: "home.svc_stairs_desc", img: portfolioImage((project) => project.type === "Stairs", project2), href: "/stairs" },
-    { slug: "entrances", titleKey: "home.svc_entrances_title", shortKey: "home.svc_entrances_short", descKey: "home.svc_entrances_desc", img: portfolioImage((project) => /door|entrance/i.test(`${project.type} ${project.title}`), project4), href: "/iron-doors" },
-    { slug: "gates", titleKey: "home.svc_gates_title", shortKey: "home.svc_gates_short", descKey: "home.svc_gates_desc", img: portfolioImage((project) => project.title === "Driveway Iron Gate Systems", project4), href: "/gates" },
-    { slug: "fences", titleKey: "home.svc_fences_title", shortKey: "home.svc_fences_short", descKey: "home.svc_fences_desc", img: portfolioImage((project) => /fence|enclosure/i.test(`${project.type} ${project.title}`), project3), href: "/catalog?category=fences" },
-    { slug: "ornamental", titleKey: "home.svc_ornamental_title", shortKey: "home.svc_ornamental_short", descKey: "home.svc_ornamental_desc", img: portfolioImage((project) => /ornamental/i.test(`${project.style} ${project.title}`), project4), href: "/catalog?category=ornamental" },
+    {
+      slug: "railings",
+      titleKey: "home.svc_railings_title",
+      shortKey: "home.svc_railings_short",
+      descKey: "home.svc_railings_desc",
+      img: portfolioImage((project) => RAILING_PROJECT_SLUGS.includes(project.slug as typeof RAILING_PROJECT_SLUGS[number]), outdoorRailingImg),
+      href: "/railings",
+    },
+    {
+      slug: "stairs",
+      titleKey: "home.svc_stairs_title",
+      shortKey: "home.svc_stairs_short",
+      descKey: "home.svc_stairs_desc",
+      img: portfolioImage((project) => STAIR_PROJECT_SLUGS.includes(project.slug as typeof STAIR_PROJECT_SLUGS[number]), project2),
+      href: "/stairs",
+    },
   ];
 
   const PROCESS = [
@@ -304,18 +315,42 @@ export default function Home() {
             </h2>
             <p className="text-muted-foreground text-lg">{t("home.svc_sub")}</p>
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {SERVICES.map((svc, i) => (
-              <Link key={svc.slug} href={svc.href} className={`group relative overflow-hidden border border-border bg-card flex flex-col ${i === 0 ? "md:col-span-2 lg:col-span-1" : ""}`}>
-                <div className="relative h-56 overflow-hidden">
-                  <img src={svc.img} alt={t(svc.titleKey)} className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105 grayscale-[20%] group-hover:grayscale-0" />
-                  <div className="absolute top-4 left-4 px-3 py-1 border border-primary/40 bg-primary/10 text-primary text-xs font-bold uppercase tracking-widest">{t(svc.shortKey)}</div>
+          <div className="grid grid-cols-1 gap-8 md:grid-cols-2">
+            {SERVICES.map((svc) => (
+              <Link
+                key={svc.slug}
+                href={svc.href}
+                className="group flex min-h-[520px] flex-col overflow-hidden border border-border bg-card transition-all duration-500 hover:-translate-y-1 hover:border-primary/60 hover:shadow-[0_20px_60px_rgba(0,0,0,0.12)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-4 focus-visible:ring-offset-background"
+              >
+                <div className="relative aspect-[16/10] overflow-hidden bg-secondary">
+                  <img
+                    src={svc.img}
+                    alt={t(svc.titleKey)}
+                    className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
+                  />
+                  <div className="absolute inset-x-0 bottom-0 h-1 bg-primary" />
+                  <div className="absolute left-5 top-5 bg-primary px-3 py-2 text-[10px] font-bold uppercase tracking-[0.18em] text-primary-foreground">
+                    {t(svc.shortKey)}
+                  </div>
                 </div>
-                <div className="p-6 flex flex-col flex-1">
-                  <h3 className="text-xl font-display font-bold uppercase tracking-tight mb-3 group-hover:text-primary transition-colors">{t(svc.titleKey)}</h3>
-                  <p className="text-muted-foreground text-sm leading-relaxed flex-1">{t(svc.descKey)}</p>
-                  <div className="mt-5 flex items-center gap-2 text-xs text-primary font-bold uppercase tracking-widest group-hover:gap-3 transition-all">
-                    {t("home.svc_see")} <ChevronRight className="w-4 h-4" />
+                <div className="flex flex-1 flex-col bg-card p-7 md:p-9">
+                  <div className="mb-5 flex items-center gap-3 text-[10px] font-bold uppercase tracking-[0.22em] text-primary">
+                    <span className="h-px w-8 bg-primary" />
+                    {t("home.svc_label")}
+                  </div>
+                  <h3 className="mb-4 max-w-xl text-3xl font-display font-bold uppercase leading-[0.95] tracking-tight transition-colors group-hover:text-primary md:text-4xl">
+                    {t(svc.titleKey)}
+                  </h3>
+                  <p className="max-w-xl text-base leading-relaxed text-muted-foreground md:text-lg">
+                    {t(svc.descKey)}
+                  </p>
+                  <div className="mt-auto flex items-center justify-between gap-4 border-t border-border pt-7">
+                    <span className="text-xs font-bold uppercase tracking-[0.18em] text-foreground">
+                      {t("home.svc_see")}
+                    </span>
+                    <span className="flex h-11 w-11 items-center justify-center border border-primary text-primary transition-colors group-hover:bg-primary group-hover:text-primary-foreground">
+                      <ArrowUpRight className="h-5 w-5" />
+                    </span>
                   </div>
                 </div>
               </Link>
