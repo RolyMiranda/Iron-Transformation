@@ -155,7 +155,7 @@ function ArrowButton({
   testId: string;
   icon?: LucideIcon;
 }) {
-  const className = `group inline-flex min-h-14 items-center justify-center gap-3 border px-7 text-center text-[11px] font-bold uppercase tracking-[0.18em] transition-all duration-300 ${
+  const className = `group inline-flex min-h-14 w-full items-center justify-center gap-3 border px-7 text-center text-[11px] font-bold uppercase tracking-[0.18em] transition-all duration-300 sm:w-auto ${
     secondary
       ? "border-border bg-transparent text-foreground hover:border-primary hover:text-primary"
       : "border-primary bg-primary text-primary-foreground hover:bg-primary/90"
@@ -304,9 +304,15 @@ export default function ServiceLandingPage({
         <div className="container relative mx-auto px-6 md:px-12">
           <div className="grid items-end gap-12 lg:grid-cols-[0.83fr_1.17fr] lg:gap-20">
             <div className="max-w-xl pb-6 md:pb-14">
-              <div className="mb-7 inline-flex items-center gap-3 border border-primary/30 bg-primary/5 px-3 py-2 text-[10px] font-bold uppercase tracking-[0.22em] text-primary" data-testid="text-service-eyebrow">
-                <span className="h-1.5 w-1.5 bg-primary" />
-                {config.eyebrow}
+              <div className="mb-7 flex flex-wrap items-center gap-3 text-[10px] font-bold uppercase tracking-[0.18em] text-primary" data-testid="text-service-eyebrow">
+                <span className="inline-flex items-center gap-3 border border-primary/30 bg-primary/5 px-3 py-2 tracking-[0.22em]">
+                  <span className="h-1.5 w-1.5 bg-primary" />
+                  {config.eyebrow}
+                </span>
+                <span className="inline-flex items-center gap-1.5 text-muted-foreground">
+                  <MapPin className="h-3.5 w-3.5 text-primary" />
+                  {businessProfile.serviceArea || "Florida"}
+                </span>
               </div>
               <h1 className="max-w-3xl text-[3.35rem] font-display font-bold uppercase leading-[0.92] tracking-[-0.06em] sm:text-6xl md:text-7xl lg:text-[5.7rem]" data-testid="text-service-title">
                 {config.title}
@@ -337,6 +343,15 @@ export default function ServiceLandingPage({
                 >
                   {labels.quoteOnline}
                 </ArrowButton>
+              </div>
+              <div className="mt-5 flex flex-col gap-2 border-l-2 border-primary bg-primary/5 px-4 py-3 sm:flex-row sm:items-center sm:gap-5" data-testid="service-hero-callout">
+                <a href={phoneHref} onClick={handlePhoneClick} className="inline-flex items-center gap-2 font-display text-xl font-bold tracking-tight transition-colors hover:text-primary" data-testid="link-service-hero-phone">
+                  <Phone className="h-4 w-4 text-primary" />
+                  {businessProfile.businessPhone}
+                </a>
+                <span className="text-[10px] font-bold uppercase tracking-[0.14em] text-muted-foreground">
+                  {isSpanish ? "Visita gratis · Sin compromiso" : "Free site visit · No commitment"}
+                </span>
               </div>
               <Link href="/portfolio" className="group mt-5 inline-flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.18em] text-primary" data-testid="link-service-view-work">
                 {config.secondaryCtaLabel ?? t("serviceLanding.viewWork", { defaultValue: "View recent work" })}

@@ -151,8 +151,9 @@ export default function CityServicePage() {
     <div className="min-h-screen bg-background pt-32 pb-24">
       <div className="container mx-auto px-6 md:px-12">
         <div className="max-w-4xl mb-16">
-          <div className="flex items-center gap-2 text-primary text-xs uppercase tracking-widest font-bold mb-6">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-primary text-xs uppercase tracking-widest font-bold mb-6">
             <MapPin className="w-4 h-4" /> Florida · {city?.county ?? "Florida"}
+            <span className="text-muted-foreground">Custom ironwork in {cityName}</span>
           </div>
           <h1 className="text-5xl md:text-7xl font-display font-bold uppercase tracking-tighter leading-[0.9] mb-6">
             Custom Ironwork<br /><span className="text-primary">in {cityName}</span>
@@ -161,16 +162,16 @@ export default function CityServicePage() {
             {city?.intro ?? `Iron Transformation serves ${cityName} with custom gates, railings, doors, fences, and architectural metalwork.`}
           </p>
           <div className="flex flex-col gap-3 mt-8 sm:flex-row sm:flex-wrap">
-            <a href={phoneHref} onClick={handlePhoneClick} className="inline-flex items-center justify-center gap-2 h-14 px-7 bg-primary text-primary-foreground uppercase tracking-widest text-xs font-bold hover:bg-primary/90 transition-colors" data-testid="link-city-call">
+            <a href={phoneHref} onClick={handlePhoneClick} className="inline-flex w-full items-center justify-center gap-2 h-14 px-7 bg-primary text-primary-foreground uppercase tracking-widest text-xs font-bold hover:bg-primary/90 transition-colors sm:w-auto" data-testid="link-city-call">
               <Phone className="w-4 h-4" /> Call for a Free Estimate
             </a>
             <Link href={`/quote?city=${encodeURIComponent(cityName)}`} onClick={() => trackEvent("quote_started", { page_source: `services/${citySlug}`, city: cityName })}>
-              <span className="inline-flex items-center justify-center gap-2 h-14 px-7 border border-border uppercase tracking-widest text-xs font-bold hover:border-primary hover:text-primary transition-colors">
+              <span className="inline-flex w-full items-center justify-center gap-2 h-14 px-7 border border-border uppercase tracking-widest text-xs font-bold hover:border-primary hover:text-primary transition-colors sm:w-auto">
                 Get a Free Quote <ArrowRight className="w-4 h-4" />
               </span>
             </Link>
           </div>
-          <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs uppercase tracking-widest text-muted-foreground">
+          <div className="mt-5 flex flex-col gap-2 border-l-2 border-primary bg-primary/5 px-4 py-3 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-5 text-xs uppercase tracking-widest text-muted-foreground">
             <a href={phoneHref} onClick={handlePhoneClick} className="inline-flex items-center gap-2 font-bold text-foreground hover:text-primary" data-testid="link-city-phone-number">
               <Phone className="w-3.5 h-3.5 text-primary" /> {businessPhone}
             </a>
