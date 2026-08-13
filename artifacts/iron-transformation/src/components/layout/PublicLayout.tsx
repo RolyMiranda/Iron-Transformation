@@ -1,5 +1,5 @@
 import { Link, useLocation } from "wouter";
-import { Menu, X, ArrowRight, ShoppingCart, User, Facebook, Instagram, Youtube, ChevronDown, MessageSquare, Phone } from "lucide-react";
+import { Menu, X, ArrowRight, ShoppingCart, User, Facebook, Instagram, Youtube, ChevronDown, MessageSquare, Phone, Clock, MapPin, Mail } from "lucide-react";
 import { useState, useEffect, useRef } from "react";
 import { useCart } from "@/context/CartContext";
 import { useTranslation } from "react-i18next";
@@ -8,7 +8,6 @@ import AISecretary from "@/components/AISecretary";
 import PageTransition from "@/components/PageTransition";
 import { requestCookiePreferences } from "@/lib/cookieConsent";
 import { useShopStatus } from "@/hooks/useShopStatus";
-import { Menu, X, ArrowRight, ShoppingCart, User, Facebook, Instagram, Youtube, ChevronDown, Clock, MapPin, Phone, Mail } from "lucide-react";
 
 const logoPath = "/logo.png";
 const BASE = import.meta.env.BASE_URL?.replace(/\/$/, "") || "";

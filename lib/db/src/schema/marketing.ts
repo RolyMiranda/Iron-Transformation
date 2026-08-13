@@ -7,6 +7,7 @@ export const marketingContactsTable = pgTable("marketing_contacts", {
   email: text("email").notNull(),
   name: text("name"),
   company: text("company"),
+  phone: text("phone"),
   city: text("city"),
   state: text("state").notNull().default("FL"),
   source: text("source").notNull().default("admin"),

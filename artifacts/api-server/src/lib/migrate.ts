@@ -25,6 +25,11 @@ const MIGRATIONS: { name: string; sql: string }[] = [
             ADD COLUMN IF NOT EXISTS chat_history JSONB,
             ADD COLUMN IF NOT EXISTS customer_name TEXT;`,
   },
+  {
+    name: "add_marketing_contact_phone",
+    sql: `ALTER TABLE marketing_contacts
+            ADD COLUMN IF NOT EXISTS phone TEXT;`,
+  },
 ];
 
 export async function runStartupMigrations(): Promise<void> {

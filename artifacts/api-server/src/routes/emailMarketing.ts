@@ -10,6 +10,7 @@ import {
 } from "@workspace/db";
 import { adminAuth } from "../middleware/adminAuth";
 import { emailConfigReady, getEmailConfig, getUnsubscribeToken, sendMarketingEmail } from "../lib/emailMarketing";
+import { PARTNER_PROSPECTS } from "../data/partnerProspects";
 import { z } from "zod";
 
 const router: IRouter = Router();
@@ -18,6 +19,7 @@ const contactSchema = z.object({
   email: z.string().email(),
   name: z.string().max(160).optional().nullable(),
   company: z.string().max(200).optional().nullable(),
+  phone: z.string().max(40).optional().nullable(),
   city: z.string().max(100).optional().nullable(),
   state: z.string().max(2).default("FL"),
   source: z.string().max(200).default("admin"),
@@ -47,27 +49,27 @@ const campaignSchema = z.object({
 const DEFAULT_TEMPLATES = [
   {
     name: "Iron Transformation — Brand introduction",
-    subject: "Crafted ironwork for spaces built to last",
-    preheader: "A premium partner for custom gates, railings, and architectural metalwork.",
+    subject: "A fabrication partner for the details your projects deserve",
+    preheader: "Iron Transformation designs, fabricates, finishes, and installs custom ironwork across Florida.",
     category: "introduction",
-    htmlBody: `<div style="font-family:Arial,sans-serif;max-width:640px;margin:auto;color:#242321"><div style="background:#242321;padding:34px;color:#f4eee5"><p style="letter-spacing:3px;font-size:12px;color:#c9a66b">IRON TRANSFORMATION</p><h1 style="font-size:32px;margin:18px 0">Metalwork with presence.</h1><p style="font-size:17px;line-height:1.6">We design and build custom ironwork for homes, hospitality, and construction partners across Florida.</p></div><div style="padding:30px;background:#fff"><h2>Built for the details people remember.</h2><p style="line-height:1.7">From statement gates and stair railings to architectural accents, our team combines precise fabrication with a refined, durable finish.</p><p style="line-height:1.7">If you have an upcoming project that needs a dependable ironwork partner, we would love to learn more.</p><a href="{{site_url}}" style="display:inline-block;background:#c9a66b;color:#242321;padding:14px 22px;text-decoration:none;font-weight:bold">Explore our work</a></div></div>`,
-    textBody: "Iron Transformation creates custom ironwork for homes, hospitality, and construction partners across Florida. Explore our work at {{site_url}}.",
+    htmlBody: `<div style="font-family:Arial,sans-serif;max-width:640px;margin:auto;color:#242321"><div style="background:#242321;padding:34px;color:#f4eee5"><p style="letter-spacing:3px;font-size:12px;color:#c9a66b">IRON TRANSFORMATION</p><h1 style="font-size:32px;margin:18px 0">Custom ironwork, coordinated from first idea to final installation.</h1><p style="font-size:17px;line-height:1.6">We are Iron Transformation, a Florida studio that designs, measures, fabricates, finishes, and installs custom gates, fencing, railings, iron doors, and architectural metalwork.</p></div><div style="padding:30px;background:#fff"><h2>A clear partner for the work between the drawings and the finished space.</h2><p style="line-height:1.7">We work with builders, remodelers, architects, designers, and construction teams to understand the design intent, coordinate measurements, develop the ironwork, and keep communication clear as the project moves forward.</p><p style="line-height:1.7">If a current or upcoming project could benefit from a fabrication partner, we would be glad to review a few details or plans. No pressure — just a professional conversation about fit.</p><a href="{{site_url}}" style="display:inline-block;background:#c9a66b;color:#242321;padding:14px 22px;text-decoration:none;font-weight:bold">See our work</a></div></div>`,
+    textBody: "We are Iron Transformation, a Florida studio that designs, measures, fabricates, finishes, and installs custom gates, fencing, railings, iron doors, and architectural metalwork. We work with builders, remodelers, architects, designers, and construction teams. See our work at {{site_url}}.",
   },
   {
     name: "Builder partnership",
-    subject: "A reliable ironwork partner for your next build",
-    preheader: "Custom fabrication, clear communication, and installation-ready coordination.",
+    subject: "Could Iron Transformation support an upcoming project?",
+    preheader: "A practical partnership for custom gates, railings, fencing, doors, and architectural metalwork.",
     category: "builders",
-    htmlBody: `<div style="font-family:Arial,sans-serif;max-width:640px;margin:auto;color:#242321;background:#f4eee5"><div style="padding:34px"><p style="letter-spacing:3px;font-size:12px;color:#9b7845">FOR BUILDERS & CONTRACTORS</p><h1 style="font-size:30px">Make the metalwork one less thing to worry about.</h1><p style="font-size:17px;line-height:1.6">Iron Transformation helps construction teams deliver custom ironwork with a clear process from concept to installation.</p><div style="background:#fff;padding:24px;margin:24px 0"><p><strong>What partners value:</strong></p><p>• Detailed site coordination<br>• Premium finishes and durable materials<br>• Responsive project communication<br>• Fabrication tailored to the design intent</p></div><a href="{{site_url}}/quote" style="display:inline-block;background:#242321;color:#fff;padding:14px 22px;text-decoration:none;font-weight:bold">Discuss a project</a></div></div>`,
-    textBody: "Iron Transformation helps builders deliver custom ironwork with a clear process from concept to installation. Discuss a project at {{site_url}}/quote.",
+    htmlBody: `<div style="font-family:Arial,sans-serif;max-width:640px;margin:auto;color:#242321;background:#f4eee5"><div style="padding:34px"><p style="letter-spacing:3px;font-size:12px;color:#9b7845">FOR BUILDERS, REMODELERS & ARCHITECTS</p><h1 style="font-size:30px">One clear process for the ironwork scope.</h1><p style="font-size:17px;line-height:1.6">Iron Transformation can support your team from design coordination and field measurement through fabrication, finish selection, delivery, and installation.</p><div style="background:#fff;padding:24px;margin:24px 0"><p><strong>Where we can help:</strong></p><p>• Review plans and design intent<br>• Coordinate site dimensions and details<br>• Fabricate custom gates, fencing, railings, and doors<br>• Align finishes with the broader material palette<br>• Communicate clearly about scope, timing, and installation</p></div><p style="line-height:1.7">If you have a project where a dependable ironwork partner would be useful, reply to this email or send us a plan set for an initial conversation.</p><a href="{{site_url}}/quote" style="display:inline-block;background:#242321;color:#fff;padding:14px 22px;text-decoration:none;font-weight:bold">Talk about a project</a></div></div>`,
+    textBody: "Iron Transformation supports builders, remodelers, architects, and construction teams from design coordination and field measurement through fabrication, finish selection, delivery, and installation. If a dependable ironwork partner would be useful, reply to this email or send a plan set: {{site_url}}/quote.",
   },
   {
-    name: "Project follow-up",
-    subject: "Ready to bring your ironwork vision to life?",
-    preheader: "A quick next step for your gate, railing, or architectural metalwork project.",
+    name: "Plans and project conversation",
+    subject: "Would a quick ironwork review help on a current project?",
+    preheader: "Send a plan, scope, or a few project details and we can explore whether the fit is right.",
     category: "follow-up",
-    htmlBody: `<div style="font-family:Arial,sans-serif;max-width:640px;margin:auto;color:#242321"><div style="border-top:7px solid #c9a66b;padding:32px"><p style="letter-spacing:3px;font-size:12px;color:#9b7845">IRON TRANSFORMATION</p><h1 style="font-size:30px">Your project deserves a strong first step.</h1><p style="font-size:17px;line-height:1.6">Whether you are refining a design or ready to schedule a site visit, we can help turn the idea into a buildable plan.</p><a href="{{site_url}}/quote" style="display:inline-block;background:#242321;color:#fff;padding:14px 22px;text-decoration:none;font-weight:bold">Start a conversation</a><p style="font-size:13px;line-height:1.6;color:#666;margin-top:30px">We respect your inbox. You can unsubscribe at any time using the link below.</p></div></div>`,
-    textBody: "Your project deserves a strong first step. Start a conversation at {{site_url}}/quote.",
+    htmlBody: `<div style="font-family:Arial,sans-serif;max-width:640px;margin:auto;color:#242321"><div style="border-top:7px solid #c9a66b;padding:32px"><p style="letter-spacing:3px;font-size:12px;color:#9b7845">IRON TRANSFORMATION</p><h1 style="font-size:30px">Let’s see if the ironwork scope is a fit.</h1><p style="font-size:17px;line-height:1.6">If you are developing a gate, railing, fence, iron door, or architectural metalwork package, we can start with a short conversation about the project, the drawings, the site, and the finish you have in mind.</p><p style="line-height:1.7">You can reply with a plan, scope, or a few photos. We will review the information and tell you honestly whether we are a good fit for the work.</p><a href="{{site_url}}/quote" style="display:inline-block;background:#242321;color:#fff;padding:14px 22px;text-decoration:none;font-weight:bold">Start a conversation</a><p style="font-size:13px;line-height:1.6;color:#666;margin-top:30px">We respect your inbox. You can unsubscribe at any time using the link below.</p></div></div>`,
+    textBody: "If you are developing a gate, railing, fence, iron door, or architectural metalwork package, reply with a plan, scope, or a few photos. We will review it and tell you honestly whether Iron Transformation is a fit. Start a conversation at {{site_url}}/quote.",
   },
 ];
 
@@ -81,8 +83,33 @@ async function ensureDefaultTemplates() {
   await db.insert(marketingTemplatesTable).values(DEFAULT_TEMPLATES.map((template) => ({ ...template, isSystem: true })));
 }
 
+async function ensurePartnerProspects() {
+  for (const prospect of PARTNER_PROSPECTS) {
+    const email = prospect.email.trim().toLowerCase();
+    const [existing] = await db.select({ id: marketingContactsTable.id })
+      .from(marketingContactsTable)
+      .where(eq(marketingContactsTable.email, email));
+    if (existing) continue;
+    await db.insert(marketingContactsTable).values({
+      email,
+      name: prospect.name || null,
+      company: prospect.company,
+      phone: prospect.phone || null,
+      city: prospect.city,
+      state: prospect.state,
+      source: "public-b2b-prospect",
+      sourceUrl: prospect.sourceUrl,
+      consentStatus: "unknown",
+      consentSource: "public-business-contact-import",
+      notes: prospect.notes,
+      isActive: true,
+    });
+  }
+}
+
 router.get("/email-marketing/overview", adminAuth, async (_req, res): Promise<void> => {
   await ensureDefaultTemplates();
+  await ensurePartnerProspects();
   const [contacts, templates, campaigns] = await Promise.all([
     db.select().from(marketingContactsTable).orderBy(desc(marketingContactsTable.createdAt)),
     db.select().from(marketingTemplatesTable).orderBy(asc(marketingTemplatesTable.id)),
@@ -133,7 +160,7 @@ router.post("/email-marketing/contacts", adminAuth, async (req, res): Promise<vo
   }
   const [contact] = await db.insert(marketingContactsTable).values({
     ...data, email,
-    name: data.name || null, company: data.company || null, city: data.city || null,
+    name: data.name || null, company: data.company || null, phone: data.phone || null, city: data.city || null,
     sourceUrl: data.sourceUrl || null, consentSource: data.consentSource || null, notes: data.notes || null,
     consentedAt: data.consentStatus === "subscribed" ? new Date() : null,
   }).returning();
