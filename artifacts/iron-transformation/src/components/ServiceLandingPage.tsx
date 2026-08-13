@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import {
   ArrowDownRight,
   ArrowRight,
+  ArrowUpRight,
   Check,
   ChevronDown,
   Clock3,
@@ -211,6 +212,7 @@ export default function ServiceLandingPage({
     textPhotos: isSpanish ? "Envíanos fotos por mensaje" : "Text us photos",
     textPhotosShort: isSpanish ? "Enviar fotos por SMS" : "Text us photos",
     talkToStudio: isSpanish ? "Habla con el estudio" : "Talk to the studio",
+    bbb: isSpanish ? "Perfil empresarial en BBB" : "BBB Business Profile",
     mobileCall: isSpanish ? "Llamar" : "Call",
     mobileText: isSpanish ? "Texto" : "Text",
     mobileQuote: isSpanish ? "Cotizar" : "Quote",
@@ -367,6 +369,18 @@ export default function ServiceLandingPage({
                   <Clock3 className="h-4 w-4 text-primary" />
                   {businessProfile.responseTime ?? labels.response}
                 </span>
+               <a
+                 href="https://www.bbb.org/us/fl/clearwater/profile/metal-fabrication/iron-transformation-llc-0653-90377330"
+                 target="_blank"
+                 rel="noopener noreferrer"
+                 className="inline-flex items-center gap-2 text-foreground transition-colors hover:text-primary"
+                 aria-label={labels.bbb}
+                 data-testid="link-service-bbb-profile"
+               >
+                 <ShieldCheck className="h-4 w-4 text-primary" />
+                 {labels.bbb}
+                 <ArrowUpRight className="h-3.5 w-3.5" />
+               </a>
               </div>
             </div>
 

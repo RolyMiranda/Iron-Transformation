@@ -221,6 +221,18 @@ export default function Home() {
               <span className="flex items-center gap-1.5"><CheckCircle2 className="w-3.5 h-3.5 text-primary" /> {t("home.hero_trust_licensed")}</span>
               <span className="flex items-center gap-1.5"><CheckCircle2 className="w-3.5 h-3.5 text-primary" /> {t("home.hero_trust_estimate")}</span>
               <span className="flex items-center gap-1.5"><CheckCircle2 className="w-3.5 h-3.5 text-primary" /> {t("home.hero_trust_studio")}</span>
+               <a
+                 href="https://www.bbb.org/us/fl/clearwater/profile/metal-fabrication/iron-transformation-llc-0653-90377330"
+                 target="_blank"
+                 rel="noopener noreferrer"
+                 className="inline-flex items-center gap-1.5 text-foreground transition-colors hover:text-primary"
+                 aria-label={t("home.hero_trust_bbb")}
+                 data-testid="link-home-bbb-profile"
+               >
+                 <ShieldCheck className="w-3.5 h-3.5 text-primary" />
+                 {t("home.hero_trust_bbb")}
+                 <ArrowUpRight className="h-3 w-3" />
+               </a>
             </div>
           </div>
 

@@ -34,3 +34,17 @@ uri = "file://iron-transformation-deployable.zip"
 type = "unspecified"
 title = "Iron Transformation — paquete deployable actualizado"
 description = "ZIP listo para despliegue externo con Docker Compose. Incluye normalización de estados en checkout, URLs sociales configurables para Facebook, Instagram y YouTube, migración aditiva y configuración del footer. No incluye dependencias, cachés ni secretos."
+
+[[outputs]]
+id = "GUhb64DKqakaziq3pkmFA"
+uri = "file://documents/propuesta-google-ads-iron-transformation-es.docx"
+type = "word_document"
+title = "Propuesta Google Ads — Iron Transformation (DOCX)"
+description = "Documento editable en español con campañas Search, copies RSA, segmentación por servicio y ciudad, presupuesto, conversiones y plan de 30 días."
+
+[[outputs]]
+id = "uLEcmwr7Bz0SJE_f1irIO"
+uri = "file://documents/propuesta-google-ads-iron-transformation-es.html"
+type = "text"
+title = "Propuesta Google Ads — Iron Transformation (HTML)"
+description = "Versión web de consulta rápida del plan de campañas orientado a llamadas, SMS y formularios."
