@@ -1,0 +1,607 @@
+import { useState } from "react";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import {
+  Star, Send, RotateCcw, CheckCircle2, XCircle, Eye, MessageSquare,
+  BarChart2, Settings, Users, TrendingUp, Clock, Link as LinkIcon, QrCode,
+} from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+
+const BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
+
+// ── API helpers ────────────────────────────────────────────────────────────
+
+async function fetchJSON(path: string) {
+  const res = await fetch(`${BASE}${path}`, { credentials: "include" });
+  if (!res.ok) throw new Error(await res.text());
+  return res.json();
+}
+
+async function patchJSON(path: string, body: unknown) {
+  const res = await fetch(`${BASE}${path}`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+    credentials: "include",
+  });
+  if (!res.ok) throw new Error(await res.text());
+  return res.json();
+}
+
+async function postJSON(path: string, body: unknown) {
+  const res = await fetch(`${BASE}${path}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+    credentials: "include",
+  });
+  const payload = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(payload.error || "Request failed");
+  return payload;
+}
+
+// ── Sub-components ─────────────────────────────────────────────────────────
+
+const STATUS_LABELS: Record<string, { label: string; color: string }> = {
+  pending:         { label: "Pending",         color: "text-yellow-500 bg-yellow-500/10 border-yellow-500/30" },
+  sent:            { label: "SMS Sent",         color: "text-blue-400 bg-blue-400/10 border-blue-400/30" },
+  opened:          { label: "Link Opened",      color: "text-indigo-400 bg-indigo-400/10 border-indigo-400/30" },
+  reminder_sent:   { label: "Reminder Sent",    color: "text-orange-400 bg-orange-400/10 border-orange-400/30" },
+  review_received: { label: "Review Received",  color: "text-green-500 bg-green-500/10 border-green-500/30" },
+  submitted:       { label: "Private Review",   color: "text-green-500 bg-green-500/10 border-green-500/30" },
+  opted_out:       { label: "Opted Out",        color: "text-muted-foreground bg-secondary border-border" },
+  closed:          { label: "Closed",           color: "text-muted-foreground bg-secondary border-border" },
+};
+
+function StatusBadge({ status }: { status: string }) {
+  const s = STATUS_LABELS[status] ?? { label: status, color: "text-muted-foreground bg-secondary border-border" };
+  return (
+    <span className={`inline-flex items-center px-2 py-0.5 border text-[10px] uppercase tracking-widest font-bold ${s.color}`}>
+      {s.label}
+    </span>
+  );
+}
+
+function fmt(dt?: string | null) {
+  if (!dt) return "—";
+  return new Date(dt).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "2-digit" });
+}
+
+// ── Tracking Tab ───────────────────────────────────────────────────────────
+
+function TrackingTab({ settings }: { settings: any }) {
+  const qc = useQueryClient();
+  const { data: requests = [], isLoading } = useQuery({
+    queryKey: ["/api/review-requests"],
+    queryFn: () => fetchJSON("/api/review-requests"),
+  });
+
+  const patch = useMutation({
+    mutationFn: ({ id, body }: { id: number; body: unknown }) => patchJSON(`/api/review-requests/${id}`, body),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["/api/review-requests"] }),
+  });
+
+  if (isLoading) return <div className="text-muted-foreground text-sm py-8 text-center">Loading…</div>;
+
+  if (requests.length === 0) {
+    return (
+      <div className="bg-card border border-border p-12 text-center">
+        <Star className="w-10 h-10 text-muted-foreground/40 mx-auto mb-4" />
+        <p className="text-muted-foreground text-sm">No review requests yet.</p>
+        <p className="text-xs text-muted-foreground/60 mt-1">They appear automatically when an order is marked as <strong>Installed</strong>.</p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="bg-card border border-border overflow-x-auto">
+      <table className="w-full text-sm text-left">
+        <thead className="text-[10px] uppercase tracking-widest text-muted-foreground border-b border-border bg-background/50">
+          <tr>
+            <th className="px-5 py-3 font-bold">Client / Order</th>
+            <th className="px-5 py-3 font-bold">Status</th>
+            <th className="px-5 py-3 font-bold">Published</th>
+            <th className="px-5 py-3 font-bold text-right">Actions</th>
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-border">
+          {requests.map((r: any) => (
+            <tr key={r.id} className={`hover:bg-secondary/40 transition-colors ${r.optOut ? "opacity-50" : ""}`}>
+              <td className="px-5 py-3">
+                <div className="font-bold text-xs">{r.customerName}</div>
+                <div className="text-muted-foreground text-[10px]">{r.customerEmail}</div>
+                {r.customerPhone && <div className="text-muted-foreground text-[10px]">{r.customerPhone}</div>}
+                <div className="text-[10px] text-primary/70 mt-0.5">
+                  ORD-{String(r.orderId).padStart(4, "0")} · {r.orderType === "shop" ? "Product" : "Project"}
+                </div>
+              </td>
+              <td className="px-5 py-3">
+                <StatusBadge status={r.status} />
+                {r.optOut && <div className="text-[10px] text-muted-foreground mt-1">Opted out</div>}
+              </td>
+              <td className="px-5 py-3">
+                {r.isPublished ? (
+                  <span className="inline-flex items-center gap-1 text-[10px] uppercase tracking-widest font-bold text-green-500">
+                    <CheckCircle2 className="w-3 h-3" /> Home
+                  </span>
+                ) : (
+                  <span className="text-xs text-muted-foreground">{fmt(r.createdAt)}</span>
+                )}
+              </td>
+              <td className="px-5 py-3">
+                <div className="flex items-center gap-1 justify-end flex-wrap">
+                  {/* Send initial SMS */}
+                  {r.status === "pending" && !r.optOut && (
+                    <button
+                      onClick={() => postJSON(`/api/review-requests/${r.id}/send-sms`, { mode: "initial" })
+                        .then(() => qc.invalidateQueries({ queryKey: ["/api/review-requests"] }))
+                        .catch((error) => window.alert(error.message))}
+                      title="Send review SMS"
+                      className="p-1.5 text-blue-400 hover:bg-blue-400/10 border border-transparent hover:border-blue-400/30 transition-all"
+                    >
+                      <Send className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                  {/* Send reminder */}
+                  {["sent", "opened"].includes(r.status) && !r.optOut && !r.reminderSentAt && (
+                    <button
+                      onClick={() => postJSON(`/api/review-requests/${r.id}/send-sms`, { mode: "reminder" })
+                        .then(() => qc.invalidateQueries({ queryKey: ["/api/review-requests"] }))
+                        .catch((error) => window.alert(error.message))}
+                      title="Send reminder SMS"
+                      className="p-1.5 text-orange-400 hover:bg-orange-400/10 border border-transparent hover:border-orange-400/30 transition-all"
+                    >
+                      <RotateCcw className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                  {/* Mark review received */}
+                  {r.status !== "review_received" && !r.optOut && (
+                    <button
+                      onClick={() => patch.mutate({ id: r.id, body: { status: "review_received" } })}
+                      title="Mark review received"
+                      className="p-1.5 text-green-500 hover:bg-green-500/10 border border-transparent hover:border-green-500/30 transition-all"
+                    >
+                      <CheckCircle2 className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                  {r.status === "submitted" && (
+                    <button
+                      onClick={() => patch.mutate({ id: r.id, body: { status: "submitted", isPublished: !r.isPublished } })}
+                      title={r.isPublished ? "Remove from Home" : "Publish on Home"}
+                      className={`p-1.5 border border-transparent transition-all ${r.isPublished ? "text-green-500 hover:bg-green-500/10" : "text-primary hover:bg-primary/10"}`}
+                    >
+                      <Eye className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                  {/* Copy review link */}
+                  <a
+                    href={r.reviewUrl || `${window.location.origin}${BASE}/review/${r.token}`}
+                    target="_blank"
+                    title="Preview review page"
+                    className="p-1.5 text-muted-foreground hover:text-primary border border-transparent hover:border-border transition-all"
+                  >
+                    <LinkIcon className="w-3.5 h-3.5" />
+                  </a>
+                   {r.smsError && (
+                     <span title={r.smsError} className="text-[10px] text-destructive max-w-32 truncate">
+                       SMS failed
+                     </span>
+                   )}
+                  {/* Opt out toggle */}
+                  {!r.optOut ? (
+                    <button
+                      onClick={() => patch.mutate({ id: r.id, body: { status: "opted_out" } })}
+                      title="Mark as opted out"
+                      className="p-1.5 text-muted-foreground hover:text-destructive border border-transparent hover:border-destructive/30 transition-all"
+                    >
+                      <XCircle className="w-3.5 h-3.5" />
+                    </button>
+                  ) : (
+                    <button
+                      onClick={() => patch.mutate({ id: r.id, body: { optOut: false, status: "pending" } })}
+                      title="Re-activate"
+                      className="p-1.5 text-muted-foreground hover:text-foreground border border-transparent hover:border-border transition-all"
+                    >
+                      <RotateCcw className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                </div>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+// ── Templates Tab ──────────────────────────────────────────────────────────
+
+function TemplatesTab({ settings, onSave }: { settings: any; onSave: (data: any) => void }) {
+  const [form, setForm] = useState({
+    googleReviewUrl: settings?.googleReviewUrl ?? "",
+    initialSmsTemplate: settings?.initialSmsTemplate ?? "",
+    reminderSmsTemplate: settings?.reminderSmsTemplate ?? "",
+    guidePhrases: settings?.guidePhrases ?? {},
+    projectDelayHours: settings?.projectDelayHours ?? 2,
+    shopDelayDays: settings?.shopDelayDays ?? 3,
+    reminderDelayDays: settings?.reminderDelayDays ?? 6,
+    tokenLifetimeDays: settings?.tokenLifetimeDays ?? 30,
+  });
+  const [saving, setSaving] = useState(false);
+  const [saved, setSaved] = useState(false);
+  const [testPhone, setTestPhone] = useState("");
+  const [testMessage, setTestMessage] = useState("Prueba de SMS de Iron Transformation. Twilio está conectado correctamente.");
+  const [testStatus, setTestStatus] = useState("");
+  const [showQr, setShowQr] = useState(false);
+
+  const handleSave = async () => {
+    setSaving(true);
+    try {
+      await onSave(form);
+      setSaved(true);
+      setTimeout(() => setSaved(false), 2500);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const sendTestSms = async () => {
+    setTestStatus("Sending…");
+    try {
+      await postJSON("/api/sms/test", { to: testPhone, body: testMessage });
+      setTestStatus("SMS accepted by Twilio.");
+    } catch (error) {
+      setTestStatus(error instanceof Error ? error.message : "SMS failed.");
+    }
+  };
+
+  const googleReviewUrl = form.googleReviewUrl.trim();
+  const qrImageUrl = googleReviewUrl
+    ? `https://quickchart.io/qr?text=${encodeURIComponent(googleReviewUrl)}&size=360&margin=2`
+    : "";
+
+  return (
+    <div className="space-y-8">
+      {/* Google review link */}
+      <div className="bg-card border border-border p-6">
+        <h3 className="text-xs uppercase tracking-widest font-bold text-muted-foreground mb-4">Google Business</h3>
+        <div className="space-y-2">
+          <label className="text-xs uppercase tracking-widest font-bold text-muted-foreground">Google review URL</label>
+          <Input
+            value={form.googleReviewUrl}
+            onChange={e => setForm(f => ({ ...f, googleReviewUrl: e.target.value }))}
+            placeholder="https://g.page/r/..."
+            className="h-12 bg-background border-border rounded-none focus-visible:ring-primary font-mono text-sm"
+          />
+          <p className="text-xs text-muted-foreground">
+            Paste the direct Google review link for Iron Transformation. It is used on the secure review page after the SMS link is opened.
+          </p>
+        </div>
+      </div>
+
+      {/* Printed QR */}
+      <div className="bg-card border border-border p-6">
+        <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-5">
+          <div>
+            <h3 className="text-xs uppercase tracking-widest font-bold text-muted-foreground">
+              QR para tarjetas, recibos y entregas
+            </h3>
+            <p className="text-xs text-muted-foreground mt-2 max-w-2xl">
+              Este QR abre el enlace directo de Google configurado arriba. Puedes imprimirlo
+              en una tarjeta de agradecimiento, recibo o entrega. Solicita una opinión honesta:
+              no exige una calificación positiva.
+            </p>
+            <button
+              type="button"
+              onClick={() => setShowQr((current) => !current)}
+              disabled={!googleReviewUrl}
+              className="mt-4 flex items-center gap-2 px-4 py-2 border border-border text-xs font-bold uppercase tracking-wider hover:bg-secondary disabled:opacity-40"
+            >
+              <QrCode className="w-4 h-4" />
+              {showQr ? "Ocultar QR" : "Mostrar QR"}
+            </button>
+          </div>
+          {showQr && qrImageUrl && (
+            <div className="border border-border bg-white p-3 shrink-0">
+              <img src={qrImageUrl} alt="QR para reseñas de Google" width={180} height={180} className="block" />
+              <a
+                href={qrImageUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="block text-center text-[10px] uppercase tracking-wider font-bold text-slate-700 mt-2"
+              >
+                Abrir / guardar imagen
+              </a>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* SMS Templates */}
+      <div className="bg-card border border-border p-6 space-y-6">
+        <h3 className="text-xs uppercase tracking-widest font-bold text-muted-foreground">SMS Templates</h3>
+        <p className="text-xs text-muted-foreground -mt-4">
+          Usa <code className="text-primary bg-primary/10 px-1">{"{{name}}"}</code>,
+          <code className="text-primary bg-primary/10 px-1">{"{{link}}"}</code> y
+          <code className="text-primary bg-primary/10 px-1">{"{{projectType}}"}</code>.
+          Incluye “Reply STOP to opt out”.
+        </p>
+        <div className="space-y-2">
+          <label className="text-xs uppercase tracking-widest font-bold text-muted-foreground">Initial Message</label>
+          <Textarea
+            value={form.initialSmsTemplate}
+            onChange={e => setForm(f => ({ ...f, initialSmsTemplate: e.target.value }))}
+            rows={4}
+            className="bg-background border-border rounded-none focus-visible:ring-primary text-sm resize-none"
+          />
+          <div className="text-[10px] text-muted-foreground text-right">{form.initialSmsTemplate.length} chars</div>
+        </div>
+        <div className="space-y-2">
+          <label className="text-xs uppercase tracking-widest font-bold text-muted-foreground">Reminder Message <span className="normal-case font-normal">(sent if no review in 5–7 days)</span></label>
+          <Textarea
+            value={form.reminderSmsTemplate}
+            onChange={e => setForm(f => ({ ...f, reminderSmsTemplate: e.target.value }))}
+            rows={3}
+            className="bg-background border-border rounded-none focus-visible:ring-primary text-sm resize-none"
+          />
+          <div className="text-[10px] text-muted-foreground text-right">{form.reminderSmsTemplate.length} chars</div>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 pt-2">
+          {[
+            ["projectDelayHours", "Project delay (hours)", 0, 168],
+            ["shopDelayDays", "Product delay (days)", 0, 30],
+            ["reminderDelayDays", "One reminder after (days)", 1, 30],
+            ["tokenLifetimeDays", "Link lifetime (days)", 1, 365],
+          ].map(([key, label, min, max]) => (
+            <label key={String(key)} className="space-y-2 text-xs uppercase tracking-widest font-bold">
+              {label}
+              <Input
+                type="number"
+                min={Number(min)}
+                max={Number(max)}
+                value={String(form[key as keyof typeof form] ?? "")}
+                onChange={(event) => setForm((current) => ({
+                  ...current,
+                  [key]: Number(event.target.value),
+                }))}
+                className="h-10 bg-background border-border rounded-none focus-visible:ring-primary"
+              />
+            </label>
+          ))}
+        </div>
+      </div>
+
+      {/* SMS delivery test */}
+      <div className="bg-card border border-border p-6 space-y-5">
+        <div>
+          <h3 className="text-xs uppercase tracking-widest font-bold text-muted-foreground">Test SMS Delivery</h3>
+          <p className="text-xs text-muted-foreground mt-1">
+            Sends one real SMS through Twilio. Use an E.164 number such as +18636127558.
+          </p>
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <Input
+            value={testPhone}
+            onChange={e => setTestPhone(e.target.value)}
+            placeholder="+18636127558"
+            className="h-12 bg-background border-border rounded-none focus-visible:ring-primary"
+          />
+          <Input
+            value={testMessage}
+            onChange={e => setTestMessage(e.target.value)}
+            className="h-12 bg-background border-border rounded-none focus-visible:ring-primary"
+          />
+        </div>
+        <div className="flex items-center gap-4">
+          <Button
+            onClick={sendTestSms}
+            disabled={!testPhone || !testMessage || testStatus === "Sending…"}
+            className="rounded-none h-11 px-6 uppercase tracking-widest text-xs font-bold bg-primary hover:bg-primary/90"
+          >
+            <Send className="w-4 h-4 mr-2" /> Send Test SMS
+          </Button>
+          {testStatus && <span className="text-xs text-muted-foreground">{testStatus}</span>}
+        </div>
+      </div>
+
+      <div className="flex justify-end">
+        <Button
+          onClick={handleSave}
+          disabled={saving}
+          className="rounded-none h-12 px-10 uppercase tracking-widest text-xs font-bold bg-primary hover:bg-primary/90"
+        >
+          {saved ? <><CheckCircle2 className="w-4 h-4 mr-2" />Saved</> : saving ? "Saving…" : "Save Settings"}
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+// ── Reports Tab ────────────────────────────────────────────────────────────
+
+function ReportsTab() {
+  const { data: stats, isLoading } = useQuery({
+    queryKey: ["/api/review-requests/stats"],
+    queryFn: () => fetchJSON("/api/review-requests/stats"),
+  });
+
+  if (isLoading) return <div className="text-muted-foreground text-sm py-8 text-center">Loading…</div>;
+
+  const convRate = stats.sent > 0 ? Math.round((stats.googleClicked / stats.sent) * 100) : 0;
+  const openRate = stats.sent > 0 ? Math.round((stats.opened / stats.sent) * 100) : 0;
+  const deliveryRate = stats.sent > 0 ? Math.round((stats.delivered / stats.sent) * 100) : 0;
+
+  return (
+    <div className="space-y-8">
+      {/* KPI cards */}
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+        {[
+          { label: "Requested", value: stats.total, icon: MessageSquare, color: "text-foreground" },
+          { label: "SMS Sent", value: stats.sent, icon: Send, color: "text-blue-400" },
+          { label: "Google Clicks", value: stats.googleClicked, icon: Star, color: "text-yellow-500" },
+          { label: "Google Click Rate", value: `${convRate}%`, icon: TrendingUp, color: "text-green-500" },
+        ].map(({ label, value, icon: Icon, color }) => (
+          <div key={label} className="bg-card border border-border p-5">
+            <Icon className={`w-5 h-5 mb-3 ${color}`} />
+            <div className={`text-3xl font-display font-bold ${color}`}>{value}</div>
+            <div className="text-[10px] uppercase tracking-widest text-muted-foreground mt-1">{label}</div>
+          </div>
+        ))}
+      </div>
+
+      {/* Secondary metrics */}
+      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+        <div className="bg-card border border-border p-5">
+          <div className="flex items-center gap-2 mb-3">
+            <Eye className="w-4 h-4 text-indigo-400" />
+            <span className="text-xs uppercase tracking-widest font-bold text-muted-foreground">Link Open Rate</span>
+          </div>
+          <div className="text-3xl font-display font-bold text-indigo-400">{openRate}%</div>
+          <div className="text-xs text-muted-foreground mt-1">{stats.opened} of {stats.sent} sent</div>
+        </div>
+        <div className="bg-card border border-border p-5">
+          <div className="flex items-center gap-2 mb-3">
+            <Clock className="w-4 h-4 text-orange-400" />
+            <span className="text-xs uppercase tracking-widest font-bold text-muted-foreground">Avg. Days to Review</span>
+          </div>
+          <div className="text-3xl font-display font-bold text-orange-400">
+            {stats.avgDays != null ? stats.avgDays.toFixed(1) : "—"}
+          </div>
+          <div className="text-xs text-muted-foreground mt-1">days from request to Google click</div>
+        </div>
+        <div className="bg-card border border-border p-5">
+          <div className="flex items-center gap-2 mb-3">
+            <XCircle className="w-4 h-4 text-muted-foreground" />
+            <span className="text-xs uppercase tracking-widest font-bold text-muted-foreground">Opted Out</span>
+          </div>
+          <div className="text-3xl font-display font-bold text-muted-foreground">{stats.optedOut}</div>
+          <div className="text-xs text-muted-foreground mt-1">do not contact</div>
+        </div>
+        <div className="bg-card border border-border p-5">
+          <div className="flex items-center gap-2 mb-3">
+            <Send className="w-4 h-4 text-blue-400" />
+            <span className="text-xs uppercase tracking-widest font-bold text-muted-foreground">Delivery Rate</span>
+          </div>
+          <div className="text-3xl font-display font-bold text-blue-400">{deliveryRate}%</div>
+          <div className="text-xs text-muted-foreground mt-1">{stats.delivered} of {stats.sent} sent</div>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        {(stats.byType ?? []).map((item: any) => {
+          const typeRate = item.sent > 0 ? Math.round((item.googleClicked / item.sent) * 100) : 0;
+          return (
+            <div key={item.orderType} className="bg-card border border-border p-6">
+              <p className="text-xs uppercase tracking-widest font-bold text-muted-foreground">
+                {item.orderType === "shop" ? "Products sold" : "Installed projects"}
+              </p>
+              <div className="grid grid-cols-4 gap-3 mt-5">
+                <div><p className="text-2xl font-display font-bold">{item.total}</p><p className="text-[10px] text-muted-foreground uppercase">Queued</p></div>
+                <div><p className="text-2xl font-display font-bold text-blue-400">{item.sent}</p><p className="text-[10px] text-muted-foreground uppercase">Sent</p></div>
+                <div><p className="text-2xl font-display font-bold text-yellow-500">{item.googleClicked}</p><p className="text-[10px] text-muted-foreground uppercase">Clicks</p></div>
+                <div><p className="text-2xl font-display font-bold text-green-500">{typeRate}%</p><p className="text-[10px] text-muted-foreground uppercase">Rate</p></div>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      {/* Month-over-month */}
+      <div className="bg-card border border-border p-6">
+        <div className="text-xs uppercase tracking-widest font-bold text-muted-foreground mb-6">Month-over-Month</div>
+        <div className="grid grid-cols-6 gap-2">
+          {(stats.byMonth ?? []).map((m: any) => {
+            const rate = m.requested > 0 ? Math.round((m.received / m.requested) * 100) : 0;
+            const barH = m.requested > 0 ? Math.max(4, Math.round((m.requested / 10) * 60)) : 4;
+            const barRecH = m.received > 0 ? Math.max(2, Math.round((m.received / 10) * 60)) : 0;
+            return (
+              <div key={m.label} className="flex flex-col items-center gap-2">
+                <div className="flex items-end gap-0.5 h-16">
+                  <div className="w-4 bg-border/60" style={{ height: `${barH}px` }} title={`Requested: ${m.requested}`} />
+                  <div className="w-4 bg-yellow-500" style={{ height: `${barRecH}px` }} title={`Received: ${m.received}`} />
+                </div>
+                <div className="text-[9px] uppercase tracking-widest text-muted-foreground text-center leading-tight">{m.label}</div>
+                <div className="text-[10px] font-bold text-muted-foreground">{rate}%</div>
+              </div>
+            );
+          })}
+        </div>
+        <div className="flex gap-4 mt-4">
+          <div className="flex items-center gap-2"><div className="w-3 h-3 bg-border/60" /><span className="text-[10px] text-muted-foreground">Requested</span></div>
+          <div className="flex items-center gap-2"><div className="w-3 h-3 bg-yellow-500" /><span className="text-[10px] text-muted-foreground">Received</span></div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ── Main Page ──────────────────────────────────────────────────────────────
+
+const TABS = [
+  { id: "tracking",  label: "Tracking",  icon: Users },
+  { id: "templates", label: "Templates", icon: Settings },
+  { id: "reports",   label: "Reports",   icon: BarChart2 },
+] as const;
+
+type TabId = typeof TABS[number]["id"];
+
+export default function AdminReviews() {
+  const [tab, setTab] = useState<TabId>("tracking");
+  const qc = useQueryClient();
+
+  const { data: settings } = useQuery({
+    queryKey: ["/api/review-settings"],
+    queryFn: () => fetchJSON("/api/review-settings"),
+  });
+
+  const saveSettings = async (data: any) => {
+    await patchJSON("/api/review-settings", data);
+    qc.invalidateQueries({ queryKey: ["/api/review-settings"] });
+  };
+
+  return (
+    <div className="space-y-8">
+      {/* Header */}
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+        <div>
+          <h1 className="text-3xl font-display font-bold uppercase tracking-tight">Reviews Module</h1>
+          <p className="text-muted-foreground">Automate Google review requests after every installation.</p>
+        </div>
+        {settings && (
+          <div className={`flex items-center gap-2 px-4 py-2 border text-xs font-bold uppercase tracking-widest ${settings.moduleEnabled ? "border-green-500/30 text-green-500 bg-green-500/5" : "border-border text-muted-foreground bg-secondary"}`}>
+            <div className={`w-2 h-2 rounded-full ${settings.moduleEnabled ? "bg-green-500" : "bg-muted-foreground"}`} />
+            {settings.moduleEnabled ? "Module Active" : "Module Paused"}
+          </div>
+        )}
+      </div>
+
+      {/* Tabs */}
+      <div className="flex border-b border-border">
+        {TABS.map(t => {
+          const Icon = t.icon;
+          return (
+            <button
+              key={t.id}
+              onClick={() => setTab(t.id)}
+              className={`flex items-center gap-2 px-5 py-3 text-xs uppercase tracking-widest font-bold border-b-2 transition-colors ${
+                tab === t.id
+                  ? "border-primary text-primary"
+                  : "border-transparent text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              <Icon className="w-4 h-4" />
+              {t.label}
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Tab content */}
+      {tab === "tracking"  && <TrackingTab settings={settings} />}
+      {tab === "templates" && settings && <TemplatesTab settings={settings} onSave={saveSettings} />}
+      {tab === "reports"   && <ReportsTab />}
+    </div>
+  );
+}

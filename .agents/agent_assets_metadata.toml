@@ -1,0 +1,57 @@
+uploads = []
+generated = []
+
+[[outputs]]
+id = "li2LnzAieBWUNbpUQD4W7"
+uri = "file://iron-transformation-project.zip"
+type = "unspecified"
+title = "Descargar proyecto Iron Transformation actualizado"
+
+[[outputs]]
+id = "MXHExgO1e9Kmrqh-uWs23"
+uri = "file://iron-transformation-guia-instalacion.zip"
+type = "unspecified"
+title = "Guía de Instalación — Iron Transformation"
+description = "ZIP con README completo, .env.example, nginx.conf, Caddyfile y servicio systemd para instalar en cualquier servidor externo a Replit."
+
+[[outputs]]
+id = "0Szi94kcKGDV7xpFcBzSP"
+uri = "file://iron-transformation-source-code.zip"
+type = "unspecified"
+title = "Código fuente — Iron Transformation"
+description = "Todo el código fuente del proyecto (.ts, .tsx, .css, .html, .json, .svg). Sin node_modules ni dist. 356 KB."
+
+[[outputs]]
+id = "WfQ2IFaLo8vRL9oPY-Wlb"
+uri = "file://iron-transformation-proyecto-actualizado.zip"
+type = "unspecified"
+title = "Iron Transformation — Proyecto actualizado"
+description = "ZIP actualizado con frontend, API, esquema de base de datos, assets y configuraciones. Excluye node_modules, dist y archivos generados pesados. Incluye NAP/SEO dinámico, redirects 301 y secretaria IA Sofia."
+
+[[outputs]]
+id = "mwDPMBDvYuY0Y23UFtP31"
+uri = "file://iron-transformation-deployable.zip"
+type = "unspecified"
+title = "Iron Transformation — paquete deployable actualizado"
+description = "ZIP listo para despliegue externo con Docker Compose. Incluye normalización de estados en checkout, URLs sociales configurables para Facebook, Instagram y YouTube, migración aditiva y configuración del footer. No incluye dependencias, cachés ni secretos."
+
+[[outputs]]
+id = "GUhb64DKqakaziq3pkmFA"
+uri = "file://documents/propuesta-google-ads-iron-transformation-es.docx"
+type = "word_document"
+title = "Propuesta Google Ads Iron Transformation — editable"
+description = "Documento Word actualizado con las campañas 1–7 desarrolladas, keywords positivas y negativas, grupos de anuncios, RSA, presupuestos, segmentación, assets y checklist de implementación."
+
+[[outputs]]
+id = "uLEcmwr7Bz0SJE_f1irIO"
+uri = "file://documents/propuesta-google-ads-iron-transformation-es.html"
+type = "text"
+title = "Propuesta Google Ads Iron Transformation — web"
+description = "Versión HTML navegable del plan completo de campañas Google Ads."
+
+[[outputs]]
+id = "c7lcdqdCD9AiR5itW9gDs"
+uri = "file://documents/propuesta-google-ads-iron-transformation-es.md"
+type = "text"
+title = "Propuesta Google Ads Iron Transformation — Markdown"
+description = "Fuente Markdown editable con la estrategia y el anexo operativo completo."

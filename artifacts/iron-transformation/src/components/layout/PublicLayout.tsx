@@ -1,0 +1,538 @@
+import { Link, useLocation } from "wouter";
+import { Menu, X, ArrowRight, ShoppingCart, User, Facebook, Instagram, Youtube, ChevronDown, MessageSquare, Phone } from "lucide-react";
+import { useState, useEffect, useRef } from "react";
+import { useCart } from "@/context/CartContext";
+import { useTranslation } from "react-i18next";
+import { trackEvent } from "@/lib/analytics";
+import AISecretary from "@/components/AISecretary";
+import PageTransition from "@/components/PageTransition";
+import { requestCookiePreferences } from "@/lib/cookieConsent";
+import { useShopStatus } from "@/hooks/useShopStatus";
+
+const logoPath = "/logo.png";
+const BASE = import.meta.env.BASE_URL?.replace(/\/$/, "") || "";
+
+interface BusinessProfile {
+  siteName: string;
+  siteUrl: string;
+  siteDescription: string;
+  businessPhone: string;
+  businessAddress: string;
+  serviceArea: string;
+  businessHours: string;
+  email: string;
+  openingHoursSpecification: Array<Record<string, unknown>>;
+}
+
+interface SocialLinks {
+  facebookUrl: string | null;
+  instagramUrl: string | null;
+  youtubeUrl: string | null;
+}
+
+const FALLBACK_PROFILE: BusinessProfile = {
+  siteName: "Iron Transformation",
+  siteUrl: "https://irontransformation.com",
+  siteDescription: "Custom iron fabrication studio specializing in hand-forged railings, gates, doors, fences, and architectural metalwork throughout Florida.",
+  businessPhone: "+1 813 797 2316",
+  businessAddress: "Clearwater, FL",
+  serviceArea: "All of Florida",
+  businessHours: "Mon–Fri 8:00 AM–5:00 PM · Sat 9:00 AM–2:00 PM",
+  email: "info@irontransformation.com",
+  openingHoursSpecification: [
+    { "@type": "OpeningHoursSpecification", dayOfWeek: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"], opens: "08:00", closes: "17:00" },
+    { "@type": "OpeningHoursSpecification", dayOfWeek: "Saturday", opens: "09:00", closes: "14:00" },
+  ],
+};
+
+function LangSwitcher() {
+  const { i18n } = useTranslation();
+  const lang = i18n.language?.startsWith("es") ? "es" : "en";
+
+  const toggle = () => {
+    const next = lang === "en" ? "es" : "en";
+    i18n.changeLanguage(next);
+  };
+
+  return (
+    <button
+      onClick={toggle}
+      className="flex items-center gap-1 border border-border hover:border-primary/60 px-2.5 py-1.5 text-[10px] font-bold uppercase tracking-widest transition-colors text-foreground/70 hover:text-primary"
+      title={lang === "en" ? "Switch to Spanish" : "Cambiar a inglés"}
+    >
+      <span className={lang === "en" ? "text-primary" : "text-foreground/40"}>EN</span>
+      <span className="text-border">|</span>
+      <span className={lang === "es" ? "text-primary" : "text-foreground/40"}>ES</span>
+    </button>
+  );
+}
+
+export default function PublicLayout({ children }: { children: React.ReactNode }) {
+  const [isScrolled, setIsScrolled] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [servicesOpen, setServicesOpen] = useState(false);
+  const servicesMenuRef = useRef<HTMLDivElement>(null);
+  const [location] = useLocation();
+  const { itemCount } = useCart();
+  const { t } = useTranslation();
+  const { data: shopSettings } = useShopStatus();
+  const shopEnabled = shopSettings?.shopEnabled !== false;
+  const [profile, setProfile] = useState<BusinessProfile>(FALLBACK_PROFILE);
+  const [socialLinks, setSocialLinks] = useState<SocialLinks>({
+    facebookUrl: null,
+    instagramUrl: null,
+    youtubeUrl: null,
+  });
+
+  useEffect(() => {
+    const handleScroll = () => setIsScrolled(window.scrollY > 50);
+    window.addEventListener("scroll", handleScroll);
+    return () => window.removeEventListener("scroll", handleScroll);
+  }, []);
+
+  useEffect(() => {
+    fetch(`${BASE}/api/social/public`)
+      .then((response) => (response.ok ? response.json() : null))
+      .then((data) => {
+        if (data) setSocialLinks(data);
+      })
+      .catch(() => {
+        // Social links are optional; keep the footer clean if unavailable.
+      });
+  }, []);
+
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: "instant" });
+    trackEvent("page_view");
+  }, [location]);
+
+  useEffect(() => {
+    if (!servicesOpen) return;
+
+    const closeOnOutsideClick = (event: MouseEvent) => {
+      if (!servicesMenuRef.current?.contains(event.target as Node)) {
+        setServicesOpen(false);
+      }
+    };
+
+    document.addEventListener("mousedown", closeOnOutsideClick);
+    return () => document.removeEventListener("mousedown", closeOnOutsideClick);
+  }, [servicesOpen]);
+
+  useEffect(() => {
+    fetch(`${BASE}/api/seo/business-profile`)
+      .then((response) => (response.ok ? response.json() : null))
+      .then((data) => {
+        if (data) setProfile(data);
+      })
+      .catch(() => {
+        // Keep the canonical fallback profile if the API is temporarily unavailable.
+      });
+  }, []);
+
+  useEffect(() => {
+    const schema = {
+      "@context": "https://schema.org",
+      "@type": "LocalBusiness",
+      "@id": `${profile.siteUrl.replace(/\/$/, "")}#localbusiness`,
+      name: profile.siteName,
+      description: profile.siteDescription,
+      url: profile.siteUrl,
+      telephone: profile.businessPhone,
+      email: profile.email,
+      address: {
+        "@type": "PostalAddress",
+        addressLocality: profile.businessAddress,
+        addressRegion: "FL",
+        addressCountry: "US",
+      },
+      areaServed: profile.serviceArea,
+      openingHoursSpecification: profile.openingHoursSpecification,
+    };
+    let script = document.querySelector<HTMLScriptElement>(
+      'script[data-business-schema="true"]',
+    );
+    if (!script) {
+      script = document.createElement("script");
+      script.type = "application/ld+json";
+      script.dataset.businessSchema = "true";
+      document.head.appendChild(script);
+    }
+    script.textContent = JSON.stringify(schema);
+  }, [profile]);
+
+  const navLinks = [
+    { href: "/", label: t("nav.home") },
+    { href: "/about", label: t("nav.about") },
+    { href: "/catalog", label: t("nav.projects") },
+    ...(shopEnabled ? [{ href: "/shop", label: t("nav.shop") }] : []),
+    { href: "/portfolio", label: t("nav.portfolio") },
+    { href: "/help", label: t("nav.help") },
+  ];
+  const serviceLinks = [
+    { href: "/gates", label: t("nav.services_gates") },
+    { href: "/fencing", label: t("nav.services_fencing") },
+    { href: "/railings", label: t("nav.services_railings") },
+    { href: "/iron-doors", label: t("nav.services_doors") },
+  ];
+
+  return (
+    <div className="min-h-screen flex flex-col bg-background text-foreground selection:bg-primary selection:text-white">
+      {/* Navbar */}
+      <header
+        className={`fixed top-0 w-full z-50 transition-all duration-300 ${
+          isScrolled ? "bg-background/95 backdrop-blur-md border-b border-border py-4" : "bg-transparent py-6"
+        }`}
+      >
+        <div className="container mx-auto px-6 md:px-12 flex items-center justify-between">
+          <Link href="/">
+            <div className="px-3 py-1.5 cursor-pointer transition-transform hover:scale-105 inline-flex items-center">
+              <img src={logoPath} alt="Iron Transformation" className="h-10 md:h-12 w-auto object-contain" />
+            </div>
+          </Link>
+
+          {/* Desktop Nav */}
+          <nav className="hidden xl:flex items-center gap-5 2xl:gap-7">
+            {navLinks.map((link) => (
+              <Link key={link.href} href={link.href}
+                className={`text-sm uppercase tracking-widest font-medium transition-colors hover:text-primary ${
+                  location === link.href ? "text-primary" : "text-foreground/80"
+                }`}>
+                {link.label}
+              </Link>
+            ))}
+            <div
+              ref={servicesMenuRef}
+              className="relative"
+            >
+              <button
+                type="button"
+                onClick={() => setServicesOpen((open) => !open)}
+                onFocus={() => setServicesOpen(true)}
+                className={`inline-flex items-center gap-1 text-sm uppercase tracking-widest font-medium transition-colors hover:text-primary ${
+                  serviceLinks.some((link) => location === link.href) ? "text-primary" : "text-foreground/80"
+                }`}
+                aria-expanded={servicesOpen}
+                aria-haspopup="menu"
+              >
+                {t("nav.services")}
+                <ChevronDown className={`h-3.5 w-3.5 transition-transform ${servicesOpen ? "rotate-180" : ""}`} />
+              </button>
+              {servicesOpen && (
+                <div
+                  className="absolute left-1/2 top-full z-50 w-56 -translate-x-1/2 border border-border bg-background p-2 shadow-xl"
+                  role="menu"
+                >
+                  {serviceLinks.map((link) => (
+                    <Link
+                      key={link.href}
+                      href={link.href}
+                      onClick={() => setServicesOpen(false)}
+                      className={`block px-4 py-3 text-xs font-bold uppercase tracking-[0.14em] transition-colors hover:bg-primary hover:text-primary-foreground ${
+                        location === link.href ? "bg-primary/10 text-primary" : "text-foreground"
+                      }`}
+                      role="menuitem"
+                    >
+                      {link.label}
+                    </Link>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* Language switcher */}
+            <LangSwitcher />
+
+            {/* Cart icon */}
+            {shopEnabled && <Link href="/cart" className="relative inline-flex items-center justify-center w-10 h-10 text-foreground/80 hover:text-primary transition-colors">
+              <ShoppingCart className="w-5 h-5" />
+              {itemCount > 0 && (
+                <span className="absolute -top-1 -right-1 w-5 h-5 bg-primary text-primary-foreground text-[10px] font-bold flex items-center justify-center rounded-full">
+                  {itemCount > 9 ? "9+" : itemCount}
+                </span>
+              )}
+            </Link>}
+
+            {/* Account icon */}
+            <Link href="/account" className="inline-flex items-center justify-center w-10 h-10 text-foreground/80 hover:text-primary transition-colors">
+              <User className="w-5 h-5" />
+            </Link>
+
+            <a
+              href={`tel:${profile.businessPhone.replace(/[^\d+]/g, "")}`}
+              onClick={() => trackEvent("phone_click", { page_source: location, placement: "desktop_header" })}
+              className="inline-flex h-10 items-center gap-2 border border-primary/50 px-3 text-xs font-bold uppercase tracking-widest text-foreground transition-colors hover:border-primary hover:text-primary"
+              data-testid="link-header-phone"
+            >
+              <Phone className="h-3.5 w-3.5 text-primary" />
+              <span className="hidden 2xl:inline">{profile.businessPhone}</span>
+              <span className="2xl:hidden">Call</span>
+            </a>
+
+            <Link href="/quote" className="inline-flex">
+              <div className="flex items-center gap-2 bg-primary hover:bg-primary/90 text-primary-foreground h-10 px-5 rounded-none uppercase tracking-widest text-xs font-bold transition-colors">
+                {t("nav.getQuote")} <ArrowRight className="w-3.5 h-3.5" />
+              </div>
+            </Link>
+          </nav>
+
+          {/* Mobile menu button */}
+          <div className="flex items-center gap-3 xl:hidden">
+            <LangSwitcher />
+            {shopEnabled && <Link href="/cart" className="relative inline-flex items-center justify-center w-10 h-10 text-foreground/80 hover:text-primary transition-colors">
+              <ShoppingCart className="w-5 h-5" />
+              {itemCount > 0 && (
+                <span className="absolute -top-1 -right-1 w-5 h-5 bg-primary text-primary-foreground text-[10px] font-bold flex items-center justify-center rounded-full">
+                  {itemCount > 9 ? "9+" : itemCount}
+                </span>
+              )}
+            </Link>}
+            <button
+              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+              className="w-10 h-10 flex items-center justify-center text-foreground hover:text-primary transition-colors"
+            >
+              {mobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
+            </button>
+          </div>
+        </div>
+
+        {/* Mobile menu */}
+        <div className={`xl:hidden absolute top-full left-0 right-0 bg-background/98 backdrop-blur-md border-b border-border transition-all duration-300 overflow-hidden ${
+          mobileMenuOpen ? "max-h-screen py-8" : "max-h-0"
+        }`}>
+          <div className="container mx-auto px-6 flex flex-col gap-6">
+            {navLinks.map((link) => (
+              <Link key={link.href} href={link.href} onClick={() => setMobileMenuOpen(false)}
+                className={`text-2xl font-display uppercase tracking-widest transition-colors ${
+                  location === link.href ? "text-primary" : "text-foreground"
+                }`}>
+                {link.label}
+              </Link>
+            ))}
+            <div className="border-y border-border/70 py-4">
+              <button
+                type="button"
+                onClick={() => setServicesOpen((open) => !open)}
+                className="flex w-full items-center justify-between text-2xl font-display uppercase tracking-widest text-foreground"
+                aria-expanded={servicesOpen}
+              >
+                {t("nav.services")}
+                <ChevronDown className={`h-5 w-5 text-primary transition-transform ${servicesOpen ? "rotate-180" : ""}`} />
+              </button>
+              {servicesOpen && (
+                <div className="mt-4 flex flex-col gap-4 border-l border-primary pl-4">
+                  {serviceLinks.map((link) => (
+                    <Link
+                      key={link.href}
+                      href={link.href}
+                      onClick={() => {
+                        setMobileMenuOpen(false);
+                        setServicesOpen(false);
+                      }}
+                      className={`text-base font-bold uppercase tracking-[0.14em] transition-colors hover:text-primary ${
+                        location === link.href ? "text-primary" : "text-foreground/80"
+                      }`}
+                    >
+                      {link.label}
+                    </Link>
+                  ))}
+                </div>
+              )}
+            </div>
+            <Link href="/account" onClick={() => setMobileMenuOpen(false)}
+              className="text-2xl font-display uppercase tracking-widest text-foreground hover:text-primary transition-colors">
+              {t("nav.myAccount")}
+            </Link>
+            <a
+              href={`tel:${profile.businessPhone.replace(/[^\d+]/g, "")}`}
+              onClick={() => {
+                trackEvent("phone_click", { page_source: location, placement: "mobile_menu" });
+                setMobileMenuOpen(false);
+              }}
+              className="inline-flex items-center gap-3 border border-primary/50 px-5 py-4 text-lg font-bold uppercase tracking-widest text-primary"
+              data-testid="link-mobile-menu-phone"
+            >
+              <Phone className="h-5 w-5" /> {t("footer.call")}
+            </a>
+            <Link href="/quote" onClick={() => setMobileMenuOpen(false)} className="inline-flex mt-4">
+              <div className="flex items-center justify-center bg-primary text-primary-foreground hover:bg-primary/90 h-12 px-8 rounded-none uppercase tracking-widest text-sm font-bold">
+                {t("nav.getQuote")}
+              </div>
+            </Link>
+          </div>
+        </div>
+      </header>
+
+      <main className="flex-grow flex flex-col">
+        <PageTransition>{children}</PageTransition>
+      </main>
+
+      {/* Footer */}
+      <footer className="bg-card border-t border-border pt-12 pb-6">
+        <div className="container mx-auto px-6 md:px-12">
+          <div className="grid grid-cols-1 gap-8 mb-8 md:grid-cols-4 md:gap-8">
+            <div className="col-span-1 md:col-span-2">
+              <div className="inline-flex px-2 py-1 mb-3">
+                <img src={logoPath} alt="Iron Transformation" className="h-10 w-auto object-contain" />
+              </div>
+              <p className="max-w-sm text-sm leading-6 text-muted-foreground font-sans">{t("footer.tagline")}</p>
+              <p className="mt-3 border-l-2 border-primary pl-3 text-[10px] uppercase tracking-widest text-muted-foreground">
+                {t("footer.awards")}
+              </p>
+               <div className="mt-4 flex flex-wrap items-center gap-4">
+                 <a
+                   href={`tel:${profile.businessPhone.replace(/[^\d+]/g, "")}`}
+                   onClick={() => trackEvent("phone_click", { page_source: location, placement: "footer" })}
+                   className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-muted-foreground transition-colors hover:text-primary"
+                   data-testid="link-footer-call"
+                 >
+                   <Phone className="h-4 w-4 text-primary" />
+                   {t("footer.call")}
+                 </a>
+                 <a
+                   href={`sms:${profile.businessPhone.replace(/[^\d+]/g, "")}`}
+                   onClick={() => trackEvent("sms_click", { page_source: location, placement: "footer" })}
+                   className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-muted-foreground transition-colors hover:text-primary"
+                   data-testid="link-footer-text"
+                 >
+                   <MessageSquare className="h-4 w-4 text-primary" />
+                   {t("footer.text")}
+                 </a>
+                 <span className="hidden">
+                   <a href="https://wa.me/18137972316" target="_blank" rel="noopener noreferrer" onClick={() => trackEvent("whatsapp_click")}
+                   className="hidden text-xs uppercase tracking-widest font-bold text-muted-foreground hover:text-primary transition-colors flex items-center gap-2">
+                  <svg className="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.890-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/>
+                  </svg>
+                  {t("footer.whatsapp")}
+                 </a>
+                 </span>
+              </div>
+              {(socialLinks.facebookUrl || socialLinks.instagramUrl || socialLinks.youtubeUrl) && (
+                <div className="flex items-center gap-3 mt-5" aria-label="Social media">
+                  {([
+                    ["facebookUrl", "Facebook", Facebook],
+                    ["instagramUrl", "Instagram", Instagram],
+                    ["youtubeUrl", "YouTube", Youtube],
+                  ] as const).map(([key, label, Icon]) => {
+                    const href = socialLinks[key];
+                    return href ? (
+                      <a
+                        key={key}
+                        href={href}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        onClick={() => trackEvent(
+                          key === "facebookUrl"
+                            ? "social_facebook_click"
+                            : key === "instagramUrl"
+                              ? "social_instagram_click"
+                              : "social_youtube_click",
+                        )}
+                        className="w-9 h-9 border border-border flex items-center justify-center text-muted-foreground hover:text-primary hover:border-primary transition-colors"
+                        aria-label={label}
+                        title={label}
+                      >
+                        <Icon className="w-4 h-4" />
+                      </a>
+                    ) : null;
+                  })}
+                </div>
+              )}
+            </div>
+            <div>
+              <h4 className="font-display text-sm mb-3 uppercase tracking-wider">{t("footer.navigation")}</h4>
+              <ul className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm text-muted-foreground">
+                <li><Link href="/" className="hover:text-primary transition-colors">{t("nav.home")}</Link></li>
+                <li><Link href="/about" className="hover:text-primary transition-colors">{t("nav.about")}</Link></li>
+                <li><Link href="/catalog" className="hover:text-primary transition-colors">{t("nav.projects")}</Link></li>
+                {shopEnabled && <li><Link href="/shop" className="hover:text-primary transition-colors">{t("nav.shop")}</Link></li>}
+                <li><Link href="/portfolio" className="hover:text-primary transition-colors">{t("nav.portfolio")}</Link></li>
+                <li><Link href="/gates" className="hover:text-primary transition-colors">{t("nav.services_gates")}</Link></li>
+                <li><Link href="/fencing" className="hover:text-primary transition-colors">{t("nav.services_fencing")}</Link></li>
+                <li><Link href="/railings" className="hover:text-primary transition-colors">{t("nav.services_railings")}</Link></li>
+                <li><Link href="/iron-doors" className="hover:text-primary transition-colors">{t("nav.services_doors")}</Link></li>
+                <li><Link href="/help" className="hover:text-primary transition-colors">{t("nav.help")}</Link></li>
+                <li><Link href="/quote" className="hover:text-primary transition-colors">{t("nav.getQuote")}</Link></li>
+                <li><Link href="/account" className="hover:text-primary transition-colors">{t("nav.myAccount")}</Link></li>
+                 <li><Link href="/track-order" className="hover:text-primary transition-colors">Track an order</Link></li>
+              </ul>
+            </div>
+            <div>
+              <h4 className="font-display text-sm mb-3 uppercase tracking-wider">{t("footer.contact")}</h4>
+               <ul className="space-y-2 text-sm leading-6 text-muted-foreground">
+                 <li>{profile.businessAddress}</li>
+                 <li>{profile.serviceArea}</li>
+                 <li className="pt-1">
+                   <a href={`mailto:${profile.email}`} className="text-primary hover:underline">
+                     {profile.email}
+                  </a>
+                </li>
+                <li>
+                    <a href={`tel:${profile.businessPhone.replace(/[^\d+]/g, "")}`} onClick={() => trackEvent("phone_click")} className="hover:text-primary transition-colors">{profile.businessPhone}</a>
+                 </li>
+                 <li>
+                   <span className="text-xs">{profile.businessHours}</span>
+                </li>
+              </ul>
+            </div>
+          </div>
+           <div className="border-t border-border pt-5">
+             <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-[11px] uppercase tracking-widest text-muted-foreground">
+               <span className="font-bold text-foreground/70">{t("footer.legal")}</span>
+               <Link href="/privacy-policy" className="hover:text-primary transition-colors">{t("footer.privacy")}</Link>
+               <Link href="/terms-and-conditions" className="hover:text-primary transition-colors">{t("footer.terms")}</Link>
+               <Link href="/shipping-delivery" className="hover:text-primary transition-colors">{t("footer.shipping")}</Link>
+               <Link href="/returns-refunds" className="hover:text-primary transition-colors">{t("footer.returns")}</Link>
+               <Link href="/cookie-policy" className="hover:text-primary transition-colors">{t("footer.cookies")}</Link>
+               <Link href="/accessibility" className="hover:text-primary transition-colors">{t("footer.accessibility")}</Link>
+             </div>
+             <div className="mt-4 flex flex-col gap-3 text-xs text-muted-foreground md:flex-row md:items-center md:justify-between">
+             <p>&copy; {new Date().getFullYear()} {t("footer.rights")}</p>
+              <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+                <p className="uppercase tracking-widest">{t("footer.forged")}</p>
+               <button
+                 type="button"
+                 onClick={requestCookiePreferences}
+                  className="uppercase tracking-widest text-muted-foreground underline decoration-primary/50 underline-offset-4 transition-colors hover:text-primary"
+               >
+                 {t("footer.cookie_preferences")}
+               </button>
+             </div>
+             </div>
+          </div>
+        </div>
+      </footer>
+
+       {/* Desktop call button — left side so it doesn't overlap the AI secretary */}
+       <a
+         href={`tel:${profile.businessPhone.replace(/[^\d+]/g, "")}`}
+         onClick={() => trackEvent("phone_click", { page_source: location, placement: "floating_desktop" })}
+         className="fixed bottom-6 left-6 z-50 hidden h-14 w-14 items-center justify-center bg-primary text-primary-foreground shadow-2xl transition-all hover:scale-110 md:flex"
+         title={t("footer.call")}
+         aria-label={t("footer.call")}
+         data-testid="button-floating-call"
+       >
+         <Phone className="h-7 w-7" />
+       </a>
+
+       {/* Legacy WhatsApp markup is intentionally hidden while SMS/calls are the public contact paths. */}
+      <a
+        href="https://wa.me/18137972316"
+        target="_blank"
+        rel="noopener noreferrer"
+        onClick={() => trackEvent("whatsapp_click")}
+         className="hidden"
+        title="Chat on WhatsApp"
+      >
+        <svg className="w-7 h-7" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.890-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/>
+        </svg>
+        <span className="absolute inset-0 rounded-none animate-ping bg-[#25D366] opacity-30"></span>
+      </a>
+
+      {/* AI Secretary — Sofia floating chat widget */}
+      <AISecretary />
+    </div>
+  );
+}

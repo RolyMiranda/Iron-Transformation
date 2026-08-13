@@ -1,0 +1,199 @@
+import { useParams, Link, useLocation } from "wouter";
+import { useGetPortfolioProject } from "@workspace/api-client-react";
+import { ArrowLeft, ExternalLink, MapPin, Hammer } from "lucide-react";
+import { useTranslation } from "react-i18next";
+import { useEffect } from "react";
+import { useSEO } from "@/hooks/useSEO";
+import { trackEvent } from "@/lib/analytics";
+import { ImagePreview } from "@/components/ImagePreview";
+
+export default function ProjectDetail() {
+  const { slug } = useParams<{ slug: string }>();
+  const { data: project, isLoading } = useGetPortfolioProject(slug ?? "", { query: { enabled: !!slug } as any });
+  const [, setLocation] = useLocation();
+  const { t } = useTranslation();
+
+  useEffect(() => {
+    if (project) trackEvent("portfolio_view", { projectId: project.id, city: project.city });
+  }, [project]);
+
+  useEffect(() => {
+    if (project?.slug && project.slug !== slug) setLocation(`/portfolio/${project.slug}`);
+  }, [project?.slug, setLocation, slug]);
+
+  useSEO({
+    title: project?.mapSeoTitle ?? (project ? `${project.title} – ${project.type} in ${project.city}` : "Ironwork Case Study"),
+    description: project?.mapSeoDescription ?? project?.description ?? `See the before and after transformation for ${project?.title ?? "this custom ironwork project"} in ${project?.city ?? "Florida"}.`,
+    seoSlug: project?.slug ? `portfolio/${project.slug}` : slug ? `portfolio/${slug}` : undefined,
+  });
+
+  useEffect(() => {
+    if (!project) return;
+    const publicLocation = [project.mapNeighborhood, project.city, project.mapPostalCodePartial]
+      .filter(Boolean)
+      .join(", ");
+    const mapsUrl = project.googleMapsUrl
+      || (publicLocation
+        ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(publicLocation)}`
+        : undefined);
+    const schema = {
+      "@context": "https://schema.org",
+      "@type": "CreativeWork",
+      name: project.title,
+      description: project.mapSeoDescription || project.description || undefined,
+      url: window.location.href,
+      image: project.afterImages?.length ? project.afterImages : undefined,
+      about: {
+        "@type": "Service",
+        name: project.type,
+        areaServed: { "@type": "City", name: project.city },
+        material: project.material,
+      },
+      location: {
+        "@type": "Place",
+        name: project.mapAddress || project.city,
+        address: {
+          "@type": "PostalAddress",
+          addressLocality: project.city,
+           ...(project.mapNeighborhood ? { addressSubLocality: project.mapNeighborhood } : {}),
+          addressRegion: "FL",
+          addressCountry: "US",
+        },
+      },
+      ...(mapsUrl ? { sameAs: mapsUrl } : {}),
+    };
+    const script = document.createElement("script");
+    script.type = "application/ld+json";
+    script.dataset.projectSchema = "true";
+    script.textContent = JSON.stringify(schema);
+    document.head.appendChild(script);
+    return () => script.remove();
+  }, [project]);
+
+  if (isLoading) {
+    return <div className="min-h-screen bg-background pt-32 px-6"><div className="container mx-auto animate-pulse h-96 bg-card border border-border" /></div>;
+  }
+  if (!project) {
+    return <div className="min-h-screen bg-background pt-32 px-6 text-center text-muted-foreground"><p>{t("projectDetail.not_found")}</p></div>;
+  }
+
+  return (
+    <div className="pt-32 pb-32 min-h-screen bg-background">
+      <div className="container mx-auto px-6 md:px-12">
+        <Link href="/portfolio" className="inline-flex items-center gap-2 text-muted-foreground hover:text-primary transition-colors text-sm uppercase tracking-widest font-bold mb-12">
+          <ArrowLeft className="w-4 h-4" /> {t("projectDetail.back")}
+        </Link>
+
+        <div className="max-w-4xl mb-16">
+          <div className="flex items-center gap-4 text-primary text-sm font-bold uppercase tracking-widest mb-6">
+            <span>{project.type}</span>
+            <span className="w-1 h-1 bg-primary rounded-full" />
+            <span className="flex items-center gap-1"><MapPin className="w-4 h-4" /> {project.city}</span>
+          </div>
+          <h1 className="text-5xl md:text-7xl font-display font-bold uppercase tracking-tighter mb-8 leading-tight">{project.title}</h1>
+          {project.description && (
+            <p className="text-xl md:text-2xl text-muted-foreground font-light leading-relaxed">{project.description}</p>
+          )}
+        </div>
+
+        <div className="mb-20">
+          {project.afterImages?.[0] ? (
+            <div className="w-full aspect-[21/9] bg-card border border-border overflow-hidden">
+              <ImagePreview src={project.afterImages[0]} alt={project.title} className="h-full w-full" />
+            </div>
+          ) : (
+            <div className="w-full aspect-[21/9] bg-card border border-border flex items-center justify-center text-muted-foreground">{t("projectDetail.no_image")}</div>
+          )}
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-16">
+          <div className="lg:col-span-1 space-y-12">
+            <div className="bg-card border border-border p-8">
+              <h3 className="text-sm font-bold uppercase tracking-widest text-muted-foreground mb-6">{t("projectDetail.specs_label")}</h3>
+              <div className="space-y-6">
+                <div>
+                  <div className="text-xs text-muted-foreground uppercase tracking-widest mb-1">{t("projectDetail.style")}</div>
+                  <div className="font-bold text-lg">{project.style}</div>
+                </div>
+                <div>
+                  <div className="text-xs text-muted-foreground uppercase tracking-widest mb-1">{t("projectDetail.material")}</div>
+                  <div className="font-bold text-lg">{project.material}</div>
+                </div>
+                {project.relatedProductId && (
+                  <div className="pt-6 border-t border-border">
+                    <div className="text-xs text-muted-foreground uppercase tracking-widest mb-3">{t("projectDetail.based_on")}</div>
+                    <Link href={project.relatedProductSlug ? `/catalog/${project.relatedProductSlug}` : "/catalog"} className="text-primary hover:underline font-bold flex items-center gap-2">
+                      {t("projectDetail.view_product")} <ArrowLeft className="w-4 h-4 rotate-180" />
+                    </Link>
+                  </div>
+                )}
+              </div>
+            </div>
+
+            <div className="bg-primary/10 border border-primary/20 p-8">
+              <h3 className="font-display font-bold text-xl uppercase tracking-wide mb-4">{t("projectDetail.want_similar")}</h3>
+              <p className="text-muted-foreground mb-6">{t("projectDetail.want_similar_sub")}</p>
+              <Link href={`/quote?reference=${project.id}`} className="block">
+                <div className="flex items-center justify-center w-full bg-primary hover:bg-primary/90 text-primary-foreground rounded-none h-12 uppercase tracking-widest text-xs font-bold">
+                  {t("projectDetail.start_quote")}
+                </div>
+              </Link>
+            </div>
+            {(project.mapNeighborhood || project.city || project.mapPostalCodePartial || project.googleMapsUrl) && (
+              <div className="bg-card border border-border p-8">
+                <h3 className="text-sm font-bold uppercase tracking-widest text-muted-foreground mb-4">Work location</h3>
+                <p className="flex items-start gap-2 text-muted-foreground leading-relaxed">
+                  <MapPin className="mt-1 h-4 w-4 shrink-0 text-primary" />
+                  <span>
+                    {[project.mapNeighborhood, project.city, project.mapPostalCodePartial && `ZIP ${project.mapPostalCodePartial}`]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </span>
+                </p>
+                {(project.googleMapsUrl || project.mapNeighborhood || project.city) && (
+                  <a
+                    href={project.googleMapsUrl || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([project.mapNeighborhood, project.city, project.mapPostalCodePartial].filter(Boolean).join(", "))}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="mt-5 inline-flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-primary hover:underline"
+                  >
+                    Open location in Google Maps <ExternalLink className="h-3.5 w-3.5" />
+                  </a>
+                )}
+              </div>
+            )}
+          </div>
+
+          <div className="lg:col-span-2 space-y-16">
+            {project.challenge && (
+              <div className="prose prose-invert max-w-none">
+                <h2 className="text-3xl font-display font-bold uppercase tracking-tight mb-6 flex items-center gap-3">
+                  <Hammer className="w-8 h-8 text-primary" /> {t("projectDetail.challenge")}
+                </h2>
+                <p className="text-lg leading-relaxed text-muted-foreground">{project.challenge}</p>
+              </div>
+            )}
+            {(project.beforeImages?.length || (project.afterImages && project.afterImages.length > 1)) && (
+              <div>
+                <h2 className="text-3xl font-display font-bold uppercase tracking-tight mb-8">{t("projectDetail.process")}</h2>
+                <div className="grid grid-cols-2 gap-4">
+                  {project.beforeImages?.map((img, i) => (
+                    <div key={`before-${i}`} className="aspect-square bg-card border border-border relative">
+                      <div className="absolute top-4 left-4 bg-black/80 px-3 py-1 text-xs font-bold uppercase tracking-widest z-10 text-white border border-white/20">{t("projectDetail.before")}</div>
+                      <ImagePreview src={img} alt="Before" className="h-full w-full" imageClassName="opacity-60" />
+                    </div>
+                  ))}
+                  {project.afterImages?.slice(1).map((img, i) => (
+                    <div key={`after-${i}`} className="aspect-square bg-card border border-border">
+                      <ImagePreview src={img} alt={t("projectDetail.detail")} className="h-full w-full" />
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

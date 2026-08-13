@@ -1,0 +1,231 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { Toaster } from '@/components/ui/toaster';
+import { TooltipProvider } from '@/components/ui/tooltip';
+import NotFound from '@/pages/not-found';
+import { Route, Switch, Router as WouterRouter } from 'wouter';
+
+import { CartProvider } from '@/context/CartContext';
+
+import PublicLayout from '@/components/layout/PublicLayout';
+import AdminLayout from '@/components/layout/AdminLayout';
+
+import Home from '@/pages/Home';
+import Catalog from '@/pages/Catalog';
+import ProductDetail from '@/pages/ProductDetail';
+import Portfolio from '@/pages/Portfolio';
+import ProjectDetail from '@/pages/ProjectDetail';
+import QuoteConfigurator from '@/pages/QuoteConfigurator';
+import Shop from '@/pages/Shop';
+import Cart from '@/pages/Cart';
+import Checkout from '@/pages/Checkout';
+import Login from '@/pages/Login';
+import Register from '@/pages/Register';
+import Account from '@/pages/Account';
+
+import AdminDashboard from '@/pages/admin/AdminDashboard';
+import AdminProducts from '@/pages/admin/AdminProducts';
+import AdminPortfolio from '@/pages/admin/AdminPortfolio';
+import AdminQuotes from '@/pages/admin/AdminQuotes';
+import AdminOrders from '@/pages/admin/AdminOrders';
+import AdminCustomers from '@/pages/admin/AdminCustomers';
+import AdminReviews from '@/pages/admin/AdminReviews';
+import AdminSEO from '@/pages/admin/AdminSEO';
+import AdminSocial from '@/pages/admin/AdminSocial';
+import AdminAnalytics from '@/pages/admin/AdminAnalytics';
+import AdminLogin from '@/pages/admin/AdminLogin';
+import AdminHero from '@/pages/admin/AdminHero';
+import AdminConnections from '@/pages/admin/AdminConnections';
+import AdminRedirects from '@/pages/admin/AdminRedirects';
+import AdminEmailMarketing from '@/pages/admin/AdminEmailMarketing';
+import AdminCompletedProjects from '@/pages/admin/AdminCompletedProjects';
+import ReviewPage from '@/pages/ReviewPage';
+import CityServicePage from '@/pages/CityServicePage';
+import About from '@/pages/About';
+import Help from '@/pages/Help';
+import TrackOrder from '@/pages/TrackOrder';
+import LegalPage from '@/pages/LegalPage';
+import ServiceLandingRoute from '@/pages/ServiceLandingRoute';
+import ShopAvailabilityGate from '@/components/ShopAvailabilityGate';
+import BrandLoader from '@/components/BrandLoader';
+import CookieConsent from '@/components/CookieConsent';
+import CallIntentModal from '@/components/CallIntentModal';
+
+const queryClient = new QueryClient();
+
+const LayoutWrapper = ({ children, path }: { children: React.ReactNode; path: string }) => {
+  if (path.startsWith('/admin')) {
+    return <AdminLayout>{children}</AdminLayout>;
+  }
+  // Auth pages use no layout (standalone)
+  if (path === '/login' || path === '/register') {
+    return <>{children}</>;
+  }
+  return <PublicLayout>{children}</PublicLayout>;
+};
+
+function Router() {
+  return (
+    <Switch>
+      {/* Admin Routes */}
+      <Route path="/admin">
+        {() => <LayoutWrapper path="/admin"><AdminDashboard /></LayoutWrapper>}
+      </Route>
+      <Route path="/admin/products">
+        {() => <LayoutWrapper path="/admin"><AdminProducts /></LayoutWrapper>}
+      </Route>
+      <Route path="/admin/portfolio">
+        {() => <LayoutWrapper path="/admin"><AdminPortfolio /></LayoutWrapper>}
+      </Route>
+      <Route path="/admin/quotes">
+        {() => <LayoutWrapper path="/admin"><AdminQuotes /></LayoutWrapper>}
+      </Route>
+      <Route path="/admin/orders">
+        {() => <LayoutWrapper path="/admin"><AdminOrders /></LayoutWrapper>}
+      </Route>
+      <Route path="/admin/customers">
+        {() => <LayoutWrapper path="/admin"><AdminCustomers /></LayoutWrapper>}
+      </Route>
+      <Route path="/admin/analytics">
+        {() => <LayoutWrapper path="/admin"><AdminAnalytics /></LayoutWrapper>}
+      </Route>
+      <Route path="/admin/reviews">
+        {() => <LayoutWrapper path="/admin"><AdminReviews /></LayoutWrapper>}
+      </Route>
+      <Route path="/admin/seo">
+        {() => <LayoutWrapper path="/admin"><AdminSEO /></LayoutWrapper>}
+      </Route>
+      <Route path="/admin/social">
+        {() => <LayoutWrapper path="/admin"><AdminSocial /></LayoutWrapper>}
+      </Route>
+      <Route path="/admin/hero">
+        {() => <LayoutWrapper path="/admin"><AdminHero /></LayoutWrapper>}
+      </Route>
+      <Route path="/admin/connections">
+        {() => <LayoutWrapper path="/admin"><AdminConnections /></LayoutWrapper>}
+      </Route>
+      <Route path="/admin/redirects">
+        {() => <LayoutWrapper path="/admin"><AdminRedirects /></LayoutWrapper>}
+      </Route>
+      <Route path="/admin/email-marketing">
+        {() => <LayoutWrapper path="/admin"><AdminEmailMarketing /></LayoutWrapper>}
+      </Route>
+      <Route path="/admin/completed-projects">
+        {() => <LayoutWrapper path="/admin"><AdminCompletedProjects /></LayoutWrapper>}
+      </Route>
+      {/* Admin login — standalone (no admin sidebar, no auth check) */}
+      <Route path="/admin/login">
+        {() => <AdminLogin />}
+      </Route>
+
+      {/* Auth Routes (standalone — no nav/footer) */}
+      <Route path="/login">
+        {() => <LayoutWrapper path="/login"><Login /></LayoutWrapper>}
+      </Route>
+      <Route path="/register">
+        {() => <LayoutWrapper path="/register"><Register /></LayoutWrapper>}
+      </Route>
+
+      {/* Public Routes */}
+      <Route path="/">
+        {() => <LayoutWrapper path="/"><Home /></LayoutWrapper>}
+      </Route>
+      <Route path="/shop">
+        {() => <LayoutWrapper path="/shop"><ShopAvailabilityGate><Shop /></ShopAvailabilityGate></LayoutWrapper>}
+      </Route>
+      <Route path="/catalog">
+        {() => <LayoutWrapper path="/catalog"><ShopAvailabilityGate><Catalog /></ShopAvailabilityGate></LayoutWrapper>}
+      </Route>
+      <Route path="/catalog/:slug">
+        {() => <LayoutWrapper path="/catalog"><ShopAvailabilityGate><ProductDetail /></ShopAvailabilityGate></LayoutWrapper>}
+      </Route>
+      <Route path="/gates">
+        {() => <LayoutWrapper path="/gates"><ServiceLandingRoute /></LayoutWrapper>}
+      </Route>
+      <Route path="/fencing">
+        {() => <LayoutWrapper path="/fencing"><ServiceLandingRoute /></LayoutWrapper>}
+      </Route>
+      <Route path="/railings">
+        {() => <LayoutWrapper path="/railings"><ServiceLandingRoute /></LayoutWrapper>}
+      </Route>
+      <Route path="/iron-doors">
+        {() => <LayoutWrapper path="/iron-doors"><ServiceLandingRoute /></LayoutWrapper>}
+      </Route>
+      <Route path="/portfolio">
+        {() => <LayoutWrapper path="/portfolio"><Portfolio /></LayoutWrapper>}
+      </Route>
+      <Route path="/about">
+        {() => <LayoutWrapper path="/about"><About /></LayoutWrapper>}
+      </Route>
+      <Route path="/help">
+        {() => <LayoutWrapper path="/help"><Help /></LayoutWrapper>}
+      </Route>
+      <Route path="/track-order">
+        {() => <LayoutWrapper path="/track-order"><TrackOrder /></LayoutWrapper>}
+      </Route>
+      <Route path="/privacy-policy">
+        {() => <LayoutWrapper path="/privacy-policy"><LegalPage slug="privacy" /></LayoutWrapper>}
+      </Route>
+      <Route path="/terms-and-conditions">
+        {() => <LayoutWrapper path="/terms-and-conditions"><LegalPage slug="terms" /></LayoutWrapper>}
+      </Route>
+      <Route path="/shipping-delivery">
+        {() => <LayoutWrapper path="/shipping-delivery"><LegalPage slug="shipping" /></LayoutWrapper>}
+      </Route>
+      <Route path="/returns-refunds">
+        {() => <LayoutWrapper path="/returns-refunds"><LegalPage slug="returns" /></LayoutWrapper>}
+      </Route>
+      <Route path="/cookie-policy">
+        {() => <LayoutWrapper path="/cookie-policy"><LegalPage slug="cookies" /></LayoutWrapper>}
+      </Route>
+      <Route path="/accessibility">
+        {() => <LayoutWrapper path="/accessibility"><LegalPage slug="accessibility" /></LayoutWrapper>}
+      </Route>
+      <Route path="/portfolio/:slug">
+        {() => <LayoutWrapper path="/portfolio"><ProjectDetail /></LayoutWrapper>}
+      </Route>
+      <Route path="/services/:city">
+        {() => <LayoutWrapper path="/services"><CityServicePage /></LayoutWrapper>}
+      </Route>
+      <Route path="/quote">
+        {() => <LayoutWrapper path="/quote"><QuoteConfigurator /></LayoutWrapper>}
+      </Route>
+      <Route path="/cart">
+        {() => <LayoutWrapper path="/cart"><ShopAvailabilityGate><Cart /></ShopAvailabilityGate></LayoutWrapper>}
+      </Route>
+      <Route path="/checkout">
+        {() => <LayoutWrapper path="/checkout"><ShopAvailabilityGate><Checkout /></ShopAvailabilityGate></LayoutWrapper>}
+      </Route>
+      <Route path="/account">
+        {() => <LayoutWrapper path="/account"><Account /></LayoutWrapper>}
+      </Route>
+      <Route path="/review/:token">
+        {() => <ReviewPage />}
+      </Route>
+
+      {/* 404 */}
+      <Route>
+        {() => <LayoutWrapper path="/"><NotFound /></LayoutWrapper>}
+      </Route>
+    </Switch>
+  );
+}
+
+function App() {
+  return (
+    <QueryClientProvider client={queryClient}>
+      <CartProvider>
+        <TooltipProvider>
+          <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, '')}>
+            <Router />
+            <CookieConsent />
+            <CallIntentModal />
+          </WouterRouter>
+          <Toaster />
+        </TooltipProvider>
+      </CartProvider>
+      <BrandLoader />
+    </QueryClientProvider>
+  );
+}
+
+export default App;

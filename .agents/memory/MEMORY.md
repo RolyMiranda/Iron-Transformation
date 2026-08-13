@@ -1,0 +1,23 @@
+- [Preview proxy y CORS](preview-cors.md) — el proxy local puede presentar `127.0.0.1`; permitirlo solo en desarrollo evita romper eventos same-origin.
+- [OpenAPI y Zod](openapi-zod-compatibility.md) — mantener formatos de email compatibles con la versión instalada del generador antes de regenerar clientes.
+- [Build externo](external-build-requirements.md) — Vite necesita `PORT`/`BASE_PATH` y el typecheck del API puede requerir regenerar declaraciones de `lib/db`.
+- [Despliegue externo Docker](external-deployment.md) — fuera de Replit usar Compose con PostgreSQL, Nginx, almacenamiento local persistente y migración automática.
+- [SMS con Twilio](twilio-sms.md) — una conexión puede figurar como añadida y aun así devolver credenciales inválidas; nunca marcar el SMS como enviado sin confirmación del proveedor.
+- [Regla comercial de la tienda](store-commerce-rule.md) — la tienda vende artículos con precio; los proyectos grandes se cotizan después de la primera visita y no requieren depósito en checkout.
+- [FAQ pública externa](external-faq-source.md) — la URL pública de FAQ devuelve 404; la ayuda local debe basarse en servicios y contacto verificables.
+- [Fulfillment de la tienda](store-fulfillment.md) — el despacho inicial es manual con transportista y tracking; las tarifas y etiquetas automáticas requieren elegir un proveedor externo.
+- [Migraciones Stripe en bundles](stripe-bundle-migrations.md) — mantener `stripe-replit-sync` externo en esbuild para que sus migraciones SQL estén disponibles al arrancar.
+- [Estados en checkout](checkout-state-normalization.md) — aceptar nombres completos de estados en formularios y normalizarlos a códigos USPS antes de validar envíos y pagos.
+- [Stripe controlado por administración](stripe-admin-checkout.md) — el checkout público permanece apagado hasta activarlo explícitamente y solo acepta tarjeta, no métodos automáticos.
+- [Heroes administrables](hero-admin-data.md) — un fallback visual en Home no crea registros; si el contenido debe editarse desde administración, hay que persistir esos defaults en `hero_slides`.
+- [Catálogo SEO dinámico](dynamic-seo-catalog.md) — el panel SEO descubre rutas estáticas, ciudades, productos y proyectos automáticamente desde el catálogo del sitio.
+- [Administradores individuales](admin-user-auth.md) — las cuentas adicionales usan contraseñas cifradas; la contraseña maestra queda como acceso de emergencia.
+- [Consentimiento y movimiento](cookie-consent-and-motion.md) — la analítica opcional requiere consentimiento y el loader/transiciones respetan reduced motion.
+- [Automatización de reseñas](review-automation.md) — campañas idempotentes desde el servidor, Google primero, un recordatorio máximo y Twilio apagado hasta verificar remitente.
+- [Email marketing y consentimiento](email-marketing-consent.md) — prospectos públicos entran bloqueados; SMTP, dirección comercial, URL pública y baja son obligatorios antes de enviar.
+- [Publishing upload size](publishing-upload-size.md) — large generated ZIP deliverables can cause a 413 while uploading deployment layers; keep archives out of the publish context.
+- [Dependencias runtime por artefacto](artifact-runtime-dependencies.md) — cada artefacto debe declarar sus imports de producción; el workspace raíz no garantiza resolución tras el pruning.
+- [Dominio SEO público](seo-site-url-normalization.md) — sanitizar placeholders guardados en configuración antes de emitir sitemap, canonicals o metadatos públicos.
+- [Fallback de documentos bilingües](legal-document-language-fallback.md) — las páginas legales pueden traducirse por partes; si falta un idioma, usar inglés sin romper navegación ni renderizado.
+- [Trabajos en Google Maps](completed-projects-map.md) — solo colocar instalaciones reales como marcadores en Google Maps; no rankings, check-ins, publicaciones de GBP ni Semrush.
+- [CTA de llamadas](call-first-ctas.md) — las landings de servicios priorizan llamada, ofrecen SMS como alternativa y dejan la cotización online como tercer camino.

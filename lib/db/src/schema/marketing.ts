@@ -1,0 +1,81 @@
+import { pgTable, serial, text, timestamp, boolean, integer, uniqueIndex } from "drizzle-orm/pg-core";
+import { createInsertSchema } from "drizzle-zod";
+import { z } from "zod/v4";
+
+export const marketingContactsTable = pgTable("marketing_contacts", {
+  id: serial("id").primaryKey(),
+  email: text("email").notNull(),
+  name: text("name"),
+  company: text("company"),
+  city: text("city"),
+  state: text("state").notNull().default("FL"),
+  source: text("source").notNull().default("admin"),
+  sourceUrl: text("source_url"),
+  consentStatus: text("consent_status").notNull().default("unknown"), // subscribed | unknown | unsubscribed
+  consentSource: text("consent_source"),
+  consentedAt: timestamp("consented_at", { withTimezone: true }),
+  unsubscribedAt: timestamp("unsubscribed_at", { withTimezone: true }),
+  notes: text("notes"),
+  isActive: boolean("is_active").notNull().default(true),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow().$onUpdate(() => new Date()),
+}, (table) => ({
+  emailUnique: uniqueIndex("marketing_contacts_email_unique").on(table.email),
+}));
+
+export const marketingTemplatesTable = pgTable("marketing_templates", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull(),
+  subject: text("subject").notNull(),
+  preheader: text("preheader"),
+  htmlBody: text("html_body").notNull(),
+  textBody: text("text_body"),
+  category: text("category").notNull().default("general"),
+  isSystem: boolean("is_system").notNull().default(false),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow().$onUpdate(() => new Date()),
+});
+
+export const marketingCampaignsTable = pgTable("marketing_campaigns", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull(),
+  subject: text("subject").notNull(),
+  htmlBody: text("html_body").notNull(),
+  textBody: text("text_body"),
+  status: text("status").notNull().default("draft"), // draft | scheduled | sending | sent | failed
+  audience: text("audience").notNull().default("subscribed"),
+  scheduledAt: timestamp("scheduled_at", { withTimezone: true }),
+  sentAt: timestamp("sent_at", { withTimezone: true }),
+  totalRecipients: integer("total_recipients").notNull().default(0),
+  deliveredCount: integer("delivered_count").notNull().default(0),
+  failedCount: integer("failed_count").notNull().default(0),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow().$onUpdate(() => new Date()),
+});
+
+export const marketingCampaignRecipientsTable = pgTable("marketing_campaign_recipients", {
+  id: serial("id").primaryKey(),
+  campaignId: integer("campaign_id").notNull(),
+  contactId: integer("contact_id").notNull(),
+  status: text("status").notNull().default("queued"), // queued | sent | failed
+  providerMessageId: text("provider_message_id"),
+  error: text("error"),
+  sentAt: timestamp("sent_at", { withTimezone: true }),
+}, (table) => ({
+  campaignContactUnique: uniqueIndex("marketing_campaign_recipient_unique").on(table.campaignId, table.contactId),
+}));
+
+export const insertMarketingContactSchema = createInsertSchema(marketingContactsTable).omit({
+  id: true, createdAt: true, updatedAt: true,
+});
+export const insertMarketingTemplateSchema = createInsertSchema(marketingTemplatesTable).omit({
+  id: true, createdAt: true, updatedAt: true,
+});
+export const insertMarketingCampaignSchema = createInsertSchema(marketingCampaignsTable).omit({
+  id: true, createdAt: true, updatedAt: true, sentAt: true, totalRecipients: true, deliveredCount: true, failedCount: true,
+});
+
+export type MarketingContact = typeof marketingContactsTable.$inferSelect;
+export type MarketingTemplate = typeof marketingTemplatesTable.$inferSelect;
+export type MarketingCampaign = typeof marketingCampaignsTable.$inferSelect;
+export type InsertMarketingContact = z.infer<typeof insertMarketingContactSchema>;

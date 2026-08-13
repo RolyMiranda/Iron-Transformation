@@ -1,0 +1,135 @@
+import { Router, type IRouter } from "express";
+import { eq, type SQL } from "drizzle-orm";
+import { db, quotesTable, customersTable } from "@workspace/db";
+import {
+  ListQuotesQueryParams,
+  CreateQuoteBody,
+  UpdateQuoteParams,
+  UpdateQuoteBody,
+} from "@workspace/api-zod";
+import { adminAuth } from "../middleware/adminAuth";
+import { DEFAULT_QUOTE_SMS, renderSmsTemplate, sendSms } from "../lib/twilioSms";
+import { reviewSettingsTable } from "@workspace/db";
+
+const router: IRouter = Router();
+
+// Price estimation logic
+function estimateQuote(data: { projectType: string; material: string; width?: number; height?: number; sections?: number }) {
+  const baseRates: Record<string, number> = {
+    "Railing": 120,
+    "Gate": 800,
+    "Iron Door": 2500,
+    "Fence": 80,
+    "Balcony": 150,
+    "Custom Ornament": 500,
+  };
+  const materialMultiplier = data.material === "Aluminum" ? 0.8 : data.material === "Steel" ? 0.9 : 1.0;
+  const base = (baseRates[data.projectType] ?? 200) * materialMultiplier;
+  const sections = data.sections ?? 1;
+  const area = data.width && data.height ? data.width * data.height * sections : 10 * sections;
+  const estimatedMin = Math.round(base * area * 0.85);
+  const estimatedMax = Math.round(base * area * 1.15);
+  return { estimatedMin, estimatedMax };
+}
+
+// ── Public: customer submits a quote ──────────────────────────────────────
+
+router.post("/quotes", async (req, res): Promise<void> => {
+  const parsed = CreateQuoteBody.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.message });
+    return;
+  }
+  const { estimatedMin, estimatedMax } = estimateQuote(parsed.data as any);
+  const [quote] = await db
+    .insert(quotesTable)
+    .values({ ...parsed.data, estimatedMin, estimatedMax })
+    .returning();
+  const [existingCustomer] = await db
+    .select()
+    .from(customersTable)
+    .where(eq(customersTable.email, parsed.data.customerEmail));
+  if (existingCustomer) {
+    await db
+      .update(customersTable)
+      .set({
+        name: parsed.data.customerName,
+        phone: parsed.data.customerPhone ?? existingCustomer.phone,
+        city: parsed.data.city ?? existingCustomer.city,
+        isLead: true,
+        leadStatus: existingCustomer.leadStatus === "won" ? "won" : "new",
+        source: existingCustomer.source ?? "quote-form",
+        updatedAt: new Date(),
+      })
+      .where(eq(customersTable.id, existingCustomer.id));
+  } else {
+    await db.insert(customersTable).values({
+      name: parsed.data.customerName,
+      email: parsed.data.customerEmail,
+      phone: parsed.data.customerPhone ?? null,
+      city: parsed.data.city ?? null,
+      isLead: true,
+      leadStatus: "new",
+      source: "quote-form",
+    });
+  }
+
+  let sms: Awaited<ReturnType<typeof sendSms>> | null = null;
+  if (parsed.data.customerPhone) {
+    sms = await sendSms(
+      parsed.data.customerPhone,
+      renderSmsTemplate(DEFAULT_QUOTE_SMS, {
+        name: parsed.data.customerName.split(/\s+/)[0],
+      }),
+    );
+  }
+
+  res.status(201).json({
+    ...quote,
+    createdAt: quote.createdAt.toISOString(),
+    sms,
+  });
+});
+
+// ── Admin: list and manage quotes ─────────────────────────────────────────
+
+router.get("/quotes", adminAuth, async (req, res): Promise<void> => {
+  const query = ListQuotesQueryParams.safeParse(req.query);
+  if (!query.success) {
+    res.status(400).json({ error: query.error.message });
+    return;
+  }
+  const conditions: SQL[] = [];
+  if (query.data.status) conditions.push(eq(quotesTable.status, query.data.status));
+  const quotes = await db
+    .select()
+    .from(quotesTable)
+    .where(conditions.length ? conditions[0] : undefined)
+    .orderBy(quotesTable.createdAt);
+  res.json(quotes.map(q => ({ ...q, createdAt: q.createdAt.toISOString() })));
+});
+
+router.patch("/quotes/:id", adminAuth, async (req, res): Promise<void> => {
+  const params = UpdateQuoteParams.safeParse(req.params);
+  if (!params.success) {
+    res.status(400).json({ error: params.error.message });
+    return;
+  }
+  const parsed = UpdateQuoteBody.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.message });
+    return;
+  }
+  const [quote] = await db
+    .update(quotesTable)
+    .set(parsed.data)
+    .where(eq(quotesTable.id, params.data.id))
+    .returning();
+  if (!quote) {
+    res.status(404).json({ error: "Quote not found" });
+    return;
+  }
+  res.json({ ...quote, createdAt: quote.createdAt.toISOString() });
+});
+
+export default router;

@@ -1,0 +1,184 @@
+import { useState, useEffect } from "react";
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetFooter } from "@/components/ui/sheet";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
+
+const BASE = import.meta.env.BASE_URL?.replace(/\/$/, "") || "";
+
+export interface CustomerData {
+  id?: number;
+  name: string;
+  email: string;
+  phone?: string | null;
+  address?: string | null;
+  city?: string | null;
+  isLead?: boolean;
+  leadStatus?: string;
+  notes?: string | null;
+  source?: string | null;
+}
+
+interface CustomerFormProps {
+  open: boolean;
+  onClose: () => void;
+  initialData?: CustomerData | null;
+  onSuccess: () => void;
+}
+
+const EMPTY: CustomerData = {
+  name: "",
+  email: "",
+  phone: "",
+  address: "",
+  city: "",
+  isLead: false,
+  leadStatus: "new",
+  source: "",
+  notes: "",
+};
+
+export default function CustomerForm({ open, onClose, initialData, onSuccess }: CustomerFormProps) {
+  const [form, setForm] = useState<CustomerData>(EMPTY);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (open) {
+      setForm(initialData ? { ...EMPTY, ...initialData } : EMPTY);
+      setError(null);
+    }
+  }, [open, initialData]);
+
+  const isEditing = Boolean(initialData?.id);
+
+  const set = (key: keyof CustomerData) => (e: React.ChangeEvent<HTMLInputElement>) =>
+    setForm(p => ({ ...p, [key]: e.target.value }));
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!form.name.trim()) { setError("Name is required"); return; }
+    if (!form.email.trim()) { setError("Email is required"); return; }
+    setSaving(true);
+    setError(null);
+    try {
+      const url = isEditing
+        ? `${BASE}/api/customers/${initialData!.id}`
+        : `${BASE}/api/customers`;
+      const res = await fetch(url, {
+        method: isEditing ? "PATCH" : "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify(form),
+      });
+      if (!res.ok) {
+        const d = await res.json().catch(() => ({}));
+        setError(d.error ?? "Failed to save");
+        return;
+      }
+      onSuccess();
+      onClose();
+    } catch {
+      setError("Network error — check your connection");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <Sheet open={open} onOpenChange={v => { if (!v) onClose(); }}>
+      <SheetContent className="w-full sm:max-w-lg overflow-y-auto">
+        <SheetHeader>
+          <SheetTitle className="font-display uppercase tracking-widest text-base">
+            {isEditing ? "Edit Client" : "Add Client"}
+          </SheetTitle>
+        </SheetHeader>
+
+        <form onSubmit={handleSubmit} className="mt-6 space-y-5">
+          <div className="grid grid-cols-2 gap-4">
+            <div className="col-span-2 space-y-1.5">
+              <Label className="uppercase tracking-widest text-xs font-bold">Full Name *</Label>
+              <Input value={form.name} onChange={set("name")} className="rounded-none" placeholder="John Smith" required />
+            </div>
+
+            <div className="col-span-2 space-y-1.5">
+              <label className="text-xs uppercase tracking-widest font-bold">Lead Status</label>
+              <select
+                value={form.leadStatus ?? "new"}
+                onChange={(e) => setForm((p) => ({ ...p, leadStatus: e.target.value }))}
+                className="w-full h-10 px-3 bg-background border border-border rounded-none text-sm"
+              >
+                {["new", "contacted", "qualified", "quoted", "won", "lost"].map((status) => (
+                  <option key={status} value={status}>{status.replace("-", " ")}</option>
+                ))}
+              </select>
+            </div>
+
+            <div className="col-span-2 space-y-1.5">
+              <Label className="uppercase tracking-widest text-xs font-bold">Email *</Label>
+              <Input type="email" value={form.email} onChange={set("email")} className="rounded-none" placeholder="john@example.com" required />
+            </div>
+
+            <div className="space-y-1.5">
+              <Label className="uppercase tracking-widest text-xs font-bold">Phone</Label>
+              <Input value={form.phone ?? ""} onChange={set("phone")} className="rounded-none" placeholder="813-000-0000" />
+            </div>
+
+            <div className="space-y-1.5">
+              <Label className="uppercase tracking-widest text-xs font-bold">City</Label>
+              <Input value={form.city ?? ""} onChange={set("city")} className="rounded-none" placeholder="Tampa" />
+            </div>
+
+            <div className="col-span-2 space-y-1.5">
+              <Label className="uppercase tracking-widest text-xs font-bold">Address</Label>
+              <Input value={form.address ?? ""} onChange={set("address")} className="rounded-none" placeholder="123 Main St" />
+            </div>
+
+            <div className="col-span-2 space-y-1.5">
+              <Label className="uppercase tracking-widest text-xs font-bold">Source</Label>
+              <Input value={form.source ?? ""} onChange={set("source")} className="rounded-none" placeholder="Referral, Google, Facebook…" />
+            </div>
+
+            <div className="col-span-2 space-y-1.5">
+              <Label className="uppercase tracking-widest text-xs font-bold">Notes</Label>
+              <Textarea
+                value={form.notes ?? ""}
+                onChange={(event) => setForm((p) => ({ ...p, notes: event.target.value }))}
+                className="rounded-none min-h-24 resize-y"
+                placeholder="Project details, follow-up reminders, preferences…"
+              />
+            </div>
+          </div>
+
+          <div className="flex items-center justify-between border border-border p-4">
+            <div>
+              <p className="text-sm font-bold uppercase tracking-widest">Lead</p>
+              <p className="text-xs text-muted-foreground mt-0.5">Not yet a paying customer</p>
+            </div>
+            <Switch
+              checked={form.isLead ?? false}
+              onCheckedChange={v => setForm(p => ({ ...p, isLead: v }))}
+            />
+          </div>
+
+          {error && (
+            <div className="bg-destructive/10 border border-destructive/30 px-4 py-3 text-sm text-destructive">
+              {error}
+            </div>
+          )}
+
+          <SheetFooter className="flex gap-2 pt-2">
+            <Button type="button" variant="outline" onClick={onClose} className="rounded-none flex-1">
+              Cancel
+            </Button>
+            <Button type="submit" disabled={saving} className="rounded-none flex-1 uppercase tracking-widest text-xs font-bold">
+              {saving ? "Saving…" : isEditing ? "Save Changes" : "Add Client"}
+            </Button>
+          </SheetFooter>
+        </form>
+      </SheetContent>
+    </Sheet>
+  );
+}

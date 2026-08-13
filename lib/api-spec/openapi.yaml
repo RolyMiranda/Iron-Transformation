@@ -1,0 +1,1533 @@
+openapi: 3.1.0
+info:
+  # Do not change the title, if the title changes, the import paths will be broken
+  title: Api
+  version: 0.1.0
+  description: Iron Transformation API
+servers:
+  - url: /api
+    description: Base API path
+tags:
+  - name: health
+  - name: products
+  - name: portfolio
+  - name: completed-projects
+  - name: quotes
+  - name: orders
+  - name: customers
+  - name: admin
+  - name: Storage
+    description: Object storage upload and serving endpoints.
+  - name: testimonials
+  - name: analytics
+  - name: payments
+  - name: shipping
+paths:
+  /healthz:
+    get:
+      operationId: healthCheck
+      tags: [health]
+      summary: Health check
+      responses:
+        "200":
+          description: Healthy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatus"
+
+  # ── Products ──────────────────────────────────────────────────────────────
+  /products:
+    get:
+      operationId: listProducts
+      tags: [products]
+      summary: List products
+      parameters:
+        - name: search
+          in: query
+          schema: { type: string }
+        - name: category
+          in: query
+          schema: { type: string }
+        - name: material
+          in: query
+          schema: { type: string }
+        - name: minPrice
+          in: query
+          schema: { type: number }
+        - name: maxPrice
+          in: query
+          schema: { type: number }
+        - name: includeInactive
+          in: query
+          schema: { type: boolean }
+      responses:
+        "200":
+          description: List of products
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Product"
+
+  /products/featured:
+    get:
+      operationId: getFeaturedProducts
+      tags: [products]
+      summary: Get featured products
+      responses:
+        "200":
+          description: Featured products
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Product"
+
+  /products/{slug}:
+    get:
+      operationId: getProduct
+      tags: [products]
+      summary: Get a product by SEO slug
+      parameters:
+        - name: slug
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Product
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Product"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    delete:
+      operationId: deleteProduct
+      tags: [products]
+      summary: Delete a product
+      parameters:
+        - name: slug
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "204":
+          description: Deleted
+
+  # ── Portfolio ──────────────────────────────────────────────────────────────
+  /portfolio:
+    get:
+      operationId: listPortfolio
+      tags: [portfolio]
+      summary: List portfolio projects
+      parameters:
+        - name: type
+          in: query
+          schema: { type: string }
+        - name: city
+          in: query
+          schema: { type: string }
+      responses:
+        "200":
+          description: Portfolio projects
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/PortfolioProject"
+
+  /portfolio/{slug}:
+    get:
+      operationId: getPortfolioProject
+      tags: [portfolio]
+      summary: Get a portfolio project by SEO slug
+      parameters:
+        - name: slug
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Portfolio project
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PortfolioProject"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /portfolio/map:
+    get:
+      operationId: listPublishedMapProjects
+      tags: [completed-projects]
+      summary: List published completed installation projects
+      responses:
+        "200":
+          description: Published completed projects
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/PortfolioProject"
+
+  /portfolio/map/admin:
+    get:
+      operationId: listMapProjectsAdmin
+      tags: [completed-projects]
+      summary: List completed installation projects for administration
+      responses:
+        "200":
+          description: Map projects
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/PortfolioProject"
+
+  /portfolio/{id}/map:
+    patch:
+      operationId: updateMapProject
+      tags: [completed-projects]
+      summary: Update installation and map publishing fields
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PortfolioMapUpdate"
+      responses:
+        "200":
+          description: Updated project
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PortfolioProject"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /maps/public-settings:
+    get:
+      operationId: getPublicMapSettings
+      tags: [completed-projects]
+      summary: Get public map widget settings
+      responses:
+        "200":
+          description: Public map settings
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PublicMapSettings"
+
+  # ── Quotes ─────────────────────────────────────────────────────────────────
+  /quotes:
+    get:
+      operationId: listQuotes
+      tags: [quotes]
+      summary: List quotes
+      parameters:
+        - name: status
+          in: query
+          schema: { type: string }
+      responses:
+        "200":
+          description: Quotes
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Quote"
+    post:
+      operationId: createQuote
+      tags: [quotes]
+      summary: Submit a quote request
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/QuoteInput"
+      responses:
+        "201":
+          description: Created quote
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Quote"
+
+  /quotes/{id}:
+    patch:
+      operationId: updateQuote
+      tags: [quotes]
+      summary: Update a quote
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: number }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/QuoteUpdate"
+      responses:
+        "200":
+          description: Updated quote
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Quote"
+
+  # ── Orders ─────────────────────────────────────────────────────────────────
+  /orders:
+    get:
+      operationId: listOrders
+      tags: [orders]
+      summary: List orders
+      responses:
+        "200":
+          description: Orders
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Order"
+
+  /orders/track:
+    get:
+      operationId: trackOrder
+      tags: [orders]
+      summary: Look up a customer's Shop shipment
+      parameters:
+        - name: orderId
+          in: query
+          required: true
+          schema: { type: integer }
+        - name: email
+          in: query
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Shipping-safe order details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Order"
+        "404":
+          description: Order not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /orders/{id}/shipping:
+    patch:
+      operationId: updateOrderShipping
+      tags: [orders]
+      summary: Update Shop fulfillment and tracking
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: number }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OrderShippingUpdate"
+      responses:
+        "200":
+          description: Updated order
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Order"
+
+  /orders/{id}/status:
+    patch:
+      operationId: updateOrderStatus
+      tags: [orders]
+      summary: Update order status
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: number }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OrderStatusUpdate"
+      responses:
+        "200":
+          description: Updated order
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Order"
+
+  # ── Payments ────────────────────────────────────────────────────────────────
+  /payments/config:
+    get:
+      operationId: getPaymentConfig
+      tags: [payments]
+      summary: Get public Stripe checkout configuration
+      responses:
+        "200":
+          description: Payment configuration
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PaymentConfig"
+
+  /payments/create-intent:
+    post:
+      operationId: createPaymentIntent
+      tags: [payments]
+      summary: Create or reuse a Shop payment intent
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CheckoutInput"
+      responses:
+        "201":
+          description: Payment intent created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PaymentIntentResponse"
+        "400":
+          description: Invalid checkout
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /payments/confirm/{orderId}:
+    post:
+      operationId: confirmPayment
+      tags: [payments]
+      summary: Verify a completed Stripe payment
+      parameters:
+        - name: orderId
+          in: path
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PaymentConfirmationInput"
+      responses:
+        "200":
+          description: Payment confirmed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PaymentConfirmationResponse"
+
+  # ── Shipping ────────────────────────────────────────────────────────────────
+  /shipping/rates:
+    post:
+      operationId: getShippingRates
+      tags: [shipping]
+      summary: Calculate shipping rates for Shop items
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ShippingRateInput"
+      responses:
+        "200":
+          description: Available shipping rates
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ShippingRatesResponse"
+
+  /shipping/config:
+    get:
+      operationId: getShippingConfig
+      tags: [shipping]
+      summary: Get administrative shipping configuration
+      responses:
+        "200":
+          description: Shipping configuration
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ShippingConfig"
+    patch:
+      operationId: updateShippingConfig
+      tags: [shipping]
+      summary: Update administrative shipping configuration
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ShippingConfigInput"
+      responses:
+        "200":
+          description: Configuration updated
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok: { type: boolean }
+                required: [ok]
+
+  /orders/{id}/shipping-label:
+    post:
+      operationId: buyShippingLabel
+      tags: [shipping]
+      summary: Buy a shipping label for a Shop order
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ShippingLabelInput"
+      responses:
+        "200":
+          description: Shipping label purchased
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ShippingLabelResponse"
+
+  # ── Customers ──────────────────────────────────────────────────────────────
+  /customers:
+    get:
+      operationId: listCustomers
+      tags: [customers]
+      summary: List customers
+      responses:
+        "200":
+          description: Customers
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Customer"
+
+  /customers/lead:
+    post:
+      operationId: createLead
+      tags: [customers]
+      summary: Create or update a lead from a public inquiry
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LeadInput"
+      responses:
+        "201":
+          description: Lead created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Customer"
+        "200":
+          description: Existing lead updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Customer"
+
+  /testimonials:
+    get:
+      operationId: listTestimonials
+      tags: [testimonials]
+      summary: List approved customer testimonials
+      responses:
+        "200":
+          description: Approved testimonials
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Testimonial"
+
+  /analytics/events:
+    post:
+      operationId: createAnalyticsEvent
+      tags: [analytics]
+      summary: Record a public conversion event
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AnalyticsEventInput"
+      responses:
+        "204":
+          description: Event recorded
+
+  /analytics/summary:
+    get:
+      operationId: getAnalyticsSummary
+      tags: [analytics]
+      summary: Get the last 30 days of conversion events
+      responses:
+        "200":
+          description: Analytics summary
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+
+  # ── Admin ──────────────────────────────────────────────────────────────────
+  /admin/stats:
+    get:
+      operationId: getAdminStats
+      tags: [admin]
+      summary: Get admin dashboard stats
+      responses:
+        "200":
+          description: Stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminStats"
+
+  /admin/pipeline:
+    get:
+      operationId: getProjectPipeline
+      tags: [admin]
+      summary: Get project pipeline
+      responses:
+        "200":
+          description: Pipeline stages
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/PipelineStage"
+
+  /storage/uploads/request-url:
+    post:
+      tags: [Storage]
+      operationId: requestUploadUrl
+      summary: Request a presigned URL for file upload
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UploadUrlRequest'
+      responses:
+        '200':
+          description: Presigned upload URL generated.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UploadUrlResponse'
+        '400':
+          description: Missing or invalid required fields.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '500':
+          description: Failed to generate upload URL.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+
+  /storage/objects/{objectPath}:
+    get:
+      tags: [Storage]
+      operationId: getStorageObject
+      summary: Serve an object entity from PRIVATE_OBJECT_DIR
+      parameters:
+        - name: objectPath
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Object content.
+          content:
+            '*/*':
+              schema:
+                type: string
+                format: binary
+        '404':
+          description: Object not found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+
+components:
+  schemas:
+    HealthStatus:
+      type: object
+      properties:
+        status:
+          type: string
+      required: [status]
+
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+      required: [error]
+
+    Product:
+      type: object
+      properties:
+        id:
+          type: number
+        slug:
+          type: string
+        name:
+          type: string
+        category:
+          type: string
+        style:
+          type: string
+        material:
+          type: string
+        finish:
+          type: string
+        description:
+          type: ["string", "null"]
+        price:
+          type: ["number", "null"]
+        pricePerFt:
+          type: ["number", "null"]
+        imageUrls:
+          type: array
+          items:
+            type: string
+        isCustom:
+          type: boolean
+        isActive:
+          type: boolean
+        specs:
+          type: ["string", "null"]
+        isFeatured:
+          type: boolean
+        isShopItem:
+          type: boolean
+        shippingPackageType:
+          type: ["string", "null"]
+        shippingWeightOz:
+          type: ["number", "null"]
+        shippingLengthIn:
+          type: ["number", "null"]
+        shippingWidthIn:
+          type: ["number", "null"]
+        shippingHeightIn:
+          type: ["number", "null"]
+        shippingNotes:
+          type: ["string", "null"]
+      required: [id, name, category, style, material, finish, imageUrls, isCustom, isActive, isFeatured, isShopItem]
+
+    PortfolioProject:
+      type: object
+      properties:
+        id:
+          type: number
+        slug:
+          type: string
+        title:
+          type: string
+        type:
+          type: string
+        style:
+          type: string
+        material:
+          type: string
+        city:
+          type: string
+        description:
+          type: ["string", "null"]
+        challenge:
+          type: ["string", "null"]
+        beforeImages:
+          type: array
+          items:
+            type: string
+        afterImages:
+          type: array
+          items:
+            type: string
+        isAwarded:
+          type: boolean
+        relatedProductId:
+          type: ["number", "null"]
+        relatedProductSlug:
+          type: ["string", "null"]
+        installationStatus:
+          type: string
+        completedAt:
+          type: ["string", "null"]
+          format: date-time
+        mapPublished:
+          type: boolean
+        mapAddress:
+          type: ["string", "null"]
+        mapNeighborhood:
+          type: ["string", "null"]
+        mapPostalCodePartial:
+          type: ["string", "null"]
+        mapLatitude:
+          type: ["number", "null"]
+        mapLongitude:
+          type: ["number", "null"]
+        mapTitle:
+          type: ["string", "null"]
+        mapDescription:
+          type: ["string", "null"]
+        mapImageUrl:
+          type: ["string", "null"]
+        googleMapsUrl:
+          type: ["string", "null"]
+        mapSeoTitle:
+          type: ["string", "null"]
+        mapSeoDescription:
+          type: ["string", "null"]
+      required: [id, title, type, style, material, city, beforeImages, afterImages, isAwarded, installationStatus, mapPublished]
+
+    PortfolioMapUpdate:
+      type: object
+      properties:
+        title:
+          type: string
+        type:
+          type: string
+        style:
+          type: string
+        material:
+          type: string
+        city:
+          type: string
+        description:
+          type: ["string", "null"]
+        challenge:
+          type: ["string", "null"]
+        beforeImages:
+          type: array
+          items: { type: string }
+        afterImages:
+          type: array
+          items: { type: string }
+        isAwarded:
+          type: boolean
+        relatedProductId:
+          type: ["number", "null"]
+        installationStatus:
+          type: string
+          enum: [planned, in_progress, completed]
+        completedAt:
+          type: ["string", "null"]
+          format: date-time
+        mapPublished:
+          type: boolean
+        mapAddress:
+          type: ["string", "null"]
+        mapNeighborhood:
+          type: ["string", "null"]
+        mapPostalCodePartial:
+          type: ["string", "null"]
+        mapLatitude:
+          type: ["number", "null"]
+        mapLongitude:
+          type: ["number", "null"]
+        mapTitle:
+          type: ["string", "null"]
+        mapDescription:
+          type: ["string", "null"]
+        mapImageUrl:
+          type: ["string", "null"]
+        googleMapsUrl:
+          type: ["string", "null"]
+        mapSeoTitle:
+          type: ["string", "null"]
+        mapSeoDescription:
+          type: ["string", "null"]
+
+    PublicMapSettings:
+      type: object
+      properties:
+        enabled:
+          type: boolean
+        widgetEnabled:
+          type: boolean
+      required: [enabled, widgetEnabled]
+
+    Quote:
+      type: object
+      properties:
+        id:
+          type: number
+        customerName:
+          type: string
+        customerEmail:
+          type: string
+        customerPhone:
+          type: ["string", "null"]
+        city:
+          type: ["string", "null"]
+        projectType:
+          type: string
+        style:
+          type: string
+        material:
+          type: string
+        finish:
+          type: string
+        width:
+          type: ["number", "null"]
+        height:
+          type: ["number", "null"]
+        sections:
+          type: ["number", "null"]
+        estimatedMin:
+          type: ["number", "null"]
+        estimatedMax:
+          type: ["number", "null"]
+        status:
+          type: string
+        notes:
+          type: ["string", "null"]
+        contactPreference:
+          type: string
+        pageSource:
+          type: ["string", "null"]
+        imageUrls:
+          type: array
+          items:
+            type: string
+        chatHistory:
+          type: ["array", "null"]
+          items:
+            type: object
+            properties:
+              role:
+                type: string
+              content:
+                type: string
+            required: [role, content]
+        createdAt:
+          type: string
+      required: [id, customerName, customerEmail, projectType, style, material, finish, status, contactPreference, imageUrls, createdAt]
+
+    QuoteInput:
+      type: object
+      properties:
+        customerName:
+          type: string
+        customerEmail:
+          type: string
+        customerPhone:
+          type: string
+        city:
+          type: string
+        projectType:
+          type: string
+        style:
+          type: string
+        material:
+          type: string
+        finish:
+          type: string
+        width:
+          type: number
+        height:
+          type: number
+        sections:
+          type: number
+        notes:
+          type: string
+        contactPreference:
+          type: string
+        pageSource:
+          type: string
+        imageUrls:
+          type: array
+          items:
+            type: string
+      required: [customerName, customerEmail, projectType, style, material, finish]
+
+    QuoteUpdate:
+      type: object
+      properties:
+        status:
+          type: string
+        notes:
+          type: string
+
+    Order:
+      type: object
+      properties:
+        id:
+          type: number
+        customerName:
+          type: string
+        customerEmail:
+          type: string
+        customerPhone:
+          type: ["string", "null"]
+        address:
+          type: ["string", "null"]
+        city:
+          type: ["string", "null"]
+        state:
+          type: ["string", "null"]
+        zip:
+          type: ["string", "null"]
+        subtotal:
+          type: number
+        tax:
+          type: number
+        paymentStatus:
+          type: string
+        checkoutReference:
+          type: ["string", "null"]
+        shippingRateId:
+          type: ["string", "null"]
+        shippingService:
+          type: ["string", "null"]
+        shippingLabelUrl:
+          type: ["string", "null"]
+        total:
+          type: number
+        balanceDue:
+          type: number
+        status:
+          type: string
+        orderType:
+          type: string
+        items:
+          type: array
+          items:
+            type: object
+            additionalProperties: true
+        shippingStatus:
+          type: string
+        shippingCarrier:
+          type: ["string", "null"]
+        shippingTrackingNumber:
+          type: ["string", "null"]
+        shippingTrackingUrl:
+          type: ["string", "null"]
+        shippingPackageType:
+          type: ["string", "null"]
+        shippingWeightOz:
+          type: ["number", "null"]
+        shippingLengthIn:
+          type: ["number", "null"]
+        shippingWidthIn:
+          type: ["number", "null"]
+        shippingHeightIn:
+          type: ["number", "null"]
+        shippingNotes:
+          type: ["string", "null"]
+        shippedAt:
+          type: ["string", "null"]
+          format: date-time
+        deliveredAt:
+          type: ["string", "null"]
+          format: date-time
+        createdAt:
+          type: string
+      required: [id, customerName, customerEmail, total, balanceDue, status, orderType, items, shippingStatus, createdAt]
+
+    PaymentConfig:
+      type: object
+      properties:
+        publishableKey:
+          type: ["string", "null"]
+        configured:
+          type: boolean
+      required: [publishableKey, configured]
+
+    CheckoutLineInput:
+      type: object
+      properties:
+        productId:
+          type: number
+        quantity:
+          type: number
+          minimum: 1
+          maximum: 99
+      required: [productId, quantity]
+
+    CheckoutInput:
+      type: object
+      properties:
+        checkoutReference:
+          type: string
+          minLength: 16
+        customerName:
+          type: string
+        customerEmail:
+          type: string
+        customerPhone:
+          type: string
+        address:
+          type: string
+        city:
+          type: string
+        state:
+          type: string
+        zip:
+          type: string
+        notes:
+          type: string
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/CheckoutLineInput"
+        shippingRateId:
+          type: ["string", "null"]
+      required: [checkoutReference, customerName, customerEmail, customerPhone, address, city, state, zip, items]
+
+    PaymentIntentResponse:
+      type: object
+      properties:
+        orderId:
+          type: number
+        clientSecret:
+          type: ["string", "null"]
+        total:
+          type: number
+        reused:
+          type: boolean
+      required: [orderId, clientSecret, total]
+
+    PaymentConfirmationInput:
+      type: object
+      properties:
+        paymentIntentId:
+          type: string
+      required: [paymentIntentId]
+
+    PaymentConfirmationResponse:
+      type: object
+      properties:
+        ok:
+          type: boolean
+        order:
+          $ref: "#/components/schemas/Order"
+      required: [ok, order]
+
+    ShippingAddress:
+      type: object
+      properties:
+        name:
+          type: string
+        street1:
+          type: string
+        city:
+          type: string
+        state:
+          type: string
+        zip:
+          type: string
+        country:
+          type: string
+          enum: [US]
+      required: [name, street1, city, state, zip, country]
+
+    ShippingRateLine:
+      type: object
+      properties:
+        productId:
+          type: number
+        quantity:
+          type: number
+      required: [productId, quantity]
+
+    ShippingRateInput:
+      type: object
+      properties:
+        address:
+          $ref: "#/components/schemas/ShippingAddress"
+        lines:
+          type: array
+          items:
+            $ref: "#/components/schemas/ShippingRateLine"
+      required: [address, lines]
+
+    ShippingRate:
+      type: object
+      properties:
+        id:
+          type: string
+        provider:
+          type: string
+        carrier:
+          type: string
+        service:
+          type: string
+        amount:
+          type: number
+        currency:
+          type: string
+        estimatedDays:
+          type: ["number", "null"]
+      required: [id, provider, carrier, service, amount, currency, estimatedDays]
+
+    ShippingRatesResponse:
+      type: object
+      properties:
+        rates:
+          type: array
+          items:
+            $ref: "#/components/schemas/ShippingRate"
+        automaticAvailable:
+          type: boolean
+        message:
+          type: ["string", "null"]
+      required: [rates, automaticAvailable]
+
+    ShippingConfig:
+      type: object
+      properties:
+        mode:
+          type: string
+          enum: [manual, automatic]
+        provider:
+          type: string
+          enum: [manual, shippo]
+        providerConfigured:
+          type: boolean
+        originConfigured:
+          type: boolean
+        origin:
+          oneOf:
+            - $ref: "#/components/schemas/ShippingAddress"
+            - type: "null"
+      required: [mode, provider, providerConfigured, originConfigured, origin]
+
+    ShippingConfigInput:
+      type: object
+      properties:
+        mode:
+          type: string
+          enum: [manual, automatic]
+        provider:
+          type: string
+          enum: [manual, shippo]
+        apiKey:
+          type: string
+        originName:
+          type: string
+        originAddress:
+          type: string
+        originCity:
+          type: string
+        originState:
+          type: string
+        originZip:
+          type: string
+      required: [mode, provider, originName, originAddress, originCity, originState, originZip]
+
+    ShippingLabelInput:
+      type: object
+      properties:
+        rateId:
+          type: string
+
+    ShippingLabelResponse:
+      type: object
+      properties:
+        order:
+          $ref: "#/components/schemas/Order"
+        transaction:
+          type: object
+          additionalProperties: true
+      required: [order, transaction]
+
+    OrderStatusUpdate:
+      type: object
+      properties:
+        status:
+          type: string
+      required: [status]
+
+    OrderShippingUpdate:
+      type: object
+      properties:
+        shippingStatus:
+          type: string
+          enum: [not_applicable, pending, processing, packed, shipped, delivered, exception]
+        shippingCarrier:
+          type: ["string", "null"]
+        shippingTrackingNumber:
+          type: ["string", "null"]
+        shippingTrackingUrl:
+          type: ["string", "null"]
+        shippingPackageType:
+          type: ["string", "null"]
+        shippingWeightOz:
+          type: ["number", "null"]
+        shippingLengthIn:
+          type: ["number", "null"]
+        shippingWidthIn:
+          type: ["number", "null"]
+        shippingHeightIn:
+          type: ["number", "null"]
+        shippingNotes:
+          type: ["string", "null"]
+      required: [shippingStatus]
+
+    Customer:
+      type: object
+      properties:
+        id:
+          type: number
+        name:
+          type: string
+        email:
+          type: string
+        phone:
+          type: ["string", "null"]
+        address:
+          type: ["string", "null"]
+        city:
+          type: ["string", "null"]
+        isLead:
+          type: boolean
+        source:
+          type: ["string", "null"]
+        leadStatus:
+          type: string
+        notes:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+      required: [id, name, email, isLead, leadStatus, createdAt]
+
+    LeadInput:
+      type: object
+      properties:
+        name:
+          type: string
+        email:
+          type: string
+        phone:
+          type: ["string", "null"]
+        city:
+          type: ["string", "null"]
+        source:
+          type: ["string", "null"]
+      required: [name, email]
+
+    Testimonial:
+      type: object
+      properties:
+        id:
+          type: number
+        customerName:
+          type: string
+        rating:
+          type: number
+        reviewText:
+          type: string
+        createdAt:
+          type: string
+      required: [id, customerName, rating, reviewText, createdAt]
+
+    AnalyticsEventInput:
+      type: object
+      properties:
+        eventName:
+          type: string
+          enum: [page_view, quote_started, quote_submitted, phone_click, sms_click, whatsapp_click, portfolio_view]
+        pagePath:
+          type: string
+        source:
+          type: string
+        metadata:
+          type: object
+          additionalProperties: true
+      required: [eventName]
+
+    AdminStats:
+      type: object
+      properties:
+        totalRevenue:
+          type: number
+        pendingQuotes:
+          type: number
+        activeProjects:
+          type: number
+        totalCustomers:
+          type: number
+      required: [totalRevenue, pendingQuotes, activeProjects, totalCustomers]
+
+    PipelineStage:
+      type: object
+      properties:
+        status:
+          type: string
+        count:
+          type: number
+        totalValue:
+          type: number
+      required: [status, count, totalValue]
+
+    SeoPage:
+      type: object
+      properties:
+        id:
+          type: number
+        slug:
+          type: string
+        pageTitle:
+          type: ["string", "null"]
+        metaTitle:
+          type: ["string", "null"]
+        metaDescription:
+          type: ["string", "null"]
+        keywords:
+          type: ["string", "null"]
+        ogTitle:
+          type: ["string", "null"]
+        ogDescription:
+          type: ["string", "null"]
+        ogImage:
+          type: ["string", "null"]
+        canonical:
+          type: ["string", "null"]
+        robotsDirective:
+          type: string
+        schemaMarkup:
+          type: ["string", "null"]
+        h1:
+          type: ["string", "null"]
+        customNotes:
+          type: ["string", "null"]
+        updatedAt:
+          type: string
+      required: [id, slug, robotsDirective, updatedAt]
+
+    SeoSettings:
+      type: object
+      properties:
+        id:
+          type: number
+        siteName:
+          type: string
+        siteDescription:
+          type: ["string", "null"]
+        siteUrl:
+          type: ["string", "null"]
+        defaultOgImage:
+          type: ["string", "null"]
+        googleSearchConsoleCode:
+          type: ["string", "null"]
+        bingWebmasterCode:
+          type: ["string", "null"]
+        googleAnalyticsId:
+          type: ["string", "null"]
+        primaryKeywords:
+          type: ["string", "null"]
+        serviceArea:
+          type: string
+        businessPhone:
+          type: ["string", "null"]
+        businessAddress:
+          type: ["string", "null"]
+        targetAudience:
+          type: ["string", "null"]
+        updatedAt:
+          type: string
+      required: [id, siteName, serviceArea, updatedAt]
+
+    SeoImageAlt:
+      type: object
+      properties:
+        id:
+          type: number
+        imageUrl:
+          type: string
+        altText:
+          type: string
+        context:
+          type: ["string", "null"]
+        updatedAt:
+          type: string
+      required: [id, imageUrl, altText, updatedAt]
+
+    UploadUrlRequest:
+      type: object
+      required: [name, size, contentType]
+      properties:
+        name:
+          type: string
+        size:
+          type: number
+        contentType:
+          type: string
+
+    UploadUrlResponse:
+      type: object
+      required: [uploadURL, objectPath]
+      properties:
+        uploadURL:
+          type: string
+        objectPath:
+          type: string
+        metadata:
+          $ref: '#/components/schemas/UploadUrlRequest'
+
+    ErrorEnvelope:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: string

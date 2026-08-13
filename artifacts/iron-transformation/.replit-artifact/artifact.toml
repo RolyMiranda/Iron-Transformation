@@ -1,0 +1,27 @@
+kind = "web"
+previewPath = "/"
+title = "Iron Transformation"
+version = "1.0.0"
+id = "artifacts/iron-transformation"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 21321
+
+[services.development]
+run = "pnpm --filter @workspace/iron-transformation run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/iron-transformation", "run", "build" ]
+serve = "static"
+publicDir = "artifacts/iron-transformation/dist/public"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "21321"
+BASE_PATH = "/"

@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://iron-transformation.replit.app/api/seo/sitemap
