@@ -130,7 +130,7 @@ export default function GatePortfolio() {
 
         <div className="mt-24 border-t border-border pt-8">
           <Link href="/iron-doors/portfolio" className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-primary hover:underline">
-            {isSpanish ? "Ver portafolio de puertas y entradas" : "View the doors & entrances portfolio"} <ArrowRight className="h-4 w-4" />
+            {isSpanish ? "Ver portafolio de puertas de hierro" : "View the iron doors portfolio"} <ArrowRight className="h-4 w-4" />
           </Link>
         </div>
       </div>

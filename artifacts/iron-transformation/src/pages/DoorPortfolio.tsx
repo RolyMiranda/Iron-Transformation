@@ -13,8 +13,6 @@ const ENTRANCE_PROJECT_ORDER = [
   "tampa-bay-modern-geometric-double-glass-doors",
   "tampa-bay-interior-ornamental-iron-double-doors",
   "tampa-bay-privacy-security-iron-entry-doors",
-  "tampa-bay-pedestrian-garden-iron-gates",
-  "tampa-bay-driveway-fence-gate-systems",
 ];
 
 const SPANISH_TITLES: Record<string, string> = {
@@ -24,8 +22,6 @@ const SPANISH_TITLES: Record<string, string> = {
   "tampa-bay-modern-geometric-double-glass-doors": "Puertas dobles geométricas modernas",
   "tampa-bay-interior-ornamental-iron-double-doors": "Puertas dobles ornamentales interiores",
   "tampa-bay-privacy-security-iron-entry-doors": "Puertas de seguridad y privacidad",
-  "tampa-bay-pedestrian-garden-iron-gates": "Portones peatonales y de jardín",
-  "tampa-bay-driveway-fence-gate-systems": "Sistemas de portones y cercas",
 };
 
 export default function DoorPortfolio() {
@@ -35,23 +31,16 @@ export default function DoorPortfolio() {
 
   useSEO({
     title: isSpanish
-      ? "Portafolio de Entradas de Hierro | Iron Transformation"
-      : "Iron Doors & Gates Portfolio | Custom Entrances in Tampa Bay",
+      ? "Portafolio de Puertas de Hierro | Iron Transformation"
+      : "Iron Entry Door Portfolio | Custom Doors in Tampa Bay",
     description: isSpanish
-      ? "Explora puertas de entrada, puertas interiores, portones peatonales y portones vehiculares hechos a medida para hogares en Tampa Bay."
-      : "Explore custom entry doors, interior iron doors, pedestrian gates, and driveway gate systems for homes in the Tampa Bay area.",
+      ? "Explora puertas de entrada e interiores de hierro hechas a medida para hogares en Tampa Bay."
+      : "Explore custom iron entry and interior doors fabricated for homes in the Tampa Bay area.",
     canonical: "https://irontransformation.com/iron-doors/portfolio",
   });
 
-  const legacyEntranceGateSlugs = new Set([
-    "tampa-bay-pedestrian-garden-iron-gates",
-    "tampa-bay-driveway-fence-gate-systems",
-  ]);
   const entranceProjects = projects?.filter((project) =>
-    project.city === "Tampa Bay" && (
-      ["Iron Doors", "Doors", "Entrances"].includes(project.type)
-      || (project.type === "Gates" && legacyEntranceGateSlugs.has(project.slug ?? ""))
-    ),
+    project.city === "Tampa Bay" && ["Iron Doors", "Doors", "Entrances"].includes(project.type),
   ) ?? [];
   const orderedProjects = [
     ...ENTRANCE_PROJECT_ORDER
@@ -68,20 +57,20 @@ export default function DoorPortfolio() {
             href="/iron-doors"
             className="mb-10 inline-flex items-center gap-2 text-sm font-bold uppercase tracking-widest text-muted-foreground transition-colors hover:text-primary"
           >
-            ← {isSpanish ? "Volver a puertas y portones" : "Back to doors & gates"}
+            ← {isSpanish ? "Volver a puertas de hierro" : "Back to iron doors"}
           </Link>
           <div className="mb-5 flex items-center gap-3 text-xs font-bold uppercase tracking-[0.24em] text-primary">
             <span className="h-px w-8 bg-primary" />
-            {isSpanish ? "Portafolio de entradas" : "Entrance portfolio"}
+            {isSpanish ? "Portafolio de puertas" : "Iron door portfolio"}
           </div>
           <h1 className="mb-6 text-5xl font-display font-bold uppercase leading-[0.9] tracking-[-0.05em] md:text-8xl">
-            {isSpanish ? "Entradas de hierro" : "Iron doors"}<br />
-            <span className="text-primary">{isSpanish ? "y portones." : "& gates."}</span>
+            {isSpanish ? "Puertas de hierro" : "Iron doors"}<br />
+            <span className="text-primary">{isSpanish ? "a medida." : "made to last."}</span>
           </h1>
           <p className="max-w-3xl text-xl font-light leading-relaxed text-muted-foreground md:text-2xl">
             {isSpanish
-              ? "Un solo lugar para explorar todo lo relacionado con entradas: puertas, portones peatonales, portones vehiculares y sistemas de cercas de la zona de Tampa."
-              : "One place to explore everything related to entrances: doors, pedestrian gates, driveway gates, and fence systems from the Tampa Bay area."}
+              ? "Explora puertas de entrada e interiores de hierro diseñadas a medida para hogares de Tampa Bay."
+              : "Explore custom entry and interior iron doors designed for homes across the Tampa Bay area."}
           </p>
         </div>
 
@@ -93,7 +82,7 @@ export default function DoorPortfolio() {
           </div>
         ) : orderedProjects.length === 0 ? (
           <div className="border border-border bg-card px-6 py-24 text-center text-muted-foreground">
-            {isSpanish ? "El portafolio de entradas se está preparando." : "The entrance portfolio is being prepared."}
+            {isSpanish ? "El portafolio de puertas se está preparando." : "The iron door portfolio is being prepared."}
           </div>
         ) : (
           <div className="grid gap-x-8 gap-y-20 md:grid-cols-2">
@@ -132,9 +121,7 @@ export default function DoorPortfolio() {
                     </h2>
                     <div className="flex items-center gap-3 text-xs font-bold uppercase tracking-widest text-muted-foreground">
                       <span>
-                        {project.type === "Gates"
-                          ? (isSpanish ? "Portones" : "Gates")
-                          : (isSpanish ? "Puertas" : "Iron doors")}
+                        {isSpanish ? "Puertas" : "Iron doors"}
                       </span>
                       <span className="h-1 w-1 rounded-full bg-primary" />
                       <span>{project.style}</span>

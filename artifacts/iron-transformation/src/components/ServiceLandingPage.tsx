@@ -406,6 +406,7 @@ export default function ServiceLandingPage({
                   <div>
                     <div className="text-[9px] font-bold uppercase tracking-[0.22em] text-primary">{heroProject.type ?? config.eyebrow}</div>
                     <div className="mt-1 font-display text-xl font-bold uppercase tracking-tight" data-testid="text-service-hero-project">{heroProject.title}</div>
+                     {heroProject.description && <p className="mt-2 max-w-xl text-xs leading-5 text-muted-foreground">{heroProject.description}</p>}
                   </div>
                   {heroProject.location && (
                     <div className="hidden items-center gap-1.5 text-[10px] uppercase tracking-widest text-muted-foreground sm:flex">
@@ -528,6 +529,7 @@ export default function ServiceLandingPage({
                   <div className="absolute inset-0 bg-gradient-to-t from-background/85 to-transparent opacity-80" />
                   <div className="absolute bottom-0 left-0 right-0 p-5">
                     <div className="font-display text-lg font-bold uppercase tracking-tight">{project.title}</div>
+                    {project.description && <p className="mt-1 line-clamp-2 max-w-sm text-[11px] leading-4 text-white/70">{project.description}</p>}
                     {project.location && <div className="mt-1 text-[10px] uppercase tracking-widest text-white/65">{project.location}</div>}
                   </div>
                 </button>

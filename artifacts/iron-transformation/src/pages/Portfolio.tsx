@@ -8,6 +8,11 @@ import { projectPath } from "@/lib/seoPaths";
 import { useTranslation } from "react-i18next";
 import { ImagePreview } from "@/components/ImagePreview";
 
+const LEGACY_GATE_SLUGS = new Set([
+  "tampa-bay-pedestrian-garden-iron-gates",
+  "tampa-bay-driveway-fence-gate-systems",
+]);
+
 export default function Portfolio() {
   const { t } = useTranslation();
   useSEO({
@@ -26,9 +31,10 @@ export default function Portfolio() {
     city: filterCity || undefined,
   });
 
+  const visibleProjects = projects?.filter((project) => !LEGACY_GATE_SLUGS.has(project.slug ?? ""));
   const filtered = filterStyle
-    ? projects?.filter(p => p.style?.toLowerCase().includes(filterStyle.toLowerCase()))
-    : projects;
+    ? visibleProjects?.filter(p => p.style?.toLowerCase().includes(filterStyle.toLowerCase()))
+    : visibleProjects;
 
   const types = ["Railings", "Gates", "Doors", "Balconies", "Custom"];
   const cities = ["Tampa", "St. Petersburg", "Clearwater", "Sarasota"];

@@ -109,13 +109,13 @@ const SERVICE_CONFIGS: Record<string, ServiceLandingConfig> = {
   },
   "iron-doors": {
     slug: "iron-doors",
-    eyebrow: "Custom iron doors & gates",
-    title: "Custom Iron Doors & Gates",
+    eyebrow: "Custom iron entry doors",
+    title: "Custom Iron Entry Doors",
     titleAccent: "Make the entrance.",
-    intro: "Statement entry doors, pedestrian gates, and driveway gates with the weight, detail, and proportion to make the front elevation feel complete.",
+    intro: "Statement entry doors with the weight, detail, and proportion to make the front elevation feel complete.",
     description: "The entrance is the first piece of architecture your guests experience. Make it count.",
-    seoTitle: "Custom Iron Doors & Gates in Florida | Free Design & Estimate",
-    seoDescription: "Custom iron entry doors, pedestrian gates, and driveway gates fabricated for Florida homes and businesses. Explore real projects and request a free design consultation.",
+    seoTitle: "Custom Iron Entry Doors in Florida | Free Design & Estimate",
+    seoDescription: "Custom iron entry doors fabricated for Florida homes and businesses. Explore real door projects and request a free design consultation.",
     portfolioHref: "/iron-doors/portfolio",
     serviceFeatures: [
       { title: "Designed around the opening", description: "We work with the existing masonry, transom, sidelights, threshold, and surrounding elevation.", icon: Ruler },
@@ -203,13 +203,13 @@ const SPANISH_COPY: Record<string, Pick<ServiceLandingConfig, "eyebrow" | "title
     ],
   },
   "iron-doors": {
-    eyebrow: "Puertas y portones de hierro a medida",
-    title: "Puertas y Portones de Hierro",
+    eyebrow: "Puertas de entrada de hierro a medida",
+    title: "Puertas de Entrada de Hierro",
     titleAccent: "Haz la entrada.",
-    intro: "Puertas de entrada y portones peatonales o vehiculares con el peso, detalle y proporción para completar la fachada de tu hogar.",
+    intro: "Puertas de entrada con el peso, detalle y proporción para completar la fachada de tu hogar.",
     description: "La entrada es la primera pieza de arquitectura que viven tus invitados. Haz que importe.",
-    seoTitle: "Puertas y Portones de Hierro a Medida en Florida | Cotización Gratis",
-    seoDescription: "Puertas de entrada, portones peatonales y portones vehiculares de hierro fabricados para hogares y negocios en Florida. Explora proyectos reales y solicita una consulta gratis.",
+    seoTitle: "Puertas de Entrada de Hierro a Medida en Florida | Cotización Gratis",
+    seoDescription: "Puertas de entrada de hierro fabricadas para hogares y negocios en Florida. Explora proyectos reales de puertas y solicita una consulta gratis.",
     portfolioHref: "/iron-doors/portfolio",
     serviceFeatures: [
       { title: "Diseñadas para tu abertura", description: "Trabajamos con mampostería, tragaluz, laterales, umbral y fachada existente." },
@@ -248,24 +248,17 @@ function ServiceLandingRoute() {
   const createQuote = useCreateQuote();
 
   const projects = useMemo<ServiceProject[]>(() => {
-    const legacyEntranceGateSlugs = new Set([
-      "tampa-bay-pedestrian-garden-iron-gates",
-      "tampa-bay-driveway-fence-gate-systems",
-    ]);
     const serviceTerms: Record<string, string[]> = {
        gates: ["gate", "gates"],
       fencing: ["fence", "fencing"],
       railings: ["railing", "railings", "balcony"],
-       "iron-doors": ["door", "doors", "gate", "gates"],
+       "iron-doors": ["door", "doors", "entrance", "entrances"],
     };
     const terms = serviceTerms[config.slug] ?? [];
        const matches = portfolio.filter((project) => {
       const haystack = `${project.type} ${project.title} ${project.description ?? ""}`.toLowerCase();
           const isDoorsAndGatesCollection = config.slug === "iron-doors"
-            ? project.city === "Tampa Bay" && (
-              ["Iron Doors", "Doors", "Entrances"].includes(project.type)
-              || (project.type === "Gates" && legacyEntranceGateSlugs.has(project.slug ?? ""))
-            )
+            ? project.city === "Tampa Bay" && ["Iron Doors", "Doors", "Entrances"].includes(project.type)
             : config.slug === "gates"
               ? project.city === "Tampa Bay" && project.type === "Gates" && GATE_PORTFOLIO_SLUGS.includes(project.slug as typeof GATE_PORTFOLIO_SLUGS[number])
               : true;
@@ -282,7 +275,7 @@ function ServiceLandingRoute() {
        description: localizedText(project.description, spanish ? "es" : "en") || undefined,
       featured: matches.some((match) => match.id === project.id),
     })).filter((project) => project.imageUrl);
-  }, [config.slug, portfolio]);
+  }, [config.slug, portfolio, spanish]);
 
   useSEO({
     title: config.seoTitle,

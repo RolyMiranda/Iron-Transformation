@@ -83,8 +83,9 @@ export default function ProjectDetail() {
 
   const isEntranceProject = /door|gate|entrance|fence/i.test(`${project.type} ${project.title}`);
   const isNewGateProject = GATE_PORTFOLIO_SLUGS.includes(project.slug as typeof GATE_PORTFOLIO_SLUGS[number]);
-  const portfolioHref = isNewGateProject ? "/gates/portfolio" : isEntranceProject ? "/iron-doors/portfolio" : "/portfolio";
-  const quoteService = isNewGateProject ? "gates" : isEntranceProject ? "iron-doors" : "ironwork";
+  const isGateProject = project.type === "Gates" || isNewGateProject;
+  const portfolioHref = isGateProject ? "/gates/portfolio" : isEntranceProject ? "/iron-doors/portfolio" : "/portfolio";
+  const quoteService = isGateProject ? "gates" : isEntranceProject ? "iron-doors" : "ironwork";
   const galleryImages = [
     ...(project.afterImages ?? []).map((src) => ({ src, label: t("projectDetail.detail") })),
     ...(project.beforeImages ?? []).map((src) => ({ src, label: t("projectDetail.before") })),
