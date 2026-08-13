@@ -182,6 +182,8 @@ export default function Home() {
     { number: "01", title: t("home.svc_gates_title"), detail: t("studio_home.service_gate_detail"), image: portfolioImage("tampa-bay-driveway-iron-gates", "gates", FALLBACK_HERO), href: "/gates" },
     { number: "02", title: t("home.svc_railings_title"), detail: t("studio_home.service_rail_detail"), image: portfolioImage("tampa-bay-front-porch-railings", "railings", FALLBACK_RAILING), href: "/railings" },
     { number: "03", title: t("home.svc_entrances_title"), detail: t("studio_home.service_door_detail"), image: portfolioImage("tampa-bay-classic-ornamental-double-entry-doors", "iron-doors", FALLBACK_ORNAMENT), href: "/iron-doors" },
+    { number: "04", title: t("home.svc_fences_title"), detail: t("studio_home.service_fence_detail"), image: portfolioImage("tampa-bay-garden-safety-railings", "fencing", FALLBACK_ORNAMENT), href: "/fencing" },
+    { number: "05", title: t("home.svc_stairs_title"), detail: t("studio_home.service_stairs_detail"), image: portfolioImage("tampa-bay-curved-ornamental-staircase", "stairs", FALLBACK_STAIRS), href: "/stairs" },
   ];
   const displayTestimonials = publishedTestimonials?.length
     ? publishedTestimonials.slice(0, 3).map((review) => ({
@@ -310,10 +312,10 @@ export default function Home() {
       <section id="services" className="scroll-mt-20 border-b border-[#d7d0c4] bg-[#f2eee6]">
         <div className="mx-auto max-w-[1480px] px-5 py-14 sm:px-8 lg:px-12 lg:py-20">
           <div className="flex flex-col justify-between gap-5 border-b border-[#d7d0c4] pb-8 sm:flex-row sm:items-end"><div><div className="text-[10px] font-bold uppercase tracking-[0.22em] text-[#a27250]">{t("studio_home.services_label")}</div><h2 className="mt-4 text-[46px] font-semibold leading-none tracking-[-0.07em] sm:text-[60px]" style={{ fontFamily: "Georgia, serif" }}>{t("studio_home.services_title_1")} <em className="font-normal text-[#c87c3e]">{t("studio_home.services_title_2")}</em></h2></div><p className="max-w-[300px] text-[12px] leading-5 text-[#777067]">{t("studio_home.services_sub")}</p></div>
-          <div className="mt-8 grid grid-cols-1 gap-4 md:grid-cols-3">
+          <div className="mt-8 grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-5">
             {services.map((service) => <Link href={service.href} key={service.number} className="group relative min-h-[360px] overflow-hidden bg-[#c4bdb1]"><img src={service.image} alt={service.title} className="absolute inset-0 h-full w-full object-cover grayscale-[35%] transition-transform duration-700 group-hover:scale-105 group-hover:grayscale-0" /><div className="absolute inset-0 bg-gradient-to-t from-[#292a26]/90 via-[#292a26]/10 to-transparent" /><div className="absolute left-5 right-5 top-5 flex items-center justify-between text-[10px] font-bold uppercase tracking-[0.2em] text-[#f2eee6]"><span>{service.number}</span><ArrowUpRight className="h-4 w-4 text-[#e5a05e]" /></div><div className="absolute bottom-6 left-5 right-5 text-[#f2eee6]"><div className="text-[29px] font-semibold leading-none tracking-[-0.04em]" style={{ fontFamily: "Georgia, serif" }}>{service.title}</div><div className="mt-2 text-[11px] text-[#ddd5c8]">{service.detail}</div></div></Link>)}
           </div>
-          <div className="mt-7 flex flex-wrap gap-3 text-[10px] font-bold uppercase tracking-[0.16em] text-[#68645d]"><Link href="/fencing" className="border border-[#cfc7ba] px-4 py-3 transition-colors hover:border-[#c87c3e] hover:text-[#c87c3e]">{t("home.svc_fences_title")}</Link><Link href="/stairs" className="border border-[#cfc7ba] px-4 py-3 transition-colors hover:border-[#c87c3e] hover:text-[#c87c3e]">{t("home.svc_stairs_title")}</Link><Link href="/portfolio" className="inline-flex items-center gap-2 px-4 py-3 text-[#c87c3e]">{t("studio_home.services_all")} <ArrowUpRight className="h-3.5 w-3.5" /></Link></div>
+          <div className="mt-7 flex flex-wrap gap-3 text-[10px] font-bold uppercase tracking-[0.16em] text-[#c87c3e]"><Link href="/portfolio" className="inline-flex items-center gap-2 px-4 py-3">{t("studio_home.services_all")} <ArrowUpRight className="h-3.5 w-3.5" /></Link></div>
         </div>
       </section>
 
