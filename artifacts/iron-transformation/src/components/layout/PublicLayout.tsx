@@ -176,6 +176,7 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
     { href: "/gates", label: t("nav.services_gates") },
     { href: "/fencing", label: t("nav.services_fencing") },
     { href: "/railings", label: t("nav.services_railings") },
+    { href: "/stairs", label: t("nav.services_stairs") },
     { href: "/iron-doors", label: t("nav.services_doors") },
   ];
 

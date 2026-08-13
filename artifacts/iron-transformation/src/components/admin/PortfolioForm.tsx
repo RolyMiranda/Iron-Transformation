@@ -31,6 +31,7 @@ const TYPES = [
   "Entrances",
   "Fences",
   "Railings",
+  "Stairs",
   "Residential",
   "Commercial",
   "Industrial",

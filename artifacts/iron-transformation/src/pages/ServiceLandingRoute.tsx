@@ -17,6 +17,7 @@ import ServiceLandingPage, {
 } from "@/components/ServiceLandingPage";
 import { useSEO } from "@/hooks/useSEO";
 import { GATE_PORTFOLIO_SLUGS } from "@/pages/GatePortfolio";
+import { RAILING_PROJECT_SLUGS, STAIR_PROJECT_SLUGS } from "@/pages/CategoryPortfolio";
 import { localizedText } from "@/lib/localizedText";
 
 const BASE = import.meta.env.BASE_URL?.replace(/\/$/, "") || "";
@@ -88,6 +89,7 @@ const SERVICE_CONFIGS: Record<string, ServiceLandingConfig> = {
     description: "A railing is a daily touchpoint. It should feel solid, considered, and unmistakably yours.",
     seoTitle: "Custom Iron Railings in Florida | Free Design & Estimate",
     seoDescription: "Custom interior and exterior iron railings for stairs, balconies, porches, and terraces across Florida. Request a free estimate.",
+    portfolioHref: "/railings/portfolio",
     serviceFeatures: [
       { title: "Comfort in the hand", description: "Profiles, returns, spacing, and transitions are considered for daily use—not just the photograph.", icon: Ruler },
       { title: "Interior or exterior", description: "From entry stairs to coastal balconies, we build for the conditions where the railing lives.", icon: ShieldCheck },
@@ -99,6 +101,35 @@ const SERVICE_CONFIGS: Record<string, ServiceLandingConfig> = {
       { question: "Do you build interior railings?", answer: "Yes. Interior stair and balcony railings can be finished to complement wood, stone, tile, or painted architectural details." },
       { question: "Can you match a photo or existing style?", answer: "Absolutely. Bring a reference, sketch, or existing detail and we will translate the character into a measured design." },
       { question: "How do you quote a railing?", answer: "We review the location, length, height, access, material, finish, and detail level during a free site visit." },
+    ],
+    proofStats: [
+      { value: "10+", label: "Years of ironwork" },
+      { value: "BBB", label: "Accredited business" },
+      { value: "Lifetime", label: "Warranty available" },
+      { value: "FL", label: "Statewide service" },
+    ],
+  },
+  stairs: {
+    slug: "stairs",
+    eyebrow: "Custom iron staircases",
+    title: "Custom Iron Staircases",
+    titleAccent: "Shape the ascent.",
+    intro: "Measured stair railings and architectural ironwork that make every rise feel safer, stronger, and more considered.",
+    description: "A staircase is more than a transition between floors. It is a daily architectural experience.",
+    seoTitle: "Custom Iron Staircases in Florida | Free Design & Estimate",
+    seoDescription: "Custom iron staircase railings and architectural stairwork fabricated and installed across Florida. Request a free site visit.",
+    portfolioHref: "/stairs/portfolio",
+    serviceFeatures: [
+      { title: "Measured for the stair", description: "We work with the run, rise, landing, wall conditions, and the way the staircase is used every day.", icon: Ruler },
+      { title: "Comfort and safety", description: "Handrail height, returns, spacing, and transitions are designed for confident movement.", icon: ShieldCheck },
+      { title: "Interior character", description: "Ornamental, modern, spiral, and mixed-material details can complement the architecture around them.", icon: Sparkles },
+      { title: "Installed as one system", description: "Fabrication, finish, fitting, and installation stay coordinated from the first measure to the final weld.", icon: Hammer },
+    ],
+    faqs: [
+      { question: "Do you build railings for existing stairs?", answer: "Yes. We measure existing staircases and design a railing that fits the structure, finishes, and daily use of the home." },
+      { question: "Can you build modern or ornamental stair railings?", answer: "Yes. We fabricate clean modern lines, traditional ornamental work, curved details, spiral railings, and custom combinations." },
+      { question: "Do you work with wood or tile stairs?", answer: "Yes. We coordinate the ironwork with wood treads, tile, stone, painted walls, and existing architectural details." },
+      { question: "How do you quote a staircase project?", answer: "We review the staircase, landing, access, height, material, finish, and design detail during a free site visit." },
     ],
     proofStats: [
       { value: "10+", label: "Years of ironwork" },
@@ -189,6 +220,7 @@ const SPANISH_COPY: Record<string, Pick<ServiceLandingConfig, "eyebrow" | "title
     description: "Una baranda es un punto de contacto diario: debe sentirse sólida, pensada e irrepetiblemente tuya.",
     seoTitle: "Barandas de Hierro a Medida en Florida | Cotización Gratis",
     seoDescription: "Barandas interiores y exteriores de hierro para escaleras, balcones y terrazas en Florida. Solicita una cotización gratis.",
+    portfolioHref: "/railings/portfolio",
     serviceFeatures: [
       { title: "Cómodas al tacto", description: "Perfiles, retornos, separaciones y uniones se piensan para el uso diario." },
       { title: "Interior o exterior", description: "Desde escaleras de entrada hasta balcones costeros, fabricamos para cada condición." },
@@ -200,6 +232,28 @@ const SPANISH_COPY: Record<string, Pick<ServiceLandingConfig, "eyebrow" | "title
       { question: "¿Construyen barandas interiores?", answer: "Sí. Diseñamos barandas interiores que complementan madera, piedra, azulejo y otros detalles arquitectónicos." },
       { question: "¿Pueden igualar una foto o estilo existente?", answer: "Claro. Podemos convertir una referencia, dibujo o detalle existente en un diseño medido." },
       { question: "¿Cómo cotizan una baranda?", answer: "Revisamos ubicación, longitud, altura, acceso, material, acabado y nivel de detalle durante una visita gratis." },
+    ],
+  },
+  stairs: {
+    eyebrow: "Escaleras de hierro a medida",
+    title: "Escaleras de Hierro",
+    titleAccent: "Dale forma al ascenso.",
+    intro: "Barandas y detalles arquitectónicos de hierro medidos para que cada escalón se sienta más seguro, sólido y pensado.",
+    description: "Una escalera es más que un paso entre pisos: es una experiencia arquitectónica diaria.",
+    seoTitle: "Escaleras de Hierro a Medida en Florida | Cotización Gratis",
+    seoDescription: "Barandas y trabajos arquitectónicos de hierro para escaleras, fabricados e instalados en Florida. Solicita una visita gratis.",
+    portfolioHref: "/stairs/portfolio",
+    serviceFeatures: [
+      { title: "Medidas para tu escalera", description: "Trabajamos con huellas, contrahuellas, descansos, muros y el uso real de la escalera." },
+      { title: "Comodidad y seguridad", description: "Altura, retornos, separación y transiciones se diseñan para moverse con confianza." },
+      { title: "Carácter interior", description: "Líneas modernas, ornamentales, espirales y combinaciones personalizadas que acompañan la arquitectura." },
+      { title: "Un sistema coordinado", description: "Fabricación, acabado, ajuste e instalación permanecen coordinados desde la primera medida." },
+    ],
+    faqs: [
+      { question: "¿Trabajan con escaleras existentes?", answer: "Sí. Medimos la escalera actual y diseñamos una baranda que respete su estructura, acabados y uso diario." },
+      { question: "¿Pueden hacer barandas modernas u ornamentales?", answer: "Sí. Fabricamos líneas modernas, trabajos ornamentales, detalles curvos, barandas espirales y combinaciones personalizadas." },
+      { question: "¿Trabajan con escalones de madera o azulejo?", answer: "Sí. Coordinamos el hierro con madera, azulejo, piedra, muros pintados y detalles arquitectónicos existentes." },
+      { question: "¿Cómo cotizan un proyecto de escalera?", answer: "Revisamos escalera, descanso, acceso, altura, material, acabado y detalle durante una visita gratis." },
     ],
   },
   "iron-doors": {
@@ -238,6 +292,8 @@ function ServiceLandingRoute() {
         ? "fencing"
         : location === "/railings"
           ? "railings"
+          : location === "/stairs"
+            ? "stairs"
           : slug;
   const baseConfig = SERVICE_CONFIGS[routeSlug] ?? SERVICE_CONFIGS.gates;
   const spanish = i18n.language?.startsWith("es");
@@ -252,18 +308,33 @@ function ServiceLandingRoute() {
        gates: ["gate", "gates"],
       fencing: ["fence", "fencing"],
       railings: ["railing", "railings", "balcony"],
+      stairs: ["stair", "stairs", "staircase"],
        "iron-doors": ["door", "doors", "entrance", "entrances"],
     };
     const terms = serviceTerms[config.slug] ?? [];
-       const matches = portfolio.filter((project) => {
+      const categorySlugs = config.slug === "stairs"
+        ? STAIR_PROJECT_SLUGS
+        : config.slug === "railings"
+          ? RAILING_PROJECT_SLUGS
+          : null;
+      const matches = categorySlugs
+        ? categorySlugs
+          .map((slug) => portfolio.find((project) => project.slug === slug))
+          .filter((project): project is NonNullable<typeof project> => Boolean(project))
+        : portfolio.filter((project) => {
       const haystack = `${project.type} ${project.title} ${project.description ?? ""}`.toLowerCase();
           const isDoorsAndGatesCollection = config.slug === "iron-doors"
             ? project.city === "Tampa Bay" && ["Iron Doors", "Doors", "Entrances"].includes(project.type)
             : config.slug === "gates"
               ? project.city === "Tampa Bay" && project.type === "Gates" && GATE_PORTFOLIO_SLUGS.includes(project.slug as typeof GATE_PORTFOLIO_SLUGS[number])
               : true;
-       return isDoorsAndGatesCollection && terms.some((term) => haystack.includes(term));
-    });
+        const isCategoryCollection = config.slug === "stairs"
+          ? project.type === "Stairs"
+          : config.slug === "railings"
+            ? project.type === "Railings"
+            : true;
+        return isDoorsAndGatesCollection && isCategoryCollection && terms.some((term) => haystack.includes(term));
+      });
       const selected = config.slug === "iron-doors" || config.slug === "gates" ? matches : matches.length >= 5 ? matches : portfolio;
      return selected.slice(0, config.slug === "iron-doors" ? 8 : 6).map((project) => ({
       id: project.id,

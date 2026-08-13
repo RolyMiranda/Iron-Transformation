@@ -16,6 +16,7 @@ import ProductDetail from '@/pages/ProductDetail';
 import Portfolio from '@/pages/Portfolio';
 import DoorPortfolio from '@/pages/DoorPortfolio';
 import GatePortfolio from '@/pages/GatePortfolio';
+import CategoryPortfolio from '@/pages/CategoryPortfolio';
 import ProjectDetail from '@/pages/ProjectDetail';
 import QuoteConfigurator from '@/pages/QuoteConfigurator';
 import Shop from '@/pages/Shop';
@@ -157,6 +158,15 @@ function Router() {
       </Route>
       <Route path="/railings">
         {() => <LayoutWrapper path="/railings"><ServiceLandingRoute /></LayoutWrapper>}
+      </Route>
+      <Route path="/railings/portfolio">
+        {() => <LayoutWrapper path="/railings/portfolio"><CategoryPortfolio category="railings" /></LayoutWrapper>}
+      </Route>
+      <Route path="/stairs">
+        {() => <LayoutWrapper path="/stairs"><ServiceLandingRoute /></LayoutWrapper>}
+      </Route>
+      <Route path="/stairs/portfolio">
+        {() => <LayoutWrapper path="/stairs/portfolio"><CategoryPortfolio category="stairs" /></LayoutWrapper>}
       </Route>
       <Route path="/iron-doors">
         {() => <LayoutWrapper path="/iron-doors"><ServiceLandingRoute /></LayoutWrapper>}
