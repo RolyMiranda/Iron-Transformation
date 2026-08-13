@@ -6,12 +6,16 @@ import { useEffect } from "react";
 import { useSEO } from "@/hooks/useSEO";
 import { trackEvent } from "@/lib/analytics";
 import { ImagePreview } from "@/components/ImagePreview";
+import { localizedText } from "@/lib/localizedText";
 
 export default function ProjectDetail() {
   const { slug } = useParams<{ slug: string }>();
   const { data: project, isLoading } = useGetPortfolioProject(slug ?? "", { query: { enabled: !!slug } as any });
   const [, setLocation] = useLocation();
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const language = i18n.language?.startsWith("es") ? "es" : "en";
+  const localizedDescription = localizedText(project?.description, language);
+  const localizedChallenge = localizedText(project?.challenge, language);
 
   useEffect(() => {
     if (project) trackEvent("portfolio_view", { projectId: project.id, city: project.city });
@@ -23,7 +27,7 @@ export default function ProjectDetail() {
 
   useSEO({
     title: project?.mapSeoTitle ?? (project ? `${project.title} – ${project.type} in ${project.city}` : "Ironwork Case Study"),
-    description: project?.mapSeoDescription ?? project?.description ?? `See the before and after transformation for ${project?.title ?? "this custom ironwork project"} in ${project?.city ?? "Florida"}.`,
+    description: project?.mapSeoDescription ?? localizedDescription ?? `See the before and after transformation for ${project?.title ?? "this custom ironwork project"} in ${project?.city ?? "Florida"}.`,
     seoSlug: project?.slug ? `portfolio/${project.slug}` : slug ? `portfolio/${slug}` : undefined,
   });
 
@@ -40,7 +44,7 @@ export default function ProjectDetail() {
       "@context": "https://schema.org",
       "@type": "CreativeWork",
       name: project.title,
-      description: project.mapSeoDescription || project.description || undefined,
+       description: project.mapSeoDescription || localizedDescription || undefined,
       url: window.location.href,
       image: project.afterImages?.length ? project.afterImages : undefined,
       about: {
@@ -77,6 +81,11 @@ export default function ProjectDetail() {
     return <div className="min-h-screen bg-background pt-32 px-6 text-center text-muted-foreground"><p>{t("projectDetail.not_found")}</p></div>;
   }
 
+  const galleryImages = [
+    ...(project.afterImages ?? []).map((src) => ({ src, label: t("projectDetail.detail") })),
+    ...(project.beforeImages ?? []).map((src) => ({ src, label: t("projectDetail.before") })),
+  ];
+
   return (
     <div className="pt-32 pb-32 min-h-screen bg-background">
       <div className="container mx-auto px-6 md:px-12">
@@ -91,8 +100,8 @@ export default function ProjectDetail() {
             <span className="flex items-center gap-1"><MapPin className="w-4 h-4" /> {project.city}</span>
           </div>
           <h1 className="text-5xl md:text-7xl font-display font-bold uppercase tracking-tighter mb-8 leading-tight">{project.title}</h1>
-          {project.description && (
-            <p className="text-xl md:text-2xl text-muted-foreground font-light leading-relaxed">{project.description}</p>
+          {localizedDescription && (
+            <p className="text-xl md:text-2xl text-muted-foreground font-light leading-relaxed">{localizedDescription}</p>
           )}
         </div>
 
@@ -165,27 +174,24 @@ export default function ProjectDetail() {
           </div>
 
           <div className="lg:col-span-2 space-y-16">
-            {project.challenge && (
+            {localizedChallenge && (
               <div className="prose prose-invert max-w-none">
                 <h2 className="text-3xl font-display font-bold uppercase tracking-tight mb-6 flex items-center gap-3">
                   <Hammer className="w-8 h-8 text-primary" /> {t("projectDetail.challenge")}
                 </h2>
-                <p className="text-lg leading-relaxed text-muted-foreground">{project.challenge}</p>
+                <p className="text-lg leading-relaxed text-muted-foreground">{localizedChallenge}</p>
               </div>
             )}
-            {(project.beforeImages?.length || (project.afterImages && project.afterImages.length > 1)) && (
+            {galleryImages.length > 0 && (
               <div>
-                <h2 className="text-3xl font-display font-bold uppercase tracking-tight mb-8">{t("projectDetail.process")}</h2>
-                <div className="grid grid-cols-2 gap-4">
-                  {project.beforeImages?.map((img, i) => (
-                    <div key={`before-${i}`} className="aspect-square bg-card border border-border relative">
-                      <div className="absolute top-4 left-4 bg-black/80 px-3 py-1 text-xs font-bold uppercase tracking-widest z-10 text-white border border-white/20">{t("projectDetail.before")}</div>
-                      <ImagePreview src={img} alt="Before" className="h-full w-full" imageClassName="opacity-60" />
-                    </div>
-                  ))}
-                  {project.afterImages?.slice(1).map((img, i) => (
-                    <div key={`after-${i}`} className="aspect-square bg-card border border-border">
-                      <ImagePreview src={img} alt={t("projectDetail.detail")} className="h-full w-full" />
+                <h2 className="text-3xl font-display font-bold uppercase tracking-tight mb-8">{t("projectDetail.gallery")}</h2>
+                <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+                  {galleryImages.map(({ src, label }, i) => (
+                    <div key={`${src}-${i}`} className="relative aspect-[4/3] overflow-hidden border border-border bg-card">
+                      <ImagePreview src={src} alt={`${project.title} — ${label}`} className="h-full w-full" />
+                      <div className="absolute left-4 top-4 bg-background/90 px-3 py-1 text-xs font-bold uppercase tracking-widest text-foreground">
+                        {label}
+                      </div>
                     </div>
                   ))}
                 </div>
