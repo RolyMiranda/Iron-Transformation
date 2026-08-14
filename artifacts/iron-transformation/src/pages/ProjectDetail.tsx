@@ -1,6 +1,6 @@
 import { useParams, Link, useLocation } from "wouter";
 import { useGetPortfolioProject } from "@workspace/api-client-react";
-import { ArrowLeft, ExternalLink, MapPin } from "lucide-react";
+import { ArrowLeft, Award, ExternalLink, MapPin } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useEffect } from "react";
 import { useSEO } from "@/hooks/useSEO";
@@ -15,6 +15,7 @@ export default function ProjectDetail() {
   const { t, i18n } = useTranslation();
   const language = i18n.language?.startsWith("es") ? "es" : "en";
   const localizedDescription = localizedText(project?.description, language);
+  const localizedChallenge = localizedText(project?.challenge, language);
   const displayCity = project?.city === "Multiple Florida locations" ? undefined : project?.city;
 
   useEffect(() => {
@@ -106,6 +107,7 @@ export default function ProjectDetail() {
     ...(project.afterImages ?? []).map((src) => ({ src, label: t("projectDetail.detail") })),
     ...(project.beforeImages ?? []).map((src) => ({ src, label: t("projectDetail.before") })),
   ];
+  const collectionLabels = (project.collectionSlugs ?? []).map((slug) => slug.replace(/[-_]/g, " ").replace(/\b\w/g, (letter) => letter.toUpperCase()));
 
   return (
     <div className="pt-32 pb-32 min-h-screen bg-background">
@@ -127,6 +129,11 @@ export default function ProjectDetail() {
           <h1 className="text-5xl md:text-7xl font-display font-bold uppercase tracking-tighter mb-8 leading-tight">{project.title}</h1>
           {localizedDescription && (
             <p className="text-xl md:text-2xl text-muted-foreground font-light leading-relaxed">{localizedDescription}</p>
+          )}
+          {project.isAwarded && (
+            <div className="mt-7 inline-flex items-center gap-2 border border-primary/40 bg-primary/10 px-3 py-2 text-xs font-bold uppercase tracking-widest text-primary">
+              <Award className="h-4 w-4" /> Featured project
+            </div>
           )}
         </div>
 
@@ -159,6 +166,18 @@ export default function ProjectDetail() {
                     <Link href={project.relatedProductSlug ? `/catalog/${project.relatedProductSlug}` : "/catalog"} className="text-primary hover:underline font-bold flex items-center gap-2">
                       {t("projectDetail.view_product")} <ArrowLeft className="w-4 h-4 rotate-180" />
                     </Link>
+                  </div>
+                )}
+                {collectionLabels.length > 0 && (
+                  <div className="border-t border-border pt-6">
+                    <div className="text-xs text-muted-foreground uppercase tracking-widest mb-3">Collections</div>
+                    <div className="flex flex-wrap gap-2">
+                      {collectionLabels.map((label) => (
+                        <span key={label} data-testid={`text-project-collection-${label}`} className="border border-border bg-background px-2.5 py-1 text-xs font-semibold">
+                          {label}
+                        </span>
+                      ))}
+                    </div>
                   </div>
                 )}
               </div>
@@ -202,6 +221,12 @@ export default function ProjectDetail() {
           </div>
 
           <div className="lg:col-span-2 space-y-16">
+            {localizedChallenge && (
+              <div className="border-l-2 border-primary bg-primary/5 px-6 py-5 sm:px-8">
+                <p className="text-xs font-bold uppercase tracking-widest text-primary">The brief</p>
+                <p className="mt-3 text-lg leading-relaxed text-foreground/80">{localizedChallenge}</p>
+              </div>
+            )}
             {galleryImages.length > 0 && (
               <div>
                 <h2 className="text-3xl font-display font-bold uppercase tracking-tight mb-8">{t("projectDetail.gallery")}</h2>

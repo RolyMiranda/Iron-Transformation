@@ -5,6 +5,7 @@ import { useListPortfolio, useListPortfolioCollections } from "@workspace/api-cl
 import { ImagePreview } from "@/components/ImagePreview";
 import { projectPath } from "@/lib/seoPaths";
 import { localizedText } from "@/lib/localizedText";
+import { newestPortfolioFirst } from "@/lib/portfolioOrdering";
 import { useSEO } from "@/hooks/useSEO";
 
 type Category = "stairs" | "railings" | "fencing";
@@ -100,9 +101,12 @@ export default function CategoryPortfolio({ category }: { category: Category }) 
     canonical: `https://irontransformation.com/${category}/portfolio`,
   });
 
-  const categoryProjects = projects?.filter((project) =>
-    project.collectionSlugs?.includes(config.collectionSlug),
-  ) ?? [];
+  const categoryProjects = (() => {
+    const matches = projects?.filter((project) =>
+      project.collectionSlugs?.includes(config.collectionSlug),
+    ) ?? [];
+    return category === "stairs" ? newestPortfolioFirst(matches) : matches;
+  })();
 
   return (
     <div className="min-h-screen bg-background pb-24 pt-32">

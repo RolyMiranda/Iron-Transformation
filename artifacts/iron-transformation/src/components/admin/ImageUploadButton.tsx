@@ -46,8 +46,10 @@ export function ImageUploadButton({ onUploaded }: ImageUploadButtonProps) {
       />
       <button
         type="button"
+        data-testid="button-upload-image"
         onClick={() => inputRef.current?.click()}
         disabled={isUploading}
+        aria-label={isUploading ? "Uploading image" : "Upload image file"}
         className="flex items-center gap-1 px-2 py-1 border border-border text-xs uppercase tracking-widest font-bold text-muted-foreground hover:text-foreground hover:border-foreground transition-colors disabled:opacity-50 disabled:cursor-not-allowed shrink-0"
         title="Upload image file"
       >

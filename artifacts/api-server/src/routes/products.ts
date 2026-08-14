@@ -3,7 +3,7 @@ import { eq, ilike, and, asc, desc, gte, lte, type SQL } from "drizzle-orm";
 import { db, productsTable } from "@workspace/db";
 import { ListProductsQueryParams, GetProductParams } from "@workspace/api-zod";
 import { z } from "zod";
-import { adminAuth } from "../middleware/adminAuth";
+import { adminAuth, isAdminRequest } from "../middleware/adminAuth";
 import { isLegacyNumericSlug, publicProductSlug, slugify } from "../lib/seoSlug";
 import { isShopEnabled } from "../lib/shopStatus";
 
@@ -36,19 +36,19 @@ const ProductBody = z.object({
 // ── Public reads ───────────────────────────────────────────────────────────
 
 router.get("/products", async (req, res): Promise<void> => {
-  const isAdmin = req.signedCookies?.["admin_session"] === "ok";
-  if (!isAdmin && !(await isShopEnabled())) {
-    res.status(404).json({ error: "Shop is not available" });
-    return;
-  }
   const query = ListProductsQueryParams.safeParse(req.query);
   if (!query.success) {
     res.status(400).json({ error: query.error.message });
     return;
   }
+  const isAdmin = await isAdminRequest(req);
+  if (!isAdmin && !(await isShopEnabled())) {
+    res.status(404).json({ error: "Shop is not available" });
+    return;
+  }
   const { search, category, material, minPrice, maxPrice } = query.data;
   const conditions: SQL[] = [];
-  if (!isAdmin) conditions.push(eq(productsTable.isActive, true));
+  if (!isAdmin || !query.data.includeInactive) conditions.push(eq(productsTable.isActive, true));
   if (search) conditions.push(ilike(productsTable.name, `%${search}%`));
   if (category) conditions.push(eq(productsTable.category, category));
   if (material) conditions.push(eq(productsTable.material, material));

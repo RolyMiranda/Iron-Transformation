@@ -2,6 +2,38 @@
 @import 'tw-animate-css';
 @plugin "@tailwindcss/typography";
 
+/* Portfolio editor surfaces: a quiet, high-contrast workspace inside the
+   warm public brand palette. */
+.portfolio-editor-scroll {
+  scrollbar-color: hsl(32 8% 55% / .45) transparent;
+  scrollbar-width: thin;
+}
+
+.portfolio-editor-scroll::-webkit-scrollbar {
+  width: 5px;
+}
+
+.portfolio-editor-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.portfolio-editor-scroll::-webkit-scrollbar-thumb {
+  background: hsl(32 8% 55% / .45);
+}
+
+.portfolio-preview-frame {
+  background:
+    linear-gradient(135deg, hsl(39 44% 96%) 0%, hsl(37 36% 93%) 52%, hsl(37 30% 88%) 100%);
+}
+
+.portfolio-image-tile {
+  transition: transform 180ms ease, border-color 180ms ease, background-color 180ms ease;
+}
+
+.portfolio-image-tile:hover {
+  transform: translateY(-2px);
+}
+
 .iron-map-marker {
   background: transparent;
   border: 0;

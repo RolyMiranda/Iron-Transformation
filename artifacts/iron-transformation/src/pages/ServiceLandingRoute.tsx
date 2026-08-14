@@ -17,6 +17,7 @@ import ServiceLandingPage, {
 } from "@/components/ServiceLandingPage";
 import { useSEO } from "@/hooks/useSEO";
 import { localizedText } from "@/lib/localizedText";
+import { newestPortfolioFirst } from "@/lib/portfolioOrdering";
 import { projectPath } from "@/lib/seoPaths";
 
 const BASE = import.meta.env.BASE_URL?.replace(/\/$/, "") || "";
@@ -305,7 +306,8 @@ function ServiceLandingRoute() {
 
   const projects = useMemo<ServiceProject[]>(() => {
     const matches = portfolio.filter((project) => project.collectionSlugs?.includes(config.slug));
-    return matches
+    const orderedMatches = config.slug === "stairs" ? newestPortfolioFirst(matches) : matches;
+    return orderedMatches
       .map((project, index) => ({
         id: project.id,
         title: project.title,
