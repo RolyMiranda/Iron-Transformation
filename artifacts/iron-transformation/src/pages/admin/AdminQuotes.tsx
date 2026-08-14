@@ -88,7 +88,17 @@ export default function AdminQuotes() {
                           <div className="font-bold">{quote.customerName}</div>
                           <div className="text-xs text-muted-foreground">{quote.customerEmail}</div>
                           {quote.customerPhone && <div className="text-xs text-muted-foreground">{quote.customerPhone}</div>}
-                          {quote.city && <div className="text-xs text-primary/70">{quote.city}</div>}
+                          {(quote.city || quote.zipCode) && (
+                            <a
+                              href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([quote.city, quote.zipCode].filter(Boolean).join(", "))}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="block text-xs text-primary/70 hover:underline"
+                              title="Open customer location in Google Maps"
+                            >
+                              {[quote.city, quote.zipCode].filter(Boolean).join(", ")}
+                            </a>
+                          )}
                           <div className="text-[10px] text-muted-foreground/50 mt-1">
                             {new Date(quote.createdAt).toLocaleDateString("en-US", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })}
                           </div>

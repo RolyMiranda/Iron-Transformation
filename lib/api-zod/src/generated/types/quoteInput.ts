@@ -11,6 +11,7 @@ export interface QuoteInput {
   customerEmail: string;
   customerPhone?: string;
   city?: string;
+  zipCode?: string;
   projectType: string;
   style: string;
   material: string;

@@ -8,6 +8,7 @@ export const quotesTable = pgTable("quotes", {
   customerEmail: text("customer_email").notNull(),
   customerPhone: text("customer_phone"),
   city: text("city"),
+  zipCode: text("zip_code"),
   projectType: text("project_type").notNull(),
   style: text("style").notNull(),
   material: text("material").notNull(),

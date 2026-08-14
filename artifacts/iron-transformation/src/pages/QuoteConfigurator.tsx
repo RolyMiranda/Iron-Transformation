@@ -30,6 +30,14 @@ import { trackEvent } from "@/lib/analytics";
 const styleModern = "/images/railing-exterior-aluminum.jpg";
 const styleClassic = "/images/railing-classic-01.webp";
 const styleMediterranean = "/images/railing-ornamental-01.jpg";
+const quoteProjectImages = {
+  gate: "/images/quote/quote-gate.jpg",
+  railing: "/images/quote/quote-railing.jpg",
+  door: "/images/quote/quote-door.jpg",
+  fence: "/images/quote/quote-fence.jpg",
+  stairs: "/images/quote/quote-stairs.jpg",
+  ornament: "/images/quote/quote-ornament.jpg",
+};
 
 type ContactPreference = "call" | "email";
 type BriefContext = "home" | "builder" | "commercial";
@@ -87,6 +95,7 @@ export default function QuoteConfigurator() {
     customerEmail: "",
     customerPhone: "",
     city: "",
+    zipCode: "",
     notes: "",
     contactPreference: "call" as ContactPreference,
   });
@@ -104,42 +113,42 @@ export default function QuoteConfigurator() {
       number: "01",
       title: t("quote.type_gate"),
       note: t("quote.project_gate_note"),
-      image: "/images/gate-entrance-01.jpg",
+      image: quoteProjectImages.gate,
     },
     {
       id: "rail",
       number: "02",
       title: t("quote.type_railing"),
       note: t("quote.project_rail_note"),
-      image: "/images/railing-exterior-aluminum.jpg",
+      image: quoteProjectImages.railing,
     },
     {
       id: "door",
       number: "03",
       title: t("quote.type_door"),
       note: t("quote.project_door_note"),
-      image: "/images/railing-ornamental-01.jpg",
+      image: quoteProjectImages.door,
     },
     {
       id: "fence",
       number: "04",
       title: t("quote.type_fence"),
       note: t("quote.project_fence_note"),
-      image: "/images/railing-ornamental-01.jpg",
+      image: quoteProjectImages.fence,
     },
     {
       id: "stairs",
       number: "05",
       title: t("quote.type_balcony"),
       note: t("quote.project_stairs_note"),
-      image: "/images/stairs/modern-geometric-stair-01.jpg",
+      image: quoteProjectImages.stairs,
     },
     {
       id: "ornament",
       number: "06",
       title: t("quote.type_ornament"),
       note: t("quote.project_ornament_note"),
-      image: "/images/railing-detail-01.jpg",
+      image: quoteProjectImages.ornament,
     },
   ];
 
@@ -201,7 +210,7 @@ export default function QuoteConfigurator() {
 
   const handleSubmit = (event: React.FormEvent) => {
     event.preventDefault();
-    if (!formData.customerName.trim() || !formData.customerEmail.trim()) {
+    if (!formData.customerName.trim() || !formData.customerEmail.trim() || !formData.customerPhone.trim() || !formData.zipCode.trim()) {
       setStep(3);
       return;
     }
@@ -224,6 +233,7 @@ export default function QuoteConfigurator() {
           imageUrls: uploadedPhotos.map((photo) => photo.url),
           pageSource,
           city: formData.city,
+          zipCode: formData.zipCode,
           notes: [
             formData.notes,
             `Project context: ${contextLabel}`,
@@ -319,6 +329,7 @@ export default function QuoteConfigurator() {
                 { label: t("quote.summary_finish"), value: formData.finish },
                 { label: t("quote.summary_dimensions"), value: formData.width ? `${formData.width}ft × ${formData.height}ft` : t("quote.summary_to_confirm") },
                 { label: t("quote.summary_sections"), value: formData.sections },
+                { label: t("quote.summary_location"), value: [formData.city, formData.zipCode].filter(Boolean).join(", ") || t("quote.summary_to_confirm") },
               ].map(({ label, value }) => (
                 <div key={label}>
                   <div className="text-[10px] uppercase tracking-widest text-muted-foreground">{label}</div>
@@ -479,9 +490,10 @@ export default function QuoteConfigurator() {
                 <div className="flex items-center gap-3"><button type="button" onClick={() => updateForm("sections", String(Math.max(1, Number(formData.sections) - 1)))} className="flex h-8 w-8 items-center justify-center border border-[#c8bfb0] hover:bg-[#f5f1e9]" aria-label="Decrease quantity"><Minus className="h-3.5 w-3.5" /></button><span className="w-5 text-center font-mono text-sm font-bold">{formData.sections}</span><button type="button" onClick={() => updateForm("sections", String(Number(formData.sections) + 1))} className="flex h-8 w-8 items-center justify-center border border-[#c8bfb0] hover:bg-[#f5f1e9]" aria-label="Increase quantity"><Plus className="h-3.5 w-3.5" /></button></div>
               </div>
 
-              <div className="mt-8 grid gap-5 border-t border-[#d8d0c2] pt-8 sm:grid-cols-2">
-                <label className="block"><span className="mb-2 block text-[10px] font-bold uppercase tracking-[0.15em] text-muted-foreground">{t("quote.contact_phone")}</span><Input type="tel" value={formData.customerPhone} onChange={(event) => updateForm("customerPhone", event.target.value)} placeholder="(813) 000-0000" className="h-12 rounded-none border-[#d8d0c2] bg-[#f5f1e9]" /></label>
+               <div className="mt-8 grid gap-5 border-t border-[#d8d0c2] pt-8 sm:grid-cols-2 lg:grid-cols-3">
+                 <label className="block"><span className="mb-2 block text-[10px] font-bold uppercase tracking-[0.15em] text-muted-foreground">{t("quote.contact_phone")}</span><Input required type="tel" value={formData.customerPhone} onChange={(event) => updateForm("customerPhone", event.target.value)} placeholder="(813) 000-0000" className="h-12 rounded-none border-[#d8d0c2] bg-[#f5f1e9]" /></label>
                 <label className="block"><span className="mb-2 block text-[10px] font-bold uppercase tracking-[0.15em] text-muted-foreground">{t("quote.contact_city")}</span><Input value={formData.city} onChange={(event) => updateForm("city", event.target.value)} placeholder={t("quote.contact_city_ph")} className="h-12 rounded-none border-[#d8d0c2] bg-[#f5f1e9]" /></label>
+                 <label className="block"><span className="mb-2 block text-[10px] font-bold uppercase tracking-[0.15em] text-muted-foreground">{t("quote.contact_zip")}</span><Input required inputMode="numeric" pattern="[0-9]{5}" maxLength={5} value={formData.zipCode} onChange={(event) => updateForm("zipCode", event.target.value.replace(/\D/g, "").slice(0, 5))} placeholder="33755" className="h-12 rounded-none border-[#d8d0c2] bg-[#f5f1e9]" /></label>
               </div>
 
               <div className="mt-8">
@@ -503,7 +515,7 @@ export default function QuoteConfigurator() {
             {step < 3 ? (
               <button type="button" onClick={() => setStep((current) => Math.min(3, current + 1))} disabled={!canAdvance} className="flex items-center gap-3 bg-foreground px-6 py-3.5 text-[10px] font-bold uppercase tracking-[0.17em] text-background transition-colors hover:bg-foreground/90 disabled:cursor-not-allowed disabled:opacity-40">{t("quote.btn_next")} <ArrowRight className="h-4 w-4" /></button>
             ) : (
-              <button type="submit" disabled={createQuote.isPending || !formData.customerName.trim() || !formData.customerEmail.trim()} className="flex items-center gap-3 bg-primary px-6 py-3.5 text-[10px] font-bold uppercase tracking-[0.17em] text-primary-foreground transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-40">{createQuote.isPending ? t("quote.sending") : t("quote.btn_submit")} <ArrowRight className="h-4 w-4" /></button>
+              <button type="submit" disabled={createQuote.isPending || !formData.customerName.trim() || !formData.customerEmail.trim() || !formData.customerPhone.trim() || !formData.zipCode.trim()} className="flex items-center gap-3 bg-primary px-6 py-3.5 text-[10px] font-bold uppercase tracking-[0.17em] text-primary-foreground transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-40">{createQuote.isPending ? t("quote.sending") : t("quote.btn_submit")} <ArrowRight className="h-4 w-4" /></button>
             )}
           </div>
           {createQuote.isError && <p className="mt-4 text-right text-xs text-destructive">{t("quote.submit_error")}</p>}
@@ -514,7 +526,7 @@ export default function QuoteConfigurator() {
             <div className="flex items-center justify-between"><div className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#df9353]">{t("quote.live_brief")}</div><div className="flex items-center gap-2 text-[9px] uppercase tracking-[0.15em] text-[#9d9a8e]"><span className="h-1.5 w-1.5 rounded-full bg-[#7ca06a]" /> {t("quote.saving")}</div></div>
             <div className="mt-9 overflow-hidden border border-[#484a42] bg-[#31332e]">
               <img src={selectedProject.image} alt={`${selectedProject.title} preview`} width={900} height={500} loading="lazy" decoding="async" className="h-44 w-full object-cover opacity-90" />
-              <div className="p-5"><div className="text-[9px] font-bold uppercase tracking-[0.18em] text-[#df9353]">{selectedProject.number} / {selectedProject.title}</div><div className="mt-2 font-display text-3xl font-bold leading-[0.98]">{selectedProject.title}</div><div className="mt-4 flex items-center gap-2 text-[10px] text-[#aaa89e]"><MapPin className="h-3.5 w-3.5 text-[#df9353]" /> {formData.city || t("quote.florida_context")} · {selectedContext.title}</div></div>
+              <div className="p-5"><div className="text-[9px] font-bold uppercase tracking-[0.18em] text-[#df9353]">{selectedProject.number} / {selectedProject.title}</div><div className="mt-2 font-display text-3xl font-bold leading-[0.98]">{selectedProject.title}</div><div className="mt-4 flex items-center gap-2 text-[10px] text-[#aaa89e]"><MapPin className="h-3.5 w-3.5 text-[#df9353]" /> {[formData.city, formData.zipCode].filter(Boolean).join(", ") || t("quote.florida_context")} · {selectedContext.title}</div></div>
             </div>
             <div className="mt-7 space-y-4 border-t border-[#42443d] pt-5">
               <div className="flex justify-between gap-4 text-[10px] uppercase tracking-[0.14em]"><span className="text-[#96968b]">{t("quote.summary_style")}</span><span className="text-right font-bold text-[#ece6da]">{formData.style || t("quote.to_choose")}</span></div>
@@ -522,16 +534,18 @@ export default function QuoteConfigurator() {
               <div className="flex justify-between gap-4 text-[10px] uppercase tracking-[0.14em]"><span className="text-[#96968b]">{t("quote.summary_finish")}</span><span className="text-right font-bold text-[#df9353]">{selectedFinish.id}</span></div>
               <div className="flex justify-between gap-4 text-[10px] uppercase tracking-[0.14em]"><span className="text-[#96968b]">{t("quote.summary_sections")}</span><span className="font-bold text-[#ece6da]">{formData.sections}</span></div>
             </div>
-            <div className="mt-auto pt-10">
+             <div className="mt-auto pt-10">
               <div className="mb-4 text-[10px] font-bold uppercase tracking-[0.18em] text-[#df9353]">{t("quote.send_to_studio")}</div>
               <div className="space-y-2">
                 <Input required aria-label={t("quote.contact_name")} value={formData.customerName} onChange={(event) => updateForm("customerName", event.target.value)} placeholder={t("quote.contact_name")} className="h-11 rounded-none border-[#4b4d45] bg-[#31332e] text-[#f3eee4] placeholder:text-[#85847a] focus-visible:ring-[#df9353]" />
-                <Input required type="email" aria-label={t("quote.contact_email")} value={formData.customerEmail} onChange={(event) => updateForm("customerEmail", event.target.value)} placeholder={t("quote.contact_email")} className="h-11 rounded-none border-[#4b4d45] bg-[#31332e] text-[#f3eee4] placeholder:text-[#85847a] focus-visible:ring-[#df9353]" />
+                 <Input required type="email" aria-label={t("quote.contact_email")} value={formData.customerEmail} onChange={(event) => updateForm("customerEmail", event.target.value)} placeholder={t("quote.contact_email")} className="h-11 rounded-none border-[#4b4d45] bg-[#31332e] text-[#f3eee4] placeholder:text-[#85847a] focus-visible:ring-[#df9353]" />
+                 <Input required type="tel" aria-label={t("quote.contact_phone")} value={formData.customerPhone} onChange={(event) => updateForm("customerPhone", event.target.value)} placeholder={t("quote.contact_phone")} className="h-11 rounded-none border-[#4b4d45] bg-[#31332e] text-[#f3eee4] placeholder:text-[#85847a] focus-visible:ring-[#df9353]" />
+                 <Input required inputMode="numeric" pattern="[0-9]{5}" maxLength={5} aria-label={t("quote.contact_zip")} value={formData.zipCode} onChange={(event) => updateForm("zipCode", event.target.value.replace(/\D/g, "").slice(0, 5))} placeholder={t("quote.contact_zip")} className="h-11 rounded-none border-[#4b4d45] bg-[#31332e] text-[#f3eee4] placeholder:text-[#85847a] focus-visible:ring-[#df9353]" />
               </div>
               {step < 3 ? (
                 <button type="button" onClick={() => setStep(3)} className="mt-3 flex h-12 w-full items-center justify-center gap-2 bg-primary text-[10px] font-bold uppercase tracking-[0.16em] text-primary-foreground transition-colors hover:bg-primary/90"><Ruler className="h-4 w-4" /> {t("quote.continue_to_context")}</button>
               ) : (
-                <button type="submit" disabled={createQuote.isPending || !formData.customerName.trim() || !formData.customerEmail.trim()} className="mt-3 flex h-12 w-full items-center justify-center gap-2 bg-primary text-[10px] font-bold uppercase tracking-[0.16em] text-primary-foreground transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50"><Ruler className="h-4 w-4" /> {createQuote.isPending ? t("quote.sending") : t("quote.request_next_step")}</button>
+                 <button type="submit" disabled={createQuote.isPending || !formData.customerName.trim() || !formData.customerEmail.trim() || !formData.customerPhone.trim() || !formData.zipCode.trim()} className="mt-3 flex h-12 w-full items-center justify-center gap-2 bg-primary text-[10px] font-bold uppercase tracking-[0.16em] text-primary-foreground transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50"><Ruler className="h-4 w-4" /> {createQuote.isPending ? t("quote.sending") : t("quote.request_next_step")}</button>
               )}
               <p className="mt-3 text-[9px] leading-4 text-[#85847a]">{t("quote.no_sales_sequence")}</p>
             </div>

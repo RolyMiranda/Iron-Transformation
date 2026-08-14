@@ -166,6 +166,8 @@ export interface Quote {
   customerPhone?: string | null;
   /** @nullable */
   city?: string | null;
+  /** @nullable */
+  zipCode?: string | null;
   projectType: string;
   style: string;
   material: string;
@@ -197,6 +199,7 @@ export interface QuoteInput {
   customerEmail: string;
   customerPhone?: string;
   city?: string;
+  zipCode?: string;
   projectType: string;
   style: string;
   material: string;

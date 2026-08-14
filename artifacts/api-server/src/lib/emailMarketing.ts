@@ -125,3 +125,86 @@ export async function sendMarketingEmail(input: {
   });
   return { messageId: info.messageId };
 }
+
+function escapeHtml(value: unknown): string {
+  return String(value ?? "")
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#039;");
+}
+
+/**
+ * Sends an internal notification for a newly submitted quote.
+ *
+ * This is transactional/admin email, not a marketing campaign: it intentionally
+ * does not inspect or require marketing consent from the person requesting a quote.
+ */
+export async function sendQuoteNotificationEmail(input: {
+  customerName: string;
+  customerEmail: string;
+  customerPhone?: string | null;
+  city?: string | null;
+  zipCode?: string | null;
+  projectType: string;
+  style: string;
+  material: string;
+  finish: string;
+  width?: number | null;
+  height?: number | null;
+  sections?: number | null;
+  notes?: string | null;
+  contactPreference: string;
+  pageSource?: string | null;
+  imageUrls?: string[] | null;
+  createdAt?: Date | string;
+}) {
+  const location = [input.city, input.zipCode].filter(Boolean).join(", ") || "Not provided";
+  const dimensions = input.width && input.height
+    ? `${input.width} ft × ${input.height} ft (${input.sections ?? 1} sections)`
+    : "To confirm on site";
+  const createdAt = input.createdAt
+    ? new Date(input.createdAt).toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short" })
+    : new Date().toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short" });
+  const imageUrls = input.imageUrls?.filter(Boolean) ?? [];
+  const rows = [
+    ["Name", input.customerName],
+    ["Email", input.customerEmail],
+    ["Phone", input.customerPhone || "Not provided"],
+    ["Location", location],
+    ["Project type", input.projectType],
+    ["Style", input.style],
+    ["Material", input.material],
+    ["Finish", input.finish],
+    ["Dimensions", dimensions],
+    ["Contact preference", input.contactPreference],
+    ["Source", input.pageSource || "Quote form"],
+    ["Submitted", createdAt],
+  ];
+  const htmlRows = rows
+    .map(([label, value]) => `<tr><td style="padding:8px 12px;border-bottom:1px solid #e5e0d8;color:#756f65;font-size:12px">${escapeHtml(label)}</td><td style="padding:8px 12px;border-bottom:1px solid #e5e0d8;font-size:14px">${escapeHtml(value)}</td></tr>`)
+    .join("");
+  const html = `
+    <div style="font-family:Arial,sans-serif;color:#272822;max-width:680px">
+      <h1 style="font-size:22px;margin:0 0 6px">New quote request</h1>
+      <p style="margin:0 0 20px;color:#756f65">Iron Transformation · ${escapeHtml(createdAt)}</p>
+      <table style="border-collapse:collapse;width:100%;background:#faf8f4">${htmlRows}</table>
+      <h2 style="font-size:15px;margin:24px 0 8px">Notes</h2>
+      <p style="white-space:pre-wrap;background:#faf8f4;border:1px solid #e5e0d8;padding:12px">${escapeHtml(input.notes || "No additional notes.")}</p>
+      ${imageUrls.length ? `<h2 style="font-size:15px;margin:24px 0 8px">Customer photos</h2><ul>${imageUrls.map((url) => `<li><a href="${escapeHtml(url)}">${escapeHtml(url)}</a></li>`).join("")}</ul>` : ""}
+    </div>
+  `;
+  const text = [
+    "New quote request",
+    ...rows.map(([label, value]) => `${label}: ${value}`),
+    `Notes: ${input.notes || "No additional notes."}`,
+    imageUrls.length ? `Customer photos:\n${imageUrls.join("\n")}` : "",
+  ].filter(Boolean).join("\n");
+  return sendMarketingEmail({
+    to: "irontransformation@gmail.com",
+    subject: `New quote request · ${input.projectType} · ${input.customerName}`,
+    html,
+    text,
+  });
+}

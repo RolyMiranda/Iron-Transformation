@@ -10,6 +10,7 @@ import {
 import { adminAuth } from "../middleware/adminAuth";
 import { DEFAULT_QUOTE_SMS, renderSmsTemplate, sendSms } from "../lib/twilioSms";
 import { reviewSettingsTable } from "@workspace/db";
+import { sendQuoteNotificationEmail } from "../lib/emailMarketing";
 
 const router: IRouter = Router();
 
@@ -84,10 +85,22 @@ router.post("/quotes", async (req, res): Promise<void> => {
     );
   }
 
+  let emailNotification: { sent: boolean; messageId?: string } = { sent: false };
+  try {
+    const result = await sendQuoteNotificationEmail({
+      ...quote,
+      createdAt: quote.createdAt,
+    });
+    emailNotification = { sent: true, messageId: result.messageId };
+  } catch (error) {
+    req.log.error({ err: error, quoteId: quote.id }, "Quote notification email failed");
+  }
+
   res.status(201).json({
     ...quote,
     createdAt: quote.createdAt.toISOString(),
     sms,
+    emailNotification,
   });
 });
 
