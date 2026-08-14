@@ -1,7 +1,7 @@
 import { CITY_DATA } from "../lib/cityLandingData";
 
 const SITE_URL = "https://irontransformation.com";
-const DEFAULT_OG_IMAGE = `${SITE_URL}/logo.png`;
+const DEFAULT_OG_IMAGE = `${SITE_URL}/og-image.jpg`;
 
 type SeoPage = {
   title: string;
@@ -10,6 +10,9 @@ type SeoPage = {
   eyebrow: string;
   lead: string;
   sections: Array<{ heading: string; text: string }>;
+  faqs?: Array<{ question: string; answer: string }>;
+  relatedServices?: string[];
+  showServiceIndex?: boolean;
   robots?: string;
 };
 
@@ -20,6 +23,47 @@ const SERVICE_LINKS = [
   { path: "/stairs", label: "Custom Iron Staircases", description: "Measured stair railings and architectural ironwork for safer movement." },
   { path: "/iron-doors", label: "Custom Iron Entry Doors", description: "Statement doors designed to make the entrance feel complete." },
 ];
+
+const SERVICE_RELATED_LINKS: Record<string, string[]> = {
+  "/gates": ["/fencing", "/iron-doors"],
+  "/fencing": ["/gates", "/railings"],
+  "/railings": ["/stairs", "/iron-doors"],
+  "/stairs": ["/railings", "/iron-doors"],
+  "/iron-doors": ["/gates", "/railings"],
+};
+
+const SERVICE_FAQS: Record<string, Array<{ question: string; answer: string }>> = {
+  "/gates": [
+    { question: "How much does a custom iron gate cost?", answer: "The final price depends on the opening, automation, finish, design detail, and site conditions. We provide a clear estimate after a free on-site visit." },
+    { question: "Can you automate an iron driveway gate?", answer: "Yes. We coordinate gate leaves, posts, hinges, latches, and automation requirements so the finished entrance works as one system." },
+    { question: "How long does a custom gate project take?", answer: "Timing depends on design approval, finish, automation, and installation conditions. The expected schedule is explained with your quote." },
+    { question: "Can you match an existing gate or architectural style?", answer: "Yes. Bring a photo, sketch, or existing detail and we can develop a measured gate design that belongs to the property." },
+  ],
+  "/fencing": [
+    { question: "What styles of custom iron fencing do you build?", answer: "We build modern, classic, ornamental, Mediterranean, and fully custom fence designs to suit the home, landscape, and street." },
+    { question: "Can fencing include matching pedestrian and driveway gates?", answer: "Yes. Matching gates, posts, panels, transitions, and hardware can be designed as one continuous fence system." },
+    { question: "Is custom iron fencing maintenance-free?", answer: "No exterior metal is maintenance-free, but the right preparation and protective finish make care straightforward and extend the life of the installation." },
+    { question: "Can you install fencing on a sloped lot?", answer: "Yes. We measure the grade and design stepped or raked transitions where the property requires them." },
+  ],
+  "/railings": [
+    { question: "Can you replace an existing iron railing?", answer: "Yes. We review the current stair, balcony, porch, or terrace conditions and design a new railing that fits the structure and daily use." },
+    { question: "Do you build interior and exterior railings?", answer: "Yes. Interior and exterior railings can be finished to complement wood, stone, tile, landscaping, and the conditions where they live." },
+    { question: "Can you match a photo or existing railing style?", answer: "Absolutely. A reference photo, sketch, or existing detail can be translated into a measured design with the right profile and rhythm." },
+    { question: "How do you quote a custom railing?", answer: "We review location, length, height, access, material, finish, and level of detail during a free site visit." },
+  ],
+  "/stairs": [
+    { question: "Do you build railings for existing staircases?", answer: "Yes. We measure existing stairs and design a railing that fits the structure, landings, finishes, and everyday movement through the home." },
+    { question: "Can you build modern or ornamental stair railings?", answer: "Yes. We fabricate clean modern lines, traditional ornamental work, curved details, spiral railings, and custom combinations." },
+    { question: "Do you work with wood, tile, or stone stairs?", answer: "Yes. We coordinate the ironwork with wood treads, tile, stone, painted walls, and existing architectural details." },
+    { question: "How do you quote a staircase railing project?", answer: "We review the run, rise, landing, access, height, material, finish, and design detail during a free site visit." },
+  ],
+  "/iron-doors": [
+    { question: "What finish is best for a Florida iron entry door?", answer: "We select preparation and finish around the opening, sun, rain, humidity, coastal exposure, and the level of maintenance the property can support." },
+    { question: "Can custom iron doors include insulated or privacy glass?", answer: "Yes. Clear, insulated, privacy, textured, and decorative glass can be specified to balance light, performance, privacy, and style." },
+    { question: "Do you install custom iron entry doors?", answer: "Yes. The process includes field verification, fabrication, finishing, hardware coordination, and professional installation." },
+    { question: "Can you make a double or arched iron entry door?", answer: "Yes. Single, double, arched, and custom-shaped entry doors can be designed around the opening and surrounding architecture." },
+  ],
+};
 
 const STATIC_PAGES: Record<string, SeoPage> = {
   "/": {
@@ -32,6 +76,7 @@ const STATIC_PAGES: Record<string, SeoPage> = {
       { heading: "Made to measure in Florida", text: "From the first sketch to the final installation, Iron Transformation coordinates design, fabrication, finish, and fit for residential and commercial properties." },
       { heading: "Craftsmanship with a point of view", text: "Every project is designed around the property, the way people move through it, and the details that make an entrance feel like it belongs." },
     ],
+    showServiceIndex: true,
   },
   "/about": {
     title: "About Iron Transformation | Florida Iron Fabricators",
@@ -54,6 +99,7 @@ const STATIC_PAGES: Record<string, SeoPage> = {
       { heading: "A portfolio built from real projects", text: "Each project begins with a property, a practical need, and a point of view. Explore the details, materials, and finishes behind the work." },
       { heading: "Looking for something specific?", text: "Start with the service that matches your project or contact the studio for a direct conversation about your property." },
     ],
+    showServiceIndex: true,
   },
   "/help": {
     title: "Ironwork FAQ & Help | Iron Transformation Florida",
@@ -64,6 +110,13 @@ const STATIC_PAGES: Record<string, SeoPage> = {
     sections: [
       { heading: "From idea to installation", text: "We review your property, measurements, access, desired style, finish, and budget before preparing a clear estimate." },
       { heading: "Still have a question?", text: "Call or text the studio for a direct answer, or send a project brief through the quote form." },
+    ],
+    faqs: [
+      { question: "Do you offer a free site visit?", answer: "Yes. We review the property, opening, access, measurements, and conditions before preparing a clear estimate." },
+      { question: "How do custom ironwork projects begin?", answer: "Send a brief with the property location, project type, photos, references, and timing. The studio will recommend the right next step." },
+      { question: "Do you serve outside Clearwater?", answer: "Yes. Iron Transformation works with homeowners, builders, designers, and businesses across Florida." },
+      { question: "Do you sell ready-to-order products?", answer: "Selected store pieces have listed prices and checkout. Larger architectural work is quoted separately after we learn about the property." },
+      { question: "What should I send with my inquiry?", answer: "Photos, approximate dimensions, the city, the kind of ironwork you need, and any style or finish references are useful." },
     ],
   },
   "/quote": {
@@ -370,8 +423,21 @@ function dynamicPage(pathname: string): SeoPage | null {
       lead: city.intro,
       sections: [
         { heading: `Ironwork for ${city.name} properties`, text: city.context },
-        { heading: "A clear path from idea to installation", text: "We review the property, measure the opening and conditions, refine the design, fabricate the piece, and coordinate the finish and installation." },
+        { heading: `What homeowners in ${city.name} usually need`, text: city.variant === "coastal"
+          ? "We focus on open lines, protective finishes, and hardware that can keep its character in bright, humid, or salt-air conditions."
+          : city.variant === "estate"
+            ? "Longer boundaries, estate entries, landscape transitions, and proportionate details need a complete system rather than an off-the-shelf panel."
+            : city.variant === "urban"
+              ? "Tighter entries, new construction, and mixed-use properties benefit from clear access, measured sightlines, and details that hold up to daily traffic."
+              : "We balance the property's architecture, daily movement, security needs, and finish so the result feels specific rather than catalog-made." },
       ],
+      relatedServices: city.variant === "coastal"
+        ? ["/gates", "/railings", "/iron-doors"]
+        : city.variant === "estate"
+          ? ["/gates", "/fencing", "/iron-doors"]
+          : city.variant === "urban"
+            ? ["/gates", "/fencing", "/railings"]
+            : ["/iron-doors", "/railings", "/gates"],
     };
   }
 
@@ -435,7 +501,7 @@ function dynamicPage(pathname: string): SeoPage | null {
 
 export function getSeoPage(pathname: string): SeoPage {
   const normalized = normalizePath(pathname);
-  return dynamicPage(normalized) ?? STATIC_PAGES[normalized] ?? PRIVATE_PAGES[normalized] ?? {
+  const page = dynamicPage(normalized) ?? STATIC_PAGES[normalized] ?? PRIVATE_PAGES[normalized] ?? {
     title: "Iron Transformation | Custom Florida Ironwork",
     description: "Custom iron gates, doors, railings, fencing, staircases, and architectural metalwork fabricated across Florida.",
     h1: "Custom ironwork in Florida",
@@ -444,6 +510,13 @@ export function getSeoPage(pathname: string): SeoPage {
     sections: [
       { heading: "Made to measure", text: "Tell the studio what you are planning and we will help identify the right next step." },
     ],
+  };
+  const faqs = SERVICE_FAQS[normalized];
+  const relatedServices = page.relatedServices ?? SERVICE_RELATED_LINKS[normalized];
+  return {
+    ...page,
+    ...(faqs ? { faqs } : {}),
+    ...(relatedServices ? { relatedServices } : {}),
   };
 }
 
@@ -469,7 +542,10 @@ function replaceLink(html: string, selector: string, tag: string): string {
 
 function renderShellMarkup(page: SeoPage, pathname: string, basePath: string): string {
   const sitePath = (path: string) => prefixedPath(path, basePath);
-  const serviceLinks = SERVICE_LINKS.map((service) => `
+  const visibleServices = page.relatedServices
+    ? SERVICE_LINKS.filter((service) => page.relatedServices?.includes(service.path))
+    : SERVICE_LINKS;
+  const serviceLinks = visibleServices.map((service) => `
       <li>
         <a href="${sitePath(service.path)}">${escapeHtml(service.label)}</a>
         <span>${escapeHtml(service.description)}</span>
@@ -501,15 +577,21 @@ function renderShellMarkup(page: SeoPage, pathname: string, basePath: string): s
             <a href="tel:+18137972316">Call +1 813 797 2316</a>
           </p>
           ${sections}
-          <section>
-            <h2>Custom ironwork services</h2>
-            <ul class="seo-shell__services">${serviceLinks}
-            </ul>
-          </section>
-          <section>
-            <h2>Serving properties throughout Florida</h2>
-            <p>Iron Transformation works with homeowners, builders, designers, and businesses across Florida. Call or send a project brief to begin.</p>
-          </section>
+           ${page.showServiceIndex || page.relatedServices?.length ? `
+           <section>
+             <h2>${page.showServiceIndex ? "Custom ironwork services" : "Related services"}</h2>
+             <ul class="seo-shell__services">${serviceLinks}</ul>
+           </section>` : ""}
+           ${page.faqs?.length ? `
+           <section class="seo-shell__faq">
+             <h2>${pathname === "/help" ? "Frequently asked questions" : "Questions about this service"}</h2>
+             ${page.faqs.map((faq) => `<article><h3>${escapeHtml(faq.question)}</h3><p>${escapeHtml(faq.answer)}</p></article>`).join("")}
+           </section>` : ""}
+           ${page.showServiceIndex ? `
+           <section>
+             <h2>Serving properties throughout Florida</h2>
+             <p>Iron Transformation works with homeowners, builders, designers, and businesses across Florida. Call or send a project brief to begin.</p>
+           </section>` : ""}
         </article>
       </main>
       <footer>
@@ -541,6 +623,9 @@ const SEO_SHELL_STYLE = `
   .seo-shell__services li{border:1px solid rgba(244,238,227,.2);padding:1rem}
   .seo-shell__services a{display:block;color:#f0a05b;font-weight:700}
   .seo-shell__services span{display:block;margin-top:.4rem;color:#c8c1b5;font-size:.9rem}
+  .seo-shell__faq article{border-top:1px solid rgba(244,238,227,.2);padding:1rem 0}
+  .seo-shell__faq h3{margin:0;color:#f0a05b;font-size:1rem;font-weight:700}
+  .seo-shell__faq article p{margin:.45rem 0 0;font-size:.95rem}
   .seo-shell footer{display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap;padding:1.25rem clamp(1.25rem,8vw,8rem);border-top:1px solid rgba(244,238,227,.18);color:#b9b2a5;font-size:.85rem}
   @media(max-width:700px){.seo-shell__header{align-items:flex-start;flex-direction:column}.seo-shell nav{gap:.8rem}.seo-shell h1{font-size:clamp(2.8rem,15vw,5rem)}.seo-shell footer{display:block}.seo-shell footer a{display:inline-block;margin-top:.5rem}}
 </style>`;
@@ -551,20 +636,88 @@ export function renderSeoHtml(html: string, requestPath: string, basePath: strin
   const canonical = routeUrl(pathname);
   const pageSchema = {
     "@context": "https://schema.org",
-    "@type": pathname.startsWith("/services/") ? "Service" : "WebPage",
+    "@type": pathname.startsWith("/services/") || SERVICE_FAQS[pathname] ? "Service" : pathname === "/portfolio" || pathname === "/catalog" ? "CollectionPage" : "WebPage",
     "@id": `${canonical}#webpage`,
     name: page.title,
     description: page.description,
     url: canonical,
     isPartOf: { "@type": "WebSite", name: "Iron Transformation", url: SITE_URL },
-    ...(pathname.startsWith("/services/")
-      ? { provider: { "@type": "LocalBusiness", name: "Iron Transformation", url: SITE_URL }, areaServed: page.eyebrow }
+    ...(pathname.startsWith("/services/") || SERVICE_FAQS[pathname]
+      ? { serviceType: page.eyebrow, provider: { "@id": `${SITE_URL}#local-business` }, areaServed: page.eyebrow }
       : {}),
   };
+  const siteSchema = {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "Organization",
+        "@id": `${SITE_URL}#organization`,
+        name: "Iron Transformation",
+        url: SITE_URL,
+        logo: `${SITE_URL}/logo.png`,
+        telephone: "+1 813 797 2316",
+        email: "info@irontransformation.com",
+      },
+      {
+        "@type": "LocalBusiness",
+        "@id": `${SITE_URL}#local-business`,
+        name: "Iron Transformation",
+        url: SITE_URL,
+        image: `${SITE_URL}/images/gate-entrance-01.jpg`,
+        telephone: "+1 813 797 2316",
+        email: "info@irontransformation.com",
+        priceRange: "$$",
+        address: {
+          "@type": "PostalAddress",
+          addressLocality: "Clearwater",
+          addressRegion: "FL",
+          addressCountry: "US",
+        },
+        areaServed: "Florida",
+        openingHoursSpecification: [
+          { "@type": "OpeningHoursSpecification", dayOfWeek: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"], opens: "08:00", closes: "17:00" },
+          { "@type": "OpeningHoursSpecification", dayOfWeek: "Saturday", opens: "09:00", closes: "14:00" },
+        ],
+        parentOrganization: { "@id": `${SITE_URL}#organization` },
+      },
+      {
+        "@type": "WebSite",
+        "@id": `${SITE_URL}#website`,
+        name: "Iron Transformation",
+        url: SITE_URL,
+        publisher: { "@id": `${SITE_URL}#organization` },
+      },
+    ],
+  };
+  const breadcrumbItems = pathname === "/"
+    ? [{ "@type": "ListItem", position: 1, name: "Home", item: SITE_URL }]
+    : [
+        { "@type": "ListItem", position: 1, name: "Home", item: SITE_URL },
+        { "@type": "ListItem", position: 2, name: page.h1, item: canonical },
+      ];
+  const breadcrumbSchema = {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    "@id": `${canonical}#breadcrumb`,
+    itemListElement: breadcrumbItems,
+  };
+  const faqSchema = page.faqs?.length
+    ? {
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        "@id": `${canonical}#faq`,
+        mainEntity: page.faqs.map((faq) => ({
+          "@type": "Question",
+          name: faq.question,
+          acceptedAnswer: { "@type": "Answer", text: faq.answer },
+        })),
+      }
+    : null;
+  const safeJson = (value: unknown) => JSON.stringify(value).replace(/</g, "\\u003c");
 
   let output = html
     .replace(/<style data-seo-shell-style>[\s\S]*?<\/style>/gi, "")
-    .replace(/<script[^>]*data-seo-route-schema="true"[^>]*>[\s\S]*?<\/script>/gi, "");
+    .replace(/<script[^>]*data-seo-(?:route|site|breadcrumb|faq)-schema="true"[^>]*>[\s\S]*?<\/script>/gi, "");
   output = output.replace(/<title>[\s\S]*?<\/title>/i, `<title>${escapeHtml(page.title)}</title>`);
   output = replaceMeta(output, "name=[\"']description[\"']", `<meta name="description" content="${escapeHtml(page.description)}" />`);
   output = replaceMeta(output, "name=[\"']robots[\"']", `<meta name="robots" content="${escapeHtml(page.robots ?? "index, follow")}" />`);
@@ -576,7 +729,13 @@ export function renderSeoHtml(html: string, requestPath: string, basePath: strin
   output = replaceMeta(output, "name=[\"']twitter:description[\"']", `<meta name="twitter:description" content="${escapeHtml(page.description)}" />`);
   output = replaceMeta(output, "name=[\"']twitter:image[\"']", `<meta name="twitter:image" content="${DEFAULT_OG_IMAGE}" />`);
   output = replaceLink(output, "rel=[\"']canonical[\"']", `<link rel="canonical" href="${canonical}" />`);
-  output = output.replace("</head>", `    ${SEO_SHELL_STYLE}\n    <script type="application/ld+json" data-seo-route-schema="true">${JSON.stringify(pageSchema)}</script>\n  </head>`);
+  const schemaScripts = [
+    `<script type="application/ld+json" data-seo-site-schema="true">${safeJson(siteSchema)}</script>`,
+    `<script type="application/ld+json" data-seo-breadcrumb-schema="true">${safeJson(breadcrumbSchema)}</script>`,
+    `<script type="application/ld+json" data-seo-route-schema="true">${safeJson(pageSchema)}</script>`,
+    faqSchema ? `<script type="application/ld+json" data-seo-faq-schema="true">${safeJson(faqSchema)}</script>` : "",
+  ].filter(Boolean).join("\n    ");
+  output = output.replace("</head>", `    ${SEO_SHELL_STYLE}\n    ${schemaScripts}\n  </head>`);
 
   const shell = `<!-- SEO_SHELL -->${renderShellMarkup(page, pathname, basePath)}<!-- /SEO_SHELL -->`;
   if (output.includes("<!-- SEO_SHELL -->")) {

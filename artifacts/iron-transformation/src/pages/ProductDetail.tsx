@@ -99,7 +99,7 @@ export default function ProductDetail() {
                 {images.map((img, idx) => (
                   <button key={idx} onClick={() => setActiveImg(idx)}
                     className={`aspect-square bg-card border overflow-hidden transition-all ${idx === activeImg ? "border-primary ring-1 ring-primary/50" : "border-border hover:border-primary/50"}`}>
-                    <img src={img} alt={`${product.name} ${idx + 1}`} className="w-full h-full object-cover" />
+                    <img src={img} alt={`${product.name} ${idx + 1}`} width={240} height={240} loading="lazy" decoding="async" className="w-full h-full object-cover" />
                   </button>
                 ))}
               </div>

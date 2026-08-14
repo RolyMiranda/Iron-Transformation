@@ -90,6 +90,9 @@ export default function AwardsSection({ compact = false }: AwardsSectionProps) {
                     alt={t(award.altKey)}
                     className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
                     loading={compact ? "lazy" : "eager"}
+                    decoding="async"
+                    width={720}
+                    height={720}
                   />
                   <div className="absolute inset-0 bg-charcoal/0 transition-colors group-hover:bg-black/10" />
                   <span className="absolute right-4 top-4 flex items-center gap-2 bg-background/90 px-3 py-2 text-[10px] font-bold uppercase tracking-widest text-foreground opacity-0 backdrop-blur-sm transition-opacity group-hover:opacity-100">
@@ -134,7 +137,7 @@ export default function AwardsSection({ compact = false }: AwardsSectionProps) {
             >
               <X className="h-5 w-5" />
             </button>
-            <img src={selectedAward.image} alt={t(selectedAward.altKey)} className="w-full object-contain" />
+            <img src={selectedAward.image} alt={t(selectedAward.altKey)} width={1200} height={1200} decoding="async" className="w-full object-contain" />
             <div className="flex items-center justify-between gap-4 border-t border-primary/20 px-2 pb-1 pt-4">
               <div>
                 <h3 className="font-display text-2xl font-bold uppercase">{t(selectedAward.titleKey)}</h3>

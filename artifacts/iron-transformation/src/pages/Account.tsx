@@ -96,7 +96,7 @@ export default function Account() {
                 <div key={project.id} className="bg-card border border-border overflow-hidden">
                   <div className="flex flex-col md:flex-row">
                     <div className="w-full md:w-48 h-48 md:h-auto shrink-0 bg-secondary">
-                      <img src={project.imageUrl} alt={project.name} className="w-full h-full object-cover" />
+                      <img src={project.imageUrl} alt={project.name} width={800} height={600} loading="lazy" decoding="async" className="w-full h-full object-cover" />
                     </div>
                     <div className="flex-1 p-8">
                       <div className="flex justify-between items-start mb-4 gap-4">

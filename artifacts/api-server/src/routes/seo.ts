@@ -228,7 +228,7 @@ function defaultSeoPayload(entry: SeoCatalogEntry) {
 }
 
 // ── Public: sitemap (no auth) ─────────────────────────────────────────────
-router.get("/seo/sitemap", async (req, res): Promise<void> => {
+router.get(["/seo/sitemap", "/seo/sitemap.xml"], async (req, res): Promise<void> => {
   const [settings] = await db.select().from(seoSettingsTable);
   const siteUrl = normalizeSiteUrl(settings?.siteUrl || DEFAULT_BUSINESS_PROFILE.siteUrl);
 
@@ -236,6 +236,8 @@ router.get("/seo/sitemap", async (req, res): Promise<void> => {
     name: productsTable.name,
     slug: productsTable.slug,
     updatedAt: productsTable.updatedAt,
+    isActive: productsTable.isActive,
+    isShopItem: productsTable.isShopItem,
   }).from(productsTable);
   const portfolio = await db.select({
     title: portfolioTable.title,
@@ -247,18 +249,14 @@ router.get("/seo/sitemap", async (req, res): Promise<void> => {
 
   const staticUrls: Array<{ loc: string; priority: string; changefreq: string; lastmod?: string }> = [
     { loc: siteUrl, priority: "1.0", changefreq: "weekly" },
+    { loc: `${siteUrl}/about`, priority: "0.7", changefreq: "monthly" },
+    { loc: `${siteUrl}/help`, priority: "0.6", changefreq: "monthly" },
     { loc: `${siteUrl}/portfolio`, priority: "0.8", changefreq: "weekly" },
     { loc: `${siteUrl}/quote`, priority: "0.8", changefreq: "monthly" },
     { loc: `${siteUrl}/gates`, priority: "0.9", changefreq: "monthly" },
     { loc: `${siteUrl}/fencing`, priority: "0.9", changefreq: "monthly" },
     { loc: `${siteUrl}/railings`, priority: "0.9", changefreq: "monthly" },
     { loc: `${siteUrl}/iron-doors`, priority: "0.9", changefreq: "monthly" },
-    { loc: `${siteUrl}/privacy-policy`, priority: "0.4", changefreq: "yearly" },
-    { loc: `${siteUrl}/terms-and-conditions`, priority: "0.4", changefreq: "yearly" },
-    { loc: `${siteUrl}/shipping-delivery`, priority: "0.5", changefreq: "monthly" },
-    { loc: `${siteUrl}/returns-refunds`, priority: "0.5", changefreq: "monthly" },
-    { loc: `${siteUrl}/cookie-policy`, priority: "0.3", changefreq: "yearly" },
-    { loc: `${siteUrl}/accessibility`, priority: "0.3", changefreq: "yearly" },
   ];
 
   const shopUrls = settings?.shopEnabled !== false
@@ -267,7 +265,9 @@ router.get("/seo/sitemap", async (req, res): Promise<void> => {
         { loc: `${siteUrl}/catalog`, priority: "0.9", changefreq: "weekly" },
       ]
     : [];
-  const productUrls = settings?.shopEnabled !== false ? products.map((p) => ({
+  const productUrls = settings?.shopEnabled !== false ? products
+    .filter((p) => p.isActive && p.isShopItem)
+    .map((p) => ({
     loc: `${siteUrl}/catalog/${p.slug || slugify(p.name)}`,
     priority: "0.7",
     changefreq: "monthly",

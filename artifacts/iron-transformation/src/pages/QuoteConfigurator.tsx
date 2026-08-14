@@ -394,7 +394,7 @@ export default function QuoteConfigurator() {
                 {PROJECTS.map((project) => (
                   <button key={project.id} type="button" onClick={() => chooseProject(project)} className={`group relative overflow-hidden border text-left transition-all duration-300 hover:-translate-y-1 ${projectId === project.id ? "border-primary bg-[#f5f1e9] shadow-[6px_6px_0_#dca56f]" : "border-[#d5ccbe] bg-[#e7e1d6]"}`}>
                     <div className="relative h-36 overflow-hidden bg-secondary">
-                      <img src={project.image} alt={project.title} className={`h-full w-full object-cover transition-all duration-500 ${projectId === project.id ? "scale-105 saturate-[.9]" : "grayscale-[35%] opacity-80 group-hover:grayscale-0 group-hover:opacity-100"}`} />
+                      <img src={project.image} alt={project.title} width={900} height={700} loading="lazy" decoding="async" className={`h-full w-full object-cover transition-all duration-500 ${projectId === project.id ? "scale-105 saturate-[.9]" : "grayscale-[35%] opacity-80 group-hover:grayscale-0 group-hover:opacity-100"}`} />
                       <div className="absolute left-3 top-3 flex h-7 w-7 items-center justify-center bg-[#f5f1e9] text-[10px] font-bold text-primary">{project.number}</div>
                       {projectId === project.id && <div className="absolute right-3 top-3 flex h-7 w-7 items-center justify-center rounded-full bg-primary text-primary-foreground"><Check className="h-4 w-4" /></div>}
                     </div>
@@ -443,7 +443,7 @@ export default function QuoteConfigurator() {
                 <div className="grid gap-3 sm:grid-cols-2">
                   {STYLE_OPTIONS.map((style) => (
                     <button key={style.id} type="button" onClick={() => updateForm("style", style.id)} className={`flex items-center gap-3 border p-3 text-left transition-colors ${formData.style === style.id ? "border-primary bg-[#e7e1d6]" : "border-[#d8d0c2] bg-[#f5f1e9] hover:border-primary"}`}>
-                      <img src={style.img} alt={style.id} className={`h-14 w-20 object-cover ${formData.style === style.id ? "" : "grayscale-[35%]"}`} />
+                      <img src={style.img} alt={`${style.id} ironwork style`} width={160} height={112} loading="lazy" decoding="async" className={`h-14 w-20 object-cover ${formData.style === style.id ? "" : "grayscale-[35%]"}`} />
                       <span><span className="block text-xs font-bold uppercase tracking-[0.12em]">{style.id}</span><span className="mt-1 block text-[10px] text-muted-foreground">{t(`quote.${style.descKey}`, style.id)}</span></span>
                     </button>
                   ))}
@@ -492,7 +492,7 @@ export default function QuoteConfigurator() {
                   <span className="text-[10px] uppercase tracking-widest text-muted-foreground">{t("quote.photos_types")}</span>
                 </div>
                 <input ref={fileInputRef} type="file" multiple accept="image/*,.pdf" className="hidden" onChange={handlePhotoUpload} />
-                {uploadedPhotos.length > 0 && <div className="mt-3 grid grid-cols-3 gap-3 sm:grid-cols-6">{uploadedPhotos.map((photo, index) => <div key={`${photo.name}-${index}`} className="group relative aspect-square overflow-hidden border border-border bg-secondary">{photo.url.toLowerCase().includes(".pdf") ? <div className="flex h-full items-center justify-center p-2 text-center text-[10px] text-muted-foreground">PDF</div> : <img src={photo.url} alt={photo.name} className="h-full w-full object-cover" />}<button type="button" onClick={() => setUploadedPhotos((previous) => previous.filter((_, photoIndex) => photoIndex !== index))} className="absolute right-1 top-1 flex h-6 w-6 items-center justify-center bg-background/90 text-foreground opacity-0 transition-opacity group-hover:opacity-100" aria-label={`Remove ${photo.name}`}><X className="h-3 w-3" /></button></div>)}</div>}
+                {uploadedPhotos.length > 0 && <div className="mt-3 grid grid-cols-3 gap-3 sm:grid-cols-6">{uploadedPhotos.map((photo, index) => <div key={`${photo.name}-${index}`} className="group relative aspect-square overflow-hidden border border-border bg-secondary">{photo.url.toLowerCase().includes(".pdf") ? <div className="flex h-full items-center justify-center p-2 text-center text-[10px] text-muted-foreground">PDF</div> : <img src={photo.url} alt={photo.name} width={320} height={320} loading="lazy" decoding="async" className="h-full w-full object-cover" />}<button type="button" onClick={() => setUploadedPhotos((previous) => previous.filter((_, photoIndex) => photoIndex !== index))} className="absolute right-1 top-1 flex h-6 w-6 items-center justify-center bg-background/90 text-foreground opacity-0 transition-opacity group-hover:opacity-100" aria-label={`Remove ${photo.name}`}><X className="h-3 w-3" /></button></div>)}</div>}
               </div>
               <label className="mt-8 block"><span className="mb-2 block text-[10px] font-bold uppercase tracking-[0.15em] text-muted-foreground">{t("quote.notes_label")}</span><textarea value={formData.notes} onChange={(event) => updateForm("notes", event.target.value)} rows={3} placeholder={t("quote.notes_placeholder")} className="w-full resize-none border border-[#d8d0c2] bg-[#f5f1e9] px-3 py-3 text-sm text-foreground outline-none placeholder:text-muted-foreground focus:border-primary" /></label>
             </div>
@@ -513,7 +513,7 @@ export default function QuoteConfigurator() {
           <div className="flex h-full flex-col p-6 sm:p-8 lg:p-9">
             <div className="flex items-center justify-between"><div className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#df9353]">{t("quote.live_brief")}</div><div className="flex items-center gap-2 text-[9px] uppercase tracking-[0.15em] text-[#9d9a8e]"><span className="h-1.5 w-1.5 rounded-full bg-[#7ca06a]" /> {t("quote.saving")}</div></div>
             <div className="mt-9 overflow-hidden border border-[#484a42] bg-[#31332e]">
-              <img src={selectedProject.image} alt={`${selectedProject.title} preview`} className="h-44 w-full object-cover opacity-90" />
+              <img src={selectedProject.image} alt={`${selectedProject.title} preview`} width={900} height={500} loading="lazy" decoding="async" className="h-44 w-full object-cover opacity-90" />
               <div className="p-5"><div className="text-[9px] font-bold uppercase tracking-[0.18em] text-[#df9353]">{selectedProject.number} / {selectedProject.title}</div><div className="mt-2 font-display text-3xl font-bold leading-[0.98]">{selectedProject.title}</div><div className="mt-4 flex items-center gap-2 text-[10px] text-[#aaa89e]"><MapPin className="h-3.5 w-3.5 text-[#df9353]" /> {formData.city || t("quote.florida_context")} · {selectedContext.title}</div></div>
             </div>
             <div className="mt-7 space-y-4 border-t border-[#42443d] pt-5">

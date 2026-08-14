@@ -29,6 +29,80 @@ if (!basePath) {
   );
 }
 
+const STATIC_FRONTEND_PATHS = new Set([
+  ...PRERENDER_ROUTES,
+  "/admin",
+  "/admin/products",
+  "/admin/portfolio",
+  "/admin/quotes",
+  "/admin/orders",
+  "/admin/customers",
+  "/admin/analytics",
+  "/admin/reviews",
+  "/admin/seo",
+  "/admin/social",
+  "/admin/hero",
+  "/admin/home-gallery",
+  "/admin/connections",
+  "/admin/redirects",
+  "/admin/email-marketing",
+  "/admin/completed-projects",
+  "/admin/maintenance",
+  "/admin/login",
+  "/login",
+  "/register",
+  "/shop",
+  "/catalog",
+  "/quote",
+  "/cart",
+  "/checkout",
+  "/account",
+  "/privacy-policy",
+  "/terms-and-conditions",
+  "/shipping-delivery",
+  "/returns-refunds",
+  "/cookie-policy",
+  "/accessibility",
+]);
+
+function isKnownFrontendPath(requestPath: string): boolean {
+  const base = basePath.replace(/\/+$/, "");
+  const rawPath = requestPath.split("?")[0].replace(/\/+$/, "") || "/";
+  const pathname = base && base !== "/" && rawPath.startsWith(base)
+    ? rawPath.slice(base.length) || "/"
+    : rawPath;
+  return (
+    STATIC_FRONTEND_PATHS.has(pathname) ||
+    /^\/(?:services|portfolio|catalog|review)\/[^/]+$/.test(pathname)
+  );
+}
+
+function frontendNotFoundStatusPlugin() {
+  const markUnknownHtmlRequests = (req: any, res: any, next: any) => {
+    const acceptsHtml = String(req.headers?.accept ?? "").includes("text/html");
+    const requestPath = req.url ?? "/";
+    const isUnknownHtml = acceptsHtml && !requestPath.startsWith("/api/") && !isKnownFrontendPath(requestPath);
+    if (isUnknownHtml) {
+      const originalEnd = res.end;
+      res.end = function (...args: any[]) {
+        res.statusCode = 404;
+        return originalEnd.apply(this, args);
+      };
+    }
+    next();
+  };
+
+  return {
+    name: "iron-transformation-frontend-404",
+    configureServer(server: any) {
+      server.middlewares.use(markUnknownHtmlRequests);
+    },
+    configurePreviewServer(server: any) {
+      server.middlewares.use(markUnknownHtmlRequests);
+    },
+  };
+}
+
 function seoHtmlPlugin() {
   let command: "build" | "serve" = "serve";
   let root = path.resolve(import.meta.dirname);
@@ -69,6 +143,7 @@ export default defineConfig({
   plugins: [
     react(),
     tailwindcss(),
+    frontendNotFoundStatusPlugin(),
     seoHtmlPlugin(),
     runtimeErrorOverlay(),
     ...(process.env.NODE_ENV !== 'production' &&

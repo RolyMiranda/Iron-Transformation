@@ -707,6 +707,9 @@ export default function ServiceLandingPage({
                       alt={heroProject.alt ?? heroProject.title}
                       className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.04]"
                       style={{ filter: "grayscale(15%)" }}
+                      width={1400}
+                      height={1000}
+                      decoding="async"
                       data-testid={`img-project-${heroProject.id}`}
                     />
                   </div>
@@ -748,6 +751,10 @@ export default function ServiceLandingPage({
                           alt={project.alt ?? project.title}
                           className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.04]"
                           style={{ filter: "grayscale(15%)" }}
+                          width={1000}
+                          height={800}
+                          loading="lazy"
+                          decoding="async"
                           data-testid={`img-project-${project.id}`}
                         />
                       </div>

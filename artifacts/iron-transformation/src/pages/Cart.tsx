@@ -57,7 +57,7 @@ export default function Cart() {
               <div key={item.id} className="flex gap-6 bg-card border border-border p-6">
                 {item.imageUrl ? (
                   <div className="w-24 h-24 shrink-0 overflow-hidden bg-secondary border border-border">
-                    <img src={item.imageUrl} alt={item.name} className="w-full h-full object-cover" />
+                    <img src={item.imageUrl} alt={`${item.name} product`} width={500} height={500} loading="lazy" decoding="async" className="w-full h-full object-cover" />
                   </div>
                 ) : (
                   <div className="w-24 h-24 shrink-0 bg-secondary border border-border flex items-center justify-center text-muted-foreground text-xs uppercase tracking-widest">

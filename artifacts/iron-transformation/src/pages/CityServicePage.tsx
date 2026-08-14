@@ -341,13 +341,13 @@ function CityServicePage() {
             </div>
             <div className="relative grid grid-cols-[1.35fr_0.65fr] gap-2 lg:min-h-[680px]">
               <div className="relative min-h-[500px] overflow-hidden" style={{ background: styles.soft }}>
-                {heroImage && <img src={heroImage.src} alt={`${city.name} custom ironwork`} className="h-full w-full object-cover grayscale-[8%]" fetchPriority="high" />}
+                {heroImage && <img src={heroImage.src} alt={`${heroImage.title} custom ironwork installed in ${city.name}`} className="h-full w-full object-cover grayscale-[8%]" width={1400} height={1000} decoding="async" fetchPriority="high" />}
                 <div className="absolute bottom-0 left-0 p-5 text-[10px] font-bold uppercase tracking-[0.18em] text-white" style={{ textShadow: "0 1px 12px #000" }}>{heroImage?.title}</div>
               </div>
               <div className="grid gap-2">
                 {heroSecondary.slice(0, 3).map((image) => (
                   <div key={image.id} className="relative min-h-[150px] overflow-hidden" style={{ background: styles.soft }}>
-                    <img src={image.src} alt={image.alt} className="h-full w-full object-cover" loading="lazy" />
+                    <img src={image.src} alt={image.alt} className="h-full w-full object-cover" width={800} height={1000} loading="lazy" decoding="async" />
                   </div>
                 ))}
               </div>
@@ -383,12 +383,12 @@ function CityServicePage() {
             </div>
             <div className="relative grid grid-cols-[1.3fr_0.7fr] gap-3">
               <div className="relative min-h-[550px] overflow-hidden border-[10px] border-double" style={{ borderColor: styles.accent, background: styles.soft }}>
-                {heroImage && <img src={heroImage.src} alt={`${city.name} custom ironwork`} className="h-full w-full object-cover" fetchPriority="high" />}
+                {heroImage && <img src={heroImage.src} alt={`${heroImage.title} custom ironwork installed in ${city.name}`} className="h-full w-full object-cover" width={1400} height={1000} decoding="async" fetchPriority="high" />}
               </div>
               <div className="flex flex-col justify-end gap-3 pb-8">
                 {heroSecondary.slice(0, 2).map((image) => (
                   <div key={image.id} className="aspect-[3/4] overflow-hidden" style={{ background: styles.soft }}>
-                    <img src={image.src} alt={image.alt} className="h-full w-full object-cover" loading="lazy" />
+                    <img src={image.src} alt={image.alt} className="h-full w-full object-cover" width={800} height={1000} loading="lazy" decoding="async" />
                   </div>
                 ))}
                 <span className="text-[10px] font-bold uppercase tracking-[0.18em]" style={{ color: styles.muted }}>{copy.accent}</span>
@@ -430,7 +430,7 @@ function CityServicePage() {
               <div className={`relative ${city.variant === "coastal" ? "lg:pl-10" : "lg:pb-2"}`}>
                 <div className={`grid gap-2 ${city.variant === "coastal" ? "grid-cols-[1.5fr_0.8fr]" : "grid-cols-[1.15fr_0.85fr]"}`}>
                   <div className="relative min-h-[500px] overflow-hidden" style={{ background: styles.soft }}>
-                    {heroImage && <img src={heroImage.src} alt={`${city.name} custom ironwork`} className="h-full w-full object-cover" fetchPriority="high" />}
+                    {heroImage && <img src={heroImage.src} alt={`${heroImage.title} custom ironwork installed in ${city.name}`} className="h-full w-full object-cover" width={1400} height={1000} decoding="async" fetchPriority="high" />}
                     <div className="absolute inset-x-0 bottom-0 p-5 text-[10px] font-bold uppercase tracking-[0.18em] text-white" style={{ background: "linear-gradient(transparent, rgba(0,0,0,.72))" }}>
                       {heroImage?.title}
                     </div>
@@ -438,7 +438,7 @@ function CityServicePage() {
                   <div className="grid gap-2">
                     {heroSecondary.slice(0, 2).map((image) => (
                       <div key={image.id} className="min-h-[245px] overflow-hidden" style={{ background: styles.soft }}>
-                        <img src={image.src} alt={image.alt} className="h-full w-full object-cover" loading="lazy" />
+                        <img src={image.src} alt={image.alt} className="h-full w-full object-cover" width={800} height={1000} loading="lazy" decoding="async" />
                       </div>
                     ))}
                     <div className="flex items-center justify-center p-5 text-center text-[10px] font-bold uppercase tracking-[0.18em]" style={{ background: styles.accent, color: "#fff" }}>
@@ -506,6 +506,7 @@ function CityServicePage() {
                   alt={`${image.alt} in ${city.name}`}
                   className="h-full w-full object-cover transition duration-700 group-hover:scale-105"
                   loading={index < 4 ? "eager" : "lazy"}
+                  decoding="async"
                   width={900}
                   height={900}
                 />
@@ -534,7 +535,7 @@ function CityServicePage() {
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-5">
             {serviceCards.map((service) => (
               <Link key={service.number} href={service.href} className="group relative min-h-[330px] overflow-hidden" style={{ background: styles.ink }} data-testid={`city-service-card-${service.collection}`}>
-                <img src={service.image} alt={`${isSpanish ? service.titleEs : service.title} in ${city.name}`} className="absolute inset-0 h-full w-full object-cover opacity-70 grayscale-[28%] transition duration-700 group-hover:scale-105 group-hover:opacity-95 group-hover:grayscale-0" loading="lazy" />
+                <img src={service.image} alt={`${isSpanish ? service.titleEs : service.title} for ${city.name} properties`} className="absolute inset-0 h-full w-full object-cover opacity-70 grayscale-[28%] transition duration-700 group-hover:scale-105 group-hover:opacity-95 group-hover:grayscale-0" width={800} height={1000} loading="lazy" decoding="async" />
                 <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/10 to-black/10" />
                 <div className="absolute left-4 right-4 top-4 flex items-center justify-between text-[10px] font-bold uppercase tracking-[0.2em] text-white">
                   <span>{service.number}</span><ArrowUpRight className="h-4 w-4" style={{ color: styles.accent }} />
