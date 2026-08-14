@@ -135,6 +135,20 @@ function toPublicProject(project: typeof portfolioTable.$inferSelect) {
   };
 }
 
+/**
+ * Compatibility bridge for the five legacy projects that predate the
+ * portfolio collection tables in production. This is deliberately keyed by
+ * the stored project slug, not inferred from a title or type, and is used only
+ * when that project has no persisted collection membership.
+ */
+const LEGACY_PROJECT_COLLECTIONS: Record<string, string[]> = {
+  "south-tampa-estate-gate": ["gates"],
+  "harbour-island-stair-railing": ["railings", "stairs"],
+  "clearwater-beach-balcony": ["railings"],
+  "sarasota-commercial-fence": ["fencing"],
+  "st-petersburg-historic-entry": ["railings"],
+};
+
 async function attachCollectionSlugs<T extends typeof portfolioTable.$inferSelect>(projects: T[]) {
   if (!projects.length) return projects.map((project) => ({ ...project, collectionSlugs: [] as string[] }));
   const projectIds = projects.map((project) => project.id);
@@ -158,9 +172,14 @@ async function attachCollectionSlugs<T extends typeof portfolioTable.$inferSelec
   }
   return projects.map((project) => ({
     ...project,
-    collectionSlugs: (byProject.get(project.id) ?? [])
-      .sort((a, b) => a.sortOrder - b.sortOrder || a.slug.localeCompare(b.slug))
-      .map((membership) => membership.slug),
+    collectionSlugs: (() => {
+      const persisted = (byProject.get(project.id) ?? [])
+        .sort((a, b) => a.sortOrder - b.sortOrder || a.slug.localeCompare(b.slug))
+        .map((membership) => membership.slug);
+      return persisted.length > 0
+        ? persisted
+        : LEGACY_PROJECT_COLLECTIONS[project.slug ?? ""] ?? [];
+    })(),
   }));
 }
 
