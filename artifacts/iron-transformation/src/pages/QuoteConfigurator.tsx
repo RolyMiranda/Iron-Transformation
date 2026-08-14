@@ -102,6 +102,7 @@ export default function QuoteConfigurator() {
   const [uploadedPhotos, setUploadedPhotos] = useState<{ name: string; url: string }[]>([]);
   const [smsStatus, setSmsStatus] = useState<"sent" | "failed" | null>(null);
   const [showHelp, setShowHelp] = useState(false);
+  const [contactValidation, setContactValidation] = useState(false);
 
   useEffect(() => {
     trackEvent("quote_started", pageSource ? { page_source: pageSource } : undefined);
@@ -183,6 +184,11 @@ export default function QuoteConfigurator() {
   const selectedFinish = FINISHES.find((item) => item.id === formData.finish) ?? FINISHES[0];
   const selectedContext = CONTEXTS.find((item) => item.id === contextId) ?? CONTEXTS[0];
   const progress = step === 1 ? "01 / 03" : step === 2 ? "02 / 03" : "03 / 03";
+  const contactReady =
+    Boolean(formData.customerName.trim()) &&
+    /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.customerEmail.trim()) &&
+    Boolean(formData.customerPhone.trim()) &&
+    /^\d{5}$/.test(formData.zipCode.trim());
 
   const updateForm = (field: keyof typeof formData, value: string) => {
     setFormData((previous) => ({ ...previous, [field]: value }));
@@ -210,7 +216,8 @@ export default function QuoteConfigurator() {
 
   const handleSubmit = (event: React.FormEvent) => {
     event.preventDefault();
-    if (!formData.customerName.trim() || !formData.customerEmail.trim() || !formData.customerPhone.trim() || !formData.zipCode.trim()) {
+    setContactValidation(true);
+    if (!contactReady) {
       setStep(3);
       return;
     }
@@ -363,7 +370,7 @@ export default function QuoteConfigurator() {
         </div>
       </div>
 
-      <form onSubmit={handleSubmit} className="mx-auto grid min-h-[calc(100vh-9rem)] max-w-[1640px] grid-cols-1 lg:grid-cols-[220px_minmax(0,1fr)_330px]">
+      <form onSubmit={handleSubmit} noValidate className="mx-auto grid min-h-[calc(100vh-9rem)] max-w-[1640px] grid-cols-1 lg:grid-cols-[220px_minmax(0,1fr)_330px]">
         <aside className="hidden border-r border-[#d8d0c2] bg-[#e9e3d8] px-8 py-12 lg:block">
           <div className="text-[9px] font-bold uppercase tracking-[0.24em] text-[#a07c5c]">{t("quote.brief_label")}</div>
           <h1 className="mt-5 max-w-[150px] font-display text-4xl font-bold leading-[0.92] tracking-[-0.06em]">{t("quote.brief_title")}</h1>
@@ -490,11 +497,14 @@ export default function QuoteConfigurator() {
                 <div className="flex items-center gap-3"><button type="button" onClick={() => updateForm("sections", String(Math.max(1, Number(formData.sections) - 1)))} className="flex h-8 w-8 items-center justify-center border border-[#c8bfb0] hover:bg-[#f5f1e9]" aria-label="Decrease quantity"><Minus className="h-3.5 w-3.5" /></button><span className="w-5 text-center font-mono text-sm font-bold">{formData.sections}</span><button type="button" onClick={() => updateForm("sections", String(Number(formData.sections) + 1))} className="flex h-8 w-8 items-center justify-center border border-[#c8bfb0] hover:bg-[#f5f1e9]" aria-label="Increase quantity"><Plus className="h-3.5 w-3.5" /></button></div>
               </div>
 
-               <div className="mt-8 grid gap-5 border-t border-[#d8d0c2] pt-8 sm:grid-cols-2 lg:grid-cols-3">
-                 <label className="block"><span className="mb-2 block text-[10px] font-bold uppercase tracking-[0.15em] text-muted-foreground">{t("quote.contact_phone")}</span><Input required type="tel" value={formData.customerPhone} onChange={(event) => updateForm("customerPhone", event.target.value)} placeholder="(813) 000-0000" className="h-12 rounded-none border-[#d8d0c2] bg-[#f5f1e9]" /></label>
+                <div className="mt-8 grid gap-5 border-t border-[#d8d0c2] pt-8 sm:grid-cols-2 lg:grid-cols-3">
+                  <label className="block"><span className="mb-2 block text-[10px] font-bold uppercase tracking-[0.15em] text-muted-foreground">{t("quote.contact_name")}</span><Input required value={formData.customerName} onChange={(event) => updateForm("customerName", event.target.value)} placeholder={t("quote.contact_name")} className="h-12 rounded-none border-[#d8d0c2] bg-[#f5f1e9]" /></label>
+                  <label className="block"><span className="mb-2 block text-[10px] font-bold uppercase tracking-[0.15em] text-muted-foreground">{t("quote.contact_email")}</span><Input required type="email" value={formData.customerEmail} onChange={(event) => updateForm("customerEmail", event.target.value)} placeholder={t("quote.contact_email")} className="h-12 rounded-none border-[#d8d0c2] bg-[#f5f1e9]" /></label>
+                  <label className="block"><span className="mb-2 block text-[10px] font-bold uppercase tracking-[0.15em] text-muted-foreground">{t("quote.contact_phone")}</span><Input required type="tel" value={formData.customerPhone} onChange={(event) => updateForm("customerPhone", event.target.value)} placeholder="(813) 000-0000" className="h-12 rounded-none border-[#d8d0c2] bg-[#f5f1e9]" /></label>
                 <label className="block"><span className="mb-2 block text-[10px] font-bold uppercase tracking-[0.15em] text-muted-foreground">{t("quote.contact_city")}</span><Input value={formData.city} onChange={(event) => updateForm("city", event.target.value)} placeholder={t("quote.contact_city_ph")} className="h-12 rounded-none border-[#d8d0c2] bg-[#f5f1e9]" /></label>
                  <label className="block"><span className="mb-2 block text-[10px] font-bold uppercase tracking-[0.15em] text-muted-foreground">{t("quote.contact_zip")}</span><Input required inputMode="numeric" pattern="[0-9]{5}" maxLength={5} value={formData.zipCode} onChange={(event) => updateForm("zipCode", event.target.value.replace(/\D/g, "").slice(0, 5))} placeholder="33755" className="h-12 rounded-none border-[#d8d0c2] bg-[#f5f1e9]" /></label>
               </div>
+                {contactValidation && !contactReady && <p className="mt-4 text-xs font-semibold text-destructive">{t("quote.contact_required")}</p>}
 
               <div className="mt-8">
                 <label className="mb-3 block text-[10px] font-bold uppercase tracking-[0.15em] text-muted-foreground">{t("quote.photos_label")} <span className="font-normal normal-case tracking-normal text-muted-foreground/70">{t("quote.photos_hint")}</span></label>
@@ -515,7 +525,7 @@ export default function QuoteConfigurator() {
             {step < 3 ? (
               <button type="button" onClick={() => setStep((current) => Math.min(3, current + 1))} disabled={!canAdvance} className="flex items-center gap-3 bg-foreground px-6 py-3.5 text-[10px] font-bold uppercase tracking-[0.17em] text-background transition-colors hover:bg-foreground/90 disabled:cursor-not-allowed disabled:opacity-40">{t("quote.btn_next")} <ArrowRight className="h-4 w-4" /></button>
             ) : (
-              <button type="submit" disabled={createQuote.isPending || !formData.customerName.trim() || !formData.customerEmail.trim() || !formData.customerPhone.trim() || !formData.zipCode.trim()} className="flex items-center gap-3 bg-primary px-6 py-3.5 text-[10px] font-bold uppercase tracking-[0.17em] text-primary-foreground transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-40">{createQuote.isPending ? t("quote.sending") : t("quote.btn_submit")} <ArrowRight className="h-4 w-4" /></button>
+              <button type="submit" disabled={createQuote.isPending} className="flex items-center gap-3 bg-primary px-6 py-3.5 text-[10px] font-bold uppercase tracking-[0.17em] text-primary-foreground transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-40">{createQuote.isPending ? t("quote.sending") : t("quote.btn_submit")} <ArrowRight className="h-4 w-4" /></button>
             )}
           </div>
           {createQuote.isError && <p className="mt-4 text-right text-xs text-destructive">{t("quote.submit_error")}</p>}
@@ -536,16 +546,16 @@ export default function QuoteConfigurator() {
             </div>
              <div className="mt-auto pt-10">
               <div className="mb-4 text-[10px] font-bold uppercase tracking-[0.18em] text-[#df9353]">{t("quote.send_to_studio")}</div>
-              <div className="space-y-2">
-                <Input required aria-label={t("quote.contact_name")} value={formData.customerName} onChange={(event) => updateForm("customerName", event.target.value)} placeholder={t("quote.contact_name")} className="h-11 rounded-none border-[#4b4d45] bg-[#31332e] text-[#f3eee4] placeholder:text-[#85847a] focus-visible:ring-[#df9353]" />
-                 <Input required type="email" aria-label={t("quote.contact_email")} value={formData.customerEmail} onChange={(event) => updateForm("customerEmail", event.target.value)} placeholder={t("quote.contact_email")} className="h-11 rounded-none border-[#4b4d45] bg-[#31332e] text-[#f3eee4] placeholder:text-[#85847a] focus-visible:ring-[#df9353]" />
-                 <Input required type="tel" aria-label={t("quote.contact_phone")} value={formData.customerPhone} onChange={(event) => updateForm("customerPhone", event.target.value)} placeholder={t("quote.contact_phone")} className="h-11 rounded-none border-[#4b4d45] bg-[#31332e] text-[#f3eee4] placeholder:text-[#85847a] focus-visible:ring-[#df9353]" />
-                 <Input required inputMode="numeric" pattern="[0-9]{5}" maxLength={5} aria-label={t("quote.contact_zip")} value={formData.zipCode} onChange={(event) => updateForm("zipCode", event.target.value.replace(/\D/g, "").slice(0, 5))} placeholder={t("quote.contact_zip")} className="h-11 rounded-none border-[#4b4d45] bg-[#31332e] text-[#f3eee4] placeholder:text-[#85847a] focus-visible:ring-[#df9353]" />
-              </div>
+               <div className="border border-[#484a42] bg-[#31332e] p-4 text-xs leading-5 text-[#aaa89e]">
+                 <div className="mb-2 text-[9px] font-bold uppercase tracking-[0.16em] text-[#df9353]">{t("quote.contact_details_label")}</div>
+                 <div className="text-[#f3eee4]">{formData.customerName || t("quote.contact_name")}</div>
+                 <div>{formData.customerEmail || t("quote.contact_email")}</div>
+                 <div>{formData.customerPhone || t("quote.contact_phone")} · {formData.zipCode || t("quote.contact_zip")}</div>
+               </div>
               {step < 3 ? (
                 <button type="button" onClick={() => setStep(3)} className="mt-3 flex h-12 w-full items-center justify-center gap-2 bg-primary text-[10px] font-bold uppercase tracking-[0.16em] text-primary-foreground transition-colors hover:bg-primary/90"><Ruler className="h-4 w-4" /> {t("quote.continue_to_context")}</button>
               ) : (
-                 <button type="submit" disabled={createQuote.isPending || !formData.customerName.trim() || !formData.customerEmail.trim() || !formData.customerPhone.trim() || !formData.zipCode.trim()} className="mt-3 flex h-12 w-full items-center justify-center gap-2 bg-primary text-[10px] font-bold uppercase tracking-[0.16em] text-primary-foreground transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50"><Ruler className="h-4 w-4" /> {createQuote.isPending ? t("quote.sending") : t("quote.request_next_step")}</button>
+                  <button type="submit" disabled={createQuote.isPending} className="mt-3 flex h-12 w-full items-center justify-center gap-2 bg-primary text-[10px] font-bold uppercase tracking-[0.16em] text-primary-foreground transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50"><Ruler className="h-4 w-4" /> {createQuote.isPending ? t("quote.sending") : t("quote.request_next_step")}</button>
               )}
               <p className="mt-3 text-[9px] leading-4 text-[#85847a]">{t("quote.no_sales_sequence")}</p>
             </div>

@@ -531,6 +531,8 @@
     "contact_city": "Ciudad de Instalación",
     "contact_city_ph": "Tampa, Clearwater, St. Pete…",
     "contact_zip": "Código Postal *",
+    "contact_required": "Escribe tu nombre completo, un email válido, teléfono y un código postal de 5 dígitos.",
+    "contact_details_label": "Datos de contacto",
     "contact_method": "¿Cómo prefiere que te contactemos? *",
     "contact_call": "Llamada Telefónica",
     "contact_call_desc": "Nuestro equipo te llama directamente",

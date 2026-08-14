@@ -532,6 +532,8 @@
     "contact_city": "Installation City",
     "contact_city_ph": "Tampa, Clearwater, St. Pete…",
     "contact_zip": "ZIP Code *",
+    "contact_required": "Please enter your full name, a valid email, phone number, and 5-digit ZIP code.",
+    "contact_details_label": "Contact details",
     "contact_method": "How would you like us to reach you? *",
     "contact_call": "Phone Call",
     "contact_call_desc": "Our team calls you directly",
