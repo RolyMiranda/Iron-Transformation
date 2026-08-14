@@ -9,6 +9,14 @@ interface ImagePreviewProps {
   onTriggerClick?: (event: React.MouseEvent<HTMLButtonElement>) => void;
 }
 
+function normalizeImageSrc(src: string): string {
+  if (/^(?:https?:|data:|blob:)/i.test(src)) return src;
+  if (src.startsWith("/")) return src;
+  if (src.startsWith("objects/")) return `/api/storage/${src}`;
+  if (src.startsWith("images/")) return `/${src}`;
+  return src;
+}
+
 export function ImagePreview({
   src,
   alt,
@@ -16,6 +24,8 @@ export function ImagePreview({
   imageClassName,
   onTriggerClick,
 }: ImagePreviewProps) {
+  const normalizedSrc = normalizeImageSrc(src);
+
   return (
     <Dialog>
       <DialogTrigger asChild>
@@ -26,7 +36,7 @@ export function ImagePreview({
           aria-label={`Open larger preview of ${alt}`}
         >
           <img
-            src={src}
+            src={normalizedSrc}
             alt={alt}
             className={cn("h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.02]", imageClassName)}
             width={1200}
@@ -39,7 +49,7 @@ export function ImagePreview({
       <DialogContent className="max-w-[min(96vw,1200px)] border-white/15 bg-black/95 p-3 sm:rounded-none">
         <DialogTitle className="sr-only">{alt}</DialogTitle>
         <div className="flex max-h-[85vh] items-center justify-center overflow-hidden">
-          <img src={src} alt={alt} width={1600} height={1200} decoding="async" className="max-h-[82vh] w-auto max-w-full object-contain" />
+          <img src={normalizedSrc} alt={alt} width={1600} height={1200} decoding="async" className="max-h-[82vh] w-auto max-w-full object-contain" />
         </div>
       </DialogContent>
     </Dialog>
