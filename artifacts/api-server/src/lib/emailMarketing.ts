@@ -2,6 +2,7 @@ import nodemailer from "nodemailer";
 import { createHmac } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { db, systemSettingsTable } from "@workspace/db";
+import { ReplitConnectors } from "@replit/connectors-sdk";
 
 type EmailConfig = {
   provider: "resend" | "smtp";
@@ -36,7 +37,7 @@ export async function getEmailConfig(): Promise<EmailConfig> {
   ];
   const values = Object.fromEntries(await Promise.all(keys.map(async (key) => [key, await getSetting(key)])));
   return {
-    provider: values.email_provider === "resend" ? "resend" : "smtp",
+    provider: values.email_provider === "smtp" ? "smtp" : "resend",
     resendApiKey: values.email_resend_api_key ?? "",
     host: values.email_smtp_host ?? "",
     port: Number(values.email_smtp_port ?? 587),
@@ -54,7 +55,8 @@ export async function getEmailConfig(): Promise<EmailConfig> {
 
 export function emailConfigReady(config: EmailConfig): boolean {
   if (config.provider === "resend") {
-    return Boolean(config.resendApiKey && config.fromName && config.fromAddress);
+    // Resend credentials are supplied by the connected Replit integration.
+    return Boolean(config.fromName && config.fromAddress);
   }
   return Boolean(config.host && config.port > 0 && config.user && config.password && config.fromName && config.fromAddress);
 }
@@ -91,13 +93,11 @@ export async function sendMarketingEmail(input: {
 }) {
   const config = await getEmailConfig();
   if (config.provider === "resend") {
-    if (!emailConfigReady(config)) throw new Error("Complete Resend API and sender configuration before sending email.");
-    const response = await fetch("https://api.resend.com/emails", {
+    if (!emailConfigReady(config)) throw new Error("Configure a verified Resend sender address before sending email.");
+    const connectors = new ReplitConnectors();
+    const response = await connectors.proxy("resend", "/emails", {
       method: "POST",
-      headers: {
-        Authorization: `Bearer ${config.resendApiKey}`,
-        "Content-Type": "application/json",
-      },
+      headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         from: `${config.fromName} <${config.fromAddress}>`,
         to: [input.to],
@@ -106,11 +106,10 @@ export async function sendMarketingEmail(input: {
         html: input.html,
         text: input.text || undefined,
       }),
-      signal: AbortSignal.timeout(20_000),
     });
     const payload = await response.json().catch(() => ({})) as { id?: string; message?: string; name?: string };
     if (!response.ok || !payload.id) {
-      throw new Error(payload.message || payload.name || `Resend request failed (${response.status}).`);
+      throw new Error(payload.message || payload.name || `Resend connector request failed (${response.status}).`);
     }
     return { messageId: payload.id };
   }

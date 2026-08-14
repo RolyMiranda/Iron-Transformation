@@ -48,12 +48,11 @@ export default function AdminEmailMarketing() {
   const [contactOpen, setContactOpen] = useState(false);
   const [campaignForm, setCampaignForm] = useState(emptyCampaign);
   const [smtp, setSmtp] = useState({
-    provider: "smtp", host: "smtpout.secureserver.net", port: "465",
+    provider: "resend", host: "smtpout.secureserver.net", port: "465",
     secure: true, user: "", password: "", fromName: "Iron Transformation",
     fromAddress: "", replyTo: "", domain: "",
     businessAddress: "", siteUrl: "",
   });
-  const [resendApiKey, setResendApiKey] = useState("");
   const [smtpSaving, setSmtpSaving] = useState(false);
   const [testTo, setTestTo] = useState("");
   const [testing, setTesting] = useState(false);
@@ -71,7 +70,7 @@ export default function AdminEmailMarketing() {
       setData(overview);
       setSmtp((current) => ({
         ...current,
-        provider: byKey.email_provider === "resend" ? "resend" : "smtp",
+         provider: byKey.email_provider ? (byKey.email_provider === "resend" ? "resend" : "smtp") : "resend",
         host: byKey.email_smtp_host || current.host,
         port: byKey.email_smtp_port || current.port,
         secure: byKey.email_smtp_secure ? byKey.email_smtp_secure === "true" : current.secure,
@@ -105,9 +104,7 @@ export default function AdminEmailMarketing() {
         email_business_address: smtp.businessAddress, email_site_url: smtp.siteUrl,
       };
       if (smtp.password) body.email_smtp_password = smtp.password;
-      if (resendApiKey) body.email_resend_api_key = resendApiKey;
       await requestJSON("/api/connections/settings", { method: "PATCH", body: JSON.stringify(body) });
-      setResendApiKey("");
       toast({ title: `${smtp.provider === "resend" ? "Resend" : "SMTP"} settings saved`, description: "Send a test email to verify the connection." });
       await load();
     } catch (error) { toast({ title: "Could not save email settings", description: error instanceof Error ? error.message : "Try again.", variant: "destructive" }); }
@@ -222,10 +219,10 @@ export default function AdminEmailMarketing() {
       </section>
 
       <section className="bg-card border border-border p-6 space-y-5">
-        <div className="flex items-center justify-between gap-4"><div><h2 className="font-bold uppercase tracking-widest text-sm">Email provider setup</h2><p className="text-sm text-muted-foreground mt-1">{smtp.provider === "resend" ? "Manual Resend connection using the Resend API. Verify your sending domain in Resend before testing." : "GoDaddy Professional Email commonly uses smtpout.secureserver.net. Confirm the exact host in your GoDaddy plan."}</p></div><span className={`text-xs uppercase tracking-widest font-bold ${data.email.confirmed ? "text-green-600" : "text-amber-600"}`}>{data.email.confirmed ? "Verified" : "Not verified"}</span></div>
+         <div className="flex items-center justify-between gap-4"><div><h2 className="font-bold uppercase tracking-widest text-sm">Email provider setup</h2><p className="text-sm text-muted-foreground mt-1">{smtp.provider === "resend" ? "Resend is connected through Replit. Verify your sending domain in Resend and use that address as the sender." : "GoDaddy Professional Email commonly uses smtpout.secureserver.net. Confirm the exact host in your GoDaddy plan."}</p></div><span className={`text-xs uppercase tracking-widest font-bold ${data.email.confirmed ? "text-green-600" : "text-amber-600"}`}>{data.email.confirmed ? "Verified" : "Not verified"}</span></div>
         <form onSubmit={saveSmtp} className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
           <Field label="Provider"><select value={smtp.provider} onChange={e => setSmtp({ ...smtp, provider: e.target.value as "resend" | "smtp" })} className="h-9 w-full border border-input bg-background px-3 text-sm"><option value="resend">Resend API</option><option value="smtp">GoDaddy SMTP</option></select></Field>
-          {smtp.provider === "resend" ? <Field label="Resend API key"><Input type="password" value={resendApiKey} onChange={e => setResendApiKey(e.target.value)} className="rounded-none" placeholder="Leave blank to keep saved key" /></Field> : <><Field label="SMTP host"><Input value={smtp.host} onChange={e => setSmtp({ ...smtp, host: e.target.value })} className="rounded-none" /></Field>
+           {smtp.provider === "resend" ? <div className="rounded-none border border-green-500/30 bg-green-500/5 p-3 text-xs text-muted-foreground"><strong className="text-green-700">Resend connected.</strong><br />The Replit connection supplies the API credential securely. Enter a sender address verified in Resend below.</div> : <><Field label="SMTP host"><Input value={smtp.host} onChange={e => setSmtp({ ...smtp, host: e.target.value })} className="rounded-none" /></Field>
           <Field label="Port"><Input value={smtp.port} onChange={e => setSmtp({ ...smtp, port: e.target.value })} className="rounded-none" inputMode="numeric" /></Field>
           <Field label="SMTP username"><Input type="email" value={smtp.user} onChange={e => setSmtp({ ...smtp, user: e.target.value })} className="rounded-none" placeholder="hello@yourdomain.com" /></Field>
           <Field label="SMTP password"><Input type="password" value={smtp.password} onChange={e => setSmtp({ ...smtp, password: e.target.value })} className="rounded-none" placeholder="Leave blank to keep saved password" /></Field></>}
