@@ -1,0 +1,201 @@
+1. Hacer los H1 más claros para Google
+Actualmente algunos titulares son muy editoriales, por ejemplo:
+
+“Custom iron gates, built to welcome.”
+
+Es buen copy de marca, pero no comunica completamente el servicio ni la ubicación.
+
+Mantendría el estilo editorial, pero añadiría inmediatamente un subtítulo SEO visible:
+
+Custom Iron Gates in Tampa Bay and Throughout Florida
+
+Ejemplo para /gates:
+
+H1: Custom Iron Gates for Florida Properties
+Intro:
+Custom driveway, pedestrian, courtyard, and automated iron gates
+designed, fabricated, and installed across Tampa Bay and Florida.
+
+Cada página debería mencionar claramente:
+
+Servicio
+Tipo de cliente o propiedad
+Florida o la ciudad correspondiente
+Beneficio principal
+2. Crear una estructura de contenido más completa en cada servicio
+Cada landing debería tener secciones diferentes y útiles, no solo texto parecido cambiando el nombre del servicio.
+
+Para /gates:
+
+Custom driveway gates
+Pedestrian and garden gates
+Automated gate systems
+Materials and protective finishes
+Design and installation process
+Typical project considerations
+Recent gate projects
+Service areas
+FAQ específica de gates
+Para /stairs:
+
+Interior stair railings
+Curved and spiral railings
+Handrail safety and comfort
+Wood, tile, and stone coordination
+Measuring an existing staircase
+Staircase project examples
+FAQ específica de escaleras
+Lo importante es que cada página responda las preguntas reales del cliente y no solo repita palabras clave.
+
+3. Mejorar las páginas de ciudad sin eliminar ninguna
+Mantendría indexables las 21 ciudades, como decidiste, pero cada una debería incluir contenido local diferente:
+
+Custom Iron Gates, Doors & Railings in Miami, Florida
+
+Cada página debería tener:
+
+Contexto de la ciudad
+Tipos de propiedades comunes
+Condiciones locales relevantes
+Servicios más solicitados
+Proceso de trabajo en esa zona
+CTA específico
+Enlaces a los servicios relacionados
+Galería honesta
+Por ejemplo:
+
+Clearwater: humedad, salitre, propiedades costeras
+Tampa: entradas residenciales, comunidades y proyectos de renovación
+Miami: arquitectura contemporánea, propiedades de lujo y acabados
+Orlando: nuevas construcciones, entradas y perímetros residenciales
+Sin afirmar que un proyecto se realizó allí si no existe esa relación en los datos.
+
+4. Convertir cada proyecto en un verdadero caso de estudio
+Las páginas como:
+
+/portfolio/south-tampa-estate-gate
+
+deberían mostrar una estructura completa:
+
+Nombre del proyecto
+Ciudad
+Tipo de trabajo
+Material
+Estilo
+Imagen principal
+Descripción
+Problema o necesidad del cliente
+Solución aplicada
+Acabado y detalles técnicos
+Galería before/after
+Enlace al servicio relacionado
+CTA para solicitar algo similar
+Esto ayuda mucho más que una simple tarjeta con una foto y un título.
+
+Las cinco fichas de portfolio ya tienen el prerender SEO preparado en el workspace; falta republicarlas para que la versión corregida quede pública.
+
+5. Crear un hub de áreas de servicio
+Añadiría una página:
+
+/services
+
+con enlaces a las 21 ciudades.
+
+También incluiría:
+
+/services en el sitemap
+Breadcrumbs
+Enlaces desde el footer
+Enlaces desde las landings de servicios
+Enlaces desde cada página de ciudad
+Esto facilita que Google descubra todas las ciudades sin depender únicamente del sitemap.
+
+6. Mejorar los enlaces internos
+Cada página debería enlazar de forma natural a otras páginas relevantes.
+
+Ejemplos:
+
+Gates → Fencing, Iron Doors, Service Areas
+Iron Doors → Gates, Railings, Portfolio
+Stairs → Railings, Portfolio, Quote
+City pages → servicios relevantes y otras ciudades cercanas
+Portfolio projects → servicio relacionado y formulario de cotización
+Usaría textos descriptivos como:
+
+Explore custom iron driveway gates
+
+en lugar de enlaces genéricos como:
+
+Learn more
+
+7. Mejorar imágenes para SEO y velocidad
+Cada imagen importante debería tener:
+
+Nombre de archivo descriptivo
+alt específico
+width y height
+loading="lazy" debajo del primer bloque
+Formato WebP o AVIF
+Compresión adecuada
+Caption cuando aporte contexto
+Ejemplo:
+
+<img
+  src="/images/south-tampa-estate-gate.webp"
+  alt="Custom double iron driveway gate in South Tampa"
+  width="1200"
+  height="900"
+/>
+
+La imagen principal del primer bloque no debería cargarse con lazy loading porque puede afectar el LCP.
+
+8. Crear URLs SEO para español
+Actualmente el contenido bilingüe cambia principalmente dentro de la aplicación. Para posicionar también búsquedas en español, lo ideal sería tener URLs separadas:
+
+/es/
+ /es/portones-de-hierro
+ /es/puertas-de-hierro
+ /es/barandales
+ /es/servicios/tampa
+
+y añadir:
+
+<link rel="alternate" hreflang="en" ...>
+<link rel="alternate" hreflang="es" ...>
+<link rel="alternate" hreflang="x-default" ...>
+
+Esto sería una de las mejoras SEO más importantes a medio plazo.
+
+9. Añadir señales de confianza visibles
+Dentro de las páginas añadiría:
+
+Teléfono y SMS visibles
+Dirección de Clearwater
+Horarios
+Años de experiencia
+Zonas atendidas
+Materiales y acabados
+Fotos reales del trabajo
+Testimonios verificables
+Información de garantía, instalación y mantenimiento
+Licencias o seguros, si corresponde
+Google y los usuarios necesitan comprobar que no es solo una página generada para una ciudad.
+
+10. Reducir el peso de JavaScript
+El build todavía genera un bundle principal de aproximadamente 1.3 MB. Para mejorar velocidad y Core Web Vitals:
+
+Dividir páginas pesadas con dynamic import
+Cargar el mapa solo cuando entra en pantalla
+Cargar el checkout solo en sus rutas
+Cargar galerías y paneles administrativos de forma diferida
+Reducir dependencias que llegan al Home
+Priorizar el contenido visible sobre animaciones
+Mi prioridad concreta
+Yo haría primero estas cinco cosas:
+
+Añadir el hub /services.
+Mejorar H1, intro y estructura de las cinco páginas de servicio.
+Terminar las cinco páginas de portfolio como casos de estudio.
+Crear enlaces internos claros entre servicios, ciudades y proyectos.
+Republicar y comprobar cada URL en Search Console.
+No cambiaría la decisión de mantener todas las ciudades de Florida indexables. La estrategia correcta es conservarlas y aumentar la calidad, diferenciación, enlaces internos y evidencia real de cada landing.

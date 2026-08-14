@@ -51,6 +51,7 @@ import Help from '@/pages/Help';
 import TrackOrder from '@/pages/TrackOrder';
 import LegalPage from '@/pages/LegalPage';
 import ServiceLandingRoute from '@/pages/ServiceLandingRoute';
+import ServicesHub from '@/pages/ServicesHub';
 import ShopAvailabilityGate from '@/components/ShopAvailabilityGate';
 import BrandLoader from '@/components/BrandLoader';
 import CookieConsent from '@/components/CookieConsent';
@@ -180,6 +181,9 @@ function Router() {
       </Route>
       <Route path="/iron-doors">
         {() => <LayoutWrapper path="/iron-doors"><ServiceLandingRoute /></LayoutWrapper>}
+      </Route>
+      <Route path="/services">
+        {() => <LayoutWrapper path="/services"><ServicesHub /></LayoutWrapper>}
       </Route>
       <Route path="/portfolio">
         {() => <LayoutWrapper path="/portfolio"><Portfolio /></LayoutWrapper>}

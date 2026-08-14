@@ -1,6 +1,7 @@
 import { useMemo, useState, type FormEvent } from "react";
 import { Link } from "wouter";
 import { useTranslation } from "react-i18next";
+import { CITY_DATA } from "@/lib/cityLandingData";
 import {
   ArrowRight,
   ArrowUpRight,
@@ -124,16 +125,7 @@ const FALLBACK_PROCESS: ServiceProcessStep[] = [
   },
 ];
 
-const FALLBACK_AREAS = [
-  "Clearwater",
-  "Tampa",
-  "St. Petersburg",
-  "Sarasota",
-  "Orlando",
-  "Fort Myers",
-  "Naples",
-  "Miami",
-];
+const FALLBACK_AREAS = Object.values(CITY_DATA).map((city) => city.name);
 
 export default function ServiceLandingPage({
   config,
@@ -445,6 +437,11 @@ export default function ServiceLandingPage({
                   src={heroProject.imageUrl}
                   alt={heroProject.alt ?? heroProject.title}
                   className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.04]"
+                  width={1400}
+                  height={1000}
+                  loading="eager"
+                  fetchPriority="high"
+                  decoding="async"
                   data-testid={`img-service-hero-${heroProject.id}`}
                 />
                 {/* caption overlay */}
@@ -985,16 +982,19 @@ export default function ServiceLandingPage({
                 {labels.territoryMarker}
               </div>
               <div className="flex flex-wrap gap-2">
-                {areas.map((area) => (
-                  <span
+                {areas.map((area) => {
+                  const citySlug = area.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+                  return (
+                  <Link
                     key={area}
+                    href={`/services/${citySlug}`}
                     className="border px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.12em] transition-colors hover:border-[#c87c3e]"
                     style={{ borderColor: "#d7d0c4", color: "#68645d" }}
                     data-testid={`area-service-${area.toLowerCase().replace(/\W+/g, "-")}`}
                   >
                     {area}
-                  </span>
-                ))}
+                  </Link>
+                )})}
               </div>
               <p className="mt-4 text-[11px]" style={{ color: "#68645d" }}>
                 {labels.areaNote}

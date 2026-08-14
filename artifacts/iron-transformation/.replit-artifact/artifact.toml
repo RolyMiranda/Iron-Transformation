@@ -450,6 +450,14 @@ from = "/portfolio/st-petersburg-historic-entry/"
 to = "/portfolio/st-petersburg-historic-entry/index.html"
 
 [[services.production.rewrites]]
+from = "/services"
+to = "/services/index.html"
+
+[[services.production.rewrites]]
+from = "/services/"
+to = "/services/index.html"
+
+[[services.production.rewrites]]
 from = "/*"
 to = "/index.html"
 

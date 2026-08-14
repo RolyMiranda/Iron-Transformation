@@ -450,6 +450,7 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
                 <li><Link href="/" className="hover:text-primary transition-colors">{t("nav.home")}</Link></li>
                 <li><Link href="/about" className="hover:text-primary transition-colors">{t("nav.about")}</Link></li>
                 <li><Link href="/portfolio" className="hover:text-primary transition-colors">{t("nav.projects")}</Link></li>
+                <li><Link href="/services" className="hover:text-primary transition-colors">Service areas</Link></li>
                 {shopEnabled && <li><Link href="/shop" className="hover:text-primary transition-colors">{t("nav.shop")}</Link></li>}
                 <li><Link href="/gates" className="hover:text-primary transition-colors">{t("nav.services_gates")}</Link></li>
                 <li><Link href="/fencing" className="hover:text-primary transition-colors">{t("nav.services_fencing")}</Link></li>
