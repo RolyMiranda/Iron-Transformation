@@ -31,12 +31,12 @@ const styleModern = "/images/railing-exterior-aluminum.jpg";
 const styleClassic = "/images/railing-classic-01.webp";
 const styleMediterranean = "/images/railing-ornamental-01.jpg";
 const quoteProjectImages = {
-  gate: "/images/quote/quote-gate.jpg",
+  gate: "/images/gate-hero-verified.jpg",
   railing: "/images/quote/quote-railing.jpg",
-  door: "/images/quote/quote-door.jpg",
-  fence: "/images/quote/quote-fence.jpg",
-  stairs: "/images/quote/quote-stairs.jpg",
-  ornament: "/images/quote/quote-ornament.jpg",
+  door: "/images/door-hero-verified.jpg",
+  fence: "/images/fence-hero-verified.jpeg",
+  balcony: "/images/railing-detail-01.jpg",
+  ornament: "/images/railing-ornamental-01.jpg",
 };
 
 type ContactPreference = "call" | "email";
@@ -137,11 +137,11 @@ export default function QuoteConfigurator() {
       image: quoteProjectImages.fence,
     },
     {
-      id: "stairs",
+      id: "balcony",
       number: "05",
       title: t("quote.type_balcony"),
       note: t("quote.project_stairs_note"),
-      image: quoteProjectImages.stairs,
+      image: quoteProjectImages.balcony,
     },
     {
       id: "ornament",
