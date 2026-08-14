@@ -1,18 +1,26 @@
+import { useEffect, useState } from "react";
 import { Link, useLocation } from "wouter";
 import { useCart } from "@/context/CartContext";
 import { Button } from "@/components/ui/button";
 import { ArrowRight, ArrowLeft, Trash2, Plus, Minus, ShoppingCart } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useSEO } from "@/hooks/useSEO";
+import { getManagedImageAlts } from "@/lib/imageAlt";
 
 export default function Cart() {
   useSEO({ title: "Shopping Cart", noindex: true });
   const { items, removeItem, updateQty, subtotal, clearCart } = useCart();
   const [, setLocation] = useLocation();
   const { t } = useTranslation();
+  const [managedImageAlts, setManagedImageAlts] = useState<Record<string, string>>({});
 
   const tax = subtotal * 0.07;
   const total = subtotal + tax;
+
+  useEffect(() => {
+    const imageUrls = [...new Set(items.map((item) => item.imageUrl).filter((url): url is string => Boolean(url)))];
+    void getManagedImageAlts(imageUrls).then(setManagedImageAlts);
+  }, [items]);
 
   if (items.length === 0) {
     return (
@@ -57,7 +65,7 @@ export default function Cart() {
               <div key={item.id} className="flex gap-6 bg-card border border-border p-6">
                 {item.imageUrl ? (
                   <div className="w-24 h-24 shrink-0 overflow-hidden bg-secondary border border-border">
-                    <img src={item.imageUrl} alt={`${item.name} product`} width={500} height={500} loading="lazy" decoding="async" className="w-full h-full object-cover" />
+                    <img src={item.imageUrl} alt={managedImageAlts[item.imageUrl] ?? `${item.name} product`} width={500} height={500} loading="lazy" decoding="async" className="w-full h-full object-cover" />
                   </div>
                 ) : (
                   <div className="w-24 h-24 shrink-0 bg-secondary border border-border flex items-center justify-center text-muted-foreground text-xs uppercase tracking-widest">

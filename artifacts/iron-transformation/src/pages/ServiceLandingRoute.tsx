@@ -17,6 +17,7 @@ import ServiceLandingPage, {
 } from "@/components/ServiceLandingPage";
 import { useSEO } from "@/hooks/useSEO";
 import { localizedText } from "@/lib/localizedText";
+import { getManagedImageAlt } from "@/lib/imageAlt";
 import { newestPortfolioFirst } from "@/lib/portfolioOrdering";
 import { projectPath } from "@/lib/seoPaths";
 
@@ -303,25 +304,47 @@ function ServiceLandingRoute() {
     : baseConfig;
   const { data: portfolio = [] } = useListPortfolio();
   const createQuote = useCreateQuote();
+  const [managedImageAlts, setManagedImageAlts] = useState<Record<string, string>>({});
+
+  useEffect(() => {
+    let active = true;
+    const imageUrls = portfolio
+      .filter((project) => project.collectionSlugs?.includes(config.slug))
+      .map((project) => project.afterImages?.[0] ?? project.beforeImages?.[0])
+      .filter((url): url is string => Boolean(url));
+
+    void Promise.all(imageUrls.map(async (url) => [url, await getManagedImageAlt(url)] as const))
+      .then((entries) => {
+        if (!active) return;
+        setManagedImageAlts(Object.fromEntries(entries.filter((entry): entry is [string, string] => Boolean(entry[1]))));
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [config.slug, portfolio]);
 
   const projects = useMemo<ServiceProject[]>(() => {
     const matches = portfolio.filter((project) => project.collectionSlugs?.includes(config.slug));
     const orderedMatches = config.slug === "stairs" ? newestPortfolioFirst(matches) : matches;
     return orderedMatches
-      .map((project, index) => ({
-        id: project.id,
-        title: project.title,
-        href: projectPath(project),
-        imageUrl: project.afterImages?.[0] ?? project.beforeImages?.[0] ?? "",
-        alt: `${project.title} custom ${config.slug.replace("-", " ")}`,
-        location: project.city === "Multiple Florida locations" ? undefined : project.city,
-        type: project.type,
-        description: localizedText(project.description, spanish ? "es" : "en") || undefined,
-        featured: index === 0,
-        isReference: false,
-      }))
+      .map((project, index) => {
+        const imageUrl = project.afterImages?.[0] ?? project.beforeImages?.[0] ?? "";
+        return {
+          id: project.id,
+          title: project.title,
+          href: projectPath(project),
+          imageUrl,
+          alt: managedImageAlts[imageUrl] ?? `${project.title} custom ${config.slug.replace("-", " ")}`,
+          location: project.city === "Multiple Florida locations" ? undefined : project.city,
+          type: project.type,
+          description: localizedText(project.description, spanish ? "es" : "en") || undefined,
+          featured: index === 0,
+          isReference: false,
+        };
+      })
       .filter((project) => project.imageUrl);
-  }, [config.portfolioHref, config.slug, portfolio, spanish]);
+  }, [config.portfolioHref, config.slug, managedImageAlts, portfolio, spanish]);
 
   useSEO({
     title: config.seoTitle,

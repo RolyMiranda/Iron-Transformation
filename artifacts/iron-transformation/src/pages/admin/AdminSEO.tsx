@@ -4,6 +4,7 @@ import {
   Sparkles, Download, ExternalLink, CheckCircle, ChevronDown,
   ChevronRight, RefreshCw, Copy, Save, AlertCircle, Zap
 } from "lucide-react";
+import { invalidateManagedImageAlts } from "@/lib/imageAlt";
 
 const BASE = import.meta.env.BASE_URL?.replace(/\/$/, "") || "";
 
@@ -66,6 +67,16 @@ function charBadge(count: number, min: number, max: number) {
   const close = count > 0 && (count < min ? count >= min - 15 : count <= max + 15);
   const color = ok ? "text-green-400" : close ? "text-yellow-400" : "text-red-400";
   return <span className={`text-xs font-mono ${color}`}>{count} / {max}</span>;
+}
+
+async function readJsonResponse<T>(response: Response, fallbackMessage: string): Promise<T> {
+  const payload = await response.json().catch(() => null);
+  if (!response.ok) {
+    throw new Error(
+      typeof payload?.error === "string" ? payload.error : `${fallbackMessage} (${response.status})`,
+    );
+  }
+  return payload as T;
 }
 
 function Field({
@@ -177,6 +188,9 @@ function PageEditor({
         credentials: "include",
         body: JSON.stringify({ slug: form.slug, pageTitle: form.pageTitle, h1: form.h1, settings, field }),
       });
+      if (!r.ok || !r.body) {
+        await readJsonResponse(r, "No se pudo generar el contenido");
+      }
       let result = "";
       await readSSE(r.body!, (data) => {
         if (data.error) { setAiError(parseAiError(data.error)); return true; }
@@ -201,6 +215,9 @@ function PageEditor({
         credentials: "include",
         body: JSON.stringify({ slug: form.slug, pageTitle: form.pageTitle, h1: form.h1, settings }),
       });
+      if (!r.ok || !r.body) {
+        await readJsonResponse(r, "No se pudo generar el SEO");
+      }
       let full = "";
       await readSSE(r.body!, (data) => {
         if (data.error) { setAiError(parseAiError(data.error)); return true; }
@@ -531,13 +548,23 @@ function SitemapTab({ settings }: { settings: SeoSettings }) {
   const [xml, setXml] = useState("");
   const [loading, setLoading] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   async function load() {
     setLoading(true);
-    const r = await fetch(`${BASE}/api/seo/sitemap`, { credentials: "include" });
-    const text = await r.text();
-    setXml(text);
-    setLoading(false);
+    setError(null);
+    try {
+      const r = await fetch(`${BASE}/api/seo/sitemap`, { credentials: "include" });
+      if (!r.ok) {
+        throw new Error(`No se pudo cargar el sitemap (${r.status})`);
+      }
+      setXml(await r.text());
+    } catch (error: any) {
+      setError(error?.message ?? "No se pudo cargar el sitemap");
+      setXml("");
+    } finally {
+      setLoading(false);
+    }
   }
 
   useEffect(() => { load(); }, []);
@@ -577,6 +604,11 @@ function SitemapTab({ settings }: { settings: SeoSettings }) {
           </button>
         </div>
       </div>
+      {error && (
+        <div className="flex items-center gap-2 rounded border border-red-500/30 bg-red-500/10 p-4 text-sm text-red-300">
+          <AlertCircle className="h-4 w-4 shrink-0" /> {error}
+        </div>
+      )}
 
       {/* Submit instructions */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -629,10 +661,17 @@ function ImageAltsTab() {
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
   const [editingId, setEditingId] = useState<number | null>(null);
   const [editValue, setEditValue] = useState("");
+  const [error, setError] = useState<string | null>(null);
 
   async function loadAlts() {
-    const r = await fetch(`${BASE}/api/seo/image-alts`, { credentials: "include" });
-    setAlts(await r.json());
+    try {
+      const r = await fetch(`${BASE}/api/seo/image-alts`, { credentials: "include" });
+      const payload = await readJsonResponse<ImageAlt[]>(r, "No se pudieron cargar los alt text");
+      setAlts(Array.isArray(payload) ? payload : []);
+      setError(null);
+    } catch (error: any) {
+      setError(error?.message ?? "No se pudieron cargar los alt text");
+    }
   }
 
   useEffect(() => { loadAlts(); }, []);
@@ -640,39 +679,60 @@ function ImageAltsTab() {
   async function generateAll() {
     setGenerating(true);
     setProgress({ done: 0, total: 0 });
-    const r = await fetch(`${BASE}/api/seo/generate-alts`, { method: "POST", credentials: "include" });
-    const reader = r.body!.getReader();
-    const dec = new TextDecoder();
-    let buf = "";
-    const updated: ImageAlt[] = [];
-    while (true) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      buf += dec.decode(value, { stream: true });
-      const lines = buf.split("\n\n");
-      buf = lines.pop() ?? "";
-      for (const line of lines) {
-        if (!line.startsWith("data: ")) continue;
-        const data = JSON.parse(line.slice(6));
-        if (data.progress !== undefined) setProgress({ done: data.progress, total: data.total });
-        if (data.url && data.altText) {
-          updated.push({ id: Date.now(), imageUrl: data.url, altText: data.altText, context: null, updatedAt: new Date().toISOString() });
-        }
-        if (data.done) { await loadAlts(); setGenerating(false); setProgress(null); }
-        if (data.error) { setGenerating(false); setProgress(null); }
+    setError(null);
+    try {
+      const r = await fetch(`${BASE}/api/seo/generate-alts`, { method: "POST", credentials: "include" });
+      if (!r.ok || !r.body) {
+        await readJsonResponse(r, "No se pudieron generar los alt text");
       }
+      const reader = r.body!.getReader();
+      const dec = new TextDecoder();
+      let buf = "";
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        buf += dec.decode(value, { stream: true });
+        const lines = buf.split("\n\n");
+        buf = lines.pop() ?? "";
+        for (const line of lines) {
+          if (!line.startsWith("data: ")) continue;
+          let data: any;
+          try {
+            data = JSON.parse(line.slice(6));
+          } catch {
+            continue;
+          }
+          if (data.progress !== undefined) setProgress({ done: data.progress, total: data.total });
+          if (data.error) throw new Error(data.error);
+          if (data.done) {
+            invalidateManagedImageAlts();
+            await loadAlts();
+          }
+        }
+      }
+    } catch (error: any) {
+      setError(error?.message ?? "No se pudieron generar los alt text");
+    } finally {
+      setGenerating(false);
+      setProgress(null);
     }
   }
 
   async function saveAlt(id: number) {
-    await fetch(`${BASE}/api/seo/image-alts/${id}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      credentials: "include",
-      body: JSON.stringify({ altText: editValue }),
-    });
-    setEditingId(null);
-    await loadAlts();
+    try {
+      const response = await fetch(`${BASE}/api/seo/image-alts/${id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ altText: editValue }),
+      });
+      await readJsonResponse(response, "No se pudo guardar el alt text");
+      invalidateManagedImageAlts();
+      setEditingId(null);
+      await loadAlts();
+    } catch (error: any) {
+      setError(error?.message ?? "No se pudo guardar el alt text");
+    }
   }
 
   return (
@@ -691,6 +751,11 @@ function ImageAltsTab() {
           {generating ? "Generando con IA…" : "Generar alt text con IA"}
         </button>
       </div>
+      {error && (
+        <div className="flex items-center gap-2 rounded border border-red-500/30 bg-red-500/10 p-4 text-sm text-red-300">
+          <AlertCircle className="h-4 w-4 shrink-0" /> {error}
+        </div>
+      )}
 
       {progress && (
         <div className="bg-card border border-border rounded-lg p-4 space-y-2">
@@ -758,6 +823,7 @@ function SettingsTab({ settings, onSaved }: { settings: SeoSettings; onSaved: (s
   const [form, setForm] = useState<SeoSettings>(settings);
   const [saving, setSaving] = useState(false);
   const [savedAt, setSavedAt] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => setForm(settings), [settings]);
 
@@ -765,16 +831,22 @@ function SettingsTab({ settings, onSaved }: { settings: SeoSettings; onSaved: (s
 
   async function save() {
     setSaving(true);
-    const r = await fetch(`${BASE}/api/seo/settings`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      credentials: "include",
-      body: JSON.stringify(form),
-    });
-    const updated = await r.json();
-    onSaved(updated);
-    setSavedAt(new Date().toLocaleTimeString());
-    setSaving(false);
+    setError(null);
+    try {
+      const r = await fetch(`${BASE}/api/seo/settings`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify(form),
+      });
+      const updated = await readJsonResponse<SeoSettings>(r, "No se pudo guardar la configuración SEO");
+      onSaved(updated);
+      setSavedAt(new Date().toLocaleTimeString());
+    } catch (error: any) {
+      setError(error?.message ?? "No se pudo guardar la configuración SEO");
+    } finally {
+      setSaving(false);
+    }
   }
 
   return (
@@ -788,6 +860,11 @@ function SettingsTab({ settings, onSaved }: { settings: SeoSettings; onSaved: (s
           </button>
         </div>
       </div>
+      {error && (
+        <div className="flex items-center gap-2 rounded border border-red-500/30 bg-red-500/10 p-4 text-sm text-red-300">
+          <AlertCircle className="h-4 w-4 shrink-0" /> {error}
+        </div>
+      )}
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
         <Field label="Nombre del sitio" value={form.siteName} onChange={f("siteName")} placeholder="Iron Transformation" />
@@ -962,17 +1039,28 @@ export default function AdminSEO() {
   });
   const [selectedSlug, setSelectedSlug] = useState("home");
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   async function load() {
-    const [pRes, sRes] = await Promise.all([
-      fetch(`${BASE}/api/seo/pages`, { credentials: "include" }),
-      fetch(`${BASE}/api/seo/settings`, { credentials: "include" }),
-    ]);
-    const pData = await pRes.json();
-    const sData = await sRes.json();
-    setPages(pData);
-    setSettings(sData);
-    setLoading(false);
+    setLoading(true);
+    setLoadError(null);
+    try {
+      const [pRes, sRes] = await Promise.all([
+        fetch(`${BASE}/api/seo/pages`, { credentials: "include" }),
+        fetch(`${BASE}/api/seo/settings`, { credentials: "include" }),
+      ]);
+      const [pData, sData] = await Promise.all([
+        readJsonResponse<SeoPage[]>(pRes, "No se pudieron cargar las páginas SEO"),
+        readJsonResponse<SeoSettings>(sRes, "No se pudo cargar la configuración SEO"),
+      ]);
+      if (!Array.isArray(pData)) throw new Error("La respuesta de páginas SEO no es válida");
+      setPages(pData);
+      setSettings(sData);
+    } catch (error: any) {
+      setLoadError(error?.message ?? "No se pudo cargar el administrador SEO");
+    } finally {
+      setLoading(false);
+    }
   }
 
   useEffect(() => { load(); }, []);
@@ -992,6 +1080,24 @@ export default function AdminSEO() {
     return (
       <div className="flex items-center justify-center h-64">
         <RefreshCw className="w-6 h-6 animate-spin text-muted-foreground" />
+      </div>
+    );
+  }
+
+  if (loadError) {
+    return (
+      <div className="flex min-h-64 flex-col items-center justify-center gap-4 text-center">
+        <AlertCircle className="h-8 w-8 text-red-400" />
+        <div>
+          <p className="font-semibold text-foreground">No se pudo cargar SEO Manager</p>
+          <p className="mt-1 text-sm text-muted-foreground">{loadError}</p>
+        </div>
+        <button
+          onClick={() => void load()}
+          className="inline-flex items-center gap-2 rounded bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:bg-primary/90"
+        >
+          <RefreshCw className="h-4 w-4" /> Reintentar
+        </button>
       </div>
     );
   }

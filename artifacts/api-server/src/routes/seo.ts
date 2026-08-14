@@ -1,5 +1,6 @@
 import { Router, type IRouter } from "express";
 import { eq } from "drizzle-orm";
+import { z } from "zod";
 import {
   db,
   seoPagesTable,
@@ -361,11 +362,17 @@ router.get("/seo/public-settings", async (_req, res): Promise<void> => {
     faviconUrl: seoSettingsTable.faviconUrl,
     showShopOnHome: seoSettingsTable.showShopOnHome,
     shopEnabled: seoSettingsTable.shopEnabled,
+    googleSearchConsoleCode: seoSettingsTable.googleSearchConsoleCode,
+    bingWebmasterCode: seoSettingsTable.bingWebmasterCode,
+    googleAnalyticsId: seoSettingsTable.googleAnalyticsId,
   }).from(seoSettingsTable);
   res.json({
     faviconUrl: settings?.faviconUrl || "/favicon.svg",
     showShopOnHome: settings?.showShopOnHome ?? true,
     shopEnabled: settings?.shopEnabled ?? true,
+    googleSearchConsoleCode: settings?.googleSearchConsoleCode ?? null,
+    bingWebmasterCode: settings?.bingWebmasterCode ?? null,
+    googleAnalyticsId: settings?.googleAnalyticsId ?? null,
   });
 });
 
@@ -513,6 +520,14 @@ router.patch("/seo/page", adminAuth, async (req, res): Promise<void> => {
   res.json(created);
 });
 
+router.get("/seo/image-alts/public", async (_req, res): Promise<void> => {
+  const alts = await db.select({
+    imageUrl: seoImageAltsTable.imageUrl,
+    altText: seoImageAltsTable.altText,
+  }).from(seoImageAltsTable);
+  res.json(alts);
+});
+
 router.get("/seo/settings", adminAuth, async (_req, res): Promise<void> => {
   const [settings] = await db.select().from(seoSettingsTable);
   res.json(settings ?? {
@@ -560,11 +575,22 @@ router.get("/seo/image-alts", adminAuth, async (_req, res): Promise<void> => {
 router.patch("/seo/image-alts/:id", adminAuth, async (req, res): Promise<void> => {
   const rawId = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
   const id = parseInt(rawId, 10);
+  const parsed = z.object({
+    altText: z.string().trim().min(1).max(500),
+  }).safeParse(req.body);
+  if (!Number.isInteger(id) || id <= 0 || !parsed.success) {
+    res.status(400).json({ error: "A valid alt text and image ID are required." });
+    return;
+  }
   const [updated] = await db
     .update(seoImageAltsTable)
-    .set(req.body)
+    .set({ altText: parsed.data.altText })
     .where(eq(seoImageAltsTable.id, id))
     .returning();
+  if (!updated) {
+    res.status(404).json({ error: "Image alt text was not found." });
+    return;
+  }
   res.json(updated);
 });
 

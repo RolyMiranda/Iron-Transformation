@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useTranslation } from "react-i18next";
 import { useSEO } from "@/hooks/useSEO";
+import { getManagedImageAlts } from "@/lib/imageAlt";
 import { ImagePreview } from "@/components/ImagePreview";
 
 export default function ProductDetail() {
@@ -22,6 +23,7 @@ export default function ProductDetail() {
   const { t } = useTranslation();
   const [activeImg, setActiveImg] = useState(0);
   const [added, setAdded] = useState(false);
+  const [managedImageAlts, setManagedImageAlts] = useState<Record<string, string>>({});
 
   const [qName, setQName]     = useState("");
   const [qEmail, setQEmail]   = useState("");
@@ -34,6 +36,15 @@ export default function ProductDetail() {
   useEffect(() => {
     if (product?.slug && product.slug !== slug) setLocation(`/catalog/${product.slug}`);
   }, [product?.slug, setLocation, slug]);
+
+  useEffect(() => {
+    const imageUrls = product?.imageUrls ?? [];
+    if (!imageUrls.length) {
+      setManagedImageAlts({});
+      return;
+    }
+    void getManagedImageAlts(imageUrls).then(setManagedImageAlts);
+  }, [product?.imageUrls]);
 
   useSEO({
     title: product ? product.name : "Product Details",
@@ -99,7 +110,7 @@ export default function ProductDetail() {
                 {images.map((img, idx) => (
                   <button key={idx} onClick={() => setActiveImg(idx)}
                     className={`aspect-square bg-card border overflow-hidden transition-all ${idx === activeImg ? "border-primary ring-1 ring-primary/50" : "border-border hover:border-primary/50"}`}>
-                    <img src={img} alt={`${product.name} ${idx + 1}`} width={240} height={240} loading="lazy" decoding="async" className="w-full h-full object-cover" />
+                    <img src={img} alt={managedImageAlts[img] ?? `${product.name} ${idx + 1}`} width={240} height={240} loading="lazy" decoding="async" className="w-full h-full object-cover" />
                   </button>
                 ))}
               </div>

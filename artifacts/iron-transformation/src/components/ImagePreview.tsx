@@ -1,5 +1,7 @@
+import { useEffect, useState } from "react";
 import { Dialog, DialogContent, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
+import { getManagedImageAlt } from "@/lib/imageAlt";
 
 interface ImagePreviewProps {
   src: string;
@@ -25,6 +27,20 @@ export function ImagePreview({
   onTriggerClick,
 }: ImagePreviewProps) {
   const normalizedSrc = normalizeImageSrc(src);
+  const [managedAlt, setManagedAlt] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    setManagedAlt(null);
+    void getManagedImageAlt(src).then((value) => {
+      if (active && value) setManagedAlt(value);
+    });
+    return () => {
+      active = false;
+    };
+  }, [src]);
+
+  const resolvedAlt = managedAlt || alt;
 
   return (
     <Dialog>
@@ -33,11 +49,11 @@ export function ImagePreview({
           type="button"
           className={cn("group block cursor-zoom-in overflow-hidden", className)}
           onClick={onTriggerClick}
-          aria-label={`Open larger preview of ${alt}`}
+          aria-label={`Open larger preview of ${resolvedAlt}`}
         >
           <img
             src={normalizedSrc}
-            alt={alt}
+            alt={resolvedAlt}
             className={cn("h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.02]", imageClassName)}
             width={1200}
             height={900}
@@ -47,9 +63,9 @@ export function ImagePreview({
         </button>
       </DialogTrigger>
       <DialogContent className="max-w-[min(96vw,1200px)] border-white/15 bg-black/95 p-3 sm:rounded-none">
-        <DialogTitle className="sr-only">{alt}</DialogTitle>
+        <DialogTitle className="sr-only">{resolvedAlt}</DialogTitle>
         <div className="flex max-h-[85vh] items-center justify-center overflow-hidden">
-          <img src={normalizedSrc} alt={alt} width={1600} height={1200} decoding="async" className="max-h-[82vh] w-auto max-w-full object-contain" />
+          <img src={normalizedSrc} alt={resolvedAlt} width={1600} height={1200} decoding="async" className="max-h-[82vh] w-auto max-w-full object-contain" />
         </div>
       </DialogContent>
     </Dialog>

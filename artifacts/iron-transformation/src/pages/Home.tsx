@@ -19,6 +19,7 @@ import { useSEO } from "@/hooks/useSEO";
 import { useTranslation } from "react-i18next";
 import { productPath } from "@/lib/seoPaths";
 import { trackEvent } from "@/lib/analytics";
+import { getManagedImageAlts } from "@/lib/imageAlt";
 import { ImagePreview } from "@/components/ImagePreview";
 import CompletedProjectsMap from "@/components/CompletedProjectsMap";
 
@@ -88,6 +89,7 @@ export default function Home() {
   const [quickQuoteSent, setQuickQuoteSent] = useState(false);
   const [quickQuoteError, setQuickQuoteError] = useState("");
   const createQuote = useCreateQuote();
+  const [managedImageAlts, setManagedImageAlts] = useState<Record<string, string>>({});
 
   useSEO({
     title: "Custom Iron Railings, Gates & Doors – Clearwater, FL | All of Florida",
@@ -157,6 +159,15 @@ export default function Home() {
   const { data: publishedTestimonials } = useListTestimonials();
   const { data: publicMapSettings } = useGetPublicMapSettings();
   const { data: publishedMapProjects } = useListPublishedMapProjects();
+
+  useEffect(() => {
+    const urls = [
+      ...(portfolioProjects ?? []).flatMap((project) => project.afterImages ?? []),
+      ...(homeShopProducts ?? []).flatMap((product) => product.imageUrls ?? []),
+    ];
+    const uniqueUrls = [...new Set(urls.filter((url): url is string => Boolean(url)))];
+    void getManagedImageAlts(uniqueUrls).then(setManagedImageAlts);
+  }, [homeShopProducts, portfolioProjects]);
 
   const portfolioImage = (projectSlug: string, collectionSlug: string, fallback: string) =>
     portfolioProjects?.find(
@@ -328,7 +339,7 @@ export default function Home() {
             <div><div className="text-[10px] font-bold uppercase tracking-[0.22em] text-[#e5a05e]">{t("studio_home.work_label")}</div><h2 className="mt-6 text-[48px] font-semibold leading-[0.93] tracking-[-0.07em] sm:text-[62px]" style={{ fontFamily: "Georgia, serif" }}>{t("studio_home.work_title_1")}<br /><em className="font-normal text-[#e5a05e]">{t("studio_home.work_title_2")}</em></h2><p className="mt-7 max-w-[310px] text-[13px] leading-6 text-[#ada99e]">{activeProject.note}</p></div>
             <div className="mt-12"><div className="flex items-center gap-3 text-[10px] font-bold uppercase tracking-[0.17em] text-[#aaa69b]"><span className="font-mono text-[#e5a05e]">0{activeWork + 1}</span> / 0{work.length}<span className="h-px w-12 bg-[#5d5f56]" />{activeProject.location}</div><div className="mt-5 flex gap-2"><button onClick={() => setActiveWork((index) => (index - 1 + work.length) % work.length)} className="flex h-11 w-11 items-center justify-center border border-[#5d5f56] transition-colors hover:border-[#e5a05e] hover:text-[#e5a05e]" aria-label={t("studio_home.work_previous")}><ChevronLeft className="h-4 w-4" /></button><button onClick={() => setActiveWork((index) => (index + 1) % work.length)} className="flex h-11 w-11 items-center justify-center border border-[#5d5f56] transition-colors hover:border-[#e5a05e] hover:text-[#e5a05e]" aria-label={t("studio_home.work_next")}><ChevronRight className="h-4 w-4" /></button></div></div>
           </div>
-           <div className="relative min-h-[430px] overflow-hidden lg:min-h-[620px]"><img key={activeProject.image} src={activeProject.image} alt={activeProject.title} width={1400} height={1000} loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover transition-opacity duration-500" /><div className="absolute inset-0 bg-gradient-to-t from-[#292a26]/90 via-transparent to-transparent" /><div className="absolute bottom-7 left-6 right-6 flex items-end justify-between gap-5 sm:bottom-10 sm:left-10 sm:right-10"><div><div className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#e5a05e]">{activeProject.type}</div><div className="mt-2 text-[31px] font-semibold leading-none tracking-[-0.04em]" style={{ fontFamily: "Georgia, serif" }}>{activeProject.title}</div></div><Link href="/portfolio" className="hidden h-12 w-12 items-center justify-center bg-[#e5a05e] text-[#292a26] transition-colors hover:bg-[#f1b477] sm:flex" aria-label={t("studio_home.work_view")}><ArrowUpRight className="h-5 w-5" /></Link></div></div>
+            <div className="relative min-h-[430px] overflow-hidden lg:min-h-[620px]"><img key={activeProject.image} src={activeProject.image} alt={managedImageAlts[activeProject.image] ?? activeProject.title} width={1400} height={1000} loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover transition-opacity duration-500" /><div className="absolute inset-0 bg-gradient-to-t from-[#292a26]/90 via-transparent to-transparent" /><div className="absolute bottom-7 left-6 right-6 flex items-end justify-between gap-5 sm:bottom-10 sm:left-10 sm:right-10"><div><div className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#e5a05e]">{activeProject.type}</div><div className="mt-2 text-[31px] font-semibold leading-none tracking-[-0.04em]" style={{ fontFamily: "Georgia, serif" }}>{activeProject.title}</div></div><Link href="/portfolio" className="hidden h-12 w-12 items-center justify-center bg-[#e5a05e] text-[#292a26] transition-colors hover:bg-[#f1b477] sm:flex" aria-label={t("studio_home.work_view")}><ArrowUpRight className="h-5 w-5" /></Link></div></div>
         </div>
       </section>
 
@@ -342,7 +353,7 @@ export default function Home() {
         </div>
       </section>
 
-       {shopVisible && (isShopProductsLoading || homeShopProducts?.length) ? <section className="border-b border-[#d7d0c4] bg-[#e8e1d7] py-16"><div className="mx-auto max-w-[1480px] px-5 sm:px-8 lg:px-12"><div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-end"><div><div className="text-[10px] font-bold uppercase tracking-[0.22em] text-[#a27250]">{t("nav.shop")}</div><h2 className="mt-4 text-4xl font-semibold tracking-[-0.06em]" style={{ fontFamily: "Georgia, serif" }}>{t("studio_home.shop_title")}</h2></div><Link href="/shop" className="inline-flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.16em] text-[#c87c3e]">{t("studio_home.shop_view")} <ArrowUpRight className="h-4 w-4" /></Link></div><div className="mt-8 grid grid-cols-1 gap-4 md:grid-cols-3">{isShopProductsLoading ? [1, 2, 3].map((item) => <div key={item} className="aspect-[4/3] animate-pulse bg-[#d7d0c4]" />) : homeShopProducts?.slice(0, 3).map((product) => <Link key={product.id} href={productPath(product)} className="group border border-[#d0c7b9] bg-[#f2eee6]"><div className="aspect-[4/3] overflow-hidden bg-[#d7d0c4]">{product.imageUrls?.[0] && <img src={product.imageUrls[0]} alt={`${product.name} ironwork product`} width={1200} height={900} loading="lazy" decoding="async" className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105" />}</div><div className="p-5"><div className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#a27250]">{product.category}</div><h3 className="mt-2 text-xl font-semibold" style={{ fontFamily: "Georgia, serif" }}>{product.name}</h3></div></Link>)}</div></div></section> : null}
+        {shopVisible && (isShopProductsLoading || homeShopProducts?.length) ? <section className="border-b border-[#d7d0c4] bg-[#e8e1d7] py-16"><div className="mx-auto max-w-[1480px] px-5 sm:px-8 lg:px-12"><div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-end"><div><div className="text-[10px] font-bold uppercase tracking-[0.22em] text-[#a27250]">{t("nav.shop")}</div><h2 className="mt-4 text-4xl font-semibold tracking-[-0.06em]" style={{ fontFamily: "Georgia, serif" }}>{t("studio_home.shop_title")}</h2></div><Link href="/shop" className="inline-flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.16em] text-[#c87c3e]">{t("studio_home.shop_view")} <ArrowUpRight className="h-4 w-4" /></Link></div><div className="mt-8 grid grid-cols-1 gap-4 md:grid-cols-3">{isShopProductsLoading ? [1, 2, 3].map((item) => <div key={item} className="aspect-[4/3] animate-pulse bg-[#d7d0c4]" />) : homeShopProducts?.slice(0, 3).map((product) => <Link key={product.id} href={productPath(product)} className="group border border-[#d0c7b9] bg-[#f2eee6]"><div className="aspect-[4/3] overflow-hidden bg-[#d7d0c4]">{product.imageUrls?.[0] && <img src={product.imageUrls[0]} alt={managedImageAlts[product.imageUrls[0]] ?? `${product.name} ironwork product`} width={1200} height={900} loading="lazy" decoding="async" className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105" />}</div><div className="p-5"><div className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#a27250]">{product.category}</div><h3 className="mt-2 text-xl font-semibold" style={{ fontFamily: "Georgia, serif" }}>{product.name}</h3></div></Link>)}</div></div></section> : null}
 
       {!shopVisible ? <section className="border-b border-[#d7d0c4] bg-[#292a26] py-14 text-[#f2eee6]"><div className="mx-auto flex max-w-[1480px] flex-col justify-between gap-7 px-5 sm:px-8 lg:flex-row lg:items-center lg:px-12"><div><div className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#e5a05e]">{t("home.shop_paused_label")}</div><h2 className="mt-3 text-3xl font-semibold tracking-[-0.05em]" style={{ fontFamily: "Georgia, serif" }}>{t("studio_home.custom_work_open")}</h2><p className="mt-3 max-w-2xl text-sm leading-6 text-[#aaa69b]">{t("home.shop_paused_sub")}</p></div><Link href="/quote" className="inline-flex shrink-0 items-center justify-center gap-2 bg-[#e5a05e] px-6 py-4 text-[10px] font-bold uppercase tracking-[0.16em] text-[#292a26]">{t("home.shop_paused_cta")} <ArrowRight className="h-4 w-4" /></Link></div></section> : null}
 

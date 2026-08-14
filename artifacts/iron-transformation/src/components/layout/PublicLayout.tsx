@@ -6,7 +6,7 @@ import { useTranslation } from "react-i18next";
 import { trackEvent } from "@/lib/analytics";
 import AISecretary from "@/components/AISecretary";
 import PageTransition from "@/components/PageTransition";
-import { requestCookiePreferences } from "@/lib/cookieConsent";
+import { hasAnalyticsConsent, requestCookiePreferences } from "@/lib/cookieConsent";
 import { useShopStatus } from "@/hooks/useShopStatus";
 
 const logoPath = "/logo.png";
@@ -32,6 +32,12 @@ interface SocialLinks {
   facebookUrl: string | null;
   instagramUrl: string | null;
   youtubeUrl: string | null;
+}
+
+interface PublicSeoSettings {
+  googleSearchConsoleCode?: string | null;
+  bingWebmasterCode?: string | null;
+  googleAnalyticsId?: string | null;
 }
 
 const FALLBACK_PROFILE: BusinessProfile = {
@@ -86,6 +92,8 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
     instagramUrl: null,
     youtubeUrl: null,
   });
+  const [publicSeoSettings, setPublicSeoSettings] = useState<PublicSeoSettings>({});
+  const [analyticsConsent, setAnalyticsConsent] = useState(() => hasAnalyticsConsent());
 
   useEffect(() => {
     fetch(`${BASE}/api/social/public`)
@@ -97,6 +105,78 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
         // Social links are optional; keep the footer clean if unavailable.
       });
   }, []);
+
+  useEffect(() => {
+    fetch(`${BASE}/api/seo/public-settings`)
+      .then((response) => (response.ok ? response.json() : null))
+      .then((data: PublicSeoSettings | null) => {
+        if (data) setPublicSeoSettings(data);
+      })
+      .catch(() => undefined);
+  }, []);
+
+  useEffect(() => {
+    const handleConsent = () => setAnalyticsConsent(hasAnalyticsConsent());
+    window.addEventListener("it-cookie-consent", handleConsent);
+    window.addEventListener("it-cookie-preferences", handleConsent);
+    return () => {
+      window.removeEventListener("it-cookie-consent", handleConsent);
+      window.removeEventListener("it-cookie-preferences", handleConsent);
+    };
+  }, []);
+
+  useEffect(() => {
+    const verificationFields = [
+      ["google-site-verification", publicSeoSettings.googleSearchConsoleCode],
+      ["msvalidate.01", publicSeoSettings.bingWebmasterCode],
+    ] as const;
+
+    document.querySelectorAll('meta[data-managed-seo-verification="true"]').forEach((node) => node.remove());
+    for (const [name, rawValue] of verificationFields) {
+      const value = rawValue?.trim();
+      if (!value) continue;
+      const content = value.match(/content\s*=\s*["']([^"']+)["']/i)?.[1]?.trim() || value;
+      if (!content) continue;
+      const meta = document.createElement("meta");
+      meta.name = name;
+      meta.content = content;
+      meta.dataset.managedSeoVerification = "true";
+      document.head.appendChild(meta);
+    }
+  }, [publicSeoSettings.googleSearchConsoleCode, publicSeoSettings.bingWebmasterCode]);
+
+  useEffect(() => {
+    const managedScript = document.querySelector<HTMLScriptElement>('script[data-managed-google-analytics="true"]');
+    managedScript?.remove();
+
+    const analyticsId = publicSeoSettings.googleAnalyticsId?.trim();
+    if (analyticsConsent !== true || !analyticsId || !/^G-[A-Z0-9]+$/i.test(analyticsId)) {
+      return;
+    }
+
+    const analyticsWindow = window as Window & {
+      dataLayer?: unknown[];
+      gtag?: (...args: unknown[]) => void;
+    };
+    analyticsWindow.dataLayer = analyticsWindow.dataLayer ?? [];
+    analyticsWindow.gtag = (...args: unknown[]) => {
+      analyticsWindow.dataLayer?.push(args);
+    };
+    analyticsWindow.gtag("js", new Date());
+    analyticsWindow.gtag("config", analyticsId);
+
+    const script = document.createElement("script");
+    script.async = true;
+    script.src = `https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(analyticsId)}`;
+    script.dataset.managedGoogleAnalytics = "true";
+    document.head.appendChild(script);
+
+    return () => {
+      script.remove();
+      delete analyticsWindow.gtag;
+      delete analyticsWindow.dataLayer;
+    };
+  }, [analyticsConsent, publicSeoSettings.googleAnalyticsId]);
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: "instant" });
