@@ -588,7 +588,7 @@ function SitemapTab({ settings }: { settings: SeoSettings }) {
             <li>Ve a <a href="https://search.google.com/search-console" target="_blank" className="text-primary hover:underline">search.google.com/search-console</a></li>
             <li>Agrega y verifica tu propiedad</li>
             <li>Sitemaps → Enviar nuevo sitemap</li>
-            <li>Ingresa: <code className="text-xs bg-secondary px-1 rounded">{settings.siteUrl || "https://yourdomain.com"}/api/seo/sitemap</code></li>
+            <li>Ingresa: <code className="text-xs bg-secondary px-1 rounded">{settings.siteUrl || "https://yourdomain.com"}/sitemap.xml</code></li>
           </ol>
           <a href="https://search.google.com/search-console" target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-xs text-primary hover:underline">
             <ExternalLink className="w-3 h-3" /> Abrir Search Console

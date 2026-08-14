@@ -39,6 +39,8 @@ _Describe the high-level user-facing capabilities of this app once they exist._
 - Todo el contenido público debe ser configurable desde administración, sin editar código: imágenes, títulos, descripciones, traducciones, proyectos, categorías, memberships y landings.
 - El administrador debe poder agregar o quitar proyectos de cualquier portfolio o landing, crear nuevas categorías/landings cuando corresponda y cambiar la navegación derivada de esas categorías.
 - Las descripciones deben poder editarse manualmente y, cuando sea posible, generarse o proponerse con IA para que el administrador las revise antes de publicar.
+- Cada landing de servicio debe presentar la mayor cantidad útil de información de su categoría: aplicaciones, beneficios, proceso, materiales/acabados, zonas, proyectos reales, FAQ y contacto.
+- Las páginas públicas SEO deben usar URLs limpias sin `/api`; los feeds JSON públicos deben vivir bajo una ruta de datos no indexable y no sustituir las páginas HTML.
 
 ## Gotchas
 

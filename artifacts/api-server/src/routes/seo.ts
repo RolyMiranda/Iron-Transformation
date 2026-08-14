@@ -230,7 +230,7 @@ function defaultSeoPayload(entry: SeoCatalogEntry) {
 }
 
 // ── Public: sitemap (no auth) ─────────────────────────────────────────────
-router.get(["/seo/sitemap", "/seo/sitemap.xml"], async (req, res): Promise<void> => {
+const sitemapHandler = async (req: any, res: any): Promise<void> => {
   const [settings] = await db.select().from(seoSettingsTable);
   const siteUrl = normalizeSiteUrl(settings?.siteUrl || DEFAULT_BUSINESS_PROFILE.siteUrl);
 
@@ -304,7 +304,9 @@ router.get(["/seo/sitemap", "/seo/sitemap.xml"], async (req, res): Promise<void>
   const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${allUrls.join("\n")}\n</urlset>`;
   res.setHeader("Content-Type", "application/xml");
   res.send(xml);
-});
+};
+
+router.get(["/seo/sitemap", "/seo/sitemap.xml"], sitemapHandler);
 
 // ── Public: canonical business identity for footer + JSON-LD ───────────────
 // Every public page consumes this same response so NAP and hours cannot drift.
@@ -699,5 +701,8 @@ router.post("/seo/generate-alts", adminAuth, async (req, res): Promise<void> => 
     res.end();
   }
 });
+
+export const publicSeoRouter: IRouter = Router();
+publicSeoRouter.get("/sitemap.xml", sitemapHandler);
 
 export default router;

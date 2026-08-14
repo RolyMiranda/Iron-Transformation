@@ -78,6 +78,28 @@ function resolveUrl(input: RequestInfo | URL): string {
   return input.url;
 }
 
+function rewritePublicPortfolioPath(input: RequestInfo | URL, method: string): RequestInfo | URL {
+  if (method !== "GET") return input;
+  const current = resolveUrl(input);
+  const pathOnly = current.split("?", 1)[0];
+  const publicPath = pathOnly === "/api/portfolio"
+    ? "/data/portfolio"
+    : pathOnly === "/api/portfolio/collections"
+      ? "/data/portfolio/collections"
+      : pathOnly.startsWith("/api/portfolio/")
+        ? `/data/portfolio/${pathOnly.slice("/api/portfolio/".length)}`
+        : null;
+  if (!publicPath) return input;
+  const rewritten = `${publicPath}${current.slice(pathOnly.length)}`;
+  if (typeof input === "string") return rewritten;
+  if (isUrl(input)) {
+    const next = new URL(input.toString());
+    next.pathname = publicPath;
+    return next;
+  }
+  return new Request(rewritten, input as Request);
+}
+
 function mergeHeaders(...sources: Array<HeadersInit | undefined>): Headers {
   const headers = new Headers();
 
@@ -330,6 +352,7 @@ export async function customFetch<T = unknown>(
   const { responseType = "auto", headers: headersInit, ...init } = options;
 
   const method = resolveMethod(input, init.method);
+  input = rewritePublicPortfolioPath(input, method);
 
   if (init.body != null && (method === "GET" || method === "HEAD")) {
     throw new TypeError(`customFetch: ${method} requests cannot have a body.`);

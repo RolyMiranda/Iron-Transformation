@@ -205,9 +205,7 @@ async function replaceProjectCollections(projectId: number, collectionSlugs: str
   }
 }
 
-// ── Public reads ───────────────────────────────────────────────────────────
-
-router.get("/portfolio", async (req, res): Promise<void> => {
+async function listPublicPortfolio(req: any, res: any): Promise<void> {
   const query = ListPortfolioQueryParams.safeParse(req.query);
   if (!query.success) {
     res.status(400).json({ error: query.error.message });
@@ -233,16 +231,75 @@ router.get("/portfolio", async (req, res): Promise<void> => {
     slug: publicProjectSlug(project),
     relatedProductSlug: project.relatedProductId ? productSlugs.get(project.relatedProductId) ?? null : null,
   })));
-});
+}
 
-router.get("/portfolio/collections", async (_req, res): Promise<void> => {
+async function listPublicPortfolioCollections(_req: any, res: any): Promise<void> {
   const collections = await db
     .select()
     .from(portfolioCollectionsTable)
     .where(eq(portfolioCollectionsTable.isActive, true))
     .orderBy(portfolioCollectionsTable.sortOrder, portfolioCollectionsTable.nameEn);
   res.json(collections);
-});
+}
+
+async function getPublicPortfolioProject(req: any, res: any): Promise<void> {
+  const params = GetPortfolioProjectParams.safeParse(req.params);
+  if (!params.success) {
+    res.status(400).json({ error: params.error.message });
+    return;
+  }
+  const requestedSlug = params.data.slug;
+  let [project] = isLegacyNumericSlug(requestedSlug)
+    ? await db.select().from(portfolioTable).where(eq(portfolioTable.id, Number(requestedSlug)))
+    : await db.select().from(portfolioTable).where(eq(portfolioTable.slug, requestedSlug));
+  if (!project && !isLegacyNumericSlug(requestedSlug)) {
+    const candidates = await db.select().from(portfolioTable);
+    const matchedProject = candidates.find((candidate) =>
+      publicProjectSlug(candidate) === requestedSlug || slugify(candidate.title) === requestedSlug
+    );
+    if (matchedProject) project = matchedProject;
+  }
+  if (!project) {
+    res.status(404).json({ error: "Portfolio project not found" });
+    return;
+  }
+  let relatedProductSlug: string | null = null;
+  if (project.relatedProductId) {
+    const [relatedProduct] = await db.select({ slug: productsTable.slug, name: productsTable.name }).from(productsTable).where(eq(productsTable.id, project.relatedProductId));
+    relatedProductSlug = relatedProduct ? publicProductSlug(relatedProduct) : null;
+  }
+  const [projectWithCollections] = await attachCollectionSlugs([project]);
+  res.json({ ...toPublicProject(projectWithCollections), slug: publicProjectSlug(project), relatedProductSlug });
+}
+
+async function listPublicPortfolioMap(_req: any, res: any): Promise<void> {
+  const [mapSetting] = await db
+    .select({ value: systemSettingsTable.value })
+    .from(systemSettingsTable)
+    .where(eq(systemSettingsTable.key, "maps_enabled"));
+  if (mapSetting?.value !== "true") {
+    res.json([]);
+    return;
+  }
+  const projects = await db
+    .select()
+    .from(portfolioTable)
+    .where(and(
+      eq(portfolioTable.installationStatus, "completed"),
+      eq(portfolioTable.mapPublished, true),
+      isNotNull(portfolioTable.mapLatitude),
+      isNotNull(portfolioTable.mapLongitude),
+    ))
+    .orderBy(portfolioTable.completedAt);
+  const projectsWithCollections = await attachCollectionSlugs(projects);
+  res.json(projectsWithCollections.map((project) => ({ ...toPublicProject(project), slug: publicProjectSlug(project), relatedProductSlug: null })));
+}
+
+// ── Public reads ───────────────────────────────────────────────────────────
+
+router.get("/portfolio", listPublicPortfolio);
+
+router.get("/portfolio/collections", listPublicPortfolioCollections);
 
 router.get("/portfolio/collections/admin", adminAuth, async (_req, res): Promise<void> => {
   const collections = await db
@@ -310,14 +367,7 @@ router.delete("/portfolio/collections/:id", adminAuth, async (req, res): Promise
   res.sendStatus(204);
 });
 
-router.get("/portfolio/collections", async (_req, res): Promise<void> => {
-  const collections = await db
-    .select()
-    .from(portfolioCollectionsTable)
-    .where(eq(portfolioCollectionsTable.isActive, true))
-    .orderBy(portfolioCollectionsTable.sortOrder, portfolioCollectionsTable.nameEn);
-  res.json(collections);
-});
+router.get("/portfolio/collections", listPublicPortfolioCollections);
 
 router.get("/portfolio/collections/admin", adminAuth, async (_req, res): Promise<void> => {
   const collections = await db
@@ -329,28 +379,7 @@ router.get("/portfolio/collections/admin", adminAuth, async (_req, res): Promise
 
 // Public map data is intentionally stricter than the regular portfolio feed.
 // A project must be completed, explicitly published, and geocoded from its public area.
-router.get("/portfolio/map", async (_req, res): Promise<void> => {
-  const [mapSetting] = await db
-    .select({ value: systemSettingsTable.value })
-    .from(systemSettingsTable)
-    .where(eq(systemSettingsTable.key, "maps_enabled"));
-  if (mapSetting?.value !== "true") {
-    res.json([]);
-    return;
-  }
-  const projects = await db
-    .select()
-    .from(portfolioTable)
-    .where(and(
-      eq(portfolioTable.installationStatus, "completed"),
-      eq(portfolioTable.mapPublished, true),
-      isNotNull(portfolioTable.mapLatitude),
-      isNotNull(portfolioTable.mapLongitude),
-    ))
-    .orderBy(portfolioTable.completedAt);
-  const projectsWithCollections = await attachCollectionSlugs(projects);
-  res.json(projectsWithCollections.map((project) => ({ ...toPublicProject(project), slug: publicProjectSlug(project), relatedProductSlug: null })));
-});
+router.get("/portfolio/map", listPublicPortfolioMap);
 
 router.get("/portfolio/map/admin", adminAuth, async (_req, res): Promise<void> => {
   const projects = await db.select().from(portfolioTable).orderBy(portfolioTable.updatedAt);
@@ -429,35 +458,7 @@ router.get("/maps/public-settings", async (_req, res): Promise<void> => {
   });
 });
 
-router.get("/portfolio/:slug", async (req, res): Promise<void> => {
-  const params = GetPortfolioProjectParams.safeParse(req.params);
-  if (!params.success) {
-    res.status(400).json({ error: params.error.message });
-    return;
-  }
-  const requestedSlug = params.data.slug;
-  let [project] = isLegacyNumericSlug(requestedSlug)
-    ? await db.select().from(portfolioTable).where(eq(portfolioTable.id, Number(requestedSlug)))
-    : await db.select().from(portfolioTable).where(eq(portfolioTable.slug, requestedSlug));
-  if (!project && !isLegacyNumericSlug(requestedSlug)) {
-    const candidates = await db.select().from(portfolioTable);
-    const matchedProject = candidates.find((candidate) =>
-      publicProjectSlug(candidate) === requestedSlug || slugify(candidate.title) === requestedSlug
-    );
-    if (matchedProject) project = matchedProject;
-  }
-  if (!project) {
-    res.status(404).json({ error: "Portfolio project not found" });
-    return;
-  }
-  let relatedProductSlug: string | null = null;
-  if (project.relatedProductId) {
-    const [relatedProduct] = await db.select({ slug: productsTable.slug, name: productsTable.name }).from(productsTable).where(eq(productsTable.id, project.relatedProductId));
-    relatedProductSlug = relatedProduct ? publicProductSlug(relatedProduct) : null;
-  }
-  const [projectWithCollections] = await attachCollectionSlugs([project]);
-  res.json({ ...toPublicProject(projectWithCollections), slug: publicProjectSlug(project), relatedProductSlug });
-});
+router.get("/portfolio/:slug", getPublicPortfolioProject);
 
 // ── Admin mutations (require auth) ─────────────────────────────────────────
 
@@ -534,5 +535,11 @@ router.delete("/portfolio/:id", adminAuth, async (req, res): Promise<void> => {
   await db.delete(portfolioTable).where(eq(portfolioTable.id, params.data.id));
   res.sendStatus(204);
 });
+
+export const publicPortfolioRouter: IRouter = Router();
+publicPortfolioRouter.get("/portfolio", listPublicPortfolio);
+publicPortfolioRouter.get("/portfolio/collections", listPublicPortfolioCollections);
+publicPortfolioRouter.get("/portfolio/map", listPublicPortfolioMap);
+publicPortfolioRouter.get("/portfolio/:slug", getPublicPortfolioProject);
 
 export default router;

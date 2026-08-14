@@ -3,6 +3,8 @@ import express, { type Express } from "express";
 import cors, { type CorsOptions } from "cors";
 import pinoHttp from "pino-http";
 import router from "./routes";
+import { publicPortfolioRouter } from "./routes/portfolio";
+import { publicSeoRouter } from "./routes/seo";
 import { logger } from "./lib/logger";
 import { redirectMiddleware } from "./middleware/redirectMiddleware";
 import { WebhookHandlers } from "./lib/webhookHandlers";
@@ -134,6 +136,15 @@ app.use(cookieParser(process.env.SESSION_SECRET));
 app.get("/api", (_req, res) => {
   res.status(200).json({ status: "ok" });
 });
+
+// Public portfolio data uses a non-API path so JSON feeds are not mistaken for
+// indexable page URLs. Keep the /api routes for generated clients/admin
+// compatibility, but mark this public data surface as non-indexable.
+app.use("/data", (req, res, next) => {
+  res.setHeader("X-Robots-Tag", "noindex, nofollow");
+  next();
+}, publicPortfolioRouter);
+app.use(publicSeoRouter);
 
 // 301 redirects — must be before the API router so they fire on any path
 app.use(redirectMiddleware);
