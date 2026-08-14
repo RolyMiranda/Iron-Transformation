@@ -432,54 +432,87 @@ export default function ServiceLandingPage({
           </div>
         </div>
 
-        {/* Right: hero image with inset rust border */}
+        {/* Right: 3-image project mosaic */}
         <div
-          className="relative h-[60vh] w-full p-4 md:h-auto md:w-[55%] md:pl-0 md:pr-8 md:py-8 lg:w-[60%]"
+          className="relative flex h-[70vh] w-full flex-col gap-1 md:h-auto md:w-[55%] lg:w-[62%]"
           data-testid="media-service-hero"
         >
-          <div className="relative h-full w-full group">
-            <div
-              className="pointer-events-none absolute inset-4 z-10 border transition-transform duration-700 group-hover:scale-[0.98]"
-              style={{ borderColor: "#c87c3e" }}
-            />
+          {/* Top: featured project — large */}
+          <div className="group relative min-h-0 flex-[3] overflow-hidden" style={{ background: "#e8e1d7" }}>
             {heroProject ? (
-              <img
-                src={heroProject.imageUrl}
-                alt={heroProject.alt ?? heroProject.title}
-                className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.03]"
-                style={{ filter: "grayscale(12%)" }}
-                data-testid={`img-service-hero-${heroProject.id}`}
-              />
+              <>
+                <img
+                  src={heroProject.imageUrl}
+                  alt={heroProject.alt ?? heroProject.title}
+                  className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.04]"
+                  data-testid={`img-service-hero-${heroProject.id}`}
+                />
+                {/* caption overlay */}
+                <div
+                  className="absolute bottom-0 left-0 right-0 flex items-end justify-between px-5 pb-4 pt-16 opacity-0 transition-opacity duration-300 group-hover:opacity-100"
+                  style={{ background: "linear-gradient(to top, rgba(41,42,38,0.82) 0%, transparent 100%)" }}
+                >
+                  <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-white" data-testid="text-service-hero-project">
+                    {heroProject.title}
+                  </span>
+                  {heroProject.location && (
+                    <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-[0.2em] text-white/70">
+                      <MapPin className="h-3 w-3 text-[#e5a05e]" />
+                      {heroProject.location}
+                    </span>
+                  )}
+                </div>
+              </>
             ) : (
               <div
                 className="flex h-full items-center justify-center text-sm"
-                style={{ background: "#e8e1d7", color: "#68645d" }}
+                style={{ color: "#68645d" }}
                 data-testid="empty-service-hero"
               >
-                {t("serviceLanding.noHero", {
-                  defaultValue: "Project photography is being prepared.",
-                })}
+                {t("serviceLanding.noHero", { defaultValue: "Project photography is being prepared." })}
               </div>
             )}
           </div>
 
-          {heroProject && (
-            <div className="mt-4 flex flex-wrap items-center justify-between gap-2 px-4 md:px-0 md:pr-8">
-              <span
-                className="font-bold uppercase transition-colors hover:text-[#c87c3e] text-[10px] tracking-[0.2em]"
-                style={{ color: "#292a26" }}
-                data-testid="text-service-hero-project"
-              >
-                {heroProject.title}
-              </span>
-              {heroProject.location && (
-                <span
-                  className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.2em]"
-                  style={{ color: "#68645d" }}
+          {/* Bottom row: 2 smaller projects */}
+          {galleryProjects.length > 0 && (
+            <div className="flex min-h-0 flex-[1.4] gap-1">
+              {galleryProjects.slice(0, 2).map((p) => (
+                <div
+                  key={p.id}
+                  className="group relative flex-1 overflow-hidden"
+                  style={{ background: "#e8e1d7" }}
                 >
-                  <MapPin className="h-3.5 w-3.5" style={{ color: "#c87c3e" }} />
-                  {heroProject.location}
-                </span>
+                  <img
+                    src={p.imageUrl}
+                    alt={p.alt ?? p.title}
+                    className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.06]"
+                    data-testid={`img-service-hero-thumb-${p.id}`}
+                  />
+                  <div
+                    className="absolute bottom-0 left-0 right-0 flex items-end px-4 pb-3 pt-10 opacity-0 transition-opacity duration-300 group-hover:opacity-100"
+                    style={{ background: "linear-gradient(to top, rgba(41,42,38,0.80) 0%, transparent 100%)" }}
+                  >
+                    <span className="text-[9px] font-bold uppercase tracking-[0.2em] text-white">{p.title}</span>
+                  </div>
+                </div>
+              ))}
+              {/* Rust accent tile when fewer than 2 gallery projects */}
+              {galleryProjects.length < 2 && (
+                <div
+                  className="flex flex-1 flex-col items-center justify-center gap-3"
+                  style={{ background: "#c87c3e" }}
+                >
+                  <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-white/80">
+                    {config.eyebrow}
+                  </span>
+                  <span
+                    className="text-center text-2xl italic text-white"
+                    style={{ fontFamily: "Georgia, 'Times New Roman', serif" }}
+                  >
+                    {config.titleAccent ?? "Florida"}
+                  </span>
+                </div>
               )}
             </div>
           )}
@@ -517,6 +550,51 @@ export default function ServiceLandingPage({
           </div>
         ))}
       </div>
+
+      {/* ── VISUAL PROOF STRIP ───────────────────────────────────────────── */}
+      {projects.length >= 3 && (
+        <div className="flex border-t" style={{ borderColor: "#d7d0c4" }} data-testid="section-service-visual-strip">
+          {[heroProject, ...galleryProjects].filter(Boolean).slice(0, 4).map((p, i) => (
+            <Link
+              key={p!.id}
+              href={p!.href ?? config.portfolioHref ?? "/portfolio"}
+              className="group relative flex-1 overflow-hidden"
+              style={{ aspectRatio: i === 0 ? "1 / 1.1" : "1 / 1.3", minWidth: 0 }}
+              data-testid={`link-strip-project-${p!.id}`}
+            >
+              <img
+                src={p!.imageUrl}
+                alt={p!.alt ?? p!.title}
+                className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.07]"
+                style={{ filter: "grayscale(8%)" }}
+              />
+              {/* dark caption overlay */}
+              <div
+                className="absolute inset-0 flex flex-col justify-end px-4 pb-4 pt-16 opacity-0 transition-opacity duration-300 group-hover:opacity-100"
+                style={{ background: "linear-gradient(to top, rgba(41,42,38,0.85) 0%, transparent 100%)" }}
+              >
+                <div className="text-[9px] font-bold uppercase tracking-[0.22em] text-white/60">
+                  {p!.type ?? config.eyebrow}
+                </div>
+                <div className="mt-1 text-sm font-bold uppercase tracking-tight text-white">
+                  {p!.title}
+                </div>
+                {p!.location && (
+                  <div className="mt-1 flex items-center gap-1 text-[9px] font-bold uppercase tracking-[0.16em] text-white/60">
+                    <MapPin className="h-2.5 w-2.5 text-[#e5a05e]" />
+                    {p!.location}
+                  </div>
+                )}
+              </div>
+              {/* thin rust bottom border on hover */}
+              <div
+                className="absolute bottom-0 left-0 right-0 h-0.5 scale-x-0 transition-transform duration-300 group-hover:scale-x-100"
+                style={{ background: "#c87c3e" }}
+              />
+            </Link>
+          ))}
+        </div>
+      )}
 
       {/* ── FEATURES — Section 01 ────────────────────────────────────────── */}
       <section
