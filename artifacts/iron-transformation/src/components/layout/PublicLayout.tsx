@@ -1,5 +1,5 @@
 import { Link, useLocation } from "wouter";
-import { Menu, X, ArrowRight, ShoppingCart, User, Facebook, Instagram, Youtube, ChevronDown, MessageSquare, Phone, Clock, MapPin, Mail } from "lucide-react";
+import { Menu, X, ArrowRight, ShoppingCart, Facebook, Instagram, Youtube, ChevronDown, MessageSquare, Phone, Clock, MapPin, Mail } from "lucide-react";
 import { useState, useEffect, useRef } from "react";
 import { useCart } from "@/context/CartContext";
 import { useTranslation } from "react-i18next";
@@ -72,7 +72,6 @@ function LangSwitcher() {
 }
 
 export default function PublicLayout({ children }: { children: React.ReactNode }) {
-  const [isScrolled, setIsScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [servicesOpen, setServicesOpen] = useState(false);
   const servicesMenuRef = useRef<HTMLDivElement>(null);
@@ -87,12 +86,6 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
     instagramUrl: null,
     youtubeUrl: null,
   });
-
-  useEffect(() => {
-    const handleScroll = () => setIsScrolled(window.scrollY > 50);
-    window.addEventListener("scroll", handleScroll);
-    return () => window.removeEventListener("scroll", handleScroll);
-  }, []);
 
   useEffect(() => {
     fetch(`${BASE}/api/social/public`)
@@ -184,9 +177,7 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
     <div className="min-h-screen flex flex-col bg-background text-foreground selection:bg-primary selection:text-white">
       {/* Navbar */}
       <header
-        className={`fixed top-0 w-full z-50 transition-all duration-300 ${
-          isScrolled ? "bg-background/95 backdrop-blur-md border-b border-border py-4" : "bg-transparent py-6"
-        }`}
+        className="fixed top-0 z-50 w-full border-b border-border/80 bg-background/95 py-4 backdrop-blur-md transition-all duration-300"
       >
         <div className="container mx-auto px-6 md:px-12 flex items-center justify-between">
           <Link href="/">
@@ -256,11 +247,6 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
                 </span>
               )}
             </Link>}
-
-            {/* Account icon */}
-            <Link href="/account" className="inline-flex items-center justify-center w-10 h-10 text-foreground/80 hover:text-primary transition-colors">
-              <User className="w-5 h-5" />
-            </Link>
 
             <a
               href={`tel:${profile.businessPhone.replace(/[^\d+]/g, "")}`}
@@ -343,10 +329,6 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
                 </div>
               )}
             </div>
-            <Link href="/account" onClick={() => setMobileMenuOpen(false)}
-              className="text-2xl font-display uppercase tracking-widest text-foreground hover:text-primary transition-colors">
-              {t("nav.myAccount")}
-            </Link>
             <a
               href={`tel:${profile.businessPhone.replace(/[^\d+]/g, "")}`}
               onClick={() => {
@@ -458,7 +440,6 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
                 <li><Link href="/iron-doors" className="hover:text-primary transition-colors">{t("nav.services_doors")}</Link></li>
                 <li><Link href="/help" className="hover:text-primary transition-colors">{t("nav.help")}</Link></li>
                 <li><Link href="/quote" className="hover:text-primary transition-colors">{t("nav.getQuote")}</Link></li>
-                <li><Link href="/account" className="hover:text-primary transition-colors">{t("nav.myAccount")}</Link></li>
                  <li><Link href="/track-order" className="hover:text-primary transition-colors">Track an order</Link></li>
               </ul>
             </div>
