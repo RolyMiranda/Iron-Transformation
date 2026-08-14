@@ -223,6 +223,7 @@ const STATIC_PAGES: Record<string, SeoPage> = {
     h1: "Custom iron gates for Florida properties.",
     eyebrow: "Custom iron gates · Florida",
     lead: "Architectural driveway and pedestrian gates, measured for your property and fabricated by hand for Florida homes and businesses.",
+    image: "/images/gate-entrance-01.jpg",
     sections: [
       { heading: "Protect the property without hiding it", text: "Every opening, slope, hinge point, sightline, access requirement, and finish is considered before fabrication." },
       { heading: "Driveway, pedestrian, and courtyard gates", text: "We coordinate gate leaves, posts, hardware, automation, and installation as one accountable entrance system." },
@@ -234,6 +235,7 @@ const STATIC_PAGES: Record<string, SeoPage> = {
     h1: "Custom iron fencing for Florida properties.",
     eyebrow: "Custom iron fencing · Florida",
     lead: "Custom perimeter fencing that adds security, rhythm, and a finished architectural edge to Florida properties.",
+    image: "/images/railing-exterior-aluminum.jpg",
     sections: [
       { heading: "A fence that completes the architecture", text: "Posts, panels, transitions, matching gates, and finishes are designed together for a composed result." },
       { heading: "Built for Florida weather", text: "Materials and protective finishes are selected for sun, rain, humidity, and coastal air where the property requires it." },
@@ -245,6 +247,7 @@ const STATIC_PAGES: Record<string, SeoPage> = {
     h1: "Custom iron railings for Florida properties.",
     eyebrow: "Custom iron railings · Florida",
     lead: "Hand-finished railings for Florida stairs, balconies, porches, and terraces, designed to feel native to the architecture.",
+    image: "/images/railing-classic-01.webp",
     sections: [
       { heading: "Comfort in the hand", text: "Profiles, returns, spacing, transitions, and connections are considered for daily use, not just the photograph." },
       { heading: "Interior or exterior", text: "We coordinate the railing with wood, stone, tile, painted details, landscaping, and the conditions where it will live." },
@@ -256,6 +259,7 @@ const STATIC_PAGES: Record<string, SeoPage> = {
     h1: "Custom iron staircases for Florida properties.",
     eyebrow: "Custom iron staircases · Florida",
     lead: "Measured stair railings and architectural ironwork for Florida homes that make every rise feel safer, stronger, and more considered.",
+    image: "/images/railing-staircase-01.jpg",
     sections: [
       { heading: "Measured for the stair", text: "We work with the run, rise, landing, wall conditions, handrail height, and the way the staircase is used every day." },
       { heading: "Comfort, safety, and character", text: "Modern, ornamental, curved, spiral, and mixed-material details can complement the architecture around the staircase." },

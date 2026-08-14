@@ -21,6 +21,64 @@ import { projectPath } from "@/lib/seoPaths";
 
 const BASE = import.meta.env.BASE_URL?.replace(/\/$/, "") || "";
 
+type FallbackProject = Omit<ServiceProject, "id"> & {
+  titleEs: string;
+  altEs: string;
+};
+
+const FALLBACK_PROJECTS: Record<string, FallbackProject> = {
+  gates: {
+    title: "Custom iron gate detail",
+    titleEs: "Detalle de portón de hierro a medida",
+    imageUrl: `${BASE}/images/gate-entrance-01.jpg`,
+    alt: "Custom iron gate entrance fabricated in Florida",
+    altEs: "Entrada con portón de hierro a medida fabricado en Florida",
+    location: "Florida",
+    type: "Custom iron gate",
+    featured: true,
+  },
+  fencing: {
+    title: "Architectural iron boundary",
+    titleEs: "Cerca arquitectónica de hierro",
+    imageUrl: `${BASE}/images/railing-exterior-aluminum.jpg`,
+    alt: "Architectural metal boundary detail for a Florida property",
+    altEs: "Detalle de límite arquitectónico de metal para una propiedad en Florida",
+    location: "Florida",
+    type: "Custom iron fencing",
+    featured: true,
+  },
+  railings: {
+    title: "Hand-finished iron railing",
+    titleEs: "Baranda de hierro trabajada a mano",
+    imageUrl: `${BASE}/images/railing-classic-01.webp`,
+    alt: "Hand-finished custom iron railing in Florida",
+    altEs: "Baranda de hierro a medida trabajada a mano en Florida",
+    location: "Florida",
+    type: "Custom iron railing",
+    featured: true,
+  },
+  stairs: {
+    title: "Custom staircase railing",
+    titleEs: "Baranda de escalera a medida",
+    imageUrl: `${BASE}/images/railing-staircase-01.jpg`,
+    alt: "Custom iron staircase railing fabricated in Florida",
+    altEs: "Baranda de escalera de hierro a medida fabricada en Florida",
+    location: "Florida",
+    type: "Custom staircase railing",
+    featured: true,
+  },
+  "iron-doors": {
+    title: "Custom iron entry detail",
+    titleEs: "Detalle de entrada de hierro a medida",
+    imageUrl: `${BASE}/images/gate-entrance-01.jpg`,
+    alt: "Custom iron entry detail for a Florida property",
+    altEs: "Detalle de entrada de hierro a medida para una propiedad en Florida",
+    location: "Florida",
+    type: "Custom iron entry door",
+    featured: true,
+  },
+};
+
 const SERVICE_CONFIGS: Record<string, ServiceLandingConfig> = {
   gates: {
     slug: "gates",
@@ -306,7 +364,7 @@ function ServiceLandingRoute() {
 
   const projects = useMemo<ServiceProject[]>(() => {
     const matches = portfolio.filter((project) => project.collectionSlugs?.includes(config.slug));
-    return matches.map((project) => ({
+    const liveProjects = matches.map((project) => ({
       id: project.id,
       title: project.title,
       href: projectPath(project),
@@ -317,7 +375,22 @@ function ServiceLandingRoute() {
       description: localizedText(project.description, spanish ? "es" : "en") || undefined,
       featured: matches.indexOf(project) === 0,
     })).filter((project) => project.imageUrl);
-  }, [config.slug, portfolio, spanish]);
+    if (liveProjects.length > 0) return liveProjects;
+
+    const fallback = FALLBACK_PROJECTS[config.slug];
+    if (!fallback) return [];
+
+    return [{
+      ...fallback,
+      id: `fallback-${config.slug}`,
+      href: config.portfolioHref ?? "/portfolio",
+      title: spanish ? fallback.titleEs : fallback.title,
+      alt: spanish ? fallback.altEs : fallback.alt,
+      description: spanish
+        ? "Referencia visual del estudio mientras se cargan los proyectos publicados."
+        : "Studio reference image while published project photography loads.",
+    }];
+  }, [config.portfolioHref, config.slug, portfolio, spanish]);
 
   useSEO({
     title: config.seoTitle,
