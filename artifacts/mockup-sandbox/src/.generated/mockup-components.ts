@@ -4,5 +4,6 @@ export const modules: ModuleMap = {
   "./components/mockups/concept-studio/ProjectConcierge.tsx": () => import("../components/mockups/concept-studio/ProjectConcierge.tsx"),
   "./components/mockups/editorial-home/EditorialGallery.tsx": () => import("../components/mockups/editorial-home/EditorialGallery.tsx"),
   "./components/mockups/editorial-home/ResidentialGallery.tsx": () => import("../components/mockups/editorial-home/ResidentialGallery.tsx"),
-  "./components/mockups/iron-refined/IronStudioHome.tsx": () => import("../components/mockups/iron-refined/IronStudioHome.tsx")
+  "./components/mockups/iron-refined/IronStudioHome.tsx": () => import("../components/mockups/iron-refined/IronStudioHome.tsx"),
+  "./components/mockups/iron-signal/IronSignalHome.tsx": () => import("../components/mockups/iron-signal/IronSignalHome.tsx")
 };
