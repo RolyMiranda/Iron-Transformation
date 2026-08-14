@@ -35,7 +35,7 @@ const VERIFIED_DOOR_IMAGE = "/images/door-hero-verified.jpg";
 const FALLBACK_IMAGES = [
   VERIFIED_GATE_IMAGE,
   "/images/railing-exterior-aluminum.jpg",
-  "/images/railing-staircase-01.jpg",
+  "/images/stairs/modern-geometric-stair-01.jpg",
   VERIFIED_DOOR_IMAGE,
 ];
 

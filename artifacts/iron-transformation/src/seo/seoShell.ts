@@ -89,7 +89,7 @@ const PORTFOLIO_SEO_PAGES: Record<string, {
     city: "Tampa",
     description: "Interior floating staircase railing for a modern townhome, with geometric flat-bar horizontals and custom newel posts.",
     challenge: "A curved landing with non-standard angles required precise field measurements and custom mitering so every section met cleanly before fabrication.",
-    image: "/images/railing-interior-01.jpg",
+    image: "/images/stairs/modern-geometric-stair-01.jpg",
   },
   "clearwater-beach-balcony": {
     title: "Clearwater Beach Balcony",
@@ -113,7 +113,7 @@ const PORTFOLIO_SEO_PAGES: Record<string, {
     city: "St. Petersburg",
     description: "Front porch and side stair railings for a 1940s Craftsman bungalow in the historic Old Northeast neighborhood.",
     challenge: "The historic preservation board required period-consistent details, so the design used appropriate scroll and acanthus leaf patterns before fabrication.",
-    image: "/images/railing-staircase-01.jpg",
+    image: "/images/stairs/modern-geometric-stair-01.jpg",
   },
 };
 

@@ -25,7 +25,7 @@ import CompletedProjectsMap from "@/components/CompletedProjectsMap";
 const BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
 const FALLBACK_HERO = "/images/gate-entrance-01.jpg";
 const FALLBACK_RAILING = "/images/railing-exterior-aluminum.jpg";
-const FALLBACK_STAIRS = "/images/railing-staircase-01.jpg";
+const FALLBACK_STAIRS = "/images/stairs/modern-geometric-stair-01.jpg";
 const FALLBACK_ORNAMENT = "/images/railing-ornamental-01.jpg";
 
 interface HeroSlide {

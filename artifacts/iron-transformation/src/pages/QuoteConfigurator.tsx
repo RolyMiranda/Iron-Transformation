@@ -132,7 +132,7 @@ export default function QuoteConfigurator() {
       number: "05",
       title: t("quote.type_balcony"),
       note: t("quote.project_stairs_note"),
-      image: "/images/railing-staircase-01.jpg",
+      image: "/images/stairs/modern-geometric-stair-01.jpg",
     },
     {
       id: "ornament",
