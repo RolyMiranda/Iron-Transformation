@@ -1249,7 +1249,23 @@ export default function ServiceLandingPage({
               style={{ color: "#c87c3e" }}
               data-testid="link-service-final-call"
             >
-              {labels.startProject}
+              <span className="inline-flex items-center gap-2">
+                <Phone className="h-4 w-4" />
+                {labels.callEstimate}
+              </span>
+              <span className="mt-2 block text-[10px] tracking-[0.14em] text-[#68645d]">{businessProfile.businessPhone}</span>
+            </a>
+            <div className="h-1.5 w-1.5 rounded-full" style={{ background: "#d7d0c4" }} />
+            <a
+              href={smsHref}
+              onClick={() => trackEvent("sms_click", { page_source: sourceSlug, service: config.slug, placement: "final_cta" })}
+              className="border-b border-transparent pb-1 text-[11px] font-bold uppercase tracking-[0.2em] transition-colors hover:border-[#c87c3e] hover:text-[#a86530]"
+              style={{ color: "#68645d" }}
+            >
+              <span className="inline-flex items-center gap-2">
+                <MessageSquare className="h-4 w-4" />
+                {labels.mobileText}
+              </span>
             </a>
             <div className="h-1.5 w-1.5 rounded-full" style={{ background: "#d7d0c4" }} />
             <Link

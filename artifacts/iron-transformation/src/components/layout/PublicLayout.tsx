@@ -542,12 +542,13 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
        <a
          href={`tel:${profile.businessPhone.replace(/[^\d+]/g, "")}`}
          onClick={() => trackEvent("phone_click", { page_source: location, placement: "floating_desktop" })}
-         className="fixed bottom-6 left-6 z-50 hidden h-14 w-14 items-center justify-center bg-primary text-primary-foreground shadow-2xl transition-all hover:scale-110 md:flex"
+          className="group fixed bottom-6 left-6 z-50 hidden min-h-14 min-w-14 items-center justify-center gap-2 bg-primary px-4 text-primary-foreground shadow-2xl transition-all hover:scale-105 md:flex xl:min-w-[180px] xl:justify-start"
          title={t("footer.call")}
          aria-label={t("footer.call")}
          data-testid="button-floating-call"
        >
          <Phone className="h-7 w-7" />
+          <span className="hidden text-xs font-bold tracking-wide xl:inline">{profile.businessPhone}</span>
        </a>
 
        {/* Legacy WhatsApp markup is intentionally hidden while SMS/calls are the public contact paths. */}
