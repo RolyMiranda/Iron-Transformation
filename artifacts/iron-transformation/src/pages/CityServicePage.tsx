@@ -28,11 +28,15 @@ import {
 
 const BASE = import.meta.env.BASE_URL?.replace(/\/$/, "") || "";
 
+const VERIFIED_GATE_IMAGE = "/images/gate-hero-verified.jpg";
+const VERIFIED_FENCE_IMAGE = "/images/fence-hero-verified.jpeg";
+const VERIFIED_DOOR_IMAGE = "/images/door-hero-verified.jpg";
+
 const FALLBACK_IMAGES = [
-  "/images/gate-entrance-01.jpg",
+  VERIFIED_GATE_IMAGE,
   "/images/railing-exterior-aluminum.jpg",
   "/images/railing-staircase-01.jpg",
-  "/images/railing-ornamental-01.jpg",
+  VERIFIED_DOOR_IMAGE,
 ];
 
 type GalleryImage = {
@@ -55,7 +59,7 @@ const SERVICE_CARDS = [
     detailEs: "Entradas vehiculares, peatonales y de jardín",
     href: "/gates",
     collection: "gates",
-    fallback: FALLBACK_IMAGES[0],
+    fallback: VERIFIED_GATE_IMAGE,
   },
   {
     number: "02",
@@ -75,7 +79,7 @@ const SERVICE_CARDS = [
     detailEs: "Puertas protagonistas diseñadas para tu abertura",
     href: "/iron-doors",
     collection: "iron-doors",
-    fallback: FALLBACK_IMAGES[3],
+    fallback: VERIFIED_DOOR_IMAGE,
   },
   {
     number: "04",
@@ -85,7 +89,7 @@ const SERVICE_CARDS = [
     detailEs: "Sistemas perimetrales con ritmo arquitectónico",
     href: "/fencing",
     collection: "fencing",
-    fallback: FALLBACK_IMAGES[3],
+    fallback: VERIFIED_FENCE_IMAGE,
   },
   {
     number: "05",

@@ -81,7 +81,7 @@ const PORTFOLIO_SEO_PAGES: Record<string, {
     city: "Tampa",
     description: "Double driveway gate with a custom family crest medallion and hand-forged vine detail, installed with an automatic opener.",
     challenge: "The design had to handle Tampa Bay's salt air while complementing a 1920s Mediterranean Revival home. Marine-grade fasteners and a triple-coat rust inhibitor were specified before the final powder coat.",
-    image: "/images/gate-entrance-01.jpg",
+    image: "/images/gate-hero-verified.jpg",
   },
   "harbour-island-stair-railing": {
     title: "Harbour Island Stair Railing",
@@ -105,7 +105,7 @@ const PORTFOLIO_SEO_PAGES: Record<string, {
     city: "Sarasota",
     description: "A 180-linear-foot aluminum ornamental fence for a boutique hotel, completed with two matching pedestrian gates.",
     challenge: "Commercial permitting required engineered drawings stamped by a licensed professional engineer. The fabrication package was coordinated with the client's architect.",
-    image: "/images/railing-exterior-aluminum.jpg",
+    image: "/images/fence-hero-verified.jpeg",
   },
   "st-petersburg-historic-entry": {
     title: "St. Petersburg Historic Entry",
@@ -223,7 +223,7 @@ const STATIC_PAGES: Record<string, SeoPage> = {
     h1: "Custom iron gates that make an entrance.",
     eyebrow: "Custom driveway & pedestrian gates · Florida",
     lead: "Driveway, pedestrian, and garden gates designed around the opening, the way you arrive, and the architecture beyond it.",
-    image: "/images/gate-entrance-01.jpg",
+    image: "/images/gate-hero-verified.jpg",
     sections: [
       { heading: "Protect the property without hiding it", text: "Every opening, slope, hinge point, sightline, access requirement, and finish is considered before fabrication." },
       { heading: "Driveway, pedestrian, and courtyard gates", text: "We coordinate gate leaves, posts, hardware, automation, and installation as one accountable entrance system." },
@@ -235,7 +235,7 @@ const STATIC_PAGES: Record<string, SeoPage> = {
     h1: "Custom iron fencing that completes the property.",
     eyebrow: "Custom architectural iron fencing · Florida",
     lead: "Perimeter fencing with a measured rhythm—designed to define the property, guide arrival, and stand up to Florida weather.",
-    image: "/images/railing-exterior-aluminum.jpg",
+    image: "/images/fence-hero-verified.jpeg",
     sections: [
       { heading: "A fence that completes the architecture", text: "Posts, panels, transitions, matching gates, and finishes are designed together for a composed result." },
       { heading: "Built for Florida weather", text: "Materials and protective finishes are selected for sun, rain, humidity, and coastal air where the property requires it." },
@@ -271,6 +271,7 @@ const STATIC_PAGES: Record<string, SeoPage> = {
     h1: "Custom iron entry doors that define the entrance.",
     eyebrow: "Custom iron entry doors · Florida",
     lead: "Statement entry doors designed around the opening, with the proportion, glass, hardware, and finish the facade deserves.",
+    image: "/images/door-hero-verified.jpg",
     sections: [
       { heading: "The first piece of architecture guests experience", text: "We coordinate the opening, swing, glass, hardware, pattern, finish, and installation as one complete entrance." },
       { heading: "Single, double, modern, or ornamental", text: "Bring a reference, sketch, or architectural detail and we will translate its character into a measured door design." },
