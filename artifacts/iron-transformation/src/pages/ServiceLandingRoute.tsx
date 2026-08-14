@@ -21,6 +21,14 @@ import { projectPath } from "@/lib/seoPaths";
 
 const BASE = import.meta.env.BASE_URL?.replace(/\/$/, "") || "";
 
+const SERVICE_SLUG_BY_PATH: Record<string, string> = {
+  "/gates": "gates",
+  "/fencing": "fencing",
+  "/railings": "railings",
+  "/stairs": "stairs",
+  "/iron-doors": "iron-doors",
+};
+
 const SERVICE_CONFIGS: Record<string, ServiceLandingConfig> = {
   gates: {
     slug: "gates",
@@ -286,17 +294,7 @@ function ServiceLandingRoute() {
   const [location] = useLocation();
   const { i18n } = useTranslation();
   const normalizedLocation = location.split("?")[0].replace(/\/+$/, "") || "/";
-  const routeSlug = normalizedLocation === "/iron-doors"
-    ? "iron-doors"
-    : normalizedLocation === "/gates"
-      ? "gates"
-      : normalizedLocation === "/fencing"
-        ? "fencing"
-        : normalizedLocation === "/railings"
-          ? "railings"
-          : normalizedLocation === "/stairs"
-            ? "stairs"
-          : slug;
+  const routeSlug = SERVICE_SLUG_BY_PATH[normalizedLocation] ?? slug.replace(/\/+$/, "");
   const baseConfig = SERVICE_CONFIGS[routeSlug] ?? SERVICE_CONFIGS.gates;
   const spanish = i18n.language?.startsWith("es");
   const config: ServiceLandingConfig = spanish
