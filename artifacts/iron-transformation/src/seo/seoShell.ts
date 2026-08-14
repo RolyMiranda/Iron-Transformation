@@ -219,10 +219,10 @@ const STATIC_PAGES: Record<string, SeoPage> = {
   },
   "/gates": {
     title: "Custom Iron Gates in Florida | Iron Transformation",
-    description: "Custom driveway and pedestrian iron gates fabricated and installed across Florida. Book a free on-site visit with Iron Transformation.",
-    h1: "Custom iron gates for Florida properties.",
-    eyebrow: "Custom iron gates · Florida",
-    lead: "Architectural driveway and pedestrian gates, measured for your property and fabricated by hand for Florida homes and businesses.",
+    description: "Custom driveway, pedestrian, and garden iron gates designed for Florida properties. Book a free on-site visit with Iron Transformation.",
+    h1: "Custom iron gates that make an entrance.",
+    eyebrow: "Custom driveway & pedestrian gates · Florida",
+    lead: "Driveway, pedestrian, and garden gates designed around the opening, the way you arrive, and the architecture beyond it.",
     image: "/images/gate-entrance-01.jpg",
     sections: [
       { heading: "Protect the property without hiding it", text: "Every opening, slope, hinge point, sightline, access requirement, and finish is considered before fabrication." },
@@ -232,9 +232,9 @@ const STATIC_PAGES: Record<string, SeoPage> = {
   "/fencing": {
     title: "Custom Iron Fencing in Florida | Iron Transformation",
     description: "Premium custom iron fencing for homes and businesses across Florida. Durable, measured, and installed by Iron Transformation.",
-    h1: "Custom iron fencing for Florida properties.",
-    eyebrow: "Custom iron fencing · Florida",
-    lead: "Custom perimeter fencing that adds security, rhythm, and a finished architectural edge to Florida properties.",
+    h1: "Custom iron fencing that completes the property.",
+    eyebrow: "Custom architectural iron fencing · Florida",
+    lead: "Perimeter fencing with a measured rhythm—designed to define the property, guide arrival, and stand up to Florida weather.",
     image: "/images/railing-exterior-aluminum.jpg",
     sections: [
       { heading: "A fence that completes the architecture", text: "Posts, panels, transitions, matching gates, and finishes are designed together for a composed result." },
@@ -244,9 +244,9 @@ const STATIC_PAGES: Record<string, SeoPage> = {
   "/railings": {
     title: "Custom Iron Railings in Florida | Iron Transformation",
     description: "Custom interior and exterior iron railings for stairs, balconies, porches, and terraces across Florida. Request a free estimate.",
-    h1: "Custom iron railings for Florida properties.",
-    eyebrow: "Custom iron railings · Florida",
-    lead: "Hand-finished railings for Florida stairs, balconies, porches, and terraces, designed to feel native to the architecture.",
+    h1: "Custom iron railings for the way you live.",
+    eyebrow: "Custom interior & exterior iron railings · Florida",
+    lead: "Hand-finished railings for stairs, balconies, porches, and terraces—built for the way people move through the home.",
     image: "/images/railing-classic-01.webp",
     sections: [
       { heading: "Comfort in the hand", text: "Profiles, returns, spacing, transitions, and connections are considered for daily use, not just the photograph." },
@@ -255,10 +255,10 @@ const STATIC_PAGES: Record<string, SeoPage> = {
   },
   "/stairs": {
     title: "Custom Iron Staircases in Florida | Iron Transformation",
-    description: "Custom iron staircase railings and architectural stairwork fabricated and installed across Florida. Request a free site visit.",
-    h1: "Custom iron staircases for Florida properties.",
-    eyebrow: "Custom iron staircases · Florida",
-    lead: "Measured stair railings and architectural ironwork for Florida homes that make every rise feel safer, stronger, and more considered.",
+    description: "Custom stair railings and architectural ironwork fabricated and installed across Florida. Request a free site visit.",
+    h1: "Custom stair railings built for the ascent.",
+    eyebrow: "Custom stair railings & ironwork · Florida",
+    lead: "Measured stair railings and architectural ironwork that make every ascent feel safer, stronger, and more intentional.",
     image: "/images/railing-staircase-01.jpg",
     sections: [
       { heading: "Measured for the stair", text: "We work with the run, rise, landing, wall conditions, handrail height, and the way the staircase is used every day." },
@@ -267,10 +267,10 @@ const STATIC_PAGES: Record<string, SeoPage> = {
   },
   "/iron-doors": {
     title: "Custom Iron Entry Doors in Florida | Iron Transformation",
-    description: "Custom iron entry doors fabricated for Florida homes and businesses. Explore real door projects and request a free design consultation.",
-    h1: "Custom iron entry doors, make the entrance.",
+    description: "Custom iron entry doors designed around Florida homes and businesses. Explore real door projects and request a free design consultation.",
+    h1: "Custom iron entry doors that define the entrance.",
     eyebrow: "Custom iron entry doors · Florida",
-    lead: "Statement entry doors with the weight, detail, and proportion to make the front elevation feel complete.",
+    lead: "Statement entry doors designed around the opening, with the proportion, glass, hardware, and finish the facade deserves.",
     sections: [
       { heading: "The first piece of architecture guests experience", text: "We coordinate the opening, swing, glass, hardware, pattern, finish, and installation as one complete entrance." },
       { heading: "Single, double, modern, or ornamental", text: "Bring a reference, sketch, or architectural detail and we will translate its character into a measured door design." },
