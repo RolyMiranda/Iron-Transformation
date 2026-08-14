@@ -9,6 +9,7 @@ type SeoPage = {
   h1: string;
   eyebrow: string;
   lead: string;
+  image?: string;
   sections: Array<{ heading: string; text: string }>;
   faqs?: Array<{ question: string; answer: string }>;
   relatedServices?: string[];
@@ -63,6 +64,56 @@ const SERVICE_FAQS: Record<string, Array<{ question: string; answer: string }>> 
     { question: "Do you install custom iron entry doors?", answer: "Yes. The process includes field verification, fabrication, finishing, hardware coordination, and professional installation." },
     { question: "Can you make a double or arched iron entry door?", answer: "Yes. Single, double, arched, and custom-shaped entry doors can be designed around the opening and surrounding architecture." },
   ],
+};
+
+const PORTFOLIO_SEO_PAGES: Record<string, {
+  title: string;
+  type: string;
+  city: string;
+  description: string;
+  challenge: string;
+  image: string;
+}> = {
+  "south-tampa-estate-gate": {
+    title: "South Tampa Estate Gate",
+    type: "Custom gate",
+    city: "Tampa",
+    description: "Double driveway gate with a custom family crest medallion and hand-forged vine detail, installed with an automatic opener.",
+    challenge: "The design had to handle Tampa Bay's salt air while complementing a 1920s Mediterranean Revival home. Marine-grade fasteners and a triple-coat rust inhibitor were specified before the final powder coat.",
+    image: "/images/gate-entrance-01.jpg",
+  },
+  "harbour-island-stair-railing": {
+    title: "Harbour Island Stair Railing",
+    type: "Custom stair railing",
+    city: "Tampa",
+    description: "Interior floating staircase railing for a modern townhome, with geometric flat-bar horizontals and custom newel posts.",
+    challenge: "A curved landing with non-standard angles required precise field measurements and custom mitering so every section met cleanly before fabrication.",
+    image: "/images/railing-interior-01.jpg",
+  },
+  "clearwater-beach-balcony": {
+    title: "Clearwater Beach Balcony",
+    type: "Custom balcony railing",
+    city: "Clearwater",
+    description: "Full wraparound balcony railing with arched scroll panels and a top handrail, designed for an oceanfront property with strict wind-load requirements.",
+    challenge: "Salt-spray corrosion was the main concern, so the system used hot-dip galvanizing before powder coating and weep holes to prevent water pooling.",
+    image: "/images/railing-ornamental-01.jpg",
+  },
+  "sarasota-commercial-fence": {
+    title: "Sarasota Commercial Fence",
+    type: "Commercial iron fencing",
+    city: "Sarasota",
+    description: "A 180-linear-foot aluminum ornamental fence for a boutique hotel, completed with two matching pedestrian gates.",
+    challenge: "Commercial permitting required engineered drawings stamped by a licensed professional engineer. The fabrication package was coordinated with the client's architect.",
+    image: "/images/railing-exterior-aluminum.jpg",
+  },
+  "st-petersburg-historic-entry": {
+    title: "St. Petersburg Historic Entry",
+    type: "Historic entry railing",
+    city: "St. Petersburg",
+    description: "Front porch and side stair railings for a 1940s Craftsman bungalow in the historic Old Northeast neighborhood.",
+    challenge: "The historic preservation board required period-consistent details, so the design used appropriate scroll and acanthus leaf patterns before fabrication.",
+    image: "/images/railing-staircase-01.jpg",
+  },
 };
 
 const STATIC_PAGES: Record<string, SeoPage> = {
@@ -375,6 +426,7 @@ export const PRERENDER_ROUTES = [
   ...Object.keys(STATIC_PAGES),
   ...Object.keys(PRIVATE_PAGES),
   ...Object.keys(CITY_DATA).map((slug) => `/services/${slug}`),
+  ...Object.keys(PORTFOLIO_SEO_PAGES).map((slug) => `/portfolio/${slug}`),
 ];
 
 function escapeHtml(value: string): string {
@@ -443,15 +495,18 @@ function dynamicPage(pathname: string): SeoPage | null {
 
   const projectMatch = pathname.match(/^\/portfolio\/([^/]+)$/i);
   if (projectMatch) {
-    const name = titleFromSlug(projectMatch[1]);
+    const slug = projectMatch[1].toLowerCase();
+    const project = PORTFOLIO_SEO_PAGES[slug];
+    const name = project?.title ?? titleFromSlug(slug);
     return {
-      title: `${name} | Iron Transformation Portfolio`,
-      description: `Explore the ${name} custom ironwork project from Iron Transformation, serving Florida homes and businesses.`,
-      h1: `${name} custom ironwork project`,
-      eyebrow: "Project portfolio · Florida",
-      lead: "Explore the design, fabrication, finish, and installation details behind this Iron Transformation project.",
+      title: `${name} | ${project?.type ?? "Custom Ironwork"} | Iron Transformation`,
+      description: project?.description ?? `Explore the ${name} custom ironwork project from Iron Transformation, serving Florida homes and businesses.`,
+      h1: project ? name : `${name} custom ironwork project`,
+      eyebrow: `${project?.type ?? "Project portfolio"} · ${project?.city ?? "Florida"}`,
+      lead: project?.description ?? "Explore the design, fabrication, finish, and installation details behind this Iron Transformation project.",
+      ...(project?.image ? { image: project.image } : {}),
       sections: [
-        { heading: "Custom work, built around the property", text: "Every project is measured for its opening, architecture, access, finish, and daily use." },
+        { heading: project ? "The project brief" : "Custom work, built around the property", text: project?.challenge ?? "Every project is measured for its opening, architecture, access, finish, and daily use." },
         { heading: "Start a related project", text: "If you are planning a similar gate, door, railing, fence, or staircase, request a free estimate from the studio." },
       ],
     };
@@ -572,6 +627,11 @@ function renderShellMarkup(page: SeoPage, pathname: string, basePath: string): s
           <p class="seo-shell__eyebrow">${escapeHtml(page.eyebrow)}</p>
           <h1>${escapeHtml(page.h1)}</h1>
           <p class="seo-shell__lead">${escapeHtml(page.lead)}</p>
+           ${page.image ? `
+           <figure class="seo-shell__project-image">
+             <img src="${sitePath(page.image)}" alt="${escapeHtml(page.h1)}" width="1200" height="900" />
+             <figcaption>${escapeHtml(page.h1)}</figcaption>
+           </figure>` : ""}
           <p class="seo-shell__actions">
             <a class="seo-shell__button" href="${sitePath("/quote")}">Request a free estimate</a>
             <a href="tel:+18137972316">Call +1 813 797 2316</a>
@@ -618,6 +678,9 @@ const SEO_SHELL_STYLE = `
   .seo-shell h2{margin:3rem 0 .65rem;font-family:Georgia,"Times New Roman",serif;font-size:clamp(1.65rem,3vw,2.5rem);font-weight:400}
   .seo-shell p{max-width:720px;color:#d4cec3;font-size:1.05rem}
   .seo-shell__lead{font-size:clamp(1.1rem,2vw,1.45rem)!important}
+  .seo-shell__project-image{margin:2.5rem 0 1rem;border:1px solid rgba(244,238,227,.2);background:#1e211e}
+  .seo-shell__project-image img{display:block;width:100%;max-height:560px;object-fit:cover}
+  .seo-shell__project-image figcaption{padding:.7rem 1rem;color:#b9b2a5;font-size:.78rem;letter-spacing:.1em;text-transform:uppercase}
   .seo-shell__actions{display:flex;align-items:center;gap:1.25rem;flex-wrap:wrap;margin:2rem 0}
   .seo-shell__services{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:1rem;padding:0;list-style:none}
   .seo-shell__services li{border:1px solid rgba(244,238,227,.2);padding:1rem}
@@ -642,6 +705,7 @@ export function renderSeoHtml(html: string, requestPath: string, basePath: strin
     description: page.description,
     url: canonical,
     isPartOf: { "@type": "WebSite", name: "Iron Transformation", url: SITE_URL },
+    ...(page.image ? { image: routeUrl(page.image) } : {}),
     ...(pathname.startsWith("/services/") || SERVICE_FAQS[pathname]
       ? { serviceType: page.eyebrow, provider: { "@id": `${SITE_URL}#local-business` }, areaServed: page.eyebrow }
       : {}),
@@ -701,6 +765,7 @@ export function renderSeoHtml(html: string, requestPath: string, basePath: strin
     "@id": `${canonical}#breadcrumb`,
     itemListElement: breadcrumbItems,
   };
+  const socialImage = page.image ? routeUrl(page.image) : DEFAULT_OG_IMAGE;
   const faqSchema = page.faqs?.length
     ? {
         "@context": "https://schema.org",
@@ -724,10 +789,10 @@ export function renderSeoHtml(html: string, requestPath: string, basePath: strin
   output = replaceMeta(output, "property=[\"']og:url[\"']", `<meta property="og:url" content="${canonical}" />`);
   output = replaceMeta(output, "property=[\"']og:title[\"']", `<meta property="og:title" content="${escapeHtml(page.title)}" />`);
   output = replaceMeta(output, "property=[\"']og:description[\"']", `<meta property="og:description" content="${escapeHtml(page.description)}" />`);
-  output = replaceMeta(output, "property=[\"']og:image[\"']", `<meta property="og:image" content="${DEFAULT_OG_IMAGE}" />`);
+  output = replaceMeta(output, "property=[\"']og:image[\"']", `<meta property="og:image" content="${socialImage}" />`);
   output = replaceMeta(output, "name=[\"']twitter:title[\"']", `<meta name="twitter:title" content="${escapeHtml(page.title)}" />`);
   output = replaceMeta(output, "name=[\"']twitter:description[\"']", `<meta name="twitter:description" content="${escapeHtml(page.description)}" />`);
-  output = replaceMeta(output, "name=[\"']twitter:image[\"']", `<meta name="twitter:image" content="${DEFAULT_OG_IMAGE}" />`);
+  output = replaceMeta(output, "name=[\"']twitter:image[\"']", `<meta name="twitter:image" content="${socialImage}" />`);
   output = replaceLink(output, "rel=[\"']canonical[\"']", `<link rel="canonical" href="${canonical}" />`);
   const schemaScripts = [
     `<script type="application/ld+json" data-seo-site-schema="true">${safeJson(siteSchema)}</script>`,

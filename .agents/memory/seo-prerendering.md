@@ -9,6 +9,12 @@ Las rutas públicas se prerenderizan durante el build y también se transforman 
 
 **How to apply:** Al añadir una ruta indexable, agrégala al catálogo de la capa SEO y a las rutas prerenderizadas. Mantén el contenido inicial honesto y evita presentar datos dinámicos no disponibles durante el build como si fueran hechos confirmados.
 
+En publicaciones estáticas, generar el HTML de una ruta dinámica no basta: cada slug público también necesita un rewrite exacto hacia su carpeta prerenderizada; de lo contrario, el fallback global puede entregar el Home.
+
+**Why:** Los rewrites de producción se evalúan antes de resolver los archivos estáticos y una regla `/* → /index.html` oculta los HTML específicos de proyectos o productos.
+
+**How to apply:** Cuando un contenido dinámico indexable entre al sitemap, agrégalo al conjunto de slugs prerenderizados y al TOML de rewrites, y valida el HTML público después de publicar.
+
 En desarrollo y preview, Vite conserva el fallback SPA para que React pueda pintar `NotFound`, pero una URL HTML desconocida debe envolver `res.end` antes del fallback para conservar HTTP 404; asignar `statusCode` y luego llamar a `next()` no basta.
 
 **Why:** El fallback puede reescribir el status a 200 después del middleware inicial, haciendo que una página visualmente 404 parezca válida para crawlers y herramientas técnicas.

@@ -66,6 +66,7 @@ const STATIC_SEO_PAGES = [
   { slug: "gates", path: "/gates", pageTitle: "Custom Iron Gates", category: "Landing pages", h1: "Custom Iron Gates in Florida" },
   { slug: "fencing", path: "/fencing", pageTitle: "Custom Iron Fencing", category: "Landing pages", h1: "Custom Iron Fencing in Florida" },
   { slug: "railings", path: "/railings", pageTitle: "Custom Iron Railings", category: "Landing pages", h1: "Custom Iron Railings in Florida" },
+  { slug: "stairs", path: "/stairs", pageTitle: "Custom Iron Staircases", category: "Landing pages", h1: "Custom Iron Staircases in Florida" },
   { slug: "iron-doors", path: "/iron-doors", pageTitle: "Custom Iron Doors", category: "Landing pages", h1: "Custom Iron Doors in Florida" },
   { slug: "portfolio", path: "/portfolio", pageTitle: "Portfolio", category: "Páginas principales", h1: "Our Work Across Tampa Bay" },
   { slug: "about", path: "/about", pageTitle: "About Us", category: "Páginas principales", h1: "Tampa Bay's Premier Iron Fabricators" },
@@ -256,6 +257,7 @@ router.get(["/seo/sitemap", "/seo/sitemap.xml"], async (req, res): Promise<void>
     { loc: `${siteUrl}/gates`, priority: "0.9", changefreq: "monthly" },
     { loc: `${siteUrl}/fencing`, priority: "0.9", changefreq: "monthly" },
     { loc: `${siteUrl}/railings`, priority: "0.9", changefreq: "monthly" },
+    { loc: `${siteUrl}/stairs`, priority: "0.9", changefreq: "monthly" },
     { loc: `${siteUrl}/iron-doors`, priority: "0.9", changefreq: "monthly" },
   ];
 

@@ -410,6 +410,46 @@ to = "/track-order/index.html"
 from = "/track-order/"
 to = "/track-order/index.html"
 [[services.production.rewrites]]
+from = "/portfolio/south-tampa-estate-gate"
+to = "/portfolio/south-tampa-estate-gate/index.html"
+
+[[services.production.rewrites]]
+from = "/portfolio/south-tampa-estate-gate/"
+to = "/portfolio/south-tampa-estate-gate/index.html"
+
+[[services.production.rewrites]]
+from = "/portfolio/harbour-island-stair-railing"
+to = "/portfolio/harbour-island-stair-railing/index.html"
+
+[[services.production.rewrites]]
+from = "/portfolio/harbour-island-stair-railing/"
+to = "/portfolio/harbour-island-stair-railing/index.html"
+
+[[services.production.rewrites]]
+from = "/portfolio/clearwater-beach-balcony"
+to = "/portfolio/clearwater-beach-balcony/index.html"
+
+[[services.production.rewrites]]
+from = "/portfolio/clearwater-beach-balcony/"
+to = "/portfolio/clearwater-beach-balcony/index.html"
+
+[[services.production.rewrites]]
+from = "/portfolio/sarasota-commercial-fence"
+to = "/portfolio/sarasota-commercial-fence/index.html"
+
+[[services.production.rewrites]]
+from = "/portfolio/sarasota-commercial-fence/"
+to = "/portfolio/sarasota-commercial-fence/index.html"
+
+[[services.production.rewrites]]
+from = "/portfolio/st-petersburg-historic-entry"
+to = "/portfolio/st-petersburg-historic-entry/index.html"
+
+[[services.production.rewrites]]
+from = "/portfolio/st-petersburg-historic-entry/"
+to = "/portfolio/st-petersburg-historic-entry/index.html"
+
+[[services.production.rewrites]]
 from = "/*"
 to = "/index.html"
 
