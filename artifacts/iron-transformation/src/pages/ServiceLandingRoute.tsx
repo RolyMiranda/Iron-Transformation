@@ -21,97 +21,6 @@ import { projectPath } from "@/lib/seoPaths";
 
 const BASE = import.meta.env.BASE_URL?.replace(/\/$/, "") || "";
 
-type FallbackProject = Omit<ServiceProject, "id"> & {
-  titleEs: string;
-  altEs: string;
-};
-
-const FALLBACK_PROJECTS: Record<string, FallbackProject> = {
-  gates: {
-    title: "Custom iron gate detail",
-    titleEs: "Detalle de portón de hierro a medida",
-    imageUrl: `${BASE}/images/gate-entrance-01.jpg`,
-    alt: "Custom iron gate entrance fabricated in Florida",
-    altEs: "Entrada con portón de hierro a medida fabricado en Florida",
-    location: undefined,
-    type: "Custom iron gate",
-    featured: true,
-    isReference: true,
-  },
-  fencing: {
-    title: "Architectural iron boundary",
-    titleEs: "Cerca arquitectónica de hierro",
-    imageUrl: `${BASE}/images/railing-exterior-aluminum.jpg`,
-    alt: "Architectural metal boundary detail for a Florida property",
-    altEs: "Detalle de límite arquitectónico de metal para una propiedad en Florida",
-    location: undefined,
-    type: "Custom iron fencing",
-    featured: true,
-    isReference: true,
-  },
-  railings: {
-    title: "Hand-finished iron railing",
-    titleEs: "Baranda de hierro trabajada a mano",
-    imageUrl: `${BASE}/images/railing-classic-01.webp`,
-    alt: "Hand-finished custom iron railing in Florida",
-    altEs: "Baranda de hierro a medida trabajada a mano en Florida",
-    location: undefined,
-    type: "Custom iron railing",
-    featured: true,
-    isReference: true,
-  },
-  stairs: {
-    title: "Custom staircase railing",
-    titleEs: "Baranda de escalera a medida",
-    imageUrl: `${BASE}/images/railing-staircase-01.jpg`,
-    alt: "Custom iron staircase railing fabricated in Florida",
-    altEs: "Baranda de escalera de hierro a medida fabricada en Florida",
-    location: undefined,
-    type: "Custom staircase railing",
-    featured: true,
-    isReference: true,
-  },
-  "iron-doors": {
-    title: "Custom iron entry detail",
-    titleEs: "Detalle de entrada de hierro a medida",
-    imageUrl: `${BASE}/images/gate-entrance-01.jpg`,
-    alt: "Custom iron entry detail for a Florida property",
-    altEs: "Detalle de entrada de hierro a medida para una propiedad en Florida",
-    location: undefined,
-    type: "Custom iron entry door",
-    featured: true,
-    isReference: true,
-  },
-};
-
-const FALLBACK_REFERENCE_IMAGES: Record<string, string[]> = {
-  gates: [
-    `${BASE}/images/railing-ornamental-01.jpg`,
-    `${BASE}/images/railing-classic-01.webp`,
-    `${BASE}/images/railing-detail-01.jpg`,
-  ],
-  fencing: [
-    `${BASE}/images/railing-classic-01.webp`,
-    `${BASE}/images/railing-ornamental-01.jpg`,
-    `${BASE}/images/railing-detail-01.jpg`,
-  ],
-  railings: [
-    `${BASE}/images/railing-detail-01.jpg`,
-    `${BASE}/images/railing-exterior-aluminum.jpg`,
-    `${BASE}/images/railing-interior-01.jpg`,
-  ],
-  stairs: [
-    `${BASE}/images/railing-interior-01.jpg`,
-    `${BASE}/images/railing-detail-01.jpg`,
-    `${BASE}/images/railing-ornamental-01.jpg`,
-  ],
-  "iron-doors": [
-    `${BASE}/images/railing-classic-01.webp`,
-    `${BASE}/images/railing-ornamental-01.jpg`,
-    `${BASE}/images/railing-detail-01.jpg`,
-  ],
-};
-
 const SERVICE_CONFIGS: Record<string, ServiceLandingConfig> = {
   gates: {
     slug: "gates",
@@ -397,73 +306,20 @@ function ServiceLandingRoute() {
 
   const projects = useMemo<ServiceProject[]>(() => {
     const matches = portfolio.filter((project) => project.collectionSlugs?.includes(config.slug));
-    const liveProjects = matches.map((project) => ({
-      id: project.id,
-      title: project.title,
-      href: projectPath(project),
-      imageUrl: project.afterImages?.[0] ?? project.beforeImages?.[0] ?? "",
-      alt: `${project.title} custom ${config.slug.replace("-", " ")}`,
-      location: project.city === "Multiple Florida locations" ? undefined : project.city,
-      type: project.type,
-      description: localizedText(project.description, spanish ? "es" : "en") || undefined,
-      featured: matches.indexOf(project) === 0,
-      isReference: false,
-    })).filter((project) => project.imageUrl);
-    const fallback = FALLBACK_PROJECTS[config.slug];
-    if (!fallback) return liveProjects;
-
-    if (liveProjects.length > 0 && liveProjects.length < 4) {
-      const neededReferences = 4 - liveProjects.length;
-      const referenceImages = [fallback.imageUrl, ...(FALLBACK_REFERENCE_IMAGES[config.slug] ?? [])]
-        .filter((imageUrl, index, images) => images.indexOf(imageUrl) === index)
-        .slice(0, neededReferences);
-      const references: ServiceProject[] = referenceImages.map((imageUrl, index) => ({
-        id: `fallback-${config.slug}-${index + 1}`,
-        href: "#request-estimate",
-        imageUrl,
-        title: spanish
-          ? `${config.title} · Referencia visual ${index + 1}`
-          : `${config.title} · Studio reference ${index + 1}`,
-        alt: spanish
-          ? `${config.title}, referencia visual del estudio`
-          : `${config.title}, studio visual reference`,
-        type: spanish ? "Referencia visual del estudio" : "Studio visual reference",
-        description: spanish
-          ? "Referencia visual del estudio; no representa una instalación atribuida a una ciudad específica."
-          : "Studio visual reference; not presented as an installation attributed to a specific city.",
-        featured: false,
-        isReference: true,
-      }));
-      return [...liveProjects, ...references];
-    }
-
-    const primaryReference: ServiceProject = {
-      ...fallback,
-      id: `fallback-${config.slug}`,
-      href: config.portfolioHref ?? "/portfolio",
-      title: spanish ? fallback.titleEs : fallback.title,
-      alt: spanish ? fallback.altEs : fallback.alt,
-      description: spanish
-        ? "Referencia visual del estudio mientras se cargan los proyectos publicados."
-        : "Studio reference image while published project photography loads.",
-      isReference: true,
-    };
-    const additionalReferences: ServiceProject[] = (FALLBACK_REFERENCE_IMAGES[config.slug] ?? []).map((imageUrl, index) => ({
-      ...primaryReference,
-      id: `fallback-${config.slug}-${index + 1}`,
-      imageUrl,
-      title: spanish
-        ? `${config.title} · Referencia visual ${index + 2}`
-        : `${config.title} · Studio reference ${index + 2}`,
-      alt: spanish
-        ? `${config.title}, referencia visual del estudio`
-        : `${config.title}, studio visual reference`,
-      type: spanish ? "Referencia visual del estudio" : "Studio visual reference",
-      featured: false,
-      href: "#request-estimate",
-    }));
-
-    return [primaryReference, ...additionalReferences];
+    return matches
+      .map((project, index) => ({
+        id: project.id,
+        title: project.title,
+        href: projectPath(project),
+        imageUrl: project.afterImages?.[0] ?? project.beforeImages?.[0] ?? "",
+        alt: `${project.title} custom ${config.slug.replace("-", " ")}`,
+        location: project.city === "Multiple Florida locations" ? undefined : project.city,
+        type: project.type,
+        description: localizedText(project.description, spanish ? "es" : "en") || undefined,
+        featured: index === 0,
+        isReference: false,
+      }))
+      .filter((project) => project.imageUrl);
   }, [config.portfolioHref, config.slug, portfolio, spanish]);
 
   useSEO({

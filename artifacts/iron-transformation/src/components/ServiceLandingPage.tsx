@@ -144,7 +144,9 @@ export default function ServiceLandingPage({
     response: isSpanish ? "Respondemos en 24 horas" : "Replies within 24 hours",
     measured: isSpanish ? "Medido en Florida" : "Measured in Florida",
     selectedWork: isSpanish ? "Proyectos seleccionados" : "Selected work",
-    visualReferences: isSpanish ? "Referencias visuales del estudio" : "Studio visual references",
+    noPublishedWork: isSpanish
+      ? "Todavía no hay proyectos publicados de este servicio"
+      : "No published projects for this service yet",
     processMarker: isSpanish ? "Cómo toma forma" : "How it takes shape",
     territoryMarker: isSpanish ? "Hecho para Florida" : "Made for Florida",
     formMarker: isSpanish ? "Comencemos la conversación" : "Start a conversation",
@@ -454,7 +456,7 @@ export default function ServiceLandingPage({
                 >
                   <div>
                     <div className="mb-2 text-[9px] font-bold uppercase tracking-[0.2em] text-[#e5a05e]">
-                      {heroProject.isReference ? labels.visualReferences : heroProject.type ?? labels.selectedWork}
+                      {heroProject.type ?? labels.selectedWork}
                     </div>
                     <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-white" data-testid="text-service-hero-project">
                       {heroProject.title}
@@ -740,7 +742,7 @@ export default function ServiceLandingPage({
             className="mb-16 text-[10px] font-bold uppercase tracking-[0.24em]"
             style={{ color: "#68645d" }}
           >
-            {hasPublishedProjects ? labels.selectedWork : labels.visualReferences}
+            {hasPublishedProjects ? labels.selectedWork : labels.noPublishedWork}
           </div>
 
           {projects.length > 0 ? (
