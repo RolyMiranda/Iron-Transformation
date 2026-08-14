@@ -70,6 +70,7 @@ export interface ServiceProject {
   type?: string;
   description?: string;
   featured?: boolean;
+  isReference?: boolean;
 }
 
 export interface ServiceBusinessProfile {
@@ -143,6 +144,7 @@ export default function ServiceLandingPage({
     response: isSpanish ? "Respondemos en 24 horas" : "Replies within 24 hours",
     measured: isSpanish ? "Medido en Florida" : "Measured in Florida",
     selectedWork: isSpanish ? "Proyectos seleccionados" : "Selected work",
+    visualReferences: isSpanish ? "Referencias visuales del estudio" : "Studio visual references",
     processMarker: isSpanish ? "Cómo toma forma" : "How it takes shape",
     territoryMarker: isSpanish ? "Hecho para Florida" : "Made for Florida",
     formMarker: isSpanish ? "Comencemos la conversación" : "Start a conversation",
@@ -233,6 +235,7 @@ export default function ServiceLandingPage({
     () => projects.filter((p) => p.id !== heroProject?.id).slice(0, 4),
     [projects, heroProject],
   );
+  const hasPublishedProjects = projects.some((project) => !project.isReference);
 
   const process = config.process?.length
     ? config.process
@@ -426,7 +429,7 @@ export default function ServiceLandingPage({
 
         {/* Right: 3-image project mosaic */}
         <div
-          className="relative flex h-[70vh] w-full flex-col gap-1 md:h-auto md:w-[55%] lg:w-[62%]"
+          className="relative flex h-[70vh] w-full flex-col gap-1 md:h-[90vh] md:w-[55%] lg:w-[62%]"
           data-testid="media-service-hero"
         >
           {/* Top: featured project — large */}
@@ -449,9 +452,14 @@ export default function ServiceLandingPage({
                   className="absolute bottom-0 left-0 right-0 flex items-end justify-between px-5 pb-4 pt-16 opacity-0 transition-opacity duration-300 group-hover:opacity-100"
                   style={{ background: "linear-gradient(to top, rgba(41,42,38,0.82) 0%, transparent 100%)" }}
                 >
-                  <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-white" data-testid="text-service-hero-project">
-                    {heroProject.title}
-                  </span>
+                  <div>
+                    <div className="mb-2 text-[9px] font-bold uppercase tracking-[0.2em] text-[#e5a05e]">
+                      {heroProject.isReference ? labels.visualReferences : heroProject.type ?? labels.selectedWork}
+                    </div>
+                    <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-white" data-testid="text-service-hero-project">
+                      {heroProject.title}
+                    </span>
+                  </div>
                   {heroProject.location && (
                     <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-[0.2em] text-white/70">
                       <MapPin className="h-3 w-3 text-[#e5a05e]" />
@@ -547,6 +555,55 @@ export default function ServiceLandingPage({
           </div>
         ))}
       </div>
+
+      {/* ── SERVICE CONTEXT ──────────────────────────────────────────────── */}
+      <section
+        className="border-t px-8 py-20 md:px-12 lg:px-20"
+        style={{ borderColor: "#d7d0c4", background: "#292a26", color: "#f2eee6" }}
+        data-testid="section-service-context"
+      >
+        <div className="mx-auto grid max-w-7xl gap-10 lg:grid-cols-[1.15fr_0.85fr] lg:items-end">
+          <div>
+            <div className="mb-6 text-[10px] font-bold uppercase tracking-[0.24em]" style={{ color: "#e5a05e" }}>
+              {isSpanish ? "Por qué importa" : "Why it matters"}
+            </div>
+            <h2
+              className="max-w-3xl text-4xl leading-[0.98] tracking-[-0.05em] sm:text-6xl"
+              style={{ fontFamily: "Georgia, 'Times New Roman', serif" }}
+            >
+              {config.description}
+            </h2>
+          </div>
+          <div className="max-w-md">
+            <p className="text-sm leading-7" style={{ color: "#c8c2b8" }}>
+              {isSpanish
+                ? "Revisamos medidas, uso, estructura, estilo y clima antes de recomendar una solución. Puedes comenzar por una llamada, enviar fotos por texto o completar la consulta en esta misma página."
+                : "We review measurements, use, structure, style, and Florida conditions before recommending a solution. Start with a call, text us photos, or complete the consultation on this page."}
+            </p>
+            <div className="mt-7 flex flex-wrap gap-3">
+              <a
+                href={phoneHref}
+                onClick={handlePhoneClick}
+                className="inline-flex min-h-12 items-center gap-2 bg-[#c87c3e] px-5 text-[10px] font-bold uppercase tracking-[0.16em] transition-colors hover:bg-[#e5a05e]"
+                style={{ color: "#292a26" }}
+                data-testid="link-service-context-call"
+              >
+                <Phone className="h-4 w-4" />
+                {labels.callEstimate}
+              </a>
+              <a
+                href={smsHref}
+                onClick={() => trackEvent("sms_click", { page_source: sourceSlug, service: config.slug, placement: "context" })}
+                className="inline-flex min-h-12 items-center gap-2 border px-5 text-[10px] font-bold uppercase tracking-[0.16em] transition-colors hover:border-[#e5a05e] hover:text-[#e5a05e]"
+                style={{ borderColor: "#68645d", color: "#f2eee6" }}
+              >
+                <MessageSquare className="h-4 w-4" />
+                {labels.mobileText}
+              </a>
+            </div>
+          </div>
+        </div>
+      </section>
 
       {/* ── VISUAL PROOF STRIP ───────────────────────────────────────────── */}
       {projects.length >= 3 && (
@@ -683,7 +740,7 @@ export default function ServiceLandingPage({
             className="mb-16 text-[10px] font-bold uppercase tracking-[0.24em]"
             style={{ color: "#68645d" }}
           >
-            {labels.selectedWork}
+            {hasPublishedProjects ? labels.selectedWork : labels.visualReferences}
           </div>
 
           {projects.length > 0 ? (
@@ -691,7 +748,7 @@ export default function ServiceLandingPage({
               {/* Featured project — 2/3 */}
               {heroProject && (
                 <Link
-                  href={heroProject.href ?? config.portfolioHref ?? "/portfolio"}
+                  href={heroProject.isReference ? "#request-estimate" : heroProject.href ?? config.portfolioHref ?? "/portfolio"}
                   className="group flex h-[480px] w-full cursor-pointer flex-col lg:h-full lg:w-2/3"
                   data-testid={`link-project-${heroProject.id}`}
                 >
@@ -735,7 +792,7 @@ export default function ServiceLandingPage({
                   {galleryProjects.slice(0, 2).map((project) => (
                     <Link
                       key={project.id}
-                      href={project.href ?? config.portfolioHref ?? "/portfolio"}
+                      href={project.isReference ? "#request-estimate" : project.href ?? config.portfolioHref ?? "/portfolio"}
                       className="group flex h-[360px] cursor-pointer flex-col lg:h-[calc(50%-8px)]"
                       data-testid={`link-project-${project.id}`}
                     >
