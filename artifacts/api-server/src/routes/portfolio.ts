@@ -138,8 +138,8 @@ function toPublicProject(project: typeof portfolioTable.$inferSelect) {
 /**
  * Compatibility bridge for the five legacy projects that predate the
  * portfolio collection tables in production. This is deliberately keyed by
- * the stored project slug, not inferred from a title or type, and is used only
- * when that project has no persisted collection membership.
+ * the canonical public slug, not inferred from a title or type, and is used
+ * only when that project has no persisted collection membership.
  */
 const LEGACY_PROJECT_COLLECTIONS: Record<string, string[]> = {
   "south-tampa-estate-gate": ["gates"],
@@ -178,7 +178,7 @@ async function attachCollectionSlugs<T extends typeof portfolioTable.$inferSelec
         .map((membership) => membership.slug);
       return persisted.length > 0
         ? persisted
-        : LEGACY_PROJECT_COLLECTIONS[project.slug ?? ""] ?? [];
+        : LEGACY_PROJECT_COLLECTIONS[publicProjectSlug(project)] ?? [];
     })(),
   }));
 }

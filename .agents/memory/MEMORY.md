@@ -29,6 +29,7 @@
 - [Copy localizado del portafolio](localized-portfolio-copy.md) — las descripciones EN/ES se editan por separado y se conservan compatibles con el campo legado.
 - [Rutas de App Storage](object-storage-upload-paths.md) — el `objectPath` interno necesita `/api/storage` para que las imágenes guardadas carguen desde el frontend.
 - [Separación de portafolios](portfolio-separation.md) — las colecciones públicas de puertas y portones deben mantenerse separadas; las fichas históricas de portones no se muestran como duplicados.
+- [Slugs legacy del portafolio](legacy-portfolio-slugs.md) — proyectos antiguos de producción pueden no tener slug persistido; las compatibilidades deben usar el slug público canónico.
 - [Landing pages de campaña](campaign-landing-pages.md) — las landings de servicio deben priorizar conversión, prueba real, proceso, zonas, FAQ y contacto directo.
 - [Membresías de portafolio](portfolio-collection-memberships.md) — las colecciones públicas usan relaciones editables muchos-a-muchos; no agregar listas de slugs ni heurísticas de títulos.
 - [Imágenes destacadas del Home](home-featured-portfolio-images.md) — las tarjetas de servicios usan proyectos destacados revisados visualmente, no el primer proyecto de cada colección.
