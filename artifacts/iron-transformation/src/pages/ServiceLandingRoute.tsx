@@ -285,15 +285,16 @@ function ServiceLandingRoute() {
   const { slug = "gates" } = useParams<{ slug: string }>();
   const [location] = useLocation();
   const { i18n } = useTranslation();
-  const routeSlug = location === "/iron-doors"
+  const normalizedLocation = location.split("?")[0].replace(/\/+$/, "") || "/";
+  const routeSlug = normalizedLocation === "/iron-doors"
     ? "iron-doors"
-    : location === "/gates"
+    : normalizedLocation === "/gates"
       ? "gates"
-      : location === "/fencing"
+      : normalizedLocation === "/fencing"
         ? "fencing"
-        : location === "/railings"
+        : normalizedLocation === "/railings"
           ? "railings"
-          : location === "/stairs"
+          : normalizedLocation === "/stairs"
             ? "stairs"
           : slug;
   const baseConfig = SERVICE_CONFIGS[routeSlug] ?? SERVICE_CONFIGS.gates;
