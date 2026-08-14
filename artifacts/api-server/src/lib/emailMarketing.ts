@@ -44,8 +44,10 @@ export async function getEmailConfig(): Promise<EmailConfig> {
     secure: values.email_smtp_secure === "true",
     user: values.email_smtp_user ?? "",
     password: values.email_smtp_password ?? "",
-    fromName: values.email_from_name ?? "",
-    fromAddress: values.email_from_address ?? "",
+    // Quote notifications must remain operational even when the admin panel
+    // has not yet persisted sender settings in the current database.
+    fromName: values.email_from_name || "Iron Transformation",
+    fromAddress: values.email_from_address || "sales@irontransformation.com",
     replyTo: values.email_reply_to ?? undefined,
     businessAddress: values.email_business_address ?? undefined,
     siteUrl: values.email_site_url ?? undefined,
