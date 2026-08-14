@@ -19,6 +19,397 @@ serve = "static"
 publicDir = "artifacts/iron-transformation/dist/public"
 
 [[services.production.rewrites]]
+from = "/about"
+to = "/about/index.html"
+
+[[services.production.rewrites]]
+from = "/about/"
+to = "/about/index.html"
+
+[[services.production.rewrites]]
+from = "/accessibility"
+to = "/accessibility/index.html"
+
+[[services.production.rewrites]]
+from = "/accessibility/"
+to = "/accessibility/index.html"
+
+[[services.production.rewrites]]
+from = "/account"
+to = "/account/index.html"
+
+[[services.production.rewrites]]
+from = "/account/"
+to = "/account/index.html"
+
+[[services.production.rewrites]]
+from = "/cart"
+to = "/cart/index.html"
+
+[[services.production.rewrites]]
+from = "/cart/"
+to = "/cart/index.html"
+
+[[services.production.rewrites]]
+from = "/catalog"
+to = "/catalog/index.html"
+
+[[services.production.rewrites]]
+from = "/catalog/"
+to = "/catalog/index.html"
+
+[[services.production.rewrites]]
+from = "/checkout"
+to = "/checkout/index.html"
+
+[[services.production.rewrites]]
+from = "/checkout/"
+to = "/checkout/index.html"
+
+[[services.production.rewrites]]
+from = "/cookie-policy"
+to = "/cookie-policy/index.html"
+
+[[services.production.rewrites]]
+from = "/cookie-policy/"
+to = "/cookie-policy/index.html"
+
+[[services.production.rewrites]]
+from = "/fencing"
+to = "/fencing/index.html"
+
+[[services.production.rewrites]]
+from = "/fencing/"
+to = "/fencing/index.html"
+
+[[services.production.rewrites]]
+from = "/fencing/portfolio"
+to = "/fencing/portfolio/index.html"
+
+[[services.production.rewrites]]
+from = "/fencing/portfolio/"
+to = "/fencing/portfolio/index.html"
+
+[[services.production.rewrites]]
+from = "/gates"
+to = "/gates/index.html"
+
+[[services.production.rewrites]]
+from = "/gates/"
+to = "/gates/index.html"
+
+[[services.production.rewrites]]
+from = "/gates/portfolio"
+to = "/gates/portfolio/index.html"
+
+[[services.production.rewrites]]
+from = "/gates/portfolio/"
+to = "/gates/portfolio/index.html"
+
+[[services.production.rewrites]]
+from = "/help"
+to = "/help/index.html"
+
+[[services.production.rewrites]]
+from = "/help/"
+to = "/help/index.html"
+
+[[services.production.rewrites]]
+from = "/iron-doors"
+to = "/iron-doors/index.html"
+
+[[services.production.rewrites]]
+from = "/iron-doors/"
+to = "/iron-doors/index.html"
+
+[[services.production.rewrites]]
+from = "/iron-doors/portfolio"
+to = "/iron-doors/portfolio/index.html"
+
+[[services.production.rewrites]]
+from = "/iron-doors/portfolio/"
+to = "/iron-doors/portfolio/index.html"
+
+[[services.production.rewrites]]
+from = "/login"
+to = "/login/index.html"
+
+[[services.production.rewrites]]
+from = "/login/"
+to = "/login/index.html"
+
+[[services.production.rewrites]]
+from = "/portfolio"
+to = "/portfolio/index.html"
+
+[[services.production.rewrites]]
+from = "/portfolio/"
+to = "/portfolio/index.html"
+
+[[services.production.rewrites]]
+from = "/privacy-policy"
+to = "/privacy-policy/index.html"
+
+[[services.production.rewrites]]
+from = "/privacy-policy/"
+to = "/privacy-policy/index.html"
+
+[[services.production.rewrites]]
+from = "/quote"
+to = "/quote/index.html"
+
+[[services.production.rewrites]]
+from = "/quote/"
+to = "/quote/index.html"
+
+[[services.production.rewrites]]
+from = "/railings"
+to = "/railings/index.html"
+
+[[services.production.rewrites]]
+from = "/railings/"
+to = "/railings/index.html"
+
+[[services.production.rewrites]]
+from = "/railings/portfolio"
+to = "/railings/portfolio/index.html"
+
+[[services.production.rewrites]]
+from = "/railings/portfolio/"
+to = "/railings/portfolio/index.html"
+
+[[services.production.rewrites]]
+from = "/register"
+to = "/register/index.html"
+
+[[services.production.rewrites]]
+from = "/register/"
+to = "/register/index.html"
+
+[[services.production.rewrites]]
+from = "/returns-refunds"
+to = "/returns-refunds/index.html"
+
+[[services.production.rewrites]]
+from = "/returns-refunds/"
+to = "/returns-refunds/index.html"
+
+[[services.production.rewrites]]
+from = "/services/brandon"
+to = "/services/brandon/index.html"
+
+[[services.production.rewrites]]
+from = "/services/brandon/"
+to = "/services/brandon/index.html"
+
+[[services.production.rewrites]]
+from = "/services/clearwater"
+to = "/services/clearwater/index.html"
+
+[[services.production.rewrites]]
+from = "/services/clearwater/"
+to = "/services/clearwater/index.html"
+
+[[services.production.rewrites]]
+from = "/services/daytona-beach"
+to = "/services/daytona-beach/index.html"
+
+[[services.production.rewrites]]
+from = "/services/daytona-beach/"
+to = "/services/daytona-beach/index.html"
+
+[[services.production.rewrites]]
+from = "/services/fort-lauderdale"
+to = "/services/fort-lauderdale/index.html"
+
+[[services.production.rewrites]]
+from = "/services/fort-lauderdale/"
+to = "/services/fort-lauderdale/index.html"
+
+[[services.production.rewrites]]
+from = "/services/fort-myers"
+to = "/services/fort-myers/index.html"
+
+[[services.production.rewrites]]
+from = "/services/fort-myers/"
+to = "/services/fort-myers/index.html"
+
+[[services.production.rewrites]]
+from = "/services/gainesville"
+to = "/services/gainesville/index.html"
+
+[[services.production.rewrites]]
+from = "/services/gainesville/"
+to = "/services/gainesville/index.html"
+
+[[services.production.rewrites]]
+from = "/services/jacksonville"
+to = "/services/jacksonville/index.html"
+
+[[services.production.rewrites]]
+from = "/services/jacksonville/"
+to = "/services/jacksonville/index.html"
+
+[[services.production.rewrites]]
+from = "/services/lakeland"
+to = "/services/lakeland/index.html"
+
+[[services.production.rewrites]]
+from = "/services/lakeland/"
+to = "/services/lakeland/index.html"
+
+[[services.production.rewrites]]
+from = "/services/land-o-lakes"
+to = "/services/land-o-lakes/index.html"
+
+[[services.production.rewrites]]
+from = "/services/land-o-lakes/"
+to = "/services/land-o-lakes/index.html"
+
+[[services.production.rewrites]]
+from = "/services/lutz"
+to = "/services/lutz/index.html"
+
+[[services.production.rewrites]]
+from = "/services/lutz/"
+to = "/services/lutz/index.html"
+
+[[services.production.rewrites]]
+from = "/services/miami"
+to = "/services/miami/index.html"
+
+[[services.production.rewrites]]
+from = "/services/miami/"
+to = "/services/miami/index.html"
+
+[[services.production.rewrites]]
+from = "/services/naples"
+to = "/services/naples/index.html"
+
+[[services.production.rewrites]]
+from = "/services/naples/"
+to = "/services/naples/index.html"
+
+[[services.production.rewrites]]
+from = "/services/new-port-richey"
+to = "/services/new-port-richey/index.html"
+
+[[services.production.rewrites]]
+from = "/services/new-port-richey/"
+to = "/services/new-port-richey/index.html"
+
+[[services.production.rewrites]]
+from = "/services/ocala"
+to = "/services/ocala/index.html"
+
+[[services.production.rewrites]]
+from = "/services/ocala/"
+to = "/services/ocala/index.html"
+
+[[services.production.rewrites]]
+from = "/services/orlando"
+to = "/services/orlando/index.html"
+
+[[services.production.rewrites]]
+from = "/services/orlando/"
+to = "/services/orlando/index.html"
+
+[[services.production.rewrites]]
+from = "/services/riverview"
+to = "/services/riverview/index.html"
+
+[[services.production.rewrites]]
+from = "/services/riverview/"
+to = "/services/riverview/index.html"
+
+[[services.production.rewrites]]
+from = "/services/sarasota"
+to = "/services/sarasota/index.html"
+
+[[services.production.rewrites]]
+from = "/services/sarasota/"
+to = "/services/sarasota/index.html"
+
+[[services.production.rewrites]]
+from = "/services/st-petersburg"
+to = "/services/st-petersburg/index.html"
+
+[[services.production.rewrites]]
+from = "/services/st-petersburg/"
+to = "/services/st-petersburg/index.html"
+
+[[services.production.rewrites]]
+from = "/services/sun-city-center"
+to = "/services/sun-city-center/index.html"
+
+[[services.production.rewrites]]
+from = "/services/sun-city-center/"
+to = "/services/sun-city-center/index.html"
+
+[[services.production.rewrites]]
+from = "/services/tampa"
+to = "/services/tampa/index.html"
+
+[[services.production.rewrites]]
+from = "/services/tampa/"
+to = "/services/tampa/index.html"
+
+[[services.production.rewrites]]
+from = "/services/wesley-chapel"
+to = "/services/wesley-chapel/index.html"
+
+[[services.production.rewrites]]
+from = "/services/wesley-chapel/"
+to = "/services/wesley-chapel/index.html"
+
+[[services.production.rewrites]]
+from = "/shipping-delivery"
+to = "/shipping-delivery/index.html"
+
+[[services.production.rewrites]]
+from = "/shipping-delivery/"
+to = "/shipping-delivery/index.html"
+
+[[services.production.rewrites]]
+from = "/shop"
+to = "/shop/index.html"
+
+[[services.production.rewrites]]
+from = "/shop/"
+to = "/shop/index.html"
+
+[[services.production.rewrites]]
+from = "/stairs"
+to = "/stairs/index.html"
+
+[[services.production.rewrites]]
+from = "/stairs/"
+to = "/stairs/index.html"
+
+[[services.production.rewrites]]
+from = "/stairs/portfolio"
+to = "/stairs/portfolio/index.html"
+
+[[services.production.rewrites]]
+from = "/stairs/portfolio/"
+to = "/stairs/portfolio/index.html"
+
+[[services.production.rewrites]]
+from = "/terms-and-conditions"
+to = "/terms-and-conditions/index.html"
+
+[[services.production.rewrites]]
+from = "/terms-and-conditions/"
+to = "/terms-and-conditions/index.html"
+
+[[services.production.rewrites]]
+from = "/track-order"
+to = "/track-order/index.html"
+
+[[services.production.rewrites]]
+from = "/track-order/"
+to = "/track-order/index.html"
+[[services.production.rewrites]]
 from = "/*"
 to = "/index.html"
 
