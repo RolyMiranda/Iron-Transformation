@@ -21,6 +21,7 @@
 - [Exportación a GitHub](github-repository-export.md) — el proxy limita blobs grandes y la velocidad de la API; inicializar repositorios vacíos y cargar archivos con ritmo controlado.
 - [Dependencias runtime por artefacto](artifact-runtime-dependencies.md) — cada artefacto debe declarar sus imports de producción; el workspace raíz no garantiza resolución tras el pruning.
 - [Dominio SEO público](seo-site-url-normalization.md) — sanitizar placeholders guardados en configuración antes de emitir sitemap, canonicals o metadatos públicos.
+- [Prerender SEO](seo-prerendering.md) — las rutas públicas entregan HTML semántico con contenido y metadata antes de cargar React.
 - [Fallback de documentos bilingües](legal-document-language-fallback.md) — las páginas legales pueden traducirse por partes; si falta un idioma, usar inglés sin romper navegación ni renderizado.
 - [Trabajos en Google Maps](completed-projects-map.md) — solo colocar instalaciones reales como marcadores en Google Maps; no rankings, check-ins, publicaciones de GBP ni Semrush.
 - [CTA de llamadas](call-first-ctas.md) — las landings de servicios priorizan llamada, ofrecen SMS como alternativa y dejan la cotización online como tercer camino.

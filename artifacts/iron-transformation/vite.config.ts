@@ -1,9 +1,11 @@
 import path from 'path';
+import fs from 'fs/promises';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import { defineConfig } from 'vite';
 
 import runtimeErrorOverlay from '@replit/vite-plugin-runtime-error-modal';
+import { PRERENDER_ROUTES, renderSeoHtml } from './src/seo/seoShell';
 
 const rawPort = process.env.PORT;
 
@@ -27,11 +29,47 @@ if (!basePath) {
   );
 }
 
+function seoHtmlPlugin() {
+  let command: "build" | "serve" = "serve";
+  let root = path.resolve(import.meta.dirname);
+  let outDir = path.resolve(import.meta.dirname, "dist/public");
+
+  return {
+    name: "iron-transformation-seo-html",
+    configResolved(config: { command: "build" | "serve"; root: string; build: { outDir: string } }) {
+      command = config.command;
+      root = config.root;
+      outDir = config.build.outDir;
+    },
+    transformIndexHtml(html: string, ctx: { path?: string; originalUrl?: string }) {
+      return renderSeoHtml(html, ctx.originalUrl || ctx.path || "/", basePath);
+    },
+    async closeBundle() {
+      if (command !== "build") return;
+
+      const builtIndex = await fs.readFile(path.resolve(outDir, "index.html"), "utf8");
+      await Promise.all(
+        PRERENDER_ROUTES.filter((route) => route !== "/").map(async (route) => {
+          const routeName = route.replace(/^\/+/, "");
+          const routeHtml = renderSeoHtml(builtIndex, route, basePath);
+          const routeDir = path.resolve(outDir, routeName);
+          await fs.mkdir(routeDir, { recursive: true });
+          await Promise.all([
+            fs.writeFile(path.join(routeDir, "index.html"), routeHtml, "utf8"),
+            fs.writeFile(path.resolve(outDir, `${routeName}.html`), routeHtml, "utf8"),
+          ]);
+        }),
+      );
+    },
+  };
+}
+
 export default defineConfig({
   base: basePath,
   plugins: [
     react(),
     tailwindcss(),
+    seoHtmlPlugin(),
     runtimeErrorOverlay(),
     ...(process.env.NODE_ENV !== 'production' &&
     process.env.REPL_ID !== undefined

@@ -1,0 +1,590 @@
+import { CITY_DATA } from "../lib/cityLandingData";
+
+const SITE_URL = "https://irontransformation.com";
+const DEFAULT_OG_IMAGE = `${SITE_URL}/logo.png`;
+
+type SeoPage = {
+  title: string;
+  description: string;
+  h1: string;
+  eyebrow: string;
+  lead: string;
+  sections: Array<{ heading: string; text: string }>;
+  robots?: string;
+};
+
+const SERVICE_LINKS = [
+  { path: "/gates", label: "Custom Iron Gates", description: "Driveway, pedestrian, and courtyard gates measured for your property." },
+  { path: "/fencing", label: "Custom Iron Fencing", description: "Ornamental boundaries that add security and architectural rhythm." },
+  { path: "/railings", label: "Custom Iron Railings", description: "Hand-finished railings for stairs, balconies, porches, and terraces." },
+  { path: "/stairs", label: "Custom Iron Staircases", description: "Measured stair railings and architectural ironwork for safer movement." },
+  { path: "/iron-doors", label: "Custom Iron Entry Doors", description: "Statement doors designed to make the entrance feel complete." },
+];
+
+const STATIC_PAGES: Record<string, SeoPage> = {
+  "/": {
+    title: "Custom Ironwork in Florida | Iron Transformation",
+    description: "Custom iron gates, railings, doors, fencing, and architectural metalwork fabricated and installed across Florida. Request a free estimate.",
+    h1: "Custom ironwork, made for the way you live.",
+    eyebrow: "Iron Transformation · Florida",
+    lead: "A custom iron fabrication studio for gates, doors, railings, fences, staircases, and architectural metalwork.",
+    sections: [
+      { heading: "Made to measure in Florida", text: "From the first sketch to the final installation, Iron Transformation coordinates design, fabrication, finish, and fit for residential and commercial properties." },
+      { heading: "Craftsmanship with a point of view", text: "Every project is designed around the property, the way people move through it, and the details that make an entrance feel like it belongs." },
+    ],
+  },
+  "/about": {
+    title: "About Iron Transformation | Florida Iron Fabricators",
+    description: "Meet Iron Transformation, a Florida custom iron fabrication studio creating gates, doors, railings, fencing, and architectural metalwork.",
+    h1: "Florida ironwork with a human point of view.",
+    eyebrow: "About Iron Transformation",
+    lead: "We design and build custom ironwork for homes, businesses, builders, and properties throughout Florida.",
+    sections: [
+      { heading: "One accountable studio", text: "Design, fabrication, finishing, and installation stay connected so the result is measured, durable, and considered from every angle." },
+      { heading: "Built around the property", text: "We listen to the brief, study the opening and architecture, and create work that supports the way the property is actually used." },
+    ],
+  },
+  "/portfolio": {
+    title: "Custom Ironwork Portfolio | Iron Transformation Florida",
+    description: "Explore Iron Transformation projects including custom iron gates, doors, railings, fencing, staircases, and architectural metalwork.",
+    h1: "Custom ironwork, seen in the real world.",
+    eyebrow: "Selected work · Florida",
+    lead: "Browse gates, doors, railings, fences, staircases, and architectural details fabricated by Iron Transformation.",
+    sections: [
+      { heading: "A portfolio built from real projects", text: "Each project begins with a property, a practical need, and a point of view. Explore the details, materials, and finishes behind the work." },
+      { heading: "Looking for something specific?", text: "Start with the service that matches your project or contact the studio for a direct conversation about your property." },
+    ],
+  },
+  "/help": {
+    title: "Ironwork FAQ & Help | Iron Transformation Florida",
+    description: "Find answers about custom iron gates, railings, doors, fencing, staircases, estimates, installation, finishes, and service areas.",
+    h1: "Answers before the first site visit.",
+    eyebrow: "Help & frequently asked questions",
+    lead: "Learn how custom ironwork is designed, priced, fabricated, finished, and installed across Florida.",
+    sections: [
+      { heading: "From idea to installation", text: "We review your property, measurements, access, desired style, finish, and budget before preparing a clear estimate." },
+      { heading: "Still have a question?", text: "Call or text the studio for a direct answer, or send a project brief through the quote form." },
+    ],
+  },
+  "/quote": {
+    title: "Request a Free Ironwork Estimate | Iron Transformation",
+    description: "Tell Iron Transformation about your custom iron gate, door, railing, fencing, or staircase project and request a free Florida estimate.",
+    h1: "Start with a clear project brief.",
+    eyebrow: "Free estimate · Florida",
+    lead: "Share the property, the product, the look, and the timing. We will use your brief to prepare the right next step.",
+    sections: [
+      { heading: "What we can quote", text: "Custom gates, iron entry doors, fencing, railings, staircases, and architectural metalwork for residential and commercial properties." },
+      { heading: "A practical next step", text: "After reviewing your request, the studio can arrange a call or free site visit when the project needs measurements and conditions reviewed in person." },
+    ],
+  },
+  "/shop": {
+    title: "Iron Transformation Shop | Ready-to-Order Ironwork",
+    description: "Shop Iron Transformation pieces and ready-to-order ironwork. Custom projects are quoted separately after a site visit.",
+    h1: "The Iron Transformation collection.",
+    eyebrow: "Shop · Ready-to-order pieces",
+    lead: "Discover available ironwork pieces with clear pricing. Larger architectural projects begin with a separate consultation.",
+    sections: [
+      { heading: "Ready-to-order ironwork", text: "Browse the current collection, review product details, and complete checkout when a listed piece fits your project." },
+      { heading: "Need something made for the property?", text: "Custom gates, doors, fences, railings, and staircases are quoted after we learn about the opening, materials, finish, and installation conditions." },
+    ],
+  },
+  "/catalog": {
+    title: "Iron Railings, Gates & Doors Catalog | Iron Transformation",
+    description: "Browse the Iron Transformation catalog of ready-to-order iron railings, gates, doors, and architectural pieces.",
+    h1: "Iron railings, gates, and doors.",
+    eyebrow: "Product catalog",
+    lead: "Browse available pieces from Iron Transformation, with custom fabrication available for projects that need a different scale or finish.",
+    sections: [
+      { heading: "Clear pricing for listed pieces", text: "The catalog is for products with a listed price and checkout availability. Custom architectural work follows a separate quote process." },
+      { heading: "Made-to-measure is still possible", text: "If a catalog piece is close but not quite right, send the studio your measurements and reference images for a custom conversation." },
+    ],
+  },
+  "/gates": {
+    title: "Custom Iron Gates in Florida | Iron Transformation",
+    description: "Custom driveway and pedestrian iron gates fabricated and installed across Florida. Book a free on-site visit with Iron Transformation.",
+    h1: "Custom iron gates, built to welcome.",
+    eyebrow: "Custom iron gates · Florida",
+    lead: "Architectural driveway and pedestrian gates, measured for your property and fabricated by hand in Florida.",
+    sections: [
+      { heading: "Protect the property without hiding it", text: "Every opening, slope, hinge point, sightline, access requirement, and finish is considered before fabrication." },
+      { heading: "Driveway, pedestrian, and courtyard gates", text: "We coordinate gate leaves, posts, hardware, automation, and installation as one accountable entrance system." },
+    ],
+  },
+  "/fencing": {
+    title: "Custom Iron Fencing in Florida | Iron Transformation",
+    description: "Premium custom iron fencing for homes and businesses across Florida. Durable, measured, and installed by Iron Transformation.",
+    h1: "Custom iron fencing, made for the boundary.",
+    eyebrow: "Custom iron fencing · Florida",
+    lead: "Elegant perimeter fencing that adds security, rhythm, and a finished architectural edge to your property.",
+    sections: [
+      { heading: "A fence that completes the architecture", text: "Posts, panels, transitions, matching gates, and finishes are designed together for a composed result." },
+      { heading: "Built for Florida weather", text: "Materials and protective finishes are selected for sun, rain, humidity, and coastal air where the property requires it." },
+    ],
+  },
+  "/railings": {
+    title: "Custom Iron Railings in Florida | Iron Transformation",
+    description: "Custom interior and exterior iron railings for stairs, balconies, porches, and terraces across Florida. Request a free estimate.",
+    h1: "Custom iron railings, made to hold the line.",
+    eyebrow: "Custom iron railings · Florida",
+    lead: "Hand-finished railings for stairs, balconies, porches, and terraces, designed to feel native to the architecture.",
+    sections: [
+      { heading: "Comfort in the hand", text: "Profiles, returns, spacing, transitions, and connections are considered for daily use, not just the photograph." },
+      { heading: "Interior or exterior", text: "We coordinate the railing with wood, stone, tile, painted details, landscaping, and the conditions where it will live." },
+    ],
+  },
+  "/stairs": {
+    title: "Custom Iron Staircases in Florida | Iron Transformation",
+    description: "Custom iron staircase railings and architectural stairwork fabricated and installed across Florida. Request a free site visit.",
+    h1: "Custom iron staircases, shape the ascent.",
+    eyebrow: "Custom iron staircases · Florida",
+    lead: "Measured stair railings and architectural ironwork that make every rise feel safer, stronger, and more considered.",
+    sections: [
+      { heading: "Measured for the stair", text: "We work with the run, rise, landing, wall conditions, handrail height, and the way the staircase is used every day." },
+      { heading: "Comfort, safety, and character", text: "Modern, ornamental, curved, spiral, and mixed-material details can complement the architecture around the staircase." },
+    ],
+  },
+  "/iron-doors": {
+    title: "Custom Iron Entry Doors in Florida | Iron Transformation",
+    description: "Custom iron entry doors fabricated for Florida homes and businesses. Explore real door projects and request a free design consultation.",
+    h1: "Custom iron entry doors, make the entrance.",
+    eyebrow: "Custom iron entry doors · Florida",
+    lead: "Statement entry doors with the weight, detail, and proportion to make the front elevation feel complete.",
+    sections: [
+      { heading: "The first piece of architecture guests experience", text: "We coordinate the opening, swing, glass, hardware, pattern, finish, and installation as one complete entrance." },
+      { heading: "Single, double, modern, or ornamental", text: "Bring a reference, sketch, or architectural detail and we will translate its character into a measured door design." },
+    ],
+  },
+  "/gates/portfolio": {
+    title: "Custom Iron Gate Portfolio | Iron Transformation",
+    description: "See custom driveway, pedestrian, courtyard, and security iron gates fabricated and installed by Iron Transformation in Florida.",
+    h1: "Custom iron gates in the real world.",
+    eyebrow: "Gate portfolio",
+    lead: "Explore driveway, pedestrian, courtyard, and security gates designed around real properties and real access needs.",
+    sections: [
+      { heading: "Built to welcome and protect", text: "We coordinate gate leaves, posts, hardware, finishes, access, and automation requirements as one complete entrance system." },
+    ],
+  },
+  "/railings/portfolio": {
+    title: "Custom Iron Railing Portfolio | Iron Transformation",
+    description: "Explore custom interior and exterior iron railings for stairs, balconies, porches, and terraces across Florida.",
+    h1: "Railings with a measured rhythm.",
+    eyebrow: "Railing portfolio",
+    lead: "Explore hand-finished railings designed for daily use, architectural proportion, and a confident connection under the hand.",
+    sections: [
+      { heading: "Interior and exterior railings", text: "Profiles, spacing, returns, transitions, and finishes are selected for the architecture and the conditions where the railing lives." },
+    ],
+  },
+  "/stairs/portfolio": {
+    title: "Custom Iron Staircase Portfolio | Iron Transformation",
+    description: "See custom iron staircase railings and architectural stairwork fabricated and installed by Iron Transformation in Florida.",
+    h1: "Shape the ascent.",
+    eyebrow: "Staircase portfolio",
+    lead: "Browse iron stair railings and architectural stair details designed for safety, comfort, and a more considered daily experience.",
+    sections: [
+      { heading: "Measured for movement", text: "We work with the run, rise, landing, wall conditions, handrail height, and the way the staircase is used every day." },
+    ],
+  },
+  "/iron-doors/portfolio": {
+    title: "Custom Iron Door Portfolio | Iron Transformation",
+    description: "Explore custom single and double iron entry doors with glass, ornamental details, and durable finishes from Iron Transformation.",
+    h1: "Make the entrance.",
+    eyebrow: "Iron door portfolio",
+    lead: "Explore statement entry doors with the weight, detail, and proportion to make a front elevation feel complete.",
+    sections: [
+      { heading: "A door designed for the architecture", text: "We coordinate opening, swing, glass, hardware, pattern, finish, and installation so the entrance works as one piece." },
+    ],
+  },
+  "/fencing/portfolio": {
+    title: "Custom Iron Fencing Portfolio | Iron Transformation",
+    description: "Explore ornamental iron fencing, perimeter boundaries, and matching gates fabricated and installed across Florida.",
+    h1: "A boundary with character.",
+    eyebrow: "Fencing portfolio",
+    lead: "Browse ornamental fence systems that add security, rhythm, and a finished architectural edge to a property.",
+    sections: [
+      { heading: "Fence, gate, and hardware together", text: "Posts, panels, transitions, access points, and finishes are designed as one continuous line." },
+    ],
+  },
+  "/track-order": {
+    title: "Track Your Iron Transformation Order",
+    description: "Track the status of your Iron Transformation store order using your order number and customer details.",
+    h1: "Track your order.",
+    eyebrow: "Customer service",
+    lead: "Check the latest status of an Iron Transformation store order and its fulfillment details.",
+    sections: [
+      { heading: "Need help with an order?", text: "Contact the studio if your order number is unavailable or if you need help understanding a delivery update." },
+    ],
+  },
+  "/privacy-policy": {
+    title: "Privacy Policy | Iron Transformation",
+    description: "Learn how Iron Transformation handles information from quote requests, store orders, accounts, cookies, and customer communications.",
+    h1: "Privacy Policy",
+    eyebrow: "Legal",
+    lead: "How Iron Transformation handles information when you browse, request a quote, place an order, or contact the studio.",
+    sections: [],
+    robots: "noindex, follow",
+  },
+  "/terms-and-conditions": {
+    title: "Terms & Conditions | Iron Transformation",
+    description: "Review the terms for Iron Transformation website use, custom ironwork quotes, store orders, payments, and customer communications.",
+    h1: "Terms & Conditions",
+    eyebrow: "Legal",
+    lead: "The terms that apply to use of this site, custom project inquiries, and store orders.",
+    sections: [],
+    robots: "noindex, follow",
+  },
+  "/shipping-delivery": {
+    title: "Shipping & Delivery | Iron Transformation",
+    description: "Learn how Iron Transformation coordinates store delivery, tracking, custom project installation, estimates, and damaged shipments.",
+    h1: "Shipping & Delivery",
+    eyebrow: "Legal",
+    lead: "Delivery information for ready-to-order pieces and installation information for custom projects.",
+    sections: [],
+    robots: "noindex, follow",
+  },
+  "/returns-refunds": {
+    title: "Returns & Refunds | Iron Transformation",
+    description: "Review Iron Transformation return, refund, exchange, damaged shipment, and custom-made project guidelines.",
+    h1: "Returns & Refunds",
+    eyebrow: "Legal",
+    lead: "Review the guidelines for store returns, refunds, exchanges, damaged shipments, and custom-made work.",
+    sections: [],
+    robots: "noindex, follow",
+  },
+  "/cookie-policy": {
+    title: "Cookie Policy | Iron Transformation",
+    description: "Learn how Iron Transformation uses essential cookies and optional analytics and how to update your preferences.",
+    h1: "Cookie Policy",
+    eyebrow: "Legal",
+    lead: "Learn which cookies are essential, which are optional, and how to update your consent preferences.",
+    sections: [],
+    robots: "noindex, follow",
+  },
+  "/accessibility": {
+    title: "Accessibility Statement | Iron Transformation",
+    description: "Read Iron Transformation’s accessibility commitment and learn how to request assistance using our website.",
+    h1: "Accessibility Statement",
+    eyebrow: "Accessibility",
+    lead: "Iron Transformation is committed to making this website and the studio experience easier to use for everyone.",
+    sections: [],
+    robots: "noindex, follow",
+  },
+};
+
+const PRIVATE_PAGES: Record<string, SeoPage> = {
+  "/cart": {
+    title: "Cart | Iron Transformation",
+    description: "Review your Iron Transformation store cart.",
+    h1: "Your cart",
+    eyebrow: "Store",
+    lead: "Review the pieces selected for your order.",
+    sections: [],
+    robots: "noindex, follow",
+  },
+  "/checkout": {
+    title: "Checkout | Iron Transformation",
+    description: "Complete your Iron Transformation store order.",
+    h1: "Checkout",
+    eyebrow: "Store",
+    lead: "Complete your order securely.",
+    sections: [],
+    robots: "noindex, follow",
+  },
+  "/account": {
+    title: "Account | Iron Transformation",
+    description: "Manage your Iron Transformation account.",
+    h1: "Your account",
+    eyebrow: "Customer account",
+    lead: "Manage your profile and order history.",
+    sections: [],
+    robots: "noindex, nofollow",
+  },
+  "/login": {
+    title: "Sign In | Iron Transformation",
+    description: "Sign in to your Iron Transformation account.",
+    h1: "Sign in",
+    eyebrow: "Customer account",
+    lead: "Access your account and order information.",
+    sections: [],
+    robots: "noindex, nofollow",
+  },
+  "/register": {
+    title: "Create an Account | Iron Transformation",
+    description: "Create your Iron Transformation customer account.",
+    h1: "Create an account",
+    eyebrow: "Customer account",
+    lead: "Save your information and review your orders more easily.",
+    sections: [],
+    robots: "noindex, nofollow",
+  },
+};
+
+export const PRERENDER_ROUTES = [
+  ...Object.keys(STATIC_PAGES),
+  ...Object.keys(PRIVATE_PAGES),
+  ...Object.keys(CITY_DATA).map((slug) => `/services/${slug}`),
+];
+
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function stripBase(pathname: string, basePath: string): string {
+  const decoded = decodeURIComponent(pathname.split("?")[0].split("#")[0] || "/");
+  const base = basePath.replace(/\/+$/, "");
+  if (base && base !== "/" && decoded.startsWith(base)) {
+    return decoded.slice(base.length) || "/";
+  }
+  return decoded || "/";
+}
+
+function normalizePath(pathname: string): string {
+  if (pathname === "/index.html" || pathname.endsWith("/index.html")) return "/";
+  if (pathname === "/") return "/";
+  return `/${pathname.replace(/^\/+|\/+$/g, "")}`;
+}
+
+function titleFromSlug(slug: string): string {
+  return slug
+    .split("-")
+    .filter(Boolean)
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+    .join(" ");
+}
+
+function dynamicPage(pathname: string): SeoPage | null {
+  const cityMatch = pathname.match(/^\/services\/([^/]+)$/i);
+  if (cityMatch) {
+    const slug = cityMatch[1].toLowerCase();
+    const city = CITY_DATA[slug];
+    if (!city) return null;
+    return {
+      title: `${city.name} Custom Ironwork | Iron Transformation`,
+      description: `${city.intro} Custom gates, doors, railings, fencing, and architectural metalwork from Iron Transformation.`,
+      h1: `${city.name} custom ironwork`,
+      eyebrow: `${city.name} · ${city.county} · Florida`,
+      lead: city.intro,
+      sections: [
+        { heading: `Ironwork for ${city.name} properties`, text: city.context },
+        { heading: "A clear path from idea to installation", text: "We review the property, measure the opening and conditions, refine the design, fabricate the piece, and coordinate the finish and installation." },
+      ],
+    };
+  }
+
+  const projectMatch = pathname.match(/^\/portfolio\/([^/]+)$/i);
+  if (projectMatch) {
+    const name = titleFromSlug(projectMatch[1]);
+    return {
+      title: `${name} | Iron Transformation Portfolio`,
+      description: `Explore the ${name} custom ironwork project from Iron Transformation, serving Florida homes and businesses.`,
+      h1: `${name} custom ironwork project`,
+      eyebrow: "Project portfolio · Florida",
+      lead: "Explore the design, fabrication, finish, and installation details behind this Iron Transformation project.",
+      sections: [
+        { heading: "Custom work, built around the property", text: "Every project is measured for its opening, architecture, access, finish, and daily use." },
+        { heading: "Start a related project", text: "If you are planning a similar gate, door, railing, fence, or staircase, request a free estimate from the studio." },
+      ],
+    };
+  }
+
+  const productMatch = pathname.match(/^\/catalog\/([^/]+)$/i);
+  if (productMatch) {
+    const name = titleFromSlug(productMatch[1]);
+    return {
+      title: `${name} | Iron Transformation Shop`,
+      description: `View the ${name} ironwork product from Iron Transformation and review ordering details.`,
+      h1: name,
+      eyebrow: "Iron Transformation · Product",
+      lead: "Review product details, availability, and ordering information for this ironwork piece.",
+      sections: [
+        { heading: "Ready-to-order ironwork", text: "This product belongs to the store collection. Larger or site-specific work follows a separate custom estimate process." },
+      ],
+    };
+  }
+
+  if (pathname === "/review" || pathname.startsWith("/review/")) {
+    return {
+      title: "Customer Review | Iron Transformation",
+      description: "Share your experience with Iron Transformation.",
+      h1: "Share your experience",
+      eyebrow: "Customer review",
+      lead: "Your feedback helps future customers understand the Iron Transformation experience.",
+      sections: [],
+      robots: "noindex, nofollow",
+    };
+  }
+
+  if (pathname.startsWith("/admin")) {
+    return {
+      title: "Admin | Iron Transformation",
+      description: "Iron Transformation administration.",
+      h1: "Iron Transformation administration",
+      eyebrow: "Private area",
+      lead: "This area is available to authorized administrators.",
+      sections: [],
+      robots: "noindex, nofollow",
+    };
+  }
+
+  return null;
+}
+
+export function getSeoPage(pathname: string): SeoPage {
+  const normalized = normalizePath(pathname);
+  return dynamicPage(normalized) ?? STATIC_PAGES[normalized] ?? PRIVATE_PAGES[normalized] ?? {
+    title: "Iron Transformation | Custom Florida Ironwork",
+    description: "Custom iron gates, doors, railings, fencing, staircases, and architectural metalwork fabricated across Florida.",
+    h1: "Custom ironwork in Florida",
+    eyebrow: "Iron Transformation",
+    lead: "Custom gates, doors, railings, fences, staircases, and architectural metalwork made for real properties.",
+    sections: [
+      { heading: "Made to measure", text: "Tell the studio what you are planning and we will help identify the right next step." },
+    ],
+  };
+}
+
+function routeUrl(pathname: string): string {
+  return `${SITE_URL}${pathname === "/" ? "/" : pathname}`;
+}
+
+function prefixedPath(pathname: string, basePath: string): string {
+  const base = basePath.replace(/\/+$/, "");
+  if (!base || base === "/") return pathname;
+  return `${base}${pathname === "/" ? "/" : pathname}`;
+}
+
+function replaceMeta(html: string, selector: string, tag: string): string {
+  const pattern = new RegExp(`<meta\\s+[^>]*${selector}[^>]*>`, "i");
+  return pattern.test(html) ? html.replace(pattern, tag) : html.replace("</head>", `    ${tag}\n  </head>`);
+}
+
+function replaceLink(html: string, selector: string, tag: string): string {
+  const pattern = new RegExp(`<link\\s+[^>]*${selector}[^>]*>`, "i");
+  return pattern.test(html) ? html.replace(pattern, tag) : html.replace("</head>", `    ${tag}\n  </head>`);
+}
+
+function renderShellMarkup(page: SeoPage, pathname: string, basePath: string): string {
+  const sitePath = (path: string) => prefixedPath(path, basePath);
+  const serviceLinks = SERVICE_LINKS.map((service) => `
+      <li>
+        <a href="${sitePath(service.path)}">${escapeHtml(service.label)}</a>
+        <span>${escapeHtml(service.description)}</span>
+      </li>`).join("");
+  const sections = page.sections.map((section) => `
+      <section>
+        <h2>${escapeHtml(section.heading)}</h2>
+        <p>${escapeHtml(section.text)}</p>
+      </section>`).join("");
+
+  return `
+    <div class="seo-shell" data-seo-shell>
+      <header class="seo-shell__header">
+        <a class="seo-shell__brand" href="${sitePath("/")}">Iron Transformation</a>
+        <nav aria-label="Primary navigation">
+          <a href="${sitePath("/portfolio")}">Projects</a>
+          <a href="${sitePath("/about")}">About</a>
+          <a href="${sitePath("/help")}">Help &amp; FAQ</a>
+          <a class="seo-shell__cta" href="${sitePath("/quote")}">Get a free estimate</a>
+        </nav>
+      </header>
+      <main>
+        <article>
+          <p class="seo-shell__eyebrow">${escapeHtml(page.eyebrow)}</p>
+          <h1>${escapeHtml(page.h1)}</h1>
+          <p class="seo-shell__lead">${escapeHtml(page.lead)}</p>
+          <p class="seo-shell__actions">
+            <a class="seo-shell__button" href="${sitePath("/quote")}">Request a free estimate</a>
+            <a href="tel:+18137972316">Call +1 813 797 2316</a>
+          </p>
+          ${sections}
+          <section>
+            <h2>Custom ironwork services</h2>
+            <ul class="seo-shell__services">${serviceLinks}
+            </ul>
+          </section>
+          <section>
+            <h2>Serving properties throughout Florida</h2>
+            <p>Iron Transformation works with homeowners, builders, designers, and businesses across Florida. Call or send a project brief to begin.</p>
+          </section>
+        </article>
+      </main>
+      <footer>
+        <p>Iron Transformation · Custom iron fabrication in Florida</p>
+        <a href="${sitePath("/quote")}">Start a project</a>
+      </footer>
+    </div>`;
+}
+
+const SEO_SHELL_STYLE = `
+<style data-seo-shell-style>
+  .seo-shell{box-sizing:border-box;min-height:100vh;background:#292a26;color:#f4eee3;font-family:Inter,Arial,sans-serif;line-height:1.6}
+  .seo-shell *{box-sizing:border-box}
+  .seo-shell__header{display:flex;align-items:center;justify-content:space-between;gap:2rem;padding:1.5rem clamp(1.25rem,5vw,5rem);border-bottom:1px solid rgba(244,238,227,.18)}
+  .seo-shell__brand{color:#f4eee3;font-family:Georgia,serif;font-size:1.15rem;font-weight:700;letter-spacing:.08em;text-decoration:none;text-transform:uppercase}
+  .seo-shell nav{display:flex;align-items:center;gap:1.25rem;flex-wrap:wrap}
+  .seo-shell a{color:inherit;text-decoration:underline;text-underline-offset:.22em}
+  .seo-shell nav a,.seo-shell__cta,.seo-shell__button{font-size:.75rem;font-weight:700;letter-spacing:.13em;text-decoration:none;text-transform:uppercase}
+  .seo-shell__cta,.seo-shell__button{display:inline-block;background:#d99a58;color:#1e211e;padding:.8rem 1.1rem}
+  .seo-shell main{padding:clamp(3rem,8vw,8rem) clamp(1.25rem,8vw,8rem) 5rem}
+  .seo-shell article{max-width:960px}
+  .seo-shell__eyebrow{color:#e39b59;font-size:.72rem;font-weight:700;letter-spacing:.2em;text-transform:uppercase}
+  .seo-shell h1{max-width:900px;margin:1rem 0 1.5rem;font-family:Georgia,"Times New Roman",serif;font-size:clamp(2.8rem,7vw,7rem);font-weight:400;letter-spacing:-.06em;line-height:.95;text-transform:uppercase}
+  .seo-shell h2{margin:3rem 0 .65rem;font-family:Georgia,"Times New Roman",serif;font-size:clamp(1.65rem,3vw,2.5rem);font-weight:400}
+  .seo-shell p{max-width:720px;color:#d4cec3;font-size:1.05rem}
+  .seo-shell__lead{font-size:clamp(1.1rem,2vw,1.45rem)!important}
+  .seo-shell__actions{display:flex;align-items:center;gap:1.25rem;flex-wrap:wrap;margin:2rem 0}
+  .seo-shell__services{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:1rem;padding:0;list-style:none}
+  .seo-shell__services li{border:1px solid rgba(244,238,227,.2);padding:1rem}
+  .seo-shell__services a{display:block;color:#f0a05b;font-weight:700}
+  .seo-shell__services span{display:block;margin-top:.4rem;color:#c8c1b5;font-size:.9rem}
+  .seo-shell footer{display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap;padding:1.25rem clamp(1.25rem,8vw,8rem);border-top:1px solid rgba(244,238,227,.18);color:#b9b2a5;font-size:.85rem}
+  @media(max-width:700px){.seo-shell__header{align-items:flex-start;flex-direction:column}.seo-shell nav{gap:.8rem}.seo-shell h1{font-size:clamp(2.8rem,15vw,5rem)}.seo-shell footer{display:block}.seo-shell footer a{display:inline-block;margin-top:.5rem}}
+</style>`;
+
+export function renderSeoHtml(html: string, requestPath: string, basePath: string): string {
+  const pathname = normalizePath(stripBase(requestPath || "/", basePath));
+  const page = getSeoPage(pathname);
+  const canonical = routeUrl(pathname);
+  const pageSchema = {
+    "@context": "https://schema.org",
+    "@type": pathname.startsWith("/services/") ? "Service" : "WebPage",
+    "@id": `${canonical}#webpage`,
+    name: page.title,
+    description: page.description,
+    url: canonical,
+    isPartOf: { "@type": "WebSite", name: "Iron Transformation", url: SITE_URL },
+    ...(pathname.startsWith("/services/")
+      ? { provider: { "@type": "LocalBusiness", name: "Iron Transformation", url: SITE_URL }, areaServed: page.eyebrow }
+      : {}),
+  };
+
+  let output = html
+    .replace(/<style data-seo-shell-style>[\s\S]*?<\/style>/gi, "")
+    .replace(/<script[^>]*data-seo-route-schema="true"[^>]*>[\s\S]*?<\/script>/gi, "");
+  output = output.replace(/<title>[\s\S]*?<\/title>/i, `<title>${escapeHtml(page.title)}</title>`);
+  output = replaceMeta(output, "name=[\"']description[\"']", `<meta name="description" content="${escapeHtml(page.description)}" />`);
+  output = replaceMeta(output, "name=[\"']robots[\"']", `<meta name="robots" content="${escapeHtml(page.robots ?? "index, follow")}" />`);
+  output = replaceMeta(output, "property=[\"']og:url[\"']", `<meta property="og:url" content="${canonical}" />`);
+  output = replaceMeta(output, "property=[\"']og:title[\"']", `<meta property="og:title" content="${escapeHtml(page.title)}" />`);
+  output = replaceMeta(output, "property=[\"']og:description[\"']", `<meta property="og:description" content="${escapeHtml(page.description)}" />`);
+  output = replaceMeta(output, "property=[\"']og:image[\"']", `<meta property="og:image" content="${DEFAULT_OG_IMAGE}" />`);
+  output = replaceMeta(output, "name=[\"']twitter:title[\"']", `<meta name="twitter:title" content="${escapeHtml(page.title)}" />`);
+  output = replaceMeta(output, "name=[\"']twitter:description[\"']", `<meta name="twitter:description" content="${escapeHtml(page.description)}" />`);
+  output = replaceMeta(output, "name=[\"']twitter:image[\"']", `<meta name="twitter:image" content="${DEFAULT_OG_IMAGE}" />`);
+  output = replaceLink(output, "rel=[\"']canonical[\"']", `<link rel="canonical" href="${canonical}" />`);
+  output = output.replace("</head>", `    ${SEO_SHELL_STYLE}\n    <script type="application/ld+json" data-seo-route-schema="true">${JSON.stringify(pageSchema)}</script>\n  </head>`);
+
+  const shell = `<!-- SEO_SHELL -->${renderShellMarkup(page, pathname, basePath)}<!-- /SEO_SHELL -->`;
+  if (output.includes("<!-- SEO_SHELL -->")) {
+    output = output.includes("<!-- /SEO_SHELL -->")
+      ? output.replace(/<!-- SEO_SHELL -->[\s\S]*?<!-- \/SEO_SHELL -->/i, shell)
+      : output.replace("<!-- SEO_SHELL -->", shell);
+  } else {
+    output = output.replace(/<div id="root"><\/div>/i, `<div id="root">${shell}</div>`);
+  }
+  return output;
+}
