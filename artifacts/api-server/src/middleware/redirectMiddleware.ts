@@ -8,10 +8,20 @@
 import type { Request, Response, NextFunction } from "express";
 import { eq, sql } from "drizzle-orm";
 import { db, redirectsTable } from "@workspace/db";
+import {
+  normalizeRedirectPath,
+  resolveLegacyRedirect,
+} from "../lib/legacyRedirects";
 
 // Simple in-memory cache (TTL: 60 s) to avoid a DB hit on every request
-const cache = new Map<string, { toPath: string; id: number; expires: number }>();
+const cache = new Map<string, { toPath: string; id?: number; expires: number }>();
 const CACHE_TTL = 60_000;
+
+function appendOriginalQuery(toPath: string, req: Request): string {
+  const queryIndex = req.originalUrl.indexOf("?");
+  if (queryIndex === -1 || toPath.includes("?")) return toPath;
+  return `${toPath}${req.originalUrl.slice(queryIndex)}`;
+}
 
 export async function redirectMiddleware(
   req: Request,
@@ -22,7 +32,7 @@ export async function redirectMiddleware(
   if (req.method !== "GET" && req.method !== "HEAD") return next();
   if (req.path.startsWith("/api/")) return next();
 
-  const path = req.path;
+  const path = normalizeRedirectPath(req.path);
   const now = Date.now();
 
   // Check cache first
@@ -30,12 +40,14 @@ export async function redirectMiddleware(
   if (hit) {
     if (hit.expires > now) {
       // Async increment without awaiting
-      db.update(redirectsTable)
-        .set({ hitCount: sql`${redirectsTable.hitCount} + 1` })
-        .where(eq(redirectsTable.id, hit.id))
-        .execute()
-        .catch(() => {});
-      res.redirect(301, hit.toPath);
+      if (hit.id !== undefined) {
+        db.update(redirectsTable)
+          .set({ hitCount: sql`${redirectsTable.hitCount} + 1` })
+          .where(eq(redirectsTable.id, hit.id))
+          .execute()
+          .catch(() => {});
+      }
+      res.redirect(301, appendOriginalQuery(hit.toPath, req));
       return;
     }
     cache.delete(path);
@@ -43,21 +55,23 @@ export async function redirectMiddleware(
 
   // DB lookup
   try {
-    const [redirect] = await db
-      .select()
-      .from(redirectsTable)
-      .where(eq(redirectsTable.fromPath, path));
+    const resolved = await resolveLegacyRedirect(path);
 
-    if (redirect && redirect.isActive) {
-      // Cache it
-      cache.set(path, { toPath: redirect.toPath, id: redirect.id, expires: now + CACHE_TTL });
-      // Async hit count increment
-      db.update(redirectsTable)
-        .set({ hitCount: (redirect.hitCount ?? 0) + 1 })
-        .where(eq(redirectsTable.id, redirect.id))
-        .execute()
-        .catch(() => {});
-      res.redirect(301, redirect.toPath);
+    if (resolved && normalizeRedirectPath(resolved.toPath) !== path) {
+      // Cache both DB-managed and built-in/content migrations.
+      cache.set(path, {
+        toPath: resolved.toPath,
+        id: resolved.redirectId,
+        expires: now + CACHE_TTL,
+      });
+      if (resolved.redirectId !== undefined) {
+        db.update(redirectsTable)
+          .set({ hitCount: sql`${redirectsTable.hitCount} + 1` })
+          .where(eq(redirectsTable.id, resolved.redirectId))
+          .execute()
+          .catch(() => {});
+      }
+      res.redirect(301, appendOriginalQuery(resolved.toPath, req));
       return;
     }
   } catch {

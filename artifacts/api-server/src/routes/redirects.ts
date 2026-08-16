@@ -6,8 +6,26 @@ import { Router, type IRouter } from "express";
 import { eq } from "drizzle-orm";
 import { db, redirectsTable } from "@workspace/db";
 import { adminAuth } from "../middleware/adminAuth";
+import { resolveLegacyRedirect } from "../lib/legacyRedirects";
 
 const router: IRouter = Router();
+
+// Public internal resolver used by the web artifact before it serves HTML.
+// It returns only the redirect target; administration still requires auth.
+router.get("/redirects/resolve", async (req, res): Promise<void> => {
+  const pathname = typeof req.query.path === "string" ? req.query.path : "";
+  if (!pathname || !pathname.startsWith("/")) {
+    res.status(400).json({ error: "A path beginning with / is required" });
+    return;
+  }
+
+  try {
+    const resolved = await resolveLegacyRedirect(pathname);
+    res.json({ toPath: resolved?.toPath ?? null });
+  } catch {
+    res.json({ toPath: null });
+  }
+});
 
 // GET /redirects — list all
 router.get("/redirects", adminAuth, async (_req, res): Promise<void> => {

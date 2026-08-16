@@ -14,11 +14,13 @@ localPort = 21321
 run = "pnpm --filter @workspace/iron-transformation run dev"
 
 [services.production]
-serve = "static"
-publicDir = "artifacts/iron-transformation/dist/public"
+
 
 [services.production.build]
 args = [ "pnpm", "--filter", "@workspace/iron-transformation", "run", "build" ]
+
+[services.production.run]
+args = [ "node", "artifacts/iron-transformation/server.mjs" ]
 
 [services.production.build.env]
 PORT = "21321"

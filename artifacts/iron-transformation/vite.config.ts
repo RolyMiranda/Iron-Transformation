@@ -103,6 +103,68 @@ function frontendNotFoundStatusPlugin() {
   };
 }
 
+function legacyRedirectPlugin() {
+  const apiOrigin = process.env.API_ORIGIN || "http://127.0.0.1:8080";
+
+  const handleRedirects = async (req: any, res: any, next: any) => {
+    if (req.method !== "GET" && req.method !== "HEAD") {
+      next();
+      return;
+    }
+
+    const requestUrl = new URL(req.url || "/", "http://iron-transformation.local");
+    if (requestUrl.pathname.startsWith("/api/")) {
+      next();
+      return;
+    }
+
+    const base = basePath.replace(/\/+$/, "");
+    const pathname = base && base !== "/" && requestUrl.pathname.startsWith(base)
+      ? requestUrl.pathname.slice(base.length) || "/"
+      : requestUrl.pathname;
+
+    try {
+      const response = await fetch(
+        `${apiOrigin}/api/redirects/resolve?path=${encodeURIComponent(pathname)}`,
+        { signal: AbortSignal.timeout(750) },
+      );
+      if (!response.ok) {
+        next();
+        return;
+      }
+
+      const payload = await response.json() as { toPath?: string | null };
+      const target = payload.toPath;
+      if (!target || target === pathname) {
+        next();
+        return;
+      }
+
+      const location = target.includes("?") || !requestUrl.search
+        ? target
+        : `${target}${requestUrl.search}`;
+      res.statusCode = 301;
+      res.setHeader("Location", location);
+      res.setHeader("Cache-Control", "public, max-age=3600");
+      res.end();
+    } catch {
+      // The API may start after Vite. Never make the public site unavailable
+      // merely because the redirect resolver is temporarily unreachable.
+      next();
+    }
+  };
+
+  return {
+    name: "iron-transformation-legacy-redirects",
+    configureServer(server: any) {
+      server.middlewares.use(handleRedirects);
+    },
+    configurePreviewServer(server: any) {
+      server.middlewares.use(handleRedirects);
+    },
+  };
+}
+
 function seoHtmlPlugin() {
   let command: "build" | "serve" = "serve";
   let root = path.resolve(import.meta.dirname);
@@ -143,6 +205,7 @@ export default defineConfig({
   plugins: [
     react(),
     tailwindcss(),
+    legacyRedirectPlugin(),
     frontendNotFoundStatusPlugin(),
     seoHtmlPlugin(),
     runtimeErrorOverlay(),
