@@ -354,6 +354,22 @@ export default function AdminConnections() {
       setSaving(null);
       return;
     }
+    let twilioEnableDeferred = false;
+    if (sectionId === "twilio" && body.twilio_enabled === "true") {
+      const twilioCredentialKeys = [
+        "twilio_direct_api", "twilio_account_sid", "twilio_api_key_sid",
+        "twilio_api_key_secret", "twilio_auth_token", "twilio_from_number",
+        "twilio_messaging_service_sid",
+      ];
+      const twilioCredentialsChanging = twilioCredentialKeys.some((key) => body[key] !== undefined);
+      const twilioReady = Boolean(status?.twilio.configured && status.twilio.confirmed);
+      if (twilioCredentialsChanging || !twilioReady) {
+        // Saving a credential change clears confirmation. Persist the settings
+        // first, then require a real test before allowing SMS activation.
+        body.twilio_enabled = "false";
+        twilioEnableDeferred = true;
+      }
+    }
     try {
       const resp = await fetch(`${BASE}/api/connections/settings`, {
         method: "PATCH",
@@ -369,7 +385,12 @@ export default function AdminConnections() {
         return next;
       });
       await fetchData();
-      toast({ title: "✓ Guardado", description: "Configuración actualizada correctamente." });
+      toast({
+        title: "✓ Guardado",
+        description: twilioEnableDeferred
+          ? "Configuración guardada. Ejecuta una prueba SMS exitosa y luego activa los envíos."
+          : "Configuración actualizada correctamente.",
+      });
     } catch {
       toast({ title: "Error guardando", variant: "destructive" });
     } finally {
@@ -908,7 +929,7 @@ export default function AdminConnections() {
         </div>
       </section>
 
-      {/* ── TWILIO REVIEW SMS ─────────────────────────────────────────────── */}
+      {/* ── TWILIO SMS NOTIFICATIONS ───────────────────────────────────────── */}
       <section className="rounded-sm border border-border bg-card shadow-sm">
         <div className="border-b border-border px-6 py-5">
           <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-5">
@@ -918,7 +939,7 @@ export default function AdminConnections() {
               </div>
               <div>
                 <div className="flex flex-wrap items-center gap-2">
-                  <h2 className="text-lg font-semibold">Twilio — SMS de reseñas</h2>
+                  <h2 className="text-lg font-semibold">Twilio — Notificaciones SMS</h2>
                   <span className={`px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider border ${
                     status?.twilio.configured ? "border-green-500/40 text-green-400" : "border-border text-muted-foreground"
                   }`}>
@@ -931,8 +952,8 @@ export default function AdminConnections() {
                   </span>
                 </div>
                 <p className="text-sm text-muted-foreground mt-2 max-w-3xl">
-                  Las campañas se ponen en cola automáticamente al instalar un proyecto o entregar un producto.
-                  El envío real permanece apagado hasta activarlo aquí. Nunca mostramos secretos en el panel.
+                   Un solo canal para notificaciones de cotizaciones, órdenes, envíos, Sofia y reseñas.
+                   El envío real permanece apagado hasta activarlo aquí. Nunca mostramos secretos en el panel.
                 </p>
               </div>
             </div>
@@ -1058,7 +1079,7 @@ export default function AdminConnections() {
           <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5 border-t border-border pt-5">
             <div>
               <p className="text-sm font-semibold">
-                {status?.twilio.enabled ? "La automatización puede enviar SMS." : "Las campañas se guardan, pero no envían SMS todavía."}
+                 {status?.twilio.enabled ? "Las notificaciones SMS están activas para todas las categorías." : "Las notificaciones se guardan, pero no envían SMS todavía."}
               </p>
               <p className="text-xs text-muted-foreground mt-1">
                 Configura el webhook de mensajes entrantes en Twilio a <code>/api/twilio/incoming</code> y el de estados a <code>/api/twilio/status</code> para procesar STOP y entregas.

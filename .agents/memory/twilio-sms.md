@@ -8,3 +8,9 @@ Una conexión Twilio puede aparecer como vinculada al proyecto y aun así no ent
 **Why:** La prueba real del flujo mostró que el login administrativo y el endpoint de la aplicación funcionaban, pero Twilio rechazó la autenticación; marcar el registro como enviado habría dado una señal falsa al administrador.
 
 **How to apply:** El backend debe conservar el error de Twilio, mostrarlo en el panel y cambiar a estado enviado únicamente después de una respuesta exitosa con el identificador del mensaje. En Replit usa el conector autorizado; reserva `TWILIO_DIRECT_API=true` y las API Keys para el despliegue Docker externo, donde la red permite la API directa. La prueba reutilizable debe permanecer disponible para repetirla después de renovar la conexión o configurar un remitente SMS.
+
+La activación de SMS es deliberadamente de dos pasos: primero se guardan las credenciales, después se ejecuta una prueba real y finalmente se activa el interruptor. Cualquier cambio en credenciales o remitente invalida la confirmación anterior.
+
+**Why:** Permitir guardar credenciales y activar SMS en la misma operación puede dejar el interruptor activo con una configuración no verificada o bloquear el guardado completo antes de persistir los datos nuevos.
+
+**How to apply:** El panel debe diferir la activación cuando detecte cambios de Twilio, conservar desactivado el canal hasta una prueba exitosa y presentar el canal como compartido por cotizaciones, órdenes, envíos, Sofia y reseñas.
