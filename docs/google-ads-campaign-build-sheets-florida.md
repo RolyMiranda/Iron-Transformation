@@ -1,7 +1,7 @@
 # Google Ads · fichas de construcción por campaña
 ## Iron Transformation · Florida completa · presupuesto de $4,000 USD/mes
 
-**Versión:** 2.0
+**Versión:** 2.1
 **Fecha:** 17 de agosto de 2026  
 **Objetivo:** crear campañas Search independientes para marca, Home y cada servicio principal, con llamadas telefónicas como conversión primaria.
 
@@ -24,7 +24,7 @@ Este documento es la guía operativa para crear las campañas directamente en Go
 - **Ubicación:** Florida
 - **Opción de ubicación:** personas que están físicamente en las ubicaciones objetivo
 - **Presupuesto total:** $4,000/mes
-- **Presupuesto diario total aproximado:** $131.49
+- **Presupuesto diario total redondeado:** $131/día
 
 ### Horario de contacto
 
@@ -38,16 +38,16 @@ Los anuncios pueden mantenerse activos fuera del horario si se desea recibir for
 
 | Campaña | Presupuesto mensual | Presupuesto diario propuesto |
 |---|---:|---:|
-| Brand | $300 | **$9.86/día** |
-| Home | $700 | **$23.01/día** |
-| Custom Iron Doors | $900 | **$29.59/día** |
-| Custom Iron Gates | $900 | **$29.59/día** |
-| Custom Iron Railings | $600 | **$19.72/día** |
-| Custom Iron Fencing | $400 | **$13.15/día** |
-| Custom Iron Staircases | $200 | **$6.58/día** |
-| **Total** | **$4,000** | **$131.49/día** |
+| Brand | $300 | **$10/día** |
+| Home | $700 | **$20/día** |
+| Custom Iron Doors | $900 | **$30/día** |
+| Custom Iron Gates | $900 | **$30/día** |
+| Custom Iron Railings | $600 | **$20/día** |
+| Custom Iron Fencing | $400 | **$15/día** |
+| Custom Iron Staircases | $200 | **$6/día** |
+| **Total redondeado** | **$4,000** | **$131/día** |
 
-Los importes diarios son una propuesta de control. Google Ads puede gastar más o menos en un día concreto, pero el presupuesto mensual debe mantenerse dentro del límite definido. El cálculo usa un promedio aproximado de 30.42 días por mes.
+Los importes diarios son una propuesta de control con cifras cerradas. Google Ads puede gastar más o menos en un día concreto, pero el presupuesto mensual debe mantenerse dentro del límite de $4,000.
 
 ### Configuración de puja
 
@@ -173,7 +173,7 @@ No agregar automáticamente `commercial`, `builder`, `architect`, `designer`, `r
 - **Tipo:** Search
 - **Objetivo:** Leads
 - **Presupuesto mensual:** $300
-- **Presupuesto diario propuesto:** **$9.86/día**
+- **Presupuesto diario propuesto:** **$10/día**
 - **Landing:** `/`
 - **Ubicación:** todo Florida
 - **Idioma:** English
@@ -274,7 +274,7 @@ See Our Work           → /portfolio
 - **Tipo:** Search
 - **Objetivo:** Leads
 - **Presupuesto mensual:** $700
-- **Presupuesto diario propuesto:** **$23.01/día**
+- **Presupuesto diario propuesto:** **$20/día**
 - **Landing:** `/`
 - **Ubicación:** todo Florida
 - **Idioma:** English
@@ -379,7 +379,7 @@ Above the fold must include:
 - **Tipo:** Search
 - **Objetivo:** Leads
 - **Presupuesto mensual:** $900
-- **Presupuesto diario propuesto:** **$29.59/día**
+- **Presupuesto diario propuesto:** **$30/día**
 - **Landing:** `/iron-doors`
 - **Ubicación:** todo Florida
 - **Idioma:** English
@@ -482,7 +482,7 @@ La landing debe mostrar el CTA telefónico antes de la galería, explicar el pro
 - **Tipo:** Search
 - **Objetivo:** Leads
 - **Presupuesto mensual:** $900
-- **Presupuesto diario propuesto:** **$29.59/día**
+- **Presupuesto diario propuesto:** **$30/día**
 - **Landing:** `/gates`
 - **Ubicación:** todo Florida
 - **Idioma:** English
@@ -585,7 +585,7 @@ La landing debe separar driveway gates, pedestrian gates y courtyard gates. El t
 - **Tipo:** Search
 - **Objetivo:** Leads
 - **Presupuesto mensual:** $600
-- **Presupuesto diario propuesto:** **$19.72/día**
+- **Presupuesto diario propuesto:** **$20/día**
 - **Landing:** `/railings`
 - **Ubicación:** todo Florida
 - **Idioma:** English
@@ -688,7 +688,7 @@ La landing debe diferenciar barandas de escaleras, balcones, porches y terrazas.
 - **Tipo:** Search
 - **Objetivo:** Leads
 - **Presupuesto mensual:** $400
-- **Presupuesto diario propuesto:** **$13.15/día**
+- **Presupuesto diario propuesto:** **$15/día**
 - **Landing:** `/fencing`
 - **Ubicación:** todo Florida
 - **Idioma:** English
@@ -792,7 +792,7 @@ La landing debe explicar que se trata de herrería personalizada y no de una emp
 - **Tipo:** Search
 - **Objetivo:** Leads
 - **Presupuesto mensual:** $200
-- **Presupuesto diario propuesto:** **$6.58/día**
+- **Presupuesto diario propuesto:** **$6/día**
 - **Landing:** `/stairs`
 - **Ubicación:** todo Florida
 - **Idioma:** English
@@ -1124,14 +1124,14 @@ Si esta campaña genera llamadas calificadas, aumentar presupuesto desde campañ
 
 | Campaña | Mensual | Diario aproximado | Prioridad |
 |---|---:|---:|---|
-| Brand | $300 | $9.86 | Protección de marca |
-| Home | $700 | $23.01 | Búsqueda general |
-| Doors | $900 | $29.59 | Servicio prioritario |
-| Gates | $900 | $29.59 | Servicio prioritario |
-| Railings | $600 | $19.72 | Servicio prioritario |
-| Fencing | $400 | $13.15 | Servicio específico |
-| Stairs | $200 | $6.58 | Prueba controlada |
-| **Total** | **$4,000** | **$131.49** |  |
+| Brand | $300 | $10 | Protección de marca |
+| Home | $700 | $20 | Búsqueda general |
+| Doors | $900 | $30 | Servicio prioritario |
+| Gates | $900 | $30 | Servicio prioritario |
+| Railings | $600 | $20 | Servicio prioritario |
+| Fencing | $400 | $15 | Servicio específico |
+| Stairs | $200 | $6 | Prueba controlada |
+| **Total redondeado** | **$4,000** | **$131/día** |  |
 
 Los presupuestos diarios son aproximados; Google Ads puede variar el gasto diario mientras respete el límite mensual promedio. El presupuesto de cada campaña debe revisarse en función de llamadas calificadas, no de clics baratos.
 
