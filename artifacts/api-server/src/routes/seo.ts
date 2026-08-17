@@ -442,6 +442,9 @@ router.get("/seo/public-settings", async (_req, res): Promise<void> => {
     googleSearchConsoleCode: seoSettingsTable.googleSearchConsoleCode,
     bingWebmasterCode: seoSettingsTable.bingWebmasterCode,
     googleAnalyticsId: seoSettingsTable.googleAnalyticsId,
+    googleAdsConversionId: seoSettingsTable.googleAdsConversionId,
+    googleAdsPhoneConversionLabel: seoSettingsTable.googleAdsPhoneConversionLabel,
+    googleAdsLeadConversionLabel: seoSettingsTable.googleAdsLeadConversionLabel,
   }).from(seoSettingsTable);
   res.json({
     faviconUrl: settings?.faviconUrl || "/favicon.svg",
@@ -450,6 +453,9 @@ router.get("/seo/public-settings", async (_req, res): Promise<void> => {
     googleSearchConsoleCode: settings?.googleSearchConsoleCode ?? null,
     bingWebmasterCode: settings?.bingWebmasterCode ?? null,
     googleAnalyticsId: settings?.googleAnalyticsId ?? null,
+    googleAdsConversionId: settings?.googleAdsConversionId ?? null,
+    googleAdsPhoneConversionLabel: settings?.googleAdsPhoneConversionLabel ?? null,
+    googleAdsLeadConversionLabel: settings?.googleAdsLeadConversionLabel ?? null,
   });
 });
 
@@ -611,7 +617,9 @@ router.get("/seo/settings", adminAuth, async (_req, res): Promise<void> => {
      id: null, siteName: "Iron Transformation", siteDescription: null,
       siteUrl: null, defaultOgImage: null, faviconUrl: "/favicon.svg", showShopOnHome: true, shopEnabled: true,
      googleSearchConsoleCode: null,
-    bingWebmasterCode: null, googleAnalyticsId: null, primaryKeywords: null,
+    bingWebmasterCode: null, googleAnalyticsId: null,
+    googleAdsConversionId: null, googleAdsPhoneConversionLabel: null, googleAdsLeadConversionLabel: null,
+    primaryKeywords: null,
      serviceArea: "All of Florida", businessPhone: "+1 813 797 2316", businessAddress: "Clearwater, FL",
      businessHours: "Lun–Vie 8AM–5PM · Sáb 9AM–2PM",
     targetAudience: null, updatedAt: null,
@@ -623,7 +631,8 @@ router.patch("/seo/settings", adminAuth, async (req, res): Promise<void> => {
   const editableFields = [
     "siteName", "siteDescription", "siteUrl", "defaultOgImage", "faviconUrl",
      "showShopOnHome", "shopEnabled", "googleSearchConsoleCode", "bingWebmasterCode",
-    "googleAnalyticsId", "primaryKeywords", "serviceArea", "businessPhone",
+     "googleAnalyticsId", "googleAdsConversionId", "googleAdsPhoneConversionLabel",
+     "googleAdsLeadConversionLabel", "primaryKeywords", "serviceArea", "businessPhone",
     "businessAddress", "businessHours", "targetAudience",
   ] as const;
   const values = Object.fromEntries(

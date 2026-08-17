@@ -3,7 +3,7 @@ import { Menu, X, ArrowRight, ShoppingCart, Facebook, Instagram, Youtube, Chevro
 import { useState, useEffect, useRef } from "react";
 import { useCart } from "@/context/CartContext";
 import { useTranslation } from "react-i18next";
-import { trackEvent } from "@/lib/analytics";
+import { configureGoogleAdsTracking, trackEvent } from "@/lib/analytics";
 import AISecretary from "@/components/AISecretary";
 import PageTransition from "@/components/PageTransition";
 import { hasAnalyticsConsent, requestCookiePreferences } from "@/lib/cookieConsent";
@@ -38,6 +38,9 @@ interface PublicSeoSettings {
   googleSearchConsoleCode?: string | null;
   bingWebmasterCode?: string | null;
   googleAnalyticsId?: string | null;
+  googleAdsConversionId?: string | null;
+  googleAdsPhoneConversionLabel?: string | null;
+  googleAdsLeadConversionLabel?: string | null;
 }
 
 const FALLBACK_PROFILE: BusinessProfile = {
@@ -146,11 +149,20 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
   }, [publicSeoSettings.googleSearchConsoleCode, publicSeoSettings.bingWebmasterCode]);
 
   useEffect(() => {
+    configureGoogleAdsTracking({
+      conversionId: publicSeoSettings.googleAdsConversionId,
+      phoneConversionLabel: publicSeoSettings.googleAdsPhoneConversionLabel,
+      leadConversionLabel: publicSeoSettings.googleAdsLeadConversionLabel,
+    });
+
     const managedScript = document.querySelector<HTMLScriptElement>('script[data-managed-google-analytics="true"]');
     managedScript?.remove();
 
     const analyticsId = publicSeoSettings.googleAnalyticsId?.trim();
-    if (analyticsConsent !== true || !analyticsId || !/^G-[A-Z0-9]+$/i.test(analyticsId)) {
+    const googleAdsId = publicSeoSettings.googleAdsConversionId?.trim();
+    const validAnalyticsId = analyticsId && /^G-[A-Z0-9]+$/i.test(analyticsId);
+    const validGoogleAdsId = googleAdsId && /^AW-\d+$/i.test(googleAdsId);
+    if (analyticsConsent !== true || (!validAnalyticsId && !validGoogleAdsId)) {
       return;
     }
 
@@ -163,11 +175,12 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
       analyticsWindow.dataLayer?.push(args);
     };
     analyticsWindow.gtag("js", new Date());
-    analyticsWindow.gtag("config", analyticsId);
+    if (validAnalyticsId) analyticsWindow.gtag("config", analyticsId);
+    if (validGoogleAdsId) analyticsWindow.gtag("config", googleAdsId);
 
     const script = document.createElement("script");
     script.async = true;
-    script.src = `https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(analyticsId)}`;
+    script.src = `https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(analyticsId || googleAdsId || "")}`;
     script.dataset.managedGoogleAnalytics = "true";
     document.head.appendChild(script);
 
@@ -176,7 +189,13 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
       delete analyticsWindow.gtag;
       delete analyticsWindow.dataLayer;
     };
-  }, [analyticsConsent, publicSeoSettings.googleAnalyticsId]);
+  }, [
+    analyticsConsent,
+    publicSeoSettings.googleAnalyticsId,
+    publicSeoSettings.googleAdsConversionId,
+    publicSeoSettings.googleAdsPhoneConversionLabel,
+    publicSeoSettings.googleAdsLeadConversionLabel,
+  ]);
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: "instant" });

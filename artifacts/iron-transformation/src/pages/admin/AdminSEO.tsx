@@ -45,6 +45,9 @@ interface SeoSettings {
   googleSearchConsoleCode?: string | null;
   bingWebmasterCode?: string | null;
   googleAnalyticsId?: string | null;
+  googleAdsConversionId?: string | null;
+  googleAdsPhoneConversionLabel?: string | null;
+  googleAdsLeadConversionLabel?: string | null;
   primaryKeywords?: string | null;
   serviceArea: string;
   businessPhone?: string | null;
@@ -61,7 +64,7 @@ interface ImageAlt {
   updatedAt: string;
 }
 
-type Tab = "agent" | "keywords" | "pages" | "settings" | "images" | "sitemap" | "checklist";
+type Tab = "agent" | "keywords" | "campaigns" | "pages" | "settings" | "images" | "sitemap" | "checklist";
 
 interface SeoAgentSettings {
   id?: number | null;
@@ -1052,11 +1055,137 @@ function SettingsTab({ settings, onSaved }: { settings: SeoSettings; onSaved: (s
           />
         </div>
       </div>
+      <div className="border-t border-border pt-5 space-y-5">
+        <div>
+          <h3 className="text-sm font-bold text-foreground uppercase tracking-wider">Google Ads · conversiones</h3>
+          <p className="text-xs text-muted-foreground mt-1">
+            Estos valores se copian desde Google Ads. El sitio solo dispara conversiones después del consentimiento de analytics.
+          </p>
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+          <Field
+            label="Google Ads Conversion ID"
+            value={form.googleAdsConversionId ?? ""}
+            onChange={f("googleAdsConversionId")}
+            placeholder="AW-123456789"
+            hint="ID de etiqueta de Google Ads, no el ID de cliente."
+          />
+          <Field
+            label="Etiqueta de conversión · llamada"
+            value={form.googleAdsPhoneConversionLabel ?? ""}
+            onChange={f("googleAdsPhoneConversionLabel")}
+            placeholder="AbCdEFghIJk"
+            hint="Conversión principal para clics en números telefónicos."
+          />
+          <Field
+            label="Etiqueta de conversión · lead"
+            value={form.googleAdsLeadConversionLabel ?? ""}
+            onChange={f("googleAdsLeadConversionLabel")}
+            placeholder="LmNoPQrStUv"
+            hint="Conversión secundaria para formularios de cotización enviados."
+          />
+        </div>
+      </div>
     </div>
   );
 }
 
 // ── Checklist tab ─────────────────────────────────────────────────────────
+function GoogleAdsTab({ settings }: { settings: SeoSettings }) {
+  const campaigns = [
+    {
+      name: "Marca · Iron Transformation",
+      goal: "Defender búsquedas de marca y convertir llamadas de alta intención.",
+      landing: "/",
+      keywords: ["iron transformation", "iron transformation clearwater", "iron transformation florida"],
+      copy: "Custom Ironwork, Built to Last",
+    },
+    {
+      name: "Home · Custom Ironwork",
+      goal: "Capturar búsquedas generales y llevarlas a la Home editorial.",
+      landing: "/",
+      keywords: ["custom ironwork florida", "custom iron fabrication", "ornamental ironwork near me"],
+      copy: "Custom Ironwork Across Florida",
+    },
+    {
+      name: "Servicios · Landings",
+      goal: "Separar intención por servicio y enviar cada búsqueda a su landing canónica.",
+      landing: "/services/*",
+      keywords: ["custom iron doors", "iron gates", "iron railings", "iron fencing", "iron staircases"],
+      copy: "Request a Custom Ironwork Consultation",
+    },
+  ];
+
+  return (
+    <div className="space-y-6">
+      <div className="rounded-lg border border-primary/30 bg-primary/5 p-5">
+        <div className="flex items-start gap-3">
+          <Zap className="mt-0.5 h-5 w-5 shrink-0 text-primary" />
+          <div>
+            <h2 className="text-xl font-bold text-foreground">Google Ads · estrategia phone-first</h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Tres campañas separadas para proteger la marca, probar la Home y medir cada landing de servicio sin mezclar intenciones.
+            </p>
+          </div>
+        </div>
+        <div className="mt-4 grid gap-3 sm:grid-cols-3">
+          {[
+            ["Conversión primaria", "Llamada telefónica"],
+            ["Conversión secundaria", "Quote submitted"],
+            ["CTA prioritario", settings.businessPhone || "+1 813 797 2316"],
+          ].map(([label, value]) => (
+            <div key={label} className="rounded border border-border bg-card/70 p-3">
+              <div className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">{label}</div>
+              <div className="mt-1 text-sm font-semibold text-foreground">{value}</div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <div className="grid gap-4 lg:grid-cols-3">
+        {campaigns.map((campaign) => (
+          <div key={campaign.name} className="rounded-lg border border-border bg-card p-5">
+            <h3 className="font-semibold text-foreground">{campaign.name}</h3>
+            <p className="mt-2 text-sm text-muted-foreground">{campaign.goal}</p>
+            <div className="mt-4 space-y-3 text-xs">
+              <div><span className="font-semibold text-foreground">Landing: </span><span className="text-muted-foreground">{campaign.landing}</span></div>
+              <div><span className="font-semibold text-foreground">Titular base: </span><span className="text-muted-foreground">{campaign.copy}</span></div>
+              <div className="flex flex-wrap gap-1.5">
+                {campaign.keywords.map((keyword) => (
+                  <span key={keyword} className="rounded border border-primary/25 bg-primary/5 px-2 py-1 text-primary">{keyword}</span>
+                ))}
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      <div className="grid gap-4 md:grid-cols-2">
+        <div className="rounded-lg border border-border bg-card p-5">
+          <h3 className="font-semibold text-foreground">Reglas de medición</h3>
+          <ul className="mt-3 space-y-2 text-sm text-muted-foreground">
+            <li>• La llamada es la conversión primaria de todas las campañas.</li>
+            <li>• El formulario de quote queda como respaldo, no como CTA principal.</li>
+            <li>• UTM, GCLID, WBRAID y GBRAID se conservan durante la sesión.</li>
+            <li>• No se registran rankings ni conversiones inventadas.</li>
+          </ul>
+        </div>
+        <div className="rounded-lg border border-border bg-card p-5">
+          <h3 className="font-semibold text-foreground">Estado de conexión</h3>
+          <p className="mt-3 text-sm text-muted-foreground">
+            {settings.googleAdsConversionId
+              ? "El sitio tiene un Conversion ID configurado. Faltan las etiquetas de llamada y lead para activar ambas conversiones."
+              : "Google Ads todavía no está conectado al sitio. Pega el Conversion ID y las etiquetas oficiales en Configuración."}
+          </p>
+          <div className="mt-4 text-xs text-muted-foreground">
+            La conexión de cuenta para crear campañas se hará desde Google Ads; este workspace no tiene un conector OAuth disponible para administrar la cuenta directamente.
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function ChecklistTab({ pages, settings }: { pages: SeoPage[]; settings: SeoSettings }) {
   const checks = [
     { cat: "Configuración", label: "URL del sitio configurada", ok: !!settings.siteUrl },
@@ -1784,6 +1913,7 @@ export default function AdminSEO() {
   const tabs: { id: Tab; label: string; icon: React.ElementType }[] = [
     { id: "agent", label: "SEO Autopilot", icon: Bot },
     { id: "keywords", label: "Keywords", icon: Target },
+    { id: "campaigns", label: "Google Ads", icon: Zap },
     { id: "pages", label: "Páginas", icon: FileText },
     { id: "settings", label: "Configuración", icon: Settings },
     { id: "images", label: "Alt Text", icon: ImageIcon },
@@ -1853,6 +1983,7 @@ export default function AdminSEO() {
       {/* Content */}
       {tab === "agent" && <SeoAgentTab />}
       {tab === "keywords" && <KeywordStrategyTab />}
+      {tab === "campaigns" && <GoogleAdsTab settings={settings} />}
       {tab === "pages" && (
         <div className="grid grid-cols-[220px_1fr] gap-6 items-start">
           {/* Page list */}
