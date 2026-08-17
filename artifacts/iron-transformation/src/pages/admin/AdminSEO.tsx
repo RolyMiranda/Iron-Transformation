@@ -938,6 +938,11 @@ function SettingsTab({ settings, onSaved }: { settings: SeoSettings; onSaved: (s
     }
   }
 
+  const hasValidGoogleAdsId = /^AW-\d+$/i.test(form.googleAdsConversionId?.trim() ?? "");
+  const hasPhoneConversionLabel = !!form.googleAdsPhoneConversionLabel?.trim();
+  const hasLeadConversionLabel = !!form.googleAdsLeadConversionLabel?.trim();
+  const googleAdsConversionsReady = hasValidGoogleAdsId && hasPhoneConversionLabel && hasLeadConversionLabel;
+
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
@@ -1062,6 +1067,21 @@ function SettingsTab({ settings, onSaved }: { settings: SeoSettings; onSaved: (s
             Estos valores se copian desde Google Ads. El sitio solo dispara conversiones después del consentimiento de analytics.
           </p>
         </div>
+        <div className={`rounded border p-4 ${googleAdsConversionsReady ? "border-green-500/30 bg-green-500/5" : "border-amber-500/30 bg-amber-500/5"}`}>
+          <div className="flex items-center gap-2 text-sm font-semibold">
+            {googleAdsConversionsReady
+              ? <CheckCircle className="h-4 w-4 text-green-400" />
+              : <AlertCircle className="h-4 w-4 text-amber-400" />}
+            <span className={googleAdsConversionsReady ? "text-green-300" : "text-amber-300"}>
+              {googleAdsConversionsReady ? "Tracking de Google Ads listo para llamadas y formularios" : "Faltan datos de conversiones de Google Ads"}
+            </span>
+          </div>
+          <p className="mt-1 text-xs text-muted-foreground">
+            {googleAdsConversionsReady
+              ? "El ID y las dos etiquetas están guardados. Las conversiones se enviarán después del consentimiento."
+              : "Pega aquí el ID AW- y las etiquetas que Google Ads muestra en las acciones de conversión. No inventes etiquetas ni uses el ID de cliente."}
+          </p>
+        </div>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
           <Field
             label="Google Ads Conversion ID"
@@ -1105,6 +1125,9 @@ function ChecklistTab({ pages, settings }: { pages: SeoPage[]; settings: SeoSett
     { cat: "Motores de búsqueda", label: "Código de verificación Google", ok: !!settings.googleSearchConsoleCode },
     { cat: "Motores de búsqueda", label: "Código de verificación Bing", ok: !!settings.bingWebmasterCode },
     { cat: "Analytics", label: "Google Analytics configurado", ok: !!settings.googleAnalyticsId },
+    { cat: "Google Ads", label: "Google Ads Conversion ID válido", ok: /^AW-\d+$/i.test(settings.googleAdsConversionId?.trim() ?? "") },
+    { cat: "Google Ads", label: "Etiqueta de conversión de llamadas", ok: !!settings.googleAdsPhoneConversionLabel?.trim() },
+    { cat: "Google Ads", label: "Etiqueta de conversión de formularios", ok: !!settings.googleAdsLeadConversionLabel?.trim() },
   ];
 
   const passed = checks.filter(c => c.ok).length;
