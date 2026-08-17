@@ -1169,7 +1169,7 @@ function KeywordStrategyTab() {
     return (
       <div className="border border-red-500/30 bg-red-500/5 rounded-lg p-6 text-center">
         <AlertCircle className="w-7 h-7 mx-auto text-red-400 mb-2" />
-        <p className="text-sm text-red-200">{error}</p>
+        <p className="text-sm text-red-800 dark:text-red-200">{error}</p>
         <button onClick={() => void loadStrategy()} className="mt-4 inline-flex items-center gap-2 px-3 py-2 rounded bg-primary text-primary-foreground text-sm font-semibold">
           <RefreshCw className="w-4 h-4" /> Reintentar
         </button>
@@ -1200,8 +1200,8 @@ function KeywordStrategyTab() {
         </button>
       </div>
 
-      {message && <div className="border border-green-500/30 bg-green-500/5 text-green-200 rounded-lg px-4 py-3 text-sm">{message}</div>}
-      {error && <div className="border border-red-500/30 bg-red-500/5 text-red-200 rounded-lg px-4 py-3 text-sm">{error}</div>}
+      {message && <div className="border border-emerald-300 bg-emerald-50 text-emerald-900 dark:border-emerald-500/30 dark:bg-emerald-500/5 dark:text-emerald-200 rounded-lg px-4 py-3 text-sm">{message}</div>}
+      {error && <div className="border border-red-300 bg-red-50 text-red-800 dark:border-red-500/30 dark:bg-red-500/5 dark:text-red-200 rounded-lg px-4 py-3 text-sm">{error}</div>}
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
         <div className="bg-card border border-border rounded-lg p-4">
@@ -1213,12 +1213,12 @@ function KeywordStrategyTab() {
           <div className="text-xs text-muted-foreground uppercase tracking-wider mt-1">Prioridad alta</div>
         </div>
         <div className="bg-card border border-border rounded-lg p-4">
-          <div className={`text-2xl font-bold ${missingCount ? "text-amber-300" : "text-green-400"}`}>{missingCount}</div>
+          <div className={`text-2xl font-bold ${missingCount ? "text-amber-700 dark:text-amber-300" : "text-emerald-700 dark:text-emerald-400"}`}>{missingCount}</div>
           <div className="text-xs text-muted-foreground uppercase tracking-wider mt-1">Aún no asignadas a páginas</div>
         </div>
       </div>
 
-      <div className="border border-blue-500/30 bg-blue-500/5 rounded-lg p-4 text-sm text-blue-100">
+      <div className="border border-blue-300 bg-blue-50 rounded-lg p-4 text-sm text-blue-900 dark:border-blue-500/30 dark:bg-blue-500/5 dark:text-blue-100">
         Las posiciones de Google todavía no se muestran porque la fuente de rankings no está conectada. Este mapa queda listo para combinarse con Search Console y el seguimiento local sin inventar posiciones.
       </div>
 
@@ -1235,7 +1235,7 @@ function KeywordStrategyTab() {
                   <div className="font-semibold text-foreground">{page.pageTitle}</div>
                   <div className="text-xs text-primary mt-1">{page.path}</div>
                 </div>
-                <span className={`text-xs font-semibold ${page.missingKeywords.length ? "text-amber-300" : "text-green-400"}`}>
+                <span className={`text-xs font-semibold ${page.missingKeywords.length ? "text-amber-700 dark:text-amber-300" : "text-emerald-700 dark:text-emerald-400"}`}>
                   {page.missingKeywords.length ? `${page.missingKeywords.length} pendientes` : "Mapa cubierto"}
                 </span>
               </div>
@@ -1243,7 +1243,7 @@ function KeywordStrategyTab() {
                 {page.plannedKeywords.map((keyword) => (
                   <span
                     key={keyword}
-                    className={`text-xs px-2 py-1 rounded border ${page.missingKeywords.includes(keyword) ? "border-amber-500/30 bg-amber-500/5 text-amber-200" : "border-green-500/20 bg-green-500/5 text-green-200"}`}
+                    className={`text-xs px-2 py-1 rounded border ${page.missingKeywords.includes(keyword) ? "border-amber-300 bg-amber-50 text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/5 dark:text-amber-200" : "border-emerald-300 bg-emerald-50 text-emerald-900 dark:border-emerald-500/20 dark:bg-emerald-500/5 dark:text-emerald-200"}`}
                   >
                     {keyword}
                   </span>
