@@ -62,3 +62,10 @@ uri = "file://docs/google-ads-plan-2500.md"
 type = "text"
 title = "Plan de Google Ads · Todo Florida · $2,500/mes"
 description = "Versión 1.1 actualizada para lanzar Brand, Home y Service Landings en todo Florida, con llamadas como conversión principal."
+
+[[outputs]]
+id = "fgQXLgXdMw_dLcA70pNDp"
+uri = "file://docs/google-ads-campaign-build-sheets-florida.md"
+type = "text"
+title = "Google Ads · fichas de construcción por campaña · Florida"
+description = "Documento operativo con 7 campañas independientes: Brand, Home, Iron Doors, Iron Gates, Iron Railings, Iron Fencing y Iron Staircases. Incluye presupuesto, keywords, negativas, RSA, landings, assets, conversiones y checklist de carga."
