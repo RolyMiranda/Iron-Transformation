@@ -952,7 +952,7 @@ export default function AdminConnections() {
                   </span>
                 </div>
                 <p className="text-sm text-muted-foreground mt-2 max-w-3xl">
-                   Un solo canal para notificaciones de cotizaciones, órdenes, envíos, Sofia y reseñas.
+                   Un solo canal para notificaciones de cotizaciones, órdenes, envíos, Laura y reseñas.
                    El envío real permanece apagado hasta activarlo aquí. Nunca mostramos secretos en el panel.
                 </p>
               </div>

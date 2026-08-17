@@ -25,7 +25,7 @@ export default function AdminQuotes() {
     return "bg-primary/10 text-primary";
   };
 
-  // chat-lead quotes sorted first so admin sees new Sofia leads at the top
+  // chat-lead quotes sorted first so admin sees new Laura leads at the top
   const sorted = quotes
     ? [...quotes].sort((a, b) => {
         if (a.status === "chat-lead" && b.status !== "chat-lead") return -1;
@@ -52,7 +52,7 @@ export default function AdminQuotes() {
               onChange={(e) => setStatusFilter(e.target.value)}
             >
               <option value="">All Statuses</option>
-              <option value="chat-lead">Sofia Leads</option>
+              <option value="chat-lead">Laura Leads</option>
               <option value="pending">Pending</option>
               <option value="reviewed">Reviewed</option>
               <option value="accepted">Accepted</option>
@@ -139,7 +139,7 @@ export default function AdminQuotes() {
                             onChange={(e) => handleStatusChange(quote.id, e.target.value)}
                             className={`text-[10px] uppercase tracking-widest font-bold px-2 py-1 outline-none border-0 ${statusColor(quote.status)}`}
                           >
-                            <option value="chat-lead">Sofia Lead</option>
+                            <option value="chat-lead">Laura Lead</option>
                             <option value="pending">Pending</option>
                             <option value="reviewed">Reviewed</option>
                             <option value="accepted">Accepted</option>
@@ -164,7 +164,7 @@ export default function AdminQuotes() {
                           <td colSpan={5} className="px-6 py-4">
                             <div className="space-y-2 max-h-64 overflow-y-auto pr-2">
                               <p className="text-[10px] uppercase tracking-widest text-blue-400 font-bold mb-3">
-                                Sofia Chat History — {quote.customerName}
+                                Laura Chat History — {quote.customerName}
                               </p>
                               {history.map((msg, idx) => (
                                 <div
@@ -179,7 +179,7 @@ export default function AdminQuotes() {
                                     }`}
                                   >
                                     <span className={`text-[9px] uppercase tracking-widest font-bold block mb-1 ${msg.role === "user" ? "text-primary" : "text-blue-400"}`}>
-                                      {msg.role === "user" ? quote.customerName : "Sofia"}
+                                      {msg.role === "user" ? quote.customerName : "Laura"}
                                     </span>
                                     {msg.content}
                                   </div>

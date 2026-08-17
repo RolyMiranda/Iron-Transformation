@@ -1,5 +1,5 @@
 /**
- * Sofia — AI Secretary floating chat widget.
+ * Laura — AI Secretary floating chat widget.
  * Streams responses from the active AI provider via /api/chat (SSE).
  */
 import { useState, useRef, useEffect, useCallback } from "react";
@@ -18,7 +18,7 @@ interface Message {
 const GREETING: Message = {
   role: "assistant",
   content:
-    "Hello! I'm Sofia, virtual assistant for Iron Transformation. How can I help you today? I can answer questions about our services, pricing process, or schedule a free consultation. 😊\n\n¡Hola! También hablo español — dime en qué puedo ayudarte.",
+    "Hello! I'm Laura, virtual assistant for Iron Transformation. How can I help you today? I can answer questions about our services, pricing process, or schedule a free consultation. 😊\n\n¡Hola! También hablo español — dime en qué puedo ayudarte.",
 };
 
 export default function AISecretary() {
@@ -123,7 +123,7 @@ export default function AISecretary() {
                 return updated;
               });
 
-              // Auto-show the lead form if Sofia signalled it (only once per session)
+              // Auto-show the lead form if Laura signalled it (only once per session)
               if (data.showLeadForm && !leadFormTriggeredRef.current) {
                 leadFormTriggeredRef.current = true;
                 setShowLeadForm(true);
@@ -217,7 +217,7 @@ export default function AISecretary() {
               <span className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 bg-green-400 border-2 border-[#1C1B19] rounded-full" />
             </div>
             <div>
-              <p className="text-sm font-semibold text-white">Sofia</p>
+              <p className="text-sm font-semibold text-white">Laura</p>
               <p className="text-[10px] text-white/50 uppercase tracking-widest">Iron Transformation · AI Assistant</p>
             </div>
           </div>
@@ -346,7 +346,7 @@ export default function AISecretary() {
             value={input}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={handleKeyDown}
-            placeholder="Ask Sofia anything…"
+              placeholder="Ask Laura anything…"
             disabled={loading}
             className="flex-1 bg-transparent text-sm text-foreground placeholder:text-muted-foreground focus:outline-none disabled:opacity-50"
           />
@@ -364,8 +364,8 @@ export default function AISecretary() {
       <button
         onClick={() => setOpen((o) => !o)}
         className="fixed bottom-6 right-6 z-50 w-14 h-14 bg-primary text-primary-foreground flex items-center justify-center shadow-2xl hover:bg-primary/90 transition-all hover:scale-105 group"
-        title="Chat with Sofia — AI Assistant"
-        aria-label="Open chat with Sofia"
+        title="Chat with Laura — AI Assistant"
+        aria-label="Open chat with Laura"
       >
         {open ? (
           <X className="w-6 h-6" />

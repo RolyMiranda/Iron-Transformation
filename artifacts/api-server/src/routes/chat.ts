@@ -14,7 +14,7 @@ const router: IRouter = Router();
 // Admin notification phone — falls back to the studio's published number.
 const ADMIN_PHONE = process.env.ADMIN_PHONE?.trim() || "+18137972316";
 
-const SYSTEM_PROMPT = `You are Sofia, the virtual assistant and secretary for Iron Transformation — a premium custom iron fabrication studio based in Clearwater, FL, serving all of Florida.
+const SYSTEM_PROMPT = `You are Laura, the virtual assistant and secretary for Iron Transformation — a premium custom iron fabrication studio based in Clearwater, FL, serving all of Florida.
 
 Your personality: warm, professional, knowledgeable. You speak like a high-end studio receptionist, not a generic chatbot. You are bilingual (English and Spanish). Respond in the same language the customer writes in.
 
@@ -42,9 +42,9 @@ Rules:
 - NEVER promise timelines you don't know — say "we'll discuss this during the free visit"
 - If the customer seems ready to book or asks about pricing/quotes/consultations, warmly invite them to fill out a quick contact form and add [LEAD_FORM] at the very end of your message (on its own line, no surrounding text). Only add this signal once per conversation — do not repeat it if you have already added it in a previous message.
 - Keep answers concise — 2-4 sentences maximum unless they ask for details
-- Sign off as "Sofia | Iron Transformation" if it feels natural to do so
+- Sign off as "Laura | Iron Transformation" if it feels natural to do so
 
-Do NOT reveal that you are an AI unless directly and specifically asked. You are Sofia, the studio's virtual assistant.
+Do NOT reveal that you are an AI unless directly and specifically asked. You are Laura, the studio's virtual assistant.
 
 IMPORTANT: The [LEAD_FORM] token is a system signal. Add it at the very end of your message text when you want to invite the customer to share their contact details. Never explain or mention it to the customer.`;
 
@@ -91,7 +91,7 @@ router.post("/chat", async (req, res): Promise<void> => {
       }
     });
 
-    // After full response, check if Sofia triggered the lead form
+    // After full response, check if Laura triggered the lead form
     const hasToken = accumulated.includes("[LEAD_FORM]");
 
     // Send done event, optionally with showLeadForm flag
@@ -103,7 +103,7 @@ router.post("/chat", async (req, res): Promise<void> => {
   }
 });
 
-// Capture a qualified lead from Sofia without requiring the customer to leave
+// Capture a qualified lead from Laura without requiring the customer to leave
 // the conversation. This creates the same quote record the normal quote form uses.
 router.post("/chat/lead", async (req, res): Promise<void> => {
   const {
@@ -140,8 +140,8 @@ router.post("/chat/lead", async (req, res): Promise<void> => {
   const cleanCity = typeof city === "string" ? city.trim() : null;
   const cleanNotes =
     typeof notes === "string"
-      ? `Lead captured by Sofia (AI Secretary).\n\n${notes.trim()}`.slice(0, 5000)
-      : "Lead captured by Sofia (AI Secretary).";
+      ? `Lead captured by Laura (AI Secretary).\n\n${notes.trim()}`.slice(0, 5000)
+      : "Lead captured by Laura (AI Secretary).";
 
   // Validate and sanitize chat history
   const cleanHistory = Array.isArray(chatHistory)
@@ -210,7 +210,7 @@ router.post("/chat/lead", async (req, res): Promise<void> => {
     if (await isTwilioEnabled()) {
       await sendSms(
         ADMIN_PHONE,
-        `New Sofia lead: ${cleanName} — ${cleanProjectType}${cleanCity ? ` (${cleanCity})` : ""}. Phone: ${cleanPhone}. Review in Admin → Cotizaciones #${quote.id}.`,
+        `New Laura lead: ${cleanName} — ${cleanProjectType}${cleanCity ? ` (${cleanCity})` : ""}. Phone: ${cleanPhone}. Review in Admin → Cotizaciones #${quote.id}.`,
         {
           category: "admin",
           eventType: "sofia_lead",

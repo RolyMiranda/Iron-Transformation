@@ -40,7 +40,7 @@ const DOCUMENTS: Partial<Record<"en" | "es", LegalDocuments>> & { en: LegalDocum
           title: "Our commitment",
           paragraphs: [
             "Iron Transformation respects your privacy. This policy explains how Iron Transformation collects and uses personal information for our custom ironwork services, online store, customer support, and website operations.",
-            "This policy applies to information submitted through this website, including quote requests, account registration, checkout, order tracking, review requests, contact forms, and conversations with Sofia, our AI secretary.",
+            "This policy applies to information submitted through this website, including quote requests, account registration, checkout, order tracking, review requests, contact forms, and conversations with Laura, our AI secretary.",
           ],
         },
         {

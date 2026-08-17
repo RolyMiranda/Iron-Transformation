@@ -627,7 +627,7 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
         <span className="absolute inset-0 rounded-none animate-ping bg-[#25D366] opacity-30"></span>
       </a>
 
-      {/* AI Secretary — Sofia floating chat widget */}
+      {/* AI Secretary — Laura floating chat widget */}
       <AISecretary />
     </div>
   );
