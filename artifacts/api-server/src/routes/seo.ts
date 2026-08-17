@@ -1,5 +1,5 @@
 import { Router, type IRouter } from "express";
-import { eq } from "drizzle-orm";
+import { desc, eq } from "drizzle-orm";
 import { z } from "zod";
 import {
   db,
@@ -8,6 +8,11 @@ import {
   seoImageAltsTable,
   productsTable,
   portfolioTable,
+  seoAgentSettingsTable,
+  seoAgentRunsTable,
+  seoRecommendationsTable,
+  seoChangeLogTable,
+  type SeoSettings,
 } from "@workspace/db";
 import { adminAuth } from "../middleware/adminAuth";
 import { streamCompletion, callCompletion } from "../lib/aiProvider";
@@ -726,6 +731,527 @@ router.post("/seo/generate-alts", adminAuth, async (req, res): Promise<void> => 
     res.write(`data: ${JSON.stringify({ error: err.message })}\n\n`);
     res.end();
   }
+});
+
+// ── SEO Autopilot ────────────────────────────────────────────────────────────
+// This agent deliberately separates observations from changes. It may inspect
+// configured public competitor pages, but it never invents SERP positions.
+const AGENT_EDITABLE_FIELDS = [
+  "metaTitle",
+  "metaDescription",
+  "keywords",
+  "ogTitle",
+  "ogDescription",
+  "schemaMarkup",
+  "h1",
+] as const;
+
+type AgentEditableField = typeof AGENT_EDITABLE_FIELDS[number];
+type AgentPage = ReturnType<typeof mergeSeoRow> & { path: string; category: string };
+
+function agentDefaults() {
+  return {
+    id: null,
+    autonomyMode: "suggest",
+    scanFrequency: "manual",
+    targetServices: ["gates", "fencing", "railings", "stairs", "iron-doors"],
+    targetCities: ["Clearwater", "Tampa", "St. Petersburg"],
+    targetKeywords: [],
+    competitors: [],
+    aiRules: "Usa solo hechos comprobables del negocio. No inventes premios, certificaciones, ubicaciones, reseñas ni proyectos.",
+    lastRunAt: null,
+    updatedAt: null,
+  };
+}
+
+function cleanText(value: unknown): string {
+  return typeof value === "string" ? value.trim() : "";
+}
+
+function createSafeMetaTitle(pageTitle: string): string {
+  const candidate = `${pageTitle} in Florida | Iron Transformation`;
+  if (candidate.length <= 60) return candidate;
+  return `${pageTitle} | Iron Transformation`.slice(0, 60).trim();
+}
+
+function createSafeMetaDescription(pageTitle: string, settings: SeoSettings | undefined): string {
+  const area = settings?.serviceArea || "Florida";
+  const candidate = `Custom ${pageTitle.toLowerCase()} by Iron Transformation in ${area}. Explore handcrafted ironwork and request a free estimate for your project.`;
+  return candidate.slice(0, 160).trim();
+}
+
+function safeCompetitorUrl(value: string): string | null {
+  try {
+    const url = new URL(value);
+    const hostname = url.hostname.toLowerCase();
+    if (!["http:", "https:"].includes(url.protocol)) return null;
+    if (
+      hostname === "localhost"
+      || hostname.endsWith(".local")
+      || hostname === "127.0.0.1"
+      || hostname === "::1"
+      || /^10\./.test(hostname)
+      || /^192\.168\./.test(hostname)
+      || /^172\.(1[6-9]|2\d|3[0-1])\./.test(hostname)
+    ) return null;
+    return url.toString();
+  } catch {
+    return null;
+  }
+}
+
+function stripHtml(html: string): string {
+  return html
+    .replace(/<script[\s\S]*?<\/script>/gi, " ")
+    .replace(/<style[\s\S]*?<\/style>/gi, " ")
+    .replace(/<noscript[\s\S]*?<\/noscript>/gi, " ")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/&nbsp;/gi, " ")
+    .replace(/&amp;/gi, "&")
+    .replace(/&quot;/gi, '"')
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function extractTags(html: string, tag: string): string[] {
+  const values: string[] = [];
+  const regex = new RegExp(`<${tag}\\b[^>]*>([\\s\\S]*?)<\\/${tag}>`, "gi");
+  for (const match of html.matchAll(regex)) {
+    const value = stripHtml(match[1] || "");
+    if (value) values.push(value.slice(0, 300));
+  }
+  return values.slice(0, 30);
+}
+
+async function inspectCompetitor(url: string): Promise<Record<string, unknown>> {
+  const safeUrl = safeCompetitorUrl(url);
+  if (!safeUrl) return { url, ok: false, error: "URL no permitida" };
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 8_000);
+  try {
+    const response = await fetch(safeUrl, {
+      signal: controller.signal,
+      headers: { "user-agent": "IronTransformation-SEO-Audit/1.0" },
+    });
+    if (!response.ok) {
+      return { url: safeUrl, ok: false, error: `HTTP ${response.status}` };
+    }
+    const html = (await response.text()).slice(0, 750_000);
+    const plainText = stripHtml(html);
+    const jsonLd = [...html.matchAll(/<script[^>]+type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)]
+      .map((match) => match[1]?.slice(0, 20_000))
+      .filter(Boolean);
+    const schemaTypes = jsonLd.flatMap((value) => {
+      try {
+        const parsed = JSON.parse(value as string);
+        const entries = Array.isArray(parsed) ? parsed : [parsed];
+        return entries.flatMap((entry) => {
+          const type = entry?.["@type"];
+          return Array.isArray(type) ? type : type ? [type] : [];
+        });
+      } catch {
+        return [];
+      }
+    }).slice(0, 20);
+    const links = [...html.matchAll(/<a\b[^>]+href=["']([^"']+)["']/gi)]
+      .map((match) => match[1])
+      .filter((href) => href && !href.startsWith("#") && !/^mailto:|^tel:|^javascript:/i.test(href))
+      .slice(0, 100);
+    return {
+      url: safeUrl,
+      ok: true,
+      title: extractTags(html, "title")[0] || null,
+      h1: extractTags(html, "h1"),
+      headings: [...extractTags(html, "h2"), ...extractTags(html, "h3")].slice(0, 30),
+      wordCount: plainText ? plainText.split(/\s+/).length : 0,
+      hasFaq: /faq|frequently asked|preguntas frecuentes/i.test(html),
+      hasSchema: jsonLd.length > 0,
+      schemaTypes,
+      linkCount: links.length,
+      internalLinkCount: links.filter((href) => {
+        try {
+          return new URL(href, safeUrl).hostname === new URL(safeUrl).hostname;
+        } catch {
+          return false;
+        }
+      }).length,
+    };
+  } catch (error: any) {
+    return { url: safeUrl, ok: false, error: error?.name === "AbortError" ? "Timeout" : "No se pudo leer la página" };
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
+function pageFieldValue(page: AgentPage, field: AgentEditableField): string {
+  return cleanText(page[field]);
+}
+
+function recommendationForPage(page: AgentPage, field: AgentEditableField, settings?: SeoSettings) {
+  const currentValue = pageFieldValue(page, field);
+  let proposedValue = "";
+  let title = "";
+  let rationale = "";
+  let riskLevel = "low";
+
+  if (field === "metaTitle") {
+    proposedValue = createSafeMetaTitle(page.pageTitle);
+    title = `Mejorar el meta title de ${page.pageTitle}`;
+    rationale = "El meta title está vacío o fuera de la longitud recomendada. La propuesta conserva el nombre real de la página y la marca.";
+  } else if (field === "metaDescription") {
+    proposedValue = createSafeMetaDescription(page.pageTitle, settings);
+    title = `Completar la meta description de ${page.pageTitle}`;
+    rationale = "La página necesita una descripción clara para comunicar el servicio y el área real de atención sin añadir afirmaciones no verificadas.";
+  } else if (field === "h1") {
+    proposedValue = cleanText(page.h1) || `Custom ${page.pageTitle} in Florida`;
+    title = `Definir el H1 principal de ${page.pageTitle}`;
+    rationale = "Una página indexable debe tener un H1 único que describa su intención principal.";
+  } else if (field === "schemaMarkup") {
+    const schema = {
+      "@context": "https://schema.org",
+      "@type": "LocalBusiness",
+      name: settings?.siteName || "Iron Transformation",
+      url: normalizeSiteUrl(settings?.siteUrl || DEFAULT_BUSINESS_PROFILE.siteUrl),
+      telephone: settings?.businessPhone || DEFAULT_BUSINESS_PROFILE.businessPhone,
+      areaServed: settings?.serviceArea || DEFAULT_BUSINESS_PROFILE.serviceArea,
+    };
+    proposedValue = `<script type="application/ld+json">${JSON.stringify(schema)}</script>`;
+    title = `Añadir schema LocalBusiness a ${page.pageTitle}`;
+    rationale = "La página no tiene JSON-LD guardado. Esta propuesta usa únicamente la identidad comercial configurada.";
+    riskLevel = "medium";
+  }
+
+  return {
+    field,
+    currentValue: currentValue || null,
+    proposedValue: proposedValue || null,
+    title,
+    rationale,
+    riskLevel,
+  };
+}
+
+async function getAgentSettings() {
+  const [settings] = await db.select().from(seoAgentSettingsTable);
+  return settings ?? agentDefaults();
+}
+
+router.get("/seo/agent/settings", adminAuth, async (_req, res): Promise<void> => {
+  res.json(await getAgentSettings());
+});
+
+router.patch("/seo/agent/settings", adminAuth, async (req, res): Promise<void> => {
+  const parsed = z.object({
+    autonomyMode: z.enum(["suggest", "limited", "automatic"]).optional(),
+    scanFrequency: z.enum(["manual", "daily", "weekly", "monthly"]).optional(),
+    targetServices: z.array(z.string().trim().min(1)).max(50).optional(),
+    targetCities: z.array(z.string().trim().min(1)).max(100).optional(),
+    targetKeywords: z.array(z.string().trim().min(1)).max(200).optional(),
+    competitors: z.array(z.string().trim().url()).max(50).optional(),
+    aiRules: z.string().max(5000).nullable().optional(),
+  }).safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: "La configuración SEO no es válida.", details: parsed.error.flatten() });
+    return;
+  }
+  const [existing] = await db.select().from(seoAgentSettingsTable);
+  const values = parsed.data;
+  const updated = existing
+    ? (await db.update(seoAgentSettingsTable).set(values).where(eq(seoAgentSettingsTable.id, existing.id)).returning())[0]
+    : (await db.insert(seoAgentSettingsTable).values(values).returning())[0];
+  res.json(updated);
+});
+
+router.get("/seo/agent/runs", adminAuth, async (_req, res): Promise<void> => {
+  const runs = await db.select().from(seoAgentRunsTable).orderBy(desc(seoAgentRunsTable.startedAt)).limit(20);
+  res.json(runs);
+});
+
+router.get("/seo/agent/recommendations", adminAuth, async (req, res): Promise<void> => {
+  const rawStatus = typeof req.query.status === "string" ? req.query.status : "";
+  const rows = await db.select().from(seoRecommendationsTable).orderBy(desc(seoRecommendationsTable.createdAt)).limit(100);
+  res.json(rawStatus ? rows.filter((row) => row.status === rawStatus) : rows);
+});
+
+router.post("/seo/agent/run", adminAuth, async (_req, res): Promise<void> => {
+  const agentSettings = await getAgentSettings();
+  const [siteSettings] = await db.select().from(seoSettingsTable);
+  const { entries } = await buildSeoCatalog();
+  const pages = entries
+    .filter((page) => (page.robotsDirective || "index, follow").startsWith("index"))
+    .slice(0, 150) as AgentPage[];
+  const competitorUrls = (agentSettings.competitors || []).map(safeCompetitorUrl).filter(Boolean) as string[];
+  const [run] = await db.insert(seoAgentRunsTable).values({
+    status: "running",
+    sourceStatus: "site-audit-only",
+    pagesScanned: pages.length,
+    competitorsScanned: competitorUrls.length,
+  }).returning();
+
+  try {
+    const recommendations: Array<{
+      riskLevel: string;
+      kind: string;
+      pageSlug?: string;
+      field?: string;
+      title: string;
+      rationale: string;
+      currentValue?: string | null;
+      proposedValue?: string | null;
+      evidence: Record<string, unknown>;
+    }> = [];
+
+    for (const page of pages) {
+      const fields: AgentEditableField[] = [];
+      const metaTitleLength = cleanText(page.metaTitle).length;
+      const metaDescriptionLength = cleanText(page.metaDescription).length;
+      if (metaTitleLength < 30 || metaTitleLength > 60) fields.push("metaTitle");
+      if (metaDescriptionLength < 120 || metaDescriptionLength > 170) fields.push("metaDescription");
+      if (!cleanText(page.h1)) fields.push("h1");
+      if (!cleanText(page.schemaMarkup) && page.category !== "Legal" && page.category !== "Cuenta") fields.push("schemaMarkup");
+
+      for (const field of fields) {
+        const proposal = recommendationForPage(page, field, siteSettings);
+        if (proposal.proposedValue && proposal.proposedValue !== proposal.currentValue) {
+          recommendations.push({
+            ...proposal,
+            kind: "on_page",
+            pageSlug: page.slug,
+            evidence: { path: page.path, category: page.category, source: "site-audit" },
+          });
+        }
+      }
+    }
+
+    const competitorFindings = [];
+    for (const url of competitorUrls.slice(0, 20)) {
+      competitorFindings.push(await inspectCompetitor(url));
+    }
+    const successfulCompetitors = competitorFindings.filter((item) => item.ok);
+    const competitorFaqCount = successfulCompetitors.filter((item) => item.hasFaq).length;
+    const competitorSchemaCount = successfulCompetitors.filter((item) => item.hasSchema).length;
+    if (successfulCompetitors.length > 0 && (competitorFaqCount > 0 || competitorSchemaCount > 0)) {
+      recommendations.push({
+        riskLevel: "medium",
+        kind: "competitive_gap",
+        title: "Cerrar brechas de estructura observadas en competidores",
+        rationale: `En las URLs configuradas se observaron ${competitorFaqCount} páginas con señales de FAQ y ${competitorSchemaCount} con JSON-LD. Esto es una oportunidad para revisar contenido, no una prueba de causalidad en Google.`,
+        currentValue: null,
+        proposedValue: "Revisar FAQs y datos estructurados de las páginas de servicios prioritarias.",
+        evidence: {
+          source: "configured-competitor-pages",
+          competitors: successfulCompetitors,
+          note: "No contiene posiciones SERP porque no hay una fuente de rankings conectada.",
+        },
+      });
+    }
+
+    let summary = `${pages.length} páginas revisadas; ${recommendations.length} recomendaciones generadas.`;
+    try {
+      const aiSummary = await callCompletion([
+        {
+          role: "system",
+          content: `Eres un auditor SEO conservador. Resume datos observados sin inventar rankings, tráfico, conversiones o causalidad.
+Reglas configurables del negocio:
+${agentSettings.aiRules || "Usa solo hechos comprobables del negocio y no inventes claims."}`,
+        },
+        {
+          role: "user",
+          content: JSON.stringify({
+            business: siteSettings?.siteName || DEFAULT_BUSINESS_PROFILE.siteName,
+            pagesScanned: pages.length,
+            recommendations: recommendations.slice(0, 20).map(({ title, rationale, riskLevel }) => ({ title, rationale, riskLevel })),
+            competitorFindings: successfulCompetitors.slice(0, 10),
+          }),
+        },
+      ], { max_tokens: 500 });
+      if (aiSummary) summary = aiSummary;
+    } catch {
+      // An audit remains useful when the optional summary provider is unavailable.
+    }
+
+    for (const recommendation of recommendations) {
+      const [saved] = await db.insert(seoRecommendationsTable).values({
+        runId: run.id,
+        status: "pending",
+        riskLevel: recommendation.riskLevel,
+        kind: recommendation.kind,
+        pageSlug: recommendation.pageSlug,
+        field: recommendation.field,
+        title: recommendation.title,
+        rationale: recommendation.rationale,
+        currentValue: recommendation.currentValue,
+        proposedValue: recommendation.proposedValue,
+        evidence: recommendation.evidence,
+      }).returning();
+      if (
+        saved
+        && agentSettings.autonomyMode !== "suggest"
+        && recommendation.riskLevel === "low"
+        && recommendation.pageSlug
+        && recommendation.field
+        && AGENT_EDITABLE_FIELDS.includes(recommendation.field as AgentEditableField)
+      ) {
+        await applySeoRecommendation(saved.id);
+      }
+    }
+
+    const findings = {
+      competitorFindings,
+      rankingSource: "not-connected",
+      targetServices: agentSettings.targetServices,
+      targetCities: agentSettings.targetCities,
+      targetKeywords: agentSettings.targetKeywords,
+    };
+    const [completed] = await db.update(seoAgentRunsTable)
+      .set({
+        status: "completed",
+        summary,
+        findings,
+        recommendationsCreated: recommendations.length,
+        completedAt: new Date(),
+      })
+      .where(eq(seoAgentRunsTable.id, run.id))
+      .returning();
+    if (agentSettings.id) {
+      await db.update(seoAgentSettingsTable)
+        .set({ lastRunAt: new Date() })
+        .where(eq(seoAgentSettingsTable.id, agentSettings.id));
+    } else {
+      await db.insert(seoAgentSettingsTable).values({
+        autonomyMode: agentSettings.autonomyMode,
+        scanFrequency: agentSettings.scanFrequency,
+        targetServices: agentSettings.targetServices,
+        targetCities: agentSettings.targetCities,
+        targetKeywords: agentSettings.targetKeywords,
+        competitors: agentSettings.competitors,
+        aiRules: agentSettings.aiRules,
+        lastRunAt: new Date(),
+      });
+    }
+    res.json(completed);
+  } catch (error: any) {
+    const [failed] = await db.update(seoAgentRunsTable)
+      .set({ status: "failed", summary: error?.message || "La auditoría falló", completedAt: new Date() })
+      .where(eq(seoAgentRunsTable.id, run.id))
+      .returning();
+    res.status(500).json(failed);
+  }
+});
+
+async function applySeoRecommendation(id: number) {
+  const [recommendation] = await db.select().from(seoRecommendationsTable).where(eq(seoRecommendationsTable.id, id));
+  if (!recommendation) throw new Error("La recomendación no existe.");
+  if (!recommendation.pageSlug || !recommendation.field || !AGENT_EDITABLE_FIELDS.includes(recommendation.field as AgentEditableField)) {
+    throw new Error("Esta recomendación requiere una revisión manual.");
+  }
+  const { entries, bySlug } = await buildSeoCatalog();
+  const entry = entries.find((item) => item.slug === recommendation.pageSlug);
+  if (!entry) throw new Error("La página SEO ya no existe.");
+  const existing = bySlug.get(recommendation.pageSlug);
+  const oldValue = existing?.[recommendation.field as AgentEditableField] ?? null;
+  const values = { [recommendation.field]: recommendation.proposedValue };
+  if (existing) {
+    await db.update(seoPagesTable).set(values).where(eq(seoPagesTable.id, existing.id));
+  } else {
+    await db.insert(seoPagesTable).values({
+      slug: recommendation.pageSlug,
+      pageTitle: entry.pageTitle,
+      robotsDirective: entry.robotsDirective || "index, follow",
+      ...values,
+    });
+  }
+  await db.insert(seoChangeLogTable).values({
+    recommendationId: id,
+    pageSlug: recommendation.pageSlug,
+    field: recommendation.field,
+    oldValue,
+    newValue: recommendation.proposedValue,
+    action: "applied",
+  });
+  const [updated] = await db.update(seoRecommendationsTable)
+    .set({ status: "applied", appliedAt: new Date(), reviewedAt: new Date() })
+    .where(eq(seoRecommendationsTable.id, id))
+    .returning();
+  return updated;
+}
+
+router.patch("/seo/agent/recommendations/:id/status", adminAuth, async (req, res): Promise<void> => {
+  const id = Number(req.params.id);
+  const parsed = z.object({ status: z.enum(["approved", "rejected"]) }).safeParse(req.body);
+  if (!Number.isInteger(id) || !parsed.success) {
+    res.status(400).json({ error: "Estado de recomendación no válido." });
+    return;
+  }
+  const [updated] = await db.update(seoRecommendationsTable)
+    .set({ status: parsed.data.status, reviewedAt: new Date() })
+    .where(eq(seoRecommendationsTable.id, id))
+    .returning();
+  if (!updated) {
+    res.status(404).json({ error: "Recomendación no encontrada." });
+    return;
+  }
+  res.json(updated);
+});
+
+router.post("/seo/agent/recommendations/:id/apply", adminAuth, async (req, res): Promise<void> => {
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id)) {
+    res.status(400).json({ error: "ID de recomendación no válido." });
+    return;
+  }
+  try {
+    const [recommendation] = await db.select().from(seoRecommendationsTable).where(eq(seoRecommendationsTable.id, id));
+    if (!recommendation) {
+      res.status(404).json({ error: "Recomendación no encontrada." });
+      return;
+    }
+    if (recommendation.status === "rejected") {
+      res.status(409).json({ error: "La recomendación fue rechazada." });
+      return;
+    }
+    res.json(await applySeoRecommendation(id));
+  } catch (error: any) {
+    res.status(400).json({ error: error?.message || "No se pudo aplicar la recomendación." });
+  }
+});
+
+router.post("/seo/agent/recommendations/:id/rollback", adminAuth, async (req, res): Promise<void> => {
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id)) {
+    res.status(400).json({ error: "ID de recomendación no válido." });
+    return;
+  }
+  const [change] = await db.select().from(seoChangeLogTable)
+    .where(eq(seoChangeLogTable.recommendationId, id))
+    .orderBy(desc(seoChangeLogTable.createdAt))
+    .limit(1);
+  if (!change) {
+    res.status(404).json({ error: "No hay un cambio para revertir." });
+    return;
+  }
+  const { bySlug } = await buildSeoCatalog();
+  const existing = bySlug.get(change.pageSlug);
+  if (!existing) {
+    res.status(404).json({ error: "La página SEO ya no existe." });
+    return;
+  }
+  await db.update(seoPagesTable)
+    .set({ [change.field]: change.oldValue })
+    .where(eq(seoPagesTable.id, existing.id));
+  await db.insert(seoChangeLogTable).values({
+    recommendationId: id,
+    pageSlug: change.pageSlug,
+    field: change.field,
+    oldValue: change.newValue,
+    newValue: change.oldValue,
+    action: "rollback",
+  });
+  const [updated] = await db.update(seoRecommendationsTable)
+    .set({ status: "rolled_back" })
+    .where(eq(seoRecommendationsTable.id, id))
+    .returning();
+  res.json(updated);
 });
 
 export const publicSeoRouter: IRouter = Router();

@@ -84,6 +84,60 @@ const MIGRATIONS: { name: string; sql: string }[] = [
           )
           AND description LIKE 'EN:%';`,
   },
+  {
+    name: "add_seo_agent_tables",
+    sql: `CREATE TABLE IF NOT EXISTS seo_agent_settings (
+            id SERIAL PRIMARY KEY,
+            autonomy_mode TEXT NOT NULL DEFAULT 'suggest',
+            scan_frequency TEXT NOT NULL DEFAULT 'manual',
+            target_services JSONB NOT NULL DEFAULT '[]'::jsonb,
+            target_cities JSONB NOT NULL DEFAULT '[]'::jsonb,
+            target_keywords JSONB NOT NULL DEFAULT '[]'::jsonb,
+            competitors JSONB NOT NULL DEFAULT '[]'::jsonb,
+            ai_rules TEXT,
+            last_run_at TIMESTAMPTZ,
+            updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+          );
+          CREATE TABLE IF NOT EXISTS seo_agent_runs (
+            id SERIAL PRIMARY KEY,
+            status TEXT NOT NULL DEFAULT 'running',
+            source_status TEXT NOT NULL DEFAULT 'site-audit',
+            summary TEXT,
+            findings JSONB NOT NULL DEFAULT '{}'::jsonb,
+            pages_scanned INTEGER NOT NULL DEFAULT 0,
+            competitors_scanned INTEGER NOT NULL DEFAULT 0,
+            recommendations_created INTEGER NOT NULL DEFAULT 0,
+            started_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+            completed_at TIMESTAMPTZ
+          );
+          CREATE TABLE IF NOT EXISTS seo_recommendations (
+            id SERIAL PRIMARY KEY,
+            run_id INTEGER,
+            status TEXT NOT NULL DEFAULT 'pending',
+            risk_level TEXT NOT NULL DEFAULT 'low',
+            kind TEXT NOT NULL,
+            page_slug TEXT,
+            field TEXT,
+            title TEXT NOT NULL,
+            rationale TEXT NOT NULL,
+            current_value TEXT,
+            proposed_value TEXT,
+            evidence JSONB NOT NULL DEFAULT '{}'::jsonb,
+            created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+            reviewed_at TIMESTAMPTZ,
+            applied_at TIMESTAMPTZ
+          );
+          CREATE TABLE IF NOT EXISTS seo_change_log (
+            id SERIAL PRIMARY KEY,
+            recommendation_id INTEGER,
+            page_slug TEXT NOT NULL,
+            field TEXT NOT NULL,
+            old_value TEXT,
+            new_value TEXT,
+            action TEXT NOT NULL DEFAULT 'applied',
+            created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+          );`,
+  },
 ];
 
 export async function runStartupMigrations(): Promise<void> {

@@ -2,7 +2,8 @@ import { useState, useEffect, useRef } from "react";
 import {
   Search, Globe, FileText, Image as ImageIcon, Settings,
   Sparkles, Download, ExternalLink, CheckCircle, ChevronDown,
-  ChevronRight, RefreshCw, Copy, Save, AlertCircle, Zap
+  ChevronRight, RefreshCw, Copy, Save, AlertCircle, Zap, Bot,
+  ShieldCheck, History, RotateCcw, ThumbsUp, ThumbsDown, Play,
 } from "lucide-react";
 import { invalidateManagedImageAlts } from "@/lib/imageAlt";
 
@@ -59,7 +60,48 @@ interface ImageAlt {
   updatedAt: string;
 }
 
-type Tab = "pages" | "settings" | "images" | "sitemap" | "checklist";
+type Tab = "agent" | "pages" | "settings" | "images" | "sitemap" | "checklist";
+
+interface SeoAgentSettings {
+  id?: number | null;
+  autonomyMode: "suggest" | "limited" | "automatic";
+  scanFrequency: "manual" | "daily" | "weekly" | "monthly";
+  targetServices: string[];
+  targetCities: string[];
+  targetKeywords: string[];
+  competitors: string[];
+  aiRules?: string | null;
+  lastRunAt?: string | null;
+}
+
+interface SeoAgentRun {
+  id: number;
+  status: string;
+  sourceStatus: string;
+  summary?: string | null;
+  pagesScanned: number;
+  competitorsScanned: number;
+  recommendationsCreated: number;
+  startedAt: string;
+  completedAt?: string | null;
+}
+
+interface SeoRecommendation {
+  id: number;
+  runId?: number | null;
+  status: string;
+  riskLevel: string;
+  kind: string;
+  pageSlug?: string | null;
+  field?: string | null;
+  title: string;
+  rationale: string;
+  currentValue?: string | null;
+  proposedValue?: string | null;
+  evidence?: Record<string, any>;
+  createdAt: string;
+  appliedAt?: string | null;
+}
 
 // ── helpers ───────────────────────────────────────────────────────────────
 function charBadge(count: number, min: number, max: number) {
@@ -1024,12 +1066,412 @@ function ChecklistTab({ pages, settings }: { pages: SeoPage[]; settings: SeoSett
   );
 }
 
+// ── SEO Autopilot tab ──────────────────────────────────────────────────────
+function SeoAgentTab() {
+  const [agentSettings, setAgentSettings] = useState<SeoAgentSettings>({
+    autonomyMode: "suggest",
+    scanFrequency: "manual",
+    targetServices: ["gates", "fencing", "railings", "stairs", "iron-doors"],
+    targetCities: ["Clearwater", "Tampa", "St. Petersburg"],
+    targetKeywords: [],
+    competitors: [],
+    aiRules: "Usa solo hechos comprobables. No inventes premios, certificaciones, ubicaciones, reseñas ni proyectos.",
+  });
+  const [recommendations, setRecommendations] = useState<SeoRecommendation[]>([]);
+  const [runs, setRuns] = useState<SeoAgentRun[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [running, setRunning] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [savedAt, setSavedAt] = useState<string | null>(null);
+  const [filter, setFilter] = useState("pending");
+
+  async function loadAgent() {
+    setLoading(true);
+    setError(null);
+    try {
+      const [settingsRes, recsRes, runsRes] = await Promise.all([
+        fetch(`${BASE}/api/seo/agent/settings`, { credentials: "include" }),
+        fetch(`${BASE}/api/seo/agent/recommendations`, { credentials: "include" }),
+        fetch(`${BASE}/api/seo/agent/runs`, { credentials: "include" }),
+      ]);
+      const [settings, recs, runRows] = await Promise.all([
+        readJsonResponse<SeoAgentSettings>(settingsRes, "No se pudo cargar la configuración del agente"),
+        readJsonResponse<SeoRecommendation[]>(recsRes, "No se pudieron cargar las recomendaciones"),
+        readJsonResponse<SeoAgentRun[]>(runsRes, "No se pudo cargar el historial del agente"),
+      ]);
+      setAgentSettings(settings);
+      setRecommendations(Array.isArray(recs) ? recs : []);
+      setRuns(Array.isArray(runRows) ? runRows : []);
+    } catch (e: any) {
+      setError(e?.message ?? "No se pudo cargar SEO Autopilot");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  useEffect(() => { void loadAgent(); }, []);
+
+  async function saveAgentSettings() {
+    setSaving(true);
+    setError(null);
+    try {
+      const response = await fetch(`${BASE}/api/seo/agent/settings`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify(agentSettings),
+      });
+      const updated = await readJsonResponse<SeoAgentSettings>(response, "No se pudo guardar la configuración del agente");
+      setAgentSettings(updated);
+      setSavedAt(new Date().toLocaleTimeString());
+    } catch (e: any) {
+      setError(e?.message ?? "No se pudo guardar la configuración del agente");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function runAudit() {
+    setRunning(true);
+    setError(null);
+    try {
+      const response = await fetch(`${BASE}/api/seo/agent/run`, {
+        method: "POST",
+        credentials: "include",
+      });
+      await readJsonResponse<SeoAgentRun>(response, "No se pudo ejecutar la auditoría SEO");
+      await loadAgent();
+    } catch (e: any) {
+      setError(e?.message ?? "No se pudo ejecutar la auditoría SEO");
+    } finally {
+      setRunning(false);
+    }
+  }
+
+  async function updateRecommendation(id: number, status: "approved" | "rejected") {
+    try {
+      const response = await fetch(`${BASE}/api/seo/agent/recommendations/${id}/status`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ status }),
+      });
+      await readJsonResponse(response, "No se pudo actualizar la recomendación");
+      await loadAgent();
+    } catch (e: any) {
+      setError(e?.message ?? "No se pudo actualizar la recomendación");
+    }
+  }
+
+  async function applyRecommendation(id: number) {
+    try {
+      const response = await fetch(`${BASE}/api/seo/agent/recommendations/${id}/apply`, {
+        method: "POST",
+        credentials: "include",
+      });
+      await readJsonResponse(response, "No se pudo aplicar la recomendación");
+      await loadAgent();
+    } catch (e: any) {
+      setError(e?.message ?? "No se pudo aplicar la recomendación");
+    }
+  }
+
+  async function rollbackRecommendation(id: number) {
+    try {
+      const response = await fetch(`${BASE}/api/seo/agent/recommendations/${id}/rollback`, {
+        method: "POST",
+        credentials: "include",
+      });
+      await readJsonResponse(response, "No se pudo revertir el cambio");
+      await loadAgent();
+    } catch (e: any) {
+      setError(e?.message ?? "No se pudo revertir el cambio");
+    }
+  }
+
+  function listValue(value: string[] | undefined) {
+    return (value ?? []).join("\n");
+  }
+
+  function parseList(value: string) {
+    return value.split(/\n|,/).map((item) => item.trim()).filter(Boolean);
+  }
+
+  const visibleRecommendations = filter === "all"
+    ? recommendations
+    : recommendations.filter((recommendation) => recommendation.status === filter);
+  const pendingCount = recommendations.filter((recommendation) => recommendation.status === "pending").length;
+  const latestRun = runs[0];
+
+  if (loading) {
+    return <div className="flex items-center justify-center h-64"><RefreshCw className="w-6 h-6 animate-spin text-muted-foreground" /></div>;
+  }
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <div className="flex items-center gap-2">
+            <Bot className="w-5 h-5 text-primary" />
+            <h2 className="text-xl font-bold text-foreground">SEO Autopilot</h2>
+          </div>
+          <p className="text-sm text-muted-foreground mt-1 max-w-2xl">
+            Audita el sitio, compara páginas públicas configuradas y prepara cambios verificables. Los cambios de alto riesgo nunca se publican sin revisión.
+          </p>
+        </div>
+        <div className="flex items-center gap-2">
+          {savedAt && <span className="text-xs text-green-400"><CheckCircle className="w-3 h-3 inline mr-1" />Guardado {savedAt}</span>}
+          <button
+            onClick={runAudit}
+            disabled={running}
+            className="inline-flex items-center gap-2 px-4 py-2 rounded bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 disabled:opacity-50"
+          >
+            <Play className="w-4 h-4" />{running ? "Analizando…" : "Ejecutar auditoría"}
+          </button>
+        </div>
+      </div>
+
+      {error && (
+        <div className="flex items-start gap-2 rounded border border-red-500/30 bg-red-500/10 p-4 text-sm text-red-300">
+          <AlertCircle className="w-4 h-4 mt-0.5 shrink-0" /> <span>{error}</span>
+          <button onClick={() => setError(null)} className="ml-auto text-red-300/70 hover:text-red-300">×</button>
+        </div>
+      )}
+
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div className="bg-card border border-border rounded-lg p-4">
+          <div className="text-xs uppercase tracking-wider text-muted-foreground">Pendientes</div>
+          <div className="text-2xl font-bold text-foreground mt-1">{pendingCount}</div>
+          <div className="text-xs text-muted-foreground mt-1">Cambios esperando revisión</div>
+        </div>
+        <div className="bg-card border border-border rounded-lg p-4">
+          <div className="text-xs uppercase tracking-wider text-muted-foreground">Última auditoría</div>
+          <div className="text-sm font-semibold text-foreground mt-2">{latestRun ? new Date(latestRun.startedAt).toLocaleString() : "Todavía no ejecutada"}</div>
+          <div className="text-xs text-muted-foreground mt-1">{latestRun ? `${latestRun.pagesScanned} páginas · ${latestRun.recommendationsCreated} propuestas` : "Ejecuta la primera revisión"}</div>
+        </div>
+        <div className="bg-card border border-amber-500/30 rounded-lg p-4">
+          <div className="flex items-center gap-2 text-xs uppercase tracking-wider text-amber-300"><ShieldCheck className="w-3.5 h-3.5" /> Protección</div>
+          <div className="text-sm font-semibold text-foreground mt-2">Canonical, robots y redirects bloqueados</div>
+          <div className="text-xs text-muted-foreground mt-1">La IA no puede cambiarlos automáticamente.</div>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 xl:grid-cols-[340px_1fr] gap-6">
+        <div className="bg-card border border-border rounded-lg p-5 space-y-5">
+          <div>
+            <h3 className="font-semibold text-foreground">Reglas del agente</h3>
+            <p className="text-xs text-muted-foreground mt-1">Estos controles hacen que la estrategia sea mutable sin tocar código.</p>
+          </div>
+          <label className="block space-y-1">
+            <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Autonomía</span>
+            <select
+              value={agentSettings.autonomyMode}
+              onChange={(e) => setAgentSettings((p) => ({ ...p, autonomyMode: e.target.value as SeoAgentSettings["autonomyMode"] }))}
+              className="w-full bg-secondary border border-border rounded px-3 py-2 text-sm text-foreground"
+            >
+              <option value="suggest">Solo proponer</option>
+              <option value="limited">Aplicar cambios de bajo riesgo</option>
+              <option value="automatic">Automático protegido</option>
+            </select>
+          </label>
+          <label className="block space-y-1">
+            <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Frecuencia</span>
+            <select
+              value={agentSettings.scanFrequency}
+              onChange={(e) => setAgentSettings((p) => ({ ...p, scanFrequency: e.target.value as SeoAgentSettings["scanFrequency"] }))}
+              className="w-full bg-secondary border border-border rounded px-3 py-2 text-sm text-foreground"
+            >
+              <option value="manual">Manual</option>
+              <option value="daily">Diaria</option>
+              <option value="weekly">Semanal</option>
+              <option value="monthly">Mensual</option>
+            </select>
+          </label>
+          <label className="block space-y-1">
+            <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Servicios prioritarios</span>
+            <textarea
+              value={listValue(agentSettings.targetServices)}
+              onChange={(e) => setAgentSettings((p) => ({ ...p, targetServices: parseList(e.target.value) }))}
+              rows={3}
+              placeholder="gates&#10;railings&#10;iron-doors"
+              className="w-full bg-secondary border border-border rounded px-3 py-2 text-sm text-foreground resize-none"
+            />
+          </label>
+          <label className="block space-y-1">
+            <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Ciudades prioritarias</span>
+            <textarea
+              value={listValue(agentSettings.targetCities)}
+              onChange={(e) => setAgentSettings((p) => ({ ...p, targetCities: parseList(e.target.value) }))}
+              rows={3}
+              placeholder="Clearwater&#10;Tampa&#10;Sarasota"
+              className="w-full bg-secondary border border-border rounded px-3 py-2 text-sm text-foreground resize-none"
+            />
+          </label>
+          <label className="block space-y-1">
+            <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Keywords</span>
+            <textarea
+              value={listValue(agentSettings.targetKeywords)}
+              onChange={(e) => setAgentSettings((p) => ({ ...p, targetKeywords: parseList(e.target.value) }))}
+              rows={4}
+              placeholder="custom iron gates Tampa&#10;iron railings Clearwater"
+              className="w-full bg-secondary border border-border rounded px-3 py-2 text-sm text-foreground resize-none"
+            />
+          </label>
+          <label className="block space-y-1">
+            <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">URLs públicas de competidores</span>
+            <textarea
+              value={listValue(agentSettings.competitors)}
+              onChange={(e) => setAgentSettings((p) => ({ ...p, competitors: parseList(e.target.value) }))}
+              rows={4}
+              placeholder="https://competidor.com/gates&#10;https://otro.com/railings"
+              className="w-full bg-secondary border border-border rounded px-3 py-2 text-sm text-foreground resize-none"
+            />
+            <span className="text-[11px] text-muted-foreground">Se observan títulos, headings, FAQs, schema y enlaces. No se copian textos completos.</span>
+          </label>
+          <label className="block space-y-1">
+            <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Reglas para la IA</span>
+            <textarea
+              value={agentSettings.aiRules ?? ""}
+              onChange={(e) => setAgentSettings((p) => ({ ...p, aiRules: e.target.value }))}
+              rows={4}
+              className="w-full bg-secondary border border-border rounded px-3 py-2 text-sm text-foreground resize-none"
+            />
+          </label>
+          <button
+            onClick={saveAgentSettings}
+            disabled={saving}
+            className="w-full inline-flex items-center justify-center gap-2 px-4 py-2 rounded bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 disabled:opacity-50"
+          >
+            <Save className="w-4 h-4" />{saving ? "Guardando…" : "Guardar reglas"}
+          </button>
+        </div>
+
+        <div className="space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h3 className="font-semibold text-foreground">Recomendaciones</h3>
+              <p className="text-xs text-muted-foreground">Cada cambio conserva su evidencia y puede revertirse.</p>
+            </div>
+            <div className="flex items-center gap-1">
+              {["pending", "applied", "rejected", "all"].map((value) => (
+                <button
+                  key={value}
+                  onClick={() => setFilter(value)}
+                  className={`px-3 py-1.5 rounded text-xs font-medium ${filter === value ? "bg-primary/15 text-primary" : "text-muted-foreground hover:bg-secondary"}`}
+                >
+                  {value === "pending" ? "Pendientes" : value === "applied" ? "Aplicadas" : value === "rejected" ? "Rechazadas" : "Todas"}
+                </button>
+              ))}
+            </div>
+          </div>
+          {visibleRecommendations.length === 0 ? (
+            <div className="bg-card border border-dashed border-border rounded-lg py-14 text-center">
+              <Bot className="w-9 h-9 mx-auto text-muted-foreground/40 mb-3" />
+              <p className="text-sm text-muted-foreground">No hay recomendaciones en este estado.</p>
+              <p className="text-xs text-muted-foreground/70 mt-1">Ejecuta una auditoría para que el agente revise las páginas actuales.</p>
+            </div>
+          ) : (
+            <div className="space-y-3">
+              {visibleRecommendations.map((recommendation) => (
+                <div key={recommendation.id} className="bg-card border border-border rounded-lg p-4">
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-2 mb-1">
+                        <span className={`text-[10px] uppercase tracking-wider font-bold px-1.5 py-0.5 rounded ${recommendation.riskLevel === "low" ? "bg-green-500/10 text-green-400" : "bg-amber-500/10 text-amber-300"}`}>
+                          {recommendation.riskLevel === "low" ? "Bajo riesgo" : "Revisión"}
+                        </span>
+                        <span className="text-[10px] uppercase tracking-wider text-muted-foreground">{recommendation.kind === "competitive_gap" ? "Brecha competitiva" : recommendation.field}</span>
+                      </div>
+                      <h4 className="text-sm font-semibold text-foreground">{recommendation.title}</h4>
+                      {recommendation.pageSlug && <p className="text-xs text-primary mt-1">/{recommendation.pageSlug}</p>}
+                    </div>
+                    <span className={`text-xs font-medium ${recommendation.status === "applied" ? "text-green-400" : recommendation.status === "rejected" ? "text-red-300" : "text-muted-foreground"}`}>
+                      {recommendation.status === "pending" ? "Pendiente" : recommendation.status === "applied" ? "Aplicada" : recommendation.status === "rolled_back" ? "Revertida" : "Rechazada"}
+                    </span>
+                  </div>
+                  <p className="text-sm text-muted-foreground mt-3">{recommendation.rationale}</p>
+                  {(recommendation.currentValue || recommendation.proposedValue) && (
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mt-4">
+                      <div className="rounded border border-border bg-secondary/40 p-3">
+                        <div className="text-[10px] uppercase tracking-wider text-muted-foreground mb-1">Actual</div>
+                        <div className="text-xs text-foreground break-words">{recommendation.currentValue || "Vacío"}</div>
+                      </div>
+                      <div className="rounded border border-primary/30 bg-primary/5 p-3">
+                        <div className="text-[10px] uppercase tracking-wider text-primary mb-1">Propuesto</div>
+                        <div className="text-xs text-foreground break-words">{recommendation.proposedValue || "Sin cambio directo"}</div>
+                      </div>
+                    </div>
+                  )}
+                  {recommendation.status === "pending" && (
+                    <div className="flex flex-wrap gap-2 mt-4">
+                      <button onClick={() => void updateRecommendation(recommendation.id, "approved")} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-green-500/10 text-green-300 text-xs hover:bg-green-500/20">
+                        <ThumbsUp className="w-3.5 h-3.5" /> Aprobar
+                      </button>
+                      <button onClick={() => void applyRecommendation(recommendation.id)} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-primary text-primary-foreground text-xs font-semibold hover:bg-primary/90">
+                        <Zap className="w-3.5 h-3.5" /> Aplicar ahora
+                      </button>
+                      <button onClick={() => void updateRecommendation(recommendation.id, "rejected")} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-red-500/10 text-red-300 text-xs hover:bg-red-500/20">
+                        <ThumbsDown className="w-3.5 h-3.5" /> Rechazar
+                      </button>
+                    </div>
+                  )}
+                  {recommendation.status === "approved" && (
+                    <button onClick={() => void applyRecommendation(recommendation.id)} className="mt-4 inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-primary text-primary-foreground text-xs font-semibold hover:bg-primary/90">
+                      <Zap className="w-3.5 h-3.5" /> Aplicar cambio aprobado
+                    </button>
+                  )}
+                  {recommendation.status === "applied" && (
+                    <button onClick={() => void rollbackRecommendation(recommendation.id)} className="mt-4 inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-secondary border border-border text-muted-foreground text-xs hover:text-foreground">
+                      <RotateCcw className="w-3.5 h-3.5" /> Revertir cambio
+                    </button>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+
+          {runs.length > 0 && (
+            <div className="bg-card border border-border rounded-lg p-4">
+              <div className="flex items-center gap-2 mb-3">
+                <History className="w-4 h-4 text-primary" />
+                <h3 className="text-sm font-semibold text-foreground">Historial de auditorías</h3>
+              </div>
+              <div className="space-y-2">
+                {runs.slice(0, 5).map((run) => (
+                  <div key={run.id} className="flex flex-wrap items-center justify-between gap-2 text-xs border-t border-border pt-2 first:border-t-0 first:pt-0">
+                    <span className="text-muted-foreground">{new Date(run.startedAt).toLocaleString()}</span>
+                    <span className="text-foreground">{run.pagesScanned} páginas · {run.recommendationsCreated} propuestas</span>
+                    <span className={run.status === "completed" ? "text-green-400" : "text-amber-300"}>{run.status}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+
+      <div className="rounded-lg border border-blue-500/30 bg-blue-500/5 p-4 text-sm">
+        <div className="flex items-start gap-3">
+          <AlertCircle className="w-4 h-4 text-blue-300 mt-0.5 shrink-0" />
+          <div>
+            <p className="font-semibold text-blue-200">Fuente de rankings SERP no conectada</p>
+            <p className="text-xs text-blue-200/70 mt-1">
+              El agente no mostrará posiciones de Google inventadas. Por ahora compara tu sitio con URLs públicas configuradas y deja guardada la estructura para conectar una fuente de rankings cuando esté autorizada.
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 // ── Main component ─────────────────────────────────────────────────────────
 export default function AdminSEO() {
   // Open the page on the settings that users need most often. Previously the
   // favicon control existed under Configuración but SEO always opened on
   // Páginas, which made the new setting look like it had not been added.
-  const [tab, setTab] = useState<Tab>("settings");
+  const [tab, setTab] = useState<Tab>("agent");
   const [pages, setPages] = useState<SeoPage[]>([]);
   const [settings, setSettings] = useState<SeoSettings>({
     siteName: "Iron Transformation",
@@ -1066,6 +1508,7 @@ export default function AdminSEO() {
   useEffect(() => { load(); }, []);
 
   const tabs: { id: Tab; label: string; icon: React.ElementType }[] = [
+    { id: "agent", label: "SEO Autopilot", icon: Bot },
     { id: "pages", label: "Páginas", icon: FileText },
     { id: "settings", label: "Configuración", icon: Settings },
     { id: "images", label: "Alt Text", icon: ImageIcon },
@@ -1133,6 +1576,7 @@ export default function AdminSEO() {
       </div>
 
       {/* Content */}
+      {tab === "agent" && <SeoAgentTab />}
       {tab === "pages" && (
         <div className="grid grid-cols-[220px_1fr] gap-6 items-start">
           {/* Page list */}
