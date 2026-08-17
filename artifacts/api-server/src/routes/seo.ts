@@ -1,5 +1,5 @@
 import { Router, type IRouter } from "express";
-import { desc, eq } from "drizzle-orm";
+import { and, desc, eq } from "drizzle-orm";
 import { z } from "zod";
 import {
   db,
@@ -887,6 +887,21 @@ function pageFieldValue(page: AgentPage, field: AgentEditableField): string {
   return cleanText(page[field]);
 }
 
+function normalizeSchemaMarkup(value: string | null | undefined): string | null {
+  const raw = cleanText(value);
+  if (!raw) return null;
+  const json = raw
+    .replace(/<script[^>]*type=["']application\/ld\+json["'][^>]*>/gi, "")
+    .replace(/<\/script>/gi, "")
+    .trim();
+  try {
+    const parsed = JSON.parse(json);
+    return `<script type="application/ld+json">${JSON.stringify(parsed).replace(/</g, "\\u003c")}</script>`;
+  } catch {
+    throw new Error("El schema propuesto no contiene JSON-LD válido.");
+  }
+}
+
 function recommendationForPage(page: AgentPage, field: AgentEditableField, settings?: SeoSettings) {
   const currentValue = pageFieldValue(page, field);
   let proposedValue = "";
@@ -1145,35 +1160,46 @@ async function applySeoRecommendation(id: number) {
   if (!recommendation.pageSlug || !recommendation.field || !AGENT_EDITABLE_FIELDS.includes(recommendation.field as AgentEditableField)) {
     throw new Error("Esta recomendación requiere una revisión manual.");
   }
+  const pageSlug = recommendation.pageSlug;
+  const field = recommendation.field as AgentEditableField;
   const { entries, bySlug } = await buildSeoCatalog();
-  const entry = entries.find((item) => item.slug === recommendation.pageSlug);
+  const entry = entries.find((item) => item.slug === pageSlug);
   if (!entry) throw new Error("La página SEO ya no existe.");
-  const existing = bySlug.get(recommendation.pageSlug);
-  const oldValue = existing?.[recommendation.field as AgentEditableField] ?? null;
-  const values = { [recommendation.field]: recommendation.proposedValue };
-  if (existing) {
-    await db.update(seoPagesTable).set(values).where(eq(seoPagesTable.id, existing.id));
-  } else {
-    await db.insert(seoPagesTable).values({
-      slug: recommendation.pageSlug,
-      pageTitle: entry.pageTitle,
-      robotsDirective: entry.robotsDirective || "index, follow",
-      ...values,
-    });
+  const existing = bySlug.get(pageSlug);
+  const oldValue = existing?.[field] ?? null;
+  const candidateValue = field === "schemaMarkup"
+    ? normalizeSchemaMarkup(recommendation.proposedValue)
+    : recommendation.proposedValue;
+  if (typeof candidateValue !== "string" || !candidateValue) {
+    throw new Error("La recomendación no contiene un valor para guardar.");
   }
-  await db.insert(seoChangeLogTable).values({
-    recommendationId: id,
-    pageSlug: recommendation.pageSlug,
-    field: recommendation.field,
-    oldValue,
-    newValue: recommendation.proposedValue,
-    action: "applied",
+  const newValue: string = candidateValue;
+  const values = { [field]: newValue } as Record<AgentEditableField, string>;
+  return db.transaction(async (tx) => {
+    if (existing) {
+      await tx.update(seoPagesTable).set(values).where(eq(seoPagesTable.id, existing.id));
+    } else {
+      await tx.insert(seoPagesTable).values({
+        slug: pageSlug,
+        pageTitle: entry.pageTitle,
+        robotsDirective: entry.robotsDirective || "index, follow",
+        ...values,
+      });
+    }
+    await tx.insert(seoChangeLogTable).values({
+      recommendationId: id,
+      pageSlug,
+      field,
+      oldValue,
+      newValue,
+      action: "applied",
+    });
+    const [updated] = await tx.update(seoRecommendationsTable)
+      .set({ status: "applied", appliedAt: new Date(), reviewedAt: new Date() })
+      .where(eq(seoRecommendationsTable.id, id))
+      .returning();
+    return updated;
   });
-  const [updated] = await db.update(seoRecommendationsTable)
-    .set({ status: "applied", appliedAt: new Date(), reviewedAt: new Date() })
-    .where(eq(seoRecommendationsTable.id, id))
-    .returning();
-  return updated;
 }
 
 router.patch("/seo/agent/recommendations/:id/status", adminAuth, async (req, res): Promise<void> => {
@@ -1223,7 +1249,10 @@ router.post("/seo/agent/recommendations/:id/rollback", adminAuth, async (req, re
     return;
   }
   const [change] = await db.select().from(seoChangeLogTable)
-    .where(eq(seoChangeLogTable.recommendationId, id))
+    .where(and(
+      eq(seoChangeLogTable.recommendationId, id),
+      eq(seoChangeLogTable.action, "applied"),
+    ))
     .orderBy(desc(seoChangeLogTable.createdAt))
     .limit(1);
   if (!change) {

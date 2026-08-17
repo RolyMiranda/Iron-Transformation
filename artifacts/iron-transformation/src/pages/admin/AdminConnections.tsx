@@ -54,6 +54,30 @@ interface StatusResp {
   };
 }
 
+interface SmsMessageRow {
+  id: number;
+  toPhone: string;
+  category: string;
+  eventType: string | null;
+  body: string;
+  status: string;
+  error: string | null;
+  messageSid: string | null;
+  attemptCount: number;
+  createdAt: string;
+  sentAt: string | null;
+  deliveredAt: string | null;
+}
+
+interface SmsPreferenceRow {
+  id: number;
+  phone: string;
+  consentStatus: string;
+  consentSource: string | null;
+  optedOutAt: string | null;
+  updatedAt: string;
+}
+
 interface StripeAccount {
   ok: boolean;
   accountId: string;
@@ -222,32 +246,87 @@ export default function AdminConnections() {
   const [adminSaving, setAdminSaving] = useState(false);
   const [twilioTesting, setTwilioTesting] = useState(false);
   const [twilioTestPhone, setTwilioTestPhone] = useState("");
+  const [smsMessages, setSmsMessages] = useState<SmsMessageRow[]>([]);
+  const [smsPreferences, setSmsPreferences] = useState<SmsPreferenceRow[]>([]);
+  const [smsFilter, setSmsFilter] = useState("all");
+  const [smsLoading, setSmsLoading] = useState(false);
+  const [smsPreferencePhone, setSmsPreferencePhone] = useState("");
+  const [smsPreferenceStatus, setSmsPreferenceStatus] = useState<"subscribed" | "unsubscribed" | "unknown">("unsubscribed");
 
   // ── Fetch ───────────────────────────────────────────────────────────────────
   const fetchData = async () => {
     setLoading(true);
     try {
-      const [sResp, stResp, shipResp, stripeResp, usersResp] = await Promise.all([
+      const [sResp, stResp, shipResp, stripeResp, usersResp, smsResp, prefResp] = await Promise.all([
         fetch(`${BASE}/api/connections/settings`, { credentials: "include" }),
         fetch(`${BASE}/api/connections/status`, { credentials: "include" }),
         fetch(`${BASE}/api/shipping/config`, { credentials: "include" }),
         fetch(`${BASE}/api/connections/stripe/account`, { credentials: "include" }),
         fetch(`${BASE}/api/admin/users`, { credentials: "include" }),
+        fetch(`${BASE}/api/sms/messages?limit=100`, { credentials: "include" }),
+        fetch(`${BASE}/api/sms/preferences`, { credentials: "include" }),
       ]);
       const sData: SettingRow[] = await sResp.json();
       const stData: StatusResp = await stResp.json();
       const shipData: ShippingConfig = await shipResp.json();
       const stripeData = await stripeResp.json().catch(() => null);
       const usersData: AdminUser[] = usersResp.ok ? await usersResp.json() : [];
+      const smsData: SmsMessageRow[] = smsResp.ok ? await smsResp.json() : [];
+      const prefData: SmsPreferenceRow[] = prefResp.ok ? await prefResp.json() : [];
       setSettings(Object.fromEntries(sData.map((r) => [r.key, r])));
       setStatus(stData);
       setShippingConfig(shipData);
       setStripeAccount(stripeResp.ok && stripeData?.ok ? stripeData : null);
       setAdminUsers(usersData);
+      setSmsMessages(smsData);
+      setSmsPreferences(prefData);
     } catch {
       toast({ title: "Error cargando configuración", variant: "destructive" });
     } finally {
       setLoading(false);
+    }
+  };
+
+  const retrySms = async (id: number) => {
+    setSmsLoading(true);
+    try {
+      const response = await fetch(`${BASE}/api/sms/messages/${id}/retry`, {
+        method: "POST",
+        credentials: "include",
+      });
+      if (!response.ok) throw new Error("retry failed");
+      toast({ title: "SMS reenviado" });
+      await fetchData();
+    } catch {
+      toast({ title: "No se pudo reenviar el SMS", variant: "destructive" });
+    } finally {
+      setSmsLoading(false);
+    }
+  };
+
+  const saveSmsPreference = async () => {
+    if (!smsPreferencePhone.trim()) return;
+    setSmsLoading(true);
+    try {
+      const response = await fetch(`${BASE}/api/sms/preferences`, {
+        method: "PATCH",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          phone: smsPreferencePhone,
+          consentStatus: smsPreferenceStatus,
+          consentSource: "admin",
+          consentVersion: "admin",
+        }),
+      });
+      if (!response.ok) throw new Error("preference failed");
+      setSmsPreferencePhone("");
+      toast({ title: "Preferencia SMS guardada" });
+      await fetchData();
+    } catch {
+      toast({ title: "No se pudo guardar la preferencia", variant: "destructive" });
+    } finally {
+      setSmsLoading(false);
     }
   };
 
@@ -900,6 +979,46 @@ export default function AdminConnections() {
               Se usa para validar STOP y estados de entrega enviados por Twilio. Nunca se muestra.
             </p>
           </div>
+          <div className="grid grid-cols-1 gap-4 border-t border-border pt-5 md:grid-cols-2">
+            <label className="space-y-2 text-xs uppercase tracking-widest font-bold">
+              Teléfono para alertas administrativas
+              <input
+                value={edits.twilio_notification_phone ?? settings.twilio_notification_phone?.value ?? ""}
+                onChange={(event) => setEdit("twilio_notification_phone", event.target.value)}
+                placeholder="+1…"
+                className="w-full h-10 px-3 bg-secondary border border-border font-normal tracking-normal"
+              />
+            </label>
+            <label className="space-y-2 text-xs uppercase tracking-widest font-bold">
+              Horario silencioso
+              <select
+                value={edits.sms_quiet_hours_enabled ?? settings.sms_quiet_hours_enabled?.value ?? "true"}
+                onChange={(event) => setEdit("sms_quiet_hours_enabled", event.target.value)}
+                className="w-full h-10 px-3 bg-secondary border border-border font-normal tracking-normal"
+              >
+                <option value="true">Activo — retiene SMS de clientes</option>
+                <option value="false">Desactivado</option>
+              </select>
+            </label>
+            {[
+              ["sms_quiet_hours_start", "Inicio silencioso", settings.sms_quiet_hours_start?.value ?? "21"],
+              ["sms_quiet_hours_end", "Fin silencioso", settings.sms_quiet_hours_end?.value ?? "8"],
+              ["sms_max_per_phone_per_day", "Máximo por teléfono / 24 h", settings.sms_max_per_phone_per_day?.value ?? "5"],
+              ["sms_max_attempts", "Máximo de intentos", settings.sms_max_attempts?.value ?? "3"],
+            ].map(([key, label, fallback]) => (
+              <label key={key} className="space-y-2 text-xs uppercase tracking-widest font-bold">
+                {label}
+                <input
+                  type="number"
+                  min="0"
+                  max="99"
+                  value={edits[key] ?? fallback}
+                  onChange={(event) => setEdit(key, event.target.value)}
+                  className="w-full h-10 px-3 bg-secondary border border-border font-normal tracking-normal"
+                />
+              </label>
+            ))}
+          </div>
           {(edits.twilio_direct_api ?? (status?.twilio.mode === "direct" ? "true" : "false")) === "true" && (
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4 border-t border-border pt-5">
               {[
@@ -943,6 +1062,8 @@ export default function AdminConnections() {
               onClick={() => saveSection([
                 "twilio_enabled", "twilio_direct_api", "twilio_from_number",
                 "twilio_account_sid", "twilio_api_key_sid", "twilio_api_key_secret", "twilio_auth_token",
+                "twilio_notification_phone", "sms_quiet_hours_enabled", "sms_quiet_hours_start",
+                "sms_quiet_hours_end", "sms_max_per_phone_per_day", "sms_max_attempts",
               ], "twilio")}
               disabled={saving === "twilio"}
               className="flex items-center justify-center gap-2 px-5 py-2.5 bg-primary text-primary-foreground rounded-sm font-medium text-sm hover:bg-primary/90 disabled:opacity-50"
@@ -966,6 +1087,131 @@ export default function AdminConnections() {
                 {twilioTesting ? <RefreshCw className="w-4 h-4 animate-spin" /> : <MessageSquare className="w-4 h-4" />}
                 Probar SMS
               </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ── SMS ACTIVITY ───────────────────────────────────────────────────── */}
+      <section className="rounded-sm border border-border bg-card shadow-sm">
+        <div className="border-b border-border px-6 py-5">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <div className="flex items-center gap-2">
+                <Activity className="h-5 w-5 text-primary" />
+                <h2 className="text-lg font-semibold">Historial SMS y bajas globales</h2>
+              </div>
+              <p className="mt-2 text-sm text-muted-foreground">
+                Cada intento queda registrado. “Sent” significa aceptado por Twilio; “delivered” confirma la entrega del operador.
+              </p>
+            </div>
+            <div className="flex items-center gap-2">
+              <select value={smsFilter} onChange={(event) => setSmsFilter(event.target.value)} className="h-10 border border-border bg-secondary px-3 text-xs">
+                <option value="all">Todos</option>
+                <option value="failed">Fallidos</option>
+                <option value="delivered">Entregados</option>
+                <option value="admin">Administración</option>
+                <option value="review">Reseñas</option>
+                <option value="transactional">Transaccionales</option>
+              </select>
+              <button type="button" onClick={fetchData} className="inline-flex h-10 items-center gap-2 border border-border px-3 text-xs font-bold uppercase tracking-wider hover:bg-secondary">
+                <RefreshCw className="h-4 w-4" /> Actualizar
+              </button>
+            </div>
+          </div>
+        </div>
+        <div className="grid gap-4 border-b border-border p-6 sm:grid-cols-3">
+          {[
+            ["Registrados", smsMessages.length],
+            ["Entregados", smsMessages.filter((message) => ["delivered", "read"].includes(message.status)).length],
+            ["Bajas activas", smsPreferences.filter((preference) => preference.consentStatus === "unsubscribed").length],
+          ].map(([label, value]) => (
+            <div key={label} className="border border-border bg-background p-4">
+              <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">{label}</p>
+              <p className="mt-2 text-2xl font-semibold">{value}</p>
+            </div>
+          ))}
+        </div>
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[820px] text-left text-xs">
+            <thead className="border-b border-border bg-secondary/40 uppercase tracking-wider text-muted-foreground">
+              <tr>
+                <th className="px-6 py-3">Fecha</th>
+                <th className="px-3 py-3">Destino / evento</th>
+                <th className="px-3 py-3">Mensaje</th>
+                <th className="px-3 py-3">Estado</th>
+                <th className="px-3 py-3">SID / entrega</th>
+                <th className="px-6 py-3 text-right">Acción</th>
+              </tr>
+            </thead>
+            <tbody>
+              {smsMessages
+                .filter((message) => smsFilter === "all" || message.status === smsFilter || message.category === smsFilter)
+                .slice(0, 50)
+                .map((message) => (
+                  <tr key={message.id} className="border-b border-border/70 align-top">
+                    <td className="px-6 py-4 whitespace-nowrap text-muted-foreground">{new Date(message.createdAt).toLocaleString()}</td>
+                    <td className="px-3 py-4">
+                      <div className="font-semibold">{message.toPhone}</div>
+                      <div className="mt-1 text-muted-foreground">{message.eventType ?? message.category}</div>
+                    </td>
+                    <td className="max-w-[330px] px-3 py-4 text-muted-foreground">{message.body}</td>
+                    <td className="px-3 py-4">
+                      <span className={`border px-2 py-1 font-bold uppercase tracking-wider ${
+                        ["delivered", "read"].includes(message.status)
+                          ? "border-green-500/40 text-green-400"
+                          : message.status === "failed" || message.status === "opted_out"
+                            ? "border-red-500/40 text-red-400"
+                            : "border-border text-foreground"
+                      }`}>{message.status}</span>
+                      {message.error && <div className="mt-2 max-w-[220px] text-red-400">{message.error}</div>}
+                    </td>
+                    <td className="px-3 py-4 text-muted-foreground">
+                      <div>{message.messageSid ?? "—"}</div>
+                      <div className="mt-1">{message.deliveredAt ? new Date(message.deliveredAt).toLocaleString() : "Sin entrega confirmada"}</div>
+                    </td>
+                    <td className="px-6 py-4 text-right">
+                      {["failed", "undelivered"].includes(message.status) && (
+                        <button type="button" disabled={smsLoading} onClick={() => retrySms(message.id)} className="border border-border px-3 py-2 font-bold uppercase tracking-wider hover:bg-secondary disabled:opacity-50">Reintentar</button>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+            </tbody>
+          </table>
+          {smsMessages.length === 0 && <p className="p-8 text-sm text-muted-foreground">Todavía no hay mensajes SMS registrados.</p>}
+        </div>
+        <div className="grid gap-6 border-t border-border p-6 lg:grid-cols-[1fr_1.4fr]">
+          <div>
+            <p className="text-xs font-bold uppercase tracking-widest">Administrar un número</p>
+            <p className="mt-2 text-sm text-muted-foreground">
+              Una baja manual bloquea todos los eventos. Solo marca suscrito cuando exista consentimiento explícito.
+            </p>
+            <div className="mt-4 flex flex-col gap-3 sm:flex-row">
+              <input
+                value={smsPreferencePhone}
+                onChange={(event) => setSmsPreferencePhone(event.target.value)}
+                placeholder="+1 813 000 0000"
+                className="h-10 flex-1 border border-border bg-secondary px-3 text-sm"
+              />
+              <select value={smsPreferenceStatus} onChange={(event) => setSmsPreferenceStatus(event.target.value as typeof smsPreferenceStatus)} className="h-10 border border-border bg-secondary px-3 text-xs">
+                <option value="unsubscribed">Bloquear</option>
+                <option value="subscribed">Suscrito</option>
+                <option value="unknown">Desconocido</option>
+              </select>
+              <button type="button" disabled={smsLoading || !smsPreferencePhone.trim()} onClick={saveSmsPreference} className="h-10 border border-primary bg-primary px-4 text-xs font-bold uppercase tracking-wider text-primary-foreground disabled:opacity-50">Guardar</button>
+            </div>
+          </div>
+          <div>
+            <p className="mb-3 text-xs font-bold uppercase tracking-widest">Números con preferencia</p>
+            <div className="max-h-44 space-y-2 overflow-y-auto">
+              {smsPreferences.slice(0, 50).map((preference) => (
+                <div key={preference.id} className="flex items-center justify-between border border-border px-3 py-2 text-xs">
+                  <span>{preference.phone}</span>
+                  <span className={preference.consentStatus === "unsubscribed" ? "text-red-400" : preference.consentStatus === "subscribed" ? "text-green-400" : "text-muted-foreground"}>{preference.consentStatus}</span>
+                </div>
+              ))}
+              {smsPreferences.length === 0 && <p className="text-sm text-muted-foreground">No hay preferencias registradas.</p>}
             </div>
           </div>
         </div>

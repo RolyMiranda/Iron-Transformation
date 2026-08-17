@@ -5,6 +5,7 @@ import { db, customersTable, ordersTable, productsTable, systemSettingsTable } f
 import { getUncachableStripeClient } from "../lib/stripeClient";
 import { getShippingRate } from "../lib/shipping";
 import { isShopEnabled } from "../lib/shopStatus";
+import { getTwilioNotificationPhone, isTwilioEnabled, sendSms, setSmsPreference } from "../lib/twilioSms";
 
 const router: IRouter = Router();
 
@@ -39,6 +40,7 @@ const CheckoutBody = z.object({
   customerName: z.string().trim().min(2).max(160),
   customerEmail: z.string().trim().email().max(254),
   customerPhone: z.string().trim().min(7).max(40),
+  smsConsent: z.boolean().optional().default(false),
   address: z.string().trim().min(3).max(240),
   city: z.string().trim().min(2).max(100),
   state: z.string().trim().min(2).max(30).transform(normalizeState),
@@ -251,6 +253,10 @@ router.post("/payments/create-intent", async (req, res): Promise<void> => {
       customerName: input.customerName,
       customerEmail: input.customerEmail,
       customerPhone: input.customerPhone,
+      smsConsent: input.smsConsent === true,
+      smsConsentAt: input.smsConsent === true ? new Date() : null,
+      smsConsentSource: input.smsConsent === true ? "checkout" : null,
+      smsConsentVersion: input.smsConsent === true ? "2026-08-17" : null,
       address: input.address,
       city: input.city,
       state: input.state,
@@ -316,7 +322,41 @@ router.post("/payments/confirm/:orderId", async (req, res): Promise<void> => {
       paymentStatus: "paid",
       balanceDue: 0,
     }).where(eq(ordersTable.id, order.id)).returning();
-    res.json({ ok: true, order: updated });
+    let sms = null;
+    if (updated.smsConsent && updated.customerPhone && await isTwilioEnabled()) {
+      await setSmsPreference(updated.customerPhone, {
+        consentStatus: "subscribed",
+        consentSource: "checkout",
+        consentVersion: "2026-08-17",
+        allowResubscribe: true,
+      });
+      sms = await sendSms(
+        updated.customerPhone,
+        `Hi ${updated.customerName.split(/\s+/)[0]}, your Iron Transformation order #${updated.id} is confirmed. Reply STOP to opt out.`,
+        {
+          category: "transactional",
+          eventType: "order_confirmation",
+          dedupeKey: `order:${updated.id}:confirmation`,
+          metadata: { orderId: updated.id },
+        },
+      );
+    }
+    const adminPhone = await getTwilioNotificationPhone();
+    if (adminPhone && await isTwilioEnabled()) {
+      await sendSms(
+        adminPhone,
+        `Paid shop order #${updated.id}: ${updated.customerName} — $${updated.total.toFixed(2)}. Review in Admin → Orders.`,
+        {
+          category: "admin",
+          eventType: "paid_order",
+          dedupeKey: `order:${updated.id}:admin-notification`,
+          bypassConsent: true,
+          bypassQuietHours: true,
+          metadata: { orderId: updated.id },
+        },
+      );
+    }
+    res.json({ ok: true, order: updated, sms });
   } catch (error) {
     console.error("Unable to confirm payment", error);
     res.status(400).json({ error: "We could not confirm the payment. Please contact us." });

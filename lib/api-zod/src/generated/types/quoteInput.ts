@@ -21,6 +21,7 @@ export interface QuoteInput {
   sections?: number;
   notes?: string;
   contactPreference?: string;
+  smsConsent?: boolean;
   pageSource?: string;
   imageUrls?: string[];
 }

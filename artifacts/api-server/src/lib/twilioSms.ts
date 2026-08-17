@@ -1,6 +1,6 @@
 import { ReplitConnectors } from "@replit/connectors-sdk";
-import { db, systemSettingsTable } from "@workspace/db";
-import { eq } from "drizzle-orm";
+import { db, smsMessagesTable, smsPreferencesTable, systemSettingsTable } from "@workspace/db";
+import { and, eq, gte } from "drizzle-orm";
 import { createHmac, timingSafeEqual } from "crypto";
 
 type TwilioPayload = Record<string, unknown> & {
@@ -14,10 +14,23 @@ export type SmsSendResult = {
   messageSid: string | null;
   to: string;
   from: string;
+  status?: string;
+  deduplicated?: boolean;
 } | {
   ok: false;
   error: string;
   to: string;
+  status?: string;
+};
+
+export type SmsSendOptions = {
+  category?: "transactional" | "review" | "admin" | "marketing" | string;
+  eventType?: string;
+  dedupeKey?: string;
+  metadata?: Record<string, unknown>;
+  bypassConsent?: boolean;
+  bypassQuietHours?: boolean;
+  forceRetry?: boolean;
 };
 
 export function normalizePhone(value: string): string {
@@ -35,7 +48,7 @@ export function getPublicSiteUrl(): string {
   return (process.env.PUBLIC_SITE_URL || "https://irontransformation.com").replace(/\/+$/, "");
 }
 
-async function getConfiguredValue(key: string): Promise<string | undefined> {
+export async function getConfiguredValue(key: string): Promise<string | undefined> {
   const environmentValue = process.env[key]?.trim();
   if (environmentValue) return environmentValue;
   const [setting] = await db
@@ -48,6 +61,10 @@ async function getConfiguredValue(key: string): Promise<string | undefined> {
 
 export async function getTwilioAuthToken(): Promise<string | undefined> {
   return getConfiguredValue("TWILIO_AUTH_TOKEN");
+}
+
+export async function getTwilioNotificationPhone(): Promise<string | undefined> {
+  return (await getConfiguredValue("TWILIO_NOTIFICATION_PHONE")) || process.env.ADMIN_PHONE?.trim() || "+18137972316";
 }
 
 export function validateTwilioSignature(
@@ -68,6 +85,111 @@ export function validateTwilioSignature(
 export async function isTwilioEnabled(): Promise<boolean> {
   const value = await getConfiguredValue("TWILIO_ENABLED");
   return value === "true";
+}
+
+export async function getSmsPreference(phoneValue: string) {
+  const phone = normalizePhone(phoneValue);
+  const [preference] = await db
+    .select()
+    .from(smsPreferencesTable)
+    .where(eq(smsPreferencesTable.phone, phone))
+    .limit(1);
+  return preference ?? null;
+}
+
+export async function setSmsPreference(
+  phoneValue: string,
+  input: {
+    consentStatus: "unknown" | "subscribed" | "unsubscribed";
+    consentSource?: string | null;
+    consentVersion?: string | null;
+    language?: string | null;
+    optedOutSource?: string | null;
+    allowResubscribe?: boolean;
+  },
+) {
+  const phone = normalizePhone(phoneValue);
+  const now = new Date();
+  const [existing] = await db
+    .select()
+    .from(smsPreferencesTable)
+    .where(eq(smsPreferencesTable.phone, phone))
+    .limit(1);
+  if (existing?.consentStatus === "unsubscribed" && input.consentStatus === "subscribed" && input.allowResubscribe !== true) {
+    return existing;
+  }
+  const values = {
+    phone,
+    consentStatus: input.consentStatus,
+    consentedAt: input.consentStatus === "subscribed" ? now : null,
+    consentSource: input.consentSource ?? null,
+    consentVersion: input.consentVersion ?? null,
+    optedOutAt: input.consentStatus === "unsubscribed" ? now : null,
+    optedOutSource: input.optedOutSource ?? null,
+    language: input.language || "en",
+    updatedAt: now,
+  };
+  const [preference] = await db
+    .insert(smsPreferencesTable)
+    .values(values)
+    .onConflictDoUpdate({
+      target: smsPreferencesTable.phone,
+      set: values,
+    })
+    .returning();
+  return preference;
+}
+
+async function isWithinQuietHours() {
+  const enabled = (await getConfiguredValue("SMS_QUIET_HOURS_ENABLED")) !== "false";
+  if (!enabled) return false;
+  const start = Number(await getConfiguredValue("SMS_QUIET_HOURS_START") ?? 21);
+  const end = Number(await getConfiguredValue("SMS_QUIET_HOURS_END") ?? 8);
+  const hour = new Date().getHours();
+  return start === end
+    ? false
+    : start > end
+      ? hour >= start || hour < end
+      : hour >= start && hour < end;
+}
+
+async function recentMessagesFor(phone: string) {
+  const since = new Date(Date.now() - 24 * 60 * 60 * 1000);
+  return db
+    .select({ id: smsMessagesTable.id })
+    .from(smsMessagesTable)
+    .where(and(
+      eq(smsMessagesTable.toPhone, phone),
+      gte(smsMessagesTable.createdAt, since),
+    ));
+}
+
+async function recordBlockedMessage(
+  to: string,
+  body: string,
+  options: SmsSendOptions,
+  status: "failed" | "opted_out",
+  error: string,
+) {
+  if (options.dedupeKey) {
+    const [existing] = await db
+      .select({ id: smsMessagesTable.id })
+      .from(smsMessagesTable)
+      .where(eq(smsMessagesTable.dedupeKey, options.dedupeKey))
+      .limit(1);
+    if (existing) return;
+  }
+  await db.insert(smsMessagesTable).values({
+    dedupeKey: options.dedupeKey ?? null,
+    toPhone: to,
+    category: options.category ?? "transactional",
+    eventType: options.eventType ?? null,
+    body,
+    status,
+    error,
+    metadata: options.metadata ?? {},
+    attemptCount: 0,
+  }).onConflictDoNothing({ target: smsMessagesTable.dedupeKey });
 }
 
 export async function getTwilioStatus() {
@@ -194,13 +316,96 @@ async function getTwilioAccountAndSender(): Promise<{ accountSid: string; from: 
   return { accountSid, from };
 }
 
-export async function sendSms(toValue: string, body: string): Promise<SmsSendResult> {
+export async function sendSms(
+  toValue: string,
+  body: string,
+  options: SmsSendOptions = {},
+): Promise<SmsSendResult> {
   const to = normalizePhone(toValue);
   if (!/^\+1\d{10}$/.test(to)) {
     return { ok: false, to, error: "A valid US phone number is required" };
   }
   if (!body.trim()) {
     return { ok: false, to, error: "SMS message cannot be empty" };
+  }
+
+  if (!(await isTwilioEnabled())) {
+    return { ok: false, to, error: "Twilio SMS is disabled" };
+  }
+
+  const preference = await getSmsPreference(to);
+  if (!options.bypassConsent && preference?.consentStatus !== "subscribed") {
+    await recordBlockedMessage(to, body.trim(), options, "opted_out", "SMS consent is not active for this phone number");
+    return { ok: false, to, error: "SMS consent is not active for this phone number", status: "opted_out" };
+  }
+
+  if (!options.bypassQuietHours && options.category !== "admin" && await isWithinQuietHours()) {
+    await recordBlockedMessage(to, body.trim(), options, "failed", "SMS held during configured quiet hours");
+    return { ok: false, to, error: "SMS is blocked during configured quiet hours", status: "failed" };
+  }
+
+  const recent = await recentMessagesFor(to);
+  const maxPerDay = Number(await getConfiguredValue("SMS_MAX_PER_PHONE_PER_DAY") ?? 5);
+  if (!options.bypassQuietHours && recent.length >= maxPerDay) {
+    await recordBlockedMessage(to, body.trim(), options, "failed", "SMS daily limit reached for this phone number");
+    return { ok: false, to, error: "SMS daily limit reached for this phone number", status: "failed" };
+  }
+
+  let messageRow: typeof smsMessagesTable.$inferSelect | undefined;
+  if (options.dedupeKey) {
+    const [existing] = await db
+      .select()
+      .from(smsMessagesTable)
+      .where(eq(smsMessagesTable.dedupeKey, options.dedupeKey))
+      .limit(1);
+    if (existing && ["sent", "delivered", "read"].includes(existing.status)) {
+      return {
+        ok: true,
+        messageSid: existing.messageSid,
+        to,
+        from: existing.fromPhone ?? "",
+        status: existing.status,
+        deduplicated: true,
+      };
+    }
+    if (existing && existing.status === "failed" && !options.forceRetry) {
+      const maxAttempts = Number(await getConfiguredValue("SMS_MAX_ATTEMPTS") ?? 3);
+      if (existing.attemptCount >= maxAttempts) {
+        return { ok: false, to, error: "SMS retry limit reached", status: "failed" };
+      }
+      const retryAfterMs = Math.min(60 * 60 * 1000, Math.pow(2, Math.max(existing.attemptCount - 1, 0)) * 60 * 1000);
+      if (existing.lastAttemptAt && existing.lastAttemptAt > new Date(Date.now() - retryAfterMs)) {
+        return { ok: false, to, error: "SMS retry backoff is still active", status: "failed" };
+      }
+    }
+    if (existing && existing.status === "sending" && existing.lastAttemptAt && existing.lastAttemptAt > new Date(Date.now() - 15 * 60 * 1000)) {
+      return { ok: false, to, error: "An identical SMS is already being sent", status: "sending" };
+    }
+    if (existing) {
+      const [updated] = await db.update(smsMessagesTable).set({
+        status: "sending",
+        error: null,
+        attemptCount: existing.attemptCount + 1,
+        lastAttemptAt: new Date(),
+        updatedAt: new Date(),
+      }).where(eq(smsMessagesTable.id, existing.id)).returning();
+      messageRow = updated;
+    }
+  }
+
+  if (!messageRow) {
+    const [created] = await db.insert(smsMessagesTable).values({
+      dedupeKey: options.dedupeKey ?? null,
+      toPhone: to,
+      category: options.category ?? "transactional",
+      eventType: options.eventType ?? null,
+      body: body.trim(),
+      status: "sending",
+      attemptCount: 1,
+      lastAttemptAt: new Date(),
+      metadata: options.metadata ?? {},
+    }).onConflictDoNothing({ target: smsMessagesTable.dedupeKey }).returning();
+    messageRow = created;
   }
 
   try {
@@ -216,14 +421,34 @@ export async function sendSms(toValue: string, body: string): Promise<SmsSendRes
       method: "POST",
       body: payload,
     });
+    const messageSid = typeof message.sid === "string" ? message.sid : null;
+    if (messageRow) {
+      await db.update(smsMessagesTable).set({
+        messageSid,
+        fromPhone: from,
+        status: "sent",
+        sentAt: new Date(),
+        error: null,
+        updatedAt: new Date(),
+      }).where(eq(smsMessagesTable.id, messageRow.id));
+    }
     return {
       ok: true,
-      messageSid: typeof message.sid === "string" ? message.sid : null,
+      messageSid,
       to,
       from,
+      status: "sent",
     };
   } catch (error) {
     const message = error instanceof Error ? error.message : "Unable to send SMS";
-    return { ok: false, to, error: message };
+    if (messageRow) {
+      await db.update(smsMessagesTable).set({
+        status: "failed",
+        error: message,
+        failedAt: new Date(),
+        updatedAt: new Date(),
+      }).where(eq(smsMessagesTable.id, messageRow.id));
+    }
+    return { ok: false, to, error: message, status: "failed" };
   }
 }

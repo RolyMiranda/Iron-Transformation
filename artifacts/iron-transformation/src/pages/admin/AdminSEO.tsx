@@ -1082,6 +1082,7 @@ function SeoAgentTab() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [running, setRunning] = useState(false);
+  const [actionId, setActionId] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [savedAt, setSavedAt] = useState<string | null>(null);
   const [filter, setFilter] = useState("pending");
@@ -1150,6 +1151,8 @@ function SeoAgentTab() {
   }
 
   async function updateRecommendation(id: number, status: "approved" | "rejected") {
+    setActionId(id);
+    setError(null);
     try {
       const response = await fetch(`${BASE}/api/seo/agent/recommendations/${id}/status`, {
         method: "PATCH",
@@ -1158,35 +1161,48 @@ function SeoAgentTab() {
         body: JSON.stringify({ status }),
       });
       await readJsonResponse(response, "No se pudo actualizar la recomendación");
+      setFilter("all");
       await loadAgent();
     } catch (e: any) {
       setError(e?.message ?? "No se pudo actualizar la recomendación");
+    } finally {
+      setActionId(null);
     }
   }
 
   async function applyRecommendation(id: number) {
+    setActionId(id);
+    setError(null);
     try {
       const response = await fetch(`${BASE}/api/seo/agent/recommendations/${id}/apply`, {
         method: "POST",
         credentials: "include",
       });
       await readJsonResponse(response, "No se pudo aplicar la recomendación");
+      setFilter("all");
       await loadAgent();
     } catch (e: any) {
       setError(e?.message ?? "No se pudo aplicar la recomendación");
+    } finally {
+      setActionId(null);
     }
   }
 
   async function rollbackRecommendation(id: number) {
+    setActionId(id);
+    setError(null);
     try {
       const response = await fetch(`${BASE}/api/seo/agent/recommendations/${id}/rollback`, {
         method: "POST",
         credentials: "include",
       });
       await readJsonResponse(response, "No se pudo revertir el cambio");
+      setFilter("all");
       await loadAgent();
     } catch (e: any) {
       setError(e?.message ?? "No se pudo revertir el cambio");
+    } finally {
+      setActionId(null);
     }
   }
 
@@ -1387,7 +1403,7 @@ function SeoAgentTab() {
                       {recommendation.pageSlug && <p className="text-xs text-primary mt-1">/{recommendation.pageSlug}</p>}
                     </div>
                     <span className={`text-xs font-medium ${recommendation.status === "applied" ? "text-green-400" : recommendation.status === "rejected" ? "text-red-300" : "text-muted-foreground"}`}>
-                      {recommendation.status === "pending" ? "Pendiente" : recommendation.status === "applied" ? "Aplicada" : recommendation.status === "rolled_back" ? "Revertida" : "Rechazada"}
+                       {recommendation.status === "pending" ? "Pendiente" : recommendation.status === "approved" ? "Aprobada" : recommendation.status === "applied" ? "Aplicada" : recommendation.status === "rolled_back" ? "Revertida" : "Rechazada"}
                     </span>
                   </div>
                   <p className="text-sm text-muted-foreground mt-3">{recommendation.rationale}</p>
@@ -1405,24 +1421,24 @@ function SeoAgentTab() {
                   )}
                   {recommendation.status === "pending" && (
                     <div className="flex flex-wrap gap-2 mt-4">
-                      <button onClick={() => void updateRecommendation(recommendation.id, "approved")} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-green-500/10 text-green-300 text-xs hover:bg-green-500/20">
-                        <ThumbsUp className="w-3.5 h-3.5" /> Aprobar
+                      <button type="button" disabled={actionId !== null} onClick={() => void updateRecommendation(recommendation.id, "approved")} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-green-500/10 text-green-300 text-xs hover:bg-green-500/20 disabled:opacity-50">
+                        <ThumbsUp className="w-3.5 h-3.5" /> {actionId === recommendation.id ? "Guardando…" : "Aprobar"}
                       </button>
-                      <button onClick={() => void applyRecommendation(recommendation.id)} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-primary text-primary-foreground text-xs font-semibold hover:bg-primary/90">
-                        <Zap className="w-3.5 h-3.5" /> Aplicar ahora
+                      <button type="button" disabled={actionId !== null} onClick={() => void applyRecommendation(recommendation.id)} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-primary text-primary-foreground text-xs font-semibold hover:bg-primary/90 disabled:opacity-50">
+                        <Zap className="w-3.5 h-3.5" /> {actionId === recommendation.id ? "Guardando…" : "Aplicar ahora"}
                       </button>
-                      <button onClick={() => void updateRecommendation(recommendation.id, "rejected")} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-red-500/10 text-red-300 text-xs hover:bg-red-500/20">
+                      <button type="button" disabled={actionId !== null} onClick={() => void updateRecommendation(recommendation.id, "rejected")} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-red-500/10 text-red-300 text-xs hover:bg-red-500/20 disabled:opacity-50">
                         <ThumbsDown className="w-3.5 h-3.5" /> Rechazar
                       </button>
                     </div>
                   )}
                   {recommendation.status === "approved" && (
-                    <button onClick={() => void applyRecommendation(recommendation.id)} className="mt-4 inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-primary text-primary-foreground text-xs font-semibold hover:bg-primary/90">
+                    <button type="button" disabled={actionId !== null} onClick={() => void applyRecommendation(recommendation.id)} className="mt-4 inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-primary text-primary-foreground text-xs font-semibold hover:bg-primary/90 disabled:opacity-50">
                       <Zap className="w-3.5 h-3.5" /> Aplicar cambio aprobado
                     </button>
                   )}
                   {recommendation.status === "applied" && (
-                    <button onClick={() => void rollbackRecommendation(recommendation.id)} className="mt-4 inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-secondary border border-border text-muted-foreground text-xs hover:text-foreground">
+                    <button type="button" disabled={actionId !== null} onClick={() => void rollbackRecommendation(recommendation.id)} className="mt-4 inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-secondary border border-border text-muted-foreground text-xs hover:text-foreground disabled:opacity-50">
                       <RotateCcw className="w-3.5 h-3.5" /> Revertir cambio
                     </button>
                   )}

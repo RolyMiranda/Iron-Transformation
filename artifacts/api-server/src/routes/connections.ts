@@ -39,14 +39,20 @@ const SETTING_DEFINITIONS: Array<{
   { key: "whatsapp_phone_number_id", label: "WhatsApp Phone Number ID",  category: "social", isSecret: false },
   { key: "whatsapp_access_token",    label: "WhatsApp Access Token",     category: "social", isSecret: true },
   { key: "stripe_enabled",           label: "Enable Stripe checkout",    category: "payments", isSecret: false },
-  // Twilio SMS review automation
-  { key: "twilio_enabled",            label: "Enable Twilio review SMS",   category: "twilio", isSecret: false },
+  // Twilio SMS and notification automation
+  { key: "twilio_enabled",            label: "Enable Twilio SMS",           category: "twilio", isSecret: false },
   { key: "twilio_direct_api",         label: "Use Twilio direct API",      category: "twilio", isSecret: false },
   { key: "twilio_account_sid",        label: "Twilio Account SID",         category: "twilio", isSecret: true },
   { key: "twilio_api_key_sid",        label: "Twilio API Key SID",         category: "twilio", isSecret: true },
   { key: "twilio_api_key_secret",     label: "Twilio API Key Secret",      category: "twilio", isSecret: true },
   { key: "twilio_auth_token",         label: "Twilio Auth Token",           category: "twilio", isSecret: true },
   { key: "twilio_from_number",       label: "Twilio From Number",          category: "twilio", isSecret: false },
+  { key: "twilio_notification_phone", label: "Admin notification phone",   category: "twilio", isSecret: false },
+  { key: "sms_quiet_hours_enabled",  label: "Enable SMS quiet hours",      category: "twilio", isSecret: false },
+  { key: "sms_quiet_hours_start",   label: "SMS quiet hours start",       category: "twilio", isSecret: false },
+  { key: "sms_quiet_hours_end",     label: "SMS quiet hours end",         category: "twilio", isSecret: false },
+  { key: "sms_max_per_phone_per_day", label: "SMS daily limit per phone", category: "twilio", isSecret: false },
+  { key: "sms_max_attempts",        label: "SMS maximum attempts",        category: "twilio", isSecret: false },
   { key: "twilio_confirmed_at",      label: "Twilio confirmed at",         category: "twilio", isSecret: false },
   // Shipping
   { key: "shipping_mode",            label: "Shipping fulfillment mode", category: "shipping", isSecret: false },
@@ -121,7 +127,7 @@ router.patch("/connections/settings", adminAuth, async (req, res): Promise<void>
       return;
     }
     if (!twilio.configured || !twilio.confirmed) {
-      res.status(400).json({ error: "Save Twilio configuration and complete a successful SMS test before enabling review SMS." });
+      res.status(400).json({ error: "Save Twilio configuration and complete a successful SMS test before enabling SMS." });
       return;
     }
   }

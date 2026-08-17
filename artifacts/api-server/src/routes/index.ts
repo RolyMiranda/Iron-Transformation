@@ -21,6 +21,7 @@ import qaRouter from "./qa";
 import emailMarketingRouter from "./emailMarketing";
 import maintenanceRouter from "./maintenance";
 import homeGalleryRouter from "./homeGallery";
+import smsRouter from "./sms";
 
 const router: IRouter = Router();
 
@@ -46,5 +47,6 @@ router.use(shippingRouter);
 router.use(qaRouter);
 router.use(emailMarketingRouter);
 router.use(maintenanceRouter);
+router.use(smsRouter);
 
 export default router;

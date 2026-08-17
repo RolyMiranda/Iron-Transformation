@@ -416,6 +416,7 @@ export const CreateQuoteBody = zod.object({
   "sections": zod.number().optional(),
   "notes": zod.string().optional(),
   "contactPreference": zod.string().optional(),
+  "smsConsent": zod.boolean().optional(),
   "pageSource": zod.string().optional(),
   "imageUrls": zod.array(zod.string()).optional()
 })

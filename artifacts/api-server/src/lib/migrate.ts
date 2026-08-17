@@ -138,6 +138,64 @@ const MIGRATIONS: { name: string; sql: string }[] = [
             created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
           );`,
   },
+  {
+    name: "add_sms_consent_and_delivery_tables",
+    sql: `ALTER TABLE quotes
+            ADD COLUMN IF NOT EXISTS sms_consent BOOLEAN NOT NULL DEFAULT FALSE,
+            ADD COLUMN IF NOT EXISTS sms_consent_at TIMESTAMPTZ,
+            ADD COLUMN IF NOT EXISTS sms_consent_source TEXT,
+            ADD COLUMN IF NOT EXISTS sms_consent_version TEXT;
+          ALTER TABLE orders
+            ADD COLUMN IF NOT EXISTS sms_consent BOOLEAN NOT NULL DEFAULT FALSE,
+            ADD COLUMN IF NOT EXISTS sms_consent_at TIMESTAMPTZ,
+            ADD COLUMN IF NOT EXISTS sms_consent_source TEXT,
+            ADD COLUMN IF NOT EXISTS sms_consent_version TEXT;
+          CREATE TABLE IF NOT EXISTS sms_preferences (
+            id SERIAL PRIMARY KEY,
+            phone TEXT NOT NULL UNIQUE,
+            consent_status TEXT NOT NULL DEFAULT 'unknown',
+            consented_at TIMESTAMPTZ,
+            consent_source TEXT,
+            consent_version TEXT,
+            opted_out_at TIMESTAMPTZ,
+            opted_out_source TEXT,
+            language TEXT NOT NULL DEFAULT 'en',
+            last_inbound_at TIMESTAMPTZ,
+            created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+            updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+          );
+          CREATE TABLE IF NOT EXISTS sms_messages (
+            id SERIAL PRIMARY KEY,
+            dedupe_key TEXT UNIQUE,
+            message_sid TEXT,
+            to_phone TEXT NOT NULL,
+            from_phone TEXT,
+            category TEXT NOT NULL DEFAULT 'transactional',
+            event_type TEXT,
+            body TEXT NOT NULL,
+            status TEXT NOT NULL DEFAULT 'queued',
+            error TEXT,
+            attempt_count INTEGER NOT NULL DEFAULT 0,
+            last_attempt_at TIMESTAMPTZ,
+            sent_at TIMESTAMPTZ,
+            delivered_at TIMESTAMPTZ,
+            failed_at TIMESTAMPTZ,
+            scheduled_for TIMESTAMPTZ,
+            metadata JSONB NOT NULL DEFAULT '{}'::jsonb,
+            created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+            updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+          );
+          CREATE INDEX IF NOT EXISTS sms_messages_sid_idx ON sms_messages(message_sid);
+          CREATE INDEX IF NOT EXISTS sms_messages_phone_created_idx ON sms_messages(to_phone, created_at);
+          INSERT INTO system_settings (key, label, category, is_secret, value)
+            VALUES
+              ('sms_quiet_hours_enabled', 'Enable SMS quiet hours', 'twilio', FALSE, 'true'),
+              ('sms_quiet_hours_start', 'SMS quiet hours start', 'twilio', FALSE, '21'),
+              ('sms_quiet_hours_end', 'SMS quiet hours end', 'twilio', FALSE, '8'),
+              ('sms_max_per_phone_per_day', 'SMS daily limit per phone', 'twilio', FALSE, '5'),
+              ('sms_max_attempts', 'SMS maximum attempts', 'twilio', FALSE, '3')
+            ON CONFLICT (key) DO NOTHING;`,
+  },
 ];
 
 export async function runStartupMigrations(): Promise<void> {

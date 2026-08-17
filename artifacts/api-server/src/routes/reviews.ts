@@ -1,6 +1,6 @@
 import { Router, type IRouter, type Request, type Response } from "express";
 import { and, eq, inArray, or } from "drizzle-orm";
-import { db, ordersTable, reviewRequestsTable, reviewSettingsTable } from "@workspace/db";
+import { db, ordersTable, reviewRequestsTable, reviewSettingsTable, smsMessagesTable } from "@workspace/db";
 import { randomBytes } from "crypto";
 import { adminAuth } from "../middleware/adminAuth";
 import {
@@ -13,6 +13,7 @@ import {
   normalizePhone,
   getPublicSiteUrl,
   getTwilioAuthToken,
+  setSmsPreference,
   validateTwilioSignature,
 } from "../lib/twilioSms";
 
@@ -57,7 +58,12 @@ router.post("/review-requests", adminAuth, async (req, res): Promise<void> => {
       settings?.initialSmsTemplate || DEFAULT_INITIAL_REVIEW_SMS,
         { name: customerName.split(/\s+/)[0], link: reviewUrl, projectType: request.projectType ?? "project" },
     );
-    sms = await sendSms(customerPhone, body);
+    sms = await sendSms(customerPhone, body, {
+      category: "review",
+      eventType: "review_initial",
+      dedupeKey: `review:${request.id}:initial`,
+      metadata: { reviewRequestId: request.id, orderId: request.orderId },
+    });
     if (sms.ok) {
       await db.update(reviewRequestsTable).set({
         status: "sent",
@@ -119,6 +125,10 @@ router.post("/review-requests/:id/send-sms", adminAuth, async (req, res): Promis
   }
 
   const mode = req.body?.mode === "reminder" ? "reminder" : "initial";
+  if (mode === "initial" && request.smsSentAt) {
+    res.status(409).json({ error: "The initial review SMS has already been sent." });
+    return;
+  }
   if (mode === "reminder" && request.reminderSentAt) {
     res.status(409).json({ error: "The one allowed reminder has already been sent." });
     return;
@@ -131,7 +141,12 @@ router.post("/review-requests/:id/send-sms", adminAuth, async (req, res): Promis
     link: getReviewUrl(request.token),
     projectType: request.projectType ?? "project",
   });
-  const sms = await sendSms(request.customerPhone, body);
+  const sms = await sendSms(request.customerPhone, body, {
+    category: "review",
+    eventType: mode === "reminder" ? "review_reminder" : "review_initial",
+    dedupeKey: `review:${request.id}:${mode}`,
+    metadata: { reviewRequestId: request.id, orderId: request.orderId },
+  });
 
   if (sms.ok) {
     const status = mode === "reminder" ? "reminder_sent" : "sent";
@@ -400,6 +415,10 @@ router.post("/twilio/incoming", async (req, res): Promise<void> => {
   const body = typeof req.body?.Body === "string" ? req.body.Body.trim().toUpperCase() : "";
   if (from && ["STOP", "STOPALL", "UNSUBSCRIBE", "CANCEL", "END", "QUIT"].includes(body)) {
     const normalizedFrom = normalizePhone(from);
+    await setSmsPreference(normalizedFrom, {
+      consentStatus: "unsubscribed",
+      optedOutSource: "twilio-incoming",
+    });
     const activeRequests = await db
       .select({ id: reviewRequestsTable.id, customerPhone: reviewRequestsTable.customerPhone })
       .from(reviewRequestsTable)
@@ -424,6 +443,36 @@ router.post("/twilio/status", async (req, res): Promise<void> => {
   const status = typeof req.body?.MessageStatus === "string" ? req.body.MessageStatus : null;
   const error = typeof req.body?.ErrorMessage === "string" ? req.body.ErrorMessage : null;
   if (sid) {
+    const statusRank: Record<string, number> = {
+      queued: 1,
+      sending: 1,
+      sent: 2,
+      accepted: 2,
+      scheduled: 2,
+      delivered: 3,
+      read: 4,
+      failed: 5,
+      undelivered: 5,
+    };
+    const [messageLog] = await db
+      .select()
+      .from(smsMessagesTable)
+      .where(eq(smsMessagesTable.messageSid, sid))
+      .limit(1);
+    if (messageLog) {
+      const currentRank = statusRank[messageLog.status] ?? 0;
+      const nextRank = statusRank[status ?? ""] ?? currentRank;
+      const isTerminalFailure = ["failed", "undelivered"].includes(messageLog.status);
+      const isTerminalSuccess = ["delivered", "read"].includes(messageLog.status);
+      if (!isTerminalFailure && !isTerminalSuccess && nextRank >= currentRank) {
+        await db.update(smsMessagesTable).set({
+          status: status ?? messageLog.status,
+          ...(status === "delivered" ? { deliveredAt: new Date() } : {}),
+          ...(error ? { error } : {}),
+          updatedAt: new Date(),
+        }).where(eq(smsMessagesTable.id, messageLog.id));
+      }
+    }
     const [request] = await db
       .select({
         id: reviewRequestsTable.id,

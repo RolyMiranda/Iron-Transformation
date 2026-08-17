@@ -5,6 +5,7 @@
 - [Despliegue externo Docker](external-deployment.md) — fuera de Replit usar Compose con PostgreSQL, Nginx, almacenamiento local persistente y migración automática.
 - [Sincronización de datos al publicar](deployment-data-sync.md) — publicar código no copia registros; hay que elegir la sincronización de desarrollo y revisar que no sobrescriba producción.
 - [SMS con Twilio](twilio-sms.md) — una conexión puede figurar como añadida y aun así devolver credenciales inválidas; nunca marcar el SMS como enviado sin confirmación del proveedor.
+- [Bajas SMS globales](sms-global-opt-out.md) — STOP bloquea todos los eventos y solo un consentimiento explícito nuevo puede reactivar el número.
 - [Regla comercial de la tienda](store-commerce-rule.md) — la tienda vende artículos con precio; los proyectos grandes se cotizan después de la primera visita y no requieren depósito en checkout.
 - [FAQ pública externa](external-faq-source.md) — la URL pública de FAQ devuelve 404; la ayuda local debe basarse en servicios y contacto verificables.
 - [Fulfillment de la tienda](store-fulfillment.md) — el despacho inicial es manual con transportista y tracking; las tarifas y etiquetas automáticas requieren elegir un proveedor externo.
@@ -25,6 +26,7 @@
 - [Scripts temporales del monorepo](monorepo-temp-scripts.md) — ejecutar migraciones auxiliares desde el artefacto dueño para resolver correctamente las dependencias workspace.
 - [Dominio SEO público](seo-site-url-normalization.md) — sanitizar placeholders guardados en configuración antes de emitir sitemap, canonicals o metadatos públicos.
 - [Prerender SEO](seo-prerendering.md) — las rutas públicas entregan HTML semántico con contenido y metadata antes de cargar React.
+- [Persistencia de recomendaciones SEO](seo-recommendation-persistence.md) — aprobar cambia el estado; aplicar debe escribir el valor, registrar historial y dejarlo visible desde page-metadata.
 - [Fallback de documentos bilingües](legal-document-language-fallback.md) — las páginas legales pueden traducirse por partes; si falta un idioma, usar inglés sin romper navegación ni renderizado.
 - [Trabajos en Google Maps](completed-projects-map.md) — solo colocar instalaciones reales como marcadores en Google Maps; no rankings, check-ins, publicaciones de GBP ni Semrush.
 - [CTA de llamadas](call-first-ctas.md) — las landings de servicios priorizan llamada, ofrecen SMS como alternativa y dejan la cotización online como tercer camino.

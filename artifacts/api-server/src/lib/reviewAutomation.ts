@@ -123,7 +123,13 @@ async function sendReviewMessage(
     .replaceAll("{{link}}", getReviewUrl(request.token))
     .replaceAll("{{projectType}}", request.projectType || "project")
     .trim();
-  return sendSms(request.customerPhone || "", body);
+  const modeKey = mode === "reminder" ? "reminder" : "initial";
+  return sendSms(request.customerPhone || "", body, {
+    category: "review",
+    eventType: mode === "reminder" ? "review_reminder" : "review_initial",
+    dedupeKey: `review:${request.id}:${modeKey}`,
+    metadata: { reviewRequestId: request.id, orderId: request.orderId },
+  });
 }
 
 async function sendInitial(request: typeof reviewRequestsTable.$inferSelect) {

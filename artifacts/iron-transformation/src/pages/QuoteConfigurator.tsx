@@ -98,9 +98,10 @@ export default function QuoteConfigurator() {
     zipCode: "",
     notes: "",
     contactPreference: "call" as ContactPreference,
+    smsConsent: false,
   });
   const [uploadedPhotos, setUploadedPhotos] = useState<{ name: string; url: string }[]>([]);
-  const [smsStatus, setSmsStatus] = useState<"sent" | "failed" | null>(null);
+  const [smsStatus, setSmsStatus] = useState<"sent" | "failed" | "not_requested" | null>(null);
   const [showHelp, setShowHelp] = useState(false);
   const [contactValidation, setContactValidation] = useState(false);
 
@@ -237,6 +238,7 @@ export default function QuoteConfigurator() {
           customerName: formData.customerName,
           customerEmail: formData.customerEmail,
           customerPhone: formData.customerPhone,
+          smsConsent: formData.smsConsent,
           imageUrls: uploadedPhotos.map((photo) => photo.url),
           pageSource,
           city: formData.city,
@@ -258,7 +260,13 @@ export default function QuoteConfigurator() {
             photos: uploadedPhotos.length,
             ...(pageSource ? { page_source: pageSource } : {}),
           });
-          setSmsStatus((response as any)?.sms?.ok ? "sent" : formData.customerPhone ? "failed" : null);
+          setSmsStatus(
+            !formData.smsConsent
+              ? "not_requested"
+              : (response as any)?.sms?.ok
+                ? "sent"
+                : "failed",
+          );
           setStep(6);
         },
       },
@@ -301,12 +309,18 @@ export default function QuoteConfigurator() {
                   </div>
                   <div>
                     <div className="mb-1 text-xs font-bold uppercase tracking-widest text-muted-foreground">
-                      {smsStatus === "sent" ? t("quote.success_sms_label") : t("quote.success_sms_pending_label")}
+                       {smsStatus === "sent"
+                         ? t("quote.success_sms_label")
+                         : smsStatus === "not_requested"
+                           ? t("quote.success_sms_not_requested_label")
+                           : t("quote.success_sms_pending_label")}
                     </div>
                     <div className="text-sm text-foreground">
-                      {smsStatus === "sent"
-                        ? t("quote.success_sms_desc", { phone: formData.customerPhone })
-                        : t("quote.success_sms_pending_desc", { phone: formData.customerPhone })}
+                       {smsStatus === "sent"
+                         ? t("quote.success_sms_desc", { phone: formData.customerPhone })
+                         : smsStatus === "not_requested"
+                           ? t("quote.success_sms_not_requested_desc")
+                           : t("quote.success_sms_pending_desc", { phone: formData.customerPhone })}
                     </div>
                   </div>
                 </div>
@@ -505,6 +519,15 @@ export default function QuoteConfigurator() {
                  <label className="block"><span className="mb-2 block text-[10px] font-bold uppercase tracking-[0.15em] text-muted-foreground">{t("quote.contact_zip")}</span><Input required inputMode="numeric" pattern="[0-9]{5}" maxLength={5} value={formData.zipCode} onChange={(event) => updateForm("zipCode", event.target.value.replace(/\D/g, "").slice(0, 5))} placeholder="33755" className="h-12 rounded-none border-[#d8d0c2] bg-[#f5f1e9]" /></label>
               </div>
                 {contactValidation && !contactReady && <p className="mt-4 text-xs font-semibold text-destructive">{t("quote.contact_required")}</p>}
+                <label className="mt-6 flex items-start gap-3 border border-[#d8d0c2] bg-[#e7e1d6] p-4 text-xs leading-5 text-muted-foreground">
+                  <input
+                    type="checkbox"
+                    checked={formData.smsConsent}
+                    onChange={(event) => setFormData((previous) => ({ ...previous, smsConsent: event.target.checked }))}
+                    className="mt-1 h-4 w-4 shrink-0 accent-primary"
+                  />
+                  <span>{t("quote.sms_consent")}</span>
+                </label>
 
               <div className="mt-8">
                 <label className="mb-3 block text-[10px] font-bold uppercase tracking-[0.15em] text-muted-foreground">{t("quote.photos_label")} <span className="font-normal normal-case tracking-normal text-muted-foreground/70">{t("quote.photos_hint")}</span></label>

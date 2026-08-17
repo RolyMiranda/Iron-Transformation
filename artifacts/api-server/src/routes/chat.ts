@@ -7,7 +7,7 @@ import { Router, type IRouter } from "express";
 import { streamCompletion } from "../lib/aiProvider";
 import { db, quotesTable, customersTable } from "@workspace/db";
 import { eq } from "drizzle-orm";
-import { sendSms } from "../lib/twilioSms";
+import { isTwilioEnabled, sendSms } from "../lib/twilioSms";
 
 const router: IRouter = Router();
 
@@ -206,11 +206,21 @@ router.post("/chat/lead", async (req, res): Promise<void> => {
       });
     }
 
-    // Notify admin via SMS
-    sendSms(
-      ADMIN_PHONE,
-      `New Sofia lead: ${cleanName} — ${cleanProjectType}${cleanCity ? ` (${cleanCity})` : ""}. Phone: ${cleanPhone}. Review in Admin → Cotizaciones #${quote.id}.`,
-    ).catch((err) => console.warn("Admin SMS failed:", err));
+    // Notify admin via SMS when the shared Twilio switch is active.
+    if (await isTwilioEnabled()) {
+      await sendSms(
+        ADMIN_PHONE,
+        `New Sofia lead: ${cleanName} — ${cleanProjectType}${cleanCity ? ` (${cleanCity})` : ""}. Phone: ${cleanPhone}. Review in Admin → Cotizaciones #${quote.id}.`,
+        {
+          category: "admin",
+          eventType: "sofia_lead",
+          dedupeKey: `quote:${quote.id}:sofia-notification`,
+          bypassConsent: true,
+          bypassQuietHours: true,
+          metadata: { quoteId: quote.id, source: "sofia-chat" },
+        },
+      );
+    }
 
     res.status(201).json({
       ok: true,

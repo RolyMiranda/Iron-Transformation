@@ -8,7 +8,14 @@ import {
   UpdateQuoteBody,
 } from "@workspace/api-zod";
 import { adminAuth } from "../middleware/adminAuth";
-import { DEFAULT_QUOTE_SMS, renderSmsTemplate, sendSms } from "../lib/twilioSms";
+import {
+  DEFAULT_QUOTE_SMS,
+  getTwilioNotificationPhone,
+  isTwilioEnabled,
+  renderSmsTemplate,
+  sendSms,
+  setSmsPreference,
+} from "../lib/twilioSms";
 import { reviewSettingsTable } from "@workspace/db";
 import { sendQuoteNotificationEmail } from "../lib/emailMarketing";
 
@@ -44,7 +51,15 @@ router.post("/quotes", async (req, res): Promise<void> => {
   const { estimatedMin, estimatedMax } = estimateQuote(parsed.data as any);
   const [quote] = await db
     .insert(quotesTable)
-    .values({ ...parsed.data, estimatedMin, estimatedMax })
+    .values({
+      ...parsed.data,
+      smsConsent: parsed.data.smsConsent === true,
+      smsConsentAt: parsed.data.smsConsent === true ? new Date() : null,
+      smsConsentSource: parsed.data.smsConsent === true ? "quote-form" : null,
+      smsConsentVersion: parsed.data.smsConsent === true ? "2026-08-17" : null,
+      estimatedMin,
+      estimatedMax,
+    })
     .returning();
   const [existingCustomer] = await db
     .select()
@@ -76,12 +91,41 @@ router.post("/quotes", async (req, res): Promise<void> => {
   }
 
   let sms: Awaited<ReturnType<typeof sendSms>> | null = null;
-  if (parsed.data.customerPhone) {
+  if (parsed.data.customerPhone && parsed.data.smsConsent === true && await isTwilioEnabled()) {
+    await setSmsPreference(parsed.data.customerPhone, {
+      consentStatus: "subscribed",
+      consentSource: "quote-form",
+      consentVersion: "2026-08-17",
+      allowResubscribe: true,
+    });
     sms = await sendSms(
       parsed.data.customerPhone,
       renderSmsTemplate(DEFAULT_QUOTE_SMS, {
         name: parsed.data.customerName.split(/\s+/)[0],
       }),
+      {
+        category: "transactional",
+        eventType: "quote_confirmation",
+        dedupeKey: `quote:${quote.id}:confirmation`,
+        metadata: { quoteId: quote.id },
+      },
+    );
+  }
+
+  const adminPhone = await getTwilioNotificationPhone();
+  let adminSms: Awaited<ReturnType<typeof sendSms>> | null = null;
+  if (adminPhone && await isTwilioEnabled()) {
+    adminSms = await sendSms(
+      adminPhone,
+      `New quote #${quote.id}: ${quote.customerName} — ${quote.projectType}. Review in Admin → Cotizaciones.`,
+      {
+        category: "admin",
+        eventType: "new_quote",
+        dedupeKey: `quote:${quote.id}:admin-notification`,
+        bypassConsent: true,
+        bypassQuietHours: true,
+        metadata: { quoteId: quote.id },
+      },
     );
   }
 
@@ -100,6 +144,7 @@ router.post("/quotes", async (req, res): Promise<void> => {
     ...quote,
     createdAt: quote.createdAt.toISOString(),
     sms,
+    adminSms,
     emailNotification,
   });
 });
