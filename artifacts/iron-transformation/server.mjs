@@ -52,6 +52,27 @@ function seoSlugForPath(pathname) {
   return clean.startsWith("review/") ? "review/:token" : clean;
 }
 
+function dynamicContentApiPath(pathname) {
+  const portfolioMatch = pathname.match(/^\/portfolio\/([^/]+)$/);
+  if (portfolioMatch) return `/api/portfolio/${encodeURIComponent(portfolioMatch[1])}`;
+  const catalogMatch = pathname.match(/^\/catalog\/([^/]+)$/);
+  if (catalogMatch) return `/api/products/${encodeURIComponent(catalogMatch[1])}`;
+  return null;
+}
+
+async function dynamicContentExists(pathname) {
+  const apiPath = dynamicContentApiPath(pathname);
+  if (!apiPath) return null;
+  try {
+    const response = await fetch(`${apiOrigin}${apiPath}`, {
+      signal: AbortSignal.timeout(750),
+    });
+    return response.ok;
+  } catch {
+    return null;
+  }
+}
+
 function replaceMeta(html, selector, tag) {
   const pattern = new RegExp(`<meta\\s+[^>]*${selector}[^>]*\\/?>`, "i");
   return pattern.test(html) ? html.replace(pattern, tag) : html.replace("</head>", `    ${tag}\n  </head>`);
@@ -185,10 +206,12 @@ const server = createServer(async (req, res) => {
     return;
   }
 
+  const dynamicExists = await dynamicContentExists(pathname);
+  const isMissingDynamicPage = dynamicExists === false;
   const extension = path.extname(filePath).toLowerCase();
   const rawBody = await readFile(filePath);
   const body = extension === ".html" ? await injectRuntimeSeo(rawBody, pathname) : rawBody;
-  res.writeHead(200, {
+  res.writeHead(isMissingDynamicPage ? 404 : 200, {
     "Content-Type": CONTENT_TYPES[extension] || "application/octet-stream",
     "Content-Length": body.byteLength,
     "Cache-Control": extension === ".html" ? "no-cache" : "public, max-age=31536000, immutable",

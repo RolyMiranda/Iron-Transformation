@@ -78,11 +78,44 @@ function isKnownFrontendPath(requestPath: string): boolean {
   );
 }
 
+function dynamicContentApiPath(requestPath: string): string | null {
+  const base = basePath.replace(/\/+$/, "");
+  const rawPath = requestPath.split("?")[0].replace(/\/+$/, "") || "/";
+  const pathname = base && base !== "/" && rawPath.startsWith(base)
+    ? rawPath.slice(base.length) || "/"
+    : rawPath;
+  const portfolioMatch = pathname.match(/^\/portfolio\/([^/]+)$/);
+  if (portfolioMatch) return `/api/portfolio/${encodeURIComponent(portfolioMatch[1])}`;
+  const catalogMatch = pathname.match(/^\/catalog\/([^/]+)$/);
+  if (catalogMatch) return `/api/products/${encodeURIComponent(catalogMatch[1])}`;
+  return null;
+}
+
+async function dynamicContentExists(requestPath: string): Promise<boolean | null> {
+  const apiPath = dynamicContentApiPath(requestPath);
+  if (!apiPath) return null;
+  try {
+    const response = await fetch(`${apiOrigin}${apiPath}`, {
+      signal: AbortSignal.timeout(750),
+    });
+    return response.ok;
+  } catch {
+    // Do not turn a temporary API outage into false 404s.
+    return null;
+  }
+}
+
 function frontendNotFoundStatusPlugin() {
-  const markUnknownHtmlRequests = (req: any, res: any, next: any) => {
+  const markUnknownHtmlRequests = async (req: any, res: any, next: any) => {
     const acceptsHtml = String(req.headers?.accept ?? "").includes("text/html");
     const requestPath = req.url ?? "/";
-    const isUnknownHtml = acceptsHtml && !requestPath.startsWith("/api/") && !isKnownFrontendPath(requestPath);
+    const dynamicExists = acceptsHtml && !requestPath.startsWith("/api/")
+      ? await dynamicContentExists(requestPath)
+      : null;
+    const isMissingDynamicHtml = dynamicExists === false;
+    const isUnknownHtml = acceptsHtml
+      && !requestPath.startsWith("/api/")
+      && (!isKnownFrontendPath(requestPath) || isMissingDynamicHtml);
     if (isUnknownHtml) {
       const originalEnd = res.end;
       res.end = function (...args: any[]) {

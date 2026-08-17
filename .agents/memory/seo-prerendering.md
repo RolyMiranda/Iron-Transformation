@@ -26,3 +26,9 @@ Los valores SEO editados desde administración deben inyectarse también en el H
 **Why:** La base de datos y `/api/seo/page-metadata` pueden tener un valor correcto mientras el HTML inicial conserva el schema y los metadatos compilados originalmente, dejando a crawlers sin la edición.
 
 **How to apply:** Resolver el slug de la URL pública, consultar la metadata guardada antes de enviar el HTML, reemplazar title/meta/canonical/robots y añadir el JSON-LD administrado; comprobar el HTML con `curl`, no solo la respuesta JSON.
+
+Las rutas dinámicas de contenido que muestran una pantalla 404 deben devolver también el estado HTTP 404; reconocer `/portfolio/:slug` o `/catalog/:slug` como ruta SPA no demuestra que el registro exista.
+
+**Why:** Un “Dead End” con HTTP 200 es un soft-404 y puede permanecer indexado aunque la URL ya no esté en el sitemap.
+
+**How to apply:** Antes de entregar HTML para slugs dinámicos, consultar el endpoint público del recurso; conservar 200 para registros existentes y usar 404 para registros ausentes, sin convertir una caída temporal del API en falsos 404.
