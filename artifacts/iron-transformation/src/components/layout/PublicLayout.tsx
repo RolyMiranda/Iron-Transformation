@@ -155,55 +155,25 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
       leadConversionLabel: publicSeoSettings.googleAdsLeadConversionLabel,
     });
 
-    const managedScript = document.querySelector<HTMLScriptElement>('script[data-managed-google-analytics="true"]');
-    managedScript?.remove();
-
     const analyticsId = publicSeoSettings.googleAnalyticsId?.trim();
     const googleAdsId = publicSeoSettings.googleAdsConversionId?.trim();
     const validAnalyticsId = analyticsId && /^G-[A-Z0-9]+$/i.test(analyticsId);
     const validGoogleAdsId = googleAdsId && /^AW-\d+$/i.test(googleAdsId);
-    if (analyticsConsent !== true || (!validAnalyticsId && !validGoogleAdsId)) {
-      if (!validAnalyticsId && !validGoogleAdsId) return;
-    }
 
     const analyticsWindow = window as Window & {
       dataLayer?: unknown[];
       gtag?: (...args: unknown[]) => void;
     };
-    analyticsWindow.dataLayer = analyticsWindow.dataLayer ?? [];
-    analyticsWindow.gtag = (...args: unknown[]) => {
-      analyticsWindow.dataLayer?.push(args);
-    };
-    analyticsWindow.gtag("consent", "default", {
-      ad_storage: "denied",
-      analytics_storage: "denied",
-      ad_user_data: "denied",
-      ad_personalization: "denied",
-      wait_for_update: 500,
-    });
-    analyticsWindow.gtag("js", new Date());
+    if (!analyticsWindow.gtag) return;
     if (validAnalyticsId) analyticsWindow.gtag("config", analyticsId);
     if (validGoogleAdsId) analyticsWindow.gtag("config", googleAdsId);
-    if (analyticsConsent === true) {
-      analyticsWindow.gtag("consent", "update", {
-        ad_storage: "granted",
-        analytics_storage: "granted",
-        ad_user_data: "granted",
-        ad_personalization: "granted",
-      });
-    }
-
-    const script = document.createElement("script");
-    script.async = true;
-    script.src = `https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(analyticsId || googleAdsId || "")}`;
-    script.dataset.managedGoogleAnalytics = "true";
-    document.head.appendChild(script);
-
-    return () => {
-      script.remove();
-      delete analyticsWindow.gtag;
-      delete analyticsWindow.dataLayer;
-    };
+    const consentState = analyticsConsent === true ? "granted" : "denied";
+    analyticsWindow.gtag("consent", "update", {
+      ad_storage: consentState,
+      analytics_storage: consentState,
+      ad_user_data: consentState,
+      ad_personalization: consentState,
+    });
   }, [
     analyticsConsent,
     publicSeoSettings.googleAnalyticsId,
