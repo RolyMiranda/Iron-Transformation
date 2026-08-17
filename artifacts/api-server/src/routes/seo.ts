@@ -17,6 +17,13 @@ import {
 import { adminAuth } from "../middleware/adminAuth";
 import { streamCompletion, callCompletion } from "../lib/aiProvider";
 import { slugify } from "../lib/seoSlug";
+import {
+  DEFAULT_AGENT_KEYWORDS,
+  DEFAULT_PRIMARY_KEYWORDS,
+  KEYWORD_TARGETS,
+  keywordStringsForPage,
+  keywordsForPage,
+} from "../lib/keywordStrategy";
 
 const router: IRouter = Router();
 
@@ -69,12 +76,60 @@ const STATIC_SEO_PAGES = [
   { slug: "home", path: "/", pageTitle: "Home", category: "Páginas principales", h1: "Forged in Fire. Built for Generations." },
   { slug: "shop", path: "/shop", pageTitle: "Shop", category: "Páginas principales", h1: "The Iron Transformation Collection" },
   { slug: "catalog", path: "/catalog", pageTitle: "Product Catalog", category: "Páginas principales", h1: "Iron Railings, Gates & Doors" },
-  { slug: "gates", path: "/gates", pageTitle: "Custom Iron Gates", category: "Landing pages", h1: "Custom Iron Gates in Florida" },
-  { slug: "fencing", path: "/fencing", pageTitle: "Custom Iron Fencing", category: "Landing pages", h1: "Custom Iron Fencing in Florida" },
-  { slug: "railings", path: "/railings", pageTitle: "Custom Iron Railings", category: "Landing pages", h1: "Custom Iron Railings in Florida" },
-  { slug: "stairs", path: "/stairs", pageTitle: "Custom Iron Staircases", category: "Landing pages", h1: "Custom Iron Staircases in Florida" },
-  { slug: "services", path: "/services", pageTitle: "Custom Ironwork Services in Florida", category: "Landing pages", h1: "Custom Ironwork Services in Florida" },
-  { slug: "iron-doors", path: "/iron-doors", pageTitle: "Custom Iron Doors", category: "Landing pages", h1: "Custom Iron Doors in Florida" },
+  {
+    slug: "gates",
+    path: "/gates",
+    pageTitle: "Custom Iron Gates",
+    category: "Landing pages",
+    h1: "Custom Iron Gates in Florida",
+    defaultMetaTitle: "Custom Iron Gates Florida | Iron Transformation",
+    defaultMetaDescription: "Custom iron gates, wrought iron driveway gates, and pedestrian gates fabricated and installed by Iron Transformation across Florida.",
+  },
+  {
+    slug: "fencing",
+    path: "/fencing",
+    pageTitle: "Custom Iron Fencing",
+    category: "Landing pages",
+    h1: "Custom Iron Fencing in Florida",
+    defaultMetaTitle: "Ornamental Iron Fencing Florida | Iron Transformation",
+    defaultMetaDescription: "Ornamental iron fencing, custom iron fences, and security fencing designed and fabricated by Iron Transformation across Florida.",
+  },
+  {
+    slug: "railings",
+    path: "/railings",
+    pageTitle: "Custom Iron Railings",
+    category: "Landing pages",
+    h1: "Custom Iron Railings in Florida",
+    defaultMetaTitle: "Custom Iron Railings Florida | Iron Transformation",
+    defaultMetaDescription: "Custom iron railings, stair railings, handrails, and balcony railings fabricated for Florida homes and commercial properties.",
+  },
+  {
+    slug: "stairs",
+    path: "/stairs",
+    pageTitle: "Custom Iron Staircases",
+    category: "Landing pages",
+    h1: "Custom Iron Staircases in Florida",
+    defaultMetaTitle: "Custom Iron Staircases Florida | Iron Transformation",
+    defaultMetaDescription: "Custom iron staircases, spiral stairs, and exterior stair railings designed and fabricated by Iron Transformation in Florida.",
+  },
+  {
+    slug: "services",
+    path: "/services",
+    pageTitle: "Custom Ironwork Services in Florida",
+    category: "Landing pages",
+    h1: "Custom Ironwork Services in Florida",
+    defaultMetaTitle: "Custom Ironwork Services Florida | Iron Transformation",
+    defaultMetaDescription: "Explore custom iron doors, gates, fencing, railings, staircases, and architectural metalwork from Iron Transformation in Florida.",
+  },
+  {
+    slug: "iron-doors",
+    path: "/iron-doors",
+    pageTitle: "Custom Iron Doors",
+    category: "Landing pages",
+    h1: "Custom Iron Doors in Florida",
+    defaultMetaTitle: "Custom Iron Doors Florida | Iron Transformation",
+    defaultMetaDescription: "Custom iron entry doors and wrought iron doors designed, fabricated, finished, and installed by Iron Transformation across Florida.",
+  },
   { slug: "portfolio", path: "/portfolio", pageTitle: "Portfolio", category: "Páginas principales", h1: "Our Work Across Tampa Bay" },
   { slug: "about", path: "/about", pageTitle: "About Us", category: "Páginas principales", h1: "Tampa Bay's Premier Iron Fabricators" },
   { slug: "help", path: "/help", pageTitle: "Help & FAQ", category: "Páginas principales", h1: "How Can We Help?" },
@@ -637,7 +692,7 @@ Business: ${settings?.siteName ?? "Iron Transformation"}
 Location: ${settings?.businessAddress ?? "Clearwater, FL (Pinellas County)"}
 Service area: ${settings?.serviceArea ?? "All of Florida — Clearwater, Tampa, St. Petersburg, Orlando, Jacksonville, Miami, Fort Lauderdale, Naples, Fort Myers, Sarasota, and more"}
 Industry: Custom iron fabrication — railings, gates, iron doors, ornamental metalwork
-Primary keywords: ${settings?.primaryKeywords ?? "custom iron railings Florida, iron gates Clearwater FL, ornamental ironwork Tampa Bay, iron doors Florida, custom metalwork Pinellas County"}
+Primary keywords: ${settings?.primaryKeywords ?? DEFAULT_PRIMARY_KEYWORDS}
 Target audience: ${settings?.targetAudience ?? "homeowners and commercial property owners throughout Florida seeking custom iron fabrication and installation"}
 Phone: ${settings?.businessPhone ?? ""}
 `.trim();
@@ -645,7 +700,7 @@ Phone: ${settings?.businessPhone ?? ""}
   const fieldInstructions: Record<string, string> = {
     metaTitle: `Generate ONE SEO meta title for the "${pageTitle}" page. 50-60 characters. Include primary keyword + brand. Return ONLY the title, no quotes.`,
     metaDescription: `Generate ONE meta description for the "${pageTitle}" page. 150-160 characters. Include primary keyword, value proposition, and a call to action. Return ONLY the description.`,
-    keywords: `Generate 10-15 SEO keywords for the "${pageTitle}" page, comma-separated. Mix long-tail and short-tail. Include local Tampa Bay terms. Return ONLY the comma-separated list.`,
+    keywords: `Use the assigned keyword map for "${slug}" when available. Return the mapped keywords comma-separated, preserving English and Spanish intent. Do not add unsupported locations or claims. Return ONLY the comma-separated list.`,
     ogTitle: `Generate ONE Open Graph title for the "${pageTitle}" page. 60-90 characters. Social-friendly and enticing. Return ONLY the title.`,
     ogDescription: `Generate ONE Open Graph description for the "${pageTitle}" page. 200-300 characters. Compelling for social sharing. Return ONLY the description.`,
     h1: `Generate ONE H1 heading for the "${pageTitle}" page. Strong, keyword-rich, 5-10 words. Return ONLY the H1 text.`,
@@ -773,7 +828,7 @@ function agentDefaults() {
     scanFrequency: "manual",
     targetServices: ["gates", "fencing", "railings", "stairs", "iron-doors"],
     targetCities: ["Clearwater", "Tampa", "St. Petersburg"],
-    targetKeywords: [],
+    targetKeywords: DEFAULT_AGENT_KEYWORDS,
     competitors: [],
     aiRules: "Usa solo hechos comprobables del negocio. No inventes premios, certificaciones, ubicaciones, reseñas ni proyectos.",
     lastRunAt: null,
@@ -783,6 +838,27 @@ function agentDefaults() {
 
 function cleanText(value: unknown): string {
   return typeof value === "string" ? value.trim() : "";
+}
+
+function keywordList(value: unknown): string[] {
+  return cleanText(value)
+    .split(",")
+    .map((keyword) => keyword.trim())
+    .filter(Boolean);
+}
+
+function mergeKeywordLists(...values: unknown[]): string {
+  const merged: string[] = [];
+  const seen = new Set<string>();
+  for (const value of values) {
+    for (const keyword of keywordList(value)) {
+      const normalized = keyword.toLowerCase();
+      if (seen.has(normalized)) continue;
+      seen.add(normalized);
+      merged.push(keyword);
+    }
+  }
+  return merged.join(", ");
 }
 
 function createSafeMetaTitle(pageTitle: string): string {
@@ -938,6 +1014,11 @@ function recommendationForPage(page: AgentPage, field: AgentEditableField, setti
     proposedValue = cleanText(page.h1) || `Custom ${page.pageTitle} in Florida`;
     title = `Definir el H1 principal de ${page.pageTitle}`;
     rationale = "Una página indexable debe tener un H1 único que describa su intención principal.";
+  } else if (field === "keywords") {
+    const targets = keywordsForPage(page.slug);
+    proposedValue = mergeKeywordLists(page.keywords, targets.map((target) => target.keyword).join(", "));
+    title = `Asignar keywords objetivo a ${page.pageTitle}`;
+    rationale = `La página tiene un mapa editorial de ${targets.length} búsquedas relacionadas, con intención ${[...new Set(targets.map((target) => target.intent))].join(", ")}. Las keywords se guardan como guía de contenido y no como meta keywords.`;
   } else if (field === "schemaMarkup") {
     const schema = {
       "@context": "https://schema.org",
@@ -965,7 +1046,11 @@ function recommendationForPage(page: AgentPage, field: AgentEditableField, setti
 
 async function getAgentSettings() {
   const [settings] = await db.select().from(seoAgentSettingsTable);
-  return settings ?? agentDefaults();
+  if (!settings) return agentDefaults();
+  return {
+    ...settings,
+    targetKeywords: (settings.targetKeywords ?? []).length > 0 ? settings.targetKeywords : DEFAULT_AGENT_KEYWORDS,
+  };
 }
 
 router.get("/seo/agent/settings", adminAuth, async (_req, res): Promise<void> => {
@@ -992,6 +1077,114 @@ router.patch("/seo/agent/settings", adminAuth, async (req, res): Promise<void> =
     ? (await db.update(seoAgentSettingsTable).set(values).where(eq(seoAgentSettingsTable.id, existing.id)).returning())[0]
     : (await db.insert(seoAgentSettingsTable).values(values).returning())[0];
   res.json(updated);
+});
+
+router.get("/seo/keyword-strategy", adminAuth, async (_req, res): Promise<void> => {
+  const catalog = await buildSeoCatalog();
+  const pageSlugs = [...new Set(KEYWORD_TARGETS.map((target) => target.pageSlug))];
+  const pages = pageSlugs.map((pageSlug) => {
+    const entry = catalog.entries.find((item) => item.slug === pageSlug);
+    const saved = catalog.bySlug.get(pageSlug);
+    const configured = new Set(
+      (saved?.keywords ?? "")
+        .split(",")
+        .map((value) => value.trim().toLowerCase())
+        .filter(Boolean),
+    );
+    const planned = keywordStringsForPage(pageSlug);
+    return {
+      pageSlug,
+      path: entry?.path ?? `/${pageSlug}`,
+      pageTitle: entry?.pageTitle ?? pageSlug,
+      plannedKeywords: planned,
+      missingKeywords: planned.filter((keyword) => !configured.has(keyword.toLowerCase())),
+      configuredKeywords: [...configured],
+      isConfigured: Boolean(saved),
+    };
+  });
+  res.json({
+    rankingSource: "not-connected",
+    targetCount: KEYWORD_TARGETS.length,
+    targets: KEYWORD_TARGETS,
+    pages,
+  });
+});
+
+router.post("/seo/keyword-strategy/apply", adminAuth, async (_req, res): Promise<void> => {
+  const catalog = await buildSeoCatalog();
+  const [settings] = await db.select().from(seoSettingsTable);
+  let pagesUpdated = 0;
+  let keywordsAdded = 0;
+  let settingsUpdated = false;
+
+  await db.transaction(async (tx) => {
+    for (const pageSlug of [...new Set(KEYWORD_TARGETS.map((target) => target.pageSlug))]) {
+      const entry = catalog.entries.find((item) => item.slug === pageSlug);
+      if (!entry) continue;
+
+      const existing = catalog.bySlug.get(pageSlug);
+      const existingKeywords = (existing?.keywords ?? "")
+        .split(",")
+        .map((value) => value.trim())
+        .filter(Boolean);
+      const seen = new Set(existingKeywords.map((value) => value.toLowerCase()));
+      const additions = keywordStringsForPage(pageSlug).filter((keyword) => !seen.has(keyword.toLowerCase()));
+      const mergedKeywords = [...existingKeywords, ...additions].join(", ");
+
+      if (!mergedKeywords || mergedKeywords === (existing?.keywords ?? "").trim()) continue;
+      if (existing) {
+        await tx.update(seoPagesTable)
+          .set({ keywords: mergedKeywords })
+          .where(eq(seoPagesTable.id, existing.id));
+      } else {
+        await tx.insert(seoPagesTable).values({
+          slug: pageSlug,
+          pageTitle: entry.pageTitle,
+          robotsDirective: entry.robotsDirective || "index, follow",
+          keywords: mergedKeywords,
+        });
+      }
+      await tx.insert(seoChangeLogTable).values({
+        recommendationId: null,
+        pageSlug,
+        field: "keywords",
+        oldValue: existing?.keywords ?? null,
+        newValue: mergedKeywords,
+        action: "keyword_strategy_applied",
+      });
+      pagesUpdated++;
+      keywordsAdded += additions.length;
+    }
+
+    const currentPrimary = (settings?.primaryKeywords ?? "")
+      .split(",")
+      .map((value) => value.trim())
+      .filter(Boolean);
+    const seenPrimary = new Set(currentPrimary.map((value) => value.toLowerCase()));
+    const primaryAdditions = DEFAULT_PRIMARY_KEYWORDS
+      .split(",")
+      .map((value) => value.trim())
+      .filter((value) => value && !seenPrimary.has(value.toLowerCase()));
+    const mergedPrimary = [...currentPrimary, ...primaryAdditions].join(", ");
+    if (settings && mergedPrimary !== (settings.primaryKeywords ?? "").trim()) {
+      await tx.update(seoSettingsTable)
+        .set({ primaryKeywords: mergedPrimary })
+        .where(eq(seoSettingsTable.id, settings.id));
+      settingsUpdated = true;
+    } else if (!settings) {
+      await tx.insert(seoSettingsTable).values({
+        primaryKeywords: DEFAULT_PRIMARY_KEYWORDS,
+      });
+      settingsUpdated = true;
+    }
+  });
+
+  res.json({
+    pagesUpdated,
+    keywordsAdded,
+    settingsUpdated,
+    targetCount: KEYWORD_TARGETS.length,
+  });
 });
 
 router.get("/seo/agent/runs", adminAuth, async (_req, res): Promise<void> => {
@@ -1031,8 +1224,23 @@ router.get("/seo/agent/recommendations", adminAuth, async (req, res): Promise<vo
 router.post("/seo/agent/run", adminAuth, async (_req, res): Promise<void> => {
   const agentSettings = await getAgentSettings();
   const [siteSettings] = await db.select().from(seoSettingsTable);
-  const { entries } = await buildSeoCatalog();
-  const pages = entries
+  const catalog = await buildSeoCatalog();
+  const pages = catalog.entries
+    .map((entry) => {
+      const row = catalog.bySlug.get(entry.slug);
+      const defaults = defaultSeoPayload(entry);
+      return {
+        ...mergeSeoRow(entry, row),
+        metaTitle: row?.metaTitle ?? defaults.metaTitle,
+        metaDescription: row?.metaDescription ?? defaults.metaDescription,
+        ogTitle: row?.ogTitle ?? defaults.ogTitle,
+        ogDescription: row?.ogDescription ?? defaults.ogDescription,
+        ogImage: row?.ogImage ?? defaults.ogImage,
+        keywords: row?.keywords ?? null,
+        canonical: row?.canonical ?? defaults.canonical,
+        schemaMarkup: row?.schemaMarkup ?? null,
+      };
+    })
     .filter((page) => (page.robotsDirective || "index, follow").startsWith("index"))
     .slice(0, 150) as AgentPage[];
   const competitorUrls = (agentSettings.competitors || []).map(safeCompetitorUrl).filter(Boolean) as string[];
@@ -1063,6 +1271,14 @@ router.post("/seo/agent/run", adminAuth, async (_req, res): Promise<void> => {
       if (metaTitleLength < 30 || metaTitleLength > 60) fields.push("metaTitle");
       if (metaDescriptionLength < 120 || metaDescriptionLength > 170) fields.push("metaDescription");
       if (!cleanText(page.h1)) fields.push("h1");
+      const plannedKeywords = keywordStringsForPage(page.slug);
+      const currentKeywords = keywordList(page.keywords).map((keyword) => keyword.toLowerCase());
+      if (
+        plannedKeywords.length > 0
+        && plannedKeywords.some((keyword) => !currentKeywords.includes(keyword.toLowerCase()))
+      ) {
+        fields.push("keywords");
+      }
       if (!cleanText(page.schemaMarkup) && page.category !== "Legal" && page.category !== "Cuenta") fields.push("schemaMarkup");
 
       for (const field of fields) {
@@ -1207,13 +1423,31 @@ async function applySeoRecommendation(id: number) {
   if (!entry) throw new Error("La página SEO ya no existe.");
   const existing = bySlug.get(pageSlug);
   const oldValue = existing?.[field] ?? null;
+  const defaults = defaultSeoPayload(entry);
+  const livePage = {
+    ...mergeSeoRow(entry, existing),
+    metaTitle: existing?.metaTitle ?? defaults.metaTitle,
+    metaDescription: existing?.metaDescription ?? defaults.metaDescription,
+    ogTitle: existing?.ogTitle ?? defaults.ogTitle,
+    ogDescription: existing?.ogDescription ?? defaults.ogDescription,
+    ogImage: existing?.ogImage ?? defaults.ogImage,
+    keywords: existing?.keywords ?? null,
+    canonical: existing?.canonical ?? defaults.canonical,
+    schemaMarkup: existing?.schemaMarkup ?? null,
+  };
+  const liveCurrentValue = pageFieldValue(livePage, field);
+  if (field !== "keywords" && liveCurrentValue !== cleanText(recommendation.currentValue)) {
+    throw new Error("La recomendación está desactualizada; vuelve a ejecutar la auditoría antes de aplicarla.");
+  }
   const candidateValue = field === "schemaMarkup"
     ? normalizeSchemaMarkup(recommendation.proposedValue)
     : recommendation.proposedValue;
   if (typeof candidateValue !== "string" || !candidateValue) {
     throw new Error("La recomendación no contiene un valor para guardar.");
   }
-  const newValue: string = candidateValue;
+  const newValue: string = field === "keywords"
+    ? mergeKeywordLists(existing?.keywords, candidateValue)
+    : candidateValue;
   const values = { [field]: newValue } as Record<AgentEditableField, string>;
   return db.transaction(async (tx) => {
     if (existing) {

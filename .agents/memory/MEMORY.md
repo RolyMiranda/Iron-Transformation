@@ -41,3 +41,4 @@
 - [Nombres de proyectos](project-title-naming.md) — los títulos visibles describen la estructura; la ciudad queda en slug, SEO y campos de ubicación.
 - [Navegación de servicios](service-navigation.md) — cada landing es el hub canónico y contiene el portfolio completo de su categoría.
 - [Landings locales](city-landings.md) — las páginas de ciudad combinan variantes visuales, copy único y galerías deterministas sin atribuir proyectos estatales como locales.
+- [Mapa estructurado de keywords](structured-keyword-map.md) — separar planificación editorial, metadata persistida y rankings reales; auditar filas guardadas y fusionar keywords manuales.

@@ -4,7 +4,7 @@ import {
   Sparkles, Download, ExternalLink, CheckCircle, ChevronDown,
   ChevronRight, RefreshCw, Copy, Save, AlertCircle, Zap, Bot,
   ShieldCheck, History, RotateCcw, ThumbsUp, ThumbsDown, Play,
-  ListChecks,
+  ListChecks, Target,
 } from "lucide-react";
 import { invalidateManagedImageAlts } from "@/lib/imageAlt";
 
@@ -61,7 +61,7 @@ interface ImageAlt {
   updatedAt: string;
 }
 
-type Tab = "agent" | "pages" | "settings" | "images" | "sitemap" | "checklist";
+type Tab = "agent" | "keywords" | "pages" | "settings" | "images" | "sitemap" | "checklist";
 
 interface SeoAgentSettings {
   id?: number | null;
@@ -118,6 +118,33 @@ interface BulkApplyResult {
     verified: boolean;
     reason?: string;
   }>;
+}
+
+interface KeywordTarget {
+  keyword: string;
+  language: "en" | "es";
+  intent: "commercial" | "local" | "informational" | "brand";
+  serviceSlug?: string;
+  city?: string;
+  pageSlug: string;
+  priority: "high" | "medium";
+}
+
+interface KeywordStrategyPage {
+  pageSlug: string;
+  path: string;
+  pageTitle: string;
+  plannedKeywords: string[];
+  missingKeywords: string[];
+  configuredKeywords: string[];
+  isConfigured: boolean;
+}
+
+interface KeywordStrategyResponse {
+  rankingSource: string;
+  targetCount: number;
+  targets: KeywordTarget[];
+  pages: KeywordStrategyPage[];
 }
 
 // ── helpers ───────────────────────────────────────────────────────────────
@@ -1083,6 +1110,153 @@ function ChecklistTab({ pages, settings }: { pages: SeoPage[]; settings: SeoSett
   );
 }
 
+// ── Keyword strategy tab ───────────────────────────────────────────────────
+function KeywordStrategyTab() {
+  const [strategy, setStrategy] = useState<KeywordStrategyResponse | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [applying, setApplying] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  async function loadStrategy() {
+    setLoading(true);
+    setError(null);
+    try {
+      const response = await fetch(`${BASE}/api/seo/keyword-strategy`, { credentials: "include" });
+      setStrategy(await readJsonResponse<KeywordStrategyResponse>(response, "No se pudo cargar el mapa de keywords"));
+    } catch (e: any) {
+      setError(e?.message ?? "No se pudo cargar el mapa de keywords");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  useEffect(() => { void loadStrategy(); }, []);
+
+  async function applyStrategy() {
+    if (!window.confirm("¿Aplicar el mapa de keywords a las páginas SEO? Se conservarán las keywords existentes y se añadirá un registro al historial.")) {
+      return;
+    }
+    setApplying(true);
+    setMessage(null);
+    setError(null);
+    try {
+      const response = await fetch(`${BASE}/api/seo/keyword-strategy/apply`, {
+        method: "POST",
+        credentials: "include",
+      });
+      const result = await readJsonResponse<{
+        pagesUpdated: number;
+        keywordsAdded: number;
+        settingsUpdated: boolean;
+      }>(response, "No se pudo aplicar el mapa de keywords");
+      setMessage(
+        `Mapa aplicado: ${result.keywordsAdded} keywords añadidas en ${result.pagesUpdated} páginas${result.settingsUpdated ? " y configuración principal actualizada" : ""}.`,
+      );
+      await loadStrategy();
+    } catch (e: any) {
+      setError(e?.message ?? "No se pudo aplicar el mapa de keywords");
+    } finally {
+      setApplying(false);
+    }
+  }
+
+  if (loading) {
+    return <div className="flex items-center justify-center h-64"><RefreshCw className="w-6 h-6 animate-spin text-muted-foreground" /></div>;
+  }
+
+  if (error && !strategy) {
+    return (
+      <div className="border border-red-500/30 bg-red-500/5 rounded-lg p-6 text-center">
+        <AlertCircle className="w-7 h-7 mx-auto text-red-400 mb-2" />
+        <p className="text-sm text-red-200">{error}</p>
+        <button onClick={() => void loadStrategy()} className="mt-4 inline-flex items-center gap-2 px-3 py-2 rounded bg-primary text-primary-foreground text-sm font-semibold">
+          <RefreshCw className="w-4 h-4" /> Reintentar
+        </button>
+      </div>
+    );
+  }
+
+  const pages = strategy?.pages ?? [];
+  const missingCount = pages.reduce((total, page) => total + page.missingKeywords.length, 0);
+  const highPriorityCount = strategy?.targets.filter((target) => target.priority === "high").length ?? 0;
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <h2 className="text-xl font-bold text-foreground">Mapa de palabras clave</h2>
+          <p className="text-sm text-muted-foreground mt-1 max-w-2xl">
+            Cada intención comercial apunta a una página canónica. Esto guía títulos, H1, contenido y enlaces internos sin depender de meta keywords ni crear páginas duplicadas.
+          </p>
+        </div>
+        <button
+          onClick={() => void applyStrategy()}
+          disabled={applying}
+          className="inline-flex items-center gap-2 px-4 py-2 rounded bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 disabled:opacity-50"
+        >
+          {applying ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Target className="w-4 h-4" />}
+          {applying ? "Aplicando…" : "Aplicar mapa al SEO"}
+        </button>
+      </div>
+
+      {message && <div className="border border-green-500/30 bg-green-500/5 text-green-200 rounded-lg px-4 py-3 text-sm">{message}</div>}
+      {error && <div className="border border-red-500/30 bg-red-500/5 text-red-200 rounded-lg px-4 py-3 text-sm">{error}</div>}
+
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+        <div className="bg-card border border-border rounded-lg p-4">
+          <div className="text-2xl font-bold text-foreground">{strategy?.targetCount ?? 0}</div>
+          <div className="text-xs text-muted-foreground uppercase tracking-wider mt-1">Keywords planificadas</div>
+        </div>
+        <div className="bg-card border border-border rounded-lg p-4">
+          <div className="text-2xl font-bold text-foreground">{highPriorityCount}</div>
+          <div className="text-xs text-muted-foreground uppercase tracking-wider mt-1">Prioridad alta</div>
+        </div>
+        <div className="bg-card border border-border rounded-lg p-4">
+          <div className={`text-2xl font-bold ${missingCount ? "text-amber-300" : "text-green-400"}`}>{missingCount}</div>
+          <div className="text-xs text-muted-foreground uppercase tracking-wider mt-1">Aún no asignadas a páginas</div>
+        </div>
+      </div>
+
+      <div className="border border-blue-500/30 bg-blue-500/5 rounded-lg p-4 text-sm text-blue-100">
+        Las posiciones de Google todavía no se muestran porque la fuente de rankings no está conectada. Este mapa queda listo para combinarse con Search Console y el seguimiento local sin inventar posiciones.
+      </div>
+
+      <div className="bg-card border border-border rounded-lg overflow-hidden">
+        <div className="px-4 py-3 border-b border-border">
+          <h3 className="font-semibold text-foreground">Cobertura por página canónica</h3>
+          <p className="text-xs text-muted-foreground mt-1">El botón aplica solo el campo interno de keywords y deja registro en el historial SEO.</p>
+        </div>
+        <div className="divide-y divide-border">
+          {pages.map((page) => (
+            <div key={page.pageSlug} className="p-4">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                  <div className="font-semibold text-foreground">{page.pageTitle}</div>
+                  <div className="text-xs text-primary mt-1">{page.path}</div>
+                </div>
+                <span className={`text-xs font-semibold ${page.missingKeywords.length ? "text-amber-300" : "text-green-400"}`}>
+                  {page.missingKeywords.length ? `${page.missingKeywords.length} pendientes` : "Mapa cubierto"}
+                </span>
+              </div>
+              <div className="flex flex-wrap gap-2 mt-3">
+                {page.plannedKeywords.map((keyword) => (
+                  <span
+                    key={keyword}
+                    className={`text-xs px-2 py-1 rounded border ${page.missingKeywords.includes(keyword) ? "border-amber-500/30 bg-amber-500/5 text-amber-200" : "border-green-500/20 bg-green-500/5 text-green-200"}`}
+                  >
+                    {keyword}
+                  </span>
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 // ── SEO Autopilot tab ──────────────────────────────────────────────────────
 function SeoAgentTab() {
   const [agentSettings, setAgentSettings] = useState<SeoAgentSettings>({
@@ -1609,6 +1783,7 @@ export default function AdminSEO() {
 
   const tabs: { id: Tab; label: string; icon: React.ElementType }[] = [
     { id: "agent", label: "SEO Autopilot", icon: Bot },
+    { id: "keywords", label: "Keywords", icon: Target },
     { id: "pages", label: "Páginas", icon: FileText },
     { id: "settings", label: "Configuración", icon: Settings },
     { id: "images", label: "Alt Text", icon: ImageIcon },
@@ -1677,6 +1852,7 @@ export default function AdminSEO() {
 
       {/* Content */}
       {tab === "agent" && <SeoAgentTab />}
+      {tab === "keywords" && <KeywordStrategyTab />}
       {tab === "pages" && (
         <div className="grid grid-cols-[220px_1fr] gap-6 items-start">
           {/* Page list */}
