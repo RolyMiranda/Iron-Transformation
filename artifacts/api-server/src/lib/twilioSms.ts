@@ -215,9 +215,11 @@ export async function getTwilioStatus() {
     senderConfigured,
     authTokenConfigured: Boolean(authToken),
     confirmed: Boolean(confirmedAt),
-    // Keep the integration visibly "not ready" until a sender is configured.
-    // The connector may be installed while Twilio itself is still unconfigured.
-    configured: credentialsConfigured && senderConfigured && Boolean(authToken),
+    // Sending through the direct Twilio API only needs Account SID plus either
+    // API Key SID/Secret or Auth Token, together with a sender. The Auth Token
+    // is additionally needed for webhook signature validation, but it must not
+    // block a direct API-key send or the connection test.
+    configured: credentialsConfigured && senderConfigured,
     accountSidConfigured: Boolean(accountSid),
     apiKeySidConfigured: Boolean(apiKeySid),
     apiKeySecretConfigured: Boolean(apiKeySecret),

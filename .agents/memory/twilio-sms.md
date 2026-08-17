@@ -14,3 +14,9 @@ La activación de SMS es deliberadamente de dos pasos: primero se guardan las cr
 **Why:** Permitir guardar credenciales y activar SMS en la misma operación puede dejar el interruptor activo con una configuración no verificada o bloquear el guardado completo antes de persistir los datos nuevos.
 
 **How to apply:** El panel debe diferir la activación cuando detecte cambios de Twilio, conservar desactivado el canal hasta una prueba exitosa y presentar el canal como compartido por cotizaciones, órdenes, envíos, Sofia y reseñas.
+
+En API directa, la combinación Account SID + API Key SID + API Key Secret es suficiente para enviar SMS; el Auth Token solo es obligatorio para validar webhooks y no debe bloquear el estado de conexión ni la prueba de envío.
+
+**Why:** El panel guardaba correctamente una configuración basada en API Key, pero la marcaba como no configurada porque exigía además un Auth Token aunque ese campo estuviera reservado para webhooks.
+
+**How to apply:** Calcula la disponibilidad de envío con las credenciales directas y el remitente. Expón el estado del Auth Token por separado como requisito de webhooks.
