@@ -440,9 +440,13 @@ export default function AdminConnections() {
       if (!response.ok || !result.ok) throw new Error(result.error ?? "Twilio could not be verified.");
       toast({ title: "✓ SMS aceptado por Twilio", description: "La prueba fue enviada al número indicado." });
     } catch (error) {
+      const message = error instanceof Error ? error.message : "No se pudo enviar la prueba.";
+      const isTrialRestriction = /trial account|upgrade your account/i.test(message);
       toast({
-        title: "Twilio no está listo",
-        description: error instanceof Error ? error.message : "No se pudo enviar la prueba.",
+        title: isTrialRestriction ? "Actualiza la cuenta de Twilio" : "Twilio rechazó la prueba",
+        description: isTrialRestriction
+          ? "La cuenta de prueba de Twilio bloquea este envío. Actualiza la cuenta en Twilio para habilitar las notificaciones SMS."
+          : message,
         variant: "destructive",
       });
     } finally {

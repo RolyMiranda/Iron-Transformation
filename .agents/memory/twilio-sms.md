@@ -20,3 +20,9 @@ En API directa, la combinación Account SID + API Key SID + API Key Secret es su
 **Why:** El panel guardaba correctamente una configuración basada en API Key, pero la marcaba como no configurada porque exigía además un Auth Token aunque ese campo estuviera reservado para webhooks.
 
 **How to apply:** Calcula la disponibilidad de envío con las credenciales directas y el remitente. Expón el estado del Auth Token por separado como requisito de webhooks.
+
+Una cuenta Twilio en modalidad Trial puede autenticar correctamente la API y aun así rechazar el envío con una restricción de cuenta; ese rechazo no debe marcar la conexión como confirmada.
+
+**Why:** La prueba alcanzó Twilio y devolvió una respuesta explícita de que la función no está disponible para cuentas Trial.
+
+**How to apply:** Conserva la confirmación en falso hasta recibir un SID exitoso y muestra una instrucción de actualización de cuenta cuando el proveedor devuelva una restricción Trial.
