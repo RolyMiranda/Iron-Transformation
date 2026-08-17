@@ -28,6 +28,7 @@ export type SmsSendOptions = {
   eventType?: string;
   dedupeKey?: string;
   metadata?: Record<string, unknown>;
+  bypassEnabled?: boolean;
   bypassConsent?: boolean;
   bypassQuietHours?: boolean;
   forceRetry?: boolean;
@@ -338,7 +339,7 @@ export async function sendSms(
     return { ok: false, to, error: "SMS message cannot be empty" };
   }
 
-  if (!(await isTwilioEnabled())) {
+  if (!(await isTwilioEnabled()) && !options.bypassEnabled) {
     return { ok: false, to, error: "Twilio SMS is disabled" };
   }
 

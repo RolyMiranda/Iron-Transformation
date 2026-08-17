@@ -302,7 +302,12 @@ router.post("/connections/twilio/test", adminAuth, async (req, res): Promise<voi
     res.status(400).json({ ok: false, error: "Twilio is not configured. Add credentials and a sender first.", status });
     return;
   }
-  const result = await sendSms(to, "Iron Transformation Twilio test. No review request was created.");
+  const result = await sendSms(to, "Iron Transformation Twilio test. No review request was created.", {
+    category: "admin",
+    bypassEnabled: true,
+    bypassConsent: true,
+    bypassQuietHours: true,
+  });
   if (!result.ok) {
     res.status(502).json({ ok: false, error: result.error, status });
     return;
