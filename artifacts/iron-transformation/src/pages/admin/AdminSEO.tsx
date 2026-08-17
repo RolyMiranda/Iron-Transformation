@@ -4,6 +4,7 @@ import {
   Sparkles, Download, ExternalLink, CheckCircle, ChevronDown,
   ChevronRight, RefreshCw, Copy, Save, AlertCircle, Zap, Bot,
   ShieldCheck, History, RotateCcw, ThumbsUp, ThumbsDown, Play,
+  ListChecks,
 } from "lucide-react";
 import { invalidateManagedImageAlts } from "@/lib/imageAlt";
 
@@ -101,6 +102,22 @@ interface SeoRecommendation {
   evidence?: Record<string, any>;
   createdAt: string;
   appliedAt?: string | null;
+}
+
+interface BulkApplyResult {
+  total: number;
+  verified: number;
+  failed: number;
+  skipped: number;
+  results: Array<{
+    id: number;
+    title: string;
+    pageSlug?: string | null;
+    field?: string | null;
+    applied: boolean;
+    verified: boolean;
+    reason?: string;
+  }>;
 }
 
 // ── helpers ───────────────────────────────────────────────────────────────
@@ -1083,6 +1100,8 @@ function SeoAgentTab() {
   const [saving, setSaving] = useState(false);
   const [running, setRunning] = useState(false);
   const [actionId, setActionId] = useState<number | null>(null);
+  const [bulkApplying, setBulkApplying] = useState(false);
+  const [bulkResult, setBulkResult] = useState<BulkApplyResult | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [savedAt, setSavedAt] = useState<string | null>(null);
   const [filter, setFilter] = useState("pending");
@@ -1188,6 +1207,35 @@ function SeoAgentTab() {
     }
   }
 
+  async function applyAllRecommendations() {
+    const actionableCount = recommendations.filter((recommendation) =>
+      recommendation.status === "pending" || recommendation.status === "approved").length;
+    if (actionableCount === 0) {
+      setError("No hay recomendaciones pendientes o aprobadas para aplicar.");
+      return;
+    }
+    if (!window.confirm(`Se aplicarán ${actionableCount} recomendaciones y se verificará cada una en la metadata pública. ¿Continuar?`)) {
+      return;
+    }
+    setBulkApplying(true);
+    setBulkResult(null);
+    setError(null);
+    try {
+      const response = await fetch(`${BASE}/api/seo/agent/recommendations/apply-all`, {
+        method: "POST",
+        credentials: "include",
+      });
+      const result = await readJsonResponse<BulkApplyResult>(response, "No se pudieron aplicar las recomendaciones");
+      setBulkResult(result);
+      setFilter("all");
+      await loadAgent();
+    } catch (e: any) {
+      setError(e?.message ?? "No se pudieron aplicar las recomendaciones");
+    } finally {
+      setBulkApplying(false);
+    }
+  }
+
   async function rollbackRecommendation(id: number) {
     setActionId(id);
     setError(null);
@@ -1218,6 +1266,8 @@ function SeoAgentTab() {
     ? recommendations
     : recommendations.filter((recommendation) => recommendation.status === filter);
   const pendingCount = recommendations.filter((recommendation) => recommendation.status === "pending").length;
+  const actionableCount = recommendations.filter((recommendation) =>
+    recommendation.status === "pending" || recommendation.status === "approved").length;
   const latestRun = runs[0];
 
   if (loading) {
@@ -1239,14 +1289,48 @@ function SeoAgentTab() {
         <div className="flex items-center gap-2">
           {savedAt && <span className="text-xs text-green-400"><CheckCircle className="w-3 h-3 inline mr-1" />Guardado {savedAt}</span>}
           <button
+            onClick={() => void applyAllRecommendations()}
+            disabled={bulkApplying || actionId !== null || actionableCount === 0}
+            className="inline-flex items-center gap-2 px-4 py-2 rounded border border-primary/40 bg-primary/10 text-primary text-sm font-semibold hover:bg-primary/20 disabled:opacity-50"
+          >
+            <ListChecks className={`w-4 h-4 ${bulkApplying ? "animate-pulse" : ""}`} />
+            {bulkApplying ? "Aplicando y verificando…" : `Aplicar todo y verificar${actionableCount ? ` (${actionableCount})` : ""}`}
+          </button>
+          <button
             onClick={runAudit}
-            disabled={running}
+            disabled={running || bulkApplying}
             className="inline-flex items-center gap-2 px-4 py-2 rounded bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 disabled:opacity-50"
           >
             <Play className="w-4 h-4" />{running ? "Analizando…" : "Ejecutar auditoría"}
           </button>
         </div>
       </div>
+
+      {bulkResult && (
+        <div className={`rounded border p-4 ${bulkResult.failed === 0 ? "border-green-500/30 bg-green-500/5" : "border-amber-500/30 bg-amber-500/5"}`}>
+          <div className="flex items-start gap-3">
+            {bulkResult.failed === 0
+              ? <CheckCircle className="w-5 h-5 text-green-400 mt-0.5 shrink-0" />
+              : <AlertCircle className="w-5 h-5 text-amber-300 mt-0.5 shrink-0" />}
+            <div className="min-w-0">
+              <p className="font-semibold text-foreground">Aplicación y verificación terminadas</p>
+              <p className="text-sm text-muted-foreground mt-1">
+                {bulkResult.verified} de {bulkResult.total} cambios coinciden con la metadata pública.
+                {bulkResult.skipped > 0 ? ` ${bulkResult.skipped} ya estaban aplicados o rechazados.` : ""}
+              </p>
+              {bulkResult.failed > 0 && (
+                <div className="mt-3 space-y-1 text-xs text-amber-200">
+                  {bulkResult.results.filter((result) => !result.verified).slice(0, 5).map((result) => (
+                    <div key={result.id}>
+                      <strong>{result.pageSlug ? `/${result.pageSlug}` : result.title}:</strong> {result.reason || "No verificado"}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
 
       {error && (
         <div className="flex items-start gap-2 rounded border border-red-500/30 bg-red-500/10 p-4 text-sm text-red-300">

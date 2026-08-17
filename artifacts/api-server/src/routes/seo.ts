@@ -330,6 +330,27 @@ router.get("/seo/business-profile", async (_req, res): Promise<void> => {
   });
 });
 
+async function getPublicSeoMetadata(rawSlug: string) {
+  const { entries, bySlug } = await buildSeoCatalog();
+  const entry = entries.find((item) => item.slug === rawSlug);
+  if (!entry) {
+    throw new Error("SEO page not found");
+  }
+
+  const [settings] = await db.select().from(seoSettingsTable);
+  const defaults = defaultSeoPayload(entry);
+  const row = bySlug.get(rawSlug);
+  return {
+    slug: entry.slug,
+    path: entry.path,
+    pageTitle: entry.pageTitle,
+    ...defaults,
+    ...(row ?? {}),
+    robotsDirective: row?.robotsDirective || entry.robotsDirective || "index, follow",
+    canonical: row?.canonical || defaults.canonical.replace(PUBLIC_SITE_URL, normalizeSiteUrl(settings?.siteUrl || DEFAULT_BUSINESS_PROFILE.siteUrl)),
+  };
+}
+
 // ── Public: metadata for the current page (no auth) ─────────────────────────
 // The frontend passes the route slug (home, catalog/product-name, services/tampa, ...)
 // and receives saved values merged with safe content-based defaults.
@@ -339,26 +360,11 @@ router.get("/seo/page-metadata", async (req, res): Promise<void> => {
     res.status(400).json({ error: "slug is required" });
     return;
   }
-
-  const { entries, bySlug } = await buildSeoCatalog();
-  const entry = entries.find((item) => item.slug === rawSlug);
-  if (!entry) {
+  try {
+    res.json(await getPublicSeoMetadata(rawSlug));
+  } catch {
     res.status(404).json({ error: "SEO page not found" });
-    return;
   }
-
-  const [settings] = await db.select().from(seoSettingsTable);
-  const defaults = defaultSeoPayload(entry);
-  const row = bySlug.get(rawSlug);
-  res.json({
-    slug: entry.slug,
-    path: entry.path,
-    pageTitle: entry.pageTitle,
-    ...defaults,
-    ...(row ?? {}),
-    robotsDirective: row?.robotsDirective || entry.robotsDirective || "index, follow",
-    canonical: row?.canonical || defaults.canonical.replace(PUBLIC_SITE_URL, normalizeSiteUrl(settings?.siteUrl || DEFAULT_BUSINESS_PROFILE.siteUrl)),
-  });
 });
 
 // ── Public: lightweight presentation settings used by the document head/home ─
@@ -1202,6 +1208,32 @@ async function applySeoRecommendation(id: number) {
   });
 }
 
+async function verifySeoRecommendation(recommendation: typeof seoRecommendationsTable.$inferSelect) {
+  if (!recommendation.pageSlug || !recommendation.field) {
+    return {
+      verified: false,
+      reason: "La recomendación no apunta a una página y campo verificables.",
+    };
+  }
+  const publicMetadata = await getPublicSeoMetadata(recommendation.pageSlug);
+  const expected = recommendation.field === "schemaMarkup"
+    ? normalizeSchemaMarkup(recommendation.proposedValue)
+    : recommendation.proposedValue;
+  const actual = publicMetadata[recommendation.field as keyof typeof publicMetadata];
+  const expectedText = typeof expected === "string" ? expected.trim() : "";
+  const actualText = typeof actual === "string" ? actual.trim() : "";
+  return {
+    verified: Boolean(expectedText && actualText === expectedText),
+    pageSlug: recommendation.pageSlug,
+    field: recommendation.field,
+    expected: expectedText || null,
+    actual: actualText || null,
+    reason: expectedText && actualText === expectedText
+      ? "El valor público coincide con la propuesta."
+      : "La página pública no refleja exactamente el valor propuesto.",
+  };
+}
+
 router.patch("/seo/agent/recommendations/:id/status", adminAuth, async (req, res): Promise<void> => {
   const id = Number(req.params.id);
   const parsed = z.object({ status: z.enum(["approved", "rejected"]) }).safeParse(req.body);
@@ -1220,6 +1252,51 @@ router.patch("/seo/agent/recommendations/:id/status", adminAuth, async (req, res
   res.json(updated);
 });
 
+router.post("/seo/agent/recommendations/apply-all", adminAuth, async (_req, res): Promise<void> => {
+  const recommendations = await db.select()
+    .from(seoRecommendationsTable)
+    .orderBy(seoRecommendationsTable.id);
+  const actionable = recommendations.filter((recommendation) =>
+    recommendation.status === "pending" || recommendation.status === "approved");
+  const results: Array<Record<string, unknown>> = [];
+
+  for (const recommendation of actionable) {
+    try {
+      const applied = await applySeoRecommendation(recommendation.id);
+      const verification = await verifySeoRecommendation(applied);
+      results.push({
+        id: recommendation.id,
+        title: recommendation.title,
+        pageSlug: recommendation.pageSlug,
+        field: recommendation.field,
+        applied: true,
+        ...verification,
+      });
+    } catch (error: any) {
+      results.push({
+        id: recommendation.id,
+        title: recommendation.title,
+        pageSlug: recommendation.pageSlug,
+        field: recommendation.field,
+        applied: false,
+        verified: false,
+        reason: error?.message || "No se pudo aplicar o verificar la recomendación.",
+      });
+    }
+  }
+
+  const verified = results.filter((result) => result.verified === true).length;
+  const failed = results.length - verified;
+  res.json({
+    ok: failed === 0,
+    total: results.length,
+    verified,
+    failed,
+    skipped: recommendations.length - actionable.length,
+    results,
+  });
+});
+
 router.post("/seo/agent/recommendations/:id/apply", adminAuth, async (req, res): Promise<void> => {
   const id = Number(req.params.id);
   if (!Number.isInteger(id)) {
@@ -1236,7 +1313,8 @@ router.post("/seo/agent/recommendations/:id/apply", adminAuth, async (req, res):
       res.status(409).json({ error: "La recomendación fue rechazada." });
       return;
     }
-    res.json(await applySeoRecommendation(id));
+    const applied = await applySeoRecommendation(id);
+    res.json({ recommendation: applied, verification: await verifySeoRecommendation(applied) });
   } catch (error: any) {
     res.status(400).json({ error: error?.message || "No se pudo aplicar la recomendación." });
   }
