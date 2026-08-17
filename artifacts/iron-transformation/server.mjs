@@ -37,6 +37,67 @@ function appendQuery(target, search) {
   return target.includes("?") || !search ? target : `${target}${search}`;
 }
 
+function escapeHtml(value) {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function seoSlugForPath(pathname) {
+  const clean = pathname.replace(/^\/+|\/+$/g, "");
+  if (!clean) return "home";
+  return clean.startsWith("review/") ? "review/:token" : clean;
+}
+
+function replaceMeta(html, selector, tag) {
+  const pattern = new RegExp(`<meta\\s+[^>]*${selector}[^>]*\\/?>`, "i");
+  return pattern.test(html) ? html.replace(pattern, tag) : html.replace("</head>", `    ${tag}\n  </head>`);
+}
+
+function replaceCanonical(html, tag) {
+  const pattern = /<link\s+[^>]*rel=["']canonical["'][^>]*\/?>/i;
+  return pattern.test(html) ? html.replace(pattern, tag) : html.replace("</head>", `    ${tag}\n  </head>`);
+}
+
+async function injectRuntimeSeo(body, pathname) {
+  try {
+    const response = await fetch(
+      `${apiOrigin}/api/seo/page-metadata?slug=${encodeURIComponent(seoSlugForPath(pathname))}`,
+      { signal: AbortSignal.timeout(1_000) },
+    );
+    if (!response.ok) return body;
+    const metadata = await response.json();
+    let output = body.toString("utf8");
+    if (metadata.metaTitle) {
+      output = output.replace(/<title>[\s\S]*?<\/title>/i, `<title>${escapeHtml(metadata.metaTitle)}</title>`);
+    }
+    if (metadata.metaDescription) {
+      output = replaceMeta(output, 'name=["\']description["\']', `<meta name="description" content="${escapeHtml(metadata.metaDescription)}" />`);
+      output = replaceMeta(output, 'property=["\']og:description["\']', `<meta property="og:description" content="${escapeHtml(metadata.ogDescription || metadata.metaDescription)}" />`);
+    }
+    if (metadata.ogTitle) {
+      output = replaceMeta(output, 'property=["\']og:title["\']', `<meta property="og:title" content="${escapeHtml(metadata.ogTitle)}" />`);
+    }
+    if (metadata.canonical) {
+      output = replaceCanonical(output, `<link rel="canonical" href="${escapeHtml(metadata.canonical)}" />`);
+    }
+    if (metadata.robotsDirective) {
+      output = replaceMeta(output, 'name=["\']robots["\']', `<meta name="robots" content="${escapeHtml(metadata.robotsDirective)}" />`);
+    }
+    output = output.replace(/<script[^>]*data-seo-database-schema=["']true["'][^>]*>[\s\S]*?<\/script>/gi, "");
+    if (metadata.schemaMarkup) {
+      const schemaBody = metadata.schemaMarkup.replace(/<script[^>]*>|<\/script>/gi, "").trim();
+      output = output.replace("</head>", `    <script type="application/ld+json" data-seo-database-schema="true">${schemaBody}</script>\n  </head>`);
+    }
+    return Buffer.from(output, "utf8");
+  } catch {
+    return body;
+  }
+}
+
 async function resolveRedirect(pathname) {
   const url = `${apiOrigin}/api/redirects/resolve?path=${encodeURIComponent(pathname)}`;
   try {
@@ -124,8 +185,9 @@ const server = createServer(async (req, res) => {
     return;
   }
 
-  const body = await readFile(filePath);
   const extension = path.extname(filePath).toLowerCase();
+  const rawBody = await readFile(filePath);
+  const body = extension === ".html" ? await injectRuntimeSeo(rawBody, pathname) : rawBody;
   res.writeHead(200, {
     "Content-Type": CONTENT_TYPES[extension] || "application/octet-stream",
     "Content-Length": body.byteLength,

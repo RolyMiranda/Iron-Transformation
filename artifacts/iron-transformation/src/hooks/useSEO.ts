@@ -109,6 +109,9 @@ export function useSEO({ title, description, canonical, noindex = false, seoSlug
         : pathname.startsWith("review/") ? "review/:token"
         : pathname);
     let cancelled = false;
+    let managedSchema: HTMLScriptElement | null = document.querySelector<HTMLScriptElement>(
+      'script[data-seo-schema="managed"]',
+    );
     fetch(`${import.meta.env.BASE_URL.replace(/\/$/, "")}/api/seo/page-metadata?slug=${encodeURIComponent(inferredSlug)}`)
       .then((response) => (response.ok ? response.json() : null))
       .then((metadata: {
@@ -165,14 +168,18 @@ export function useSEO({ title, description, canonical, noindex = false, seoSlug
           managedRobots.content = metadata.robotsDirective;
         }
         if (metadata.schemaMarkup) {
-          let schema = document.querySelector<HTMLScriptElement>('script[data-seo-schema="managed"]');
+          let schema = managedSchema;
           if (!schema) {
             schema = document.createElement("script");
             schema.type = "application/ld+json";
             schema.dataset.seoSchema = "managed";
             document.head.appendChild(schema);
+            managedSchema = schema;
           }
           schema.textContent = metadata.schemaMarkup.replace(/<script[^>]*>|<\/script>/gi, "").trim();
+        } else {
+          managedSchema?.remove();
+          managedSchema = null;
         }
       })
       .catch(() => {
@@ -181,6 +188,7 @@ export function useSEO({ title, description, canonical, noindex = false, seoSlug
 
     return () => {
       cancelled = true;
+      managedSchema?.remove();
       document.title = defaultTitle;
       if (metaDesc) metaDesc.content = defaultDesc;
       if (metaRobots && noindex) metaRobots.content = "index, follow";

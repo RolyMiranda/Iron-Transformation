@@ -22,6 +22,7 @@ if (Number.isNaN(port) || port <= 0) {
 }
 
 const basePath = process.env.BASE_PATH;
+const apiOrigin = process.env.API_ORIGIN || "http://127.0.0.1:8080";
 
 if (!basePath) {
   throw new Error(
@@ -104,8 +105,6 @@ function frontendNotFoundStatusPlugin() {
 }
 
 function legacyRedirectPlugin() {
-  const apiOrigin = process.env.API_ORIGIN || "http://127.0.0.1:8080";
-
   const handleRedirects = async (req: any, res: any, next: any) => {
     if (req.method !== "GET" && req.method !== "HEAD") {
       next();
@@ -165,6 +164,81 @@ function legacyRedirectPlugin() {
   };
 }
 
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function seoSlugForRequest(requestPath: string): string {
+  const base = basePath.replace(/\/+$/, "");
+  const pathname = decodeURIComponent((requestPath || "/").split("?")[0].split("#")[0] || "/");
+  const stripped = base && base !== "/" && pathname.startsWith(base)
+    ? pathname.slice(base.length) || "/"
+    : pathname;
+  const clean = stripped.replace(/^\/+|\/+$/g, "");
+  if (!clean) return "home";
+  return clean.startsWith("review/") ? "review/:token" : clean;
+}
+
+function replaceRuntimeMeta(html: string, selector: string, tag: string): string {
+  const pattern = new RegExp(`<meta\\s+[^>]*${selector}[^>]*\\/?>`, "i");
+  return pattern.test(html) ? html.replace(pattern, tag) : html.replace("</head>", `    ${tag}\n  </head>`);
+}
+
+function replaceRuntimeLink(html: string, tag: string): string {
+  const pattern = /<link\s+[^>]*rel=["']canonical["'][^>]*\/?>/i;
+  return pattern.test(html) ? html.replace(pattern, tag) : html.replace("</head>", `    ${tag}\n  </head>`);
+}
+
+async function injectRuntimeSeo(html: string, requestPath: string): Promise<string> {
+  const slug = seoSlugForRequest(requestPath);
+  try {
+    const response = await fetch(
+      `${apiOrigin}/api/seo/page-metadata?slug=${encodeURIComponent(slug)}`,
+      { signal: AbortSignal.timeout(1_000) },
+    );
+    if (!response.ok) return html;
+    const metadata = await response.json() as {
+      metaTitle?: string | null;
+      metaDescription?: string | null;
+      ogTitle?: string | null;
+      ogDescription?: string | null;
+      canonical?: string | null;
+      robotsDirective?: string | null;
+      schemaMarkup?: string | null;
+    };
+    let output = html;
+    if (metadata.metaTitle) {
+      output = output.replace(/<title>[\s\S]*?<\/title>/i, `<title>${escapeHtml(metadata.metaTitle)}</title>`);
+    }
+    if (metadata.metaDescription) {
+      output = replaceRuntimeMeta(output, 'name=["\']description["\']', `<meta name="description" content="${escapeHtml(metadata.metaDescription)}" />`);
+      output = replaceRuntimeMeta(output, 'property=["\']og:description["\']', `<meta property="og:description" content="${escapeHtml(metadata.ogDescription || metadata.metaDescription)}" />`);
+    }
+    if (metadata.ogTitle) {
+      output = replaceRuntimeMeta(output, 'property=["\']og:title["\']', `<meta property="og:title" content="${escapeHtml(metadata.ogTitle)}" />`);
+    }
+    if (metadata.canonical) {
+      output = replaceRuntimeLink(output, `<link rel="canonical" href="${escapeHtml(metadata.canonical)}" />`);
+    }
+    if (metadata.robotsDirective) {
+      output = replaceRuntimeMeta(output, 'name=["\']robots["\']', `<meta name="robots" content="${escapeHtml(metadata.robotsDirective)}" />`);
+    }
+    output = output.replace(/<script[^>]*data-seo-database-schema=["']true["'][^>]*>[\s\S]*?<\/script>/gi, "");
+    if (metadata.schemaMarkup) {
+      const schemaBody = metadata.schemaMarkup.replace(/<script[^>]*>|<\/script>/gi, "").trim();
+      output = output.replace("</head>", `    <script type="application/ld+json" data-seo-database-schema="true">${schemaBody}</script>\n  </head>`);
+    }
+    return output;
+  } catch {
+    return html;
+  }
+}
+
 function seoHtmlPlugin() {
   let command: "build" | "serve" = "serve";
   let root = path.resolve(import.meta.dirname);
@@ -177,8 +251,9 @@ function seoHtmlPlugin() {
       root = config.root;
       outDir = config.build.outDir;
     },
-    transformIndexHtml(html: string, ctx: { path?: string; originalUrl?: string }) {
-      return renderSeoHtml(html, ctx.originalUrl || ctx.path || "/", basePath);
+    async transformIndexHtml(html: string, ctx: { path?: string; originalUrl?: string }) {
+      const requestPath = ctx.originalUrl || ctx.path || "/";
+      return injectRuntimeSeo(await renderSeoHtml(html, requestPath, basePath), requestPath);
     },
     async closeBundle() {
       if (command !== "build") return;
@@ -187,7 +262,7 @@ function seoHtmlPlugin() {
       await Promise.all(
         PRERENDER_ROUTES.filter((route) => route !== "/").map(async (route) => {
           const routeName = route.replace(/^\/+/, "");
-          const routeHtml = renderSeoHtml(builtIndex, route, basePath);
+          const routeHtml = await injectRuntimeSeo(renderSeoHtml(builtIndex, route, basePath), route);
           const routeDir = path.resolve(outDir, routeName);
           await fs.mkdir(routeDir, { recursive: true });
           await Promise.all([

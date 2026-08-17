@@ -330,14 +330,17 @@ router.get("/seo/business-profile", async (_req, res): Promise<void> => {
   });
 });
 
-async function getPublicSeoMetadata(rawSlug: string) {
-  const { entries, bySlug } = await buildSeoCatalog();
+function buildPublicSeoMetadata(
+  rawSlug: string,
+  entries: SeoCatalogEntry[],
+  bySlug: Map<string, typeof seoPagesTable.$inferSelect>,
+  settings?: SeoSettings,
+) {
   const entry = entries.find((item) => item.slug === rawSlug);
   if (!entry) {
     throw new Error("SEO page not found");
   }
 
-  const [settings] = await db.select().from(seoSettingsTable);
   const defaults = defaultSeoPayload(entry);
   const row = bySlug.get(rawSlug);
   return {
@@ -349,6 +352,14 @@ async function getPublicSeoMetadata(rawSlug: string) {
     robotsDirective: row?.robotsDirective || entry.robotsDirective || "index, follow",
     canonical: row?.canonical || defaults.canonical.replace(PUBLIC_SITE_URL, normalizeSiteUrl(settings?.siteUrl || DEFAULT_BUSINESS_PROFILE.siteUrl)),
   };
+}
+
+async function getPublicSeoMetadata(rawSlug: string) {
+  const [{ entries, bySlug }, [settings]] = await Promise.all([
+    buildSeoCatalog(),
+    db.select().from(seoSettingsTable),
+  ]);
+  return buildPublicSeoMetadata(rawSlug, entries, bySlug, settings);
 }
 
 // ── Public: metadata for the current page (no auth) ─────────────────────────
@@ -990,8 +1001,31 @@ router.get("/seo/agent/runs", adminAuth, async (_req, res): Promise<void> => {
 
 router.get("/seo/agent/recommendations", adminAuth, async (req, res): Promise<void> => {
   const rawStatus = typeof req.query.status === "string" ? req.query.status : "";
-  const rows = await db.select().from(seoRecommendationsTable).orderBy(desc(seoRecommendationsTable.createdAt)).limit(100);
-  res.json(rawStatus ? rows.filter((row) => row.status === rawStatus) : rows);
+  const [rows, catalog, [settings]] = await Promise.all([
+    db.select().from(seoRecommendationsTable).orderBy(desc(seoRecommendationsTable.createdAt)).limit(100),
+    buildSeoCatalog(),
+    db.select().from(seoSettingsTable),
+  ]);
+  const liveRows = rows.map((row) => {
+    if (
+      !row.pageSlug
+      || !row.field
+      || !AGENT_EDITABLE_FIELDS.includes(row.field as AgentEditableField)
+    ) {
+      return row;
+    }
+    try {
+      const publicMetadata = buildPublicSeoMetadata(row.pageSlug, catalog.entries, catalog.bySlug, settings);
+      const actual = publicMetadata[row.field as keyof typeof publicMetadata];
+      return {
+        ...row,
+        currentValue: typeof actual === "string" ? actual : null,
+      };
+    } catch {
+      return row;
+    }
+  });
+  res.json(rawStatus ? liveRows.filter((row) => row.status === rawStatus) : liveRows);
 });
 
 router.post("/seo/agent/run", adminAuth, async (_req, res): Promise<void> => {

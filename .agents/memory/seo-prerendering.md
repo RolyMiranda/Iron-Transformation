@@ -20,3 +20,9 @@ En desarrollo y preview, Vite conserva el fallback SPA para que React pueda pint
 **Why:** El fallback puede reescribir el status a 200 después del middleware inicial, haciendo que una página visualmente 404 parezca válida para crawlers y herramientas técnicas.
 
 **How to apply:** Al cambiar la configuración de Vite, prueba siempre una ruta válida, una ruta dinámica válida y una ruta desconocida con `Accept: text/html`; las dos primeras deben ser 200 y la última 404.
+
+Los valores SEO editados desde administración deben inyectarse también en el HTML que entrega Vite o el servidor estático en tiempo de respuesta; la hidratación de React queda como segunda capa para navegación interna.
+
+**Why:** La base de datos y `/api/seo/page-metadata` pueden tener un valor correcto mientras el HTML inicial conserva el schema y los metadatos compilados originalmente, dejando a crawlers sin la edición.
+
+**How to apply:** Resolver el slug de la URL pública, consultar la metadata guardada antes de enviar el HTML, reemplazar title/meta/canonical/robots y añadir el JSON-LD administrado; comprobar el HTML con `curl`, no solo la respuesta JSON.
