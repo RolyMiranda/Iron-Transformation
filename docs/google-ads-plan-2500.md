@@ -1,10 +1,10 @@
 # Plan de lanzamiento de Google Ads
 ## Iron Transformation · presupuesto inicial de $2,500 USD/mes
 
-**Versión:** 1.0  
+**Versión:** 1.1
 **Fecha:** 17 de agosto de 2026  
 **Objetivo principal:** generar llamadas telefónicas de personas que necesitan herrería personalizada, puertas, portones, cercas, barandales o escaleras de hierro.  
-**Mercado inicial recomendado:** Tampa Bay, con prioridad en Clearwater, Tampa y St. Petersburg; ampliar a otras zonas de Florida después de validar calidad de llamadas y capacidad operativa.
+**Mercado inicial recomendado:** todo Florida desde el primer día, con Clearwater como base de la marca y seguimiento separado por ciudad o condado para identificar dónde llegan las llamadas de mejor calidad.
 
 ---
 
@@ -59,13 +59,10 @@ La llamada debe ser el objetivo primario. El formulario de cotización será una
 - Search Partners: apagado durante los primeros 30 días.
 - Display expansion: apagado.
 - Ubicación: personas que **están físicamente en las zonas objetivo**, no personas que solo muestran interés en ellas.
-- Primera zona de validación:
-  - Clearwater.
-  - Tampa.
-  - St. Petersburg.
-  - Pinellas County.
-  - Hillsborough County.
-- Si la empresa confirma que atiende todo Florida con el mismo tiempo de respuesta, ampliar gradualmente con campañas o grupos geográficos separados.
+- Cobertura inicial: **todo el estado de Florida**.
+- Opción de ubicación: personas que están físicamente en Florida, no personas que solo muestran interés en Florida.
+- Mantener el presupuesto en las tres campañas principales y usar el reporte geográfico para comparar Clearwater, Tampa Bay, Orlando, Jacksonville, South Florida y el resto del estado.
+- No crear una campaña por ciudad desde el primer día: con $2,500/mes eso fragmentaría demasiado el presupuesto. Separar ciudades o condados solo cuando exista volumen suficiente de llamadas y datos de calidad.
 
 ### Idioma
 
@@ -553,9 +550,9 @@ Mantener el auto-tagging de Google activo para recibir GCLID. No reemplazar el G
 ### Nombres de campaña
 
 ```text
-IT_Search_BRAND_Clearwater
-IT_Search_HOME_CustomIronwork_TampaBay
-IT_Search_SERVICES_CustomIronwork_TampaBay
+IT_Search_BRAND_Florida
+IT_Search_HOME_CustomIronwork_Florida
+IT_Search_SERVICES_CustomIronwork_Florida
 ```
 
 ### Nombres de conversiones
@@ -631,7 +628,7 @@ Para Home:
 - Revisar costo por llamada.
 - Revisar qué servicio genera mejores conversaciones.
 - Cambiar a Maximize Conversions solo si el tracking es confiable.
-- Ajustar ubicación si llegan llamadas fuera de la zona operativa.
+- Ajustar ubicación si llegan llamadas fuera de Florida o de zonas que la empresa no pueda atender.
 
 ---
 
@@ -708,7 +705,7 @@ Ninguna de esas expansiones debe hacerse antes de verificar la calidad de las ll
 [ ] Añadir structured snippets
 [ ] Revisar URLs en móvil
 [ ] Probar llamadas y formularios
-[ ] Activar campañas con $82.19/día total
+[ ] Activar campañas en todo Florida con $82.19/día total
 [ ] Revisar términos de búsqueda diariamente durante la primera semana
 ```
 
@@ -716,4 +713,4 @@ Ninguna de esas expansiones debe hacerse antes de verificar la calidad de las ll
 
 ## Decisión final recomendada
 
-Comenzar con **tres campañas Search**, un presupuesto total de **$82.19 por día**, llamadas como conversión primaria y landings específicas por servicio. No ampliar canales ni abrir toda Florida de inmediato. Primero hay que confirmar que el presupuesto produce conversaciones reales con personas dentro de la zona que Iron Transformation puede atender.
+Comenzar con **tres campañas Search en todo Florida**, un presupuesto total de **$82.19 por día**, llamadas como conversión primaria y landings específicas por servicio. Mantener el estado completo activo, pero controlar el rendimiento por ciudad y condado para mover presupuesto hacia las zonas que produzcan conversaciones reales y que Iron Transformation pueda atender.
