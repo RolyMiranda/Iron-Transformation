@@ -178,7 +178,7 @@ No agregar automáticamente `commercial`, `builder`, `architect`, `designer`, `r
 - **Ubicación:** todo Florida
 - **Idioma:** English
 - **Conversión primaria:** llamadas
-- **Ad group:** `AG_BRAND_IronTransformation`
+- **Ad groups:** ver la arquitectura detallada en la sección 8.
 
 La campaña de marca debe permanecer separada de todas las campañas genéricas. Su función es proteger la búsqueda de personas que ya conocen Iron Transformation y capturar contactos de alta intención.
 
@@ -279,7 +279,7 @@ See Our Work           → /portfolio
 - **Ubicación:** todo Florida
 - **Idioma:** English
 - **Conversión primaria:** llamadas
-- **Ad group:** `AG_HOME_CustomIronwork`
+- **Ad groups:** ver la arquitectura detallada en la sección 8.
 
 Esta campaña captura búsquedas generales. Las búsquedas que mencionan claramente puertas, portones, cercas, barandas o escaleras deben migrar hacia sus campañas específicas.
 
@@ -384,7 +384,7 @@ Above the fold must include:
 - **Ubicación:** todo Florida
 - **Idioma:** English
 - **Conversión primaria:** llamadas
-- **Ad group:** `AG_DOORS_CustomIronEntryDoors`
+- **Ad groups:** ver la arquitectura detallada en la sección 8.
 
 ## 3.2 Keywords
 
@@ -487,7 +487,7 @@ La landing debe mostrar el CTA telefónico antes de la galería, explicar el pro
 - **Ubicación:** todo Florida
 - **Idioma:** English
 - **Conversión primaria:** llamadas
-- **Ad group:** `AG_GATES_DrivewayAndEntryGates`
+- **Ad groups:** ver la arquitectura detallada en la sección 8.
 
 ## 4.2 Keywords
 
@@ -590,7 +590,7 @@ La landing debe separar driveway gates, pedestrian gates y courtyard gates. El t
 - **Ubicación:** todo Florida
 - **Idioma:** English
 - **Conversión primaria:** llamadas
-- **Ad group:** `AG_RAILINGS_StairBalconyHandrails`
+- **Ad groups:** ver la arquitectura detallada en la sección 8.
 
 ## 5.2 Keywords
 
@@ -693,7 +693,7 @@ La landing debe diferenciar barandas de escaleras, balcones, porches y terrazas.
 - **Ubicación:** todo Florida
 - **Idioma:** English
 - **Conversión primaria:** llamadas
-- **Ad group:** `AG_FENCING_OrnamentalIronFence`
+- **Ad groups:** ver la arquitectura detallada en la sección 8.
 
 ## 6.2 Keywords
 
@@ -797,7 +797,7 @@ La landing debe explicar que se trata de herrería personalizada y no de una emp
 - **Ubicación:** todo Florida
 - **Idioma:** English
 - **Conversión primaria:** llamadas
-- **Ad group:** `AG_STAIRS_CustomStairRailings`
+- **Ad groups:** ver la arquitectura detallada en la sección 8.
 
 El presupuesto es menor porque esta campaña se usará inicialmente como prueba controlada. Si las llamadas son calificadas, mover presupuesto desde grupos débiles.
 
@@ -890,7 +890,758 @@ La landing debe aclarar la diferencia entre una baranda de escalera y una escale
 
 ---
 
-## 8. Guía de imágenes y promociones por campaña
+## 8. Arquitectura completa: campaña y grupos de anuncios
+
+La captura muestra la vista real de Google Ads con campañas, grupos de anuncios y anuncios pausados. El plan final debe cargarse con esta jerarquía:
+
+```text
+Campaña
+└── Grupo de anuncios
+    ├── Keywords exactas y de frase
+    ├── 1 RSA específico
+    ├── Landing del servicio
+    └── Assets y conversiones de la campaña
+```
+
+El presupuesto se define a nivel de **campaña**, no a nivel de grupo de anuncios. Los grupos comparten el presupuesto diario de su campaña.
+
+### Ajuste recomendado sobre la cuenta de la captura
+
+- La campaña combinada `Doors & Railings - Search - June 28` debe exportarse y revisarse antes de pausarla, pero no debe ser la estructura final.
+- Crear campañas independientes para `DOORS` y `RAILINGS` para que cada búsqueda llegue a su landing y anuncio correcto.
+- La campaña `PMAX - Leads Booster - Jun 24, 2025` no forma parte del lanzamiento inicial de $4,000. Mantenerla pausada durante la prueba Search para no mezclar atribución ni presupuesto.
+- Los anuncios o grupos pausados deben revisarse por términos de búsqueda, conversiones y calidad de llamadas antes de decidir si se reutiliza algún texto.
+- No duplicar keywords entre grupos de la misma campaña salvo que exista una razón de segmentación documentada.
+
+### Reglas para todos los grupos
+
+- Crear un RSA por grupo de anuncios.
+- Usar únicamente keywords exactas y de frase en la primera etapa.
+- Enviar cada grupo a la URL de su servicio.
+- Mantener el teléfono y call asset a nivel de campaña.
+- Usar las negativas globales y las negativas específicas de la campaña.
+- Revisar términos de búsqueda diariamente durante los primeros siete días.
+- Las búsquedas de otro servicio deben convertirse en negativas del grupo para evitar canibalización.
+
+---
+
+### 8.1 `IT_Search_BRAND_Florida` · $10/día
+
+#### Grupo `AG_BRAND_CORE`
+
+- **Landing:** `/`
+- **Intención:** personas que buscan directamente Iron Transformation.
+- **Exact match:**
+
+```text
+[iron transformation]
+[iron transformation florida]
+[iron transformation clearwater]
+```
+
+- **Phrase match:**
+
+```text
+"iron transformation"
+"iron transformation florida"
+"iron transformation clearwater"
+```
+
+- **RSA headlines:**
+
+```text
+Iron Transformation
+Iron Transformation Florida
+Call Iron Transformation
+Florida Ironwork Studio
+Talk With the Studio
+```
+
+- **Descriptions:**
+
+```text
+Speak directly with Iron Transformation about your Florida ironwork project.
+Call +1 813 797 2316 or begin a direct project conversation online.
+```
+
+#### Grupo `AG_BRAND_SERVICES`
+
+- **Landing:** `/`
+- **Intención:** búsquedas de marca combinadas con un servicio.
+- **Exact match:**
+
+```text
+[iron transformation doors]
+[iron transformation gates]
+[iron transformation railings]
+[iron transformation fencing]
+```
+
+- **Phrase match:**
+
+```text
+"iron transformation doors"
+"iron transformation gates"
+"iron transformation railings"
+"iron transformation fencing"
+```
+
+- **RSA headlines:**
+
+```text
+Custom Ironwork by Iron Transformation
+Iron Transformation Doors
+Iron Transformation Gates
+Iron Transformation Railings
+Call the Ironwork Studio
+```
+
+- **Descriptions:**
+
+```text
+Find the right Iron Transformation service and speak with the studio directly.
+Explore real work, then call +1 813 797 2316 about your property.
+```
+
+---
+
+### 8.2 `IT_Search_HOME_CustomIronwork_Florida` · $20/día
+
+#### Grupo `AG_HOME_CUSTOM_IRONWORK`
+
+- **Landing:** `/`
+- **Exact match:**
+
+```text
+[custom ironwork]
+[custom ironwork florida]
+[custom iron fabrication]
+```
+
+- **Phrase match:**
+
+```text
+"custom ironwork"
+"custom ironwork florida"
+"custom iron fabrication"
+```
+
+- **RSA headlines:**
+
+```text
+Custom Ironwork Florida
+Custom Iron Fabrication
+Hand-Finished Ironwork
+Built for Your Property
+Call the Florida Studio
+```
+
+- **Descriptions:**
+
+```text
+Custom gates, doors, railings, fences and stairs for Florida properties.
+Call +1 813 797 2316 to discuss the design, property and timeline.
+```
+
+#### Grupo `AG_HOME_ARCHITECTURAL_METALWORK`
+
+- **Landing:** `/`
+- **Exact match:**
+
+```text
+[architectural metalwork]
+[ornamental ironwork]
+[custom architectural iron]
+```
+
+- **Phrase match:**
+
+```text
+"architectural metalwork"
+"ornamental ironwork"
+"custom architectural iron"
+```
+
+- **RSA headlines:**
+
+```text
+Architectural Metalwork
+Ornamental Ironwork
+Designed for Your Home
+Made for Florida Homes
+Talk With the Studio
+```
+
+- **Descriptions:**
+
+```text
+Bring architectural ironwork into the details of your Florida property.
+Explore real work and start a direct conversation with the studio.
+```
+
+#### Grupo `AG_HOME_IRONWORK_NEAR_ME`
+
+- **Landing:** `/`
+- **Exact match:**
+
+```text
+[custom metalwork near me]
+[iron contractor near me]
+[custom metalwork florida]
+```
+
+- **Phrase match:**
+
+```text
+"custom metalwork near me"
+"iron contractor near me"
+"custom metalwork florida"
+```
+
+- **RSA headlines:**
+
+```text
+Custom Metalwork Near You
+Florida Ironwork Studio
+Custom Metalwork Florida
+See Our Real Work
+Call +1 813 797 2316
+```
+
+- **Descriptions:**
+
+```text
+Speak with a Florida studio about custom ironwork for your property.
+Call to confirm your service, location, design direction and timeline.
+```
+
+---
+
+### 8.3 `IT_Search_DOORS_CustomIronDoors_Florida` · $30/día
+
+#### Grupo `AG_DOORS_CUSTOM_ENTRY`
+
+- **Landing:** `/iron-doors`
+- **Exact match:**
+
+```text
+[custom iron doors]
+[custom iron entry doors]
+[custom metal entry doors]
+```
+
+- **Phrase match:**
+
+```text
+"custom iron doors"
+"custom iron entry doors"
+"custom metal entry doors"
+```
+
+- **RSA headlines:**
+
+```text
+Custom Iron Entry Doors
+Custom Iron Doors Florida
+Designed for Your Home
+Hand-Finished Iron Doors
+Call About Your Door
+```
+
+- **Descriptions:**
+
+```text
+Custom iron entry doors designed around your architecture and finished for your property.
+Call +1 813 797 2316 to discuss dimensions, design and installation.
+```
+
+#### Grupo `AG_DOORS_FRONT_DOORS`
+
+- **Landing:** `/iron-doors`
+- **Exact match:**
+
+```text
+[custom iron front doors]
+[iron front doors]
+[iron double entry doors]
+```
+
+- **Phrase match:**
+
+```text
+"custom iron front doors"
+"iron front doors"
+"iron double entry doors"
+```
+
+- **RSA headlines:**
+
+```text
+Custom Iron Front Doors
+Iron Double Entry Doors
+Make the Entrance Complete
+Stronger First Impression
+Request a Door Conversation
+```
+
+- **Descriptions:**
+
+```text
+Create a stronger first impression with a front door made for your entrance.
+Discuss the door, glass, pattern, finish and installation with the studio.
+```
+
+#### Grupo `AG_DOORS_WROUGHT_IRON`
+
+- **Landing:** `/iron-doors`
+- **Exact match:**
+
+```text
+[wrought iron entry doors]
+[wrought iron front door]
+[custom steel entry door]
+```
+
+- **Phrase match:**
+
+```text
+"wrought iron entry doors"
+"wrought iron front door"
+"custom steel entry door"
+```
+
+- **RSA headlines:**
+
+```text
+Wrought Iron Entry Doors
+Custom Steel Entry Door
+Architectural Entry Doors
+Built Around Your Address
+Talk About Your Door
+```
+
+- **Descriptions:**
+
+```text
+Explore hand-finished iron and steel entry doors for Florida homes.
+Call the studio before choosing materials, dimensions and design direction.
+```
+
+---
+
+### 8.4 `IT_Search_GATES_CustomIronGates_Florida` · $30/día
+
+#### Grupo `AG_GATES_DRIVEWAY`
+
+- **Landing:** `/gates`
+- **Exact match:**
+
+```text
+[custom driveway gates]
+[iron driveway gates]
+[driveway gate installation]
+```
+
+- **Phrase match:**
+
+```text
+"custom driveway gates"
+"iron driveway gates"
+"driveway gate installation"
+```
+
+- **RSA headlines:**
+
+```text
+Custom Driveway Gates
+Iron Driveway Gates
+Built for Your Property
+Hand-Finished Iron Gates
+Call About Your Gate
+```
+
+- **Descriptions:**
+
+```text
+Custom driveway gates designed for the architecture and access of your property.
+Call +1 813 797 2316 to discuss dimensions, access and installation.
+```
+
+#### Grupo `AG_GATES_ENTRY_COURTYARD`
+
+- **Landing:** `/gates`
+- **Exact match:**
+
+```text
+[custom entry gates]
+[iron courtyard gates]
+[custom pedestrian gates]
+```
+
+- **Phrase match:**
+
+```text
+"custom entry gates"
+"iron courtyard gates"
+"custom pedestrian gates"
+```
+
+- **RSA headlines:**
+
+```text
+Custom Entry Gates
+Iron Courtyard Gates
+Custom Pedestrian Gates
+Stronger First Impression
+Start Your Gate Project
+```
+
+- **Descriptions:**
+
+```text
+Create an entry sequence with a custom gate made for the property and landscape.
+Talk with the studio about scale, pattern, finish and installation.
+```
+
+#### Grupo `AG_GATES_WROUGHT_IRON`
+
+- **Landing:** `/gates`
+- **Exact match:**
+
+```text
+[ornamental iron gates]
+[wrought iron driveway gate]
+[iron gate contractor]
+```
+
+- **Phrase match:**
+
+```text
+"ornamental iron gates"
+"wrought iron driveway gate"
+"iron gate contractor"
+```
+
+- **RSA headlines:**
+
+```text
+Ornamental Iron Gates
+Wrought Iron Driveway Gate
+Iron Gate Design Studio
+Florida Gate Fabrication
+Request a Gate Consultation
+```
+
+- **Descriptions:**
+
+```text
+Hand-finished ornamental gates for driveways, courtyards and property entries.
+Call to discuss your location, dimensions, design and timeline.
+```
+
+---
+
+### 8.5 `IT_Search_RAILINGS_CustomIronRailings_Florida` · $20/día
+
+#### Grupo `AG_RAILINGS_STAIRS`
+
+- **Landing:** `/railings`
+- **Exact match:**
+
+```text
+[custom stair railings]
+[iron stair railings]
+[stair railing installation]
+```
+
+- **Phrase match:**
+
+```text
+"custom stair railings"
+"iron stair railings"
+"stair railing installation"
+```
+
+- **RSA headlines:**
+
+```text
+Custom Stair Railings
+Iron Stair Railings
+Hand-Finished Railings
+Measured for Your Home
+Call About Stair Railings
+```
+
+- **Descriptions:**
+
+```text
+Custom iron stair railings measured and designed for your Florida property.
+Call +1 813 797 2316 to discuss the stair, finish and installation.
+```
+
+#### Grupo `AG_RAILINGS_BALCONY_PORCH`
+
+- **Landing:** `/railings`
+- **Exact match:**
+
+```text
+[iron balcony railings]
+[iron porch railings]
+[custom exterior railings]
+```
+
+- **Phrase match:**
+
+```text
+"iron balcony railings"
+"iron porch railings"
+"custom exterior railings"
+```
+
+- **RSA headlines:**
+
+```text
+Iron Balcony Railings
+Iron Porch Railings
+Custom Exterior Railings
+Built for Your Home
+Talk About Your Railing
+```
+
+- **Descriptions:**
+
+```text
+Bring custom iron detail to balconies, porches and exterior transitions.
+Speak with the studio about dimensions, finish and architectural direction.
+```
+
+#### Grupo `AG_RAILINGS_HANDRAILS`
+
+- **Landing:** `/railings`
+- **Exact match:**
+
+```text
+[custom iron handrails]
+[iron handrails florida]
+[custom metal railings]
+```
+
+- **Phrase match:**
+
+```text
+"custom iron handrails"
+"iron handrails florida"
+"custom metal railings"
+```
+
+- **RSA headlines:**
+
+```text
+Custom Iron Handrails
+Custom Metal Railings
+Strong Detail, Safer Movement
+Florida Railing Studio
+Request a Railing Consult
+```
+
+- **Descriptions:**
+
+```text
+Custom handrails and iron railings designed around the way your property is used.
+Call the studio to discuss the project and next steps.
+```
+
+---
+
+### 8.6 `IT_Search_FENCING_CustomIronFencing_Florida` · $15/día
+
+#### Grupo `AG_FENCING_ORNAMENTAL`
+
+- **Landing:** `/fencing`
+- **Exact match:**
+
+```text
+[custom ornamental iron fence]
+[ornamental iron fencing]
+[decorative iron fencing]
+```
+
+- **Phrase match:**
+
+```text
+"custom ornamental iron fence"
+"ornamental iron fencing"
+"decorative iron fencing"
+```
+
+- **RSA headlines:**
+
+```text
+Custom Ornamental Iron Fence
+Ornamental Iron Fencing
+Boundaries With Detail
+Designed for Your Property
+Call About Iron Fencing
+```
+
+- **Descriptions:**
+
+```text
+Create an ornamental boundary designed around the architecture and landscape.
+Call +1 813 797 2316 to discuss your property and design direction.
+```
+
+#### Grupo `AG_FENCING_WROUGHT_IRON`
+
+- **Landing:** `/fencing`
+- **Exact match:**
+
+```text
+[wrought iron fence florida]
+[wrought iron fence installation]
+[custom iron fence]
+```
+
+- **Phrase match:**
+
+```text
+"wrought iron fence florida"
+"wrought iron fence installation"
+"custom iron fence"
+```
+
+- **RSA headlines:**
+
+```text
+Wrought Iron Fence Florida
+Wrought Iron Fence Installation
+Custom Iron Fence
+Hand-Finished Iron Fence
+Start Your Fence Project
+```
+
+- **Descriptions:**
+
+```text
+Custom wrought iron fencing for Florida properties and architectural boundaries.
+Speak with the studio before choosing pattern, measurements and finish.
+```
+
+#### Grupo `AG_FENCING_CONTRACTOR`
+
+- **Landing:** `/fencing`
+- **Exact match:**
+
+```text
+[iron fence contractor]
+[custom metal fence florida]
+[iron property fence]
+```
+
+- **Phrase match:**
+
+```text
+"iron fence contractor"
+"custom metal fence florida"
+"iron property fence"
+```
+
+- **RSA headlines:**
+
+```text
+Iron Fence Contractor
+Custom Metal Fence Florida
+Iron Property Fence
+Architectural Iron Fencing
+Request a Fence Consult
+```
+
+- **Descriptions:**
+
+```text
+Talk with an ironwork studio about a property fence made for the site.
+Call to discuss access, measurements, design and installation.
+```
+
+---
+
+### 8.7 `IT_Search_STAIRS_CustomIronStaircases_Florida` · $6/día
+
+#### Grupo `AG_STAIRS_RAILINGS`
+
+- **Landing:** `/stairs`
+- **Exact match:**
+
+```text
+[custom stair railings]
+[iron staircase railing]
+[iron stair railing installation]
+```
+
+- **Phrase match:**
+
+```text
+"custom stair railings"
+"iron staircase railing"
+"iron stair railing installation"
+```
+
+- **RSA headlines:**
+
+```text
+Custom Stair Railings
+Iron Staircase Railing
+Measured for Your Home
+Hand-Finished Stair Detail
+Call About Stairwork
+```
+
+- **Descriptions:**
+
+```text
+Custom iron stair railings measured for the architecture and movement of your home.
+Call +1 813 797 2316 to discuss the stair, finish and installation.
+```
+
+#### Grupo `AG_STAIRS_CUSTOM_STAIRCASES`
+
+- **Landing:** `/stairs`
+- **Exact match:**
+
+```text
+[custom iron staircases]
+[custom metal staircase]
+[custom staircase ironwork]
+```
+
+- **Phrase match:**
+
+```text
+"custom iron staircases"
+"custom metal staircase"
+"custom staircase ironwork"
+```
+
+- **RSA headlines:**
+
+```text
+Custom Iron Staircases
+Custom Metal Staircase
+Custom Staircase Ironwork
+Built Around Your Stair
+Request a Stair Consultation
+```
+
+- **Descriptions:**
+
+```text
+Architectural ironwork for staircases designed around the property and project.
+Speak with the studio before planning dimensions, finish and installation.
+```
+
+---
+
+## 10. Guía de imágenes y promociones por campaña
 
 Las campañas iniciales son **Google Search**, por lo que el elemento principal será el texto del anuncio, la landing y la llamada. Las imágenes no sustituyen el RSA; se preparan como **image assets** cuando la cuenta y el formato sean elegibles, y también se usan en las landings y en futuras campañas visuales.
 
@@ -1120,7 +1871,7 @@ Si esta campaña genera llamadas calificadas, aumentar presupuesto desde campañ
 
 ---
 
-## 9. Distribución total del presupuesto
+## 11. Distribución total del presupuesto
 
 | Campaña | Mensual | Diario aproximado | Prioridad |
 |---|---:|---:|---|
@@ -1137,7 +1888,7 @@ Los presupuestos diarios son aproximados; Google Ads puede variar el gasto diari
 
 ---
 
-## 9. Orden exacto para crear las campañas
+## 12. Orden exacto para crear las campañas
 
 ### Paso 1 · Crear conversiones
 
@@ -1194,7 +1945,7 @@ Los presupuestos diarios son aproximados; Google Ads puede variar el gasto diari
 
 ---
 
-## 10. Revisión después del lanzamiento
+## 13. Revisión después del lanzamiento
 
 ### Primeros 7 días
 
@@ -1229,7 +1980,7 @@ No pausar una campaña únicamente por CTR bajo sin revisar la intención y el v
 
 ---
 
-## 11. Resultado esperado del primer mes
+## 14. Resultado esperado del primer mes
 
 El primer mes debe producir una lectura clara de:
 
