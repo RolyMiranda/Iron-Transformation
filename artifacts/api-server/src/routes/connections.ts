@@ -4,7 +4,7 @@
  */
 import { Router, type IRouter } from "express";
 import { eq } from "drizzle-orm";
-import { db, reviewSettingsTable, systemSettingsTable } from "@workspace/db";
+import { db, systemSettingsTable } from "@workspace/db";
 import { adminAuth } from "../middleware/adminAuth";
 import { invalidateSettingsCache } from "../lib/aiProvider";
 import { getStripeCredentialsForServer } from "../lib/stripeClient";
@@ -120,12 +120,7 @@ router.patch("/connections/settings", adminAuth, async (req, res): Promise<void>
   const allowed = new Set(SETTING_DEFINITIONS.map((d) => d.key));
 
   if (body.twilio_enabled === "true") {
-    const [reviewSettings] = await db.select({ googleReviewUrl: reviewSettingsTable.googleReviewUrl }).from(reviewSettingsTable).limit(1);
     const twilio = await getTwilioStatus();
-    if (!reviewSettings?.googleReviewUrl?.trim()) {
-      res.status(400).json({ error: "Configure and save the direct Google review URL before enabling review SMS." });
-      return;
-    }
     if (!twilio.configured || !twilio.confirmed) {
       res.status(400).json({ error: "Save Twilio configuration and complete a successful SMS test before enabling SMS." });
       return;
