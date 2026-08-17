@@ -47,6 +47,7 @@ const SETTING_DEFINITIONS: Array<{
   { key: "twilio_api_key_secret",     label: "Twilio API Key Secret",      category: "twilio", isSecret: true },
   { key: "twilio_auth_token",         label: "Twilio Auth Token",           category: "twilio", isSecret: true },
   { key: "twilio_from_number",       label: "Twilio From Number",          category: "twilio", isSecret: false },
+  { key: "twilio_messaging_service_sid", label: "Twilio Messaging Service SID", category: "twilio", isSecret: false },
   { key: "twilio_notification_phone", label: "Admin notification phone",   category: "twilio", isSecret: false },
   { key: "sms_quiet_hours_enabled",  label: "Enable SMS quiet hours",      category: "twilio", isSecret: false },
   { key: "sms_quiet_hours_start",   label: "SMS quiet hours start",       category: "twilio", isSecret: false },
@@ -174,6 +175,7 @@ router.patch("/connections/settings", adminAuth, async (req, res): Promise<void>
   if (updates.some(({ key }) => [
     "twilio_direct_api", "twilio_account_sid", "twilio_api_key_sid",
     "twilio_api_key_secret", "twilio_auth_token", "twilio_from_number",
+    "twilio_messaging_service_sid",
   ].includes(key))) {
     const [confirmed] = await db.select().from(systemSettingsTable).where(eq(systemSettingsTable.key, "twilio_confirmed_at"));
     if (confirmed) {

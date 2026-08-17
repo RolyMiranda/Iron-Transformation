@@ -51,6 +51,7 @@ interface StatusResp {
     authTokenConfigured: boolean;
     confirmed: boolean;
     fromNumber: string | null;
+    messagingServiceSid: string | null;
   };
 }
 
@@ -959,6 +960,18 @@ export default function AdminConnections() {
               </select>
             </label>
             <label className="space-y-2 text-xs uppercase tracking-widest font-bold">
+              Messaging Service SID
+              <input
+                value={getDisplayValue("twilio_messaging_service_sid") || ""}
+                onChange={(event) => setEdit("twilio_messaging_service_sid", event.target.value)}
+                placeholder="MG… (opcional si usas From Number)"
+                className="w-full h-10 px-3 bg-secondary border border-border font-normal tracking-normal"
+              />
+              <span className="block text-[11px] normal-case tracking-normal font-normal text-muted-foreground">
+                Si lo configuras, Twilio usará el pool y las reglas del Messaging Service.
+              </span>
+            </label>
+            <label className="space-y-2 text-xs uppercase tracking-widest font-bold">
               Número remitente (E.164)
               <input
                 value={getDisplayValue("twilio_from_number") || ""}
@@ -1020,22 +1033,27 @@ export default function AdminConnections() {
             ))}
           </div>
           {(edits.twilio_direct_api ?? (status?.twilio.mode === "direct" ? "true" : "false")) === "true" && (
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 border-t border-border pt-5">
-              {[
-                ["twilio_account_sid", "Account SID"],
-                ["twilio_api_key_sid", "API Key SID"],
-                ["twilio_api_key_secret", "API Key Secret"],
-              ].map(([key, label]) => (
-                <div key={key}>
-                  <label className="text-xs uppercase tracking-widest font-bold block mb-2">{label}</label>
-                  <SecretInput
-                    value={getDisplayValue(key)}
-                    onChange={(value) => setEdit(key, value)}
-                    placeholder="dejar vacío para conservar"
-                  />
-                </div>
-              ))}
-            </div>
+            <>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4 border-t border-border pt-5">
+                {[
+                  ["twilio_account_sid", "Account SID"],
+                  ["twilio_api_key_sid", "API Key SID"],
+                  ["twilio_api_key_secret", "API Key Secret"],
+                ].map(([key, label]) => (
+                  <div key={key}>
+                    <label className="text-xs uppercase tracking-widest font-bold block mb-2">{label}</label>
+                    <SecretInput
+                      value={getDisplayValue(key)}
+                      onChange={(value) => setEdit(key, value)}
+                      placeholder="dejar vacío para conservar"
+                    />
+                  </div>
+                ))}
+              </div>
+              <p className="mt-3 text-xs text-muted-foreground">
+                También puedes usar el método que muestra Twilio en su cURL: Account SID + Auth Token. En ese caso deja vacíos los campos de API Key.
+              </p>
+            </>
           )}
           <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5 border-t border-border pt-5">
             <div>
@@ -1062,6 +1080,7 @@ export default function AdminConnections() {
               onClick={() => saveSection([
                 "twilio_enabled", "twilio_direct_api", "twilio_from_number",
                 "twilio_account_sid", "twilio_api_key_sid", "twilio_api_key_secret", "twilio_auth_token",
+                "twilio_messaging_service_sid",
                 "twilio_notification_phone", "sms_quiet_hours_enabled", "sms_quiet_hours_start",
                 "sms_quiet_hours_end", "sms_max_per_phone_per_day", "sms_max_attempts",
               ], "twilio")}

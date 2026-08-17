@@ -198,27 +198,30 @@ export async function getTwilioStatus() {
   const apiKeySid = await getConfiguredValue("TWILIO_API_KEY_SID");
   const apiKeySecret = await getConfiguredValue("TWILIO_API_KEY_SECRET");
   const fromNumber = await getConfiguredValue("TWILIO_FROM_NUMBER");
+  const messagingServiceSid = await getConfiguredValue("TWILIO_MESSAGING_SERVICE_SID");
   const authToken = await getTwilioAuthToken();
   const confirmedAt = await getConfiguredValue("TWILIO_CONFIRMED_AT");
   const directApiValue = await getConfiguredValue("TWILIO_DIRECT_API");
   const connectorConfigured = !directApiValue || directApiValue !== "true";
   const credentialsConfigured = connectorConfigured
     ? true
-    : Boolean(accountSid && apiKeySid && apiKeySecret);
+    : Boolean((accountSid && apiKeySid && apiKeySecret) || (accountSid && authToken));
+  const senderConfigured = Boolean(fromNumber || messagingServiceSid);
   return {
     enabled,
     mode: directApiValue === "true" ? "direct" : "replit_connector",
     credentialsConfigured,
-    senderConfigured: Boolean(fromNumber),
+    senderConfigured,
     authTokenConfigured: Boolean(authToken),
     confirmed: Boolean(confirmedAt),
     // Keep the integration visibly "not ready" until a sender is configured.
     // The connector may be installed while Twilio itself is still unconfigured.
-    configured: credentialsConfigured && Boolean(fromNumber) && Boolean(authToken),
+    configured: credentialsConfigured && senderConfigured && Boolean(authToken),
     accountSidConfigured: Boolean(accountSid),
     apiKeySidConfigured: Boolean(apiKeySid),
     apiKeySecretConfigured: Boolean(apiKeySecret),
     fromNumber: fromNumber ? `${fromNumber.slice(0, 3)}••••${fromNumber.slice(-2)}` : null,
+    messagingServiceSid: messagingServiceSid ?? null,
   };
 }
 
@@ -253,11 +256,14 @@ async function twilioRequest(
   const accountSid = await getConfiguredValue("TWILIO_ACCOUNT_SID");
   const apiKeySid = await getConfiguredValue("TWILIO_API_KEY_SID");
   const apiKeySecret = await getConfiguredValue("TWILIO_API_KEY_SECRET");
+  const authToken = await getTwilioAuthToken();
   const useDirectCredentials = (await getConfiguredValue("TWILIO_DIRECT_API")) === "true";
-  const hasDirectCredentials = useDirectCredentials && Boolean(accountSid || apiKeySid || apiKeySecret);
+  const hasApiKeyCredentials = Boolean(accountSid && apiKeySid && apiKeySecret);
+  const hasAuthTokenCredentials = Boolean(accountSid && authToken);
+  const hasDirectCredentials = useDirectCredentials && (hasApiKeyCredentials || hasAuthTokenCredentials);
 
-  if (useDirectCredentials && (!accountSid || !apiKeySid || !apiKeySecret)) {
-    throw new Error("Twilio direct credentials are incomplete. Set Account SID, API Key SID, and API Key Secret.");
+  if (useDirectCredentials && !hasDirectCredentials) {
+    throw new Error("Twilio direct credentials are incomplete. Set Account SID plus either API Key SID/API Key Secret or Auth Token.");
   }
 
   const response = hasDirectCredentials
@@ -265,7 +271,7 @@ async function twilioRequest(
         method: options?.method || "GET",
         headers: {
           ...(options?.body ? { "Content-Type": "application/x-www-form-urlencoded" } : {}),
-          Authorization: `Basic ${Buffer.from(`${apiKeySid}:${apiKeySecret}`).toString("base64")}`,
+          Authorization: `Basic ${Buffer.from(`${hasApiKeyCredentials ? apiKeySid : accountSid}:${hasApiKeyCredentials ? apiKeySecret : authToken}`).toString("base64")}`,
         },
         body: options?.body,
       })
@@ -289,7 +295,7 @@ async function twilioRequest(
   return payload;
 }
 
-async function getTwilioAccountAndSender(): Promise<{ accountSid: string; from: string }> {
+async function getTwilioAccountAndSender(): Promise<{ accountSid: string; from: string | null; messagingServiceSid: string | null }> {
   const configuredAccountSid = (await getConfiguredValue("TWILIO_DIRECT_API")) === "true"
     ? await getConfiguredValue("TWILIO_ACCOUNT_SID")
     : undefined;
@@ -302,8 +308,11 @@ async function getTwilioAccountAndSender(): Promise<{ accountSid: string; from: 
   })();
   if (!accountSid) throw new Error("Twilio account is connected but no account SID was returned");
 
+  const messagingServiceSid = await getConfiguredValue("TWILIO_MESSAGING_SERVICE_SID");
+  if (messagingServiceSid) return { accountSid, from: null, messagingServiceSid };
+
   const configuredFrom = await getConfiguredValue("TWILIO_FROM_NUMBER");
-  if (configuredFrom) return { accountSid, from: normalizePhone(configuredFrom) };
+  if (configuredFrom) return { accountSid, from: normalizePhone(configuredFrom), messagingServiceSid: null };
 
   const phoneNumbers = await twilioRequest(`/2010-04-01/Accounts/${accountSid}/IncomingPhoneNumbers.json?PageSize=20`);
   const firstNumber = Array.isArray(phoneNumbers.incoming_phone_numbers)
@@ -313,7 +322,7 @@ async function getTwilioAccountAndSender(): Promise<{ accountSid: string; from: 
   if (!from) {
     throw new Error("Twilio has no SMS-capable sender. Add a Twilio phone number or set TWILIO_FROM_NUMBER.");
   }
-  return { accountSid, from };
+  return { accountSid, from, messagingServiceSid: null };
 }
 
 export async function sendSms(
@@ -409,14 +418,16 @@ export async function sendSms(
   }
 
   try {
-    const { accountSid, from } = await getTwilioAccountAndSender();
+    const { accountSid, from, messagingServiceSid } = await getTwilioAccountAndSender();
     const payload = new URLSearchParams({
       To: to,
-      From: from,
       Body: body.trim(),
       StatusCallback: `${getPublicSiteUrl()}/api/twilio/status`,
       StatusCallbackMethod: "POST",
     });
+    if (messagingServiceSid) payload.set("MessagingServiceSid", messagingServiceSid);
+    else if (from) payload.set("From", from);
+    else throw new Error("Twilio requires a Messaging Service SID or an SMS-capable From number.");
     const message = await twilioRequest(`/2010-04-01/Accounts/${accountSid}/Messages.json`, {
       method: "POST",
       body: payload,
@@ -425,7 +436,7 @@ export async function sendSms(
     if (messageRow) {
       await db.update(smsMessagesTable).set({
         messageSid,
-        fromPhone: from,
+        fromPhone: from ?? messagingServiceSid,
         status: "sent",
         sentAt: new Date(),
         error: null,
@@ -436,7 +447,7 @@ export async function sendSms(
       ok: true,
       messageSid,
       to,
-      from,
+      from: from ?? messagingServiceSid ?? "",
       status: "sent",
     };
   } catch (error) {
