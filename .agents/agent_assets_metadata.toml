@@ -69,3 +69,10 @@ uri = "file://docs/google-ads-campaign-build-sheets-florida.md"
 type = "text"
 title = "Descargar · Google Ads fichas por campaña · Florida"
 description = "Documento operativo completo con las 7 campañas, presupuestos, keywords, negativas, anuncios, landings, extensiones, conversiones y checklist de configuración."
+
+[[outputs]]
+id = "nnCfAFpaRuIQnBU1rHkJD"
+uri = "file://docs/google-ads-final-florida-4000.pdf"
+type = "pdf"
+title = "Descargar PDF actualizado · Presupuesto diario por campaña"
+description = "Versión final con presupuesto mensual de $4,000, presupuesto diario propuesto para cada campaña y total de $131.49/día."

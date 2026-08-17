@@ -1,7 +1,7 @@
 # Google Ads · fichas de construcción por campaña
-## Iron Transformation · Florida completa · presupuesto de $2,500 USD/mes
+## Iron Transformation · Florida completa · presupuesto de $4,000 USD/mes
 
-**Versión:** 1.0  
+**Versión:** 2.0
 **Fecha:** 17 de agosto de 2026  
 **Objetivo:** crear campañas Search independientes para marca, Home y cada servicio principal, con llamadas telefónicas como conversión primaria.
 
@@ -23,8 +23,8 @@ Este documento es la guía operativa para crear las campañas directamente en Go
 - **Display expansion:** apagado
 - **Ubicación:** Florida
 - **Opción de ubicación:** personas que están físicamente en las ubicaciones objetivo
-- **Presupuesto total:** $2,500/mes
-- **Presupuesto diario total aproximado:** $82.19
+- **Presupuesto total:** $4,000/mes
+- **Presupuesto diario total aproximado:** $131.49
 
 ### Horario de contacto
 
@@ -33,6 +33,21 @@ Este documento es la guía operativa para crear las campañas directamente en Go
 - Sunday: sin anuncios de llamada al inicio
 
 Los anuncios pueden mantenerse activos fuera del horario si se desea recibir formularios, pero la extensión de llamada debe respetar el horario en el que alguien puede contestar.
+
+### Resumen del presupuesto diario propuesto
+
+| Campaña | Presupuesto mensual | Presupuesto diario propuesto |
+|---|---:|---:|
+| Brand | $300 | **$9.86/día** |
+| Home | $700 | **$23.01/día** |
+| Custom Iron Doors | $900 | **$29.59/día** |
+| Custom Iron Gates | $900 | **$29.59/día** |
+| Custom Iron Railings | $600 | **$19.72/día** |
+| Custom Iron Fencing | $400 | **$13.15/día** |
+| Custom Iron Staircases | $200 | **$6.58/día** |
+| **Total** | **$4,000** | **$131.49/día** |
+
+Los importes diarios son una propuesta de control. Google Ads puede gastar más o menos en un día concreto, pero el presupuesto mensual debe mantenerse dentro del límite definido. El cálculo usa un promedio aproximado de 30.42 días por mes.
 
 ### Configuración de puja
 
@@ -157,8 +172,8 @@ No agregar automáticamente `commercial`, `builder`, `architect`, `designer`, `r
 - **Campaign name:** `IT_Search_BRAND_Florida`
 - **Tipo:** Search
 - **Objetivo:** Leads
-- **Presupuesto mensual:** $250
-- **Presupuesto diario:** aproximadamente $8.22
+- **Presupuesto mensual:** $300
+- **Presupuesto diario propuesto:** **$9.86/día**
 - **Landing:** `/`
 - **Ubicación:** todo Florida
 - **Idioma:** English
@@ -258,8 +273,8 @@ See Our Work           → /portfolio
 - **Campaign name:** `IT_Search_HOME_CustomIronwork_Florida`
 - **Tipo:** Search
 - **Objetivo:** Leads
-- **Presupuesto mensual:** $500
-- **Presupuesto diario:** aproximadamente $16.45
+- **Presupuesto mensual:** $700
+- **Presupuesto diario propuesto:** **$23.01/día**
 - **Landing:** `/`
 - **Ubicación:** todo Florida
 - **Idioma:** English
@@ -363,8 +378,8 @@ Above the fold must include:
 - **Campaign name:** `IT_Search_DOORS_CustomIronDoors_Florida`
 - **Tipo:** Search
 - **Objetivo:** Leads
-- **Presupuesto mensual:** $500
-- **Presupuesto diario:** aproximadamente $16.45
+- **Presupuesto mensual:** $900
+- **Presupuesto diario propuesto:** **$29.59/día**
 - **Landing:** `/iron-doors`
 - **Ubicación:** todo Florida
 - **Idioma:** English
@@ -466,8 +481,8 @@ La landing debe mostrar el CTA telefónico antes de la galería, explicar el pro
 - **Campaign name:** `IT_Search_GATES_CustomIronGates_Florida`
 - **Tipo:** Search
 - **Objetivo:** Leads
-- **Presupuesto mensual:** $500
-- **Presupuesto diario:** aproximadamente $16.45
+- **Presupuesto mensual:** $900
+- **Presupuesto diario propuesto:** **$29.59/día**
 - **Landing:** `/gates`
 - **Ubicación:** todo Florida
 - **Idioma:** English
@@ -569,8 +584,8 @@ La landing debe separar driveway gates, pedestrian gates y courtyard gates. El t
 - **Campaign name:** `IT_Search_RAILINGS_CustomIronRailings_Florida`
 - **Tipo:** Search
 - **Objetivo:** Leads
-- **Presupuesto mensual:** $375
-- **Presupuesto diario:** aproximadamente $12.34
+- **Presupuesto mensual:** $600
+- **Presupuesto diario propuesto:** **$19.72/día**
 - **Landing:** `/railings`
 - **Ubicación:** todo Florida
 - **Idioma:** English
@@ -672,8 +687,8 @@ La landing debe diferenciar barandas de escaleras, balcones, porches y terrazas.
 - **Campaign name:** `IT_Search_FENCING_CustomIronFencing_Florida`
 - **Tipo:** Search
 - **Objetivo:** Leads
-- **Presupuesto mensual:** $250
-- **Presupuesto diario:** aproximadamente $8.22
+- **Presupuesto mensual:** $400
+- **Presupuesto diario propuesto:** **$13.15/día**
 - **Landing:** `/fencing`
 - **Ubicación:** todo Florida
 - **Idioma:** English
@@ -776,8 +791,8 @@ La landing debe explicar que se trata de herrería personalizada y no de una emp
 - **Campaign name:** `IT_Search_STAIRS_CustomIronStaircases_Florida`
 - **Tipo:** Search
 - **Objetivo:** Leads
-- **Presupuesto mensual:** $125
-- **Presupuesto diario:** aproximadamente $4.11
+- **Presupuesto mensual:** $200
+- **Presupuesto diario propuesto:** **$6.58/día**
 - **Landing:** `/stairs`
 - **Ubicación:** todo Florida
 - **Idioma:** English
@@ -875,18 +890,248 @@ La landing debe aclarar la diferencia entre una baranda de escalera y una escale
 
 ---
 
-## 8. Distribución total del presupuesto
+## 8. Guía de imágenes y promociones por campaña
+
+Las campañas iniciales son **Google Search**, por lo que el elemento principal será el texto del anuncio, la landing y la llamada. Las imágenes no sustituyen el RSA; se preparan como **image assets** cuando la cuenta y el formato sean elegibles, y también se usan en las landings y en futuras campañas visuales.
+
+### Reglas visuales comunes
+
+- Crear como mínimo tres fotos reales por campaña: una vista amplia, una vista de contexto y un detalle de acabado.
+- Preparar cada foto en formato landscape 1.91:1, recomendado 1200 × 628, y square 1:1, recomendado 1200 × 1200.
+- Usar fotografías reales de instalaciones aprobadas por Iron Transformation.
+- No usar renders como si fueran proyectos terminados.
+- No agregar texto promocional, precios, estrellas, sellos o claims sobre la foto.
+- No usar imágenes de stock que parezcan instalaciones propias.
+- Mostrar el hierro dentro de una propiedad real para que el usuario entienda escala, ubicación y resultado.
+- Exportar JPG o PNG optimizado; mantener cada archivo por debajo de 5 MB.
+- Usar nombres de archivo claros, por ejemplo `doors-florida-entry-wide.jpg`.
+
+### Política de promociones
+
+No hay que publicar un descuento o una consulta gratuita hasta que el negocio confirme que puede cumplirlo en todo Florida. Para el lanzamiento se recomienda vender el valor de la conversación directa y usar un CTA específico de cada servicio, sin inventar una oferta.
+
+Si el negocio aprueba una promoción real, usar la misma condición en el anuncio, landing, llamada y seguimiento. No usar “free estimate”, “50% off”, “lowest price”, “same day” o “guaranteed” sin una política operativa verificable.
+
+---
+
+### Campaña Brand · qué debe comunicar
+
+**Función:** capturar a personas que ya buscan Iron Transformation y llevarlas rápidamente a una llamada. No debe competir por precio ni explicar todo el catálogo.
+
+#### Imágenes a crear
+
+1. **Brand hero:** instalación residencial terminada donde se vea claramente la calidad general del trabajo.
+2. **Craft detail:** primer plano de unión, acabado, textura o detalle artesanal real.
+3. **Studio / process:** imagen real del estudio, fabricación o preparación de una pieza, sin mostrar información privada.
+
+Nombres sugeridos:
+
+```text
+brand-florida-installation-wide.jpg
+brand-hand-finished-detail-square.jpg
+brand-studio-process-wide.jpg
+```
+
+#### Mensaje promocional recomendado
+
+- Principal: `Talk With the Iron Transformation Studio`
+- Alternativa: `Explore Real Florida Ironwork`
+- No usar descuento en Brand: quien busca la marca ya tiene intención y un descuento puede reducir valor percibido.
+- Oferta opcional, solo con aprobación: `Priority project conversation` para solicitudes que incluyan fotos y medidas iniciales.
+
+---
+
+### Campaña Home · qué debe comunicar
+
+**Función:** explicar en segundos qué fabrica la empresa y ayudar al visitante a elegir entre puertas, portones, cercas, barandas y escaleras.
+
+#### Imágenes a crear
+
+1. **Home overview:** vista arquitectónica amplia con una instalación de hierro visible, sin saturar la escena.
+2. **Service range:** una instalación donde se entienda el tipo de trabajo, sin crear un collage artificial.
+3. **Material detail:** detalle de acabado que transmita fabricación personalizada.
+
+Nombres sugeridos:
+
+```text
+home-custom-ironwork-florida-wide.jpg
+home-architectural-installation-square.jpg
+home-ironwork-finish-detail-wide.jpg
+```
+
+#### Mensaje promocional recomendado
+
+- Principal: `Start With a Direct Project Conversation`
+- Alternativa: `Tell Us About Your Property`
+- No ofrecer una cotización gratuita hasta confirmar que la operación la utiliza realmente.
+- Oferta opcional, solo con aprobación: `Initial design direction review` para proyectos con una dirección clara de servicio.
+
+La Home debe mostrar el teléfono antes de la galería y tener un botón de llamada visible en móvil.
+
+---
+
+### Campaña Custom Iron Doors · qué debe comunicar
+
+**Función:** convertir búsquedas de puertas de entrada en llamadas de alta intención.
+
+#### Imágenes a crear
+
+1. **Entry door hero:** puerta instalada en la fachada completa, mostrando escala y relación con la arquitectura.
+2. **Door detail:** primer plano de patrón, vidrio, bisagras, manija o acabado real.
+3. **Arrival experience:** vista desde el exterior hacia la entrada para comunicar la primera impresión.
+
+Nombres sugeridos:
+
+```text
+doors-custom-entry-florida-wide.jpg
+doors-forged-detail-square.jpg
+doors-home-arrival-wide.jpg
+```
+
+#### Mensaje promocional recomendado
+
+- Principal: `Schedule a Door Design Conversation`
+- Alternativa: `Discuss Your Entry With the Studio`
+- CTA telefónico: `Call to Discuss Your Door`
+- Oferta opcional, solo con aprobación: `Entry door design review` antes de cotizar.
+- No publicar precio de entrada: el costo depende de medidas, patrón, vidrio, acabado e instalación.
+
+La imagen principal no debe ser únicamente un close-up; el usuario debe reconocer que es una puerta real instalada.
+
+---
+
+### Campaña Custom Iron Gates · qué debe comunicar
+
+**Función:** captar proyectos de driveway gates, entry gates y courtyard gates.
+
+#### Imágenes a crear
+
+1. **Driveway gate:** portón instalado en el acceso de un vehículo, visto con suficiente contexto.
+2. **Pedestrian / courtyard gate:** portón peatonal o de patio que muestre escala humana y relación con el paisaje.
+3. **Gate detail:** detalle de patrón, marco, bisagras, cierre o acabado.
+
+Nombres sugeridos:
+
+```text
+gates-custom-driveway-florida-wide.jpg
+gates-courtyard-entry-square.jpg
+gates-hand-finished-detail-wide.jpg
+```
+
+#### Mensaje promocional recomendado
+
+- Principal: `Schedule a Gate Design Conversation`
+- Alternativa: `Talk About Your Entry or Driveway`
+- CTA telefónico: `Call About Your Gate Project`
+- Oferta opcional, solo con aprobación: `Gate access and design review`.
+- Si existen restricciones de automatización, no prometer motor, control de acceso o instalación eléctrica en el anuncio.
+
+Mostrar el portón dentro de la propiedad, no recortado contra un fondo neutro, para que se entienda su tamaño y función.
+
+---
+
+### Campaña Custom Iron Railings / Barandas · qué debe comunicar
+
+**Función:** captar barandas de escaleras, balcones, porches, terrazas y handrails personalizados.
+
+#### Imágenes a crear
+
+1. **Stair railing wide:** escalera completa con la baranda visible y suficiente contexto.
+2. **Balcony / porch railing:** instalación exterior que muestre línea, proporción y relación con la fachada.
+3. **Handrail detail:** detalle de agarre, unión, curva, patrón o acabado.
+
+Nombres sugeridos:
+
+```text
+railings-custom-stair-florida-wide.jpg
+railings-balcony-porch-square.jpg
+railings-handrail-detail-wide.jpg
+```
+
+#### Mensaje promocional recomendado
+
+- Principal: `Schedule a Railing Project Review`
+- Alternativa: `Discuss Your Stair or Balcony`
+- CTA telefónico: `Call About Custom Railings`
+- Oferta opcional, solo con aprobación: `Railing measurement and design review`.
+- No afirmar “code compliant” o “safer” como garantía sin revisión técnica del proyecto.
+
+Separar visualmente escaleras interiores, balcones y barandas exteriores. No utilizar una foto de portón para esta campaña.
+
+---
+
+### Campaña Custom Iron Fencing / Cercas · qué debe comunicar
+
+**Función:** captar cercas ornamentales y límites arquitectónicos personalizados, no búsquedas de cercas económicas o chain-link.
+
+#### Imágenes a crear
+
+1. **Property boundary:** vista larga de una cerca instalada siguiendo la propiedad.
+2. **Fence and landscape:** cerca integrada con jardín, fachada o acceso.
+3. **Post and finish detail:** detalle de poste, unión, patrón y acabado.
+
+Nombres sugeridos:
+
+```text
+fencing-ornamental-property-wide.jpg
+fencing-landscape-boundary-square.jpg
+fencing-iron-post-detail-wide.jpg
+```
+
+#### Mensaje promocional recomendado
+
+- Principal: `Schedule a Fence Design Conversation`
+- Alternativa: `Discuss Your Property Boundary`
+- CTA telefónico: `Call About Custom Iron Fencing`
+- Oferta opcional, solo con aprobación: `Property boundary design review`.
+- No prometer seguridad total, privacidad total o cumplimiento de HOA sin revisar el proyecto.
+
+La imagen debe mostrar una cerca arquitectónica de hierro. Evitar fotos que parezcan chain-link, vinyl, madera o cercas temporales.
+
+---
+
+### Campaña Custom Iron Staircases / Escaleras · qué debe comunicar
+
+**Función:** probar y desarrollar demanda para escaleras y stair railings personalizados, con el presupuesto más pequeño al inicio.
+
+#### Imágenes a crear
+
+1. **Staircase wide:** escalera completa con el hierro como elemento arquitectónico principal.
+2. **Interior / exterior stair context:** vista que permita entender dónde está instalada.
+3. **Stair junction detail:** detalle de unión, curva, transición o acabado.
+
+Nombres sugeridos:
+
+```text
+stairs-custom-iron-florida-wide.jpg
+stairs-interior-architectural-square.jpg
+stairs-railing-junction-detail-wide.jpg
+```
+
+#### Mensaje promocional recomendado
+
+- Principal: `Schedule a Stair Project Review`
+- Alternativa: `Talk About Your Stair Railing`
+- CTA telefónico: `Call About Custom Stairwork`
+- Oferta opcional, solo con aprobación: `Stair railing design review`.
+- No llamar “custom staircase” a un proyecto que solo incluye baranda.
+
+Si esta campaña genera llamadas calificadas, aumentar presupuesto desde campañas con menor calidad, no desde Brand.
+
+---
+
+## 9. Distribución total del presupuesto
 
 | Campaña | Mensual | Diario aproximado | Prioridad |
 |---|---:|---:|---|
-| Brand | $250 | $8.22 | Protección de marca |
-| Home | $500 | $16.45 | Búsqueda general |
-| Doors | $500 | $16.45 | Servicio prioritario |
-| Gates | $500 | $16.45 | Servicio prioritario |
-| Railings | $375 | $12.34 | Servicio prioritario |
-| Fencing | $250 | $8.22 | Servicio específico |
-| Stairs | $125 | $4.11 | Prueba controlada |
-| **Total** | **$2,500** | **$82.19** |  |
+| Brand | $300 | $9.86 | Protección de marca |
+| Home | $700 | $23.01 | Búsqueda general |
+| Doors | $900 | $29.59 | Servicio prioritario |
+| Gates | $900 | $29.59 | Servicio prioritario |
+| Railings | $600 | $19.72 | Servicio prioritario |
+| Fencing | $400 | $13.15 | Servicio específico |
+| Stairs | $200 | $6.58 | Prueba controlada |
+| **Total** | **$4,000** | **$131.49** |  |
 
 Los presupuestos diarios son aproximados; Google Ads puede variar el gasto diario mientras respete el límite mensual promedio. El presupuesto de cada campaña debe revisarse en función de llamadas calificadas, no de clics baratos.
 
