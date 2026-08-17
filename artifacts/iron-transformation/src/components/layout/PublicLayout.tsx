@@ -163,7 +163,7 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
     const validAnalyticsId = analyticsId && /^G-[A-Z0-9]+$/i.test(analyticsId);
     const validGoogleAdsId = googleAdsId && /^AW-\d+$/i.test(googleAdsId);
     if (analyticsConsent !== true || (!validAnalyticsId && !validGoogleAdsId)) {
-      return;
+      if (!validAnalyticsId && !validGoogleAdsId) return;
     }
 
     const analyticsWindow = window as Window & {
@@ -174,9 +174,24 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
     analyticsWindow.gtag = (...args: unknown[]) => {
       analyticsWindow.dataLayer?.push(args);
     };
+    analyticsWindow.gtag("consent", "default", {
+      ad_storage: "denied",
+      analytics_storage: "denied",
+      ad_user_data: "denied",
+      ad_personalization: "denied",
+      wait_for_update: 500,
+    });
     analyticsWindow.gtag("js", new Date());
     if (validAnalyticsId) analyticsWindow.gtag("config", analyticsId);
     if (validGoogleAdsId) analyticsWindow.gtag("config", googleAdsId);
+    if (analyticsConsent === true) {
+      analyticsWindow.gtag("consent", "update", {
+        ad_storage: "granted",
+        analytics_storage: "granted",
+        ad_user_data: "granted",
+        ad_personalization: "granted",
+      });
+    }
 
     const script = document.createElement("script");
     script.async = true;
