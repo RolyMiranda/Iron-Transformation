@@ -36,6 +36,8 @@ type Overview = {
     domainMessage: string;
     fromAddress: string | null;
     host: string | null;
+    businessAddress: string | null;
+    siteUrl: string | null;
   };
 };
 
@@ -123,8 +125,8 @@ export default function AdminEmailMarketing() {
          fromAddress: invalidResendSender ? RESEND_SENDER : (byKey.email_from_address || current.fromAddress),
         replyTo: byKey.email_reply_to || current.replyTo,
          domain: invalidResendSender ? RESEND_DOMAIN : (byKey.email_domain || current.domain),
-        businessAddress: byKey.email_business_address || current.businessAddress,
-        siteUrl: byKey.email_site_url || current.siteUrl,
+         businessAddress: byKey.email_business_address || overview.email.businessAddress || current.businessAddress,
+         siteUrl: byKey.email_site_url || overview.email.siteUrl || current.siteUrl,
       }));
     }
     catch (error) { toast({ title: "No se pudo cargar el marketing por correo", description: error instanceof Error ? error.message : "Inténtalo de nuevo.", variant: "destructive" }); }
@@ -358,8 +360,9 @@ export default function AdminEmailMarketing() {
         <div className="text-sm"><p className="font-bold">Envío con consentimiento</p><p className="text-muted-foreground mt-1">Los contactos comerciales importados aparecen como “Desconocido” y no pueden recibir campañas. El servidor solo envía a contactos marcados explícitamente como “Suscrito”. Cada correo comercial debe incluir una identidad clara, la dirección comercial y una opción para darse de baja antes de activarse.</p></div>
       </section>
 
-         <section className="bg-card border border-border p-6 space-y-5">
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between"><div><h2 className="font-bold uppercase tracking-widest text-sm">Configuración del proveedor de correo</h2><p className="text-sm text-muted-foreground mt-1">{smtp.provider === "resend" ? "Resend está conectado mediante Replit. Esta pantalla consulta en vivo el estado del dominio en la cuenta conectada de Resend; la prueba de envío es un paso separado." : "GoDaddy Professional Email suele usar smtpout.secureserver.net. Confirma el servidor exacto en tu plan de GoDaddy."}</p></div><div className="flex items-center gap-3 shrink-0"><span className={`text-xs uppercase tracking-widest font-bold ${smtp.provider === "resend" && data.email.domainStatus === "verified" ? "text-green-600" : "text-amber-600"}`}>{smtp.provider === "resend" ? resendDomainLabel : (data.email.confirmed ? "Verificado" : "Se requiere una prueba")}</span>{smtp.provider === "resend" && <Button type="button" variant="outline" onClick={() => void checkResendStatus()} disabled={checkingResend} className="rounded-none uppercase tracking-widest text-[10px] font-bold gap-2"><RefreshCw className={`w-3 h-3 ${checkingResend ? "animate-spin" : ""}`} />{checkingResend ? "Consultando…" : "Consultar estado"}</Button>}</div></div>
+           <section className="bg-card border border-border p-6 space-y-5">
+           <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between"><div><h2 className="font-bold uppercase tracking-widest text-sm">Configuración del proveedor de correo</h2><p className="text-sm text-muted-foreground mt-1">{smtp.provider === "resend" ? "Resend está conectado mediante Replit. Esta pantalla consulta en vivo el estado del dominio en la cuenta conectada de Resend; la prueba de envío es un paso separado." : "GoDaddy Professional Email suele usar smtpout.secureserver.net. Confirma el servidor exacto en tu plan de GoDaddy."}</p></div><div className="flex items-center gap-3 shrink-0"><span className={`text-xs uppercase tracking-widest font-bold ${smtp.provider === "resend" && data.email.domainStatus === "verified" ? "text-green-600" : "text-amber-600"}`}>{smtp.provider === "resend" ? resendDomainLabel : (data.email.confirmed ? "Verificado" : "Se requiere una prueba")}</span>{smtp.provider === "resend" && <Button type="button" variant="outline" onClick={() => void checkResendStatus()} disabled={checkingResend} className="rounded-none uppercase tracking-widest text-[10px] font-bold gap-2"><RefreshCw className={`w-3 h-3 ${checkingResend ? "animate-spin" : ""}`} />{checkingResend ? "Consultando…" : "Consultar estado"}</Button>}</div></div>
+           <p className="border border-border/60 bg-muted/20 p-3 text-xs text-muted-foreground">La dirección legal del negocio solo aparece en el pie de los emails comerciales para identificar al remitente. No se usa para enviar cartas físicas.</p>
         <form onSubmit={saveSmtp} className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
            <Field label="Proveedor"><select value={smtp.provider} onChange={e => setSmtp({ ...smtp, provider: e.target.value as "resend" | "smtp" })} className="h-9 w-full border border-input bg-background px-3 text-sm"><option value="resend">Resend API</option><option value="smtp">GoDaddy SMTP</option></select></Field>
             {smtp.provider === "resend" ? <div className={`rounded-none border p-3 text-xs ${data.email.domainStatus === "verified" ? "border-green-500/30 bg-green-500/5" : "border-amber-500/30 bg-amber-500/5"}`}><strong className={data.email.domainStatus === "verified" ? "text-green-700" : "text-amber-700"}>Resend conectado. {resendDomainLabel}.</strong><br />La conexión de Replit proporciona la credencial de API de forma segura. {data.email.domainMessage}</div> : <><Field label="Servidor SMTP"><Input value={smtp.host} onChange={e => setSmtp({ ...smtp, host: e.target.value })} className="rounded-none" /></Field>
@@ -370,7 +373,7 @@ export default function AdminEmailMarketing() {
           <Field label="Dirección del remitente"><Input type="email" value={smtp.fromAddress} onChange={e => setSmtp({ ...smtp, fromAddress: e.target.value })} className="rounded-none" placeholder={`hello@${RESEND_DOMAIN}`} /></Field>
           <Field label="Responder a"><Input type="email" value={smtp.replyTo} onChange={e => setSmtp({ ...smtp, replyTo: e.target.value })} className="rounded-none" placeholder="Opcional" /></Field>
           <Field label="Dominio autenticado"><Input value={smtp.domain} onChange={e => setSmtp({ ...smtp, domain: e.target.value })} className="rounded-none" placeholder={RESEND_DOMAIN} /></Field>
-          <Field label="Dirección postal comercial"><Input value={smtp.businessAddress} onChange={e => setSmtp({ ...smtp, businessAddress: e.target.value })} className="rounded-none" placeholder="123 Main St, Tampa, FL 33602" /></Field>
+           <Field label="Dirección legal para el pie del email"><Input value={smtp.businessAddress} onChange={e => setSmtp({ ...smtp, businessAddress: e.target.value })} className="rounded-none" placeholder="Dirección real del negocio o apartado postal" /></Field>
           <Field label="URL pública del sitio"><Input type="url" value={smtp.siteUrl} onChange={e => setSmtp({ ...smtp, siteUrl: e.target.value })} className="rounded-none" placeholder="https://irontransformation.com" /></Field>
           <div className="flex items-end gap-2 md:col-span-2 lg:col-span-3"><label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={smtp.secure} onChange={e => setSmtp({ ...smtp, secure: e.target.checked })} /> Usar TLS/SSL seguro</label></div>
             <div className="flex items-end"><Button type="submit" disabled={smtpSaving || Boolean(resendSenderIssue)} className="rounded-none uppercase tracking-widest text-xs font-bold gap-2 w-full"><Save className="w-4 h-4" />{smtpSaving ? "Guardando…" : "Guardar ajustes"}</Button></div>

@@ -40,6 +40,7 @@ export async function getEmailConfig(): Promise<EmailConfig> {
     "email_smtp_host", "email_smtp_port", "email_smtp_secure", "email_smtp_user",
     "email_smtp_password", "email_from_name", "email_from_address", "email_reply_to", "email_domain",
     "email_business_address", "email_site_url",
+    "shipping_origin_address", "shipping_origin_city", "shipping_origin_state", "shipping_origin_zip",
     "email_smtp_confirmed_at",
   ];
   const values = Object.fromEntries(await Promise.all(keys.map(async (key) => [key, await getSetting(key)])));
@@ -60,6 +61,16 @@ export async function getEmailConfig(): Promise<EmailConfig> {
   const domain = configuredDomain && configuredDomain !== "yourdomain.com" && configuredDomain === senderDomain
     ? configuredDomain
     : senderDomain;
+  const storedBusinessAddress = values.email_business_address?.trim();
+  const shippingAddressParts = [
+    values.shipping_origin_address?.trim(),
+    values.shipping_origin_city?.trim(),
+    values.shipping_origin_state?.trim(),
+    values.shipping_origin_zip?.trim(),
+  ].filter(Boolean);
+  const inferredBusinessAddress = storedBusinessAddress || (
+    shippingAddressParts.length === 4 ? shippingAddressParts.join(", ") : undefined
+  );
   return {
     provider,
     resendApiKey: values.email_resend_api_key ?? "",
@@ -78,8 +89,11 @@ export async function getEmailConfig(): Promise<EmailConfig> {
     // that domain for the live check instead of reporting a false
     // "not configured" state until the admin saves the form again.
     domain: domain || undefined,
-    businessAddress: values.email_business_address ?? undefined,
-    siteUrl: values.email_site_url ?? undefined,
+    // Marketing needs a real postal address. Reuse the shipping origin when
+    // the admin has already supplied a complete address instead of asking for
+    // the same information a second time.
+    businessAddress: inferredBusinessAddress,
+    siteUrl: values.email_site_url?.trim() || "https://irontransformation.com",
     confirmedAt: values.email_smtp_confirmed_at,
   };
 }

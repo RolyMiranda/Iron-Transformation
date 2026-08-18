@@ -21,6 +21,7 @@
 - [Conversiones Google Ads](google-ads-conversions.md) — los snippets de leads deben dispararse tras un envío exitoso y con consentimiento, nunca al cargar cada página.
 - [Automatización de reseñas](review-automation.md) — campañas idempotentes desde el servidor, Google primero, un recordatorio máximo y Twilio apagado hasta verificar remitente.
 - [Email marketing y consentimiento](email-marketing-consent.md) — prospectos públicos entran bloqueados; SMTP, dirección comercial, URL pública y baja son obligatorios antes de enviar.
+- [Dirección postal de email](email-business-address-source.md) — reutilizar una dirección completa de envíos si existe; no tratar emails de contactos ni una ciudad como dirección postal legal.
 - [Remitente Resend](resend-sender-domain.md) — Resend requiere que el From use el dominio autenticado; no aceptar Gmail ni dominios placeholder.
 - [Permisos de Resend](resend-connector-permissions.md) — la conexión gestionada puede ser solo de envío y devolver 401 al consultar `/domains`, aunque el dominio esté verificado.
 - [Destinatarios de campañas](email-campaign-recipients.md) — cada borrador guarda su propia selección de contactos; el envío revalida que sigan activos y suscritos.

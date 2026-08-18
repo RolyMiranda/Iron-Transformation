@@ -103,8 +103,8 @@ function getEmailReadiness(
   if (!config.confirmedAt) {
     missing.push(`Send a successful ${config.provider === "resend" ? "Resend" : "SMTP"} test email.`);
   }
-  if (!config.businessAddress?.trim()) missing.push("Add the business mailing address.");
-  if (!config.siteUrl?.trim()) missing.push("Add the public site URL.");
+  if (!config.businessAddress?.trim()) missing.push("Falta la dirección legal del negocio para el pie del email.");
+  if (!config.siteUrl?.trim()) missing.push("Falta la URL pública del sitio.");
   return { ready: missing.length === 0, missing };
 }
 
@@ -173,6 +173,8 @@ router.get("/email-marketing/overview", adminAuth, async (_req, res): Promise<vo
       domainMessage: domainStatus.message,
       fromAddress: config.fromAddress || null,
       host: config.provider === "smtp" ? (config.host || null) : "api.resend.com",
+      businessAddress: config.businessAddress || null,
+      siteUrl: config.siteUrl || null,
     },
   });
 });
