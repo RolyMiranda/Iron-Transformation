@@ -7,4 +7,4 @@ Each public service route is the canonical hub for that category: `/fencing`, `/
 
 **Why:** Separate landing and category-portfolio pages caused duplicate destinations, back-links that returned users to where they started, and confusing navigation.
 
-**How to apply:** Do not add visible landing-page links to category portfolio routes. Add new category work to the landing gallery, keep old portfolio URLs only for compatibility/SEO, and preserve contextual category links from project details.
+**How to apply:** Do not add visible landing-page links to category portfolio routes. Add new category work to the landing gallery, keep old portfolio URLs only for compatibility/SEO, and preserve contextual category links from project details. For the public SEO hierarchy, keep Home first, then the Services hub and its five canonical landings before Projects and Quote.

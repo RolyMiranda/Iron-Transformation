@@ -312,16 +312,16 @@ const sitemapHandler = async (req: any, res: any): Promise<void> => {
 
   const staticUrls: Array<{ loc: string; priority: string; changefreq: string; lastmod?: string }> = [
     { loc: siteUrl, priority: "1.0", changefreq: "weekly" },
-    { loc: `${siteUrl}/about`, priority: "0.7", changefreq: "monthly" },
-    { loc: `${siteUrl}/help`, priority: "0.6", changefreq: "monthly" },
-    { loc: `${siteUrl}/portfolio`, priority: "0.8", changefreq: "weekly" },
-    { loc: `${siteUrl}/services`, priority: "0.85", changefreq: "monthly" },
-    { loc: `${siteUrl}/quote`, priority: "0.8", changefreq: "monthly" },
+    { loc: `${siteUrl}/services`, priority: "0.95", changefreq: "monthly" },
     { loc: `${siteUrl}/gates`, priority: "0.9", changefreq: "monthly" },
     { loc: `${siteUrl}/fencing`, priority: "0.9", changefreq: "monthly" },
     { loc: `${siteUrl}/railings`, priority: "0.9", changefreq: "monthly" },
     { loc: `${siteUrl}/stairs`, priority: "0.9", changefreq: "monthly" },
     { loc: `${siteUrl}/iron-doors`, priority: "0.9", changefreq: "monthly" },
+    { loc: `${siteUrl}/portfolio`, priority: "0.82", changefreq: "weekly" },
+    { loc: `${siteUrl}/quote`, priority: "0.85", changefreq: "monthly" },
+    { loc: `${siteUrl}/about`, priority: "0.7", changefreq: "monthly" },
+    { loc: `${siteUrl}/help`, priority: "0.6", changefreq: "monthly" },
   ];
 
   const shopUrls = settings?.shopEnabled !== false

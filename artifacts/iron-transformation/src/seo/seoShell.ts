@@ -26,6 +26,14 @@ const SERVICE_LINKS = [
   { path: "/iron-doors", label: "Custom Iron Entry Doors", description: "Statement doors designed to make the entrance feel complete." },
 ];
 
+const SITE_NAVIGATION_LINKS = [
+  { path: "/", label: "Home" },
+  { path: "/services", label: "Services" },
+  ...SERVICE_LINKS,
+  { path: "/portfolio", label: "Projects" },
+  { path: "/quote", label: "Get a free estimate" },
+];
+
 const SERVICE_RELATED_LINKS: Record<string, string[]> = {
   "/gates": ["/fencing", "/iron-doors"],
   "/fencing": ["/gates", "/railings"],
@@ -640,9 +648,10 @@ function renderShellMarkup(page: SeoPage, pathname: string, basePath: string): s
       <header class="seo-shell__header">
         <a class="seo-shell__brand" href="${sitePath("/")}">Iron Transformation</a>
         <nav aria-label="Primary navigation">
+          <a href="${sitePath("/")}">Home</a>
+          <a href="${sitePath("/services")}">Services</a>
+          ${SERVICE_LINKS.map((service) => `<a href="${sitePath(service.path)}">${escapeHtml(service.label)}</a>`).join("")}
           <a href="${sitePath("/portfolio")}">Projects</a>
-          <a href="${sitePath("/about")}">About</a>
-          <a href="${sitePath("/help")}">Help &amp; FAQ</a>
           <a class="seo-shell__cta" href="${sitePath("/quote")}">Get a free estimate</a>
         </nav>
       </header>
@@ -778,17 +787,41 @@ export function renderSeoHtml(html: string, requestPath: string, basePath: strin
       },
     ],
   };
+  const serviceLanding = SERVICE_LINKS.find((service) => service.path === pathname);
+  const servicePortfolio = SERVICE_LINKS.find((service) => `${service.path}/portfolio` === pathname);
+  const isCityLanding = pathname.startsWith("/services/") && pathname !== "/services";
+  const isPortfolioProject = pathname.startsWith("/portfolio/");
+  const breadcrumbParents = serviceLanding || isCityLanding
+    ? [{ name: "Services", item: `${SITE_URL}/services` }]
+    : servicePortfolio
+      ? [{ name: "Services", item: `${SITE_URL}/services` }, { name: servicePortfolio.label, item: `${SITE_URL}${servicePortfolio.path}` }]
+      : isPortfolioProject
+        ? [{ name: "Projects", item: `${SITE_URL}/portfolio` }]
+        : [];
   const breadcrumbItems = pathname === "/"
     ? [{ "@type": "ListItem", position: 1, name: "Home", item: SITE_URL }]
     : [
         { "@type": "ListItem", position: 1, name: "Home", item: SITE_URL },
-        { "@type": "ListItem", position: 2, name: page.h1, item: canonical },
+        ...breadcrumbParents.map((parent, index) => ({ "@type": "ListItem", position: index + 2, name: parent.name, item: parent.item })),
+        { "@type": "ListItem", position: breadcrumbParents.length + 2, name: page.h1, item: canonical },
       ];
   const breadcrumbSchema = {
     "@context": "https://schema.org",
     "@type": "BreadcrumbList",
     "@id": `${canonical}#breadcrumb`,
     itemListElement: breadcrumbItems,
+  };
+  const navigationSchema = {
+    "@context": "https://schema.org",
+    "@type": "ItemList",
+    "@id": `${SITE_URL}#site-navigation`,
+    name: "Primary navigation",
+    itemListElement: SITE_NAVIGATION_LINKS.map((entry, index) => ({
+      "@type": "ListItem",
+      position: index + 1,
+      name: entry.label,
+      url: `${SITE_URL}${entry.path}`,
+    })),
   };
   const socialImage = page.image ? routeUrl(page.image) : DEFAULT_OG_IMAGE;
   const faqSchema = page.faqs?.length
@@ -807,7 +840,7 @@ export function renderSeoHtml(html: string, requestPath: string, basePath: strin
 
   let output = html
     .replace(/<style data-seo-shell-style>[\s\S]*?<\/style>/gi, "")
-    .replace(/<script[^>]*data-seo-(?:route|site|breadcrumb|faq)-schema="true"[^>]*>[\s\S]*?<\/script>/gi, "");
+    .replace(/<script[^>]*data-seo-(?:route|site|breadcrumb|navigation|faq)-schema="true"[^>]*>[\s\S]*?<\/script>/gi, "");
   output = output.replace(/<title>[\s\S]*?<\/title>/i, `<title>${escapeHtml(page.title)}</title>`);
   output = replaceMeta(output, "name=[\"']description[\"']", `<meta name="description" content="${escapeHtml(page.description)}" />`);
   output = replaceMeta(output, "name=[\"']robots[\"']", `<meta name="robots" content="${escapeHtml(page.robots ?? "index, follow")}" />`);
@@ -822,6 +855,7 @@ export function renderSeoHtml(html: string, requestPath: string, basePath: strin
   const schemaScripts = [
     `<script type="application/ld+json" data-seo-site-schema="true">${safeJson(siteSchema)}</script>`,
     `<script type="application/ld+json" data-seo-breadcrumb-schema="true">${safeJson(breadcrumbSchema)}</script>`,
+    `<script type="application/ld+json" data-seo-navigation-schema="true">${safeJson(navigationSchema)}</script>`,
     `<script type="application/ld+json" data-seo-route-schema="true">${safeJson(pageSchema)}</script>`,
     faqSchema ? `<script type="application/ld+json" data-seo-faq-schema="true">${safeJson(faqSchema)}</script>` : "",
   ].filter(Boolean).join("\n    ");
