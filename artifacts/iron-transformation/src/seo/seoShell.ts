@@ -820,7 +820,12 @@ export function renderSeoHtml(html: string, requestPath: string, basePath: strin
       "@type": "ListItem",
       position: index + 1,
       name: entry.label,
-      url: `${SITE_URL}${entry.path}`,
+      item: {
+        "@type": "WebPage",
+        "@id": `${SITE_URL}${entry.path}`,
+        url: `${SITE_URL}${entry.path}`,
+        name: entry.label,
+      },
     })),
   };
   const socialImage = page.image ? routeUrl(page.image) : DEFAULT_OG_IMAGE;
