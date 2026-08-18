@@ -44,6 +44,7 @@ import AdminRedirects from '@/pages/admin/AdminRedirects';
 import AdminEmailMarketing from '@/pages/admin/AdminEmailMarketing';
 import AdminCompletedProjects from '@/pages/admin/AdminCompletedProjects';
 import AdminMaintenance from '@/pages/admin/AdminMaintenance';
+import AdminGoogleAds from '@/pages/admin/AdminGoogleAds';
 import ReviewPage from '@/pages/ReviewPage';
 import CityServicePage from '@/pages/CityServicePage';
 import About from '@/pages/About';
@@ -125,6 +126,9 @@ function Router() {
       </Route>
       <Route path="/admin/maintenance">
         {() => <LayoutWrapper path="/admin"><AdminMaintenance /></LayoutWrapper>}
+      </Route>
+      <Route path="/admin/google-ads">
+        {() => <LayoutWrapper path="/admin"><AdminGoogleAds /></LayoutWrapper>}
       </Route>
       {/* Admin login — standalone (no admin sidebar, no auth check) */}
       <Route path="/admin/login">

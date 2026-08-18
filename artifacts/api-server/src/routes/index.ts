@@ -22,6 +22,7 @@ import emailMarketingRouter from "./emailMarketing";
 import maintenanceRouter from "./maintenance";
 import homeGalleryRouter from "./homeGallery";
 import smsRouter from "./sms";
+import googleAdsRouter from "./googleAds";
 
 const router: IRouter = Router();
 
@@ -48,5 +49,6 @@ router.use(qaRouter);
 router.use(emailMarketingRouter);
 router.use(maintenanceRouter);
 router.use(smsRouter);
+router.use(googleAdsRouter);
 
 export default router;

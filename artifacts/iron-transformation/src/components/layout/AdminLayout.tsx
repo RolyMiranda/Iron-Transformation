@@ -19,6 +19,7 @@ import {
   Mail,
   Map,
   Wrench,
+  Target,
 } from "lucide-react";
 
 const logoPath = "/logo.png";
@@ -71,6 +72,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
      { href: "/admin/social", label: "Redes sociales", icon: Share2 },
      { href: "/admin/redirects", label: "Redirecciones 301", icon: ArrowRightLeft },
      { href: "/admin/email-marketing", label: "Marketing por correo", icon: Mail },
+     { href: "/admin/google-ads", label: "Google Ads Lab", icon: Target },
     { href: "/admin/maintenance", label: "Mantenimiento", icon: Wrench },
     { href: "/admin/connections", label: "Conexiones", icon: Plug },
   ];

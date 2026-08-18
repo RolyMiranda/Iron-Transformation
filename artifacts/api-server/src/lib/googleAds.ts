@@ -1,0 +1,379 @@
+import { createCipheriv, createDecipheriv, createHash, randomBytes } from "node:crypto";
+import { db, systemSettingsTable } from "@workspace/db";
+import { eq } from "drizzle-orm";
+
+export const GOOGLE_ADS_API_VERSION = process.env.GOOGLE_ADS_API_VERSION || "v22";
+const GOOGLE_ADS_SCOPE = "https://www.googleapis.com/auth/adwords";
+const GOOGLE_TOKEN_URL = "https://oauth2.googleapis.com/token";
+const GOOGLE_USERINFO_URL = "https://openidconnect.googleapis.com/v1/userinfo";
+const GOOGLE_ADS_API_ROOT = `https://googleads.googleapis.com/${GOOGLE_ADS_API_VERSION}`;
+
+const SETTING_KEYS = {
+  refreshToken: "google_ads_refresh_token",
+  email: "google_ads_email",
+  customerId: "google_ads_customer_id",
+  loginCustomerId: "google_ads_login_customer_id",
+  connectedAt: "google_ads_connected_at",
+} as const;
+
+export type GoogleAdsConfig = {
+  clientId: string | null;
+  clientSecret: string | null;
+  developerToken: string | null;
+  redirectUri: string;
+};
+
+export type GoogleAdsAccount = {
+  customerId: string;
+  resourceName: string;
+  descriptiveName: string;
+  currencyCode: string | null;
+  timeZone: string | null;
+  manager: boolean;
+};
+
+export type GoogleAdsCampaign = {
+  campaignId: string;
+  resourceName: string;
+  name: string;
+  status: string;
+  channelType: string;
+  channelSubType: string | null;
+  budgetResourceName: string | null;
+  budgetMicros: number | null;
+  impressions: number;
+  clicks: number;
+  ctr: number;
+  averageCpcMicros: number | null;
+  costMicros: number;
+  conversions: number;
+  costPerConversionMicros: number | null;
+  searchImpressionShare: number | null;
+};
+
+function settingKey(key: string) {
+  return db.select({ value: systemSettingsTable.value })
+    .from(systemSettingsTable)
+    .where(eq(systemSettingsTable.key, key));
+}
+
+async function getSetting(key: string): Promise<string | null> {
+  const [row] = await settingKey(key);
+  return row?.value ?? null;
+}
+
+async function setSetting(key: string, value: string | null, label: string, isSecret = false): Promise<void> {
+  const [existing] = await db.select({ id: systemSettingsTable.id })
+    .from(systemSettingsTable)
+    .where(eq(systemSettingsTable.key, key));
+
+  if (existing) {
+    await db.update(systemSettingsTable)
+      .set({ value, label, isSecret })
+      .where(eq(systemSettingsTable.id, existing.id));
+  } else {
+    await db.insert(systemSettingsTable).values({
+      key,
+      value,
+      label,
+      category: "google_ads",
+      isSecret,
+    });
+  }
+}
+
+function encryptionKey(): Buffer {
+  const secret = process.env.SESSION_SECRET;
+  if (!secret) throw new Error("SESSION_SECRET is required to protect the Google Ads refresh token.");
+  return createHash("sha256").update(`iron-transformation/google-ads/${secret}`).digest();
+}
+
+function encryptSecret(value: string): string {
+  const iv = randomBytes(12);
+  const cipher = createCipheriv("aes-256-gcm", encryptionKey(), iv);
+  const encrypted = Buffer.concat([cipher.update(value, "utf8"), cipher.final()]);
+  return `v1:${iv.toString("base64url")}:${cipher.getAuthTag().toString("base64url")}:${encrypted.toString("base64url")}`;
+}
+
+function decryptSecret(value: string): string {
+  if (!value.startsWith("v1:")) return value;
+  const [, ivText, tagText, encryptedText] = value.split(":");
+  if (!ivText || !tagText || !encryptedText) throw new Error("Stored Google Ads token is invalid.");
+  const decipher = createDecipheriv("aes-256-gcm", encryptionKey(), Buffer.from(ivText, "base64url"));
+  decipher.setAuthTag(Buffer.from(tagText, "base64url"));
+  return Buffer.concat([
+    decipher.update(Buffer.from(encryptedText, "base64url")),
+    decipher.final(),
+  ]).toString("utf8");
+}
+
+export function getGoogleAdsConfig(): GoogleAdsConfig {
+  const defaultRedirect = `${(process.env.PUBLIC_SITE_URL || "https://irontransformation.com").replace(/\/+$/, "")}/api/google-ads/oauth/callback`;
+  return {
+    clientId: process.env.GOOGLE_ADS_CLIENT_ID || null,
+    clientSecret: process.env.GOOGLE_ADS_CLIENT_SECRET || null,
+    developerToken: process.env.GOOGLE_ADS_DEVELOPER_TOKEN || null,
+    redirectUri: process.env.GOOGLE_ADS_REDIRECT_URI || defaultRedirect,
+  };
+}
+
+export function isGoogleAdsConfigured(): boolean {
+  const config = getGoogleAdsConfig();
+  return Boolean(config.clientId && config.clientSecret && config.developerToken);
+}
+
+export function createGoogleAdsAuthorizationUrl(state: string): string {
+  const config = getGoogleAdsConfig();
+  if (!config.clientId) throw new Error("Google Ads OAuth client ID is not configured.");
+  const url = new URL("https://accounts.google.com/o/oauth2/v2/auth");
+  url.searchParams.set("client_id", config.clientId);
+  url.searchParams.set("redirect_uri", config.redirectUri);
+  url.searchParams.set("response_type", "code");
+  url.searchParams.set("scope", `openid email profile ${GOOGLE_ADS_SCOPE}`);
+  url.searchParams.set("access_type", "offline");
+  url.searchParams.set("prompt", "consent");
+  url.searchParams.set("login_hint", "rolymiranda3@gmail.com");
+  url.searchParams.set("state", state);
+  return url.toString();
+}
+
+async function parseResponse(response: Response): Promise<Record<string, any>> {
+  const body = await response.json().catch(() => ({})) as Record<string, any>;
+  if (!response.ok) {
+    const message = body?.error?.message || body?.error_description || body?.error || `Google Ads returned ${response.status}.`;
+    throw new Error(String(message));
+  }
+  return body as Record<string, any>;
+}
+
+async function exchangeAuthorizationCode(code: string): Promise<{ accessToken: string; refreshToken: string }> {
+  const config = getGoogleAdsConfig();
+  if (!config.clientId || !config.clientSecret) throw new Error("Google Ads OAuth credentials are not configured.");
+  const response = await fetch(GOOGLE_TOKEN_URL, {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({
+      code,
+      client_id: config.clientId,
+      client_secret: config.clientSecret,
+      redirect_uri: config.redirectUri,
+      grant_type: "authorization_code",
+    }),
+  });
+  const body = await parseResponse(response);
+  if (!body.access_token || !body.refresh_token) {
+    throw new Error("Google did not return a refresh token. Reconnect with offline access enabled.");
+  }
+  return { accessToken: String(body.access_token), refreshToken: String(body.refresh_token) };
+}
+
+async function refreshAccessToken(): Promise<string> {
+  const config = getGoogleAdsConfig();
+  const encryptedRefreshToken = await getSetting(SETTING_KEYS.refreshToken);
+  if (!config.clientId || !config.clientSecret || !encryptedRefreshToken) {
+    throw new Error("Google Ads is not connected.");
+  }
+  const response = await fetch(GOOGLE_TOKEN_URL, {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({
+      client_id: config.clientId,
+      client_secret: config.clientSecret,
+      refresh_token: decryptSecret(encryptedRefreshToken),
+      grant_type: "refresh_token",
+    }),
+  });
+  const body = await parseResponse(response);
+  if (!body.access_token) throw new Error("Google did not return an access token.");
+  return String(body.access_token);
+}
+
+export async function completeGoogleAdsOAuth(code: string): Promise<{ email: string | null }> {
+  const { accessToken, refreshToken } = await exchangeAuthorizationCode(code);
+  const userInfoResponse = await fetch(GOOGLE_USERINFO_URL, {
+    headers: { Authorization: `Bearer ${accessToken}` },
+  });
+  const userInfo = userInfoResponse.ok ? await userInfoResponse.json() as { email?: string } : {};
+  await setSetting(SETTING_KEYS.refreshToken, encryptSecret(refreshToken), "Google Ads refresh token", true);
+  await setSetting(SETTING_KEYS.email, userInfo.email ? String(userInfo.email) : null, "Google Ads Google account email");
+  await setSetting(SETTING_KEYS.connectedAt, new Date().toISOString(), "Google Ads connected at");
+  return { email: userInfo.email ? String(userInfo.email) : null };
+}
+
+export async function disconnectGoogleAds(): Promise<void> {
+  await Promise.all([
+    setSetting(SETTING_KEYS.refreshToken, null, "Google Ads refresh token", true),
+    setSetting(SETTING_KEYS.email, null, "Google Ads Google account email"),
+    setSetting(SETTING_KEYS.customerId, null, "Google Ads selected customer ID"),
+    setSetting(SETTING_KEYS.loginCustomerId, null, "Google Ads login customer ID"),
+    setSetting(SETTING_KEYS.connectedAt, null, "Google Ads connected at"),
+  ]);
+}
+
+export async function getGoogleAdsStatus() {
+  const [email, customerId, loginCustomerId, connectedAt, refreshToken] = await Promise.all([
+    getSetting(SETTING_KEYS.email),
+    getSetting(SETTING_KEYS.customerId),
+    getSetting(SETTING_KEYS.loginCustomerId),
+    getSetting(SETTING_KEYS.connectedAt),
+    getSetting(SETTING_KEYS.refreshToken),
+  ]);
+  const config = getGoogleAdsConfig();
+  return {
+    configured: isGoogleAdsConfigured(),
+    connected: Boolean(refreshToken),
+    email,
+    customerId,
+    loginCustomerId,
+    connectedAt,
+    apiVersion: GOOGLE_ADS_API_VERSION,
+    redirectUri: config.redirectUri,
+    missingConfiguration: [
+      !config.clientId ? "GOOGLE_ADS_CLIENT_ID" : null,
+      !config.clientSecret ? "GOOGLE_ADS_CLIENT_SECRET" : null,
+      !config.developerToken ? "GOOGLE_ADS_DEVELOPER_TOKEN" : null,
+    ].filter(Boolean),
+  };
+}
+
+export async function saveGoogleAdsSettings(input: { customerId?: string | null; loginCustomerId?: string | null }) {
+  const normalize = (value?: string | null) => {
+    const trimmed = value?.replace(/\D/g, "") || "";
+    return trimmed || null;
+  };
+  await setSetting(SETTING_KEYS.customerId, normalize(input.customerId), "Google Ads selected customer ID");
+  await setSetting(SETTING_KEYS.loginCustomerId, normalize(input.loginCustomerId), "Google Ads login customer ID");
+}
+
+async function googleAdsRequest(path: string, body?: unknown, loginCustomerId?: string | null): Promise<any> {
+  const config = getGoogleAdsConfig();
+  if (!config.developerToken) throw new Error("GOOGLE_ADS_DEVELOPER_TOKEN is not configured.");
+  const accessToken = await refreshAccessToken();
+  const headers: Record<string, string> = {
+    Authorization: `Bearer ${accessToken}`,
+    "developer-token": config.developerToken,
+    "Content-Type": "application/json",
+  };
+  if (loginCustomerId) headers["login-customer-id"] = loginCustomerId.replace(/\D/g, "");
+  const response = await fetch(`${GOOGLE_ADS_API_ROOT}${path}`, {
+    method: body === undefined ? "GET" : "POST",
+    headers,
+    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+  });
+  return parseResponse(response);
+}
+
+async function searchStream(customerId: string, query: string, loginCustomerId?: string | null): Promise<any[]> {
+  const result = await googleAdsRequest(
+    `/customers/${customerId.replace(/\D/g, "")}/googleAds:searchStream`,
+    { query },
+    loginCustomerId,
+  );
+  if (!Array.isArray(result)) return [];
+  return result.flatMap((chunk) => Array.isArray(chunk?.results) ? chunk.results : []);
+}
+
+export async function listAccessibleGoogleAdsAccounts(): Promise<GoogleAdsAccount[]> {
+  const loginCustomerId = await getSetting(SETTING_KEYS.loginCustomerId);
+  const result = await googleAdsRequest("/customers:listAccessibleCustomers", undefined, loginCustomerId);
+  const resourceNames: string[] = Array.isArray(result?.resourceNames) ? result.resourceNames : [];
+  const accounts: GoogleAdsAccount[] = [];
+
+  for (const resourceName of resourceNames.slice(0, 50)) {
+    const customerId = resourceName.split("/").pop();
+    if (!customerId) continue;
+    try {
+      const rows = await searchStream(customerId, `
+        SELECT
+          customer.id,
+          customer.descriptive_name,
+          customer.currency_code,
+          customer.time_zone,
+          customer.manager
+        FROM customer
+        LIMIT 1
+      `, loginCustomerId);
+      const customer = rows[0]?.customer;
+      accounts.push({
+        customerId,
+        resourceName,
+        descriptiveName: customer?.descriptiveName || `Customer ${customerId}`,
+        currencyCode: customer?.currencyCode || null,
+        timeZone: customer?.timeZone || null,
+        manager: Boolean(customer?.manager),
+      });
+    } catch {
+      accounts.push({
+        customerId,
+        resourceName,
+        descriptiveName: `Customer ${customerId}`,
+        currencyCode: null,
+        timeZone: null,
+        manager: false,
+      });
+    }
+  }
+  return accounts;
+}
+
+function numberValue(value: unknown): number {
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? parsed : 0;
+}
+
+export async function getCampaignPerformance(customerId: string): Promise<GoogleAdsCampaign[]> {
+  const loginCustomerId = await getSetting(SETTING_KEYS.loginCustomerId);
+  const rows = await searchStream(customerId, `
+    SELECT
+      campaign.id,
+      campaign.resource_name,
+      campaign.name,
+      campaign.status,
+      campaign.advertising_channel_type,
+      campaign.advertising_channel_sub_type,
+      campaign.campaign_budget,
+      campaign_budget.amount_micros,
+      metrics.impressions,
+      metrics.clicks,
+      metrics.ctr,
+      metrics.average_cpc,
+      metrics.cost_micros,
+      metrics.conversions,
+      metrics.cost_per_conversion,
+      metrics.search_impression_share
+    FROM campaign
+    WHERE segments.date DURING LAST_30_DAYS
+      AND campaign.status != 'REMOVED'
+    ORDER BY metrics.cost_micros DESC
+    LIMIT 200
+  `, loginCustomerId);
+
+  return rows.map((row) => {
+    const campaign = row.campaign || {};
+    const metrics = row.metrics || {};
+    const budget = row.campaignBudget || {};
+    return {
+      campaignId: String(campaign.id || ""),
+      resourceName: String(campaign.resourceName || ""),
+      name: String(campaign.name || "Unnamed campaign"),
+      status: String(campaign.status || "UNKNOWN"),
+      channelType: String(campaign.advertisingChannelType || "UNKNOWN"),
+      channelSubType: campaign.advertisingChannelSubType ? String(campaign.advertisingChannelSubType) : null,
+      budgetResourceName: campaign.campaignBudget ? String(campaign.campaignBudget) : null,
+      budgetMicros: budget.amountMicros == null ? null : numberValue(budget.amountMicros),
+      impressions: numberValue(metrics.impressions),
+      clicks: numberValue(metrics.clicks),
+      ctr: numberValue(metrics.ctr),
+      averageCpcMicros: metrics.averageCpc == null ? null : numberValue(metrics.averageCpc),
+      costMicros: numberValue(metrics.costMicros),
+      conversions: numberValue(metrics.conversions),
+      costPerConversionMicros: metrics.costPerConversion == null ? null : numberValue(metrics.costPerConversion),
+      searchImpressionShare: metrics.searchImpressionShare == null ? null : numberValue(metrics.searchImpressionShare),
+    };
+  });
+}
+
+export async function mutateGoogleAds(customerId: string, operations: Array<Record<string, unknown>>) {
+  const loginCustomerId = await getSetting(SETTING_KEYS.loginCustomerId);
+  return googleAdsRequest(`/customers/${customerId.replace(/\D/g, "")}:mutate`, { operations }, loginCustomerId);
+}
