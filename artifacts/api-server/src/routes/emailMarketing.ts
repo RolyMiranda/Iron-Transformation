@@ -71,6 +71,14 @@ const DEFAULT_TEMPLATES = [
     htmlBody: `<div style="font-family:Arial,sans-serif;max-width:640px;margin:auto;color:#242321"><div style="border-top:7px solid #c9a66b;padding:32px"><p style="letter-spacing:3px;font-size:12px;color:#9b7845">IRON TRANSFORMATION</p><h1 style="font-size:30px">Let’s see if the ironwork scope is a fit.</h1><p style="font-size:17px;line-height:1.6">If you are developing a gate, railing, fence, iron door, or architectural metalwork package, we can start with a short conversation about the project, the drawings, the site, and the finish you have in mind.</p><p style="line-height:1.7">You can reply with a plan, scope, or a few photos. We will review the information and tell you honestly whether we are a good fit for the work.</p><a href="{{site_url}}/quote" style="display:inline-block;background:#242321;color:#fff;padding:14px 22px;text-decoration:none;font-weight:bold">Start a conversation</a><p style="font-size:13px;line-height:1.6;color:#666;margin-top:30px">We respect your inbox. You can unsubscribe at any time using the link below.</p></div></div>`,
     textBody: "If you are developing a gate, railing, fence, iron door, or architectural metalwork package, reply with a plan, scope, or a few photos. We will review it and tell you honestly whether Iron Transformation is a fit. Start a conversation at {{site_url}}/quote.",
   },
+  {
+    name: "Formal contractor partnership",
+    subject: "A formal ironwork partner for your upcoming projects",
+    preheader: "Custom ironwork coordination, fabrication, finishing, and installation for Florida contractors.",
+    category: "contractors",
+    htmlBody: `<div style="font-family:Arial,sans-serif;max-width:640px;margin:auto;color:#242321;background:#f4eee5"><div style="background:#242321;padding:28px 34px;text-align:center"><img src="{{site_url}}/logo.png" alt="Iron Transformation" width="190" style="display:inline-block;max-width:100%;height:auto;background:#fff;padding:10px"><p style="letter-spacing:3px;font-size:11px;color:#c9a66b;margin:22px 0 0">FORMAL CONTRACTOR OUTREACH</p></div><div style="padding:34px;background:#fff"><p style="font-size:12px;letter-spacing:2px;color:#9b7845;font-weight:bold">FOR CONTRACTORS & CONSTRUCTION TEAMS</p><h1 style="font-size:30px;line-height:1.2;margin:16px 0 20px">A dependable ironwork partner for your next project.</h1><p style="font-size:17px;line-height:1.7">Iron Transformation supports contractors, builders, remodelers, architects, and design teams with custom ironwork coordinated from the initial scope through fabrication and installation.</p><p style="line-height:1.7">Our studio works with the project’s design intent, field dimensions, material palette, finish requirements, and installation details so the ironwork scope is clear and aligned with the broader build.</p><div style="border-left:4px solid #c9a66b;background:#f4eee5;padding:20px 22px;margin:26px 0"><p style="margin:0 0 10px;font-weight:bold">How we can support your team</p><p style="line-height:1.7;margin:0">• Review plans, drawings, and scope<br>• Coordinate measurements and project details<br>• Fabricate custom gates, doors, railings, fencing, and architectural metalwork<br>• Coordinate finish selection, delivery, and installation</p></div><p style="line-height:1.7">If you have an upcoming project that requires a custom ironwork partner, please reply to this email or share the relevant plans and details for a professional review.</p><a href="{{site_url}}/quote" style="display:inline-block;background:#242321;color:#fff;padding:15px 24px;text-decoration:none;font-weight:bold;margin-top:8px">Discuss a project</a><p style="font-size:13px;line-height:1.6;color:#666;margin-top:30px">We respect your inbox. You can unsubscribe at any time using the link below.</p></div></div>`,
+    textBody: "Iron Transformation supports contractors, builders, remodelers, architects, and design teams with custom ironwork coordinated from the initial scope through fabrication and installation. We can review plans, coordinate measurements, fabricate custom gates, doors, railings, fencing, and architectural metalwork, and coordinate finish selection, delivery, and installation. Discuss a project at {{site_url}}/quote.",
+  },
 ];
 
 function serializeDates<T extends Record<string, unknown>>(row: T): T {
@@ -78,9 +86,14 @@ function serializeDates<T extends Record<string, unknown>>(row: T): T {
 }
 
 async function ensureDefaultTemplates() {
-  const existing = await db.select({ id: marketingTemplatesTable.id }).from(marketingTemplatesTable).limit(1);
-  if (existing.length) return;
-  await db.insert(marketingTemplatesTable).values(DEFAULT_TEMPLATES.map((template) => ({ ...template, isSystem: true })));
+  const existing = await db.select({ name: marketingTemplatesTable.name }).from(marketingTemplatesTable);
+  const existingNames = new Set(existing.map((template) => template.name));
+  const missingTemplates = DEFAULT_TEMPLATES
+    .filter((template) => !existingNames.has(template.name))
+    .map((template) => ({ ...template, isSystem: true }));
+  if (missingTemplates.length) {
+    await db.insert(marketingTemplatesTable).values(missingTemplates);
+  }
 }
 
 async function ensurePartnerProspects() {
