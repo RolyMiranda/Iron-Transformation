@@ -43,10 +43,25 @@ export async function getEmailConfig(): Promise<EmailConfig> {
     "email_smtp_confirmed_at",
   ];
   const values = Object.fromEntries(await Promise.all(keys.map(async (key) => [key, await getSetting(key)])));
-  const fromAddress = values.email_from_address || "sales@irontransformation.com";
+  const provider = values.email_provider === "smtp" ? "smtp" : "resend";
+  const defaultFromAddress = "sales@irontransformation.com";
+  const configuredFromAddress = values.email_from_address?.trim() || defaultFromAddress;
+  const configuredSenderDomain = configuredFromAddress.split("@")[1]?.trim().toLowerCase().replace(/\.$/, "");
+  const configuredDomain = values.email_domain?.trim().toLowerCase().replace(/\.$/, "") || "";
+  const invalidResendSender = provider === "resend" && (
+    !configuredSenderDomain
+    || !configuredFromAddress.includes("@")
+    || PUBLIC_EMAIL_DOMAINS.has(configuredSenderDomain || "")
+    || configuredDomain === "yourdomain.com"
+    || (Boolean(configuredDomain) && Boolean(configuredSenderDomain) && configuredDomain !== configuredSenderDomain)
+  );
+  const fromAddress = invalidResendSender ? defaultFromAddress : configuredFromAddress;
   const senderDomain = fromAddress.split("@")[1]?.trim().toLowerCase().replace(/\.$/, "");
+  const domain = configuredDomain && configuredDomain !== "yourdomain.com" && configuredDomain === senderDomain
+    ? configuredDomain
+    : senderDomain;
   return {
-    provider: values.email_provider === "smtp" ? "smtp" : "resend",
+    provider,
     resendApiKey: values.email_resend_api_key ?? "",
     host: values.email_smtp_host ?? "",
     port: Number(values.email_smtp_port ?? 587),
@@ -62,7 +77,7 @@ export async function getEmailConfig(): Promise<EmailConfig> {
     // newer email_domain setting. Resend verifies the sender's domain, so use
     // that domain for the live check instead of reporting a false
     // "not configured" state until the admin saves the form again.
-    domain: values.email_domain?.trim() || senderDomain || undefined,
+    domain: domain || undefined,
     businessAddress: values.email_business_address ?? undefined,
     siteUrl: values.email_site_url ?? undefined,
     confirmedAt: values.email_smtp_confirmed_at,
@@ -76,19 +91,19 @@ const PUBLIC_EMAIL_DOMAINS = new Set([
 
 export function getEmailConfigIssue(config: EmailConfig): string | null {
   if (config.provider === "resend") {
-    if (!config.fromName || !config.fromAddress) return "Add a sender name and sender address.";
+    if (!config.fromName || !config.fromAddress) return "Agrega el nombre y la dirección del remitente.";
     const senderDomain = config.fromAddress.split("@")[1]?.trim().toLowerCase();
-    if (!senderDomain) return "Use a valid sender email address.";
+    if (!senderDomain) return "Usa una dirección de correo válida para el remitente.";
     if (PUBLIC_EMAIL_DOMAINS.has(senderDomain)) {
-      return `Resend requires a sender address on your verified domain, not ${senderDomain}.`;
+      return `Resend requiere una dirección de remitente de tu dominio verificado, no ${senderDomain}.`;
     }
     if (config.domain?.trim() && config.domain.trim().toLowerCase() !== senderDomain) {
-      return `The sender domain (${senderDomain}) must match the authenticated domain (${config.domain.trim().toLowerCase()}).`;
+      return `El dominio del remitente (${senderDomain}) debe coincidir con el dominio autenticado (${config.domain.trim().toLowerCase()}).`;
     }
     return null;
   }
   if (!config.host || config.port <= 0 || !config.user || !config.password || !config.fromName || !config.fromAddress) {
-    return "Complete the SMTP host, credentials, sender name, and sender address.";
+    return "Completa el servidor SMTP, las credenciales, el nombre y la dirección del remitente.";
   }
   return null;
 }
@@ -176,7 +191,7 @@ export async function sendMarketingEmail(input: {
 }) {
   const config = await getEmailConfig();
   if (config.provider === "resend") {
-    if (!emailConfigReady(config)) throw new Error("Configure a verified Resend sender address before sending email.");
+    if (!emailConfigReady(config)) throw new Error("Configura una dirección de remitente de Resend verificada antes de enviar.");
     const connectors = new ReplitConnectors();
     const response = await connectors.proxy("resend", "/emails", {
       method: "POST",
