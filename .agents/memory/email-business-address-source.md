@@ -3,8 +3,8 @@ name: Fuente de dirección postal para email
 description: Cómo completar el domicilio requerido en correos comerciales
 ---
 
-La dirección postal comercial requerida por los emails no se puede deducir de las direcciones de correo de los contactos ni de un área como “Tampa Bay, FL”. Si existe una dirección física completa en el origen de envíos, puede reutilizarse automáticamente; de lo contrario hay que pedir una dirección real y no inventarla.
+La dirección postal comercial es opcional para este producto y no se debe pedir para permitir el envío de emails. Si existe, puede incluirse en el pie; si no existe, el correo debe seguir funcionando sin ella.
 
-**Why:** La dirección del pie del email identifica al negocio remitente y es un requisito de cumplimiento distinto de los destinatarios y sus emails.
+**Why:** El usuario decidió que este flujo solo debe enviar emails y no solicitar una dirección real ni presentarla como requisito de marketing.
 
-**How to apply:** Priorizar la dirección postal guardada específicamente para email; como fallback, usar solo un origen de envíos completo con calle, ciudad, estado y ZIP. No usar perfiles SEO que solo contengan ciudad/área.
+**How to apply:** Mantener el remitente, el consentimiento y la baja; agregar la dirección solo cuando ya exista, sin bloquear campañas si falta.

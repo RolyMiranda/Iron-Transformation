@@ -7,4 +7,4 @@ Los correos corporativos encontrados en sitios públicos se consideran prospecto
 
 **Why:** una dirección publicada permite contacto comercial dirigido, pero no demuestra autorización para campañas masivas; además, los envíos necesitan identificación comercial y baja funcional.
 
-**How to apply:** mantener el estado `unknown` bloqueado por defecto, exigir un proveedor verificado (Resend API o SMTP), remitente autenticado, dirección comercial, URL pública y enlace de baja antes de procesar una campaña. Las claves de Resend deben guardarse como secretos y el dominio remitente debe estar verificado en Resend antes de la prueba.
+**How to apply:** mantener el estado `unknown` bloqueado por defecto, exigir un proveedor verificado (Resend API o SMTP), remitente autenticado, URL pública y enlace de baja antes de procesar una campaña. La dirección postal es opcional en este flujo y solo se incluye si ya existe. Las claves de Resend deben guardarse como secretos y el dominio remitente debe estar verificado en Resend antes de la prueba.

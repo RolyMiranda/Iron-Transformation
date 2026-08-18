@@ -103,7 +103,6 @@ function getEmailReadiness(
   if (!config.confirmedAt) {
     missing.push(`Send a successful ${config.provider === "resend" ? "Resend" : "SMTP"} test email.`);
   }
-  if (!config.businessAddress?.trim()) missing.push("Falta la dirección legal del negocio para el pie del email.");
   if (!config.siteUrl?.trim()) missing.push("Falta la URL pública del sitio.");
   return { ready: missing.length === 0, missing };
 }
@@ -336,7 +335,12 @@ router.post("/email-marketing/campaigns/:id/send", adminAuth, async (req, res): 
     return;
   }
   const siteUrl = config.siteUrl!;
-  const businessAddress = config.businessAddress!;
+  const businessAddressFooter = config.businessAddress
+    ? `<p>Iron Transformation · ${config.businessAddress}</p>`
+    : "";
+  const businessAddressText = config.businessAddress
+    ? `\n\nIron Transformation · ${config.businessAddress}`
+    : "";
   const savedRecipients = await db.select({ contactId: marketingCampaignRecipientsTable.contactId })
     .from(marketingCampaignRecipientsTable)
     .where(eq(marketingCampaignRecipientsTable.campaignId, id));
@@ -357,10 +361,10 @@ router.post("/email-marketing/campaigns/:id/send", adminAuth, async (req, res): 
         .replaceAll("{{site_url}}", siteUrl.replace(/\/$/, ""))
         .replaceAll("{{unsubscribe_url}}", unsubscribeUrl)}
         <div style="font-family:Arial,sans-serif;font-size:12px;line-height:1.6;color:#666;max-width:640px;margin:24px auto;border-top:1px solid #ddd;padding-top:16px">
-          <p>Iron Transformation · ${businessAddress}</p>
+           ${businessAddressFooter}
           <p><a href="${unsubscribeUrl}">Unsubscribe from marketing emails</a></p>
         </div>`;
-      const text = `${(campaign.textBody || "").replaceAll("{{site_url}}", siteUrl.replace(/\/$/, ""))}\n\nIron Transformation · ${businessAddress}\nUnsubscribe: ${unsubscribeUrl}`;
+       const text = `${(campaign.textBody || "").replaceAll("{{site_url}}", siteUrl.replace(/\/$/, ""))}${businessAddressText}\nUnsubscribe: ${unsubscribeUrl}`;
       const result = await sendMarketingEmail({ to: contact.email, recipientName: contact.name, subject: campaign.subject, html, text });
       const sentAt = new Date();
       const updatedRecipient = await db.update(marketingCampaignRecipientsTable).set({
