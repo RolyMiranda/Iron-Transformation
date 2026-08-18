@@ -1,5 +1,5 @@
 import { Router, type IRouter } from "express";
-import { and, asc, desc, eq } from "drizzle-orm";
+import { and, asc, desc, eq, inArray } from "drizzle-orm";
 import {
   db,
   marketingCampaignRecipientsTable,
@@ -43,7 +43,8 @@ const campaignSchema = z.object({
   subject: z.string().min(1).max(240),
   htmlBody: z.string().min(1),
   textBody: z.string().optional().nullable(),
-  audience: z.enum(["subscribed"]).default("subscribed"),
+  audience: z.enum(["subscribed", "selected"]).default("subscribed"),
+  contactIds: z.array(z.number().int().positive()).max(5000).optional(),
 });
 
 const DEFAULT_TEMPLATES = [
@@ -237,7 +238,34 @@ router.patch("/email-marketing/templates/:id", adminAuth, async (req, res): Prom
 router.post("/email-marketing/campaigns", adminAuth, async (req, res): Promise<void> => {
   const parsed = campaignSchema.safeParse(req.body);
   if (!parsed.success) { res.status(400).json({ error: parsed.error.message }); return; }
-  const [campaign] = await db.insert(marketingCampaignsTable).values(parsed.data).returning();
+  const { contactIds = [], audience, ...campaignData } = parsed.data;
+  const requestedContactIds = [...new Set(contactIds)];
+  const recipientConditions = [
+    eq(marketingContactsTable.isActive, true),
+    eq(marketingContactsTable.consentStatus, "subscribed"),
+    ...(audience === "selected" ? [inArray(marketingContactsTable.id, requestedContactIds)] : []),
+  ];
+  const recipients = await db.select({ id: marketingContactsTable.id })
+    .from(marketingContactsTable)
+    .where(and(...recipientConditions));
+
+  if (!recipients.length) {
+    res.status(400).json({ error: audience === "selected" ? "Select at least one subscribed contact." : "No subscribed contacts are eligible for this campaign." });
+    return;
+  }
+  if (audience === "selected" && recipients.length !== requestedContactIds.length) {
+    res.status(400).json({ error: "Every selected contact must be active and subscribed." });
+    return;
+  }
+
+  const [campaign] = await db.insert(marketingCampaignsTable).values({
+    ...campaignData,
+    audience,
+    totalRecipients: recipients.length,
+  }).returning();
+  await db.insert(marketingCampaignRecipientsTable).values(
+    recipients.map((recipient) => ({ campaignId: campaign.id, contactId: recipient.id, status: "queued" })),
+  );
   res.status(201).json(serializeDates(campaign));
 });
 
@@ -274,9 +302,14 @@ router.post("/email-marketing/campaigns/:id/send", adminAuth, async (req, res): 
     res.status(400).json({ error: "Add the business mailing address and public site URL before sending a campaign." });
     return;
   }
+  const savedRecipients = await db.select({ contactId: marketingCampaignRecipientsTable.contactId })
+    .from(marketingCampaignRecipientsTable)
+    .where(eq(marketingCampaignRecipientsTable.campaignId, id));
+  const savedContactIds = [...new Set(savedRecipients.map((recipient) => recipient.contactId))];
   const contacts = await db.select().from(marketingContactsTable).where(and(
     eq(marketingContactsTable.isActive, true),
     eq(marketingContactsTable.consentStatus, "subscribed"),
+    ...(savedContactIds.length ? [inArray(marketingContactsTable.id, savedContactIds)] : []),
   ));
   if (!contacts.length) { res.status(400).json({ error: "No subscribed contacts are eligible for this campaign." }); return; }
   await db.update(marketingCampaignsTable).set({ status: "sending", totalRecipients: contacts.length, updatedAt: new Date() }).where(eq(marketingCampaignsTable.id, id));
@@ -294,10 +327,32 @@ router.post("/email-marketing/campaigns/:id/send", adminAuth, async (req, res): 
         </div>`;
       const text = `${(campaign.textBody || "").replaceAll("{{site_url}}", config.siteUrl.replace(/\/$/, ""))}\n\nIron Transformation · ${config.businessAddress}\nUnsubscribe: ${unsubscribeUrl}`;
       const result = await sendMarketingEmail({ to: contact.email, recipientName: contact.name, subject: campaign.subject, html, text });
-      await db.insert(marketingCampaignRecipientsTable).values({ campaignId: id, contactId: contact.id, status: "sent", providerMessageId: result.messageId, sentAt: new Date() });
+      const sentAt = new Date();
+      const updatedRecipient = await db.update(marketingCampaignRecipientsTable).set({
+        status: "sent",
+        providerMessageId: result.messageId,
+        sentAt,
+        error: null,
+      }).where(and(
+        eq(marketingCampaignRecipientsTable.campaignId, id),
+        eq(marketingCampaignRecipientsTable.contactId, contact.id),
+      )).returning({ id: marketingCampaignRecipientsTable.id });
+      if (!updatedRecipient.length) {
+        await db.insert(marketingCampaignRecipientsTable).values({ campaignId: id, contactId: contact.id, status: "sent", providerMessageId: result.messageId, sentAt });
+      }
       sent++;
     } catch (error) {
-      await db.insert(marketingCampaignRecipientsTable).values({ campaignId: id, contactId: contact.id, status: "failed", error: error instanceof Error ? error.message : "Send failed" });
+      const errorMessage = error instanceof Error ? error.message : "Send failed";
+      const updatedRecipient = await db.update(marketingCampaignRecipientsTable).set({
+        status: "failed",
+        error: errorMessage,
+      }).where(and(
+        eq(marketingCampaignRecipientsTable.campaignId, id),
+        eq(marketingCampaignRecipientsTable.contactId, contact.id),
+      )).returning({ id: marketingCampaignRecipientsTable.id });
+      if (!updatedRecipient.length) {
+        await db.insert(marketingCampaignRecipientsTable).values({ campaignId: id, contactId: contact.id, status: "failed", error: errorMessage });
+      }
       failed++;
     }
   }
