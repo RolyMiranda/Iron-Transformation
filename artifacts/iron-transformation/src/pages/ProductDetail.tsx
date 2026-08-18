@@ -13,6 +13,7 @@ import { useTranslation } from "react-i18next";
 import { useSEO } from "@/hooks/useSEO";
 import { getManagedImageAlts } from "@/lib/imageAlt";
 import { ImagePreview } from "@/components/ImagePreview";
+import { trackEvent } from "@/lib/analytics";
 
 export default function ProductDetail() {
   const { slug } = useParams<{ slug: string }>();
@@ -85,7 +86,12 @@ export default function ProductDetail() {
         notes: `Product reference: ${product.name}${qNote ? `\n${qNote}` : ""}\nPreferred contact: ${qContact}`,
         contactPreference: qContact,
       }
-    }, { onSuccess: () => setQuoteSubmitted(true) });
+    }, {
+      onSuccess: () => {
+        trackEvent("quote_submitted", { page_source: "product-detail", product: product.name });
+        setQuoteSubmitted(true);
+      },
+    });
   };
 
   return (

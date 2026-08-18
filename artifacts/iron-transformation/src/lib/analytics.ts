@@ -20,6 +20,13 @@ export interface GoogleAdsTrackingConfig {
   leadConversionLabel?: string | null;
 }
 
+const GOOGLE_ADS_FORM_CONVERSIONS = [
+  { label: "caRjCKeP9osZEJfM47UC" },
+  { label: "HV12CNLe384aEJfM47UC" },
+  { label: "S02CCNKIu7kcEJfM47UC", value: 1.0, currency: "USD" },
+  { label: "se1ZCOulr-McEJfM47UC" },
+] as const;
+
 let googleAdsTrackingConfig: GoogleAdsTrackingConfig = {};
 
 export function configureGoogleAdsTracking(config: GoogleAdsTrackingConfig) {
@@ -57,22 +64,43 @@ function getCampaignAttribution(): Record<string, string> {
 }
 
 function fireGoogleAdsConversion(eventName: AnalyticsEventName) {
-  const label = eventName === "phone_click"
-    ? googleAdsTrackingConfig.phoneConversionLabel
-    : eventName === "quote_submitted"
-      ? googleAdsTrackingConfig.leadConversionLabel
-      : null;
   const conversionId = googleAdsTrackingConfig.conversionId?.match(/^AW-\d+$/i)?.[0];
-  if (!label || !conversionId) return;
+  if (!conversionId) return;
 
   const analyticsWindow = window as Window & {
     gtag?: (...args: unknown[]) => void;
   };
-  analyticsWindow.gtag?.("event", "conversion", {
-    send_to: `${conversionId}/${label}`,
-    value: 1,
-    currency: "USD",
-  });
+  if (eventName === "phone_click") {
+    const label = googleAdsTrackingConfig.phoneConversionLabel;
+    if (!label) return;
+    analyticsWindow.gtag?.("event", "conversion", {
+      send_to: `${conversionId}/${label}`,
+      value: 1,
+      currency: "USD",
+    });
+    return;
+  }
+
+  if (eventName !== "quote_submitted") return;
+
+  const configuredLeadLabel = googleAdsTrackingConfig.leadConversionLabel;
+  const conversions = [
+    ...GOOGLE_ADS_FORM_CONVERSIONS,
+    ...(configuredLeadLabel && !GOOGLE_ADS_FORM_CONVERSIONS.some(({ label }) => label === configuredLeadLabel)
+      ? [{ label: configuredLeadLabel }]
+      : []),
+  ];
+
+  for (const conversion of conversions) {
+    const payload: Record<string, string | number> = {
+      send_to: `${conversionId}/${conversion.label}`,
+    };
+    if ("value" in conversion && conversion.value !== undefined) {
+      payload.value = conversion.value;
+      payload.currency = conversion.currency;
+    }
+    analyticsWindow.gtag?.("event", "conversion", payload);
+  }
 }
 
 export function trackEvent(
