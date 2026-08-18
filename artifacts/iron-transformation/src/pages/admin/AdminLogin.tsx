@@ -36,10 +36,10 @@ export default function AdminLogin() {
         setLocation(destination);
       } else {
         const data = await res.json().catch(() => ({}));
-        setError(data.error ?? "Login failed");
+        setError(data.error ?? "No se pudo iniciar sesión");
       }
     } catch {
-      setError("Network error — check your connection");
+      setError("Error de red — revisa tu conexión");
     } finally {
       setLoading(false);
     }
@@ -53,14 +53,14 @@ export default function AdminLogin() {
           <div className="w-14 h-14 bg-primary flex items-center justify-center mx-auto mb-4">
             <Lock className="w-7 h-7 text-primary-foreground" />
           </div>
-          <h1 className="text-2xl font-display font-bold uppercase tracking-tight">Studio Admin</h1>
+          <h1 className="text-2xl font-display font-bold uppercase tracking-tight">Administración</h1>
           <p className="text-muted-foreground text-sm mt-1">Iron Transformation — Clearwater, FL</p>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-5">
           <div className="space-y-2">
             <Label htmlFor="email" className="uppercase tracking-widest text-xs font-bold">
-              Admin Email <span className="text-muted-foreground normal-case tracking-normal">(optional for master access)</span>
+              Correo del administrador <span className="text-muted-foreground normal-case tracking-normal">(opcional para acceso maestro)</span>
             </Label>
             <Input
               id="email"
@@ -74,7 +74,7 @@ export default function AdminLogin() {
           </div>
           <div className="space-y-2">
             <Label htmlFor="password" className="uppercase tracking-widest text-xs font-bold">
-              Admin Password
+              Contraseña del administrador
             </Label>
             <div className="relative">
               <Input
@@ -83,7 +83,7 @@ export default function AdminLogin() {
                 value={password}
                 onChange={e => setPassword(e.target.value)}
                 className="rounded-none border-border pr-10"
-                placeholder="Enter admin password"
+                placeholder="Ingresa la contraseña del administrador"
                 autoFocus
                 autoComplete="current-password"
                 required
@@ -110,7 +110,7 @@ export default function AdminLogin() {
             disabled={loading || !password}
             className="w-full rounded-none uppercase tracking-widest text-xs font-bold h-11"
           >
-            {loading ? "Signing in..." : "Sign In"}
+            {loading ? "Iniciando sesión..." : "Ingresar"}
           </Button>
         </form>
       </div>

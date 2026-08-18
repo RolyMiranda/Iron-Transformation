@@ -56,21 +56,21 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   }, [location, setLocation]);
 
   const navItems = [
-    { href: "/admin", label: "Dashboard", icon: LayoutDashboard },
-    { href: "/admin/hero", label: "Hero Slides", icon: Layers },
-    { href: "/admin/home-gallery", label: "Home Gallery", icon: ImageIcon },
-    { href: "/admin/products", label: "Products", icon: Package },
-    { href: "/admin/portfolio", label: "Portfolio", icon: ImageIcon },
+     { href: "/admin", label: "Panel", icon: LayoutDashboard },
+     { href: "/admin/hero", label: "Diapositivas principal", icon: Layers },
+     { href: "/admin/home-gallery", label: "Galería de inicio", icon: ImageIcon },
+     { href: "/admin/products", label: "Productos", icon: Package },
+     { href: "/admin/portfolio", label: "Portafolio", icon: ImageIcon },
     { href: "/admin/completed-projects", label: "Mapa de trabajos", icon: Map },
-    { href: "/admin/quotes", label: "Quotes", icon: ClipboardList },
-    { href: "/admin/orders", label: "Orders", icon: ShoppingCart },
-    { href: "/admin/customers", label: "Customers", icon: Users },
-    { href: "/admin/analytics", label: "Analytics", icon: BarChart3 },
-    { href: "/admin/reviews", label: "Reviews", icon: Star },
+     { href: "/admin/quotes", label: "Cotizaciones", icon: ClipboardList },
+     { href: "/admin/orders", label: "Órdenes", icon: ShoppingCart },
+     { href: "/admin/customers", label: "Clientes", icon: Users },
+     { href: "/admin/analytics", label: "Analítica", icon: BarChart3 },
+     { href: "/admin/reviews", label: "Reseñas", icon: Star },
     { href: "/admin/seo", label: "SEO", icon: Search },
-    { href: "/admin/social", label: "Social Media", icon: Share2 },
-    { href: "/admin/redirects", label: "Redirects 301", icon: ArrowRightLeft },
-    { href: "/admin/email-marketing", label: "Email Marketing", icon: Mail },
+     { href: "/admin/social", label: "Redes sociales", icon: Share2 },
+     { href: "/admin/redirects", label: "Redirecciones 301", icon: ArrowRightLeft },
+     { href: "/admin/email-marketing", label: "Marketing por correo", icon: Mail },
     { href: "/admin/maintenance", label: "Mantenimiento", icon: Wrench },
     { href: "/admin/connections", label: "Conexiones", icon: Plug },
   ];
@@ -85,7 +85,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       <div className="min-h-screen bg-background flex items-center justify-center">
         <div className="flex flex-col items-center gap-4 text-muted-foreground">
           <Lock className="w-8 h-8 animate-pulse" />
-          <p className="text-sm uppercase tracking-widest">Verifying access…</p>
+           <p className="text-sm uppercase tracking-widest">Verificando acceso…</p>
         </div>
       </div>
     );
@@ -107,7 +107,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
         <nav className="flex-1 overflow-y-auto py-6">
           <div className="px-4 mb-4">
-            <h2 className="text-xs font-bold text-muted-foreground uppercase tracking-wider mb-2 px-2">Studio Admin</h2>
+             <h2 className="text-xs font-bold text-muted-foreground uppercase tracking-wider mb-2 px-2">Administración del estudio</h2>
           </div>
           <ul className="space-y-1 px-3">
             {navItems.map((item) => {
@@ -138,14 +138,14 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
             className="flex items-center gap-3 px-3 py-2 rounded-sm text-muted-foreground hover:bg-secondary hover:text-foreground transition-colors"
           >
             <LogOut className="w-5 h-5" />
-            <span>Exit Admin</span>
+            <span>Salir del panel</span>
           </Link>
           <button
             onClick={handleLogout}
             className="w-full flex items-center gap-3 px-3 py-2 rounded-sm text-muted-foreground hover:bg-secondary hover:text-foreground transition-colors text-left"
           >
             <Lock className="w-5 h-5" />
-            <span>Sign Out</span>
+            <span>Cerrar sesión</span>
           </button>
         </div>
       </aside>

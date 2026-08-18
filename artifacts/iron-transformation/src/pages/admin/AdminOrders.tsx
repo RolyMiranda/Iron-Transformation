@@ -86,10 +86,10 @@ export default function AdminOrders() {
         body: JSON.stringify({ rateId }),
       });
       const data = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(data.error || "Unable to buy label");
+      if (!response.ok) throw new Error(data.error || "No se pudo comprar la etiqueta");
       queryClient.invalidateQueries({ queryKey: ["/api/orders"] });
     } catch (error) {
-      window.alert(error instanceof Error ? error.message : "Unable to buy label");
+      window.alert(error instanceof Error ? error.message : "No se pudo comprar la etiqueta");
     } finally {
       setLabelBuying(null);
     }
@@ -103,8 +103,8 @@ export default function AdminOrders() {
     <div className="space-y-8">
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
-          <h1 className="text-3xl font-display font-bold uppercase tracking-tight">Active Orders</h1>
-          <p className="text-muted-foreground">Track fabrication, installation, and Shop fulfillment.</p>
+          <h1 className="text-3xl font-display font-bold uppercase tracking-tight">Órdenes activas</h1>
+          <p className="text-muted-foreground">Da seguimiento a la fabricación, instalación y preparación de pedidos de tienda.</p>
         </div>
       </div>
 
@@ -113,17 +113,17 @@ export default function AdminOrders() {
           <table className="w-full text-sm text-left">
             <thead className="text-xs uppercase tracking-widest text-muted-foreground border-b border-border bg-background/50">
               <tr>
-                <th className="px-6 py-4 font-bold">Order / Client</th>
-                <th className="px-6 py-4 font-bold">Value / Balance</th>
-                <th className="px-6 py-4 font-bold">Status Pipeline</th>
-                <th className="px-6 py-4 font-bold text-right">Actions</th>
+                <th className="px-6 py-4 font-bold">Orden / Cliente</th>
+                <th className="px-6 py-4 font-bold">Valor / saldo</th>
+                <th className="px-6 py-4 font-bold">Flujo de estado</th>
+                <th className="px-6 py-4 font-bold text-right">Acciones</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
               {isLoading ? (
-                <tr><td colSpan={4} className="px-6 py-8 text-center text-muted-foreground">Loading orders...</td></tr>
+                <tr><td colSpan={4} className="px-6 py-8 text-center text-muted-foreground">Cargando órdenes...</td></tr>
               ) : orders?.length === 0 ? (
-                <tr><td colSpan={4} className="px-6 py-8 text-center text-muted-foreground">No orders found.</td></tr>
+                <tr><td colSpan={4} className="px-6 py-8 text-center text-muted-foreground">No se encontraron órdenes.</td></tr>
               ) : (
                 orders?.map((order) => (
                   <>
@@ -131,19 +131,19 @@ export default function AdminOrders() {
                       <td className="px-6 py-4">
                         <div className="font-bold">ORD-{String(order.id).padStart(4, "0")}</div>
                         <div className="text-primary font-bold text-xs uppercase tracking-widest mt-1">{order.customerName}</div>
-                        <div className="text-muted-foreground mt-1">{order.city || order.address || "No address"}</div>
+                        <div className="text-muted-foreground mt-1">{order.city || order.address || "Sin dirección"}</div>
                         {order.orderType === "shop" && (
-                          <div className="text-[10px] uppercase tracking-widest text-blue-400 font-bold mt-2">Shop order</div>
+                          <div className="text-[10px] uppercase tracking-widest text-blue-400 font-bold mt-2">Pedido de tienda</div>
                         )}
                       </td>
                       <td className="px-6 py-4">
                         <div className="font-bold">${order.total?.toLocaleString() || 0}</div>
-                        <div className="text-xs text-muted-foreground mt-1">Due: ${order.balanceDue?.toLocaleString() || 0}</div>
+                        <div className="text-xs text-muted-foreground mt-1">Pendiente: ${order.balanceDue?.toLocaleString() || 0}</div>
                       </td>
                       <td className="px-6 py-4">
                         {order.orderType === "shop" ? (
                           <span className="inline-flex items-center gap-2 text-[10px] uppercase tracking-widest font-bold px-3 py-1.5 bg-primary/10 text-primary border border-primary/20">
-                            <Truck className="w-3.5 h-3.5" /> {order.shippingStatus || "pending"}
+                            <Truck className="w-3.5 h-3.5" /> {order.shippingStatus || "pendiente"}
                           </span>
                         ) : (
                           <select
@@ -153,22 +153,22 @@ export default function AdminOrders() {
                               order.status === "installed" ? "bg-secondary text-muted-foreground" : "bg-primary/10 text-primary border border-primary/20"
                             }`}
                           >
-                            <option value="quoted">Quoted</option>
-                            <option value="deposit-paid">Deposit Paid</option>
-                            <option value="measurement-scheduled">Measurement Scheduled</option>
-                            <option value="in-fabrication">In Fabrication</option>
-                            <option value="ready-for-install">Ready For Install</option>
-                            <option value="installed">Installed</option>
+                            <option value="quoted">Cotizada</option>
+                            <option value="deposit-paid">Depósito pagado</option>
+                            <option value="measurement-scheduled">Medición programada</option>
+                            <option value="in-fabrication">En fabricación</option>
+                            <option value="ready-for-install">Lista para instalación</option>
+                            <option value="installed">Instalada</option>
                           </select>
                         )}
                       </td>
                       <td className="px-6 py-4 text-right">
                         {order.orderType === "shop" ? (
                           <button onClick={() => openShipping(order)} className="p-2 text-muted-foreground hover:text-primary transition-colors inline-flex items-center gap-2 text-xs font-bold uppercase tracking-widest">
-                            <Truck className="w-4 h-4" /> {shippingOrderId === order.id ? "Close" : "Shipping"}
+                             <Truck className="w-4 h-4" /> {shippingOrderId === order.id ? "Cerrar" : "Envío"}
                           </button>
                         ) : (
-                          <span className="text-xs text-muted-foreground uppercase tracking-widest">Project</span>
+                            <span className="text-xs text-muted-foreground uppercase tracking-widest">Proyecto</span>
                         )}
                       </td>
                     </tr>
@@ -179,26 +179,26 @@ export default function AdminOrders() {
                             <div className="flex items-center gap-3">
                               <PackageCheck className="w-5 h-5 text-primary" />
                               <div>
-                                <h3 className="font-bold uppercase tracking-widest text-sm">Shop fulfillment</h3>
-                                <p className="text-xs text-muted-foreground">USPS, UPS, FedEx, DHL eCommerce, and other carriers serving Florida.</p>
+                                <h3 className="font-bold uppercase tracking-widest text-sm">Preparación de pedidos de tienda</h3>
+                                <p className="text-xs text-muted-foreground">USPS, UPS, FedEx, DHL eCommerce y otros transportistas que sirven a Florida.</p>
                               </div>
                             </div>
                             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                               <label className="space-y-2 text-xs uppercase tracking-widest font-bold">
-                                Shipping status
+                                Estado del envío
                                 <select value={shipping.shippingStatus} onChange={(e) => setShippingField("shippingStatus", e.target.value as OrderShippingInput["shippingStatus"])} className="w-full h-10 px-3 bg-background border border-border font-normal tracking-normal">
-                                  <option value="pending">Pending</option>
-                                  <option value="processing">Processing</option>
-                                  <option value="packed">Packed</option>
-                                  <option value="shipped">Shipped</option>
-                                  <option value="delivered">Delivered</option>
-                                  <option value="exception">Exception</option>
+                                   <option value="pending">Pendiente</option>
+                                   <option value="processing">Procesando</option>
+                                   <option value="packed">Empacado</option>
+                                   <option value="shipped">Enviado</option>
+                                   <option value="delivered">Entregado</option>
+                                   <option value="exception">Incidencia</option>
                                 </select>
                               </label>
                               <label className="space-y-2 text-xs uppercase tracking-widest font-bold">
-                                Carrier
+                                Transportista
                                 <select value={shipping.shippingCarrier ?? ""} onChange={(e) => setShippingField("shippingCarrier", e.target.value)} className="w-full h-10 px-3 bg-background border border-border font-normal tracking-normal">
-                                  <option value="">Select carrier</option>
+                                   <option value="">Selecciona transportista</option>
                                   <option>USPS</option>
                                   <option>UPS</option>
                                   <option>FedEx</option>
@@ -208,17 +208,17 @@ export default function AdminOrders() {
                                 </select>
                               </label>
                               <label className="space-y-2 text-xs uppercase tracking-widest font-bold">
-                                Tracking number
+                                Número de seguimiento
                                 <input value={shipping.shippingTrackingNumber ?? ""} onChange={(e) => setShippingField("shippingTrackingNumber", e.target.value)} className="w-full h-10 px-3 bg-background border border-border font-normal tracking-normal" placeholder="9400..." />
                               </label>
                             </div>
                             <div className="grid grid-cols-2 sm:grid-cols-5 gap-4">
                               {([
-                                ["shippingPackageType", "Package type"],
-                                ["shippingWeightOz", "Weight (oz)"],
-                                ["shippingLengthIn", "Length (in)"],
-                                ["shippingWidthIn", "Width (in)"],
-                                ["shippingHeightIn", "Height (in)"],
+                                 ["shippingPackageType", "Tipo de paquete"],
+                                 ["shippingWeightOz", "Peso (oz)"],
+                                 ["shippingLengthIn", "Largo (in)"],
+                                 ["shippingWidthIn", "Ancho (in)"],
+                                 ["shippingHeightIn", "Alto (in)"],
                               ] as const).map(([key, label]) => (
                                 <label key={key} className="space-y-2 text-xs uppercase tracking-widest font-bold">
                                   {label}
@@ -234,11 +234,11 @@ export default function AdminOrders() {
                             </div>
                             <div className="grid grid-cols-1 sm:grid-cols-[1fr_auto] gap-4 items-end">
                               <label className="space-y-2 text-xs uppercase tracking-widest font-bold">
-                                Tracking URL (optional)
+                                 URL de seguimiento (opcional)
                                 <input type="url" value={shipping.shippingTrackingUrl ?? ""} onChange={(e) => setShippingField("shippingTrackingUrl", e.target.value)} className="w-full h-10 px-3 bg-background border border-border font-normal tracking-normal" placeholder="https://..." />
                               </label>
                               <button onClick={saveShipping} disabled={updateShipping.isPending} className="h-10 px-5 bg-primary text-primary-foreground uppercase tracking-widest text-xs font-bold inline-flex items-center gap-2 disabled:opacity-50">
-                                <Save className="w-4 h-4" /> {updateShipping.isPending ? "Saving..." : "Save shipping"}
+                                 <Save className="w-4 h-4" /> {updateShipping.isPending ? "Guardando..." : "Guardar envío"}
                               </button>
                             </div>
                             {order.shippingRateId && !order.shippingLabelUrl && (
@@ -247,17 +247,17 @@ export default function AdminOrders() {
                                 disabled={labelBuying === order.id}
                                 className="h-10 px-5 border border-primary text-primary uppercase tracking-widest text-xs font-bold inline-flex items-center gap-2 disabled:opacity-50"
                               >
-                                <PackageCheck className="w-4 h-4" /> {labelBuying === order.id ? "Buying label..." : "Buy shipping label"}
+                                 <PackageCheck className="w-4 h-4" /> {labelBuying === order.id ? "Comprando etiqueta..." : "Comprar etiqueta de envío"}
                               </button>
                             )}
                             {order.shippingLabelUrl && (
                               <a href={order.shippingLabelUrl} target="_blank" rel="noreferrer" className="text-primary text-xs uppercase tracking-widest font-bold inline-flex items-center gap-2">
-                                <ExternalLink className="w-4 h-4" /> Open shipping label
+                                 <ExternalLink className="w-4 h-4" /> Abrir etiqueta de envío
                               </a>
                             )}
                             <label className="block space-y-2 text-xs uppercase tracking-widest font-bold">
-                              Shipping notes
-                              <textarea value={shipping.shippingNotes ?? ""} onChange={(e) => setShippingField("shippingNotes", e.target.value)} className="w-full min-h-20 px-3 py-2 bg-background border border-border font-normal tracking-normal" placeholder="Internal packing or carrier notes..." />
+                               Notas de envío
+                               <textarea value={shipping.shippingNotes ?? ""} onChange={(e) => setShippingField("shippingNotes", e.target.value)} className="w-full min-h-20 px-3 py-2 bg-background border border-border font-normal tracking-normal" placeholder="Notas internas de empaque o del transportista..." />
                             </label>
                           </div>
                         </td>

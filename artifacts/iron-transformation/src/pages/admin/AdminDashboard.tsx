@@ -10,24 +10,24 @@ export default function AdminDashboard() {
   const { data: analytics } = useGetAnalyticsSummary();
 
   const statCards = [
-    { label: "Total Revenue", value: stats?.totalRevenue ? `$${stats.totalRevenue.toLocaleString()}` : "$0", icon: DollarSign, trend: "+12%" },
-    { label: "Pending Quotes", value: stats?.pendingQuotes || 0, icon: FileText, href: "/admin/quotes" },
-    { label: "Active Projects", value: stats?.activeProjects || 0, icon: Hammer, href: "/admin/orders" },
-    { label: "Total Customers", value: stats?.totalCustomers || 0, icon: Users, href: "/admin/customers" },
+    { label: "Ingresos totales", value: stats?.totalRevenue ? `$${stats.totalRevenue.toLocaleString()}` : "$0", icon: DollarSign, trend: "+12%" },
+    { label: "Cotizaciones pendientes", value: stats?.pendingQuotes || 0, icon: FileText, href: "/admin/quotes" },
+    { label: "Proyectos activos", value: stats?.activeProjects || 0, icon: Hammer, href: "/admin/orders" },
+    { label: "Clientes totales", value: stats?.totalCustomers || 0, icon: Users, href: "/admin/customers" },
   ];
 
   const catalogCards = [
     {
-      label: "Products",
+       label: "Productos",
       value: products?.length ?? "—",
-      subLabel: `${products?.filter(p => p.isActive).length ?? 0} active`,
+       subLabel: `${products?.filter(p => p.isActive).length ?? 0} activos`,
       icon: Package,
       href: "/admin/products",
     },
     {
-      label: "Portfolio Projects",
+       label: "Proyectos de portafolio",
       value: portfolioProjects?.length ?? "—",
-      subLabel: `${portfolioProjects?.filter(p => p.isAwarded).length ?? 0} awarded`,
+       subLabel: `${portfolioProjects?.filter(p => p.isAwarded).length ?? 0} destacados`,
       icon: ImageIcon,
       href: "/admin/portfolio",
     },
@@ -35,14 +35,14 @@ export default function AdminDashboard() {
 
   const studioTools = [
     {
-      label: "Hero Slides",
-      description: "Edit the rotating home page headlines and images.",
+       label: "Diapositivas principal",
+       description: "Edita los titulares e imágenes rotativas de la página de inicio.",
       href: "/admin/hero",
       icon: Layers,
     },
     {
-      label: "SEO Configuration",
-      description: "Set the favicon, site details, and Home shop visibility.",
+       label: "Configuración SEO",
+       description: "Ajusta el favicon, los datos del sitio y la visibilidad de la tienda en inicio.",
       href: "/admin/seo",
       icon: Search,
     },
@@ -52,17 +52,17 @@ export default function AdminDashboard() {
     <div className="space-y-10">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-display font-bold uppercase tracking-tight">Studio Overview</h1>
-          <p className="text-muted-foreground">Welcome back. Here's what's happening in the forge.</p>
+           <h1 className="text-3xl font-display font-bold uppercase tracking-tight">Resumen del estudio</h1>
+           <p className="text-muted-foreground">Bienvenido de nuevo. Esto es lo que está pasando en la herrería.</p>
         </div>
         <Link href="/admin/quotes" className="bg-primary hover:bg-primary/90 text-primary-foreground px-6 py-3 rounded-none uppercase tracking-widest text-xs font-bold transition-colors">
-          View New Quotes
+           Ver cotizaciones nuevas
         </Link>
       </div>
 
       {/* Frequently missed configuration areas */}
       <div>
-        <h2 className="text-xl font-display font-bold uppercase tracking-tight mb-4">Website Configuration</h2>
+         <h2 className="text-xl font-display font-bold uppercase tracking-tight mb-4">Configuración del sitio</h2>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           {studioTools.map((tool) => (
             <Link
@@ -102,7 +102,7 @@ export default function AdminDashboard() {
               </div>
               {stat.href && (
                 <Link href={stat.href} className="absolute inset-0 z-10">
-                  <span className="sr-only">View {stat.label}</span>
+                   <span className="sr-only">Ver {stat.label}</span>
                 </Link>
               )}
               {stat.href && (
@@ -117,15 +117,15 @@ export default function AdminDashboard() {
 
       {/* Catalog Quick Stats */}
       <div>
-        <h2 className="text-xl font-display font-bold uppercase tracking-tight mb-4">Conversion Analytics · Last 30 Days</h2>
+          <h2 className="text-xl font-display font-bold uppercase tracking-tight mb-4">Analítica de conversiones · Últimos 30 días</h2>
          <div className="grid grid-cols-2 md:grid-cols-6 gap-4">
           {[
-            ["Quote submissions", analytics?.quote_submitted ?? 0],
-            ["Quote starts", analytics?.quote_started ?? 0],
-            ["Phone clicks", analytics?.phone_click ?? 0],
-            ["SMS clicks", analytics?.sms_click ?? 0],
-            ["WhatsApp clicks", analytics?.whatsapp_click ?? 0],
-            ["Portfolio views", analytics?.portfolio_view ?? 0],
+            ["Cotizaciones enviadas", analytics?.quote_submitted ?? 0],
+            ["Inicios de cotización", analytics?.quote_started ?? 0],
+            ["Clics en teléfono", analytics?.phone_click ?? 0],
+            ["Clics en SMS", analytics?.sms_click ?? 0],
+            ["Clics en WhatsApp", analytics?.whatsapp_click ?? 0],
+            ["Vistas del portafolio", analytics?.portfolio_view ?? 0],
           ].map(([label, value]) => (
             <div key={String(label)} className="bg-card border border-border p-5">
               <div className="text-3xl font-display font-bold text-primary">{String(value)}</div>
@@ -137,7 +137,7 @@ export default function AdminDashboard() {
 
       {/* Catalog Quick Stats */}
       <div>
-        <h2 className="text-xl font-display font-bold uppercase tracking-tight mb-4">Catalog</h2>
+         <h2 className="text-xl font-display font-bold uppercase tracking-tight mb-4">Catálogo</h2>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           {catalogCards.map((card, i) => (
             <div key={i} className="bg-card border border-border p-6 flex items-center gap-6 group relative overflow-hidden">
@@ -150,7 +150,7 @@ export default function AdminDashboard() {
                 <div className="text-xs text-muted-foreground/60 mt-0.5">{card.subLabel}</div>
               </div>
               <Link href={card.href} className="absolute inset-0 z-10">
-                <span className="sr-only">Manage {card.label}</span>
+               <span className="sr-only">Administrar {card.label}</span>
               </Link>
               <div className="absolute right-6 opacity-0 group-hover:opacity-100 transition-opacity text-primary">
                 <ArrowRight className="w-5 h-5" />
@@ -162,12 +162,12 @@ export default function AdminDashboard() {
 
       {/* Pipeline */}
       <div>
-        <h2 className="text-xl font-display font-bold uppercase tracking-tight mb-6">Production Pipeline</h2>
+          <h2 className="text-xl font-display font-bold uppercase tracking-tight mb-6">Flujo de producción</h2>
         <div className="bg-card border border-border p-6">
           {pipelineLoading ? (
-            <div className="h-64 flex items-center justify-center text-muted-foreground">Loading pipeline...</div>
+             <div className="h-64 flex items-center justify-center text-muted-foreground">Cargando flujo de producción...</div>
           ) : pipeline?.length === 0 ? (
-            <div className="h-64 flex items-center justify-center text-muted-foreground">No active pipeline data.</div>
+             <div className="h-64 flex items-center justify-center text-muted-foreground">No hay datos activos del flujo de producción.</div>
           ) : (
             <div className="space-y-6">
               {pipeline?.map((stage) => {
@@ -187,7 +187,7 @@ export default function AdminDashboard() {
                     <div className="flex-1">
                       <div className="flex justify-between items-center mb-2">
                         <span className="font-bold uppercase tracking-widest text-sm">{stage.status.replace('-', ' ')}</span>
-                        <span className="text-muted-foreground font-mono">{stage.count} Projects</span>
+                         <span className="text-muted-foreground font-mono">{stage.count} proyectos</span>
                       </div>
                       <div className="w-full h-2 bg-secondary overflow-hidden">
                         <div className={`h-full ${colorClass.split(' ')[0].replace('text', 'bg')}`} style={{ width: `${Math.min(100, (stage.count / 10) * 100)}%` }}></div>
@@ -195,7 +195,7 @@ export default function AdminDashboard() {
                     </div>
                     <div className="w-32 text-right">
                       <span className="font-bold block">${stage.totalValue.toLocaleString()}</span>
-                      <span className="text-xs text-muted-foreground uppercase tracking-widest">Value</span>
+                       <span className="text-xs text-muted-foreground uppercase tracking-widest">Valor</span>
                     </div>
                   </div>
                 );

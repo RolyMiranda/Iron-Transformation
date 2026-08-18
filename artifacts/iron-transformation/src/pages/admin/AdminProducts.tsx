@@ -21,16 +21,16 @@ export default function AdminProducts() {
   const closeForm = () => { setFormOpen(false); setEditing(null); refetch(); };
 
   const handleDelete = (product: Product) => {
-    if (!confirm(`Delete "${product.name}"? This cannot be undone.`)) return;
+    if (!confirm(`¿Eliminar "${product.name}"? Esta acción no se puede deshacer.`)) return;
     deleteProduct.mutate(
       { slug: product.slug ?? String(product.id) },
       {
         onSuccess: () => {
-          toast({ title: "Product deleted", description: product.name });
+          toast({ title: "Producto eliminado", description: product.name });
           refetch();
         },
         onError: (err) => {
-          toast({ title: "Error deleting product", description: err.message, variant: "destructive" });
+          toast({ title: "Error al eliminar el producto", description: err.message, variant: "destructive" });
         },
       }
     );
@@ -40,11 +40,11 @@ export default function AdminProducts() {
     <div className="space-y-8">
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
-          <h1 className="text-3xl font-display font-bold uppercase tracking-tight">Product Catalog</h1>
-          <p className="text-muted-foreground">Manage standard products and templates.</p>
+          <h1 className="text-3xl font-display font-bold uppercase tracking-tight">Catálogo de productos</h1>
+          <p className="text-muted-foreground">Administra productos estándar y plantillas.</p>
         </div>
         <Button onClick={openAdd} className="rounded-none uppercase tracking-widest text-xs font-bold gap-2">
-          <Plus className="w-4 h-4" /> Add Product
+           <Plus className="w-4 h-4" /> Agregar producto
         </Button>
       </div>
 
@@ -53,7 +53,7 @@ export default function AdminProducts() {
           <div className="relative flex-1 max-w-md">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
             <Input
-              placeholder="Search products..."
+              placeholder="Buscar productos..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               className="w-full pl-9 h-10 bg-background border-border rounded-none focus-visible:ring-primary"
@@ -65,23 +65,23 @@ export default function AdminProducts() {
           <table className="w-full text-sm text-left">
             <thead className="text-xs uppercase tracking-widest text-muted-foreground border-b border-border bg-background/50">
               <tr>
-                <th className="px-6 py-4 font-bold">Product</th>
-                <th className="px-6 py-4 font-bold">Category & Style</th>
-                <th className="px-6 py-4 font-bold">Pricing</th>
-                <th className="px-6 py-4 font-bold">Flags</th>
-                <th className="px-6 py-4 font-bold">Status</th>
-                <th className="px-6 py-4 font-bold text-right">Actions</th>
+                <th className="px-6 py-4 font-bold">Producto</th>
+                <th className="px-6 py-4 font-bold">Categoría y estilo</th>
+                <th className="px-6 py-4 font-bold">Precios</th>
+                <th className="px-6 py-4 font-bold">Indicadores</th>
+                <th className="px-6 py-4 font-bold">Estado</th>
+                <th className="px-6 py-4 font-bold text-right">Acciones</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
               {isLoading ? (
-                <tr><td colSpan={6} className="px-6 py-8 text-center text-muted-foreground">Loading products...</td></tr>
+                <tr><td colSpan={6} className="px-6 py-8 text-center text-muted-foreground">Cargando productos...</td></tr>
               ) : products?.length === 0 ? (
                 <tr>
                   <td colSpan={6} className="px-6 py-12 text-center">
-                    <p className="text-muted-foreground mb-3">No products found.</p>
+                    <p className="text-muted-foreground mb-3">No se encontraron productos.</p>
                     <button onClick={openAdd} className="text-primary text-xs uppercase tracking-widest font-bold hover:underline">
-                      Add your first product →
+                       Agrega tu primer producto →
                     </button>
                   </td>
                 </tr>
@@ -111,7 +111,7 @@ export default function AdminProducts() {
                         ? `$${product.price.toLocaleString()}`
                         : product.pricePerFt
                           ? `$${product.pricePerFt}/ft`
-                          : <span className="text-muted-foreground italic">Quote</span>
+                          : <span className="text-muted-foreground italic">Cotización</span>
                       }
                     </td>
                     <td className="px-6 py-4">
@@ -123,7 +123,7 @@ export default function AdminProducts() {
                           <span className="px-1.5 py-0.5 text-[9px] uppercase tracking-widest font-bold bg-blue-500/10 text-blue-400">Shop</span>
                         )}
                         {product.isCustom && (
-                          <span className="px-1.5 py-0.5 text-[9px] uppercase tracking-widest font-bold bg-secondary text-muted-foreground">Custom</span>
+                          <span className="px-1.5 py-0.5 text-[9px] uppercase tracking-widest font-bold bg-secondary text-muted-foreground">Personalizado</span>
                         )}
                       </div>
                     </td>
@@ -139,14 +139,14 @@ export default function AdminProducts() {
                         <button
                           onClick={() => openEdit(product)}
                           className="p-2 text-muted-foreground hover:text-primary transition-colors"
-                          title="Edit product"
+                          title="Editar producto"
                         >
                           <Edit className="w-4 h-4" />
                         </button>
                         <button
                           className="p-2 text-muted-foreground hover:text-destructive transition-colors"
                           onClick={() => handleDelete(product)}
-                          title="Delete product"
+                          title="Eliminar producto"
                         >
                           <Trash2 className="w-4 h-4" />
                         </button>

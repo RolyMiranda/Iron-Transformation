@@ -508,7 +508,7 @@ function PageEditor({
             generating={generatingField === "metaDescription"}
           />
           <Field
-            label="Keywords"
+            label="Palabras clave"
             value={form.keywords ?? ""}
             onChange={f("keywords")}
             placeholder="iron railings Tampa, custom gates Florida, ..."
@@ -820,7 +820,7 @@ function ImageAltsTab() {
       setEditingId(null);
       await loadAlts();
     } catch (error: any) {
-      setError(error?.message ?? "No se pudo guardar el alt text");
+      setError(error?.message ?? "No se pudo guardar el texto alternativo");
     }
   }
 
@@ -828,8 +828,8 @@ function ImageAltsTab() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h2 className="text-xl font-bold text-foreground">Alt Text de Imágenes</h2>
-          <p className="text-sm text-muted-foreground">{alts.length} imágenes con alt text</p>
+          <h2 className="text-xl font-bold text-foreground">Texto alternativo de imágenes</h2>
+          <p className="text-sm text-muted-foreground">{alts.length} imágenes con texto alternativo</p>
         </div>
         <button
           onClick={generateAll}
@@ -837,7 +837,7 @@ function ImageAltsTab() {
           className="flex items-center gap-2 px-4 py-2 rounded bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 disabled:opacity-50 transition-colors"
         >
           <Sparkles className="w-4 h-4" />
-          {generating ? "Generando con IA…" : "Generar alt text con IA"}
+          {generating ? "Generando con IA…" : "Generar texto alternativo con IA"}
         </button>
       </div>
       {error && (
@@ -1018,7 +1018,7 @@ function SettingsTab({ settings, onSaved }: { settings: SeoSettings; onSaved: (s
         multiline
       />
       <Field
-        label="Keywords principales del negocio"
+        label="Palabras clave principales del negocio"
         value={form.primaryKeywords ?? ""}
         onChange={f("primaryKeywords")}
         placeholder="custom iron railings Florida, iron gates Clearwater FL, ornamental ironwork Pinellas County, iron doors Florida, ..."
@@ -1114,12 +1114,12 @@ function SettingsTab({ settings, onSaved }: { settings: SeoSettings; onSaved: (s
 function ChecklistTab({ pages, settings }: { pages: SeoPage[]; settings: SeoSettings }) {
   const checks = [
     { cat: "Configuración", label: "URL del sitio configurada", ok: !!settings.siteUrl },
-    { cat: "Configuración", label: "Keywords principales definidas", ok: !!(settings.primaryKeywords && settings.primaryKeywords.length > 10) },
+    { cat: "Configuración", label: "Palabras clave principales definidas", ok: !!(settings.primaryKeywords && settings.primaryKeywords.length > 10) },
     { cat: "Configuración", label: "Descripción del sitio", ok: !!settings.siteDescription },
     { cat: "Páginas", label: "Home: meta title y description", ok: !!(pages.find(p => p.slug === "home")?.metaTitle && pages.find(p => p.slug === "home")?.metaDescription) },
     { cat: "Páginas", label: "Catalog: meta title y description", ok: !!(pages.find(p => p.slug === "catalog")?.metaTitle && pages.find(p => p.slug === "catalog")?.metaDescription) },
     { cat: "Páginas", label: "Portfolio: meta title y description", ok: !!(pages.find(p => p.slug === "portfolio")?.metaTitle && pages.find(p => p.slug === "portfolio")?.metaDescription) },
-    { cat: "Páginas", label: "Quote: meta title y description", ok: !!(pages.find(p => p.slug === "quote")?.metaTitle && pages.find(p => p.slug === "quote")?.metaDescription) },
+    { cat: "Páginas", label: "Cotización: título y descripción meta", ok: !!(pages.find(p => p.slug === "quote")?.metaTitle && pages.find(p => p.slug === "quote")?.metaDescription) },
     { cat: "Páginas", label: "Open Graph configurado en Home", ok: !!(pages.find(p => p.slug === "home")?.ogTitle && pages.find(p => p.slug === "home")?.ogDescription) },
     { cat: "Páginas", label: "Schema markup en Home", ok: !!(pages.find(p => p.slug === "home")?.schemaMarkup) },
     { cat: "Motores de búsqueda", label: "Código de verificación Google", ok: !!settings.googleSearchConsoleCode },
@@ -1137,7 +1137,7 @@ function ChecklistTab({ pages, settings }: { pages: SeoPage[]; settings: SeoSett
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-xl font-bold text-foreground mb-1">Checklist SEO</h2>
+        <h2 className="text-xl font-bold text-foreground mb-1">Lista de comprobación SEO</h2>
         <p className="text-sm text-muted-foreground">{passed} de {checks.length} items completados ({pct}%)</p>
       </div>
       <div className="w-full bg-secondary rounded-full h-3">
@@ -1263,7 +1263,7 @@ function KeywordStrategyTab() {
       <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
         <div className="bg-card border border-border rounded-lg p-4">
           <div className="text-2xl font-bold text-foreground">{strategy?.targetCount ?? 0}</div>
-          <div className="text-xs text-muted-foreground uppercase tracking-wider mt-1">Keywords planificadas</div>
+          <div className="text-xs text-muted-foreground uppercase tracking-wider mt-1">Palabras clave planificadas</div>
         </div>
         <div className="bg-card border border-border rounded-lg p-4">
           <div className="text-2xl font-bold text-foreground">{highPriorityCount}</div>
@@ -1314,7 +1314,7 @@ function KeywordStrategyTab() {
   );
 }
 
-// ── SEO Autopilot tab ──────────────────────────────────────────────────────
+// ── Pestaña de automatización SEO ─────────────────────────────────────────
 function SeoAgentTab() {
   const [agentSettings, setAgentSettings] = useState<SeoAgentSettings>({
     autonomyMode: "suggest",
@@ -1355,7 +1355,7 @@ function SeoAgentTab() {
       setRecommendations(Array.isArray(recs) ? recs : []);
       setRuns(Array.isArray(runRows) ? runRows : []);
     } catch (e: any) {
-      setError(e?.message ?? "No se pudo cargar SEO Autopilot");
+      setError(e?.message ?? "No se pudo cargar la automatización SEO");
     } finally {
       setLoading(false);
     }
@@ -1511,7 +1511,7 @@ function SeoAgentTab() {
         <div>
           <div className="flex items-center gap-2">
             <Bot className="w-5 h-5 text-primary" />
-            <h2 className="text-xl font-bold text-foreground">SEO Autopilot</h2>
+            <h2 className="text-xl font-bold text-foreground">Automatización SEO</h2>
           </div>
           <p className="text-sm text-muted-foreground mt-1 max-w-2xl">
             Audita el sitio, compara páginas públicas configuradas y prepara cambios verificables. Los cambios de alto riesgo nunca se publican sin revisión.
@@ -1640,7 +1640,7 @@ function SeoAgentTab() {
             />
           </label>
           <label className="block space-y-1">
-            <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Keywords</span>
+            <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Palabras clave</span>
             <textarea
               value={listValue(agentSettings.targetKeywords)}
               onChange={(e) => setAgentSettings((p) => ({ ...p, targetKeywords: parseList(e.target.value) }))}
@@ -1839,13 +1839,13 @@ export default function AdminSEO() {
   useEffect(() => { load(); }, []);
 
   const tabs: { id: Tab; label: string; icon: React.ElementType }[] = [
-    { id: "agent", label: "SEO Autopilot", icon: Bot },
-    { id: "keywords", label: "Keywords", icon: Target },
+    { id: "agent", label: "Automatización SEO", icon: Bot },
+    { id: "keywords", label: "Palabras clave", icon: Target },
     { id: "pages", label: "Páginas", icon: FileText },
     { id: "settings", label: "Configuración", icon: Settings },
-    { id: "images", label: "Alt Text", icon: ImageIcon },
-    { id: "sitemap", label: "Sitemap", icon: Globe },
-    { id: "checklist", label: "Checklist", icon: CheckCircle },
+    { id: "images", label: "Texto alternativo", icon: ImageIcon },
+    { id: "sitemap", label: "Mapa del sitio", icon: Globe },
+    { id: "checklist", label: "Lista de comprobación", icon: CheckCircle },
   ];
 
   const selectedPage = pages.find((p) => p.slug === selectedSlug);
@@ -1864,7 +1864,7 @@ export default function AdminSEO() {
       <div className="flex min-h-64 flex-col items-center justify-center gap-4 text-center">
         <AlertCircle className="h-8 w-8 text-red-400" />
         <div>
-          <p className="font-semibold text-foreground">No se pudo cargar SEO Manager</p>
+          <p className="font-semibold text-foreground">No se pudo cargar el administrador SEO</p>
           <p className="mt-1 text-sm text-muted-foreground">{loadError}</p>
         </div>
         <button
@@ -1885,7 +1885,7 @@ export default function AdminSEO() {
           <Search className="w-5 h-5 text-primary" />
         </div>
         <div>
-          <h1 className="text-2xl font-bold text-foreground">SEO Manager</h1>
+          <h1 className="text-2xl font-bold text-foreground">Administrador SEO</h1>
           <p className="text-sm text-muted-foreground">Optimización de motores de búsqueda con IA — Iron Transformation</p>
         </div>
       </div>

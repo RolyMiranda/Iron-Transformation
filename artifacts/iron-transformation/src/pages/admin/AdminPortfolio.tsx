@@ -49,14 +49,14 @@ export default function AdminPortfolio() {
   };
 
   const handleDelete = (project: PortfolioProject) => {
-    if (!confirm(`Delete "${project.title}"? This cannot be undone.`)) return;
+    if (!confirm(`¿Eliminar "${project.title}"? Esta acción no se puede deshacer.`)) return;
     deleteProject.mutate(project.id, {
       onSuccess: () => {
-        toast({ title: "Project deleted", description: project.title });
+        toast({ title: "Proyecto eliminado", description: project.title });
         refetch();
       },
       onError: (deleteError) => {
-        toast({ title: "Could not delete project", description: deleteError.message, variant: "destructive" });
+        toast({ title: "No se pudo eliminar el proyecto", description: deleteError.message, variant: "destructive" });
       },
     });
   };
@@ -65,15 +65,15 @@ export default function AdminPortfolio() {
     <div className="space-y-8">
       <header className="flex flex-col gap-5 border-b border-border pb-7 lg:flex-row lg:items-end lg:justify-between">
         <div>
-          <p className="label-eyebrow text-primary">Studio archive</p>
+           <p className="label-eyebrow text-primary">Archivo del estudio</p>
           <div className="mt-2 flex items-end gap-3">
-            <h1 className="font-display text-4xl font-bold uppercase tracking-tight">Portfolio</h1>
-            {projects && <span className="mb-1 text-sm text-muted-foreground">{projects.length} projects</span>}
+             <h1 className="font-display text-4xl font-bold uppercase tracking-tight">Portafolio</h1>
+             {projects && <span className="mb-1 text-sm text-muted-foreground">{projects.length} proyectos</span>}
           </div>
-          <p className="mt-2 max-w-xl text-sm text-muted-foreground">Manage case studies, image sequences and collection placement from one focused workspace.</p>
+           <p className="mt-2 max-w-xl text-sm text-muted-foreground">Administra casos de estudio, secuencias de imágenes y ubicación en colecciones desde un solo espacio de trabajo.</p>
         </div>
         <Button data-testid="button-add-portfolio-project" onClick={openAdd} className="gap-2 rounded-none uppercase tracking-[0.15em] text-xs font-bold">
-          <Plus className="h-4 w-4" /> Add project
+           <Plus className="h-4 w-4" /> Agregar proyecto
         </Button>
       </header>
 
@@ -86,19 +86,19 @@ export default function AdminPortfolio() {
               value={search}
               onChange={(event) => setSearch(event.target.value)}
               className="h-10 rounded-none border-border bg-background pl-9 text-sm"
-              placeholder="Search title, city, material…"
-              aria-label="Search portfolio projects"
+               placeholder="Buscar por título, ciudad o material…"
+               aria-label="Buscar proyectos del portafolio"
             />
           </div>
           <div className="flex items-center gap-2 overflow-x-auto">
-            <span className="shrink-0 text-[10px] font-bold uppercase tracking-[0.16em] text-muted-foreground">Filter</span>
-            <button type="button" data-testid="button-filter-all" onClick={() => setTypeFilter("all")} className={`shrink-0 border px-3 py-2 text-[10px] font-bold uppercase tracking-wider transition-colors ${typeFilter === "all" ? "border-primary bg-primary text-primary-foreground" : "border-border text-muted-foreground hover:text-foreground"}`}>All</button>
+             <span className="shrink-0 text-[10px] font-bold uppercase tracking-[0.16em] text-muted-foreground">Filtrar</span>
+             <button type="button" data-testid="button-filter-all" onClick={() => setTypeFilter("all")} className={`shrink-0 border px-3 py-2 text-[10px] font-bold uppercase tracking-wider transition-colors ${typeFilter === "all" ? "border-primary bg-primary text-primary-foreground" : "border-border text-muted-foreground hover:text-foreground"}`}>Todos</button>
             {types.map((type) => (
-              <button key={type} type="button" data-testid={`button-filter-${type}`} onClick={() => setTypeFilter(type)} className={`shrink-0 border px-3 py-2 text-[10px] font-bold uppercase tracking-wider transition-colors ${typeFilter === type ? "border-primary bg-primary text-primary-foreground" : "border-border text-muted-foreground hover:text-foreground"}`}>
+               <button key={type} type="button" data-testid={`button-filter-${type}`} onClick={() => setTypeFilter(type)} className={`shrink-0 border px-3 py-2 text-[10px] font-bold uppercase tracking-wider transition-colors ${typeFilter === type ? "border-primary bg-primary text-primary-foreground" : "border-border text-muted-foreground hover:text-foreground"}`}>
                 {type}
               </button>
             ))}
-            <button type="button" data-testid="button-refresh-portfolio" onClick={() => refetch()} className="ml-auto shrink-0 border border-border p-2 text-muted-foreground transition-colors hover:text-foreground" title="Refresh projects">
+            <button type="button" data-testid="button-refresh-portfolio" onClick={() => refetch()} className="ml-auto shrink-0 border border-border p-2 text-muted-foreground transition-colors hover:text-foreground" title="Actualizar proyectos">
               <RefreshCw className={`h-4 w-4 ${isFetching ? "animate-spin" : ""}`} />
             </button>
           </div>
@@ -110,16 +110,16 @@ export default function AdminPortfolio() {
           </div>
         ) : isError ? (
           <div className="flex flex-col items-center justify-center gap-3 px-6 py-16 text-center" data-testid="status-error-portfolio">
-            <p className="text-sm font-semibold">Portfolio could not be loaded.</p>
-            <p className="max-w-md text-xs text-muted-foreground">{error instanceof Error ? error.message : "Try again in a moment."}</p>
-            <Button data-testid="button-retry-portfolio" variant="outline" onClick={() => refetch()} className="rounded-none text-xs uppercase tracking-wider">Retry</Button>
+             <p className="text-sm font-semibold">No se pudo cargar el portafolio.</p>
+             <p className="max-w-md text-xs text-muted-foreground">{error instanceof Error ? error.message : "Intenta de nuevo en un momento."}</p>
+             <Button data-testid="button-retry-portfolio" variant="outline" onClick={() => refetch()} className="rounded-none text-xs uppercase tracking-wider">Reintentar</Button>
           </div>
         ) : filteredProjects.length === 0 ? (
           <div className="flex flex-col items-center justify-center gap-3 px-6 py-16 text-center" data-testid="status-empty-portfolio">
             <div className="flex h-12 w-12 items-center justify-center border border-primary/30 bg-primary/10 text-primary"><ImageIcon className="h-5 w-5" /></div>
-            <p className="text-sm font-semibold">{projects?.length ? "No projects match this search." : "No portfolio projects yet."}</p>
-            <p className="max-w-sm text-xs text-muted-foreground">{projects?.length ? "Try another title, city or type filter." : "Start with the first case study and build its public gallery as you go."}</p>
-            {projects?.length === 0 && <button type="button" data-testid="button-add-first-project" onClick={openAdd} className="text-[10px] font-bold uppercase tracking-[0.16em] text-primary hover:underline">Add your first project</button>}
+             <p className="text-sm font-semibold">{projects?.length ? "Ningún proyecto coincide con esta búsqueda." : "Todavía no hay proyectos en el portafolio."}</p>
+             <p className="max-w-sm text-xs text-muted-foreground">{projects?.length ? "Prueba con otro título, ciudad o filtro de tipo." : "Empieza con el primer caso de estudio y crea su galería pública paso a paso."}</p>
+             {projects?.length === 0 && <button type="button" data-testid="button-add-first-project" onClick={openAdd} className="text-[10px] font-bold uppercase tracking-[0.16em] text-primary hover:underline">Agrega tu primer proyecto</button>}
           </div>
         ) : (
           <>
@@ -127,11 +127,11 @@ export default function AdminPortfolio() {
               <table className="w-full text-left text-sm">
                 <thead className="border-b border-border bg-background/60 text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
                   <tr>
-                    <th className="px-5 py-4 font-bold">Project</th>
-                    <th className="px-5 py-4 font-bold">Classification</th>
-                    <th className="px-5 py-4 font-bold">Gallery</th>
-                    <th className="px-5 py-4 font-bold">Placement</th>
-                    <th className="px-5 py-4 text-right font-bold">Actions</th>
+                     <th className="px-5 py-4 font-bold">Proyecto</th>
+                     <th className="px-5 py-4 font-bold">Clasificación</th>
+                     <th className="px-5 py-4 font-bold">Galería</th>
+                     <th className="px-5 py-4 font-bold">Ubicación</th>
+                     <th className="px-5 py-4 text-right font-bold">Acciones</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border">
@@ -146,14 +146,14 @@ export default function AdminPortfolio() {
                             </div>
                             <div className="min-w-0">
                               <button type="button" data-testid={`button-edit-title-${project.id}`} onClick={() => openEdit(project)} className="block max-w-[250px] truncate text-left font-bold hover:text-primary">{project.title}</button>
-                              <p className="mt-1 truncate text-xs text-muted-foreground">{project.city} · {project.material}</p>
+                               <p className="mt-1 truncate text-xs text-muted-foreground">{project.city} · {project.material}</p>
                             </div>
                           </div>
                         </td>
                         <td className="px-5 py-4"><p className="text-[10px] font-bold uppercase tracking-wider text-primary">{project.type}</p><p className="mt-1 text-xs text-muted-foreground">{project.style}</p></td>
-                        <td className="px-5 py-4"><p className="font-mono text-xs">{project.beforeImages?.length ?? 0}B <span className="text-muted-foreground">/</span> {project.afterImages?.length ?? 0}A</p>{project.afterImages?.[0] && <p className="mt-1 text-[10px] text-muted-foreground">Cover set</p>}</td>
-                        <td className="px-5 py-4"><div className="flex flex-wrap items-center gap-1.5">{project.collectionSlugs?.slice(0, 2).map((slug) => <span key={slug} className="border border-border px-2 py-1 text-[9px] uppercase tracking-wider">{slug.replace(/-/g, " ")}</span>)}{(project.collectionSlugs?.length ?? 0) > 2 && <span className="text-[10px] text-muted-foreground">+{project.collectionSlugs.length - 2}</span>}{project.isAwarded && <Award className="ml-1 h-4 w-4 text-primary" />}</div></td>
-                        <td className="px-5 py-4"><div className="flex justify-end gap-1">{project.slug && <Link data-testid={`link-open-project-${project.id}`} href={`/portfolio/${project.slug}`} target="_blank" rel="noreferrer" className="p-2 text-muted-foreground transition-colors hover:text-primary" title="Open public project"><ExternalLink className="h-4 w-4" /></Link>}<button type="button" data-testid={`button-edit-project-${project.id}`} onClick={() => openEdit(project)} className="p-2 text-muted-foreground transition-colors hover:text-primary" title="Edit project"><Edit className="h-4 w-4" /></button><button type="button" data-testid={`button-delete-project-${project.id}`} onClick={() => handleDelete(project)} className="p-2 text-muted-foreground transition-colors hover:text-destructive" title="Delete project"><Trash2 className="h-4 w-4" /></button></div></td>
+                         <td className="px-5 py-4"><p className="font-mono text-xs">{project.beforeImages?.length ?? 0}B <span className="text-muted-foreground">/</span> {project.afterImages?.length ?? 0}A</p>{project.afterImages?.[0] && <p className="mt-1 text-[10px] text-muted-foreground">Portada definida</p>}</td>
+                         <td className="px-5 py-4"><div className="flex flex-wrap items-center gap-1.5">{project.collectionSlugs?.slice(0, 2).map((slug) => <span key={slug} className="border border-border px-2 py-1 text-[9px] uppercase tracking-wider">{slug.replace(/-/g, " ")}</span>)}{(project.collectionSlugs?.length ?? 0) > 2 && <span className="text-[10px] text-muted-foreground">+{project.collectionSlugs.length - 2}</span>}{project.isAwarded && <Award className="ml-1 h-4 w-4 text-primary" />}</div></td>
+                         <td className="px-5 py-4"><div className="flex justify-end gap-1">{project.slug && <Link data-testid={`link-open-project-${project.id}`} href={`/portfolio/${project.slug}`} target="_blank" rel="noreferrer" className="p-2 text-muted-foreground transition-colors hover:text-primary" title="Abrir proyecto público"><ExternalLink className="h-4 w-4" /></Link>}<button type="button" data-testid={`button-edit-project-${project.id}`} onClick={() => openEdit(project)} className="p-2 text-muted-foreground transition-colors hover:text-primary" title="Editar proyecto"><Edit className="h-4 w-4" /></button><button type="button" data-testid={`button-delete-project-${project.id}`} onClick={() => handleDelete(project)} className="p-2 text-muted-foreground transition-colors hover:text-destructive" title="Eliminar proyecto"><Trash2 className="h-4 w-4" /></button></div></td>
                       </tr>
                     );
                   })}
@@ -168,9 +168,9 @@ export default function AdminPortfolio() {
                     <div className="h-20 w-24 shrink-0 overflow-hidden border border-border bg-secondary">{image ? <img src={image} alt="" className="h-full w-full object-cover" /> : <div className="flex h-full items-center justify-center text-muted-foreground"><ImageIcon className="h-4 w-4" /></div>}</div>
                     <div className="min-w-0 flex-1">
                       <button type="button" onClick={() => openEdit(project)} className="max-w-full truncate text-left text-sm font-bold">{project.title}</button>
-                      <p className="mt-1 text-xs text-muted-foreground">{project.type} · {project.city}</p>
-                      <p className="mt-1 font-mono text-[10px] text-muted-foreground">{project.beforeImages?.length ?? 0} before / {project.afterImages?.length ?? 0} after</p>
-                      <div className="mt-3 flex items-center gap-3"><button type="button" data-testid={`button-edit-mobile-${project.id}`} onClick={() => openEdit(project)} className="text-[10px] font-bold uppercase tracking-wider text-primary">Edit</button>{project.slug && <Link data-testid={`link-open-mobile-${project.id}`} href={`/portfolio/${project.slug}`} target="_blank" rel="noreferrer" className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Open</Link>}<button type="button" data-testid={`button-delete-mobile-${project.id}`} onClick={() => handleDelete(project)} className="text-[10px] font-bold uppercase tracking-wider text-destructive">Delete</button></div>
+                       <p className="mt-1 text-xs text-muted-foreground">{project.type} · {project.city}</p>
+                       <p className="mt-1 font-mono text-[10px] text-muted-foreground">{project.beforeImages?.length ?? 0} antes / {project.afterImages?.length ?? 0} después</p>
+                       <div className="mt-3 flex items-center gap-3"><button type="button" data-testid={`button-edit-mobile-${project.id}`} onClick={() => openEdit(project)} className="text-[10px] font-bold uppercase tracking-wider text-primary">Editar</button>{project.slug && <Link data-testid={`link-open-mobile-${project.id}`} href={`/portfolio/${project.slug}`} target="_blank" rel="noreferrer" className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Abrir</Link>}<button type="button" data-testid={`button-delete-mobile-${project.id}`} onClick={() => handleDelete(project)} className="text-[10px] font-bold uppercase tracking-wider text-destructive">Eliminar</button></div>
                     </div>
                   </article>
                 );

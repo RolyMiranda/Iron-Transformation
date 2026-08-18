@@ -1486,9 +1486,9 @@ export default function AdminConnections() {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {[
               { key: "meta_app_id",            label: "App ID",            secret: false, placeholder: "123456789012345" },
-              { key: "meta_app_secret",         label: "App Secret",        secret: true,  placeholder: "••••••••••••••••" },
-              { key: "meta_page_access_token",  label: "Page Access Token", secret: true,  placeholder: "EAAxxxxxxxx…" },
-              { key: "meta_pixel_id",           label: "Pixel ID",          secret: false, placeholder: "987654321098765" },
+              { key: "meta_app_secret",         label: "Secreto de la app",        secret: true,  placeholder: "••••••••••••••••" },
+              { key: "meta_page_access_token",  label: "Token de acceso de página", secret: true,  placeholder: "EAAxxxxxxxx…" },
+              { key: "meta_pixel_id",           label: "ID del píxel",          secret: false, placeholder: "987654321098765" },
             ].map((f) => (
               <div key={f.key}>
                 <label className="text-xs font-medium text-muted-foreground uppercase tracking-wider block mb-1.5">
@@ -1541,8 +1541,8 @@ export default function AdminConnections() {
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {[
-              { key: "instagram_access_token",  label: "Access Token",         secret: true,  placeholder: "IGQxxx…" },
-              { key: "instagram_business_id",   label: "Business Account ID",  secret: false, placeholder: "17841400000000000" },
+              { key: "instagram_access_token",  label: "Token de acceso",         secret: true,  placeholder: "IGQxxx…" },
+              { key: "instagram_business_id",   label: "ID de cuenta comercial",  secret: false, placeholder: "17841400000000000" },
             ].map((f) => (
               <div key={f.key}>
                 <label className="text-xs font-medium text-muted-foreground uppercase tracking-wider block mb-1.5">
@@ -1589,8 +1589,8 @@ export default function AdminConnections() {
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {[
-              { key: "whatsapp_phone_number_id", label: "Phone Number ID", secret: false, placeholder: "123456789012345" },
-              { key: "whatsapp_access_token",    label: "Access Token",    secret: true,  placeholder: "EAAxxxxxxxx…" },
+              { key: "whatsapp_phone_number_id", label: "ID del número de teléfono", secret: false, placeholder: "123456789012345" },
+              { key: "whatsapp_access_token",    label: "Token de acceso",    secret: true,  placeholder: "EAAxxxxxxxx…" },
             ].map((f) => (
               <div key={f.key}>
                 <label className="text-xs font-medium text-muted-foreground uppercase tracking-wider block mb-1.5">
@@ -1661,18 +1661,18 @@ export default function AdminConnections() {
         <div className="rounded-sm border border-border bg-card p-6 space-y-6">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <label className="space-y-2 text-xs uppercase tracking-widest font-bold">
-              Fulfillment
+              Despacho
               <select
                 value={edits.shipping_mode ?? shippingConfig?.mode ?? "manual"}
                 onChange={(event) => setEdit("shipping_mode", event.target.value)}
                 className="w-full h-10 px-3 bg-secondary border border-border font-normal tracking-normal"
               >
-                <option value="manual">Manual — confirm and ship from Admin</option>
-                <option value="automatic">Automatic — calculate rates with provider</option>
+                <option value="manual">Manual — confirmar y enviar desde Administración</option>
+                <option value="automatic">Automático — calcular tarifas con el proveedor</option>
               </select>
             </label>
             <label className="space-y-2 text-xs uppercase tracking-widest font-bold">
-              Provider
+              Proveedor
               <select
                 value={edits.shipping_provider ?? shippingConfig?.provider ?? "manual"}
                 onChange={(event) => setEdit("shipping_provider", event.target.value)}
@@ -1685,21 +1685,21 @@ export default function AdminConnections() {
           </div>
           <div className="flex flex-wrap gap-3 text-xs">
             <span className={`px-3 py-1 border ${shippingConfig?.providerConfigured ? "border-green-500/40 text-green-400" : "border-border text-muted-foreground"}`}>
-              {shippingConfig?.providerConfigured ? "Shippo key configured" : "Shippo key not configured"}
+              {shippingConfig?.providerConfigured ? "Clave de Shippo configurada" : "Clave de Shippo no configurada"}
             </span>
             <span className={`px-3 py-1 border ${shippingConfig?.originConfigured ? "border-green-500/40 text-green-400" : "border-border text-muted-foreground"}`}>
-              {shippingConfig?.originConfigured ? "Origin address configured" : "Origin address incomplete"}
+              {shippingConfig?.originConfigured ? "Dirección de origen configurada" : "Dirección de origen incompleta"}
             </span>
           </div>
           <div>
             <label className="text-xs font-medium text-muted-foreground uppercase tracking-wider block mb-1.5">
-              Shippo API key
-              {shippingConfig?.providerConfigured && <span className="ml-2 text-green-400 normal-case tracking-normal">✓ configured</span>}
+              Clave API de Shippo
+              {shippingConfig?.providerConfigured && <span className="ml-2 text-green-400 normal-case tracking-normal">✓ configurado</span>}
             </label>
             <SecretInput
               value={getDisplayValue("shipping_api_key")}
               onChange={(value) => setEdit("shipping_api_key", value)}
-              placeholder={shippingConfig?.providerConfigured ? "leave empty to keep current key" : "ShippoToken…"}
+              placeholder={shippingConfig?.providerConfigured ? "deja vacío para conservar la clave actual" : "ShippoToken…"}
             />
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">

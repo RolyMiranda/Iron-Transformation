@@ -44,14 +44,14 @@ async function postJSON(path: string, body: unknown) {
 // ── Sub-components ─────────────────────────────────────────────────────────
 
 const STATUS_LABELS: Record<string, { label: string; color: string }> = {
-  pending:         { label: "Pending",         color: "text-yellow-500 bg-yellow-500/10 border-yellow-500/30" },
-  sent:            { label: "SMS Sent",         color: "text-blue-400 bg-blue-400/10 border-blue-400/30" },
-  opened:          { label: "Link Opened",      color: "text-indigo-400 bg-indigo-400/10 border-indigo-400/30" },
-  reminder_sent:   { label: "Reminder Sent",    color: "text-orange-400 bg-orange-400/10 border-orange-400/30" },
-  review_received: { label: "Review Received",  color: "text-green-500 bg-green-500/10 border-green-500/30" },
-  submitted:       { label: "Private Review",   color: "text-green-500 bg-green-500/10 border-green-500/30" },
-  opted_out:       { label: "Opted Out",        color: "text-muted-foreground bg-secondary border-border" },
-  closed:          { label: "Closed",           color: "text-muted-foreground bg-secondary border-border" },
+   pending:         { label: "Pendiente",         color: "text-yellow-500 bg-yellow-500/10 border-yellow-500/30" },
+   sent:            { label: "SMS enviado",         color: "text-blue-400 bg-blue-400/10 border-blue-400/30" },
+   opened:          { label: "Enlace abierto",      color: "text-indigo-400 bg-indigo-400/10 border-indigo-400/30" },
+   reminder_sent:   { label: "Recordatorio enviado",    color: "text-orange-400 bg-orange-400/10 border-orange-400/30" },
+   review_received: { label: "Reseña recibida",  color: "text-green-500 bg-green-500/10 border-green-500/30" },
+   submitted:       { label: "Reseña privada",   color: "text-green-500 bg-green-500/10 border-green-500/30" },
+   opted_out:       { label: "Dio de baja",        color: "text-muted-foreground bg-secondary border-border" },
+   closed:          { label: "Cerrado",           color: "text-muted-foreground bg-secondary border-border" },
 };
 
 function StatusBadge({ status }: { status: string }) {
@@ -82,14 +82,14 @@ function TrackingTab({ settings }: { settings: any }) {
     onSuccess: () => qc.invalidateQueries({ queryKey: ["/api/review-requests"] }),
   });
 
-  if (isLoading) return <div className="text-muted-foreground text-sm py-8 text-center">Loading…</div>;
+  if (isLoading) return <div className="text-muted-foreground text-sm py-8 text-center">Cargando…</div>;
 
   if (requests.length === 0) {
     return (
       <div className="bg-card border border-border p-12 text-center">
         <Star className="w-10 h-10 text-muted-foreground/40 mx-auto mb-4" />
-        <p className="text-muted-foreground text-sm">No review requests yet.</p>
-        <p className="text-xs text-muted-foreground/60 mt-1">They appear automatically when an order is marked as <strong>Installed</strong>.</p>
+         <p className="text-muted-foreground text-sm">Todavía no hay solicitudes de reseña.</p>
+         <p className="text-xs text-muted-foreground/60 mt-1">Aparecen automáticamente cuando una orden se marca como <strong>Instalada</strong>.</p>
       </div>
     );
   }
@@ -99,10 +99,10 @@ function TrackingTab({ settings }: { settings: any }) {
       <table className="w-full text-sm text-left">
         <thead className="text-[10px] uppercase tracking-widest text-muted-foreground border-b border-border bg-background/50">
           <tr>
-            <th className="px-5 py-3 font-bold">Client / Order</th>
-            <th className="px-5 py-3 font-bold">Status</th>
-            <th className="px-5 py-3 font-bold">Published</th>
-            <th className="px-5 py-3 font-bold text-right">Actions</th>
+             <th className="px-5 py-3 font-bold">Cliente / orden</th>
+             <th className="px-5 py-3 font-bold">Estado</th>
+             <th className="px-5 py-3 font-bold">Publicado</th>
+             <th className="px-5 py-3 font-bold text-right">Acciones</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-border">
@@ -113,17 +113,17 @@ function TrackingTab({ settings }: { settings: any }) {
                 <div className="text-muted-foreground text-[10px]">{r.customerEmail}</div>
                 {r.customerPhone && <div className="text-muted-foreground text-[10px]">{r.customerPhone}</div>}
                 <div className="text-[10px] text-primary/70 mt-0.5">
-                  ORD-{String(r.orderId).padStart(4, "0")} · {r.orderType === "shop" ? "Product" : "Project"}
+                   ORD-{String(r.orderId).padStart(4, "0")} · {r.orderType === "shop" ? "Producto" : "Proyecto"}
                 </div>
               </td>
               <td className="px-5 py-3">
                 <StatusBadge status={r.status} />
-                {r.optOut && <div className="text-[10px] text-muted-foreground mt-1">Opted out</div>}
+                 {r.optOut && <div className="text-[10px] text-muted-foreground mt-1">Dio de baja</div>}
               </td>
               <td className="px-5 py-3">
                 {r.isPublished ? (
                   <span className="inline-flex items-center gap-1 text-[10px] uppercase tracking-widest font-bold text-green-500">
-                    <CheckCircle2 className="w-3 h-3" /> Home
+                     <CheckCircle2 className="w-3 h-3" /> Inicio
                   </span>
                 ) : (
                   <span className="text-xs text-muted-foreground">{fmt(r.createdAt)}</span>
@@ -137,7 +137,7 @@ function TrackingTab({ settings }: { settings: any }) {
                       onClick={() => postJSON(`/api/review-requests/${r.id}/send-sms`, { mode: "initial" })
                         .then(() => qc.invalidateQueries({ queryKey: ["/api/review-requests"] }))
                         .catch((error) => window.alert(error.message))}
-                      title="Send review SMS"
+                       title="Enviar SMS de reseña"
                       className="p-1.5 text-blue-400 hover:bg-blue-400/10 border border-transparent hover:border-blue-400/30 transition-all"
                     >
                       <Send className="w-3.5 h-3.5" />
@@ -149,7 +149,7 @@ function TrackingTab({ settings }: { settings: any }) {
                       onClick={() => postJSON(`/api/review-requests/${r.id}/send-sms`, { mode: "reminder" })
                         .then(() => qc.invalidateQueries({ queryKey: ["/api/review-requests"] }))
                         .catch((error) => window.alert(error.message))}
-                      title="Send reminder SMS"
+                       title="Enviar SMS de recordatorio"
                       className="p-1.5 text-orange-400 hover:bg-orange-400/10 border border-transparent hover:border-orange-400/30 transition-all"
                     >
                       <RotateCcw className="w-3.5 h-3.5" />
@@ -159,7 +159,7 @@ function TrackingTab({ settings }: { settings: any }) {
                   {r.status !== "review_received" && !r.optOut && (
                     <button
                       onClick={() => patch.mutate({ id: r.id, body: { status: "review_received" } })}
-                      title="Mark review received"
+                       title="Marcar reseña recibida"
                       className="p-1.5 text-green-500 hover:bg-green-500/10 border border-transparent hover:border-green-500/30 transition-all"
                     >
                       <CheckCircle2 className="w-3.5 h-3.5" />
@@ -168,7 +168,7 @@ function TrackingTab({ settings }: { settings: any }) {
                   {r.status === "submitted" && (
                     <button
                       onClick={() => patch.mutate({ id: r.id, body: { status: "submitted", isPublished: !r.isPublished } })}
-                      title={r.isPublished ? "Remove from Home" : "Publish on Home"}
+                       title={r.isPublished ? "Quitar del inicio" : "Publicar en inicio"}
                       className={`p-1.5 border border-transparent transition-all ${r.isPublished ? "text-green-500 hover:bg-green-500/10" : "text-primary hover:bg-primary/10"}`}
                     >
                       <Eye className="w-3.5 h-3.5" />
@@ -178,21 +178,21 @@ function TrackingTab({ settings }: { settings: any }) {
                   <a
                     href={r.reviewUrl || `${window.location.origin}${BASE}/review/${r.token}`}
                     target="_blank"
-                    title="Preview review page"
+                     title="Vista previa de la página de reseña"
                     className="p-1.5 text-muted-foreground hover:text-primary border border-transparent hover:border-border transition-all"
                   >
                     <LinkIcon className="w-3.5 h-3.5" />
                   </a>
                    {r.smsError && (
                      <span title={r.smsError} className="text-[10px] text-destructive max-w-32 truncate">
-                       SMS failed
+                        Falló el SMS
                      </span>
                    )}
                   {/* Opt out toggle */}
                   {!r.optOut ? (
                     <button
                       onClick={() => patch.mutate({ id: r.id, body: { status: "opted_out" } })}
-                      title="Mark as opted out"
+                       title="Marcar como dado de baja"
                       className="p-1.5 text-muted-foreground hover:text-destructive border border-transparent hover:border-destructive/30 transition-all"
                     >
                       <XCircle className="w-3.5 h-3.5" />
@@ -200,7 +200,7 @@ function TrackingTab({ settings }: { settings: any }) {
                   ) : (
                     <button
                       onClick={() => patch.mutate({ id: r.id, body: { optOut: false, status: "pending" } })}
-                      title="Re-activate"
+                       title="Reactivar"
                       className="p-1.5 text-muted-foreground hover:text-foreground border border-transparent hover:border-border transition-all"
                     >
                       <RotateCcw className="w-3.5 h-3.5" />
@@ -248,12 +248,12 @@ function TemplatesTab({ settings, onSave }: { settings: any; onSave: (data: any)
   };
 
   const sendTestSms = async () => {
-    setTestStatus("Sending…");
+    setTestStatus("Enviando…");
     try {
       await postJSON("/api/sms/test", { to: testPhone, body: testMessage });
-      setTestStatus("SMS accepted by Twilio.");
+      setTestStatus("SMS aceptado por Twilio.");
     } catch (error) {
-      setTestStatus(error instanceof Error ? error.message : "SMS failed.");
+      setTestStatus(error instanceof Error ? error.message : "Falló el SMS.");
     }
   };
 
@@ -268,7 +268,7 @@ function TemplatesTab({ settings, onSave }: { settings: any; onSave: (data: any)
       <div className="bg-card border border-border p-6">
         <h3 className="text-xs uppercase tracking-widest font-bold text-muted-foreground mb-4">Google Business</h3>
         <div className="space-y-2">
-          <label className="text-xs uppercase tracking-widest font-bold text-muted-foreground">Google review URL</label>
+          <label className="text-xs uppercase tracking-widest font-bold text-muted-foreground">URL de reseñas de Google</label>
           <Input
             value={form.googleReviewUrl}
             onChange={e => setForm(f => ({ ...f, googleReviewUrl: e.target.value }))}
@@ -276,7 +276,7 @@ function TemplatesTab({ settings, onSave }: { settings: any; onSave: (data: any)
             className="h-12 bg-background border-border rounded-none focus-visible:ring-primary font-mono text-sm"
           />
           <p className="text-xs text-muted-foreground">
-            Paste the direct Google review link for Iron Transformation. It is used on the secure review page after the SMS link is opened.
+            Pega el enlace directo de reseñas de Google para Iron Transformation. Se usa en la página segura de reseñas después de abrir el enlace del SMS.
           </p>
         </div>
       </div>
@@ -329,7 +329,7 @@ function TemplatesTab({ settings, onSave }: { settings: any; onSave: (data: any)
           Incluye “Reply STOP to opt out”.
         </p>
         <div className="space-y-2">
-          <label className="text-xs uppercase tracking-widest font-bold text-muted-foreground">Initial Message</label>
+          <label className="text-xs uppercase tracking-widest font-bold text-muted-foreground">Mensaje inicial</label>
           <Textarea
             value={form.initialSmsTemplate}
             onChange={e => setForm(f => ({ ...f, initialSmsTemplate: e.target.value }))}
@@ -339,7 +339,7 @@ function TemplatesTab({ settings, onSave }: { settings: any; onSave: (data: any)
           <div className="text-[10px] text-muted-foreground text-right">{form.initialSmsTemplate.length} chars</div>
         </div>
         <div className="space-y-2">
-          <label className="text-xs uppercase tracking-widest font-bold text-muted-foreground">Reminder Message <span className="normal-case font-normal">(sent if no review in 5–7 days)</span></label>
+          <label className="text-xs uppercase tracking-widest font-bold text-muted-foreground">Mensaje de recordatorio <span className="normal-case font-normal">(se envía si no hay reseña en 5–7 días)</span></label>
           <Textarea
             value={form.reminderSmsTemplate}
             onChange={e => setForm(f => ({ ...f, reminderSmsTemplate: e.target.value }))}
@@ -350,10 +350,10 @@ function TemplatesTab({ settings, onSave }: { settings: any; onSave: (data: any)
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 pt-2">
           {[
-            ["projectDelayHours", "Project delay (hours)", 0, 168],
-            ["shopDelayDays", "Product delay (days)", 0, 30],
-            ["reminderDelayDays", "One reminder after (days)", 1, 30],
-            ["tokenLifetimeDays", "Link lifetime (days)", 1, 365],
+            ["projectDelayHours", "Retraso del proyecto (horas)", 0, 168],
+            ["shopDelayDays", "Retraso del producto (días)", 0, 30],
+            ["reminderDelayDays", "Un recordatorio después de (días)", 1, 30],
+            ["tokenLifetimeDays", "Duración del enlace (días)", 1, 365],
           ].map(([key, label, min, max]) => (
             <label key={String(key)} className="space-y-2 text-xs uppercase tracking-widest font-bold">
               {label}
@@ -376,9 +376,9 @@ function TemplatesTab({ settings, onSave }: { settings: any; onSave: (data: any)
       {/* SMS delivery test */}
       <div className="bg-card border border-border p-6 space-y-5">
         <div>
-          <h3 className="text-xs uppercase tracking-widest font-bold text-muted-foreground">Test SMS Delivery</h3>
+          <h3 className="text-xs uppercase tracking-widest font-bold text-muted-foreground">Prueba de entrega de SMS</h3>
           <p className="text-xs text-muted-foreground mt-1">
-            Sends one real SMS through Twilio. Use an E.164 number such as +18636127558.
+            Envía un SMS real mediante Twilio. Usa un número en formato E.164, como +18636127558.
           </p>
         </div>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -397,10 +397,10 @@ function TemplatesTab({ settings, onSave }: { settings: any; onSave: (data: any)
         <div className="flex items-center gap-4">
           <Button
             onClick={sendTestSms}
-            disabled={!testPhone || !testMessage || testStatus === "Sending…"}
+            disabled={!testPhone || !testMessage || testStatus === "Enviando…"}
             className="rounded-none h-11 px-6 uppercase tracking-widest text-xs font-bold bg-primary hover:bg-primary/90"
           >
-            <Send className="w-4 h-4 mr-2" /> Send Test SMS
+            <Send className="w-4 h-4 mr-2" /> Enviar SMS de prueba
           </Button>
           {testStatus && <span className="text-xs text-muted-foreground">{testStatus}</span>}
         </div>
@@ -412,7 +412,7 @@ function TemplatesTab({ settings, onSave }: { settings: any; onSave: (data: any)
           disabled={saving}
           className="rounded-none h-12 px-10 uppercase tracking-widest text-xs font-bold bg-primary hover:bg-primary/90"
         >
-          {saved ? <><CheckCircle2 className="w-4 h-4 mr-2" />Saved</> : saving ? "Saving…" : "Save Settings"}
+          {saved ? <><CheckCircle2 className="w-4 h-4 mr-2" />Guardado</> : saving ? "Guardando…" : "Guardar ajustes"}
         </Button>
       </div>
     </div>
@@ -427,7 +427,7 @@ function ReportsTab() {
     queryFn: () => fetchJSON("/api/review-requests/stats"),
   });
 
-  if (isLoading) return <div className="text-muted-foreground text-sm py-8 text-center">Loading…</div>;
+  if (isLoading) return <div className="text-muted-foreground text-sm py-8 text-center">Cargando…</div>;
 
   const convRate = stats.sent > 0 ? Math.round((stats.googleClicked / stats.sent) * 100) : 0;
   const openRate = stats.sent > 0 ? Math.round((stats.opened / stats.sent) * 100) : 0;
@@ -438,10 +438,10 @@ function ReportsTab() {
       {/* KPI cards */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         {[
-          { label: "Requested", value: stats.total, icon: MessageSquare, color: "text-foreground" },
-          { label: "SMS Sent", value: stats.sent, icon: Send, color: "text-blue-400" },
-          { label: "Google Clicks", value: stats.googleClicked, icon: Star, color: "text-yellow-500" },
-          { label: "Google Click Rate", value: `${convRate}%`, icon: TrendingUp, color: "text-green-500" },
+          { label: "Solicitadas", value: stats.total, icon: MessageSquare, color: "text-foreground" },
+          { label: "SMS enviados", value: stats.sent, icon: Send, color: "text-blue-400" },
+          { label: "Clics en Google", value: stats.googleClicked, icon: Star, color: "text-yellow-500" },
+          { label: "Tasa de clics en Google", value: `${convRate}%`, icon: TrendingUp, color: "text-green-500" },
         ].map(({ label, value, icon: Icon, color }) => (
           <div key={label} className="bg-card border border-border p-5">
             <Icon className={`w-5 h-5 mb-3 ${color}`} />
@@ -456,20 +456,20 @@ function ReportsTab() {
         <div className="bg-card border border-border p-5">
           <div className="flex items-center gap-2 mb-3">
             <Eye className="w-4 h-4 text-indigo-400" />
-            <span className="text-xs uppercase tracking-widest font-bold text-muted-foreground">Link Open Rate</span>
+            <span className="text-xs uppercase tracking-widest font-bold text-muted-foreground">Tasa de apertura del enlace</span>
           </div>
           <div className="text-3xl font-display font-bold text-indigo-400">{openRate}%</div>
-          <div className="text-xs text-muted-foreground mt-1">{stats.opened} of {stats.sent} sent</div>
+          <div className="text-xs text-muted-foreground mt-1">{stats.opened} de {stats.sent} enviados</div>
         </div>
         <div className="bg-card border border-border p-5">
           <div className="flex items-center gap-2 mb-3">
             <Clock className="w-4 h-4 text-orange-400" />
-            <span className="text-xs uppercase tracking-widest font-bold text-muted-foreground">Avg. Days to Review</span>
+            <span className="text-xs uppercase tracking-widest font-bold text-muted-foreground">Promedio de días hasta la reseña</span>
           </div>
           <div className="text-3xl font-display font-bold text-orange-400">
             {stats.avgDays != null ? stats.avgDays.toFixed(1) : "—"}
           </div>
-          <div className="text-xs text-muted-foreground mt-1">days from request to Google click</div>
+          <div className="text-xs text-muted-foreground mt-1">días desde la solicitud hasta el clic en Google</div>
         </div>
         <div className="bg-card border border-border p-5">
           <div className="flex items-center gap-2 mb-3">
@@ -519,7 +519,7 @@ function ReportsTab() {
             return (
               <div key={m.label} className="flex flex-col items-center gap-2">
                 <div className="flex items-end gap-0.5 h-16">
-                  <div className="w-4 bg-border/60" style={{ height: `${barH}px` }} title={`Requested: ${m.requested}`} />
+                  <div className="w-4 bg-border/60" style={{ height: `${barH}px` }} title={`Solicitadas: ${m.requested}`} />
                   <div className="w-4 bg-yellow-500" style={{ height: `${barRecH}px` }} title={`Received: ${m.received}`} />
                 </div>
                 <div className="text-[9px] uppercase tracking-widest text-muted-foreground text-center leading-tight">{m.label}</div>
@@ -529,7 +529,7 @@ function ReportsTab() {
           })}
         </div>
         <div className="flex gap-4 mt-4">
-          <div className="flex items-center gap-2"><div className="w-3 h-3 bg-border/60" /><span className="text-[10px] text-muted-foreground">Requested</span></div>
+          <div className="flex items-center gap-2"><div className="w-3 h-3 bg-border/60" /><span className="text-[10px] text-muted-foreground">Solicitadas</span></div>
           <div className="flex items-center gap-2"><div className="w-3 h-3 bg-yellow-500" /><span className="text-[10px] text-muted-foreground">Received</span></div>
         </div>
       </div>
@@ -540,9 +540,9 @@ function ReportsTab() {
 // ── Main Page ──────────────────────────────────────────────────────────────
 
 const TABS = [
-  { id: "tracking",  label: "Tracking",  icon: Users },
-  { id: "templates", label: "Templates", icon: Settings },
-  { id: "reports",   label: "Reports",   icon: BarChart2 },
+     { id: "tracking",  label: "Seguimiento",  icon: Users },
+   { id: "templates", label: "Plantillas", icon: Settings },
+   { id: "reports",   label: "Reportes",   icon: BarChart2 },
 ] as const;
 
 type TabId = typeof TABS[number]["id"];
@@ -566,13 +566,13 @@ export default function AdminReviews() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
-          <h1 className="text-3xl font-display font-bold uppercase tracking-tight">Reviews Module</h1>
-          <p className="text-muted-foreground">Automate Google review requests after every installation.</p>
+           <h1 className="text-3xl font-display font-bold uppercase tracking-tight">Módulo de reseñas</h1>
+           <p className="text-muted-foreground">Automatiza las solicitudes de reseñas de Google después de cada instalación.</p>
         </div>
         {settings && (
           <div className={`flex items-center gap-2 px-4 py-2 border text-xs font-bold uppercase tracking-widest ${settings.moduleEnabled ? "border-green-500/30 text-green-500 bg-green-500/5" : "border-border text-muted-foreground bg-secondary"}`}>
             <div className={`w-2 h-2 rounded-full ${settings.moduleEnabled ? "bg-green-500" : "bg-muted-foreground"}`} />
-            {settings.moduleEnabled ? "Module Active" : "Module Paused"}
+             {settings.moduleEnabled ? "Módulo activo" : "Módulo pausado"}
           </div>
         )}
       </div>

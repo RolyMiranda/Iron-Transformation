@@ -38,8 +38,8 @@ export default function AdminQuotes() {
     <div className="space-y-8">
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
-          <h1 className="text-3xl font-display font-bold uppercase tracking-tight">Quote Requests</h1>
-          <p className="text-muted-foreground">Manage incoming fabrication inquiries.</p>
+          <h1 className="text-3xl font-display font-bold uppercase tracking-tight">Solicitudes de cotización</h1>
+          <p className="text-muted-foreground">Administra las consultas entrantes de herrería personalizada.</p>
         </div>
       </div>
 
@@ -51,12 +51,12 @@ export default function AdminQuotes() {
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
             >
-              <option value="">All Statuses</option>
-              <option value="chat-lead">Laura Leads</option>
-              <option value="pending">Pending</option>
-              <option value="reviewed">Reviewed</option>
-              <option value="accepted">Accepted</option>
-              <option value="rejected">Rejected</option>
+              <option value="">Todos los estados</option>
+              <option value="chat-lead">Leads de Laura</option>
+              <option value="pending">Pendiente</option>
+              <option value="reviewed">Revisada</option>
+              <option value="accepted">Aceptada</option>
+              <option value="rejected">Rechazada</option>
             </select>
           </div>
         </div>
@@ -65,18 +65,18 @@ export default function AdminQuotes() {
           <table className="w-full text-sm text-left">
             <thead className="text-xs uppercase tracking-widest text-muted-foreground border-b border-border bg-background/50">
               <tr>
-                <th className="px-6 py-4 font-bold">Client</th>
-                <th className="px-6 py-4 font-bold">Project Info</th>
-                <th className="px-6 py-4 font-bold">Est. Value</th>
-                <th className="px-6 py-4 font-bold">Status</th>
-                <th className="px-6 py-4 font-bold text-right">Actions</th>
+                <th className="px-6 py-4 font-bold">Cliente</th>
+                <th className="px-6 py-4 font-bold">Información del proyecto</th>
+                <th className="px-6 py-4 font-bold">Valor estimado</th>
+                <th className="px-6 py-4 font-bold">Estado</th>
+                <th className="px-6 py-4 font-bold text-right">Acciones</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
               {isLoading ? (
-                <tr><td colSpan={5} className="px-6 py-8 text-center text-muted-foreground">Loading quotes...</td></tr>
+                <tr><td colSpan={5} className="px-6 py-8 text-center text-muted-foreground">Cargando cotizaciones...</td></tr>
               ) : sorted.length === 0 ? (
-                <tr><td colSpan={5} className="px-6 py-8 text-center text-muted-foreground">No quotes found.</td></tr>
+                <tr><td colSpan={5} className="px-6 py-8 text-center text-muted-foreground">No se encontraron cotizaciones.</td></tr>
               ) : (
                 sorted.map(quote => {
                   const history = quote.chatHistory as Array<{ role: string; content: string }> | undefined;
@@ -94,7 +94,7 @@ export default function AdminQuotes() {
                               target="_blank"
                               rel="noopener noreferrer"
                               className="block text-xs text-primary/70 hover:underline"
-                              title="Open customer location in Google Maps"
+                               title="Abrir la ubicación del cliente en Google Maps"
                             >
                               {[quote.city, quote.zipCode].filter(Boolean).join(", ")}
                             </a>
@@ -107,14 +107,14 @@ export default function AdminQuotes() {
                           <div className="font-bold uppercase tracking-widest text-[10px] text-primary">{quote.projectType}</div>
                           <div className="text-muted-foreground">{quote.style} • {quote.material}</div>
                           {quote.width && quote.height && (
-                            <div className="text-xs text-muted-foreground mt-1">Dims: {quote.width}' x {quote.height}' ({quote.sections} sections)</div>
+                            <div className="text-xs text-muted-foreground mt-1">Dimensiones: {quote.width}' x {quote.height}' ({quote.sections} secciones)</div>
                           )}
                           {quote.notes && (
                             <div className="text-xs text-muted-foreground mt-1 line-clamp-2 max-w-xs">{quote.notes}</div>
                           )}
                           {!!quote.imageUrls?.length && (
                             <div className="flex items-center gap-1 text-xs text-primary mt-2">
-                              <ImageIcon className="w-3 h-3" /> {quote.imageUrls.length} photo{quote.imageUrls.length === 1 ? "" : "s"}
+                               <ImageIcon className="w-3 h-3" /> {quote.imageUrls.length} foto{quote.imageUrls.length === 1 ? "" : "s"}
                             </div>
                           )}
                           {history && history.length > 0 && (
@@ -123,7 +123,7 @@ export default function AdminQuotes() {
                               className="flex items-center gap-1 text-xs text-blue-400 hover:text-blue-300 mt-2 transition-colors"
                             >
                               <MessageSquare className="w-3 h-3" />
-                              {isExpanded ? "Hide" : "View"} chat ({history.length} msgs)
+                               {isExpanded ? "Ocultar" : "Ver"} chat ({history.length} mensajes)
                               {isExpanded ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
                             </button>
                           )}
@@ -131,7 +131,7 @@ export default function AdminQuotes() {
                         <td className="px-6 py-4 font-mono">
                           {quote.estimatedMin && quote.estimatedMax
                             ? `$${quote.estimatedMin.toLocaleString()} - $${quote.estimatedMax.toLocaleString()}`
-                            : 'TBD'}
+                            : "Por definir"}
                         </td>
                         <td className="px-6 py-4">
                           <select
@@ -139,11 +139,11 @@ export default function AdminQuotes() {
                             onChange={(e) => handleStatusChange(quote.id, e.target.value)}
                             className={`text-[10px] uppercase tracking-widest font-bold px-2 py-1 outline-none border-0 ${statusColor(quote.status)}`}
                           >
-                            <option value="chat-lead">Laura Lead</option>
-                            <option value="pending">Pending</option>
-                            <option value="reviewed">Reviewed</option>
-                            <option value="accepted">Accepted</option>
-                            <option value="rejected">Rejected</option>
+                             <option value="chat-lead">Lead de Laura</option>
+                             <option value="pending">Pendiente</option>
+                             <option value="reviewed">Revisada</option>
+                             <option value="accepted">Aceptada</option>
+                             <option value="rejected">Rechazada</option>
                           </select>
                         </td>
                         <td className="px-6 py-4 text-right">
@@ -151,7 +151,7 @@ export default function AdminQuotes() {
                             <div className="flex justify-end gap-1">
                               {quote.imageUrls.slice(0, 3).map((url, index) => (
                                 <a key={url} href={url} target="_blank" rel="noopener noreferrer" title={`Open photo ${index + 1}`}>
-                                  <img src={url} alt={`Quote photo ${index + 1}`} className="w-10 h-10 object-cover border border-border hover:border-primary" />
+                                  <img src={url} alt={`Foto de cotización ${index + 1}`} className="w-10 h-10 object-cover border border-border hover:border-primary" />
                                 </a>
                               ))}
                             </div>
@@ -164,7 +164,7 @@ export default function AdminQuotes() {
                           <td colSpan={5} className="px-6 py-4">
                             <div className="space-y-2 max-h-64 overflow-y-auto pr-2">
                               <p className="text-[10px] uppercase tracking-widest text-blue-400 font-bold mb-3">
-                                Laura Chat History — {quote.customerName}
+                                 Historial de chat de Laura — {quote.customerName}
                               </p>
                               {history.map((msg, idx) => (
                                 <div

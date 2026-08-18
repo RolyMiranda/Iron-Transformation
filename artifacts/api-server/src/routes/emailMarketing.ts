@@ -9,7 +9,7 @@ import {
   systemSettingsTable,
 } from "@workspace/db";
 import { adminAuth } from "../middleware/adminAuth";
-import { emailConfigReady, getEmailConfig, getEmailConfigIssue, getUnsubscribeToken, sendMarketingEmail } from "../lib/emailMarketing";
+import { emailConfigReady, getEmailConfig, getEmailConfigIssue, getResendDomainStatus, getUnsubscribeToken, sendMarketingEmail, type ResendDomainStatus } from "../lib/emailMarketing";
 import { PARTNER_PROSPECTS } from "../data/partnerProspects";
 import { z } from "zod";
 
@@ -86,10 +86,16 @@ function serializeDates<T extends Record<string, unknown>>(row: T): T {
   return Object.fromEntries(Object.entries(row).map(([key, value]) => [key, value instanceof Date ? value.toISOString() : value])) as T;
 }
 
-function getEmailReadiness(config: Awaited<ReturnType<typeof getEmailConfig>>) {
+function getEmailReadiness(
+  config: Awaited<ReturnType<typeof getEmailConfig>>,
+  domainStatus?: ResendDomainStatus,
+) {
   const missing: string[] = [];
   if (!emailConfigReady(config)) {
     missing.push(getEmailConfigIssue(config) || `Configure a verified ${config.provider === "resend" ? "Resend sender address" : "SMTP sender"}.`);
+  }
+  if (config.provider === "resend" && domainStatus && domainStatus.status !== "verified") {
+    missing.push(domainStatus.message);
   }
   if (!config.confirmedAt) {
     missing.push(`Send a successful ${config.provider === "resend" ? "Resend" : "SMTP"} test email.`);
@@ -143,7 +149,12 @@ router.get("/email-marketing/overview", adminAuth, async (_req, res): Promise<vo
     db.select().from(marketingCampaignsTable).orderBy(desc(marketingCampaignsTable.createdAt)),
   ]);
   const config = await getEmailConfig();
-  const readiness = getEmailReadiness(config);
+  const domainStatus = config.provider === "resend" ? await getResendDomainStatus(config.domain) : {
+    status: "verified",
+    domain: null,
+    message: "SMTP does not use Resend domain verification.",
+  } satisfies ResendDomainStatus;
+  const readiness = getEmailReadiness(config, domainStatus);
   res.json({
     contacts: contacts.map(serializeDates),
     templates: templates.map(serializeDates),
@@ -154,6 +165,9 @@ router.get("/email-marketing/overview", adminAuth, async (_req, res): Promise<vo
       confirmed: Boolean(config.confirmedAt),
       ready: readiness.ready,
       missing: readiness.missing,
+      domainStatus: domainStatus.status,
+      domainName: domainStatus.domain,
+      domainMessage: domainStatus.message,
       fromAddress: config.fromAddress || null,
       host: config.provider === "smtp" ? (config.host || null) : "api.resend.com",
     },
@@ -310,7 +324,8 @@ router.post("/email-marketing/campaigns/:id/send", adminAuth, async (req, res): 
   const [campaign] = await db.select().from(marketingCampaignsTable).where(eq(marketingCampaignsTable.id, id));
   if (!campaign) { res.status(404).json({ error: "Campaign not found." }); return; }
   const config = await getEmailConfig();
-  const readiness = getEmailReadiness(config);
+  const domainStatus = config.provider === "resend" ? await getResendDomainStatus(config.domain) : undefined;
+  const readiness = getEmailReadiness(config, domainStatus);
   if (!readiness.ready) {
     res.status(400).json({ error: readiness.missing.join(" ") });
     return;

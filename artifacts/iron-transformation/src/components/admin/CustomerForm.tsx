@@ -40,6 +40,15 @@ const EMPTY: CustomerData = {
   notes: "",
 };
 
+const LEAD_STATUS_LABELS: Record<string, string> = {
+  new: "Nuevo",
+  contacted: "Contactado",
+  qualified: "Calificado",
+  quoted: "Cotizado",
+  won: "Ganado",
+  lost: "Perdido",
+};
+
 export default function CustomerForm({ open, onClose, initialData, onSuccess }: CustomerFormProps) {
   const [form, setForm] = useState<CustomerData>(EMPTY);
   const [saving, setSaving] = useState(false);
@@ -59,8 +68,8 @@ export default function CustomerForm({ open, onClose, initialData, onSuccess }: 
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!form.name.trim()) { setError("Name is required"); return; }
-    if (!form.email.trim()) { setError("Email is required"); return; }
+    if (!form.name.trim()) { setError("El nombre es obligatorio"); return; }
+    if (!form.email.trim()) { setError("El correo electrónico es obligatorio"); return; }
     setSaving(true);
     setError(null);
     try {
@@ -75,13 +84,13 @@ export default function CustomerForm({ open, onClose, initialData, onSuccess }: 
       });
       if (!res.ok) {
         const d = await res.json().catch(() => ({}));
-        setError(d.error ?? "Failed to save");
+        setError(d.error ?? "No se pudo guardar");
         return;
       }
       onSuccess();
       onClose();
     } catch {
-      setError("Network error — check your connection");
+      setError("Error de red — revisa tu conexión");
     } finally {
       setSaving(false);
     }
@@ -92,62 +101,62 @@ export default function CustomerForm({ open, onClose, initialData, onSuccess }: 
       <SheetContent className="w-full sm:max-w-lg overflow-y-auto">
         <SheetHeader>
           <SheetTitle className="font-display uppercase tracking-widest text-base">
-            {isEditing ? "Edit Client" : "Add Client"}
+            {isEditing ? "Editar cliente" : "Agregar cliente"}
           </SheetTitle>
         </SheetHeader>
 
         <form onSubmit={handleSubmit} className="mt-6 space-y-5">
           <div className="grid grid-cols-2 gap-4">
             <div className="col-span-2 space-y-1.5">
-              <Label className="uppercase tracking-widest text-xs font-bold">Full Name *</Label>
+              <Label className="uppercase tracking-widest text-xs font-bold">Nombre completo *</Label>
               <Input value={form.name} onChange={set("name")} className="rounded-none" placeholder="John Smith" required />
             </div>
 
             <div className="col-span-2 space-y-1.5">
-              <label className="text-xs uppercase tracking-widest font-bold">Lead Status</label>
+              <label className="text-xs uppercase tracking-widest font-bold">Estado del prospecto</label>
               <select
                 value={form.leadStatus ?? "new"}
                 onChange={(e) => setForm((p) => ({ ...p, leadStatus: e.target.value }))}
                 className="w-full h-10 px-3 bg-background border border-border rounded-none text-sm"
               >
                 {["new", "contacted", "qualified", "quoted", "won", "lost"].map((status) => (
-                  <option key={status} value={status}>{status.replace("-", " ")}</option>
+                  <option key={status} value={status}>{LEAD_STATUS_LABELS[status] ?? status.replace("-", " ")}</option>
                 ))}
               </select>
             </div>
 
             <div className="col-span-2 space-y-1.5">
-              <Label className="uppercase tracking-widest text-xs font-bold">Email *</Label>
+              <Label className="uppercase tracking-widest text-xs font-bold">Correo electrónico *</Label>
               <Input type="email" value={form.email} onChange={set("email")} className="rounded-none" placeholder="john@example.com" required />
             </div>
 
             <div className="space-y-1.5">
-              <Label className="uppercase tracking-widest text-xs font-bold">Phone</Label>
+              <Label className="uppercase tracking-widest text-xs font-bold">Teléfono</Label>
               <Input value={form.phone ?? ""} onChange={set("phone")} className="rounded-none" placeholder="813-000-0000" />
             </div>
 
             <div className="space-y-1.5">
-              <Label className="uppercase tracking-widest text-xs font-bold">City</Label>
+              <Label className="uppercase tracking-widest text-xs font-bold">Ciudad</Label>
               <Input value={form.city ?? ""} onChange={set("city")} className="rounded-none" placeholder="Tampa" />
             </div>
 
             <div className="col-span-2 space-y-1.5">
-              <Label className="uppercase tracking-widest text-xs font-bold">Address</Label>
+              <Label className="uppercase tracking-widest text-xs font-bold">Dirección</Label>
               <Input value={form.address ?? ""} onChange={set("address")} className="rounded-none" placeholder="123 Main St" />
             </div>
 
             <div className="col-span-2 space-y-1.5">
-              <Label className="uppercase tracking-widest text-xs font-bold">Source</Label>
-              <Input value={form.source ?? ""} onChange={set("source")} className="rounded-none" placeholder="Referral, Google, Facebook…" />
+              <Label className="uppercase tracking-widest text-xs font-bold">Origen</Label>
+              <Input value={form.source ?? ""} onChange={set("source")} className="rounded-none" placeholder="Referido, Google, Facebook…" />
             </div>
 
             <div className="col-span-2 space-y-1.5">
-              <Label className="uppercase tracking-widest text-xs font-bold">Notes</Label>
+              <Label className="uppercase tracking-widest text-xs font-bold">Notas</Label>
               <Textarea
                 value={form.notes ?? ""}
                 onChange={(event) => setForm((p) => ({ ...p, notes: event.target.value }))}
                 className="rounded-none min-h-24 resize-y"
-                placeholder="Project details, follow-up reminders, preferences…"
+                placeholder="Detalles del proyecto, recordatorios y preferencias…"
               />
             </div>
           </div>
@@ -155,7 +164,7 @@ export default function CustomerForm({ open, onClose, initialData, onSuccess }: 
           <div className="flex items-center justify-between border border-border p-4">
             <div>
               <p className="text-sm font-bold uppercase tracking-widest">Lead</p>
-              <p className="text-xs text-muted-foreground mt-0.5">Not yet a paying customer</p>
+              <p className="text-xs text-muted-foreground mt-0.5">Todavía no es un cliente con compra</p>
             </div>
             <Switch
               checked={form.isLead ?? false}
@@ -171,10 +180,10 @@ export default function CustomerForm({ open, onClose, initialData, onSuccess }: 
 
           <SheetFooter className="flex gap-2 pt-2">
             <Button type="button" variant="outline" onClick={onClose} className="rounded-none flex-1">
-              Cancel
+              Cancelar
             </Button>
             <Button type="submit" disabled={saving} className="rounded-none flex-1 uppercase tracking-widest text-xs font-bold">
-              {saving ? "Saving…" : isEditing ? "Save Changes" : "Add Client"}
+              {saving ? "Guardando…" : isEditing ? "Guardar cambios" : "Agregar cliente"}
             </Button>
           </SheetFooter>
         </form>

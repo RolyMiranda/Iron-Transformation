@@ -13,7 +13,7 @@ type MaintenanceSettings = {
 };
 
 const DEFAULT_MESSAGE =
-  "We are making a few improvements to the site. We will be back shortly. Thank you for your patience.";
+  "Estamos haciendo algunas mejoras en el sitio. Volveremos pronto. Gracias por tu paciencia.";
 
 async function requestJSON(path: string, options?: RequestInit) {
   const response = await fetch(`${BASE}${path}`, {
@@ -39,8 +39,8 @@ export default function AdminMaintenance() {
     requestJSON("/api/maintenance/settings")
       .then((data) => setSettings({ enabled: Boolean(data.enabled), message: data.message || DEFAULT_MESSAGE }))
       .catch((error) => toast({
-        title: "Could not load maintenance settings",
-        description: error instanceof Error ? error.message : "Try again.",
+        title: "No se pudieron cargar los ajustes de mantenimiento",
+        description: error instanceof Error ? error.message : "Inténtalo de nuevo.",
         variant: "destructive",
       }))
       .finally(() => setLoading(false));
@@ -56,15 +56,15 @@ export default function AdminMaintenance() {
       });
       setSettings(saved);
       toast({
-        title: saved.enabled ? "Maintenance mode enabled" : "Maintenance mode disabled",
+        title: saved.enabled ? "Modo mantenimiento activado" : "Modo mantenimiento desactivado",
         description: saved.enabled
-          ? "Public visitors will now see the maintenance message."
-          : "The public site is visible again.",
+          ? "Los visitantes públicos verán ahora el mensaje de mantenimiento."
+          : "El sitio público vuelve a estar visible.",
       });
     } catch (error) {
       toast({
-        title: "Could not save maintenance settings",
-        description: error instanceof Error ? error.message : "Try again.",
+        title: "No se pudieron guardar los ajustes de mantenimiento",
+        description: error instanceof Error ? error.message : "Inténtalo de nuevo.",
         variant: "destructive",
       });
     } finally {
@@ -73,22 +73,22 @@ export default function AdminMaintenance() {
   };
 
   if (loading) {
-    return <div className="py-16 text-center text-muted-foreground">Loading maintenance settings…</div>;
+    return <div className="py-16 text-center text-muted-foreground">Cargando ajustes de mantenimiento…</div>;
   }
 
   return (
     <form onSubmit={save} className="space-y-8">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <p className="text-xs font-bold uppercase tracking-[0.3em] text-primary">Site control</p>
-          <h1 className="mt-2 text-3xl font-display font-bold uppercase tracking-tight">Maintenance mode</h1>
+          <p className="text-xs font-bold uppercase tracking-[0.3em] text-primary">Control del sitio</p>
+          <h1 className="mt-2 text-3xl font-display font-bold uppercase tracking-tight">Modo de mantenimiento</h1>
           <p className="mt-2 max-w-2xl text-muted-foreground">
-            Temporarily replace the public site with a clear message while keeping admin access available.
+            Sustituye temporalmente el sitio público con un mensaje claro mientras mantienes el acceso de administración disponible.
           </p>
         </div>
         <div className={`inline-flex items-center gap-2 text-xs font-bold uppercase tracking-widest ${settings.enabled ? "text-amber-700" : "text-green-700"}`}>
           {settings.enabled ? <AlertTriangle className="h-4 w-4" /> : <CheckCircle2 className="h-4 w-4" />}
-          {settings.enabled ? "Public site offline" : "Public site live"}
+          {settings.enabled ? "Sitio público fuera de línea" : "Sitio público activo"}
         </div>
       </div>
 
@@ -99,25 +99,25 @@ export default function AdminMaintenance() {
               <Power className="h-5 w-5" />
             </div>
             <div>
-              <h2 className="font-bold">Show maintenance page to visitors</h2>
+              <h2 className="font-bold">Mostrar la página de mantenimiento a los visitantes</h2>
               <p className="mt-1 text-sm text-muted-foreground">
-                Admin routes remain accessible so you can turn the site back on.
+                Las rutas de administración siguen accesibles para que puedas volver a activar el sitio.
               </p>
             </div>
           </div>
           <Switch
             checked={settings.enabled}
             onCheckedChange={(enabled) => setSettings((current) => ({ ...current, enabled }))}
-            aria-label="Enable maintenance mode"
+            aria-label="Activar modo de mantenimiento"
           />
         </div>
       </section>
 
       <section className="space-y-5 border border-border bg-card p-6">
         <div>
-          <h2 className="font-bold uppercase tracking-widest text-sm">Public message</h2>
+          <h2 className="font-bold uppercase tracking-widest text-sm">Mensaje público</h2>
           <p className="mt-1 text-sm text-muted-foreground">
-            Visitors will see this message clearly while the site is in maintenance mode.
+            Los visitantes verán este mensaje claramente mientras el sitio esté en mantenimiento.
           </p>
         </div>
         <Textarea
@@ -126,27 +126,27 @@ export default function AdminMaintenance() {
           maxLength={1000}
           required
           className="min-h-36 rounded-none"
-          placeholder="Tell visitors what is happening and when they should return."
+          placeholder="Explica a los visitantes qué está pasando y cuándo deberían volver."
         />
         <div className="flex items-center justify-between gap-4 text-xs text-muted-foreground">
-          <span>{settings.message.length}/1000 characters</span>
-          <span>Keep it short, specific, and reassuring.</span>
+          <span>{settings.message.length}/1000 caracteres</span>
+          <span>Mantenlo breve, concreto y tranquilizador.</span>
         </div>
       </section>
 
       <section className="border border-border bg-[#242321] p-6 text-[#f4eee5]">
         <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-[#c9a66b]">
-          <Eye className="h-4 w-4" /> Visitor preview
+          <Eye className="h-4 w-4" /> Vista previa para visitantes
         </div>
-        <h2 className="mt-5 font-display text-3xl font-bold">We&apos;ll be back shortly.</h2>
+        <h2 className="mt-5 font-display text-3xl font-bold">Volveremos pronto.</h2>
         <p className="mt-4 max-w-2xl leading-7 text-[#d9d1c5]">{settings.message}</p>
-        <p className="mt-5 text-sm text-white/50">The public screen also offers a direct call option.</p>
+        <p className="mt-5 text-sm text-white/50">La pantalla pública también ofrece una opción de llamada directa.</p>
       </section>
 
       <div className="flex justify-end">
         <Button type="submit" disabled={saving || !settings.message.trim()} className="rounded-none gap-2 uppercase tracking-widest text-xs font-bold">
           <Save className="h-4 w-4" />
-          {saving ? "Saving…" : "Save maintenance settings"}
+          {saving ? "Guardando…" : "Guardar ajustes de mantenimiento"}
         </Button>
       </div>
     </form>

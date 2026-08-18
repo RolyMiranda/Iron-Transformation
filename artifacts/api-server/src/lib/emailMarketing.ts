@@ -21,6 +21,12 @@ type EmailConfig = {
   confirmedAt?: string | null;
 };
 
+export type ResendDomainStatus = {
+  status: "verified" | "pending" | "failed" | "not_found" | "unavailable" | "not_configured";
+  domain: string | null;
+  message: string;
+};
+
 async function getSetting(key: string): Promise<string | null> {
   const [row] = await db.select({ value: systemSettingsTable.value })
     .from(systemSettingsTable)
@@ -83,6 +89,44 @@ export function getEmailConfigIssue(config: EmailConfig): string | null {
 
 export function emailConfigReady(config: EmailConfig): boolean {
   return getEmailConfigIssue(config) === null;
+}
+
+export async function getResendDomainStatus(domain?: string): Promise<ResendDomainStatus> {
+  const normalizedDomain = domain?.trim().toLowerCase().replace(/\.$/, "") || "";
+  if (!normalizedDomain) {
+    return { status: "not_configured", domain: null, message: "Add the domain that is verified in Resend." };
+  }
+
+  try {
+    const response = await new ReplitConnectors().proxy("resend", "/domains", {
+      method: "GET",
+      headers: { "Content-Type": "application/json" },
+    });
+    const payload = await response.json().catch(() => ({})) as {
+      data?: Array<{ name?: string; status?: string }>;
+    };
+    if (!response.ok) {
+      return { status: "unavailable", domain: normalizedDomain, message: "Could not read the domain status from the connected Resend account." };
+    }
+
+    const match = (payload.data ?? []).find((candidate) =>
+      candidate.name?.trim().toLowerCase().replace(/\.$/, "") === normalizedDomain,
+    );
+    if (!match) {
+      return { status: "not_found", domain: normalizedDomain, message: `Resend does not show ${normalizedDomain} in the connected account.` };
+    }
+
+    const providerStatus = match.status?.trim().toLowerCase();
+    if (providerStatus === "verified") {
+      return { status: "verified", domain: normalizedDomain, message: `${normalizedDomain} is verified in Resend.` };
+    }
+    if (providerStatus === "failed") {
+      return { status: "failed", domain: normalizedDomain, message: `Resend reports that DNS verification failed for ${normalizedDomain}.` };
+    }
+    return { status: "pending", domain: normalizedDomain, message: `Resend has ${normalizedDomain} pending DNS verification.` };
+  } catch {
+    return { status: "unavailable", domain: normalizedDomain, message: "Could not reach the connected Resend account to check the domain." };
+  }
 }
 
 export function createEmailTransport(config: EmailConfig) {

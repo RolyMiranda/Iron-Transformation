@@ -19,7 +19,7 @@ export function ImageUploadButton({ onUploaded }: ImageUploadButtonProps) {
     },
     onError: (err: Error) => {
       toast({
-        title: "Upload failed",
+        title: "Falló la carga",
         description: err.message,
         variant: "destructive",
       });
@@ -49,16 +49,16 @@ export function ImageUploadButton({ onUploaded }: ImageUploadButtonProps) {
         data-testid="button-upload-image"
         onClick={() => inputRef.current?.click()}
         disabled={isUploading}
-        aria-label={isUploading ? "Uploading image" : "Upload image file"}
+         aria-label={isUploading ? "Subiendo imagen" : "Subir archivo de imagen"}
         className="flex items-center gap-1 px-2 py-1 border border-border text-xs uppercase tracking-widest font-bold text-muted-foreground hover:text-foreground hover:border-foreground transition-colors disabled:opacity-50 disabled:cursor-not-allowed shrink-0"
-        title="Upload image file"
+         title="Subir archivo de imagen"
       >
         {isUploading ? (
           <Loader2 className="w-3 h-3 animate-spin" />
         ) : (
           <Upload className="w-3 h-3" />
         )}
-        {isUploading ? "Uploading…" : "Upload"}
+        {isUploading ? "Subiendo…" : "Subir"}
       </button>
     </>
   );

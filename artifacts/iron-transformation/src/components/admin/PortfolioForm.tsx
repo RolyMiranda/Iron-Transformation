@@ -63,6 +63,30 @@ const TYPES = [
 ];
 const STYLES = ["Modern", "Industrial", "Traditional", "Ornamental", "Rustic", "Minimalist"];
 const MATERIALS = ["Wrought Iron", "Steel", "Aluminum", "Mixed Metal", "Cast Iron"];
+const PORTFOLIO_OPTION_LABELS: Record<string, string> = {
+  "Iron Doors": "Puertas de hierro",
+  Gates: "Portones",
+  Doors: "Puertas",
+  Entrances: "Entradas",
+  Fences: "Cercas",
+  Railings: "Barandales",
+  Stairs: "Escaleras",
+  Residential: "Residencial",
+  Commercial: "Comercial",
+  Industrial: "Industrial",
+  "Public / Municipal": "Público / municipal",
+  Hospitality: "Hospitalidad",
+  Modern: "Moderno",
+  Traditional: "Tradicional",
+  Ornamental: "Ornamental",
+  Rustic: "Rústico",
+  Minimalist: "Minimalista",
+  "Wrought Iron": "Hierro forjado",
+  Steel: "Acero",
+  Aluminum: "Aluminio",
+  "Mixed Metal": "Metal mixto",
+  "Cast Iron": "Hierro fundido",
+};
 
 type PortfolioFormState = PortfolioInput & {
   descriptionEn: string;
@@ -101,7 +125,7 @@ function imageList(values: string[] | undefined) {
 function SectionHeading({ eyebrow, title, hint }: { eyebrow: string; title: string; hint?: string }) {
   return (
     <div className="border-b border-border pb-3">
-      <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-primary">{eyebrow}</p>
+          <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-primary">{eyebrow}</p>
       <h3 className="mt-1 font-display text-xl font-bold tracking-tight">{title}</h3>
       {hint && <p className="mt-1 max-w-2xl text-xs leading-relaxed text-muted-foreground">{hint}</p>}
     </div>
@@ -146,7 +170,7 @@ function GalleryEditor({
           onClick={onAdd}
           className="inline-flex shrink-0 items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.16em] text-primary transition-colors hover:text-foreground"
         >
-          <Plus className="h-3.5 w-3.5" /> Add image
+          <Plus className="h-3.5 w-3.5" /> Agregar imagen
         </button>
       </div>
       <div className="space-y-3">
@@ -171,12 +195,12 @@ function GalleryEditor({
                 ) : (
                   <div className="flex h-full flex-col items-center justify-center gap-1 text-muted-foreground">
                     <ImageIcon className="h-5 w-5 opacity-50" />
-                    <span className="text-[9px] uppercase tracking-wider">No preview</span>
+                    <span className="text-[9px] uppercase tracking-wider">Sin vista previa</span>
                   </div>
                 )}
                 {index === 0 && (
                   <span className="absolute left-1.5 top-1.5 inline-flex items-center gap-1 bg-primary px-2 py-1 text-[9px] font-bold uppercase tracking-wider text-primary-foreground">
-                    <Check className="h-3 w-3" /> Cover
+                    <Check className="h-3 w-3" /> Portada
                   </span>
                 )}
               </div>
@@ -192,7 +216,7 @@ function GalleryEditor({
                       onClick={() => onMove(index, -1)}
                       disabled={index === 0}
                       className="border border-border p-1.5 text-muted-foreground transition-colors hover:text-foreground disabled:cursor-not-allowed disabled:opacity-30"
-                      title="Move image earlier"
+                      title="Mover imagen antes"
                     >
                       <ArrowUp className="h-3.5 w-3.5" />
                     </button>
@@ -202,7 +226,7 @@ function GalleryEditor({
                       onClick={() => onMove(index, 1)}
                       disabled={index === values.length - 1}
                       className="border border-border p-1.5 text-muted-foreground transition-colors hover:text-foreground disabled:cursor-not-allowed disabled:opacity-30"
-                      title="Move image later"
+                      title="Mover imagen después"
                     >
                       <ArrowDown className="h-3.5 w-3.5" />
                     </button>
@@ -212,7 +236,7 @@ function GalleryEditor({
                       onClick={() => onRemove(index)}
                       disabled={values.length === 1}
                       className="border border-border p-1.5 text-muted-foreground transition-colors hover:border-destructive hover:text-destructive disabled:cursor-not-allowed disabled:opacity-30"
-                      title="Remove image"
+                      title="Eliminar imagen"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </button>
@@ -224,14 +248,14 @@ function GalleryEditor({
                     value={url}
                     onChange={(event) => onChange(index, event.target.value)}
                     className="h-9 min-w-0 flex-1 rounded-none border-border bg-card text-xs"
-                    placeholder="Paste an image URL"
+                     placeholder="Pega la URL de una imagen"
                     aria-label={`${label} image ${index + 1} URL`}
                   />
                   <ImageUploadButton onUploaded={(uploaded) => onChange(index, uploaded)} />
                 </div>
                 <div className="flex items-center justify-between gap-3">
                   <span className="truncate text-[10px] text-muted-foreground">
-                    {hasImage ? "Preview ready. Reorder to change the cover." : "Upload a file or paste a URL to preview it."}
+                     {hasImage ? "Vista previa lista. Reordena para cambiar la portada." : "Sube un archivo o pega una URL para ver la imagen."}
                   </span>
                   {hasImage && (
                     <a
@@ -241,7 +265,7 @@ function GalleryEditor({
                       rel="noreferrer"
                       className="inline-flex shrink-0 items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-primary hover:underline"
                     >
-                      Open <ExternalLink className="h-3 w-3" />
+                       Abrir <ExternalLink className="h-3 w-3" />
                     </a>
                   )}
                 </div>
@@ -273,19 +297,19 @@ function LocalPreview({ form, relatedProductName, relatedProductSlug, projectSlu
     <div className="portfolio-preview-frame overflow-hidden border border-border shadow-sm">
       <div className="border-b border-border bg-background/75 px-5 py-4 backdrop-blur-sm">
         <div className="flex items-center justify-between gap-3">
-          <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-primary">Public project preview</p>
+          <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-primary">Vista previa pública del proyecto</p>
           <span className="inline-flex items-center gap-1 text-[10px] uppercase tracking-wider text-muted-foreground">
             <Eye className="h-3.5 w-3.5" /> Live draft
           </span>
         </div>
-        <p className="mt-1 text-xs text-muted-foreground">This is a local rendering of the public case study. Changes are not saved yet.</p>
+        <p className="mt-1 text-xs text-muted-foreground">Esta es una representación local del caso público. Los cambios todavía no se han guardado.</p>
       </div>
       <div className="bg-background px-5 py-6 sm:px-8 sm:py-8">
         <div className="mb-5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[10px] font-bold uppercase tracking-[0.16em] text-primary">
           <span>{form.type || "Project type"}</span>
           <span className="h-1 w-1 rounded-full bg-primary/70" />
           <span className="inline-flex items-center gap-1">
-            <MapPin className="h-3 w-3" /> {form.city || "City"}
+            <MapPin className="h-3 w-3" /> {form.city || "Ciudad"}
           </span>
         </div>
         <h2 className="max-w-xl font-display text-3xl font-bold uppercase leading-[0.98] tracking-[-0.04em] sm:text-5xl">
@@ -308,7 +332,7 @@ function LocalPreview({ form, relatedProductName, relatedProductSlug, projectSlu
         </div>
         {challenge && (
           <div className="mt-6 border-l-2 border-primary bg-primary/5 px-4 py-4">
-            <p className="text-[9px] font-bold uppercase tracking-wider text-primary">The brief</p>
+            <p className="text-[9px] font-bold uppercase tracking-wider text-primary">El resumen</p>
             <p className="mt-2 text-sm leading-relaxed text-foreground/80">{challenge}</p>
           </div>
         )}
@@ -348,9 +372,9 @@ function LocalPreview({ form, relatedProductName, relatedProductSlug, projectSlu
         )}
         {(afterImages.length + beforeImages.length > 1) && (
           <div className="mt-7">
-            <p className="mb-3 text-[9px] font-bold uppercase tracking-wider text-muted-foreground">Gallery</p>
+            <p className="mb-3 text-[9px] font-bold uppercase tracking-wider text-muted-foreground">Galería</p>
             <div className="grid grid-cols-2 gap-2">
-              {[...afterImages.map((src) => ({ src, label: "Detail" })), ...beforeImages.map((src) => ({ src, label: "Before" }))]
+              {[...afterImages.map((src) => ({ src, label: "Detalle" })), ...beforeImages.map((src) => ({ src, label: "Antes" }))]
                 .slice(0, 6)
                 .map(({ src, label }, index) => (
                   <div key={`${src}-${index}`} className="relative aspect-[4/3] overflow-hidden border border-border">
@@ -426,11 +450,11 @@ export default function PortfolioForm({ open, onClose, project }: PortfolioFormP
 
   const validate = () => {
     const nextErrors: Partial<Record<keyof PortfolioInput, string>> = {};
-    if (!form.title.trim()) nextErrors.title = "Add a project title.";
-    if (!form.type) nextErrors.type = "Choose a project type.";
-    if (!form.style) nextErrors.style = "Choose a style.";
-    if (!form.material) nextErrors.material = "Choose a material.";
-    if (!form.city.trim()) nextErrors.city = "Add the installation city.";
+    if (!form.title.trim()) nextErrors.title = "Agrega un título para el proyecto.";
+    if (!form.type) nextErrors.type = "Elige un tipo de proyecto.";
+    if (!form.style) nextErrors.style = "Elige un estilo.";
+    if (!form.material) nextErrors.material = "Elige un material.";
+    if (!form.city.trim()) nextErrors.city = "Agrega la ciudad de instalación.";
     setErrors(nextErrors);
     return Object.keys(nextErrors).length === 0;
   };
@@ -438,7 +462,7 @@ export default function PortfolioForm({ open, onClose, project }: PortfolioFormP
   const handleSave = () => {
     if (!validate()) {
       setMode("edit");
-      toast({ title: "Review the highlighted fields", description: "A few project details still need attention.", variant: "destructive" });
+      toast({ title: "Revisa los campos resaltados", description: "Todavía faltan algunos detalles del proyecto.", variant: "destructive" });
       return;
     }
     const localizedDescription = form.descriptionEn.trim() || form.descriptionEs.trim()
@@ -463,11 +487,11 @@ export default function PortfolioForm({ open, onClose, project }: PortfolioFormP
     };
     const onSuccess = () => {
       setDirty(false);
-      toast({ title: project ? "Project updated" : "Project created", description: form.title });
+      toast({ title: project ? "Proyecto actualizado" : "Proyecto creado", description: form.title });
       onClose();
     };
     const onError = (error: Error) => {
-      toast({ title: "Could not save project", description: error.message, variant: "destructive" });
+      toast({ title: "No se pudo guardar el proyecto", description: error.message, variant: "destructive" });
     };
     if (project) {
       updateProject.mutate({ id: project.id, data: payload }, { onSuccess, onError });
@@ -494,7 +518,7 @@ export default function PortfolioForm({ open, onClose, project }: PortfolioFormP
     patch(kind, next);
   };
   const handleClose = () => {
-    if (dirty && !confirm("Discard unsaved project changes?")) return;
+    if (dirty && !confirm("¿Descartar los cambios sin guardar del proyecto?")) return;
     onClose();
   };
 
@@ -517,11 +541,11 @@ export default function PortfolioForm({ open, onClose, project }: PortfolioFormP
               <div className="flex items-center gap-3">
                 <span className="h-2 w-2 shrink-0 rounded-full bg-primary" />
                 <DialogTitle className="truncate font-display text-2xl font-bold uppercase tracking-tight sm:text-3xl">
-                  {project ? "Edit project" : "New portfolio project"}
+                   {project ? "Editar proyecto" : "Nuevo proyecto de portafolio"}
                 </DialogTitle>
               </div>
-              <DialogDescription className="mt-1 pl-5 text-xs">
-                Build the case study with the same precision your clients expect from the finished ironwork.
+                 <DialogDescription className="mt-1 pl-5 text-xs">
+                 Crea el caso de estudio con la misma precisión que tus clientes esperan del hierro terminado.
               </DialogDescription>
             </div>
             <div className="flex items-center gap-2 pl-5 lg:pl-0">
@@ -532,7 +556,7 @@ export default function PortfolioForm({ open, onClose, project }: PortfolioFormP
                   onClick={() => setMode("edit")}
                   className={`inline-flex items-center gap-2 px-3 py-2 text-[10px] font-bold uppercase tracking-[0.15em] transition-colors ${mode === "edit" ? "bg-foreground text-background" : "text-muted-foreground hover:text-foreground"}`}
                 >
-                  <Save className="h-3.5 w-3.5" /> Edit
+                   <Save className="h-3.5 w-3.5" /> Editar
                 </button>
                 <button
                   type="button"
@@ -540,12 +564,12 @@ export default function PortfolioForm({ open, onClose, project }: PortfolioFormP
                   onClick={() => setMode("preview")}
                   className={`inline-flex items-center gap-2 px-3 py-2 text-[10px] font-bold uppercase tracking-[0.15em] transition-colors ${mode === "preview" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"}`}
                 >
-                  <Eye className="h-3.5 w-3.5" /> Preview
+                   <Eye className="h-3.5 w-3.5" /> Vista previa
                 </button>
               </div>
               <span className={`hidden items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider sm:inline-flex ${dirty ? "text-primary" : "text-muted-foreground"}`}>
                 <span className={`h-1.5 w-1.5 rounded-full ${dirty ? "bg-primary" : "bg-muted-foreground/50"}`} />
-                {dirty ? "Unsaved changes" : "All changes saved"}
+                {dirty ? "Cambios sin guardar" : "Todos los cambios guardados"}
               </span>
             </div>
           </div>
@@ -560,81 +584,81 @@ export default function PortfolioForm({ open, onClose, project }: PortfolioFormP
             <div className="grid min-h-full lg:grid-cols-[minmax(0,1.08fr)_minmax(390px,.92fr)]">
               <div className="space-y-9 px-5 py-6 sm:px-8 sm:py-8 lg:border-r lg:border-border">
                 <section className="space-y-5">
-                  <SectionHeading eyebrow="01 / Identity" title="Project essentials" hint="These details anchor the public title, metadata and portfolio filters." />
+                   <SectionHeading eyebrow="01 / Identidad" title="Datos del proyecto" hint="Estos datos definen el título público, los metadatos y los filtros del portafolio." />
                   <div className="space-y-2">
-                    <Label htmlFor="portfolio-title" className="text-[10px] font-bold uppercase tracking-[0.16em]">Project title <span className="text-primary">*</span></Label>
-                    <Input id="portfolio-title" data-testid="input-project-title" value={form.title} onChange={(event) => patch("title", event.target.value)} className="h-11 rounded-none border-border bg-card" placeholder="e.g. Harbour Island Estate Gates" />
+                     <Label htmlFor="portfolio-title" className="text-[10px] font-bold uppercase tracking-[0.16em]">Título del proyecto <span className="text-primary">*</span></Label>
+                     <Input id="portfolio-title" data-testid="input-project-title" value={form.title} onChange={(event) => patch("title", event.target.value)} className="h-11 rounded-none border-border bg-card" placeholder="Ej.: portones para una propiedad en Harbour Island" />
                     <FieldError>{errors.title}</FieldError>
                   </div>
                   <div className="grid gap-4 sm:grid-cols-2">
                     <div className="space-y-2">
-                      <Label className="text-[10px] font-bold uppercase tracking-[0.16em]">Project type <span className="text-primary">*</span></Label>
+                       <Label className="text-[10px] font-bold uppercase tracking-[0.16em]">Tipo de proyecto <span className="text-primary">*</span></Label>
                       <Select value={form.type} onValueChange={(value) => patch("type", value)}>
-                        <SelectTrigger data-testid="select-project-type" className="h-11 rounded-none border-border bg-card"><SelectValue placeholder="Select type" /></SelectTrigger>
-                        <SelectContent>{TYPES.map((value) => <SelectItem key={value} value={value}>{value}</SelectItem>)}</SelectContent>
+                         <SelectTrigger data-testid="select-project-type" className="h-11 rounded-none border-border bg-card"><SelectValue placeholder="Selecciona el tipo" /></SelectTrigger>
+                        <SelectContent>{TYPES.map((value) => <SelectItem key={value} value={value}>{PORTFOLIO_OPTION_LABELS[value] ?? value}</SelectItem>)}</SelectContent>
                       </Select>
                       <FieldError>{errors.type}</FieldError>
                     </div>
                     <div className="space-y-2">
-                      <Label className="text-[10px] font-bold uppercase tracking-[0.16em]">Style <span className="text-primary">*</span></Label>
+                       <Label className="text-[10px] font-bold uppercase tracking-[0.16em]">Estilo <span className="text-primary">*</span></Label>
                       <Select value={form.style} onValueChange={(value) => patch("style", value)}>
-                        <SelectTrigger data-testid="select-project-style" className="h-11 rounded-none border-border bg-card"><SelectValue placeholder="Select style" /></SelectTrigger>
-                        <SelectContent>{STYLES.map((value) => <SelectItem key={value} value={value}>{value}</SelectItem>)}</SelectContent>
+                         <SelectTrigger data-testid="select-project-style" className="h-11 rounded-none border-border bg-card"><SelectValue placeholder="Selecciona el estilo" /></SelectTrigger>
+                        <SelectContent>{STYLES.map((value) => <SelectItem key={value} value={value}>{PORTFOLIO_OPTION_LABELS[value] ?? value}</SelectItem>)}</SelectContent>
                       </Select>
                       <FieldError>{errors.style}</FieldError>
                     </div>
                   </div>
                   <div className="grid gap-4 sm:grid-cols-2">
                     <div className="space-y-2">
-                      <Label className="text-[10px] font-bold uppercase tracking-[0.16em]">Material <span className="text-primary">*</span></Label>
+                       <Label className="text-[10px] font-bold uppercase tracking-[0.16em]">Material <span className="text-primary">*</span></Label>
                       <Select value={form.material} onValueChange={(value) => patch("material", value)}>
-                        <SelectTrigger data-testid="select-project-material" className="h-11 rounded-none border-border bg-card"><SelectValue placeholder="Select material" /></SelectTrigger>
-                        <SelectContent>{MATERIALS.map((value) => <SelectItem key={value} value={value}>{value}</SelectItem>)}</SelectContent>
+                         <SelectTrigger data-testid="select-project-material" className="h-11 rounded-none border-border bg-card"><SelectValue placeholder="Selecciona el material" /></SelectTrigger>
+                        <SelectContent>{MATERIALS.map((value) => <SelectItem key={value} value={value}>{PORTFOLIO_OPTION_LABELS[value] ?? value}</SelectItem>)}</SelectContent>
                       </Select>
                       <FieldError>{errors.material}</FieldError>
                     </div>
                     <div className="space-y-2">
-                      <Label htmlFor="portfolio-city" className="text-[10px] font-bold uppercase tracking-[0.16em]">City <span className="text-primary">*</span></Label>
-                      <Input id="portfolio-city" data-testid="input-project-city" value={form.city} onChange={(event) => patch("city", event.target.value)} className="h-11 rounded-none border-border bg-card" placeholder="e.g. Tampa" />
+                       <Label htmlFor="portfolio-city" className="text-[10px] font-bold uppercase tracking-[0.16em]">Ciudad <span className="text-primary">*</span></Label>
+                       <Input id="portfolio-city" data-testid="input-project-city" value={form.city} onChange={(event) => patch("city", event.target.value)} className="h-11 rounded-none border-border bg-card" placeholder="Ej.: Tampa" />
                       <FieldError>{errors.city}</FieldError>
                     </div>
                   </div>
                 </section>
 
                 <section className="space-y-5 border-t border-border pt-8">
-                  <SectionHeading eyebrow="02 / Story" title="The transformation" hint="Keep the copy specific to this installation. English and Spanish are saved in the existing localized JSON format." />
+                   <SectionHeading eyebrow="02 / Historia" title="La transformación" hint="Mantén el texto específico para esta instalación. Inglés y español se guardan en el formato JSON localizado existente." />
                      <div className="grid gap-5 xl:grid-cols-2">
                     <div className="space-y-2">
-                      <Label htmlFor="portfolio-description-en" className="text-[10px] font-bold uppercase tracking-[0.16em]">Description · English</Label>
-                      <Textarea id="portfolio-description-en" data-testid="textarea-project-description-en" value={form.descriptionEn} onChange={(event) => patch("descriptionEn", event.target.value)} className="min-h-[150px] resize-y rounded-none border-border bg-card" placeholder="Describe what was built, visible materials and relevant features..." />
+                       <Label htmlFor="portfolio-description-en" className="text-[10px] font-bold uppercase tracking-[0.16em]">Descripción · Inglés</Label>
+                       <Textarea id="portfolio-description-en" data-testid="textarea-project-description-en" value={form.descriptionEn} onChange={(event) => patch("descriptionEn", event.target.value)} className="min-h-[150px] resize-y rounded-none border-border bg-card" placeholder="Describe qué se construyó, materiales visibles y rasgos relevantes..." />
                     </div>
                     <div className="space-y-2">
-                      <Label htmlFor="portfolio-description-es" className="text-[10px] font-bold uppercase tracking-[0.16em]">Descripción · Español</Label>
-                      <Textarea id="portfolio-description-es" data-testid="textarea-project-description-es" value={form.descriptionEs} onChange={(event) => patch("descriptionEs", event.target.value)} className="min-h-[150px] resize-y rounded-none border-border bg-card" placeholder="Describe este proyecto específico en español..." />
+                       <Label htmlFor="portfolio-description-es" className="text-[10px] font-bold uppercase tracking-[0.16em]">Descripción · Español</Label>
+                       <Textarea id="portfolio-description-es" data-testid="textarea-project-description-es" value={form.descriptionEs} onChange={(event) => patch("descriptionEs", event.target.value)} className="min-h-[150px] resize-y rounded-none border-border bg-card" placeholder="Describe este proyecto específico en español..." />
                     </div>
                   </div>
                   <div className="space-y-2">
-                     <Label htmlFor="portfolio-challenge-en" className="text-[10px] font-bold uppercase tracking-[0.16em]">Challenge · English <span className="font-normal normal-case tracking-normal text-muted-foreground">(optional)</span></Label>
-                     <Textarea id="portfolio-challenge-en" data-testid="textarea-project-challenge-en" value={form.challengeEn ?? ""} onChange={(event) => patch("challengeEn", event.target.value)} className="min-h-[100px] resize-y rounded-none border-border bg-card" placeholder="What made this installation technically or architecturally distinct?" />
+                      <Label htmlFor="portfolio-challenge-en" className="text-[10px] font-bold uppercase tracking-[0.16em]">Reto · Inglés <span className="font-normal normal-case tracking-normal text-muted-foreground">(opcional)</span></Label>
+                      <Textarea id="portfolio-challenge-en" data-testid="textarea-project-challenge-en" value={form.challengeEn ?? ""} onChange={(event) => patch("challengeEn", event.target.value)} className="min-h-[100px] resize-y rounded-none border-border bg-card" placeholder="¿Qué hizo que esta instalación fuera especial desde lo técnico o arquitectónico?" />
                    </div>
                    <div className="space-y-2">
-                     <Label htmlFor="portfolio-challenge-es" className="text-[10px] font-bold uppercase tracking-[0.16em]">Reto / contexto · Español <span className="font-normal normal-case tracking-normal text-muted-foreground">(opcional)</span></Label>
-                     <Textarea id="portfolio-challenge-es" data-testid="textarea-project-challenge-es" value={form.challengeEs ?? ""} onChange={(event) => patch("challengeEs", event.target.value)} className="min-h-[100px] resize-y rounded-none border-border bg-card" placeholder="¿Qué hizo especial esta instalación desde el punto de vista técnico o arquitectónico?" />
+                      <Label htmlFor="portfolio-challenge-es" className="text-[10px] font-bold uppercase tracking-[0.16em]">Reto / contexto · Español <span className="font-normal normal-case tracking-normal text-muted-foreground">(opcional)</span></Label>
+                      <Textarea id="portfolio-challenge-es" data-testid="textarea-project-challenge-es" value={form.challengeEs ?? ""} onChange={(event) => patch("challengeEs", event.target.value)} className="min-h-[100px] resize-y rounded-none border-border bg-card" placeholder="¿Qué hizo especial esta instalación desde el punto de vista técnico o arquitectónico?" />
                   </div>
                 </section>
 
                 <section className="space-y-6 border-t border-border pt-8">
-                  <SectionHeading eyebrow="03 / Evidence" title="Project galleries" hint="The first after image is the public cover. Drag-free ordering keeps the case study predictable: use the arrows to set the sequence." />
-                  <GalleryEditor kind="afterImages" label="After / finished work" description="Show the finished installation first." values={form.afterImages ?? [""]} onChange={(index, value) => updateImage("afterImages", index, value)} onAdd={() => addImage("afterImages")} onRemove={(index) => removeImage("afterImages", index)} onMove={(index, direction) => moveImage("afterImages", index, direction)} />
-                  <GalleryEditor kind="beforeImages" label="Before / original condition" description="Optional context for the transformation story." values={form.beforeImages ?? [""]} onChange={(index, value) => updateImage("beforeImages", index, value)} onAdd={() => addImage("beforeImages")} onRemove={(index) => removeImage("beforeImages", index)} onMove={(index, direction) => moveImage("beforeImages", index, direction)} />
+                   <SectionHeading eyebrow="03 / Evidencia" title="Galerías del proyecto" hint="La primera imagen final es la portada pública. Usa las flechas para dejar la secuencia como quieres." />
+                   <GalleryEditor kind="afterImages" label="Después / trabajo terminado" description="Muestra primero la instalación final." values={form.afterImages ?? [""]} onChange={(index, value) => updateImage("afterImages", index, value)} onAdd={() => addImage("afterImages")} onRemove={(index) => removeImage("afterImages", index)} onMove={(index, direction) => moveImage("afterImages", index, direction)} />
+                   <GalleryEditor kind="beforeImages" label="Antes / condición original" description="Contexto opcional para contar la transformación." values={form.beforeImages ?? [""]} onChange={(index, value) => updateImage("beforeImages", index, value)} onAdd={() => addImage("beforeImages")} onRemove={(index) => removeImage("beforeImages", index)} onMove={(index, direction) => moveImage("beforeImages", index, direction)} />
                 </section>
 
                 <section className="space-y-5 border-t border-border pt-8">
-                  <SectionHeading eyebrow="04 / Connections" title="Collections and product" hint="Memberships control where the project appears. They do not duplicate or delete the project." />
+                   <SectionHeading eyebrow="04 / Conexiones" title="Colecciones y producto" hint="Las pertenencias controlan dónde aparece el proyecto. No lo duplican ni lo eliminan." />
                   <div className="space-y-3">
-                    <Label className="text-[10px] font-bold uppercase tracking-[0.16em]">Portfolio collections</Label>
+                     <Label className="text-[10px] font-bold uppercase tracking-[0.16em]">Colecciones del portafolio</Label>
                     {collections.filter((collection) => collection.isActive).length === 0 ? (
-                      <p className="border border-dashed border-border p-4 text-xs text-muted-foreground">No active collections are available yet. Create one below the portfolio list first.</p>
+                       <p className="border border-dashed border-border p-4 text-xs text-muted-foreground">Todavía no hay colecciones activas. Crea una abajo de la lista del portafolio primero.</p>
                     ) : (
                       <div className="grid gap-2 sm:grid-cols-2">
                         {collections.filter((collection) => collection.isActive).map((collection) => (
@@ -647,15 +671,15 @@ export default function PortfolioForm({ open, onClose, project }: PortfolioFormP
                     )}
                   </div>
                   <div className="space-y-2">
-                    <Label className="text-[10px] font-bold uppercase tracking-[0.16em]">Related product <span className="font-normal normal-case tracking-normal text-muted-foreground">(optional)</span></Label>
+                     <Label className="text-[10px] font-bold uppercase tracking-[0.16em]">Producto relacionado <span className="font-normal normal-case tracking-normal text-muted-foreground">(opcional)</span></Label>
                     <Select value={form.relatedProductId != null ? String(form.relatedProductId) : "none"} onValueChange={(value) => patch("relatedProductId", value === "none" ? null : Number(value))}>
-                      <SelectTrigger data-testid="select-related-product" className="h-11 rounded-none border-border bg-card"><SelectValue placeholder="No related product" /></SelectTrigger>
-                      <SelectContent><SelectItem value="none">No related product</SelectItem>{products?.map((product) => <SelectItem key={product.id} value={String(product.id)}>{product.name}</SelectItem>)}</SelectContent>
+                       <SelectTrigger data-testid="select-related-product" className="h-11 rounded-none border-border bg-card"><SelectValue placeholder="Sin producto relacionado" /></SelectTrigger>
+                       <SelectContent><SelectItem value="none">Sin producto relacionado</SelectItem>{products?.map((product) => <SelectItem key={product.id} value={String(product.id)}>{product.name}</SelectItem>)}</SelectContent>
                     </Select>
                   </div>
                   <label data-testid="label-awarded-project" className="flex cursor-pointer items-start gap-3 border border-border bg-card p-4 transition-colors hover:border-primary/50">
                     <Checkbox data-testid="checkbox-awarded-project" checked={Boolean(form.isAwarded)} onCheckedChange={(checked) => patch("isAwarded", Boolean(checked))} />
-                    <span><span className="flex items-center gap-2 text-sm font-semibold"><Award className="h-4 w-4 text-primary" /> Award-winning / featured project</span><span className="mt-1 block text-xs text-muted-foreground">Adds the featured marker to the public case study.</span></span>
+                     <span><span className="flex items-center gap-2 text-sm font-semibold"><Award className="h-4 w-4 text-primary" /> Proyecto premiado / destacado</span><span className="mt-1 block text-xs text-muted-foreground">Agrega la marca de destacado al caso de estudio público.</span></span>
                   </label>
                 </section>
               </div>
@@ -668,12 +692,12 @@ export default function PortfolioForm({ open, onClose, project }: PortfolioFormP
 
         <DialogFooter className="shrink-0 flex-row items-center justify-between gap-3 border-t border-border bg-card px-5 py-3 sm:px-8">
           <div className="hidden items-center gap-2 text-xs text-muted-foreground sm:flex">
-            {mode === "preview" ? <><Eye className="h-3.5 w-3.5 text-primary" /> Preview reflects the current form state</> : <><Upload className="h-3.5 w-3.5 text-primary" /> Images can be uploaded or linked</>}
+             {mode === "preview" ? <><Eye className="h-3.5 w-3.5 text-primary" /> La vista previa refleja el estado actual del formulario</> : <><Upload className="h-3.5 w-3.5 text-primary" /> Las imágenes se pueden subir o enlazar</>}
           </div>
           <div className="ml-auto flex gap-2">
-            <Button data-testid="button-cancel-portfolio" variant="outline" onClick={handleClose} className="rounded-none uppercase tracking-[0.14em] text-[10px]" disabled={isPending}>Cancel</Button>
+            <Button data-testid="button-cancel-portfolio" variant="outline" onClick={handleClose} className="rounded-none uppercase tracking-[0.14em] text-[10px]" disabled={isPending}>Cancelar</Button>
             <Button data-testid="button-save-portfolio" onClick={handleSave} disabled={isPending} className="gap-2 rounded-none uppercase tracking-[0.14em] text-[10px] font-bold">
-              <Save className="h-3.5 w-3.5" /> {isPending ? "Saving…" : project ? "Save changes" : "Create project"}
+               <Save className="h-3.5 w-3.5" /> {isPending ? "Guardando…" : project ? "Guardar cambios" : "Crear proyecto"}
             </Button>
           </div>
         </DialogFooter>
