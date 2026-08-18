@@ -18,7 +18,20 @@ type Contact = {
 };
 type Template = { id: number; name: string; subject: string; preheader: string | null; htmlBody: string; textBody: string | null; category: string; isSystem: boolean };
 type Campaign = { id: number; name: string; subject: string; htmlBody: string; textBody: string | null; status: string; audience: string; totalRecipients: number; deliveredCount: number; failedCount: number; createdAt: string };
-type Overview = { contacts: Contact[]; templates: Template[]; campaigns: Campaign[]; email: { provider: "resend" | "smtp"; configured: boolean; confirmed: boolean; fromAddress: string | null; host: string | null } };
+type Overview = {
+  contacts: Contact[];
+  templates: Template[];
+  campaigns: Campaign[];
+  email: {
+    provider: "resend" | "smtp";
+    configured: boolean;
+    confirmed: boolean;
+    ready: boolean;
+    missing: string[];
+    fromAddress: string | null;
+    host: string | null;
+  };
+};
 
 const emptyContact = { email: "", name: "", company: "", phone: "", city: "", state: "FL", source: "admin", sourceUrl: "", consentStatus: "unknown", consentSource: "", notes: "" };
 const emptyCampaign = { name: "", subject: "", htmlBody: "", textBody: "" };
@@ -242,6 +255,17 @@ export default function AdminEmailMarketing() {
     toast({ title: "Template loaded", description: "You can customize it before saving the campaign." });
   };
 
+  const recipientCountForCampaign = (campaign: Campaign) =>
+    campaign.totalRecipients || (campaign.status === "draft" ? eligibleCount : 0);
+
+  const getCampaignBlockReason = (campaign: Campaign) => {
+    if (!data) return "Loading campaign readiness.";
+    if (campaign.status === "sending") return "Sending in progress.";
+    if (!data.email.ready) return data.email.missing[0] || "Complete email sender setup.";
+    if (recipientCountForCampaign(campaign) === 0) return "No subscribed recipients are saved for this campaign.";
+    return null;
+  };
+
   if (loading || !data) return <div className="py-16 text-center text-muted-foreground">Loading email marketing…</div>;
 
   return (
@@ -260,7 +284,7 @@ export default function AdminEmailMarketing() {
       <div className="grid gap-4 md:grid-cols-3">
         <div className="bg-card border border-border p-5"><Users className="w-5 h-5 text-primary mb-4" /><p className="text-3xl font-bold">{data.contacts.length}</p><p className="text-xs uppercase tracking-widest text-muted-foreground">All contacts</p></div>
         <div className="bg-card border border-border p-5"><ShieldCheck className="w-5 h-5 text-green-600 mb-4" /><p className="text-3xl font-bold">{subscribedCount}</p><p className="text-xs uppercase tracking-widest text-muted-foreground">Subscribed</p></div>
-        <div className={`border p-5 ${data.email.confirmed ? "bg-green-500/5 border-green-500/30" : "bg-amber-500/5 border-amber-500/30"}`}><Mail className={`w-5 h-5 mb-4 ${data.email.confirmed ? "text-green-600" : "text-amber-600"}`} /><p className="font-bold">{data.email.confirmed ? data.email.fromAddress : `Configure ${data.email.provider === "resend" ? "Resend" : "SMTP"}`}</p><p className="text-xs uppercase tracking-widest text-muted-foreground mt-1">Sender status</p></div>
+         <div className={`border p-5 ${data.email.ready ? "bg-green-500/5 border-green-500/30" : "bg-amber-500/5 border-amber-500/30"}`}><Mail className={`w-5 h-5 mb-4 ${data.email.ready ? "text-green-600" : "text-amber-600"}`} /><p className="font-bold">{data.email.ready ? data.email.fromAddress : "Sending locked"}</p><p className="text-xs uppercase tracking-widest text-muted-foreground mt-1">Sender status</p>{!data.email.ready && <ul className="mt-3 space-y-1 text-xs text-muted-foreground">{data.email.missing.map(item => <li key={item}>• {item}</li>)}</ul>}</div>
       </div>
 
       <section className="border border-primary/30 bg-primary/5 p-5 flex gap-3">
@@ -323,6 +347,7 @@ export default function AdminEmailMarketing() {
            <div className="grid gap-4 md:grid-cols-2"><Field label="Campaign name"><Input required value={campaignForm.name} onChange={e => setCampaignForm({ ...campaignForm, name: e.target.value })} className="rounded-none" /></Field><Field label="Subject"><Input required value={campaignForm.subject} onChange={e => setCampaignForm({ ...campaignForm, subject: e.target.value })} className="rounded-none" /></Field></div>
            <div className="border border-border bg-background p-4 space-y-4">
              <div><p className="text-xs uppercase tracking-widest font-bold">Recipients</p><p className="text-sm text-muted-foreground mt-1">Choose exactly who should receive this campaign. Contacts must be subscribed.</p></div>
+             {subscribedCount === 0 && data.contacts.length > 0 && <div className="border border-amber-500/30 bg-amber-500/5 p-4"><p className="text-sm font-bold">There are no subscribed contacts yet.</p><p className="mt-1 text-xs text-muted-foreground">You previously confirmed that these business contacts may receive marketing email. Confirm that choice before activating them.</p><Button type="button" variant="outline" onClick={() => void subscribeAllContacts()} disabled={bulkSubscribing} className="mt-3 rounded-none uppercase tracking-widest text-xs font-bold gap-2"><ShieldCheck className="w-4 h-4" />{bulkSubscribing ? "Updating…" : `Subscribe all ${data.contacts.length} contacts`}</Button></div>}
              <div className="grid gap-2 sm:grid-cols-2">
                <label className={`flex cursor-pointer items-start gap-3 border p-3 ${recipientMode === "subscribed" ? "border-primary bg-primary/5" : "border-border"}`}>
                  <input type="radio" name="recipient-mode" checked={recipientMode === "subscribed"} onChange={() => setRecipientMode("subscribed")} className="mt-1" />
@@ -344,7 +369,7 @@ export default function AdminEmailMarketing() {
            <Field label="Plain text fallback"><Textarea value={campaignForm.textBody} onChange={e => setCampaignForm({ ...campaignForm, textBody: e.target.value })} className="rounded-none" /></Field>
            <Button type="submit" disabled={(recipientMode === "subscribed" ? subscribedCount : selectedContactIds.length) === 0} className="rounded-none uppercase tracking-widest text-xs font-bold gap-2"><Save className="w-4 h-4" /> Save draft with recipients</Button>
          </form>
-         <div className="space-y-3">{data.campaigns.length === 0 ? <div className="border border-dashed border-border p-8 text-center text-muted-foreground">No campaigns yet.</div> : data.campaigns.map(campaign => { const recipientCount = campaign.totalRecipients || (campaign.status === "draft" ? eligibleCount : 0); return <div key={campaign.id} className="bg-card border border-border p-5 flex flex-col md:flex-row md:items-center gap-4"><div className="flex-1"><p className="font-bold">{campaign.name}</p><p className="text-sm text-muted-foreground">{campaign.subject}</p></div><span className="text-[10px] uppercase tracking-widest font-bold text-muted-foreground">{campaign.status} · {campaign.deliveredCount}/{recipientCount} recipients</span><Button disabled={campaign.status === "sending" || !data.email.confirmed || recipientCount === 0} onClick={() => void sendCampaign(campaign)} className="rounded-none uppercase tracking-widest text-xs font-bold gap-2"><Send className="w-4 h-4" /> Send</Button></div>; })}</div>
+          <div className="space-y-3">{data.campaigns.length === 0 ? <div className="border border-dashed border-border p-8 text-center text-muted-foreground">No campaigns yet.</div> : data.campaigns.map(campaign => { const recipientCount = recipientCountForCampaign(campaign); const blockReason = getCampaignBlockReason(campaign); return <div key={campaign.id} className="bg-card border border-border p-5 flex flex-col md:flex-row md:items-center gap-4"><div className="flex-1"><p className="font-bold">{campaign.name}</p><p className="text-sm text-muted-foreground">{campaign.subject}</p>{blockReason && <p className="mt-2 text-xs text-amber-700">{blockReason}</p>}</div><span className="text-[10px] uppercase tracking-widest font-bold text-muted-foreground">{campaign.status} · {campaign.deliveredCount}/{recipientCount} recipients</span><Button disabled={Boolean(blockReason)} onClick={() => void sendCampaign(campaign)} className="rounded-none uppercase tracking-widest text-xs font-bold gap-2"><Send className="w-4 h-4" /> Send</Button></div>; })}</div>
       </section>}
     </div>
   );

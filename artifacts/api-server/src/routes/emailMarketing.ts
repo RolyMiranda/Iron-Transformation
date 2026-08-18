@@ -86,6 +86,19 @@ function serializeDates<T extends Record<string, unknown>>(row: T): T {
   return Object.fromEntries(Object.entries(row).map(([key, value]) => [key, value instanceof Date ? value.toISOString() : value])) as T;
 }
 
+function getEmailReadiness(config: Awaited<ReturnType<typeof getEmailConfig>>) {
+  const missing: string[] = [];
+  if (!emailConfigReady(config)) {
+    missing.push(`Configure a verified ${config.provider === "resend" ? "Resend sender address" : "SMTP sender"}.`);
+  }
+  if (!config.confirmedAt) {
+    missing.push(`Send a successful ${config.provider === "resend" ? "Resend" : "SMTP"} test email.`);
+  }
+  if (!config.businessAddress?.trim()) missing.push("Add the business mailing address.");
+  if (!config.siteUrl?.trim()) missing.push("Add the public site URL.");
+  return { ready: missing.length === 0, missing };
+}
+
 async function ensureDefaultTemplates() {
   const existing = await db.select({ name: marketingTemplatesTable.name }).from(marketingTemplatesTable);
   const existingNames = new Set(existing.map((template) => template.name));
@@ -130,6 +143,7 @@ router.get("/email-marketing/overview", adminAuth, async (_req, res): Promise<vo
     db.select().from(marketingCampaignsTable).orderBy(desc(marketingCampaignsTable.createdAt)),
   ]);
   const config = await getEmailConfig();
+  const readiness = getEmailReadiness(config);
   res.json({
     contacts: contacts.map(serializeDates),
     templates: templates.map(serializeDates),
@@ -138,6 +152,8 @@ router.get("/email-marketing/overview", adminAuth, async (_req, res): Promise<vo
       provider: config.provider,
       configured: emailConfigReady(config),
       confirmed: Boolean(config.confirmedAt),
+      ready: readiness.ready,
+      missing: readiness.missing,
       fromAddress: config.fromAddress || null,
       host: config.provider === "smtp" ? (config.host || null) : "api.resend.com",
     },
@@ -294,14 +310,13 @@ router.post("/email-marketing/campaigns/:id/send", adminAuth, async (req, res): 
   const [campaign] = await db.select().from(marketingCampaignsTable).where(eq(marketingCampaignsTable.id, id));
   if (!campaign) { res.status(404).json({ error: "Campaign not found." }); return; }
   const config = await getEmailConfig();
-  if (!emailConfigReady(config) || !config.confirmedAt) {
-    res.status(400).json({ error: `Verify ${config.provider === "resend" ? "Resend" : "SMTP"} with a successful test email before sending a campaign.` });
+  const readiness = getEmailReadiness(config);
+  if (!readiness.ready) {
+    res.status(400).json({ error: readiness.missing.join(" ") });
     return;
   }
-  if (!config.businessAddress?.trim() || !config.siteUrl?.trim()) {
-    res.status(400).json({ error: "Add the business mailing address and public site URL before sending a campaign." });
-    return;
-  }
+  const siteUrl = config.siteUrl!;
+  const businessAddress = config.businessAddress!;
   const savedRecipients = await db.select({ contactId: marketingCampaignRecipientsTable.contactId })
     .from(marketingCampaignRecipientsTable)
     .where(eq(marketingCampaignRecipientsTable.campaignId, id));
@@ -317,15 +332,15 @@ router.post("/email-marketing/campaigns/:id/send", adminAuth, async (req, res): 
   let failed = 0;
   for (const contact of contacts) {
     try {
-      const unsubscribeUrl = `${config.siteUrl.replace(/\/$/, "")}/api/email-marketing/unsubscribe/${getUnsubscribeToken(contact.email)}`;
+      const unsubscribeUrl = `${siteUrl.replace(/\/$/, "")}/api/email-marketing/unsubscribe/${getUnsubscribeToken(contact.email)}`;
       const html = `${campaign.htmlBody
-        .replaceAll("{{site_url}}", config.siteUrl.replace(/\/$/, ""))
+        .replaceAll("{{site_url}}", siteUrl.replace(/\/$/, ""))
         .replaceAll("{{unsubscribe_url}}", unsubscribeUrl)}
         <div style="font-family:Arial,sans-serif;font-size:12px;line-height:1.6;color:#666;max-width:640px;margin:24px auto;border-top:1px solid #ddd;padding-top:16px">
-          <p>Iron Transformation · ${config.businessAddress}</p>
+          <p>Iron Transformation · ${businessAddress}</p>
           <p><a href="${unsubscribeUrl}">Unsubscribe from marketing emails</a></p>
         </div>`;
-      const text = `${(campaign.textBody || "").replaceAll("{{site_url}}", config.siteUrl.replace(/\/$/, ""))}\n\nIron Transformation · ${config.businessAddress}\nUnsubscribe: ${unsubscribeUrl}`;
+      const text = `${(campaign.textBody || "").replaceAll("{{site_url}}", siteUrl.replace(/\/$/, ""))}\n\nIron Transformation · ${businessAddress}\nUnsubscribe: ${unsubscribeUrl}`;
       const result = await sendMarketingEmail({ to: contact.email, recipientName: contact.name, subject: campaign.subject, html, text });
       const sentAt = new Date();
       const updatedRecipient = await db.update(marketingCampaignRecipientsTable).set({
