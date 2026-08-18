@@ -94,7 +94,10 @@ function getEmailReadiness(
   if (!emailConfigReady(config)) {
     missing.push(getEmailConfigIssue(config) || `Configure a verified ${config.provider === "resend" ? "Resend sender address" : "SMTP sender"}.`);
   }
-  if (config.provider === "resend" && domainStatus && domainStatus.status !== "verified") {
+  // A Replit-managed Resend connection may use a send-only API key. In that
+  // case /domains returns restricted_api_key even though sending works, so the
+  // successful test email remains the operational verification step.
+  if (config.provider === "resend" && domainStatus && !["verified", "unavailable"].includes(domainStatus.status)) {
     missing.push(domainStatus.message);
   }
   if (!config.confirmedAt) {

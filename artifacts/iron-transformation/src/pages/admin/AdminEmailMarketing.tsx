@@ -196,8 +196,10 @@ export default function AdminEmailMarketing() {
         : data?.email.domainStatus === "not_found"
           ? "Dominio no encontrado en Resend"
           : data?.email.domainStatus === "unavailable"
-            ? "No se pudo comprobar Resend"
+            ? "Dominio configurado · consulta limitada"
             : "Dominio no configurado";
+  const resendDomainNeedsAttention = data?.email.provider === "resend"
+    && !["verified", "unavailable"].includes(data.email.domainStatus);
 
   const sendTest = async () => {
     if (!testTo) return;
@@ -335,8 +337,10 @@ export default function AdminEmailMarketing() {
           <p className="text-muted-foreground max-w-2xl">Administra contactos, redacta campañas y controla el consentimiento desde un solo lugar.</p>
         </div>
         <div className="flex items-center gap-2 text-xs uppercase tracking-widest font-bold">
-          {data.email.provider === "resend" && data.email.domainStatus !== "verified"
-            ? <><XCircle className="w-4 h-4 text-amber-600" /> {resendDomainLabel}</>
+          {resendDomainNeedsAttention
+             ? <><XCircle className="w-4 h-4 text-amber-600" /> {resendDomainLabel}</>
+             : data.email.provider === "resend" && data.email.domainStatus === "unavailable"
+               ? <><AlertTriangle className="w-4 h-4 text-amber-600" /> {resendDomainLabel}</>
             : data.email.confirmed
                ? <><CheckCircle2 className="w-4 h-4 text-green-600" /> {data.email.provider === "resend" ? "Resend verificado" : "SMTP verificado"}</>
               : <><XCircle className="w-4 h-4 text-amber-600" /> Se requiere un email de prueba</>}

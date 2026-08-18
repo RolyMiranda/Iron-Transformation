@@ -43,6 +43,8 @@ export async function getEmailConfig(): Promise<EmailConfig> {
     "email_smtp_confirmed_at",
   ];
   const values = Object.fromEntries(await Promise.all(keys.map(async (key) => [key, await getSetting(key)])));
+  const fromAddress = values.email_from_address || "sales@irontransformation.com";
+  const senderDomain = fromAddress.split("@")[1]?.trim().toLowerCase().replace(/\.$/, "");
   return {
     provider: values.email_provider === "smtp" ? "smtp" : "resend",
     resendApiKey: values.email_resend_api_key ?? "",
@@ -54,9 +56,13 @@ export async function getEmailConfig(): Promise<EmailConfig> {
     // Quote notifications must remain operational even when the admin panel
     // has not yet persisted sender settings in the current database.
     fromName: values.email_from_name || "Iron Transformation",
-    fromAddress: values.email_from_address || "sales@irontransformation.com",
+    fromAddress,
     replyTo: values.email_reply_to ?? undefined,
-    domain: values.email_domain ?? undefined,
+    // Older installations may have the verified sender saved without the
+    // newer email_domain setting. Resend verifies the sender's domain, so use
+    // that domain for the live check instead of reporting a false
+    // "not configured" state until the admin saves the form again.
+    domain: values.email_domain?.trim() || senderDomain || undefined,
     businessAddress: values.email_business_address ?? undefined,
     siteUrl: values.email_site_url ?? undefined,
     confirmedAt: values.email_smtp_confirmed_at,
@@ -94,7 +100,7 @@ export function emailConfigReady(config: EmailConfig): boolean {
 export async function getResendDomainStatus(domain?: string): Promise<ResendDomainStatus> {
   const normalizedDomain = domain?.trim().toLowerCase().replace(/\.$/, "") || "";
   if (!normalizedDomain) {
-    return { status: "not_configured", domain: null, message: "Add the domain that is verified in Resend." };
+    return { status: "not_configured", domain: null, message: "Configura el dominio que aparece verificado en Resend." };
   }
 
   try {
@@ -104,16 +110,25 @@ export async function getResendDomainStatus(domain?: string): Promise<ResendDoma
     });
     const payload = await response.json().catch(() => ({})) as {
       data?: Array<{ name?: string; status?: string }>;
+      name?: string;
+      message?: string;
     };
     if (!response.ok) {
-      return { status: "unavailable", domain: normalizedDomain, message: "Could not read the domain status from the connected Resend account." };
+      if (response.status === 401 && (payload.name === "restricted_api_key" || payload.message?.toLowerCase().includes("only send emails"))) {
+        return {
+          status: "unavailable",
+          domain: normalizedDomain,
+          message: "La conexión de Resend solo permite enviar correos y no puede consultar la lista de dominios. El dominio se confirmará mediante una prueba real de envío.",
+        };
+      }
+      return { status: "unavailable", domain: normalizedDomain, message: "No se pudo consultar el estado del dominio en la cuenta conectada de Resend." };
     }
 
     const match = (payload.data ?? []).find((candidate) =>
       candidate.name?.trim().toLowerCase().replace(/\.$/, "") === normalizedDomain,
     );
     if (!match) {
-      return { status: "not_found", domain: normalizedDomain, message: `Resend does not show ${normalizedDomain} in the connected account.` };
+      return { status: "not_found", domain: normalizedDomain, message: `Resend no muestra ${normalizedDomain} en la cuenta conectada.` };
     }
 
     const providerStatus = match.status?.trim().toLowerCase();
@@ -121,11 +136,11 @@ export async function getResendDomainStatus(domain?: string): Promise<ResendDoma
       return { status: "verified", domain: normalizedDomain, message: `${normalizedDomain} is verified in Resend.` };
     }
     if (providerStatus === "failed") {
-      return { status: "failed", domain: normalizedDomain, message: `Resend reports that DNS verification failed for ${normalizedDomain}.` };
+      return { status: "failed", domain: normalizedDomain, message: `Resend informa que la verificación DNS falló para ${normalizedDomain}.` };
     }
-    return { status: "pending", domain: normalizedDomain, message: `Resend has ${normalizedDomain} pending DNS verification.` };
+    return { status: "pending", domain: normalizedDomain, message: `Resend todavía tiene pendiente la verificación DNS de ${normalizedDomain}.` };
   } catch {
-    return { status: "unavailable", domain: normalizedDomain, message: "Could not reach the connected Resend account to check the domain." };
+    return { status: "unavailable", domain: normalizedDomain, message: "No se pudo conectar con la cuenta de Resend para consultar el dominio." };
   }
 }
 
