@@ -9,6 +9,7 @@ import { adminAuth } from "../middleware/adminAuth";
 import { invalidateSettingsCache } from "../lib/aiProvider";
 import { getStripeCredentialsForServer } from "../lib/stripeClient";
 import { getTwilioStatus, sendSms } from "../lib/twilioSms";
+import { getEmailConfig, getEmailConfigIssue } from "../lib/emailMarketing";
 
 const router: IRouter = Router();
 
@@ -119,6 +120,27 @@ router.get("/connections/settings", adminAuth, async (_req, res): Promise<void> 
 router.patch("/connections/settings", adminAuth, async (req, res): Promise<void> => {
   const body = req.body as Record<string, string | null>;
   const allowed = new Set(SETTING_DEFINITIONS.map((d) => d.key));
+
+  const emailSettingsChanged = Object.keys(body).some((key) => [
+    "email_provider", "email_from_name", "email_from_address", "email_domain",
+    "email_reply_to", "email_business_address", "email_site_url",
+  ].includes(key));
+  if (emailSettingsChanged) {
+    const current = await getEmailConfig();
+    const requestedProvider = body.email_provider === "smtp" ? "smtp" : body.email_provider === "resend" ? "resend" : current.provider;
+    const requestedConfig = {
+      ...current,
+      provider: requestedProvider,
+      fromName: body.email_from_name ?? current.fromName,
+      fromAddress: body.email_from_address ?? current.fromAddress,
+      domain: body.email_domain ?? current.domain,
+    };
+    const emailIssue = getEmailConfigIssue(requestedConfig);
+    if (emailIssue) {
+      res.status(400).json({ error: emailIssue });
+      return;
+    }
+  }
 
   if (body.twilio_enabled === "true") {
     const twilio = await getTwilioStatus();

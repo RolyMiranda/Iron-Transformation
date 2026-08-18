@@ -15,6 +15,7 @@ type EmailConfig = {
   fromName: string;
   fromAddress: string;
   replyTo?: string;
+  domain?: string;
   businessAddress?: string;
   siteUrl?: string;
   confirmedAt?: string | null;
@@ -31,7 +32,7 @@ export async function getEmailConfig(): Promise<EmailConfig> {
   const keys = [
     "email_provider", "email_resend_api_key",
     "email_smtp_host", "email_smtp_port", "email_smtp_secure", "email_smtp_user",
-    "email_smtp_password", "email_from_name", "email_from_address", "email_reply_to",
+    "email_smtp_password", "email_from_name", "email_from_address", "email_reply_to", "email_domain",
     "email_business_address", "email_site_url",
     "email_smtp_confirmed_at",
   ];
@@ -49,18 +50,39 @@ export async function getEmailConfig(): Promise<EmailConfig> {
     fromName: values.email_from_name || "Iron Transformation",
     fromAddress: values.email_from_address || "sales@irontransformation.com",
     replyTo: values.email_reply_to ?? undefined,
+    domain: values.email_domain ?? undefined,
     businessAddress: values.email_business_address ?? undefined,
     siteUrl: values.email_site_url ?? undefined,
     confirmedAt: values.email_smtp_confirmed_at,
   };
 }
 
-export function emailConfigReady(config: EmailConfig): boolean {
+const PUBLIC_EMAIL_DOMAINS = new Set([
+  "gmail.com", "googlemail.com", "yahoo.com", "hotmail.com", "outlook.com",
+  "aol.com", "icloud.com", "live.com", "msn.com", "proton.me", "protonmail.com",
+]);
+
+export function getEmailConfigIssue(config: EmailConfig): string | null {
   if (config.provider === "resend") {
-    // Resend credentials are supplied by the connected Replit integration.
-    return Boolean(config.fromName && config.fromAddress);
+    if (!config.fromName || !config.fromAddress) return "Add a sender name and sender address.";
+    const senderDomain = config.fromAddress.split("@")[1]?.trim().toLowerCase();
+    if (!senderDomain) return "Use a valid sender email address.";
+    if (PUBLIC_EMAIL_DOMAINS.has(senderDomain)) {
+      return `Resend requires a sender address on your verified domain, not ${senderDomain}.`;
+    }
+    if (config.domain?.trim() && config.domain.trim().toLowerCase() !== senderDomain) {
+      return `The sender domain (${senderDomain}) must match the authenticated domain (${config.domain.trim().toLowerCase()}).`;
+    }
+    return null;
   }
-  return Boolean(config.host && config.port > 0 && config.user && config.password && config.fromName && config.fromAddress);
+  if (!config.host || config.port <= 0 || !config.user || !config.password || !config.fromName || !config.fromAddress) {
+    return "Complete the SMTP host, credentials, sender name, and sender address.";
+  }
+  return null;
+}
+
+export function emailConfigReady(config: EmailConfig): boolean {
+  return getEmailConfigIssue(config) === null;
 }
 
 export function createEmailTransport(config: EmailConfig) {

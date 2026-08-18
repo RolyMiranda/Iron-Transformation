@@ -21,6 +21,7 @@
 - [Conversiones Google Ads](google-ads-conversions.md) — los snippets de leads deben dispararse tras un envío exitoso y con consentimiento, nunca al cargar cada página.
 - [Automatización de reseñas](review-automation.md) — campañas idempotentes desde el servidor, Google primero, un recordatorio máximo y Twilio apagado hasta verificar remitente.
 - [Email marketing y consentimiento](email-marketing-consent.md) — prospectos públicos entran bloqueados; SMTP, dirección comercial, URL pública y baja son obligatorios antes de enviar.
+- [Remitente Resend](resend-sender-domain.md) — Resend requiere que el From use el dominio autenticado; no aceptar Gmail ni dominios placeholder.
 - [Destinatarios de campañas](email-campaign-recipients.md) — cada borrador guarda su propia selección de contactos; el envío revalida que sigan activos y suscritos.
 - [Publishing upload size](publishing-upload-size.md) — large generated ZIP deliverables can cause a 413 while uploading deployment layers; keep archives out of the publish context.
 - [Exportación a GitHub](github-repository-export.md) — el proxy limita blobs grandes y la velocidad de la API; inicializar repositorios vacíos y cargar archivos con ritmo controlado.

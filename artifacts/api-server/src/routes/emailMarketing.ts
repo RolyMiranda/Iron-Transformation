@@ -9,7 +9,7 @@ import {
   systemSettingsTable,
 } from "@workspace/db";
 import { adminAuth } from "../middleware/adminAuth";
-import { emailConfigReady, getEmailConfig, getUnsubscribeToken, sendMarketingEmail } from "../lib/emailMarketing";
+import { emailConfigReady, getEmailConfig, getEmailConfigIssue, getUnsubscribeToken, sendMarketingEmail } from "../lib/emailMarketing";
 import { PARTNER_PROSPECTS } from "../data/partnerProspects";
 import { z } from "zod";
 
@@ -89,7 +89,7 @@ function serializeDates<T extends Record<string, unknown>>(row: T): T {
 function getEmailReadiness(config: Awaited<ReturnType<typeof getEmailConfig>>) {
   const missing: string[] = [];
   if (!emailConfigReady(config)) {
-    missing.push(`Configure a verified ${config.provider === "resend" ? "Resend sender address" : "SMTP sender"}.`);
+    missing.push(getEmailConfigIssue(config) || `Configure a verified ${config.provider === "resend" ? "Resend sender address" : "SMTP sender"}.`);
   }
   if (!config.confirmedAt) {
     missing.push(`Send a successful ${config.provider === "resend" ? "Resend" : "SMTP"} test email.`);

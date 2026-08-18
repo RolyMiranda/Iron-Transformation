@@ -9,6 +9,9 @@ import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
 
 const BASE = import.meta.env.BASE_URL?.replace(/\/$/, "") || "";
+const RESEND_DOMAIN = "irontransformation.com";
+const RESEND_SENDER = `sales@${RESEND_DOMAIN}`;
+const PUBLIC_EMAIL_DOMAINS = new Set(["gmail.com", "googlemail.com", "yahoo.com", "hotmail.com", "outlook.com", "aol.com", "icloud.com"]);
 
 type Contact = {
   id: number; email: string; name: string | null; company: string | null;
@@ -63,7 +66,7 @@ export default function AdminEmailMarketing() {
   const [smtp, setSmtp] = useState({
     provider: "resend", host: "smtpout.secureserver.net", port: "465",
     secure: true, user: "", password: "", fromName: "Iron Transformation",
-    fromAddress: "", replyTo: "", domain: "",
+    fromAddress: RESEND_SENDER, replyTo: "", domain: RESEND_DOMAIN,
     businessAddress: "", siteUrl: "",
   });
   const [smtpSaving, setSmtpSaving] = useState(false);
@@ -84,18 +87,26 @@ export default function AdminEmailMarketing() {
         requestJSON("/api/connections/settings"),
       ]);
       const byKey = Object.fromEntries((settings as Array<{ key: string; value: string | null }>).map((row) => [row.key, row.value ?? ""]));
+      const savedProvider = byKey.email_provider === "smtp" ? "smtp" : "resend";
+      const savedFromAddress = byKey.email_from_address || "";
+      const savedFromDomain = savedFromAddress.split("@")[1]?.toLowerCase() || "";
+      const invalidResendSender = savedProvider === "resend" && (
+        PUBLIC_EMAIL_DOMAINS.has(savedFromDomain)
+        || byKey.email_domain === "yourdomain.com"
+        || (Boolean(byKey.email_domain) && Boolean(savedFromDomain) && byKey.email_domain!.toLowerCase() !== savedFromDomain)
+      );
       setData(overview);
       setSmtp((current) => ({
         ...current,
-         provider: byKey.email_provider ? (byKey.email_provider === "resend" ? "resend" : "smtp") : "resend",
+         provider: savedProvider,
         host: byKey.email_smtp_host || current.host,
         port: byKey.email_smtp_port || current.port,
         secure: byKey.email_smtp_secure ? byKey.email_smtp_secure === "true" : current.secure,
         user: byKey.email_smtp_user || current.user,
         fromName: byKey.email_from_name || current.fromName,
-        fromAddress: byKey.email_from_address || current.fromAddress,
+         fromAddress: invalidResendSender ? RESEND_SENDER : (byKey.email_from_address || current.fromAddress),
         replyTo: byKey.email_reply_to || current.replyTo,
-        domain: byKey.email_domain || current.domain,
+         domain: invalidResendSender ? RESEND_DOMAIN : (byKey.email_domain || current.domain),
         businessAddress: byKey.email_business_address || current.businessAddress,
         siteUrl: byKey.email_site_url || current.siteUrl,
       }));
@@ -140,6 +151,15 @@ export default function AdminEmailMarketing() {
     } catch (error) { toast({ title: "Could not save email settings", description: error instanceof Error ? error.message : "Try again.", variant: "destructive" }); }
     finally { setSmtpSaving(false); }
   };
+
+  const senderDomain = smtp.fromAddress.split("@")[1]?.trim().toLowerCase() || "";
+  const resendSenderIssue = smtp.provider === "resend"
+    ? PUBLIC_EMAIL_DOMAINS.has(senderDomain)
+      ? `Resend will reject ${senderDomain}. Use an address on ${RESEND_DOMAIN}.`
+      : smtp.domain.trim() && senderDomain && smtp.domain.trim().toLowerCase() !== senderDomain
+        ? `The sender domain must match the authenticated domain (${smtp.domain.trim().toLowerCase()}).`
+        : null
+    : null;
 
   const sendTest = async () => {
     if (!testTo) return;
@@ -301,14 +321,15 @@ export default function AdminEmailMarketing() {
           <Field label="SMTP username"><Input type="email" value={smtp.user} onChange={e => setSmtp({ ...smtp, user: e.target.value })} className="rounded-none" placeholder="hello@yourdomain.com" /></Field>
           <Field label="SMTP password"><Input type="password" value={smtp.password} onChange={e => setSmtp({ ...smtp, password: e.target.value })} className="rounded-none" placeholder="Leave blank to keep saved password" /></Field></>}
           <Field label="From name"><Input value={smtp.fromName} onChange={e => setSmtp({ ...smtp, fromName: e.target.value })} className="rounded-none" /></Field>
-          <Field label="From address"><Input type="email" value={smtp.fromAddress} onChange={e => setSmtp({ ...smtp, fromAddress: e.target.value })} className="rounded-none" placeholder="hello@yourdomain.com" /></Field>
+          <Field label="From address"><Input type="email" value={smtp.fromAddress} onChange={e => setSmtp({ ...smtp, fromAddress: e.target.value })} className="rounded-none" placeholder={`hello@${RESEND_DOMAIN}`} /></Field>
           <Field label="Reply-to"><Input type="email" value={smtp.replyTo} onChange={e => setSmtp({ ...smtp, replyTo: e.target.value })} className="rounded-none" placeholder="Optional" /></Field>
-          <Field label="Authenticated domain"><Input value={smtp.domain} onChange={e => setSmtp({ ...smtp, domain: e.target.value })} className="rounded-none" placeholder="yourdomain.com" /></Field>
+          <Field label="Authenticated domain"><Input value={smtp.domain} onChange={e => setSmtp({ ...smtp, domain: e.target.value })} className="rounded-none" placeholder={RESEND_DOMAIN} /></Field>
           <Field label="Business mailing address"><Input value={smtp.businessAddress} onChange={e => setSmtp({ ...smtp, businessAddress: e.target.value })} className="rounded-none" placeholder="123 Main St, Tampa, FL 33602" /></Field>
           <Field label="Public site URL"><Input type="url" value={smtp.siteUrl} onChange={e => setSmtp({ ...smtp, siteUrl: e.target.value })} className="rounded-none" placeholder="https://irontransformation.com" /></Field>
           <div className="flex items-end gap-2 md:col-span-2 lg:col-span-3"><label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={smtp.secure} onChange={e => setSmtp({ ...smtp, secure: e.target.checked })} /> Use secure TLS/SSL</label></div>
-           <div className="flex items-end"><Button type="submit" disabled={smtpSaving} className="rounded-none uppercase tracking-widest text-xs font-bold gap-2 w-full"><Save className="w-4 h-4" />{smtpSaving ? "Saving…" : "Save settings"}</Button></div>
+            <div className="flex items-end"><Button type="submit" disabled={smtpSaving || Boolean(resendSenderIssue)} className="rounded-none uppercase tracking-widest text-xs font-bold gap-2 w-full"><Save className="w-4 h-4" />{smtpSaving ? "Saving…" : "Save settings"}</Button></div>
         </form>
+         {resendSenderIssue && <div className="border border-red-500/30 bg-red-500/5 p-4 text-sm text-red-800 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"><span>{resendSenderIssue}</span><Button type="button" variant="outline" onClick={() => setSmtp({ ...smtp, fromAddress: RESEND_SENDER, domain: RESEND_DOMAIN })} className="rounded-none uppercase tracking-widest text-xs font-bold shrink-0">Use {RESEND_DOMAIN}</Button></div>}
         <div className="border-t border-border pt-5 flex flex-col sm:flex-row gap-3 items-start sm:items-end">
           <Field label="Test recipient"><Input type="email" value={testTo} onChange={e => setTestTo(e.target.value)} className="rounded-none sm:w-80" placeholder="your-inbox@example.com" /></Field>
            <Button type="button" variant="outline" disabled={testing || !testTo} onClick={() => void sendTest()} className="rounded-none uppercase tracking-widest text-xs font-bold gap-2"><Send className="w-4 h-4" />{testing ? "Sending…" : `Test ${smtp.provider === "resend" ? "Resend" : "SMTP"}`}</Button>
