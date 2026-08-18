@@ -180,6 +180,20 @@ router.post("/email-marketing/contacts", adminAuth, async (req, res): Promise<vo
   res.status(201).json(serializeDates(contact));
 });
 
+router.post("/email-marketing/contacts/bulk-subscribe", adminAuth, async (_req, res): Promise<void> => {
+  const subscribedAt = new Date();
+  const updatedContacts = await db.update(marketingContactsTable).set({
+    consentStatus: "subscribed",
+    consentSource: "admin-confirmed-explicit-consent",
+    consentedAt: subscribedAt,
+    unsubscribedAt: null,
+    isActive: true,
+    updatedAt: subscribedAt,
+  }).where(eq(marketingContactsTable.isActive, true)).returning({ id: marketingContactsTable.id });
+
+  res.json({ ok: true, subscribed: updatedContacts.length });
+});
+
 router.patch("/email-marketing/contacts/:id", adminAuth, async (req, res): Promise<void> => {
   const id = Number(req.params.id);
   const parsed = contactSchema.partial().safeParse(req.body);

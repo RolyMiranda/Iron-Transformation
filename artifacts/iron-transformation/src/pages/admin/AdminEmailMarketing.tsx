@@ -56,6 +56,7 @@ export default function AdminEmailMarketing() {
   const [smtpSaving, setSmtpSaving] = useState(false);
   const [testTo, setTestTo] = useState("");
   const [testing, setTesting] = useState(false);
+  const [bulkSubscribing, setBulkSubscribing] = useState(false);
   const [selectedTemplate, setSelectedTemplate] = useState<number | null>(null);
   const [editingTemplate, setEditingTemplate] = useState<Template | null>(null);
 
@@ -145,6 +146,20 @@ export default function AdminEmailMarketing() {
       await requestJSON(`/api/email-marketing/contacts/${contact.id}`, { method: "PATCH", body: JSON.stringify({ consentStatus }) });
       await load();
     } catch (error) { toast({ title: "Could not update contact", description: error instanceof Error ? error.message : "Try again.", variant: "destructive" }); }
+  };
+
+  const subscribeAllContacts = async () => {
+    if (!confirm(`Mark all ${data?.contacts.length ?? 0} active contacts as subscribed and eligible for marketing email?`)) return;
+    setBulkSubscribing(true);
+    try {
+      const result = await requestJSON("/api/email-marketing/contacts/bulk-subscribe", { method: "POST" });
+      toast({ title: "Contacts subscribed", description: `${result.subscribed} contact(s) are now eligible for campaigns.` });
+      await load();
+    } catch (error) {
+      toast({ title: "Could not subscribe contacts", description: error instanceof Error ? error.message : "Try again.", variant: "destructive" });
+    } finally {
+      setBulkSubscribing(false);
+    }
   };
 
   const deleteContact = async (contact: Contact) => {
@@ -246,7 +261,7 @@ export default function AdminEmailMarketing() {
       </div>
 
       {activeTab === "contacts" && <section className="space-y-4">
-        <div className="flex justify-between items-center"><div><h2 className="font-bold">Contact list</h2><p className="text-sm text-muted-foreground">Source and consent are recorded for every contact.</p></div><Button onClick={() => setContactOpen(!contactOpen)} className="rounded-none uppercase tracking-widest text-xs font-bold gap-2"><Plus className="w-4 h-4" /> Add contact</Button></div>
+         <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between"><div><h2 className="font-bold">Contact list</h2><p className="text-sm text-muted-foreground">Source and consent are recorded for every contact.</p></div><div className="flex flex-wrap gap-2"><Button variant="outline" onClick={() => void subscribeAllContacts()} disabled={bulkSubscribing || data.contacts.length === 0} className="rounded-none uppercase tracking-widest text-xs font-bold gap-2"><ShieldCheck className="w-4 h-4" />{bulkSubscribing ? "Updating…" : "Subscribe all contacts"}</Button><Button onClick={() => setContactOpen(!contactOpen)} className="rounded-none uppercase tracking-widest text-xs font-bold gap-2"><Plus className="w-4 h-4" /> Add contact</Button></div></div>
         {contactOpen && <form onSubmit={addContact} className="bg-card border border-border p-5 grid gap-4 md:grid-cols-2 lg:grid-cols-4">
           <Field label="Email *"><Input required type="email" value={contactForm.email} onChange={e => setContactForm({ ...contactForm, email: e.target.value })} className="rounded-none" /></Field>
           <Field label="Contact name"><Input value={contactForm.name} onChange={e => setContactForm({ ...contactForm, name: e.target.value })} className="rounded-none" /></Field>
