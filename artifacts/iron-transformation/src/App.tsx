@@ -45,6 +45,7 @@ import AdminEmailMarketing from '@/pages/admin/AdminEmailMarketing';
 import AdminCompletedProjects from '@/pages/admin/AdminCompletedProjects';
 import AdminMaintenance from '@/pages/admin/AdminMaintenance';
 import AdminGoogleAds from '@/pages/admin/AdminGoogleAds';
+import AdminApiConfiguration from '@/pages/admin/AdminApiConfiguration';
 import ReviewPage from '@/pages/ReviewPage';
 import CityServicePage from '@/pages/CityServicePage';
 import About from '@/pages/About';
@@ -129,6 +130,9 @@ function Router() {
       </Route>
       <Route path="/admin/google-ads">
         {() => <LayoutWrapper path="/admin"><AdminGoogleAds /></LayoutWrapper>}
+      </Route>
+      <Route path="/admin/api-configuration">
+        {() => <LayoutWrapper path="/admin"><AdminApiConfiguration /></LayoutWrapper>}
       </Route>
       {/* Admin login — standalone (no admin sidebar, no auth check) */}
       <Route path="/admin/login">

@@ -50,6 +50,7 @@ const STATIC_FRONTEND_PATHS = new Set([
   "/admin/completed-projects",
   "/admin/maintenance",
   "/admin/google-ads",
+  "/admin/api-configuration",
   "/admin/login",
   "/login",
   "/register",

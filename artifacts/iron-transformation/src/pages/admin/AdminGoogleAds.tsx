@@ -382,7 +382,10 @@ export default function AdminGoogleAds() {
       )}
 
       <section className="border border-border bg-card p-6">
-        <div className="flex gap-3"><KeyRound className="mt-0.5 h-5 w-5 shrink-0 text-primary" /><div><h2 className="font-bold uppercase tracking-widest">Configuración necesaria</h2><p className="mt-2 text-sm leading-6 text-muted-foreground">La API oficial necesita un OAuth Client ID, un OAuth Client Secret y un Developer Token de Google Ads. Se guardan como secretos del servidor y nunca se muestran en este panel. La URL de callback debe estar registrada en Google Cloud:</p><code className="mt-3 block break-all bg-secondary p-3 text-xs">{status?.redirectUri}</code></div></div>
+        <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+          <div className="flex gap-3"><KeyRound className="mt-0.5 h-5 w-5 shrink-0 text-primary" /><div><h2 className="font-bold uppercase tracking-widest">Configuración de conexión</h2><p className="mt-2 text-sm leading-6 text-muted-foreground">Los secretos, callbacks, cuentas MCC y futuras APIs se administran desde el centro de configuración.</p></div></div>
+          <a href={`${BASE}/admin/api-configuration`} className="inline-flex h-10 items-center gap-2 border border-primary px-4 text-xs font-bold uppercase tracking-widest text-primary hover:bg-primary/5">Abrir configuración</a>
+        </div>
       </section>
     </div>
   );

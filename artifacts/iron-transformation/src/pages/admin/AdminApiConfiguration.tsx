@@ -1,0 +1,175 @@
+import { useEffect, useState } from "react";
+import { ArrowRight, CheckCircle2, Clipboard, ExternalLink, KeyRound, Loader2, Plus, RefreshCw, Settings2, ShieldCheck, Sparkles, Target } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { useToast } from "@/hooks/use-toast";
+
+const BASE = import.meta.env.BASE_URL?.replace(/\/$/, "") || "";
+
+type Status = {
+  configured: boolean;
+  connected: boolean;
+  email: string | null;
+  customerId: string | null;
+  loginCustomerId: string | null;
+  connectedAt: string | null;
+  apiVersion: string;
+  redirectUri: string;
+  missingConfiguration: string[];
+};
+
+const futureIntegrations = [
+  { name: "Google Analytics 4", detail: "Conversiones, embudos y atribución de llamadas.", color: "bg-blue-500/10 text-blue-700" },
+  { name: "Google Search Console", detail: "Consultas, páginas, cobertura e impresiones orgánicas.", color: "bg-green-500/10 text-green-700" },
+  { name: "Google Business Profile", detail: "Perfil local, llamadas y reseñas verificables.", color: "bg-amber-500/10 text-amber-700" },
+  { name: "Meta Ads", detail: "Preparado para una futura conexión de campañas sociales.", color: "bg-violet-500/10 text-violet-700" },
+];
+
+export default function AdminApiConfiguration() {
+  const { toast } = useToast();
+  const [status, setStatus] = useState<Status | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [customerId, setCustomerId] = useState("");
+  const [loginCustomerId, setLoginCustomerId] = useState("");
+
+  const loadStatus = async () => {
+    setLoading(true);
+    try {
+      const response = await fetch(`${BASE}/api/google-ads/status`, { credentials: "include" });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "No se pudo cargar la configuración.");
+      setStatus(data);
+      setCustomerId(data.customerId || "");
+      setLoginCustomerId(data.loginCustomerId || "");
+    } catch (error) {
+      toast({ title: "No se pudo cargar la configuración", description: error instanceof Error ? error.message : "Error desconocido.", variant: "destructive" });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    void loadStatus();
+  }, []);
+
+  const saveAccount = async () => {
+    setSaving(true);
+    try {
+      const response = await fetch(`${BASE}/api/google-ads/settings`, {
+        method: "PATCH",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ customerId, loginCustomerId }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "No se pudo guardar la cuenta.");
+      setStatus(data);
+      toast({ title: "Configuración guardada", description: "La cuenta se usará en Google Ads Lab." });
+    } catch (error) {
+      toast({ title: "No se pudo guardar", description: error instanceof Error ? error.message : "Error desconocido.", variant: "destructive" });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const copyCallback = async () => {
+    if (!status?.redirectUri) return;
+    await navigator.clipboard.writeText(status.redirectUri);
+    toast({ title: "Callback copiado" });
+  };
+
+  if (loading) {
+    return <div className="flex items-center gap-3 text-muted-foreground"><Loader2 className="h-5 w-5 animate-spin" /> Cargando configuración…</div>;
+  }
+
+  const isMissing = (key: string) => status?.missingConfiguration.includes(key) ?? true;
+
+  return (
+    <div className="space-y-8">
+      <header className="flex flex-col gap-4 border-b border-border pb-6 md:flex-row md:items-end md:justify-between">
+        <div>
+          <p className="mb-2 text-xs font-bold uppercase tracking-[0.2em] text-primary">Centro de conexiones</p>
+          <h1 className="font-display text-4xl font-bold uppercase tracking-tight">Configuración de APIs</h1>
+          <p className="mt-3 max-w-3xl text-sm leading-6 text-muted-foreground">
+            Administra qué servicios pueden conectarse al estudio. Las credenciales sensibles viven en Secrets del servidor; aquí solo se muestran estados y opciones seguras.
+          </p>
+        </div>
+        <Button type="button" variant="outline" onClick={() => void loadStatus()} className="rounded-none text-xs font-bold uppercase tracking-widest">
+          <RefreshCw className="mr-2 h-4 w-4" /> Actualizar estados
+        </Button>
+      </header>
+
+      <div className="grid gap-6 lg:grid-cols-[240px_1fr]">
+        <aside className="h-fit border border-border bg-card p-3">
+          <p className="px-3 pb-3 text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">Proveedores</p>
+          <a href="#google-ads" className="flex items-center gap-3 border-l-2 border-primary bg-primary/5 px-3 py-3 text-sm font-semibold">
+            <Target className="h-4 w-4 text-primary" /> Google Ads
+          </a>
+          <a href="#futuras-integraciones" className="mt-1 flex items-center gap-3 px-3 py-3 text-sm text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground">
+            <Plus className="h-4 w-4" /> Añadir después
+          </a>
+          <div className="mt-5 border-t border-border pt-4">
+            <p className="px-3 text-xs leading-5 text-muted-foreground">Cada proveedor tendrá su propio callback, permisos y prueba de conexión.</p>
+          </div>
+        </aside>
+
+        <div className="space-y-6">
+          <section id="google-ads" className="scroll-mt-6 border border-border bg-card">
+            <div className="flex flex-col gap-4 border-b border-border p-6 md:flex-row md:items-start md:justify-between">
+              <div className="flex gap-3">
+                <div className="flex h-10 w-10 items-center justify-center bg-primary/10"><Target className="h-5 w-5 text-primary" /></div>
+                <div>
+                  <div className="flex flex-wrap items-center gap-3"><h2 className="font-bold uppercase tracking-widest">Google Ads API oficial</h2><span className={`px-2 py-1 text-[10px] font-bold uppercase tracking-widest ${status?.connected ? "bg-green-500/10 text-green-700" : "bg-amber-500/10 text-amber-700"}`}>{status?.connected ? "Conectado" : "Pendiente"}</span></div>
+                  <p className="mt-2 text-sm text-muted-foreground">{status?.email || "La autorización seleccionará la cuenta Google Ads en OAuth."}</p>
+                </div>
+              </div>
+              <a href={`${BASE}/admin/google-ads`} className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-primary hover:underline">Abrir laboratorio <ArrowRight className="h-3.5 w-3.5" /></a>
+            </div>
+
+            <div className="grid gap-6 p-6 xl:grid-cols-2">
+              <div>
+                <div className="mb-4 flex items-center gap-2"><KeyRound className="h-4 w-4 text-primary" /><h3 className="text-xs font-bold uppercase tracking-widest">Secrets requeridos</h3></div>
+                <div className="space-y-2">
+                  {["GOOGLE_ADS_CLIENT_ID", "GOOGLE_ADS_CLIENT_SECRET", "GOOGLE_ADS_DEVELOPER_TOKEN"].map((key) => (
+                    <div key={key} className="flex items-center justify-between border border-border px-3 py-3">
+                      <code className="text-xs">{key}</code>
+                      {isMissing(key) ? <span className="text-[10px] font-bold uppercase tracking-widest text-amber-700">Falta</span> : <span className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-widest text-green-700"><CheckCircle2 className="h-3.5 w-3.5" /> Lista</span>}
+                    </div>
+                  ))}
+                </div>
+                <p className="mt-3 text-xs leading-5 text-muted-foreground">Los valores nunca se imprimen ni se editan dentro de esta página. Añádelos en el gestor de Secrets y vuelve a actualizar estados.</p>
+              </div>
+
+              <div>
+                <div className="mb-4 flex items-center gap-2"><Settings2 className="h-4 w-4 text-primary" /><h3 className="text-xs font-bold uppercase tracking-widest">OAuth y API</h3></div>
+                <div className="space-y-3 text-sm">
+                  <div><p className="mb-1 text-xs font-bold uppercase tracking-widest text-muted-foreground">Versión API</p><div className="border border-input bg-secondary px-3 py-2 font-mono text-xs">{status?.apiVersion || "v22"}</div></div>
+                  <div><div className="mb-1 flex items-center justify-between"><p className="text-xs font-bold uppercase tracking-widest text-muted-foreground">Callback autorizado</p><button type="button" onClick={() => void copyCallback()} className="text-primary hover:underline"><Clipboard className="h-4 w-4" /></button></div><code className="block break-all border border-input bg-secondary px-3 py-2 text-xs">{status?.redirectUri}</code></div>
+                  <a href="https://console.cloud.google.com/apis/credentials" target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-primary hover:underline">Abrir Google Cloud Credentials <ExternalLink className="h-3.5 w-3.5" /></a>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <section className="border border-border bg-card p-6">
+            <div className="mb-5 flex items-center gap-3"><ShieldCheck className="h-5 w-5 text-primary" /><div><h2 className="font-bold uppercase tracking-widest">Cuenta de trabajo y MCC</h2><p className="mt-1 text-xs text-muted-foreground">Estos valores no son secretos y se pueden cambiar sin volver a autorizar OAuth.</p></div></div>
+            <div className="grid gap-4 md:grid-cols-2">
+              <div><label className="mb-1.5 block text-xs font-bold uppercase tracking-widest text-muted-foreground">Customer ID de trabajo</label><input value={customerId} onChange={(event) => setCustomerId(event.target.value)} placeholder="Ej. 1234567890" className="h-11 w-full border border-input bg-background px-3 text-sm" /></div>
+              <div><label className="mb-1.5 block text-xs font-bold uppercase tracking-widest text-muted-foreground">Login Customer ID / MCC</label><input value={loginCustomerId} onChange={(event) => setLoginCustomerId(event.target.value)} placeholder="Opcional si no usas MCC" className="h-11 w-full border border-input bg-background px-3 text-sm" /></div>
+            </div>
+            <Button type="button" onClick={() => void saveAccount()} disabled={saving || !status?.connected} className="mt-4 rounded-none text-xs font-bold uppercase tracking-widest">{saving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null} Guardar cuenta</Button>
+          </section>
+
+          <section id="futuras-integraciones" className="scroll-mt-6 border border-border bg-card p-6">
+            <div className="mb-5 flex items-center gap-3"><Sparkles className="h-5 w-5 text-primary" /><div><h2 className="font-bold uppercase tracking-widest">APIs preparadas para después</h2><p className="mt-1 text-xs text-muted-foreground">La estructura de configuración ya está lista para sumar proveedores sin mezclar permisos ni credenciales.</p></div></div>
+            <div className="grid gap-3 md:grid-cols-2">
+              {futureIntegrations.map((integration) => <div key={integration.name} className="flex items-start justify-between gap-4 border border-border p-4"><div><span className={`inline-flex px-2 py-1 text-[10px] font-bold uppercase tracking-widest ${integration.color}`}>Disponible después</span><h3 className="mt-2 font-bold">{integration.name}</h3><p className="mt-1 text-sm text-muted-foreground">{integration.detail}</p></div><Plus className="mt-1 h-4 w-4 shrink-0 text-muted-foreground" /></div>)}
+            </div>
+          </section>
+
+          <div className="flex items-start gap-3 border border-primary/20 bg-primary/5 p-5 text-sm text-muted-foreground"><ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-primary" /><p><strong className="text-foreground">Regla de seguridad:</strong> la interfaz puede preparar una conexión, pero nunca muestra tokens. Las acciones de campañas seguirán requiriendo confirmación dentro de Google Ads Lab.</p></div>
+        </div>
+      </div>
+    </div>
+  );
+}
