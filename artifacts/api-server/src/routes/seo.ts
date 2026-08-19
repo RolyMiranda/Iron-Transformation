@@ -304,6 +304,15 @@ type SitemapGroup = {
   urls: SitemapUrl[];
 };
 
+const SITEMAP_GROUP_PATHS: Record<string, string> = {
+  pages: "/sitemap-pages.xml",
+  services: "/sitemap-services.xml",
+  locations: "/sitemap-locations.xml",
+  portfolio: "/sitemap-portfolio.xml",
+  products: "/sitemap-products.xml",
+  legal: "/sitemap-legal.xml",
+};
+
 function escapeXml(value: string): string {
   return value.replace(/[<>&'"]/g, (character) => ({
     "<": "&lt;",
@@ -323,7 +332,7 @@ function renderSitemapUrlset(urls: SitemapUrl[]): string {
 
 function renderSitemapIndex(siteUrl: string, groups: SitemapGroup[], lastmod: string): string {
   const entries = groups.map((group) =>
-    `  <sitemap>\n    <loc>${escapeXml(`${siteUrl}/sitemap.xml?group=${encodeURIComponent(group.key)}`)}</loc>\n    <lastmod>${lastmod}</lastmod>\n  </sitemap>`,
+    `  <sitemap>\n    <loc>${escapeXml(`${siteUrl}${SITEMAP_GROUP_PATHS[group.key]}`)}</loc>\n    <lastmod>${lastmod}</lastmod>\n  </sitemap>`,
   );
   return `<?xml version="1.0" encoding="UTF-8"?>\n<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${entries.join("\n")}\n</sitemapindex>`;
 }
@@ -408,7 +417,11 @@ const sitemapHandler = async (req: any, res: any): Promise<void> => {
     { key: "legal", label: "Legales", urls: legalUrls },
   ];
 
-  const requestedGroup = typeof req.query?.group === "string" ? req.query.group : undefined;
+  const pathGroup = Object.entries(SITEMAP_GROUP_PATHS)
+    .find(([, path]) => path === req.path)?.[0];
+  const requestedGroup = typeof req.query?.group === "string"
+    ? req.query.group
+    : pathGroup;
   const selectedGroup = requestedGroup ? groups.find((group) => group.key === requestedGroup) : undefined;
   if (requestedGroup && !selectedGroup) {
     res.status(404).type("text").send("Sitemap group not found");
@@ -422,7 +435,11 @@ const sitemapHandler = async (req: any, res: any): Promise<void> => {
   res.send(xml);
 };
 
-router.get(["/seo/sitemap", "/seo/sitemap.xml"], sitemapHandler);
+router.get([
+  "/seo/sitemap",
+  "/seo/sitemap.xml",
+  ...Object.values(SITEMAP_GROUP_PATHS).map((path) => `/seo${path}`),
+], sitemapHandler);
 
 // ── Public: canonical business identity for footer + JSON-LD ───────────────
 // Every public page consumes this same response so NAP and hours cannot drift.
@@ -1694,6 +1711,9 @@ router.post("/seo/agent/recommendations/:id/rollback", adminAuth, async (req, re
 });
 
 export const publicSeoRouter: IRouter = Router();
-publicSeoRouter.get("/sitemap.xml", sitemapHandler);
+publicSeoRouter.get([
+  "/sitemap.xml",
+  ...Object.values(SITEMAP_GROUP_PATHS),
+], sitemapHandler);
 
 export default router;
