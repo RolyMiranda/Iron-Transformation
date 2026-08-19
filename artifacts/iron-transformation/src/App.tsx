@@ -46,6 +46,7 @@ import AdminCompletedProjects from '@/pages/admin/AdminCompletedProjects';
 import AdminMaintenance from '@/pages/admin/AdminMaintenance';
 import AdminGoogleAds from '@/pages/admin/AdminGoogleAds';
 import AdminApiConfiguration from '@/pages/admin/AdminApiConfiguration';
+import AdminSectionHub from '@/pages/admin/AdminSectionHub';
 import ReviewPage from '@/pages/ReviewPage';
 import CityServicePage from '@/pages/CityServicePage';
 import About from '@/pages/About';
@@ -77,6 +78,15 @@ function Router() {
   return (
     <Switch>
       {/* Admin Routes */}
+      <Route path="/admin/negocio">
+        {() => <LayoutWrapper path="/admin"><AdminSectionHub /></LayoutWrapper>}
+      </Route>
+      <Route path="/admin/contenido">
+        {() => <LayoutWrapper path="/admin"><AdminSectionHub /></LayoutWrapper>}
+      </Route>
+      <Route path="/admin/sistema">
+        {() => <LayoutWrapper path="/admin"><AdminSectionHub /></LayoutWrapper>}
+      </Route>
       <Route path="/admin">
         {() => <LayoutWrapper path="/admin"><AdminDashboard /></LayoutWrapper>}
       </Route>
