@@ -189,6 +189,12 @@ export function getUnsubscribeToken(email: string): string {
     .digest("hex");
 }
 
+export function getEmailOpenToken(campaignId: number, contactId: number): string {
+  return createHmac("sha256", process.env.SESSION_SECRET ?? "iron-transformation-email")
+    .update(`campaign:${campaignId}:contact:${contactId}`)
+    .digest("hex");
+}
+
 export async function verifyEmailTransport(): Promise<{ ok: true; message: string }> {
   const config = await getEmailConfig();
   const transporter = createEmailTransport(config);

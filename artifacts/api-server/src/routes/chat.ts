@@ -8,6 +8,8 @@ import { streamCompletion } from "../lib/aiProvider";
 import { db, quotesTable, customersTable } from "@workspace/db";
 import { eq } from "drizzle-orm";
 import { isTwilioEnabled, sendSms } from "../lib/twilioSms";
+import { notifyAdmin } from "../lib/adminNotifications";
+import { createHash } from "node:crypto";
 
 const router: IRouter = Router();
 
@@ -93,6 +95,20 @@ router.post("/chat", async (req, res): Promise<void> => {
 
     // After full response, check if Laura triggered the lead form
     const hasToken = accumulated.includes("[LEAD_FORM]");
+
+    const latestUserMessage = [...recent].reverse().find((message) => message.role === "user");
+    if (latestUserMessage?.content.trim()) {
+      const question = latestUserMessage.content.trim().replace(/\s+/g, " ");
+      const fingerprint = createHash("sha256").update(question).digest("hex").slice(0, 24);
+      await notifyAdmin({
+        type: "chat_question",
+        title: "Nueva pregunta en el chat",
+        body: question.length > 180 ? `${question.slice(0, 177)}…` : question,
+        severity: "info",
+        metadata: { question },
+        dedupeKey: `chat-question:${fingerprint}:${Math.floor(Date.now() / (10 * 60 * 1000))}`,
+      });
+    }
 
     // Send done event, optionally with showLeadForm flag
     res.write(`data: ${JSON.stringify({ done: true, ...(hasToken ? { showLeadForm: true } : {}) })}\n\n`);
@@ -221,6 +237,17 @@ router.post("/chat/lead", async (req, res): Promise<void> => {
         },
       );
     }
+    await notifyAdmin({
+      type: "chat_lead",
+      title: "Nuevo lead capturado por Laura",
+      body: `${cleanName} pidió seguimiento para ${cleanProjectType}${cleanCity ? ` en ${cleanCity}` : ""}.`,
+      severity: "success",
+      href: "/admin/quotes",
+      entityType: "quote",
+      entityId: quote.id,
+      metadata: { source: "sofia-chat", customerEmail: email },
+      dedupeKey: `quote:${quote.id}:chat-lead`,
+    });
 
     res.status(201).json({
       ok: true,

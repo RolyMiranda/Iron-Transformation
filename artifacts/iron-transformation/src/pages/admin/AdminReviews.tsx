@@ -7,6 +7,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { Link } from "wouter";
 
 const BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
 
@@ -279,7 +280,12 @@ function ManualCampaignForm({
           Programa un agradecimiento a las 24 horas y hasta tres recordatorios, uno cada 72 horas. La secuencia se detiene al hacer clic en Google o al recibir STOP.
         </p>
       </div>
-      {!googleConfigured && <p className="text-xs text-yellow-500 border border-yellow-500/30 bg-yellow-500/5 p-3">Configura primero la URL directa de reseñas de Google en la pestaña Plantillas.</p>}
+       {!googleConfigured && (
+         <div className="flex flex-col gap-2 border border-yellow-500/30 bg-yellow-500/5 p-3 text-xs text-yellow-700 sm:flex-row sm:items-center sm:justify-between">
+           <span>La URL de Google todavía no está configurada. Puedes guardar el contacto ahora y completar el enlace antes de enviar la campaña.</span>
+           <Link href="/admin/reviews?tab=templates" className="shrink-0 font-bold uppercase tracking-widest underline underline-offset-4">Abrir Plantillas</Link>
+         </div>
+       )}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <Input required value={form.customerName} onChange={(event) => setForm((current) => ({ ...current, customerName: event.target.value }))} placeholder="Nombre del cliente" className="h-11 bg-background border-border rounded-none" />
         <Input required type="tel" value={form.customerPhone} onChange={(event) => setForm((current) => ({ ...current, customerPhone: event.target.value }))} placeholder="+1 813 000 0000" className="h-11 bg-background border-border rounded-none" />
@@ -292,7 +298,7 @@ function ManualCampaignForm({
           <input type="checkbox" required checked={form.consentConfirmed} onChange={(event) => setForm((current) => ({ ...current, consentConfirmed: event.target.checked }))} className="mt-0.5 h-4 w-4 accent-primary" />
           <span>Confirmo que este cliente dio consentimiento explícito para recibir SMS y que este número puede reactivarse solo con ese consentimiento.</span>
         </label>
-        <Button type="submit" disabled={!googleConfigured} className="rounded-none h-11 px-6 uppercase tracking-widest text-xs font-bold bg-primary hover:bg-primary/90 shrink-0">
+         <Button type="submit" className="rounded-none h-11 px-6 uppercase tracking-widest text-xs font-bold bg-primary hover:bg-primary/90 shrink-0">
           <Send className="w-4 h-4 mr-2" /> Agregar a la lista
         </Button>
       </div>

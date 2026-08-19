@@ -205,6 +205,35 @@ const MIGRATIONS: { name: string; sql: string }[] = [
             ADD COLUMN IF NOT EXISTS reminder_count INTEGER NOT NULL DEFAULT 0,
             ADD COLUMN IF NOT EXISTS completed_at TIMESTAMPTZ;`,
   },
+  {
+    name: "add_admin_notifications_and_email_opens",
+    sql: `
+      ALTER TABLE marketing_campaign_recipients
+        ADD COLUMN IF NOT EXISTS opened_at TIMESTAMPTZ,
+        ADD COLUMN IF NOT EXISTS open_count INTEGER NOT NULL DEFAULT 0,
+        ADD COLUMN IF NOT EXISTS last_opened_at TIMESTAMPTZ;
+      CREATE TABLE IF NOT EXISTS admin_notifications (
+        id SERIAL PRIMARY KEY,
+        type TEXT NOT NULL,
+        title TEXT NOT NULL,
+        body TEXT NOT NULL,
+        severity TEXT NOT NULL DEFAULT 'info',
+        href TEXT,
+        entity_type TEXT,
+        entity_id INTEGER,
+        metadata JSONB NOT NULL DEFAULT '{}'::jsonb,
+        dedupe_key TEXT,
+        read_at TIMESTAMPTZ,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      );
+      CREATE UNIQUE INDEX IF NOT EXISTS admin_notifications_dedupe_unique
+        ON admin_notifications (dedupe_key);
+      CREATE INDEX IF NOT EXISTS admin_notifications_created_at_idx
+        ON admin_notifications (created_at DESC);
+      CREATE INDEX IF NOT EXISTS admin_notifications_unread_idx
+        ON admin_notifications (read_at, created_at DESC);
+    `,
+  },
 ];
 
 export async function runStartupMigrations(): Promise<void> {

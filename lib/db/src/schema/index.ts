@@ -16,3 +16,4 @@ export * from "./redirects";
 export * from "./adminUsers";
 export * from "./marketing";
 export * from "./sms";
+export * from "./adminNotifications";

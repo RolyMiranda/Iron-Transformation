@@ -62,6 +62,9 @@ export const marketingCampaignRecipientsTable = pgTable("marketing_campaign_reci
   providerMessageId: text("provider_message_id"),
   error: text("error"),
   sentAt: timestamp("sent_at", { withTimezone: true }),
+  openedAt: timestamp("opened_at", { withTimezone: true }),
+  openCount: integer("open_count").notNull().default(0),
+  lastOpenedAt: timestamp("last_opened_at", { withTimezone: true }),
 }, (table) => ({
   campaignContactUnique: uniqueIndex("marketing_campaign_recipient_unique").on(table.campaignId, table.contactId),
 }));

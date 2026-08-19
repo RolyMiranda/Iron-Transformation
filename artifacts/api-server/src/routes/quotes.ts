@@ -18,6 +18,7 @@ import {
 } from "../lib/twilioSms";
 import { reviewSettingsTable } from "@workspace/db";
 import { sendQuoteNotificationEmail } from "../lib/emailMarketing";
+import { notifyAdmin } from "../lib/adminNotifications";
 
 const router: IRouter = Router();
 
@@ -90,6 +91,18 @@ router.post("/quotes", async (req, res): Promise<void> => {
     });
   }
 
+  await notifyAdmin({
+    type: "quote_created",
+    title: "Nueva cotización",
+    body: `${quote.customerName} solicitó una cotización para ${quote.projectType}${quote.city ? ` en ${quote.city}` : ""}.`,
+    severity: "success",
+    href: "/admin/quotes",
+    entityType: "quote",
+    entityId: quote.id,
+    metadata: { customerEmail: quote.customerEmail, projectType: quote.projectType },
+    dedupeKey: `quote:${quote.id}:created`,
+  });
+
   let sms: Awaited<ReturnType<typeof sendSms>> | null = null;
   if (parsed.data.customerPhone && parsed.data.smsConsent === true && await isTwilioEnabled()) {
     await setSmsPreference(parsed.data.customerPhone, {
@@ -136,6 +149,17 @@ router.post("/quotes", async (req, res): Promise<void> => {
       createdAt: quote.createdAt,
     });
     emailNotification = { sent: true, messageId: result.messageId };
+    await notifyAdmin({
+      type: "email_sent",
+      title: "Email administrativo enviado",
+      body: `La notificación de la cotización #${quote.id} se envió correctamente.`,
+      severity: "success",
+      href: "/admin/quotes",
+      entityType: "quote",
+      entityId: quote.id,
+      metadata: { messageId: result.messageId, recipient: "irontransformation@gmail.com" },
+      dedupeKey: `quote:${quote.id}:email-notification`,
+    });
   } catch (error) {
     req.log.error({ err: error, quoteId: quote.id }, "Quote notification email failed");
   }

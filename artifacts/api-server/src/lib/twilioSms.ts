@@ -2,6 +2,7 @@ import { ReplitConnectors } from "@replit/connectors-sdk";
 import { db, smsMessagesTable, smsPreferencesTable, systemSettingsTable } from "@workspace/db";
 import { and, eq, gte } from "drizzle-orm";
 import { createHmac, timingSafeEqual } from "crypto";
+import { notifyAdmin } from "./adminNotifications";
 
 type TwilioPayload = Record<string, unknown> & {
   message?: string;
@@ -446,6 +447,20 @@ export async function sendSms(
         updatedAt: new Date(),
       }).where(eq(smsMessagesTable.id, messageRow.id));
     }
+    if (options.category !== "admin") {
+      await notifyAdmin({
+        type: "sms_sent",
+        title: "SMS enviado",
+        body: `SMS enviado al número terminado en ${to.slice(-4)}.`,
+        severity: "success",
+        metadata: {
+          messageSid,
+          category: options.category ?? "transactional",
+          eventType: options.eventType ?? null,
+        },
+        dedupeKey: messageRow ? `sms:${messageRow.id}:sent` : null,
+      });
+    }
     return {
       ok: true,
       messageSid,
@@ -462,6 +477,20 @@ export async function sendSms(
         failedAt: new Date(),
         updatedAt: new Date(),
       }).where(eq(smsMessagesTable.id, messageRow.id));
+    }
+    if (options.category !== "admin") {
+      await notifyAdmin({
+        type: "sms_failed",
+        title: "SMS no enviado",
+        body: `No se pudo enviar un SMS al número terminado en ${to.slice(-4)}: ${message}.`,
+        severity: "error",
+        metadata: {
+          category: options.category ?? "transactional",
+          eventType: options.eventType ?? null,
+          error: message,
+        },
+        dedupeKey: messageRow ? `sms:${messageRow.id}:failed:${message}` : null,
+      });
     }
     return { ok: false, to, error: message, status: "failed" };
   }

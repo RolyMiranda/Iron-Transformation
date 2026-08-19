@@ -1,5 +1,5 @@
 import { Router, type IRouter } from "express";
-import { and, asc, desc, eq, inArray } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
 import {
   db,
   marketingCampaignRecipientsTable,
@@ -9,11 +9,13 @@ import {
   systemSettingsTable,
 } from "@workspace/db";
 import { adminAuth } from "../middleware/adminAuth";
-import { emailConfigReady, getEmailConfig, getEmailConfigIssue, getResendDomainStatus, getUnsubscribeToken, sendMarketingEmail, type ResendDomainStatus } from "../lib/emailMarketing";
+import { emailConfigReady, getEmailConfig, getEmailConfigIssue, getEmailOpenToken, getResendDomainStatus, getUnsubscribeToken, sendMarketingEmail, type ResendDomainStatus } from "../lib/emailMarketing";
 import { PARTNER_PROSPECTS } from "../data/partnerProspects";
 import { z } from "zod";
+import { notifyAdmin } from "../lib/adminNotifications";
 
 const router: IRouter = Router();
+const OPEN_PIXEL = Buffer.from("R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=", "base64");
 
 const contactSchema = z.object({
   email: z.string().email(),
@@ -196,6 +198,55 @@ router.get("/email-marketing/unsubscribe/:token", async (req, res): Promise<void
   res.send("<h1>You are unsubscribed</h1><p>You will no longer receive marketing emails from Iron Transformation.</p>");
 });
 
+router.get("/email-marketing/open/:campaignId/:contactId/:token", async (req, res): Promise<void> => {
+  res.set({
+    "Content-Type": "image/gif",
+    "Content-Length": String(OPEN_PIXEL.length),
+    "Cache-Control": "no-store, no-cache, must-revalidate, proxy-revalidate",
+    Pragma: "no-cache",
+  });
+  res.end(OPEN_PIXEL);
+
+  try {
+    const campaignId = Number(req.params.campaignId);
+    const contactId = Number(req.params.contactId);
+    if (!Number.isInteger(campaignId) || !Number.isInteger(contactId)) return;
+    if (req.params.token !== getEmailOpenToken(campaignId, contactId)) return;
+
+    const [recipient] = await db.select({
+      id: marketingCampaignRecipientsTable.id,
+      openedAt: marketingCampaignRecipientsTable.openedAt,
+    }).from(marketingCampaignRecipientsTable).where(and(
+      eq(marketingCampaignRecipientsTable.campaignId, campaignId),
+      eq(marketingCampaignRecipientsTable.contactId, contactId),
+    )).limit(1);
+    if (!recipient) return;
+
+    const openedAt = new Date();
+    await db.update(marketingCampaignRecipientsTable).set({
+      openedAt: recipient.openedAt ?? openedAt,
+      lastOpenedAt: openedAt,
+      openCount: sql`${marketingCampaignRecipientsTable.openCount} + 1`,
+    }).where(eq(marketingCampaignRecipientsTable.id, recipient.id));
+
+    if (!recipient.openedAt) {
+      await notifyAdmin({
+        type: "email_opened",
+        title: "Email abierto",
+        body: "Un contacto abrió un email de marketing.",
+        severity: "info",
+        href: "/admin/email-marketing",
+        entityType: "campaign_recipient",
+        entityId: recipient.id,
+        metadata: { campaignId, contactId },
+        dedupeKey: `email-open:${recipient.id}`,
+      });
+    }
+  } catch (error) {
+    console.error("marketing email open tracking failed", error);
+  }
+});
+
 router.post("/email-marketing/contacts", adminAuth, async (req, res): Promise<void> => {
   const parsed = contactSchema.safeParse(req.body);
   if (!parsed.success) { res.status(400).json({ error: parsed.error.message }); return; }
@@ -357,12 +408,14 @@ router.post("/email-marketing/campaigns/:id/send", adminAuth, async (req, res): 
   for (const contact of contacts) {
     try {
       const unsubscribeUrl = `${siteUrl.replace(/\/$/, "")}/api/email-marketing/unsubscribe/${getUnsubscribeToken(contact.email)}`;
-      const html = `${campaign.htmlBody
+       const openUrl = `${siteUrl.replace(/\/$/, "")}/api/email-marketing/open/${id}/${contact.id}/${getEmailOpenToken(id, contact.id)}`;
+       const html = `${campaign.htmlBody
         .replaceAll("{{site_url}}", siteUrl.replace(/\/$/, ""))
         .replaceAll("{{unsubscribe_url}}", unsubscribeUrl)}
         <div style="font-family:Arial,sans-serif;font-size:12px;line-height:1.6;color:#666;max-width:640px;margin:24px auto;border-top:1px solid #ddd;padding-top:16px">
            ${businessAddressFooter}
           <p><a href="${unsubscribeUrl}">Unsubscribe from marketing emails</a></p>
+           <img src="${openUrl}" width="1" height="1" alt="" style="display:block;width:1px;height:1px;border:0" />
         </div>`;
        const text = `${(campaign.textBody || "").replaceAll("{{site_url}}", siteUrl.replace(/\/$/, ""))}${businessAddressText}\nUnsubscribe: ${unsubscribeUrl}`;
       const result = await sendMarketingEmail({ to: contact.email, recipientName: contact.name, subject: campaign.subject, html, text });
@@ -399,6 +452,17 @@ router.post("/email-marketing/campaigns/:id/send", adminAuth, async (req, res): 
     status: failed ? (sent ? "sent" : "failed") : "sent",
     sentAt: new Date(), deliveredCount: sent, failedCount: failed, updatedAt: new Date(),
   }).where(eq(marketingCampaignsTable.id, id)).returning();
+  await notifyAdmin({
+    type: failed ? "email_campaign_partial" : "email_campaign_sent",
+    title: failed ? "Campaña de email con incidencias" : "Campaña de email enviada",
+    body: `La campaña “${campaign.name}” terminó: ${sent} enviados${failed ? ` y ${failed} fallidos` : ""}.`,
+    severity: failed && !sent ? "error" : failed ? "warning" : "success",
+    href: "/admin/email-marketing",
+    entityType: "marketing_campaign",
+    entityId: id,
+    metadata: { sent, failed, totalRecipients: contacts.length },
+    dedupeKey: `email-campaign:${id}:${updated?.sentAt?.toISOString() ?? Date.now()}`,
+  });
   res.json({ campaign: serializeDates(updated), sent, failed });
 });
 
