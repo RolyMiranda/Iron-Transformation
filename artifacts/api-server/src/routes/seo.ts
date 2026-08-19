@@ -291,6 +291,43 @@ function defaultSeoPayload(entry: SeoCatalogEntry) {
 }
 
 // ── Public: sitemap (no auth) ─────────────────────────────────────────────
+type SitemapUrl = {
+  loc: string;
+  priority?: string;
+  changefreq?: string;
+  lastmod?: string;
+};
+
+type SitemapGroup = {
+  key: string;
+  label: string;
+  urls: SitemapUrl[];
+};
+
+function escapeXml(value: string): string {
+  return value.replace(/[<>&'"]/g, (character) => ({
+    "<": "&lt;",
+    ">": "&gt;",
+    "&": "&amp;",
+    "'": "&apos;",
+    "\"": "&quot;",
+  }[character] ?? character));
+}
+
+function renderSitemapUrlset(urls: SitemapUrl[]): string {
+  const entries = urls.map((url) =>
+    `  <url>\n    <loc>${escapeXml(url.loc)}</loc>${url.changefreq ? `\n    <changefreq>${url.changefreq}</changefreq>` : ""}${url.priority ? `\n    <priority>${url.priority}</priority>` : ""}${url.lastmod ? `\n    <lastmod>${url.lastmod}</lastmod>` : ""}\n  </url>`,
+  );
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${entries.join("\n")}\n</urlset>`;
+}
+
+function renderSitemapIndex(siteUrl: string, groups: SitemapGroup[], lastmod: string): string {
+  const entries = groups.map((group) =>
+    `  <sitemap>\n    <loc>${escapeXml(`${siteUrl}/sitemap.xml?group=${encodeURIComponent(group.key)}`)}</loc>\n    <lastmod>${lastmod}</lastmod>\n  </sitemap>`,
+  );
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${entries.join("\n")}\n</sitemapindex>`;
+}
+
 const sitemapHandler = async (req: any, res: any): Promise<void> => {
   const [settings] = await db.select().from(seoSettingsTable);
   const siteUrl = normalizeSiteUrl(settings?.siteUrl || DEFAULT_BUSINESS_PROFILE.siteUrl);
@@ -310,27 +347,37 @@ const sitemapHandler = async (req: any, res: any): Promise<void> => {
 
   const now = new Date().toISOString().split("T")[0];
 
-  const staticUrls: Array<{ loc: string; priority: string; changefreq: string; lastmod?: string }> = [
-    { loc: siteUrl, priority: "1.0", changefreq: "weekly" },
-    { loc: `${siteUrl}/services`, priority: "0.95", changefreq: "monthly" },
-    { loc: `${siteUrl}/gates`, priority: "0.9", changefreq: "monthly" },
-    { loc: `${siteUrl}/fencing`, priority: "0.9", changefreq: "monthly" },
-    { loc: `${siteUrl}/railings`, priority: "0.9", changefreq: "monthly" },
-    { loc: `${siteUrl}/stairs`, priority: "0.9", changefreq: "monthly" },
-    { loc: `${siteUrl}/iron-doors`, priority: "0.9", changefreq: "monthly" },
-    { loc: `${siteUrl}/portfolio`, priority: "0.82", changefreq: "weekly" },
-    { loc: `${siteUrl}/quote`, priority: "0.85", changefreq: "monthly" },
-    { loc: `${siteUrl}/about`, priority: "0.7", changefreq: "monthly" },
-    { loc: `${siteUrl}/help`, priority: "0.6", changefreq: "monthly" },
-  ];
+  const staticEntries = staticCatalogEntries()
+    .filter((entry) => (entry.robotsDirective || "index, follow").startsWith("index"));
+  const staticUrls: SitemapUrl[] = staticEntries
+    .filter((entry) =>
+      entry.category !== "Landing pages" &&
+      entry.category !== "Legal" &&
+      (settings?.shopEnabled !== false || (entry.path !== "/shop" && entry.path !== "/catalog")),
+    )
+    .map((entry) => ({
+      loc: `${siteUrl}${entry.path}`,
+      priority: entry.path === "/" ? "1.0" : entry.path === "/quote" ? "0.85" : "0.7",
+      changefreq: entry.path === "/" ? "weekly" : "monthly",
+    }));
 
-  const shopUrls = settings?.shopEnabled !== false
-    ? [
-        { loc: `${siteUrl}/shop`, priority: "0.9", changefreq: "weekly" },
-        { loc: `${siteUrl}/catalog`, priority: "0.9", changefreq: "weekly" },
-      ]
-    : [];
-  const productUrls = settings?.shopEnabled !== false ? products
+  const serviceUrls: SitemapUrl[] = staticEntries
+    .filter((entry) => entry.category === "Landing pages")
+    .map((entry) => ({
+      loc: `${siteUrl}${entry.path}`,
+      priority: entry.path === "/services" ? "0.95" : "0.9",
+      changefreq: "monthly",
+    }));
+
+  const legalUrls: SitemapUrl[] = staticEntries
+    .filter((entry) => entry.category === "Legal")
+    .map((entry) => ({
+      loc: `${siteUrl}${entry.path}`,
+      priority: "0.4",
+      changefreq: "yearly",
+    }));
+
+  const productUrls: SitemapUrl[] = settings?.shopEnabled !== false ? products
     .filter((p) => p.isActive && p.isShopItem)
     .map((p) => ({
     loc: `${siteUrl}/catalog/${p.slug || slugify(p.name)}`,
@@ -339,7 +386,7 @@ const sitemapHandler = async (req: any, res: any): Promise<void> => {
     lastmod: p.updatedAt?.toISOString().split("T")[0] ?? now,
   })) : [];
 
-  const portfolioUrls = portfolio.map((p) => ({
+  const portfolioUrls: SitemapUrl[] = portfolio.map((p) => ({
     loc: `${siteUrl}/portfolio/${p.slug || slugify(p.title)}`,
     priority: "0.6",
     changefreq: "monthly",
@@ -352,17 +399,25 @@ const sitemapHandler = async (req: any, res: any): Promise<void> => {
     changefreq: "monthly",
   }));
 
-  const allUrls = [
-    ...staticUrls,
-    ...shopUrls,
-    ...productUrls,
-    ...portfolioUrls,
-    ...cityUrls,
-  ].map((u: { loc: string; priority: string; changefreq: string; lastmod?: string }) =>
-    `  <url>\n    <loc>${u.loc}</loc>\n    <changefreq>${u.changefreq}</changefreq>\n    <priority>${u.priority}</priority>${u.lastmod ? `\n    <lastmod>${u.lastmod}</lastmod>` : ""}\n  </url>`
-  );
+  const groups: SitemapGroup[] = [
+    { key: "pages", label: "Páginas", urls: staticUrls },
+    { key: "services", label: "Servicios y landings", urls: serviceUrls },
+    { key: "locations", label: "Landings locales", urls: cityUrls },
+    { key: "portfolio", label: "Portafolio", urls: portfolioUrls },
+    ...(productUrls.length > 0 ? [{ key: "products", label: "Productos", urls: productUrls }] : []),
+    { key: "legal", label: "Legales", urls: legalUrls },
+  ];
 
-  const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${allUrls.join("\n")}\n</urlset>`;
+  const requestedGroup = typeof req.query?.group === "string" ? req.query.group : undefined;
+  const selectedGroup = requestedGroup ? groups.find((group) => group.key === requestedGroup) : undefined;
+  if (requestedGroup && !selectedGroup) {
+    res.status(404).type("text").send("Sitemap group not found");
+    return;
+  }
+
+  const xml = selectedGroup
+    ? renderSitemapUrlset(selectedGroup.urls)
+    : renderSitemapIndex(siteUrl, groups, now);
   res.setHeader("Content-Type", "application/xml");
   res.send(xml);
 };

@@ -633,8 +633,18 @@ function PageEditor({
 }
 
 // ── Sitemap tab ───────────────────────────────────────────────────────────
+const SITEMAP_GROUPS = [
+  { key: "pages", label: "Páginas", description: "Home, información, tienda y conversión." },
+  { key: "services", label: "Servicios y landings", description: "Landings principales de cada servicio." },
+  { key: "locations", label: "Landings locales", description: "Páginas por ciudad y área de servicio." },
+  { key: "portfolio", label: "Portafolio", description: "Proyectos publicados con slug propio." },
+  { key: "products", label: "Productos", description: "Productos activos disponibles en la tienda." },
+  { key: "legal", label: "Legales", description: "Políticas y páginas legales indexables." },
+] as const;
+
 function SitemapTab({ settings }: { settings: SeoSettings }) {
-  const [xml, setXml] = useState("");
+  const [xmlByGroup, setXmlByGroup] = useState<Record<string, string>>({});
+  const [activeGroup, setActiveGroup] = useState("index");
   const [loading, setLoading] = useState(false);
   const [copied, setCopied] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -643,14 +653,20 @@ function SitemapTab({ settings }: { settings: SeoSettings }) {
     setLoading(true);
     setError(null);
     try {
-      const r = await fetch(`${BASE}/api/seo/sitemap`, { credentials: "include" });
-      if (!r.ok) {
-        throw new Error(`No se pudo cargar el sitemap (${r.status})`);
-      }
-      setXml(await r.text());
+      const indexResponse = await fetch(`${BASE}/api/seo/sitemap`, { credentials: "include" });
+      if (!indexResponse.ok) throw new Error(`No se pudo cargar el índice del sitemap (${indexResponse.status})`);
+      const indexXml = await indexResponse.text();
+      const availableGroups = SITEMAP_GROUPS.filter((group) => indexXml.includes(`group=${group.key}`));
+      const groupEntries = await Promise.all(
+        availableGroups.map(async (group) => {
+          const response = await fetch(`${BASE}/api/seo/sitemap?group=${group.key}`, { credentials: "include" });
+          return [group.key, response.ok ? await response.text() : ""] as const;
+        }),
+      );
+      setXmlByGroup({ index: indexXml, ...Object.fromEntries(groupEntries) });
     } catch (error: any) {
       setError(error?.message ?? "No se pudo cargar el sitemap");
-      setXml("");
+      setXmlByGroup({});
     } finally {
       setLoading(false);
     }
@@ -659,27 +675,35 @@ function SitemapTab({ settings }: { settings: SeoSettings }) {
   useEffect(() => { load(); }, []);
 
   function download() {
+    const xml = xmlByGroup[activeGroup] ?? "";
+    if (!xml) return;
     const blob = new Blob([xml], { type: "application/xml" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
-    a.download = "sitemap.xml";
+    a.download = activeGroup === "index" ? "sitemap.xml" : `sitemap-${activeGroup}.xml`;
     a.click();
+    URL.revokeObjectURL(a.href);
   }
 
   function copy() {
+    const xml = xmlByGroup[activeGroup] ?? "";
     navigator.clipboard.writeText(xml);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   }
 
+  const xml = xmlByGroup[activeGroup] ?? "";
   const urlCount = (xml.match(/<url>/g) || []).length;
+  const availableGroups = SITEMAP_GROUPS.filter((group) => Boolean(xmlByGroup[group.key]));
 
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h2 className="text-xl font-bold text-foreground">Sitemap XML</h2>
-          <p className="text-sm text-muted-foreground">{urlCount} URLs indexadas</p>
+          <h2 className="text-xl font-bold text-foreground">Sitemap XML por secciones</h2>
+          <p className="text-sm text-muted-foreground">
+            {activeGroup === "index" ? `${availableGroups.length} sitemaps hijos` : `${urlCount} URLs en este grupo`}
+          </p>
         </div>
         <div className="flex gap-2">
           <button onClick={load} disabled={loading} className="flex items-center gap-1.5 px-3 py-2 rounded bg-secondary border border-border text-sm text-foreground hover:bg-secondary/80 disabled:opacity-50">
@@ -689,7 +713,7 @@ function SitemapTab({ settings }: { settings: SeoSettings }) {
             <Copy className="w-4 h-4" /> {copied ? "Copiado!" : "Copiar"}
           </button>
           <button onClick={download} className="flex items-center gap-1.5 px-3 py-2 rounded bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90">
-            <Download className="w-4 h-4" /> Descargar sitemap.xml
+            <Download className="w-4 h-4" /> Descargar {activeGroup === "index" ? "índice" : "grupo"}
           </button>
         </div>
       </div>
@@ -729,6 +753,43 @@ function SitemapTab({ settings }: { settings: SeoSettings }) {
             <ExternalLink className="w-3 h-3" /> Abrir Bing Webmaster
           </a>
         </div>
+      </div>
+
+      <div className="rounded-lg border border-primary/30 bg-primary/5 p-4">
+        <div className="flex items-start gap-3">
+          <Globe className="mt-0.5 h-5 w-5 shrink-0 text-primary" />
+          <div>
+            <p className="font-semibold text-foreground">Un solo envío para Google y Bing</p>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Envía únicamente <code className="rounded bg-secondary px-1.5 py-0.5 text-xs">{settings.siteUrl || "https://yourdomain.com"}/sitemap.xml</code>.
+              Ese archivo índice enlaza automáticamente las secciones y evita tener que registrar cada sitemap por separado.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <button
+          type="button"
+          onClick={() => setActiveGroup("index")}
+          className={`rounded-lg border p-4 text-left transition-colors ${activeGroup === "index" ? "border-primary bg-primary/10" : "border-border bg-card hover:border-primary/40"}`}
+        >
+          <p className="text-sm font-semibold text-foreground">Índice principal</p>
+          <p className="mt-1 text-xs text-muted-foreground">Entrada recomendada para buscadores.</p>
+          <p className="mt-3 text-xs font-medium text-primary">{availableGroups.length} secciones</p>
+        </button>
+        {availableGroups.map((group) => (
+          <button
+            key={group.key}
+            type="button"
+            onClick={() => setActiveGroup(group.key)}
+            className={`rounded-lg border p-4 text-left transition-colors ${activeGroup === group.key ? "border-primary bg-primary/10" : "border-border bg-card hover:border-primary/40"}`}
+          >
+            <p className="text-sm font-semibold text-foreground">{group.label}</p>
+            <p className="mt-1 text-xs text-muted-foreground">{group.description}</p>
+            <p className="mt-3 text-xs font-medium text-primary">{(xmlByGroup[group.key].match(/<url>/g) || []).length} URLs</p>
+          </button>
+        ))}
       </div>
 
       <div className="relative">
