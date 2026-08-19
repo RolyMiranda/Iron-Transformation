@@ -48,6 +48,7 @@ const STATUS_LABELS: Record<string, { label: string; color: string }> = {
    sent:            { label: "SMS enviado",         color: "text-blue-400 bg-blue-400/10 border-blue-400/30" },
    opened:          { label: "Enlace abierto",      color: "text-indigo-400 bg-indigo-400/10 border-indigo-400/30" },
    reminder_sent:   { label: "Recordatorio enviado",    color: "text-orange-400 bg-orange-400/10 border-orange-400/30" },
+    google_clicked:  { label: "Clic en Google",      color: "text-green-400 bg-green-400/10 border-green-400/30" },
    review_received: { label: "Reseña recibida",  color: "text-green-500 bg-green-500/10 border-green-500/30" },
    submitted:       { label: "Reseña privada",   color: "text-green-500 bg-green-500/10 border-green-500/30" },
    opted_out:       { label: "Dio de baja",        color: "text-muted-foreground bg-secondary border-border" },
@@ -72,6 +73,19 @@ function fmt(dt?: string | null) {
 
 function TrackingTab({ settings }: { settings: any }) {
   const qc = useQueryClient();
+  const currentDateTimeLocal = () => {
+    const now = new Date();
+    const offset = now.getTimezoneOffset();
+    return new Date(now.getTime() - offset * 60_000).toISOString().slice(0, 16);
+  };
+  const [manualForm, setManualForm] = useState({
+    customerName: "",
+    customerPhone: "",
+    customerEmail: "",
+    completedAt: currentDateTimeLocal(),
+    consentConfirmed: false,
+  });
+  const [manualMessage, setManualMessage] = useState("");
   const { data: requests = [], isLoading } = useQuery({
     queryKey: ["/api/review-requests"],
     queryFn: () => fetchJSON("/api/review-requests"),
@@ -82,21 +96,47 @@ function TrackingTab({ settings }: { settings: any }) {
     onSuccess: () => qc.invalidateQueries({ queryKey: ["/api/review-requests"] }),
   });
 
-  if (isLoading) return <div className="text-muted-foreground text-sm py-8 text-center">Cargando…</div>;
+  const createManualCampaign = async (event: React.FormEvent) => {
+    event.preventDefault();
+    setManualMessage("");
+    try {
+      const response = await postJSON("/api/review-requests/manual", {
+        ...manualForm,
+        completedAt: new Date(manualForm.completedAt).toISOString(),
+      });
+      setManualMessage(`Programado para ${new Date(response.scheduledFor).toLocaleString()}.`);
+      setManualForm({ customerName: "", customerPhone: "", customerEmail: "", completedAt: currentDateTimeLocal(), consentConfirmed: false });
+      qc.invalidateQueries({ queryKey: ["/api/review-requests"] });
+    } catch (error) {
+      setManualMessage(error instanceof Error ? error.message : "No se pudo programar el contacto.");
+    }
+  };
+
+  const manualReminderAvailable = (r: any) =>
+    r.campaignSource === "manual"
+      ? (r.reminderCount ?? 0) < 3
+      : !r.reminderSentAt;
+
+  if (isLoading) return <div className="space-y-6"><ManualCampaignForm form={manualForm} setForm={setManualForm} onSubmit={createManualCampaign} message={manualMessage} googleConfigured={Boolean(settings?.googleReviewUrl?.trim())} /><div className="text-muted-foreground text-sm py-8 text-center">Cargando…</div></div>;
 
   if (requests.length === 0) {
     return (
-      <div className="bg-card border border-border p-12 text-center">
-        <Star className="w-10 h-10 text-muted-foreground/40 mx-auto mb-4" />
-         <p className="text-muted-foreground text-sm">Todavía no hay solicitudes de reseña.</p>
-         <p className="text-xs text-muted-foreground/60 mt-1">Aparecen automáticamente cuando una orden se marca como <strong>Instalada</strong>.</p>
+      <div className="space-y-6">
+        <ManualCampaignForm form={manualForm} setForm={setManualForm} onSubmit={createManualCampaign} message={manualMessage} googleConfigured={Boolean(settings?.googleReviewUrl?.trim())} />
+        <div className="bg-card border border-border p-12 text-center">
+          <Star className="w-10 h-10 text-muted-foreground/40 mx-auto mb-4" />
+          <p className="text-muted-foreground text-sm">Todavía no hay solicitudes de reseña.</p>
+          <p className="text-xs text-muted-foreground/60 mt-1">Aparecen automáticamente cuando una orden se marca como <strong>Instalada</strong>.</p>
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="bg-card border border-border overflow-x-auto">
-      <table className="w-full text-sm text-left">
+    <div className="space-y-6">
+      <ManualCampaignForm form={manualForm} setForm={setManualForm} onSubmit={createManualCampaign} message={manualMessage} googleConfigured={Boolean(settings?.googleReviewUrl?.trim())} />
+      <div className="bg-card border border-border overflow-x-auto">
+       <table className="w-full text-sm text-left">
         <thead className="text-[10px] uppercase tracking-widest text-muted-foreground border-b border-border bg-background/50">
           <tr>
              <th className="px-5 py-3 font-bold">Cliente / orden</th>
@@ -112,8 +152,9 @@ function TrackingTab({ settings }: { settings: any }) {
                 <div className="font-bold text-xs">{r.customerName}</div>
                 <div className="text-muted-foreground text-[10px]">{r.customerEmail}</div>
                 {r.customerPhone && <div className="text-muted-foreground text-[10px]">{r.customerPhone}</div>}
-                <div className="text-[10px] text-primary/70 mt-0.5">
-                   ORD-{String(r.orderId).padStart(4, "0")} · {r.orderType === "shop" ? "Producto" : "Proyecto"}
+                 <div className="text-[10px] text-primary/70 mt-0.5">
+                    {r.campaignSource === "manual" ? "Lista manual" : `ORD-${String(r.orderId).padStart(4, "0")}`} · {r.orderType === "shop" ? "Producto" : "Proyecto"}
+                    {r.campaignSource === "manual" && <><br /><span className="text-muted-foreground">SMS inicial: {fmt(r.sendAfterAt)} · {r.reminderCount ?? 0}/3 recordatorios</span></>}
                 </div>
               </td>
               <td className="px-5 py-3">
@@ -144,12 +185,12 @@ function TrackingTab({ settings }: { settings: any }) {
                     </button>
                   )}
                   {/* Send reminder */}
-                  {["sent", "opened"].includes(r.status) && !r.optOut && !r.reminderSentAt && (
+                   {["sent", "opened", "reminder_sent"].includes(r.status) && !r.optOut && !r.googleClickedAt && manualReminderAvailable(r) && (
                     <button
                       onClick={() => postJSON(`/api/review-requests/${r.id}/send-sms`, { mode: "reminder" })
                         .then(() => qc.invalidateQueries({ queryKey: ["/api/review-requests"] }))
                         .catch((error) => window.alert(error.message))}
-                       title="Enviar SMS de recordatorio"
+                        title={r.campaignSource === "manual" ? `Enviar recordatorio ${((r.reminderCount ?? 0) + 1)}/3` : "Enviar SMS de recordatorio"}
                       className="p-1.5 text-orange-400 hover:bg-orange-400/10 border border-transparent hover:border-orange-400/30 transition-all"
                     >
                       <RotateCcw className="w-3.5 h-3.5" />
@@ -212,7 +253,51 @@ function TrackingTab({ settings }: { settings: any }) {
           ))}
         </tbody>
       </table>
+      </div>
     </div>
+  );
+}
+
+function ManualCampaignForm({
+  form,
+  setForm,
+  onSubmit,
+  message,
+  googleConfigured,
+}: {
+  form: { customerName: string; customerPhone: string; customerEmail: string; completedAt: string; consentConfirmed: boolean };
+  setForm: React.Dispatch<React.SetStateAction<{ customerName: string; customerPhone: string; customerEmail: string; completedAt: string; consentConfirmed: boolean }>>;
+  onSubmit: (event: React.FormEvent) => void;
+  message: string;
+  googleConfigured: boolean;
+}) {
+  return (
+    <form onSubmit={onSubmit} className="bg-card border border-primary/30 p-6 space-y-5">
+      <div>
+        <h3 className="text-xs uppercase tracking-widest font-bold text-primary">Lista manual de montajes terminados</h3>
+        <p className="text-sm text-muted-foreground mt-2">
+          Programa un agradecimiento a las 24 horas y hasta tres recordatorios, uno cada 72 horas. La secuencia se detiene al hacer clic en Google o al recibir STOP.
+        </p>
+      </div>
+      {!googleConfigured && <p className="text-xs text-yellow-500 border border-yellow-500/30 bg-yellow-500/5 p-3">Configura primero la URL directa de reseñas de Google en la pestaña Plantillas.</p>}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <Input required value={form.customerName} onChange={(event) => setForm((current) => ({ ...current, customerName: event.target.value }))} placeholder="Nombre del cliente" className="h-11 bg-background border-border rounded-none" />
+        <Input required type="tel" value={form.customerPhone} onChange={(event) => setForm((current) => ({ ...current, customerPhone: event.target.value }))} placeholder="+1 813 000 0000" className="h-11 bg-background border-border rounded-none" />
+        <Input type="datetime-local" required value={form.completedAt} onChange={(event) => setForm((current) => ({ ...current, completedAt: event.target.value }))} aria-label="Fecha y hora del montaje terminado" className="h-11 bg-background border-border rounded-none" />
+      </div>
+      <p className="text-[10px] text-muted-foreground -mt-2">Fecha y hora del montaje terminado; el primer SMS se programará exactamente 24 horas después.</p>
+      <Input type="email" value={form.customerEmail} onChange={(event) => setForm((current) => ({ ...current, customerEmail: event.target.value }))} placeholder="Email (opcional)" className="h-11 bg-background border-border rounded-none max-w-md" />
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <label className="flex items-start gap-3 text-xs text-muted-foreground max-w-2xl">
+          <input type="checkbox" required checked={form.consentConfirmed} onChange={(event) => setForm((current) => ({ ...current, consentConfirmed: event.target.checked }))} className="mt-0.5 h-4 w-4 accent-primary" />
+          <span>Confirmo que este cliente dio consentimiento explícito para recibir SMS y que este número puede reactivarse solo con ese consentimiento.</span>
+        </label>
+        <Button type="submit" disabled={!googleConfigured} className="rounded-none h-11 px-6 uppercase tracking-widest text-xs font-bold bg-primary hover:bg-primary/90 shrink-0">
+          <Send className="w-4 h-4 mr-2" /> Agregar a la lista
+        </Button>
+      </div>
+      {message && <p className="text-xs text-muted-foreground border-t border-border pt-4">{message}</p>}
+    </form>
   );
 }
 

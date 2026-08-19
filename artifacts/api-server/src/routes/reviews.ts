@@ -16,13 +16,100 @@ import {
   setSmsPreference,
   validateTwilioSignature,
 } from "../lib/twilioSms";
+import {
+  MANUAL_REVIEW_INITIAL_DELAY_HOURS,
+  MANUAL_REVIEW_MAX_REMINDERS,
+  MANUAL_REVIEW_REMINDER_INTERVAL_HOURS,
+} from "../lib/reviewAutomation";
 
 const router: IRouter = Router();
+
+function addHours(date: Date, hours: number) {
+  return new Date(date.getTime() + hours * 60 * 60 * 1000);
+}
+
+function addDays(date: Date, days: number) {
+  return addHours(date, days * 24);
+}
+
+// ── Admin: queue an individual completed installation ─────────────────────
+
+router.post("/review-requests/manual", adminAuth, async (req, res): Promise<void> => {
+  const customerName = typeof req.body?.customerName === "string" ? req.body.customerName.trim() : "";
+  const customerPhone = typeof req.body?.customerPhone === "string" ? req.body.customerPhone.trim() : "";
+  const customerEmail = typeof req.body?.customerEmail === "string" ? req.body.customerEmail.trim() : null;
+  const completedAtValue = typeof req.body?.completedAt === "string" ? new Date(req.body.completedAt) : new Date();
+  const consentConfirmed = req.body?.consentConfirmed === true;
+  if (!customerName || customerName.length > 120 || !customerPhone) {
+    res.status(400).json({ error: "Customer name and phone number are required." });
+    return;
+  }
+  if (!consentConfirmed) {
+    res.status(400).json({ error: "Explicit SMS consent is required before scheduling this campaign." });
+    return;
+  }
+  if (Number.isNaN(completedAtValue.getTime())) {
+    res.status(400).json({ error: "A valid installation completion date is required." });
+    return;
+  }
+  const normalizedPhone = normalizePhone(customerPhone);
+  if (!/^\+1\d{10}$/.test(normalizedPhone)) {
+    res.status(400).json({ error: "A valid US phone number is required." });
+    return;
+  }
+
+  const [existing] = await db
+    .select()
+    .from(reviewRequestsTable)
+    .where(eq(reviewRequestsTable.customerPhone, normalizedPhone))
+    .limit(1);
+  if (existing && existing.campaignSource === "manual" && ["pending", "sent", "opened", "reminder_sent"].includes(existing.status)) {
+    res.status(409).json({ error: "This phone number already has an active review campaign." });
+    return;
+  }
+
+  const [settings] = await db.select().from(reviewSettingsTable);
+  const now = new Date();
+  const sendAfterAt = addHours(completedAtValue, MANUAL_REVIEW_INITIAL_DELAY_HOURS);
+  const tokenLifetimeDays = Math.max(1, settings?.tokenLifetimeDays ?? 30);
+  const [request] = await db
+    .insert(reviewRequestsTable)
+    .values({
+      token: randomBytes(32).toString("hex"),
+      orderId: null,
+      customerName,
+      customerEmail: customerEmail || null,
+      customerPhone: normalizedPhone,
+      orderType: "project",
+      campaignSource: "manual",
+      projectType: "completed installation",
+      completedAt: completedAtValue,
+      sendAfterAt,
+      tokenExpiresAt: addDays(sendAfterAt, tokenLifetimeDays),
+    })
+    .returning();
+
+  await setSmsPreference(normalizedPhone, {
+    consentStatus: "subscribed",
+    consentSource: "admin-manual-review-campaign",
+    consentVersion: "2026-08-19",
+    optedOutSource: null,
+    allowResubscribe: true,
+  });
+
+  res.status(201).json({
+    ...request,
+    reviewUrl: getReviewUrl(request.token),
+    scheduledFor: sendAfterAt,
+    reminderIntervalHours: MANUAL_REVIEW_REMINDER_INTERVAL_HOURS,
+    maxReminders: MANUAL_REVIEW_MAX_REMINDERS,
+  });
+});
 
 // ── Admin: send a review request ──────────────────────────────────────────
 
 router.post("/review-requests", adminAuth, async (req, res): Promise<void> => {
-  const { orderId, customerName, customerEmail, customerPhone } = req.body;
+  const { orderId, customerName, customerEmail } = req.body;
   if (!orderId || !customerName || !customerEmail) {
     res.status(400).json({ error: "Missing required fields" });
     return;
@@ -53,12 +140,12 @@ router.post("/review-requests", adminAuth, async (req, res): Promise<void> => {
   let sms: Awaited<ReturnType<typeof sendSms>> | null = null;
 
   const [settings] = await db.select().from(reviewSettingsTable);
-  if (customerPhone && await isTwilioEnabled() && settings?.googleReviewUrl?.trim()) {
+  if (order.customerPhone && await isTwilioEnabled() && settings?.googleReviewUrl?.trim()) {
     const body = renderSmsTemplate(
       settings?.initialSmsTemplate || DEFAULT_INITIAL_REVIEW_SMS,
-        { name: customerName.split(/\s+/)[0], link: reviewUrl, projectType: request.projectType ?? "project" },
+      { name: order.customerName.split(/\s+/)[0], link: reviewUrl, projectType: request.projectType ?? "project" },
     );
-    sms = await sendSms(customerPhone, body, {
+    sms = await sendSms(order.customerPhone, body, {
       category: "review",
       eventType: "review_initial",
       dedupeKey: `review:${request.id}:initial`,
@@ -129,8 +216,13 @@ router.post("/review-requests/:id/send-sms", adminAuth, async (req, res): Promis
     res.status(409).json({ error: "The initial review SMS has already been sent." });
     return;
   }
-  if (mode === "reminder" && request.reminderSentAt) {
-    res.status(409).json({ error: "The one allowed reminder has already been sent." });
+  const maxReminders = request.campaignSource === "manual" ? MANUAL_REVIEW_MAX_REMINDERS : 1;
+  if (mode === "reminder" && (request.reminderCount ?? 0) >= maxReminders) {
+    res.status(409).json({ error: `The maximum of ${maxReminders} reminder${maxReminders === 1 ? "" : "s"} has already been sent.` });
+    return;
+  }
+  if (mode === "reminder" && request.googleClickedAt) {
+    res.status(409).json({ error: "The customer already clicked the Google review link." });
     return;
   }
   const template = mode === "reminder"
@@ -141,10 +233,13 @@ router.post("/review-requests/:id/send-sms", adminAuth, async (req, res): Promis
     link: getReviewUrl(request.token),
     projectType: request.projectType ?? "project",
   });
+  const reminderNumber = (request.reminderCount ?? 0) + 1;
   const sms = await sendSms(request.customerPhone, body, {
     category: "review",
     eventType: mode === "reminder" ? "review_reminder" : "review_initial",
-    dedupeKey: `review:${request.id}:${mode}`,
+    dedupeKey: mode === "reminder"
+      ? `review:${request.id}:reminder:${request.campaignSource === "manual" ? reminderNumber : "legacy"}`
+      : `review:${request.id}:initial`,
     metadata: { reviewRequestId: request.id, orderId: request.orderId },
   });
 
@@ -159,6 +254,7 @@ router.post("/review-requests/:id/send-sms", adminAuth, async (req, res): Promis
         ? {
             reminderSmsMessageSid: sms.messageSid,
             reminderSmsDeliveryStatus: "queued",
+            reminderCount: reminderNumber,
           }
         : {
             initialSmsMessageSid: sms.messageSid,
@@ -227,6 +323,14 @@ router.patch("/review-requests/:id", adminAuth, async (req, res): Promise<void> 
     .where(eq(reviewRequestsTable.id, id))
     .returning();
   if (!updated) { res.status(404).json({ error: "Not found" }); return; }
+  if (status === "opted_out" && updated.customerPhone) {
+    await setSmsPreference(updated.customerPhone, {
+      consentStatus: "unsubscribed",
+      consentSource: "admin-review-request",
+      consentVersion: "2026-08-19",
+      optedOutSource: "admin-review-request",
+    });
+  }
   res.json({ ...updated, optOut: updated.status === "opted_out" });
 });
 
@@ -235,8 +339,8 @@ router.patch("/review-requests/:id", adminAuth, async (req, res): Promise<void> 
 router.get("/review-requests/stats", adminAuth, async (_req, res): Promise<void> => {
   const requests = await db.select().from(reviewRequestsTable);
 
-  const SENT_STATUSES = ["sent", "opened", "reminder_sent", "review_received"];
-  const OPENED_STATUSES = ["opened", "reminder_sent", "review_received"];
+  const SENT_STATUSES = ["sent", "opened", "reminder_sent", "google_clicked", "review_received"];
+  const OPENED_STATUSES = ["opened", "reminder_sent", "google_clicked", "review_received"];
   const RECEIVED_STATUSES = ["review_received", "submitted"];
 
   const total = requests.length;
@@ -334,11 +438,15 @@ router.post("/review-requests/token/:token/open", async (req, res): Promise<void
 
 router.post("/review-requests/token/:token/google-click", async (req, res): Promise<void> => {
   const raw = Array.isArray(req.params.token) ? req.params.token[0] : req.params.token;
-  const [request] = await db.select({ id: reviewRequestsTable.id, tokenExpiresAt: reviewRequestsTable.tokenExpiresAt })
+  const [request] = await db.select({ id: reviewRequestsTable.id, status: reviewRequestsTable.status, tokenExpiresAt: reviewRequestsTable.tokenExpiresAt })
     .from(reviewRequestsTable).where(eq(reviewRequestsTable.token, raw)).limit(1);
   if (!request) { res.status(404).json({ error: "Not found" }); return; }
   if (request.tokenExpiresAt && request.tokenExpiresAt <= new Date()) { res.status(410).json({ error: "Expired" }); return; }
-  await db.update(reviewRequestsTable).set({ googleClickedAt: new Date() }).where(eq(reviewRequestsTable.id, request.id));
+  const activeStatuses = ["pending", "sent", "opened", "reminder_sent"];
+  await db.update(reviewRequestsTable).set({
+    googleClickedAt: new Date(),
+    ...(activeStatuses.includes(request.status) ? { status: "google_clicked" } : {}),
+  }).where(eq(reviewRequestsTable.id, request.id));
   res.sendStatus(204);
 });
 

@@ -14,6 +14,9 @@ const DEFAULT_SHOP_DELAY_DAYS = 3;
 const DEFAULT_REMINDER_DELAY_DAYS = 6;
 const DEFAULT_TOKEN_LIFETIME_DAYS = 30;
 const RETRY_DELAY_HOURS = 6;
+const MANUAL_INITIAL_DELAY_HOURS = 24;
+const MANUAL_REMINDER_INTERVAL_HOURS = 72;
+const MANUAL_MAX_REMINDERS = 3;
 
 type ReviewSettings = typeof reviewSettingsTable.$inferSelect;
 
@@ -110,6 +113,7 @@ export async function ensureReviewRequestForOrder(order: Order, now = new Date()
 async function sendReviewMessage(
   request: typeof reviewRequestsTable.$inferSelect,
   mode: "initial" | "reminder",
+  reminderNumber?: number,
 ): Promise<SmsSendResult> {
   const settings = await getSettings();
   const template = mode === "reminder"
@@ -123,7 +127,11 @@ async function sendReviewMessage(
     .replaceAll("{{link}}", getReviewUrl(request.token))
     .replaceAll("{{projectType}}", request.projectType || "project")
     .trim();
-  const modeKey = mode === "reminder" ? "reminder" : "initial";
+  const modeKey = mode === "reminder"
+    ? request.campaignSource === "manual" && reminderNumber
+      ? `reminder:${reminderNumber}`
+      : "reminder"
+    : "initial";
   return sendSms(request.customerPhone || "", body, {
     category: "review",
     eventType: mode === "reminder" ? "review_reminder" : "review_initial",
@@ -137,6 +145,7 @@ async function sendInitial(request: typeof reviewRequestsTable.$inferSelect) {
   const settings = await getSettings();
   if (!settings.googleReviewUrl?.trim()) return;
   if (request.smsSentAt) return;
+  if (request.googleClickedAt) return;
   if (request.smsLastAttemptAt && request.smsLastAttemptAt > addHours(new Date(), -RETRY_DELAY_HOURS)) return;
 
   const sms = await sendReviewMessage(request, "initial");
@@ -162,20 +171,28 @@ async function sendInitial(request: typeof reviewRequestsTable.$inferSelect) {
 }
 
 async function sendReminder(request: typeof reviewRequestsTable.$inferSelect, now: Date, settings: ReviewSettings) {
-  if (!request.customerPhone || !request.smsSentAt || request.reminderSentAt) return;
+  if (!request.customerPhone || !request.smsSentAt || request.googleClickedAt) return;
   if (!settings.googleReviewUrl?.trim()) return;
-  const reminderAt = addDays(
-    request.smsSentAt,
-    Math.max(1, settings.reminderDelayDays ?? DEFAULT_REMINDER_DELAY_DAYS),
-  );
-  if (now < reminderAt || ["submitted", "opted_out", "closed"].includes(request.status)) return;
+  const isManual = request.campaignSource === "manual";
+  const reminderCount = request.reminderCount ?? 0;
+  const maxReminders = isManual ? MANUAL_MAX_REMINDERS : 1;
+  if (reminderCount >= maxReminders || ["submitted", "opted_out", "closed"].includes(request.status)) return;
+  const reminderAnchor = reminderCount > 0 && request.reminderSentAt
+    ? request.reminderSentAt
+    : request.smsSentAt;
+  const reminderAt = isManual
+    ? addHours(reminderAnchor, MANUAL_REMINDER_INTERVAL_HOURS)
+    : addDays(reminderAnchor, Math.max(1, settings.reminderDelayDays ?? DEFAULT_REMINDER_DELAY_DAYS));
+  if (now < reminderAt) return;
   if (!(await isTwilioEnabled())) return;
 
-  const sms = await sendReviewMessage(request, "reminder");
+  const nextReminderCount = reminderCount + 1;
+  const sms = await sendReviewMessage(request, "reminder", nextReminderCount);
   if (sms.ok) {
     await db.update(reviewRequestsTable).set({
       status: "reminder_sent",
       reminderSentAt: now,
+      reminderCount: nextReminderCount,
       smsMessageSid: sms.messageSid,
       reminderSmsMessageSid: sms.messageSid,
       reminderSmsDeliveryStatus: "queued",
@@ -226,3 +243,7 @@ export function startReviewAutomationPoller() {
   void run();
   setInterval(run, 15 * 60 * 1000);
 }
+
+export const MANUAL_REVIEW_INITIAL_DELAY_HOURS = MANUAL_INITIAL_DELAY_HOURS;
+export const MANUAL_REVIEW_REMINDER_INTERVAL_HOURS = MANUAL_REMINDER_INTERVAL_HOURS;
+export const MANUAL_REVIEW_MAX_REMINDERS = MANUAL_MAX_REMINDERS;

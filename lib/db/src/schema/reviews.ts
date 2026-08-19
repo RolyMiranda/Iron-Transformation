@@ -5,12 +5,14 @@ import { z } from "zod/v4";
 export const reviewRequestsTable = pgTable("review_requests", {
   id: serial("id").primaryKey(),
   token: text("token").notNull().unique(),
-  orderId: integer("order_id").notNull(),
+  orderId: integer("order_id"),
   customerName: text("customer_name").notNull(),
-  customerEmail: text("customer_email").notNull(),
+  customerEmail: text("customer_email"),
   customerPhone: text("customer_phone"),
   orderType: text("order_type").notNull().default("project"), // project | shop
+  campaignSource: text("campaign_source").notNull().default("order"), // order | manual
   projectType: text("project_type"),
+  completedAt: timestamp("completed_at", { withTimezone: true }),
   status: text("status").notNull().default("pending"), // pending | sent | opened | reminder_sent | submitted | opted_out | closed
   rating: integer("rating"),
   reviewText: text("review_text"),
@@ -29,6 +31,7 @@ export const reviewRequestsTable = pgTable("review_requests", {
   reminderSmsDeliveredAt: timestamp("reminder_sms_delivered_at", { withTimezone: true }),
   smsLastAttemptAt: timestamp("sms_last_attempt_at", { withTimezone: true }),
   smsAttemptCount: integer("sms_attempt_count").notNull().default(0),
+  reminderCount: integer("reminder_count").notNull().default(0),
   reminderSentAt: timestamp("reminder_sent_at", { withTimezone: true }),
   openedAt: timestamp("opened_at", { withTimezone: true }),
   googleClickedAt: timestamp("google_clicked_at", { withTimezone: true }),

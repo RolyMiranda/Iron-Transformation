@@ -196,6 +196,15 @@ const MIGRATIONS: { name: string; sql: string }[] = [
               ('sms_max_attempts', 'SMS maximum attempts', 'twilio', FALSE, '3')
             ON CONFLICT (key) DO NOTHING;`,
   },
+  {
+    name: "add_manual_review_sms_campaigns",
+    sql: `ALTER TABLE review_requests
+            ALTER COLUMN order_id DROP NOT NULL,
+            ALTER COLUMN customer_email DROP NOT NULL,
+            ADD COLUMN IF NOT EXISTS campaign_source TEXT NOT NULL DEFAULT 'order',
+            ADD COLUMN IF NOT EXISTS reminder_count INTEGER NOT NULL DEFAULT 0,
+            ADD COLUMN IF NOT EXISTS completed_at TIMESTAMPTZ;`,
+  },
 ];
 
 export async function runStartupMigrations(): Promise<void> {
