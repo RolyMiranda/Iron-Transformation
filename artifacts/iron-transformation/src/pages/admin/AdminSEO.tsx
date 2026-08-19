@@ -4,7 +4,7 @@ import {
   Sparkles, Download, ExternalLink, CheckCircle, ChevronDown,
   ChevronRight, RefreshCw, Copy, Save, AlertCircle, Zap, Bot,
   ShieldCheck, History, RotateCcw, ThumbsUp, ThumbsDown, Play,
-  ListChecks, Target,
+  ListChecks, Target, Upload, X, Loader2,
 } from "lucide-react";
 import { invalidateManagedImageAlts } from "@/lib/imageAlt";
 
@@ -908,6 +908,139 @@ function ImageAltsTab() {
 }
 
 // ── Settings tab ──────────────────────────────────────────────────────────
+function FaviconUploader({ value, onChange }: { value: string; onChange: (value: string) => void }) {
+  const inputRef = useRef<HTMLInputElement>(null);
+  const [uploading, setUploading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function upload(file: File) {
+    setError(null);
+    if (!["image/png", "image/jpeg", "image/webp"].includes(file.type)) {
+      setError("Usa una imagen PNG, JPG o WebP. La guardaremos como PNG optimizado.");
+      return;
+    }
+    if (file.size > 10 * 1024 * 1024) {
+      setError("El archivo debe pesar menos de 10 MB.");
+      return;
+    }
+
+    setUploading(true);
+    const sourceUrl = URL.createObjectURL(file);
+    try {
+      const image = await new Promise<HTMLImageElement>((resolve, reject) => {
+        const element = new Image();
+        element.onload = () => resolve(element);
+        element.onerror = () => reject(new Error("No se pudo leer la imagen seleccionada."));
+        element.src = sourceUrl;
+      });
+
+      // Normalize every upload to a transparent square. This gives browsers,
+      // pinned tabs, and mobile home-screen shortcuts one reliable asset.
+      const canvas = document.createElement("canvas");
+      canvas.width = 512;
+      canvas.height = 512;
+      const context = canvas.getContext("2d");
+      if (!context) throw new Error("Tu navegador no permite preparar el icono.");
+      context.clearRect(0, 0, 512, 512);
+      const padding = 48;
+      const scale = Math.min((512 - padding * 2) / image.width, (512 - padding * 2) / image.height);
+      const width = Math.max(1, Math.round(image.width * scale));
+      const height = Math.max(1, Math.round(image.height * scale));
+      context.drawImage(image, Math.round((512 - width) / 2), Math.round((512 - height) / 2), width, height);
+
+      const normalized = await new Promise<Blob>((resolve, reject) => {
+        canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error("No se pudo preparar el PNG."))), "image/png");
+      });
+
+      const urlResponse = await fetch(`${BASE}/api/storage/uploads/request-url`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({
+          name: `favicon-${Date.now()}.png`,
+          size: normalized.size,
+          contentType: "image/png",
+        }),
+      });
+      if (!urlResponse.ok) throw new Error("No se pudo preparar la carga.");
+      const { uploadURL, objectPath } = await urlResponse.json() as { uploadURL?: string; objectPath?: string };
+      if (!uploadURL || !objectPath) throw new Error("El almacenamiento no devolvió una ruta válida.");
+
+      const putResponse = await fetch(uploadURL, {
+        method: "PUT",
+        body: normalized,
+        headers: { "Content-Type": "image/png" },
+      });
+      if (!putResponse.ok) throw new Error("La carga del icono falló.");
+
+      onChange(objectPath.startsWith("http") ? objectPath : `${BASE}/api/storage${objectPath}`);
+    } catch (uploadError) {
+      setError(uploadError instanceof Error ? uploadError.message : "No se pudo subir el favicon.");
+    } finally {
+      URL.revokeObjectURL(sourceUrl);
+      setUploading(false);
+    }
+  }
+
+  return (
+    <div className="space-y-3 md:col-span-2">
+      <div>
+        <label className="text-sm font-medium text-foreground">Favicon del sitio</label>
+        <p className="mt-1 text-xs text-muted-foreground">
+          Sube una imagen desde tu PC. La convertimos a un PNG cuadrado de 512×512 px,
+          con transparencia y espacio seguro para que se vea bien en pestañas, favoritos y móviles.
+        </p>
+      </div>
+      <div className="flex flex-col gap-4 rounded-lg border border-border bg-card p-4 sm:flex-row sm:items-center">
+        <div className="flex h-24 w-24 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-border bg-secondary/60">
+          {value ? (
+            <img src={value} alt="Vista previa del favicon" className="h-full w-full object-contain p-2" />
+          ) : (
+            <ImageIcon className="h-8 w-8 text-muted-foreground/50" />
+          )}
+        </div>
+        <div className="min-w-0 flex-1 space-y-2">
+          <input
+            ref={inputRef}
+            type="file"
+            accept="image/png,image/jpeg,image/webp"
+            className="sr-only"
+            onChange={(event) => {
+              const file = event.target.files?.[0];
+              if (file) void upload(file);
+              event.target.value = "";
+            }}
+          />
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              disabled={uploading}
+              onClick={() => inputRef.current?.click()}
+              className="inline-flex items-center gap-2 rounded bg-primary px-3 py-2 text-xs font-semibold text-primary-foreground hover:bg-primary/90 disabled:opacity-50"
+            >
+              {uploading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
+              {uploading ? "Preparando icono…" : "Subir desde la PC"}
+            </button>
+            {value && (
+              <button
+                type="button"
+                onClick={() => onChange("")}
+                className="inline-flex items-center gap-2 rounded border border-border px-3 py-2 text-xs text-muted-foreground hover:border-destructive hover:text-destructive"
+              >
+                <X className="h-4 w-4" /> Quitar
+              </button>
+            )}
+          </div>
+          <p className="break-all text-[11px] text-muted-foreground">
+            {value ? "Listo para guardar. El cambio se aplicará al sitio después de pulsar Guardar." : "PNG, JPG o WebP · máximo 10 MB"}
+          </p>
+          {error && <p className="text-xs text-red-400">{error}</p>}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function SettingsTab({ settings, onSaved }: { settings: SeoSettings; onSaved: (s: SeoSettings) => void }) {
   const [form, setForm] = useState<SeoSettings>(settings);
   const [saving, setSaving] = useState(false);
@@ -930,6 +1063,9 @@ function SettingsTab({ settings, onSaved }: { settings: SeoSettings; onSaved: (s
       });
       const updated = await readJsonResponse<SeoSettings>(r, "No se pudo guardar la configuración SEO");
       onSaved(updated);
+      window.dispatchEvent(new CustomEvent("it-favicon-updated", {
+        detail: { faviconUrl: updated.faviconUrl ?? null },
+      }));
       setSavedAt(new Date().toLocaleTimeString());
     } catch (error: any) {
       setError(error?.message ?? "No se pudo guardar la configuración SEO");
@@ -968,13 +1104,7 @@ function SettingsTab({ settings, onSaved }: { settings: SeoSettings; onSaved: (s
         <Field label="Dirección" value={form.businessAddress ?? ""} onChange={f("businessAddress")} placeholder="123 Main St, Clearwater, FL 33755" />
          <Field label="Horario de atención" value={form.businessHours ?? ""} onChange={f("businessHours")} placeholder="Lun–Vie 8AM–5PM · Sáb 9AM–2PM" />
         <Field label="Imagen OG por defecto" value={form.defaultOgImage ?? ""} onChange={f("defaultOgImage")} placeholder="https://...og-default.jpg" />
-        <Field
-          label="Favicon del sitio"
-          value={form.faviconUrl ?? ""}
-          onChange={f("faviconUrl")}
-          placeholder="/favicon.svg o https://.../favicon.png"
-          hint="Usa una URL pública de un archivo .svg, .png o .ico. Se aplicará al sitio después de guardar."
-        />
+        <FaviconUploader value={form.faviconUrl ?? ""} onChange={f("faviconUrl")} />
       </div>
       <div className="border border-border bg-card p-4 flex items-start gap-3">
         <input

@@ -7,27 +7,45 @@ import './i18n';
 
 const BASE = import.meta.env.BASE_URL?.replace(/\/$/, "") || "";
 
+function applyFaviconUrl(rawUrl?: string | null) {
+  const managedLinks = document.querySelectorAll<HTMLLinkElement>('link[data-managed-favicon="true"]');
+  if (!rawUrl) {
+    managedLinks.forEach((link) => link.remove());
+    return;
+  }
+
+  const configuredUrl = rawUrl.startsWith("http") || rawUrl.startsWith("data:")
+    ? rawUrl
+    : `${BASE}/${rawUrl.replace(/^\//, "")}`;
+
+  const upsertLink = (rel: string, attributes: Record<string, string>) => {
+    const selector = `link[rel="${rel}"][data-managed-favicon="true"]`;
+    const link = document.querySelector<HTMLLinkElement>(selector) ?? document.createElement("link");
+    link.rel = rel;
+    link.dataset.managedFavicon = "true";
+    for (const [key, value] of Object.entries(attributes)) link.setAttribute(key, value);
+    if (!link.parentNode) document.head.appendChild(link);
+  };
+
+  // One normalized 512px PNG is intentionally reused here. Browsers resize
+  // it for tabs and the same high-resolution source is ideal for iOS/Android
+  // shortcuts without maintaining several independently uploaded files.
+  upsertLink("icon", { href: configuredUrl, type: "image/png", sizes: "512x512" });
+  upsertLink("apple-touch-icon", { href: configuredUrl, sizes: "180x180" });
+}
+
 function applyConfiguredFavicon() {
   fetch(`${BASE}/api/seo/public-settings`)
     .then((response) => (response.ok ? response.json() : null))
-    .then((settings: { faviconUrl?: string } | null) => {
-      if (!settings?.faviconUrl) return;
-      const favicon = document.querySelector<HTMLLinkElement>('link[rel="icon"]')
-        ?? (() => {
-          const link = document.createElement("link");
-          link.rel = "icon";
-          document.head.appendChild(link);
-          return link;
-        })();
-      favicon.href = settings.faviconUrl.startsWith("http") || settings.faviconUrl.startsWith("data:")
-        ? settings.faviconUrl
-        : `${BASE}/${settings.faviconUrl.replace(/^\//, "")}`;
-    })
+    .then((settings: { faviconUrl?: string } | null) => applyFaviconUrl(settings?.faviconUrl))
     .catch(() => {
       // Keep the bundled favicon if the public settings endpoint is unavailable.
     });
 }
 
 applyConfiguredFavicon();
+window.addEventListener("it-favicon-updated", (event) => {
+  applyFaviconUrl((event as CustomEvent<{ faviconUrl?: string | null }>).detail?.faviconUrl);
+});
 
 createRoot(document.getElementById('root')!).render(<App />);
