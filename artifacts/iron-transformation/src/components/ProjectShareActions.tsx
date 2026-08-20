@@ -53,8 +53,10 @@ function normalizedImageUrl(imageUrl: string) {
 }
 
 function isMobileDevice() {
-  return typeof navigator !== "undefined"
-    && (navigator.maxTouchPoints > 0 || /Android|iPhone|iPad|iPod/i.test(navigator.userAgent));
+  if (typeof navigator === "undefined") return false;
+  const userAgentIsMobile = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
+  const iPadDesktopMode = navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1;
+  return userAgentIsMobile || iPadDesktopMode;
 }
 
 export default function ProjectShareActions({
