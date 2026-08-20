@@ -83,7 +83,7 @@ router.patch("/social/settings", adminAuth, async (req, res): Promise<void> => {
     defaultCaption:
       typeof body.defaultCaption === "string" ? body.defaultCaption.trim() || null : null,
     defaultCta:
-      typeof body.defaultCta === "string" && body.defaultCta.trim()
+      typeof body.defaultCta === "string"
         ? body.defaultCta.trim()
         : DEFAULTS.defaultCta,
   };
