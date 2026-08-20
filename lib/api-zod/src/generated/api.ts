@@ -420,7 +420,8 @@ export const CreateQuoteBody = zod.object({
   "smsConsent": zod.boolean().optional(),
   "pageSource": zod.string().optional(),
   "imageUrls": zod.array(zod.string()).optional(),
-  "captchaToken": zod.string().optional()
+  "captchaToken": zod.string().optional(),
+  "captchaAnswer": zod.string().optional()
 })
 
 export const CreateQuoteResponse = zod.object({

@@ -489,7 +489,7 @@ router.post("/review-requests/token/:token/submit", publicReviewLimiter, async (
     res.status(403).json({ error: "This review request has been opted out" });
     return;
   }
-  const { rating, reviewText, captchaToken } = req.body as {
+  const { rating, reviewText, captchaToken, captchaAnswer } = req.body as {
     rating?: unknown;
     reviewText?: unknown;
     captchaToken?: unknown;

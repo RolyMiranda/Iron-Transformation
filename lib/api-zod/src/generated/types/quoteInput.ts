@@ -25,4 +25,5 @@ export interface QuoteInput {
   pageSource?: string;
   imageUrls?: string[];
   captchaToken?: string;
+  captchaAnswer?: string;
 }

@@ -10,6 +10,7 @@ export function LocalCaptcha({
   label?: string;
 }) {
   const [question, setQuestion] = useState("");
+  const [token, setToken] = useState("");
   const [answer, setAnswer] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
@@ -18,6 +19,7 @@ export function LocalCaptcha({
     setLoading(true);
     setError(false);
     setAnswer("");
+    setToken("");
     onChange({ token: "", answer: "" });
     fetch(`${BASE}/api/captcha/challenge`, { cache: "no-store" })
       .then(async (response) => {
@@ -26,6 +28,7 @@ export function LocalCaptcha({
       })
       .then((challenge) => {
         setQuestion(challenge.question);
+        setToken(challenge.token);
         onChange({ token: challenge.token, answer: "" });
       })
       .catch(() => {
@@ -55,7 +58,6 @@ export function LocalCaptcha({
           onChange={(event) => {
             const next = event.target.value.replace(/\D/g, "").slice(0, 2);
             setAnswer(next);
-            const token = (event.currentTarget.form?.querySelector("input[data-captcha-token]") as HTMLInputElement | null)?.value || "";
             onChange({ token, answer: next });
           }}
           aria-label={label}
@@ -69,7 +71,6 @@ export function LocalCaptcha({
           Try again
         </button>
       )}
-      <input data-captcha-token type="hidden" value="" readOnly aria-hidden="true" />
     </div>
   );
 }

@@ -96,6 +96,7 @@ export interface ServiceQuoteLead {
   serviceSlug: string;
   source: string;
   captchaToken: string;
+  captchaAnswer: string;
 }
 
 export interface ServiceLandingPageProps {

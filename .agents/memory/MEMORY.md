@@ -50,3 +50,4 @@
 - [Integración Google Ads](google-ads-integration.md) — OAuth guarda el refresh token cifrado y cualquier mutación exige confirmación administrativa explícita.
 - [Campañas manuales de reseñas](manual-review-campaigns.md) — los contactos manuales usan consentimiento explícito, 24 h + tres recordatorios de 72 h y el mismo token rastreable.
 - [Notificaciones administrativas](admin-notifications-and-email-opens.md) — actividad persistente y deduplicable; aperturas solo para campañas de marketing con token firmado.
+- [Captcha local](local-captcha.md) — la protección anti-bot debe vivir en la API y no depender de proveedores externos.

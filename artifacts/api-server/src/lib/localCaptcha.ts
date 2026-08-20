@@ -49,8 +49,8 @@ export function createLocalCaptcha() {
   if (!secret()) return null;
   const payload: CaptchaPayload = {
     nonce: randomBytes(18).toString("hex"),
-    a: 2 + Math.floor(Math.random() * 8),
-    b: 1 + Math.floor(Math.random() * 8),
+    a: 2 + (randomBytes(1)[0] % 8),
+    b: 1 + (randomBytes(1)[0] % 8),
     expiresAt: Date.now() + 10 * 60 * 1000,
   };
   const encoded = encode(payload);
