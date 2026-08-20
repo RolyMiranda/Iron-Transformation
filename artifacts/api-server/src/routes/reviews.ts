@@ -4,7 +4,7 @@ import { db, ordersTable, reviewRequestsTable, reviewSettingsTable, smsMessagesT
 import { randomBytes } from "crypto";
 import rateLimit from "express-rate-limit";
 import { adminAuth } from "../middleware/adminAuth";
-import { captchaErrorStatus, verifyTurnstile } from "../lib/turnstile";
+import { captchaErrorStatus, verifyLocalCaptcha } from "../lib/localCaptcha";
 import {
   DEFAULT_INITIAL_REVIEW_SMS,
   DEFAULT_REMINDER_REVIEW_SMS,
@@ -493,8 +493,9 @@ router.post("/review-requests/token/:token/submit", publicReviewLimiter, async (
     rating?: unknown;
     reviewText?: unknown;
     captchaToken?: unknown;
+    captchaAnswer?: unknown;
   };
-  const captcha = await verifyTurnstile(captchaToken, req);
+  const captcha = verifyLocalCaptcha(captchaToken, captchaAnswer);
   if (!captcha.ok) {
     res.status(captchaErrorStatus(captcha.code)).json({
       error: captcha.code === "CAPTCHA_NOT_CONFIGURED"

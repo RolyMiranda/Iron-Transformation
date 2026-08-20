@@ -22,7 +22,7 @@ import {
 import type { LucideIcon } from "lucide-react";
 import { useSEO } from "@/hooks/useSEO";
 import { trackEvent } from "@/lib/analytics";
-import { TurnstileWidget } from "@/components/TurnstileWidget";
+import { LocalCaptcha } from "@/components/LocalCaptcha";
 
 export interface ServiceFeature {
   title: string;
@@ -232,6 +232,7 @@ export default function ServiceLandingPage({
   });
   const [formStatus, setFormStatus] = useState<"idle" | "sending" | "success" | "error">("idle");
   const [captchaToken, setCaptchaToken] = useState("");
+  const [captchaAnswer, setCaptchaAnswer] = useState("");
 
   const heroProject = useMemo(
     () => projects.find((p) => p.featured) ?? projects[0],
@@ -295,6 +296,7 @@ export default function ServiceLandingPage({
       serviceSlug: config.slug,
       source: sourceSlug,
       captchaToken,
+      captchaAnswer,
     };
     try {
       await onSubmit?.(lead);
@@ -1206,7 +1208,7 @@ export default function ServiceLandingPage({
                     </p>
                   )}
 
-                  <TurnstileWidget onTokenChange={setCaptchaToken} label={labels.securityCheck} />
+                  <LocalCaptcha onChange={({ token, answer }) => { setCaptchaToken(token); setCaptchaAnswer(answer); }} label={labels.securityCheck} />
                   <button
                     type="submit"
                     disabled={formStatus === "sending"}

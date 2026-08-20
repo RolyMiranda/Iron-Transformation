@@ -1012,6 +1012,8 @@ components:
             type: string
         captchaToken:
           type: string
+        captchaAnswer:
+          type: string
       required: [customerName, customerEmail, projectType, style, material, finish]
 
     QuoteUpdate:

@@ -24,6 +24,7 @@ import homeGalleryRouter from "./homeGallery";
 import smsRouter from "./sms";
 import googleAdsRouter from "./googleAds";
 import adminNotificationsRouter from "./adminNotifications";
+import captchaRouter from "./captcha";
 
 const router: IRouter = Router();
 
@@ -52,5 +53,6 @@ router.use(maintenanceRouter);
 router.use(smsRouter);
 router.use(googleAdsRouter);
 router.use(adminNotificationsRouter);
+router.use(captchaRouter);
 
 export default router;

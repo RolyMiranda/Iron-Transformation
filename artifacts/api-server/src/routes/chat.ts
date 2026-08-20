@@ -11,7 +11,7 @@ import { isTwilioEnabled, sendSms } from "../lib/twilioSms";
 import { notifyAdmin } from "../lib/adminNotifications";
 import { createHash } from "node:crypto";
 import rateLimit from "express-rate-limit";
-import { captchaErrorStatus, verifyTurnstile } from "../lib/turnstile";
+import { captchaErrorStatus, verifyLocalCaptcha } from "../lib/localCaptcha";
 
 const router: IRouter = Router();
 const publicLeadLimiter = rateLimit({
@@ -140,9 +140,10 @@ router.post("/chat/lead", publicLeadLimiter, async (req, res): Promise<void> => 
     notes,
     chatHistory,
     captchaToken,
+    captchaAnswer,
   } = req.body as Record<string, unknown>;
 
-  const captcha = await verifyTurnstile(captchaToken, req);
+  const captcha = verifyLocalCaptcha(captchaToken, captchaAnswer);
   if (!captcha.ok) {
     res.status(captchaErrorStatus(captcha.code)).json({
       error: captcha.code === "CAPTCHA_NOT_CONFIGURED"

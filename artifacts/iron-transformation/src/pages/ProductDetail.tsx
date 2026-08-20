@@ -14,7 +14,7 @@ import { useSEO } from "@/hooks/useSEO";
 import { getManagedImageAlts } from "@/lib/imageAlt";
 import { ImagePreview } from "@/components/ImagePreview";
 import { trackEvent } from "@/lib/analytics";
-import { TurnstileWidget } from "@/components/TurnstileWidget";
+import { LocalCaptcha } from "@/components/LocalCaptcha";
 
 export default function ProductDetail() {
   const { slug } = useParams<{ slug: string }>();
@@ -34,6 +34,7 @@ export default function ProductDetail() {
   const [qNote, setQNote]     = useState("");
   const [quoteSubmitted, setQuoteSubmitted] = useState(false);
   const [captchaToken, setCaptchaToken] = useState("");
+  const [captchaAnswer, setCaptchaAnswer] = useState("");
   const createQuote = useCreateQuote();
 
   useEffect(() => {
@@ -86,6 +87,7 @@ export default function ProductDetail() {
         customerEmail: qEmail,
         customerPhone: qPhone || undefined,
          captchaToken,
+         captchaAnswer,
         notes: `Product reference: ${product.name}${qNote ? `\n${qNote}` : ""}\nPreferred contact: ${qContact}`,
         contactPreference: qContact,
       }
@@ -272,7 +274,7 @@ export default function ProductDetail() {
                         </button>
                       ))}
                     </div>
-                     <TurnstileWidget onTokenChange={setCaptchaToken} label={t("captcha.security_check")} />
+                     <LocalCaptcha onChange={({ token, answer }) => { setCaptchaToken(token); setCaptchaAnswer(answer); }} label={t("captcha.security_check")} />
                      <Button type="submit" disabled={createQuote.isPending}
                       className="w-full h-12 rounded-none bg-primary hover:bg-primary/90 text-primary-foreground uppercase tracking-widest font-bold text-sm">
                       {createQuote.isPending

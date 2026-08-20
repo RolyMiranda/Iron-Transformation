@@ -20,7 +20,7 @@ import { reviewSettingsTable } from "@workspace/db";
 import { sendQuoteNotificationEmail } from "../lib/emailMarketing";
 import { notifyAdmin } from "../lib/adminNotifications";
 import rateLimit from "express-rate-limit";
-import { captchaErrorStatus, verifyTurnstile } from "../lib/turnstile";
+import { captchaErrorStatus, verifyLocalCaptcha } from "../lib/localCaptcha";
 
 const router: IRouter = Router();
 const publicQuoteLimiter = rateLimit({
@@ -58,7 +58,7 @@ router.post("/quotes", publicQuoteLimiter, async (req, res): Promise<void> => {
     res.status(400).json({ error: parsed.error.message });
     return;
   }
-  const captcha = await verifyTurnstile(parsed.data.captchaToken, req);
+  const captcha = verifyLocalCaptcha(parsed.data.captchaToken, parsed.data.captchaAnswer);
   if (!captcha.ok) {
     res.status(captchaErrorStatus(captcha.code)).json({
       error: captcha.code === "CAPTCHA_NOT_CONFIGURED"

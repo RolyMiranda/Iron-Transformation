@@ -4,7 +4,7 @@
  */
 import { useState, useRef, useEffect, useCallback } from "react";
 import { MessageSquare, X, Send, Phone, Minimize2, ClipboardList, CheckCircle2 } from "lucide-react";
-import { TurnstileWidget } from "@/components/TurnstileWidget";
+import { LocalCaptcha } from "@/components/LocalCaptcha";
 
 const BASE = import.meta.env.BASE_URL?.replace(/\/$/, "") || "";
 const PHONE = "+1 (813) 797-2316";
@@ -42,6 +42,7 @@ export default function AISecretary() {
   const [leadSaving, setLeadSaving] = useState(false);
   const [leadSaved, setLeadSaved] = useState(false);
   const [captchaToken, setCaptchaToken] = useState("");
+  const [captchaAnswer, setCaptchaAnswer] = useState("");
   const bottomRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const abortRef = useRef<AbortController | null>(null);
@@ -175,7 +176,7 @@ export default function AISecretary() {
       const response = await fetch(`${BASE}/api/chat/lead`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-         body: JSON.stringify({ ...lead, chatHistory, captchaToken }),
+         body: JSON.stringify({ ...lead, chatHistory, captchaToken, captchaAnswer }),
       });
       if (!response.ok) throw new Error("Unable to save lead");
       setLeadSaved(true);
@@ -328,7 +329,7 @@ export default function AISecretary() {
                   rows={2}
                   className="w-full bg-background border border-border px-2.5 py-2 text-xs focus:outline-none focus:border-primary resize-none"
                 />
-                 <TurnstileWidget onTokenChange={setCaptchaToken} label="Security check" />
+                 <LocalCaptcha onChange={({ token, answer }) => { setCaptchaToken(token); setCaptchaAnswer(answer); }} label="Security check" />
                 <button
                   type="submit"
                   disabled={leadSaving}
