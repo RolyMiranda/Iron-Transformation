@@ -14,7 +14,14 @@ interface ProjectShareActionsProps {
 }
 
 function projectCaption(title: string, description: string | null | undefined, url: string) {
-  return [title.trim(), description?.trim(), url].filter(Boolean).join("\n\n");
+  let plainDescription = description?.trim();
+  try {
+    const localized = plainDescription ? JSON.parse(plainDescription) as { en?: unknown; es?: unknown } : null;
+    plainDescription = typeof localized?.en === "string" ? localized.en : typeof localized?.es === "string" ? localized.es : plainDescription;
+  } catch {
+    // Descriptions created before bilingual editing are plain text.
+  }
+  return [title.trim(), plainDescription, url].filter(Boolean).join("\n\n");
 }
 
 function getPublicShareUrl(candidate?: string) {
@@ -25,10 +32,9 @@ function getPublicShareUrl(candidate?: string) {
   try {
     const parsed = new URL(candidate, PUBLIC_SITE_URL);
     const candidatePath = `${parsed.pathname}${parsed.search}`;
-    const fallback = `${PUBLIC_SITE_URL}${candidatePath || currentPath}`;
-    const isLocalPreview = ["localhost", "127.0.0.1"].includes(parsed.hostname)
-      || parsed.hostname.endsWith(".replit.dev");
-    return isLocalPreview ? fallback : parsed.toString();
+    // Project shares always use the canonical public domain. A Replit preview
+    // URL may open Facebook, but it cannot provide the public page preview.
+    return `${PUBLIC_SITE_URL}${candidatePath || currentPath}`;
   } catch {
     return `${PUBLIC_SITE_URL}${currentPath}`;
   }

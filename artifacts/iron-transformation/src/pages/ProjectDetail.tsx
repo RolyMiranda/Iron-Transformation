@@ -142,6 +142,7 @@ export default function ProjectDetail() {
               title={project.title}
               description={project.mapSeoDescription ?? localizedDescription}
               imageUrl={project.afterImages?.[0]}
+              url={`/portfolio/${project.slug}`}
             />
           </div>
         </div>
@@ -153,7 +154,11 @@ export default function ProjectDetail() {
                 src={project.afterImages[0]}
                 alt={project.title}
                 className="h-full w-full"
-                share={{ title: project.title, description: project.mapSeoDescription ?? localizedDescription }}
+                share={{
+                  title: project.title,
+                  description: project.mapSeoDescription ?? localizedDescription,
+                  url: `/portfolio/${project.slug}`,
+                }}
               />
             </div>
           ) : (

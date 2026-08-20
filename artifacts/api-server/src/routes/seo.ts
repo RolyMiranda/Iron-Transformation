@@ -221,6 +221,18 @@ function mergeSeoRow(entry: SeoCatalogEntry, row?: typeof seoPagesTable.$inferSe
   };
 }
 
+function publicDescription(value: string | null | undefined, fallback: string): string {
+  if (!value?.trim()) return fallback;
+  try {
+    const localized = JSON.parse(value) as { en?: unknown; es?: unknown };
+    if (typeof localized.en === "string" && localized.en.trim()) return localized.en.trim();
+    if (typeof localized.es === "string" && localized.es.trim()) return localized.es.trim();
+  } catch {
+    // Legacy descriptions are already plain text.
+  }
+  return value.trim();
+}
+
 async function buildSeoCatalog() {
   const [rows, products, projects] = await Promise.all([
     db.select().from(seoPagesTable),
@@ -255,7 +267,10 @@ async function buildSeoCatalog() {
       source: "portfolio",
       entityId: project.id,
       defaultMetaTitle: `${project.title} | Custom Ironwork Portfolio | Iron Transformation`,
-      defaultMetaDescription: project.description || `See ${project.title}, a custom ${project.type.toLowerCase()} project in ${project.city}, Florida.`,
+      defaultMetaDescription: publicDescription(
+        project.description,
+        `See ${project.title}, a custom ${project.type.toLowerCase()} project in ${project.city}, Florida.`,
+      ),
       defaultOgImage: project.afterImages?.[0] ?? null,
     })),
   ];

@@ -13,6 +13,7 @@ interface ImagePreviewProps {
   share?: {
     title: string;
     description?: string | null;
+    url?: string;
   };
 }
 
@@ -78,6 +79,7 @@ export function ImagePreview({
             title={share.title}
             description={share.description}
             imageUrl={src}
+            url={share.url}
             overlay
           />
         )}

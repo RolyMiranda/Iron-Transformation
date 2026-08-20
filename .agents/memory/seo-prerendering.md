@@ -13,7 +13,7 @@ En publicaciones estáticas, generar el HTML de una ruta dinámica no basta: cad
 
 **Why:** Los rewrites de producción se evalúan antes de resolver los archivos estáticos y una regla `/* → /index.html` oculta los HTML específicos de proyectos o productos.
 
-**How to apply:** Cuando un contenido dinámico indexable entre al sitemap, agrégalo al conjunto de slugs prerenderizados y al TOML de rewrites, y valida el HTML público después de publicar.
+**How to apply:** El build debe descubrir y prerenderizar los slugs públicos actuales; cada slug necesita además reglas exactas en el artefacto antes del fallback SPA. Validar `og:url`, título, descripción e imagen con una petición que imite al crawler después de publicar.
 
 En desarrollo y preview, Vite conserva el fallback SPA para que React pueda pintar `NotFound`, pero una URL HTML desconocida debe envolver `res.end` antes del fallback para conservar HTTP 404; asignar `statusCode` y luego llamar a `next()` no basta.
 

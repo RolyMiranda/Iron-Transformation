@@ -466,6 +466,278 @@ from = "/services/"
 to = "/services/index.html"
 
 [[services.production.rewrites]]
+from = "/portfolio/tampa-bay-classic-ornamental-double-entry-doors"
+to = "/portfolio/tampa-bay-classic-ornamental-double-entry-doors/index.html"
+
+[[services.production.rewrites]]
+from = "/portfolio/tampa-bay-classic-ornamental-double-entry-doors/"
+to = "/portfolio/tampa-bay-classic-ornamental-double-entry-doors/index.html"
+
+[[services.production.rewrites]]
+from = "/portfolio/tampa-bay-single-ornamental-iron-entry-doors"
+to = "/portfolio/tampa-bay-single-ornamental-iron-entry-doors/index.html"
+
+[[services.production.rewrites]]
+from = "/portfolio/tampa-bay-single-ornamental-iron-entry-doors/"
+to = "/portfolio/tampa-bay-single-ornamental-iron-entry-doors/index.html"
+
+[[services.production.rewrites]]
+from = "/portfolio/tampa-bay-arched-iron-entry-doors"
+to = "/portfolio/tampa-bay-arched-iron-entry-doors/index.html"
+
+[[services.production.rewrites]]
+from = "/portfolio/tampa-bay-arched-iron-entry-doors/"
+to = "/portfolio/tampa-bay-arched-iron-entry-doors/index.html"
+
+[[services.production.rewrites]]
+from = "/portfolio/tampa-bay-modern-geometric-double-glass-doors"
+to = "/portfolio/tampa-bay-modern-geometric-double-glass-doors/index.html"
+
+[[services.production.rewrites]]
+from = "/portfolio/tampa-bay-modern-geometric-double-glass-doors/"
+to = "/portfolio/tampa-bay-modern-geometric-double-glass-doors/index.html"
+
+[[services.production.rewrites]]
+from = "/portfolio/tampa-bay-pedestrian-garden-iron-gates"
+to = "/portfolio/tampa-bay-pedestrian-garden-iron-gates/index.html"
+
+[[services.production.rewrites]]
+from = "/portfolio/tampa-bay-pedestrian-garden-iron-gates/"
+to = "/portfolio/tampa-bay-pedestrian-garden-iron-gates/index.html"
+
+[[services.production.rewrites]]
+from = "/portfolio/tampa-bay-driveway-fence-gate-systems"
+to = "/portfolio/tampa-bay-driveway-fence-gate-systems/index.html"
+
+[[services.production.rewrites]]
+from = "/portfolio/tampa-bay-driveway-fence-gate-systems/"
+to = "/portfolio/tampa-bay-driveway-fence-gate-systems/index.html"
+
+[[services.production.rewrites]]
+from = "/portfolio/tampa-bay-interior-ornamental-iron-double-doors"
+to = "/portfolio/tampa-bay-interior-ornamental-iron-double-doors/index.html"
+
+[[services.production.rewrites]]
+from = "/portfolio/tampa-bay-interior-ornamental-iron-double-doors/"
+to = "/portfolio/tampa-bay-interior-ornamental-iron-double-doors/index.html"
+
+[[services.production.rewrites]]
+from = "/portfolio/tampa-bay-driveway-iron-gates"
+to = "/portfolio/tampa-bay-driveway-iron-gates/index.html"
+
+[[services.production.rewrites]]
+from = "/portfolio/tampa-bay-driveway-iron-gates/"
+to = "/portfolio/tampa-bay-driveway-iron-gates/index.html"
+
+[[services.production.rewrites]]
+from = "/portfolio/tampa-bay-ornamental-arched-iron-gates"
+to = "/portfolio/tampa-bay-ornamental-arched-iron-gates/index.html"
+
+[[services.production.rewrites]]
+from = "/portfolio/tampa-bay-ornamental-arched-iron-gates/"
+to = "/portfolio/tampa-bay-ornamental-arched-iron-gates/index.html"
+
+[[services.production.rewrites]]
+from = "/portfolio/tampa-bay-pedestrian-garden-gates"
+to = "/portfolio/tampa-bay-pedestrian-garden-gates/index.html"
+
+[[services.production.rewrites]]
+from = "/portfolio/tampa-bay-pedestrian-garden-gates/"
+to = "/portfolio/tampa-bay-pedestrian-garden-gates/index.html"
+
+[[services.production.rewrites]]
+from = "/portfolio/tampa-bay-privacy-side-gates"
+to = "/portfolio/tampa-bay-privacy-side-gates/index.html"
+
+[[services.production.rewrites]]
+from = "/portfolio/tampa-bay-privacy-side-gates/"
+to = "/portfolio/tampa-bay-privacy-side-gates/index.html"
+
+[[services.production.rewrites]]
+from = "/portfolio/tampa-bay-porch-entry-gates"
+to = "/portfolio/tampa-bay-porch-entry-gates/index.html"
+
+[[services.production.rewrites]]
+from = "/portfolio/tampa-bay-porch-entry-gates/"
+to = "/portfolio/tampa-bay-porch-entry-gates/index.html"
+
+[[services.production.rewrites]]
+from = "/portfolio/tampa-bay-fence-gate-systems"
+to = "/portfolio/tampa-bay-fence-gate-systems/index.html"
+
+[[services.production.rewrites]]
+from = "/portfolio/tampa-bay-fence-gate-systems/"
+to = "/portfolio/tampa-bay-fence-gate-systems/index.html"
+
+[[services.production.rewrites]]
+from = "/portfolio/tampa-bay-modern-black-stair-railings"
+to = "/portfolio/tampa-bay-modern-black-stair-railings/index.html"
+
+[[services.production.rewrites]]
+from = "/portfolio/tampa-bay-modern-black-stair-railings/"
+to = "/portfolio/tampa-bay-modern-black-stair-railings/index.html"
+
+[[services.production.rewrites]]
+from = "/portfolio/tampa-bay-ornamental-interior-staircase"
+to = "/portfolio/tampa-bay-ornamental-interior-staircase/index.html"
+
+[[services.production.rewrites]]
+from = "/portfolio/tampa-bay-ornamental-interior-staircase/"
+to = "/portfolio/tampa-bay-ornamental-interior-staircase/index.html"
+
+[[services.production.rewrites]]
+from = "/portfolio/tampa-bay-wood-and-iron-staircase"
+to = "/portfolio/tampa-bay-wood-and-iron-staircase/index.html"
+
+[[services.production.rewrites]]
+from = "/portfolio/tampa-bay-wood-and-iron-staircase/"
+to = "/portfolio/tampa-bay-wood-and-iron-staircase/index.html"
+
+[[services.production.rewrites]]
+from = "/portfolio/tampa-bay-classic-stair-landing"
+to = "/portfolio/tampa-bay-classic-stair-landing/index.html"
+
+[[services.production.rewrites]]
+from = "/portfolio/tampa-bay-classic-stair-landing/"
+to = "/portfolio/tampa-bay-classic-stair-landing/index.html"
+
+[[services.production.rewrites]]
+from = "/portfolio/tampa-bay-spiral-staircase-railing"
+to = "/portfolio/tampa-bay-spiral-staircase-railing/index.html"
+
+[[services.production.rewrites]]
+from = "/portfolio/tampa-bay-spiral-staircase-railing/"
+to = "/portfolio/tampa-bay-spiral-staircase-railing/index.html"
+
+[[services.production.rewrites]]
+from = "/portfolio/tampa-bay-curved-ornamental-staircase"
+to = "/portfolio/tampa-bay-curved-ornamental-staircase/index.html"
+
+[[services.production.rewrites]]
+from = "/portfolio/tampa-bay-curved-ornamental-staircase/"
+to = "/portfolio/tampa-bay-curved-ornamental-staircase/index.html"
+
+[[services.production.rewrites]]
+from = "/portfolio/tampa-bay-balcony-iron-railings"
+to = "/portfolio/tampa-bay-balcony-iron-railings/index.html"
+
+[[services.production.rewrites]]
+from = "/portfolio/tampa-bay-balcony-iron-railings/"
+to = "/portfolio/tampa-bay-balcony-iron-railings/index.html"
+
+[[services.production.rewrites]]
+from = "/portfolio/tampa-bay-front-porch-railings"
+to = "/portfolio/tampa-bay-front-porch-railings/index.html"
+
+[[services.production.rewrites]]
+from = "/portfolio/tampa-bay-front-porch-railings/"
+to = "/portfolio/tampa-bay-front-porch-railings/index.html"
+
+[[services.production.rewrites]]
+from = "/portfolio/tampa-bay-poolside-terrace-railings"
+to = "/portfolio/tampa-bay-poolside-terrace-railings/index.html"
+
+[[services.production.rewrites]]
+from = "/portfolio/tampa-bay-poolside-terrace-railings/"
+to = "/portfolio/tampa-bay-poolside-terrace-railings/index.html"
+
+[[services.production.rewrites]]
+from = "/portfolio/tampa-bay-horizontal-deck-railings"
+to = "/portfolio/tampa-bay-horizontal-deck-railings/index.html"
+
+[[services.production.rewrites]]
+from = "/portfolio/tampa-bay-horizontal-deck-railings/"
+to = "/portfolio/tampa-bay-horizontal-deck-railings/index.html"
+
+[[services.production.rewrites]]
+from = "/portfolio/tampa-bay-residential-entry-railings"
+to = "/portfolio/tampa-bay-residential-entry-railings/index.html"
+
+[[services.production.rewrites]]
+from = "/portfolio/tampa-bay-residential-entry-railings/"
+to = "/portfolio/tampa-bay-residential-entry-railings/index.html"
+
+[[services.production.rewrites]]
+from = "/portfolio/tampa-bay-garden-safety-railings"
+to = "/portfolio/tampa-bay-garden-safety-railings/index.html"
+
+[[services.production.rewrites]]
+from = "/portfolio/tampa-bay-garden-safety-railings/"
+to = "/portfolio/tampa-bay-garden-safety-railings/index.html"
+
+[[services.production.rewrites]]
+from = "/portfolio/ornamental-perimeter-fencing"
+to = "/portfolio/ornamental-perimeter-fencing/index.html"
+
+[[services.production.rewrites]]
+from = "/portfolio/ornamental-perimeter-fencing/"
+to = "/portfolio/ornamental-perimeter-fencing/index.html"
+
+[[services.production.rewrites]]
+from = "/portfolio/driveway-garden-and-pedestrian-gate-systems"
+to = "/portfolio/driveway-garden-and-pedestrian-gate-systems/index.html"
+
+[[services.production.rewrites]]
+from = "/portfolio/driveway-garden-and-pedestrian-gate-systems/"
+to = "/portfolio/driveway-garden-and-pedestrian-gate-systems/index.html"
+
+[[services.production.rewrites]]
+from = "/portfolio/porch-balcony-and-stair-railings"
+to = "/portfolio/porch-balcony-and-stair-railings/index.html"
+
+[[services.production.rewrites]]
+from = "/portfolio/porch-balcony-and-stair-railings/"
+to = "/portfolio/porch-balcony-and-stair-railings/index.html"
+
+[[services.production.rewrites]]
+from = "/portfolio/interior-and-exterior-stair-railings"
+to = "/portfolio/interior-and-exterior-stair-railings/index.html"
+
+[[services.production.rewrites]]
+from = "/portfolio/interior-and-exterior-stair-railings/"
+to = "/portfolio/interior-and-exterior-stair-railings/index.html"
+
+[[services.production.rewrites]]
+from = "/portfolio/tampa-bay-wavy-exterior-entry-stair-railings"
+to = "/portfolio/tampa-bay-wavy-exterior-entry-stair-railings/index.html"
+
+[[services.production.rewrites]]
+from = "/portfolio/tampa-bay-wavy-exterior-entry-stair-railings/"
+to = "/portfolio/tampa-bay-wavy-exterior-entry-stair-railings/index.html"
+
+[[services.production.rewrites]]
+from = "/portfolio/tampa-bay-horizontal-metal-stair-railings"
+to = "/portfolio/tampa-bay-horizontal-metal-stair-railings/index.html"
+
+[[services.production.rewrites]]
+from = "/portfolio/tampa-bay-horizontal-metal-stair-railings/"
+to = "/portfolio/tampa-bay-horizontal-metal-stair-railings/index.html"
+
+[[services.production.rewrites]]
+from = "/portfolio/tampa-bay-lakeside-exterior-stair-railings"
+to = "/portfolio/tampa-bay-lakeside-exterior-stair-railings/index.html"
+
+[[services.production.rewrites]]
+from = "/portfolio/tampa-bay-lakeside-exterior-stair-railings/"
+to = "/portfolio/tampa-bay-lakeside-exterior-stair-railings/index.html"
+
+[[services.production.rewrites]]
+from = "/portfolio/tampa-bay-exterior-spiral-staircase"
+to = "/portfolio/tampa-bay-exterior-spiral-staircase/index.html"
+
+[[services.production.rewrites]]
+from = "/portfolio/tampa-bay-exterior-spiral-staircase/"
+to = "/portfolio/tampa-bay-exterior-spiral-staircase/index.html"
+
+[[services.production.rewrites]]
+from = "/portfolio/tampa-bay-grand-scrollwork-staircase"
+to = "/portfolio/tampa-bay-grand-scrollwork-staircase/index.html"
+
+[[services.production.rewrites]]
+from = "/portfolio/tampa-bay-grand-scrollwork-staircase/"
+to = "/portfolio/tampa-bay-grand-scrollwork-staircase/index.html"
+
+[[services.production.rewrites]]
 from = "/*"
 to = "/index.html"
 
