@@ -45,6 +45,17 @@ function getPublicShareUrl(candidate?: string) {
   }
 }
 
+function shareUrlForImage(url: string, imageUrl?: string | null) {
+  if (!imageUrl) return url;
+  try {
+    const parsed = new URL(url);
+    parsed.searchParams.set("share-image", imageUrl);
+    return parsed.toString();
+  } catch {
+    return url;
+  }
+}
+
 function normalizedImageUrl(imageUrl: string) {
   if (/^(?:https?:|data:|blob:)/i.test(imageUrl)) return imageUrl;
   if (imageUrl.startsWith("objects/")) return `/api/storage/${imageUrl}`;
@@ -70,7 +81,7 @@ export default function ProjectShareActions({
   const [status, setStatus] = useState("");
   // Facebook's crawler cannot access a workspace preview URL. Always share
   // the public canonical URL when an admin clicks from the preview.
-  const shareUrl = getPublicShareUrl(url);
+  const shareUrl = shareUrlForImage(getPublicShareUrl(url), imageUrl);
   const caption = projectCaption(title, description, shareUrl);
   const facebookQuote = projectQuote(title, description);
 

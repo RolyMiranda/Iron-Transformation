@@ -496,12 +496,30 @@ function buildPublicSeoMetadata(
   };
 }
 
-async function getPublicSeoMetadata(rawSlug: string) {
+function normalizeSharedImage(value: string): string {
+  return value.replace(/^https?:\/\/[^/]+/i, "").replace(/^\/+/, "/");
+}
+
+async function getPublicSeoMetadata(rawSlug: string, sharedImage?: string) {
   const [{ entries, bySlug }, [settings]] = await Promise.all([
     buildSeoCatalog(),
     db.select().from(seoSettingsTable),
   ]);
-  return buildPublicSeoMetadata(rawSlug, entries, bySlug, settings);
+  const metadata = buildPublicSeoMetadata(rawSlug, entries, bySlug, settings);
+  if (!sharedImage || !rawSlug.startsWith("portfolio/")) return metadata;
+
+  const projectSlug = rawSlug.slice("portfolio/".length);
+  const [project] = await db.select({ afterImages: portfolioTable.afterImages })
+    .from(portfolioTable)
+    .where(eq(portfolioTable.slug, projectSlug))
+    .limit(1);
+  const requestedImage = normalizeSharedImage(sharedImage);
+  const projectImages = (project?.afterImages ?? []).map(normalizeSharedImage);
+  if (!projectImages.includes(requestedImage)) return metadata;
+
+  const ogUrl = new URL(metadata.canonical);
+  ogUrl.searchParams.set("share-image", requestedImage);
+  return { ...metadata, ogImage: requestedImage, ogUrl: ogUrl.toString() };
 }
 
 // ── Public: metadata for the current page (no auth) ─────────────────────────
@@ -509,12 +527,13 @@ async function getPublicSeoMetadata(rawSlug: string) {
 // and receives saved values merged with safe content-based defaults.
 router.get("/seo/page-metadata", async (req, res): Promise<void> => {
   const rawSlug = typeof req.query.slug === "string" ? req.query.slug.trim() : "";
+  const sharedImage = typeof req.query["share-image"] === "string" ? req.query["share-image"].trim() : undefined;
   if (!rawSlug) {
     res.status(400).json({ error: "slug is required" });
     return;
   }
   try {
-    res.json(await getPublicSeoMetadata(rawSlug));
+    res.json(await getPublicSeoMetadata(rawSlug, sharedImage));
   } catch {
     res.status(404).json({ error: "SEO page not found" });
   }

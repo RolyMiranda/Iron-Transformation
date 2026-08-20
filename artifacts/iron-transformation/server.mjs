@@ -83,10 +83,20 @@ function replaceCanonical(html, tag) {
   return pattern.test(html) ? html.replace(pattern, tag) : html.replace("</head>", `    ${tag}\n  </head>`);
 }
 
-async function injectRuntimeSeo(body, pathname) {
+function publicAssetUrl(value, canonical) {
+  if (/^https?:\/\//i.test(value)) return value;
+  const origin = canonical ? new URL(canonical).origin : "https://irontransformation.com";
+  if (value.startsWith("objects/")) return `${origin}/api/storage/${value}`;
+  return `${origin}/${value.replace(/^\/+/, "")}`;
+}
+
+async function injectRuntimeSeo(body, pathname, sharedImage) {
   try {
+    const metadataUrl = new URL("/api/seo/page-metadata", apiOrigin);
+    metadataUrl.searchParams.set("slug", seoSlugForPath(pathname));
+    if (sharedImage) metadataUrl.searchParams.set("share-image", sharedImage);
     const response = await fetch(
-      `${apiOrigin}/api/seo/page-metadata?slug=${encodeURIComponent(seoSlugForPath(pathname))}`,
+      metadataUrl,
       { signal: AbortSignal.timeout(1_000) },
     );
     if (!response.ok) return body;
@@ -104,6 +114,13 @@ async function injectRuntimeSeo(body, pathname) {
     }
     if (metadata.canonical) {
       output = replaceCanonical(output, `<link rel="canonical" href="${escapeHtml(metadata.canonical)}" />`);
+      output = replaceMeta(output, 'property=["\']og:url["\']', `<meta property="og:url" content="${escapeHtml(metadata.ogUrl || metadata.canonical)}" />`);
+    }
+    if (metadata.ogImage) {
+      const image = publicAssetUrl(metadata.ogImage, metadata.canonical);
+      output = replaceMeta(output, 'property=["\']og:image["\']', `<meta property="og:image" content="${escapeHtml(image)}" />`);
+      output = replaceMeta(output, 'property=["\']og:image:secure_url["\']', `<meta property="og:image:secure_url" content="${escapeHtml(image)}" />`);
+      output = replaceMeta(output, 'name=["\']twitter:image["\']', `<meta name="twitter:image" content="${escapeHtml(image)}" />`);
     }
     if (metadata.robotsDirective) {
       output = replaceMeta(output, 'name=["\']robots["\']', `<meta name="robots" content="${escapeHtml(metadata.robotsDirective)}" />`);
@@ -210,7 +227,8 @@ const server = createServer(async (req, res) => {
   const isMissingDynamicPage = dynamicExists === false;
   const extension = path.extname(filePath).toLowerCase();
   const rawBody = await readFile(filePath);
-  const body = extension === ".html" ? await injectRuntimeSeo(rawBody, pathname) : rawBody;
+  const sharedImage = requestUrl.searchParams.get("share-image") || undefined;
+  const body = extension === ".html" ? await injectRuntimeSeo(rawBody, pathname, sharedImage) : rawBody;
   res.writeHead(isMissingDynamicPage ? 404 : 200, {
     "Content-Type": CONTENT_TYPES[extension] || "application/octet-stream",
     "Content-Length": body.byteLength,
