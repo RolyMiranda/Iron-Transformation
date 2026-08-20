@@ -3,8 +3,8 @@ name: Social project sharing
 description: Sharing project images and copy from the public detail page and admin portfolio.
 ---
 
-Facebook can open a URL share dialog and read the project's Open Graph metadata, but its mobile app does not reliably receive a caption or image from that web dialog. On phones, use the native Web Share API with the project title, copy, canonical URL, and image file when supported; retain the Facebook URL dialog only as a fallback.
+Facebook reads the project's Open Graph metadata from the canonical public URL. For a direct Facebook button on mobile, send the user to Facebook's URL sharer with the `u`, `quote`, and `hashtag` parameters; iOS should navigate to that URL directly rather than open a popup.
 
-**Why:** Meta's web share flows cannot reliably pre-fill a post in the Facebook or Instagram mobile app without native sharing or a Meta publishing integration and account permissions.
+**Why:** Meta does not allow arbitrary image uploads or guaranteed post automation from a public webpage; `quote` is the supported best-effort caption mechanism and the linked page supplies its preview image, title, and description.
 
 **How to apply:** Keep project title, description, image, and public URL as one share payload; never invent social copy separately from the persisted project content.
