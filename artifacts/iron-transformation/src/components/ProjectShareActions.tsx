@@ -24,6 +24,11 @@ function projectCaption(title: string, description: string | null | undefined, u
   return [title.trim(), plainDescription, url].filter(Boolean).join("\n\n");
 }
 
+function projectQuote(title: string, description: string | null | undefined) {
+  const fullCaption = projectCaption(title, description, "");
+  return fullCaption.replace(/\n{2,}$/g, "").trim();
+}
+
 function getPublicShareUrl(candidate?: string) {
   const currentPath = typeof window !== "undefined"
     ? `${window.location.pathname}${window.location.search}`
@@ -65,6 +70,7 @@ export default function ProjectShareActions({
   // the public canonical URL when an admin clicks from the preview.
   const shareUrl = getPublicShareUrl(url);
   const caption = projectCaption(title, description, shareUrl);
+  const facebookQuote = projectQuote(title, description);
 
   const copyCaption = async () => {
     try {
@@ -100,51 +106,19 @@ export default function ProjectShareActions({
 
   const shareToFacebook = async () => {
     trackEvent("social_facebook_click", { project: title, placement: compact ? "admin_portfolio" : "project_detail" });
+    const facebookUrl = new URL("https://www.facebook.com/sharer/sharer.php");
+    facebookUrl.searchParams.set("u", shareUrl);
+    facebookUrl.searchParams.set("quote", facebookQuote);
+    facebookUrl.searchParams.set("hashtag", "#IronTransformation");
 
-    // On phones, the Facebook web sharer opens the Facebook app without
-    // carrying arbitrary caption text or an uploaded image. Use the native
-    // share sheet so Facebook receives the actual title, description, URL,
-    // and (when supported) the project image.
-    if (isMobileDevice() && typeof navigator.share === "function") {
-      try {
-        const shareData: ShareData = {
-          title: title.trim(),
-          text: caption,
-          url: shareUrl,
-        };
-        if (imageUrl) {
-          const response = await fetch(normalizedImageUrl(imageUrl));
-          if (response.ok) {
-            const blob = await response.blob();
-            const extension = blob.type.split("/")[1] || "jpg";
-            const file = new File([blob], `${title.toLowerCase().replace(/[^a-z0-9]+/g, "-") || "iron-transformation-project"}.${extension}`, {
-              type: blob.type || "image/jpeg",
-            });
-            if (navigator.canShare?.({ files: [file] })) shareData.files = [file];
-          }
-        }
-        await navigator.share(shareData);
-        setStatus("Shared from your phone");
-        return;
-      } catch (error) {
-        if (error instanceof DOMException && error.name === "AbortError") return;
-        // Some Android share targets reject file + URL together. Retry with
-        // the caption and link before falling back to Facebook's web dialog.
-        try {
-          await navigator.share({ title: title.trim(), text: caption, url: shareUrl });
-          setStatus("Shared from your phone");
-          return;
-        } catch (retryError) {
-          if (retryError instanceof DOMException && retryError.name === "AbortError") return;
-        }
-      }
+    // On iOS, assigning the URL is more reliable than window.open: Safari
+    // hands the Facebook sharer directly to the installed Facebook app.
+    if (isMobileDevice()) {
+      window.location.assign(facebookUrl.toString());
+      return;
     }
 
-    window.open(
-      `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(shareUrl)}`,
-      "_blank",
-      "noopener,noreferrer,width=640,height=640",
-    );
+    window.open(facebookUrl.toString(), "_blank", "noopener,noreferrer,width=640,height=640");
   };
 
   const shareToInstagram = async () => {
