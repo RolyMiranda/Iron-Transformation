@@ -229,6 +229,13 @@ function replaceRuntimeLink(html: string, tag: string): string {
   return pattern.test(html) ? html.replace(pattern, tag) : html.replace("</head>", `    ${tag}\n  </head>`);
 }
 
+function publicAssetUrl(value: string, canonical?: string | null): string {
+  if (/^https?:\/\//i.test(value)) return value;
+  const origin = canonical ? new URL(canonical).origin : "https://irontransformation.com";
+  if (value.startsWith("objects/")) return `${origin}/api/storage/${value}`;
+  return `${origin}/${value.replace(/^\/+/, "")}`;
+}
+
 async function injectRuntimeSeo(html: string, requestPath: string): Promise<string> {
   const slug = seoSlugForRequest(requestPath);
   try {
@@ -242,6 +249,7 @@ async function injectRuntimeSeo(html: string, requestPath: string): Promise<stri
       metaDescription?: string | null;
       ogTitle?: string | null;
       ogDescription?: string | null;
+      ogImage?: string | null;
       canonical?: string | null;
       robotsDirective?: string | null;
       schemaMarkup?: string | null;
@@ -259,6 +267,12 @@ async function injectRuntimeSeo(html: string, requestPath: string): Promise<stri
     }
     if (metadata.canonical) {
       output = replaceRuntimeLink(output, `<link rel="canonical" href="${escapeHtml(metadata.canonical)}" />`);
+      output = replaceRuntimeMeta(output, 'property=["\']og:url["\']', `<meta property="og:url" content="${escapeHtml(metadata.canonical)}" />`);
+    }
+    if (metadata.ogImage) {
+      const image = publicAssetUrl(metadata.ogImage, metadata.canonical);
+      output = replaceRuntimeMeta(output, 'property=["\']og:image["\']', `<meta property="og:image" content="${escapeHtml(image)}" />`);
+      output = replaceRuntimeMeta(output, 'name=["\']twitter:image["\']', `<meta name="twitter:image" content="${escapeHtml(image)}" />`);
     }
     if (metadata.robotsDirective) {
       output = replaceRuntimeMeta(output, 'name=["\']robots["\']', `<meta name="robots" content="${escapeHtml(metadata.robotsDirective)}" />`);
@@ -271,6 +285,19 @@ async function injectRuntimeSeo(html: string, requestPath: string): Promise<stri
     return output;
   } catch {
     return html;
+  }
+}
+
+async function dynamicPrerenderRoutes(): Promise<string[]> {
+  try {
+    const portfolioResponse = await fetch(`${apiOrigin}/data/portfolio`, {
+      signal: AbortSignal.timeout(2_000),
+    });
+    const portfolio = portfolioResponse.ok ? await portfolioResponse.json() as Array<{ slug?: string | null }> : [];
+    return portfolio.flatMap((project) => project.slug ? [`/portfolio/${project.slug}`] : []);
+  } catch {
+    // Static routes still build when the local API has not started yet.
+    return [];
   }
 }
 
@@ -294,8 +321,9 @@ function seoHtmlPlugin() {
       if (command !== "build") return;
 
       const builtIndex = await fs.readFile(path.resolve(outDir, "index.html"), "utf8");
+      const routes = [...new Set([...PRERENDER_ROUTES, ...await dynamicPrerenderRoutes()])];
       await Promise.all(
-        PRERENDER_ROUTES.filter((route) => route !== "/").map(async (route) => {
+        routes.filter((route) => route !== "/").map(async (route) => {
           const routeName = route.replace(/^\/+/, "");
           const routeHtml = await injectRuntimeSeo(renderSeoHtml(builtIndex, route, basePath), route);
           const routeDir = path.resolve(outDir, routeName);
