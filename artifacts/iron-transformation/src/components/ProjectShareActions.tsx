@@ -117,6 +117,7 @@ export default function ProjectShareActions({
   overlay = false,
 }: ProjectShareActionsProps) {
   const [status, setStatus] = useState("");
+  const [mobileFacebookUrl, setMobileFacebookUrl] = useState<string | null>(null);
   const [socialDefaults, setSocialDefaults] = useState<SocialDefaults>(FALLBACK_SOCIAL_DEFAULTS);
   useEffect(() => {
     let active = true;
@@ -187,10 +188,10 @@ export default function ProjectShareActions({
     // hands the Facebook sharer directly to the installed Facebook app.
     if (isMobileDevice()) {
       // Facebook's native composer currently ignores `quote` on mobile. Copy
-      // the complete caption first so the user can paste it into the composer
-      // instead of arriving with only the isolated hashtag parameter.
+      // the complete caption first, then let the user explicitly open the app.
+      // iOS can switch apps before an awaited clipboard write is complete.
       await copyCaption();
-      window.location.assign(facebookUrl.toString());
+      setMobileFacebookUrl(facebookUrl.toString());
       return;
     }
 
@@ -224,15 +225,18 @@ export default function ProjectShareActions({
 
   if (compact) {
     return (
-      <div className="flex items-center gap-1">
-        <button type="button" onClick={shareToFacebook} className="p-2 text-muted-foreground transition-colors hover:text-primary" title="Compartir en Facebook" aria-label={`Compartir ${title} en Facebook`}>
-          <Facebook className="h-4 w-4" />
-        </button>
-        <button type="button" onClick={shareToInstagram} className="p-2 text-muted-foreground transition-colors hover:text-primary" title="Compartir en Instagram" aria-label={`Compartir ${title} en Instagram`}>
-          <Instagram className="h-4 w-4" />
-        </button>
-        {status && <span className="sr-only" role="status">{status}</span>}
-      </div>
+      <>
+        <div className="flex items-center gap-1">
+          <button type="button" onClick={shareToFacebook} className="p-2 text-muted-foreground transition-colors hover:text-primary" title="Compartir en Facebook" aria-label={`Compartir ${title} en Facebook`}>
+            <Facebook className="h-4 w-4" />
+          </button>
+          <button type="button" onClick={shareToInstagram} className="p-2 text-muted-foreground transition-colors hover:text-primary" title="Compartir en Instagram" aria-label={`Compartir ${title} en Instagram`}>
+            <Instagram className="h-4 w-4" />
+          </button>
+          {status && <span className="sr-only" role="status">{status}</span>}
+        </div>
+        {mobileFacebookUrl && <MobileFacebookPrompt caption={caption} onCopy={copyCaption} onOpen={() => window.location.assign(mobileFacebookUrl)} />}
+      </>
     );
   }
 
@@ -264,6 +268,37 @@ export default function ProjectShareActions({
           {status && <p className="mt-3 text-xs text-muted-foreground" role="status">{status}</p>}
         </div>
       </div>
+      {mobileFacebookUrl && <MobileFacebookPrompt caption={caption} onCopy={copyCaption} onOpen={() => window.location.assign(mobileFacebookUrl)} />}
     </section>
+  );
+}
+
+function MobileFacebookPrompt({
+  caption,
+  onCopy,
+  onOpen,
+}: {
+  caption: string;
+  onCopy: () => Promise<void>;
+  onOpen: () => void;
+}) {
+  return (
+    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/70 p-4" role="dialog" aria-modal="true" aria-labelledby="mobile-facebook-caption-title">
+      <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto border border-border bg-card p-6 shadow-2xl">
+        <h3 id="mobile-facebook-caption-title" className="text-sm font-bold uppercase tracking-widest">Caption listo para Facebook</h3>
+        <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
+          iPhone no permite que Facebook rellene este texto automáticamente. El caption ya se copió; en Facebook toca el campo de texto y selecciona <strong>Pegar</strong>.
+        </p>
+        <pre className="mt-4 max-h-48 overflow-y-auto whitespace-pre-wrap border border-border bg-background p-3 text-sm font-sans leading-relaxed">{caption}</pre>
+        <div className="mt-5 flex flex-wrap justify-end gap-2">
+          <button type="button" onClick={() => void onCopy()} className="border border-border px-4 py-2 text-[10px] font-bold uppercase tracking-widest hover:border-primary hover:text-primary">
+            Copiar caption
+          </button>
+          <button type="button" onClick={onOpen} className="bg-primary px-4 py-2 text-[10px] font-bold uppercase tracking-widest text-primary-foreground hover:bg-primary/90">
+            Abrir Facebook
+          </button>
+        </div>
+      </div>
+    </div>
   );
 }
