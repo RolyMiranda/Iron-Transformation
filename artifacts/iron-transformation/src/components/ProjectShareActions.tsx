@@ -40,6 +40,18 @@ function getPublicShareUrl(candidate?: string) {
   }
 }
 
+function normalizedImageUrl(imageUrl: string) {
+  if (/^(?:https?:|data:|blob:)/i.test(imageUrl)) return imageUrl;
+  if (imageUrl.startsWith("objects/")) return `/api/storage/${imageUrl}`;
+  if (imageUrl.startsWith("images/")) return `/${imageUrl}`;
+  return imageUrl;
+}
+
+function isMobileDevice() {
+  return typeof navigator !== "undefined"
+    && (navigator.maxTouchPoints > 0 || /Android|iPhone|iPad|iPod/i.test(navigator.userAgent));
+}
+
 export default function ProjectShareActions({
   title,
   description,
@@ -69,12 +81,7 @@ export default function ProjectShareActions({
       return;
     }
     try {
-      const normalizedImageUrl = imageUrl.startsWith("objects/")
-        ? `/api/storage/${imageUrl}`
-        : imageUrl.startsWith("images/")
-          ? `/${imageUrl}`
-          : imageUrl;
-      const response = await fetch(normalizedImageUrl);
+      const response = await fetch(normalizedImageUrl(imageUrl));
       if (!response.ok) throw new Error("Image unavailable");
       const blob = await response.blob();
       const objectUrl = URL.createObjectURL(blob);
@@ -91,8 +98,41 @@ export default function ProjectShareActions({
     }
   };
 
-  const shareToFacebook = () => {
+  const shareToFacebook = async () => {
     trackEvent("social_facebook_click", { project: title, placement: compact ? "admin_portfolio" : "project_detail" });
+
+    // On phones, the Facebook web sharer opens the Facebook app without
+    // carrying arbitrary caption text or an uploaded image. Use the native
+    // share sheet so Facebook receives the actual title, description, URL,
+    // and (when supported) the project image.
+    if (isMobileDevice() && typeof navigator.share === "function") {
+      try {
+        const shareData: ShareData = {
+          title: title.trim(),
+          text: caption,
+          url: shareUrl,
+        };
+        if (imageUrl) {
+          const response = await fetch(normalizedImageUrl(imageUrl));
+          if (response.ok) {
+            const blob = await response.blob();
+            const extension = blob.type.split("/")[1] || "jpg";
+            const file = new File([blob], `${title.toLowerCase().replace(/[^a-z0-9]+/g, "-") || "iron-transformation-project"}.${extension}`, {
+              type: blob.type || "image/jpeg",
+            });
+            if (navigator.canShare?.({ files: [file] })) shareData.files = [file];
+          }
+        }
+        await navigator.share(shareData);
+        setStatus("Shared from your phone");
+        return;
+      } catch (error) {
+        if (error instanceof DOMException && error.name === "AbortError") return;
+        // Continue to the web sharer if the native share target rejects the
+        // file or the browser does not allow this payload.
+      }
+    }
+
     window.open(
       `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(shareUrl)}`,
       "_blank",
@@ -106,12 +146,7 @@ export default function ProjectShareActions({
       try {
         const shareData: ShareData = { title, text: description?.trim() || title, url: shareUrl };
         if (imageUrl) {
-          const normalizedImageUrl = imageUrl.startsWith("objects/")
-            ? `/api/storage/${imageUrl}`
-            : imageUrl.startsWith("images/")
-              ? `/${imageUrl}`
-              : imageUrl;
-          const response = await fetch(normalizedImageUrl);
+          const response = await fetch(normalizedImageUrl(imageUrl));
           if (response.ok) {
             const file = new File([await response.blob()], "iron-transformation-project.jpg", { type: "image/jpeg" });
             if (!navigator.canShare || navigator.canShare({ files: [file] })) shareData.files = [file];
