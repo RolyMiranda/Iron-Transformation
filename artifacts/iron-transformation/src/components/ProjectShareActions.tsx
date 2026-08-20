@@ -2,6 +2,8 @@ import { useState } from "react";
 import { Check, Copy, Download, Facebook, Instagram, Share2 } from "lucide-react";
 import { trackEvent } from "@/lib/analytics";
 
+const PUBLIC_SITE_URL = "https://irontransformation.com";
+
 interface ProjectShareActionsProps {
   title: string;
   description?: string | null;
@@ -15,6 +17,23 @@ function projectCaption(title: string, description: string | null | undefined, u
   return [title.trim(), description?.trim(), url].filter(Boolean).join("\n\n");
 }
 
+function getPublicShareUrl(candidate?: string) {
+  const currentPath = typeof window !== "undefined"
+    ? `${window.location.pathname}${window.location.search}`
+    : "/";
+  if (!candidate) return `${PUBLIC_SITE_URL}${currentPath}`;
+  try {
+    const parsed = new URL(candidate, PUBLIC_SITE_URL);
+    const candidatePath = `${parsed.pathname}${parsed.search}`;
+    const fallback = `${PUBLIC_SITE_URL}${candidatePath || currentPath}`;
+    const isLocalPreview = ["localhost", "127.0.0.1"].includes(parsed.hostname)
+      || parsed.hostname.endsWith(".replit.dev");
+    return isLocalPreview ? fallback : parsed.toString();
+  } catch {
+    return `${PUBLIC_SITE_URL}${currentPath}`;
+  }
+}
+
 export default function ProjectShareActions({
   title,
   description,
@@ -24,7 +43,9 @@ export default function ProjectShareActions({
   overlay = false,
 }: ProjectShareActionsProps) {
   const [status, setStatus] = useState("");
-  const shareUrl = url || (typeof window !== "undefined" ? window.location.href : "");
+  // Facebook's crawler cannot access a workspace preview URL. Always share
+  // the public canonical URL when an admin clicks from the preview.
+  const shareUrl = getPublicShareUrl(url);
   const caption = projectCaption(title, description, shareUrl);
 
   const copyCaption = async () => {

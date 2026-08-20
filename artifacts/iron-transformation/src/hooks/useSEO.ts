@@ -15,6 +15,13 @@ interface SEOOptions {
  * Restores the default on unmount so navigating back to home is clean.
  */
 export function useSEO({ title, description, canonical, image, noindex = false, seoSlug }: SEOOptions) {
+  const publicSiteUrl = "https://irontransformation.com";
+  const absoluteAssetUrl = (value: string) => {
+    if (/^(?:https?:|data:)/i.test(value)) return value;
+    if (value.startsWith("objects/")) return `${publicSiteUrl}/api/storage/${value}`;
+    if (value.startsWith("images/")) return `${publicSiteUrl}/${value}`;
+    return `${publicSiteUrl}/${value.replace(/^\/+/, "")}`;
+  };
   const defaultTitle =
     "Iron Transformation | Custom Iron Railings, Gates & Doors – Clearwater, FL";
   const defaultDesc =
@@ -89,9 +96,7 @@ export function useSEO({ title, description, canonical, image, noindex = false, 
         ogImage.setAttribute("property", "og:image");
         document.head.appendChild(ogImage);
       }
-      ogImage.content = image.startsWith("http") || image.startsWith("data:")
-        ? image
-        : `${import.meta.env.BASE_URL.replace(/\/$/, "")}/${image.replace(/^\//, "")}`;
+      ogImage.content = absoluteAssetUrl(image);
     }
 
     // Canonical
