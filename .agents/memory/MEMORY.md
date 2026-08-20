@@ -51,3 +51,4 @@
 - [Campañas manuales de reseñas](manual-review-campaigns.md) — los contactos manuales usan consentimiento explícito, 24 h + tres recordatorios de 72 h y el mismo token rastreable.
 - [Notificaciones administrativas](admin-notifications-and-email-opens.md) — actividad persistente y deduplicable; aperturas solo para campañas de marketing con token firmado.
 - [Captcha local](local-captcha.md) — la protección anti-bot debe vivir en la API y no depender de proveedores externos.
+- [Compartir proyectos](social-project-sharing.md) — Facebook comparte la URL y Open Graph; Instagram requiere Web Share o respaldo de copiar caption y descargar imagen.
