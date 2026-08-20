@@ -1,0 +1,137 @@
+import { useState } from "react";
+import { Check, Copy, Download, Facebook, Instagram, Share2 } from "lucide-react";
+import { trackEvent } from "@/lib/analytics";
+
+interface ProjectShareActionsProps {
+  title: string;
+  description?: string | null;
+  imageUrl?: string | null;
+  url?: string;
+  compact?: boolean;
+}
+
+function projectCaption(title: string, description: string | null | undefined, url: string) {
+  return [title.trim(), description?.trim(), url].filter(Boolean).join("\n\n");
+}
+
+export default function ProjectShareActions({
+  title,
+  description,
+  imageUrl,
+  url,
+  compact = false,
+}: ProjectShareActionsProps) {
+  const [status, setStatus] = useState("");
+  const shareUrl = url || (typeof window !== "undefined" ? window.location.href : "");
+  const caption = projectCaption(title, description, shareUrl);
+
+  const copyCaption = async () => {
+    try {
+      await navigator.clipboard.writeText(caption);
+      setStatus("Caption copied");
+    } catch {
+      setStatus("Copy was not available");
+    }
+  };
+
+  const downloadImage = async () => {
+    if (!imageUrl) {
+      setStatus("This project has no image yet");
+      return;
+    }
+    try {
+      const response = await fetch(imageUrl);
+      if (!response.ok) throw new Error("Image unavailable");
+      const blob = await response.blob();
+      const objectUrl = URL.createObjectURL(blob);
+      const anchor = document.createElement("a");
+      anchor.href = objectUrl;
+      anchor.download = `${title.toLowerCase().replace(/[^a-z0-9]+/g, "-") || "iron-transformation-project"}.jpg`;
+      document.body.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
+      URL.revokeObjectURL(objectUrl);
+      setStatus("Image downloaded");
+    } catch {
+      setStatus("Image download was not available");
+    }
+  };
+
+  const shareToFacebook = () => {
+    trackEvent("social_facebook_click", { project: title, placement: compact ? "admin_portfolio" : "project_detail" });
+    window.open(
+      `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(shareUrl)}`,
+      "_blank",
+      "noopener,noreferrer,width=640,height=640",
+    );
+  };
+
+  const shareToInstagram = async () => {
+    trackEvent("social_instagram_click", { project: title, placement: compact ? "admin_portfolio" : "project_detail" });
+    if (typeof navigator.share === "function") {
+      try {
+        const shareData: ShareData = { title, text: description?.trim() || title, url: shareUrl };
+        if (imageUrl) {
+          const response = await fetch(imageUrl);
+          if (response.ok) {
+            const file = new File([await response.blob()], "iron-transformation-project.jpg", { type: "image/jpeg" });
+            if (!navigator.canShare || navigator.canShare({ files: [file] })) shareData.files = [file];
+          }
+        }
+        await navigator.share(shareData);
+        setStatus("Shared from your device");
+        return;
+      } catch (error) {
+        if (error instanceof DOMException && error.name === "AbortError") return;
+      }
+    }
+    await copyCaption();
+    window.open("https://www.instagram.com/", "_blank", "noopener,noreferrer");
+    setStatus("Caption copied — attach the downloaded image on Instagram");
+  };
+
+  if (compact) {
+    return (
+      <div className="flex items-center gap-1">
+        <button type="button" onClick={shareToFacebook} className="p-2 text-muted-foreground transition-colors hover:text-primary" title="Compartir en Facebook" aria-label={`Compartir ${title} en Facebook`}>
+          <Facebook className="h-4 w-4" />
+        </button>
+        <button type="button" onClick={shareToInstagram} className="p-2 text-muted-foreground transition-colors hover:text-primary" title="Compartir en Instagram" aria-label={`Compartir ${title} en Instagram`}>
+          <Instagram className="h-4 w-4" />
+        </button>
+        {status && <span className="sr-only" role="status">{status}</span>}
+      </div>
+    );
+  }
+
+  return (
+    <section className="border border-border bg-card p-6" aria-label="Share this project">
+      <div className="flex items-start gap-3">
+        <Share2 className="mt-0.5 h-5 w-5 shrink-0 text-primary" />
+        <div className="min-w-0">
+          <h2 className="text-sm font-bold uppercase tracking-widest">Share this project</h2>
+          <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+            Share the project image with its title and description on your social channels.
+          </p>
+          <div className="mt-4 flex flex-wrap gap-2">
+            <button type="button" onClick={shareToFacebook} className="inline-flex items-center gap-2 border border-border px-3 py-2 text-[10px] font-bold uppercase tracking-widest transition-colors hover:border-primary hover:text-primary">
+              <Facebook className="h-3.5 w-3.5" /> Facebook
+            </button>
+            <button type="button" onClick={shareToInstagram} className="inline-flex items-center gap-2 border border-border px-3 py-2 text-[10px] font-bold uppercase tracking-widest transition-colors hover:border-primary hover:text-primary">
+              <Instagram className="h-3.5 w-3.5" /> Instagram
+            </button>
+            <button type="button" onClick={copyCaption} className="inline-flex items-center gap-2 border border-border px-3 py-2 text-[10px] font-bold uppercase tracking-widest transition-colors hover:border-primary hover:text-primary">
+              {status === "Caption copied" ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />} Copy caption
+            </button>
+            {imageUrl && (
+              <button type="button" onClick={downloadImage} className="inline-flex items-center gap-2 border border-border px-3 py-2 text-[10px] font-bold uppercase tracking-widest transition-colors hover:border-primary hover:text-primary">
+                <Download className="h-3.5 w-3.5" /> Download image
+              </button>
+            )}
+          </div>
+          {status && <p className="mt-3 text-xs text-muted-foreground" role="status">{status}</p>}
+        </div>
+      </div>
+    </section>
+  );
+}

@@ -7,6 +7,7 @@ import { useSEO } from "@/hooks/useSEO";
 import { trackEvent } from "@/lib/analytics";
 import { ImagePreview } from "@/components/ImagePreview";
 import { localizedText } from "@/lib/localizedText";
+import ProjectShareActions from "@/components/ProjectShareActions";
 
 export default function ProjectDetail() {
   const { slug } = useParams<{ slug: string }>();
@@ -29,6 +30,7 @@ export default function ProjectDetail() {
   useSEO({
     title: project?.mapSeoTitle ?? (project ? `${project.title} – ${project.type}${displayCity ? ` in ${displayCity}` : " in Florida"}` : "Ironwork Case Study"),
     description: project?.mapSeoDescription ?? localizedDescription ?? `See the before and after transformation for ${project?.title ?? "this custom ironwork project"} in ${displayCity ?? "Florida"}.`,
+    image: project?.afterImages?.[0],
     seoSlug: project?.slug ? `portfolio/${project.slug}` : slug ? `portfolio/${slug}` : undefined,
   });
 
@@ -135,6 +137,13 @@ export default function ProjectDetail() {
               <Award className="h-4 w-4" /> Featured project
             </div>
           )}
+          <div className="mt-8 max-w-2xl">
+            <ProjectShareActions
+              title={project.title}
+              description={project.mapSeoDescription ?? localizedDescription}
+              imageUrl={project.afterImages?.[0]}
+            />
+          </div>
         </div>
 
         <div className="mb-20">

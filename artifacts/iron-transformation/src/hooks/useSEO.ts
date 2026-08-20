@@ -4,6 +4,7 @@ interface SEOOptions {
   title?: string;
   description?: string;
   canonical?: string;
+  image?: string;
   noindex?: boolean;
   /** Optional explicit catalog slug. Defaults to the current browser route. */
   seoSlug?: string;
@@ -13,7 +14,7 @@ interface SEOOptions {
  * Sets page-specific <title> and <meta name="description"> on mount.
  * Restores the default on unmount so navigating back to home is clean.
  */
-export function useSEO({ title, description, canonical, noindex = false, seoSlug }: SEOOptions) {
+export function useSEO({ title, description, canonical, image, noindex = false, seoSlug }: SEOOptions) {
   const defaultTitle =
     "Iron Transformation | Custom Iron Railings, Gates & Doors – Clearwater, FL";
   const defaultDesc =
@@ -80,6 +81,18 @@ export function useSEO({ title, description, canonical, noindex = false, seoSlug
       document.head.appendChild(ogUrl);
     }
     ogUrl.content = canonical ?? window.location.href;
+
+    if (image) {
+      let ogImage = document.querySelector<HTMLMetaElement>('meta[property="og:image"]');
+      if (!ogImage) {
+        ogImage = document.createElement("meta");
+        ogImage.setAttribute("property", "og:image");
+        document.head.appendChild(ogImage);
+      }
+      ogImage.content = image.startsWith("http") || image.startsWith("data:")
+        ? image
+        : `${import.meta.env.BASE_URL.replace(/\/$/, "")}/${image.replace(/^\//, "")}`;
+    }
 
     // Canonical
     let link = document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
