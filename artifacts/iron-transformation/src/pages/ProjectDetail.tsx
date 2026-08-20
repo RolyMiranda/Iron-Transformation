@@ -149,7 +149,12 @@ export default function ProjectDetail() {
         <div className="mb-20">
           {project.afterImages?.[0] ? (
             <div className="w-full aspect-[21/9] bg-card border border-border overflow-hidden">
-              <ImagePreview src={project.afterImages[0]} alt={project.title} className="h-full w-full" />
+              <ImagePreview
+                src={project.afterImages[0]}
+                alt={project.title}
+                className="h-full w-full"
+                share={{ title: project.title, description: project.mapSeoDescription ?? localizedDescription }}
+              />
             </div>
           ) : (
             <div className="w-full aspect-[21/9] bg-card border border-border flex items-center justify-center text-muted-foreground">{t("projectDetail.no_image")}</div>
@@ -242,7 +247,12 @@ export default function ProjectDetail() {
                 <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
                   {galleryImages.map(({ src, label }, i) => (
                     <div key={`${src}-${i}`} className="relative aspect-[4/3] overflow-hidden border border-border bg-card">
-                      <ImagePreview src={src} alt={`${project.title} — ${label}`} className="h-full w-full" />
+                      <ImagePreview
+                        src={src}
+                        alt={`${project.title} — ${label}`}
+                        className="h-full w-full"
+                        share={{ title: project.title, description: project.mapSeoDescription ?? localizedDescription }}
+                      />
                       <div className="absolute left-4 top-4 bg-background/90 px-3 py-1 text-xs font-bold uppercase tracking-widest text-foreground">
                         {label}
                       </div>

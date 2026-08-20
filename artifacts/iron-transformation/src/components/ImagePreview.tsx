@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Dialog, DialogContent, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 import { getManagedImageAlt } from "@/lib/imageAlt";
+import ProjectShareActions from "@/components/ProjectShareActions";
 
 interface ImagePreviewProps {
   src: string;
@@ -9,6 +10,10 @@ interface ImagePreviewProps {
   className?: string;
   imageClassName?: string;
   onTriggerClick?: (event: React.MouseEvent<HTMLButtonElement>) => void;
+  share?: {
+    title: string;
+    description?: string | null;
+  };
 }
 
 function normalizeImageSrc(src: string): string {
@@ -25,6 +30,7 @@ export function ImagePreview({
   className,
   imageClassName,
   onTriggerClick,
+  share,
 }: ImagePreviewProps) {
   const normalizedSrc = normalizeImageSrc(src);
   const [managedAlt, setManagedAlt] = useState<string | null>(null);
@@ -67,6 +73,14 @@ export function ImagePreview({
         <div className="flex max-h-[85vh] items-center justify-center overflow-hidden">
           <img src={normalizedSrc} alt={resolvedAlt} width={1600} height={1200} decoding="async" className="max-h-[82vh] w-auto max-w-full object-contain" />
         </div>
+        {share && (
+          <ProjectShareActions
+            title={share.title}
+            description={share.description}
+            imageUrl={src}
+            overlay
+          />
+        )}
       </DialogContent>
     </Dialog>
   );

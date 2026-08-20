@@ -8,6 +8,7 @@ interface ProjectShareActionsProps {
   imageUrl?: string | null;
   url?: string;
   compact?: boolean;
+  overlay?: boolean;
 }
 
 function projectCaption(title: string, description: string | null | undefined, url: string) {
@@ -20,6 +21,7 @@ export default function ProjectShareActions({
   imageUrl,
   url,
   compact = false,
+  overlay = false,
 }: ProjectShareActionsProps) {
   const [status, setStatus] = useState("");
   const shareUrl = url || (typeof window !== "undefined" ? window.location.href : "");
@@ -40,7 +42,12 @@ export default function ProjectShareActions({
       return;
     }
     try {
-      const response = await fetch(imageUrl);
+      const normalizedImageUrl = imageUrl.startsWith("objects/")
+        ? `/api/storage/${imageUrl}`
+        : imageUrl.startsWith("images/")
+          ? `/${imageUrl}`
+          : imageUrl;
+      const response = await fetch(normalizedImageUrl);
       if (!response.ok) throw new Error("Image unavailable");
       const blob = await response.blob();
       const objectUrl = URL.createObjectURL(blob);
@@ -72,7 +79,12 @@ export default function ProjectShareActions({
       try {
         const shareData: ShareData = { title, text: description?.trim() || title, url: shareUrl };
         if (imageUrl) {
-          const response = await fetch(imageUrl);
+          const normalizedImageUrl = imageUrl.startsWith("objects/")
+            ? `/api/storage/${imageUrl}`
+            : imageUrl.startsWith("images/")
+              ? `/${imageUrl}`
+              : imageUrl;
+          const response = await fetch(normalizedImageUrl);
           if (response.ok) {
             const file = new File([await response.blob()], "iron-transformation-project.jpg", { type: "image/jpeg" });
             if (!navigator.canShare || navigator.canShare({ files: [file] })) shareData.files = [file];
@@ -105,26 +117,26 @@ export default function ProjectShareActions({
   }
 
   return (
-    <section className="border border-border bg-card p-6" aria-label="Share this project">
+    <section className={overlay ? "border border-white/20 bg-black/70 p-3 text-white backdrop-blur-sm" : "border border-border bg-card p-6"} aria-label="Share this project">
       <div className="flex items-start gap-3">
-        <Share2 className="mt-0.5 h-5 w-5 shrink-0 text-primary" />
+        <Share2 className={`mt-0.5 h-5 w-5 shrink-0 ${overlay ? "text-[#e5a05e]" : "text-primary"}`} />
         <div className="min-w-0">
-          <h2 className="text-sm font-bold uppercase tracking-widest">Share this project</h2>
-          <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+          <h2 className="text-sm font-bold uppercase tracking-widest">{overlay ? "Share this image" : "Share this project"}</h2>
+          <p className={`mt-2 text-sm leading-relaxed ${overlay ? "text-white/70" : "text-muted-foreground"}`}>
             Share the project image with its title and description on your social channels.
           </p>
           <div className="mt-4 flex flex-wrap gap-2">
-            <button type="button" onClick={shareToFacebook} className="inline-flex items-center gap-2 border border-border px-3 py-2 text-[10px] font-bold uppercase tracking-widest transition-colors hover:border-primary hover:text-primary">
+            <button type="button" onClick={shareToFacebook} className={`inline-flex items-center gap-2 border px-3 py-2 text-[10px] font-bold uppercase tracking-widest transition-colors ${overlay ? "border-white/30 text-white hover:border-[#e5a05e] hover:text-[#e5a05e]" : "border-border hover:border-primary hover:text-primary"}`}>
               <Facebook className="h-3.5 w-3.5" /> Facebook
             </button>
-            <button type="button" onClick={shareToInstagram} className="inline-flex items-center gap-2 border border-border px-3 py-2 text-[10px] font-bold uppercase tracking-widest transition-colors hover:border-primary hover:text-primary">
+            <button type="button" onClick={shareToInstagram} className={`inline-flex items-center gap-2 border px-3 py-2 text-[10px] font-bold uppercase tracking-widest transition-colors ${overlay ? "border-white/30 text-white hover:border-[#e5a05e] hover:text-[#e5a05e]" : "border-border hover:border-primary hover:text-primary"}`}>
               <Instagram className="h-3.5 w-3.5" /> Instagram
             </button>
-            <button type="button" onClick={copyCaption} className="inline-flex items-center gap-2 border border-border px-3 py-2 text-[10px] font-bold uppercase tracking-widest transition-colors hover:border-primary hover:text-primary">
+            <button type="button" onClick={copyCaption} className={`inline-flex items-center gap-2 border px-3 py-2 text-[10px] font-bold uppercase tracking-widest transition-colors ${overlay ? "border-white/30 text-white hover:border-[#e5a05e] hover:text-[#e5a05e]" : "border-border hover:border-primary hover:text-primary"}`}>
               {status === "Caption copied" ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />} Copy caption
             </button>
             {imageUrl && (
-              <button type="button" onClick={downloadImage} className="inline-flex items-center gap-2 border border-border px-3 py-2 text-[10px] font-bold uppercase tracking-widest transition-colors hover:border-primary hover:text-primary">
+              <button type="button" onClick={downloadImage} className={`inline-flex items-center gap-2 border px-3 py-2 text-[10px] font-bold uppercase tracking-widest transition-colors ${overlay ? "border-white/30 text-white hover:border-[#e5a05e] hover:text-[#e5a05e]" : "border-border hover:border-primary hover:text-primary"}`}>
                 <Download className="h-3.5 w-3.5" /> Download image
               </button>
             )}
