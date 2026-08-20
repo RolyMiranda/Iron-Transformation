@@ -184,19 +184,21 @@ export default function ProjectShareActions({
     facebookUrl.searchParams.set("u", shareUrl);
     facebookUrl.searchParams.set("quote", facebookQuote);
 
-    // On iOS, assigning the URL is more reliable than window.open: Safari
-    // hands the Facebook sharer directly to the installed Facebook app.
+    // Facebook may ignore `quote` in both its native mobile composer and some
+    // desktop composer variants. Always show the exact caption first, then let
+    // the user copy it and explicitly open Facebook.
+    if (!isMobileDevice() && hashtags) facebookUrl.searchParams.set("hashtag", hashtags.split(" ")[0]);
+    await copyCaption();
+    setMobileFacebookUrl(facebookUrl.toString());
+  };
+
+  const openFacebook = () => {
+    if (!mobileFacebookUrl) return;
     if (isMobileDevice()) {
-      // Facebook's native composer currently ignores `quote` on mobile. Copy
-      // the complete caption first, then let the user explicitly open the app.
-      // iOS can switch apps before an awaited clipboard write is complete.
-      await copyCaption();
-      setMobileFacebookUrl(facebookUrl.toString());
+      window.location.assign(mobileFacebookUrl);
       return;
     }
-
-    if (hashtags) facebookUrl.searchParams.set("hashtag", hashtags.split(" ")[0]);
-    window.open(facebookUrl.toString(), "_blank", "noopener,noreferrer,width=640,height=640");
+    window.open(mobileFacebookUrl, "_blank", "noopener,noreferrer,width=640,height=640");
   };
 
   const shareToInstagram = async () => {
@@ -235,7 +237,7 @@ export default function ProjectShareActions({
           </button>
           {status && <span className="sr-only" role="status">{status}</span>}
         </div>
-        {mobileFacebookUrl && <MobileFacebookPrompt caption={caption} onCopy={copyCaption} onOpen={() => window.location.assign(mobileFacebookUrl)} />}
+        {mobileFacebookUrl && <MobileFacebookPrompt caption={caption} onCopy={copyCaption} onOpen={openFacebook} />}
       </>
     );
   }
@@ -268,7 +270,7 @@ export default function ProjectShareActions({
           {status && <p className="mt-3 text-xs text-muted-foreground" role="status">{status}</p>}
         </div>
       </div>
-      {mobileFacebookUrl && <MobileFacebookPrompt caption={caption} onCopy={copyCaption} onOpen={() => window.location.assign(mobileFacebookUrl)} />}
+      {mobileFacebookUrl && <MobileFacebookPrompt caption={caption} onCopy={copyCaption} onOpen={openFacebook} />}
     </section>
   );
 }
