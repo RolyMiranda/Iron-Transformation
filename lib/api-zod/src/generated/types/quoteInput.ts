@@ -24,4 +24,5 @@ export interface QuoteInput {
   smsConsent?: boolean;
   pageSource?: string;
   imageUrls?: string[];
+  captchaToken?: string;
 }

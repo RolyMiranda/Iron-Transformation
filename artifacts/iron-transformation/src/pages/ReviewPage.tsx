@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useParams, useLocation } from "wouter";
 import { Star, ArrowRight, Loader2, CheckCircle2, ExternalLink, MessageSquare } from "lucide-react";
 import { useSEO } from "@/hooks/useSEO";
+import { TurnstileWidget } from "@/components/TurnstileWidget";
 
 const BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
 
@@ -18,6 +19,7 @@ export default function ReviewPage() {
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [submitError, setSubmitError] = useState("");
+  const [captchaToken, setCaptchaToken] = useState("");
 
   useEffect(() => {
     if (!token) return;
@@ -92,7 +94,7 @@ export default function ReviewPage() {
       const response = await fetch(`${BASE}/api/review-requests/token/${token}/submit`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ rating, reviewText: reviewText.trim() }),
+         body: JSON.stringify({ rating, reviewText: reviewText.trim(), captchaToken }),
       });
       const payload = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(payload.error || "Unable to submit review");
@@ -225,6 +227,7 @@ export default function ReviewPage() {
                 placeholder="Share anything you would like our team to know…"
                 className="w-full bg-background border border-border p-4 text-sm outline-none focus:border-primary resize-y"
               />
+            <TurnstileWidget onTokenChange={setCaptchaToken} label="Security check" />
               {submitError && <p className="text-sm text-destructive">{submitError}</p>}
               <button
                 type="submit"

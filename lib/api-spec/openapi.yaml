@@ -949,6 +949,8 @@ components:
           type: ["string", "null"]
         contactPreference:
           type: string
+        smsConsent:
+          type: boolean
         pageSource:
           type: ["string", "null"]
         imageUrls:
@@ -1000,12 +1002,16 @@ components:
           type: string
         contactPreference:
           type: string
+        smsConsent:
+          type: boolean
         pageSource:
           type: string
         imageUrls:
           type: array
           items:
             type: string
+        captchaToken:
+          type: string
       required: [customerName, customerEmail, projectType, style, material, finish]
 
     QuoteUpdate:

@@ -19,8 +19,17 @@ import {
 import { reviewSettingsTable } from "@workspace/db";
 import { sendQuoteNotificationEmail } from "../lib/emailMarketing";
 import { notifyAdmin } from "../lib/adminNotifications";
+import rateLimit from "express-rate-limit";
+import { captchaErrorStatus, verifyTurnstile } from "../lib/turnstile";
 
 const router: IRouter = Router();
+const publicQuoteLimiter = rateLimit({
+  windowMs: 10 * 60 * 1000,
+  limit: 20,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: "Too many quote requests. Please try again shortly." },
+});
 
 // Price estimation logic
 function estimateQuote(data: { projectType: string; material: string; width?: number; height?: number; sections?: number }) {
@@ -43,21 +52,32 @@ function estimateQuote(data: { projectType: string; material: string; width?: nu
 
 // ── Public: customer submits a quote ──────────────────────────────────────
 
-router.post("/quotes", async (req, res): Promise<void> => {
+router.post("/quotes", publicQuoteLimiter, async (req, res): Promise<void> => {
   const parsed = CreateQuoteBody.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: parsed.error.message });
     return;
   }
-  const { estimatedMin, estimatedMax } = estimateQuote(parsed.data as any);
+  const captcha = await verifyTurnstile(parsed.data.captchaToken, req);
+  if (!captcha.ok) {
+    res.status(captchaErrorStatus(captcha.code)).json({
+      error: captcha.code === "CAPTCHA_NOT_CONFIGURED"
+        ? "Spam protection is not configured yet."
+        : "Please complete the security check and try again.",
+      code: captcha.code,
+    });
+    return;
+  }
+  const { captchaToken: _captchaToken, ...quoteData } = parsed.data;
+  const { estimatedMin, estimatedMax } = estimateQuote(quoteData as any);
   const [quote] = await db
     .insert(quotesTable)
     .values({
-      ...parsed.data,
-      smsConsent: parsed.data.smsConsent === true,
-      smsConsentAt: parsed.data.smsConsent === true ? new Date() : null,
-      smsConsentSource: parsed.data.smsConsent === true ? "quote-form" : null,
-      smsConsentVersion: parsed.data.smsConsent === true ? "2026-08-17" : null,
+      ...quoteData,
+      smsConsent: quoteData.smsConsent === true,
+      smsConsentAt: quoteData.smsConsent === true ? new Date() : null,
+      smsConsentSource: quoteData.smsConsent === true ? "quote-form" : null,
+      smsConsentVersion: quoteData.smsConsent === true ? "2026-08-17" : null,
       estimatedMin,
       estimatedMax,
     })
@@ -65,14 +85,14 @@ router.post("/quotes", async (req, res): Promise<void> => {
   const [existingCustomer] = await db
     .select()
     .from(customersTable)
-    .where(eq(customersTable.email, parsed.data.customerEmail));
+    .where(eq(customersTable.email, quoteData.customerEmail));
   if (existingCustomer) {
     await db
       .update(customersTable)
       .set({
-        name: parsed.data.customerName,
-        phone: parsed.data.customerPhone ?? existingCustomer.phone,
-        city: parsed.data.city ?? existingCustomer.city,
+        name: quoteData.customerName,
+        phone: quoteData.customerPhone ?? existingCustomer.phone,
+        city: quoteData.city ?? existingCustomer.city,
         isLead: true,
         leadStatus: existingCustomer.leadStatus === "won" ? "won" : "new",
         source: existingCustomer.source ?? "quote-form",
@@ -81,10 +101,10 @@ router.post("/quotes", async (req, res): Promise<void> => {
       .where(eq(customersTable.id, existingCustomer.id));
   } else {
     await db.insert(customersTable).values({
-      name: parsed.data.customerName,
-      email: parsed.data.customerEmail,
-      phone: parsed.data.customerPhone ?? null,
-      city: parsed.data.city ?? null,
+      name: quoteData.customerName,
+      email: quoteData.customerEmail,
+      phone: quoteData.customerPhone ?? null,
+      city: quoteData.city ?? null,
       isLead: true,
       leadStatus: "new",
       source: "quote-form",
@@ -104,17 +124,17 @@ router.post("/quotes", async (req, res): Promise<void> => {
   });
 
   let sms: Awaited<ReturnType<typeof sendSms>> | null = null;
-  if (parsed.data.customerPhone && parsed.data.smsConsent === true && await isTwilioEnabled()) {
-    await setSmsPreference(parsed.data.customerPhone, {
+  if (quoteData.customerPhone && quoteData.smsConsent === true && await isTwilioEnabled()) {
+    await setSmsPreference(quoteData.customerPhone, {
       consentStatus: "subscribed",
       consentSource: "quote-form",
       consentVersion: "2026-08-17",
       allowResubscribe: true,
     });
     sms = await sendSms(
-      parsed.data.customerPhone,
+      quoteData.customerPhone,
       renderSmsTemplate(DEFAULT_QUOTE_SMS, {
-        name: parsed.data.customerName.split(/\s+/)[0],
+        name: quoteData.customerName.split(/\s+/)[0],
       }),
       {
         category: "transactional",

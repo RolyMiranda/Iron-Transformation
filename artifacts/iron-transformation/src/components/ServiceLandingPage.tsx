@@ -22,6 +22,7 @@ import {
 import type { LucideIcon } from "lucide-react";
 import { useSEO } from "@/hooks/useSEO";
 import { trackEvent } from "@/lib/analytics";
+import { TurnstileWidget } from "@/components/TurnstileWidget";
 
 export interface ServiceFeature {
   title: string;
@@ -94,6 +95,7 @@ export interface ServiceQuoteLead {
   projectDetails: string;
   serviceSlug: string;
   source: string;
+  captchaToken: string;
 }
 
 export interface ServiceLandingPageProps {
@@ -217,6 +219,7 @@ export default function ServiceLandingPage({
     noCommitment: isSpanish
       ? "Al enviar este formulario, solicitas una conversación, no un compromiso."
       : "By sending this form, you're asking for a conversation, not a commitment.",
+    securityCheck: isSpanish ? "Verificación de seguridad" : "Security check",
   };
 
   const [openFaq, setOpenFaq] = useState<number | null>(null);
@@ -228,6 +231,7 @@ export default function ServiceLandingPage({
     projectDetails: "",
   });
   const [formStatus, setFormStatus] = useState<"idle" | "sending" | "success" | "error">("idle");
+  const [captchaToken, setCaptchaToken] = useState("");
 
   const heroProject = useMemo(
     () => projects.find((p) => p.featured) ?? projects[0],
@@ -290,6 +294,7 @@ export default function ServiceLandingPage({
       ...formState,
       serviceSlug: config.slug,
       source: sourceSlug,
+      captchaToken,
     };
     try {
       await onSubmit?.(lead);
@@ -1087,6 +1092,7 @@ export default function ServiceLandingPage({
                   onClick={() => {
                     setFormStatus("idle");
                     setFormState({ name: "", email: "", phone: "", city: "", projectDetails: "" });
+                    setCaptchaToken("");
                   }}
                 >
                   {labels.sendAnother}
@@ -1200,6 +1206,7 @@ export default function ServiceLandingPage({
                     </p>
                   )}
 
+                  <TurnstileWidget onTokenChange={setCaptchaToken} label={labels.securityCheck} />
                   <button
                     type="submit"
                     disabled={formStatus === "sending"}

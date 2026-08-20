@@ -26,6 +26,7 @@ import { useSEO } from "@/hooks/useSEO";
 import { useTranslation } from "react-i18next";
 import { useUpload } from "@workspace/object-storage-web";
 import { trackEvent } from "@/lib/analytics";
+import { TurnstileWidget } from "@/components/TurnstileWidget";
 
 const styleModern = "/images/railing-exterior-aluminum.jpg";
 const styleClassic = "/images/railing-classic-01.webp";
@@ -104,6 +105,7 @@ export default function QuoteConfigurator() {
   const [smsStatus, setSmsStatus] = useState<"sent" | "failed" | "not_requested" | null>(null);
   const [showHelp, setShowHelp] = useState(false);
   const [contactValidation, setContactValidation] = useState(false);
+  const [captchaToken, setCaptchaToken] = useState("");
 
   useEffect(() => {
     trackEvent("quote_started", pageSource ? { page_source: pageSource } : undefined);
@@ -238,6 +240,7 @@ export default function QuoteConfigurator() {
           customerName: formData.customerName,
           customerEmail: formData.customerEmail,
           customerPhone: formData.customerPhone,
+           captchaToken,
           smsConsent: formData.smsConsent,
           imageUrls: uploadedPhotos.map((photo) => photo.url),
           pageSource,
@@ -548,7 +551,10 @@ export default function QuoteConfigurator() {
             {step < 3 ? (
               <button type="button" onClick={() => setStep((current) => Math.min(3, current + 1))} disabled={!canAdvance} className="flex items-center gap-3 bg-foreground px-6 py-3.5 text-[10px] font-bold uppercase tracking-[0.17em] text-background transition-colors hover:bg-foreground/90 disabled:cursor-not-allowed disabled:opacity-40">{t("quote.btn_next")} <ArrowRight className="h-4 w-4" /></button>
             ) : (
-              <button type="submit" disabled={createQuote.isPending} className="flex items-center gap-3 bg-primary px-6 py-3.5 text-[10px] font-bold uppercase tracking-[0.17em] text-primary-foreground transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-40">{createQuote.isPending ? t("quote.sending") : t("quote.btn_submit")} <ArrowRight className="h-4 w-4" /></button>
+               <div className="flex flex-col items-end gap-3">
+                 <TurnstileWidget onTokenChange={setCaptchaToken} label={t("captcha.security_check")} />
+                 <button type="submit" disabled={createQuote.isPending} className="flex items-center gap-3 bg-primary px-6 py-3.5 text-[10px] font-bold uppercase tracking-[0.17em] text-primary-foreground transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-40">{createQuote.isPending ? t("quote.sending") : t("quote.btn_submit")} <ArrowRight className="h-4 w-4" /></button>
+               </div>
             )}
           </div>
           {createQuote.isError && <p className="mt-4 text-right text-xs text-destructive">{t("quote.submit_error")}</p>}

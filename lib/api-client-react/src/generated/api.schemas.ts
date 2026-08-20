@@ -186,6 +186,7 @@ export interface Quote {
   /** @nullable */
   notes?: string | null;
   contactPreference: string;
+  smsConsent?: boolean;
   /** @nullable */
   pageSource?: string | null;
   imageUrls: string[];
@@ -212,6 +213,7 @@ export interface QuoteInput {
   smsConsent?: boolean;
   pageSource?: string;
   imageUrls?: string[];
+  captchaToken?: string;
 }
 
 export interface QuoteUpdate {

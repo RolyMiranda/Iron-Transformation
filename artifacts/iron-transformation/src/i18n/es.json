@@ -641,6 +641,9 @@
     "confirmed_next": "Nuestro equipo se comunicará contigo en 1 día hábil para agendar la visita de medición.",
     "confirmed_home": "Volver al Inicio"
   },
+  "captcha": {
+    "security_check": "Verificación de seguridad"
+  },
   "common": {
     "view_details": "Ver Detalles",
     "quote_label": "Cotizar",

@@ -14,6 +14,7 @@ import { useSEO } from "@/hooks/useSEO";
 import { getManagedImageAlts } from "@/lib/imageAlt";
 import { ImagePreview } from "@/components/ImagePreview";
 import { trackEvent } from "@/lib/analytics";
+import { TurnstileWidget } from "@/components/TurnstileWidget";
 
 export default function ProductDetail() {
   const { slug } = useParams<{ slug: string }>();
@@ -32,6 +33,7 @@ export default function ProductDetail() {
   const [qContact, setQContact] = useState<"call" | "email">("call");
   const [qNote, setQNote]     = useState("");
   const [quoteSubmitted, setQuoteSubmitted] = useState(false);
+  const [captchaToken, setCaptchaToken] = useState("");
   const createQuote = useCreateQuote();
 
   useEffect(() => {
@@ -83,6 +85,7 @@ export default function ProductDetail() {
         customerName: qName,
         customerEmail: qEmail,
         customerPhone: qPhone || undefined,
+         captchaToken,
         notes: `Product reference: ${product.name}${qNote ? `\n${qNote}` : ""}\nPreferred contact: ${qContact}`,
         contactPreference: qContact,
       }
@@ -269,7 +272,8 @@ export default function ProductDetail() {
                         </button>
                       ))}
                     </div>
-                    <Button type="submit" disabled={createQuote.isPending}
+                     <TurnstileWidget onTokenChange={setCaptchaToken} label={t("captcha.security_check")} />
+                     <Button type="submit" disabled={createQuote.isPending}
                       className="w-full h-12 rounded-none bg-primary hover:bg-primary/90 text-primary-foreground uppercase tracking-widest font-bold text-sm">
                       {createQuote.isPending
                         ? <span className="flex items-center gap-2"><Loader2 className="w-4 h-4 animate-spin" /> {t("product.submitting")}</span>

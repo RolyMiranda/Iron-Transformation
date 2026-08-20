@@ -387,6 +387,7 @@ export const ListQuotesResponseItem = zod.object({
   "status": zod.string(),
   "notes": zod.string().nullish(),
   "contactPreference": zod.string(),
+  "smsConsent": zod.boolean().optional(),
   "pageSource": zod.string().nullish(),
   "imageUrls": zod.array(zod.string()),
   "chatHistory": zod.array(zod.object({
@@ -418,7 +419,8 @@ export const CreateQuoteBody = zod.object({
   "contactPreference": zod.string().optional(),
   "smsConsent": zod.boolean().optional(),
   "pageSource": zod.string().optional(),
-  "imageUrls": zod.array(zod.string()).optional()
+  "imageUrls": zod.array(zod.string()).optional(),
+  "captchaToken": zod.string().optional()
 })
 
 export const CreateQuoteResponse = zod.object({
@@ -440,6 +442,7 @@ export const CreateQuoteResponse = zod.object({
   "status": zod.string(),
   "notes": zod.string().nullish(),
   "contactPreference": zod.string(),
+  "smsConsent": zod.boolean().optional(),
   "pageSource": zod.string().nullish(),
   "imageUrls": zod.array(zod.string()),
   "chatHistory": zod.array(zod.object({
@@ -481,6 +484,7 @@ export const UpdateQuoteResponse = zod.object({
   "status": zod.string(),
   "notes": zod.string().nullish(),
   "contactPreference": zod.string(),
+  "smsConsent": zod.boolean().optional(),
   "pageSource": zod.string().nullish(),
   "imageUrls": zod.array(zod.string()),
   "chatHistory": zod.array(zod.object({

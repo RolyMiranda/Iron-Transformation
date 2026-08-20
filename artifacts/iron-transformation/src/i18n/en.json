@@ -642,6 +642,9 @@
     "confirmed_next": "Our team will reach out within 1 business day to schedule your site measurement visit.",
     "confirmed_home": "Return Home"
   },
+  "captcha": {
+    "security_check": "Security check"
+  },
   "common": {
     "view_details": "View Details",
     "quote_label": "Quote",

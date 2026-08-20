@@ -2,7 +2,9 @@ import { Router, type IRouter, type Request, type Response } from "express";
 import { and, eq, inArray, or } from "drizzle-orm";
 import { db, ordersTable, reviewRequestsTable, reviewSettingsTable, smsMessagesTable } from "@workspace/db";
 import { randomBytes } from "crypto";
+import rateLimit from "express-rate-limit";
 import { adminAuth } from "../middleware/adminAuth";
+import { captchaErrorStatus, verifyTurnstile } from "../lib/turnstile";
 import {
   DEFAULT_INITIAL_REVIEW_SMS,
   DEFAULT_REMINDER_REVIEW_SMS,
@@ -23,6 +25,13 @@ import {
 } from "../lib/reviewAutomation";
 
 const router: IRouter = Router();
+const publicReviewLimiter = rateLimit({
+  windowMs: 10 * 60 * 1000,
+  limit: 10,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: "Too many review submissions. Please try again shortly." },
+});
 
 function addHours(date: Date, hours: number) {
   return new Date(date.getTime() + hours * 60 * 60 * 1000);
@@ -465,7 +474,7 @@ router.post("/review-requests/token/:token/site-review-click", async (req, res):
  * call this. Validates the token, ensures the request is not already submitted
  * or opted-out, and records the review.
  */
-router.post("/review-requests/token/:token/submit", async (req, res): Promise<void> => {
+router.post("/review-requests/token/:token/submit", publicReviewLimiter, async (req, res): Promise<void> => {
   const raw = Array.isArray(req.params.token) ? req.params.token[0] : req.params.token;
   const [request] = await db
     .select()
@@ -480,7 +489,21 @@ router.post("/review-requests/token/:token/submit", async (req, res): Promise<vo
     res.status(403).json({ error: "This review request has been opted out" });
     return;
   }
-  const { rating, reviewText } = req.body as { rating?: unknown; reviewText?: unknown };
+  const { rating, reviewText, captchaToken } = req.body as {
+    rating?: unknown;
+    reviewText?: unknown;
+    captchaToken?: unknown;
+  };
+  const captcha = await verifyTurnstile(captchaToken, req);
+  if (!captcha.ok) {
+    res.status(captchaErrorStatus(captcha.code)).json({
+      error: captcha.code === "CAPTCHA_NOT_CONFIGURED"
+        ? "Spam protection is not configured yet."
+        : "Please complete the security check and try again.",
+      code: captcha.code,
+    });
+    return;
+  }
   const ratingNum = Number(rating);
   if (!rating || isNaN(ratingNum) || ratingNum < 1 || ratingNum > 5) {
     res.status(400).json({ error: "rating must be an integer between 1 and 5" });

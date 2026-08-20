@@ -35,6 +35,7 @@ export interface Quote {
   /** @nullable */
   notes?: string | null;
   contactPreference: string;
+  smsConsent?: boolean;
   /** @nullable */
   pageSource?: string | null;
   imageUrls: string[];

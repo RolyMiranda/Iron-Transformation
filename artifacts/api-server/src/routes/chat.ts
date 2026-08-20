@@ -10,8 +10,17 @@ import { eq } from "drizzle-orm";
 import { isTwilioEnabled, sendSms } from "../lib/twilioSms";
 import { notifyAdmin } from "../lib/adminNotifications";
 import { createHash } from "node:crypto";
+import rateLimit from "express-rate-limit";
+import { captchaErrorStatus, verifyTurnstile } from "../lib/turnstile";
 
 const router: IRouter = Router();
+const publicLeadLimiter = rateLimit({
+  windowMs: 10 * 60 * 1000,
+  limit: 15,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: "Too many lead requests. Please try again shortly." },
+});
 
 // Admin notification phone — falls back to the studio's published number.
 const ADMIN_PHONE = process.env.ADMIN_PHONE?.trim() || "+18137972316";
@@ -121,7 +130,7 @@ router.post("/chat", async (req, res): Promise<void> => {
 
 // Capture a qualified lead from Laura without requiring the customer to leave
 // the conversation. This creates the same quote record the normal quote form uses.
-router.post("/chat/lead", async (req, res): Promise<void> => {
+router.post("/chat/lead", publicLeadLimiter, async (req, res): Promise<void> => {
   const {
     customerName,
     customerPhone,
@@ -130,7 +139,19 @@ router.post("/chat/lead", async (req, res): Promise<void> => {
     city,
     notes,
     chatHistory,
+    captchaToken,
   } = req.body as Record<string, unknown>;
+
+  const captcha = await verifyTurnstile(captchaToken, req);
+  if (!captcha.ok) {
+    res.status(captchaErrorStatus(captcha.code)).json({
+      error: captcha.code === "CAPTCHA_NOT_CONFIGURED"
+        ? "Spam protection is not configured yet."
+        : "Please complete the security check and try again.",
+      code: captcha.code,
+    });
+    return;
+  }
 
   if (
     typeof customerName !== "string" ||
