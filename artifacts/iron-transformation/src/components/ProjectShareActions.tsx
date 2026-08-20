@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Check, Copy, Download, Facebook, Instagram, Share2 } from "lucide-react";
 import { trackEvent } from "@/lib/analytics";
 
@@ -13,7 +13,33 @@ interface ProjectShareActionsProps {
   overlay?: boolean;
 }
 
-function projectCaption(title: string, description: string | null | undefined, url: string) {
+interface SocialDefaults {
+  autoIncludeUrl: boolean;
+  defaultHashtags: string;
+  defaultCaption: string;
+  defaultCta: string;
+}
+
+const FALLBACK_SOCIAL_DEFAULTS: SocialDefaults = {
+  autoIncludeUrl: true,
+  defaultHashtags: "#IronTransformation #TampaBay #CustomIronwork",
+  defaultCaption: "",
+  defaultCta: "See the full project",
+};
+
+const BASE = import.meta.env.BASE_URL?.replace(/\/$/, "") || "";
+
+function normalizedHashtags(value: string) {
+  return value
+    .split(/[\s,]+/)
+    .map((tag) => tag.trim())
+    .filter(Boolean)
+    .map((tag) => `#${tag.replace(/^#+/, "")}`)
+    .filter((tag, index, tags) => tags.indexOf(tag) === index)
+    .join(" ");
+}
+
+function plainDescription(description: string | null | undefined) {
   let plainDescription = description?.trim();
   try {
     const localized = plainDescription ? JSON.parse(plainDescription) as { en?: unknown; es?: unknown } : null;
@@ -21,12 +47,24 @@ function projectCaption(title: string, description: string | null | undefined, u
   } catch {
     // Descriptions created before bilingual editing are plain text.
   }
-  return [title.trim(), plainDescription, url].filter(Boolean).join("\n\n");
+  return plainDescription || "";
 }
 
-function projectQuote(title: string, description: string | null | undefined) {
-  const fullCaption = projectCaption(title, description, "");
-  return fullCaption.replace(/\n{2,}$/g, "").trim();
+function projectCaption(
+  title: string,
+  description: string | null | undefined,
+  url: string,
+  defaults: SocialDefaults,
+) {
+  const hashtags = normalizedHashtags(defaults.defaultHashtags);
+  return [
+    defaults.defaultCaption.trim(),
+    title.trim(),
+    plainDescription(description),
+    defaults.defaultCta.trim(),
+    hashtags,
+    defaults.autoIncludeUrl ? url : "",
+  ].filter(Boolean).join("\n\n");
 }
 
 function getPublicShareUrl(candidate?: string) {
@@ -79,11 +117,33 @@ export default function ProjectShareActions({
   overlay = false,
 }: ProjectShareActionsProps) {
   const [status, setStatus] = useState("");
+  const [socialDefaults, setSocialDefaults] = useState<SocialDefaults>(FALLBACK_SOCIAL_DEFAULTS);
+  useEffect(() => {
+    let active = true;
+    fetch(`${BASE}/api/social/public`)
+      .then((response) => response.ok ? response.json() : null)
+      .then((settings) => {
+        if (!active || !settings) return;
+        setSocialDefaults({
+          autoIncludeUrl: settings.autoIncludeUrl !== false,
+          defaultHashtags: typeof settings.defaultHashtags === "string" ? settings.defaultHashtags : "",
+          defaultCaption: typeof settings.defaultCaption === "string" ? settings.defaultCaption : "",
+          defaultCta: typeof settings.defaultCta === "string" ? settings.defaultCta : "",
+        });
+      })
+      .catch(() => {
+        // The built-in defaults keep sharing useful if the API is temporarily unavailable.
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
   // Facebook's crawler cannot access a workspace preview URL. Always share
   // the public canonical URL when an admin clicks from the preview.
   const shareUrl = shareUrlForImage(getPublicShareUrl(url), imageUrl);
-  const caption = projectCaption(title, description, shareUrl);
-  const facebookQuote = projectQuote(title, description);
+  const caption = projectCaption(title, description, shareUrl, socialDefaults);
+  const hashtags = normalizedHashtags(socialDefaults.defaultHashtags);
+  const facebookQuote = caption.replace(`\n\n${shareUrl}`, "").trim();
 
   const copyCaption = async () => {
     try {
@@ -122,7 +182,7 @@ export default function ProjectShareActions({
     const facebookUrl = new URL("https://www.facebook.com/sharer/sharer.php");
     facebookUrl.searchParams.set("u", shareUrl);
     facebookUrl.searchParams.set("quote", facebookQuote);
-    facebookUrl.searchParams.set("hashtag", "#IronTransformation");
+    if (hashtags) facebookUrl.searchParams.set("hashtag", hashtags.split(" ")[0]);
 
     // On iOS, assigning the URL is more reliable than window.open: Safari
     // hands the Facebook sharer directly to the installed Facebook app.
@@ -138,7 +198,7 @@ export default function ProjectShareActions({
     trackEvent("social_instagram_click", { project: title, placement: compact ? "admin_portfolio" : "project_detail" });
     if (typeof navigator.share === "function") {
       try {
-        const shareData: ShareData = { title, text: description?.trim() || title, url: shareUrl };
+        const shareData: ShareData = { title, text: caption, url: shareUrl };
         if (imageUrl) {
           const response = await fetch(normalizedImageUrl(imageUrl));
           if (response.ok) {

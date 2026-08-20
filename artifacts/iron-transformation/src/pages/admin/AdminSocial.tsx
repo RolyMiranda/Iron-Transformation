@@ -205,7 +205,7 @@ export default function AdminSocial() {
           <Share2 className="w-5 h-5 text-primary" />
           <div>
             <h2 className="font-bold">Valores predeterminados de publicación</h2>
-            <p className="text-sm text-muted-foreground">Estos valores aparecerán previamente completados al redactar una publicación.</p>
+            <p className="text-sm text-muted-foreground">Se combinan automáticamente con el título, descripción, imagen y enlace propios de cada página o proyecto.</p>
           </div>
         </div>
 
@@ -268,7 +268,7 @@ export default function AdminSocial() {
             rows={2}
             className="w-full bg-background border border-border px-3 py-2 text-sm resize-none focus:outline-none focus:ring-1 focus:ring-primary"
           />
-          <span className="text-xs text-muted-foreground">Separa los hashtags con espacios o comas. El compositor futuro puede añadir sugerencias relevantes.</span>
+          <span className="text-xs text-muted-foreground">Separa los hashtags con espacios o comas. Si omites el signo #, el sistema lo añade automáticamente.</span>
         </label>
 
         <label className="block space-y-2">
