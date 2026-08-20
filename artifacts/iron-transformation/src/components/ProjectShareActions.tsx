@@ -117,7 +117,6 @@ export default function ProjectShareActions({
   overlay = false,
 }: ProjectShareActionsProps) {
   const [status, setStatus] = useState("");
-  const [mobileFacebookUrl, setMobileFacebookUrl] = useState<string | null>(null);
   const [socialDefaults, setSocialDefaults] = useState<SocialDefaults>(FALLBACK_SOCIAL_DEFAULTS);
   useEffect(() => {
     let active = true;
@@ -184,21 +183,14 @@ export default function ProjectShareActions({
     facebookUrl.searchParams.set("u", shareUrl);
     facebookUrl.searchParams.set("quote", facebookQuote);
 
-    // Facebook may ignore `quote` in both its native mobile composer and some
-    // desktop composer variants. Always show the exact caption first, then let
-    // the user copy it and explicitly open Facebook.
-    if (!isMobileDevice() && hashtags) facebookUrl.searchParams.set("hashtag", hashtags.split(" ")[0]);
-    await copyCaption();
-    setMobileFacebookUrl(facebookUrl.toString());
-  };
-
-  const openFacebook = () => {
-    if (!mobileFacebookUrl) return;
+    if (hashtags) facebookUrl.searchParams.set("hashtag", hashtags.split(" ")[0]);
+    // Facebook's native mobile composer may ignore `quote`, but it still
+    // opens the canonical project URL and retains the configured hashtag.
     if (isMobileDevice()) {
-      window.location.assign(mobileFacebookUrl);
+      window.location.assign(facebookUrl.toString());
       return;
     }
-    window.open(mobileFacebookUrl, "_blank", "noopener,noreferrer,width=640,height=640");
+    window.open(facebookUrl.toString(), "_blank", "noopener,noreferrer,width=640,height=640");
   };
 
   const shareToInstagram = async () => {
@@ -237,7 +229,6 @@ export default function ProjectShareActions({
           </button>
           {status && <span className="sr-only" role="status">{status}</span>}
         </div>
-        {mobileFacebookUrl && <MobileFacebookPrompt caption={caption} onCopy={copyCaption} onOpen={openFacebook} />}
       </>
     );
   }
@@ -270,37 +261,6 @@ export default function ProjectShareActions({
           {status && <p className="mt-3 text-xs text-muted-foreground" role="status">{status}</p>}
         </div>
       </div>
-      {mobileFacebookUrl && <MobileFacebookPrompt caption={caption} onCopy={copyCaption} onOpen={openFacebook} />}
     </section>
-  );
-}
-
-function MobileFacebookPrompt({
-  caption,
-  onCopy,
-  onOpen,
-}: {
-  caption: string;
-  onCopy: () => Promise<void>;
-  onOpen: () => void;
-}) {
-  return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/70 p-4" role="dialog" aria-modal="true" aria-labelledby="mobile-facebook-caption-title">
-      <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto border border-border bg-card p-6 shadow-2xl">
-        <h3 id="mobile-facebook-caption-title" className="text-sm font-bold uppercase tracking-widest">Caption listo para Facebook</h3>
-        <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-          iPhone no permite que Facebook rellene este texto automáticamente. El caption ya se copió; en Facebook toca el campo de texto y selecciona <strong>Pegar</strong>.
-        </p>
-        <pre className="mt-4 max-h-48 overflow-y-auto whitespace-pre-wrap border border-border bg-background p-3 text-sm font-sans leading-relaxed">{caption}</pre>
-        <div className="mt-5 flex flex-wrap justify-end gap-2">
-          <button type="button" onClick={() => void onCopy()} className="border border-border px-4 py-2 text-[10px] font-bold uppercase tracking-widest hover:border-primary hover:text-primary">
-            Copiar caption
-          </button>
-          <button type="button" onClick={onOpen} className="bg-primary px-4 py-2 text-[10px] font-bold uppercase tracking-widest text-primary-foreground hover:bg-primary/90">
-            Abrir Facebook
-          </button>
-        </div>
-      </div>
-    </div>
   );
 }
