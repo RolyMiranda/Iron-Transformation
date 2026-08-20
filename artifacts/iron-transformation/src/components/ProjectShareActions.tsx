@@ -128,8 +128,15 @@ export default function ProjectShareActions({
         return;
       } catch (error) {
         if (error instanceof DOMException && error.name === "AbortError") return;
-        // Continue to the web sharer if the native share target rejects the
-        // file or the browser does not allow this payload.
+        // Some Android share targets reject file + URL together. Retry with
+        // the caption and link before falling back to Facebook's web dialog.
+        try {
+          await navigator.share({ title: title.trim(), text: caption, url: shareUrl });
+          setStatus("Shared from your phone");
+          return;
+        } catch (retryError) {
+          if (retryError instanceof DOMException && retryError.name === "AbortError") return;
+        }
       }
     }
 
