@@ -182,15 +182,19 @@ export default function ProjectShareActions({
     const facebookUrl = new URL("https://www.facebook.com/sharer/sharer.php");
     facebookUrl.searchParams.set("u", shareUrl);
     facebookUrl.searchParams.set("quote", facebookQuote);
-    if (hashtags) facebookUrl.searchParams.set("hashtag", hashtags.split(" ")[0]);
 
     // On iOS, assigning the URL is more reliable than window.open: Safari
     // hands the Facebook sharer directly to the installed Facebook app.
     if (isMobileDevice()) {
+      // Facebook's native composer currently ignores `quote` on mobile. Copy
+      // the complete caption first so the user can paste it into the composer
+      // instead of arriving with only the isolated hashtag parameter.
+      await copyCaption();
       window.location.assign(facebookUrl.toString());
       return;
     }
 
+    if (hashtags) facebookUrl.searchParams.set("hashtag", hashtags.split(" ")[0]);
     window.open(facebookUrl.toString(), "_blank", "noopener,noreferrer,width=640,height=640");
   };
 
