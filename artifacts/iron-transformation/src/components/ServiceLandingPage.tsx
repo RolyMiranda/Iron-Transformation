@@ -234,6 +234,7 @@ export default function ServiceLandingPage({
   const [formStatus, setFormStatus] = useState<"idle" | "sending" | "success" | "error">("idle");
   const [captchaToken, setCaptchaToken] = useState("");
   const [captchaAnswer, setCaptchaAnswer] = useState("");
+  const [captchaVisible, setCaptchaVisible] = useState(false);
 
   const heroProject = useMemo(
     () => projects.find((p) => p.featured) ?? projects[0],
@@ -291,6 +292,10 @@ export default function ServiceLandingPage({
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (!captchaVisible) {
+      setCaptchaVisible(true);
+      return;
+    }
     setFormStatus("sending");
     const lead: ServiceQuoteLead = {
       ...formState,
@@ -1096,6 +1101,8 @@ export default function ServiceLandingPage({
                     setFormStatus("idle");
                     setFormState({ name: "", email: "", phone: "", city: "", projectDetails: "" });
                     setCaptchaToken("");
+                     setCaptchaAnswer("");
+                     setCaptchaVisible(false);
                   }}
                 >
                   {labels.sendAnother}
@@ -1209,7 +1216,7 @@ export default function ServiceLandingPage({
                     </p>
                   )}
 
-                  <LocalCaptcha onChange={({ token, answer }) => { setCaptchaToken(token); setCaptchaAnswer(answer); }} label={labels.securityCheck} />
+                   {captchaVisible ? <LocalCaptcha onChange={({ token, answer }) => { setCaptchaToken(token); setCaptchaAnswer(answer); }} label={labels.securityCheck} /> : null}
                   <button
                     type="submit"
                     disabled={formStatus === "sending"}
@@ -1348,39 +1355,6 @@ export default function ServiceLandingPage({
         </div>
       </section>
 
-      {/* ── MOBILE FIXED BAR ─────────────────────────────────────────────── */}
-      <div
-        className="fixed bottom-0 left-0 right-0 z-50 grid grid-cols-3 border-t md:hidden"
-        style={{ background: "#292a26", borderColor: "#3a3b36" }}
-        data-testid="mobile-action-bar"
-      >
-        <a
-          href={phoneHref}
-          onClick={handlePhoneClick}
-          className="flex flex-col items-center gap-1 py-4 text-[9px] font-bold uppercase tracking-[0.14em] transition-colors hover:text-[#c87c3e]"
-          style={{ color: "#f2eee6" }}
-        >
-          <Phone className="h-4 w-4" />
-          {labels.mobileCall}
-        </a>
-        <a
-          href={smsHref}
-          onClick={() => trackEvent("sms_click", { page_source: sourceSlug, service: config.slug })}
-          className="flex flex-col items-center gap-1 border-x py-4 text-[9px] font-bold uppercase tracking-[0.14em] transition-colors hover:text-[#c87c3e]"
-          style={{ color: "#f2eee6", borderColor: "#3a3b36" }}
-        >
-          <MessageSquare className="h-4 w-4" />
-          {labels.mobileText}
-        </a>
-        <a
-          href="#request-estimate"
-          className="flex flex-col items-center gap-1 py-4 text-[9px] font-bold uppercase tracking-[0.14em] transition-colors hover:text-[#c87c3e]"
-          style={{ color: "#c87c3e" }}
-        >
-          <ArrowRight className="h-4 w-4" />
-          {labels.mobileQuote}
-        </a>
-      </div>
     </div>
   );
 }

@@ -35,6 +35,7 @@ export default function ProductDetail() {
   const [quoteSubmitted, setQuoteSubmitted] = useState(false);
   const [captchaToken, setCaptchaToken] = useState("");
   const [captchaAnswer, setCaptchaAnswer] = useState("");
+  const [captchaVisible, setCaptchaVisible] = useState(false);
   const createQuote = useCreateQuote();
 
   useEffect(() => {
@@ -77,6 +78,10 @@ export default function ProductDetail() {
 
   const handleQuickQuote = (e: React.FormEvent) => {
     e.preventDefault();
+    if (!captchaVisible) {
+      setCaptchaVisible(true);
+      return;
+    }
     createQuote.mutate({
       data: {
         projectType: product.category,
@@ -274,7 +279,7 @@ export default function ProductDetail() {
                         </button>
                       ))}
                     </div>
-                     <LocalCaptcha onChange={({ token, answer }) => { setCaptchaToken(token); setCaptchaAnswer(answer); }} label={t("captcha.security_check")} />
+                     {captchaVisible ? <LocalCaptcha onChange={({ token, answer }) => { setCaptchaToken(token); setCaptchaAnswer(answer); }} label={t("captcha.security_check")} /> : null}
                      <Button type="submit" disabled={createQuote.isPending}
                       className="w-full h-12 rounded-none bg-primary hover:bg-primary/90 text-primary-foreground uppercase tracking-widest font-bold text-sm">
                       {createQuote.isPending

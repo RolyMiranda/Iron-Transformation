@@ -595,11 +595,6 @@ function CityServicePage() {
         </div>
       </section>
 
-      <div className="fixed bottom-0 left-0 right-0 z-40 grid min-h-16 grid-cols-3 border-t border-white/20 bg-[#292a26] text-[10px] font-bold uppercase tracking-[0.12em] text-[#f2eee6] shadow-2xl md:hidden" data-testid="bar-city-mobile-contact">
-        <a href={phoneHref} onClick={handlePhoneClick} className="flex items-center justify-center gap-1.5 border-r border-white/20 px-2 text-center"><Phone className="h-4 w-4" style={{ color: styles.accent }} /> {isSpanish ? "Llamar" : "Call"}</a>
-        <a href={smsHref} onClick={handleSmsClick} className="flex items-center justify-center gap-1.5 border-r border-white/20 px-2 text-center"><MessageSquare className="h-4 w-4" style={{ color: styles.accent }} /> SMS</a>
-        <Link href={`/quote?city=${encodeURIComponent(city.name)}`} className="flex items-center justify-center gap-1.5 px-2 text-center" style={{ background: styles.accent }}><Star className="h-4 w-4" /> {isSpanish ? "Cotizar" : "Quote"}</Link>
-      </div>
     </main>
   );
 }

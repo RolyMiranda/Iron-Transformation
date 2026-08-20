@@ -21,6 +21,7 @@ export default function ReviewPage() {
   const [submitError, setSubmitError] = useState("");
   const [captchaToken, setCaptchaToken] = useState("");
   const [captchaAnswer, setCaptchaAnswer] = useState("");
+  const [captchaVisible, setCaptchaVisible] = useState(false);
 
   useEffect(() => {
     if (!token) return;
@@ -89,6 +90,10 @@ export default function ReviewPage() {
   const submitReview = async (event: React.FormEvent) => {
     event.preventDefault();
     if (!token || rating < 1 || !reviewText.trim()) return;
+    if (!captchaVisible) {
+      setCaptchaVisible(true);
+      return;
+    }
     setSubmitting(true);
     setSubmitError("");
     try {
@@ -228,7 +233,7 @@ export default function ReviewPage() {
                 placeholder="Share anything you would like our team to know…"
                 className="w-full bg-background border border-border p-4 text-sm outline-none focus:border-primary resize-y"
               />
-            <LocalCaptcha onChange={({ token, answer }) => { setCaptchaToken(token); setCaptchaAnswer(answer); }} label="Security check" />
+            {captchaVisible ? <LocalCaptcha onChange={({ token, answer }) => { setCaptchaToken(token); setCaptchaAnswer(answer); }} label="Security check" /> : null}
               {submitError && <p className="text-sm text-destructive">{submitError}</p>}
               <button
                 type="submit"

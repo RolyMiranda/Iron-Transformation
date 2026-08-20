@@ -343,7 +343,7 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
               <span className="2xl:hidden">Call</span>
             </a>
 
-            <Link href="/quote" className="inline-flex">
+             <Link href="/quote" onClick={() => trackEvent("quote_started", { page_source: location, placement: "desktop_header" })} className="inline-flex">
               <div className="flex items-center gap-2 bg-primary hover:bg-primary/90 text-primary-foreground h-10 px-5 rounded-none uppercase tracking-widest text-xs font-bold transition-colors">
                 {t("nav.getQuote")} <ArrowRight className="w-3.5 h-3.5" />
               </div>
@@ -424,7 +424,7 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
             >
               <Phone className="h-5 w-5" /> {t("footer.call")}
             </a>
-            <Link href="/quote" onClick={() => setMobileMenuOpen(false)} className="inline-flex mt-4">
+             <Link href="/quote" onClick={() => { trackEvent("quote_started", { page_source: location, placement: "mobile_menu" }); setMobileMenuOpen(false); }} className="inline-flex mt-4">
               <div className="flex items-center justify-center bg-primary text-primary-foreground hover:bg-primary/90 h-12 px-8 rounded-none uppercase tracking-widest text-sm font-bold">
                 {t("nav.getQuote")}
               </div>
@@ -523,7 +523,7 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
                 <li><Link href="/railings" className="hover:text-primary transition-colors">{t("nav.services_railings")}</Link></li>
                 <li><Link href="/iron-doors" className="hover:text-primary transition-colors">{t("nav.services_doors")}</Link></li>
                 <li><Link href="/help" className="hover:text-primary transition-colors">{t("nav.help")}</Link></li>
-                <li><Link href="/quote" className="hover:text-primary transition-colors">{t("nav.getQuote")}</Link></li>
+                <li><Link href="/quote" onClick={() => trackEvent("quote_started", { page_source: location, placement: "footer" })} className="hover:text-primary transition-colors">{t("nav.getQuote")}</Link></li>
                  <li><Link href="/track-order" className="hover:text-primary transition-colors">Track an order</Link></li>
               </ul>
             </div>
@@ -615,6 +615,39 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
          <Phone className="h-7 w-7" />
           <span className="hidden text-xs font-bold tracking-wide xl:inline">{profile.businessPhone}</span>
        </a>
+
+        {/* Mobile conversion bar — shared across public pages. */}
+        <div
+          className="fixed bottom-0 left-0 right-0 z-50 grid min-h-16 grid-cols-3 border-t border-[#3a3b36] bg-[#292a26] text-[#f2eee6] shadow-2xl md:hidden"
+          data-testid="mobile-conversion-bar"
+        >
+          <a
+            href={`tel:${profile.businessPhone.replace(/[^\d+]/g, "")}`}
+            onClick={() => trackEvent("phone_click", { page_source: location, placement: "mobile_fixed_bar" })}
+            className="flex flex-col items-center justify-center gap-1 border-r border-[#3a3b36] px-2 py-3 text-[9px] font-bold uppercase tracking-[0.12em]"
+          >
+            <Phone className="h-4 w-4 text-[#e5a05e]" />
+            {t("footer.call")}
+          </a>
+          <a
+            href={`sms:${profile.businessPhone.replace(/[^\d+]/g, "")}?body=${encodeURIComponent(
+              "Hi, I would like to send photos of my ironwork project.",
+            )}`}
+            onClick={() => trackEvent("sms_click", { page_source: location, placement: "mobile_fixed_bar" })}
+            className="flex flex-col items-center justify-center gap-1 border-r border-[#3a3b36] px-2 py-3 text-[9px] font-bold uppercase tracking-[0.12em]"
+          >
+            <MessageSquare className="h-4 w-4 text-[#e5a05e]" />
+            {t("footer.text")}
+          </a>
+          <Link
+            href="/quote"
+            onClick={() => trackEvent("quote_started", { page_source: location, placement: "mobile_fixed_bar" })}
+            className="flex flex-col items-center justify-center gap-1 bg-primary px-2 py-3 text-[9px] font-bold uppercase tracking-[0.12em] text-primary-foreground"
+          >
+            <ArrowRight className="h-4 w-4" />
+            {t("nav.getQuote")}
+          </Link>
+        </div>
 
        {/* Legacy WhatsApp markup is intentionally hidden while SMS/calls are the public contact paths. */}
       <a

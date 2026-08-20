@@ -68,7 +68,7 @@ router.post("/quotes", publicQuoteLimiter, async (req, res): Promise<void> => {
     });
     return;
   }
-  const { captchaToken: _captchaToken, ...quoteData } = parsed.data;
+  const { captchaToken: _captchaToken, captchaAnswer: _captchaAnswer, ...quoteData } = parsed.data;
   const { estimatedMin, estimatedMax } = estimateQuote(quoteData as any);
   const [quote] = await db
     .insert(quotesTable)

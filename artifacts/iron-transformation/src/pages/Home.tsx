@@ -91,6 +91,7 @@ export default function Home() {
   const [quickQuoteError, setQuickQuoteError] = useState("");
   const [captchaToken, setCaptchaToken] = useState("");
   const [captchaAnswer, setCaptchaAnswer] = useState("");
+  const [captchaVisible, setCaptchaVisible] = useState(false);
   const createQuote = useCreateQuote();
   const [managedImageAlts, setManagedImageAlts] = useState<Record<string, string>>({});
 
@@ -201,6 +202,14 @@ export default function Home() {
     },
   ];
   const activeProject = work[activeWork % work.length];
+  const realProjectSlugs = [
+    "tampa-bay-driveway-iron-gates",
+    "tampa-bay-curved-ornamental-staircase",
+    "tampa-bay-front-porch-railings",
+  ];
+  const activeRealProject = portfolioProjects?.find(
+    (project) => project.slug === realProjectSlugs[activeWork % realProjectSlugs.length] && project.afterImages?.[0],
+  );
 
   const services = [
     { number: "01", title: t("home.svc_gates_title"), detail: t("studio_home.service_gate_detail"), image: portfolioImage("tampa-bay-driveway-iron-gates", "gates", FALLBACK_HERO), href: "/gates" },
@@ -228,6 +237,10 @@ export default function Home() {
   const handleQuickQuote = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setQuickQuoteError("");
+    if (!captchaVisible) {
+      setCaptchaVisible(true);
+      return;
+    }
     createQuote.mutate(
       {
         data: {
@@ -249,6 +262,7 @@ export default function Home() {
         onSuccess: () => {
           trackEvent("quote_submitted", { page_source: "home-studio", quick_form: true });
           setQuickQuoteSent(true);
+          setCaptchaVisible(false);
         },
         onError: () => setQuickQuoteError(t("studio_home.quick_quote_error")),
       },
@@ -295,6 +309,34 @@ export default function Home() {
                   {t("studio_home.hero_work")} <ArrowUpRight className="h-4 w-4" />
                 </a>
               </div>
+              {activeRealProject?.afterImages?.[0] && (
+                <Link
+                  href="/portfolio"
+                  className="mt-7 flex max-w-[390px] items-center gap-3 border-t border-[#d7d0c4] pt-4 transition-colors hover:text-[#c87c3e]"
+                  data-testid="link-home-real-proof"
+                >
+                  <img
+                    src={activeRealProject.afterImages[0]}
+                    alt={activeRealProject.title}
+                    width={72}
+                    height={56}
+                    loading="eager"
+                    decoding="async"
+                    className="h-14 w-[72px] object-cover"
+                  />
+                  <span className="min-w-0">
+                    <span className="block text-[9px] font-bold uppercase tracking-[0.16em] text-[#a27250]">
+                      {isEs ? "Instalación real" : "Real installation"}
+                    </span>
+                    <span className="mt-1 block truncate text-xs font-bold uppercase tracking-[0.08em]">
+                      {activeRealProject.title}
+                    </span>
+                    <span className="mt-1 block text-[10px] text-[#68645d]">
+                      {activeRealProject.city ?? "Florida"}
+                    </span>
+                  </span>
+                </Link>
+              )}
             </div>
             <div className="mt-14 grid max-w-[470px] grid-cols-3 border-t border-[#d7d0c4] pt-5">
               <div><div className="text-[25px] font-semibold tracking-[-0.05em] text-[#c87c3e]" style={{ fontFamily: "Georgia, serif" }}>25+</div><div className="mt-1 text-[9px] uppercase tracking-[0.15em] text-[#8a857b]">{t("studio_home.stat_years")}</div></div>
@@ -363,7 +405,7 @@ export default function Home() {
       {!shopVisible ? <section className="border-b border-[#d7d0c4] bg-[#292a26] py-14 text-[#f2eee6]"><div className="mx-auto flex max-w-[1480px] flex-col justify-between gap-7 px-5 sm:px-8 lg:flex-row lg:items-center lg:px-12"><div><div className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#e5a05e]">{t("home.shop_paused_label")}</div><h2 className="mt-3 text-3xl font-semibold tracking-[-0.05em]" style={{ fontFamily: "Georgia, serif" }}>{t("studio_home.custom_work_open")}</h2><p className="mt-3 max-w-2xl text-sm leading-6 text-[#aaa69b]">{t("home.shop_paused_sub")}</p></div><Link href="/quote" className="inline-flex shrink-0 items-center justify-center gap-2 bg-[#e5a05e] px-6 py-4 text-[10px] font-bold uppercase tracking-[0.16em] text-[#292a26]">{t("home.shop_paused_cta")} <ArrowRight className="h-4 w-4" /></Link></div></section> : null}
 
       <section id="quote" className="scroll-mt-20 bg-[#e8e1d7]">
-        <div className="mx-auto grid max-w-[1480px] grid-cols-1 lg:grid-cols-[1fr_0.8fr]"><div className="px-5 py-14 sm:px-8 lg:px-12 lg:py-20"><div className="text-[10px] font-bold uppercase tracking-[0.22em] text-[#a27250]">{t("studio_home.quote_label")}</div><h2 className="mt-6 max-w-[620px] text-[53px] font-semibold leading-[0.91] tracking-[-0.075em] sm:text-[76px]" style={{ fontFamily: "Georgia, serif" }}>{t("studio_home.quote_title_1")} <em className="font-normal text-[#c87c3e]">{t("studio_home.quote_title_2")}</em></h2><p className="mt-7 max-w-[410px] text-[14px] leading-6 text-[#6e685f]">{t("studio_home.quote_sub")}</p></div><div className="border-t border-[#d0c7b9] bg-[#292a26] px-5 py-10 text-[#f2eee6] sm:px-8 lg:border-l lg:border-t-0 lg:px-10 lg:py-14">{!quickQuoteSent ? <form onSubmit={handleQuickQuote}><div className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#e5a05e]">{t("studio_home.quote_form_label")}</div><label className="mt-8 block text-[10px] font-bold uppercase tracking-[0.15em] text-[#aaa69b]">{t("studio_home.quote_name")}<input required value={quickQuote.name} onChange={(event) => setQuickQuote((form) => ({ ...form, name: event.target.value }))} className="mt-2 h-12 w-full border-b border-[#5a5c53] bg-transparent text-[14px] text-[#f2eee6] outline-none placeholder:text-[#6f7169] focus:border-[#e5a05e]" placeholder={t("studio_home.quote_name_placeholder")} /></label><label className="mt-6 block text-[10px] font-bold uppercase tracking-[0.15em] text-[#aaa69b]">{t("studio_home.quote_email")}<input required type="email" value={quickQuote.email} onChange={(event) => setQuickQuote((form) => ({ ...form, email: event.target.value }))} className="mt-2 h-12 w-full border-b border-[#5a5c53] bg-transparent text-[14px] text-[#f2eee6] outline-none placeholder:text-[#6f7169] focus:border-[#e5a05e]" placeholder={t("studio_home.quote_email_placeholder")} /></label><label className="mt-6 block text-[10px] font-bold uppercase tracking-[0.15em] text-[#aaa69b]">{t("studio_home.quote_project")}<select value={quickQuote.project} onChange={(event) => setQuickQuote((form) => ({ ...form, project: event.target.value as QuickQuoteForm["project"] }))} className="mt-2 h-12 w-full border-b border-[#5a5c53] bg-[#292a26] text-[14px] text-[#f2eee6] outline-none focus:border-[#e5a05e]"><option value="Gate">{t("studio_home.project_gate")}</option><option value="Railing">{t("studio_home.project_railing")}</option><option value="Iron Door">{t("studio_home.project_door")}</option><option value="Custom project">{t("studio_home.project_custom")}</option></select></label><LocalCaptcha onChange={({ token, answer }) => { setCaptchaToken(token); setCaptchaAnswer(answer); }} label={isEs ? "Verificación de seguridad" : "Security check"} /><button type="submit" disabled={createQuote.isPending} className="group mt-9 flex min-h-[52px] w-full items-center justify-center gap-3 bg-[#e5a05e] px-5 text-[10px] font-bold uppercase tracking-[0.17em] text-[#292a26] transition-colors hover:bg-[#f1b477] disabled:cursor-wait disabled:opacity-60">{createQuote.isPending ? t("studio_home.quote_sending") : t("studio_home.quote_send")} <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" /></button>{quickQuoteError ? <p className="mt-3 text-xs text-[#f1b477]">{quickQuoteError}</p> : null}<div className="mt-4 flex items-start gap-2 text-[10px] leading-4 text-[#85867c]"><ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#e5a05e]" /> {t("studio_home.quote_no_sales")}</div></form> : <div className="flex min-h-[330px] flex-col justify-center"><div className="flex h-11 w-11 items-center justify-center bg-[#e5a05e] text-[#292a26]"><Check className="h-5 w-5" /></div><div className="mt-7 text-[31px] font-semibold leading-none tracking-[-0.04em]" style={{ fontFamily: "Georgia, serif" }}>{t("studio_home.quote_success_title")}</div><p className="mt-4 max-w-[310px] text-[13px] leading-6 text-[#b9b8ad]">{t("studio_home.quote_success_sub", { name: quickQuote.name })}</p><button onClick={() => { setQuickQuoteSent(false); setQuickQuote({ name: "", email: "", project: "Gate" }); }} className="mt-8 self-start text-[10px] font-bold uppercase tracking-[0.17em] text-[#e5a05e] hover:underline">{t("studio_home.quote_another")}</button></div>}</div></div>
+        <div className="mx-auto grid max-w-[1480px] grid-cols-1 lg:grid-cols-[1fr_0.8fr]"><div className="px-5 py-14 sm:px-8 lg:px-12 lg:py-20"><div className="text-[10px] font-bold uppercase tracking-[0.22em] text-[#a27250]">{t("studio_home.quote_label")}</div><h2 className="mt-6 max-w-[620px] text-[53px] font-semibold leading-[0.91] tracking-[-0.075em] sm:text-[76px]" style={{ fontFamily: "Georgia, serif" }}>{t("studio_home.quote_title_1")} <em className="font-normal text-[#c87c3e]">{t("studio_home.quote_title_2")}</em></h2><p className="mt-7 max-w-[410px] text-[14px] leading-6 text-[#6e685f]">{t("studio_home.quote_sub")}</p></div><div className="border-t border-[#d0c7b9] bg-[#292a26] px-5 py-10 text-[#f2eee6] sm:px-8 lg:border-l lg:border-t-0 lg:px-10 lg:py-14">{!quickQuoteSent ? <form onSubmit={handleQuickQuote}><div className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#e5a05e]">{t("studio_home.quote_form_label")}</div><label className="mt-8 block text-[10px] font-bold uppercase tracking-[0.15em] text-[#aaa69b]">{t("studio_home.quote_name")}<input required value={quickQuote.name} onChange={(event) => setQuickQuote((form) => ({ ...form, name: event.target.value }))} className="mt-2 h-12 w-full border-b border-[#5a5c53] bg-transparent text-[14px] text-[#f2eee6] outline-none placeholder:text-[#6f7169] focus:border-[#e5a05e]" placeholder={t("studio_home.quote_name_placeholder")} /></label><label className="mt-6 block text-[10px] font-bold uppercase tracking-[0.15em] text-[#aaa69b]">{t("studio_home.quote_email")}<input required type="email" value={quickQuote.email} onChange={(event) => setQuickQuote((form) => ({ ...form, email: event.target.value }))} className="mt-2 h-12 w-full border-b border-[#5a5c53] bg-transparent text-[14px] text-[#f2eee6] outline-none placeholder:text-[#6f7169] focus:border-[#e5a05e]" placeholder={t("studio_home.quote_email_placeholder")} /></label><label className="mt-6 block text-[10px] font-bold uppercase tracking-[0.15em] text-[#aaa69b]">{t("studio_home.quote_project")}<select value={quickQuote.project} onChange={(event) => setQuickQuote((form) => ({ ...form, project: event.target.value as QuickQuoteForm["project"] }))} className="mt-2 h-12 w-full border-b border-[#5a5c53] bg-[#292a26] text-[14px] text-[#f2eee6] outline-none focus:border-[#e5a05e]"><option value="Gate">{t("studio_home.project_gate")}</option><option value="Railing">{t("studio_home.project_railing")}</option><option value="Iron Door">{t("studio_home.project_door")}</option><option value="Custom project">{t("studio_home.project_custom")}</option></select></label>{captchaVisible ? <LocalCaptcha onChange={({ token, answer }) => { setCaptchaToken(token); setCaptchaAnswer(answer); }} label={isEs ? "Verificación de seguridad" : "Security check"} /> : null}<button type="submit" disabled={createQuote.isPending} className="group mt-9 flex min-h-[52px] w-full items-center justify-center gap-3 bg-[#e5a05e] px-5 text-[10px] font-bold uppercase tracking-[0.17em] text-[#292a26] transition-colors hover:bg-[#f1b477] disabled:cursor-wait disabled:opacity-60">{createQuote.isPending ? t("studio_home.quote_sending") : t("studio_home.quote_send")} <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" /></button>{quickQuoteError ? <p className="mt-3 text-xs text-[#f1b477]">{quickQuoteError}</p> : null}<div className="mt-4 flex items-start gap-2 text-[10px] leading-4 text-[#85867c]"><ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#e5a05e]" /> {t("studio_home.quote_no_sales")}</div></form> : <div className="flex min-h-[330px] flex-col justify-center"><div className="flex h-11 w-11 items-center justify-center bg-[#e5a05e] text-[#292a26]"><Check className="h-5 w-5" /></div><div className="mt-7 text-[31px] font-semibold leading-none tracking-[-0.04em]" style={{ fontFamily: "Georgia, serif" }}>{t("studio_home.quote_success_title")}</div><p className="mt-4 max-w-[310px] text-[13px] leading-6 text-[#b9b8ad]">{t("studio_home.quote_success_sub", { name: quickQuote.name })}</p><button onClick={() => { setQuickQuoteSent(false); setQuickQuote({ name: "", email: "", project: "Gate" }); setCaptchaVisible(false); }} className="mt-8 self-start text-[10px] font-bold uppercase tracking-[0.17em] text-[#e5a05e] hover:underline">{t("studio_home.quote_another")}</button></div>}</div></div>
       </section>
 
        <section className="border-b border-[#d7d0c4] bg-[#f2eee6]"><div className="mx-auto max-w-[1480px] px-5 py-14 sm:px-8 lg:px-12 lg:py-20"><div className="flex flex-col justify-between gap-5 border-b border-[#d7d0c4] pb-8 sm:flex-row sm:items-end"><div><div className="text-[10px] font-bold uppercase tracking-[0.22em] text-[#a27250]">{t("studio_home.gallery_label")}</div><h2 className="mt-4 text-4xl font-semibold tracking-[-0.06em]" style={{ fontFamily: "Georgia, serif" }}>{t("studio_home.gallery_title_1")} <em className="font-normal text-[#c87c3e]">{t("studio_home.gallery_title_2")}</em></h2></div><Link href="/portfolio" className="inline-flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.16em] text-[#c87c3e]">{t("studio_home.gallery_view")} <ArrowUpRight className="h-4 w-4" /></Link></div><div className="mt-8 grid grid-cols-2 gap-3 md:grid-cols-4">{galleryImages.map((image, index) => <div key={`${image.id}-${image.imageUrl}`} className={`group relative overflow-hidden bg-[#d7d0c4] ${index === 0 ? "row-span-2" : ""}`} style={{ aspectRatio: index === 0 ? "3/4" : "4/3" }}><ImagePreview src={image.imageUrl} alt={image.altText} className="absolute inset-0 h-full w-full" imageClassName="h-full w-full object-cover grayscale-[15%] transition-transform duration-700 group-hover:scale-105" /></div>)}</div></div></section>

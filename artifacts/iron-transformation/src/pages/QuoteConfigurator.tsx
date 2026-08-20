@@ -107,6 +107,7 @@ export default function QuoteConfigurator() {
   const [contactValidation, setContactValidation] = useState(false);
   const [captchaToken, setCaptchaToken] = useState("");
   const [captchaAnswer, setCaptchaAnswer] = useState("");
+  const [captchaVisible, setCaptchaVisible] = useState(false);
 
   useEffect(() => {
     trackEvent("quote_started", pageSource ? { page_source: pageSource } : undefined);
@@ -223,6 +224,10 @@ export default function QuoteConfigurator() {
     setContactValidation(true);
     if (!contactReady) {
       setStep(3);
+      return;
+    }
+    if (!captchaVisible) {
+      setCaptchaVisible(true);
       return;
     }
     const contactLabel =
@@ -554,7 +559,7 @@ export default function QuoteConfigurator() {
               <button type="button" onClick={() => setStep((current) => Math.min(3, current + 1))} disabled={!canAdvance} className="flex items-center gap-3 bg-foreground px-6 py-3.5 text-[10px] font-bold uppercase tracking-[0.17em] text-background transition-colors hover:bg-foreground/90 disabled:cursor-not-allowed disabled:opacity-40">{t("quote.btn_next")} <ArrowRight className="h-4 w-4" /></button>
             ) : (
                <div className="flex flex-col items-end gap-3">
-                 <LocalCaptcha onChange={({ token, answer }) => { setCaptchaToken(token); setCaptchaAnswer(answer); }} label={t("captcha.security_check")} />
+                  {captchaVisible ? <LocalCaptcha onChange={({ token, answer }) => { setCaptchaToken(token); setCaptchaAnswer(answer); }} label={t("captcha.security_check")} /> : null}
                  <button type="submit" disabled={createQuote.isPending} className="flex items-center gap-3 bg-primary px-6 py-3.5 text-[10px] font-bold uppercase tracking-[0.17em] text-primary-foreground transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-40">{createQuote.isPending ? t("quote.sending") : t("quote.btn_submit")} <ArrowRight className="h-4 w-4" /></button>
                </div>
             )}
