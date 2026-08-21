@@ -226,9 +226,10 @@ export default function ProjectShareActions({
         if (error instanceof DOMException && error.name === "AbortError") return;
       }
     }
+    await downloadImage();
     await copyCaption();
     window.open("https://www.instagram.com/", "_blank", "noopener,noreferrer");
-    setStatus("Caption copied — attach the downloaded image on Instagram");
+    setStatus("Image downloaded and caption copied — attach it on Instagram");
   };
 
   if (compact) {

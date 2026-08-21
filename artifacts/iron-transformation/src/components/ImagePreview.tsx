@@ -69,10 +69,10 @@ export function ImagePreview({
           />
         </button>
       </DialogTrigger>
-      <DialogContent className="max-w-[min(96vw,1200px)] border-white/15 bg-black/95 p-3 sm:rounded-none">
+      <DialogContent className="max-h-[92vh] max-w-[min(96vw,1200px)] overflow-y-auto border-white/15 bg-black/95 p-3 sm:rounded-none">
         <DialogTitle className="sr-only">{resolvedAlt}</DialogTitle>
-        <div className="flex max-h-[85vh] items-center justify-center overflow-hidden">
-          <img src={normalizedSrc} alt={resolvedAlt} width={1600} height={1200} decoding="async" className="max-h-[82vh] w-auto max-w-full object-contain" />
+        <div className={cn("flex items-center justify-center overflow-hidden", share ? "max-h-[58vh]" : "max-h-[85vh]")}>
+          <img src={normalizedSrc} alt={resolvedAlt} width={1600} height={1200} decoding="async" className={cn("w-auto max-w-full object-contain", share ? "max-h-[56vh]" : "max-h-[82vh]")} />
         </div>
         {share && (
           <ProjectShareActions
