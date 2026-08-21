@@ -1033,6 +1033,30 @@ export default function ServiceLandingPage({
         </div>
       </section>
 
+      {/* ── MATERIALS ─────────────────────────────────────────────────────── */}
+      <section className="border-t px-8 py-20 md:px-12 lg:px-20" style={{ borderColor: "#d7d0c4", background: "#e8e1d7" }} data-testid="section-service-materials">
+        <div className="mx-auto grid max-w-7xl gap-10 lg:grid-cols-[0.8fr_1.2fr] lg:items-end">
+          <div>
+            <div className="text-[10px] font-bold uppercase tracking-[0.24em]" style={{ color: "#68645d" }}>{labels.materialsMarker}</div>
+            <h2 className="mt-5 max-w-xl text-4xl leading-[0.98] tracking-[-0.05em] sm:text-6xl" style={{ fontFamily: "Georgia, 'Times New Roman', serif" }}>{labels.materialsTitle}</h2>
+            <p className="mt-6 max-w-md text-sm leading-7" style={{ color: "#68645d" }}>{labels.materialsBody}</p>
+          </div>
+          <div className="grid gap-3 sm:grid-cols-3">
+            {materials.map((material) => (
+              <div key={material.title} className="border border-[#d0c7b9] bg-[#f2eee6] p-5">
+                <div className="h-2 w-10 bg-[#c87c3e]" />
+                <h3 className="mt-6 text-xl font-semibold" style={{ fontFamily: "Georgia, 'Times New Roman', serif" }}>{material.title}</h3>
+                <p className="mt-3 text-xs leading-5" style={{ color: "#68645d" }}>{material.detail}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+        <div className="mx-auto mt-5 flex max-w-7xl items-start gap-3 border-t pt-5 text-xs leading-5" style={{ borderColor: "#d0c7b9", color: "#68645d" }}>
+          <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-[#c87c3e]" />
+          <span><strong className="font-bold text-[#292a26]">{labels.finishLabel}:</strong> {labels.finishDetail}</span>
+        </div>
+      </section>
+
       {/* ── FORM + CONTACT ───────────────────────────────────────────────── */}
       <section
         id="request-estimate"
@@ -1178,6 +1202,14 @@ export default function ServiceLandingPage({
                 <p className="mt-4 text-sm" style={{ color: "#68645d" }}>
                   {labels.successBody}
                 </p>
+                <div className="mt-7 flex flex-col gap-3 sm:flex-row">
+                  <a href={phoneHref} onClick={handlePhoneClick} className="inline-flex min-h-11 items-center justify-center gap-2 bg-[#c87c3e] px-5 text-[10px] font-bold uppercase tracking-[0.16em] text-[#f2eee6]">
+                    <Phone className="h-4 w-4" /> {labels.successCall}
+                  </a>
+                  <a href={smsHref} onClick={() => trackEvent("sms_click", { page_source: sourceSlug, service: config.slug, placement: "form_success" })} className="inline-flex min-h-11 items-center justify-center gap-2 border border-[#292a26] px-5 text-[10px] font-bold uppercase tracking-[0.16em] text-[#292a26]">
+                    <MessageSquare className="h-4 w-4" /> {labels.successText}
+                  </a>
+                </div>
                 <button
                   className="mt-8 text-[10px] font-bold uppercase tracking-[0.2em] underline transition-colors hover:text-[#c87c3e]"
                   style={{ color: "#292a26" }}
