@@ -213,8 +213,8 @@ export default function ServiceLandingPage({
     startProject: isSpanish ? "Iniciar proyecto" : "Start project",
     viewGallery: isSpanish ? "Ver galería" : "View gallery",
     servicePromise: isSpanish
-      ? "Diseño, fabricación e instalación en un solo estudio."
-      : "Design, fabrication, and installation from one accountable studio.",
+      ? "Diseño, corte CNC, acabado manual e instalación en un solo estudio."
+      : "Design, CNC cutting, hand finishing, and installation from one accountable studio.",
     heroNote: isSpanish
       ? "Visita al sitio gratis · Cotización clara · Sin compromiso"
       : "Free site visit · Clear estimate · No commitment",
@@ -234,8 +234,8 @@ export default function ServiceLandingPage({
     materialsMarker: isSpanish ? "Materiales y opciones" : "Materials & options",
     materialsTitle: isSpanish ? "La elección correcta para tu propiedad." : "The right choice for your property.",
     materialsBody: isSpanish
-      ? "Te ayudamos a comparar peso, resistencia, mantenimiento y acabado antes de fabricar."
-      : "We help you compare weight, durability, maintenance, and finish before anything is fabricated.",
+      ? "Te ayudamos a comparar peso, resistencia, mantenimiento y acabado; usamos corte CNC cuando aporta precisión al diseño."
+      : "We compare weight, durability, maintenance, and finish, using CNC cutting where it adds precision to the design.",
     materialIron: isSpanish ? "Hierro sólido" : "Solid iron",
     materialIronDetail: isSpanish ? "Presencia, peso y detalle para entradas y piezas protagonistas." : "Presence, weight, and detail for entrances and statement pieces.",
     materialAluminum: isSpanish ? "Aluminio" : "Aluminum",
