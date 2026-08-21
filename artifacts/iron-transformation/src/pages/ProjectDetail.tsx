@@ -256,7 +256,7 @@ export default function ProjectDetail() {
                         src={src}
                         alt={`${project.title} — ${label}`}
                         className="h-full w-full"
-                        share={{ title: project.title, description: project.mapSeoDescription ?? localizedDescription }}
+                         share={{ title: project.title, description: project.mapSeoDescription ?? localizedDescription, url: `/portfolio/${project.slug}` }}
                       />
                       <div className="absolute left-4 top-4 bg-background/90 px-3 py-1 text-xs font-bold uppercase tracking-widest text-foreground">
                         {label}
