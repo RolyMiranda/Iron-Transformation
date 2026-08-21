@@ -90,7 +90,7 @@ export default function Portfolio() {
           ) : (
             filtered?.map((project, idx) => (
               <Link key={project.id} href={projectPath(project)}
-                className={`group block relative ${idx % 2 === 1 ? 'md:mt-24' : ''}`}>
+                 className="group relative block">
                 <div className="relative aspect-[4/3] overflow-hidden bg-card border border-border mb-6">
                   {project.afterImages?.[0] ? (
                     <ImagePreview

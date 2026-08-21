@@ -77,7 +77,7 @@ export default function GatePortfolio() {
               <Link
                 key={project.id}
                 href={projectPath(project)}
-                className={`group block ${index % 2 === 1 ? "md:mt-24" : ""}`}
+                 className="group block"
               >
                 <div className="relative mb-6 aspect-[4/3] overflow-hidden border border-border bg-card">
                   {project.afterImages?.[0] ? (
