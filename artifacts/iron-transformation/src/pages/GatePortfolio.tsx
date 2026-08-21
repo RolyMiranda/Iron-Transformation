@@ -86,6 +86,11 @@ export default function GatePortfolio() {
                       alt={project.title}
                       className="absolute inset-0 h-full w-full"
                       imageClassName="transition-transform duration-1000 group-hover:scale-105"
+                      share={{
+                        title: project.title,
+                        description: project.mapSeoDescription ?? project.description,
+                        url: projectPath(project),
+                      }}
                     />
                   ) : (
                     <div className="absolute inset-0 flex items-center justify-center text-muted-foreground">
