@@ -184,9 +184,23 @@ export default function ProjectShareActions({
     facebookUrl.searchParams.set("quote", facebookQuote);
 
     if (hashtags) facebookUrl.searchParams.set("hashtag", hashtags.split(" ")[0]);
-    // Facebook's native mobile composer may ignore `quote`, but it still
-    // opens the canonical project URL and retains the configured hashtag.
+    // Facebook's native mobile composer ignores `quote` when opened through
+    // its sharer URL. iOS's native share sheet can carry the text and URL to
+    // Facebook instead, so use it on phones and keep the desktop popup intact.
     if (isMobileDevice()) {
+      if (typeof navigator.share === "function") {
+        try {
+          await navigator.share({
+            title,
+            text: facebookQuote,
+            url: shareUrl,
+          });
+          setStatus("Shared from your device");
+          return;
+        } catch (error) {
+          if (error instanceof DOMException && error.name === "AbortError") return;
+        }
+      }
       window.location.assign(facebookUrl.toString());
       return;
     }
