@@ -119,11 +119,16 @@ function frontendNotFoundStatusPlugin() {
       && !requestPath.startsWith("/api/")
       && (!isKnownFrontendPath(requestPath) || isMissingDynamicHtml);
     if (isUnknownHtml) {
-      const originalEnd = res.end;
-      res.end = function (...args: any[]) {
-        res.statusCode = 404;
-        return originalEnd.apply(this, args);
-      };
+      const requestUrl = new URL(requestPath, "http://iron-transformation.local");
+      const homePath = basePath.replace(/\/+$/, "") || "/";
+      const location = requestUrl.search
+        ? `${homePath}${homePath.includes("?") ? "&" : "?"}${requestUrl.search.slice(1)}`
+        : homePath;
+      res.statusCode = 301;
+      res.setHeader("Location", location);
+      res.setHeader("Cache-Control", "public, max-age=3600");
+      res.end();
+      return;
     }
     next();
   };

@@ -2,8 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { Toaster } from '@/components/ui/toaster';
 import { TooltipProvider } from '@/components/ui/tooltip';
-import NotFound from '@/pages/not-found';
-import { Route, Switch, Router as WouterRouter, useLocation } from 'wouter';
+import { Redirect, Route, Switch, Router as WouterRouter, useLocation } from 'wouter';
 
 import { CartProvider } from '@/context/CartContext';
 
@@ -255,9 +254,9 @@ function Router() {
         {() => <ReviewPage />}
       </Route>
 
-      {/* 404 */}
+      {/* Unknown public paths return to the studio home instead of dead-ending. */}
       <Route>
-        {() => <LayoutWrapper path="/"><NotFound /></LayoutWrapper>}
+        {() => <Redirect to="/" />}
       </Route>
     </Switch>
   );
