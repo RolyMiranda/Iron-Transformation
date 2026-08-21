@@ -70,6 +70,8 @@ export interface ServiceProject {
   location?: string;
   type?: string;
   description?: string;
+  material?: string;
+  beforeImageUrl?: string;
   featured?: boolean;
   isReference?: boolean;
 }
@@ -117,12 +119,18 @@ const FALLBACK_PROCESS: ServiceProcessStep[] = [
   },
   {
     number: "02",
-    title: "Clear quote",
+    title: "Design direction",
     description:
-      "Our studio turns your references into a measured design with the right scale, rhythm, and finish.",
+      "We turn your references, measurements, and priorities into a clear direction for the project.",
   },
   {
     number: "03",
+    title: "Clear quote",
+    description:
+      "You receive a measured scope with the material, finish, installation details, and next steps explained.",
+  },
+  {
+    number: "04",
     title: "Professional installation",
     description:
       "We fabricate, finish, and install cleanly, checking every line before we leave your property.",
@@ -193,6 +201,8 @@ export default function ServiceLandingPage({
       ? "Revisaremos los detalles y te responderemos pronto."
       : "We'll review the details and get back to you shortly.",
     sendAnother: isSpanish ? "Enviar otra solicitud" : "Send another request",
+    successCall: isSpanish ? "Llamar al estudio" : "Call the studio",
+    successText: isSpanish ? "Enviar un texto" : "Text the studio",
     error: isSpanish
       ? "Algo salió mal. Intenta de nuevo o llama directamente al estudio."
       : "Something went wrong. Please try again or call the studio directly.",
@@ -221,6 +231,24 @@ export default function ServiceLandingPage({
       ? "Al enviar este formulario, solicitas una conversación, no un compromiso."
       : "By sending this form, you're asking for a conversation, not a commitment.",
     securityCheck: isSpanish ? "Verificación de seguridad" : "Security check",
+    materialsMarker: isSpanish ? "Materiales y opciones" : "Materials & options",
+    materialsTitle: isSpanish ? "La elección correcta para tu propiedad." : "The right choice for your property.",
+    materialsBody: isSpanish
+      ? "Te ayudamos a comparar peso, resistencia, mantenimiento y acabado antes de fabricar."
+      : "We help you compare weight, durability, maintenance, and finish before anything is fabricated.",
+    materialIron: isSpanish ? "Hierro sólido" : "Solid iron",
+    materialIronDetail: isSpanish ? "Presencia, peso y detalle para entradas y piezas protagonistas." : "Presence, weight, and detail for entrances and statement pieces.",
+    materialAluminum: isSpanish ? "Aluminio" : "Aluminum",
+    materialAluminumDetail: isSpanish ? "Una opción ligera para ciertos exteriores y condiciones costeras." : "A lighter option for selected exteriors and coastal conditions.",
+    materialSteel: isSpanish ? "Acero" : "Steel",
+    materialSteelDetail: isSpanish ? "Resistencia estructural cuando el proyecto lo necesita." : "Structural strength when the project calls for it.",
+    finishLabel: isSpanish ? "Acabados" : "Finishes",
+    finishDetail: isSpanish ? "Pintura, powder coat, pátina y colores personalizados se revisan según la exposición y el estilo." : "Paint, powder coat, patina, and custom colors are reviewed around exposure and style.",
+    gateGalleryMarker: isSpanish ? "Portones reales" : "Real gate work",
+    gateGalleryTitle: isSpanish ? "Una entrada que responde a tu propiedad." : "An entrance that answers to your property.",
+    gateGalleryCta: isSpanish ? "Preguntar por un portón similar" : "Ask about a similar gate",
+    beforeLabel: isSpanish ? "Antes" : "Before",
+    afterLabel: isSpanish ? "Después" : "After",
   };
 
   const [openFaq, setOpenFaq] = useState<number | null>(null);
@@ -258,12 +286,18 @@ export default function ServiceLandingPage({
           },
           {
             number: "02",
-            title: "Cotización clara",
+            title: "Dirección de diseño",
             description:
-              "Convertimos tus referencias en un diseño medido con la escala, el ritmo y el acabado correctos.",
+              "Convertimos tus referencias y medidas en una dirección clara para el proyecto.",
           },
           {
             number: "03",
+            title: "Cotización clara",
+            description:
+              "Recibes un alcance medido con material, acabado, instalación y próximos pasos explicados.",
+          },
+          {
+            number: "04",
             title: "Instalación profesional",
             description:
               "Fabricamos, terminamos e instalamos con cuidado, revisando cada línea antes de terminar el trabajo.",
@@ -318,14 +352,19 @@ export default function ServiceLandingPage({
     if (formStatus !== "idle") setFormStatus("idle");
   };
 
-  const proofStats = config.proofStats?.length
-    ? config.proofStats
-    : [
-        { value: "500+", label: isSpanish ? "Instalaciones en Florida" : "Florida installs" },
-        { value: "25+", label: isSpanish ? "Años en el oficio" : "Years in the trade" },
-        { value: "4.9/5", label: isSpanish ? "Valoración de clientes" : "Client rating" },
-        { value: "24 hr", label: isSpanish ? "Respuesta típica" : "Typical reply" },
-      ];
+  const verifiedProjectCount = projects.filter((project) => !project.isReference).length;
+  const trustStats = [
+    { value: verifiedProjectCount ? String(verifiedProjectCount) : "—", label: isSpanish ? "Proyectos publicados" : "Published projects" },
+    { value: "BBB", label: isSpanish ? "Perfil verificable" : "Verifiable profile" },
+    { value: "FL", label: isSpanish ? "Área de servicio" : "Service area" },
+    { value: "1", label: isSpanish ? "Equipo responsable" : "Accountable studio" },
+  ];
+  const materials = [
+    { title: labels.materialIron, detail: labels.materialIronDetail },
+    { title: labels.materialAluminum, detail: labels.materialAluminumDetail },
+    { title: labels.materialSteel, detail: labels.materialSteelDetail },
+  ];
+  const gateProjects = projects.slice(0, 4);
 
   const ICONS = [Hammer, Ruler, ShieldCheck, Sparkles];
 
@@ -545,7 +584,7 @@ export default function ServiceLandingPage({
         style={{ borderColor: "#d7d0c4" }}
         data-testid="section-service-proof"
       >
-        {proofStats.map((stat) => (
+        {trustStats.map((stat) => (
           <div
             key={stat.label}
             className="border-r px-6 py-8 last:border-r-0 md:px-10"
@@ -570,6 +609,51 @@ export default function ServiceLandingPage({
           </div>
         ))}
       </div>
+
+      {config.slug === "gates" && gateProjects.length > 0 && (
+        <section className="border-t px-5 py-20 sm:px-8 md:px-12 lg:px-20" style={{ borderColor: "#d7d0c4", background: "#e8e1d7" }} data-testid="section-gate-gallery">
+          <div className="mx-auto max-w-7xl">
+            <div className="flex flex-col justify-between gap-5 border-b pb-8 sm:flex-row sm:items-end" style={{ borderColor: "#d0c7b9" }}>
+              <div>
+                <div className="text-[10px] font-bold uppercase tracking-[0.24em]" style={{ color: "#a27250" }}>{labels.gateGalleryMarker}</div>
+                <h2 className="mt-4 max-w-2xl text-4xl leading-[0.95] tracking-[-0.06em] sm:text-6xl" style={{ fontFamily: "Georgia, 'Times New Roman', serif" }}>{labels.gateGalleryTitle}</h2>
+              </div>
+              <p className="max-w-xs text-sm leading-6" style={{ color: "#68645d" }}>
+                {isSpanish ? "Cada ficha muestra únicamente información guardada con el proyecto." : "Each card shows only information saved with the project."}
+              </p>
+            </div>
+            <div className="mt-8 grid gap-4 md:grid-cols-2">
+              {gateProjects.map((project) => (
+                <article key={project.id} className="border border-[#d0c7b9] bg-[#f2eee6]">
+                  <div className={`grid overflow-hidden ${project.beforeImageUrl ? "grid-cols-2" : "grid-cols-1"}`}>
+                    {project.beforeImageUrl && (
+                      <div className="relative aspect-[4/3]">
+                        <img src={project.beforeImageUrl} alt={`${project.title} ${labels.beforeLabel.toLowerCase()}`} className="h-full w-full object-cover grayscale-[25%]" loading="lazy" />
+                        <span className="absolute bottom-3 left-3 bg-[#292a26]/80 px-2 py-1 text-[9px] font-bold uppercase tracking-[0.16em] text-white">{labels.beforeLabel}</span>
+                      </div>
+                    )}
+                    <div className="relative aspect-[4/3]">
+                      <img src={project.imageUrl} alt={project.alt ?? project.title} className="h-full w-full object-cover" loading="lazy" />
+                      {project.beforeImageUrl && <span className="absolute bottom-3 left-3 bg-[#c87c3e]/90 px-2 py-1 text-[9px] font-bold uppercase tracking-[0.16em] text-white">{labels.afterLabel}</span>}
+                    </div>
+                  </div>
+                  <div className="p-5">
+                    <div className="flex flex-wrap gap-x-4 gap-y-2 text-[9px] font-bold uppercase tracking-[0.16em]" style={{ color: "#a27250" }}>
+                      <span>{project.type ?? labels.selectedWork}</span>
+                      {project.location && <span>{project.location}</span>}
+                    </div>
+                    <h3 className="mt-3 text-2xl font-semibold tracking-[-0.04em]" style={{ fontFamily: "Georgia, 'Times New Roman', serif" }}>{project.title}</h3>
+                    {project.material && <p className="mt-2 text-xs leading-5" style={{ color: "#68645d" }}>{project.material}</p>}
+                    <a href="#request-estimate" onClick={() => trackEvent("quote_started", { page_source: sourceSlug, service: config.slug, placement: "gate_gallery" })} className="mt-5 inline-flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.16em] text-[#c87c3e] hover:text-[#a86530]">
+                      {labels.gateGalleryCta}<ArrowRight className="h-3.5 w-3.5" />
+                    </a>
+                  </div>
+                </article>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
 
       {/* ── SERVICE CONTEXT ──────────────────────────────────────────────── */}
       <section

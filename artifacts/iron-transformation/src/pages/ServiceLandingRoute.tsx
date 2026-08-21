@@ -338,6 +338,8 @@ function ServiceLandingRoute() {
           alt: managedImageAlts[imageUrl] ?? `${project.title} custom ${config.slug.replace("-", " ")}`,
           location: project.city === "Multiple Florida locations" ? undefined : project.city,
           type: project.type,
+          material: project.material,
+          beforeImageUrl: project.beforeImages?.[0],
           description: localizedText(project.description, spanish ? "es" : "en") || undefined,
           featured: index === 0,
           isReference: false,
