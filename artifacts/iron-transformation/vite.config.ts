@@ -244,8 +244,13 @@ function publicAssetUrl(value: string, canonical?: string | null): string {
 async function injectRuntimeSeo(html: string, requestPath: string): Promise<string> {
   const slug = seoSlugForRequest(requestPath);
   try {
+    const requestUrl = new URL(requestPath, "http://iron-transformation.local");
+    const metadataUrl = new URL(`${apiOrigin}/api/seo/page-metadata`);
+    metadataUrl.searchParams.set("slug", slug);
+    const sharedImage = requestUrl.searchParams.get("share-image");
+    if (sharedImage) metadataUrl.searchParams.set("share-image", sharedImage);
     const response = await fetch(
-      `${apiOrigin}/api/seo/page-metadata?slug=${encodeURIComponent(slug)}`,
+      metadataUrl.toString(),
       { signal: AbortSignal.timeout(1_000) },
     );
     if (!response.ok) return html;
@@ -255,6 +260,7 @@ async function injectRuntimeSeo(html: string, requestPath: string): Promise<stri
       ogTitle?: string | null;
       ogDescription?: string | null;
       ogImage?: string | null;
+      ogUrl?: string | null;
       canonical?: string | null;
       robotsDirective?: string | null;
       schemaMarkup?: string | null;
@@ -272,7 +278,9 @@ async function injectRuntimeSeo(html: string, requestPath: string): Promise<stri
     }
     if (metadata.canonical) {
       output = replaceRuntimeLink(output, `<link rel="canonical" href="${escapeHtml(metadata.canonical)}" />`);
-      output = replaceRuntimeMeta(output, 'property=["\']og:url["\']', `<meta property="og:url" content="${escapeHtml(metadata.canonical)}" />`);
+      output = replaceRuntimeMeta(output, 'property=["\']og:url["\']', `<meta property="og:url" content="${escapeHtml(metadata.ogUrl || metadata.canonical)}" />`);
+    } else if (metadata.ogUrl) {
+      output = replaceRuntimeMeta(output, 'property=["\']og:url["\']', `<meta property="og:url" content="${escapeHtml(metadata.ogUrl)}" />`);
     }
     if (metadata.ogImage) {
       const image = publicAssetUrl(metadata.ogImage, metadata.canonical);

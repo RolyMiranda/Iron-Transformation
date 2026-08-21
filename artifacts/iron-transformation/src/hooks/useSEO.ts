@@ -130,7 +130,11 @@ export function useSEO({ title, description, canonical, image, noindex = false, 
     let managedSchema: HTMLScriptElement | null = document.querySelector<HTMLScriptElement>(
       'script[data-seo-schema="managed"]',
     );
-    fetch(`${import.meta.env.BASE_URL.replace(/\/$/, "")}/api/seo/page-metadata?slug=${encodeURIComponent(inferredSlug)}`)
+    const sharedImage = new URLSearchParams(window.location.search).get("share-image");
+    const metadataUrl = new URL(`${import.meta.env.BASE_URL.replace(/\/$/, "")}/api/seo/page-metadata`, window.location.origin);
+    metadataUrl.searchParams.set("slug", inferredSlug);
+    if (sharedImage) metadataUrl.searchParams.set("share-image", sharedImage);
+    fetch(metadataUrl.toString())
       .then((response) => (response.ok ? response.json() : null))
       .then((metadata: {
         metaTitle?: string | null;
@@ -138,6 +142,7 @@ export function useSEO({ title, description, canonical, image, noindex = false, 
         ogTitle?: string | null;
         ogDescription?: string | null;
         ogImage?: string | null;
+         ogUrl?: string | null;
         keywords?: string | null;
         canonical?: string | null;
         robotsDirective?: string | null;
@@ -174,7 +179,9 @@ export function useSEO({ title, description, canonical, image, noindex = false, 
             document.head.appendChild(canonicalLink);
           }
           canonicalLink.href = metadata.canonical;
-          if (ogUrl) ogUrl.content = metadata.canonical;
+           if (ogUrl) ogUrl.content = metadata.ogUrl || metadata.canonical;
+         } else if (metadata.ogUrl && ogUrl) {
+           ogUrl.content = metadata.ogUrl;
         }
         if (metadata.robotsDirective) {
           let managedRobots = document.querySelector<HTMLMetaElement>('meta[name="robots"]');
