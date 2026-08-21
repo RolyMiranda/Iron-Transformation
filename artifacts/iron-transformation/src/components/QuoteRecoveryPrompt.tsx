@@ -68,7 +68,7 @@ export default function QuoteRecoveryPrompt() {
     } catch {
       // Continue when session storage is unavailable.
     }
-    const timer = window.setTimeout(() => setDraft(storedDraft), 900);
+    const timer = window.setTimeout(() => setDraft(storedDraft), 10_000);
     return () => window.clearTimeout(timer);
   }, []);
 
