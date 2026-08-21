@@ -254,7 +254,7 @@ export default function ProjectShareActions({
         <div className="min-w-0">
           <h2 className="text-sm font-bold uppercase tracking-widest">{overlay ? "Share this image" : "Share this project"}</h2>
           <p className={`mt-2 text-sm leading-relaxed ${overlay ? "text-white/70" : "text-muted-foreground"}`}>
-             Share the project image with its title and description on your social channels. On mobile, paste the caption copied automatically into Facebook if its composer opens without text.
+             Share the project image with its title and description on your social channels. On iPhone, use the native share menu and choose Facebook to carry the caption and link.
           </p>
           <div className="mt-4 flex flex-wrap gap-2">
             <button type="button" onClick={shareToFacebook} className={`inline-flex items-center gap-2 border px-3 py-2 text-[10px] font-bold uppercase tracking-widest transition-colors ${overlay ? "border-white/30 text-white hover:border-[#e5a05e] hover:text-[#e5a05e]" : "border-border hover:border-primary hover:text-primary"}`}>
