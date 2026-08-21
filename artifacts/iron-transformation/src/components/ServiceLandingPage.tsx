@@ -11,7 +11,6 @@ import {
   Hammer,
   Mail,
   MapPin,
-  MessageSquare,
   Minus,
   Phone,
   Plus,
@@ -202,7 +201,6 @@ export default function ServiceLandingPage({
       : "We'll review the details and get back to you shortly.",
     sendAnother: isSpanish ? "Enviar otra solicitud" : "Send another request",
     successCall: isSpanish ? "Llamar al estudio" : "Call the studio",
-    successText: isSpanish ? "Enviar un texto" : "Text the studio",
     error: isSpanish
       ? "Algo salió mal. Intenta de nuevo o llama directamente al estudio."
       : "Something went wrong. Please try again or call the studio directly.",
@@ -220,7 +218,6 @@ export default function ServiceLandingPage({
       : "Free site visit · Clear estimate · No commitment",
     bbb: isSpanish ? "Perfil BBB" : "BBB Profile",
     mobileCall: isSpanish ? "Llamar" : "Call",
-    mobileText: isSpanish ? "Texto" : "Text",
     mobileQuote: isSpanish ? "Cotizar" : "Quote",
     requestConsultation: isSpanish ? "Solicitar consulta" : "Request a Consultation",
     detailsPlaceholder: isSpanish
@@ -307,9 +304,6 @@ export default function ServiceLandingPage({
 
   const areas = config.serviceAreas?.length ? config.serviceAreas : FALLBACK_AREAS;
   const phoneHref = `tel:${businessProfile.businessPhone.replace(/[^\d+]/g, "")}`;
-  const smsHref = `sms:${businessProfile.businessPhone.replace(/[^\d+]/g, "")}?body=${encodeURIComponent(
-    `Hi, I am interested in ${config.title}. I would like to send photos of my project.`,
-  )}`;
   const pageCanonical = `${businessProfile.siteUrl.replace(/\/$/, "")}/${sourceSlug.replace(/^\/+/, "")}`;
 
   useSEO({
@@ -676,8 +670,8 @@ export default function ServiceLandingPage({
           <div className="max-w-md">
             <p className="text-sm leading-7" style={{ color: "#c8c2b8" }}>
               {isSpanish
-                ? "Revisamos medidas, uso, estructura, estilo y clima antes de recomendar una solución. Puedes comenzar por una llamada, enviar fotos por texto o completar la consulta en esta misma página."
-                : "We review measurements, use, structure, style, and Florida conditions before recommending a solution. Start with a call, text us photos, or complete the consultation on this page."}
+                ? "Revisamos medidas, uso, estructura, estilo y clima antes de recomendar una solución. Puedes comenzar por una llamada o completar la consulta en esta misma página."
+                : "We review measurements, use, structure, style, and Florida conditions before recommending a solution. Start with a call or complete the consultation on this page."}
             </p>
             <div className="mt-7 flex flex-wrap gap-3">
               <a
@@ -689,15 +683,6 @@ export default function ServiceLandingPage({
               >
                 <Phone className="h-4 w-4" />
                 {labels.callEstimate}
-              </a>
-              <a
-                href={smsHref}
-                onClick={() => trackEvent("sms_click", { page_source: sourceSlug, service: config.slug, placement: "context" })}
-                className="inline-flex min-h-12 items-center gap-2 border px-5 text-[10px] font-bold uppercase tracking-[0.16em] transition-colors hover:border-[#e5a05e] hover:text-[#e5a05e]"
-                style={{ borderColor: "#68645d", color: "#f2eee6" }}
-              >
-                <MessageSquare className="h-4 w-4" />
-                {labels.mobileText}
               </a>
             </div>
           </div>
@@ -1206,9 +1191,6 @@ export default function ServiceLandingPage({
                   <a href={phoneHref} onClick={handlePhoneClick} className="inline-flex min-h-11 items-center justify-center gap-2 bg-[#c87c3e] px-5 text-[10px] font-bold uppercase tracking-[0.16em] text-[#f2eee6]">
                     <Phone className="h-4 w-4" /> {labels.successCall}
                   </a>
-                  <a href={smsHref} onClick={() => trackEvent("sms_click", { page_source: sourceSlug, service: config.slug, placement: "form_success" })} className="inline-flex min-h-11 items-center justify-center gap-2 border border-[#292a26] px-5 text-[10px] font-bold uppercase tracking-[0.16em] text-[#292a26]">
-                    <MessageSquare className="h-4 w-4" /> {labels.successText}
-                  </a>
                 </div>
                 <button
                   className="mt-8 text-[10px] font-bold uppercase tracking-[0.2em] underline transition-colors hover:text-[#c87c3e]"
@@ -1446,18 +1428,6 @@ export default function ServiceLandingPage({
                 {labels.callEstimate}
               </span>
               <span className="mt-2 block text-[10px] tracking-[0.14em] text-[#68645d]">{businessProfile.businessPhone}</span>
-            </a>
-            <div className="h-1.5 w-1.5 rounded-full" style={{ background: "#d7d0c4" }} />
-            <a
-              href={smsHref}
-              onClick={() => trackEvent("sms_click", { page_source: sourceSlug, service: config.slug, placement: "final_cta" })}
-              className="border-b border-transparent pb-1 text-[11px] font-bold uppercase tracking-[0.2em] transition-colors hover:border-[#c87c3e] hover:text-[#a86530]"
-              style={{ color: "#68645d" }}
-            >
-              <span className="inline-flex items-center gap-2">
-                <MessageSquare className="h-4 w-4" />
-                {labels.mobileText}
-              </span>
             </a>
             <div className="h-1.5 w-1.5 rounded-full" style={{ background: "#d7d0c4" }} />
             <Link

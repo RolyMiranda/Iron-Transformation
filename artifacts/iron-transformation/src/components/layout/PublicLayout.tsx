@@ -1,5 +1,5 @@
 import { Link, useLocation } from "wouter";
-import { Menu, X, ArrowRight, ShoppingCart, Facebook, Instagram, Youtube, ChevronDown, MessageSquare, Phone, Clock, MapPin, Mail } from "lucide-react";
+import { Menu, X, ArrowRight, ShoppingCart, Facebook, Instagram, Youtube, ChevronDown, Phone, Clock, MapPin, Mail } from "lucide-react";
 import { useState, useEffect, useRef } from "react";
 import { useCart } from "@/context/CartContext";
 import { useTranslation } from "react-i18next";
@@ -460,15 +460,6 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
                    <Phone className="h-4 w-4 text-primary" />
                    {t("footer.call")}
                  </a>
-                 <a
-                   href={`sms:${profile.businessPhone.replace(/[^\d+]/g, "")}`}
-                   onClick={() => trackEvent("sms_click", { page_source: location, placement: "footer" })}
-                   className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-muted-foreground transition-colors hover:text-primary"
-                   data-testid="link-footer-text"
-                 >
-                   <MessageSquare className="h-4 w-4 text-primary" />
-                   {t("footer.text")}
-                 </a>
                  <span className="hidden">
                    <a href="https://wa.me/18137972316" target="_blank" rel="noopener noreferrer" onClick={() => trackEvent("whatsapp_click")}
                    className="hidden text-xs uppercase tracking-widest font-bold text-muted-foreground hover:text-primary transition-colors flex items-center gap-2">
@@ -619,7 +610,7 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
 
         {/* Mobile conversion bar — shared across public pages. */}
         <div
-          className="fixed bottom-0 left-0 right-0 z-50 grid min-h-16 grid-cols-3 border-t border-[#3a3b36] bg-[#292a26] text-[#f2eee6] shadow-2xl md:hidden"
+           className="fixed bottom-0 left-0 right-0 z-50 grid min-h-16 grid-cols-2 border-t border-[#3a3b36] bg-[#292a26] text-[#f2eee6] shadow-2xl md:hidden"
           data-testid="mobile-conversion-bar"
         >
           <a
@@ -629,16 +620,6 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
           >
             <Phone className="h-4 w-4 text-[#e5a05e]" />
             {t("footer.call")}
-          </a>
-          <a
-            href={`sms:${profile.businessPhone.replace(/[^\d+]/g, "")}?body=${encodeURIComponent(
-              "Hi, I would like to send photos of my ironwork project.",
-            )}`}
-            onClick={() => trackEvent("sms_click", { page_source: location, placement: "mobile_fixed_bar" })}
-            className="flex flex-col items-center justify-center gap-1 border-r border-[#3a3b36] px-2 py-3 text-[9px] font-bold uppercase tracking-[0.12em]"
-          >
-            <MessageSquare className="h-4 w-4 text-[#e5a05e]" />
-            {t("footer.text")}
           </a>
           <Link
             href="/quote"

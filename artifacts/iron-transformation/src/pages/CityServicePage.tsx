@@ -7,7 +7,6 @@ import {
   Check,
   Layers3,
   MapPin,
-  MessageSquare,
   Phone,
   Ruler,
   ShieldCheck,
@@ -218,9 +217,6 @@ function CityServicePage() {
   }, []);
 
   const phoneHref = `tel:${businessPhone.replace(/[^\d+]/g, "")}`;
-  const smsHref = `sms:${businessPhone.replace(/[^\d+]/g, "")}?body=${encodeURIComponent(
-    `Hi, I am interested in custom ironwork in ${city.name}. I would like to send photos.`,
-  )}`;
 
   const gallery = useMemo<GalleryImage[]>(() => {
     const allImages = portfolio.flatMap((project) => {
@@ -286,7 +282,6 @@ function CityServicePage() {
   );
 
   const handlePhoneClick = () => trackEvent("phone_click", { page_source: `services/${citySlug}`, city: city.name });
-  const handleSmsClick = () => trackEvent("sms_click", { page_source: `services/${citySlug}`, city: city.name });
 
   useSEO({
     title: `Custom Ironwork in ${city.name}, FL — ${city.headline}`,
@@ -588,9 +583,6 @@ function CityServicePage() {
         <div className="flex shrink-0 flex-wrap gap-3">
           <a href={phoneHref} onClick={handlePhoneClick} className="inline-flex min-h-14 items-center gap-3 bg-white px-6 text-[10px] font-bold uppercase tracking-[0.17em]" style={{ color: styles.ink }} data-testid="link-city-final-call">
             <Phone className="h-4 w-4" /> {callLabel}
-          </a>
-          <a href={smsHref} onClick={handleSmsClick} className="inline-flex min-h-14 items-center gap-3 border border-white/60 px-6 text-[10px] font-bold uppercase tracking-[0.17em] text-white" data-testid="link-city-final-sms">
-            <MessageSquare className="h-4 w-4" /> {isSpanish ? "Enviar fotos" : "Text photos"}
           </a>
         </div>
       </section>
