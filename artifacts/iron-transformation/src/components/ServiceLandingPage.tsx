@@ -1104,7 +1104,7 @@ export default function ServiceLandingPage({
               className="mt-10 grid grid-cols-2 gap-8 border-t pt-10"
               style={{ borderColor: "#d7d0c4" }}
             >
-              {proofStats.map((stat) => (
+              {trustStats.map((stat) => (
                 <div key={stat.label}>
                   <div
                     className="mb-1 text-3xl font-bold"
