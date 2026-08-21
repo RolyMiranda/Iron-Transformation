@@ -27,6 +27,7 @@ import { useTranslation } from "react-i18next";
 import { useUpload } from "@workspace/object-storage-web";
 import { trackEvent } from "@/lib/analytics";
 import { LocalCaptcha } from "@/components/LocalCaptcha";
+import { clearQuoteDraft, QUOTE_DRAFT_STORAGE_KEY, readQuoteDraft, type QuoteDraft } from "@/components/QuoteRecoveryPrompt";
 
 const styleModern = "/images/railing-exterior-aluminum.jpg";
 const styleClassic = "/images/railing-classic-01.webp";
@@ -55,6 +56,7 @@ export default function QuoteConfigurator() {
   const { t } = useTranslation();
   const searchString = useSearch();
   const params = new URLSearchParams(searchString);
+  const shouldRecover = params.get("recover") === "1";
   const pageSource = params.get("page_source") || undefined;
   const referenceId = params.get("reference") || undefined;
   const referencedProject = params.get("project") || undefined;
@@ -108,6 +110,45 @@ export default function QuoteConfigurator() {
   const [captchaToken, setCaptchaToken] = useState("");
   const [captchaAnswer, setCaptchaAnswer] = useState("");
   const [captchaVisible, setCaptchaVisible] = useState(false);
+  const [draftReady, setDraftReady] = useState(false);
+
+  useEffect(() => {
+    const draft = shouldRecover ? readQuoteDraft() : null;
+    if (draft) {
+      setStep(draft.step);
+      setProjectId(draft.projectId);
+      setContextId(draft.contextId);
+      setFormData((previous) => ({
+        ...previous,
+        ...Object.fromEntries(Object.entries(draft.formData).filter(([key]) => key in previous)),
+      }));
+      setUploadedPhotos(draft.uploadedPhotos);
+    }
+    setDraftReady(true);
+  }, [shouldRecover]);
+
+  useEffect(() => {
+    if (!draftReady || step === 6) return;
+    const hasProgress =
+      step > 1 ||
+      projectId !== initialProjectId ||
+      Boolean(formData.style || formData.width || formData.height || formData.customerName || formData.customerEmail || formData.customerPhone || formData.city || formData.zipCode || formData.notes || uploadedPhotos.length);
+    if (!hasProgress) return;
+    const draft: QuoteDraft = {
+      version: 1,
+      savedAt: Date.now(),
+      step,
+      projectId,
+      contextId,
+      formData,
+      uploadedPhotos,
+    };
+    try {
+      window.localStorage.setItem(QUOTE_DRAFT_STORAGE_KEY, JSON.stringify(draft));
+    } catch {
+      // The quote remains usable when browser storage is unavailable.
+    }
+  }, [draftReady, step, projectId, contextId, formData, uploadedPhotos, initialProjectId]);
 
   useEffect(() => {
     trackEvent("quote_started", pageSource ? { page_source: pageSource } : undefined);
@@ -278,6 +319,7 @@ export default function QuoteConfigurator() {
                 : "failed",
           );
           setStep(6);
+           clearQuoteDraft();
         },
       },
     );

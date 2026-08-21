@@ -8,6 +8,7 @@ import AISecretary from "@/components/AISecretary";
 import PageTransition from "@/components/PageTransition";
 import { hasAnalyticsConsent, requestCookiePreferences } from "@/lib/cookieConsent";
 import { useShopStatus } from "@/hooks/useShopStatus";
+import QuoteRecoveryPrompt from "@/components/QuoteRecoveryPrompt";
 
 const logoPath = "/logo.png";
 const BASE = import.meta.env.BASE_URL?.replace(/\/$/, "") || "";
@@ -666,6 +667,7 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
 
       {/* AI Secretary — Laura floating chat widget */}
       <AISecretary />
+       <QuoteRecoveryPrompt />
     </div>
   );
 }
