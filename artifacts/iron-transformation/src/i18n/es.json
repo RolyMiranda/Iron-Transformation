@@ -466,7 +466,7 @@
     "material_eyebrow": "Dirección del material",
     "material_title_1": "Elige la sensación",
     "material_title_2": "que dejará.",
-    "material_sub": "Definiremos el recubrimiento y los herrajes después de visitar tu propiedad. Por ahora, elige la sensación que quieres llevar a casa.",
+    "material_sub": "Definiremos el recubrimiento y los herrajes después de visitar tu propiedad. El corte CNC puede aportar precisión a la fabricación, mientras el acabado manual da carácter a la pieza.",
     "context_eyebrow": "Un poco de contexto",
     "context_title_1": "¿Para quién estamos",
     "context_title_2": "creando esto?",
@@ -654,7 +654,7 @@
   },
   "help": {
     "title": "Ayuda y Preguntas",
-    "subtitle": "Respuestas claras antes de visitar tu propiedad. Creemos en la transparencia, el oficio y en asegurarnos de que sepas exactamente qué esperar.",
+    "subtitle": "Respuestas claras antes de visitar tu propiedad. Creemos en la transparencia, la precisión CNC, los acabados manuales y en asegurarnos de que sepas exactamente qué esperar.",
     "cta_title": "¿Listo para hablar de tu proyecto?",
     "cta_text": "Comenzamos cada proyecto a medida con una medición y consulta gratuita en sitio.",
     "cta_button": "Solicitar Visita Gratis",
