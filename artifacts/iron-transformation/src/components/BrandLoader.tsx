@@ -20,7 +20,7 @@ export default function BrandLoader() {
 
   return (
     <div
-      className={`brand-loader fixed inset-0 z-[100] flex items-center justify-center bg-[#faf7f2] ${
+      className={`brand-loader pointer-events-none fixed inset-0 z-[100] flex items-center justify-center bg-[#faf7f2] ${
         exiting ? "brand-loader--exit" : ""
       }`}
       aria-label="Loading Iron Transformation"

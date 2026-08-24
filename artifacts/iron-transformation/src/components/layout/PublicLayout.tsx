@@ -85,6 +85,7 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [servicesOpen, setServicesOpen] = useState(false);
   const servicesMenuRef = useRef<HTMLDivElement>(null);
+  const mobileServicesMenuRef = useRef<HTMLDivElement>(null);
   const [location] = useLocation();
   const { itemCount } = useCart();
   const { t } = useTranslation();
@@ -192,7 +193,8 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
     if (!servicesOpen) return;
 
     const closeOnOutsideClick = (event: MouseEvent) => {
-      if (!servicesMenuRef.current?.contains(event.target as Node)) {
+      const target = event.target as Node;
+      if (!servicesMenuRef.current?.contains(target) && !mobileServicesMenuRef.current?.contains(target)) {
         setServicesOpen(false);
       }
     };
@@ -373,7 +375,7 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
 
         {/* Mobile menu */}
         <div className={`xl:hidden absolute top-full left-0 right-0 bg-background/98 backdrop-blur-md border-b border-border transition-all duration-300 overflow-hidden ${
-          mobileMenuOpen ? "max-h-screen py-8" : "max-h-0"
+          mobileMenuOpen ? "pointer-events-auto max-h-screen py-8" : "pointer-events-none max-h-0"
         }`}>
           <div className="container mx-auto px-6 flex flex-col gap-6">
             {navLinks.map((link) => (
@@ -384,7 +386,7 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
                 {link.label}
               </Link>
             ))}
-            <div className="border-y border-border/70 py-4">
+            <div ref={mobileServicesMenuRef} className="border-y border-border/70 py-4">
               <button
                 type="button"
                 onClick={() => setServicesOpen((open) => !open)}
