@@ -224,7 +224,7 @@ router.patch("/quotes/:id", adminAuth, async (req, res): Promise<void> => {
   }
   const [quote] = await db
     .update(quotesTable)
-    .set(parsed.data)
+    .set({ ...parsed.data, updatedAt: new Date() })
     .where(eq(quotesTable.id, params.data.id))
     .returning();
   if (!quote) {

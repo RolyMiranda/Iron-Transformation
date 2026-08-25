@@ -4,6 +4,7 @@ import { initializeStripeSync } from "./lib/stripeClient";
 import { startTrackingPoller } from "./lib/shipping";
 import { startReviewAutomationPoller } from "./lib/reviewAutomation";
 import { runStartupMigrations } from "./lib/migrate";
+import { startQuoteCleanupPoller } from "./lib/quoteCleanup";
 
 // PORT defaults to 3000 so the server starts on any host without extra config.
 // Override with the PORT environment variable (recommended for production).
@@ -32,6 +33,7 @@ function startBackgroundServices() {
     }
 
     startReviewAutomationPoller();
+    startQuoteCleanupPoller();
   })();
 }
 
