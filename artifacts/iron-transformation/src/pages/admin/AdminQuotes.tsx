@@ -105,7 +105,11 @@ export default function AdminQuotes() {
                             {new Date(quote.createdAt).toLocaleDateString("en-US", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })}
                           </div>
                         </td>
-                        <td className="px-6 py-4">
+                        <td
+                          className="cursor-pointer px-6 py-4"
+                          onClick={() => setExpandedQuote(isDetailsExpanded ? null : quote.id)}
+                          title={isDetailsExpanded ? "Ocultar ficha de la cotización" : "Abrir ficha de la cotización"}
+                        >
                           <div className="font-bold uppercase tracking-widest text-[10px] text-primary">{quote.projectType}</div>
                           <div className="text-muted-foreground">{quote.style} • {quote.material}</div>
                           {quote.width && quote.height && (
@@ -119,9 +123,22 @@ export default function AdminQuotes() {
                                <ImageIcon className="w-3 h-3" /> {quote.imageUrls.length} foto{quote.imageUrls.length === 1 ? "" : "s"}
                             </div>
                           )}
+                          <button
+                            type="button"
+                            onClick={(event) => {
+                              event.stopPropagation();
+                              setExpandedQuote(isDetailsExpanded ? null : quote.id);
+                            }}
+                            className="mt-3 text-xs font-bold uppercase tracking-widest text-primary hover:underline"
+                          >
+                            {isDetailsExpanded ? "Ocultar ficha" : "Abrir ficha completa"}
+                          </button>
                           {history && history.length > 0 && (
                             <button
-                              onClick={() => setExpandedChat(isExpanded ? null : quote.id)}
+                              onClick={(event) => {
+                                event.stopPropagation();
+                                setExpandedChat(isExpanded ? null : quote.id);
+                              }}
                               className="flex items-center gap-1 text-xs text-blue-400 hover:text-blue-300 mt-2 transition-colors"
                             >
                               <MessageSquare className="w-3 h-3" />
