@@ -1,0 +1,56 @@
+Buena elección — te da lo mejor de ambos: automatización total para uso interno, y algo presentable para compartir con clientes sin que dependa de tu infraestructura. Aquí está la arquitectura completa:
+
+Arquitectura general
+┌─────────────────┐
+│  Módulo Admin    │
+│  (marca trabajo  │
+│   como completado)│
+└────────┬─────────┘
+         │
+         ▼
+┌─────────────────────────┐
+│  Backend: al completar   │
+│  1. Geocoding API        │──► guarda lat/lng en tu BD
+│  2. Google Sheets API     │──► añade fila a la Sheet
+└────────┬─────────────────┘
+         │
+    ┌────┴────┐
+    ▼         ▼
+┌────────┐ ┌──────────────┐
+│ Tu BD   │ │ Google Sheet │
+│(lat/lng)│ │ (fuente My   │
+└───┬─────┘ │  Maps)       │
+    │       └──────┬───────┘
+    ▼              ▼
+┌──────────┐  ┌──────────────┐
+│Menú Mapa │  │ My Maps       │
+│(Maps JS  │  │ (actualización│
+│API, vivo)│  │ manual/periód)│
+└──────────┘  └──────────────┘
+1. Mapa interno (menú "Mapa" — uso operativo diario)
+Se actualiza automáticamente en cada trabajo completado, sin intervención humana.
+Usa Maps JavaScript API + tu base de datos con lat/lng.
+Aquí van todas las funcionalidades "pro" que hablamos antes: filtros, clustering, InfoWindows, rutas, ajuste manual del pin, etc.
+Este es el mapa que tú y tu equipo usan para operar.
+2. Mapa público (My Maps — para mostrar a clientes/en la web)
+El mismo evento ("trabajo completado") también escribe una fila en una Google Sheet vía Google Sheets API, con columnas tipo: Dirección, Ciudad, CP, Cliente, Fecha, Estado.
+Esa Sheet alimenta una capa de My Maps.
+Tienes que entrar a My Maps y pulsar "actualizar capa" — recomiendo hacerlo con una rutina periódica (ej. una vez al día, o cada vez que cierras el día laboral) en vez de manualmente cada vez.
+Insertas el mapa con el iframe de "Insertar en mi sitio web" en la sección pública que quieras (landing, página de "trabajos realizados", etc.).
+Detalles técnicos importantes
+
+Backend, al marcar "completado":
+
+1. Validar dirección + CP
+2. Llamar Geocoding API → lat, lng
+3. Guardar en BD (para mapa interno)
+4. Append row en Google Sheet vía Sheets API (para My Maps)
+   - Si falla este paso, no debe bloquear el flujo principal — log de error y reintento después
+
+Qué NO conviene poner en la Sheet pública:
+
+Datos sensibles del cliente (nombre completo, teléfono). Si el mapa es público, mejor solo dirección aproximada o zona/barrio, y un identificador interno de trabajo.
+
+Sobre la actualización de My Maps:
+
+No hay forma de forzar el refresh de la capa por API — es manual desde la interfaz de My Maps. Si esto te resulta muy limitante a futuro, siempre puedes migrar la capa pública a otro <iframe> de Maps JavaScript API con un filtro "solo completados" y listo, sin depender de My Maps en absoluto.
