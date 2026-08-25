@@ -1,12 +1,13 @@
 import { useState } from "react";
 import { Link } from "wouter";
-import { useListPortfolio } from "@workspace/api-client-react";
+import { useGetPublicMapSettings, useListPortfolio, useListPublishedMapProjects } from "@workspace/api-client-react";
 import { ArrowRight, MapPin } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useSEO } from "@/hooks/useSEO";
 import { projectPath } from "@/lib/seoPaths";
 import { useTranslation } from "react-i18next";
 import { ImagePreview } from "@/components/ImagePreview";
+import CompletedProjectsMap from "@/components/CompletedProjectsMap";
 
 export default function Portfolio() {
   const { t } = useTranslation();
@@ -25,6 +26,8 @@ export default function Portfolio() {
     type: filterType || undefined,
     city: filterCity || undefined,
   });
+  const { data: publicMapSettings } = useGetPublicMapSettings();
+  const { data: publishedMapProjects } = useListPublishedMapProjects();
 
   const visibleProjects = projects;
   const filtered = filterStyle
@@ -144,6 +147,29 @@ export default function Portfolio() {
             ))
           )}
         </div>
+
+        {publicMapSettings?.enabled && publicMapSettings.widgetEnabled && publishedMapProjects?.length ? (
+          <section className="mt-24 border-t border-border pt-16" aria-labelledby="portfolio-map-title">
+            <div className="mb-8 flex flex-col justify-between gap-5 md:flex-row md:items-end">
+              <div className="max-w-2xl">
+                <div className="text-xs font-bold uppercase tracking-[0.2em] text-primary">
+                  {t("studio_home.map_label")}
+                </div>
+                <h2 id="portfolio-map-title" className="mt-4 text-4xl font-display font-bold uppercase tracking-tight md:text-5xl">
+                  {t("studio_home.map_title")}
+                </h2>
+                <p className="mt-4 text-lg font-light text-muted-foreground">
+                  {t("studio_home.map_sub")}
+                </p>
+              </div>
+              <span className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-muted-foreground">
+                <MapPin className="h-4 w-4 text-primary" />
+                {t("portfolio.projects_count", { count: publishedMapProjects.length })}
+              </span>
+            </div>
+            <CompletedProjectsMap projects={publishedMapProjects} />
+          </section>
+        ) : null}
       </div>
     </div>
   );
