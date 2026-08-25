@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { useListQuotes, useUpdateQuote } from "@workspace/api-client-react";
 import { Image as ImageIcon, MessageSquare, ChevronDown, ChevronUp } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -9,6 +9,7 @@ export default function AdminQuotes() {
   const updateQuote = useUpdateQuote();
   const queryClient = useQueryClient();
   const [expandedChat, setExpandedChat] = useState<number | null>(null);
+  const [expandedQuote, setExpandedQuote] = useState<number | null>(null);
 
   const handleStatusChange = (id: number, newStatus: string) => {
     updateQuote.mutate(
@@ -81,8 +82,9 @@ export default function AdminQuotes() {
                 sorted.map(quote => {
                   const history = quote.chatHistory as Array<{ role: string; content: string }> | undefined;
                   const isExpanded = expandedChat === quote.id;
+                  const isDetailsExpanded = expandedQuote === quote.id;
                   return (
-                    <>
+                    <Fragment key={quote.id}>
                       <tr key={quote.id} className="hover:bg-secondary/50 transition-colors">
                         <td className="px-6 py-4">
                           <div className="font-bold">{quote.customerName}</div>
@@ -147,17 +149,77 @@ export default function AdminQuotes() {
                           </select>
                         </td>
                         <td className="px-6 py-4 text-right">
-                          {!!quote.imageUrls?.length && (
-                            <div className="flex justify-end gap-1">
-                              {quote.imageUrls.slice(0, 3).map((url, index) => (
-                                <a key={url} href={url} target="_blank" rel="noopener noreferrer" title={`Open photo ${index + 1}`}>
-                                  <img src={url} alt={`Foto de cotización ${index + 1}`} className="w-10 h-10 object-cover border border-border hover:border-primary" />
-                                </a>
-                              ))}
-                            </div>
-                          )}
+                          <div className="flex flex-col items-end gap-2">
+                            {!!quote.imageUrls?.length && (
+                              <div className="flex justify-end gap-1">
+                                {quote.imageUrls.slice(0, 3).map((url, index) => (
+                                  <a key={url} href={url} target="_blank" rel="noopener noreferrer" title={`Open photo ${index + 1}`}>
+                                    <img src={url} alt={`Foto de cotización ${index + 1}`} className="w-10 h-10 object-cover border border-border hover:border-primary" />
+                                  </a>
+                                ))}
+                              </div>
+                            )}
+                            <button
+                              type="button"
+                              onClick={() => setExpandedQuote(isDetailsExpanded ? null : quote.id)}
+                              className="text-xs font-bold uppercase tracking-widest text-primary hover:underline"
+                            >
+                              {isDetailsExpanded ? "Ocultar detalles" : "Ver detalles"}
+                            </button>
+                          </div>
                         </td>
                       </tr>
+                      {isDetailsExpanded && (
+                        <tr key={`${quote.id}-details`} className="bg-primary/5">
+                          <td colSpan={5} className="px-6 py-6">
+                            <div className="grid gap-6 lg:grid-cols-[1fr_1fr]">
+                              <div>
+                                <p className="mb-4 text-[10px] font-bold uppercase tracking-widest text-primary">Detalle de la solicitud</p>
+                                <dl className="grid grid-cols-1 gap-x-6 gap-y-3 text-sm sm:grid-cols-2">
+                                  <div><dt className="text-xs uppercase tracking-wider text-muted-foreground">Servicio</dt><dd className="mt-1 font-semibold">{quote.projectType || "—"}</dd></div>
+                                  <div><dt className="text-xs uppercase tracking-wider text-muted-foreground">Estilo</dt><dd className="mt-1">{quote.style || "—"}</dd></div>
+                                  <div><dt className="text-xs uppercase tracking-wider text-muted-foreground">Material</dt><dd className="mt-1">{quote.material || "—"}</dd></div>
+                                  <div><dt className="text-xs uppercase tracking-wider text-muted-foreground">Acabado</dt><dd className="mt-1">{quote.finish || "—"}</dd></div>
+                                  <div><dt className="text-xs uppercase tracking-wider text-muted-foreground">Ancho</dt><dd className="mt-1">{quote.width != null ? `${quote.width} pies` : "No indicado"}</dd></div>
+                                  <div><dt className="text-xs uppercase tracking-wider text-muted-foreground">Alto</dt><dd className="mt-1">{quote.height != null ? `${quote.height} pies` : "No indicado"}</dd></div>
+                                  <div><dt className="text-xs uppercase tracking-wider text-muted-foreground">Secciones</dt><dd className="mt-1">{quote.sections ?? "No indicado"}</dd></div>
+                                  <div><dt className="text-xs uppercase tracking-wider text-muted-foreground">Ubicación</dt><dd className="mt-1">{[quote.city, quote.zipCode].filter(Boolean).join(", ") || "No indicada"}</dd></div>
+                                </dl>
+                                {quote.notes && (
+                                  <div className="mt-5 border-l-2 border-primary/50 pl-4">
+                                    <p className="text-xs uppercase tracking-wider text-muted-foreground">Notas del cliente</p>
+                                    <p className="mt-2 whitespace-pre-wrap text-sm leading-6">{quote.notes}</p>
+                                  </div>
+                                )}
+                              </div>
+                              <div>
+                                <p className="mb-4 text-[10px] font-bold uppercase tracking-widest text-primary">Contacto y seguimiento</p>
+                                <dl className="grid grid-cols-1 gap-x-6 gap-y-3 text-sm sm:grid-cols-2">
+                                  <div><dt className="text-xs uppercase tracking-wider text-muted-foreground">Nombre</dt><dd className="mt-1 font-semibold">{quote.customerName}</dd></div>
+                                  <div><dt className="text-xs uppercase tracking-wider text-muted-foreground">Email</dt><dd className="mt-1 break-all">{quote.customerEmail}</dd></div>
+                                  <div><dt className="text-xs uppercase tracking-wider text-muted-foreground">Teléfono</dt><dd className="mt-1">{quote.customerPhone || "No indicado"}</dd></div>
+                                  <div><dt className="text-xs uppercase tracking-wider text-muted-foreground">Preferencia</dt><dd className="mt-1">{quote.contactPreference || "Email"}</dd></div>
+                                  <div><dt className="text-xs uppercase tracking-wider text-muted-foreground">Origen</dt><dd className="mt-1">{quote.pageSource || "Formulario de cotización"}</dd></div>
+                                  <div><dt className="text-xs uppercase tracking-wider text-muted-foreground">Consentimiento SMS</dt><dd className="mt-1">{quote.smsConsent ? "Sí" : "No"}</dd></div>
+                                  <div><dt className="text-xs uppercase tracking-wider text-muted-foreground">Enviada</dt><dd className="mt-1">{new Date(quote.createdAt).toLocaleString("es-US")}</dd></div>
+                                </dl>
+                                {!!quote.imageUrls?.length && (
+                                  <div className="mt-5">
+                                    <p className="mb-2 text-xs uppercase tracking-wider text-muted-foreground">Fotos adjuntas</p>
+                                    <div className="flex flex-wrap gap-2">
+                                      {quote.imageUrls.map((url, index) => (
+                                        <a key={`${url}-${index}`} href={url} target="_blank" rel="noopener noreferrer">
+                                          <img src={url} alt={`Foto adjunta ${index + 1}`} className="h-20 w-24 border border-border object-cover hover:border-primary" />
+                                        </a>
+                                      ))}
+                                    </div>
+                                  </div>
+                                )}
+                              </div>
+                            </div>
+                          </td>
+                        </tr>
+                      )}
                       {/* Chat history inline expansion */}
                       {isExpanded && history && history.length > 0 && (
                         <tr key={`${quote.id}-chat`} className="bg-blue-500/5">
@@ -189,7 +251,7 @@ export default function AdminQuotes() {
                           </td>
                         </tr>
                       )}
-                    </>
+                    </Fragment>
                   );
                 })
               )}
