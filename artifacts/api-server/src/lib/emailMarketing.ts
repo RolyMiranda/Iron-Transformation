@@ -208,6 +208,7 @@ export async function sendMarketingEmail(input: {
   subject: string;
   html: string;
   text?: string | null;
+  idempotencyKey?: string;
 }) {
   const config = await getEmailConfig();
   if (config.provider === "resend") {
@@ -215,7 +216,10 @@ export async function sendMarketingEmail(input: {
     const connectors = new ReplitConnectors();
     const response = await connectors.proxy("resend", "/emails", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        ...(input.idempotencyKey ? { "Idempotency-Key": input.idempotencyKey } : {}),
+      },
       body: JSON.stringify({
         from: `${config.fromName} <${config.fromAddress}>`,
         to: [input.to],

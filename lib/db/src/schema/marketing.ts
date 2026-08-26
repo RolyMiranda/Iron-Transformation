@@ -1,4 +1,4 @@
-import { pgTable, serial, text, timestamp, boolean, integer, uniqueIndex } from "drizzle-orm/pg-core";
+import { pgTable, serial, text, timestamp, boolean, integer, uniqueIndex, jsonb } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod/v4";
 
@@ -69,6 +69,23 @@ export const marketingCampaignRecipientsTable = pgTable("marketing_campaign_reci
   campaignContactUnique: uniqueIndex("marketing_campaign_recipient_unique").on(table.campaignId, table.contactId),
 }));
 
+export const marketingAutomationRunsTable = pgTable("marketing_automation_runs", {
+  id: serial("id").primaryKey(),
+  runKey: text("run_key").notNull(),
+  status: text("status").notNull().default("running"), // running | completed | skipped | failed
+  campaignId: integer("campaign_id"),
+  scheduledFor: timestamp("scheduled_for", { withTimezone: true }).notNull(),
+  startedAt: timestamp("started_at", { withTimezone: true }).notNull().defaultNow(),
+  completedAt: timestamp("completed_at", { withTimezone: true }),
+  selectedContactIds: jsonb("selected_contact_ids").notNull().default([]),
+  selectedCount: integer("selected_count").notNull().default(0),
+  sentCount: integer("sent_count").notNull().default(0),
+  failedCount: integer("failed_count").notNull().default(0),
+  error: text("error"),
+}, (table) => ({
+  runKeyUnique: uniqueIndex("marketing_automation_run_key_unique").on(table.runKey),
+}));
+
 export const insertMarketingContactSchema = createInsertSchema(marketingContactsTable).omit({
   id: true, createdAt: true, updatedAt: true,
 });
@@ -82,4 +99,5 @@ export const insertMarketingCampaignSchema = createInsertSchema(marketingCampaig
 export type MarketingContact = typeof marketingContactsTable.$inferSelect;
 export type MarketingTemplate = typeof marketingTemplatesTable.$inferSelect;
 export type MarketingCampaign = typeof marketingCampaignsTable.$inferSelect;
+export type MarketingAutomationRun = typeof marketingAutomationRunsTable.$inferSelect;
 export type InsertMarketingContact = z.infer<typeof insertMarketingContactSchema>;

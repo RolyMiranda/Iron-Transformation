@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import {
-  AlertTriangle, CheckCircle2, Edit3, Mail, Plus, RefreshCw, Save, Send, ShieldCheck,
-  Trash2, Users, XCircle,
+  AlertTriangle, CheckCircle2, Clock3, Edit3, Mail, PauseCircle, PlayCircle, Plus, RefreshCw,
+  Save, Send, ShieldCheck, Trash2, Users, XCircle,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -21,6 +21,21 @@ type Contact = {
 };
 type Template = { id: number; name: string; subject: string; preheader: string | null; htmlBody: string; textBody: string | null; category: string; isSystem: boolean };
 type Campaign = { id: number; name: string; subject: string; htmlBody: string; textBody: string | null; status: string; audience: string; totalRecipients: number; deliveredCount: number; failedCount: number; createdAt: string };
+type AutomationRun = {
+  id: number; status: string; campaignId: number | null; campaignName: string | null;
+  scheduledFor: string; startedAt: string; completedAt: string | null;
+  selectedCount: number; sentCount: number; failedCount: number; error: string | null;
+  selectedContacts: Array<{ name: string | null; company: string | null; email: string }>;
+};
+type Automation = {
+  config: {
+    enabled: boolean; frequency: "daily" | "every_2_days"; hour: number; minute: number;
+    timezone: string; templateId: number | null; batchSize: number; minGapDays: number;
+    nextRunAt: string | null; lastRunAt: string | null;
+  };
+  eligibleCount: number;
+  runs: AutomationRun[];
+};
 type Overview = {
   contacts: Contact[];
   templates: Template[];
@@ -39,6 +54,7 @@ type Overview = {
     businessAddress: string | null;
     siteUrl: string | null;
   };
+  automation: Automation;
 };
 
 const emptyContact = { email: "", name: "", company: "", phone: "", city: "", state: "FL", source: "admin", sourceUrl: "", consentStatus: "unknown", consentSource: "", notes: "" };
@@ -96,6 +112,15 @@ export default function AdminEmailMarketing() {
   const [recipientSearch, setRecipientSearch] = useState("");
   const [selectedTemplate, setSelectedTemplate] = useState<number | null>(null);
   const [editingTemplate, setEditingTemplate] = useState<Template | null>(null);
+  const [automationSaving, setAutomationSaving] = useState(false);
+  const [automationForm, setAutomationForm] = useState({
+    enabled: false,
+    frequency: "daily" as "daily" | "every_2_days",
+    hour: 9,
+    minute: 0,
+    timezone: "America/New_York",
+    templateId: null as number | null,
+  });
 
   const load = async () => {
     setLoading(true);
@@ -114,6 +139,14 @@ export default function AdminEmailMarketing() {
         || (Boolean(byKey.email_domain) && Boolean(savedFromDomain) && byKey.email_domain!.toLowerCase() !== savedFromDomain)
       );
       setData(overview);
+       setAutomationForm({
+         enabled: overview.automation.config.enabled,
+         frequency: overview.automation.config.frequency,
+         hour: overview.automation.config.hour,
+         minute: overview.automation.config.minute,
+         timezone: overview.automation.config.timezone,
+         templateId: overview.automation.config.templateId,
+       });
       setSmtp((current) => ({
         ...current,
          provider: savedProvider,
@@ -220,6 +253,32 @@ export default function AdminEmailMarketing() {
       await load();
     } catch (error) { toast({ title: "Falló la prueba del proveedor de correo", description: error instanceof Error ? error.message : "Revisa tus ajustes.", variant: "destructive" }); }
     finally { setTesting(false); }
+  };
+
+  const saveAutomation = async (event: React.FormEvent) => {
+    event.preventDefault();
+    setAutomationSaving(true);
+    try {
+      await requestJSON("/api/email-marketing/automation", {
+        method: "PATCH",
+        body: JSON.stringify(automationForm),
+      });
+      toast({
+        title: automationForm.enabled ? "Automatismo activado" : "Automatismo pausado",
+        description: automationForm.enabled
+          ? "Se enviarán como máximo 10 contactos suscritos según el horario elegido."
+          : "No se crearán ni enviarán campañas automáticas.",
+      });
+      await load();
+    } catch (error) {
+      toast({
+        title: "No se pudo guardar el automatismo",
+        description: error instanceof Error ? error.message : "Revisa la plantilla y la configuración.",
+        variant: "destructive",
+      });
+    } finally {
+      setAutomationSaving(false);
+    }
   };
 
   const addContact = async (event: React.FormEvent) => {
@@ -359,6 +418,123 @@ export default function AdminEmailMarketing() {
         <AlertTriangle className="w-5 h-5 text-primary shrink-0 mt-0.5" />
          <div className="text-sm"><p className="font-bold">Envío con consentimiento</p><p className="text-muted-foreground mt-1">Los contactos comerciales importados aparecen como “Desconocido” y no pueden recibir campañas. El servidor solo envía a contactos marcados explícitamente como “Suscrito”. Cada correo comercial debe incluir una identidad clara y una opción para darse de baja antes de activarse.</p></div>
       </section>
+
+       <section className={`border p-6 space-y-5 ${data.automation.config.enabled ? "border-green-500/30 bg-green-500/5" : "border-border bg-card"}`}>
+         <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
+           <div>
+             <div className="flex items-center gap-2">
+               {data.automation.config.enabled
+                 ? <PlayCircle className="w-5 h-5 text-green-600" />
+                 : <PauseCircle className="w-5 h-5 text-muted-foreground" />}
+               <h2 className="font-bold uppercase tracking-widest text-sm">Campañas automáticas</h2>
+             </div>
+             <p className="text-sm text-muted-foreground mt-2 max-w-3xl">
+               Envía como máximo 10 contactos suscritos por ejecución. El sistema evita repetir contactos cuando existen otros elegibles, respeta las bajas y permanece pausado hasta que lo actives.
+             </p>
+           </div>
+           <div className="text-right text-xs uppercase tracking-widest font-bold">
+             <p className={data.automation.config.enabled ? "text-green-700" : "text-muted-foreground"}>
+               {data.automation.config.enabled ? "Activo" : "Pausado"}
+             </p>
+             <p className="text-muted-foreground mt-1">{data.automation.eligibleCount} elegible(s) suscrito(s)</p>
+           </div>
+         </div>
+
+         <form onSubmit={saveAutomation} className="grid gap-4 md:grid-cols-2 lg:grid-cols-5">
+           <Field label="Estado">
+             <select
+               value={automationForm.enabled ? "enabled" : "paused"}
+               onChange={(event) => setAutomationForm({ ...automationForm, enabled: event.target.value === "enabled" })}
+               className="h-9 w-full border border-input bg-background px-3 text-sm"
+             >
+               <option value="paused">Pausado</option>
+               <option value="enabled">Activo</option>
+             </select>
+           </Field>
+           <Field label="Frecuencia">
+             <select
+               value={automationForm.frequency}
+               onChange={(event) => setAutomationForm({ ...automationForm, frequency: event.target.value as "daily" | "every_2_days" })}
+               className="h-9 w-full border border-input bg-background px-3 text-sm"
+             >
+               <option value="daily">Cada día</option>
+               <option value="every_2_days">Cada dos días</option>
+             </select>
+           </Field>
+           <Field label="Plantilla">
+             <select
+               required={automationForm.enabled}
+               value={automationForm.templateId ?? ""}
+               onChange={(event) => setAutomationForm({ ...automationForm, templateId: event.target.value ? Number(event.target.value) : null })}
+               className="h-9 w-full border border-input bg-background px-3 text-sm"
+             >
+               <option value="">Seleccionar plantilla…</option>
+               {data.templates.map((template) => <option key={template.id} value={template.id}>{template.name}</option>)}
+             </select>
+           </Field>
+           <Field label="Hora">
+             <Input
+               type="time"
+               value={`${String(automationForm.hour).padStart(2, "0")}:${String(automationForm.minute).padStart(2, "0")}`}
+               onChange={(event) => {
+                 const [hour, minute] = event.target.value.split(":").map(Number);
+                 setAutomationForm({ ...automationForm, hour, minute });
+               }}
+               className="rounded-none"
+             />
+           </Field>
+           <Field label="Zona horaria">
+             <select
+               value={automationForm.timezone}
+               onChange={(event) => setAutomationForm({ ...automationForm, timezone: event.target.value })}
+               className="h-9 w-full border border-input bg-background px-3 text-sm"
+             >
+               <option value="America/New_York">Eastern · Florida</option>
+               <option value="America/Chicago">Central</option>
+               <option value="America/Denver">Mountain</option>
+               <option value="America/Los_Angeles">Pacific</option>
+               <option value="UTC">UTC</option>
+             </select>
+           </Field>
+           <div className="flex items-end md:col-span-2 lg:col-span-5">
+             <Button type="submit" disabled={automationSaving} className="rounded-none uppercase tracking-widest text-xs font-bold gap-2">
+               {data.automation.config.enabled ? <PauseCircle className="w-4 h-4" /> : <Clock3 className="w-4 h-4" />}
+               {automationSaving ? "Guardando…" : "Guardar automatismo"}
+             </Button>
+             <span className="ml-4 text-xs text-muted-foreground self-center">Lote fijo: {data.automation.config.batchSize} · Separación recomendada: {data.automation.config.minGapDays} días</span>
+           </div>
+         </form>
+
+         <div className="grid gap-4 md:grid-cols-2 text-sm">
+           <div className="border border-border bg-background p-4">
+             <p className="text-[10px] uppercase tracking-widest font-bold text-muted-foreground">Próxima ejecución</p>
+             <p className="mt-2 font-bold">{data.automation.config.nextRunAt ? new Date(data.automation.config.nextRunAt).toLocaleString("es-US", { timeZone: data.automation.config.timezone }) : "No programada"}</p>
+           </div>
+           <div className="border border-border bg-background p-4">
+             <p className="text-[10px] uppercase tracking-widest font-bold text-muted-foreground">Última ejecución</p>
+             <p className="mt-2 font-bold">{data.automation.config.lastRunAt ? new Date(data.automation.config.lastRunAt).toLocaleString("es-US", { timeZone: data.automation.config.timezone }) : "Todavía no se ha ejecutado"}</p>
+           </div>
+         </div>
+
+         <div className="border-t border-border pt-5">
+           <p className="text-[10px] uppercase tracking-widest font-bold text-muted-foreground mb-3">Historial del programador</p>
+           {data.automation.runs.length === 0
+             ? <p className="text-sm text-muted-foreground">No hay ejecuciones registradas.</p>
+             : <div className="space-y-2">{data.automation.runs.map((run) => (
+               <div key={run.id} className="flex flex-col gap-1 border border-border bg-background p-3 text-sm md:flex-row md:items-center md:justify-between">
+                 <div>
+                   <p className="font-bold">{run.campaignName || "Ejecución sin campaña"} <span className="ml-2 text-[10px] uppercase tracking-widest text-muted-foreground">{run.status}</span></p>
+                   <p className="text-xs text-muted-foreground">{new Date(run.scheduledFor).toLocaleString("es-US", { timeZone: data.automation.config.timezone })}</p>
+                 </div>
+                 <div className="text-xs text-muted-foreground md:text-right">
+                   <p>{run.selectedCount} seleccionados · {run.sentCount} enviados · {run.failedCount} fallidos</p>
+                   {run.selectedContacts.length > 0 && <p className="mt-1 max-w-xl truncate" title={run.selectedContacts.map((contact) => contact.email).join(", ")}>Destinatarios: {run.selectedContacts.map((contact) => contact.email).join(", ")}</p>}
+                   {run.error && <p className="text-amber-700 mt-1">{run.error}</p>}
+                 </div>
+               </div>
+             ))}</div>}
+         </div>
+       </section>
 
            <section className="bg-card border border-border p-6 space-y-5">
            <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between"><div><h2 className="font-bold uppercase tracking-widest text-sm">Configuración del proveedor de correo</h2><p className="text-sm text-muted-foreground mt-1">{smtp.provider === "resend" ? "Resend está conectado mediante Replit. Esta pantalla consulta en vivo el estado del dominio en la cuenta conectada de Resend; la prueba de envío es un paso separado." : "GoDaddy Professional Email suele usar smtpout.secureserver.net. Confirma el servidor exacto en tu plan de GoDaddy."}</p></div><div className="flex items-center gap-3 shrink-0"><span className={`text-xs uppercase tracking-widest font-bold ${smtp.provider === "resend" && data.email.domainStatus === "verified" ? "text-green-600" : "text-amber-600"}`}>{smtp.provider === "resend" ? resendDomainLabel : (data.email.confirmed ? "Verificado" : "Se requiere una prueba")}</span>{smtp.provider === "resend" && <Button type="button" variant="outline" onClick={() => void checkResendStatus()} disabled={checkingResend} className="rounded-none uppercase tracking-widest text-[10px] font-bold gap-2"><RefreshCw className={`w-3 h-3 ${checkingResend ? "animate-spin" : ""}`} />{checkingResend ? "Consultando…" : "Consultar estado"}</Button>}</div></div>

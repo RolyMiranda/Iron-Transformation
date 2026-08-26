@@ -9,10 +9,12 @@ import {
   systemSettingsTable,
 } from "@workspace/db";
 import { adminAuth } from "../middleware/adminAuth";
-import { emailConfigReady, getEmailConfig, getEmailConfigIssue, getEmailOpenToken, getResendDomainStatus, getUnsubscribeToken, sendMarketingEmail, type ResendDomainStatus } from "../lib/emailMarketing";
+import { emailConfigReady, getEmailConfig, getEmailOpenToken, getResendDomainStatus, getUnsubscribeToken, sendMarketingEmail, type ResendDomainStatus } from "../lib/emailMarketing";
 import { PARTNER_PROSPECTS } from "../data/partnerProspects";
 import { z } from "zod";
 import { notifyAdmin } from "../lib/adminNotifications";
+import { getEmailReadiness, sendMarketingCampaign } from "../lib/marketingCampaignSender";
+import { getMarketingAutomationOverview, saveMarketingAutomationConfig } from "../lib/marketingAutomation";
 
 const router: IRouter = Router();
 const OPEN_PIXEL = Buffer.from("R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=", "base64");
@@ -47,6 +49,15 @@ const campaignSchema = z.object({
   textBody: z.string().optional().nullable(),
   audience: z.enum(["subscribed", "selected"]).default("subscribed"),
   contactIds: z.array(z.number().int().positive()).max(5000).optional(),
+});
+
+const automationSchema = z.object({
+  enabled: z.boolean(),
+  frequency: z.enum(["daily", "every_2_days"]),
+  hour: z.number().int().min(0).max(23),
+  minute: z.number().int().min(0).max(59),
+  timezone: z.string().min(1).max(80),
+  templateId: z.number().int().positive().nullable(),
 });
 
 const DEFAULT_TEMPLATES = [
@@ -86,27 +97,6 @@ const DEFAULT_TEMPLATES = [
 
 function serializeDates<T extends Record<string, unknown>>(row: T): T {
   return Object.fromEntries(Object.entries(row).map(([key, value]) => [key, value instanceof Date ? value.toISOString() : value])) as T;
-}
-
-function getEmailReadiness(
-  config: Awaited<ReturnType<typeof getEmailConfig>>,
-  domainStatus?: ResendDomainStatus,
-) {
-  const missing: string[] = [];
-  if (!emailConfigReady(config)) {
-    missing.push(getEmailConfigIssue(config) || `Configure a verified ${config.provider === "resend" ? "Resend sender address" : "SMTP sender"}.`);
-  }
-  // A Replit-managed Resend connection may use a send-only API key. In that
-  // case /domains returns restricted_api_key even though sending works, so the
-  // successful test email remains the operational verification step.
-  if (config.provider === "resend" && domainStatus && !["verified", "unavailable"].includes(domainStatus.status)) {
-    missing.push(domainStatus.message);
-  }
-  if (!config.confirmedAt) {
-    missing.push(`Send a successful ${config.provider === "resend" ? "Resend" : "SMTP"} test email.`);
-  }
-  if (!config.siteUrl?.trim()) missing.push("Falta la URL pública del sitio.");
-  return { ready: missing.length === 0, missing };
 }
 
 async function ensureDefaultTemplates() {
@@ -159,6 +149,7 @@ router.get("/email-marketing/overview", adminAuth, async (_req, res): Promise<vo
     message: "SMTP does not use Resend domain verification.",
   } satisfies ResendDomainStatus;
   const readiness = getEmailReadiness(config, domainStatus);
+  const automation = await getMarketingAutomationOverview();
   res.json({
     contacts: contacts.map(serializeDates),
     templates: templates.map(serializeDates),
@@ -177,7 +168,30 @@ router.get("/email-marketing/overview", adminAuth, async (_req, res): Promise<vo
       businessAddress: config.businessAddress || null,
       siteUrl: config.siteUrl || null,
     },
+    automation,
   });
+});
+
+router.get("/email-marketing/automation", adminAuth, async (_req, res): Promise<void> => {
+  res.json(await getMarketingAutomationOverview());
+});
+
+router.patch("/email-marketing/automation", adminAuth, async (req, res): Promise<void> => {
+  const parsed = automationSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.message });
+    return;
+  }
+  try {
+    const automation = await saveMarketingAutomationConfig(parsed.data);
+    res.json({
+      ...automation,
+      nextRunAt: automation.nextRunAt?.toISOString() ?? null,
+      lastRunAt: automation.lastRunAt?.toISOString() ?? null,
+    });
+  } catch (error) {
+    res.status(400).json({ error: error instanceof Error ? error.message : "No se pudo guardar el automatismo." });
+  }
 });
 
 router.get("/email-marketing/unsubscribe/:token", async (req, res): Promise<void> => {
@@ -376,94 +390,17 @@ router.post("/email-marketing/test", adminAuth, async (req, res): Promise<void> 
 router.post("/email-marketing/campaigns/:id/send", adminAuth, async (req, res): Promise<void> => {
   const id = Number(req.params.id);
   if (!Number.isInteger(id)) { res.status(400).json({ error: "Invalid campaign id." }); return; }
-  const [campaign] = await db.select().from(marketingCampaignsTable).where(eq(marketingCampaignsTable.id, id));
-  if (!campaign) { res.status(404).json({ error: "Campaign not found." }); return; }
-  const config = await getEmailConfig();
-  const domainStatus = config.provider === "resend" ? await getResendDomainStatus(config.domain) : undefined;
-  const readiness = getEmailReadiness(config, domainStatus);
-  if (!readiness.ready) {
-    res.status(400).json({ error: readiness.missing.join(" ") });
-    return;
+  try {
+    const result = await sendMarketingCampaign(id);
+    res.json({
+      campaign: serializeDates(result.campaign),
+      sent: result.sent,
+      failed: result.failed,
+    });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "Campaign send failed.";
+    res.status(message === "Campaign not found." ? 404 : 400).json({ error: message });
   }
-  const siteUrl = config.siteUrl!;
-  const businessAddressFooter = config.businessAddress
-    ? `<p>Iron Transformation · ${config.businessAddress}</p>`
-    : "";
-  const businessAddressText = config.businessAddress
-    ? `\n\nIron Transformation · ${config.businessAddress}`
-    : "";
-  const savedRecipients = await db.select({ contactId: marketingCampaignRecipientsTable.contactId })
-    .from(marketingCampaignRecipientsTable)
-    .where(eq(marketingCampaignRecipientsTable.campaignId, id));
-  const savedContactIds = [...new Set(savedRecipients.map((recipient) => recipient.contactId))];
-  const contacts = await db.select().from(marketingContactsTable).where(and(
-    eq(marketingContactsTable.isActive, true),
-    eq(marketingContactsTable.consentStatus, "subscribed"),
-    ...(savedContactIds.length ? [inArray(marketingContactsTable.id, savedContactIds)] : []),
-  ));
-  if (!contacts.length) { res.status(400).json({ error: "No subscribed contacts are eligible for this campaign." }); return; }
-  await db.update(marketingCampaignsTable).set({ status: "sending", totalRecipients: contacts.length, updatedAt: new Date() }).where(eq(marketingCampaignsTable.id, id));
-  let sent = 0;
-  let failed = 0;
-  for (const contact of contacts) {
-    try {
-      const unsubscribeUrl = `${siteUrl.replace(/\/$/, "")}/api/email-marketing/unsubscribe/${getUnsubscribeToken(contact.email)}`;
-       const openUrl = `${siteUrl.replace(/\/$/, "")}/api/email-marketing/open/${id}/${contact.id}/${getEmailOpenToken(id, contact.id)}`;
-       const html = `${campaign.htmlBody
-        .replaceAll("{{site_url}}", siteUrl.replace(/\/$/, ""))
-        .replaceAll("{{unsubscribe_url}}", unsubscribeUrl)}
-        <div style="font-family:Arial,sans-serif;font-size:12px;line-height:1.6;color:#666;max-width:640px;margin:24px auto;border-top:1px solid #ddd;padding-top:16px">
-           ${businessAddressFooter}
-          <p><a href="${unsubscribeUrl}">Unsubscribe from marketing emails</a></p>
-           <img src="${openUrl}" width="1" height="1" alt="" style="display:block;width:1px;height:1px;border:0" />
-        </div>`;
-       const text = `${(campaign.textBody || "").replaceAll("{{site_url}}", siteUrl.replace(/\/$/, ""))}${businessAddressText}\nUnsubscribe: ${unsubscribeUrl}`;
-      const result = await sendMarketingEmail({ to: contact.email, recipientName: contact.name, subject: campaign.subject, html, text });
-      const sentAt = new Date();
-      const updatedRecipient = await db.update(marketingCampaignRecipientsTable).set({
-        status: "sent",
-        providerMessageId: result.messageId,
-        sentAt,
-        error: null,
-      }).where(and(
-        eq(marketingCampaignRecipientsTable.campaignId, id),
-        eq(marketingCampaignRecipientsTable.contactId, contact.id),
-      )).returning({ id: marketingCampaignRecipientsTable.id });
-      if (!updatedRecipient.length) {
-        await db.insert(marketingCampaignRecipientsTable).values({ campaignId: id, contactId: contact.id, status: "sent", providerMessageId: result.messageId, sentAt });
-      }
-      sent++;
-    } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : "Send failed";
-      const updatedRecipient = await db.update(marketingCampaignRecipientsTable).set({
-        status: "failed",
-        error: errorMessage,
-      }).where(and(
-        eq(marketingCampaignRecipientsTable.campaignId, id),
-        eq(marketingCampaignRecipientsTable.contactId, contact.id),
-      )).returning({ id: marketingCampaignRecipientsTable.id });
-      if (!updatedRecipient.length) {
-        await db.insert(marketingCampaignRecipientsTable).values({ campaignId: id, contactId: contact.id, status: "failed", error: errorMessage });
-      }
-      failed++;
-    }
-  }
-  const [updated] = await db.update(marketingCampaignsTable).set({
-    status: failed ? (sent ? "sent" : "failed") : "sent",
-    sentAt: new Date(), deliveredCount: sent, failedCount: failed, updatedAt: new Date(),
-  }).where(eq(marketingCampaignsTable.id, id)).returning();
-  await notifyAdmin({
-    type: failed ? "email_campaign_partial" : "email_campaign_sent",
-    title: failed ? "Campaña de email con incidencias" : "Campaña de email enviada",
-    body: `La campaña “${campaign.name}” terminó: ${sent} enviados${failed ? ` y ${failed} fallidos` : ""}.`,
-    severity: failed && !sent ? "error" : failed ? "warning" : "success",
-    href: "/admin/email-marketing",
-    entityType: "marketing_campaign",
-    entityId: id,
-    metadata: { sent, failed, totalRecipients: contacts.length },
-    dedupeKey: `email-campaign:${id}:${updated?.sentAt?.toISOString() ?? Date.now()}`,
-  });
-  res.json({ campaign: serializeDates(updated), sent, failed });
 });
 
 export default router;

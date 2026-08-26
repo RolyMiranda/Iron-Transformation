@@ -1,0 +1,173 @@
+import { and, eq, inArray } from "drizzle-orm";
+import {
+  db,
+  marketingCampaignRecipientsTable,
+  marketingCampaignsTable,
+  marketingContactsTable,
+} from "@workspace/db";
+import {
+  emailConfigReady,
+  getEmailConfig,
+  getEmailConfigIssue,
+  getEmailOpenToken,
+  getResendDomainStatus,
+  getUnsubscribeToken,
+  sendMarketingEmail,
+  type ResendDomainStatus,
+} from "./emailMarketing";
+import { notifyAdmin } from "./adminNotifications";
+import { getAutomationReadiness } from "./marketingAutomationRules";
+
+export function getEmailReadiness(
+  config: Awaited<ReturnType<typeof getEmailConfig>>,
+  domainStatus?: ResendDomainStatus,
+) {
+  return getAutomationReadiness({
+    provider: config.provider,
+    configured: emailConfigReady(config),
+    configIssue: getEmailConfigIssue(config),
+    domainStatus: domainStatus?.status,
+    domainMessage: domainStatus?.message,
+    confirmed: Boolean(config.confirmedAt),
+    siteUrl: config.siteUrl,
+  });
+}
+
+export async function sendMarketingCampaign(campaignId: number) {
+  const [campaign] = await db
+    .select()
+    .from(marketingCampaignsTable)
+    .where(eq(marketingCampaignsTable.id, campaignId));
+  if (!campaign) throw new Error("Campaign not found.");
+
+  const config = await getEmailConfig();
+  const domainStatus = config.provider === "resend" ? await getResendDomainStatus(config.domain) : undefined;
+  const readiness = getEmailReadiness(config, domainStatus);
+  if (!readiness.ready) throw new Error(readiness.missing.join(" "));
+
+  const siteUrl = config.siteUrl!;
+  const businessAddressFooter = config.businessAddress
+    ? `<p>Iron Transformation · ${config.businessAddress}</p>`
+    : "";
+  const businessAddressText = config.businessAddress
+    ? `\n\nIron Transformation · ${config.businessAddress}`
+    : "";
+
+  const savedRecipients = await db
+    .select({
+      contactId: marketingCampaignRecipientsTable.contactId,
+      status: marketingCampaignRecipientsTable.status,
+    })
+    .from(marketingCampaignRecipientsTable)
+    .where(eq(marketingCampaignRecipientsTable.campaignId, campaignId));
+  if (!savedRecipients.length) {
+    throw new Error("This campaign has no saved recipients.");
+  }
+  const savedContactIds = [...new Set(
+    savedRecipients
+      .filter((recipient) => recipient.status !== "sent")
+      .map((recipient) => recipient.contactId),
+  )];
+  const contacts = await db
+    .select()
+    .from(marketingContactsTable)
+    .where(and(
+      eq(marketingContactsTable.isActive, true),
+      eq(marketingContactsTable.consentStatus, "subscribed"),
+      ...(savedContactIds.length ? [inArray(marketingContactsTable.id, savedContactIds)] : []),
+    ));
+
+  if (!contacts.length) {
+    const alreadySent = savedRecipients.some((recipient) => recipient.status === "sent");
+    if (alreadySent) {
+      return { campaign, sent: 0, failed: 0, contactsCount: 0 };
+    }
+    throw new Error("No subscribed contacts are eligible for this campaign.");
+  }
+
+  await db.update(marketingCampaignsTable).set({
+    status: "sending",
+    totalRecipients: contacts.length,
+    updatedAt: new Date(),
+  }).where(eq(marketingCampaignsTable.id, campaignId));
+
+  let sent = 0;
+  let failed = 0;
+  for (const contact of contacts) {
+    try {
+      const unsubscribeUrl = `${siteUrl.replace(/\/$/, "")}/api/email-marketing/unsubscribe/${getUnsubscribeToken(contact.email)}`;
+      const openUrl = `${siteUrl.replace(/\/$/, "")}/api/email-marketing/open/${campaignId}/${contact.id}/${getEmailOpenToken(campaignId, contact.id)}`;
+      const html = `${campaign.htmlBody
+        .replaceAll("{{site_url}}", siteUrl.replace(/\/$/, ""))
+        .replaceAll("{{unsubscribe_url}}", unsubscribeUrl)}
+        <div style="font-family:Arial,sans-serif;font-size:12px;line-height:1.6;color:#666;max-width:640px;margin:24px auto;border-top:1px solid #ddd;padding-top:16px">
+          ${businessAddressFooter}
+          <p><a href="${unsubscribeUrl}">Unsubscribe from marketing emails</a></p>
+          <img src="${openUrl}" width="1" height="1" alt="" style="display:block;width:1px;height:1px;border:0" />
+        </div>`;
+      const text = `${(campaign.textBody || "")
+        .replaceAll("{{site_url}}", siteUrl.replace(/\/$/, ""))
+        .replaceAll("{{unsubscribe_url}}", unsubscribeUrl)}${businessAddressText}\nUnsubscribe: ${unsubscribeUrl}`;
+      const result = await sendMarketingEmail({
+        to: contact.email,
+        recipientName: contact.name,
+        subject: campaign.subject,
+        html,
+        text,
+        idempotencyKey: `marketing-campaign:${campaignId}:contact:${contact.id}`,
+      });
+      const sentAt = new Date();
+      const updatedRecipient = await db.update(marketingCampaignRecipientsTable).set({
+        status: "sent",
+        providerMessageId: result.messageId,
+        sentAt,
+        error: null,
+      }).where(and(
+        eq(marketingCampaignRecipientsTable.campaignId, campaignId),
+        eq(marketingCampaignRecipientsTable.contactId, contact.id),
+      )).returning({ id: marketingCampaignRecipientsTable.id });
+      if (!updatedRecipient.length) {
+        await db.insert(marketingCampaignRecipientsTable).values({
+          campaignId,
+          contactId: contact.id,
+          status: "sent",
+          providerMessageId: result.messageId,
+          sentAt,
+        });
+      }
+      sent++;
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : "Send failed";
+      await db.update(marketingCampaignRecipientsTable).set({
+        status: "failed",
+        error: errorMessage,
+      }).where(and(
+        eq(marketingCampaignRecipientsTable.campaignId, campaignId),
+        eq(marketingCampaignRecipientsTable.contactId, contact.id),
+      ));
+      failed++;
+    }
+  }
+
+  const [updated] = await db.update(marketingCampaignsTable).set({
+    status: failed ? (sent ? "sent" : "failed") : "sent",
+    sentAt: new Date(),
+    deliveredCount: sent,
+    failedCount: failed,
+    updatedAt: new Date(),
+  }).where(eq(marketingCampaignsTable.id, campaignId)).returning();
+
+  await notifyAdmin({
+    type: failed ? "email_campaign_partial" : "email_campaign_sent",
+    title: failed ? "Campaña de email con incidencias" : "Campaña de email enviada",
+    body: `La campaña “${campaign.name}” terminó: ${sent} enviados${failed ? ` y ${failed} fallidos` : ""}.`,
+    severity: failed && !sent ? "error" : failed ? "warning" : "success",
+    href: "/admin/email-marketing",
+    entityType: "marketing_campaign",
+    entityId: campaignId,
+    metadata: { sent, failed, totalRecipients: contacts.length },
+    dedupeKey: `email-campaign:${campaignId}:${updated?.sentAt?.toISOString() ?? Date.now()}`,
+  });
+
+  return { campaign: updated ?? campaign, sent, failed, contactsCount: contacts.length };
+}

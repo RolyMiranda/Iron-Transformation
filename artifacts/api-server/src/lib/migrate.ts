@@ -234,6 +234,27 @@ const MIGRATIONS: { name: string; sql: string }[] = [
         ON admin_notifications (read_at, created_at DESC);
     `,
   },
+  {
+    name: "add_marketing_automation_runs",
+    sql: `
+      CREATE TABLE IF NOT EXISTS marketing_automation_runs (
+        id SERIAL PRIMARY KEY,
+        run_key TEXT NOT NULL UNIQUE,
+        status TEXT NOT NULL DEFAULT 'running',
+        campaign_id INTEGER,
+        scheduled_for TIMESTAMPTZ NOT NULL,
+        started_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        completed_at TIMESTAMPTZ,
+        selected_contact_ids JSONB NOT NULL DEFAULT '[]'::jsonb,
+        selected_count INTEGER NOT NULL DEFAULT 0,
+        sent_count INTEGER NOT NULL DEFAULT 0,
+        failed_count INTEGER NOT NULL DEFAULT 0,
+        error TEXT
+      );
+      CREATE INDEX IF NOT EXISTS marketing_automation_runs_started_at_idx
+        ON marketing_automation_runs (started_at DESC);
+    `,
+  },
 ];
 
 export async function runStartupMigrations(): Promise<void> {
