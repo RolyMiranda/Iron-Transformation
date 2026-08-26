@@ -5,6 +5,8 @@
  * a public business profile. They are intentionally seeded as "unknown":
  * importing a public address is not permission to send marketing email.
  */
+export type ProspectGroup = "builders" | "contractors" | "architecture_design" | "other";
+
 export type PartnerProspect = {
   email: string;
   name?: string;
@@ -14,6 +16,7 @@ export type PartnerProspect = {
   state: "FL";
   sourceUrl: string;
   notes: string;
+  researchGroup?: ProspectGroup;
 };
 
 export const PARTNER_PROSPECTS: PartnerProspect[] = [

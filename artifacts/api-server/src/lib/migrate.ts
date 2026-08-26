@@ -255,6 +255,11 @@ const MIGRATIONS: { name: string; sql: string }[] = [
         ON marketing_automation_runs (started_at DESC);
     `,
   },
+  {
+    name: "add_marketing_contact_research_group",
+    sql: `ALTER TABLE marketing_contacts
+            ADD COLUMN IF NOT EXISTS research_group TEXT NOT NULL DEFAULT 'other';`,
+  },
 ];
 
 export async function runStartupMigrations(): Promise<void> {

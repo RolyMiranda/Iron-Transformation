@@ -10,7 +10,8 @@ import {
 } from "@workspace/db";
 import { adminAuth } from "../middleware/adminAuth";
 import { emailConfigReady, getEmailConfig, getEmailOpenToken, getResendDomainStatus, getUnsubscribeToken, sendMarketingEmail, type ResendDomainStatus } from "../lib/emailMarketing";
-import { PARTNER_PROSPECTS } from "../data/partnerProspects";
+import { PARTNER_PROSPECTS, type ProspectGroup } from "../data/partnerProspects";
+import { RESEARCHED_PARTNER_PROSPECTS } from "../data/researchedPartnerProspects";
 import { z } from "zod";
 import { notifyAdmin } from "../lib/adminNotifications";
 import { getEmailReadiness, sendMarketingCampaign } from "../lib/marketingCampaignSender";
@@ -28,6 +29,7 @@ const contactSchema = z.object({
   state: z.string().max(2).default("FL"),
   source: z.string().max(200).default("admin"),
   sourceUrl: z.string().url().optional().nullable(),
+  researchGroup: z.enum(["builders", "contractors", "architecture_design", "other"]).default("other"),
   consentStatus: z.enum(["subscribed", "unknown", "unsubscribed"]).default("unknown"),
   consentSource: z.string().max(200).optional().nullable(),
   notes: z.string().max(2000).optional().nullable(),
@@ -110,13 +112,32 @@ async function ensureDefaultTemplates() {
   }
 }
 
+function inferProspectGroup(prospect: { company: string; email: string }): ProspectGroup {
+  const text = `${prospect.company} ${prospect.email}`.toLowerCase();
+  if (/(architect|architecture|design|interior|hok|hks)/.test(text)) return "architecture_design";
+  if (/(contract|remodel|renovat|construction|builder|build)/.test(text)) return "contractors";
+  return "builders";
+}
+
 async function ensurePartnerProspects() {
-  for (const prospect of PARTNER_PROSPECTS) {
+  const prospects = [...PARTNER_PROSPECTS, ...RESEARCHED_PARTNER_PROSPECTS];
+  for (const prospect of prospects) {
     const email = prospect.email.trim().toLowerCase();
-    const [existing] = await db.select({ id: marketingContactsTable.id })
+    const researchGroup = prospect.researchGroup ?? inferProspectGroup(prospect);
+    const [existing] = await db.select({
+      id: marketingContactsTable.id,
+      researchGroup: marketingContactsTable.researchGroup,
+    })
       .from(marketingContactsTable)
       .where(eq(marketingContactsTable.email, email));
-    if (existing) continue;
+    if (existing) {
+      if (existing.researchGroup === "other") {
+        await db.update(marketingContactsTable)
+          .set({ researchGroup, updatedAt: new Date() })
+          .where(eq(marketingContactsTable.id, existing.id));
+      }
+      continue;
+    }
     await db.insert(marketingContactsTable).values({
       email,
       name: prospect.name || null,
@@ -126,6 +147,7 @@ async function ensurePartnerProspects() {
       state: prospect.state,
       source: "public-b2b-prospect",
       sourceUrl: prospect.sourceUrl,
+      researchGroup,
       consentStatus: "unknown",
       consentSource: "public-business-contact-import",
       notes: prospect.notes,

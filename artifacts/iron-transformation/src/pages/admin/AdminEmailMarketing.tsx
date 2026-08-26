@@ -16,6 +16,7 @@ const PUBLIC_EMAIL_DOMAINS = new Set(["gmail.com", "googlemail.com", "yahoo.com"
 type Contact = {
   id: number; email: string; name: string | null; company: string | null;
   phone: string | null; city: string | null; state: string; source: string; sourceUrl: string | null;
+  researchGroup: "builders" | "contractors" | "architecture_design" | "other";
   consentStatus: "subscribed" | "unknown" | "unsubscribed"; consentSource: string | null;
   createdAt: string;
 };
@@ -57,7 +58,7 @@ type Overview = {
   automation: Automation;
 };
 
-const emptyContact = { email: "", name: "", company: "", phone: "", city: "", state: "FL", source: "admin", sourceUrl: "", consentStatus: "unknown", consentSource: "", notes: "" };
+const emptyContact = { email: "", name: "", company: "", phone: "", city: "", state: "FL", source: "admin", sourceUrl: "", researchGroup: "other", consentStatus: "unknown", consentSource: "", notes: "" };
 const emptyCampaign = { name: "", subject: "", htmlBody: "", textBody: "" };
 const CAMPAIGN_STATUS_LABELS: Record<string, string> = {
   draft: "Borrador",
@@ -70,6 +71,12 @@ const TEMPLATE_CATEGORY_LABELS: Record<string, string> = {
   newsletter: "Boletín",
   promotion: "Promoción",
   review: "Reseñas",
+};
+const CONTACT_GROUP_LABELS: Record<Contact["researchGroup"], string> = {
+  builders: "Constructores",
+  contractors: "Contratistas y remodeladores",
+  architecture_design: "Arquitectura y diseño",
+  other: "Otros",
 };
 
 async function requestJSON(path: string, options?: RequestInit) {
@@ -95,6 +102,7 @@ export default function AdminEmailMarketing() {
   const [activeTab, setActiveTab] = useState<"contacts" | "templates" | "campaigns">("contacts");
   const [contactForm, setContactForm] = useState(emptyContact);
   const [contactOpen, setContactOpen] = useState(false);
+  const [contactGroupFilter, setContactGroupFilter] = useState<Contact["researchGroup"] | "all">("all");
   const [campaignForm, setCampaignForm] = useState(emptyCampaign);
   const [smtp, setSmtp] = useState({
     provider: "resend", host: "smtpout.secureserver.net", port: "465",
@@ -173,6 +181,20 @@ export default function AdminEmailMarketing() {
   const subscribedContacts = useMemo(
     () => (data?.contacts ?? []).filter((contact) => contact.consentStatus === "subscribed"),
     [data],
+  );
+  const contactGroupCounts = useMemo(() => {
+    const counts: Record<Contact["researchGroup"], number> = {
+      builders: 0,
+      contractors: 0,
+      architecture_design: 0,
+      other: 0,
+    };
+    for (const contact of data?.contacts ?? []) counts[contact.researchGroup ?? "other"] += 1;
+    return counts;
+  }, [data]);
+  const visibleContacts = useMemo(
+    () => (data?.contacts ?? []).filter((contact) => contactGroupFilter === "all" || contact.researchGroup === contactGroupFilter),
+    [contactGroupFilter, data],
   );
   const visibleRecipientContacts = useMemo(() => {
     const query = recipientSearch.trim().toLowerCase();
@@ -413,6 +435,20 @@ export default function AdminEmailMarketing() {
         <div className="bg-card border border-border p-5"><ShieldCheck className="w-5 h-5 text-green-600 mb-4" /><p className="text-3xl font-bold">{subscribedCount}</p><p className="text-xs uppercase tracking-widest text-muted-foreground">Suscritos</p></div>
          <div className={`border p-5 ${data.email.ready ? "bg-green-500/5 border-green-500/30" : "bg-amber-500/5 border-amber-500/30"}`}><Mail className={`w-5 h-5 mb-4 ${data.email.ready ? "text-green-600" : "text-amber-600"}`} /><p className="font-bold">{data.email.ready ? data.email.fromAddress : "Envío bloqueado"}</p><p className="text-xs uppercase tracking-widest text-muted-foreground mt-1">Estado del remitente</p>{!data.email.ready && <ul className="mt-3 space-y-1 text-xs text-muted-foreground">{data.email.missing.map(item => <li key={item}>• {item}</li>)}</ul>}</div>
       </div>
+       <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4" aria-label="Contactos por grupo de investigación">
+         <button type="button" onClick={() => setContactGroupFilter("all")} className={`border p-4 text-left transition-colors ${contactGroupFilter === "all" ? "border-primary bg-primary/5" : "border-border bg-card hover:border-primary/50"}`}>
+           <p className="text-[10px] uppercase tracking-widest font-bold text-muted-foreground">Todos los grupos</p>
+           <p className="mt-2 text-2xl font-bold">{data.contacts.length}</p>
+           <p className="mt-1 text-xs text-muted-foreground">Mostrar lista completa</p>
+         </button>
+         {(Object.keys(CONTACT_GROUP_LABELS) as Contact["researchGroup"][]).filter((group) => group !== "other").map((group) => (
+           <button type="button" key={group} onClick={() => setContactGroupFilter(group)} className={`border p-4 text-left transition-colors ${contactGroupFilter === group ? "border-primary bg-primary/5" : "border-border bg-card hover:border-primary/50"}`}>
+             <p className="text-[10px] uppercase tracking-widest font-bold text-muted-foreground">{CONTACT_GROUP_LABELS[group]}</p>
+             <p className="mt-2 text-2xl font-bold">{contactGroupCounts[group]}</p>
+             <p className="mt-1 text-xs text-muted-foreground">Prospectos públicos · consentimiento desconocido</p>
+           </button>
+         ))}
+       </section>
 
       <section className="border border-primary/30 bg-primary/5 p-5 flex gap-3">
         <AlertTriangle className="w-5 h-5 text-primary shrink-0 mt-0.5" />
@@ -573,10 +609,12 @@ export default function AdminEmailMarketing() {
           <Field label="Ciudad"><Input value={contactForm.city} onChange={e => setContactForm({ ...contactForm, city: e.target.value })} className="rounded-none" /></Field>
           <Field label="Origen"><Input value={contactForm.source} onChange={e => setContactForm({ ...contactForm, source: e.target.value })} className="rounded-none" /></Field>
           <Field label="URL de origen"><Input type="url" value={contactForm.sourceUrl} onChange={e => setContactForm({ ...contactForm, sourceUrl: e.target.value })} className="rounded-none" /></Field>
+           <Field label="Grupo de investigación"><select value={contactForm.researchGroup} onChange={e => setContactForm({ ...contactForm, researchGroup: e.target.value as typeof contactForm.researchGroup })} className="h-9 w-full border border-input bg-background px-3 text-sm">{(Object.keys(CONTACT_GROUP_LABELS) as Contact["researchGroup"][]).map(group => <option key={group} value={group}>{CONTACT_GROUP_LABELS[group]}</option>)}</select></Field>
           <Field label="Estado de consentimiento"><select value={contactForm.consentStatus} onChange={e => setContactForm({ ...contactForm, consentStatus: e.target.value })} className="h-9 w-full border border-input bg-background px-3 text-sm"><option value="unknown">Desconocido — bloqueado</option><option value="subscribed">Suscrito</option><option value="unsubscribed">Dado de baja</option></select></Field>
           <div className="flex items-end gap-2"><Button type="submit" className="rounded-none uppercase tracking-widest text-xs font-bold">Guardar contacto</Button><Button type="button" variant="outline" onClick={() => setContactOpen(false)} className="rounded-none">Cancelar</Button></div>
         </form>}
-          <div className="bg-card border border-border overflow-x-auto"><table className="w-full text-sm text-left"><thead className="text-[10px] uppercase tracking-widest text-muted-foreground border-b border-border"><tr><th className="px-5 py-4">Contacto</th><th className="px-5 py-4">Empresa</th><th className="px-5 py-4">Origen</th><th className="px-5 py-4">Consentimiento</th><th className="px-5 py-4 text-right">Acciones</th></tr></thead><tbody className="divide-y divide-border">{data.contacts.map(contact => <tr key={contact.id}><td className="px-5 py-4"><p className="font-bold">{contact.name || "Sin nombre"}</p><p className="text-xs text-muted-foreground">{contact.email}</p>{contact.phone && <p className="text-xs text-muted-foreground">{contact.phone}</p>}<p className="text-[10px] text-muted-foreground mt-1">{new Date(contact.createdAt).toLocaleDateString()}</p></td><td className="px-5 py-4">{contact.company || "—"}<p className="text-xs text-muted-foreground">{contact.city || ""}{contact.city ? `, ${contact.state}` : ""}</p></td><td className="px-5 py-4 text-xs text-muted-foreground max-w-56 truncate" title={contact.sourceUrl || undefined}>{contact.sourceUrl ? <a href={contact.sourceUrl} target="_blank" rel="noreferrer" className="text-primary hover:underline">{contact.source}</a> : contact.source}</td><td className="px-5 py-4"><select value={contact.consentStatus} onChange={e => void updateConsent(contact, e.target.value as Contact["consentStatus"])} className={`border-0 px-2 py-1 text-[10px] uppercase tracking-widest font-bold ${contact.consentStatus === "subscribed" ? "bg-green-500/10 text-green-700" : contact.consentStatus === "unsubscribed" ? "bg-red-500/10 text-red-700" : "bg-amber-500/10 text-amber-700"}`}><option value="unknown">Desconocido</option><option value="subscribed">Suscrito</option><option value="unsubscribed">Dado de baja</option></select></td><td className="px-5 py-4 text-right"><button onClick={() => void deleteContact(contact)} className="p-2 text-muted-foreground hover:text-destructive"><Trash2 className="w-4 h-4" /></button></td></tr>)}</tbody></table></div>
+           <div className="flex items-center justify-between gap-3 text-xs text-muted-foreground"><span>Mostrando {visibleContacts.length} de {data.contacts.length} contactos</span><span>Los prospectos públicos quedan bloqueados hasta confirmar consentimiento.</span></div>
+           <div className="bg-card border border-border overflow-x-auto"><table className="w-full text-sm text-left"><thead className="text-[10px] uppercase tracking-widest text-muted-foreground border-b border-border"><tr><th className="px-5 py-4">Contacto</th><th className="px-5 py-4">Empresa</th><th className="px-5 py-4">Grupo</th><th className="px-5 py-4">Origen</th><th className="px-5 py-4">Consentimiento</th><th className="px-5 py-4 text-right">Acciones</th></tr></thead><tbody className="divide-y divide-border">{visibleContacts.map(contact => <tr key={contact.id}><td className="px-5 py-4"><p className="font-bold">{contact.name || "Sin nombre"}</p><p className="text-xs text-muted-foreground">{contact.email}</p>{contact.phone && <p className="text-xs text-muted-foreground">{contact.phone}</p>}<p className="text-[10px] text-muted-foreground mt-1">{new Date(contact.createdAt).toLocaleDateString()}</p></td><td className="px-5 py-4">{contact.company || "—"}<p className="text-xs text-muted-foreground">{contact.city || ""}{contact.city ? `, ${contact.state}` : ""}</p></td><td className="px-5 py-4"><span className="inline-block max-w-44 text-xs font-medium leading-4">{CONTACT_GROUP_LABELS[contact.researchGroup ?? "other"]}</span></td><td className="px-5 py-4 text-xs text-muted-foreground max-w-56 truncate" title={contact.sourceUrl || undefined}>{contact.sourceUrl ? <a href={contact.sourceUrl} target="_blank" rel="noreferrer" className="text-primary hover:underline">{contact.source}</a> : contact.source}</td><td className="px-5 py-4"><select value={contact.consentStatus} onChange={e => void updateConsent(contact, e.target.value as Contact["consentStatus"])} className={`border-0 px-2 py-1 text-[10px] uppercase tracking-widest font-bold ${contact.consentStatus === "subscribed" ? "bg-green-500/10 text-green-700" : contact.consentStatus === "unsubscribed" ? "bg-red-500/10 text-red-700" : "bg-amber-500/10 text-amber-700"}`}><option value="unknown">Desconocido</option><option value="subscribed">Suscrito</option><option value="unsubscribed">Dado de baja</option></select></td><td className="px-5 py-4 text-right"><button onClick={() => void deleteContact(contact)} className="p-2 text-muted-foreground hover:text-destructive"><Trash2 className="w-4 h-4" /></button></td></tr>)}</tbody></table></div>
       </section>}
 
       {activeTab === "templates" && <section className="space-y-4">

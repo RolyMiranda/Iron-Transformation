@@ -12,6 +12,7 @@ export const marketingContactsTable = pgTable("marketing_contacts", {
   state: text("state").notNull().default("FL"),
   source: text("source").notNull().default("admin"),
   sourceUrl: text("source_url"),
+  researchGroup: text("research_group").notNull().default("other"),
   consentStatus: text("consent_status").notNull().default("unknown"), // subscribed | unknown | unsubscribed
   consentSource: text("consent_source"),
   consentedAt: timestamp("consented_at", { withTimezone: true }),
