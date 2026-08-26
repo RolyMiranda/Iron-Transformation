@@ -26,7 +26,8 @@ import { LocalCaptcha } from "@/components/LocalCaptcha";
 
 const BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
 const FALLBACK_HERO = "/images/gate-entrance-01.jpg";
-const FEATURED_PORTON_IMAGE = "/api/storage/objects/uploads/a20f6862-a8ff-4cf0-a303-1e0a96dec462";
+const FEATURED_PROJECT_SLUG = "st-petersburg-custom-driveway-pedestrian-gates";
+const FEATURED_PORTON_IMAGE = "/api/storage/objects/uploads/0589ee18-078c-47fc-ac1e-a6de7eb8bd2a";
 const FALLBACK_RAILING = "/images/railing-exterior-aluminum.jpg";
 const FALLBACK_STAIRS = "/images/stairs/modern-geometric-stair-01.jpg";
 const FALLBACK_ORNAMENT = "/images/railing-ornamental-01.jpg";
@@ -181,10 +182,10 @@ export default function Home() {
 
   const work = [
     {
-      title: t("studio_home.work_gate_title"),
+      title: portfolioProjects?.find((project) => project.slug === FEATURED_PROJECT_SLUG)?.title ?? t("studio_home.work_gate_title"),
       type: t("studio_home.work_gate_type"),
-      location: t("studio_home.work_gate_location"),
-      image: portfolioImage("tampa-bay-driveway-iron-gates", "gates", FALLBACK_HERO),
+      location: portfolioProjects?.find((project) => project.slug === FEATURED_PROJECT_SLUG)?.city ?? t("studio_home.work_gate_location"),
+      image: portfolioImage(FEATURED_PROJECT_SLUG, "gates", FEATURED_PORTON_IMAGE),
       note: t("studio_home.work_gate_note"),
     },
     {
@@ -204,7 +205,7 @@ export default function Home() {
   ];
   const activeProject = work[activeWork % work.length];
   const realProjectSlugs = [
-    "tampa-bay-driveway-iron-gates",
+    FEATURED_PROJECT_SLUG,
     "tampa-bay-curved-ornamental-staircase",
     "tampa-bay-front-porch-railings",
   ];
@@ -213,7 +214,7 @@ export default function Home() {
   );
 
   const services = [
-    { number: "01", title: t("home.svc_gates_title"), detail: t("studio_home.service_gate_detail"), image: portfolioImage("tampa-bay-driveway-iron-gates", "gates", FALLBACK_HERO), href: "/gates" },
+    { number: "01", title: t("home.svc_gates_title"), detail: t("studio_home.service_gate_detail"), image: portfolioImage(FEATURED_PROJECT_SLUG, "gates", FEATURED_PORTON_IMAGE), href: "/gates" },
     { number: "02", title: t("home.svc_railings_title"), detail: t("studio_home.service_rail_detail"), image: portfolioImage("tampa-bay-front-porch-railings", "railings", FALLBACK_RAILING), href: "/railings" },
     { number: "03", title: t("home.svc_entrances_title"), detail: t("studio_home.service_door_detail"), image: portfolioImage("tampa-bay-classic-ornamental-double-entry-doors", "iron-doors", FALLBACK_ORNAMENT), href: "/iron-doors" },
     { number: "04", title: t("home.svc_fences_title"), detail: t("studio_home.service_fence_detail"), image: portfolioImage("tampa-bay-garden-safety-railings", "fencing", FALLBACK_ORNAMENT), href: "/fencing" },

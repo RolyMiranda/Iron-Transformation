@@ -326,7 +326,12 @@ function ServiceLandingRoute() {
 
   const projects = useMemo<ServiceProject[]>(() => {
     const matches = portfolio.filter((project) => project.collectionSlugs?.includes(config.slug));
-    const orderedMatches = config.slug === "stairs" ? newestPortfolioFirst(matches) : matches;
+    const orderedMatches = config.slug === "stairs"
+      ? newestPortfolioFirst(matches)
+      : [...matches].sort((a, b) => {
+        if (a.isAwarded !== b.isAwarded) return a.isAwarded ? -1 : 1;
+        return b.id - a.id;
+      });
     return orderedMatches
       .map((project, index) => {
         const imageUrl = project.afterImages?.[0] ?? project.beforeImages?.[0] ?? "";

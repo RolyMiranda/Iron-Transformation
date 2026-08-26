@@ -13,6 +13,7 @@ const SPANISH_TITLES: Record<string, string> = {
   "tampa-bay-privacy-side-gates": "Portones laterales y de privacidad",
   "tampa-bay-porch-entry-gates": "Portones de porche y entrada",
   "tampa-bay-fence-gate-systems": "Sistemas de cercas y portones",
+  "st-petersburg-custom-driveway-pedestrian-gates": "Portones vehiculares y peatonales a medida",
 };
 
 export default function GatePortfolio() {
@@ -32,9 +33,12 @@ export default function GatePortfolio() {
     canonical: "https://irontransformation.com/gates/portfolio",
   });
 
-  const gateProjects = projects?.filter((project) =>
+  const gateProjects = [...(projects?.filter((project) =>
     project.collectionSlugs?.includes("gates"),
-  ) ?? [];
+  ) ?? [])].sort((a, b) => {
+    if (a.isAwarded !== b.isAwarded) return a.isAwarded ? -1 : 1;
+    return b.id - a.id;
+  });
 
   return (
     <div className="min-h-screen bg-background pb-24 pt-32">
