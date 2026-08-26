@@ -9,7 +9,6 @@ import PageTransition from "@/components/PageTransition";
 import { hasAnalyticsConsent, requestCookiePreferences } from "@/lib/cookieConsent";
 import { useShopStatus } from "@/hooks/useShopStatus";
 import QuoteRecoveryPrompt from "@/components/QuoteRecoveryPrompt";
-import { Menu, X, ArrowRight, ShoppingCart, User, Facebook, Instagram, Youtube, ChevronDown, MessageSquare, Phone, Clock, MapPin, Mail } from "lucide-react";
 
 const logoPath = "/logo.png";
 const BASE = import.meta.env.BASE_URL?.replace(/\/$/, "") || "";

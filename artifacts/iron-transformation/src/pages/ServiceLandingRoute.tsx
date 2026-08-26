@@ -43,6 +43,8 @@ const SERVICE_CONFIGS: Record<string, ServiceLandingConfig> = {
     seoTitle: "Custom Iron Gates in Florida | Free Design & Estimate",
     seoDescription: "Custom driveway, pedestrian, and garden iron gates designed with CNC cutting and hand-finished detail for Florida properties. Book a free on-site visit.",
     portfolioHref: "/gates/portfolio",
+    marketingImageUrl: `${BASE}/images/gates-detail-marketing.png`,
+    marketingImageAlt: "Custom iron entry gate with fabrication, welding, weather resistance, and powder coat detail panels",
     serviceFeatures: [
       { title: "Made to measure", description: "Every opening, slope, hinge point, and sightline is measured before fabrication.", icon: Ruler },
       { title: "Built for Florida", description: "Durable finishes and installation details selected for heat, rain, and coastal air.", icon: ShieldCheck },

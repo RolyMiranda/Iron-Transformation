@@ -60,6 +60,8 @@ export interface ServiceLandingConfig {
   portfolioHref?: string;
   heroImageUrl?: string;
   heroImageAlt?: string;
+  marketingImageUrl?: string;
+  marketingImageAlt?: string;
 }
 
 export interface ServiceProject {
@@ -657,6 +659,44 @@ export default function ServiceLandingPage({
                   </div>
                 </article>
               ))}
+            </div>
+          </div>
+        </section>
+      )}
+
+      {config.slug === "gates" && config.marketingImageUrl && (
+        <section
+          className="border-t px-5 py-20 sm:px-8 md:px-12 lg:px-20"
+          style={{ borderColor: "#d7d0c4", background: "#f2eee6" }}
+          data-testid="section-gate-detail-marketing"
+        >
+          <div className="mx-auto max-w-6xl">
+            <div className="grid gap-8 lg:grid-cols-[0.72fr_1.28fr] lg:items-end">
+              <div>
+                <div className="text-[10px] font-bold uppercase tracking-[0.24em]" style={{ color: "#a27250" }}>
+                  {isSpanish ? "Detalle que se nota" : "Details that matter"}
+                </div>
+                <h2 className="mt-4 max-w-md text-4xl leading-[0.96] tracking-[-0.06em] sm:text-5xl" style={{ fontFamily: "Georgia, 'Times New Roman', serif" }}>
+                  {isSpanish ? "Mira de cerca cómo construimos cada portón." : "See the details behind every gate."}
+                </h2>
+                <p className="mt-5 max-w-sm text-sm leading-7" style={{ color: "#68645d" }}>
+                  {isSpanish
+                    ? "Materiales resistentes, soldadura precisa y acabados pensados para que la entrada se vea bien y funcione por años."
+                    : "Weather-ready materials, precise welding, and considered finishes make the entrance look right and work for years."}
+                </p>
+              </div>
+              <figure className="border border-[#d0c7b9] bg-[#e8e1d7] p-2 shadow-[0_18px_45px_rgba(41,42,38,0.08)]">
+                <img
+                  src={config.marketingImageUrl}
+                  alt={config.marketingImageAlt ?? (isSpanish ? "Detalles de fabricación y acabado de un portón de hierro personalizado" : "Custom iron gate fabrication and finish details")}
+                  className="h-auto w-full"
+                  loading="lazy"
+                  decoding="async"
+                />
+                <figcaption className="px-3 py-3 text-[10px] font-bold uppercase tracking-[0.16em]" style={{ color: "#68645d" }}>
+                  {isSpanish ? "Fabricado a medida · Instalado en Florida" : "Made to measure · Installed in Florida"}
+                </figcaption>
+              </figure>
             </div>
           </div>
         </section>
