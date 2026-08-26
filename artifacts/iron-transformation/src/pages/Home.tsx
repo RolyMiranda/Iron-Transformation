@@ -347,7 +347,7 @@ export default function Home() {
             </div>
           </div>
           <div className="relative min-h-[540px] overflow-hidden border-t border-[#d7d0c4] bg-[#4c4d46] lg:min-h-0 lg:border-l lg:border-t-0">
-            <img src={currentImage} alt={t("studio_home.hero_image_alt")} width={1600} height={1100} decoding="async" fetchPriority="high" className="absolute inset-0 h-full w-full object-cover grayscale-[18%] contrast-[1.06] transition-opacity duration-500" style={{ opacity: slideVisible ? 1 : 0 }} />
+             <img src={currentImage} alt={t("studio_home.hero_image_alt")} width={1122} height={1402} decoding="async" fetchPriority="high" className="absolute inset-0 h-full w-full bg-[#e8e1d7] object-contain grayscale-[18%] contrast-[1.06] transition-opacity duration-500" style={{ opacity: slideVisible ? 1 : 0 }} />
             <div className="absolute inset-0 bg-gradient-to-t from-[#292a26]/80 via-transparent to-[#292a26]/10" />
             <div className="absolute left-6 top-6 border border-[#eee8dd]/45 px-3 py-2 text-[9px] font-bold uppercase tracking-[0.19em] text-[#f2eee6] sm:left-10 sm:top-10">{t("studio_home.hero_image_label")}</div>
             <div className="absolute bottom-6 left-5 right-5 flex items-end justify-between gap-4 sm:bottom-10 sm:left-10 sm:right-10">

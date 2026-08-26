@@ -481,15 +481,20 @@ export default function ServiceLandingPage({
           data-testid="media-service-hero"
         >
           {/* Top: featured project — large */}
-          <div className="group relative min-h-0 flex-[3] overflow-hidden" style={{ background: "#e8e1d7" }}>
+          <Link
+            href={heroProject?.href ?? config.portfolioHref ?? "/portfolio"}
+            className="group relative min-h-0 flex-[3] overflow-hidden"
+            style={{ background: "#e8e1d7" }}
+            data-testid="link-service-featured-project"
+          >
             {heroProject ? (
               <>
                 <img
                   src={heroProject.imageUrl}
                   alt={heroProject.alt ?? heroProject.title}
-                  className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.04]"
-                  width={1400}
-                  height={1000}
+                  className="h-full w-full bg-[#e8e1d7] object-contain transition-transform duration-700 group-hover:scale-[1.02]"
+                  width={1122}
+                  height={1402}
                   loading="eager"
                   fetchPriority="high"
                   decoding="async"
@@ -497,23 +502,29 @@ export default function ServiceLandingPage({
                 />
                 {/* caption overlay */}
                 <div
-                  className="absolute bottom-0 left-0 right-0 flex items-end justify-between px-5 pb-4 pt-16 opacity-0 transition-opacity duration-300 group-hover:opacity-100"
+                  className="absolute bottom-0 left-0 right-0 px-5 pb-5 pt-20 opacity-100 transition-opacity duration-300"
                   style={{ background: "linear-gradient(to top, rgba(41,42,38,0.82) 0%, transparent 100%)" }}
                 >
-                  <div>
+                  <div className="min-w-0">
                     <div className="mb-2 text-[9px] font-bold uppercase tracking-[0.2em] text-[#e5a05e]">
-                      {heroProject.type ?? labels.selectedWork}
+                      {isSpanish ? "Proyecto destacado" : "Featured installation"}
                     </div>
-                    <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-white" data-testid="text-service-hero-project">
+                    <span className="block max-w-[42rem] text-sm font-bold uppercase tracking-[0.12em] text-white" data-testid="text-service-hero-project">
                       {heroProject.title}
                     </span>
                   </div>
-                  {heroProject.location && (
-                    <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-[0.2em] text-white/70">
-                      <MapPin className="h-3 w-3 text-[#e5a05e]" />
-                      {heroProject.location}
+                  <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2 text-[9px] font-bold uppercase tracking-[0.16em] text-white/80">
+                    {heroProject.location && (
+                      <span className="inline-flex items-center gap-2">
+                        <MapPin className="h-3 w-3 text-[#e5a05e]" />
+                        {heroProject.location}
+                      </span>
+                    )}
+                    <span className="inline-flex items-center gap-2 text-white">
+                      <ArrowUpRight className="h-3.5 w-3.5 text-[#e5a05e]" />
+                      {isSpanish ? "Ver proyecto" : "View project"}
                     </span>
-                  )}
+                  </div>
                 </div>
               </>
             ) : (
@@ -525,7 +536,7 @@ export default function ServiceLandingPage({
                 {t("serviceLanding.noHero", { defaultValue: "Project photography is being prepared." })}
               </div>
             )}
-          </div>
+          </Link>
 
           {/* Bottom row: 2 smaller projects */}
           {galleryProjects.length > 0 && (
