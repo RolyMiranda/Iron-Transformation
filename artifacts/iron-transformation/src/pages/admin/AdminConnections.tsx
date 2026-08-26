@@ -20,6 +20,7 @@ import {
   ShieldCheck,
   Users,
   UserPlus,
+  Pencil,
   Power,
   Map,
 } from "lucide-react";
@@ -245,6 +246,9 @@ export default function AdminConnections() {
   const [adminUsers, setAdminUsers] = useState<AdminUser[]>([]);
   const [adminForm, setAdminForm] = useState({ name: "", email: "", password: "" });
   const [adminSaving, setAdminSaving] = useState(false);
+  const [editingAdminId, setEditingAdminId] = useState<number | null>(null);
+  const [adminEditForm, setAdminEditForm] = useState({ name: "", email: "", password: "" });
+  const [adminEditSaving, setAdminEditSaving] = useState(false);
   const [twilioTesting, setTwilioTesting] = useState(false);
   const [twilioTestPhone, setTwilioTestPhone] = useState("");
   const [smsMessages, setSmsMessages] = useState<SmsMessageRow[]>([]);
@@ -551,6 +555,48 @@ export default function AdminConnections() {
     }
   };
 
+  const startEditingAdmin = (user: AdminUser) => {
+    setEditingAdminId(user.id);
+    setAdminEditForm({ name: user.name, email: user.email, password: "" });
+  };
+
+  const cancelEditingAdmin = () => {
+    setEditingAdminId(null);
+    setAdminEditForm({ name: "", email: "", password: "" });
+  };
+
+  const updateAdminUser = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (editingAdminId === null) return;
+    setAdminEditSaving(true);
+    try {
+      const body: { name: string; email: string; password?: string } = {
+        name: adminEditForm.name,
+        email: adminEditForm.email,
+      };
+      if (adminEditForm.password.trim()) body.password = adminEditForm.password;
+      const response = await fetch(`${BASE}/api/admin/users/${editingAdminId}`, {
+        method: "PATCH",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(result.error ?? "No se pudo editar el administrador.");
+      setAdminUsers((current) => current.map((user) => user.id === result.id ? result : user));
+      toast({ title: "✓ Administrador actualizado", description: "Los cambios se guardaron correctamente." });
+      cancelEditingAdmin();
+    } catch (error) {
+      toast({
+        title: "No se pudo editar el administrador",
+        description: error instanceof Error ? error.message : "Revisa los datos e inténtalo de nuevo.",
+        variant: "destructive",
+      });
+    } finally {
+      setAdminEditSaving(false);
+    }
+  };
+
   const saveStripe = async () => {
     const enabled = edits.stripe_enabled ?? (status?.stripe.enabled ? "true" : "false");
     setSaving("stripe");
@@ -720,26 +766,92 @@ export default function AdminConnections() {
             {adminUsers.length === 0 ? (
               <p className="p-4 text-sm text-muted-foreground">Todavía no hay administradores individuales creados.</p>
             ) : adminUsers.map((user) => (
-              <div key={user.id} className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4">
-                <div className="min-w-0">
-                  <p className="font-medium text-sm">{user.name}</p>
-                  <p className="text-xs text-muted-foreground truncate">{user.email}</p>
-                  <p className="text-[10px] text-muted-foreground mt-1">
-                    {user.lastLoginAt ? `Último acceso: ${new Date(user.lastLoginAt).toLocaleString()}` : "Sin accesos todavía"}
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => toggleAdminUser(user)}
-                  className={`flex items-center justify-center gap-2 px-3 py-2 border text-xs font-medium shrink-0 ${
-                    user.isActive
-                      ? "border-green-500/40 text-green-400 hover:bg-green-500/10"
-                      : "border-border text-muted-foreground hover:bg-secondary"
-                  }`}
-                >
-                  <Power className="w-3.5 h-3.5" />
-                  {user.isActive ? "Activo — desactivar" : "Inactivo — activar"}
-                </button>
+              <div key={user.id} className="p-4">
+                {editingAdminId === user.id ? (
+                  <form onSubmit={updateAdminUser} className="grid grid-cols-1 gap-3 lg:grid-cols-[1fr_1.2fr_1fr_auto_auto] lg:items-end">
+                    <label className="space-y-2 text-xs uppercase tracking-widest font-bold">
+                      Nombre
+                      <input
+                        required
+                        minLength={2}
+                        value={adminEditForm.name}
+                        onChange={(event) => setAdminEditForm((current) => ({ ...current, name: event.target.value }))}
+                        className="w-full h-10 px-3 bg-secondary border border-border font-normal tracking-normal"
+                      />
+                    </label>
+                    <label className="space-y-2 text-xs uppercase tracking-widest font-bold">
+                      Email
+                      <input
+                        required
+                        type="email"
+                        value={adminEditForm.email}
+                        onChange={(event) => setAdminEditForm((current) => ({ ...current, email: event.target.value }))}
+                        autoComplete="username"
+                        className="w-full h-10 px-3 bg-secondary border border-border font-normal tracking-normal"
+                      />
+                    </label>
+                    <label className="space-y-2 text-xs uppercase tracking-widest font-bold">
+                      Nueva contraseña
+                      <input
+                        minLength={12}
+                        type="password"
+                        value={adminEditForm.password}
+                        onChange={(event) => setAdminEditForm((current) => ({ ...current, password: event.target.value }))}
+                        placeholder="Vacío = conservar actual"
+                        autoComplete="new-password"
+                        className="w-full h-10 px-3 bg-secondary border border-border font-normal tracking-normal"
+                      />
+                    </label>
+                    <button
+                      type="submit"
+                      disabled={adminEditSaving}
+                      className="h-10 flex items-center justify-center gap-2 px-4 bg-primary text-primary-foreground text-xs font-bold uppercase tracking-widest hover:bg-primary/90 disabled:opacity-50"
+                    >
+                      {adminEditSaving ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
+                      Guardar
+                    </button>
+                    <button
+                      type="button"
+                      onClick={cancelEditingAdmin}
+                      disabled={adminEditSaving}
+                      className="h-10 px-4 border border-border text-xs font-bold uppercase tracking-widest hover:bg-secondary disabled:opacity-50"
+                    >
+                      Cancelar
+                    </button>
+                  </form>
+                ) : (
+                  <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                    <div className="min-w-0">
+                      <p className="font-medium text-sm">{user.name}</p>
+                      <p className="text-xs text-muted-foreground truncate">{user.email}</p>
+                      <p className="text-[10px] text-muted-foreground mt-1">
+                        {user.lastLoginAt ? `Último acceso: ${new Date(user.lastLoginAt).toLocaleString()}` : "Sin accesos todavía"}
+                      </p>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => startEditingAdmin(user)}
+                        className="flex items-center justify-center gap-2 px-3 py-2 border border-border text-xs font-medium hover:bg-secondary"
+                      >
+                        <Pencil className="w-3.5 h-3.5" />
+                        Editar
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => toggleAdminUser(user)}
+                        className={`flex items-center justify-center gap-2 px-3 py-2 border text-xs font-medium ${
+                          user.isActive
+                            ? "border-green-500/40 text-green-400 hover:bg-green-500/10"
+                            : "border-border text-muted-foreground hover:bg-secondary"
+                        }`}
+                      >
+                        <Power className="w-3.5 h-3.5" />
+                        {user.isActive ? "Activo — desactivar" : "Inactivo — activar"}
+                      </button>
+                    </div>
+                  </div>
+                )}
               </div>
             ))}
           </div>

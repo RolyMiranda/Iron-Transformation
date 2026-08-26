@@ -1,7 +1,7 @@
 import { Router, type IRouter } from "express";
 import { db, quotesTable, ordersTable, customersTable } from "@workspace/db";
 import { adminUsersTable } from "@workspace/db";
-import { eq, count, sum, ne, desc } from "drizzle-orm";
+import { and, eq, count, sum, ne, desc } from "drizzle-orm";
 import rateLimit from "express-rate-limit";
 import { z } from "zod";
 import { adminAuth } from "../middleware/adminAuth";
@@ -45,6 +45,15 @@ const AdminUserBody = z.object({
   name: z.string().trim().min(2).max(120),
   email: z.string().trim().email().max(254).transform((value) => value.toLowerCase()),
   password: z.string().min(12).max(200),
+});
+
+const AdminUserUpdateBody = z.object({
+  name: z.string().trim().min(2).max(120).optional(),
+  email: z.string().trim().email().max(254).transform((value) => value.toLowerCase()).optional(),
+  password: z.string().min(12).max(200).optional(),
+  isActive: z.boolean().optional(),
+}).refine((value) => Object.keys(value).length > 0, {
+  message: "At least one administrator field is required.",
 });
 
 /**
@@ -167,11 +176,17 @@ router.post("/admin/users", adminAuth, async (req, res): Promise<void> => {
 
 router.patch("/admin/users/:id", adminAuth, async (req, res): Promise<void> => {
   const id = Number(req.params.id);
-  if (!Number.isInteger(id) || id <= 0 || typeof req.body?.isActive !== "boolean") {
+  if (!Number.isInteger(id) || id <= 0) {
     res.status(400).json({ error: "Invalid administrator update" });
     return;
   }
-  if (!req.body.isActive) {
+  const parsed = AdminUserUpdateBody.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.issues[0]?.message ?? "Invalid administrator update" });
+    return;
+  }
+  const update = parsed.data;
+  if (update.isActive === false) {
     const active = await db.select({ id: adminUsersTable.id }).from(adminUsersTable)
       .where(eq(adminUsersTable.isActive, true));
     if (active.length <= 1) {
@@ -179,15 +194,42 @@ router.patch("/admin/users/:id", adminAuth, async (req, res): Promise<void> => {
       return;
     }
   }
+  if (update.email !== undefined) {
+    const existing = await db.select({ id: adminUsersTable.id }).from(adminUsersTable)
+      .where(and(eq(adminUsersTable.email, update.email), ne(adminUsersTable.id, id)))
+      .limit(1);
+    if (existing.length) {
+      res.status(409).json({ error: "An administrator with that email already exists." });
+      return;
+    }
+  }
+  const values: Partial<typeof adminUsersTable.$inferInsert> = {
+    updatedAt: new Date(),
+  };
+  if (update.name !== undefined) values.name = update.name;
+  if (update.email !== undefined) values.email = update.email;
+  if (update.password !== undefined) values.passwordHash = await hashAdminPassword(update.password);
+  if (update.isActive !== undefined) values.isActive = update.isActive;
   const [updated] = await db.update(adminUsersTable)
-    .set({ isActive: req.body.isActive, updatedAt: new Date() })
+    .set(values)
     .where(eq(adminUsersTable.id, id))
-    .returning({ id: adminUsersTable.id, isActive: adminUsersTable.isActive });
+    .returning({
+      id: adminUsersTable.id,
+      name: adminUsersTable.name,
+      email: adminUsersTable.email,
+      isActive: adminUsersTable.isActive,
+      lastLoginAt: adminUsersTable.lastLoginAt,
+      createdAt: adminUsersTable.createdAt,
+    });
   if (!updated) {
     res.status(404).json({ error: "Administrator not found" });
     return;
   }
-  res.json(updated);
+  res.json({
+    ...updated,
+    lastLoginAt: updated.lastLoginAt?.toISOString() ?? null,
+    createdAt: updated.createdAt.toISOString(),
+  });
 });
 
 // ── Stats & pipeline (require auth) ───────────────────────────────────────
