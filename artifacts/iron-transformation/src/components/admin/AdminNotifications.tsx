@@ -164,6 +164,7 @@ export default function AdminNotifications() {
   };
 
   const activeMeta = CATEGORY_META[activeCategory];
+  const ActiveIcon = activeMeta.icon;
 
   return (
     <div ref={rootRef} className="relative" data-testid="admin-notifications">
@@ -205,7 +206,7 @@ export default function AdminNotifications() {
           <div className="flex items-start justify-between border-b border-border px-4 py-3">
             <div>
               <div className="flex items-center gap-2">
-                <activeMeta.icon className="h-4 w-4 text-primary" />
+                <ActiveIcon className="h-4 w-4 text-primary" />
                 <h2 className="text-xs font-bold uppercase tracking-[0.18em]">{activeMeta.label}</h2>
               </div>
               <p className="mt-1 text-xs text-muted-foreground">

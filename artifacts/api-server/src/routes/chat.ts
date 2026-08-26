@@ -154,7 +154,7 @@ router.post("/chat", async (req, res): Promise<void> => {
     // After full response, check if Laura triggered the lead form
     const hasToken = accumulated.includes("[LEAD_FORM]");
 
-    if (latestUserMessage?.content.trim()) {
+    if (latestUserMessage?.content.trim() && !handoffRequested) {
       const question = latestUserMessage.content.trim().replace(/\s+/g, " ");
       const fingerprint = createHash("sha256").update(question).digest("hex").slice(0, 24);
       await notifyAdmin({

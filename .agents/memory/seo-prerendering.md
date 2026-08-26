@@ -32,3 +32,9 @@ Las rutas dinámicas de contenido que muestran una pantalla 404 deben devolver t
 **Why:** Un “Dead End” con HTTP 200 es un soft-404 y puede permanecer indexado aunque la URL ya no esté en el sitemap.
 
 **How to apply:** Antes de entregar HTML para slugs dinámicos, consultar el endpoint público del recurso; conservar 200 para registros existentes y usar 404 para registros ausentes, sin convertir una caída temporal del API en falsos 404.
+
+Las rutas administrativas nuevas también deben registrarse en el conjunto de rutas reconocidas por Vite para que una recarga directa llegue a la SPA protegida en vez de caer en el fallback público.
+
+**Why:** El preview resuelve primero las rutas HTML conocidas; una ruta administrativa omitida puede entregar la Home antes de que el guard de autenticación del panel se ejecute.
+
+**How to apply:** Al añadir una pantalla bajo `/admin`, probar su URL directa sin sesión y confirmar que conserva el flujo de login, además de probar la navegación interna.

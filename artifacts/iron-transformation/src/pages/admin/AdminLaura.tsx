@@ -1,0 +1,231 @@
+import { useCallback, useEffect, useState } from "react";
+import { CheckCircle2, MessageCircle, RefreshCw, Save, UserRound } from "lucide-react";
+import { useToast } from "@/hooks/use-toast";
+
+const BASE = import.meta.env.BASE_URL?.replace(/\/$/, "") || "";
+
+type LauraSettings = {
+  enabled: boolean;
+  replyEn: string;
+  replyEs: string;
+};
+
+type HandoffNotification = {
+  id: number;
+  title: string;
+  body: string;
+  createdAt: string;
+  readAt?: string | null;
+};
+
+const DEFAULT_SETTINGS: LauraSettings = {
+  enabled: true,
+  replyEn: "Of course — I can connect you with someone from our workshop. Call us at +1 (813) 797-2316, or share your name and phone here and our team will follow up during business hours.",
+  replyEs: "Claro — puedo conectarte con una persona de nuestro taller. Llámanos al +1 (813) 797-2316, o comparte tu nombre y teléfono aquí y nuestro equipo te contactará durante el horario de atención.",
+};
+
+function formatTime(value: string) {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "Hace un momento";
+  return new Intl.DateTimeFormat("es-US", {
+    day: "numeric",
+    month: "short",
+    hour: "numeric",
+    minute: "2-digit",
+  }).format(date);
+}
+
+export default function AdminLaura() {
+  const { toast } = useToast();
+  const [settings, setSettings] = useState<LauraSettings>(DEFAULT_SETTINGS);
+  const [requests, setRequests] = useState<HandoffNotification[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    try {
+      const [settingsResponse, notificationsResponse] = await Promise.all([
+        fetch(`${BASE}/api/chat/handoff-settings`, { credentials: "include" }),
+        fetch(`${BASE}/api/admin/notifications?limit=40&category=laura`, { credentials: "include" }),
+      ]);
+      if (!settingsResponse.ok || !notificationsResponse.ok) throw new Error("No se pudo cargar la configuración de Laura.");
+      const saved = await settingsResponse.json();
+      const notificationPayload = await notificationsResponse.json();
+      setSettings({
+        enabled: saved.enabled !== false,
+        replyEn: saved.replyEn || DEFAULT_SETTINGS.replyEn,
+        replyEs: saved.replyEs || DEFAULT_SETTINGS.replyEs,
+      });
+      setRequests(Array.isArray(notificationPayload.notifications) ? notificationPayload.notifications : []);
+    } catch (error) {
+      toast({
+        title: "No se pudo cargar Laura",
+        description: error instanceof Error ? error.message : "Inténtalo de nuevo.",
+        variant: "destructive",
+      });
+    } finally {
+      setLoading(false);
+    }
+  }, [toast]);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  const save = async (event: React.FormEvent) => {
+    event.preventDefault();
+    setSaving(true);
+    try {
+      const response = await fetch(`${BASE}/api/chat/handoff-settings`, {
+        method: "PATCH",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(settings),
+      });
+      const payload = await response.json();
+      if (!response.ok) throw new Error(payload.error || "No se pudo guardar la configuración.");
+      setSettings(payload);
+      toast({
+        title: "Respuesta automática guardada",
+        description: payload.enabled ? "Laura responderá las solicitudes explícitas de hablar con el taller." : "La respuesta automática quedó pausada.",
+      });
+    } catch (error) {
+      toast({
+        title: "No se pudo guardar",
+        description: error instanceof Error ? error.message : "Inténtalo de nuevo.",
+        variant: "destructive",
+      });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <div className="space-y-8">
+      <header className="flex flex-col gap-4 border-b border-border pb-6 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <p className="mb-2 flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.22em] text-primary">
+            <MessageCircle className="h-3.5 w-3.5" /> Conversaciones
+          </p>
+          <h1 className="font-display text-3xl font-semibold tracking-tight">Laura IA</h1>
+          <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">
+            Configura cómo Laura responde cuando una persona pide hablar directamente con alguien del taller y revisa esas solicitudes desde un solo lugar.
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={() => void load()}
+          disabled={loading}
+          className="inline-flex h-10 items-center justify-center gap-2 border border-border px-4 text-xs font-bold uppercase tracking-widest text-muted-foreground transition-colors hover:border-primary hover:text-primary disabled:opacity-50"
+        >
+          <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} /> Actualizar
+        </button>
+      </header>
+
+      <form onSubmit={save} className="space-y-6">
+        <section className="border border-border bg-card">
+          <div className="flex flex-col gap-5 border-b border-border p-6 sm:flex-row sm:items-start sm:justify-between">
+            <div className="flex items-start gap-4">
+              <div className={`flex h-11 w-11 shrink-0 items-center justify-center ${settings.enabled ? "bg-primary text-primary-foreground" : "bg-secondary text-muted-foreground"}`}>
+                <UserRound className="h-5 w-5" />
+              </div>
+              <div>
+                <h2 className="text-lg font-semibold">Conexión con una persona</h2>
+                <p className="mt-1 max-w-xl text-sm leading-6 text-muted-foreground">
+                  Cuando el visitante escriba que quiere hablar con una persona, Laura enviará esta respuesta de inmediato y creará una alerta en el canal de Laura.
+                </p>
+              </div>
+            </div>
+            <label className="flex shrink-0 cursor-pointer items-center gap-3 text-xs font-bold uppercase tracking-widest">
+              <input
+                type="checkbox"
+                checked={settings.enabled}
+                onChange={(event) => setSettings((current) => ({ ...current, enabled: event.target.checked }))}
+                className="h-4 w-4 accent-primary"
+              />
+              {settings.enabled ? "Activo" : "Pausado"}
+            </label>
+          </div>
+          <div className="grid gap-6 p-6 lg:grid-cols-2">
+            <label className="space-y-2 text-xs font-bold uppercase tracking-widest">
+              Respuesta en inglés
+              <textarea
+                value={settings.replyEn}
+                onChange={(event) => setSettings((current) => ({ ...current, replyEn: event.target.value }))}
+                rows={5}
+                minLength={20}
+                maxLength={1000}
+                required
+                className="w-full resize-y border border-border bg-background px-3 py-3 text-sm font-normal normal-case tracking-normal leading-6 outline-none transition-colors focus:border-primary"
+              />
+              <span className="block text-[11px] font-normal normal-case tracking-normal text-muted-foreground">Incluye teléfono o el siguiente paso que prefieras.</span>
+            </label>
+            <label className="space-y-2 text-xs font-bold uppercase tracking-widest">
+              Respuesta en español
+              <textarea
+                value={settings.replyEs}
+                onChange={(event) => setSettings((current) => ({ ...current, replyEs: event.target.value }))}
+                rows={5}
+                minLength={20}
+                maxLength={1000}
+                required
+                className="w-full resize-y border border-border bg-background px-3 py-3 text-sm font-normal normal-case tracking-normal leading-6 outline-none transition-colors focus:border-primary"
+              />
+              <span className="block text-[11px] font-normal normal-case tracking-normal text-muted-foreground">Laura elige el idioma según el mensaje del visitante.</span>
+            </label>
+          </div>
+          <div className="flex justify-end border-t border-border px-6 py-4">
+            <button
+              type="submit"
+              disabled={saving || loading}
+              className="inline-flex h-10 items-center gap-2 bg-primary px-5 text-xs font-bold uppercase tracking-widest text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-50"
+            >
+              <Save className="h-3.5 w-3.5" /> {saving ? "Guardando…" : "Guardar respuesta"}
+            </button>
+          </div>
+        </section>
+      </form>
+
+      <section className="border border-border bg-card">
+        <div className="border-b border-border px-6 py-5">
+          <div className="flex items-center gap-3">
+            <MessageCircle className="h-5 w-5 text-primary" />
+            <div>
+              <h2 className="text-lg font-semibold">Solicitudes recientes</h2>
+              <p className="mt-1 text-sm text-muted-foreground">Mensajes donde el visitante pidió hablar con una persona del taller.</p>
+            </div>
+          </div>
+        </div>
+        {loading ? (
+          <div className="space-y-3 p-6">
+            {[0, 1, 2].map((item) => <div key={item} className="h-16 animate-pulse bg-secondary" />)}
+          </div>
+        ) : requests.length === 0 ? (
+          <div className="px-6 py-12 text-center">
+            <CheckCircle2 className="mx-auto h-8 w-8 text-muted-foreground/50" />
+            <p className="mt-3 text-sm font-semibold">No hay solicitudes todavía</p>
+            <p className="mt-1 text-xs text-muted-foreground">Las nuevas solicitudes aparecerán aquí y en el canal de Laura.</p>
+          </div>
+        ) : (
+          <div className="divide-y divide-border">
+            {requests.map((request) => (
+              <article key={request.id} className={`flex gap-4 px-6 py-5 ${request.readAt ? "opacity-60" : ""}`}>
+                <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center bg-amber-500/10 text-amber-700">
+                  <UserRound className="h-4 w-4" />
+                </div>
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                    <h3 className="text-sm font-semibold">{request.title}</h3>
+                    <time className="text-[10px] uppercase tracking-wider text-muted-foreground">{formatTime(request.createdAt)}</time>
+                  </div>
+                  <p className="mt-1 text-sm leading-6 text-muted-foreground">{request.body}</p>
+                </div>
+              </article>
+            ))}
+          </div>
+        )}
+      </section>
+    </div>
+  );
+}
