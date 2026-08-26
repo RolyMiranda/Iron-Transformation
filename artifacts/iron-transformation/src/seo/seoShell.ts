@@ -669,6 +669,15 @@ function renderShellMarkup(page: SeoPage, pathname: string, basePath: string): s
             <a class="seo-shell__button" href="${sitePath("/quote")}">Request a free estimate</a>
             <a href="tel:+18137972316">Call +1 813 797 2316</a>
           </p>
+           ${pathname === "/quote" ? `
+           <section class="seo-shell__contact" aria-label="Contact Iron Transformation">
+             <h2>Prefer to contact the studio directly?</h2>
+             <p>If the interactive quote form does not load, you can still reach Iron Transformation by phone or email.</p>
+             <p class="seo-shell__contact-links">
+               <a href="tel:+18137972316">+1 813 797 2316</a>
+               <a href="mailto:info@irontransformation.com">info@irontransformation.com</a>
+             </p>
+           </section>` : ""}
           ${sections}
            ${page.showServiceIndex || page.relatedServices?.length ? `
            <section>
@@ -716,6 +725,11 @@ const SEO_SHELL_STYLE = `
   .seo-shell__project-image img{display:block;width:100%;max-height:560px;object-fit:cover}
   .seo-shell__project-image figcaption{padding:.7rem 1rem;color:#b9b2a5;font-size:.78rem;letter-spacing:.1em;text-transform:uppercase}
   .seo-shell__actions{display:flex;align-items:center;gap:1.25rem;flex-wrap:wrap;margin:2rem 0}
+   .seo-shell__contact{margin:2.5rem 0;padding:1.5rem;border:1px solid rgba(244,238,227,.24);background:rgba(244,238,227,.05)}
+   .seo-shell__contact h2{margin:0 0 .65rem;font-family:Inter,Arial,sans-serif;font-size:1rem;font-weight:700;letter-spacing:.04em}
+   .seo-shell__contact p{margin:.4rem 0;font-size:.95rem}
+   .seo-shell__contact-links{display:flex;flex-wrap:wrap;gap:1rem 1.5rem;margin-top:1rem!important}
+   .seo-shell__contact-links a{color:#f0a05b;font-weight:700}
   .seo-shell__services{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:1rem;padding:0;list-style:none}
   .seo-shell__services li{border:1px solid rgba(244,238,227,.2);padding:1rem}
   .seo-shell__services a{display:block;color:#f0a05b;font-weight:700}
