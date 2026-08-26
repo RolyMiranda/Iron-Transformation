@@ -21,6 +21,36 @@ function formatDate(value?: string | null) {
   return new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric", year: "numeric" }).format(new Date(value));
 }
 
+function getQueryParam(name: string): string {
+  try {
+    return new URLSearchParams(window.location.search).get(name) ?? "";
+  } catch {
+    return "";
+  }
+}
+
+// Read and immediately clear the sessionStorage prefill written by the checkout confirmation.
+// Using sessionStorage means the email never appears in the URL (browser history, logs, referrers).
+function consumeSessionPrefill(): { orderId: string; email: string } | null {
+  try {
+    const raw = sessionStorage.getItem("iron-track-prefill");
+    if (!raw) return null;
+    sessionStorage.removeItem("iron-track-prefill");
+    const parsed = JSON.parse(raw) as unknown;
+    if (parsed && typeof parsed === "object" && "orderId" in parsed && "email" in parsed) {
+      return { orderId: String((parsed as { orderId: unknown }).orderId), email: String((parsed as { email: unknown }).email) };
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+// Strip "ORD-" prefix and leading zeros so customers can paste the formatted order number
+function normalizeOrderId(value: string): string {
+  return value.replace(/^\s*ORD[-\s]*/i, "").replace(/^0+(?=\d)/, "").trim();
+}
+
 export default function TrackOrder() {
   useSEO({
     title: "Track Your Order",
@@ -28,9 +58,18 @@ export default function TrackOrder() {
     noindex: true,
   });
 
-  const [orderId, setOrderId] = useState("");
-  const [email, setEmail] = useState("");
-  const [submitted, setSubmitted] = useState(false);
+  // Read and clear the sessionStorage prefill written by checkout confirmation — once, inside
+  // the component's lazy initializer so it runs at mount time (not at module-load time).
+  // Email is never placed in the URL; it only travels via sessionStorage so it stays out of
+  // browser history, access logs, and referrer headers.
+  const [prefill] = useState(consumeSessionPrefill);
+  const [orderId, setOrderId] = useState(
+    () => prefill?.orderId ?? normalizeOrderId(getQueryParam("orderId")),
+  );
+  const [email, setEmail] = useState(() => prefill?.email ?? "");
+  const [submitted, setSubmitted] = useState(
+    () => Boolean(prefill?.orderId && prefill?.email),
+  );
   const query = useTrackOrder(
     { orderId: Number(orderId), email: email.trim() },
     {
@@ -63,7 +102,13 @@ export default function TrackOrder() {
         <form onSubmit={submit} className="bg-card border border-border p-6 md:p-8 grid md:grid-cols-[1fr_1fr_auto] gap-4 items-end">
           <label className="space-y-2">
             <span className="block text-xs uppercase tracking-widest font-bold text-muted-foreground">Order number</span>
-            <Input required inputMode="numeric" pattern="[0-9]+" value={orderId} onChange={(event) => { setOrderId(event.target.value); setSubmitted(false); }} placeholder="e.g. 1042" className="rounded-none border-border h-12" />
+            <Input
+              required
+              value={orderId}
+              onChange={(event) => { setOrderId(normalizeOrderId(event.target.value)); setSubmitted(false); }}
+              placeholder="e.g. 1042 or ORD-1042"
+              className="rounded-none border-border h-12"
+            />
           </label>
           <label className="space-y-2">
             <span className="block text-xs uppercase tracking-widest font-bold text-muted-foreground">Checkout email</span>

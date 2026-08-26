@@ -635,11 +635,12 @@
     "payment_unavailable": "Online payment is unavailable right now. You were not charged; please contact us and we will help.",
     "stripe_unavailable_title": "Online payment unavailable",
     "stripe_unavailable_message": "Secure online payment will be available soon. If you need to complete your order, contact us and we will help.",
-    "confirmed_title": "Thank you, {{name}}. Your payment was successful and your order is being processed.",
-    "confirmed_order": "Order #{{id}}",
+    "confirmed_title": "Thank you, {{name}}. Your payment was successful and your order is on its way.",
+    "confirmed_order": "Order Number",
     "confirmed_total": "Total Charged",
     "confirmed_email": "Email Sent To",
-    "confirmed_next": "Our team will reach out within 1 business day to schedule your site measurement visit.",
+    "confirmed_next": "We'll have your order packed and shipped within 1–2 business days. Use your order number to track your shipment at any time.",
+    "confirmed_track": "Track Your Order",
     "confirmed_home": "Return Home"
   },
   "captcha": {

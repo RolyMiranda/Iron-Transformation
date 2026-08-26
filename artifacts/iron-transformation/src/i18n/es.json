@@ -634,11 +634,12 @@
     "payment_unavailable": "El pago en línea no está disponible en este momento. Tu información no fue cobrada; contáctanos para ayudarte.",
     "stripe_unavailable_title": "Pago en línea no disponible",
     "stripe_unavailable_message": "El pago seguro estará disponible próximamente. Si necesitas completar tu pedido, contáctanos y te ayudaremos.",
-    "confirmed_title": "Gracias, {{name}}. Tu pago fue exitoso y tu pedido está siendo procesado.",
-    "confirmed_order": "Pedido #{{id}}",
+    "confirmed_title": "Gracias, {{name}}. Tu pago fue exitoso y tu pedido ya está en camino.",
+    "confirmed_order": "Número de Pedido",
     "confirmed_total": "Total Cobrado",
     "confirmed_email": "Email Enviado A",
-    "confirmed_next": "Nuestro equipo se comunicará contigo en 1 día hábil para agendar la visita de medición.",
+    "confirmed_next": "Empacamos y enviamos tu pedido en 1–2 días hábiles. Usa tu número de pedido para rastrear tu envío en cualquier momento.",
+    "confirmed_track": "Rastrear Tu Pedido",
     "confirmed_home": "Volver al Inicio"
   },
   "captcha": {

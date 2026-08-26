@@ -306,6 +306,14 @@ export default function Checkout() {
 
   // Confirmation screen
   if (step === "confirm") {
+    const formattedOrderId = orderId ? `ORD-${String(orderId).padStart(4, "0")}` : "—";
+    // Store prefill data in sessionStorage so TrackOrder can auto-submit without exposing email in URL
+    if (orderId && info.email) {
+      try {
+        sessionStorage.setItem("iron-track-prefill", JSON.stringify({ orderId: String(orderId), email: info.email }));
+      } catch { /* sessionStorage unavailable — manual entry works */ }
+    }
+    const trackUrl = "/track-order";
     return (
       <div className="min-h-screen bg-background pt-32 pb-20 flex items-center justify-center">
         <div className="text-center max-w-lg px-6">
@@ -317,12 +325,12 @@ export default function Checkout() {
           </h1>
           <div className="bg-card border border-border p-6 text-left mb-10 space-y-3 text-sm">
             <div className="flex justify-between">
-              <span className="text-muted-foreground uppercase tracking-widest">{t("checkout.confirmed_order", { id: orderId ?? "—" })}</span>
-                  <span className="font-bold text-primary">{orderId ?? "—"}</span>
+              <span className="text-muted-foreground uppercase tracking-widest">{t("checkout.confirmed_order")}</span>
+              <span className="font-bold text-primary font-mono">{formattedOrderId}</span>
             </div>
             <div className="flex justify-between">
               <span className="text-muted-foreground uppercase tracking-widest">{t("checkout.confirmed_total")}</span>
-                  <span className="font-bold">${displayTotal.toFixed(2)}</span>
+              <span className="font-bold">${displayTotal.toFixed(2)}</span>
             </div>
             <div className="flex justify-between">
               <span className="text-muted-foreground uppercase tracking-widest">{t("checkout.confirmed_email")}</span>
@@ -331,9 +339,9 @@ export default function Checkout() {
           </div>
           <p className="text-sm text-muted-foreground mb-8">{t("checkout.confirmed_next")}</p>
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
-            <Link href="/portfolio">
+            <Link href={trackUrl}>
               <Button className="rounded-none h-12 px-8 bg-primary hover:bg-primary/90 text-primary-foreground uppercase tracking-widest text-xs font-bold">
-                {t("quote.btn_view_work")}
+                {t("checkout.confirmed_track")}
               </Button>
             </Link>
             <Link href="/">
