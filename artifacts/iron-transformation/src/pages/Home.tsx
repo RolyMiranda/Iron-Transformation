@@ -26,6 +26,7 @@ import { LocalCaptcha } from "@/components/LocalCaptcha";
 
 const BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
 const FALLBACK_HERO = "/images/gate-entrance-01.jpg";
+const FEATURED_PORTON_IMAGE = "/api/storage/objects/uploads/a20f6862-a8ff-4cf0-a303-1e0a96dec462";
 const FALLBACK_RAILING = "/images/railing-exterior-aluminum.jpg";
 const FALLBACK_STAIRS = "/images/stairs/modern-geometric-stair-01.jpg";
 const FALLBACK_ORNAMENT = "/images/railing-ornamental-01.jpg";
@@ -51,7 +52,7 @@ interface QuickQuoteForm {
 }
 
 const FALLBACK_SLIDES: HeroSlide[] = [
-  { id: 0, sloganEn: "Craftsmanship with purpose, design with soul.", sloganEs: "Herrería con oficio, diseño con propósito.", imageUrl: FALLBACK_RAILING },
+  { id: 0, sloganEn: "Custom iron entry & gate.", sloganEs: "Entrada y portón de hierro a medida.", imageUrl: FEATURED_PORTON_IMAGE },
   { id: 1, sloganEn: "Behind every gate, a craftsman with vision.", sloganEs: "Detrás de cada portón, un artesano con visión.", imageUrl: FALLBACK_HERO },
   { id: 2, sloganEn: "We don't sell metal. We sell mastery.", sloganEs: "No vendemos metal. Vendemos maestría.", imageUrl: FALLBACK_STAIRS },
 ];
