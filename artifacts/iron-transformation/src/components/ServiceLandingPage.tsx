@@ -265,13 +265,29 @@ export default function ServiceLandingPage({
   const [captchaAnswer, setCaptchaAnswer] = useState("");
   const [captchaVisible, setCaptchaVisible] = useState(false);
 
+  // Gate projects have their own dedicated gallery farther down the page.
+  // Keep those records out of the generic proof sections so a newly added
+  // project is not rendered repeatedly in the same landing page.
+  const uniqueProjects = useMemo(() => {
+    const seen = new Set<string>();
+    return projects.filter((project) => {
+      const key = String(project.id);
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+  }, [projects]);
+  const gateProjects = config.slug === "gates" ? uniqueProjects.slice(0, 4) : [];
+  const genericProjects = config.slug === "gates"
+    ? uniqueProjects.slice(gateProjects.length)
+    : uniqueProjects;
   const heroProject = useMemo(
-    () => projects.find((p) => p.featured) ?? projects[0],
-    [projects],
+    () => genericProjects.find((p) => p.featured) ?? genericProjects[0],
+    [genericProjects],
   );
   const galleryProjects = useMemo(
-    () => projects.filter((p) => p.id !== heroProject?.id).slice(0, 4),
-    [projects, heroProject],
+    () => genericProjects.filter((p) => p.id !== heroProject?.id).slice(0, 4),
+    [genericProjects, heroProject],
   );
   const hasPublishedProjects = projects.some((project) => !project.isReference);
 
@@ -362,8 +378,6 @@ export default function ServiceLandingPage({
     { title: labels.materialAluminum, detail: labels.materialAluminumDetail },
     { title: labels.materialSteel, detail: labels.materialSteelDetail },
   ];
-  const gateProjects = projects.slice(0, 4);
-
   const ICONS = [Hammer, Ruler, ShieldCheck, Sparkles];
 
   return (
