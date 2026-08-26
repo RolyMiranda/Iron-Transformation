@@ -2,23 +2,29 @@ import { Router, type IRouter } from "express";
 import { z } from "zod";
 import { adminAuth } from "../middleware/adminAuth";
 import {
+  ADMIN_NOTIFICATION_CATEGORIES,
   listAdminNotifications,
   markAdminNotificationRead,
   markAllAdminNotificationsRead,
+  getAdminNotificationCategory,
 } from "../lib/adminNotifications";
 
 const router: IRouter = Router();
 
 router.get("/admin/notifications", adminAuth, async (req, res): Promise<void> => {
   const parsed = z.coerce.number().int().min(1).max(100).default(25).safeParse(req.query.limit);
-  const { notifications, unreadCount } = await listAdminNotifications(parsed.success ? parsed.data : 25);
+  const category = z.enum(["all", ...ADMIN_NOTIFICATION_CATEGORIES]).default("all").safeParse(req.query.category);
+  const filter = category.success ? category.data : "all";
+  const { notifications, unreadCount, unreadByCategory } = await listAdminNotifications(parsed.success ? parsed.data : 25, filter);
   res.json({
     notifications: notifications.map((notification) => ({
       ...notification,
+      category: getAdminNotificationCategory(notification.type),
       createdAt: notification.createdAt.toISOString(),
       readAt: notification.readAt?.toISOString() ?? null,
     })),
     unreadCount,
+    unreadByCategory,
   });
 });
 
@@ -40,8 +46,9 @@ router.patch("/admin/notifications/:id/read", adminAuth, async (req, res): Promi
   });
 });
 
-router.post("/admin/notifications/read-all", adminAuth, async (_req, res): Promise<void> => {
-  const count = await markAllAdminNotificationsRead();
+router.post("/admin/notifications/read-all", adminAuth, async (req, res): Promise<void> => {
+  const category = z.enum(["all", ...ADMIN_NOTIFICATION_CATEGORIES]).default("all").safeParse(req.query.category);
+  const count = await markAllAdminNotificationsRead(category.success ? category.data : "all");
   res.json({ ok: true, count });
 });
 

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Bell, Check, CheckCheck, ChevronRight, CircleAlert, Inbox, Loader2, RefreshCw, X } from "lucide-react";
+import { Bell, CheckCheck, ChevronRight, CircleAlert, Inbox, Loader2, Mail, MessageCircle, RefreshCw, ClipboardList, X, type LucideIcon } from "lucide-react";
 import { Link } from "wouter";
 
 const BASE = import.meta.env.BASE_URL?.replace(/\/$/, "") || "";
@@ -10,9 +10,28 @@ export type AdminNotification = {
   title: string;
   body: string;
   severity: string;
+  category?: NotificationCategory;
   href?: string | null;
   createdAt: string;
   readAt?: string | null;
+};
+
+type NotificationCategory = "general" | "email" | "quotes" | "laura";
+type NotificationPayload = {
+  notifications: AdminNotification[];
+  unreadCount: number;
+  unreadByCategory?: Partial<Record<NotificationCategory, number>>;
+};
+
+const CATEGORY_META: Record<NotificationCategory, {
+  label: string;
+  description: string;
+  icon: LucideIcon;
+}> = {
+  general: { label: "Generales", description: "Actividad general del taller", icon: Bell },
+  email: { label: "Campañas por correo", description: "Campañas y actividad de email", icon: Mail },
+  quotes: { label: "Cotizaciones", description: "Nuevas solicitudes y cotizaciones", icon: ClipboardList },
+  laura: { label: "Laura", description: "Conversaciones y solicitudes humanas", icon: MessageCircle },
 };
 
 function notificationTone(severity: string) {
@@ -36,18 +55,22 @@ function formatTime(value: string) {
   }).format(date);
 }
 
-async function readNotifications(): Promise<AdminNotification[]> {
-  const response = await fetch(`${BASE}/api/admin/notifications?limit=25`, {
+async function readNotifications(category: NotificationCategory): Promise<NotificationPayload> {
+  const response = await fetch(`${BASE}/api/admin/notifications?limit=25&category=${category}`, {
     credentials: "include",
   });
   if (!response.ok) throw new Error("No se pudieron cargar las notificaciones.");
   const payload = await response.json();
   const records = Array.isArray(payload) ? payload : payload?.notifications ?? payload?.data;
-  return Array.isArray(records) ? records : [];
+  return {
+    notifications: Array.isArray(records) ? records : [],
+    unreadCount: typeof payload?.unreadCount === "number" ? payload.unreadCount : 0,
+    unreadByCategory: payload?.unreadByCategory ?? {},
+  };
 }
 
-async function postReadAll() {
-  const response = await fetch(`${BASE}/api/admin/notifications/read-all`, {
+async function postReadAll(category: NotificationCategory) {
+  const response = await fetch(`${BASE}/api/admin/notifications/read-all?category=${category}`, {
     method: "POST",
     credentials: "include",
   });
@@ -64,7 +87,9 @@ async function patchRead(id: number | string) {
 
 export default function AdminNotifications() {
   const [isOpen, setIsOpen] = useState(false);
+  const [activeCategory, setActiveCategory] = useState<NotificationCategory>("general");
   const [notifications, setNotifications] = useState<AdminNotification[]>([]);
+  const [unreadByCategory, setUnreadByCategory] = useState<Partial<Record<NotificationCategory, number>>>({});
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -74,13 +99,15 @@ export default function AdminNotifications() {
     setLoading(true);
     setError("");
     try {
-      setNotifications(await readNotifications());
+      const payload = await readNotifications(activeCategory);
+      setNotifications(payload.notifications);
+      setUnreadByCategory(payload.unreadByCategory ?? {});
     } catch (loadError) {
       setError(loadError instanceof Error ? loadError.message : "No se pudieron cargar las notificaciones.");
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [activeCategory]);
 
   useEffect(() => {
     void loadNotifications();
@@ -99,8 +126,8 @@ export default function AdminNotifications() {
   }, []);
 
   const unreadCount = useMemo(
-    () => notifications.filter((notification) => !notification.readAt).length,
-    [notifications],
+    () => unreadByCategory[activeCategory] ?? notifications.filter((notification) => !notification.readAt).length,
+    [activeCategory, notifications, unreadByCategory],
   );
 
   const markAllRead = async () => {
@@ -108,9 +135,10 @@ export default function AdminNotifications() {
     setBusy(true);
     setError("");
     try {
-      await postReadAll();
+      await postReadAll(activeCategory);
       const now = new Date().toISOString();
       setNotifications((current) => current.map((notification) => ({ ...notification, readAt: notification.readAt ?? now })));
+      setUnreadByCategory((current) => ({ ...current, [activeCategory]: 0 }));
     } catch (markError) {
       setError(markError instanceof Error ? markError.message : "No se pudieron marcar las notificaciones.");
     } finally {
@@ -135,34 +163,53 @@ export default function AdminNotifications() {
     }
   };
 
+  const activeMeta = CATEGORY_META[activeCategory];
+
   return (
     <div ref={rootRef} className="relative" data-testid="admin-notifications">
-      <button
-        type="button"
-        aria-label={unreadCount ? `${unreadCount} notificaciones sin leer` : "Abrir notificaciones"}
-        aria-expanded={isOpen}
-        onClick={() => setIsOpen((current) => !current)}
-        className="relative flex h-10 w-10 items-center justify-center border border-border bg-card text-muted-foreground transition-colors hover:border-primary/50 hover:text-primary"
-        data-testid="button-open-notifications"
-      >
-        <Bell className="h-[17px] w-[17px]" />
-        {unreadCount > 0 && (
-          <span className="absolute -right-1 -top-1 flex min-h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[9px] font-bold text-primary-foreground" data-testid="badge-unread-notifications">
-            {unreadCount > 9 ? "9+" : unreadCount}
-          </span>
-        )}
-      </button>
+      <div className="flex items-center gap-1" role="group" aria-label="Canales de notificaciones">
+        {(Object.keys(CATEGORY_META) as NotificationCategory[]).map((category) => {
+          const meta = CATEGORY_META[category];
+          const Icon = meta.icon;
+          const count = unreadByCategory[category] ?? 0;
+          const selected = activeCategory === category && isOpen;
+          return (
+            <button
+              key={category}
+              type="button"
+              aria-label={count ? `${count} notificaciones sin leer de ${meta.label}` : `Abrir ${meta.label}`}
+              aria-expanded={selected}
+              onClick={() => {
+                setActiveCategory(category);
+                setIsOpen(true);
+              }}
+              className={`relative flex h-9 w-9 items-center justify-center border bg-card transition-colors ${
+                selected ? "border-primary bg-primary/[0.08] text-primary" : "border-border text-muted-foreground hover:border-primary/50 hover:text-primary"
+              }`}
+              data-testid={`button-open-notifications-${category}`}
+              title={meta.label}
+            >
+              <Icon className="h-[16px] w-[16px]" />
+              {count > 0 && (
+                <span className="absolute -right-1 -top-1 flex min-h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[9px] font-bold text-primary-foreground" data-testid={`badge-unread-notifications-${category}`}>
+                  {count > 9 ? "9+" : count}
+                </span>
+              )}
+            </button>
+          );
+        })}
+      </div>
 
       {isOpen && (
         <section className="absolute right-0 top-12 z-50 w-[min(370px,calc(100vw-2rem))] overflow-hidden border border-border bg-card shadow-[0_18px_45px_hsl(var(--foreground)/0.14)]" aria-label="Actividad reciente" data-testid="panel-notifications">
           <div className="flex items-start justify-between border-b border-border px-4 py-3">
             <div>
               <div className="flex items-center gap-2">
-                <span className="h-2 w-2 bg-primary" />
-                <h2 className="text-xs font-bold uppercase tracking-[0.18em]">Actividad</h2>
+                <activeMeta.icon className="h-4 w-4 text-primary" />
+                <h2 className="text-xs font-bold uppercase tracking-[0.18em]">{activeMeta.label}</h2>
               </div>
               <p className="mt-1 text-xs text-muted-foreground">
-                {unreadCount ? `${unreadCount} pendientes de revisar` : "Todo está al día"}
+                {unreadCount ? `${unreadCount} pendientes de revisar` : activeMeta.description}
               </p>
             </div>
             <div className="flex items-center gap-1">
@@ -209,14 +256,20 @@ export default function AdminNotifications() {
           ) : (
             <div className="max-h-[min(430px,60vh)] overflow-y-auto" data-testid="list-notifications">
               {notifications.map((notification) => {
+                const NotificationIcon = CATEGORY_META[notification.category ?? activeCategory]?.icon ?? activeMeta.icon;
                 const content = (
                   <>
-                    <div className="flex items-start justify-between gap-3">
-                      <p className="text-xs font-bold leading-4">{notification.title}</p>
-                      {!notification.readAt && <span className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-primary" />}
+                    <div className="flex items-start gap-3">
+                      <NotificationIcon className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-start justify-between gap-3">
+                          <p className="text-xs font-bold leading-4">{notification.title}</p>
+                          {!notification.readAt && <span className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-primary" />}
+                        </div>
+                        <p className="mt-1 text-xs leading-4 text-muted-foreground">{notification.body}</p>
+                      </div>
                     </div>
-                    <p className="mt-1 text-xs leading-4 text-muted-foreground">{notification.body}</p>
-                    <div className="mt-2 flex items-center justify-between gap-2 text-[10px] uppercase tracking-wider text-muted-foreground/70">
+                    <div className="mt-2 flex items-center justify-between gap-2 pl-7 text-[10px] uppercase tracking-wider text-muted-foreground/70">
                       <span>{formatTime(notification.createdAt)}</span>
                       {notification.href && <ChevronRight className="h-3 w-3 text-primary" />}
                     </div>

@@ -12,6 +12,13 @@ import { notifyAdmin } from "../lib/adminNotifications";
 import { createHash } from "node:crypto";
 import rateLimit from "express-rate-limit";
 import { captchaErrorStatus, verifyLocalCaptcha } from "../lib/localCaptcha";
+import { adminAuth } from "../middleware/adminAuth";
+import { z } from "zod";
+import {
+  detectMessageLanguage,
+  requestsHumanHandoff,
+} from "../lib/lauraHandoffRules";
+import { getLauraHandoffSettings, saveLauraHandoffSettings } from "../lib/lauraHandoff";
 
 const router: IRouter = Router();
 const publicLeadLimiter = rateLimit({
@@ -20,6 +27,23 @@ const publicLeadLimiter = rateLimit({
   standardHeaders: true,
   legacyHeaders: false,
   message: { error: "Too many lead requests. Please try again shortly." },
+});
+
+router.get("/chat/handoff-settings", adminAuth, async (_req, res): Promise<void> => {
+  res.json(await getLauraHandoffSettings());
+});
+
+router.patch("/chat/handoff-settings", adminAuth, async (req, res): Promise<void> => {
+  const parsed = z.object({
+    enabled: z.boolean(),
+    replyEn: z.string().trim().min(20).max(1000),
+    replyEs: z.string().trim().min(20).max(1000),
+  }).safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: "Escribe una respuesta válida en ambos idiomas." });
+    return;
+  }
+  res.json(await saveLauraHandoffSettings(parsed.data));
 });
 
 // Admin notification phone — falls back to the studio's published number.
@@ -79,12 +103,37 @@ router.post("/chat", async (req, res): Promise<void> => {
 
   // Limit history to last 20 messages to avoid token overflow
   const recent = messages.slice(-20);
+  const latestUserMessage = [...recent].reverse().find((message) => message.role === "user");
+  const handoffRequested = Boolean(latestUserMessage?.content && requestsHumanHandoff(latestUserMessage.content));
 
   res.setHeader("Content-Type", "text/event-stream");
   res.setHeader("Cache-Control", "no-cache");
   res.setHeader("Connection", "keep-alive");
 
   try {
+    if (handoffRequested) {
+      const handoffSettings = await getLauraHandoffSettings();
+      const question = latestUserMessage!.content.trim().replace(/\s+/g, " ");
+      const language = detectMessageLanguage(question);
+      await notifyAdmin({
+        type: "chat_handoff_requested",
+        title: "Solicitud de hablar con el taller",
+        body: question.length > 180 ? `${question.slice(0, 177)}…` : question,
+        severity: "warning",
+        href: "/admin/laura",
+        metadata: { question, language, autoReplyEnabled: handoffSettings.enabled },
+        dedupeKey: `chat-handoff:${createHash("sha256").update(question).digest("hex").slice(0, 24)}:${Math.floor(Date.now() / (10 * 60 * 1000))}`,
+      });
+
+      if (handoffSettings.enabled) {
+        const reply = language === "es" ? handoffSettings.replyEs : handoffSettings.replyEn;
+        res.write(`data: ${JSON.stringify({ content: reply })}\n\n`);
+        res.write(`data: ${JSON.stringify({ done: true, handoffRequested: true })}\n\n`);
+        res.end();
+        return;
+      }
+    }
+
     const fullMessages = [
       { role: "system" as const, content: SYSTEM_PROMPT },
       ...recent,
@@ -105,7 +154,6 @@ router.post("/chat", async (req, res): Promise<void> => {
     // After full response, check if Laura triggered the lead form
     const hasToken = accumulated.includes("[LEAD_FORM]");
 
-    const latestUserMessage = [...recent].reverse().find((message) => message.role === "user");
     if (latestUserMessage?.content.trim()) {
       const question = latestUserMessage.content.trim().replace(/\s+/g, " ");
       const fingerprint = createHash("sha256").update(question).digest("hex").slice(0, 24);

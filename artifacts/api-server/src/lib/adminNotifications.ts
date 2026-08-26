@@ -1,5 +1,16 @@
-import { and, desc, eq, isNull } from "drizzle-orm";
+import { and, desc, eq, inArray, isNull } from "drizzle-orm";
 import { adminNotificationsTable, db } from "@workspace/db";
+
+export const ADMIN_NOTIFICATION_CATEGORIES = ["general", "email", "quotes", "laura"] as const;
+export type AdminNotificationCategory = (typeof ADMIN_NOTIFICATION_CATEGORIES)[number];
+export type AdminNotificationFilter = AdminNotificationCategory | "all";
+
+export function getAdminNotificationCategory(type: string): AdminNotificationCategory {
+  if (type === "chat_question" || type === "chat_handoff_requested") return "laura";
+  if (type === "quote_created" || type === "chat_lead" || type.startsWith("quote_")) return "quotes";
+  if (type.startsWith("email_") || type.startsWith("marketing_")) return "email";
+  return "general";
+}
 
 export type AdminNotificationInput = {
   type: string;
@@ -38,17 +49,29 @@ export async function notifyAdmin(input: AdminNotificationInput) {
   return created ?? null;
 }
 
-export async function listAdminNotifications(limit = 25) {
+export async function listAdminNotifications(limit = 25, category: AdminNotificationFilter = "all") {
   const safeLimit = Math.min(Math.max(Math.trunc(limit), 1), 100);
-  const [notifications, unread] = await Promise.all([
+  const [allNotifications, unread] = await Promise.all([
     db.select().from(adminNotificationsTable)
       .orderBy(desc(adminNotificationsTable.createdAt))
-      .limit(safeLimit),
-    db.select({ id: adminNotificationsTable.id })
+      .limit(500),
+    db.select({ id: adminNotificationsTable.id, type: adminNotificationsTable.type })
       .from(adminNotificationsTable)
       .where(isNull(adminNotificationsTable.readAt)),
   ]);
-  return { notifications, unreadCount: unread.length };
+  const notifications = category === "all"
+    ? allNotifications.slice(0, safeLimit)
+    : allNotifications.filter((notification) => getAdminNotificationCategory(notification.type) === category).slice(0, safeLimit);
+  const unreadByCategory = ADMIN_NOTIFICATION_CATEGORIES.reduce<Record<AdminNotificationCategory, number>>((counts, item) => {
+    counts[item] = unread.filter((notification) => getAdminNotificationCategory(notification.type) === item).length;
+    return counts;
+  }, { general: 0, email: 0, quotes: 0, laura: 0 });
+
+  return {
+    notifications,
+    unreadCount: category === "all" ? unread.length : unreadByCategory[category],
+    unreadByCategory,
+  };
 }
 
 export async function markAdminNotificationRead(id: number) {
@@ -59,10 +82,26 @@ export async function markAdminNotificationRead(id: number) {
   return notification ?? null;
 }
 
-export async function markAllAdminNotificationsRead() {
+export async function markAllAdminNotificationsRead(category: AdminNotificationFilter = "all") {
+  if (category === "all") {
+    const result = await db.update(adminNotificationsTable)
+      .set({ readAt: new Date() })
+      .where(isNull(adminNotificationsTable.readAt))
+      .returning({ id: adminNotificationsTable.id });
+    return result.length;
+  }
+
+  const unread = await db.select({ id: adminNotificationsTable.id, type: adminNotificationsTable.type })
+    .from(adminNotificationsTable)
+    .where(isNull(adminNotificationsTable.readAt));
+  const ids = unread
+    .filter((notification) => getAdminNotificationCategory(notification.type) === category)
+    .map((notification) => notification.id);
+  if (!ids.length) return 0;
+
   const result = await db.update(adminNotificationsTable)
     .set({ readAt: new Date() })
-    .where(isNull(adminNotificationsTable.readAt))
+    .where(inArray(adminNotificationsTable.id, ids))
     .returning({ id: adminNotificationsTable.id });
   return result.length;
 }
