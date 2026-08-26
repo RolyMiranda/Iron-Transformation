@@ -153,6 +153,112 @@ export interface PublicMapSettings {
   widgetEnabled: boolean;
 }
 
+export type SiteContentPageSummaryPageType = typeof SiteContentPageSummaryPageType[keyof typeof SiteContentPageSummaryPageType];
+
+
+export const SiteContentPageSummaryPageType = {
+  home: 'home',
+  service: 'service',
+  city: 'city',
+} as const;
+
+export interface SiteContentPageSummary {
+  slug: string;
+  pageType: SiteContentPageSummaryPageType;
+  nameEn: string;
+  nameEs: string;
+  canonicalPath: string;
+  isActive: boolean;
+  configured: boolean;
+  /** @nullable */
+  updatedAt?: string | null;
+}
+
+export type SiteContentPagePageType = typeof SiteContentPagePageType[keyof typeof SiteContentPagePageType];
+
+
+export const SiteContentPagePageType = {
+  home: 'home',
+  service: 'service',
+  city: 'city',
+} as const;
+
+export type SiteContentPageContent = { [key: string]: unknown };
+
+export interface SiteContentPage {
+  id: number;
+  pageType: SiteContentPagePageType;
+  slug: string;
+  nameEn: string;
+  nameEs: string;
+  /** @nullable */
+  seoTitleEn?: string | null;
+  /** @nullable */
+  seoTitleEs?: string | null;
+  /** @nullable */
+  seoDescriptionEn?: string | null;
+  /** @nullable */
+  seoDescriptionEs?: string | null;
+  canonicalPath: string;
+  content: SiteContentPageContent;
+  isActive: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface SitePageProjectAssignment {
+  projectId: number;
+  sortOrder: number;
+  isFeatured: boolean;
+  isActive: boolean;
+}
+
+export interface SiteContentResponse {
+  configured: boolean;
+  page: SiteContentPage | null;
+  assignments: SitePageProjectAssignment[];
+}
+
+export interface SitePageProjectInput {
+  /** @minimum 1 */
+  projectId: number;
+  /** @minimum 0 */
+  sortOrder?: number;
+  isFeatured?: boolean;
+  isActive?: boolean;
+}
+
+export type SitePageInputPageType = typeof SitePageInputPageType[keyof typeof SitePageInputPageType];
+
+
+export const SitePageInputPageType = {
+  home: 'home',
+  service: 'service',
+  city: 'city',
+} as const;
+
+export type SitePageInputContent = { [key: string]: unknown };
+
+export interface SitePageInput {
+  pageType: SitePageInputPageType;
+  /** @minLength 1 */
+  nameEn: string;
+  /** @minLength 1 */
+  nameEs: string;
+  canonicalPath: string;
+  /** @nullable */
+  seoTitleEn?: string | null;
+  /** @nullable */
+  seoTitleEs?: string | null;
+  /** @nullable */
+  seoDescriptionEn?: string | null;
+  /** @nullable */
+  seoDescriptionEs?: string | null;
+  content: SitePageInputContent;
+  isActive?: boolean;
+  projects?: SitePageProjectInput[];
+}
+
 export type QuoteChatHistoryItem = {
   role: string;
   content: string;

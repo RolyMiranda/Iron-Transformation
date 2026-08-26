@@ -362,6 +362,150 @@ export const GetPublicMapSettingsResponse = zod.object({
 
 
 /**
+ * @summary List editable public pages
+ */
+export const ListSiteContentPagesResponseItem = zod.object({
+  "slug": zod.string(),
+  "pageType": zod.enum(['home', 'service', 'city']),
+  "nameEn": zod.string(),
+  "nameEs": zod.string(),
+  "canonicalPath": zod.string(),
+  "isActive": zod.boolean(),
+  "configured": zod.boolean(),
+  "updatedAt": zod.coerce.date().nullish()
+})
+export const ListSiteContentPagesResponse = zod.array(ListSiteContentPagesResponseItem)
+
+
+/**
+ * @summary Get published content for a public page
+ */
+export const GetSiteContentPageParams = zod.object({
+  "slug": zod.coerce.string()
+})
+
+export const GetSiteContentPageResponse = zod.object({
+  "configured": zod.boolean(),
+  "page": zod.union([zod.object({
+  "id": zod.number(),
+  "pageType": zod.enum(['home', 'service', 'city']),
+  "slug": zod.string(),
+  "nameEn": zod.string(),
+  "nameEs": zod.string(),
+  "seoTitleEn": zod.string().nullish(),
+  "seoTitleEs": zod.string().nullish(),
+  "seoDescriptionEn": zod.string().nullish(),
+  "seoDescriptionEs": zod.string().nullish(),
+  "canonicalPath": zod.string(),
+  "content": zod.record(zod.string(), zod.unknown()),
+  "isActive": zod.boolean(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+}),zod.null()]),
+  "assignments": zod.array(zod.object({
+  "projectId": zod.number(),
+  "sortOrder": zod.number(),
+  "isFeatured": zod.boolean(),
+  "isActive": zod.boolean()
+}))
+})
+
+
+/**
+ * @summary Get editable content for a page
+ */
+export const GetSiteContentPageAdminParams = zod.object({
+  "slug": zod.coerce.string()
+})
+
+export const GetSiteContentPageAdminResponse = zod.object({
+  "configured": zod.boolean(),
+  "page": zod.union([zod.object({
+  "id": zod.number(),
+  "pageType": zod.enum(['home', 'service', 'city']),
+  "slug": zod.string(),
+  "nameEn": zod.string(),
+  "nameEs": zod.string(),
+  "seoTitleEn": zod.string().nullish(),
+  "seoTitleEs": zod.string().nullish(),
+  "seoDescriptionEn": zod.string().nullish(),
+  "seoDescriptionEs": zod.string().nullish(),
+  "canonicalPath": zod.string(),
+  "content": zod.record(zod.string(), zod.unknown()),
+  "isActive": zod.boolean(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+}),zod.null()]),
+  "assignments": zod.array(zod.object({
+  "projectId": zod.number(),
+  "sortOrder": zod.number(),
+  "isFeatured": zod.boolean(),
+  "isActive": zod.boolean()
+}))
+})
+
+
+/**
+ * @summary Create or update a public page
+ */
+export const SaveSiteContentPageParams = zod.object({
+  "slug": zod.coerce.string()
+})
+
+
+
+
+export const saveSiteContentPageBodyProjectsItemSortOrderMin = 0;
+
+
+
+export const SaveSiteContentPageBody = zod.object({
+  "pageType": zod.enum(['home', 'service', 'city']),
+  "nameEn": zod.string().min(1),
+  "nameEs": zod.string().min(1),
+  "canonicalPath": zod.string(),
+  "seoTitleEn": zod.string().nullish(),
+  "seoTitleEs": zod.string().nullish(),
+  "seoDescriptionEn": zod.string().nullish(),
+  "seoDescriptionEs": zod.string().nullish(),
+  "content": zod.record(zod.string(), zod.unknown()),
+  "isActive": zod.boolean().optional(),
+  "projects": zod.array(zod.object({
+  "projectId": zod.number().min(1),
+  "sortOrder": zod.number().min(saveSiteContentPageBodyProjectsItemSortOrderMin).optional(),
+  "isFeatured": zod.boolean().optional(),
+  "isActive": zod.boolean().optional()
+})).optional()
+})
+
+export const SaveSiteContentPageResponse = zod.object({
+  "configured": zod.boolean(),
+  "page": zod.union([zod.object({
+  "id": zod.number(),
+  "pageType": zod.enum(['home', 'service', 'city']),
+  "slug": zod.string(),
+  "nameEn": zod.string(),
+  "nameEs": zod.string(),
+  "seoTitleEn": zod.string().nullish(),
+  "seoTitleEs": zod.string().nullish(),
+  "seoDescriptionEn": zod.string().nullish(),
+  "seoDescriptionEs": zod.string().nullish(),
+  "canonicalPath": zod.string(),
+  "content": zod.record(zod.string(), zod.unknown()),
+  "isActive": zod.boolean(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+}),zod.null()]),
+  "assignments": zod.array(zod.object({
+  "projectId": zod.number(),
+  "sortOrder": zod.number(),
+  "isFeatured": zod.boolean(),
+  "isActive": zod.boolean()
+}))
+})
+
+
+/**
  * @summary List quotes
  */
 export const ListQuotesQueryParams = zod.object({

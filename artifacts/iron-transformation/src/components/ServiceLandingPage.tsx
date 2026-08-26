@@ -58,6 +58,8 @@ export interface ServiceLandingConfig {
   primaryCtaLabel?: string;
   secondaryCtaLabel?: string;
   portfolioHref?: string;
+  heroImageUrl?: string;
+  heroImageAlt?: string;
 }
 
 export interface ServiceProject {

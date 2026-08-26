@@ -14,7 +14,7 @@ import {
   ShieldCheck,
   Star,
 } from "lucide-react";
-import { useCreateQuote, useGetPublicMapSettings, useListPortfolio, useListPublishedMapProjects, useListTestimonials } from "@workspace/api-client-react";
+import { useCreateQuote, useGetPublicMapSettings, useGetSiteContentPage, useListPortfolio, useListPublishedMapProjects, useListTestimonials } from "@workspace/api-client-react";
 import { useSEO } from "@/hooks/useSEO";
 import { useTranslation } from "react-i18next";
 import { productPath, projectPath } from "@/lib/seoPaths";
@@ -24,6 +24,7 @@ import { getManagedImageAlts } from "@/lib/imageAlt";
 import { ImagePreview } from "@/components/ImagePreview";
 import CompletedProjectsMap from "@/components/CompletedProjectsMap";
 import { LocalCaptcha } from "@/components/LocalCaptcha";
+import { siteText } from "@/lib/siteContent";
 
 const BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
 const FALLBACK_HERO = "/images/gate-entrance-01.jpg";
@@ -85,6 +86,10 @@ const FALLBACK_TESTIMONIALS = [
 export default function Home() {
   const { t, i18n } = useTranslation();
   const isEs = i18n.language.startsWith("es");
+  const { data: savedHomePage } = useGetSiteContentPage("home");
+  const homeContent = (savedHomePage?.page?.content ?? {}) as Record<string, unknown>;
+  const homeConfigured = savedHomePage?.configured === true;
+  const homeText = (key: string, fallback: string) => siteText(homeContent, key, isEs ? "es" : "en", fallback);
   const [businessPhone, setBusinessPhone] = useState("+1 813 797 2316");
   const [slideIdx, setSlideIdx] = useState(0);
   const [slideVisible, setSlideVisible] = useState(true);
@@ -99,9 +104,11 @@ export default function Home() {
   const [managedImageAlts, setManagedImageAlts] = useState<Record<string, string>>({});
 
   useSEO({
-    title: "Custom Iron Railings, Gates & Doors – Clearwater, FL | All of Florida",
-    description: "Clearwater-based custom iron fabrication serving all of Florida. Hand-forged railings, security gates, iron entry doors, fences and architectural metalwork. Licensed and insured.",
-    canonical: "https://irontransformation.com/",
+    title: siteText(homeContent, "seoTitle", isEs ? "es" : "en", savedHomePage?.page ? "Iron Transformation" : "Custom Iron Railings, Gates & Doors – Clearwater, FL | All of Florida"),
+    description: siteText(homeContent, "seoDescription", isEs ? "es" : "en", "Clearwater-based custom iron fabrication serving all of Florida. Hand-forged railings, security gates, iron entry doors, fences and architectural metalwork. Licensed and insured."),
+    canonical: savedHomePage?.page?.canonicalPath && savedHomePage.page.canonicalPath !== "/"
+      ? savedHomePage.page.canonicalPath
+      : "https://irontransformation.com/",
   });
 
   useEffect(() => {
@@ -133,7 +140,7 @@ export default function Home() {
   }, [slides.length]);
 
   const currentSlide = slides[slideIdx % slides.length] ?? FALLBACK_SLIDES[0];
-  const currentImage = currentSlide.imageUrl || FALLBACK_HERO;
+  const currentImage = (typeof homeContent.heroImageUrl === "string" && homeContent.heroImageUrl) || currentSlide.imageUrl || FALLBACK_HERO;
 
   const { data: publicSettings } = useQuery<{ showShopOnHome?: boolean; shopEnabled?: boolean }>({
     queryKey: ["/api/seo/public-settings"],
@@ -181,15 +188,23 @@ export default function Home() {
       (project) => project.slug === projectSlug && project.collectionSlugs?.includes(collectionSlug) && project.afterImages?.[0],
     )?.afterImages?.[0] ?? fallback;
 
-  const selectedWorkProjects = [...(portfolioProjects ?? [])]
-    .filter((project) => project.afterImages?.[0] && project.collectionSlugs?.length)
-    .sort((a, b) => {
-      if (a.slug === FEATURED_PROJECT_SLUG) return -1;
-      if (b.slug === FEATURED_PROJECT_SLUG) return 1;
-      if (a.isAwarded !== b.isAwarded) return a.isAwarded ? -1 : 1;
-      return b.id - a.id;
-    })
-    .slice(0, 3);
+  const selectedWorkProjects = homeConfigured
+    ? (savedHomePage?.assignments ?? [])
+      .filter((assignment) => assignment.isActive)
+      .sort((a, b) => a.sortOrder - b.sortOrder)
+      .flatMap((assignment) => {
+        const project = portfolioProjects?.find((candidate) => candidate.id === assignment.projectId);
+        return project?.afterImages?.[0] ? [project] : [];
+      })
+    : [...(portfolioProjects ?? [])]
+      .filter((project) => project.afterImages?.[0] && project.collectionSlugs?.length)
+      .sort((a, b) => {
+        if (a.slug === FEATURED_PROJECT_SLUG) return -1;
+        if (b.slug === FEATURED_PROJECT_SLUG) return 1;
+        if (a.isAwarded !== b.isAwarded) return a.isAwarded ? -1 : 1;
+        return b.id - a.id;
+      })
+      .slice(0, 3);
 
   const work = selectedWorkProjects.length
     ? selectedWorkProjects.map((project) => ({
@@ -216,11 +231,11 @@ export default function Home() {
   const activeRealProject = selectedWorkProjects[activeWork % Math.max(selectedWorkProjects.length, 1)];
 
   const services = [
-    { number: "01", title: t("home.svc_gates_title"), detail: t("studio_home.service_gate_detail"), image: portfolioImage(FEATURED_PROJECT_SLUG, "gates", FEATURED_PORTON_IMAGE), href: "/gates" },
-    { number: "02", title: t("home.svc_railings_title"), detail: t("studio_home.service_rail_detail"), image: portfolioImage("tampa-bay-front-porch-railings", "railings", FALLBACK_RAILING), href: "/railings" },
-    { number: "03", title: t("home.svc_entrances_title"), detail: t("studio_home.service_door_detail"), image: portfolioImage("tampa-bay-classic-ornamental-double-entry-doors", "iron-doors", FALLBACK_ORNAMENT), href: "/iron-doors" },
-    { number: "04", title: t("home.svc_fences_title"), detail: t("studio_home.service_fence_detail"), image: portfolioImage("tampa-bay-garden-safety-railings", "fencing", FALLBACK_ORNAMENT), href: "/fencing" },
-    { number: "05", title: t("home.svc_stairs_title"), detail: t("studio_home.service_stairs_detail"), image: portfolioImage("tampa-bay-curved-ornamental-staircase", "stairs", FALLBACK_STAIRS), href: "/stairs" },
+    { slug: "gates", number: "01", title: homeText("serviceCard:gates:title", t("home.svc_gates_title")), detail: homeText("serviceCard:gates:detail", t("studio_home.service_gate_detail")), image: (typeof homeContent["serviceCard:gates:imageUrl"] === "string" && homeContent["serviceCard:gates:imageUrl"]) || portfolioImage(FEATURED_PROJECT_SLUG, "gates", FEATURED_PORTON_IMAGE), href: "/gates" },
+    { slug: "railings", number: "02", title: homeText("serviceCard:railings:title", t("home.svc_railings_title")), detail: homeText("serviceCard:railings:detail", t("studio_home.service_rail_detail")), image: (typeof homeContent["serviceCard:railings:imageUrl"] === "string" && homeContent["serviceCard:railings:imageUrl"]) || portfolioImage("tampa-bay-front-porch-railings", "railings", FALLBACK_RAILING), href: "/railings" },
+    { slug: "iron-doors", number: "03", title: homeText("serviceCard:iron-doors:title", t("home.svc_entrances_title")), detail: homeText("serviceCard:iron-doors:detail", t("studio_home.service_door_detail")), image: (typeof homeContent["serviceCard:iron-doors:imageUrl"] === "string" && homeContent["serviceCard:iron-doors:imageUrl"]) || portfolioImage("tampa-bay-classic-ornamental-double-entry-doors", "iron-doors", FALLBACK_ORNAMENT), href: "/iron-doors" },
+    { slug: "fencing", number: "04", title: homeText("serviceCard:fencing:title", t("home.svc_fences_title")), detail: homeText("serviceCard:fencing:detail", t("studio_home.service_fence_detail")), image: (typeof homeContent["serviceCard:fencing:imageUrl"] === "string" && homeContent["serviceCard:fencing:imageUrl"]) || portfolioImage("tampa-bay-garden-safety-railings", "fencing", FALLBACK_ORNAMENT), href: "/fencing" },
+    { slug: "stairs", number: "05", title: homeText("serviceCard:stairs:title", t("home.svc_stairs_title")), detail: homeText("serviceCard:stairs:detail", t("studio_home.service_stairs_detail")), image: (typeof homeContent["serviceCard:stairs:imageUrl"] === "string" && homeContent["serviceCard:stairs:imageUrl"]) || portfolioImage("tampa-bay-curved-ornamental-staircase", "stairs", FALLBACK_STAIRS), href: "/stairs" },
   ];
   const displayTestimonials = publishedTestimonials?.length
     ? publishedTestimonials.slice(0, 3).map((review) => ({
@@ -281,16 +296,16 @@ export default function Home() {
             <div>
               <div className="flex items-center gap-3 text-[10px] font-bold uppercase tracking-[0.23em] text-[#a27250]">
                 <span className="h-px w-8 bg-[#c87c3e]" />
-                {t("studio_home.hero_eyebrow")}
+                {homeText("heroEyebrow", t("studio_home.hero_eyebrow"))}
               </div>
               <h1 className="mt-8 max-w-[700px] text-[58px] font-semibold leading-[0.91] tracking-[-0.075em] text-[#292a26] sm:text-[82px] lg:text-[100px]" style={{ fontFamily: "Georgia, 'Times New Roman', serif" }}>
-                {t("studio_home.hero_title_1")}
+                {homeText("heroTitle1", t("studio_home.hero_title_1"))}
                 <br />
-                <em className="font-normal text-[#c87c3e]">{t("studio_home.hero_title_em")}</em>
+                <em className="font-normal text-[#c87c3e]">{homeText("heroTitleAccent", t("studio_home.hero_title_em"))}</em>
                 <br />
-                {t("studio_home.hero_title_2")}
+                {homeText("heroTitle2", t("studio_home.hero_title_2"))}
               </h1>
-              <p className="mt-8 max-w-[410px] text-[15px] leading-7 text-[#68645d]">{t("studio_home.hero_sub")}</p>
+              <p className="mt-8 max-w-[410px] text-[15px] leading-7 text-[#68645d]">{homeText("heroSub", t("studio_home.hero_sub"))}</p>
               <div className="mt-8 flex flex-wrap items-center gap-3">
                 <a
                   href={phoneHref}
@@ -366,9 +381,9 @@ export default function Home() {
       <section id="approach" className="scroll-mt-20 border-b border-[#d7d0c4] bg-[#e8e1d7]">
         <div className="mx-auto grid max-w-[1480px] grid-cols-1 lg:grid-cols-[0.9fr_1.1fr]">
           <div className="border-b border-[#d0c7b9] px-5 py-14 sm:px-8 lg:border-b-0 lg:border-r lg:px-12 lg:py-20">
-            <div className="text-[10px] font-bold uppercase tracking-[0.22em] text-[#a27250]">{t("studio_home.approach_label")}</div>
-            <h2 className="mt-6 max-w-[500px] text-[48px] font-semibold leading-[0.94] tracking-[-0.07em] sm:text-[64px]" style={{ fontFamily: "Georgia, serif" }}>{t("studio_home.approach_title_1")}<br /><em className="font-normal text-[#c87c3e]">{t("studio_home.approach_title_2")}</em></h2>
-            <p className="mt-7 max-w-[410px] text-[15px] leading-7 text-[#6e685f]">{t("studio_home.approach_body")}</p>
+             <div className="text-[10px] font-bold uppercase tracking-[0.22em] text-[#a27250]">{homeText("approachLabel", t("studio_home.approach_label"))}</div>
+             <h2 className="mt-6 max-w-[500px] text-[48px] font-semibold leading-[0.94] tracking-[-0.07em] sm:text-[64px]" style={{ fontFamily: "Georgia, serif" }}>{homeText("approachTitle", t("studio_home.approach_title_1"))}<br /><em className="font-normal text-[#c87c3e]">{t("studio_home.approach_title_2")}</em></h2>
+             <p className="mt-7 max-w-[410px] text-[15px] leading-7 text-[#6e685f]">{homeText("approachBody", t("studio_home.approach_body"))}</p>
             <a href="#quote" className="mt-8 inline-flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.18em] text-[#292a26] hover:text-[#c87c3e]">{t("studio_home.approach_cta")} <ArrowRight className="h-4 w-4 text-[#c87c3e]" /></a>
           </div>
           <div className="grid grid-cols-1 divide-y divide-[#d0c7b9] sm:grid-cols-2 sm:divide-x sm:divide-y-0">
@@ -396,7 +411,7 @@ export default function Home() {
 
       <section id="services" className="scroll-mt-20 border-b border-[#d7d0c4] bg-[#f2eee6]">
         <div className="mx-auto max-w-[1480px] px-5 py-14 sm:px-8 lg:px-12 lg:py-20">
-          <div className="flex flex-col justify-between gap-5 border-b border-[#d7d0c4] pb-8 sm:flex-row sm:items-end"><div><div className="text-[10px] font-bold uppercase tracking-[0.22em] text-[#a27250]">{t("studio_home.services_label")}</div><h2 className="mt-4 text-[46px] font-semibold leading-none tracking-[-0.07em] sm:text-[60px]" style={{ fontFamily: "Georgia, serif" }}>{t("studio_home.services_title_1")} <em className="font-normal text-[#c87c3e]">{t("studio_home.services_title_2")}</em></h2></div><p className="max-w-[300px] text-[12px] leading-5 text-[#777067]">{t("studio_home.services_sub")}</p></div>
+           <div className="flex flex-col justify-between gap-5 border-b border-[#d7d0c4] pb-8 sm:flex-row sm:items-end"><div><div className="text-[10px] font-bold uppercase tracking-[0.22em] text-[#a27250]">{homeText("servicesLabel", t("studio_home.services_label"))}</div><h2 className="mt-4 text-[46px] font-semibold leading-none tracking-[-0.07em] sm:text-[60px]" style={{ fontFamily: "Georgia, serif" }}>{homeText("servicesTitle", t("studio_home.services_title_1"))} <em className="font-normal text-[#c87c3e]">{t("studio_home.services_title_2")}</em></h2></div><p className="max-w-[300px] text-[12px] leading-5 text-[#777067]">{homeText("servicesSub", t("studio_home.services_sub"))}</p></div>
           <div className="mt-8 grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-5">
              {services.map((service) => <Link href={service.href} key={service.number} className="group relative min-h-[360px] overflow-hidden bg-[#c4bdb1]"><img src={service.image} alt={`${service.title} custom ironwork service`} width={900} height={1200} loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover grayscale-[35%] transition-transform duration-700 group-hover:scale-105 group-hover:grayscale-0" /><div className="absolute inset-0 bg-gradient-to-t from-[#292a26]/90 via-[#292a26]/10 to-transparent" /><div className="absolute left-5 right-5 top-5 flex items-center justify-between text-[10px] font-bold uppercase tracking-[0.2em] text-[#f2eee6]"><span>{service.number}</span><ArrowUpRight className="h-4 w-4 text-[#e5a05e]" /></div><div className="absolute bottom-6 left-5 right-5 text-[#f2eee6]"><div className="text-[29px] font-semibold leading-none tracking-[-0.04em]" style={{ fontFamily: "Georgia, serif" }}>{service.title}</div><div className="mt-2 text-[11px] text-[#ddd5c8]">{service.detail}</div></div></Link>)}
           </div>

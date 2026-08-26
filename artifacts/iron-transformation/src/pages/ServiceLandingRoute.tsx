@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useLocation, useParams } from "wouter";
 import { useTranslation } from "react-i18next";
-import { useListPortfolio, useCreateQuote } from "@workspace/api-client-react";
+import { useGetSiteContentPage, useListPortfolio, useCreateQuote } from "@workspace/api-client-react";
 import {
   Hammer,
   Home,
@@ -20,6 +20,7 @@ import { localizedText } from "@/lib/localizedText";
 import { getManagedImageAlt } from "@/lib/imageAlt";
 import { newestPortfolioFirst } from "@/lib/portfolioOrdering";
 import { projectPath } from "@/lib/seoPaths";
+import { siteText, siteTextList } from "@/lib/siteContent";
 
 const BASE = import.meta.env.BASE_URL?.replace(/\/$/, "") || "";
 
@@ -299,9 +300,39 @@ function ServiceLandingRoute() {
   const routeSlug = SERVICE_SLUG_BY_PATH[normalizedLocation] ?? slug.replace(/\/+$/, "");
   const baseConfig = SERVICE_CONFIGS[routeSlug] ?? SERVICE_CONFIGS.gates;
   const spanish = i18n.language?.startsWith("es");
-  const config: ServiceLandingConfig = spanish
-    ? { ...baseConfig, ...SPANISH_COPY[baseConfig.slug] }
-    : baseConfig;
+  const { data: savedPage } = useGetSiteContentPage(baseConfig.slug);
+  const savedContent = (savedPage?.page?.content ?? {}) as Record<string, unknown>;
+  const isConfigured = Boolean(savedPage?.configured && savedPage.page);
+  const config: ServiceLandingConfig = useMemo(() => {
+    const language = spanish ? "es" : "en";
+    const localizedBase = spanish ? { ...baseConfig, ...SPANISH_COPY[baseConfig.slug] } : baseConfig;
+    const savedFeatures = siteTextList(savedContent, "serviceFeatures", language);
+    const savedProcess = siteTextList(savedContent, "process", language);
+    const savedFaqs = siteTextList(savedContent, "faqs", language).map((item) => ({
+      question: item.title,
+      answer: item.description,
+    }));
+    return {
+      ...localizedBase,
+      eyebrow: siteText(savedContent, "eyebrow", language, localizedBase.eyebrow),
+      title: siteText(savedContent, "title", language, localizedBase.title),
+      titleAccent: siteText(savedContent, "titleAccent", language, localizedBase.titleAccent ?? ""),
+      intro: siteText(savedContent, "intro", language, localizedBase.intro),
+      description: siteText(savedContent, "description", language, localizedBase.description),
+      seoTitle: savedPage?.page ? (language === "es" ? savedPage.page.seoTitleEs : savedPage.page.seoTitleEn) ?? localizedBase.seoTitle : localizedBase.seoTitle,
+      seoDescription: savedPage?.page ? (language === "es" ? savedPage.page.seoDescriptionEs : savedPage.page.seoDescriptionEn) ?? localizedBase.seoDescription : localizedBase.seoDescription,
+      serviceFeatures: savedFeatures.length
+        ? savedFeatures.map((item, index) => ({ ...item, icon: localizedBase.serviceFeatures[index]?.icon }))
+        : localizedBase.serviceFeatures,
+      process: savedProcess.length ? savedProcess.map((item, index) => ({ ...item, number: `0${index + 1}` })) : localizedBase.process,
+      faqs: savedFaqs.length ? savedFaqs : localizedBase.faqs,
+      serviceAreas: siteText(savedContent, "serviceAreas", language, "").split(",").map((area) => area.trim()).filter(Boolean).length
+        ? siteText(savedContent, "serviceAreas", language, "").split(",").map((area) => area.trim()).filter(Boolean)
+        : localizedBase.serviceAreas,
+      heroImageUrl: typeof savedContent.heroImageUrl === "string" ? savedContent.heroImageUrl : undefined,
+      heroImageAlt: siteText(savedContent, "heroImageAlt", language, ""),
+    };
+  }, [baseConfig, savedContent, savedPage, spanish]);
   const { data: portfolio = [] } = useListPortfolio();
   const createQuote = useCreateQuote();
   const [managedImageAlts, setManagedImageAlts] = useState<Record<string, string>>({});
@@ -325,15 +356,25 @@ function ServiceLandingRoute() {
   }, [config.slug, portfolio]);
 
   const projects = useMemo<ServiceProject[]>(() => {
-    const matches = portfolio.filter((project) => project.collectionSlugs?.includes(config.slug));
-    const orderedMatches = config.slug === "stairs"
-      ? newestPortfolioFirst(matches)
-      : [...matches].sort((a, b) => {
-        if (a.isAwarded !== b.isAwarded) return a.isAwarded ? -1 : 1;
-        return b.id - a.id;
-      });
-    return orderedMatches
-      .map((project, index) => {
+    const assignments = savedPage?.assignments ?? [];
+    const matches = isConfigured
+      ? assignments
+        .filter((assignment) => assignment.isActive)
+        .sort((a, b) => a.sortOrder - b.sortOrder)
+        .flatMap((assignment) => {
+          const project = portfolio.find((candidate) => candidate.id === assignment.projectId);
+          return project ? [{ project, assignment }] : [];
+        })
+      : (config.slug === "stairs"
+        ? newestPortfolioFirst(portfolio.filter((project) => project.collectionSlugs?.includes(config.slug))).map((project) => ({ project, assignment: undefined }))
+        : [...portfolio.filter((project) => project.collectionSlugs?.includes(config.slug))]
+          .sort((a, b) => {
+            if (a.isAwarded !== b.isAwarded) return a.isAwarded ? -1 : 1;
+            return b.id - a.id;
+          })
+          .map((project) => ({ project, assignment: undefined })));
+    const mapped = matches
+      .map(({ project, assignment }, index) => {
         const imageUrl = project.afterImages?.[0] ?? project.beforeImages?.[0] ?? "";
         return {
           id: project.id,
@@ -346,12 +387,26 @@ function ServiceLandingRoute() {
           material: project.material,
           beforeImageUrl: project.beforeImages?.[0],
           description: localizedText(project.description, spanish ? "es" : "en") || undefined,
-          featured: index === 0,
+          featured: assignment?.isFeatured ?? index === 0,
           isReference: false,
         };
       })
       .filter((project) => project.imageUrl);
-  }, [config.portfolioHref, config.slug, managedImageAlts, portfolio, spanish]);
+    if (!mapped.length && isConfigured && config.heroImageUrl) {
+      return [{
+        id: `content-${config.slug}`,
+        title: config.title,
+        href: config.portfolioHref,
+        imageUrl: config.heroImageUrl,
+        alt: config.heroImageAlt || config.title,
+        type: config.slug,
+        description: config.description,
+        featured: true,
+        isReference: true,
+      }];
+    }
+    return mapped;
+  }, [config, isConfigured, managedImageAlts, portfolio, savedPage]);
 
   useSEO({
     title: config.seoTitle,

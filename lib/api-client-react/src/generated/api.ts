@@ -53,6 +53,9 @@ import type {
   ShippingLabelResponse,
   ShippingRateInput,
   ShippingRatesResponse,
+  SiteContentPageSummary,
+  SiteContentResponse,
+  SitePageInput,
   Testimonial,
   TrackOrderParams,
   UpdateShippingConfig200,
@@ -936,6 +939,309 @@ export function useGetPublicMapSettings<TData = Awaited<ReturnType<typeof getPub
 
 
 
+
+export const getListSiteContentPagesUrl = () => {
+
+
+
+
+  return `/api/site-content/pages`
+}
+
+/**
+ * @summary List editable public pages
+ */
+export const listSiteContentPages = async ( options?: Parameters<typeof customFetch>[1]): Promise<SiteContentPageSummary[]> => {
+
+  return customFetch<SiteContentPageSummary[]>(getListSiteContentPagesUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListSiteContentPagesQueryKey = () => {
+    return [
+    `/api/site-content/pages`
+    ] as const;
+    }
+
+
+export const getListSiteContentPagesQueryOptions = <TData = Awaited<ReturnType<typeof listSiteContentPages>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listSiteContentPages>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListSiteContentPagesQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listSiteContentPages>>> = ({ signal }) => listSiteContentPages({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listSiteContentPages>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListSiteContentPagesQueryResult = NonNullable<Awaited<ReturnType<typeof listSiteContentPages>>>
+export type ListSiteContentPagesQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary List editable public pages
+ */
+
+export function useListSiteContentPages<TData = Awaited<ReturnType<typeof listSiteContentPages>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listSiteContentPages>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListSiteContentPagesQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetSiteContentPageUrl = (slug: string,) => {
+
+
+
+
+  return `/api/site-content/pages/${slug}`
+}
+
+/**
+ * @summary Get published content for a public page
+ */
+export const getSiteContentPage = async (slug: string, options?: Parameters<typeof customFetch>[1]): Promise<SiteContentResponse> => {
+
+  return customFetch<SiteContentResponse>(getGetSiteContentPageUrl(slug),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetSiteContentPageQueryKey = (slug: string,) => {
+    return [
+    `/api/site-content/pages/${slug}`
+    ] as const;
+    }
+
+
+export const getGetSiteContentPageQueryOptions = <TData = Awaited<ReturnType<typeof getSiteContentPage>>, TError = ErrorType<ErrorResponse>>(slug: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getSiteContentPage>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetSiteContentPageQueryKey(slug);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getSiteContentPage>>> = ({ signal }) => getSiteContentPage(slug, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: slug !== null && slug !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getSiteContentPage>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetSiteContentPageQueryResult = NonNullable<Awaited<ReturnType<typeof getSiteContentPage>>>
+export type GetSiteContentPageQueryError = ErrorType<ErrorResponse>
+
+
+/**
+ * @summary Get published content for a public page
+ */
+
+export function useGetSiteContentPage<TData = Awaited<ReturnType<typeof getSiteContentPage>>, TError = ErrorType<ErrorResponse>>(
+ slug: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getSiteContentPage>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetSiteContentPageQueryOptions(slug,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetSiteContentPageAdminUrl = (slug: string,) => {
+
+
+
+
+  return `/api/site-content/pages/${slug}/admin`
+}
+
+/**
+ * @summary Get editable content for a page
+ */
+export const getSiteContentPageAdmin = async (slug: string, options?: Parameters<typeof customFetch>[1]): Promise<SiteContentResponse> => {
+
+  return customFetch<SiteContentResponse>(getGetSiteContentPageAdminUrl(slug),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetSiteContentPageAdminQueryKey = (slug: string,) => {
+    return [
+    `/api/site-content/pages/${slug}/admin`
+    ] as const;
+    }
+
+
+export const getGetSiteContentPageAdminQueryOptions = <TData = Awaited<ReturnType<typeof getSiteContentPageAdmin>>, TError = ErrorType<unknown>>(slug: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getSiteContentPageAdmin>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetSiteContentPageAdminQueryKey(slug);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getSiteContentPageAdmin>>> = ({ signal }) => getSiteContentPageAdmin(slug, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: slug !== null && slug !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getSiteContentPageAdmin>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetSiteContentPageAdminQueryResult = NonNullable<Awaited<ReturnType<typeof getSiteContentPageAdmin>>>
+export type GetSiteContentPageAdminQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary Get editable content for a page
+ */
+
+export function useGetSiteContentPageAdmin<TData = Awaited<ReturnType<typeof getSiteContentPageAdmin>>, TError = ErrorType<unknown>>(
+ slug: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getSiteContentPageAdmin>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetSiteContentPageAdminQueryOptions(slug,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getSaveSiteContentPageUrl = (slug: string,) => {
+
+
+
+
+  return `/api/site-content/pages/${slug}/admin`
+}
+
+/**
+ * @summary Create or update a public page
+ */
+export const saveSiteContentPage = async (slug: string,
+    sitePageInput: SitePageInput, options?: Parameters<typeof customFetch>[1]): Promise<SiteContentResponse> => {
+
+  return customFetch<SiteContentResponse>(getSaveSiteContentPageUrl(slug),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(sitePageInput)
+  }
+);}
+
+
+
+
+
+export const getSaveSiteContentPageMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof saveSiteContentPage>>, TError,{slug: string;data: BodyType<SitePageInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof saveSiteContentPage>>, TError,{slug: string;data: BodyType<SitePageInput>}, TContext> => {
+
+const mutationKey = ['saveSiteContentPage'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof saveSiteContentPage>>, {slug: string;data: BodyType<SitePageInput>}> = (props) => {
+          const {slug,data} = props ?? {};
+
+          return  saveSiteContentPage(slug,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SaveSiteContentPageMutationResult = NonNullable<Awaited<ReturnType<typeof saveSiteContentPage>>>
+    export type SaveSiteContentPageMutationBody = BodyType<SitePageInput>
+    export type SaveSiteContentPageMutationError = ErrorType<ErrorResponse>
+
+    /**
+ * @summary Create or update a public page
+ */
+export const useSaveSiteContentPage = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof saveSiteContentPage>>, TError,{slug: string;data: BodyType<SitePageInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof saveSiteContentPage>>,
+        TError,
+        {slug: string;data: BodyType<SitePageInput>},
+        TContext
+      > => {
+      return useMutation(getSaveSiteContentPageMutationOptions(options));
+    }
 
 export const getListQuotesUrl = (params?: ListQuotesParams,) => {
   const normalizedParams = new URLSearchParams();

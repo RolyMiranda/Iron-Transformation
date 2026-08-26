@@ -18,6 +18,7 @@ import {
   Target,
   Settings2,
   Share2,
+  FilePenLine,
   ArrowRight,
   type LucideIcon,
 } from "lucide-react";
@@ -44,6 +45,7 @@ const sectionDestinations: Record<SectionId, Destination[]> = {
     { href: "/admin/analytics",          title: "Analítica",            description: "Métricas de adquisición",   icon: BarChart3 },
   ],
   Contenido: [
+    { href: "/admin/site-content",      title: "Páginas",              description: "Home, servicios y ciudades", icon: FilePenLine },
     { href: "/admin/hero",             title: "Diapositivas",         description: "Hero principal",             icon: Layers },
     { href: "/admin/home-gallery",     title: "Galería de inicio",    description: "Recent work",                icon: ImageIcon },
     { href: "/admin/seo",             title: "SEO",                   description: "Metadata y sitemap",         icon: Search },

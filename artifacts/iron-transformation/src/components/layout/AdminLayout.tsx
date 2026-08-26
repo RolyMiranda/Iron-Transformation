@@ -23,6 +23,7 @@ import {
   ChevronRight,
   LogOut,
   MessageCircle,
+  FilePenLine,
 } from "lucide-react";
 import AdminNotifications from "@/components/admin/AdminNotifications";
 import { useState } from "react";
@@ -52,6 +53,7 @@ export const ADMIN_ROUTE_CONFIG: RouteConfig[] = [
   { href: "/admin/reviews",           label: "Reseñas",              section: "Negocio",   icon: Star },
   { href: "/admin/analytics",         label: "Analítica",            section: "Negocio",   icon: BarChart3 },
   { href: "/admin/contenido",         label: "Contenido",            section: "Contenido", icon: Layers },
+  { href: "/admin/site-content",      label: "Páginas",               section: "Contenido", icon: FilePenLine },
   { href: "/admin/hero",              label: "Diapositivas",         section: "Contenido", icon: Layers },
   { href: "/admin/home-gallery",      label: "Galería de inicio",    section: "Contenido", icon: ImageIcon },
   { href: "/admin/seo",              label: "SEO",                   section: "Contenido", icon: Search },

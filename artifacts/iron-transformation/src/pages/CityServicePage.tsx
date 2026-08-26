@@ -13,7 +13,7 @@ import {
   Sparkles,
   Star,
 } from "lucide-react";
-import { useListPortfolio } from "@workspace/api-client-react";
+import { useGetSiteContentPage, useListPortfolio } from "@workspace/api-client-react";
 import { useSEO } from "@/hooks/useSEO";
 import { useTranslation } from "react-i18next";
 import { projectPath } from "@/lib/seoPaths";
@@ -24,6 +24,7 @@ import {
   type CityLandingData,
   type CityLandingVariant,
 } from "@/lib/cityLandingData";
+import { siteText } from "@/lib/siteContent";
 
 const BASE = import.meta.env.BASE_URL?.replace(/\/$/, "") || "";
 
@@ -196,16 +197,40 @@ function copyFor(city: CityLandingData, isSpanish: boolean) {
 
 function CityServicePage() {
   const { city: citySlug = "tampa" } = useParams<{ city: string }>();
-  const city = CITY_DATA[citySlug.toLowerCase()] ?? {
+  const baseCity = CITY_DATA[citySlug.toLowerCase()] ?? {
     ...DEFAULT_CITY_DATA,
     name: citySlug.replace(/-/g, " ").replace(/\b\w/g, (letter) => letter.toUpperCase()),
   };
   const { i18n } = useTranslation();
   const { data: portfolio = [], isLoading } = useListPortfolio();
+  const { data: savedPage } = useGetSiteContentPage(citySlug.toLowerCase());
   const [businessPhone, setBusinessPhone] = useState("+1 813 797 2316");
-  const styles = VARIANT_STYLES[city.variant];
   const isSpanish = i18n.language?.startsWith("es") ?? false;
+  const language = isSpanish ? "es" : "en";
+  const savedContent = (savedPage?.page?.content ?? {}) as Record<string, unknown>;
+  const isConfigured = savedPage?.configured === true;
+  const city = useMemo<CityLandingData>(
+    () => ({
+      ...baseCity,
+      name: siteText(savedContent, "cityName", language, baseCity.name),
+      county: siteText(savedContent, "county", language, baseCity.county),
+      intro: siteText(savedContent, "intro", language, baseCity.intro),
+      introEs: siteText(savedContent, "intro", "es", baseCity.introEs),
+      headline: siteText(savedContent, "headline", language, baseCity.headline),
+      headlineEs: siteText(savedContent, "headline", "es", baseCity.headlineEs),
+      accent: siteText(savedContent, "accent", language, baseCity.accent),
+      accentEs: siteText(savedContent, "accent", "es", baseCity.accentEs),
+      context: siteText(savedContent, "context", language, baseCity.context),
+      contextEs: siteText(savedContent, "context", "es", baseCity.contextEs),
+      variant: (typeof savedContent.variant === "string" && savedContent.variant in VARIANT_STYLES
+        ? savedContent.variant
+        : baseCity.variant) as CityLandingVariant,
+    }),
+    [baseCity, language, savedContent],
+  );
+  const styles = VARIANT_STYLES[city.variant];
   const copy = copyFor(city, isSpanish);
+  const activeAssignments = savedPage?.assignments?.filter((assignment) => assignment.isActive).sort((a, b) => a.sortOrder - b.sortOrder) ?? [];
 
   useEffect(() => {
     fetch(`${BASE}/api/seo/business-profile`)
@@ -219,6 +244,51 @@ function CityServicePage() {
   const phoneHref = `tel:${businessPhone.replace(/[^\d+]/g, "")}`;
 
   const gallery = useMemo<GalleryImage[]>(() => {
+    if (isConfigured) {
+      const selectedProjects = activeAssignments.flatMap((assignment) => {
+        const project = portfolio.find((candidate) => candidate.id === assignment.projectId);
+        return project ? [project] : [];
+      });
+      const selected = selectedProjects.flatMap((project) => {
+        const imageUrls = project.afterImages?.length ? project.afterImages : project.beforeImages;
+        return imageUrls.map((src, index) => ({
+          id: `${project.id}-${index}-${src}`,
+          src,
+          alt: `${project.title} custom ironwork by Iron Transformation`,
+          title: project.title,
+          type: project.type,
+          location: project.city === "Multiple Florida locations" ? undefined : project.city,
+          href: projectPath(project),
+          isLocal: normalizeCity(project.city) === normalizeCity(city.name),
+        }));
+      });
+      const seen = new Set<string>();
+      const unique = selected.filter((image) => {
+        if (!image.src || seen.has(image.src)) return false;
+        seen.add(image.src);
+        return true;
+      });
+      if (unique.length) return unique.slice(0, 10);
+      const managedHero = typeof savedContent.heroImageUrl === "string" ? savedContent.heroImageUrl : "";
+      if (managedHero) {
+        return [{
+          id: `managed-hero-${citySlug}`,
+          src: managedHero,
+          alt: siteText(savedContent, "heroImageAlt", language, `${city.name} custom ironwork inspiration`),
+          title: city.name,
+          type: "Studio reference",
+          isLocal: false,
+        }];
+      }
+      return FALLBACK_IMAGES.map((src, index) => ({
+        id: `managed-fallback-${index}`,
+        src,
+        alt: `${city.name} custom ironwork inspiration`,
+        title: "Iron Transformation studio",
+        type: "Studio reference",
+        isLocal: false,
+      }));
+    }
     const orderedProjects = [...portfolio].sort((a, b) => {
       const aLocal = normalizeCity(a.city) === normalizeCity(city.name);
       const bLocal = normalizeCity(b.city) === normalizeCity(city.name);
@@ -265,11 +335,13 @@ function CityServicePage() {
       type: "Custom ironwork",
       isLocal: false,
     }));
-  }, [city, city.name, city.heroImageIndex, citySlug, portfolio]);
+  }, [activeAssignments, city, city.name, city.heroImageIndex, citySlug, isConfigured, language, portfolio, savedContent]);
 
   const localProjectCount = useMemo(
-    () => portfolio.filter((project) => normalizeCity(project.city) === normalizeCity(city.name)).length,
-    [city.name, portfolio],
+    () => isConfigured
+      ? gallery.filter((image) => image.isLocal).length
+      : portfolio.filter((project) => normalizeCity(project.city) === normalizeCity(city.name)).length,
+    [city.name, gallery, isConfigured, portfolio],
   );
   const hasLocalProjects = localProjectCount > 0;
 
@@ -292,8 +364,8 @@ function CityServicePage() {
   const handlePhoneClick = () => trackEvent("phone_click", { page_source: `services/${citySlug}`, city: city.name });
 
   useSEO({
-    title: `Custom Ironwork in ${city.name}, FL — ${city.headline}`,
-    description: `${city.intro} ${city.context}`,
+    title: (isSpanish ? savedPage?.page?.seoTitleEs : savedPage?.page?.seoTitleEn) || `Custom Ironwork in ${city.name}, FL — ${city.headline}`,
+    description: (isSpanish ? savedPage?.page?.seoDescriptionEs : savedPage?.page?.seoDescriptionEn) || `${city.intro} ${city.context}`,
     seoSlug: `services/${citySlug}`,
   });
 

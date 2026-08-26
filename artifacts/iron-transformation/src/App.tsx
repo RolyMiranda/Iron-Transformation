@@ -47,6 +47,7 @@ import AdminMaintenance from '@/pages/admin/AdminMaintenance';
 import AdminGoogleAds from '@/pages/admin/AdminGoogleAds';
 import AdminApiConfiguration from '@/pages/admin/AdminApiConfiguration';
 import AdminSectionHub from '@/pages/admin/AdminSectionHub';
+import AdminSiteContent from '@/pages/admin/AdminSiteContent';
 import ReviewPage from '@/pages/ReviewPage';
 import CityServicePage from '@/pages/CityServicePage';
 import About from '@/pages/About';
@@ -125,6 +126,9 @@ function Router() {
       </Route>
       <Route path="/admin/home-gallery">
         {() => <LayoutWrapper path="/admin"><AdminHomeGallery /></LayoutWrapper>}
+      </Route>
+      <Route path="/admin/site-content">
+        {() => <LayoutWrapper path="/admin"><AdminSiteContent /></LayoutWrapper>}
       </Route>
       <Route path="/admin/connections">
         {() => <LayoutWrapper path="/admin"><AdminConnections /></LayoutWrapper>}

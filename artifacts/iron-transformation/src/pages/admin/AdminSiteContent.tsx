@@ -1,0 +1,553 @@
+import { useEffect, useMemo, useState } from "react";
+import { useLocation } from "wouter";
+import {
+  ArrowDown,
+  ArrowUp,
+  ExternalLink,
+  Eye,
+  EyeOff,
+  Image as ImageIcon,
+  Loader2,
+  Save,
+  Search,
+  Star,
+  Trash2,
+} from "lucide-react";
+import {
+  useGetSiteContentPageAdmin,
+  useListPortfolio,
+  useListSiteContentPages,
+  useSaveSiteContentPage,
+  type SiteContentPageContent,
+  type SitePageProjectInput,
+} from "@workspace/api-client-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { ImageUploadButton } from "@/components/admin/ImageUploadButton";
+import { useToast } from "@/hooks/use-toast";
+
+type Localized = { en: string; es: string };
+type PageType = "home" | "service" | "city";
+type ContentRecord = Record<string, unknown>;
+type Assignment = SitePageProjectInput & { projectId: number };
+
+const BASE = import.meta.env.BASE_URL?.replace(/\/$/, "") || "";
+
+const EMPTY_LOCALIZED: Localized = { en: "", es: "" };
+const SERVICE_SLUGS = new Set(["gates", "railings", "stairs", "iron-doors", "fencing"]);
+
+function asLocalized(value: unknown): Localized {
+  if (!value || typeof value !== "object") return { ...EMPTY_LOCALIZED };
+  const record = value as Record<string, unknown>;
+  return {
+    en: typeof record.en === "string" ? record.en : "",
+    es: typeof record.es === "string" ? record.es : "",
+  };
+}
+
+function contentValue(content: ContentRecord, key: string): Localized {
+  return asLocalized(content[key]);
+}
+
+function updateContent(content: ContentRecord, key: string, value: Localized): ContentRecord {
+  return { ...content, [key]: value };
+}
+
+function pagePath(type: PageType, slug: string) {
+  return type === "home" ? "/" : type === "service" ? `/${slug}` : `/services/${slug}`;
+}
+
+function LocalizedField({
+  label,
+  value,
+  onChange,
+  multiline = false,
+}: {
+  label: string;
+  value: Localized;
+  onChange: (value: Localized) => void;
+  multiline?: boolean;
+}) {
+  const Field = multiline ? "textarea" : "input";
+  return (
+    <div className="space-y-2">
+      <div className="text-[10px] font-bold uppercase tracking-[0.16em] text-muted-foreground">{label}</div>
+      <div className="grid gap-2 md:grid-cols-2">
+        <Field
+          value={value.en}
+          onChange={(event) => onChange({ ...value, en: event.target.value })}
+          placeholder="English"
+          rows={multiline ? 4 : undefined}
+          className="min-h-10 w-full rounded-none border border-border bg-background px-3 py-2 text-sm outline-none focus:border-primary"
+          aria-label={`${label} English`}
+        />
+        <Field
+          value={value.es}
+          onChange={(event) => onChange({ ...value, es: event.target.value })}
+          placeholder="Español"
+          rows={multiline ? 4 : undefined}
+          className="min-h-10 w-full rounded-none border border-border bg-background px-3 py-2 text-sm outline-none focus:border-primary"
+          aria-label={`${label} Español`}
+        />
+      </div>
+    </div>
+  );
+}
+
+function ImageField({
+  label,
+  value,
+  onChange,
+}: {
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+}) {
+  return (
+    <div className="space-y-2">
+      <div className="text-[10px] font-bold uppercase tracking-[0.16em] text-muted-foreground">{label}</div>
+      <div className="flex flex-wrap items-center gap-3">
+        {value ? (
+          <div className="relative h-24 w-32 overflow-hidden border border-border bg-secondary">
+            <img src={value} alt="" className="h-full w-full object-cover" />
+            <button
+              type="button"
+              onClick={() => onChange("")}
+              className="absolute right-1 top-1 bg-background/90 px-1.5 py-1 text-xs hover:bg-destructive hover:text-white"
+              aria-label="Quitar imagen"
+            >
+              ×
+            </button>
+          </div>
+        ) : (
+          <div className="flex h-24 w-32 items-center justify-center border border-dashed border-border bg-secondary/40 text-muted-foreground">
+            <ImageIcon className="h-5 w-5" />
+          </div>
+        )}
+        <div className="flex min-w-[260px] flex-1 items-center gap-2">
+          <Input
+            value={value}
+            onChange={(event) => onChange(event.target.value)}
+            placeholder="/api/storage/... o https://..."
+            className="h-10 rounded-none"
+            aria-label={label}
+          />
+          <ImageUploadButton onUploaded={onChange} />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function ListTextEditor({
+  label,
+  items,
+  onChange,
+}: {
+  label: string;
+  items: Array<{ title: Localized; description: Localized }>;
+  onChange: (items: Array<{ title: Localized; description: Localized }>) => void;
+}) {
+  const update = (index: number, key: "title" | "description", value: Localized) => {
+    onChange(items.map((item, itemIndex) => itemIndex === index ? { ...item, [key]: value } : item));
+  };
+  return (
+    <div className="space-y-4">
+      <div className="flex items-center justify-between gap-3">
+        <div className="text-[10px] font-bold uppercase tracking-[0.16em] text-muted-foreground">{label}</div>
+        <Button
+          type="button"
+          variant="outline"
+          className="h-8 rounded-none text-[10px] uppercase tracking-wider"
+          onClick={() => onChange([...items, { title: { ...EMPTY_LOCALIZED }, description: { ...EMPTY_LOCALIZED } }])}
+        >
+          Agregar
+        </Button>
+      </div>
+      {items.map((item, index) => (
+        <div key={index} className="space-y-3 border border-border p-4">
+          <div className="flex items-center justify-between">
+            <span className="font-mono text-xs text-muted-foreground">0{index + 1}</span>
+            <button
+              type="button"
+              onClick={() => onChange(items.filter((_, itemIndex) => itemIndex !== index))}
+              className="text-muted-foreground hover:text-destructive"
+              aria-label={`Eliminar elemento ${index + 1}`}
+            >
+              <Trash2 className="h-4 w-4" />
+            </button>
+          </div>
+          <LocalizedField label="Título" value={item.title} onChange={(value) => update(index, "title", value)} />
+          <LocalizedField label="Descripción" value={item.description} onChange={(value) => update(index, "description", value)} multiline />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function readList(content: ContentRecord, key: string) {
+  const value = content[key];
+  if (!Array.isArray(value)) return [];
+  return value.map((item) => {
+    const record = item && typeof item === "object" ? item as Record<string, unknown> : {};
+    return { title: asLocalized(record.title), description: asLocalized(record.description) };
+  });
+}
+
+function ContentFields({
+  pageType,
+  content,
+  setContent,
+}: {
+  pageType: PageType;
+  content: ContentRecord;
+  setContent: (content: ContentRecord) => void;
+}) {
+  const setLocalized = (key: string, value: Localized) => setContent(updateContent(content, key, value));
+  const setString = (key: string, value: string) => setContent({ ...content, [key]: value });
+
+  if (pageType === "home") {
+    return (
+      <div className="space-y-7">
+        <div className="border-b border-border pb-3">
+          <h2 className="font-display text-xl font-bold uppercase">Home editorial</h2>
+          <p className="mt-1 text-sm text-muted-foreground">Edita los textos principales sin cambiar la composición visual del estudio.</p>
+        </div>
+        <LocalizedField label="Eyebrow del hero" value={contentValue(content, "heroEyebrow")} onChange={(value) => setLocalized("heroEyebrow", value)} />
+        <LocalizedField label="Título principal — línea 1" value={contentValue(content, "heroTitle1")} onChange={(value) => setLocalized("heroTitle1", value)} />
+        <LocalizedField label="Título principal — acento" value={contentValue(content, "heroTitleAccent")} onChange={(value) => setLocalized("heroTitleAccent", value)} />
+        <LocalizedField label="Título principal — línea 2" value={contentValue(content, "heroTitle2")} onChange={(value) => setLocalized("heroTitle2", value)} />
+        <LocalizedField label="Introducción del hero" value={contentValue(content, "heroSub")} onChange={(value) => setLocalized("heroSub", value)} multiline />
+        <ImageField label="Imagen alternativa del hero" value={typeof content.heroImageUrl === "string" ? content.heroImageUrl : ""} onChange={(value) => setString("heroImageUrl", value)} />
+        <LocalizedField label="Alt de la imagen del hero" value={contentValue(content, "heroImageAlt")} onChange={(value) => setLocalized("heroImageAlt", value)} />
+        <div className="space-y-5 border-t border-border pt-6">
+          <div className="text-[10px] font-bold uppercase tracking-[0.16em] text-muted-foreground">Tarjetas de servicios</div>
+          {[
+            ["gates", "Portones"],
+            ["railings", "Barandas"],
+            ["iron-doors", "Puertas"],
+            ["fencing", "Cercas"],
+            ["stairs", "Escaleras"],
+          ].map(([slug, label]) => (
+            <div key={slug} className="space-y-4 border border-border p-4">
+              <div className="text-sm font-semibold">{label}</div>
+              <LocalizedField label="Título" value={contentValue(content, `serviceCard:${slug}:title`)} onChange={(value) => setLocalized(`serviceCard:${slug}:title`, value)} />
+              <LocalizedField label="Detalle" value={contentValue(content, `serviceCard:${slug}:detail`)} onChange={(value) => setLocalized(`serviceCard:${slug}:detail`, value)} />
+              <ImageField label="Imagen" value={typeof content[`serviceCard:${slug}:imageUrl`] === "string" ? content[`serviceCard:${slug}:imageUrl`] as string : ""} onChange={(value) => setString(`serviceCard:${slug}:imageUrl`, value)} />
+            </div>
+          ))}
+        </div>
+        <div className="border-t border-border pt-6">
+          <LocalizedField label="Título de enfoque" value={contentValue(content, "approachTitle")} onChange={(value) => setLocalized("approachTitle", value)} />
+          <div className="mt-4">
+            <LocalizedField label="Texto de enfoque" value={contentValue(content, "approachBody")} onChange={(value) => setLocalized("approachBody", value)} multiline />
+          </div>
+        </div>
+        <div className="border-t border-border pt-6">
+          <LocalizedField label="Título de servicios" value={contentValue(content, "servicesTitle")} onChange={(value) => setLocalized("servicesTitle", value)} />
+          <div className="mt-4">
+            <LocalizedField label="Subtítulo de servicios" value={contentValue(content, "servicesSub")} onChange={(value) => setLocalized("servicesSub", value)} multiline />
+          </div>
+        </div>
+        <p className="border border-primary/20 bg-primary/5 p-4 text-xs leading-5 text-muted-foreground">
+          El hero rotativo y la galería tienen sus administradores especializados en <strong>Diapositivas</strong> y <strong>Galería de inicio</strong>. Las asignaciones de Selected Work se gestionan abajo.
+        </p>
+      </div>
+    );
+  }
+
+  if (pageType === "service") {
+    const features = readList(content, "serviceFeatures");
+    const process = readList(content, "process");
+    const faqs = readList(content, "faqs");
+    return (
+      <div className="space-y-7">
+        <div className="border-b border-border pb-3">
+          <h2 className="font-display text-xl font-bold uppercase">Landing de servicio</h2>
+          <p className="mt-1 text-sm text-muted-foreground">Todos los campos aceptan una versión en inglés y otra en español.</p>
+        </div>
+        <LocalizedField label="Eyebrow" value={contentValue(content, "eyebrow")} onChange={(value) => setLocalized("eyebrow", value)} />
+        <LocalizedField label="Título" value={contentValue(content, "title")} onChange={(value) => setLocalized("title", value)} />
+        <LocalizedField label="Acento del título" value={contentValue(content, "titleAccent")} onChange={(value) => setLocalized("titleAccent", value)} />
+        <LocalizedField label="Introducción" value={contentValue(content, "intro")} onChange={(value) => setLocalized("intro", value)} multiline />
+        <LocalizedField label="Descripción / promesa" value={contentValue(content, "description")} onChange={(value) => setLocalized("description", value)} multiline />
+        <ImageField label="Imagen destacada" value={typeof content.heroImageUrl === "string" ? content.heroImageUrl : ""} onChange={(value) => setString("heroImageUrl", value)} />
+        <ListTextEditor label="Beneficios del servicio" items={features} onChange={(items) => setContent({ ...content, serviceFeatures: items })} />
+        <ListTextEditor label="Proceso" items={process} onChange={(items) => setContent({ ...content, process: items })} />
+        <ListTextEditor label="Preguntas frecuentes" items={faqs} onChange={(items) => setContent({ ...content, faqs: items })} />
+        <LocalizedField label="Zonas de servicio (separa con comas)" value={contentValue(content, "serviceAreas")} onChange={(value) => setLocalized("serviceAreas", value)} />
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-7">
+      <div className="border-b border-border pb-3">
+        <h2 className="font-display text-xl font-bold uppercase">Landing local</h2>
+        <p className="mt-1 text-sm text-muted-foreground">La ciudad y el condado se muestran en la variante visual elegida.</p>
+      </div>
+      <LocalizedField label="Introducción" value={contentValue(content, "intro")} onChange={(value) => setLocalized("intro", value)} multiline />
+      <LocalizedField label="Titular editorial" value={contentValue(content, "headline")} onChange={(value) => setLocalized("headline", value)} />
+      <LocalizedField label="Acento" value={contentValue(content, "accent")} onChange={(value) => setLocalized("accent", value)} />
+      <LocalizedField label="Contexto de la ciudad" value={contentValue(content, "context")} onChange={(value) => setLocalized("context", value)} multiline />
+      <LocalizedField label="Condado" value={contentValue(content, "county")} onChange={(value) => setLocalized("county", value)} />
+      <div className="space-y-2">
+        <div className="text-[10px] font-bold uppercase tracking-[0.16em] text-muted-foreground">Variante visual</div>
+        <select
+          value={typeof content.variant === "string" ? content.variant : "modern"}
+          onChange={(event) => setString("variant", event.target.value)}
+          className="h-10 w-full rounded-none border border-border bg-background px-3 text-sm"
+        >
+          {["coastal", "urban", "estate", "heritage", "modern"].map((variant) => <option key={variant} value={variant}>{variant}</option>)}
+        </select>
+      </div>
+      <ImageField label="Imagen destacada de la ciudad" value={typeof content.heroImageUrl === "string" ? content.heroImageUrl : ""} onChange={(value) => setString("heroImageUrl", value)} />
+      <LocalizedField label="Alt de la imagen destacada" value={contentValue(content, "heroImageAlt")} onChange={(value) => setLocalized("heroImageAlt", value)} />
+    </div>
+  );
+}
+
+function ProjectsEditor({
+  assignments,
+  setAssignments,
+}: {
+  assignments: Assignment[];
+  setAssignments: (assignments: Assignment[]) => void;
+}) {
+  const { data: portfolio = [], isLoading } = useListPortfolio();
+  const [search, setSearch] = useState("");
+  const filtered = useMemo(() => {
+    const term = search.trim().toLowerCase();
+    return portfolio.filter((project) => !term || [project.title, project.city, project.type].join(" ").toLowerCase().includes(term));
+  }, [portfolio, search]);
+  const selected = (projectId: number) => assignments.find((assignment) => assignment.projectId === projectId);
+  const toggle = (projectId: number) => {
+    const current = selected(projectId);
+    if (current) {
+      setAssignments(assignments.filter((assignment) => assignment.projectId !== projectId));
+    } else {
+      setAssignments([...assignments, { projectId, sortOrder: assignments.length, isFeatured: assignments.length === 0, isActive: true }]);
+    }
+  };
+  const move = (index: number, direction: -1 | 1) => {
+    const next = index + direction;
+    if (next < 0 || next >= assignments.length) return;
+    const ordered = [...assignments];
+    [ordered[index], ordered[next]] = [ordered[next], ordered[index]];
+    setAssignments(ordered.map((item, order) => ({ ...item, sortOrder: order })));
+  };
+  const setFeatured = (projectId: number) => setAssignments(assignments.map((item) => ({ ...item, isFeatured: item.projectId === projectId })));
+  return (
+    <section className="space-y-5 border-t border-border pt-7">
+      <div>
+        <h2 className="font-display text-xl font-bold uppercase">Proyectos de esta página</h2>
+        <p className="mt-1 text-sm leading-6 text-muted-foreground">
+          Selecciona y ordena los proyectos exactos. Una selección vacía es intencional y no activará coincidencias automáticas.
+        </p>
+      </div>
+      <div className="relative">
+        <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+        <Input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Buscar proyecto, ciudad o tipo…" className="h-10 rounded-none pl-9" />
+      </div>
+      {assignments.length > 0 && (
+        <div className="space-y-2 border border-primary/30 bg-primary/5 p-3">
+          <div className="text-[10px] font-bold uppercase tracking-[0.16em] text-primary">Orden público</div>
+          {assignments.map((assignment, index) => {
+            const project = portfolio.find((item) => item.id === assignment.projectId);
+            if (!project) return null;
+            return (
+              <div key={assignment.projectId} className="flex items-center gap-3 border border-border bg-card p-2">
+                <div className="flex flex-col">
+                  <button type="button" disabled={index === 0} onClick={() => move(index, -1)} className="text-muted-foreground disabled:opacity-20" aria-label="Subir proyecto"><ArrowUp className="h-3.5 w-3.5" /></button>
+                  <button type="button" disabled={index === assignments.length - 1} onClick={() => move(index, 1)} className="text-muted-foreground disabled:opacity-20" aria-label="Bajar proyecto"><ArrowDown className="h-3.5 w-3.5" /></button>
+                </div>
+                <span className="min-w-0 flex-1 truncate text-sm font-semibold">{project.title}</span>
+                {assignment.isFeatured && <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-primary"><Star className="h-3.5 w-3.5" /> Principal</span>}
+                <button type="button" onClick={() => setFeatured(project.id)} className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground hover:text-primary">Hacer principal</button>
+                <button type="button" onClick={() => toggle(project.id)} className="text-muted-foreground hover:text-destructive" aria-label={`Quitar ${project.title}`}><Trash2 className="h-4 w-4" /></button>
+              </div>
+            );
+          })}
+        </div>
+      )}
+      <div className="max-h-[360px] overflow-y-auto border border-border">
+        {isLoading ? (
+          <div className="flex items-center gap-2 p-5 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" /> Cargando proyectos…</div>
+        ) : filtered.map((project) => {
+          const assignment = selected(project.id);
+          const image = project.afterImages?.[0] ?? project.beforeImages?.[0];
+          return (
+            <label key={project.id} className="flex cursor-pointer items-center gap-3 border-b border-border p-3 last:border-0 hover:bg-secondary/40">
+              <input type="checkbox" checked={Boolean(assignment)} onChange={() => toggle(project.id)} className="h-4 w-4 accent-primary" />
+              <div className="h-10 w-14 shrink-0 overflow-hidden border border-border bg-secondary">{image ? <img src={image} alt="" className="h-full w-full object-cover" /> : null}</div>
+              <span className="min-w-0 flex-1"><span className="block truncate text-sm font-semibold">{project.title}</span><span className="block truncate text-xs text-muted-foreground">{project.city} · {project.type}</span></span>
+              {assignment?.isFeatured && <Star className="h-4 w-4 shrink-0 fill-primary text-primary" />}
+            </label>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
+export default function AdminSiteContent() {
+  const [, setLocation] = useLocation();
+  const { toast } = useToast();
+  const { data: pages = [], isLoading: pagesLoading, isError: pagesError } = useListSiteContentPages();
+  const [selectedSlug, setSelectedSlug] = useState("home");
+  const { data: pageData, isLoading: detailLoading, isError: detailError } = useGetSiteContentPageAdmin(selectedSlug);
+  const save = useSaveSiteContentPage();
+  const [form, setForm] = useState<{
+    pageType: PageType;
+    nameEn: string;
+    nameEs: string;
+    canonicalPath: string;
+    seoTitleEn: string;
+    seoTitleEs: string;
+    seoDescriptionEn: string;
+    seoDescriptionEs: string;
+    isActive: boolean;
+    content: ContentRecord;
+    projects: Assignment[];
+  } | null>(null);
+
+  useEffect(() => {
+    if (!selectedSlug) return;
+    const summary = pages.find((page) => page.slug === selectedSlug);
+    const page = pageData?.page;
+    setForm({
+      pageType: (page?.pageType ?? summary?.pageType ?? (selectedSlug === "home" ? "home" : SERVICE_SLUGS.has(selectedSlug) ? "service" : "city")) as PageType,
+      nameEn: page?.nameEn ?? summary?.nameEn ?? selectedSlug,
+      nameEs: page?.nameEs ?? summary?.nameEs ?? selectedSlug,
+      canonicalPath: page?.canonicalPath ?? summary?.canonicalPath ?? pagePath("city", selectedSlug),
+      seoTitleEn: page?.seoTitleEn ?? "",
+      seoTitleEs: page?.seoTitleEs ?? "",
+      seoDescriptionEn: page?.seoDescriptionEn ?? "",
+      seoDescriptionEs: page?.seoDescriptionEs ?? "",
+      isActive: page?.isActive ?? true,
+      content: (page?.content ?? {}) as SiteContentPageContent,
+      projects: (pageData?.assignments ?? []).map((assignment) => ({ ...assignment })),
+    });
+  }, [pageData, pages, selectedSlug]);
+
+  const selectedSummary = pages.find((page) => page.slug === selectedSlug);
+  const savePage = () => {
+    if (!form) return;
+    save.mutate(
+      {
+        slug: selectedSlug,
+        data: {
+          pageType: form.pageType,
+          nameEn: form.nameEn.trim(),
+          nameEs: form.nameEs.trim(),
+          canonicalPath: form.canonicalPath.trim() || pagePath(form.pageType, selectedSlug),
+          seoTitleEn: form.seoTitleEn.trim() || null,
+          seoTitleEs: form.seoTitleEs.trim() || null,
+          seoDescriptionEn: form.seoDescriptionEn.trim() || null,
+          seoDescriptionEs: form.seoDescriptionEs.trim() || null,
+          content: form.content,
+          isActive: form.isActive,
+          projects: form.projects.map((assignment, index) => ({ ...assignment, sortOrder: index })),
+        },
+      },
+      {
+        onSuccess: () => toast({ title: "Página guardada", description: "El contenido público se actualizará al recargar." }),
+        onError: (error) => toast({ title: "No se pudo guardar la página", description: error.message, variant: "destructive" }),
+      },
+    );
+  };
+
+  const groupedPages = useMemo(() => ({
+    home: pages.filter((page) => page.pageType === "home"),
+    service: pages.filter((page) => page.pageType === "service"),
+    city: pages.filter((page) => page.pageType === "city"),
+  }), [pages]);
+
+  return (
+    <div className="space-y-8">
+      <header className="flex flex-col gap-4 border-b border-border pb-7 lg:flex-row lg:items-end lg:justify-between">
+        <div>
+          <p className="label-eyebrow text-primary">Contenido público</p>
+          <h1 className="mt-2 font-display text-4xl font-bold uppercase tracking-tight">Páginas</h1>
+          <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">Edita Home, servicios y ciudades en dos idiomas. Las rutas y la estructura visual se mantienen estables.</p>
+        </div>
+        {form && (
+          <a href={`${BASE}${form.canonicalPath}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 border border-border px-4 py-3 text-[10px] font-bold uppercase tracking-[0.16em] text-muted-foreground hover:border-primary hover:text-primary">
+            Vista previa <ExternalLink className="h-4 w-4" />
+          </a>
+        )}
+      </header>
+
+      {pagesError && <div className="border border-destructive/40 bg-destructive/10 p-4 text-sm text-destructive">No se pudo cargar el catálogo de páginas. Verifica tu sesión administrativa e inténtalo de nuevo.</div>}
+      <div className="grid gap-8 xl:grid-cols-[300px_1fr]">
+        <aside className="space-y-5">
+          {pagesLoading ? <div className="flex items-center gap-2 p-4 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" /> Cargando páginas…</div> : (
+            (["home", "service", "city"] as const).map((type) => (
+              <div key={type} className="space-y-2">
+                <div className="px-1 text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">{type === "home" ? "Inicio" : type === "service" ? "Servicios" : "Ciudades"}</div>
+                {groupedPages[type].map((page) => (
+                  <button
+                    type="button"
+                    key={page.slug}
+                    onClick={() => setSelectedSlug(page.slug)}
+                    className={`flex w-full items-center justify-between gap-3 border px-3 py-3 text-left transition-colors ${selectedSlug === page.slug ? "border-primary bg-primary/10" : "border-border bg-card hover:border-primary/40"}`}
+                  >
+                    <span className="min-w-0"><span className="block truncate text-sm font-semibold">{page.nameEs}</span><span className="mt-1 block truncate font-mono text-[10px] text-muted-foreground">{page.canonicalPath}</span></span>
+                    <span className={`h-2 w-2 shrink-0 rounded-full ${page.configured ? "bg-primary" : "bg-muted-foreground/30"}`} title={page.configured ? "Configurada" : "Usa fallback"} />
+                  </button>
+                ))}
+              </div>
+            ))
+          )}
+        </aside>
+
+        <main className="min-w-0">
+          {detailLoading || !form ? (
+            <div className="flex min-h-[320px] items-center justify-center gap-2 border border-border bg-card text-sm text-muted-foreground"><Loader2 className="h-5 w-5 animate-spin" /> Cargando editor…</div>
+          ) : detailError ? (
+            <div className="border border-destructive/40 bg-destructive/10 p-5 text-sm text-destructive">No se pudo cargar esta página.</div>
+          ) : (
+            <div className="space-y-7 border border-border bg-card p-5 sm:p-7">
+              <div className="flex flex-col gap-4 border-b border-border pb-6 sm:flex-row sm:items-start sm:justify-between">
+                <div>
+                  <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.16em] text-muted-foreground">
+                    {form.pageType} · {selectedSummary?.configured ? "Configurada" : "Fallback activo"}
+                    {form.isActive ? <Eye className="h-3.5 w-3.5 text-primary" /> : <EyeOff className="h-3.5 w-3.5" />}
+                  </div>
+                  <h2 className="mt-2 text-2xl font-bold">{form.nameEs}</h2>
+                  <p className="mt-1 font-mono text-xs text-muted-foreground">{selectedSlug}</p>
+                </div>
+                <label className="flex items-center gap-2 text-xs font-semibold">
+                  <input type="checkbox" checked={form.isActive} onChange={(event) => setForm({ ...form, isActive: event.target.checked })} className="h-4 w-4 accent-primary" />
+                  Publicada
+                </label>
+              </div>
+
+              <section className="space-y-5">
+                <div className="text-[10px] font-bold uppercase tracking-[0.16em] text-muted-foreground">Identidad y SEO</div>
+                <div className="grid gap-4 md:grid-cols-2">
+                  <label className="space-y-2"><span className="block text-xs font-bold uppercase tracking-wider text-muted-foreground">Nombre inglés</span><Input value={form.nameEn} onChange={(event) => setForm({ ...form, nameEn: event.target.value })} className="rounded-none" /></label>
+                  <label className="space-y-2"><span className="block text-xs font-bold uppercase tracking-wider text-muted-foreground">Nombre español</span><Input value={form.nameEs} onChange={(event) => setForm({ ...form, nameEs: event.target.value })} className="rounded-none" /></label>
+                </div>
+                <label className="block space-y-2"><span className="block text-xs font-bold uppercase tracking-wider text-muted-foreground">Ruta canónica</span><Input value={form.canonicalPath} onChange={(event) => setForm({ ...form, canonicalPath: event.target.value })} className="rounded-none font-mono" /></label>
+                <LocalizedField label="Título SEO" value={{ en: form.seoTitleEn, es: form.seoTitleEs }} onChange={(value) => setForm({ ...form, seoTitleEn: value.en, seoTitleEs: value.es })} />
+                <LocalizedField label="Descripción SEO" value={{ en: form.seoDescriptionEn, es: form.seoDescriptionEs }} onChange={(value) => setForm({ ...form, seoDescriptionEn: value.en, seoDescriptionEs: value.es })} multiline />
+              </section>
+
+              <ContentFields pageType={form.pageType} content={form.content} setContent={(content) => setForm({ ...form, content })} />
+              <ProjectsEditor assignments={form.projects} setAssignments={(projects) => setForm({ ...form, projects })} />
+
+              <div className="sticky bottom-4 flex flex-col gap-3 border-t border-border bg-card pt-5 sm:flex-row sm:items-center sm:justify-between">
+                <p className="text-xs text-muted-foreground">{form.projects.length} proyecto(s) seleccionado(s) · Los cambios requieren guardar.</p>
+                <Button type="button" onClick={savePage} disabled={save.isPending || !form.nameEn.trim() || !form.nameEs.trim()} className="rounded-none uppercase tracking-[0.16em]">
+                  {save.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
+                  {save.isPending ? "Guardando…" : "Guardar página"}
+                </Button>
+              </div>
+            </div>
+          )}
+        </main>
+      </div>
+    </div>
+  );
+}
