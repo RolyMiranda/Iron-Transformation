@@ -17,7 +17,8 @@ import {
 import { useCreateQuote, useGetPublicMapSettings, useListPortfolio, useListPublishedMapProjects, useListTestimonials } from "@workspace/api-client-react";
 import { useSEO } from "@/hooks/useSEO";
 import { useTranslation } from "react-i18next";
-import { productPath } from "@/lib/seoPaths";
+import { productPath, projectPath } from "@/lib/seoPaths";
+import { localizedText } from "@/lib/localizedText";
 import { trackEvent } from "@/lib/analytics";
 import { getManagedImageAlts } from "@/lib/imageAlt";
 import { ImagePreview } from "@/components/ImagePreview";
@@ -180,38 +181,39 @@ export default function Home() {
       (project) => project.slug === projectSlug && project.collectionSlugs?.includes(collectionSlug) && project.afterImages?.[0],
     )?.afterImages?.[0] ?? fallback;
 
-  const work = [
-    {
-      title: portfolioProjects?.find((project) => project.slug === FEATURED_PROJECT_SLUG)?.title ?? t("studio_home.work_gate_title"),
-      type: t("studio_home.work_gate_type"),
-      location: portfolioProjects?.find((project) => project.slug === FEATURED_PROJECT_SLUG)?.city ?? t("studio_home.work_gate_location"),
-      image: portfolioImage(FEATURED_PROJECT_SLUG, "gates", FEATURED_PORTON_IMAGE),
-      note: t("studio_home.work_gate_note"),
-    },
-    {
-      title: t("studio_home.work_rail_title"),
-      type: t("studio_home.work_rail_type"),
-      location: t("studio_home.work_rail_location"),
-      image: portfolioImage("tampa-bay-curved-ornamental-staircase", "stairs", FALLBACK_ORNAMENT),
-      note: t("studio_home.work_rail_note"),
-    },
-    {
-      title: t("studio_home.work_coastal_title"),
-      type: t("studio_home.work_coastal_type"),
-      location: t("studio_home.work_coastal_location"),
-      image: portfolioImage("tampa-bay-front-porch-railings", "railings", FALLBACK_RAILING),
-      note: t("studio_home.work_coastal_note"),
-    },
-  ];
+  const selectedWorkProjects = [...(portfolioProjects ?? [])]
+    .filter((project) => project.afterImages?.[0] && project.collectionSlugs?.length)
+    .sort((a, b) => {
+      if (a.slug === FEATURED_PROJECT_SLUG) return -1;
+      if (b.slug === FEATURED_PROJECT_SLUG) return 1;
+      if (a.isAwarded !== b.isAwarded) return a.isAwarded ? -1 : 1;
+      return b.id - a.id;
+    })
+    .slice(0, 3);
+
+  const work = selectedWorkProjects.length
+    ? selectedWorkProjects.map((project) => ({
+        title: project.title,
+        type: project.type,
+        location: project.city ? `${project.city}${project.city === "Multiple Florida locations" ? "" : ", Florida"}` : "Florida",
+        image: project.afterImages?.[0] ?? project.beforeImages?.[0] ?? FEATURED_PORTON_IMAGE,
+        note:
+          localizedText(project.description, isEs ? "es" : "en") ||
+          (isEs ? `Instalación completada de ${project.type} en ${project.city ?? "Florida"}.` : `Completed ${project.type.toLowerCase()} installation in ${project.city ?? "Florida"}.`),
+        href: projectPath(project),
+      }))
+    : [
+        {
+          title: t("studio_home.work_gate_title"),
+          type: t("studio_home.work_gate_type"),
+          location: t("studio_home.work_gate_location"),
+          image: FEATURED_PORTON_IMAGE,
+          note: t("studio_home.work_gate_note"),
+          href: "/portfolio",
+        },
+      ];
   const activeProject = work[activeWork % work.length];
-  const realProjectSlugs = [
-    FEATURED_PROJECT_SLUG,
-    "tampa-bay-curved-ornamental-staircase",
-    "tampa-bay-front-porch-railings",
-  ];
-  const activeRealProject = portfolioProjects?.find(
-    (project) => project.slug === realProjectSlugs[activeWork % realProjectSlugs.length] && project.afterImages?.[0],
-  );
+  const activeRealProject = selectedWorkProjects[activeWork % Math.max(selectedWorkProjects.length, 1)];
 
   const services = [
     { number: "01", title: t("home.svc_gates_title"), detail: t("studio_home.service_gate_detail"), image: portfolioImage(FEATURED_PROJECT_SLUG, "gates", FEATURED_PORTON_IMAGE), href: "/gates" },
@@ -388,7 +390,7 @@ export default function Home() {
             <div><div className="text-[10px] font-bold uppercase tracking-[0.22em] text-[#e5a05e]">{t("studio_home.work_label")}</div><h2 className="mt-6 text-[48px] font-semibold leading-[0.93] tracking-[-0.07em] sm:text-[62px]" style={{ fontFamily: "Georgia, serif" }}>{t("studio_home.work_title_1")}<br /><em className="font-normal text-[#e5a05e]">{t("studio_home.work_title_2")}</em></h2><p className="mt-7 max-w-[310px] text-[13px] leading-6 text-[#ada99e]">{activeProject.note}</p></div>
             <div className="mt-12"><div className="flex items-center gap-3 text-[10px] font-bold uppercase tracking-[0.17em] text-[#aaa69b]"><span className="font-mono text-[#e5a05e]">0{activeWork + 1}</span> / 0{work.length}<span className="h-px w-12 bg-[#5d5f56]" />{activeProject.location}</div><div className="mt-5 flex gap-2"><button onClick={() => setActiveWork((index) => (index - 1 + work.length) % work.length)} className="flex h-11 w-11 items-center justify-center border border-[#5d5f56] transition-colors hover:border-[#e5a05e] hover:text-[#e5a05e]" aria-label={t("studio_home.work_previous")}><ChevronLeft className="h-4 w-4" /></button><button onClick={() => setActiveWork((index) => (index + 1) % work.length)} className="flex h-11 w-11 items-center justify-center border border-[#5d5f56] transition-colors hover:border-[#e5a05e] hover:text-[#e5a05e]" aria-label={t("studio_home.work_next")}><ChevronRight className="h-4 w-4" /></button></div></div>
           </div>
-            <div className="relative min-h-[430px] overflow-hidden lg:min-h-[620px]"><img key={activeProject.image} src={activeProject.image} alt={managedImageAlts[activeProject.image] ?? activeProject.title} width={1400} height={1000} loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover transition-opacity duration-500" /><div className="absolute inset-0 bg-gradient-to-t from-[#292a26]/90 via-transparent to-transparent" /><div className="absolute bottom-7 left-6 right-6 flex items-end justify-between gap-5 sm:bottom-10 sm:left-10 sm:right-10"><div><div className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#e5a05e]">{activeProject.type}</div><div className="mt-2 text-[31px] font-semibold leading-none tracking-[-0.04em]" style={{ fontFamily: "Georgia, serif" }}>{activeProject.title}</div></div><Link href="/portfolio" className="hidden h-12 w-12 items-center justify-center bg-[#e5a05e] text-[#292a26] transition-colors hover:bg-[#f1b477] sm:flex" aria-label={t("studio_home.work_view")}><ArrowUpRight className="h-5 w-5" /></Link></div></div>
+            <div className="relative min-h-[430px] overflow-hidden bg-[#e8e1d7] lg:min-h-[620px]"><img key={activeProject.image} src={activeProject.image} alt={managedImageAlts[activeProject.image] ?? activeProject.title} width={1400} height={1000} loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-contain transition-opacity duration-500" /><div className="absolute inset-0 bg-gradient-to-t from-[#292a26]/90 via-transparent to-transparent" /><div className="absolute bottom-7 left-6 right-6 flex items-end justify-between gap-5 sm:bottom-10 sm:left-10 sm:right-10"><div><div className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#e5a05e]">{activeProject.type}</div><div className="mt-2 text-[31px] font-semibold leading-none tracking-[-0.04em]" style={{ fontFamily: "Georgia, serif" }}>{activeProject.title}</div></div><Link href={activeProject.href} className="hidden h-12 w-12 items-center justify-center bg-[#e5a05e] text-[#292a26] transition-colors hover:bg-[#f1b477] sm:flex" aria-label={t("studio_home.work_view")}><ArrowUpRight className="h-5 w-5" /></Link></div></div>
         </div>
       </section>
 
