@@ -45,6 +45,7 @@ const STATIC_FRONTEND_PATHS = new Set([
   "/admin/social",
   "/admin/hero",
   "/admin/home-gallery",
+  "/admin/site-content",
   "/admin/connections",
   "/admin/redirects",
   "/admin/email-marketing",
