@@ -43,6 +43,7 @@
 - [Slugs legacy del portafolio](legacy-portfolio-slugs.md) — proyectos antiguos de producción pueden no tener slug persistido; las compatibilidades deben usar el slug público canónico.
 - [Landing pages de campaña](campaign-landing-pages.md) — las landings de servicio deben priorizar conversión, prueba real, proceso, zonas, FAQ y contacto directo.
 - [Membresías de portafolio](portfolio-collection-memberships.md) — las colecciones públicas usan relaciones editables muchos-a-muchos; no agregar listas de slugs ni heurísticas de títulos.
+- [Asignaciones de páginas del portafolio](portfolio-page-assignments.md) — el catálogo puede listar páginas activas aún no persistidas; las asignaciones deben inicializarlas sin sobrescribir contenido.
 - [Imágenes destacadas del Home](home-featured-portfolio-images.md) — las tarjetas de servicios usan proyectos destacados revisados visualmente, no el primer proyecto de cada colección.
 - [Nombres de proyectos](project-title-naming.md) — los títulos visibles describen la estructura; la ciudad queda en slug, SEO y campos de ubicación.
 - [Navegación de servicios](service-navigation.md) — cada landing es el hub canónico y contiene el portfolio completo de su categoría.

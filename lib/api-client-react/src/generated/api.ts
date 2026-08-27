@@ -562,6 +562,83 @@ export function useListPortfolio<TData = Awaited<ReturnType<typeof listPortfolio
 
 
 
+export const getListPortfolioAdminUrl = () => {
+
+
+
+
+  return `/api/portfolio/admin`
+}
+
+/**
+ * @summary List portfolio projects with administrative page assignments
+ */
+export const listPortfolioAdmin = async ( options?: Parameters<typeof customFetch>[1]): Promise<PortfolioProject[]> => {
+
+  return customFetch<PortfolioProject[]>(getListPortfolioAdminUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListPortfolioAdminQueryKey = () => {
+    return [
+    `/api/portfolio/admin`
+    ] as const;
+    }
+
+
+export const getListPortfolioAdminQueryOptions = <TData = Awaited<ReturnType<typeof listPortfolioAdmin>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listPortfolioAdmin>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListPortfolioAdminQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listPortfolioAdmin>>> = ({ signal }) => listPortfolioAdmin({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listPortfolioAdmin>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListPortfolioAdminQueryResult = NonNullable<Awaited<ReturnType<typeof listPortfolioAdmin>>>
+export type ListPortfolioAdminQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary List portfolio projects with administrative page assignments
+ */
+
+export function useListPortfolioAdmin<TData = Awaited<ReturnType<typeof listPortfolioAdmin>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listPortfolioAdmin>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListPortfolioAdminQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
 export const getGetPortfolioProjectUrl = (slug: string,) => {
 
 

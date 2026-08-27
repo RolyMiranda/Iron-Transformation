@@ -146,6 +146,20 @@ paths:
                 type: array
                 items:
                   $ref: "#/components/schemas/PortfolioProject"
+  /portfolio/admin:
+    get:
+      operationId: listPortfolioAdmin
+      tags: [portfolio]
+      summary: List portfolio projects with administrative page assignments
+      responses:
+        "200":
+          description: Portfolio projects for administration
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/PortfolioProject"
 
   /portfolio/{slug}:
     get:
@@ -925,6 +939,10 @@ components:
           items:
             type: string
         collectionSlugs:
+          type: array
+          items:
+            type: string
+        pageSlugs:
           type: array
           items:
             type: string

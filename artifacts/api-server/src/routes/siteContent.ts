@@ -47,7 +47,7 @@ type PageCatalogEntry = {
   canonicalPath: string;
 };
 
-const PAGE_CATALOG: PageCatalogEntry[] = [
+export const PAGE_CATALOG: PageCatalogEntry[] = [
   { slug: "home", pageType: "home", nameEn: "Home", nameEs: "Inicio", canonicalPath: "/" },
   { slug: "gates", pageType: "service", nameEn: "Custom Iron Gates", nameEs: "Portones de hierro", canonicalPath: "/gates" },
   { slug: "railings", pageType: "service", nameEn: "Custom Iron Railings", nameEs: "Barandas de hierro", canonicalPath: "/railings" },

@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { Award, Edit, ExternalLink, Image as ImageIcon, Plus, RefreshCw, Search, Trash2 } from "lucide-react";
 import { Link } from "wouter";
-import { useListPortfolio, useDeletePortfolioProject, type PortfolioProject } from "@workspace/api-client-react";
+import { useListPortfolioAdmin, useDeletePortfolioProject, type PortfolioProject } from "@workspace/api-client-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import PortfolioForm from "@/components/admin/PortfolioForm";
@@ -14,7 +14,7 @@ function coverImage(project: PortfolioProject) {
 }
 
 export default function AdminPortfolio() {
-  const { data: projects, isLoading, isError, error, refetch, isFetching } = useListPortfolio();
+  const { data: projects, isLoading, isError, error, refetch, isFetching } = useListPortfolioAdmin();
   const deleteProject = useDeletePortfolioProject();
   const { toast } = useToast();
   const [formOpen, setFormOpen] = useState(false);

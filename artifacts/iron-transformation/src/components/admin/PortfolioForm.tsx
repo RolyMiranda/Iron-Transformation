@@ -33,6 +33,7 @@ import {
   useUpdatePortfolioProject,
   useListProducts,
   useListPortfolioCollections,
+  useListSiteContentPages,
   useListAddressSuggestions,
   getListAddressSuggestionsQueryKey,
   type PortfolioInput,
@@ -49,7 +50,7 @@ interface PortfolioFormProps {
   onClose: () => void;
   project?: PortfolioProject | null;
   mapMode?: boolean;
-  initialValues?: Partial<PortfolioProject> | null;
+  initialValues?: Partial<PortfolioProject & { pageSlugs?: string[] }> | null;
   onSaved?: (project: PortfolioProject) => void;
 }
 
@@ -135,6 +136,7 @@ const EMPTY: PortfolioFormState = {
   isAwarded: false,
   relatedProductId: null,
   collectionSlugs: [],
+  pageSlugs: [],
   installationStatus: "planned",
   completedAt: null,
   mapPublished: false,
@@ -151,7 +153,7 @@ const EMPTY: PortfolioFormState = {
   mapSeoDescription: null,
 };
 
-function formStateFromProject(source?: Partial<PortfolioProject> | null): PortfolioFormState {
+function formStateFromProject(source?: Partial<PortfolioProject & { pageSlugs?: string[] }> | null): PortfolioFormState {
   return {
     ...EMPTY,
     ...source,
@@ -171,6 +173,7 @@ function formStateFromProject(source?: Partial<PortfolioProject> | null): Portfo
     isAwarded: Boolean(source?.isAwarded),
     relatedProductId: source?.relatedProductId ?? null,
     collectionSlugs: source?.collectionSlugs ?? [],
+    pageSlugs: source?.pageSlugs ?? [],
     installationStatus: (source?.installationStatus as PortfolioFormState["installationStatus"]) ?? "planned",
     completedAt: source?.completedAt ?? null,
     mapPublished: Boolean(source?.mapPublished),
@@ -541,6 +544,7 @@ export default function PortfolioForm({
   const updateProject = useUpdatePortfolioProject();
   const { data: products } = useListProducts({ includeInactive: true });
   const { data: collections = [] } = useListPortfolioCollections(true);
+  const { data: sitePages = [] } = useListSiteContentPages();
   const [form, setForm] = useState<PortfolioFormState>(EMPTY);
   const [errors, setErrors] = useState<Partial<Record<keyof PortfolioInput | keyof MapPortfolioFields, string>>>({});
   const [dirty, setDirty] = useState(false);
@@ -605,6 +609,7 @@ export default function PortfolioForm({
       isAwarded: Boolean(form.isAwarded),
       relatedProductId: form.relatedProductId ?? null,
       collectionSlugs: form.collectionSlugs ?? [],
+      pageSlugs: form.pageSlugs ?? [],
     };
     if (mapMode) {
       Object.assign(payload, {
@@ -865,6 +870,31 @@ export default function PortfolioForm({
                             <span className="text-sm"><span className="block font-semibold">{collection.nameEn}</span><span className="text-xs text-muted-foreground">{collection.nameEs}</span></span>
                           </label>
                         ))}
+                      </div>
+                    )}
+                  </div>
+                  <div className="space-y-3">
+                    <div>
+                      <Label className="text-[10px] font-bold uppercase tracking-[0.16em]">Páginas públicas</Label>
+                      <p className="mt-1 text-xs text-muted-foreground">Elige desde aquí dónde se publica este trabajo. Las opciones existentes de cada página se conservan.</p>
+                    </div>
+                    {sitePages.filter((page) => page.isActive).length === 0 ? (
+                      <p className="border border-dashed border-border p-4 text-xs text-muted-foreground">No hay páginas públicas activas disponibles.</p>
+                    ) : (
+                      <div className="grid gap-2 sm:grid-cols-2">
+                        {sitePages.filter((page) => page.isActive).map((page) => {
+                          const selected = form.pageSlugs?.includes(page.slug);
+                          const isHome = page.slug === "home";
+                          return (
+                            <label key={page.slug} data-testid={`label-page-${page.slug}`} className={`flex cursor-pointer items-start gap-3 border p-3 transition-colors hover:border-primary/50 ${selected ? "border-primary bg-primary/5" : "border-border bg-card"}`}>
+                              <Checkbox data-testid={`checkbox-page-${page.slug}`} checked={selected} onCheckedChange={(checked) => patch("pageSlugs", checked ? [...new Set([...(form.pageSlugs ?? []), page.slug])] : (form.pageSlugs ?? []).filter((slug) => slug !== page.slug))} />
+                              <span className="text-sm">
+                                <span className="block font-semibold">{isHome ? "Home / Últimos trabajos" : page.nameEn}</span>
+                                <span className="text-xs text-muted-foreground">{isHome ? "Inicio / Trabajos recientes" : page.nameEs}</span>
+                              </span>
+                            </label>
+                          );
+                        })}
                       </div>
                     )}
                   </div>

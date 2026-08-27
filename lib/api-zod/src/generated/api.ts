@@ -149,6 +149,7 @@ export const ListPortfolioResponseItem = zod.object({
   "beforeImages": zod.array(zod.string()),
   "afterImages": zod.array(zod.string()),
   "collectionSlugs": zod.array(zod.string()),
+  "pageSlugs": zod.array(zod.string()).optional(),
   "isAwarded": zod.boolean(),
   "relatedProductId": zod.number().nullish(),
   "relatedProductSlug": zod.string().nullish(),
@@ -171,6 +172,44 @@ export const ListPortfolioResponse = zod.array(ListPortfolioResponseItem)
 
 
 /**
+ * @summary List portfolio projects with administrative page assignments
+ */
+export const ListPortfolioAdminResponseItem = zod.object({
+  "id": zod.number(),
+  "slug": zod.string().optional(),
+  "title": zod.string(),
+  "type": zod.string(),
+  "style": zod.string(),
+  "material": zod.string(),
+  "city": zod.string(),
+  "description": zod.string().nullish(),
+  "challenge": zod.string().nullish(),
+  "beforeImages": zod.array(zod.string()),
+  "afterImages": zod.array(zod.string()),
+  "collectionSlugs": zod.array(zod.string()),
+  "pageSlugs": zod.array(zod.string()).optional(),
+  "isAwarded": zod.boolean(),
+  "relatedProductId": zod.number().nullish(),
+  "relatedProductSlug": zod.string().nullish(),
+  "installationStatus": zod.string(),
+  "completedAt": zod.coerce.date().nullish(),
+  "mapPublished": zod.boolean(),
+  "mapAddress": zod.string().nullish(),
+  "mapNeighborhood": zod.string().nullish(),
+  "mapPostalCodePartial": zod.string().nullish(),
+  "mapLatitude": zod.number().nullish(),
+  "mapLongitude": zod.number().nullish(),
+  "mapTitle": zod.string().nullish(),
+  "mapDescription": zod.string().nullish(),
+  "mapImageUrl": zod.string().nullish(),
+  "googleMapsUrl": zod.string().nullish(),
+  "mapSeoTitle": zod.string().nullish(),
+  "mapSeoDescription": zod.string().nullish()
+})
+export const ListPortfolioAdminResponse = zod.array(ListPortfolioAdminResponseItem)
+
+
+/**
  * @summary Get a portfolio project by SEO slug
  */
 export const GetPortfolioProjectParams = zod.object({
@@ -190,6 +229,7 @@ export const GetPortfolioProjectResponse = zod.object({
   "beforeImages": zod.array(zod.string()),
   "afterImages": zod.array(zod.string()),
   "collectionSlugs": zod.array(zod.string()),
+  "pageSlugs": zod.array(zod.string()).optional(),
   "isAwarded": zod.boolean(),
   "relatedProductId": zod.number().nullish(),
   "relatedProductSlug": zod.string().nullish(),
@@ -226,6 +266,7 @@ export const ListPublishedMapProjectsResponseItem = zod.object({
   "beforeImages": zod.array(zod.string()),
   "afterImages": zod.array(zod.string()),
   "collectionSlugs": zod.array(zod.string()),
+  "pageSlugs": zod.array(zod.string()).optional(),
   "isAwarded": zod.boolean(),
   "relatedProductId": zod.number().nullish(),
   "relatedProductSlug": zod.string().nullish(),
@@ -263,6 +304,7 @@ export const ListMapProjectsAdminResponseItem = zod.object({
   "beforeImages": zod.array(zod.string()),
   "afterImages": zod.array(zod.string()),
   "collectionSlugs": zod.array(zod.string()),
+  "pageSlugs": zod.array(zod.string()).optional(),
   "isAwarded": zod.boolean(),
   "relatedProductId": zod.number().nullish(),
   "relatedProductSlug": zod.string().nullish(),
@@ -357,6 +399,7 @@ export const UpdateMapProjectResponse = zod.object({
   "beforeImages": zod.array(zod.string()),
   "afterImages": zod.array(zod.string()),
   "collectionSlugs": zod.array(zod.string()),
+  "pageSlugs": zod.array(zod.string()).optional(),
   "isAwarded": zod.boolean(),
   "relatedProductId": zod.number().nullish(),
   "relatedProductSlug": zod.string().nullish(),

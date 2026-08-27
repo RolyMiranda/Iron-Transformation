@@ -21,6 +21,7 @@ export interface PortfolioProject {
   beforeImages: string[];
   afterImages: string[];
   collectionSlugs: string[];
+  pageSlugs?: string[];
   isAwarded: boolean;
   /** @nullable */
   relatedProductId?: number | null;

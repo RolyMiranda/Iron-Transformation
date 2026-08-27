@@ -194,10 +194,10 @@ export default function Home() {
       .sort((a, b) => a.sortOrder - b.sortOrder)
       .flatMap((assignment) => {
         const project = portfolioProjects?.find((candidate) => candidate.id === assignment.projectId);
-        return project?.afterImages?.[0] ? [project] : [];
+        return project?.installationStatus === "completed" && project.afterImages?.[0] ? [project] : [];
       })
     : [...(portfolioProjects ?? [])]
-      .filter((project) => project.afterImages?.[0] && project.collectionSlugs?.length)
+      .filter((project) => project.installationStatus === "completed" && project.afterImages?.[0] && project.collectionSlugs?.length)
       .sort((a, b) => {
         if (a.slug === FEATURED_PROJECT_SLUG) return -1;
         if (b.slug === FEATURED_PROJECT_SLUG) return 1;
@@ -229,6 +229,14 @@ export default function Home() {
       ];
   const activeProject = work[activeWork % work.length];
   const activeRealProject = selectedWorkProjects[activeWork % Math.max(selectedWorkProjects.length, 1)];
+  const recentWorkProjects = homeConfigured
+    ? [...selectedWorkProjects]
+      .sort((a, b) => {
+        const dateDifference = (b.completedAt ? Date.parse(b.completedAt) : 0) - (a.completedAt ? Date.parse(a.completedAt) : 0);
+        return dateDifference || b.id - a.id;
+      })
+      .slice(0, 6)
+    : [];
 
   const services = [
     { slug: "gates", number: "01", title: homeText("serviceCard:gates:title", t("home.svc_gates_title")), detail: homeText("serviceCard:gates:detail", t("studio_home.service_gate_detail")), image: (typeof homeContent["serviceCard:gates:imageUrl"] === "string" && homeContent["serviceCard:gates:imageUrl"]) || portfolioImage(FEATURED_PROJECT_SLUG, "gates", FEATURED_PORTON_IMAGE), href: "/gates" },
@@ -408,6 +416,50 @@ export default function Home() {
             <div className="relative min-h-[430px] overflow-hidden bg-[#e8e1d7] lg:min-h-[620px]"><img key={activeProject.image} src={activeProject.image} alt={managedImageAlts[activeProject.image] ?? activeProject.title} width={1400} height={1000} loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-contain transition-opacity duration-500" /><div className="absolute inset-0 bg-gradient-to-t from-[#292a26]/90 via-transparent to-transparent" /><div className="absolute bottom-7 left-6 right-6 flex items-end justify-between gap-5 sm:bottom-10 sm:left-10 sm:right-10"><div><div className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#e5a05e]">{activeProject.type}</div><div className="mt-2 text-[31px] font-semibold leading-none tracking-[-0.04em]" style={{ fontFamily: "Georgia, serif" }}>{activeProject.title}</div></div><Link href={activeProject.href} className="hidden h-12 w-12 items-center justify-center bg-[#e5a05e] text-[#292a26] transition-colors hover:bg-[#f1b477] sm:flex" aria-label={t("studio_home.work_view")}><ArrowUpRight className="h-5 w-5" /></Link></div></div>
         </div>
       </section>
+
+      {recentWorkProjects.length > 0 && (
+        <section id="recent-work" className="border-b border-[#d7d0c4] bg-[#e8e1d7]">
+          <div className="mx-auto max-w-[1480px] px-5 py-14 sm:px-8 lg:px-12 lg:py-20">
+            <div className="flex flex-col justify-between gap-6 border-b border-[#cfc6b8] pb-8 sm:flex-row sm:items-end">
+              <div>
+                <div className="flex items-center gap-3 text-[10px] font-bold uppercase tracking-[0.22em] text-[#a27250]">
+                  <span className="h-px w-8 bg-[#c87c3e]" />
+                  {isEs ? "Trabajo reciente" : "Recent work"}
+                </div>
+                <h2 className="mt-4 max-w-2xl text-[44px] font-semibold leading-[0.95] tracking-[-0.07em] text-[#292a26] sm:text-[62px]" style={{ fontFamily: "Georgia, serif" }}>
+                  {isEs ? "Últimos trabajos realizados" : "Latest work completed"}
+                </h2>
+                <p className="mt-5 max-w-xl text-sm leading-6 text-[#68645d]">
+                  {isEs ? "Una selección de instalaciones terminadas, publicadas directamente desde nuestro archivo de proyectos." : "A selection of completed installations, published directly from our project archive."}
+                </p>
+              </div>
+              <Link href="/portfolio" className="inline-flex shrink-0 items-center gap-2 text-[10px] font-bold uppercase tracking-[0.16em] text-[#c87c3e]">
+                {isEs ? "Ver todo el portafolio" : "View full portfolio"} <ArrowUpRight className="h-4 w-4" />
+              </Link>
+            </div>
+            <div className="mt-8 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+              {recentWorkProjects.map((project) => {
+                const image = project.afterImages?.[0];
+                return (
+                  <Link key={project.id} href={projectPath(project)} className="group border border-[#d0c7b9] bg-[#f2eee6]">
+                    <div className="aspect-[4/3] overflow-hidden bg-[#d7d0c4]">
+                      <img src={image} alt={managedImageAlts[image] ?? project.title} width={1200} height={900} loading="lazy" decoding="async" className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105" />
+                    </div>
+                    <div className="flex items-start justify-between gap-4 p-5">
+                      <div>
+                        <div className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#a27250]">{project.type}</div>
+                        <h3 className="mt-2 text-xl font-semibold leading-tight text-[#292a26]" style={{ fontFamily: "Georgia, serif" }}>{project.title}</h3>
+                        <div className="mt-2 flex items-center gap-1.5 text-xs text-[#68645d]"><MapPin className="h-3.5 w-3.5 text-[#c87c3e]" />{project.city || "Florida"}</div>
+                      </div>
+                      <span className="flex h-10 w-10 shrink-0 items-center justify-center border border-[#cfc6b8] text-[#c87c3e] transition-colors group-hover:border-[#c87c3e]"><ArrowUpRight className="h-4 w-4" /></span>
+                    </div>
+                  </Link>
+                );
+              })}
+            </div>
+          </div>
+        </section>
+      )}
 
       <section id="services" className="scroll-mt-20 border-b border-[#d7d0c4] bg-[#f2eee6]">
         <div className="mx-auto max-w-[1480px] px-5 py-14 sm:px-8 lg:px-12 lg:py-20">

@@ -1,5 +1,5 @@
 import { Router, type IRouter } from "express";
-import { eq, and, desc, isNotNull, inArray, type SQL } from "drizzle-orm";
+import { eq, and, desc, isNotNull, inArray, not, type SQL } from "drizzle-orm";
 import {
   db,
   portfolioTable,
@@ -7,6 +7,8 @@ import {
   portfolioProjectCollectionsTable,
   productsTable,
   systemSettingsTable,
+  sitePagesTable,
+  sitePageProjectsTable,
 } from "@workspace/db";
 import {
   ListPortfolioQueryParams,
@@ -15,6 +17,7 @@ import {
 import { z } from "zod";
 import { adminAuth } from "../middleware/adminAuth";
 import { isLegacyNumericSlug, publicProjectSlug, publicProductSlug, slugify } from "../lib/seoSlug";
+import { PAGE_CATALOG } from "./siteContent";
 
 const router: IRouter = Router();
 const NumericPortfolioIdParams = z.object({ id: z.coerce.number().int().positive() });
@@ -85,6 +88,7 @@ const PortfolioBody = z.object({
   mapSeoTitle: z.string().optional().nullable(),
   mapSeoDescription: z.string().optional().nullable(),
   collectionSlugs: z.array(z.string().min(1)).optional().default([]),
+  pageSlugs: z.array(z.string().min(1)).optional().default([]),
 });
 
 const MapUpdateBody = z.object({
@@ -114,6 +118,7 @@ const MapUpdateBody = z.object({
   mapSeoTitle: z.string().optional().nullable(),
   mapSeoDescription: z.string().optional().nullable(),
   collectionSlugs: z.array(z.string().min(1)).optional(),
+  pageSlugs: z.array(z.string().min(1)).optional(),
 });
 
 const CollectionBody = z.object({
@@ -298,6 +303,98 @@ async function replaceProjectCollections(projectId: number, collectionSlugs: str
   }
 }
 
+async function attachPageSlugs<T extends typeof portfolioTable.$inferSelect>(projects: T[]) {
+  if (!projects.length) return projects.map((project) => ({ ...project, pageSlugs: [] as string[] }));
+  const memberships = await db
+    .select({
+      projectId: sitePageProjectsTable.projectId,
+      slug: sitePagesTable.slug,
+    })
+    .from(sitePageProjectsTable)
+    .innerJoin(sitePagesTable, eq(sitePagesTable.id, sitePageProjectsTable.pageId))
+    .where(inArray(sitePageProjectsTable.projectId, projects.map((project) => project.id)));
+  const byProject = new Map<number, string[]>();
+  for (const membership of memberships) {
+    const current = byProject.get(membership.projectId) ?? [];
+    current.push(membership.slug);
+    byProject.set(membership.projectId, current);
+  }
+  return projects.map((project) => ({
+    ...project,
+    pageSlugs: [...new Set(byProject.get(project.id) ?? [])].sort(),
+  }));
+}
+
+async function replaceProjectPages(projectId: number, pageSlugs: string[]) {
+  const uniqueSlugs = [...new Set(pageSlugs)];
+  let pages = uniqueSlugs.length
+    ? await db
+      .select({ id: sitePagesTable.id, slug: sitePagesTable.slug })
+      .from(sitePagesTable)
+      .where(inArray(sitePagesTable.slug, uniqueSlugs))
+    : [];
+  const found = new Set(pages.map((page) => page.slug));
+  const missing = uniqueSlugs.filter((slug) => !found.has(slug));
+  const missingCatalogEntries = missing.map((slug) => PAGE_CATALOG.find((entry) => entry.slug === slug)).filter(Boolean);
+  if (missing.length !== missingCatalogEntries.length) {
+    const unknown = missing.filter((slug) => !PAGE_CATALOG.some((entry) => entry.slug === slug));
+    throw new Error(`Unknown public page: ${unknown.join(", ")}`);
+  }
+  if (missingCatalogEntries.length) {
+    await db
+      .insert(sitePagesTable)
+      .values(missingCatalogEntries.map((entry) => ({
+        pageType: entry!.pageType,
+        slug: entry!.slug,
+        nameEn: entry!.nameEn,
+        nameEs: entry!.nameEs,
+        canonicalPath: entry!.canonicalPath,
+        content: {},
+        isActive: true,
+      })))
+      .onConflictDoNothing({ target: sitePagesTable.slug });
+    pages = await db
+      .select({ id: sitePagesTable.id, slug: sitePagesTable.slug })
+      .from(sitePagesTable)
+      .where(inArray(sitePagesTable.slug, uniqueSlugs));
+  }
+
+  await db.transaction(async (tx) => {
+    const existing = await tx
+      .select({
+        pageId: sitePageProjectsTable.pageId,
+        sortOrder: sitePageProjectsTable.sortOrder,
+        isFeatured: sitePageProjectsTable.isFeatured,
+        isActive: sitePageProjectsTable.isActive,
+      })
+      .from(sitePageProjectsTable)
+      .where(eq(sitePageProjectsTable.projectId, projectId));
+    const existingByPage = new Map(existing.map((assignment) => [assignment.pageId, assignment]));
+    const selectedPageIds = new Set(pages.map((page) => page.id));
+
+    const deleteCondition = uniqueSlugs.length
+      ? and(
+        eq(sitePageProjectsTable.projectId, projectId),
+        not(inArray(sitePageProjectsTable.pageId, Array.from(selectedPageIds))),
+      )
+      : eq(sitePageProjectsTable.projectId, projectId);
+    await tx.delete(sitePageProjectsTable).where(deleteCondition);
+
+    if (!uniqueSlugs.length) return;
+    const maxSortOrder = existing.reduce((max, assignment) => Math.max(max, assignment.sortOrder), -1);
+    const rows = pages
+      .filter((page) => !existingByPage.has(page.id))
+      .map((page, index) => ({
+        pageId: page.id,
+        projectId,
+        sortOrder: maxSortOrder + index + 1,
+        isFeatured: false,
+        isActive: true,
+      }));
+    if (rows.length) await tx.insert(sitePageProjectsTable).values(rows);
+  });
+}
+
 async function listPublicPortfolio(req: any, res: any): Promise<void> {
   const query = ListPortfolioQueryParams.safeParse(req.query);
   if (!query.success) {
@@ -479,7 +576,15 @@ router.get("/portfolio/map", listPublicPortfolioMap);
 router.get("/portfolio/map/admin", adminAuth, async (_req, res): Promise<void> => {
   const projects = await db.select().from(portfolioTable).orderBy(portfolioTable.updatedAt);
   const projectsWithCollections = await attachCollectionSlugs(projects);
-  res.json(projectsWithCollections.map((project) => ({ ...project, slug: publicProjectSlug(project), relatedProductSlug: null })));
+  const projectsWithPages = await attachPageSlugs(projectsWithCollections);
+  res.json(projectsWithPages.map((project) => ({ ...project, slug: publicProjectSlug(project), relatedProductSlug: null })));
+});
+
+router.get("/portfolio/admin", adminAuth, async (_req, res): Promise<void> => {
+  const projects = await db.select().from(portfolioTable).orderBy(desc(portfolioTable.updatedAt), desc(portfolioTable.id));
+  const projectsWithCollections = await attachCollectionSlugs(projects);
+  const projectsWithPages = await attachPageSlugs(projectsWithCollections);
+  res.json(projectsWithPages.map((project) => ({ ...project, slug: publicProjectSlug(project), relatedProductSlug: null })));
 });
 
 router.get("/portfolio/address-suggestions", adminAuth, async (req, res): Promise<void> => {
@@ -508,6 +613,7 @@ router.patch("/portfolio/:id/map", adminAuth, async (req, res): Promise<void> =>
     res.status(400).json({ error: body.error.message });
     return;
   }
+  const { pageSlugs, ...mapData } = body.data;
 
   const [existing] = await db.select().from(portfolioTable).where(eq(portfolioTable.id, params.data.id));
   if (!existing) {
@@ -542,7 +648,7 @@ router.patch("/portfolio/:id/map", adminAuth, async (req, res): Promise<void> =>
      : null;
    const next = {
     ...existing,
-    ...body.data,
+    ...mapData,
       mapLatitude: publicAddressChanged
         ? geocoded?.latitude ?? body.data.mapLatitude ?? null
         : geocoded?.latitude ?? body.data.mapLatitude ?? existing.mapLatitude,
@@ -571,7 +677,7 @@ router.patch("/portfolio/:id/map", adminAuth, async (req, res): Promise<void> =>
 
   const [updated] = await db.update(portfolioTable)
     .set({
-      ...body.data,
+      ...mapData,
        mapLatitude: next.mapLatitude,
        mapLongitude: next.mapLongitude,
       googleMapsUrl: next.googleMapsUrl,
@@ -579,8 +685,17 @@ router.patch("/portfolio/:id/map", adminAuth, async (req, res): Promise<void> =>
     })
     .where(eq(portfolioTable.id, params.data.id))
     .returning();
+   if (pageSlugs !== undefined) {
+     try {
+       await replaceProjectPages(updated.id, pageSlugs);
+     } catch (error) {
+       res.status(400).json({ error: error instanceof Error ? error.message : "Unable to assign public pages" });
+       return;
+     }
+   }
    const [updatedWithCollections] = await attachCollectionSlugs([updated]);
-   res.json({ ...updatedWithCollections, slug: publicProjectSlug(updated), relatedProductSlug: null });
+   const [updatedWithPages] = await attachPageSlugs([updatedWithCollections]);
+   res.json({ ...updatedWithPages, slug: publicProjectSlug(updated), relatedProductSlug: null });
 });
 
 router.get("/maps/public-settings", async (_req, res): Promise<void> => {
@@ -609,7 +724,7 @@ router.post("/portfolio", adminAuth, async (req, res): Promise<void> => {
     if (!taken) break;
     uniqueSlug = `${baseSlug}-${suffix}`;
   }
-  const { collectionSlugs, ...projectData } = body.data;
+  const { collectionSlugs, pageSlugs, ...projectData } = body.data;
   const publicAddress = publicLocationLabel({
     city: projectData.city,
     mapNeighborhood: projectData.mapNeighborhood ?? null,
@@ -650,13 +765,15 @@ router.post("/portfolio", adminAuth, async (req, res): Promise<void> => {
   }).returning();
   try {
     await replaceProjectCollections(project.id, collectionSlugs);
+    await replaceProjectPages(project.id, pageSlugs);
   } catch (error) {
     await db.delete(portfolioTable).where(eq(portfolioTable.id, project.id));
     res.status(400).json({ error: error instanceof Error ? error.message : "Unable to assign portfolio collections" });
     return;
   }
   const [projectWithCollections] = await attachCollectionSlugs([project]);
-  res.status(201).json(projectWithCollections);
+  const [projectWithPages] = await attachPageSlugs([projectWithCollections]);
+  res.status(201).json(projectWithPages);
 });
 
 router.patch("/portfolio/:id", adminAuth, async (req, res): Promise<void> => {
@@ -670,7 +787,7 @@ router.patch("/portfolio/:id", adminAuth, async (req, res): Promise<void> => {
     res.status(400).json({ error: body.error.message });
     return;
   }
-  const { collectionSlugs, ...projectData } = body.data;
+  const { collectionSlugs, pageSlugs, ...projectData } = body.data;
   const [existing] = await db
     .select()
     .from(portfolioTable)
@@ -755,8 +872,17 @@ router.patch("/portfolio/:id", adminAuth, async (req, res): Promise<void> => {
       return;
     }
   }
+  if (pageSlugs !== undefined) {
+    try {
+      await replaceProjectPages(updated.id, pageSlugs);
+    } catch (error) {
+      res.status(400).json({ error: error instanceof Error ? error.message : "Unable to assign public pages" });
+      return;
+    }
+  }
   const [updatedWithCollections] = await attachCollectionSlugs([updated]);
-  res.json(updatedWithCollections);
+  const [updatedWithPages] = await attachPageSlugs([updatedWithCollections]);
+  res.json(updatedWithPages);
 });
 
 router.delete("/portfolio/:id", adminAuth, async (req, res): Promise<void> => {

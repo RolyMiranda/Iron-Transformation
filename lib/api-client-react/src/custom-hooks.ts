@@ -112,6 +112,7 @@ export interface PortfolioInput {
   googleMapsUrl?: string | null;
   mapSeoTitle?: string | null;
   mapSeoDescription?: string | null;
+  pageSlugs?: string[];
 }
 
 export interface PortfolioCollection {
