@@ -55,3 +55,4 @@
 - [Captcha local](local-captcha.md) — la protección anti-bot debe vivir en la API y no depender de proveedores externos.
 - [Compartir proyectos](social-project-sharing.md) — Facebook comparte la URL y Open Graph; Instagram requiere Web Share o respaldo de copiar caption y descargar imagen.
 - [Pruebas nativas del API](native-node-tests.md) — el runner Node con TypeScript requiere imports locales explícitos y una opción de compilador compatible.
+- [Modelos Groq](groq-model-availability.md) — los IDs Llama pueden quedar inaccesibles sin aviso; el chat debe usar un modelo vigente y cerrar siempre el stream ante errores.

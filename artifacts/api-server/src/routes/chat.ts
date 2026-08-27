@@ -115,15 +115,19 @@ router.post("/chat", async (req, res): Promise<void> => {
       const handoffSettings = await getLauraHandoffSettings();
       const question = latestUserMessage!.content.trim().replace(/\s+/g, " ");
       const language = detectMessageLanguage(question);
-      await notifyAdmin({
-        type: "chat_handoff_requested",
-        title: "Solicitud de hablar con el taller",
-        body: question.length > 180 ? `${question.slice(0, 177)}…` : question,
-        severity: "warning",
-        href: "/admin/laura",
-        metadata: { question, language, autoReplyEnabled: handoffSettings.enabled },
-        dedupeKey: `chat-handoff:${createHash("sha256").update(question).digest("hex").slice(0, 24)}:${Math.floor(Date.now() / (10 * 60 * 1000))}`,
-      });
+      try {
+        await notifyAdmin({
+          type: "chat_handoff_requested",
+          title: "Solicitud de hablar con el taller",
+          body: question.length > 180 ? `${question.slice(0, 177)}…` : question,
+          severity: "warning",
+          href: "/admin/laura",
+          metadata: { question, language, autoReplyEnabled: handoffSettings.enabled },
+          dedupeKey: `chat-handoff:${createHash("sha256").update(question).digest("hex").slice(0, 24)}:${Math.floor(Date.now() / (10 * 60 * 1000))}`,
+        });
+      } catch (notificationError) {
+        console.error("[chat] handoff notification failed", notificationError);
+      }
 
       if (handoffSettings.enabled) {
         const reply = language === "es" ? handoffSettings.replyEs : handoffSettings.replyEn;
@@ -157,22 +161,29 @@ router.post("/chat", async (req, res): Promise<void> => {
     if (latestUserMessage?.content.trim() && !handoffRequested) {
       const question = latestUserMessage.content.trim().replace(/\s+/g, " ");
       const fingerprint = createHash("sha256").update(question).digest("hex").slice(0, 24);
-      await notifyAdmin({
-        type: "chat_question",
-        title: "Nueva pregunta en el chat",
-        body: question.length > 180 ? `${question.slice(0, 177)}…` : question,
-        severity: "info",
-        metadata: { question },
-        dedupeKey: `chat-question:${fingerprint}:${Math.floor(Date.now() / (10 * 60 * 1000))}`,
-      });
+      try {
+        await notifyAdmin({
+          type: "chat_question",
+          title: "Nueva pregunta en el chat",
+          body: question.length > 180 ? `${question.slice(0, 177)}…` : question,
+          severity: "info",
+          metadata: { question },
+          dedupeKey: `chat-question:${fingerprint}:${Math.floor(Date.now() / (10 * 60 * 1000))}`,
+        });
+      } catch (notificationError) {
+        console.error("[chat] question notification failed", notificationError);
+      }
     }
 
     // Send done event, optionally with showLeadForm flag
     res.write(`data: ${JSON.stringify({ done: true, ...(hasToken ? { showLeadForm: true } : {}) })}\n\n`);
     res.end();
   } catch (err: any) {
-    res.write(`data: ${JSON.stringify({ error: err.message ?? "Chat unavailable" })}\n\n`);
-    res.end();
+    console.error("[chat] completion failed", err);
+    if (!res.writableEnded) {
+      res.write(`data: ${JSON.stringify({ error: "Chat unavailable", done: true })}\n\n`);
+      res.end();
+    }
   }
 });
 

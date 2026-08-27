@@ -79,7 +79,7 @@ export async function streamCompletion(
     const model =
       options.model ??
       (await getSetting("groq_model")) ??
-      "llama-3.3-70b-versatile";
+      "openai/gpt-oss-20b";
     const stream = await client.chat.completions.create({
       model,
       messages,
@@ -197,7 +197,7 @@ export async function callCompletion(
     if (!apiKey) throw new Error("Groq API key not configured.");
     const client = new Groq({ apiKey });
     const model =
-      options.model ?? (await getSetting("groq_model")) ?? "llama-3.1-8b-instant";
+      options.model ?? (await getSetting("groq_model")) ?? "openai/gpt-oss-20b";
     const resp = await client.chat.completions.create({
       model,
       messages,

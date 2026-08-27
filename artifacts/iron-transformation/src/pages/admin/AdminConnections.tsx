@@ -144,11 +144,11 @@ const AI_PROVIDERS = [
     description: "Ultra-rápido · Llama 3 · Gratuito con límites",
     color: "from-orange-500/10 to-amber-500/10 border-orange-500/30",
     badge: "bg-orange-500/20 text-orange-300",
-    models: ["llama-3.3-70b-versatile", "llama-3.1-70b-versatile", "llama-3.1-8b-instant", "mixtral-8x7b-32768"],
+    models: ["openai/gpt-oss-20b", "openai/gpt-oss-120b"],
     keyField: "groq_api_key",
     modelField: "groq_model",
     docsUrl: "https://console.groq.com/keys",
-    defaultModel: "llama-3.3-70b-versatile",
+    defaultModel: "openai/gpt-oss-20b",
   },
   {
     id: "openai",

@@ -93,6 +93,22 @@ export default function AISecretary() {
       const reader = resp.body.getReader();
       const decoder = new TextDecoder();
       let buffer = "";
+      let streamFinished = false;
+
+      const finishAssistantMessage = (content: string) => {
+        setMessages((prev) => {
+          const updated = [...prev];
+          const last = updated[updated.length - 1];
+          if (last?.role === "assistant" && last.streaming) {
+            updated[updated.length - 1] = {
+              ...last,
+              content: last.content || content,
+              streaming: false,
+            };
+          }
+          return updated;
+        });
+      };
 
       while (true) {
         const { done, value } = await reader.read();
@@ -104,6 +120,15 @@ export default function AISecretary() {
           if (!line.startsWith("data: ")) continue;
           try {
             const data = JSON.parse(line.slice(6));
+            if (data.error) {
+              streamFinished = true;
+              finishAssistantMessage(
+                "I'm sorry, I'm having trouble connecting right now. Please call us at " +
+                  PHONE +
+                  " and we'll be happy to help.",
+              );
+              continue;
+            }
             if (data.content) {
               setMessages((prev) => {
                 const updated = [...prev];
@@ -119,14 +144,8 @@ export default function AISecretary() {
               if (!open) setUnread((u) => u + 1);
             }
             if (data.done) {
-              setMessages((prev) => {
-                const updated = [...prev];
-                const last = updated[updated.length - 1];
-                if (last?.role === "assistant") {
-                  updated[updated.length - 1] = { ...last, streaming: false };
-                }
-                return updated;
-              });
+              streamFinished = true;
+              finishAssistantMessage("");
 
               // Auto-show the lead form if Laura signalled it (only once per session)
               if (data.showLeadForm && !leadFormTriggeredRef.current) {
@@ -138,6 +157,16 @@ export default function AISecretary() {
             }
           } catch {}
         }
+      }
+
+      // Never leave the typing indicator behind if the server closes the SSE
+      // connection without a final event.
+      if (!streamFinished) {
+        finishAssistantMessage(
+          "I'm sorry, the response was interrupted. Please call us at " +
+            PHONE +
+            " and we'll be happy to help.",
+        );
       }
     } catch (err: any) {
       if (err.name !== "AbortError") {
