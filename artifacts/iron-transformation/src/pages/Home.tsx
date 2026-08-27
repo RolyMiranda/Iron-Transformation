@@ -488,47 +488,58 @@ export default function Home() {
       )}
 
       {visibleMarketingPosts.length > 0 && (
-        <section id="marketing" className="border-b border-[#4f5149] bg-[#292a26] text-[#f2eee6]" data-testid="section-home-marketing-posts">
+        <section id="marketing" className="border-b border-[#c5bbae] bg-[#e8e1d7] text-[#292a26]" data-testid="section-home-marketing-posts">
           <div className="mx-auto max-w-[1480px] px-5 py-14 sm:px-8 lg:px-12 lg:py-20">
-            <div className="flex flex-col justify-between gap-6 border-b border-[#505149] pb-8 sm:flex-row sm:items-end">
+            <div className="flex flex-col justify-between gap-6 border-b border-[#c5bbae] pb-8 sm:flex-row sm:items-end">
               <div>
-                <div className="flex items-center gap-3 text-[10px] font-bold uppercase tracking-[0.22em] text-[#e5a05e]">
+                <div className="flex items-center gap-3 text-[10px] font-bold uppercase tracking-[0.22em] text-[#a27250]">
                   <span className="h-px w-8 bg-[#c87c3e]" />
                   {isEs ? "06 / Ideas del estudio" : "06 / Studio notes"}
                 </div>
                 <h2 className="mt-4 max-w-2xl text-[44px] font-semibold leading-[0.95] tracking-[-0.07em] sm:text-[62px]" style={{ fontFamily: "Georgia, serif" }}>
-                  {isEs ? <>Diseño que <em className="font-normal text-[#e5a05e]">dice más.</em></> : <>Design that <em className="font-normal text-[#e5a05e]">says more.</em></>}
+                  {isEs ? <>Diseño que <em className="font-normal text-[#c87c3e]">dice más.</em></> : <>Design that <em className="font-normal text-[#c87c3e]">says more.</em></>}
                 </h2>
               </div>
               <p className="max-w-xs text-[12px] leading-5 text-[#aaa69b]">
                 {isEs ? "Ideas, datos y detalles para imaginar una transformación a medida." : "Ideas, facts and details to imagine a transformation made for you."}
               </p>
             </div>
-            <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-              {visibleMarketingPosts.map((post) => {
+            <div className="mt-8 space-y-6">
+              {visibleMarketingPosts.map((post, index) => {
                 const label = marketingCopy(post, "label", isEs ? "es" : "en");
                 const title = marketingCopy(post, "title", isEs ? "es" : "en");
                 const description = marketingCopy(post, "description", isEs ? "es" : "en");
                 const cta = marketingCopy(post, "cta", isEs ? "es" : "en");
                 const content = (
-                  <>
-                    <div className="flex aspect-[4/5] items-center justify-center overflow-hidden bg-[#e8e1d7] p-2">
-                      <img src={post.imageUrl} alt={post.altText} width={1000} height={1250} loading="lazy" decoding="async" className="h-full w-full object-contain transition-transform duration-700 group-hover:scale-[1.02]" data-testid={`img-home-marketing-${post.id}`} />
-                    </div>
-                    {(label || title || description || cta) && (
-                      <div className="border border-t-0 border-[#505149] bg-[#32332e] p-5">
-                        {label && <div className="text-[9px] font-bold uppercase tracking-[0.19em] text-[#e5a05e]">{label}</div>}
-                        {title && <h3 className="mt-2 text-[24px] font-semibold leading-none tracking-[-0.04em]" style={{ fontFamily: "Georgia, serif" }}>{title}</h3>}
-                        {description && <p className="mt-3 text-[12px] leading-5 text-[#b9b5aa]">{description}</p>}
-                        {cta && <span className="mt-5 inline-flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.16em] text-[#e5a05e]">{cta} <ArrowUpRight className="h-3.5 w-3.5" /></span>}
+                  <article className="group overflow-hidden border border-[#4f5149] bg-[#292a26] text-[#f2eee6]" data-testid={`card-home-marketing-${post.id}`}>
+                    <div className="grid lg:grid-cols-[0.34fr_0.66fr]">
+                      <div className="flex min-h-[250px] flex-col justify-between p-6 sm:p-8 lg:min-h-[390px] lg:p-10">
+                        <div>
+                          <div className="flex items-center gap-3 text-[9px] font-bold uppercase tracking-[0.2em] text-[#e5a05e]">
+                            <span className="h-px w-6 bg-[#c87c3e]" />
+                            {label || (isEs ? "Publicación del estudio" : "Studio note")}
+                          </div>
+                          {title && <h3 className="mt-6 max-w-sm text-[30px] font-semibold leading-[0.95] tracking-[-0.05em] sm:text-[38px]" style={{ fontFamily: "Georgia, serif" }}>{title}</h3>}
+                          {description && <p className="mt-5 max-w-xs text-[12px] leading-5 text-[#b9b5aa]">{description}</p>}
+                          {cta && <span className="mt-6 inline-flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.16em] text-[#e5a05e]">{cta} <ArrowUpRight className="h-3.5 w-3.5" /></span>}
+                        </div>
+                        <div className="mt-10 flex items-center gap-3 text-[9px] font-bold uppercase tracking-[0.18em] text-[#8e8b82]">
+                          <span className="font-mono text-[#e5a05e]">0{index + 1}</span>
+                          <span>/ 0{visibleMarketingPosts.length}</span>
+                          <span className="h-px w-8 bg-[#5d5f56]" />
+                          {isEs ? "Inspiración visual" : "Visual inspiration"}
+                        </div>
                       </div>
-                    )}
-                  </>
+                      <div className="flex min-h-[260px] items-center justify-center overflow-hidden bg-[#e8e1d7] p-3 sm:min-h-[360px] lg:min-h-[390px] lg:p-5">
+                        <img src={post.imageUrl} alt={post.altText} width={1000} height={1250} loading="lazy" decoding="async" className="max-h-[620px] max-w-full object-contain transition-transform duration-700 group-hover:scale-[1.015]" data-testid={`img-home-marketing-${post.id}`} />
+                      </div>
+                    </div>
+                  </article>
                 );
                 return post.href ? (
-                  <a key={post.id} href={post.href} className="group block" data-testid={`card-home-marketing-${post.id}`}>{content}</a>
+                  <a key={post.id} href={post.href} className="block" data-testid={`link-home-marketing-${post.id}`}>{content}</a>
                 ) : (
-                  <div key={post.id} className="group" data-testid={`card-home-marketing-${post.id}`}>{content}</div>
+                  <div key={post.id}>{content}</div>
                 );
               })}
             </div>
