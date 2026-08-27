@@ -124,13 +124,31 @@ interface BulkApplyResult {
 }
 
 interface KeywordTarget {
+  id: number;
   keyword: string;
   language: "en" | "es";
   intent: "commercial" | "local" | "informational" | "brand";
   serviceSlug?: string;
-  city?: string;
+  city?: string | null;
   pageSlug: string;
   priority: "high" | "medium";
+  role: "primary" | "supporting";
+  source: "strategy" | "manual" | "ai" | string;
+  sourceRecommendationId?: number | null;
+  isActive: boolean;
+  pageType: "service" | "city" | "other";
+  path: string;
+  pageTitle: string;
+  normalizedKeyword: string;
+}
+
+interface KeywordConflict {
+  keyword: string;
+  pageSlugs: string[];
+  languages: string[];
+  intents: string[];
+  severity: "high" | "medium";
+  message: string;
 }
 
 interface KeywordStrategyPage {
@@ -141,6 +159,17 @@ interface KeywordStrategyPage {
   missingKeywords: string[];
   configuredKeywords: string[];
   isConfigured: boolean;
+  pageType: "service" | "city" | "other";
+  serviceSlug?: string | null;
+  city?: string | null;
+  languages: Array<{
+    language: "en" | "es";
+    count: number;
+    primaryCount: number;
+    keywords: string[];
+    needsCoverage: boolean;
+  }>;
+  conflictCount: number;
 }
 
 interface KeywordStrategyResponse {
@@ -148,6 +177,8 @@ interface KeywordStrategyResponse {
   targetCount: number;
   targets: KeywordTarget[];
   pages: KeywordStrategyPage[];
+  conflicts: KeywordConflict[];
+  proposals: SeoRecommendation[];
 }
 
 // ── helpers ───────────────────────────────────────────────────────────────
@@ -1362,16 +1393,40 @@ function ChecklistTab({ pages, settings }: { pages: SeoPage[]; settings: SeoSett
 function KeywordStrategyTab() {
   const [strategy, setStrategy] = useState<KeywordStrategyResponse | null>(null);
   const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
   const [applying, setApplying] = useState(false);
+  const [generating, setGenerating] = useState(false);
+  const [actionId, setActionId] = useState<number | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [pageTypeFilter, setPageTypeFilter] = useState<"all" | "service" | "city">("all");
+  const [languageFilter, setLanguageFilter] = useState<"all" | "en" | "es">("all");
+  const [targetSearch, setTargetSearch] = useState("");
+  const [editingId, setEditingId] = useState<number | null>(null);
+  const [editDraft, setEditDraft] = useState<Partial<KeywordTarget>>({});
+  const [newTarget, setNewTarget] = useState({
+    keyword: "",
+    language: "en" as "en" | "es",
+    intent: "commercial" as KeywordTarget["intent"],
+    priority: "medium" as KeywordTarget["priority"],
+    role: "supporting" as KeywordTarget["role"],
+    pageSlug: "",
+  });
+  const [suggestionPage, setSuggestionPage] = useState("");
+  const [suggestionLanguage, setSuggestionLanguage] = useState<"en" | "es">("en");
 
   async function loadStrategy() {
     setLoading(true);
     setError(null);
     try {
       const response = await fetch(`${BASE}/api/seo/keyword-strategy`, { credentials: "include" });
-      setStrategy(await readJsonResponse<KeywordStrategyResponse>(response, "No se pudo cargar el mapa de keywords"));
+      const next = await readJsonResponse<KeywordStrategyResponse>(response, "No se pudo cargar el mapa de keywords");
+      setStrategy(next);
+      const firstPage = next.pages.find((page) => page.pageType === "service" || page.pageType === "city")?.pageSlug
+        ?? next.pages[0]?.pageSlug
+        ?? "";
+      setNewTarget((current) => ({ ...current, pageSlug: current.pageSlug || firstPage }));
+      setSuggestionPage((current) => current || firstPage);
     } catch (e: any) {
       setError(e?.message ?? "No se pudo cargar el mapa de keywords");
     } finally {
@@ -1382,30 +1437,165 @@ function KeywordStrategyTab() {
   useEffect(() => { void loadStrategy(); }, []);
 
   async function applyStrategy() {
-    if (!window.confirm("¿Aplicar el mapa de keywords a las páginas SEO? Se conservarán las keywords existentes y se añadirá un registro al historial.")) {
-      return;
-    }
+    if (!window.confirm("¿Aplicar la selección aprobada al SEO? Se conservarán las keywords existentes y se añadirá un registro al historial.")) return;
     setApplying(true);
     setMessage(null);
     setError(null);
     try {
-      const response = await fetch(`${BASE}/api/seo/keyword-strategy/apply`, {
-        method: "POST",
-        credentials: "include",
-      });
-      const result = await readJsonResponse<{
-        pagesUpdated: number;
-        keywordsAdded: number;
-        settingsUpdated: boolean;
-      }>(response, "No se pudo aplicar el mapa de keywords");
-      setMessage(
-        `Mapa aplicado: ${result.keywordsAdded} keywords añadidas en ${result.pagesUpdated} páginas${result.settingsUpdated ? " y configuración principal actualizada" : ""}.`,
+      const response = await fetch(`${BASE}/api/seo/keyword-strategy/apply`, { method: "POST", credentials: "include" });
+      const result = await readJsonResponse<{ pagesUpdated: number; keywordsAdded: number; settingsUpdated: boolean }>(
+        response,
+        "No se pudo aplicar el mapa de keywords",
       );
+      setMessage(`Selección aplicada: ${result.keywordsAdded} keywords añadidas en ${result.pagesUpdated} páginas${result.settingsUpdated ? " y configuración principal actualizada" : ""}.`);
       await loadStrategy();
     } catch (e: any) {
       setError(e?.message ?? "No se pudo aplicar el mapa de keywords");
     } finally {
       setApplying(false);
+    }
+  }
+
+  async function createTarget() {
+    if (!newTarget.keyword.trim() || !newTarget.pageSlug) {
+      setError("Escribe una keyword y selecciona una página.");
+      return;
+    }
+    setSaving(true);
+    setError(null);
+    setMessage(null);
+    try {
+      const response = await fetch(`${BASE}/api/seo/keyword-targets`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify(newTarget),
+      });
+      await readJsonResponse(response, "No se pudo guardar la keyword");
+      setNewTarget((current) => ({ ...current, keyword: "" }));
+      setMessage("Keyword guardada. Revisa los conflictos antes de aplicarla.");
+      await loadStrategy();
+    } catch (e: any) {
+      setError(e?.message ?? "No se pudo guardar la keyword");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  function beginEdit(target: KeywordTarget) {
+    setEditingId(target.id);
+    setEditDraft({
+      keyword: target.keyword,
+      language: target.language,
+      intent: target.intent,
+      priority: target.priority,
+      role: target.role,
+      pageSlug: target.pageSlug,
+      isActive: target.isActive,
+    });
+  }
+
+  async function saveTarget(id: number) {
+    setActionId(id);
+    setError(null);
+    try {
+      const response = await fetch(`${BASE}/api/seo/keyword-targets/${id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify(editDraft),
+      });
+      await readJsonResponse(response, "No se pudo actualizar la keyword");
+      setEditingId(null);
+      setMessage("Keyword actualizada.");
+      await loadStrategy();
+    } catch (e: any) {
+      setError(e?.message ?? "No se pudo actualizar la keyword");
+    } finally {
+      setActionId(null);
+    }
+  }
+
+  async function toggleTarget(target: KeywordTarget) {
+    setActionId(target.id);
+    setError(null);
+    try {
+      const response = await fetch(`${BASE}/api/seo/keyword-targets/${target.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ isActive: !target.isActive }),
+      });
+      await readJsonResponse(response, "No se pudo cambiar el estado de la keyword");
+      setMessage(target.isActive ? "Keyword desactivada; se conservará en el historial." : "Keyword activada.");
+      await loadStrategy();
+    } catch (e: any) {
+      setError(e?.message ?? "No se pudo cambiar el estado de la keyword");
+    } finally {
+      setActionId(null);
+    }
+  }
+
+  async function generateSuggestions() {
+    if (!suggestionPage) {
+      setError("Selecciona una página para generar sugerencias.");
+      return;
+    }
+    setGenerating(true);
+    setError(null);
+    setMessage(null);
+    try {
+      const response = await fetch(`${BASE}/api/seo/keyword-targets/suggestions`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ pageSlug: suggestionPage, language: suggestionLanguage, count: 8 }),
+      });
+      const result = await readJsonResponse<{ suggestions: SeoRecommendation[] }>(response, "No se pudieron generar sugerencias");
+      setMessage(`${result.suggestions.length} sugerencias guardadas para revisión. La IA no consultó rankings ni volumen.`);
+      await loadStrategy();
+    } catch (e: any) {
+      setError(e?.message ?? "No se pudieron generar sugerencias");
+    } finally {
+      setGenerating(false);
+    }
+  }
+
+  async function updateProposal(id: number, status: "approved" | "rejected") {
+    setActionId(id);
+    setError(null);
+    try {
+      const response = await fetch(`${BASE}/api/seo/agent/recommendations/${id}/status`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ status }),
+      });
+      await readJsonResponse(response, "No se pudo actualizar la propuesta");
+      setMessage(status === "approved" ? "Propuesta aprobada. Ahora puedes guardarla como objetivo." : "Propuesta rechazada.");
+      await loadStrategy();
+    } catch (e: any) {
+      setError(e?.message ?? "No se pudo actualizar la propuesta");
+    } finally {
+      setActionId(null);
+    }
+  }
+
+  async function saveProposal(id: number) {
+    setActionId(id);
+    setError(null);
+    try {
+      const response = await fetch(`${BASE}/api/seo/keyword-targets/proposals/${id}/save`, {
+        method: "POST",
+        credentials: "include",
+      });
+      await readJsonResponse(response, "No se pudo guardar la propuesta");
+      setMessage("Propuesta guardada como keyword activa. Puedes aplicar el mapa al SEO cuando termines de revisar.");
+      await loadStrategy();
+    } catch (e: any) {
+      setError(e?.message ?? "No se pudo guardar la propuesta");
+    } finally {
+      setActionId(null);
     }
   }
 
@@ -1426,79 +1616,305 @@ function KeywordStrategyTab() {
   }
 
   const pages = strategy?.pages ?? [];
-  const missingCount = pages.reduce((total, page) => total + page.missingKeywords.length, 0);
-  const highPriorityCount = strategy?.targets.filter((target) => target.priority === "high").length ?? 0;
+  const targets = strategy?.targets ?? [];
+  const proposals = strategy?.proposals ?? [];
+  const visiblePages = pages.filter((page) => pageTypeFilter === "all" || page.pageType === pageTypeFilter);
+  const visibleTargets = targets.filter((target) =>
+    (pageTypeFilter === "all" || target.pageType === pageTypeFilter)
+    && (languageFilter === "all" || target.language === languageFilter)
+    && (!targetSearch.trim() || `${target.keyword} ${target.pageTitle} ${target.pageSlug}`.toLowerCase().includes(targetSearch.trim().toLowerCase())),
+  );
+  const missingCount = visiblePages.reduce((total, page) =>
+    total + page.languages.filter((item) => (languageFilter === "all" || item.language === languageFilter) && item.needsCoverage).length, 0);
+  const highPriorityCount = targets.filter((target) => target.priority === "high").length;
+  const pendingProposals = proposals.filter((proposal) => proposal.status === "pending").length;
+  const pageOptions = pages.filter((page) => page.pageType === "service" || page.pageType === "city" || page.pageSlug === "home");
 
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h2 className="text-xl font-bold text-foreground">Mapa de palabras clave</h2>
-          <p className="text-sm text-muted-foreground mt-1 max-w-2xl">
-            Cada intención comercial apunta a una página canónica. Esto guía títulos, H1, contenido y enlaces internos sin depender de meta keywords ni crear páginas duplicadas.
+          <h2 className="text-xl font-bold text-foreground">Keywords administrables</h2>
+          <p className="text-sm text-muted-foreground mt-1 max-w-3xl">
+            Objetivos editoriales separados por página e idioma. Generar, aprobar, guardar y aplicar son pasos distintos; las keywords no representan posiciones ni volumen de Google.
           </p>
         </div>
-        <button
-          onClick={() => void applyStrategy()}
-          disabled={applying}
-          className="inline-flex items-center gap-2 px-4 py-2 rounded bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 disabled:opacity-50"
-        >
-          {applying ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Target className="w-4 h-4" />}
-          {applying ? "Aplicando…" : "Aplicar mapa al SEO"}
-        </button>
+        <div className="flex flex-wrap gap-2">
+          <button onClick={() => void loadStrategy()} className="inline-flex items-center gap-2 px-3 py-2 rounded border border-border bg-secondary text-foreground text-sm hover:bg-secondary/80">
+            <RefreshCw className="w-4 h-4" /> Actualizar
+          </button>
+          <button
+            onClick={() => void applyStrategy()}
+            disabled={applying}
+            className="inline-flex items-center gap-2 px-4 py-2 rounded bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 disabled:opacity-50"
+          >
+            {applying ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Target className="w-4 h-4" />}
+            {applying ? "Aplicando…" : "Aplicar al SEO"}
+          </button>
+        </div>
       </div>
 
       {message && <div className="border border-emerald-300 bg-emerald-50 text-emerald-900 dark:border-emerald-500/30 dark:bg-emerald-500/5 dark:text-emerald-200 rounded-lg px-4 py-3 text-sm">{message}</div>}
       {error && <div className="border border-red-300 bg-red-50 text-red-800 dark:border-red-500/30 dark:bg-red-500/5 dark:text-red-200 rounded-lg px-4 py-3 text-sm">{error}</div>}
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-        <div className="bg-card border border-border rounded-lg p-4">
-          <div className="text-2xl font-bold text-foreground">{strategy?.targetCount ?? 0}</div>
-          <div className="text-xs text-muted-foreground uppercase tracking-wider mt-1">Palabras clave planificadas</div>
+      <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
+        {[
+          [String(strategy?.targetCount ?? 0), "Objetivos activos"],
+          [String(highPriorityCount), "Prioridad alta"],
+          [String(strategy?.conflicts.length ?? 0), "Conflictos"],
+          [String(pendingProposals), "Propuestas por revisar"],
+        ].map(([value, label]) => (
+          <div key={label} className="bg-card border border-border rounded-lg p-4">
+            <div className="text-2xl font-bold text-foreground">{value}</div>
+            <div className="text-xs text-muted-foreground uppercase tracking-wider mt-1">{label}</div>
+          </div>
+        ))}
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div className="bg-card border border-border rounded-lg p-5 space-y-4">
+          <div>
+            <h3 className="font-semibold text-foreground">Añadir keyword manualmente</h3>
+            <p className="text-xs text-muted-foreground mt-1">La fila queda activa y aparece en el análisis de conflictos antes de aplicarla.</p>
+          </div>
+          <input
+            value={newTarget.keyword}
+            onChange={(event) => setNewTarget((current) => ({ ...current, keyword: event.target.value }))}
+            placeholder="custom iron gates Clearwater"
+            className="w-full bg-secondary border border-border rounded px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+          />
+          <div className="grid grid-cols-2 gap-2">
+            <select value={newTarget.pageSlug} onChange={(event) => setNewTarget((current) => ({ ...current, pageSlug: event.target.value }))} className="bg-secondary border border-border rounded px-3 py-2 text-sm text-foreground">
+              <option value="">Página objetivo</option>
+              {pageOptions.map((page) => <option key={page.pageSlug} value={page.pageSlug}>{page.pageTitle} · {page.path}</option>)}
+            </select>
+            <select value={newTarget.language} onChange={(event) => setNewTarget((current) => ({ ...current, language: event.target.value as "en" | "es" }))} className="bg-secondary border border-border rounded px-3 py-2 text-sm text-foreground">
+              <option value="en">English</option>
+              <option value="es">Español</option>
+            </select>
+            <select value={newTarget.intent} onChange={(event) => setNewTarget((current) => ({ ...current, intent: event.target.value as KeywordTarget["intent"] }))} className="bg-secondary border border-border rounded px-3 py-2 text-sm text-foreground">
+              <option value="commercial">Comercial</option>
+              <option value="local">Local</option>
+              <option value="informational">Informacional</option>
+              <option value="brand">Marca</option>
+            </select>
+            <select value={newTarget.priority} onChange={(event) => setNewTarget((current) => ({ ...current, priority: event.target.value as KeywordTarget["priority"] }))} className="bg-secondary border border-border rounded px-3 py-2 text-sm text-foreground">
+              <option value="high">Alta</option>
+              <option value="medium">Media</option>
+            </select>
+          </div>
+          <div className="flex items-center justify-between gap-3">
+            <label className="flex items-center gap-2 text-xs text-muted-foreground">
+              <input type="checkbox" checked={newTarget.role === "primary"} onChange={(event) => setNewTarget((current) => ({ ...current, role: event.target.checked ? "primary" : "supporting" }))} className="accent-primary" />
+              Keyword principal
+            </label>
+            <button onClick={() => void createTarget()} disabled={saving} className="inline-flex items-center gap-2 px-3 py-2 rounded bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 disabled:opacity-50">
+              <Save className="w-4 h-4" /> {saving ? "Guardando…" : "Guardar keyword"}
+            </button>
+          </div>
         </div>
-        <div className="bg-card border border-border rounded-lg p-4">
-          <div className="text-2xl font-bold text-foreground">{highPriorityCount}</div>
-          <div className="text-xs text-muted-foreground uppercase tracking-wider mt-1">Prioridad alta</div>
-        </div>
-        <div className="bg-card border border-border rounded-lg p-4">
-          <div className={`text-2xl font-bold ${missingCount ? "text-amber-700 dark:text-amber-300" : "text-emerald-700 dark:text-emerald-400"}`}>{missingCount}</div>
-          <div className="text-xs text-muted-foreground uppercase tracking-wider mt-1">Aún no asignadas a páginas</div>
+
+        <div className="bg-card border border-border rounded-lg p-5 space-y-4">
+          <div>
+            <h3 className="font-semibold text-foreground">Sugerencias con IA</h3>
+            <p className="text-xs text-muted-foreground mt-1">Usa el título, H1, descripción y área de la página. No consulta rankings ni inventa métricas.</p>
+          </div>
+          <div className="grid grid-cols-2 gap-2">
+            <select value={suggestionPage} onChange={(event) => setSuggestionPage(event.target.value)} className="bg-secondary border border-border rounded px-3 py-2 text-sm text-foreground">
+              <option value="">Página objetivo</option>
+              {pageOptions.map((page) => <option key={page.pageSlug} value={page.pageSlug}>{page.pageTitle}</option>)}
+            </select>
+            <select value={suggestionLanguage} onChange={(event) => setSuggestionLanguage(event.target.value as "en" | "es")} className="bg-secondary border border-border rounded px-3 py-2 text-sm text-foreground">
+              <option value="en">English</option>
+              <option value="es">Español</option>
+            </select>
+          </div>
+          <button onClick={() => void generateSuggestions()} disabled={generating} className="inline-flex items-center gap-2 px-3 py-2 rounded border border-primary/40 bg-primary/10 text-primary text-sm font-semibold hover:bg-primary/20 disabled:opacity-50">
+            {generating ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4" />}
+            {generating ? "Generando…" : "Generar 8 sugerencias"}
+          </button>
+          <p className="text-xs text-muted-foreground">Después debes aprobar y guardar cada propuesta. Una propuesta aprobada todavía no cambia la página pública.</p>
         </div>
       </div>
 
-      <div className="border border-blue-300 bg-blue-50 rounded-lg p-4 text-sm text-blue-900 dark:border-blue-500/30 dark:bg-blue-500/5 dark:text-blue-100">
-        Las posiciones de Google todavía no se muestran porque la fuente de rankings no está conectada. Este mapa queda listo para combinarse con Search Console y el seguimiento local sin inventar posiciones.
+      <div className="flex flex-wrap items-center gap-2">
+        <select value={pageTypeFilter} onChange={(event) => setPageTypeFilter(event.target.value as "all" | "service" | "city")} className="bg-secondary border border-border rounded px-3 py-2 text-sm text-foreground">
+          <option value="all">Servicios y ciudades</option>
+          <option value="service">Solo servicios</option>
+          <option value="city">Solo ciudades</option>
+        </select>
+        <select value={languageFilter} onChange={(event) => setLanguageFilter(event.target.value as "all" | "en" | "es")} className="bg-secondary border border-border rounded px-3 py-2 text-sm text-foreground">
+          <option value="all">Todos los idiomas</option>
+          <option value="en">English</option>
+          <option value="es">Español</option>
+        </select>
+        <input value={targetSearch} onChange={(event) => setTargetSearch(event.target.value)} placeholder="Buscar keyword o página…" className="min-w-[220px] flex-1 bg-secondary border border-border rounded px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-1 focus:ring-primary" />
+        <span className="text-xs text-muted-foreground">{visibleTargets.length} objetivos visibles · {missingCount} brechas de cobertura</span>
       </div>
+
+      {(strategy?.conflicts.length ?? 0) > 0 && (
+        <div className="bg-amber-500/5 border border-amber-500/30 rounded-lg p-5 space-y-3">
+          <div className="flex items-start gap-3">
+            <AlertCircle className="w-5 h-5 text-amber-300 mt-0.5 shrink-0" />
+            <div>
+              <h3 className="font-semibold text-foreground">Conflictos de canibalización</h3>
+              <p className="text-xs text-muted-foreground mt-1">Revisa que una misma búsqueda no compita entre una landing general y una landing local.</p>
+            </div>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+            {strategy?.conflicts.slice(0, 12).map((conflict) => (
+              <div key={`${conflict.keyword}-${conflict.pageSlugs.join("|")}`} className="rounded border border-amber-500/20 bg-card p-3">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-sm font-semibold text-foreground">{conflict.keyword}</span>
+                  <span className="text-[10px] uppercase text-amber-300">{conflict.severity === "high" ? "Intención distinta" : "Compartida"}</span>
+                </div>
+                <p className="mt-1 text-xs text-muted-foreground">{conflict.message}</p>
+                <p className="mt-2 text-[11px] text-primary">{conflict.pageSlugs.map((slug) => `/${slug}`).join(" · ")}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       <div className="bg-card border border-border rounded-lg overflow-hidden">
         <div className="px-4 py-3 border-b border-border">
-          <h3 className="font-semibold text-foreground">Cobertura por página canónica</h3>
-          <p className="text-xs text-muted-foreground mt-1">El botón aplica solo el campo interno de keywords y deja registro en el historial SEO.</p>
+          <h3 className="font-semibold text-foreground">Cobertura por página e idioma</h3>
+          <p className="text-xs text-muted-foreground mt-1">Una brecha indica menos de tres objetivos en un idioma para servicios y ciudades; no es una medición de ranking.</p>
         </div>
         <div className="divide-y divide-border">
-          {pages.map((page) => (
+          {visiblePages.map((page) => (
             <div key={page.pageSlug} className="p-4">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
                   <div className="font-semibold text-foreground">{page.pageTitle}</div>
-                  <div className="text-xs text-primary mt-1">{page.path}</div>
+                  <div className="text-xs text-primary mt-1">{page.path} · {page.pageType === "city" ? "Ciudad" : page.pageType === "service" ? "Servicio" : "Página"}</div>
                 </div>
-                <span className={`text-xs font-semibold ${page.missingKeywords.length ? "text-amber-700 dark:text-amber-300" : "text-emerald-700 dark:text-emerald-400"}`}>
-                  {page.missingKeywords.length ? `${page.missingKeywords.length} pendientes` : "Mapa cubierto"}
+                <span className={`text-xs font-semibold ${page.missingKeywords.length || page.conflictCount ? "text-amber-700 dark:text-amber-300" : "text-emerald-700 dark:text-emerald-400"}`}>
+                  {page.missingKeywords.length ? `${page.missingKeywords.length} sin aplicar` : page.conflictCount ? `${page.conflictCount} en conflicto` : "Cobertura lista"}
                 </span>
               </div>
-              <div className="flex flex-wrap gap-2 mt-3">
-                {page.plannedKeywords.map((keyword) => (
-                  <span
-                    key={keyword}
-                    className={`text-xs px-2 py-1 rounded border ${page.missingKeywords.includes(keyword) ? "border-amber-300 bg-amber-50 text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/5 dark:text-amber-200" : "border-emerald-300 bg-emerald-50 text-emerald-900 dark:border-emerald-500/20 dark:bg-emerald-500/5 dark:text-emerald-200"}`}
-                  >
-                    {keyword}
-                  </span>
+              <div className="mt-3 grid grid-cols-1 md:grid-cols-2 gap-2">
+                {page.languages.map((item) => (
+                  <div key={item.language} className={`rounded border p-3 ${item.needsCoverage ? "border-amber-500/30 bg-amber-500/5" : "border-border bg-secondary/20"}`}>
+                    <div className="flex justify-between text-xs">
+                      <span className="font-semibold text-foreground">{item.language === "es" ? "Español" : "English"}</span>
+                      <span className={item.needsCoverage ? "text-amber-300" : "text-emerald-400"}>{item.count} objetivos · {item.primaryCount} principal</span>
+                    </div>
+                    <div className="mt-2 flex flex-wrap gap-1.5">
+                      {item.keywords.slice(0, 8).map((keyword) => <span key={keyword} className="text-[11px] rounded bg-secondary px-2 py-1 text-muted-foreground">{keyword}</span>)}
+                      {item.keywords.length > 8 && <span className="text-[11px] px-2 py-1 text-muted-foreground">+{item.keywords.length - 8}</span>}
+                    </div>
+                  </div>
                 ))}
               </div>
             </div>
           ))}
+        </div>
+      </div>
+
+      <div className="bg-card border border-border rounded-lg overflow-hidden">
+        <div className="px-4 py-3 border-b border-border">
+          <h3 className="font-semibold text-foreground">Objetivos editables</h3>
+          <p className="text-xs text-muted-foreground mt-1">Los objetivos de estrategia inicial se materializan para poder editarlos; desactivar conserva el registro y evita aplicarlo.</p>
+        </div>
+        <div className="divide-y divide-border">
+          {visibleTargets.map((target) => {
+            const editing = editingId === target.id;
+            return (
+              <div key={target.id} className={`p-4 ${target.isActive ? "" : "opacity-60"}`}>
+                {editing ? (
+                  <div className="grid grid-cols-1 md:grid-cols-6 gap-2 items-end">
+                    <input value={String(editDraft.keyword ?? "")} onChange={(event) => setEditDraft((draft) => ({ ...draft, keyword: event.target.value }))} className="md:col-span-2 bg-secondary border border-primary rounded px-2 py-2 text-sm text-foreground" />
+                    <select value={String(editDraft.pageSlug ?? "")} onChange={(event) => setEditDraft((draft) => ({ ...draft, pageSlug: event.target.value }))} className="bg-secondary border border-primary rounded px-2 py-2 text-sm text-foreground">
+                      {pageOptions.map((page) => <option key={page.pageSlug} value={page.pageSlug}>{page.pageTitle}</option>)}
+                    </select>
+                    <select value={String(editDraft.language ?? "en")} onChange={(event) => setEditDraft((draft) => ({ ...draft, language: event.target.value as "en" | "es" }))} className="bg-secondary border border-primary rounded px-2 py-2 text-sm text-foreground">
+                      <option value="en">EN</option><option value="es">ES</option>
+                    </select>
+                    <select value={String(editDraft.intent ?? "commercial")} onChange={(event) => setEditDraft((draft) => ({ ...draft, intent: event.target.value as KeywordTarget["intent"] }))} className="bg-secondary border border-primary rounded px-2 py-2 text-sm text-foreground">
+                      <option value="commercial">Comercial</option><option value="local">Local</option><option value="informational">Info</option><option value="brand">Marca</option>
+                    </select>
+                    <select value={String(editDraft.priority ?? "medium")} onChange={(event) => setEditDraft((draft) => ({ ...draft, priority: event.target.value as KeywordTarget["priority"] }))} className="bg-secondary border border-primary rounded px-2 py-2 text-sm text-foreground">
+                      <option value="high">Alta</option><option value="medium">Media</option>
+                    </select>
+                    <select value={String(editDraft.role ?? "supporting")} onChange={(event) => setEditDraft((draft) => ({ ...draft, role: event.target.value as KeywordTarget["role"] }))} className="bg-secondary border border-primary rounded px-2 py-2 text-sm text-foreground">
+                      <option value="primary">Principal</option><option value="supporting">Apoyo</option>
+                    </select>
+                    <div className="flex gap-2">
+                      <button onClick={() => void saveTarget(target.id)} disabled={actionId !== null} className="flex-1 rounded bg-primary px-2 py-2 text-xs font-semibold text-primary-foreground disabled:opacity-50">{actionId === target.id ? "…" : "Guardar"}</button>
+                      <button onClick={() => setEditingId(null)} className="rounded border border-border px-2 py-2 text-xs text-muted-foreground">Cancelar</button>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="flex flex-wrap items-center gap-3">
+                    <div className="min-w-[220px] flex-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="font-medium text-foreground">{target.keyword}</span>
+                        <span className={`text-[10px] rounded px-1.5 py-0.5 ${target.role === "primary" ? "bg-primary/10 text-primary" : "bg-secondary text-muted-foreground"}`}>{target.role === "primary" ? "principal" : "apoyo"}</span>
+                        <span className="text-[10px] uppercase text-muted-foreground">{target.language}</span>
+                      </div>
+                      <div className="mt-1 text-[11px] text-muted-foreground">{target.pageTitle} · {target.intent} · prioridad {target.priority} · {target.source === "strategy" ? "mapa inicial" : target.source}</div>
+                    </div>
+                    <button onClick={() => beginEdit(target)} className="inline-flex items-center gap-1 rounded border border-border px-2.5 py-1.5 text-xs text-muted-foreground hover:text-foreground"><Save className="w-3 h-3" /> Editar</button>
+                    <button onClick={() => void toggleTarget(target)} disabled={actionId !== null} className="inline-flex items-center gap-1 rounded border border-border px-2.5 py-1.5 text-xs text-muted-foreground hover:text-foreground disabled:opacity-50">{target.isActive ? "Desactivar" : "Activar"}</button>
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      <div className="bg-card border border-border rounded-lg overflow-hidden">
+        <div className="px-4 py-3 border-b border-border">
+          <h3 className="font-semibold text-foreground">Propuestas pendientes de revisión</h3>
+          <p className="text-xs text-muted-foreground mt-1">Aprobar registra la decisión; guardar la convierte en objetivo. Ninguna de estas acciones publica o cambia metadata por sí sola.</p>
+        </div>
+        <div className="divide-y divide-border">
+          {proposals.length === 0 && <div className="p-6 text-sm text-muted-foreground">Todavía no hay propuestas. Selecciona una página y genera sugerencias con IA.</div>}
+          {proposals.slice(0, 24).map((proposal) => {
+            const evidence = proposal.evidence ?? {};
+            const duplicate = evidence.duplicate === true || evidence.conflict === true;
+            return (
+              <div key={proposal.id} className="p-4">
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-medium text-foreground">{proposal.proposedValue}</span>
+                      <span className="text-[10px] uppercase text-muted-foreground">{String(evidence.language ?? "en")}</span>
+                      <span className={`text-[10px] uppercase ${duplicate ? "text-amber-300" : "text-emerald-400"}`}>{duplicate ? "Revisar conflicto" : "Sin conflicto detectado"}</span>
+                    </div>
+                    <p className="mt-1 text-xs text-primary">/{proposal.pageSlug}</p>
+                  </div>
+                  <span className={`text-xs ${proposal.status === "pending" ? "text-amber-300" : proposal.status === "approved" ? "text-emerald-400" : proposal.status === "applied" ? "text-primary" : "text-red-300"}`}>
+                    {proposal.status === "pending" ? "Pendiente" : proposal.status === "approved" ? "Aprobada" : proposal.status === "applied" ? "Guardada" : "Rechazada"}
+                  </span>
+                </div>
+                <p className="mt-2 text-sm text-muted-foreground">{proposal.rationale}</p>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  {proposal.status === "pending" && (
+                    <>
+                      <button onClick={() => void updateProposal(proposal.id, "approved")} disabled={actionId !== null} className="inline-flex items-center gap-1.5 rounded bg-green-500/10 px-3 py-1.5 text-xs text-green-300 hover:bg-green-500/20 disabled:opacity-50"><ThumbsUp className="w-3.5 h-3.5" /> Aprobar</button>
+                      <button onClick={() => void updateProposal(proposal.id, "rejected")} disabled={actionId !== null} className="inline-flex items-center gap-1.5 rounded bg-red-500/10 px-3 py-1.5 text-xs text-red-300 hover:bg-red-500/20 disabled:opacity-50"><ThumbsDown className="w-3.5 h-3.5" /> Rechazar</button>
+                    </>
+                  )}
+                  {proposal.status === "approved" && (
+                    <button onClick={() => void saveProposal(proposal.id)} disabled={actionId !== null} className="inline-flex items-center gap-1.5 rounded bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground hover:bg-primary/90 disabled:opacity-50"><Save className="w-3.5 h-3.5" /> Guardar como objetivo</button>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      <div className="rounded-lg border border-blue-500/30 bg-blue-500/5 p-4 text-sm">
+        <div className="flex items-start gap-3">
+          <AlertCircle className="w-4 h-4 text-blue-300 mt-0.5 shrink-0" />
+          <div>
+            <p className="font-semibold text-blue-200">Fuente de rankings SERP no conectada</p>
+            <p className="text-xs text-blue-200/70 mt-1">El mapa es una herramienta editorial. Las posiciones reales se mantienen separadas y no se inventan hasta conectar una fuente autorizada.</p>
+          </div>
         </div>
       </div>
     </div>

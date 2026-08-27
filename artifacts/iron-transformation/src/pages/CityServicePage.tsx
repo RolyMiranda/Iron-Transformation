@@ -367,6 +367,7 @@ function CityServicePage() {
     title: (isSpanish ? savedPage?.page?.seoTitleEs : savedPage?.page?.seoTitleEn) || `Custom Ironwork in ${city.name}, FL — ${city.headline}`,
     description: (isSpanish ? savedPage?.page?.seoDescriptionEs : savedPage?.page?.seoDescriptionEn) || `${city.intro} ${city.context}`,
     seoSlug: `services/${citySlug}`,
+    language,
   });
 
   const callLabel = isSpanish ? "Llamar por cotización gratis" : "Call for a free estimate";

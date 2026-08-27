@@ -12,7 +12,9 @@ import {
   seoAgentRunsTable,
   seoRecommendationsTable,
   seoChangeLogTable,
+  seoKeywordTargetsTable,
   type SeoSettings,
+  type SeoKeywordTarget,
 } from "@workspace/db";
 import { adminAuth } from "../middleware/adminAuth";
 import { streamCompletion, callCompletion } from "../lib/aiProvider";
@@ -500,12 +502,19 @@ function normalizeSharedImage(value: string): string {
   return value.replace(/^https?:\/\/[^/]+/i, "").replace(/^\/+/, "/");
 }
 
-async function getPublicSeoMetadata(rawSlug: string, sharedImage?: string) {
+async function getPublicSeoMetadata(rawSlug: string, sharedImage?: string, language?: KeywordLanguage) {
   const [{ entries, bySlug }, [settings]] = await Promise.all([
     buildSeoCatalog(),
     db.select().from(seoSettingsTable),
   ]);
   const metadata = buildPublicSeoMetadata(rawSlug, entries, bySlug, settings);
+  const targetKeywords = await effectiveKeywordTargets(rawSlug);
+  const localizedTargets = language
+    ? targetKeywords.filter((target) => target.language === language)
+    : targetKeywords;
+  if (localizedTargets.length > 0) {
+    metadata.keywords = mergeKeywordLists(metadata.keywords, localizedTargets.map((target) => target.keyword).join(", "));
+  }
   if (!sharedImage || !rawSlug.startsWith("portfolio/")) return metadata;
 
   const projectSlug = rawSlug.slice("portfolio/".length);
@@ -528,12 +537,16 @@ async function getPublicSeoMetadata(rawSlug: string, sharedImage?: string) {
 router.get("/seo/page-metadata", async (req, res): Promise<void> => {
   const rawSlug = typeof req.query.slug === "string" ? req.query.slug.trim() : "";
   const sharedImage = typeof req.query["share-image"] === "string" ? req.query["share-image"].trim() : undefined;
+  const rawLanguage = typeof req.query.language === "string" ? req.query.language.trim().toLowerCase() : "";
+  const language = KEYWORD_LANGUAGES.includes(rawLanguage as KeywordLanguage)
+    ? rawLanguage as KeywordLanguage
+    : undefined;
   if (!rawSlug) {
     res.status(400).json({ error: "slug is required" });
     return;
   }
   try {
-    res.json(await getPublicSeoMetadata(rawSlug, sharedImage));
+    res.json(await getPublicSeoMetadata(rawSlug, sharedImage, language));
   } catch {
     res.status(404).json({ error: "SEO page not found" });
   }
@@ -962,6 +975,175 @@ function keywordList(value: unknown): string[] {
     .filter(Boolean);
 }
 
+type KeywordLanguage = "en" | "es";
+type KeywordIntent = "commercial" | "local" | "informational" | "brand";
+type KeywordPriority = "high" | "medium";
+type KeywordRole = "primary" | "supporting";
+
+const KEYWORD_LANGUAGES = ["en", "es"] as const;
+const KEYWORD_INTENTS = ["commercial", "local", "informational", "brand"] as const;
+const KEYWORD_PRIORITIES = ["high", "medium"] as const;
+const KEYWORD_ROLES = ["primary", "supporting"] as const;
+
+function normalizeKeyword(value: string): string {
+  return value
+    .toLowerCase()
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim()
+    .replace(/\s+/g, " ");
+}
+
+function keywordPageType(pageSlug: string): "service" | "city" | "other" {
+  if (pageSlug.startsWith("services/")) return "city";
+  if (["gates", "fencing", "railings", "stairs", "iron-doors"].includes(pageSlug)) return "service";
+  return "other";
+}
+
+function keywordTargetKey(pageSlug: string, language: string, keyword: string): string {
+  return `${pageSlug}|${language}|${normalizeKeyword(keyword)}`;
+}
+
+function targetFromStatic(target: (typeof KEYWORD_TARGETS)[number]): SeoKeywordTarget {
+  return {
+    id: 0,
+    keyword: target.keyword,
+    language: target.language,
+    intent: target.intent,
+    serviceSlug: target.serviceSlug ?? null,
+    city: target.city ?? null,
+    pageSlug: target.pageSlug,
+    priority: target.priority,
+    role: target.priority === "high" ? "primary" : "supporting",
+    source: "strategy",
+    sourceRecommendationId: null,
+    isActive: true,
+    createdAt: new Date(0),
+    updatedAt: new Date(0),
+  };
+}
+
+async function syncDefaultKeywordTargets(): Promise<SeoKeywordTarget[]> {
+  const existing = await db.select().from(seoKeywordTargetsTable);
+  const known = new Set(existing.map((target) => keywordTargetKey(target.pageSlug, target.language, target.keyword)));
+  for (const target of KEYWORD_TARGETS) {
+    const key = keywordTargetKey(target.pageSlug, target.language, target.keyword);
+    if (known.has(key)) continue;
+    await db.insert(seoKeywordTargetsTable).values({
+      keyword: target.keyword,
+      language: target.language,
+      intent: target.intent,
+      serviceSlug: target.serviceSlug ?? null,
+      city: target.city ?? null,
+      pageSlug: target.pageSlug,
+      priority: target.priority,
+      role: target.priority === "high" ? "primary" : "supporting",
+      source: "strategy",
+      isActive: true,
+    });
+    known.add(key);
+  }
+  return db.select().from(seoKeywordTargetsTable);
+}
+
+async function effectiveKeywordTargets(pageSlug: string): Promise<SeoKeywordTarget[]> {
+  const saved = await db.select().from(seoKeywordTargetsTable).where(eq(seoKeywordTargetsTable.pageSlug, pageSlug));
+  if (saved.length > 0) return saved.filter((target) => target.isActive);
+  return KEYWORD_TARGETS.filter((target) => target.pageSlug === pageSlug).map(targetFromStatic);
+}
+
+function keywordTargetResponse(target: SeoKeywordTarget, catalog: Awaited<ReturnType<typeof buildSeoCatalog>>) {
+  const entry = catalog.entries.find((item) => item.slug === target.pageSlug);
+  return {
+    ...target,
+    pageType: keywordPageType(target.pageSlug),
+    path: entry?.path ?? `/${target.pageSlug}`,
+    pageTitle: entry?.pageTitle ?? target.pageSlug,
+    normalizedKeyword: normalizeKeyword(target.keyword),
+  };
+}
+
+function buildKeywordConflictMap(targets: SeoKeywordTarget[]) {
+  const grouped = new Map<string, SeoKeywordTarget[]>();
+  for (const target of targets) {
+    const key = normalizeKeyword(target.keyword);
+    const list = grouped.get(key) ?? [];
+    list.push(target);
+    grouped.set(key, list);
+  }
+  return [...grouped.entries()]
+    .map(([keyword, rows]) => {
+      const pageSlugs = [...new Set(rows.map((row) => row.pageSlug))];
+      if (pageSlugs.length < 2) return null;
+      const languages = [...new Set(rows.map((row) => row.language))];
+      const intents = [...new Set(rows.map((row) => row.intent))];
+      return {
+        keyword,
+        pageSlugs,
+        languages,
+        intents,
+        severity: intents.length > 1 ? "high" : "medium",
+        message: intents.length > 1
+          ? "La misma búsqueda está asignada a páginas con intenciones distintas."
+          : "La misma búsqueda está asignada a más de una página canónica.",
+      };
+    })
+    .filter((conflict): conflict is NonNullable<typeof conflict> => Boolean(conflict));
+}
+
+async function buildKeywordAnalysis() {
+  const [allTargets, catalog] = await Promise.all([
+    syncDefaultKeywordTargets(),
+    buildSeoCatalog(),
+  ]);
+  const activeTargets = allTargets.filter((target) => target.isActive);
+  const conflicts = buildKeywordConflictMap(activeTargets);
+  const conflictKeywords = new Set(conflicts.map((conflict) => conflict.keyword));
+  const pageSlugs = [...new Set([
+    ...KEYWORD_TARGETS.map((target) => target.pageSlug),
+    ...allTargets.map((target) => target.pageSlug),
+  ])];
+  const pages = pageSlugs.map((pageSlug) => {
+    const entry = catalog.entries.find((item) => item.slug === pageSlug);
+    const saved = catalog.bySlug.get(pageSlug);
+    const pageTargets = activeTargets.filter((target) => target.pageSlug === pageSlug);
+    const configured = new Set(keywordList(saved?.keywords).map((keyword) => normalizeKeyword(keyword)));
+    const plannedKeywords = pageTargets.map((target) => target.keyword);
+    const languages = KEYWORD_LANGUAGES.map((language) => {
+      const languageTargets = pageTargets.filter((target) => target.language === language);
+      return {
+        language,
+        count: languageTargets.length,
+        primaryCount: languageTargets.filter((target) => target.role === "primary").length,
+        keywords: languageTargets.map((target) => target.keyword),
+        needsCoverage: languageTargets.length < (keywordPageType(pageSlug) === "other" ? 1 : 3),
+      };
+    });
+    return {
+      pageSlug,
+      path: entry?.path ?? `/${pageSlug}`,
+      pageTitle: entry?.pageTitle ?? pageSlug,
+      pageType: keywordPageType(pageSlug),
+      serviceSlug: pageTargets.find((target) => target.serviceSlug)?.serviceSlug ?? null,
+      city: pageTargets.find((target) => target.city)?.city ?? null,
+      plannedKeywords,
+      missingKeywords: plannedKeywords.filter((keyword) => !configured.has(normalizeKeyword(keyword))),
+      configuredKeywords: [...configured],
+      isConfigured: Boolean(saved),
+      languages,
+      conflictCount: pageTargets.filter((target) => conflictKeywords.has(normalizeKeyword(target.keyword))).length,
+    };
+  });
+  return {
+    rankingSource: "not-connected",
+    targetCount: activeTargets.length,
+    targets: activeTargets.map((target) => keywordTargetResponse(target, catalog)),
+    pages,
+    conflicts,
+  };
+}
+
 function mergeKeywordLists(...values: unknown[]): string {
   const merged: string[] = [];
   const seen = new Set<string>();
@@ -1195,45 +1377,338 @@ router.patch("/seo/agent/settings", adminAuth, async (req, res): Promise<void> =
 });
 
 router.get("/seo/keyword-strategy", adminAuth, async (_req, res): Promise<void> => {
+  const analysis = await buildKeywordAnalysis();
+  const proposals = await db.select()
+    .from(seoRecommendationsTable)
+    .where(eq(seoRecommendationsTable.kind, "keyword_suggestion"))
+    .orderBy(desc(seoRecommendationsTable.createdAt))
+    .limit(100);
+  res.json({ ...analysis, proposals });
+});
+
+router.post("/seo/keyword-targets", adminAuth, async (req, res): Promise<void> => {
+  const parsed = z.object({
+    keyword: z.string().trim().min(2).max(100),
+    language: z.enum(KEYWORD_LANGUAGES),
+    intent: z.enum(KEYWORD_INTENTS),
+    priority: z.enum(KEYWORD_PRIORITIES),
+    role: z.enum(KEYWORD_ROLES),
+    pageSlug: z.string().trim().min(1).max(180),
+    serviceSlug: z.string().trim().max(80).nullable().optional(),
+    city: z.string().trim().max(120).nullable().optional(),
+  }).safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: "La keyword no es válida.", details: parsed.error.flatten() });
+    return;
+  }
   const catalog = await buildSeoCatalog();
-  const pageSlugs = [...new Set(KEYWORD_TARGETS.map((target) => target.pageSlug))];
-  const pages = pageSlugs.map((pageSlug) => {
-    const entry = catalog.entries.find((item) => item.slug === pageSlug);
-    const saved = catalog.bySlug.get(pageSlug);
-    const configured = new Set(
-      (saved?.keywords ?? "")
-        .split(",")
-        .map((value) => value.trim().toLowerCase())
-        .filter(Boolean),
+  const entry = catalog.entries.find((item) => item.slug === parsed.data.pageSlug);
+  if (!entry) {
+    res.status(400).json({ error: "La página objetivo no existe en el catálogo SEO." });
+    return;
+  }
+  const existing = await db.select().from(seoKeywordTargetsTable)
+    .where(and(
+      eq(seoKeywordTargetsTable.pageSlug, parsed.data.pageSlug),
+      eq(seoKeywordTargetsTable.language, parsed.data.language),
+    ));
+  const duplicate = existing.find((target) => normalizeKeyword(target.keyword) === normalizeKeyword(parsed.data.keyword));
+  if (duplicate) {
+    res.status(409).json({ error: duplicate.isActive ? "Esa keyword ya está asignada a esta página e idioma." : "Esa keyword está desactivada; edítala para volver a activarla." });
+    return;
+  }
+  const [created] = await db.insert(seoKeywordTargetsTable).values({
+    ...parsed.data,
+    serviceSlug: parsed.data.serviceSlug ?? (keywordPageType(parsed.data.pageSlug) === "service" ? parsed.data.pageSlug : null),
+    city: parsed.data.city ?? (keywordPageType(parsed.data.pageSlug) === "city" ? parsed.data.pageSlug.replace(/^services\//, "") : null),
+    source: "manual",
+  }).returning();
+  res.status(201).json(keywordTargetResponse(created, catalog));
+});
+
+router.patch("/seo/keyword-targets/:id", adminAuth, async (req, res): Promise<void> => {
+  const id = Number(req.params.id);
+  const parsed = z.object({
+    keyword: z.string().trim().min(2).max(100).optional(),
+    language: z.enum(KEYWORD_LANGUAGES).optional(),
+    intent: z.enum(KEYWORD_INTENTS).optional(),
+    priority: z.enum(KEYWORD_PRIORITIES).optional(),
+    role: z.enum(KEYWORD_ROLES).optional(),
+    pageSlug: z.string().trim().min(1).max(180).optional(),
+    serviceSlug: z.string().trim().max(80).nullable().optional(),
+    city: z.string().trim().max(120).nullable().optional(),
+    isActive: z.boolean().optional(),
+  }).safeParse(req.body);
+  if (!Number.isInteger(id) || !parsed.success) {
+    res.status(400).json({ error: "La actualización de keyword no es válida.", details: parsed.success ? undefined : parsed.error.flatten() });
+    return;
+  }
+  const [current] = await db.select().from(seoKeywordTargetsTable).where(eq(seoKeywordTargetsTable.id, id));
+  if (!current) {
+    res.status(404).json({ error: "Keyword no encontrada." });
+    return;
+  }
+  const next = { ...current, ...parsed.data };
+  const catalog = await buildSeoCatalog();
+  if (!catalog.entries.some((entry) => entry.slug === next.pageSlug)) {
+    res.status(400).json({ error: "La página objetivo no existe en el catálogo SEO." });
+    return;
+  }
+  const siblingTargets = await db.select().from(seoKeywordTargetsTable)
+    .where(and(
+      eq(seoKeywordTargetsTable.pageSlug, next.pageSlug),
+      eq(seoKeywordTargetsTable.language, next.language),
+    ));
+  const duplicate = siblingTargets.find((target) =>
+    target.id !== id
+    && target.isActive
+    && next.isActive
+    && normalizeKeyword(target.keyword) === normalizeKeyword(next.keyword),
+  );
+  if (duplicate) {
+    res.status(409).json({ error: "Esa keyword ya está asignada a otra fila de esta página e idioma." });
+    return;
+  }
+  const [updated] = await db.update(seoKeywordTargetsTable)
+    .set({
+      keyword: next.keyword,
+      language: next.language,
+      intent: next.intent,
+      priority: next.priority,
+      role: next.role,
+      pageSlug: next.pageSlug,
+      serviceSlug: next.serviceSlug ?? (keywordPageType(next.pageSlug) === "service" ? next.pageSlug : null),
+      city: next.city ?? (keywordPageType(next.pageSlug) === "city" ? next.pageSlug.replace(/^services\//, "") : null),
+      isActive: next.isActive,
+    })
+    .where(eq(seoKeywordTargetsTable.id, id))
+    .returning();
+  res.json(keywordTargetResponse(updated, catalog));
+});
+
+router.delete("/seo/keyword-targets/:id", adminAuth, async (req, res): Promise<void> => {
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id)) {
+    res.status(400).json({ error: "ID de keyword no válido." });
+    return;
+  }
+  const [updated] = await db.update(seoKeywordTargetsTable)
+    .set({ isActive: false })
+    .where(eq(seoKeywordTargetsTable.id, id))
+    .returning();
+  if (!updated) {
+    res.status(404).json({ error: "Keyword no encontrada." });
+    return;
+  }
+  res.json({ ...updated, isActive: false });
+});
+
+function parseKeywordSuggestionPayload(value: string): unknown {
+  const candidates = [
+    value.trim(),
+    value.match(/```(?:json)?\s*([\s\S]*?)```/i)?.[1]?.trim() ?? "",
+    value.match(/\{[\s\S]*\}/)?.[0] ?? "",
+    value.match(/\[[\s\S]*\]/)?.[0] ?? "",
+  ].filter(Boolean);
+  for (const candidate of candidates) {
+    try {
+      return JSON.parse(candidate);
+    } catch {
+      // Try the next bounded JSON candidate.
+    }
+  }
+  return null;
+}
+
+router.post("/seo/keyword-targets/suggestions", adminAuth, async (req, res): Promise<void> => {
+  const parsed = z.object({
+    pageSlug: z.string().trim().min(1).max(180),
+    language: z.enum(KEYWORD_LANGUAGES),
+    count: z.number().int().min(3).max(12).optional(),
+  }).safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: "La solicitud de sugerencias no es válida.", details: parsed.error.flatten() });
+    return;
+  }
+  const [catalog, allTargets, [settings]] = await Promise.all([
+    buildSeoCatalog(),
+    syncDefaultKeywordTargets(),
+    db.select().from(seoSettingsTable),
+  ]);
+  const entry = catalog.entries.find((item) => item.slug === parsed.data.pageSlug);
+  if (!entry) {
+    res.status(400).json({ error: "La página objetivo no existe en el catálogo SEO." });
+    return;
+  }
+  const activeTargets = allTargets.filter((target) => target.isActive);
+  const current = activeTargets
+    .filter((target) => target.pageSlug === parsed.data.pageSlug && target.language === parsed.data.language)
+    .map((target) => target.keyword);
+  const siblingContext = activeTargets
+    .filter((target) => target.language === parsed.data.language && target.pageSlug !== parsed.data.pageSlug)
+    .slice(0, 80)
+    .map((target) => `${target.pageSlug}: ${target.keyword}`);
+  const prompt = [
+    "Generate editorial keyword suggestions for a custom ironwork website.",
+    "Return JSON only in this shape: {\"suggestions\":[{\"keyword\":\"...\",\"intent\":\"commercial|local|informational|brand\",\"priority\":\"high|medium\",\"role\":\"primary|supporting\",\"rationale\":\"...\"}]}",
+    `Suggest ${parsed.data.count ?? 8} distinct queries in ${parsed.data.language === "es" ? "Spanish" : "English"}.`,
+    "Use only the page context below. Do not claim rankings, search volume, traffic, certifications, awards, or services not stated.",
+    `Page: ${entry.pageTitle}; path: ${entry.path}; H1: ${entry.h1 ?? ""}; description: ${entry.defaultMetaDescription ?? ""}.`,
+    `Business: ${settings?.siteName ?? DEFAULT_BUSINESS_PROFILE.siteName}; service area: ${settings?.serviceArea ?? DEFAULT_BUSINESS_PROFILE.serviceArea}.`,
+    `Already assigned on this page: ${current.join(", ") || "none"}.`,
+    `Avoid duplicating these queries from other canonical pages: ${siblingContext.join(" | ") || "none"}.`,
+  ].join("\n");
+  let raw: string | null = null;
+  try {
+    raw = await callCompletion([{ role: "user", content: prompt }], { max_tokens: 1200 });
+  } catch (error: any) {
+    res.status(502).json({ error: error?.message || "No se pudieron generar sugerencias con IA." });
+    return;
+  }
+  const rawPayload = parseKeywordSuggestionPayload(raw ?? "");
+  const suggestionsValue = Array.isArray(rawPayload)
+    ? rawPayload
+    : (rawPayload && typeof rawPayload === "object" && "suggestions" in rawPayload)
+      ? (rawPayload as { suggestions?: unknown }).suggestions
+      : null;
+  const suggestionSchema = z.object({
+    keyword: z.string().trim().min(2).max(100),
+    intent: z.enum(KEYWORD_INTENTS).default("commercial"),
+    priority: z.enum(KEYWORD_PRIORITIES).default("medium"),
+    role: z.enum(KEYWORD_ROLES).default("supporting"),
+    rationale: z.string().trim().min(1).max(500).default("Sugerencia editorial basada en el contexto de la página."),
+  });
+  const suggestions = z.array(suggestionSchema).max(12).safeParse(suggestionsValue);
+  if (!suggestions.success) {
+    res.status(502).json({ error: "La IA devolvió un formato de sugerencias no válido." });
+    return;
+  }
+  const existingKeys = new Set(activeTargets.map((target) => keywordTargetKey(target.pageSlug, target.language, target.keyword)));
+  const created = [];
+  for (const suggestion of suggestions.data) {
+    const key = keywordTargetKey(parsed.data.pageSlug, parsed.data.language, suggestion.keyword);
+    const conflictTargets = activeTargets.filter((target) =>
+      normalizeKeyword(target.keyword) === normalizeKeyword(suggestion.keyword),
     );
-    const planned = keywordStringsForPage(pageSlug);
-    return {
-      pageSlug,
-      path: entry?.path ?? `/${pageSlug}`,
-      pageTitle: entry?.pageTitle ?? pageSlug,
-      plannedKeywords: planned,
-      missingKeywords: planned.filter((keyword) => !configured.has(keyword.toLowerCase())),
-      configuredKeywords: [...configured],
-      isConfigured: Boolean(saved),
-    };
+    const duplicate = existingKeys.has(key);
+    const conflict = conflictTargets.some((target) => target.pageSlug !== parsed.data.pageSlug);
+    const flags = [
+      duplicate ? "Ya existe en esta página e idioma." : "",
+      conflict ? `También está asignada a: ${[...new Set(conflictTargets.map((target) => target.pageSlug))].join(", ")}.` : "",
+    ].filter(Boolean);
+    const [recommendation] = await db.insert(seoRecommendationsTable).values({
+      status: "pending",
+      riskLevel: duplicate || conflict ? "medium" : "low",
+      kind: "keyword_suggestion",
+      pageSlug: parsed.data.pageSlug,
+      field: "keywords",
+      title: `Keyword sugerida para ${entry.pageTitle}`,
+      rationale: `${suggestion.rationale}${flags.length ? ` ${flags.join(" ")}` : ""}`,
+      currentValue: current.join(", ") || null,
+      proposedValue: suggestion.keyword,
+      evidence: {
+        language: parsed.data.language,
+        pageType: keywordPageType(parsed.data.pageSlug),
+        intent: suggestion.intent,
+        priority: suggestion.priority,
+        role: suggestion.role,
+        duplicate,
+        conflict,
+        conflictPageSlugs: [...new Set(conflictTargets.map((target) => target.pageSlug))],
+        source: "ai-page-context",
+        note: "Sugerencia editorial; no contiene datos de rankings ni volumen.",
+      },
+    }).returning();
+    if (recommendation) created.push(recommendation);
+  }
+  res.status(201).json({ suggestions: created });
+});
+
+async function saveKeywordRecommendation(id: number) {
+  const [recommendation] = await db.select().from(seoRecommendationsTable)
+    .where(eq(seoRecommendationsTable.id, id));
+  if (!recommendation || recommendation.kind !== "keyword_suggestion") {
+    throw new Error("La propuesta de keyword no existe.");
+  }
+  if (recommendation.status === "rejected") {
+    throw new Error("La propuesta fue rechazada.");
+  }
+  const evidence = recommendation.evidence ?? {};
+  const language = KEYWORD_LANGUAGES.includes(evidence.language as KeywordLanguage)
+    ? evidence.language as KeywordLanguage
+    : null;
+  const keyword = cleanText(recommendation.proposedValue);
+  if (!language || !recommendation.pageSlug || !keyword) {
+    throw new Error("La propuesta no contiene página, idioma o keyword verificables.");
+  }
+  const [duplicate] = (await db.select().from(seoKeywordTargetsTable)
+    .where(and(
+      eq(seoKeywordTargetsTable.pageSlug, recommendation.pageSlug),
+      eq(seoKeywordTargetsTable.language, language),
+    ))).filter((target) => target.isActive && normalizeKeyword(target.keyword) === normalizeKeyword(keyword));
+  if (duplicate) {
+    throw new Error("La keyword ya está guardada en esta página e idioma.");
+  }
+  const catalog = await buildSeoCatalog();
+  const entry = catalog.entries.find((item) => item.slug === recommendation.pageSlug);
+  if (!entry) throw new Error("La página SEO ya no existe.");
+  return db.transaction(async (tx) => {
+    const [target] = await tx.insert(seoKeywordTargetsTable).values({
+      keyword,
+      language,
+      intent: KEYWORD_INTENTS.includes(evidence.intent as KeywordIntent) ? evidence.intent as KeywordIntent : "commercial",
+      priority: KEYWORD_PRIORITIES.includes(evidence.priority as KeywordPriority) ? evidence.priority as KeywordPriority : "medium",
+      role: KEYWORD_ROLES.includes(evidence.role as KeywordRole) ? evidence.role as KeywordRole : "supporting",
+      pageSlug: recommendation.pageSlug!,
+      serviceSlug: typeof evidence.serviceSlug === "string" ? evidence.serviceSlug : null,
+      city: typeof evidence.city === "string" ? evidence.city : null,
+      source: "ai",
+      sourceRecommendationId: id,
+      isActive: true,
+    }).returning();
+    await tx.insert(seoChangeLogTable).values({
+      recommendationId: id,
+      pageSlug: recommendation.pageSlug!,
+      field: "keywordTarget",
+      oldValue: null,
+      newValue: keyword,
+      action: "keyword_target_saved",
+    });
+    const [updatedRecommendation] = await tx.update(seoRecommendationsTable)
+      .set({ status: "applied", reviewedAt: new Date(), appliedAt: new Date() })
+      .where(eq(seoRecommendationsTable.id, id))
+      .returning();
+    return { target, recommendation: updatedRecommendation, entry };
   });
-  res.json({
-    rankingSource: "not-connected",
-    targetCount: KEYWORD_TARGETS.length,
-    targets: KEYWORD_TARGETS,
-    pages,
-  });
+}
+
+router.post("/seo/keyword-targets/proposals/:id/save", adminAuth, async (req, res): Promise<void> => {
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id)) {
+    res.status(400).json({ error: "ID de propuesta no válido." });
+    return;
+  }
+  try {
+    res.json(await saveKeywordRecommendation(id));
+  } catch (error: any) {
+    res.status(400).json({ error: error?.message || "No se pudo guardar la propuesta." });
+  }
 });
 
 router.post("/seo/keyword-strategy/apply", adminAuth, async (_req, res): Promise<void> => {
   const catalog = await buildSeoCatalog();
-  const [settings] = await db.select().from(seoSettingsTable);
+  const [settings, allTargets] = await Promise.all([
+    db.select().from(seoSettingsTable).then(([row]) => row),
+    syncDefaultKeywordTargets(),
+  ]);
+  const activeTargets = allTargets.filter((target) => target.isActive);
+  const pageSlugs = [...new Set(activeTargets.map((target) => target.pageSlug))];
   let pagesUpdated = 0;
   let keywordsAdded = 0;
   let settingsUpdated = false;
 
   await db.transaction(async (tx) => {
-    for (const pageSlug of [...new Set(KEYWORD_TARGETS.map((target) => target.pageSlug))]) {
+    for (const pageSlug of pageSlugs) {
       const entry = catalog.entries.find((item) => item.slug === pageSlug);
       if (!entry) continue;
 
@@ -1243,7 +1718,10 @@ router.post("/seo/keyword-strategy/apply", adminAuth, async (_req, res): Promise
         .map((value) => value.trim())
         .filter(Boolean);
       const seen = new Set(existingKeywords.map((value) => value.toLowerCase()));
-      const additions = keywordStringsForPage(pageSlug).filter((keyword) => !seen.has(keyword.toLowerCase()));
+      const additions = activeTargets
+        .filter((target) => target.pageSlug === pageSlug)
+        .map((target) => target.keyword)
+        .filter((keyword) => !seen.has(keyword.toLowerCase()));
       const mergedKeywords = [...existingKeywords, ...additions].join(", ");
 
       if (!mergedKeywords || mergedKeywords === (existing?.keywords ?? "").trim()) continue;
@@ -1276,9 +1754,9 @@ router.post("/seo/keyword-strategy/apply", adminAuth, async (_req, res): Promise
       .map((value) => value.trim())
       .filter(Boolean);
     const seenPrimary = new Set(currentPrimary.map((value) => value.toLowerCase()));
-    const primaryAdditions = DEFAULT_PRIMARY_KEYWORDS
-      .split(",")
-      .map((value) => value.trim())
+    const primaryAdditions = activeTargets
+      .filter((target) => target.role === "primary" || target.priority === "high")
+      .map((target) => target.keyword)
       .filter((value) => value && !seenPrimary.has(value.toLowerCase()));
     const mergedPrimary = [...currentPrimary, ...primaryAdditions].join(", ");
     if (settings && mergedPrimary !== (settings.primaryKeywords ?? "").trim()) {
@@ -1288,7 +1766,10 @@ router.post("/seo/keyword-strategy/apply", adminAuth, async (_req, res): Promise
       settingsUpdated = true;
     } else if (!settings) {
       await tx.insert(seoSettingsTable).values({
-        primaryKeywords: DEFAULT_PRIMARY_KEYWORDS,
+        primaryKeywords: activeTargets
+          .filter((target) => target.role === "primary" || target.priority === "high")
+          .map((target) => target.keyword)
+          .join(", ") || DEFAULT_PRIMARY_KEYWORDS,
       });
       settingsUpdated = true;
     }
@@ -1298,7 +1779,7 @@ router.post("/seo/keyword-strategy/apply", adminAuth, async (_req, res): Promise
     pagesUpdated,
     keywordsAdded,
     settingsUpdated,
-    targetCount: KEYWORD_TARGETS.length,
+    targetCount: activeTargets.length,
   });
 });
 
@@ -1528,6 +2009,9 @@ ${agentSettings.aiRules || "Usa solo hechos comprobables del negocio y no invent
 async function applySeoRecommendation(id: number) {
   const [recommendation] = await db.select().from(seoRecommendationsTable).where(eq(seoRecommendationsTable.id, id));
   if (!recommendation) throw new Error("La recomendación no existe.");
+  if (recommendation.kind === "keyword_suggestion") {
+    return (await saveKeywordRecommendation(id)).recommendation;
+  }
   if (!recommendation.pageSlug || !recommendation.field || !AGENT_EDITABLE_FIELDS.includes(recommendation.field as AgentEditableField)) {
     throw new Error("Esta recomendación requiere una revisión manual.");
   }
@@ -1599,6 +2083,21 @@ async function verifySeoRecommendation(recommendation: typeof seoRecommendations
     };
   }
   const publicMetadata = await getPublicSeoMetadata(recommendation.pageSlug);
+  if (recommendation.kind === "keyword_suggestion") {
+    const proposed = normalizeKeyword(cleanText(recommendation.proposedValue));
+    const actual = keywordList(publicMetadata.keywords);
+    const verified = Boolean(proposed && actual.some((keyword) => normalizeKeyword(keyword) === proposed));
+    return {
+      verified,
+      pageSlug: recommendation.pageSlug,
+      field: recommendation.field,
+      expected: recommendation.proposedValue?.trim() || null,
+      actual: publicMetadata.keywords || null,
+      reason: verified
+        ? "La keyword propuesta está presente en la metadata pública."
+        : "La keyword propuesta todavía no aparece en la metadata pública.",
+    };
+  }
   const expected = recommendation.field === "schemaMarkup"
     ? normalizeSchemaMarkup(recommendation.proposedValue)
     : recommendation.proposedValue;

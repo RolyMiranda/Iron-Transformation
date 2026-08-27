@@ -7,6 +7,7 @@ export * from "./customers";
 export * from "./reviews";
 export * from "./seo";
 export * from "./seoAgent";
+export * from "./seoKeywords";
 export * from "./social";
 export * from "./analytics";
 export * from "./hero";

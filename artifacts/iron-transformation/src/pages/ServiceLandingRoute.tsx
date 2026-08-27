@@ -302,11 +302,11 @@ function ServiceLandingRoute() {
   const routeSlug = SERVICE_SLUG_BY_PATH[normalizedLocation] ?? slug.replace(/\/+$/, "");
   const baseConfig = SERVICE_CONFIGS[routeSlug] ?? SERVICE_CONFIGS.gates;
   const spanish = i18n.language?.startsWith("es");
+  const language = spanish ? "es" : "en";
   const { data: savedPage } = useGetSiteContentPage(baseConfig.slug);
   const savedContent = (savedPage?.page?.content ?? {}) as Record<string, unknown>;
   const isConfigured = Boolean(savedPage?.configured && savedPage.page);
   const config: ServiceLandingConfig = useMemo(() => {
-    const language = spanish ? "es" : "en";
     const localizedBase = spanish ? { ...baseConfig, ...SPANISH_COPY[baseConfig.slug] } : baseConfig;
     const savedFeatures = siteTextList(savedContent, "serviceFeatures", language);
     const savedProcess = siteTextList(savedContent, "process", language);
@@ -414,6 +414,7 @@ function ServiceLandingRoute() {
     title: config.seoTitle,
     description: config.seoDescription,
     seoSlug: config.slug,
+    language,
   });
 
   const submitLead = async (lead: ServiceQuoteLead) => {

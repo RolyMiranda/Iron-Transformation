@@ -8,13 +8,15 @@ interface SEOOptions {
   noindex?: boolean;
   /** Optional explicit catalog slug. Defaults to the current browser route. */
   seoSlug?: string;
+  /** Keyword language used by localized service and city pages. */
+  language?: "en" | "es";
 }
 
 /**
  * Sets page-specific <title> and <meta name="description"> on mount.
  * Restores the default on unmount so navigating back to home is clean.
  */
-export function useSEO({ title, description, canonical, image, noindex = false, seoSlug }: SEOOptions) {
+export function useSEO({ title, description, canonical, image, noindex = false, seoSlug, language }: SEOOptions) {
   const publicSiteUrl = "https://irontransformation.com";
   const absoluteAssetUrl = (value: string) => {
     if (/^(?:https?:|data:)/i.test(value)) return value;
@@ -133,6 +135,7 @@ export function useSEO({ title, description, canonical, image, noindex = false, 
     const sharedImage = new URLSearchParams(window.location.search).get("share-image");
     const metadataUrl = new URL(`${import.meta.env.BASE_URL.replace(/\/$/, "")}/api/seo/page-metadata`, window.location.origin);
     metadataUrl.searchParams.set("slug", inferredSlug);
+    if (language) metadataUrl.searchParams.set("language", language);
     if (sharedImage) metadataUrl.searchParams.set("share-image", sharedImage);
     fetch(metadataUrl.toString())
       .then((response) => (response.ok ? response.json() : null))
@@ -218,5 +221,5 @@ export function useSEO({ title, description, canonical, image, noindex = false, 
       if (metaDesc) metaDesc.content = defaultDesc;
       if (metaRobots && noindex) metaRobots.content = "index, follow";
     };
-  }, [title, description, canonical, noindex, seoSlug]);
+  }, [title, description, canonical, noindex, seoSlug, language]);
 }
