@@ -389,11 +389,11 @@ export default function ServiceLandingPage({
     >
       {/* ── HERO ─────────────────────────────────────────────────────────── */}
       <section
-        className="relative flex min-h-[90vh] flex-col overflow-hidden md:flex-row"
+        className="relative grid min-h-[90vh] grid-cols-1 overflow-hidden md:grid-cols-[0.86fr_1.14fr]"
         data-testid="section-service-hero"
       >
         {/* Left: typography */}
-        <div className="z-10 flex w-full flex-col justify-center px-8 py-20 md:w-[45%] md:px-12 lg:w-[40%] lg:px-20">
+        <div className="z-10 flex w-full flex-col justify-center border-b px-8 py-16 md:border-b-0 md:border-r md:px-12 lg:px-20 lg:py-20">
           <div
             className="mb-12 text-[10px] font-bold uppercase tracking-[0.2em]"
             style={{ color: "#68645d" }}
@@ -493,15 +493,14 @@ export default function ServiceLandingPage({
           </div>
         </div>
 
-        {/* Right: 3-image project mosaic */}
+        {/* Right: one real installation */}
         <div
-          className="relative flex h-[70vh] w-full flex-col gap-1 md:h-[90vh] md:w-[55%] lg:w-[62%]"
+          className="relative h-[62vh] min-h-[460px] w-full md:h-[90vh] lg:min-h-[700px]"
           data-testid="media-service-hero"
         >
-          {/* Top: featured project — large */}
           <Link
             href={heroProject?.href ?? config.portfolioHref ?? "/portfolio"}
-            className="group relative min-h-0 flex-[3] overflow-hidden"
+            className="group relative block h-full overflow-hidden"
             style={{ background: "#e8e1d7" }}
             data-testid="link-service-featured-project"
           >
@@ -510,7 +509,7 @@ export default function ServiceLandingPage({
                 <img
                   src={heroProject.imageUrl}
                   alt={heroProject.alt ?? heroProject.title}
-                  className="h-full w-full bg-[#e8e1d7] object-contain transition-transform duration-700 group-hover:scale-[1.02]"
+                  className="h-full w-full bg-[#e8e1d7] object-cover transition-transform duration-700 group-hover:scale-[1.025]"
                   width={1122}
                   height={1402}
                   loading="eager"
@@ -556,50 +555,21 @@ export default function ServiceLandingPage({
             )}
           </Link>
 
-          {/* Bottom row: 2 smaller projects */}
-          {galleryProjects.length > 0 && (
-            <div className="flex min-h-0 flex-[1.4] gap-1">
-              {galleryProjects.slice(0, 2).map((p) => (
-                <div
-                  key={p.id}
-                  className="group relative flex-1 overflow-hidden"
-                  style={{ background: "#e8e1d7" }}
-                >
-                  <img
-                    src={p.imageUrl}
-                    alt={p.alt ?? p.title}
-                    className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.06]"
-                    data-testid={`img-service-hero-thumb-${p.id}`}
-                  />
-                  <div
-                    className="absolute bottom-0 left-0 right-0 flex items-end px-4 pb-3 pt-10 opacity-0 transition-opacity duration-300 group-hover:opacity-100"
-                    style={{ background: "linear-gradient(to top, rgba(41,42,38,0.80) 0%, transparent 100%)" }}
-                  >
-                    <span className="text-[9px] font-bold uppercase tracking-[0.2em] text-white">{p.title}</span>
-                  </div>
-                </div>
-              ))}
-              {/* Rust accent tile when fewer than 2 gallery projects */}
-              {galleryProjects.length < 2 && (
-                <div
-                  className="flex flex-1 flex-col items-center justify-center gap-3"
-                  style={{ background: "#c87c3e" }}
-                >
-                  <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-white/80">
-                    {config.eyebrow}
-                  </span>
-                  <span
-                    className="text-center text-2xl italic text-white"
-                    style={{ fontFamily: "Georgia, 'Times New Roman', serif" }}
-                  >
-                    {config.titleAccent ?? "Florida"}
-                  </span>
-                </div>
-              )}
-            </div>
-          )}
         </div>
       </section>
+
+      <div className="grid grid-cols-1 border-b border-[#d7d0c4] sm:grid-cols-2 lg:grid-cols-4" data-testid="section-service-hero-benefits">
+        {config.serviceFeatures.slice(0, 4).map((feature, index) => {
+          const Icon = feature.icon ?? ICONS[index % ICONS.length];
+          return (
+            <div key={feature.title} className="border-r border-[#d7d0c4] px-6 py-6 last:border-r-0 lg:px-8" data-testid={`hero-benefit-${index}`}>
+              <Icon className="h-4 w-4 text-[#c87c3e]" />
+              <div className="mt-4 text-[10px] font-bold uppercase tracking-[0.16em] text-[#292a26]">{feature.title}</div>
+              <p className="mt-2 max-w-xs text-xs leading-5 text-[#68645d]">{feature.description}</p>
+            </div>
+          );
+        })}
+      </div>
 
       {/* Proof stats bar */}
       <div
