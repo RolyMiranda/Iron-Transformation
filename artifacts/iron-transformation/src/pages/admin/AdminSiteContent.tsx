@@ -8,10 +8,12 @@ import {
   EyeOff,
   Image as ImageIcon,
   Loader2,
+  Plus,
   Save,
   Search,
   Star,
   Trash2,
+  X,
 } from "lucide-react";
 import {
   useGetSiteContentPageAdmin,
@@ -315,19 +317,41 @@ function ProjectsEditor({
   setAssignments: (assignments: Assignment[]) => void;
 }) {
   const { data: portfolio = [], isLoading } = useListPortfolio();
+  const [pickerOpen, setPickerOpen] = useState(false);
   const [search, setSearch] = useState("");
-  const filtered = useMemo(() => {
+  const selectedIds = useMemo(() => new Set(assignments.map((assignment) => assignment.projectId)), [assignments]);
+  const availableProjects = useMemo(() => {
     const term = search.trim().toLowerCase();
-    return portfolio.filter((project) => !term || [project.title, project.city, project.type].join(" ").toLowerCase().includes(term));
-  }, [portfolio, search]);
-  const selected = (projectId: number) => assignments.find((assignment) => assignment.projectId === projectId);
-  const toggle = (projectId: number) => {
-    const current = selected(projectId);
-    if (current) {
-      setAssignments(assignments.filter((assignment) => assignment.projectId !== projectId));
-    } else {
-      setAssignments([...assignments, { projectId, sortOrder: assignments.length, isFeatured: assignments.length === 0, isActive: true }]);
-    }
+    return portfolio.filter((project) =>
+      !selectedIds.has(project.id) &&
+      (!term || [project.title, project.city, project.type].join(" ").toLowerCase().includes(term)),
+    );
+  }, [portfolio, search, selectedIds]);
+  const addProject = (projectId: number) => {
+    if (selectedIds.has(projectId)) return;
+    setAssignments([
+      ...assignments,
+      {
+        projectId,
+        sortOrder: assignments.length,
+        isFeatured: assignments.length === 0,
+        isActive: true,
+      },
+    ]);
+  };
+  const removeProject = (projectId: number) => {
+    const removed = assignments.find((assignment) => assignment.projectId === projectId);
+    const remaining = assignments.filter((assignment) => assignment.projectId !== projectId);
+    const replacementFeaturedId = removed?.isFeatured ? remaining[0]?.projectId : undefined;
+    setAssignments(
+      remaining.map((assignment, index) => ({
+        ...assignment,
+        sortOrder: index,
+        isFeatured: replacementFeaturedId
+          ? assignment.projectId === replacementFeaturedId
+          : assignment.isFeatured,
+      })),
+    );
   };
   const move = (index: number, direction: -1 | 1) => {
     const next = index + direction;
@@ -337,55 +361,123 @@ function ProjectsEditor({
     setAssignments(ordered.map((item, order) => ({ ...item, sortOrder: order })));
   };
   const setFeatured = (projectId: number) => setAssignments(assignments.map((item) => ({ ...item, isFeatured: item.projectId === projectId })));
+  const setActive = (projectId: number) => setAssignments(assignments.map((item) => item.projectId === projectId ? { ...item, isActive: !item.isActive } : item));
   return (
     <section className="space-y-5 border-t border-border pt-7">
-      <div>
-        <h2 className="font-display text-xl font-bold uppercase">Proyectos de esta página</h2>
-        <p className="mt-1 text-sm leading-6 text-muted-foreground">
-          Selecciona y ordena los proyectos exactos. Una selección vacía es intencional y no activará coincidencias automáticas.
-        </p>
+      <div className="flex flex-col gap-4 border-b border-border pb-5 sm:flex-row sm:items-start sm:justify-between">
+        <div>
+          <h2 className="font-display text-xl font-bold uppercase">Proyectos de esta página</h2>
+          <p className="mt-1 max-w-2xl text-sm leading-6 text-muted-foreground">
+            Los proyectos actuales se conservan. Agrega trabajos ya creados desde el selector; quitar uno aquí no lo elimina del portafolio.
+          </p>
+        </div>
+        <Button
+          type="button"
+          variant={pickerOpen ? "secondary" : "outline"}
+          onClick={() => setPickerOpen((open) => !open)}
+          className="h-10 shrink-0 rounded-none text-[10px] font-bold uppercase tracking-wider"
+          data-testid="button-add-page-project"
+        >
+          {pickerOpen ? <X className="mr-2 h-4 w-4" /> : <Plus className="mr-2 h-4 w-4" />}
+          {pickerOpen ? "Cerrar selector" : "Agregar proyecto"}
+        </Button>
       </div>
-      <div className="relative">
-        <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-        <Input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Buscar proyecto, ciudad o tipo…" className="h-10 rounded-none pl-9" />
+
+      <div className="flex items-center justify-between gap-3 border border-primary/30 bg-primary/5 px-3 py-3 text-xs">
+        <span className="font-semibold text-primary">{assignments.length} proyecto{assignments.length === 1 ? "" : "s"} en esta página</span>
+        <span className="text-right text-muted-foreground">Los cambios se aplican al guardar la página.</span>
       </div>
+
       {assignments.length > 0 && (
-        <div className="space-y-2 border border-primary/30 bg-primary/5 p-3">
-          <div className="text-[10px] font-bold uppercase tracking-[0.16em] text-primary">Orden público</div>
+        <div className="space-y-3">
+          <div className="text-[10px] font-bold uppercase tracking-[0.16em] text-muted-foreground">Selección actual · orden público</div>
           {assignments.map((assignment, index) => {
             const project = portfolio.find((item) => item.id === assignment.projectId);
-            if (!project) return null;
+            if (!project) {
+              return (
+                <div key={assignment.projectId} className="flex flex-wrap items-center gap-3 border border-destructive/30 bg-destructive/5 p-3 text-sm">
+                  <span className="min-w-0 flex-1">Proyecto #{assignment.projectId} ya no está disponible en el portafolio.</span>
+                  <button type="button" onClick={() => removeProject(assignment.projectId)} className="text-[10px] font-bold uppercase tracking-wider text-destructive">Quitar</button>
+                </div>
+              );
+            }
+            const image = project.afterImages?.[0] ?? project.beforeImages?.[0];
             return (
-              <div key={assignment.projectId} className="flex items-center gap-3 border border-border bg-card p-2">
-                <div className="flex flex-col">
+              <div key={assignment.projectId} className="flex flex-col gap-3 border border-border bg-card p-3 sm:flex-row sm:items-center">
+                <div className="flex items-center gap-3">
+                  <div className="h-14 w-20 shrink-0 overflow-hidden border border-border bg-secondary">
+                    {image ? <img src={image} alt="" className="h-full w-full object-cover" /> : <ImageIcon className="m-auto mt-4 h-5 w-5 text-muted-foreground" />}
+                  </div>
+                  <div className="min-w-0 sm:hidden">
+                    <div className="truncate text-sm font-semibold">{project.title}</div>
+                    <div className="mt-1 truncate text-xs text-muted-foreground">{project.city} · {project.type}</div>
+                  </div>
+                </div>
+                <div className="hidden min-w-0 flex-1 sm:block">
+                  <div className="truncate text-sm font-semibold">{project.title}</div>
+                  <div className="mt-1 truncate text-xs text-muted-foreground">{project.city} · {project.type}</div>
+                </div>
+                <div className="flex flex-wrap items-center gap-2 sm:justify-end">
+                  <div className="flex flex-col">
                   <button type="button" disabled={index === 0} onClick={() => move(index, -1)} className="text-muted-foreground disabled:opacity-20" aria-label="Subir proyecto"><ArrowUp className="h-3.5 w-3.5" /></button>
                   <button type="button" disabled={index === assignments.length - 1} onClick={() => move(index, 1)} className="text-muted-foreground disabled:opacity-20" aria-label="Bajar proyecto"><ArrowDown className="h-3.5 w-3.5" /></button>
+                  </div>
+                  {assignment.isFeatured && <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-primary"><Star className="h-3.5 w-3.5" /> Principal</span>}
+                  {!assignment.isFeatured && <button type="button" onClick={() => setFeatured(project.id)} className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground hover:text-primary">Hacer principal</button>}
+                  <button type="button" onClick={() => setActive(project.id)} className={`inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider ${assignment.isActive !== false ? "text-primary" : "text-muted-foreground"}`} title={assignment.isActive !== false ? "Visible en la página" : "Oculto en la página"}>
+                    {assignment.isActive !== false ? <Eye className="h-3.5 w-3.5" /> : <EyeOff className="h-3.5 w-3.5" />}
+                    {assignment.isActive !== false ? "Visible" : "Oculto"}
+                  </button>
+                  <button type="button" onClick={() => removeProject(project.id)} className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-muted-foreground hover:text-destructive" aria-label={`Quitar ${project.title}`}>
+                    <Trash2 className="h-4 w-4" /> Quitar
+                  </button>
                 </div>
-                <span className="min-w-0 flex-1 truncate text-sm font-semibold">{project.title}</span>
-                {assignment.isFeatured && <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-primary"><Star className="h-3.5 w-3.5" /> Principal</span>}
-                <button type="button" onClick={() => setFeatured(project.id)} className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground hover:text-primary">Hacer principal</button>
-                <button type="button" onClick={() => toggle(project.id)} className="text-muted-foreground hover:text-destructive" aria-label={`Quitar ${project.title}`}><Trash2 className="h-4 w-4" /></button>
               </div>
             );
           })}
         </div>
       )}
-      <div className="max-h-[360px] overflow-y-auto border border-border">
-        {isLoading ? (
-          <div className="flex items-center gap-2 p-5 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" /> Cargando proyectos…</div>
-        ) : filtered.map((project) => {
-          const assignment = selected(project.id);
-          const image = project.afterImages?.[0] ?? project.beforeImages?.[0];
-          return (
-            <label key={project.id} className="flex cursor-pointer items-center gap-3 border-b border-border p-3 last:border-0 hover:bg-secondary/40">
-              <input type="checkbox" checked={Boolean(assignment)} onChange={() => toggle(project.id)} className="h-4 w-4 accent-primary" />
-              <div className="h-10 w-14 shrink-0 overflow-hidden border border-border bg-secondary">{image ? <img src={image} alt="" className="h-full w-full object-cover" /> : null}</div>
-              <span className="min-w-0 flex-1"><span className="block truncate text-sm font-semibold">{project.title}</span><span className="block truncate text-xs text-muted-foreground">{project.city} · {project.type}</span></span>
-              {assignment?.isFeatured && <Star className="h-4 w-4 shrink-0 fill-primary text-primary" />}
-            </label>
-          );
-        })}
-      </div>
+
+      {assignments.length === 0 && !pickerOpen && (
+        <div className="border border-dashed border-border p-6 text-center">
+          <p className="text-sm font-semibold">Esta página todavía no tiene proyectos asignados.</p>
+          <p className="mt-1 text-xs text-muted-foreground">Usa “Agregar proyecto” para elegir trabajos existentes sin crear copias.</p>
+        </div>
+      )}
+
+      {pickerOpen && (
+        <div className="space-y-3 border border-border bg-secondary/20 p-3 sm:p-4">
+          <div>
+            <div className="text-[10px] font-bold uppercase tracking-[0.16em] text-primary">Agregar desde el portafolio</div>
+            <p className="mt-1 text-xs text-muted-foreground">Solo aparecen proyectos que todavía no están en esta página.</p>
+          </div>
+          <div className="relative">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+            <Input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Buscar por nombre, ciudad o tipo…" className="h-10 rounded-none bg-background pl-9" autoFocus />
+          </div>
+          <div className="max-h-[360px] overflow-y-auto border border-border bg-background">
+            {isLoading ? (
+              <div className="flex items-center gap-2 p-5 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" /> Cargando proyectos…</div>
+            ) : availableProjects.length === 0 ? (
+              <div className="p-5 text-sm text-muted-foreground">{search.trim() ? "No hay proyectos que coincidan con la búsqueda." : "Todos los proyectos disponibles ya están en esta página."}</div>
+            ) : availableProjects.map((project) => {
+              const image = project.afterImages?.[0] ?? project.beforeImages?.[0];
+              return (
+                <button key={project.id} type="button" onClick={() => addProject(project.id)} className="flex w-full items-center gap-3 border-b border-border p-3 text-left last:border-0 hover:bg-secondary/50" data-testid={`button-add-existing-project-${project.id}`}>
+                  <div className="h-12 w-16 shrink-0 overflow-hidden border border-border bg-secondary">
+                    {image ? <img src={image} alt="" className="h-full w-full object-cover" /> : <ImageIcon className="m-auto mt-3.5 h-5 w-5 text-muted-foreground" />}
+                  </div>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-sm font-semibold">{project.title}</span>
+                    <span className="mt-1 block truncate text-xs text-muted-foreground">{project.city} · {project.type}</span>
+                  </span>
+                  <Plus className="h-4 w-4 shrink-0 text-primary" />
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
     </section>
   );
 }

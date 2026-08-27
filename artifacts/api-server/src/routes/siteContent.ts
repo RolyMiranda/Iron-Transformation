@@ -164,7 +164,7 @@ router.get("/site-content/pages/:slug", async (req, res): Promise<void> => {
   }
 });
 
-router.put("/site-content/pages/:slug", adminAuth, async (req, res): Promise<void> => {
+router.put("/site-content/pages/:slug/admin", adminAuth, async (req, res): Promise<void> => {
   const slug = slugParam(req.params.slug);
   const catalog = catalogFor(slug);
   if (!catalog) {
