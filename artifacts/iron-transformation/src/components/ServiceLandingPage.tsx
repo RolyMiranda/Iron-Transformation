@@ -634,7 +634,7 @@ export default function ServiceLandingPage({
       </div>
 
       {config.slug === "gates" && gateProjects.length > 0 && (
-        <section className="border-t px-5 py-20 sm:px-8 md:px-12 lg:px-20" style={{ borderColor: "#d7d0c4", background: "#e8e1d7" }} data-testid="section-gate-gallery">
+        <section id="gate-projects" className="border-t px-5 py-20 sm:px-8 md:px-12 lg:px-20" style={{ borderColor: "#d7d0c4", background: "#e8e1d7" }} data-testid="section-gate-gallery">
           <div className="mx-auto max-w-7xl">
             <div className="flex flex-col justify-between gap-5 border-b pb-8 sm:flex-row sm:items-end" style={{ borderColor: "#d0c7b9" }}>
               <div>
@@ -648,17 +648,8 @@ export default function ServiceLandingPage({
             <div className="mt-8 grid gap-4 md:grid-cols-2">
               {gateProjects.map((project) => (
                 <article key={project.id} className="border border-[#d0c7b9] bg-[#f2eee6]">
-                  <div className={`grid overflow-hidden ${project.beforeImageUrl ? "grid-cols-2" : "grid-cols-1"}`}>
-                    {project.beforeImageUrl && (
-                      <div className="relative aspect-[4/3]">
-                        <img src={project.beforeImageUrl} alt={`${project.title} ${labels.beforeLabel.toLowerCase()}`} className="h-full w-full object-cover grayscale-[25%]" loading="lazy" />
-                        <span className="absolute bottom-3 left-3 bg-[#292a26]/80 px-2 py-1 text-[9px] font-bold uppercase tracking-[0.16em] text-white">{labels.beforeLabel}</span>
-                      </div>
-                    )}
-                    <div className="relative aspect-[4/3]">
-                      <img src={project.imageUrl} alt={project.alt ?? project.title} className="h-full w-full object-cover" loading="lazy" />
-                      {project.beforeImageUrl && <span className="absolute bottom-3 left-3 bg-[#c87c3e]/90 px-2 py-1 text-[9px] font-bold uppercase tracking-[0.16em] text-white">{labels.afterLabel}</span>}
-                    </div>
+                  <div className="relative aspect-[4/3] overflow-hidden">
+                    <img src={project.imageUrl} alt={project.alt ?? project.title} className="h-full w-full object-cover" loading="lazy" />
                   </div>
                   <div className="p-5">
                     <div className="flex flex-wrap gap-x-4 gap-y-2 text-[9px] font-bold uppercase tracking-[0.16em]" style={{ color: "#a27250" }}>
