@@ -329,3 +329,94 @@ export async function sendQuoteNotificationEmail(input: {
     text,
   });
 }
+
+/**
+ * Sends a confirmation directly to the customer who submitted a quote.
+ *
+ * This is transactional email: it confirms receipt of the request and does
+ * not depend on marketing consent or subscribe the customer to a campaign.
+ */
+export async function sendQuoteConfirmationEmail(input: {
+  customerName: string;
+  customerEmail: string;
+  customerPhone?: string | null;
+  city?: string | null;
+  zipCode?: string | null;
+  projectType: string;
+  style: string;
+  material: string;
+  finish: string;
+  width?: number | null;
+  height?: number | null;
+  sections?: number | null;
+  estimatedMin?: number | null;
+  estimatedMax?: number | null;
+  notes?: string | null;
+  contactPreference: string;
+  createdAt?: Date | string;
+  idempotencyKey?: string;
+}) {
+  const firstName = input.customerName.trim().split(/\s+/)[0] || "there";
+  const location = [input.city, input.zipCode].filter(Boolean).join(", ") || "To be confirmed";
+  const dimensions = input.width != null && input.height != null
+    ? `${input.width} ft × ${input.height} ft (${input.sections ?? 1} sections)`
+    : "To be confirmed during the site review";
+  const estimate = input.estimatedMin != null && input.estimatedMax != null
+    ? `$${Math.round(input.estimatedMin).toLocaleString("en-US")} – $${Math.round(input.estimatedMax).toLocaleString("en-US")}`
+    : "To be confirmed after the site review";
+  const submittedAt = input.createdAt
+    ? new Date(input.createdAt).toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short" })
+    : new Date().toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short" });
+  const rows = [
+    ["Project type", input.projectType],
+    ["Style", input.style],
+    ["Material", input.material],
+    ["Finish", input.finish],
+    ["Dimensions", dimensions],
+    ["Location", location],
+    ["Preliminary estimate", estimate],
+    ["Preferred contact", input.contactPreference],
+    ["Submitted", submittedAt],
+  ];
+  const htmlRows = rows
+    .map(([label, value]) => `<tr><td style="padding:8px 12px;border-bottom:1px solid #e5e0d8;color:#756f65;font-size:12px">${escapeHtml(label)}</td><td style="padding:8px 12px;border-bottom:1px solid #e5e0d8;font-size:14px">${escapeHtml(value)}</td></tr>`)
+    .join("");
+  const notes = input.notes?.trim() || "No additional notes.";
+  const html = `
+    <div style="font-family:Arial,sans-serif;color:#272822;max-width:680px;line-height:1.5">
+      <h1 style="font-size:24px;margin:0 0 8px">Thank you for requesting a quote</h1>
+      <p style="margin:0 0 20px;color:#756f65">Hi ${escapeHtml(firstName)},</p>
+      <p>Thank you for choosing Iron Transformation. We received your project details and our team will review your request. We will be in touch soon to discuss the next steps and schedule a site visit if needed.</p>
+      <h2 style="font-size:16px;margin:24px 0 8px">Your quote request</h2>
+      <table style="border-collapse:collapse;width:100%;background:#faf8f4">${htmlRows}</table>
+      <h2 style="font-size:16px;margin:24px 0 8px">Notes</h2>
+      <p style="white-space:pre-wrap;background:#faf8f4;border:1px solid #e5e0d8;padding:12px">${escapeHtml(notes)}</p>
+      <p style="margin:24px 0 0;color:#756f65;font-size:13px">The estimate shown is preliminary. Final pricing depends on the site conditions, measurements, design details, materials, finish, and installation requirements.</p>
+      <p style="margin:20px 0 0">We look forward to speaking with you.</p>
+      <p style="margin:20px 0 0"><strong>Iron Transformation</strong></p>
+    </div>
+  `;
+  const text = [
+    `Hi ${firstName},`,
+    "",
+    "Thank you for choosing Iron Transformation. We received your project details and our team will review your request. We will be in touch soon to discuss the next steps and schedule a site visit if needed.",
+    "",
+    "Your quote request",
+    ...rows.map(([label, value]) => `${label}: ${value}`),
+    "",
+    `Notes: ${notes}`,
+    "",
+    "The estimate shown is preliminary. Final pricing depends on the site conditions, measurements, design details, materials, finish, and installation requirements.",
+    "",
+    "We look forward to speaking with you.",
+    "Iron Transformation",
+  ].join("\n");
+  return sendMarketingEmail({
+    to: input.customerEmail,
+    recipientName: input.customerName,
+    subject: "Thank you for requesting a quote — Iron Transformation",
+    html,
+    text,
+    idempotencyKey: input.idempotencyKey,
+  });
+}

@@ -35,7 +35,7 @@ const FALLBACK_STAIRS = "/images/stairs/modern-geometric-stair-01.jpg";
 const FALLBACK_ORNAMENT = "/images/railing-ornamental-01.jpg";
 
 function projectCoverImage(project: { afterImages?: string[] }) {
-  return project.afterImages?.find(Boolean) ?? null;
+  return project.afterImages?.[0] ?? null;
 }
 
 interface HeroSlide {

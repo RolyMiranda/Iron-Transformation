@@ -17,7 +17,7 @@ import {
   setSmsPreference,
 } from "../lib/twilioSms";
 import { reviewSettingsTable } from "@workspace/db";
-import { sendQuoteNotificationEmail } from "../lib/emailMarketing";
+import { sendQuoteConfirmationEmail, sendQuoteNotificationEmail } from "../lib/emailMarketing";
 import { notifyAdmin } from "../lib/adminNotifications";
 import rateLimit from "express-rate-limit";
 import { captchaErrorStatus, verifyLocalCaptcha } from "../lib/localCaptcha";
@@ -184,12 +184,25 @@ router.post("/quotes", publicQuoteLimiter, async (req, res): Promise<void> => {
     req.log.error({ err: error, quoteId: quote.id }, "Quote notification email failed");
   }
 
+  let customerEmailNotification: { sent: boolean; messageId?: string } = { sent: false };
+  try {
+    const result = await sendQuoteConfirmationEmail({
+      ...quote,
+      createdAt: quote.createdAt,
+      idempotencyKey: `quote:${quote.id}:customer-confirmation`,
+    });
+    customerEmailNotification = { sent: true, messageId: result.messageId };
+  } catch (error) {
+    req.log.error({ err: error, quoteId: quote.id }, "Customer quote confirmation email failed");
+  }
+
   res.status(201).json({
     ...quote,
     createdAt: quote.createdAt.toISOString(),
     sms,
     adminSms,
     emailNotification,
+    customerEmailNotification,
   });
 });
 
