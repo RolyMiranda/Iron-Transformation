@@ -662,15 +662,75 @@ router.patch("/portfolio/:id", adminAuth, async (req, res): Promise<void> => {
     return;
   }
   const { collectionSlugs, ...projectData } = body.data;
-  const [updated] = await db
-    .update(portfolioTable)
-    .set({ ...projectData, updatedAt: new Date() })
-    .where(eq(portfolioTable.id, params.data.id))
-    .returning();
-  if (!updated) {
+  const [existing] = await db
+    .select()
+    .from(portfolioTable)
+    .where(eq(portfolioTable.id, params.data.id));
+  if (!existing) {
     res.status(404).json({ error: "Portfolio project not found" });
     return;
   }
+
+  const nextCity = projectData.city !== undefined ? projectData.city : existing.city;
+  const nextNeighborhood = projectData.mapNeighborhood !== undefined
+    ? projectData.mapNeighborhood
+    : existing.mapNeighborhood;
+  const nextPostalCodePartial = projectData.mapPostalCodePartial !== undefined
+    ? projectData.mapPostalCodePartial
+    : existing.mapPostalCodePartial;
+  const publicAddress = publicLocationLabel({
+    city: nextCity,
+    mapNeighborhood: nextNeighborhood,
+    mapPostalCodePartial: nextPostalCodePartial,
+  });
+  const hasPublicArea = Boolean(nextNeighborhood?.trim() || nextPostalCodePartial?.trim());
+  const publicAddressChanged = (
+    projectData.city !== undefined ||
+    projectData.mapNeighborhood !== undefined ||
+    projectData.mapPostalCodePartial !== undefined
+  );
+  const geocoded = hasPublicArea && publicAddress && (
+    publicAddressChanged || existing.mapLatitude == null || existing.mapLongitude == null
+  )
+    ? await geocodePublicAddress(publicAddress)
+    : null;
+  const mapLatitude = publicAddressChanged
+    ? geocoded?.latitude ?? projectData.mapLatitude ?? null
+    : geocoded?.latitude ?? projectData.mapLatitude ?? existing.mapLatitude;
+  const mapLongitude = publicAddressChanged
+    ? geocoded?.longitude ?? projectData.mapLongitude ?? null
+    : geocoded?.longitude ?? projectData.mapLongitude ?? existing.mapLongitude;
+
+  if (projectData.mapPublished && (
+    (projectData.installationStatus ?? existing.installationStatus) !== "completed" ||
+    !nextCity?.trim() ||
+    !hasPublicArea ||
+    mapLatitude == null ||
+    mapLongitude == null
+  )) {
+    res.status(400).json({
+      error: (projectData.installationStatus ?? existing.installationStatus) !== "completed"
+        ? "Un trabajo publicado en el mapa debe estar marcado como completado."
+        : !nextCity?.trim()
+        ? "Agrega la ciudad de instalación para publicar este trabajo en el mapa."
+        : !hasPublicArea
+        ? "Agrega un vecindario o ZIP parcial para publicar este trabajo en el mapa."
+        : "No se pudo localizar el área pública. Prueba con un vecindario o ZIP parcial más específico.",
+    });
+    return;
+  }
+
+  const [updated] = await db
+    .update(portfolioTable)
+    .set({
+      ...projectData,
+      mapLatitude,
+      mapLongitude,
+      googleMapsUrl: mapsUrlForAddress(publicAddress),
+      updatedAt: new Date(),
+    })
+    .where(eq(portfolioTable.id, params.data.id))
+    .returning();
   if (collectionSlugs !== undefined) {
     try {
       await replaceProjectCollections(updated.id, collectionSlugs);

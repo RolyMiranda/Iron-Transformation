@@ -34,6 +34,7 @@ import {
   useListProducts,
   useListPortfolioCollections,
   useListAddressSuggestions,
+  getListAddressSuggestionsQueryKey,
   type PortfolioInput,
   type PortfolioProject,
   type AddressSuggestion,
@@ -673,6 +674,10 @@ export default function PortfolioForm({
     },
     {
       query: {
+        queryKey: getListAddressSuggestionsQueryKey({
+          q: addressSearchValue.length >= 3 ? addressSearchValue : "___",
+          mode: "address",
+        }),
         enabled: Boolean(
           mapMode &&
           open &&
@@ -689,6 +694,10 @@ export default function PortfolioForm({
     },
     {
       query: {
+        queryKey: getListAddressSuggestionsQueryKey({
+          q: postalSearchValue.length >= 3 ? postalSearchValue : "___",
+          mode: "postal_code",
+        }),
         enabled: Boolean(
           mapMode &&
           open &&

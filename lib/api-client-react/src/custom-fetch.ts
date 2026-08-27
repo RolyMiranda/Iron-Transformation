@@ -86,9 +86,19 @@ function rewritePublicPortfolioPath(input: RequestInfo | URL, method: string): R
     ? "/data/portfolio"
     : pathOnly === "/api/portfolio/collections"
       ? "/data/portfolio/collections"
-      : pathOnly.startsWith("/api/portfolio/")
-        ? `/data/portfolio/${pathOnly.slice("/api/portfolio/".length)}`
-        : null;
+      : pathOnly === "/api/portfolio/map"
+        ? "/data/portfolio/map"
+        : (() => {
+            const suffix = pathOnly.startsWith("/api/portfolio/")
+              ? pathOnly.slice("/api/portfolio/".length)
+              : "";
+            // Public project routes are a single slug segment. Admin routes
+            // such as collections/admin, map/admin, and address-suggestions
+            // must remain on /api and keep their session cookie.
+            return suffix && !suffix.includes("/") && suffix !== "address-suggestions"
+              ? `/data/portfolio/${suffix}`
+              : null;
+          })();
   if (!publicPath) return input;
   const rewritten = `${publicPath}${current.slice(pathOnly.length)}`;
   if (typeof input === "string") return rewritten;
