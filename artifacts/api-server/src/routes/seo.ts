@@ -13,6 +13,7 @@ import {
   seoRecommendationsTable,
   seoChangeLogTable,
   seoKeywordTargetsTable,
+  sitePagesTable,
   type SeoSettings,
   type SeoKeywordTarget,
 } from "@workspace/db";
@@ -153,6 +154,7 @@ const STATIC_SEO_PAGES = [
 
 const CITY_SEO_PAGES = [
   ["clearwater", "Clearwater", "Pinellas County"],
+  ["dunedin", "Dunedin", "Pinellas County"],
   ["tampa", "Tampa", "Hillsborough County"],
   ["st-petersburg", "St. Petersburg", "Pinellas County"],
   ["orlando", "Orlando", "Orange County"],
@@ -508,6 +510,36 @@ async function getPublicSeoMetadata(rawSlug: string, sharedImage?: string, langu
     db.select().from(seoSettingsTable),
   ]);
   const metadata = buildPublicSeoMetadata(rawSlug, entries, bySlug, settings);
+  const citySlug = rawSlug.startsWith("services/") ? rawSlug.slice("services/".length) : "";
+  if (citySlug) {
+    const [sitePage] = await db
+      .select({
+        isActive: sitePagesTable.isActive,
+        seoTitleEn: sitePagesTable.seoTitleEn,
+        seoTitleEs: sitePagesTable.seoTitleEs,
+        seoDescriptionEn: sitePagesTable.seoDescriptionEn,
+        seoDescriptionEs: sitePagesTable.seoDescriptionEs,
+      })
+      .from(sitePagesTable)
+      .where(eq(sitePagesTable.slug, citySlug))
+      .limit(1);
+    if (sitePage?.isActive) {
+      const localizedTitle = language === "es"
+        ? sitePage.seoTitleEs || sitePage.seoTitleEn
+        : sitePage.seoTitleEn || sitePage.seoTitleEs;
+      const localizedDescription = language === "es"
+        ? sitePage.seoDescriptionEs || sitePage.seoDescriptionEn
+        : sitePage.seoDescriptionEn || sitePage.seoDescriptionEs;
+      if (localizedTitle) {
+        metadata.metaTitle = localizedTitle;
+        metadata.ogTitle = localizedTitle;
+      }
+      if (localizedDescription) {
+        metadata.metaDescription = localizedDescription;
+        metadata.ogDescription = localizedDescription;
+      }
+    }
+  }
   const targetKeywords = await effectiveKeywordTargets(rawSlug);
   const localizedTargets = language
     ? targetKeywords.filter((target) => target.language === language)

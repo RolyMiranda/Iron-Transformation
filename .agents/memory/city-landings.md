@@ -7,7 +7,7 @@ Las páginas `/services/:city` usan cinco composiciones visuales según el perfi
 
 **Why:** Las páginas locales repetidas con solo el nombre de la ciudad crean una experiencia débil y pueden parecer contenido duplicado; además, antes de etiquetar proyectos por ciudad no se debe presentar trabajo estatal como si fuera una instalación local.
 
-**How to apply:** Mantén las diferencias en datos editoriales y variantes visuales, no en rutas duplicadas. Si no hay proyectos etiquetados en una ciudad, describe la galería como inspiración del estudio y no como trabajo instalado allí. Usa títulos, descripciones y `seoSlug` únicos por ciudad.
+**How to apply:** Mantén las diferencias en datos editoriales y variantes visuales, no en rutas duplicadas. Si no hay proyectos etiquetados en una ciudad, describe héroe y galería como selección/inspiración del estudio y no como trabajo instalado allí. Usa títulos, descripciones y `seoSlug` únicos por ciudad.
 
 La estrategia aprobada mantiene indexables todas las páginas públicas de servicio por ciudad en Florida; no reducir la cobertura geográfica automáticamente por recomendaciones generales de SEO.
 

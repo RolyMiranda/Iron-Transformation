@@ -388,6 +388,17 @@ function CityServicePage() {
 
   const heroImage = gallery[0];
   const heroSecondary = gallery.slice(1, 4);
+  const isDedicatedLocalSelection = isConfigured && gallery.length > 0 && gallery.every((image) => image.isLocal);
+  const studioSelectionLabel = isSpanish ? "Selección del estudio" : "Studio selection";
+  const heroWorkLabel = isDedicatedLocalSelection ? copy.localLabel : isConfigured ? studioSelectionLabel : copy.localLabel;
+  const galleryHeading = isDedicatedLocalSelection
+    ? (isSpanish ? `Trabajo para ${city.name}` : `Work for ${city.name}`)
+    : isConfigured
+      ? (isSpanish ? `Selección para ${city.name}` : `Selected work for ${city.name}`)
+      : (isSpanish ? `Trabajo para ${city.name}` : `Work for ${city.name}`);
+  const heroImageAlt = heroImage
+    ? `${heroImage.title} custom ironwork ${isDedicatedLocalSelection ? `installed in ${city.name}` : `selected as ${city.name} studio inspiration`}`
+    : "";
 
   return (
     <main
@@ -463,10 +474,10 @@ function CityServicePage() {
             </div>
              <div className="relative grid grid-cols-[1.3fr_0.7fr] gap-3">
                <Link href={heroImage?.href ?? "/portfolio"} className="group relative block min-h-[550px] overflow-hidden border-[10px] border-double" style={{ borderColor: styles.accent, background: styles.soft }}>
-                 {heroImage && <img src={heroImage.src} alt={`${heroImage.title} custom ironwork installed in ${city.name}`} className="h-full w-full object-contain transition-transform duration-700 group-hover:scale-[1.01]" width={1400} height={1000} decoding="async" fetchPriority="high" />}
+                  {heroImage && <img src={heroImage.src} alt={heroImageAlt} className="h-full w-full object-contain transition-transform duration-700 group-hover:scale-[1.01]" width={1400} height={1000} decoding="async" fetchPriority="high" />}
                  {heroImage && (
                    <div className="absolute inset-x-0 bottom-0 p-5 text-white" style={{ background: "linear-gradient(transparent, rgba(20,20,18,.86))" }}>
-                     <div className="text-[9px] font-bold uppercase tracking-[0.18em]" style={{ color: styles.accent }}>{copy.localLabel}</div>
+                      <div className="text-[9px] font-bold uppercase tracking-[0.18em]" style={{ color: styles.accent }}>{heroWorkLabel}</div>
                      <div className="mt-1 text-sm font-semibold uppercase tracking-[0.08em]">{heroImage.title}</div>
                    </div>
                  )}
@@ -516,10 +527,10 @@ function CityServicePage() {
               <div className={`relative ${city.variant === "coastal" ? "lg:pl-10" : "lg:pb-2"}`}>
                 <div className={`grid gap-2 ${city.variant === "coastal" ? "grid-cols-[1.5fr_0.8fr]" : "grid-cols-[1.15fr_0.85fr]"}`}>
                   <Link href={heroImage?.href ?? "/portfolio"} className="group relative block min-h-[500px] overflow-hidden" style={{ background: styles.soft }}>
-                    {heroImage && <img src={heroImage.src} alt={`${heroImage.title} custom ironwork installed in ${city.name}`} className="h-full w-full object-contain transition-transform duration-700 group-hover:scale-[1.01]" width={1400} height={1000} decoding="async" fetchPriority="high" />}
+                  {heroImage && <img src={heroImage.src} alt={heroImageAlt} className="h-full w-full object-contain transition-transform duration-700 group-hover:scale-[1.01]" width={1400} height={1000} decoding="async" fetchPriority="high" />}
                     {heroImage && (
                       <div className="absolute inset-x-0 bottom-0 p-5 text-white" style={{ background: "linear-gradient(transparent, rgba(20,20,18,.86))" }}>
-                        <div className="text-[9px] font-bold uppercase tracking-[0.18em]" style={{ color: styles.accent }}>{copy.localLabel}</div>
+                        <div className="text-[9px] font-bold uppercase tracking-[0.18em]" style={{ color: styles.accent }}>{heroWorkLabel}</div>
                         <div className="mt-1 text-sm font-semibold uppercase tracking-[0.08em]">{heroImage.title}</div>
                       </div>
                     )}
@@ -569,7 +580,7 @@ function CityServicePage() {
             <div>
               <div className="mb-3 text-[10px] font-bold uppercase tracking-[0.22em]" style={{ color: styles.accent }}>{copy.galleryLabel}</div>
               <h2 className="text-[clamp(40px,6vw,84px)] font-semibold uppercase leading-[0.86] tracking-[-0.07em]">
-                {isSpanish ? `Trabajo para ${city.name}` : `Work for ${city.name}`}
+                {galleryHeading}
               </h2>
             </div>
             <div className="max-w-sm text-sm leading-relaxed" style={{ color: styles.muted }}>
@@ -577,7 +588,11 @@ function CityServicePage() {
                 ? (isSpanish ? "Cargando fotografías del estudio…" : "Loading studio photography…")
                 : hasLocalProjects
                   ? `${localProjectCount} ${isSpanish ? "proyecto(s) etiquetado(s) en esta ciudad." : "project(s) tagged in this city."}`
-                  : copy.galleryFallback}
+                   : isConfigured
+                  ? (isSpanish
+                      ? `Una selección del estudio para mostrar posibilidades de diseño; no representa instalaciones locales de ${city.name}.`
+                      : `A studio selection showing design possibilities; it is not presented as local installation work in ${city.name}.`)
+                     : copy.galleryFallback}
             </div>
           </div>
 

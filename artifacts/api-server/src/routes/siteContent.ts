@@ -55,6 +55,7 @@ const PAGE_CATALOG: PageCatalogEntry[] = [
   { slug: "iron-doors", pageType: "service", nameEn: "Custom Iron Entry Doors", nameEs: "Puertas de entrada", canonicalPath: "/iron-doors" },
   { slug: "fencing", pageType: "service", nameEn: "Custom Iron Fencing", nameEs: "Cercas de hierro", canonicalPath: "/fencing" },
   { slug: "clearwater", pageType: "city", nameEn: "Ironwork in Clearwater", nameEs: "Herrería en Clearwater", canonicalPath: "/services/clearwater" },
+  { slug: "dunedin", pageType: "city", nameEn: "Ironwork in Dunedin", nameEs: "Herrería en Dunedin", canonicalPath: "/services/dunedin" },
   { slug: "tampa", pageType: "city", nameEn: "Ironwork in Tampa", nameEs: "Herrería en Tampa", canonicalPath: "/services/tampa" },
   { slug: "st-petersburg", pageType: "city", nameEn: "Ironwork in St. Petersburg", nameEs: "Herrería en St. Petersburg", canonicalPath: "/services/st-petersburg" },
   { slug: "orlando", pageType: "city", nameEn: "Ironwork in Orlando", nameEs: "Herrería en Orlando", canonicalPath: "/services/orlando" },
