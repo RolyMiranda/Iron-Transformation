@@ -39,6 +39,7 @@ import AdminAnalytics from '@/pages/admin/AdminAnalytics';
 import AdminLogin from '@/pages/admin/AdminLogin';
 import AdminHero from '@/pages/admin/AdminHero';
 import AdminHomeGallery from '@/pages/admin/AdminHomeGallery';
+import AdminMarketingPosts from '@/pages/admin/AdminMarketingPosts';
 import AdminConnections from '@/pages/admin/AdminConnections';
 import AdminRedirects from '@/pages/admin/AdminRedirects';
 import AdminEmailMarketing from '@/pages/admin/AdminEmailMarketing';
@@ -126,6 +127,9 @@ function Router() {
       </Route>
       <Route path="/admin/home-gallery">
         {() => <LayoutWrapper path="/admin"><AdminHomeGallery /></LayoutWrapper>}
+      </Route>
+      <Route path="/admin/marketing-posts">
+        {() => <LayoutWrapper path="/admin"><AdminMarketingPosts /></LayoutWrapper>}
       </Route>
       <Route path="/admin/site-content">
         {() => <LayoutWrapper path="/admin"><AdminSiteContent /></LayoutWrapper>}

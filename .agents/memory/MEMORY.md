@@ -17,6 +17,7 @@
 - [Heroes administrables](hero-admin-data.md) — un fallback visual en Home no crea registros; si el contenido debe editarse desde administración, hay que persistir esos defaults en `hero_slides`.
 - [Home editorial del estudio](home-studio-editorial.md) — la Home usa la dirección quiet-industrial del mockup, pero conserva las fuentes reales de heroes, galería, portfolio, tienda, cotizaciones y mapa.
 - [Galería Home administrable](home-gallery.md) — Recent Work usa una colección persistente y separada de la tienda para seguir mostrando trabajo cuando Shop está desactivado.
+- [Publicaciones visuales del Home](home-marketing-posts.md) — los gráficos comerciales viven en una colección propia, activa solo tras aprobación y separada del portafolio.
 - [Catálogo SEO dinámico](dynamic-seo-catalog.md) — el panel SEO descubre rutas estáticas, ciudades, productos y proyectos automáticamente desde el catálogo del sitio.
 - [Administradores individuales](admin-user-auth.md) — las cuentas adicionales usan contraseñas cifradas; la contraseña maestra queda como acceso de emergencia.
 - [Consentimiento y movimiento](cookie-consent-and-motion.md) — la analítica opcional requiere consentimiento y el loader/transiciones respetan reduced motion.

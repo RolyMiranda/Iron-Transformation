@@ -280,6 +280,127 @@ export interface SitePageInput {
   projects?: SitePageProjectInput[];
 }
 
+export type MarketingPostLanguage = typeof MarketingPostLanguage[keyof typeof MarketingPostLanguage];
+
+
+export const MarketingPostLanguage = {
+  both: 'both',
+  en: 'en',
+  es: 'es',
+} as const;
+
+export interface MarketingPost {
+  id: number;
+  imageUrl: string;
+  altText: string;
+  language: MarketingPostLanguage;
+  /** @nullable */
+  labelEn?: string | null;
+  /** @nullable */
+  labelEs?: string | null;
+  /** @nullable */
+  titleEn?: string | null;
+  /** @nullable */
+  titleEs?: string | null;
+  /** @nullable */
+  descriptionEn?: string | null;
+  /** @nullable */
+  descriptionEs?: string | null;
+  /** @nullable */
+  ctaEn?: string | null;
+  /** @nullable */
+  ctaEs?: string | null;
+  /** @nullable */
+  href?: string | null;
+  sortOrder: number;
+  isActive: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type MarketingPostInputLanguage = typeof MarketingPostInputLanguage[keyof typeof MarketingPostInputLanguage];
+
+
+export const MarketingPostInputLanguage = {
+  both: 'both',
+  en: 'en',
+  es: 'es',
+} as const;
+
+export interface MarketingPostInput {
+  /** @minLength 1 */
+  imageUrl: string;
+  /** @minLength 1 */
+  altText: string;
+  language?: MarketingPostInputLanguage;
+  /** @nullable */
+  labelEn?: string | null;
+  /** @nullable */
+  labelEs?: string | null;
+  /** @nullable */
+  titleEn?: string | null;
+  /** @nullable */
+  titleEs?: string | null;
+  /** @nullable */
+  descriptionEn?: string | null;
+  /** @nullable */
+  descriptionEs?: string | null;
+  /** @nullable */
+  ctaEn?: string | null;
+  /** @nullable */
+  ctaEs?: string | null;
+  /** @nullable */
+  href?: string | null;
+  /** @minimum 0 */
+  sortOrder?: number;
+  isActive?: boolean;
+}
+
+export type MarketingPostUpdateLanguage = typeof MarketingPostUpdateLanguage[keyof typeof MarketingPostUpdateLanguage];
+
+
+export const MarketingPostUpdateLanguage = {
+  both: 'both',
+  en: 'en',
+  es: 'es',
+} as const;
+
+export interface MarketingPostUpdate {
+  /** @minLength 1 */
+  imageUrl?: string;
+  /** @minLength 1 */
+  altText?: string;
+  language?: MarketingPostUpdateLanguage;
+  /** @nullable */
+  labelEn?: string | null;
+  /** @nullable */
+  labelEs?: string | null;
+  /** @nullable */
+  titleEn?: string | null;
+  /** @nullable */
+  titleEs?: string | null;
+  /** @nullable */
+  descriptionEn?: string | null;
+  /** @nullable */
+  descriptionEs?: string | null;
+  /** @nullable */
+  ctaEn?: string | null;
+  /** @nullable */
+  ctaEs?: string | null;
+  /** @nullable */
+  href?: string | null;
+  /** @minimum 0 */
+  sortOrder?: number;
+  isActive?: boolean;
+}
+
+export interface MarketingPostOrder {
+  /** @minimum 1 */
+  id: number;
+  /** @minimum 0 */
+  sortOrder: number;
+}
+
 export type QuoteChatHistoryItem = {
   role: string;
   content: string;

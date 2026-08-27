@@ -10,14 +10,11 @@ function firstImage(images: readonly string[] | null | undefined) {
 
 /**
  * Returns the image that should represent a portfolio project everywhere a
- * single cover is needed. The main gallery is authoritative; the legacy
- * finished image fallback keeps older records visible while their gallery is
- * being migrated.
+ * single cover is needed. The main gallery is authoritative; comparison
+ * images are intentionally never promoted to a cover.
  */
 export function portfolioCoverImage(project: PortfolioImageSource | null | undefined) {
-  return firstImage(project?.galleryImages)
-    ?? firstImage(project?.afterImages)
-    ?? firstImage(project?.beforeImages);
+  return firstImage(project?.galleryImages);
 }
 
 /**

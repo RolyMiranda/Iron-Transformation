@@ -24,6 +24,7 @@ import {
   LogOut,
   MessageCircle,
   FilePenLine,
+  Megaphone,
 } from "lucide-react";
 import AdminNotifications from "@/components/admin/AdminNotifications";
 import PendingQuotesAlert from "@/components/admin/PendingQuotesAlert";
@@ -57,6 +58,7 @@ export const ADMIN_ROUTE_CONFIG: RouteConfig[] = [
   { href: "/admin/site-content",      label: "Páginas",               section: "Contenido", icon: FilePenLine },
   { href: "/admin/hero",              label: "Diapositivas",         section: "Contenido", icon: Layers },
   { href: "/admin/home-gallery",      label: "Galería de inicio",    section: "Contenido", icon: ImageIcon },
+  { href: "/admin/marketing-posts",   label: "Publicaciones visuales", section: "Contenido", icon: Megaphone },
   { href: "/admin/seo",              label: "SEO",                   section: "Contenido", icon: Search },
   { href: "/admin/social",            label: "Redes sociales",       section: "Contenido", icon: Share2 },
   { href: "/admin/redirects",         label: "Redirecciones",        section: "Contenido", icon: ArrowRightLeft },

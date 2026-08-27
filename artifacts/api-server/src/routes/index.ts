@@ -21,6 +21,7 @@ import qaRouter from "./qa";
 import emailMarketingRouter from "./emailMarketing";
 import maintenanceRouter from "./maintenance";
 import homeGalleryRouter from "./homeGallery";
+import marketingPostsRouter from "./marketingPosts";
 import smsRouter from "./sms";
 import googleAdsRouter from "./googleAds";
 import adminNotificationsRouter from "./adminNotifications";
@@ -31,6 +32,7 @@ const router: IRouter = Router();
 
 router.use(heroRouter);
 router.use(homeGalleryRouter);
+router.use(marketingPostsRouter);
 router.use(connectionsRouter);
 router.use(chatRouter);
 router.use(redirectsRouter);

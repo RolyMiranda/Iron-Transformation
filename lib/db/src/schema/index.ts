@@ -12,6 +12,7 @@ export * from "./social";
 export * from "./analytics";
 export * from "./hero";
 export * from "./homeGallery";
+export * from "./marketingPosts";
 export * from "./settings";
 export * from "./redirects";
 export * from "./adminUsers";

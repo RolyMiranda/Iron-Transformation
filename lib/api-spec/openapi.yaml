@@ -14,6 +14,8 @@ tags:
   - name: completed-projects
   - name: site-content
     description: Editable bilingual content and project assignments for public pages.
+  - name: marketing-posts
+    description: Visual marketing publications shown on the Home page.
   - name: quotes
   - name: orders
   - name: customers
@@ -377,6 +379,125 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+
+  # ── Home marketing publications ────────────────────────────────────────────
+  /marketing-posts:
+    get:
+      operationId: listMarketingPosts
+      tags: [marketing-posts]
+      summary: List active visual marketing publications
+      responses:
+        "200":
+          description: Active Home marketing publications
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/MarketingPost"
+    post:
+      operationId: createMarketingPost
+      tags: [marketing-posts]
+      summary: Create a visual marketing publication
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MarketingPostInput"
+      responses:
+        "201":
+          description: Created marketing publication
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MarketingPost"
+        "400":
+          description: Invalid marketing publication
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /marketing-posts/admin:
+    get:
+      operationId: listMarketingPostsAdmin
+      tags: [marketing-posts]
+      summary: List all marketing publications for administration
+      responses:
+        "200":
+          description: Marketing publications including inactive entries
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/MarketingPost"
+
+  /marketing-posts/{id}:
+    patch:
+      operationId: updateMarketingPost
+      tags: [marketing-posts]
+      summary: Update a visual marketing publication
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MarketingPostUpdate"
+      responses:
+        "200":
+          description: Updated marketing publication
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MarketingPost"
+        "400":
+          description: Invalid marketing publication
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Marketing publication not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    delete:
+      operationId: deleteMarketingPost
+      tags: [marketing-posts]
+      summary: Delete a visual marketing publication
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        "200":
+          description: Deleted marketing publication
+
+  /marketing-posts/reorder:
+    post:
+      operationId: reorderMarketingPosts
+      tags: [marketing-posts]
+      summary: Reorder visual marketing publications
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                $ref: "#/components/schemas/MarketingPostOrder"
+      responses:
+        "200":
+          description: Reordered marketing publications
 
   # ── Quotes ─────────────────────────────────────────────────────────────────
   /quotes:
@@ -1213,6 +1334,133 @@ components:
           items:
             $ref: "#/components/schemas/SitePageProjectInput"
       required: [pageType, nameEn, nameEs, canonicalPath, content]
+
+    MarketingPost:
+      type: object
+      properties:
+        id:
+          type: number
+        imageUrl:
+          type: string
+        altText:
+          type: string
+        language:
+          type: string
+          enum: [both, en, es]
+        labelEn:
+          type: ["string", "null"]
+        labelEs:
+          type: ["string", "null"]
+        titleEn:
+          type: ["string", "null"]
+        titleEs:
+          type: ["string", "null"]
+        descriptionEn:
+          type: ["string", "null"]
+        descriptionEs:
+          type: ["string", "null"]
+        ctaEn:
+          type: ["string", "null"]
+        ctaEs:
+          type: ["string", "null"]
+        href:
+          type: ["string", "null"]
+        sortOrder:
+          type: number
+        isActive:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+      required: [id, imageUrl, altText, language, sortOrder, isActive, createdAt, updatedAt]
+
+    MarketingPostInput:
+      type: object
+      properties:
+        imageUrl:
+          type: string
+          minLength: 1
+        altText:
+          type: string
+          minLength: 1
+        language:
+          type: string
+          enum: [both, en, es]
+          default: both
+        labelEn:
+          type: ["string", "null"]
+        labelEs:
+          type: ["string", "null"]
+        titleEn:
+          type: ["string", "null"]
+        titleEs:
+          type: ["string", "null"]
+        descriptionEn:
+          type: ["string", "null"]
+        descriptionEs:
+          type: ["string", "null"]
+        ctaEn:
+          type: ["string", "null"]
+        ctaEs:
+          type: ["string", "null"]
+        href:
+          type: ["string", "null"]
+        sortOrder:
+          type: number
+          minimum: 0
+        isActive:
+          type: boolean
+      required: [imageUrl, altText]
+
+    MarketingPostUpdate:
+      type: object
+      properties:
+        imageUrl:
+          type: string
+          minLength: 1
+        altText:
+          type: string
+          minLength: 1
+        language:
+          type: string
+          enum: [both, en, es]
+        labelEn:
+          type: ["string", "null"]
+        labelEs:
+          type: ["string", "null"]
+        titleEn:
+          type: ["string", "null"]
+        titleEs:
+          type: ["string", "null"]
+        descriptionEn:
+          type: ["string", "null"]
+        descriptionEs:
+          type: ["string", "null"]
+        ctaEn:
+          type: ["string", "null"]
+        ctaEs:
+          type: ["string", "null"]
+        href:
+          type: ["string", "null"]
+        sortOrder:
+          type: number
+          minimum: 0
+        isActive:
+          type: boolean
+
+    MarketingPostOrder:
+      type: object
+      properties:
+        id:
+          type: number
+          minimum: 1
+        sortOrder:
+          type: number
+          minimum: 0
+      required: [id, sortOrder]
 
     Quote:
       type: object

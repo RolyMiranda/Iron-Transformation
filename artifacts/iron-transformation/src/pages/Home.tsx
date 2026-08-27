@@ -14,7 +14,7 @@ import {
   ShieldCheck,
   Star,
 } from "lucide-react";
-import { useCreateQuote, useGetPublicMapSettings, useGetSiteContentPage, useListPortfolio, useListPublishedMapProjects, useListTestimonials } from "@workspace/api-client-react";
+import { useCreateQuote, useGetPublicMapSettings, useGetSiteContentPage, useListMarketingPosts, useListPortfolio, useListPublishedMapProjects, useListTestimonials, type MarketingPost } from "@workspace/api-client-react";
 import { useSEO } from "@/hooks/useSEO";
 import { useTranslation } from "react-i18next";
 import { productPath, projectPath } from "@/lib/seoPaths";
@@ -55,6 +55,18 @@ interface HomeGalleryImage {
   imageUrl: string;
   altText: string;
   sortOrder: number;
+}
+
+function marketingCopy(post: MarketingPost, field: "label" | "title" | "description" | "cta", language: "en" | "es") {
+  const suffix = language === "en" ? "En" : "Es";
+  const alternateSuffix = language === "en" ? "Es" : "En";
+  const selected = post[`${field}${suffix}` as keyof MarketingPost];
+  const alternate = post[`${field}${alternateSuffix}` as keyof MarketingPost];
+  return typeof selected === "string" && selected.trim()
+    ? selected
+    : typeof alternate === "string"
+      ? alternate
+      : "";
 }
 
 interface QuickQuoteForm {
@@ -178,6 +190,7 @@ export default function Home() {
     },
     staleTime: 60_000,
   });
+  const { data: marketingPosts = [] } = useListMarketingPosts();
   const { data: portfolioProjects } = useListPortfolio();
   const { data: publishedTestimonials } = useListTestimonials();
   const { data: publicMapSettings } = useGetPublicMapSettings();
@@ -250,6 +263,7 @@ export default function Home() {
       })
       .slice(0, 8)
     : [];
+  const visibleMarketingPosts = marketingPosts.filter((post) => post.language === "both" || post.language === (isEs ? "es" : "en"));
 
   const services = [
     { slug: "gates", number: "01", title: homeText("serviceCard:gates:title", t("home.svc_gates_title")), detail: homeText("serviceCard:gates:detail", t("studio_home.service_gate_detail")), image: (typeof homeContent["serviceCard:gates:imageUrl"] === "string" && homeContent["serviceCard:gates:imageUrl"]) || portfolioImage(FEATURED_PROJECT_SLUG, "gates", FEATURED_PORTON_IMAGE), href: "/gates" },
@@ -464,6 +478,55 @@ export default function Home() {
                       <span className="flex h-8 w-8 shrink-0 items-center justify-center bg-[#e5a05e] text-[#292a26]"><ArrowUpRight className="h-4 w-4" /></span>
                     </div>
                   </Link>
+                );
+              })}
+            </div>
+          </div>
+        </section>
+      )}
+
+      {visibleMarketingPosts.length > 0 && (
+        <section id="marketing" className="border-b border-[#4f5149] bg-[#292a26] text-[#f2eee6]" data-testid="section-home-marketing-posts">
+          <div className="mx-auto max-w-[1480px] px-5 py-14 sm:px-8 lg:px-12 lg:py-20">
+            <div className="flex flex-col justify-between gap-6 border-b border-[#505149] pb-8 sm:flex-row sm:items-end">
+              <div>
+                <div className="flex items-center gap-3 text-[10px] font-bold uppercase tracking-[0.22em] text-[#e5a05e]">
+                  <span className="h-px w-8 bg-[#c87c3e]" />
+                  {isEs ? "06 / Ideas del estudio" : "06 / Studio notes"}
+                </div>
+                <h2 className="mt-4 max-w-2xl text-[44px] font-semibold leading-[0.95] tracking-[-0.07em] sm:text-[62px]" style={{ fontFamily: "Georgia, serif" }}>
+                  {isEs ? <>Diseño que <em className="font-normal text-[#e5a05e]">dice más.</em></> : <>Design that <em className="font-normal text-[#e5a05e]">says more.</em></>}
+                </h2>
+              </div>
+              <p className="max-w-xs text-[12px] leading-5 text-[#aaa69b]">
+                {isEs ? "Ideas, datos y detalles para imaginar una transformación a medida." : "Ideas, facts and details to imagine a transformation made for you."}
+              </p>
+            </div>
+            <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+              {visibleMarketingPosts.map((post) => {
+                const label = marketingCopy(post, "label", isEs ? "es" : "en");
+                const title = marketingCopy(post, "title", isEs ? "es" : "en");
+                const description = marketingCopy(post, "description", isEs ? "es" : "en");
+                const cta = marketingCopy(post, "cta", isEs ? "es" : "en");
+                const content = (
+                  <>
+                    <div className="flex aspect-[4/5] items-center justify-center overflow-hidden bg-[#e8e1d7] p-2">
+                      <img src={post.imageUrl} alt={post.altText} width={1000} height={1250} loading="lazy" decoding="async" className="h-full w-full object-contain transition-transform duration-700 group-hover:scale-[1.02]" data-testid={`img-home-marketing-${post.id}`} />
+                    </div>
+                    {(label || title || description || cta) && (
+                      <div className="border border-t-0 border-[#505149] bg-[#32332e] p-5">
+                        {label && <div className="text-[9px] font-bold uppercase tracking-[0.19em] text-[#e5a05e]">{label}</div>}
+                        {title && <h3 className="mt-2 text-[24px] font-semibold leading-none tracking-[-0.04em]" style={{ fontFamily: "Georgia, serif" }}>{title}</h3>}
+                        {description && <p className="mt-3 text-[12px] leading-5 text-[#b9b5aa]">{description}</p>}
+                        {cta && <span className="mt-5 inline-flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.16em] text-[#e5a05e]">{cta} <ArrowUpRight className="h-3.5 w-3.5" /></span>}
+                      </div>
+                    )}
+                  </>
+                );
+                return post.href ? (
+                  <a key={post.id} href={post.href} className="group block" data-testid={`card-home-marketing-${post.id}`}>{content}</a>
+                ) : (
+                  <div key={post.id} className="group" data-testid={`card-home-marketing-${post.id}`}>{content}</div>
                 );
               })}
             </div>

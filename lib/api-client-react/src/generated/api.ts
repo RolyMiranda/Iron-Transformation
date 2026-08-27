@@ -34,6 +34,10 @@ import type {
   ListPortfolioParams,
   ListProductsParams,
   ListQuotesParams,
+  MarketingPost,
+  MarketingPostInput,
+  MarketingPostOrder,
+  MarketingPostUpdate,
   Order,
   OrderShippingUpdate,
   OrderStatusUpdate,
@@ -1404,6 +1408,445 @@ export const useSaveSiteContentPage = <TError = ErrorType<ErrorResponse>,
         TContext
       > => {
       return useMutation(getSaveSiteContentPageMutationOptions(options));
+    }
+
+export const getListMarketingPostsUrl = () => {
+
+
+
+
+  return `/api/marketing-posts`
+}
+
+/**
+ * @summary List active visual marketing publications
+ */
+export const listMarketingPosts = async ( options?: Parameters<typeof customFetch>[1]): Promise<MarketingPost[]> => {
+
+  return customFetch<MarketingPost[]>(getListMarketingPostsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListMarketingPostsQueryKey = () => {
+    return [
+    `/api/marketing-posts`
+    ] as const;
+    }
+
+
+export const getListMarketingPostsQueryOptions = <TData = Awaited<ReturnType<typeof listMarketingPosts>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listMarketingPosts>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListMarketingPostsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listMarketingPosts>>> = ({ signal }) => listMarketingPosts({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listMarketingPosts>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListMarketingPostsQueryResult = NonNullable<Awaited<ReturnType<typeof listMarketingPosts>>>
+export type ListMarketingPostsQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary List active visual marketing publications
+ */
+
+export function useListMarketingPosts<TData = Awaited<ReturnType<typeof listMarketingPosts>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listMarketingPosts>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListMarketingPostsQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getCreateMarketingPostUrl = () => {
+
+
+
+
+  return `/api/marketing-posts`
+}
+
+/**
+ * @summary Create a visual marketing publication
+ */
+export const createMarketingPost = async (marketingPostInput: MarketingPostInput, options?: Parameters<typeof customFetch>[1]): Promise<MarketingPost> => {
+
+  return customFetch<MarketingPost>(getCreateMarketingPostUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(marketingPostInput)
+  }
+);}
+
+
+
+
+
+export const getCreateMarketingPostMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createMarketingPost>>, TError,{data: BodyType<MarketingPostInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createMarketingPost>>, TError,{data: BodyType<MarketingPostInput>}, TContext> => {
+
+const mutationKey = ['createMarketingPost'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createMarketingPost>>, {data: BodyType<MarketingPostInput>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  createMarketingPost(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateMarketingPostMutationResult = NonNullable<Awaited<ReturnType<typeof createMarketingPost>>>
+    export type CreateMarketingPostMutationBody = BodyType<MarketingPostInput>
+    export type CreateMarketingPostMutationError = ErrorType<ErrorResponse>
+
+    /**
+ * @summary Create a visual marketing publication
+ */
+export const useCreateMarketingPost = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createMarketingPost>>, TError,{data: BodyType<MarketingPostInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof createMarketingPost>>,
+        TError,
+        {data: BodyType<MarketingPostInput>},
+        TContext
+      > => {
+      return useMutation(getCreateMarketingPostMutationOptions(options));
+    }
+
+export const getListMarketingPostsAdminUrl = () => {
+
+
+
+
+  return `/api/marketing-posts/admin`
+}
+
+/**
+ * @summary List all marketing publications for administration
+ */
+export const listMarketingPostsAdmin = async ( options?: Parameters<typeof customFetch>[1]): Promise<MarketingPost[]> => {
+
+  return customFetch<MarketingPost[]>(getListMarketingPostsAdminUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListMarketingPostsAdminQueryKey = () => {
+    return [
+    `/api/marketing-posts/admin`
+    ] as const;
+    }
+
+
+export const getListMarketingPostsAdminQueryOptions = <TData = Awaited<ReturnType<typeof listMarketingPostsAdmin>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listMarketingPostsAdmin>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListMarketingPostsAdminQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listMarketingPostsAdmin>>> = ({ signal }) => listMarketingPostsAdmin({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listMarketingPostsAdmin>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListMarketingPostsAdminQueryResult = NonNullable<Awaited<ReturnType<typeof listMarketingPostsAdmin>>>
+export type ListMarketingPostsAdminQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary List all marketing publications for administration
+ */
+
+export function useListMarketingPostsAdmin<TData = Awaited<ReturnType<typeof listMarketingPostsAdmin>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listMarketingPostsAdmin>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListMarketingPostsAdminQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getUpdateMarketingPostUrl = (id: number,) => {
+
+
+
+
+  return `/api/marketing-posts/${id}`
+}
+
+/**
+ * @summary Update a visual marketing publication
+ */
+export const updateMarketingPost = async (id: number,
+    marketingPostUpdate: MarketingPostUpdate, options?: Parameters<typeof customFetch>[1]): Promise<MarketingPost> => {
+
+  return customFetch<MarketingPost>(getUpdateMarketingPostUrl(id),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(marketingPostUpdate)
+  }
+);}
+
+
+
+
+
+export const getUpdateMarketingPostMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateMarketingPost>>, TError,{id: number;data: BodyType<MarketingPostUpdate>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateMarketingPost>>, TError,{id: number;data: BodyType<MarketingPostUpdate>}, TContext> => {
+
+const mutationKey = ['updateMarketingPost'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateMarketingPost>>, {id: number;data: BodyType<MarketingPostUpdate>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  updateMarketingPost(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateMarketingPostMutationResult = NonNullable<Awaited<ReturnType<typeof updateMarketingPost>>>
+    export type UpdateMarketingPostMutationBody = BodyType<MarketingPostUpdate>
+    export type UpdateMarketingPostMutationError = ErrorType<ErrorResponse>
+
+    /**
+ * @summary Update a visual marketing publication
+ */
+export const useUpdateMarketingPost = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateMarketingPost>>, TError,{id: number;data: BodyType<MarketingPostUpdate>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof updateMarketingPost>>,
+        TError,
+        {id: number;data: BodyType<MarketingPostUpdate>},
+        TContext
+      > => {
+      return useMutation(getUpdateMarketingPostMutationOptions(options));
+    }
+
+export const getDeleteMarketingPostUrl = (id: number,) => {
+
+
+
+
+  return `/api/marketing-posts/${id}`
+}
+
+/**
+ * @summary Delete a visual marketing publication
+ */
+export const deleteMarketingPost = async (id: number, options?: Parameters<typeof customFetch>[1]): Promise<void> => {
+
+  return customFetch<void>(getDeleteMarketingPostUrl(id),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getDeleteMarketingPostMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteMarketingPost>>, TError,{id: number}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteMarketingPost>>, TError,{id: number}, TContext> => {
+
+const mutationKey = ['deleteMarketingPost'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteMarketingPost>>, {id: number}> = (props) => {
+          const {id} = props ?? {};
+
+          return  deleteMarketingPost(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteMarketingPostMutationResult = NonNullable<Awaited<ReturnType<typeof deleteMarketingPost>>>
+
+    export type DeleteMarketingPostMutationError = ErrorType<unknown>
+
+    /**
+ * @summary Delete a visual marketing publication
+ */
+export const useDeleteMarketingPost = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteMarketingPost>>, TError,{id: number}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof deleteMarketingPost>>,
+        TError,
+        {id: number},
+        TContext
+      > => {
+      return useMutation(getDeleteMarketingPostMutationOptions(options));
+    }
+
+export const getReorderMarketingPostsUrl = () => {
+
+
+
+
+  return `/api/marketing-posts/reorder`
+}
+
+/**
+ * @summary Reorder visual marketing publications
+ */
+export const reorderMarketingPosts = async (marketingPostOrder: MarketingPostOrder[], options?: Parameters<typeof customFetch>[1]): Promise<void> => {
+
+  return customFetch<void>(getReorderMarketingPostsUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(marketingPostOrder)
+  }
+);}
+
+
+
+
+
+export const getReorderMarketingPostsMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof reorderMarketingPosts>>, TError,{data: BodyType<MarketingPostOrder[]>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof reorderMarketingPosts>>, TError,{data: BodyType<MarketingPostOrder[]>}, TContext> => {
+
+const mutationKey = ['reorderMarketingPosts'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof reorderMarketingPosts>>, {data: BodyType<MarketingPostOrder[]>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  reorderMarketingPosts(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ReorderMarketingPostsMutationResult = NonNullable<Awaited<ReturnType<typeof reorderMarketingPosts>>>
+    export type ReorderMarketingPostsMutationBody = BodyType<MarketingPostOrder[]>
+    export type ReorderMarketingPostsMutationError = ErrorType<unknown>
+
+    /**
+ * @summary Reorder visual marketing publications
+ */
+export const useReorderMarketingPosts = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof reorderMarketingPosts>>, TError,{data: BodyType<MarketingPostOrder[]>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof reorderMarketingPosts>>,
+        TError,
+        {data: BodyType<MarketingPostOrder[]>},
+        TContext
+      > => {
+      return useMutation(getReorderMarketingPostsMutationOptions(options));
     }
 
 export const getListQuotesUrl = (params?: ListQuotesParams,) => {

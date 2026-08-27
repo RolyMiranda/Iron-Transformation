@@ -297,6 +297,30 @@ const MIGRATIONS: { name: string; sql: string }[] = [
               AND jsonb_array_length(COALESCE(after_images, '[]'::jsonb)) > 0
               AND EXISTS (SELECT 1 FROM inserted);`,
   },
+  {
+    name: "add_home_marketing_posts",
+    sql: `CREATE TABLE IF NOT EXISTS home_marketing_posts (
+            id SERIAL PRIMARY KEY,
+            image_url TEXT NOT NULL,
+            alt_text TEXT NOT NULL,
+            language TEXT NOT NULL DEFAULT 'both',
+            label_en TEXT,
+            label_es TEXT,
+            title_en TEXT,
+            title_es TEXT,
+            description_en TEXT,
+            description_es TEXT,
+            cta_en TEXT,
+            cta_es TEXT,
+            href TEXT,
+            sort_order INTEGER NOT NULL DEFAULT 0,
+            is_active BOOLEAN NOT NULL DEFAULT TRUE,
+            created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+            updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+          );
+          CREATE INDEX IF NOT EXISTS home_marketing_posts_public_order_idx
+            ON home_marketing_posts (is_active, sort_order, id);`,
+  },
 ];
 
 export async function runStartupMigrations(): Promise<void> {

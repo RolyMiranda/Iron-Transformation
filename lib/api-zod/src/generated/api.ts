@@ -581,6 +581,182 @@ export const SaveSiteContentPageResponse = zod.object({
 
 
 /**
+ * @summary List active visual marketing publications
+ */
+export const ListMarketingPostsResponseItem = zod.object({
+  "id": zod.number(),
+  "imageUrl": zod.string(),
+  "altText": zod.string(),
+  "language": zod.enum(['both', 'en', 'es']),
+  "labelEn": zod.string().nullish(),
+  "labelEs": zod.string().nullish(),
+  "titleEn": zod.string().nullish(),
+  "titleEs": zod.string().nullish(),
+  "descriptionEn": zod.string().nullish(),
+  "descriptionEs": zod.string().nullish(),
+  "ctaEn": zod.string().nullish(),
+  "ctaEs": zod.string().nullish(),
+  "href": zod.string().nullish(),
+  "sortOrder": zod.number(),
+  "isActive": zod.boolean(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+})
+export const ListMarketingPostsResponse = zod.array(ListMarketingPostsResponseItem)
+
+
+/**
+ * @summary Create a visual marketing publication
+ */
+
+
+export const createMarketingPostBodyLanguageDefault = `both`;
+export const createMarketingPostBodySortOrderMin = 0;
+
+
+
+export const CreateMarketingPostBody = zod.object({
+  "imageUrl": zod.string().min(1),
+  "altText": zod.string().min(1),
+  "language": zod.enum(['both', 'en', 'es']).default(createMarketingPostBodyLanguageDefault),
+  "labelEn": zod.string().nullish(),
+  "labelEs": zod.string().nullish(),
+  "titleEn": zod.string().nullish(),
+  "titleEs": zod.string().nullish(),
+  "descriptionEn": zod.string().nullish(),
+  "descriptionEs": zod.string().nullish(),
+  "ctaEn": zod.string().nullish(),
+  "ctaEs": zod.string().nullish(),
+  "href": zod.string().nullish(),
+  "sortOrder": zod.number().min(createMarketingPostBodySortOrderMin).optional(),
+  "isActive": zod.boolean().optional()
+})
+
+export const CreateMarketingPostResponse = zod.object({
+  "id": zod.number(),
+  "imageUrl": zod.string(),
+  "altText": zod.string(),
+  "language": zod.enum(['both', 'en', 'es']),
+  "labelEn": zod.string().nullish(),
+  "labelEs": zod.string().nullish(),
+  "titleEn": zod.string().nullish(),
+  "titleEs": zod.string().nullish(),
+  "descriptionEn": zod.string().nullish(),
+  "descriptionEs": zod.string().nullish(),
+  "ctaEn": zod.string().nullish(),
+  "ctaEs": zod.string().nullish(),
+  "href": zod.string().nullish(),
+  "sortOrder": zod.number(),
+  "isActive": zod.boolean(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+})
+
+
+/**
+ * @summary List all marketing publications for administration
+ */
+export const ListMarketingPostsAdminResponseItem = zod.object({
+  "id": zod.number(),
+  "imageUrl": zod.string(),
+  "altText": zod.string(),
+  "language": zod.enum(['both', 'en', 'es']),
+  "labelEn": zod.string().nullish(),
+  "labelEs": zod.string().nullish(),
+  "titleEn": zod.string().nullish(),
+  "titleEs": zod.string().nullish(),
+  "descriptionEn": zod.string().nullish(),
+  "descriptionEs": zod.string().nullish(),
+  "ctaEn": zod.string().nullish(),
+  "ctaEs": zod.string().nullish(),
+  "href": zod.string().nullish(),
+  "sortOrder": zod.number(),
+  "isActive": zod.boolean(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+})
+export const ListMarketingPostsAdminResponse = zod.array(ListMarketingPostsAdminResponseItem)
+
+
+/**
+ * @summary Update a visual marketing publication
+ */
+export const UpdateMarketingPostParams = zod.object({
+  "id": zod.coerce.number().int()
+})
+
+
+
+export const updateMarketingPostBodySortOrderMin = 0;
+
+
+
+export const UpdateMarketingPostBody = zod.object({
+  "imageUrl": zod.string().min(1).optional(),
+  "altText": zod.string().min(1).optional(),
+  "language": zod.enum(['both', 'en', 'es']).optional(),
+  "labelEn": zod.string().nullish(),
+  "labelEs": zod.string().nullish(),
+  "titleEn": zod.string().nullish(),
+  "titleEs": zod.string().nullish(),
+  "descriptionEn": zod.string().nullish(),
+  "descriptionEs": zod.string().nullish(),
+  "ctaEn": zod.string().nullish(),
+  "ctaEs": zod.string().nullish(),
+  "href": zod.string().nullish(),
+  "sortOrder": zod.number().min(updateMarketingPostBodySortOrderMin).optional(),
+  "isActive": zod.boolean().optional()
+})
+
+export const UpdateMarketingPostResponse = zod.object({
+  "id": zod.number(),
+  "imageUrl": zod.string(),
+  "altText": zod.string(),
+  "language": zod.enum(['both', 'en', 'es']),
+  "labelEn": zod.string().nullish(),
+  "labelEs": zod.string().nullish(),
+  "titleEn": zod.string().nullish(),
+  "titleEs": zod.string().nullish(),
+  "descriptionEn": zod.string().nullish(),
+  "descriptionEs": zod.string().nullish(),
+  "ctaEn": zod.string().nullish(),
+  "ctaEs": zod.string().nullish(),
+  "href": zod.string().nullish(),
+  "sortOrder": zod.number(),
+  "isActive": zod.boolean(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+})
+
+
+/**
+ * @summary Delete a visual marketing publication
+ */
+export const DeleteMarketingPostParams = zod.object({
+  "id": zod.coerce.number().int()
+})
+
+export const DeleteMarketingPostResponse = zod.unknown()
+
+
+/**
+ * @summary Reorder visual marketing publications
+ */
+
+export const reorderMarketingPostsBodySortOrderMin = 0;
+
+
+
+export const ReorderMarketingPostsBodyItem = zod.object({
+  "id": zod.number().min(1),
+  "sortOrder": zod.number().min(reorderMarketingPostsBodySortOrderMin)
+})
+export const ReorderMarketingPostsBody = zod.array(ReorderMarketingPostsBodyItem)
+
+export const ReorderMarketingPostsResponse = zod.unknown()
+
+
+/**
  * @summary List quotes
  */
 export const ListQuotesQueryParams = zod.object({

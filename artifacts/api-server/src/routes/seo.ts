@@ -60,13 +60,8 @@ const PUBLIC_SITE_URL = "https://irontransformation.com";
 
 function portfolioCoverImage(project: {
   galleryImages?: string[] | null;
-  afterImages?: string[] | null;
-  beforeImages?: string[] | null;
 } | null | undefined): string | null {
-  return project?.galleryImages?.find(Boolean)
-    ?? project?.afterImages?.find(Boolean)
-    ?? project?.beforeImages?.find(Boolean)
-    ?? null;
+  return project?.galleryImages?.find(Boolean) ?? null;
 }
 
 function normalizeSiteUrl(value: string | null | undefined): string {
