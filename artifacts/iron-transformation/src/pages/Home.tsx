@@ -263,7 +263,9 @@ export default function Home() {
       })
       .slice(0, 8)
     : [];
-  const visibleMarketingPosts = marketingPosts.filter((post) => post.language === "both" || post.language === (isEs ? "es" : "en"));
+  const visibleMarketingPosts = marketingPosts
+    .filter((post) => post.language === "both" || post.language === (isEs ? "es" : "en"))
+    .slice(0, 3);
 
   const services = [
     { slug: "gates", number: "01", title: homeText("serviceCard:gates:title", t("home.svc_gates_title")), detail: homeText("serviceCard:gates:detail", t("studio_home.service_gate_detail")), image: (typeof homeContent["serviceCard:gates:imageUrl"] === "string" && homeContent["serviceCard:gates:imageUrl"]) || portfolioImage(FEATURED_PROJECT_SLUG, "gates", FEATURED_PORTON_IMAGE), href: "/gates" },

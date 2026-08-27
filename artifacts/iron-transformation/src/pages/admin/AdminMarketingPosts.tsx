@@ -28,6 +28,8 @@ import { Input } from "@/components/ui/input";
 import { ImageUploadButton } from "@/components/admin/ImageUploadButton";
 import { useToast } from "@/hooks/use-toast";
 
+const MAX_MARKETING_POSTS = 3;
+
 const EMPTY_DRAFT: MarketingPostInput = {
   imageUrl: "",
   altText: "",
@@ -151,6 +153,10 @@ export default function AdminMarketingPosts() {
   const save = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const payload = cleanDraft(draft);
+    if (!editingId && posts.length >= MAX_MARKETING_POSTS) {
+      toast({ title: "Ya tienes tres publicaciones", description: "Edita o elimina una para subir otra.", variant: "destructive" });
+      return;
+    }
     if (!payload.imageUrl || !payload.altText) {
       toast({ title: "La imagen y el texto alternativo son obligatorios", variant: "destructive" });
       return;
@@ -170,6 +176,7 @@ export default function AdminMarketingPosts() {
   };
 
   const isSaving = create.isPending || update.isPending;
+  const canCreate = editingId !== null || posts.length < MAX_MARKETING_POSTS;
 
   const move = (index: number, direction: -1 | 1) => {
     const nextIndex = index + direction;
@@ -216,14 +223,17 @@ export default function AdminMarketingPosts() {
         </div>
         <h1 className="mt-3 text-3xl font-display font-bold uppercase tracking-tight">Publicaciones visuales</h1>
         <p className="mt-2 max-w-3xl text-muted-foreground">
-          Publica piezas gráficas de marketing con datos, beneficios y mensajes comerciales. Esta colección es independiente de trabajos, productos y Antes/Después.
+          Publica hasta tres piezas gráficas de marketing con datos, beneficios y mensajes comerciales. Esta colección es independiente de trabajos, productos y Antes/Después.
         </p>
       </div>
 
       <form onSubmit={save} className="space-y-6 border border-border bg-card p-5 sm:p-7">
         <div className="flex items-start justify-between gap-4 border-b border-border pb-5">
           <div>
-            <h2 className="font-display text-xl font-bold uppercase">{editingId ? "Editar publicación" : "Crear publicación"}</h2>
+            <div className="flex flex-wrap items-center gap-3">
+              <h2 className="font-display text-xl font-bold uppercase">{editingId ? "Editar publicación" : "Crear publicación"}</h2>
+              <span className="border border-primary/30 bg-primary/10 px-2 py-1 text-[10px] font-bold uppercase tracking-widest text-primary" data-testid="text-marketing-post-count">{posts.length}/{MAX_MARKETING_POSTS}</span>
+            </div>
             <p className="mt-1 text-sm text-muted-foreground">La imagen se conserva completa; no se recorta ni se usa como foto de portafolio.</p>
           </div>
           {editingId && (
@@ -285,7 +295,8 @@ export default function AdminMarketingPosts() {
         </div>
 
         <div className="flex flex-wrap items-center justify-end gap-3 border-t border-border pt-5">
-          <Button type="submit" disabled={isSaving || !draft.imageUrl || !draft.altText.trim()} className="rounded-none uppercase tracking-widest" data-testid="button-save-marketing-post">
+          {!canCreate && !editingId && <p className="mr-auto text-xs text-muted-foreground">Límite alcanzado. Edita o elimina una publicación para liberar espacio.</p>}
+          <Button type="submit" disabled={isSaving || !canCreate || !draft.imageUrl || !draft.altText.trim()} className="rounded-none uppercase tracking-widest" data-testid="button-save-marketing-post">
             {isSaving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : editingId ? <Check className="mr-2 h-4 w-4" /> : <Plus className="mr-2 h-4 w-4" />}
             {editingId ? "Guardar cambios" : "Agregar publicación"}
           </Button>

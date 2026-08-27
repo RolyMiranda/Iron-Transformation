@@ -1,5 +1,5 @@
 import { Router, type IRouter } from "express";
-import { asc, eq } from "drizzle-orm";
+import { asc, count, eq } from "drizzle-orm";
 import { db, marketingPostsTable } from "@workspace/db";
 import { adminAuth } from "../middleware/adminAuth";
 import {
@@ -10,6 +10,7 @@ import {
 } from "../lib/marketingPostsRules";
 
 const router: IRouter = Router();
+const MAX_MARKETING_POSTS = 3;
 
 router.get("/marketing-posts", async (_req, res): Promise<void> => {
   try {
@@ -43,6 +44,13 @@ router.post("/marketing-posts", adminAuth, async (req, res): Promise<void> => {
     return;
   }
   try {
+    const [{ total }] = await db
+      .select({ total: count() })
+      .from(marketingPostsTable);
+    if (Number(total) >= MAX_MARKETING_POSTS) {
+      res.status(400).json({ error: "You can publish up to three marketing posts" });
+      return;
+    }
     const [created] = await db.insert(marketingPostsTable).values(body.data).returning();
     res.status(201).json(created);
   } catch {
