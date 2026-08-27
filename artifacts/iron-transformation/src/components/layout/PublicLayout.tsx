@@ -290,7 +290,6 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
               <button
                 type="button"
                 onClick={() => setServicesOpen((open) => !open)}
-                onFocus={() => setServicesOpen(true)}
                 className={`inline-flex items-center gap-1 text-sm uppercase tracking-widest font-medium transition-colors hover:text-primary ${
                    workLinks.some((link) => location === link.href || location.startsWith(`${link.href}/`)) ? "text-primary" : "text-foreground/80"
                 }`}
