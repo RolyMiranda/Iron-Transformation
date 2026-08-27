@@ -471,7 +471,9 @@ router.get("/portfolio/collections/admin", adminAuth, async (_req, res): Promise
 });
 
 // Public map data is intentionally stricter than the regular portfolio feed.
-// A project must be completed, explicitly published, and geocoded from its public area.
+// A project must be completed, explicitly published, and geocoded. The exact
+// admin-only address is the preferred geocoding source when it is available;
+// only the rounded coordinates and public area are returned.
 router.get("/portfolio/map", listPublicPortfolioMap);
 
 router.get("/portfolio/map/admin", adminAuth, async (_req, res): Promise<void> => {
@@ -526,15 +528,17 @@ router.patch("/portfolio/:id/map", adminAuth, async (req, res): Promise<void> =>
       mapPostalCodePartial: nextPostalCodePartial,
     });
     const hasPublicArea = Boolean(
-      nextNeighborhood?.trim() || nextPostalCodePartial?.trim(),
+      nextNeighborhood?.trim() || nextPostalCodePartial?.trim() || body.data.mapAddress?.trim() || existing.mapAddress?.trim(),
     );
    const publicAddressChanged = (
      body.data.city !== undefined ||
      body.data.mapNeighborhood !== undefined ||
-     body.data.mapPostalCodePartial !== undefined
+     body.data.mapPostalCodePartial !== undefined ||
+     body.data.mapAddress !== undefined
    );
-    const geocoded = hasPublicArea && publicAddress && (publicAddressChanged || existing.mapLatitude == null || existing.mapLongitude == null)
-     ? await geocodePublicAddress(publicAddress)
+    const geocodeAddress = body.data.mapAddress?.trim() || existing.mapAddress?.trim() || publicAddress;
+    const geocoded = hasPublicArea && geocodeAddress && (publicAddressChanged || existing.mapLatitude == null || existing.mapLongitude == null)
+     ? await geocodePublicAddress(geocodeAddress)
      : null;
    const next = {
     ...existing,
@@ -611,8 +615,13 @@ router.post("/portfolio", adminAuth, async (req, res): Promise<void> => {
     mapNeighborhood: projectData.mapNeighborhood ?? null,
     mapPostalCodePartial: projectData.mapPostalCodePartial ?? null,
   });
-  const hasPublicArea = Boolean(projectData.mapNeighborhood?.trim() || projectData.mapPostalCodePartial?.trim());
-  const geocoded = hasPublicArea && publicAddress ? await geocodePublicAddress(publicAddress) : null;
+  const hasPublicArea = Boolean(
+    projectData.mapNeighborhood?.trim() ||
+    projectData.mapPostalCodePartial?.trim() ||
+    projectData.mapAddress?.trim(),
+  );
+  const geocodeAddress = projectData.mapAddress?.trim() || publicAddress;
+  const geocoded = hasPublicArea && geocodeAddress ? await geocodePublicAddress(geocodeAddress) : null;
   const mapLatitude = geocoded?.latitude ?? projectData.mapLatitude ?? null;
   const mapLongitude = geocoded?.longitude ?? projectData.mapLongitude ?? null;
   if (projectData.mapPublished && (
@@ -627,7 +636,7 @@ router.post("/portfolio", adminAuth, async (req, res): Promise<void> => {
         : !projectData.city?.trim()
         ? "Agrega la ciudad de instalación para publicar este trabajo en el mapa."
         : !hasPublicArea
-        ? "Agrega un vecindario o ZIP parcial para publicar este trabajo en el mapa."
+        ? "Selecciona una dirección exacta para ubicar este trabajo en el mapa."
         : "No se pudo localizar el área pública. Prueba con un vecindario o ZIP parcial más específico.",
     });
     return;
@@ -678,21 +687,28 @@ router.patch("/portfolio/:id", adminAuth, async (req, res): Promise<void> => {
   const nextPostalCodePartial = projectData.mapPostalCodePartial !== undefined
     ? projectData.mapPostalCodePartial
     : existing.mapPostalCodePartial;
-  const publicAddress = publicLocationLabel({
+    const publicAddress = publicLocationLabel({
     city: nextCity,
     mapNeighborhood: nextNeighborhood,
     mapPostalCodePartial: nextPostalCodePartial,
   });
-  const hasPublicArea = Boolean(nextNeighborhood?.trim() || nextPostalCodePartial?.trim());
+  const hasPublicArea = Boolean(
+    nextNeighborhood?.trim() ||
+    nextPostalCodePartial?.trim() ||
+    projectData.mapAddress?.trim() ||
+    existing.mapAddress?.trim(),
+  );
   const publicAddressChanged = (
     projectData.city !== undefined ||
     projectData.mapNeighborhood !== undefined ||
-    projectData.mapPostalCodePartial !== undefined
+    projectData.mapPostalCodePartial !== undefined ||
+    projectData.mapAddress !== undefined
   );
-  const geocoded = hasPublicArea && publicAddress && (
+  const geocodeAddress = projectData.mapAddress?.trim() || existing.mapAddress?.trim() || publicAddress;
+  const geocoded = hasPublicArea && geocodeAddress && (
     publicAddressChanged || existing.mapLatitude == null || existing.mapLongitude == null
   )
-    ? await geocodePublicAddress(publicAddress)
+    ? await geocodePublicAddress(geocodeAddress)
     : null;
   const mapLatitude = publicAddressChanged
     ? geocoded?.latitude ?? projectData.mapLatitude ?? null

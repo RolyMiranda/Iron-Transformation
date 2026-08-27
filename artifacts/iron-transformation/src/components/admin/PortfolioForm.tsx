@@ -572,8 +572,8 @@ export default function PortfolioForm({
       if (form.installationStatus !== "completed") {
         nextErrors.installationStatus = "Marca el trabajo como completado antes de publicarlo en el mapa.";
       }
-      if (!form.mapNeighborhood?.trim() && !form.mapPostalCodePartial?.trim()) {
-        nextErrors.mapNeighborhood = "Agrega un vecindario o ZIP parcial para ubicar el área pública.";
+      if (!form.mapAddress?.trim() && !form.mapNeighborhood?.trim() && !form.mapPostalCodePartial?.trim()) {
+        nextErrors.mapAddress = "Selecciona una dirección para ubicar automáticamente el trabajo.";
       }
     }
     setErrors(nextErrors);
@@ -614,6 +614,8 @@ export default function PortfolioForm({
         mapAddress: form.mapAddress?.trim() || null,
         mapNeighborhood: form.mapNeighborhood?.trim() || null,
         mapPostalCodePartial: form.mapPostalCodePartial || null,
+        mapLatitude: form.mapLatitude ?? null,
+        mapLongitude: form.mapLongitude ?? null,
         mapTitle: form.mapTitle?.trim() || null,
         mapDescription: form.mapDescription?.trim() || null,
         mapImageUrl: form.mapImageUrl?.trim() || null,
@@ -975,7 +977,7 @@ export default function PortfolioForm({
                             />
                           )}
                         </div>
-                        <p className="text-[11px] leading-relaxed text-muted-foreground">Escribe al menos 3 caracteres para ver direcciones de Florida y selecciona una sugerencia.</p>
+                        <p className="text-[11px] leading-relaxed text-muted-foreground">Escribe la dirección completa, selecciona una sugerencia y el sistema ubicará automáticamente el pin. La dirección exacta solo queda visible para administración.</p>
                      </div>
                      <div className="space-y-2">
                        <Label htmlFor="portfolio-map-title" className="text-[10px] font-bold uppercase tracking-[0.16em]">Título del pin</Label>
