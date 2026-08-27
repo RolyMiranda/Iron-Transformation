@@ -279,6 +279,24 @@ const MIGRATIONS: { name: string; sql: string }[] = [
           ALTER TABLE portfolio_projects
             ALTER COLUMN gallery_images SET NOT NULL;`,
   },
+  {
+    name: "backfill_portfolio_gallery_images_once",
+    sql: `CREATE TABLE IF NOT EXISTS startup_migration_markers (
+            name TEXT PRIMARY KEY,
+            applied_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+          );
+          WITH inserted AS (
+            INSERT INTO startup_migration_markers (name)
+              VALUES ('backfill_portfolio_gallery_images_once')
+              ON CONFLICT (name) DO NOTHING
+              RETURNING name
+          )
+          UPDATE portfolio_projects
+            SET gallery_images = after_images
+            WHERE gallery_images = '[]'::jsonb
+              AND jsonb_array_length(COALESCE(after_images, '[]'::jsonb)) > 0
+              AND EXISTS (SELECT 1 FROM inserted);`,
+  },
 ];
 
 export async function runStartupMigrations(): Promise<void> {
