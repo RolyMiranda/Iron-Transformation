@@ -58,6 +58,17 @@ const DEFAULT_BUSINESS_PROFILE = {
 
 const PUBLIC_SITE_URL = "https://irontransformation.com";
 
+function portfolioCoverImage(project: {
+  galleryImages?: string[] | null;
+  afterImages?: string[] | null;
+  beforeImages?: string[] | null;
+} | null | undefined): string | null {
+  return project?.galleryImages?.find(Boolean)
+    ?? project?.afterImages?.find(Boolean)
+    ?? project?.beforeImages?.find(Boolean)
+    ?? null;
+}
+
 function normalizeSiteUrl(value: string | null | undefined): string {
   const candidate = value?.trim().replace(/\/$/, "");
   if (
@@ -275,7 +286,7 @@ async function buildSeoCatalog() {
         project.description,
         `See ${project.title}, a custom ${project.type.toLowerCase()} project in ${project.city}, Florida.`,
       ),
-      defaultOgImage: project.galleryImages?.[0] ?? null,
+      defaultOgImage: portfolioCoverImage(project),
     })),
   ];
 
@@ -550,12 +561,20 @@ async function getPublicSeoMetadata(rawSlug: string, sharedImage?: string, langu
   if (!sharedImage || !rawSlug.startsWith("portfolio/")) return metadata;
 
   const projectSlug = rawSlug.slice("portfolio/".length);
-  const [project] = await db.select({ galleryImages: portfolioTable.galleryImages })
+  const [project] = await db.select({
+    galleryImages: portfolioTable.galleryImages,
+    afterImages: portfolioTable.afterImages,
+    beforeImages: portfolioTable.beforeImages,
+  })
     .from(portfolioTable)
     .where(eq(portfolioTable.slug, projectSlug))
     .limit(1);
   const requestedImage = normalizeSharedImage(sharedImage);
-  const projectImages = (project?.galleryImages ?? []).map(normalizeSharedImage);
+  const projectImages = [
+    ...(project?.galleryImages ?? []),
+    ...(project?.afterImages ?? []),
+    ...(project?.beforeImages ?? []),
+  ].map(normalizeSharedImage);
   if (!projectImages.includes(requestedImage)) return metadata;
 
   const ogUrl = new URL(metadata.canonical);
@@ -925,6 +944,12 @@ router.post("/seo/generate-alts", adminAuth, async (req, res): Promise<void> => 
     for (const p of portfolio) {
       const galleryImages = (p.galleryImages as string[]) ?? [];
       for (const url of galleryImages) images.push({ url, context: "portfolio", name: p.title });
+      if (!galleryImages.length) {
+        const legacyImages = ((p.afterImages as string[]) ?? []).length
+          ? (p.afterImages as string[]) ?? []
+          : (p.beforeImages as string[]) ?? [];
+        for (const url of legacyImages) images.push({ url, context: "portfolio", name: p.title });
+      }
     }
 
     const [settings] = await db.select().from(seoSettingsTable);

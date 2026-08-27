@@ -8,9 +8,10 @@ import PortfolioForm from "@/components/admin/PortfolioForm";
 import PortfolioCollectionManager from "@/components/admin/PortfolioCollectionManager";
 import { useToast } from "@/hooks/use-toast";
 import ProjectShareActions from "@/components/ProjectShareActions";
+import { portfolioCoverImage } from "@/lib/portfolioImages";
 
 function coverImage(project: PortfolioProject) {
-  return project.galleryImages?.find(Boolean);
+  return portfolioCoverImage(project);
 }
 
 export default function AdminPortfolio() {

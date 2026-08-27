@@ -21,6 +21,7 @@ import { getManagedImageAlt } from "@/lib/imageAlt";
 import { newestPortfolioFirst } from "@/lib/portfolioOrdering";
 import { projectPath } from "@/lib/seoPaths";
 import { siteText, siteTextList } from "@/lib/siteContent";
+import { portfolioCoverImage } from "@/lib/portfolioImages";
 
 const BASE = import.meta.env.BASE_URL?.replace(/\/$/, "") || "";
 
@@ -343,7 +344,7 @@ function ServiceLandingRoute() {
     let active = true;
     const imageUrls = portfolio
       .filter((project) => project.collectionSlugs?.includes(config.slug))
-      .map((project) => project.galleryImages?.[0])
+      .map((project) => portfolioCoverImage(project))
       .filter((url): url is string => Boolean(url));
 
     void Promise.all(imageUrls.map(async (url) => [url, await getManagedImageAlt(url)] as const))
@@ -377,7 +378,7 @@ function ServiceLandingRoute() {
           .map((project) => ({ project, assignment: undefined })));
     const mapped = matches
       .map(({ project, assignment }, index) => {
-        const imageUrl = project.galleryImages?.[0] ?? "";
+        const imageUrl = portfolioCoverImage(project) ?? "";
         return {
           id: project.id,
           title: project.title,

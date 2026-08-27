@@ -12,6 +12,7 @@ import { ImageUploadButton } from "@/components/admin/ImageUploadButton";
 import PortfolioForm from "@/components/admin/PortfolioForm";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
+import { portfolioCoverImage } from "@/lib/portfolioImages";
 
 function publicArea(project: PortfolioProject) {
   return [project.mapNeighborhood, project.mapPostalCodePartial].filter(Boolean).join(", ");
@@ -75,7 +76,7 @@ export default function AdminCompletedProjects() {
        mapLongitude: null,
       mapTitle: selected.mapTitle ?? selected.title,
       mapDescription: selected.mapDescription ?? selected.description ?? null,
-      mapImageUrl: selected.mapImageUrl ?? selected.galleryImages?.[0] ?? null,
+      mapImageUrl: selected.mapImageUrl ?? portfolioCoverImage(selected),
       googleMapsUrl: selected.googleMapsUrl ?? null,
       mapSeoTitle: selected.mapSeoTitle ?? null,
       mapSeoDescription: selected.mapSeoDescription ?? null,
@@ -245,7 +246,7 @@ export default function AdminCompletedProjects() {
               ) : projects?.map((project) => (
                 <button key={project.id} type="button" onClick={() => setSelectedId(project.id)} className={`flex w-full items-center gap-4 p-4 text-left transition-colors hover:bg-secondary/50 ${selected?.id === project.id ? "bg-primary/5" : ""}`}>
                   <div className="h-12 w-16 shrink-0 overflow-hidden border border-border bg-secondary">
-                    {(project.mapImageUrl || project.galleryImages?.[0]) && <img src={project.mapImageUrl || project.galleryImages[0]} alt="" className="h-full w-full object-cover" />}
+                    {(project.mapImageUrl || portfolioCoverImage(project)) && <img src={project.mapImageUrl || portfolioCoverImage(project)!} alt="" className="h-full w-full object-cover" />}
                   </div>
                   <div className="min-w-0 flex-1">
                     <p className="truncate font-semibold">{project.mapTitle || project.title}</p>

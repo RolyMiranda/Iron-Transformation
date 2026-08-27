@@ -8,6 +8,7 @@ import { trackEvent } from "@/lib/analytics";
 import { ImagePreview } from "@/components/ImagePreview";
 import { localizedText } from "@/lib/localizedText";
 import ProjectShareActions from "@/components/ProjectShareActions";
+import { portfolioCoverImage } from "@/lib/portfolioImages";
 
 export default function ProjectDetail() {
   const { slug } = useParams<{ slug: string }>();
@@ -30,7 +31,7 @@ export default function ProjectDetail() {
   useSEO({
     title: project?.mapSeoTitle ?? (project ? `${project.title} – ${project.type}${displayCity ? ` in ${displayCity}` : " in Florida"}` : "Ironwork Case Study"),
     description: project?.mapSeoDescription ?? localizedDescription ?? `See the before and after transformation for ${project?.title ?? "this custom ironwork project"} in ${displayCity ?? "Florida"}.`,
-    image: project?.galleryImages?.[0],
+    image: portfolioCoverImage(project),
     seoSlug: project?.slug ? `portfolio/${project.slug}` : slug ? `portfolio/${slug}` : undefined,
   });
 
@@ -49,7 +50,7 @@ export default function ProjectDetail() {
       name: project.title,
        description: project.mapSeoDescription || localizedDescription || undefined,
       url: window.location.href,
-      image: project.galleryImages?.length ? project.galleryImages : undefined,
+       image: project.galleryImages?.length ? project.galleryImages : portfolioCoverImage(project) ? [portfolioCoverImage(project)!] : undefined,
        about: {
         "@type": "Service",
         name: project.type,
@@ -142,17 +143,17 @@ export default function ProjectDetail() {
             <ProjectShareActions
               title={project.title}
               description={project.mapSeoDescription ?? localizedDescription}
-              imageUrl={project.galleryImages?.[0]}
+              imageUrl={portfolioCoverImage(project)}
               url={`/portfolio/${project.slug}`}
             />
           </div>
         </div>
 
         <div className="mb-20">
-          {project.galleryImages?.[0] ? (
+          {portfolioCoverImage(project) ? (
             <div className="w-full aspect-[21/9] bg-card border border-border overflow-hidden">
               <ImagePreview
-                src={project.galleryImages[0]}
+                src={portfolioCoverImage(project)!}
                 alt={project.title}
                 className="h-full w-full"
                 share={{

@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { useSEO } from "@/hooks/useSEO";
 import { projectPath } from "@/lib/seoPaths";
 import { ImagePreview } from "@/components/ImagePreview";
+import { portfolioCoverImage } from "@/lib/portfolioImages";
 
 const SPANISH_TITLES: Record<string, string> = {
   "tampa-bay-classic-ornamental-double-entry-doors": "Puertas dobles ornamentales clásicas",
@@ -80,9 +81,9 @@ export default function DoorPortfolio() {
                  className="group block"
               >
                 <div className="relative mb-6 aspect-[4/3] overflow-hidden border border-border bg-card">
-                  {project.galleryImages?.[0] ? (
+                  {portfolioCoverImage(project) ? (
                     <ImagePreview
-                      src={project.galleryImages[0]}
+                      src={portfolioCoverImage(project)!}
                       alt={project.title}
                       className="absolute inset-0 h-full w-full"
                       imageClassName="transition-transform duration-1000 group-hover:scale-105"

@@ -7,6 +7,7 @@ import { projectPath } from "@/lib/seoPaths";
 import { localizedText } from "@/lib/localizedText";
 import { newestPortfolioFirst } from "@/lib/portfolioOrdering";
 import { useSEO } from "@/hooks/useSEO";
+import { portfolioCoverImage } from "@/lib/portfolioImages";
 
 type Category = "stairs" | "railings" | "fencing";
 
@@ -152,9 +153,9 @@ export default function CategoryPortfolio({ category }: { category: Category }) 
                  className="group block"
               >
                 <div className="relative mb-6 aspect-[4/3] overflow-hidden border border-border bg-card">
-                  {project.galleryImages?.[0] ? (
+                  {portfolioCoverImage(project) ? (
                     <ImagePreview
-                      src={project.galleryImages[0]}
+                      src={portfolioCoverImage(project)!}
                       alt={project.title}
                       className="absolute inset-0 h-full w-full"
                       imageClassName="transition-transform duration-1000 group-hover:scale-105"

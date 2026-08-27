@@ -25,6 +25,7 @@ import {
   type CityLandingVariant,
 } from "@/lib/cityLandingData";
 import { siteText } from "@/lib/siteContent";
+import { portfolioGalleryImages } from "@/lib/portfolioImages";
 
 const BASE = import.meta.env.BASE_URL?.replace(/\/$/, "") || "";
 
@@ -250,7 +251,7 @@ function CityServicePage() {
         return project ? [project] : [];
       });
       const selected = selectedProjects.flatMap((project) => {
-        const imageUrls = project.galleryImages ?? [];
+        const imageUrls = portfolioGalleryImages(project);
         return imageUrls.map((src, index) => ({
           id: `${project.id}-${index}-${src}`,
           src,
@@ -297,7 +298,7 @@ function CityServicePage() {
       return b.id - a.id;
     });
     const allImages = orderedProjects.flatMap((project) => {
-      const imageUrls = project.galleryImages ?? [];
+      const imageUrls = portfolioGalleryImages(project);
       return imageUrls.map((src, index) => ({
         id: `${project.id}-${index}-${src}`,
         src,
@@ -346,15 +347,15 @@ function CityServicePage() {
   const hasLocalProjects = localProjectCount > 0;
 
   const serviceCards = useMemo(
-    () =>
-      SERVICE_CARDS.map((service) => ({
+    () => SERVICE_CARDS.map((service) => {
+      const project = portfolio.find(
+        (candidate) => candidate.collectionSlugs?.includes(service.collection) && portfolioGalleryImages(candidate)[0],
+      );
+      return {
         ...service,
-        image:
-          portfolio.find(
-            (project) => project.collectionSlugs?.includes(service.collection) && project.galleryImages?.[0],
-          )?.galleryImages?.[0] ??
-          service.fallback,
-      })),
+        image: portfolioGalleryImages(project)[0] ?? service.fallback,
+      };
+    }),
     [portfolio],
   );
 

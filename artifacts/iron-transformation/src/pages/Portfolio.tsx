@@ -8,6 +8,7 @@ import { projectPath } from "@/lib/seoPaths";
 import { useTranslation } from "react-i18next";
 import { ImagePreview } from "@/components/ImagePreview";
 import CompletedProjectsMap from "@/components/CompletedProjectsMap";
+import { portfolioCoverImage } from "@/lib/portfolioImages";
 
 export default function Portfolio() {
   const { t } = useTranslation();
@@ -95,9 +96,9 @@ export default function Portfolio() {
               <Link key={project.id} href={projectPath(project)}
                  className="group relative block">
                 <div className="relative aspect-[4/3] overflow-hidden bg-card border border-border mb-6">
-                  {project.galleryImages?.[0] ? (
+                  {portfolioCoverImage(project) ? (
                     <ImagePreview
-                      src={project.galleryImages[0]}
+                      src={portfolioCoverImage(project)!}
                       alt={project.title}
                       className="absolute inset-0 h-full w-full"
                       imageClassName="transition-transform duration-1000 group-hover:scale-105"

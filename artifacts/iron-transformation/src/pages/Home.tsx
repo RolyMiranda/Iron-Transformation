@@ -25,6 +25,7 @@ import { ImagePreview } from "@/components/ImagePreview";
 import CompletedProjectsMap from "@/components/CompletedProjectsMap";
 import { LocalCaptcha } from "@/components/LocalCaptcha";
 import { siteText } from "@/lib/siteContent";
+import { portfolioCoverImage } from "@/lib/portfolioImages";
 
 const BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
 const FALLBACK_HERO = "/images/gate-entrance-01.jpg";
@@ -34,8 +35,12 @@ const FALLBACK_RAILING = "/images/railing-exterior-aluminum.jpg";
 const FALLBACK_STAIRS = "/images/stairs/modern-geometric-stair-01.jpg";
 const FALLBACK_ORNAMENT = "/images/railing-ornamental-01.jpg";
 
-function projectCoverImage(project: { galleryImages?: string[] }) {
-  return project.galleryImages?.[0] ?? null;
+function projectCoverImage(project: {
+  galleryImages?: string[];
+  afterImages?: string[];
+  beforeImages?: string[];
+}) {
+  return portfolioCoverImage(project);
 }
 
 interface HeroSlide {
@@ -180,17 +185,21 @@ export default function Home() {
 
   useEffect(() => {
     const urls = [
-      ...(portfolioProjects ?? []).flatMap((project) => project.galleryImages ?? []),
+      ...(portfolioProjects ?? []).flatMap((project) => [portfolioCoverImage(project)].filter((url): url is string => Boolean(url))),
       ...(homeShopProducts ?? []).flatMap((product) => product.imageUrls ?? []),
     ];
     const uniqueUrls = [...new Set(urls.filter((url): url is string => Boolean(url)))];
     void getManagedImageAlts(uniqueUrls).then(setManagedImageAlts);
   }, [homeShopProducts, portfolioProjects]);
 
-  const portfolioImage = (projectSlug: string, collectionSlug: string, fallback: string) =>
-    portfolioProjects?.find(
-      (project) => project.slug === projectSlug && project.collectionSlugs?.includes(collectionSlug) && project.galleryImages?.[0],
-    )?.galleryImages?.[0] ?? fallback;
+  const portfolioImage = (projectSlug: string, collectionSlug: string, fallback: string) => {
+    const project = portfolioProjects?.find(
+      (candidate) => candidate.slug === projectSlug
+        && candidate.collectionSlugs?.includes(collectionSlug)
+        && portfolioCoverImage(candidate),
+    );
+    return portfolioCoverImage(project) ?? fallback;
+  };
 
   const selectedWorkProjects = homeConfigured
     ? (savedHomePage?.assignments ?? [])
@@ -340,14 +349,14 @@ export default function Home() {
                   {t("studio_home.hero_work")} <ArrowUpRight className="h-4 w-4" />
                 </a>
               </div>
-              {activeRealProject?.galleryImages?.[0] && (
+              {portfolioCoverImage(activeRealProject) && (
                 <Link
                   href="/portfolio"
                   className="mt-7 flex max-w-[390px] items-center gap-3 border-t border-[#d7d0c4] pt-4 transition-colors hover:text-[#c87c3e]"
                   data-testid="link-home-real-proof"
                 >
                   <img
-                    src={activeRealProject.galleryImages[0]}
+                    src={portfolioCoverImage(activeRealProject)!}
                     alt={activeRealProject.title}
                     width={72}
                     height={56}
