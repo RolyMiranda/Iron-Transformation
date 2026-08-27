@@ -34,6 +34,10 @@ const FALLBACK_RAILING = "/images/railing-exterior-aluminum.jpg";
 const FALLBACK_STAIRS = "/images/stairs/modern-geometric-stair-01.jpg";
 const FALLBACK_ORNAMENT = "/images/railing-ornamental-01.jpg";
 
+function projectCoverImage(project: { afterImages?: string[] }) {
+  return project.afterImages?.find(Boolean) ?? null;
+}
+
 interface HeroSlide {
   id: number;
   sloganEn: string;
@@ -194,10 +198,10 @@ export default function Home() {
       .sort((a, b) => a.sortOrder - b.sortOrder)
       .flatMap((assignment) => {
         const project = portfolioProjects?.find((candidate) => candidate.id === assignment.projectId);
-        return project?.installationStatus === "completed" && project.afterImages?.[0] ? [project] : [];
+        return project?.installationStatus === "completed" && projectCoverImage(project) ? [project] : [];
       })
     : [...(portfolioProjects ?? [])]
-      .filter((project) => project.installationStatus === "completed" && project.afterImages?.[0] && project.collectionSlugs?.length)
+      .filter((project) => project.installationStatus === "completed" && projectCoverImage(project) && project.collectionSlugs?.length)
       .sort((a, b) => {
         if (a.slug === FEATURED_PROJECT_SLUG) return -1;
         if (b.slug === FEATURED_PROJECT_SLUG) return 1;
@@ -211,7 +215,7 @@ export default function Home() {
         title: project.title,
         type: project.type,
         location: project.city ? `${project.city}${project.city === "Multiple Florida locations" ? "" : ", Florida"}` : "Florida",
-        image: project.afterImages?.[0] ?? project.beforeImages?.[0] ?? FEATURED_PORTON_IMAGE,
+        image: projectCoverImage(project) ?? FEATURED_PORTON_IMAGE,
         note:
           localizedText(project.description, isEs ? "es" : "en") ||
           (isEs ? `Instalación completada de ${project.type} en ${project.city ?? "Florida"}.` : `Completed ${project.type.toLowerCase()} installation in ${project.city ?? "Florida"}.`),
@@ -235,7 +239,7 @@ export default function Home() {
         const dateDifference = (b.completedAt ? Date.parse(b.completedAt) : 0) - (a.completedAt ? Date.parse(a.completedAt) : 0);
         return dateDifference || b.id - a.id;
       })
-      .slice(0, 6)
+      .slice(0, 8)
     : [];
 
   const services = [
@@ -418,40 +422,37 @@ export default function Home() {
       </section>
 
       {recentWorkProjects.length > 0 && (
-        <section id="recent-work" className="border-b border-[#d7d0c4] bg-[#e8e1d7]">
+        <section id="recent-work" className="border-b border-[#d7d0c4] bg-[#f2eee6]">
           <div className="mx-auto max-w-[1480px] px-5 py-14 sm:px-8 lg:px-12 lg:py-20">
             <div className="flex flex-col justify-between gap-6 border-b border-[#cfc6b8] pb-8 sm:flex-row sm:items-end">
               <div>
                 <div className="flex items-center gap-3 text-[10px] font-bold uppercase tracking-[0.22em] text-[#a27250]">
                   <span className="h-px w-8 bg-[#c87c3e]" />
-                  {isEs ? "Trabajo reciente" : "Recent work"}
+                  {isEs ? "05 / Del estudio" : "05 / From the studio"}
                 </div>
                 <h2 className="mt-4 max-w-2xl text-[44px] font-semibold leading-[0.95] tracking-[-0.07em] text-[#292a26] sm:text-[62px]" style={{ fontFamily: "Georgia, serif" }}>
-                  {isEs ? "Últimos trabajos realizados" : "Latest work completed"}
+                  {isEs ? <>Últimos <em className="font-normal text-[#c87c3e]">trabajos.</em></> : <>Recent <em className="font-normal text-[#c87c3e]">work.</em></>}
                 </h2>
-                <p className="mt-5 max-w-xl text-sm leading-6 text-[#68645d]">
-                  {isEs ? "Una selección de instalaciones terminadas, publicadas directamente desde nuestro archivo de proyectos." : "A selection of completed installations, published directly from our project archive."}
-                </p>
               </div>
               <Link href="/portfolio" className="inline-flex shrink-0 items-center gap-2 text-[10px] font-bold uppercase tracking-[0.16em] text-[#c87c3e]">
-                {isEs ? "Ver todo el portafolio" : "View full portfolio"} <ArrowUpRight className="h-4 w-4" />
+                {isEs ? "Portafolio completo" : "Full portfolio"} <ArrowUpRight className="h-4 w-4" />
               </Link>
             </div>
-            <div className="mt-8 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+            <div className="mt-5 grid grid-cols-2 gap-2 md:gap-3 lg:grid-cols-4">
               {recentWorkProjects.map((project) => {
-                const image = project.afterImages?.[0];
+                const image = projectCoverImage(project);
+                if (!image) return null;
                 return (
-                  <Link key={project.id} href={projectPath(project)} className="group border border-[#d0c7b9] bg-[#f2eee6]">
-                    <div className="aspect-[4/3] overflow-hidden bg-[#d7d0c4]">
-                      <img src={image} alt={managedImageAlts[image] ?? project.title} width={1200} height={900} loading="lazy" decoding="async" className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105" />
-                    </div>
-                    <div className="flex items-start justify-between gap-4 p-5">
-                      <div>
-                        <div className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#a27250]">{project.type}</div>
-                        <h3 className="mt-2 text-xl font-semibold leading-tight text-[#292a26]" style={{ fontFamily: "Georgia, serif" }}>{project.title}</h3>
-                        <div className="mt-2 flex items-center gap-1.5 text-xs text-[#68645d]"><MapPin className="h-3.5 w-3.5 text-[#c87c3e]" />{project.city || "Florida"}</div>
+                  <Link key={project.id} href={projectPath(project)} className="group relative aspect-[1.35] overflow-hidden bg-[#d7d0c4]">
+                    <img src={image} alt={managedImageAlts[image] ?? project.title} width={1200} height={900} loading="lazy" decoding="async" className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105" />
+                    <div className="absolute inset-0 bg-gradient-to-t from-[#292a26]/85 via-transparent to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
+                    <div className="absolute inset-x-4 bottom-4 flex items-end justify-between gap-3 text-[#f2eee6] opacity-0 transition-opacity duration-300 group-hover:opacity-100">
+                      <div className="min-w-0">
+                        <div className="text-[9px] font-bold uppercase tracking-[0.16em] text-[#e5a05e]">{project.type}</div>
+                        <h3 className="mt-1 truncate text-sm font-semibold" style={{ fontFamily: "Georgia, serif" }}>{project.title}</h3>
+                        <div className="mt-1 flex items-center gap-1 text-[10px] text-[#ddd5c8]"><MapPin className="h-3 w-3 text-[#e5a05e]" />{project.city || "Florida"}</div>
                       </div>
-                      <span className="flex h-10 w-10 shrink-0 items-center justify-center border border-[#cfc6b8] text-[#c87c3e] transition-colors group-hover:border-[#c87c3e]"><ArrowUpRight className="h-4 w-4" /></span>
+                      <span className="flex h-8 w-8 shrink-0 items-center justify-center bg-[#e5a05e] text-[#292a26]"><ArrowUpRight className="h-4 w-4" /></span>
                     </div>
                   </Link>
                 );
