@@ -45,6 +45,9 @@ interface PortfolioFormProps {
   open: boolean;
   onClose: () => void;
   project?: PortfolioProject | null;
+  mapMode?: boolean;
+  initialValues?: Partial<PortfolioProject> | null;
+  onSaved?: (project: PortfolioProject) => void;
 }
 
 const TYPES = [
@@ -88,7 +91,24 @@ const PORTFOLIO_OPTION_LABELS: Record<string, string> = {
   "Cast Iron": "Hierro fundido",
 };
 
-type PortfolioFormState = PortfolioInput & {
+type MapPortfolioFields = {
+  installationStatus?: "planned" | "in_progress" | "completed";
+  completedAt?: string | null;
+  mapPublished?: boolean;
+  mapAddress?: string | null;
+  mapNeighborhood?: string | null;
+  mapPostalCodePartial?: string | null;
+  mapLatitude?: number | null;
+  mapLongitude?: number | null;
+  mapTitle?: string | null;
+  mapDescription?: string | null;
+  mapImageUrl?: string | null;
+  googleMapsUrl?: string | null;
+  mapSeoTitle?: string | null;
+  mapSeoDescription?: string | null;
+};
+
+type PortfolioFormState = PortfolioInput & MapPortfolioFields & {
   descriptionEn: string;
   descriptionEs: string;
   challengeEn: string;
@@ -112,7 +132,58 @@ const EMPTY: PortfolioFormState = {
   isAwarded: false,
   relatedProductId: null,
   collectionSlugs: [],
+  installationStatus: "planned",
+  completedAt: null,
+  mapPublished: false,
+  mapAddress: null,
+  mapNeighborhood: null,
+  mapPostalCodePartial: null,
+  mapLatitude: null,
+  mapLongitude: null,
+  mapTitle: null,
+  mapDescription: null,
+  mapImageUrl: null,
+  googleMapsUrl: null,
+  mapSeoTitle: null,
+  mapSeoDescription: null,
 };
+
+function formStateFromProject(source?: Partial<PortfolioProject> | null): PortfolioFormState {
+  return {
+    ...EMPTY,
+    ...source,
+    title: source?.title ?? "",
+    type: source?.type ?? "",
+    style: source?.style ?? "",
+    material: source?.material ?? "",
+    city: source?.city ?? "",
+    description: source?.description ?? "",
+    challenge: source?.challenge ?? "",
+    descriptionEn: localizedText(source?.description, "en"),
+    descriptionEs: localizedText(source?.description, "es"),
+    challengeEn: localizedText(source?.challenge, "en"),
+    challengeEs: localizedText(source?.challenge, "es"),
+    beforeImages: source?.beforeImages?.length ? [...source.beforeImages] : [""],
+    afterImages: source?.afterImages?.length ? [...source.afterImages] : [""],
+    isAwarded: Boolean(source?.isAwarded),
+    relatedProductId: source?.relatedProductId ?? null,
+    collectionSlugs: source?.collectionSlugs ?? [],
+    installationStatus: (source?.installationStatus as PortfolioFormState["installationStatus"]) ?? "planned",
+    completedAt: source?.completedAt ?? null,
+    mapPublished: Boolean(source?.mapPublished),
+    mapAddress: source?.mapAddress ?? null,
+    mapNeighborhood: source?.mapNeighborhood ?? null,
+    mapPostalCodePartial: source?.mapPostalCodePartial ?? null,
+    mapLatitude: source?.mapLatitude ?? null,
+    mapLongitude: source?.mapLongitude ?? null,
+    mapTitle: source?.mapTitle ?? null,
+    mapDescription: source?.mapDescription ?? null,
+    mapImageUrl: source?.mapImageUrl ?? null,
+    googleMapsUrl: source?.googleMapsUrl ?? null,
+    mapSeoTitle: source?.mapSeoTitle ?? null,
+    mapSeoDescription: source?.mapSeoDescription ?? null,
+  };
+}
 
 function collectionLabel(slug: string) {
   return slug.replace(/[-_]/g, " ").replace(/\b\w/g, (letter) => letter.toUpperCase());
@@ -403,44 +474,30 @@ function LocalPreview({ form, relatedProductName, relatedProductSlug, projectSlu
   );
 }
 
-export default function PortfolioForm({ open, onClose, project }: PortfolioFormProps) {
+export default function PortfolioForm({
+  open,
+  onClose,
+  project,
+  mapMode = false,
+  initialValues,
+  onSaved,
+}: PortfolioFormProps) {
   const { toast } = useToast();
   const createProject = useCreatePortfolioProject();
   const updateProject = useUpdatePortfolioProject();
   const { data: products } = useListProducts({ includeInactive: true });
   const { data: collections = [] } = useListPortfolioCollections(true);
   const [form, setForm] = useState<PortfolioFormState>(EMPTY);
-  const [errors, setErrors] = useState<Partial<Record<keyof PortfolioInput, string>>>({});
+  const [errors, setErrors] = useState<Partial<Record<keyof PortfolioInput | keyof MapPortfolioFields, string>>>({});
   const [dirty, setDirty] = useState(false);
   const [mode, setMode] = useState<"edit" | "preview">("edit");
 
   useEffect(() => {
-    if (project) {
-      setForm({
-        title: project.title,
-        type: project.type,
-        style: project.style,
-        material: project.material,
-        city: project.city,
-        description: project.description ?? "",
-        challenge: project.challenge ?? "",
-        descriptionEn: localizedText(project.description, "en"),
-        descriptionEs: localizedText(project.description, "es"),
-        challengeEn: localizedText(project.challenge, "en"),
-        challengeEs: localizedText(project.challenge, "es"),
-        beforeImages: project.beforeImages?.length ? [...project.beforeImages] : [""],
-        afterImages: project.afterImages?.length ? [...project.afterImages] : [""],
-        isAwarded: project.isAwarded,
-        relatedProductId: project.relatedProductId ?? null,
-        collectionSlugs: project.collectionSlugs ?? [],
-      });
-    } else {
-      setForm({ ...EMPTY, beforeImages: [""], afterImages: [""], collectionSlugs: [] });
-    }
+    setForm(formStateFromProject(project ?? initialValues));
     setErrors({});
     setDirty(false);
     setMode("edit");
-  }, [project, open]);
+  }, [project, initialValues, open]);
 
   const patch = <K extends keyof PortfolioFormState>(key: K, value: PortfolioFormState[K]) => {
     setForm((current) => ({ ...current, [key]: value }));
@@ -449,12 +506,20 @@ export default function PortfolioForm({ open, onClose, project }: PortfolioFormP
   };
 
   const validate = () => {
-    const nextErrors: Partial<Record<keyof PortfolioInput, string>> = {};
+    const nextErrors: Partial<Record<keyof PortfolioInput | keyof MapPortfolioFields, string>> = {};
     if (!form.title.trim()) nextErrors.title = "Agrega un título para el proyecto.";
     if (!form.type) nextErrors.type = "Elige un tipo de proyecto.";
     if (!form.style) nextErrors.style = "Elige un estilo.";
     if (!form.material) nextErrors.material = "Elige un material.";
     if (!form.city.trim()) nextErrors.city = "Agrega la ciudad de instalación.";
+    if (mapMode && form.mapPublished) {
+      if (form.installationStatus !== "completed") {
+        nextErrors.installationStatus = "Marca el trabajo como completado antes de publicarlo en el mapa.";
+      }
+      if (!form.mapNeighborhood?.trim() && !form.mapPostalCodePartial?.trim()) {
+        nextErrors.mapNeighborhood = "Agrega un vecindario o ZIP parcial para ubicar el área pública.";
+      }
+    }
     setErrors(nextErrors);
     return Object.keys(nextErrors).length === 0;
   };
@@ -485,9 +550,25 @@ export default function PortfolioForm({ open, onClose, project }: PortfolioFormP
       relatedProductId: form.relatedProductId ?? null,
       collectionSlugs: form.collectionSlugs ?? [],
     };
-    const onSuccess = () => {
+    if (mapMode) {
+      Object.assign(payload, {
+        installationStatus: form.installationStatus ?? "planned",
+        completedAt: form.completedAt ?? null,
+        mapPublished: Boolean(form.mapPublished),
+        mapAddress: form.mapAddress?.trim() || null,
+        mapNeighborhood: form.mapNeighborhood?.trim() || null,
+        mapPostalCodePartial: form.mapPostalCodePartial || null,
+        mapTitle: form.mapTitle?.trim() || null,
+        mapDescription: form.mapDescription?.trim() || null,
+        mapImageUrl: form.mapImageUrl?.trim() || null,
+        mapSeoTitle: form.mapSeoTitle?.trim() || null,
+        mapSeoDescription: form.mapSeoDescription?.trim() || null,
+      });
+    }
+    const onSuccess = (savedProject: PortfolioProject) => {
       setDirty(false);
       toast({ title: project ? "Proyecto actualizado" : "Proyecto creado", description: form.title });
+      onSaved?.(savedProject);
       onClose();
     };
     const onError = (error: Error) => {
@@ -682,6 +763,76 @@ export default function PortfolioForm({ open, onClose, project }: PortfolioFormP
                      <span><span className="flex items-center gap-2 text-sm font-semibold"><Award className="h-4 w-4 text-primary" /> Proyecto premiado / destacado</span><span className="mt-1 block text-xs text-muted-foreground">Agrega la marca de destacado al caso de estudio público.</span></span>
                   </label>
                 </section>
+                 {mapMode && (
+                   <section className="space-y-5 border-t border-border pt-8">
+                     <SectionHeading
+                       eyebrow="05 / Mapa"
+                       title="Ubicación pública del trabajo"
+                       hint="El mapa usa un área aproximada. La dirección exacta queda guardada solo para administración y nunca se envía a visitantes."
+                     />
+                     <div className="space-y-2">
+                       <Label className="text-[10px] font-bold uppercase tracking-[0.16em]">Estado de instalación</Label>
+                       <Select value={form.installationStatus ?? "planned"} onValueChange={(value) => patch("installationStatus", value as PortfolioFormState["installationStatus"])}>
+                         <SelectTrigger data-testid="select-map-installation-status" className="h-11 rounded-none border-border bg-card"><SelectValue /></SelectTrigger>
+                         <SelectContent>
+                           <SelectItem value="planned">Planeado</SelectItem>
+                           <SelectItem value="in_progress">En progreso</SelectItem>
+                           <SelectItem value="completed">Completado</SelectItem>
+                         </SelectContent>
+                       </Select>
+                       <FieldError>{errors.installationStatus}</FieldError>
+                     </div>
+                     <div className="grid gap-4 sm:grid-cols-2">
+                       <div className="space-y-2">
+                         <Label htmlFor="portfolio-completed-at" className="text-[10px] font-bold uppercase tracking-[0.16em]">Fecha de finalización</Label>
+                         <Input id="portfolio-completed-at" data-testid="input-map-completed-at" type="date" value={form.completedAt ? form.completedAt.slice(0, 10) : ""} onChange={(event) => patch("completedAt", event.target.value ? `${event.target.value}T12:00:00.000Z` : null)} className="h-11 rounded-none border-border bg-card" />
+                       </div>
+                       <label data-testid="label-map-published" className="flex cursor-pointer items-center gap-3 border border-border bg-card p-3">
+                         <Checkbox data-testid="checkbox-map-published" checked={Boolean(form.mapPublished)} onCheckedChange={(checked) => patch("mapPublished", Boolean(checked))} />
+                         <span className="text-sm font-semibold">Publicar este trabajo en el mapa<span className="mt-1 block text-xs font-normal text-muted-foreground">Solo completados con un área localizable aparecen públicamente.</span></span>
+                       </label>
+                     </div>
+                     <div className="border border-primary/25 bg-primary/5 p-4">
+                       <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-primary">Área visible para visitantes</p>
+                       <p className="mt-1 text-xs leading-relaxed text-muted-foreground">Usa vecindario, ciudad y un ZIP parcial. No pegues aquí la dirección residencial completa.</p>
+                       <div className="mt-4 grid gap-4 sm:grid-cols-2">
+                         <div className="space-y-2">
+                           <Label htmlFor="portfolio-map-neighborhood" className="text-[10px] font-bold uppercase tracking-[0.16em]">Vecindario / área pública</Label>
+                           <Input id="portfolio-map-neighborhood" data-testid="input-map-neighborhood" value={form.mapNeighborhood ?? ""} onChange={(event) => patch("mapNeighborhood", event.target.value || null)} className="h-11 rounded-none border-border bg-card" placeholder="Clearwater Beach, Downtown Tampa…" />
+                           <FieldError>{errors.mapNeighborhood}</FieldError>
+                         </div>
+                         <div className="space-y-2">
+                           <Label htmlFor="portfolio-map-zip" className="text-[10px] font-bold uppercase tracking-[0.16em]">ZIP parcial</Label>
+                           <Input id="portfolio-map-zip" data-testid="input-map-zip" inputMode="numeric" maxLength={10} value={form.mapPostalCodePartial ?? ""} onChange={(event) => patch("mapPostalCodePartial", event.target.value.replace(/[^\d-]/g, "").slice(0, 10) || null)} className="h-11 rounded-none border-border bg-card" placeholder="337 o 3370" />
+                         </div>
+                       </div>
+                     </div>
+                     <div className="space-y-2">
+                       <Label htmlFor="portfolio-map-address" className="text-[10px] font-bold uppercase tracking-[0.16em]">Dirección exacta · privada</Label>
+                       <Input id="portfolio-map-address" data-testid="input-map-private-address" value={form.mapAddress ?? ""} onChange={(event) => patch("mapAddress", event.target.value || null)} className="h-11 rounded-none border-border bg-card" placeholder="Solo administración; nunca se muestra públicamente" />
+                     </div>
+                     <div className="space-y-2">
+                       <Label htmlFor="portfolio-map-title" className="text-[10px] font-bold uppercase tracking-[0.16em]">Título del pin</Label>
+                       <Input id="portfolio-map-title" data-testid="input-map-title" value={form.mapTitle ?? ""} onChange={(event) => patch("mapTitle", event.target.value || null)} className="h-11 rounded-none border-border bg-card" placeholder="Portón de entrada personalizado" />
+                     </div>
+                     <div className="space-y-2">
+                       <Label htmlFor="portfolio-map-description" className="text-[10px] font-bold uppercase tracking-[0.16em]">Descripción del pin</Label>
+                       <Textarea id="portfolio-map-description" data-testid="textarea-map-description" value={form.mapDescription ?? ""} onChange={(event) => patch("mapDescription", event.target.value || null)} className="min-h-[100px] resize-y rounded-none border-border bg-card" placeholder="Una descripción breve del trabajo terminado." />
+                     </div>
+                     <div className="space-y-2">
+                       <Label className="text-[10px] font-bold uppercase tracking-[0.16em]">Imagen del pin</Label>
+                       <div className="flex flex-col gap-2 sm:flex-row">
+                         <Input data-testid="input-map-image-url" value={form.mapImageUrl ?? ""} onChange={(event) => patch("mapImageUrl", event.target.value || null)} className="h-11 min-w-0 flex-1 rounded-none border-border bg-card" placeholder="Pega la URL o sube una imagen" />
+                         <ImageUploadButton onUploaded={(url) => patch("mapImageUrl", url)} />
+                       </div>
+                     </div>
+                     <div className="space-y-3">
+                       <p className="text-[10px] font-bold uppercase tracking-[0.16em]">SEO del pin público</p>
+                       <Input data-testid="input-map-seo-title" value={form.mapSeoTitle ?? ""} onChange={(event) => patch("mapSeoTitle", event.target.value || null)} className="h-11 rounded-none border-border bg-card" placeholder="Título SEO del trabajo y la ciudad" />
+                       <Textarea data-testid="textarea-map-seo-description" value={form.mapSeoDescription ?? ""} onChange={(event) => patch("mapSeoDescription", event.target.value || null)} className="min-h-[90px] resize-y rounded-none border-border bg-card" placeholder="Descripción SEO del servicio, área y resultado." />
+                     </div>
+                   </section>
+                 )}
               </div>
               <aside className="hidden bg-secondary/30 p-5 lg:sticky lg:top-0 lg:block lg:h-fit lg:min-h-full xl:p-8">
                 <LocalPreview form={form} relatedProductName={relatedProductName} relatedProductSlug={relatedProduct?.slug} projectSlug={project?.slug} />

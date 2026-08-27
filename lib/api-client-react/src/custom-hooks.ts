@@ -98,6 +98,20 @@ export interface PortfolioInput {
   isAwarded?: boolean;
   relatedProductId?: number | null;
   collectionSlugs?: string[];
+  installationStatus?: "planned" | "in_progress" | "completed";
+  completedAt?: string | null;
+  mapPublished?: boolean;
+  mapAddress?: string | null;
+  mapNeighborhood?: string | null;
+  mapPostalCodePartial?: string | null;
+  mapLatitude?: number | null;
+  mapLongitude?: number | null;
+  mapTitle?: string | null;
+  mapDescription?: string | null;
+  mapImageUrl?: string | null;
+  googleMapsUrl?: string | null;
+  mapSeoTitle?: string | null;
+  mapSeoDescription?: string | null;
 }
 
 export interface PortfolioCollection {

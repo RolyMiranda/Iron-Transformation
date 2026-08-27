@@ -1,14 +1,37 @@
 import { useEffect, useMemo, useState } from "react";
-import { CheckCircle2, ExternalLink, Map, MapPin, Plus, Save, Trash2, Wrench } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Copy, Edit3, ExternalLink, Map, MapPin, Plus, Save, Trash2, Wrench } from "lucide-react";
 import {
   useGetPublicMapSettings,
   useListMapProjectsAdmin,
   useUpdateMapProject,
   type PortfolioMapUpdate,
+  type PortfolioProject,
 } from "@workspace/api-client-react";
 import CompletedProjectsMap from "@/components/CompletedProjectsMap";
 import { ImageUploadButton } from "@/components/admin/ImageUploadButton";
+import PortfolioForm from "@/components/admin/PortfolioForm";
+import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
+
+function publicArea(project: PortfolioProject) {
+  return [project.mapNeighborhood, project.mapPostalCodePartial].filter(Boolean).join(", ");
+}
+
+function mapIssue(project: PortfolioProject) {
+  if (project.installationStatus !== "completed") {
+    return { label: "No completado", detail: "Marca el trabajo como completado antes de publicarlo en el mapa." };
+  }
+  if (!project.city?.trim()) {
+    return { label: "Sin ciudad", detail: "Agrega la ciudad de instalación en los datos del proyecto." };
+  }
+  if (!publicArea(project)) {
+    return { label: "Sin área pública", detail: "Agrega un vecindario o ZIP parcial; nunca uses la dirección residencial como área pública." };
+  }
+  if (project.mapLatitude == null || project.mapLongitude == null) {
+    return { label: "Área no localizable", detail: "Prueba con un vecindario o ZIP parcial más específico y guarda de nuevo." };
+  }
+  return null;
+}
 
 export default function AdminCompletedProjects() {
   const { data: projects, isLoading, refetch } = useListMapProjectsAdmin();
@@ -17,6 +40,9 @@ export default function AdminCompletedProjects() {
   const { toast } = useToast();
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [form, setForm] = useState<PortfolioMapUpdate>({});
+  const [portfolioFormOpen, setPortfolioFormOpen] = useState(false);
+  const [portfolioEditing, setPortfolioEditing] = useState<PortfolioProject | null>(null);
+  const [portfolioSeed, setPortfolioSeed] = useState<Partial<PortfolioProject> | null>(null);
 
   const selected = useMemo(
     () => projects?.find((project) => project.id === selectedId) ?? projects?.[0] ?? null,
@@ -41,7 +67,7 @@ export default function AdminCompletedProjects() {
       installationStatus: selected.installationStatus as PortfolioMapUpdate["installationStatus"],
       completedAt: selected.completedAt ? selected.completedAt.slice(0, 10) + "T12:00:00.000Z" : null,
       mapPublished: selected.mapPublished,
-      mapAddress: selected.mapAddress ?? selected.city,
+       mapAddress: selected.mapAddress ?? null,
       mapNeighborhood: selected.mapNeighborhood ?? null,
       mapPostalCodePartial: selected.mapPostalCodePartial ?? null,
        mapLatitude: null,
@@ -58,15 +84,53 @@ export default function AdminCompletedProjects() {
   const setField = <K extends keyof PortfolioMapUpdate>(key: K, value: PortfolioMapUpdate[K]) =>
     setForm((current) => ({ ...current, [key]: value }));
 
-  const save = () => {
+  const saveWithOverrides = (overrides: Partial<PortfolioMapUpdate> = {}) => {
     if (!selected) return;
-    updateProject.mutate({ id: selected.id, data: form }, {
+    updateProject.mutate({ id: selected.id, data: { ...form, ...overrides } }, {
         onSuccess: () => {
           toast({ title: "Proyecto guardado", description: selected.title });
         refetch();
       },
       onError: (error) => toast({ title: "No se pudo guardar el proyecto del mapa", description: error.message, variant: "destructive" }),
     });
+  };
+
+  const save = () => saveWithOverrides();
+
+  const openNewProject = () => {
+    setPortfolioEditing(null);
+    setPortfolioSeed(null);
+    setPortfolioFormOpen(true);
+  };
+
+  const openFullEdit = () => {
+    if (!selected) return;
+    setPortfolioEditing(selected);
+    setPortfolioSeed(null);
+    setPortfolioFormOpen(true);
+  };
+
+  const duplicateSelected = () => {
+    if (!selected) return;
+    setPortfolioEditing(null);
+    setPortfolioSeed({
+      ...selected,
+      title: `${selected.title} — borrador`,
+      installationStatus: "planned",
+      completedAt: null,
+      mapPublished: false,
+      mapLatitude: null,
+      mapLongitude: null,
+      googleMapsUrl: null,
+    });
+    setPortfolioFormOpen(true);
+  };
+
+  const closePortfolioForm = () => {
+    setPortfolioFormOpen(false);
+    setPortfolioEditing(null);
+    setPortfolioSeed(null);
+    refetch();
   };
 
   const updateImage = (kind: "beforeImages" | "afterImages", index: number, value: string) => {
@@ -114,6 +178,11 @@ export default function AdminCompletedProjects() {
   const googleMapsHref = publicLocation
     ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(publicLocation)}`
     : null;
+  const publishedCount = projects?.filter((project) => project.mapPublished).length ?? 0;
+  const completedCount = projects?.filter((project) => project.installationStatus === "completed").length ?? 0;
+  const locatedCount = projects?.filter((project) => project.mapLatitude != null && project.mapLongitude != null).length ?? 0;
+  const pendingCount = projects?.filter((project) => mapIssue(project) !== null || !project.mapPublished).length ?? 0;
+  const selectedIssue = selected ? mapIssue(selected) : null;
 
   return (
     <div className="space-y-8">
@@ -126,10 +195,29 @@ export default function AdminCompletedProjects() {
            <h1 className="font-display text-3xl font-bold uppercase tracking-tight">Mapa de proyectos terminados</h1>
              <p className="mt-2 max-w-2xl text-muted-foreground">Marca las instalaciones terminadas por dirección, colócalas en el mapa de Florida y decide cuáles son visibles para los visitantes.</p>
         </div>
-          <a href="/portfolio" target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-primary hover:underline">
-           Ver portafolio público <ExternalLink className="h-4 w-4" />
-        </a>
+          <div className="flex flex-wrap items-center gap-3">
+            <Button type="button" onClick={openNewProject} className="gap-2 rounded-none uppercase tracking-widest text-xs font-bold">
+              <Plus className="h-4 w-4" /> Nuevo trabajo
+            </Button>
+            <a href="/portfolio" target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-primary hover:underline">
+              Ver portafolio público <ExternalLink className="h-4 w-4" />
+            </a>
+          </div>
       </div>
+
+       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+         {[
+           ["Publicados", publishedCount, "text-primary"],
+           ["Completados", completedCount, "text-green-400"],
+           ["Ubicados", locatedCount, "text-sky-400"],
+           ["Pendientes", pendingCount, "text-amber-400"],
+         ].map(([label, count, color]) => (
+           <div key={label as string} className="border border-border bg-card p-4">
+             <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">{label}</p>
+             <p className={`mt-2 font-display text-3xl font-bold ${color}`}>{count}</p>
+           </div>
+         ))}
+       </div>
 
       <div className="grid gap-6 xl:grid-cols-[1.35fr_.65fr]">
         <div className="space-y-6">
@@ -137,7 +225,7 @@ export default function AdminCompletedProjects() {
             <div className="mb-4 flex items-center justify-between">
               <div>
                 <p className="text-xs font-bold uppercase tracking-widest text-primary">Mapa de trabajos</p>
-                <p className="mt-1 text-sm text-muted-foreground">{projects?.filter((p) => p.mapPublished).length ?? 0} published · {projects?.filter((p) => p.installationStatus === "completed").length ?? 0} completed</p>
+                <p className="mt-1 text-sm text-muted-foreground">{publishedCount} publicados · {completedCount} completados · {locatedCount} ubicados</p>
               </div>
                <span className={`border px-3 py-1 text-[10px] font-bold uppercase tracking-wider ${mapSettings?.enabled ? "border-green-500/30 text-green-400" : "border-border text-muted-foreground"}`}>
                  {mapSettings?.enabled ? "Mapa público activado" : "Mapa público desactivado"}
@@ -165,6 +253,7 @@ export default function AdminCompletedProjects() {
                   <span className={`shrink-0 text-[10px] font-bold uppercase tracking-wider ${project.installationStatus === "completed" ? "text-green-400" : "text-muted-foreground"}`}>
                     {project.installationStatus.replace("_", " ")}
                   </span>
+                   {mapIssue(project) && <AlertTriangle className="h-4 w-4 shrink-0 text-amber-400" aria-label={mapIssue(project)?.label} />}
                   {project.mapPublished && <CheckCircle2 className="h-4 w-4 shrink-0 text-primary" />}
                 </button>
               ))}
@@ -184,7 +273,21 @@ export default function AdminCompletedProjects() {
                <p className="text-xs font-bold uppercase tracking-widest text-primary">Proyecto completado del cliente + pin de trabajo</p>
                 <h2 className="mt-2 font-display text-2xl font-bold uppercase tracking-tight">{selected.title}</h2>
                  <p className="mt-2 text-xs leading-5 text-muted-foreground">Guarda el proyecto para geocodificar su área pública y crear o actualizar su pin permanente. El mapa público solo muestra los proyectos que publiques explícitamente.</p>
+                  <div className="mt-4 flex flex-wrap gap-2">
+                    <Button type="button" variant="outline" onClick={openFullEdit} className="h-9 gap-2 rounded-none text-[10px] font-bold uppercase tracking-wider">
+                      <Edit3 className="h-3.5 w-3.5" /> Editar todos los campos
+                    </Button>
+                    <Button type="button" variant="outline" onClick={duplicateSelected} className="h-9 gap-2 rounded-none text-[10px] font-bold uppercase tracking-wider">
+                      <Copy className="h-3.5 w-3.5" /> Duplicar como borrador
+                    </Button>
+                  </div>
               </div>
+               {selectedIssue && (
+                 <div className="flex gap-3 border border-amber-500/30 bg-amber-500/10 p-3 text-xs">
+                   <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" />
+                   <div><p className="font-bold text-amber-300">{selectedIssue.label}</p><p className="mt-1 leading-5 text-muted-foreground">{selectedIssue.detail}</p></div>
+                 </div>
+               )}
               <div className="border-b border-border pb-5">
                  <p className="mb-4 text-xs font-bold uppercase tracking-widest text-primary">Información del proyecto</p>
                 <div className="space-y-3">
@@ -278,15 +381,34 @@ export default function AdminCompletedProjects() {
                     <textarea value={form.mapSeoDescription ?? ""} onChange={(e) => setField("mapSeoDescription", e.target.value || null)} className="min-h-20 w-full border border-border bg-secondary px-3 py-2 text-sm" placeholder="Describe el servicio, la ciudad y el resultado en 1–2 frases." />
                 </div>
               </div>
-              <button type="button" onClick={save} disabled={updateProject.isPending} className="flex w-full items-center justify-center gap-2 bg-primary px-5 py-3 text-sm font-bold uppercase tracking-widest text-primary-foreground disabled:opacity-50">
-                  <Save className="h-4 w-4" /> {updateProject.isPending ? "Guardando…" : "Guardar proyecto + pin de trabajo"}
-              </button>
+               <div className="grid gap-2 sm:grid-cols-2">
+                 <button type="button" onClick={save} disabled={updateProject.isPending} className="flex w-full items-center justify-center gap-2 bg-primary px-5 py-3 text-sm font-bold uppercase tracking-widest text-primary-foreground disabled:opacity-50 sm:col-span-2">
+                   <Save className="h-4 w-4" /> {updateProject.isPending ? "Guardando…" : "Guardar proyecto + pin de trabajo"}
+                 </button>
+                 <button type="button" onClick={() => saveWithOverrides({ mapPublished: true })} disabled={updateProject.isPending || selected.mapPublished} className="border border-primary px-3 py-3 text-[10px] font-bold uppercase tracking-widest text-primary disabled:opacity-40">
+                   Publicar / reactivar pin
+                 </button>
+                 <button type="button" onClick={() => saveWithOverrides({ mapPublished: false })} disabled={updateProject.isPending || !selected.mapPublished} className="border border-border px-3 py-3 text-[10px] font-bold uppercase tracking-widest text-muted-foreground disabled:opacity-40">
+                   Despublicar / quitar del mapa
+                 </button>
+               </div>
               {googleMapsHref && <a href={googleMapsHref} target="_blank" rel="noreferrer" className="flex items-center justify-center gap-2 text-xs font-bold uppercase tracking-widest text-primary hover:underline">Abrir este trabajo en Google Maps <ExternalLink className="h-3.5 w-3.5" /></a>}
             </div>
           )}
         </div>
       </div>
        <p className="text-xs text-muted-foreground">Cada registro guardado crea un pin permanente dentro del mapa público de tu sitio. Los visitantes solo reciben ciudad, vecindario, ZIP parcial y una ubicación aproximada; la dirección y coordenadas exactas quedan privadas para administración.</p>
+       <PortfolioForm
+         open={portfolioFormOpen}
+         onClose={closePortfolioForm}
+         project={portfolioEditing}
+         initialValues={portfolioSeed}
+         mapMode
+         onSaved={(savedProject) => {
+           setSelectedId(savedProject.id);
+           refetch();
+         }}
+       />
     </div>
   );
 }

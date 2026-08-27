@@ -405,33 +405,55 @@ router.patch("/portfolio/:id/map", adminAuth, async (req, res): Promise<void> =>
     return;
   }
 
-   const publicAddress = publicLocationLabel({
-     city: body.data.city ?? existing.city,
-     mapNeighborhood: body.data.mapNeighborhood ?? existing.mapNeighborhood,
-     mapPostalCodePartial: body.data.mapPostalCodePartial ?? existing.mapPostalCodePartial,
-   });
+    const nextCity = body.data.city !== undefined ? body.data.city : existing.city;
+    const nextNeighborhood = body.data.mapNeighborhood !== undefined
+      ? body.data.mapNeighborhood
+      : existing.mapNeighborhood;
+    const nextPostalCodePartial = body.data.mapPostalCodePartial !== undefined
+      ? body.data.mapPostalCodePartial
+      : existing.mapPostalCodePartial;
+    const publicAddress = publicLocationLabel({
+      city: nextCity,
+      mapNeighborhood: nextNeighborhood,
+      mapPostalCodePartial: nextPostalCodePartial,
+    });
+    const hasPublicArea = Boolean(
+      nextNeighborhood?.trim() || nextPostalCodePartial?.trim(),
+    );
    const publicAddressChanged = (
      body.data.city !== undefined ||
      body.data.mapNeighborhood !== undefined ||
      body.data.mapPostalCodePartial !== undefined
    );
-   const geocoded = publicAddress && (publicAddressChanged || existing.mapLatitude == null || existing.mapLongitude == null)
+    const geocoded = hasPublicArea && publicAddress && (publicAddressChanged || existing.mapLatitude == null || existing.mapLongitude == null)
      ? await geocodePublicAddress(publicAddress)
      : null;
    const next = {
     ...existing,
     ...body.data,
-     mapLatitude: geocoded?.latitude ?? body.data.mapLatitude ?? existing.mapLatitude,
-     mapLongitude: geocoded?.longitude ?? body.data.mapLongitude ?? existing.mapLongitude,
+      mapLatitude: publicAddressChanged
+        ? geocoded?.latitude ?? body.data.mapLatitude ?? null
+        : geocoded?.latitude ?? body.data.mapLatitude ?? existing.mapLatitude,
+      mapLongitude: publicAddressChanged
+        ? geocoded?.longitude ?? body.data.mapLongitude ?? null
+        : geocoded?.longitude ?? body.data.mapLongitude ?? existing.mapLongitude,
      googleMapsUrl: mapsUrlForAddress(publicAddress),
   };
   if (next.mapPublished && (
     next.installationStatus !== "completed" ||
-     !publicAddress ||
+     !hasPublicArea ||
     next.mapLatitude == null ||
     next.mapLongitude == null
   )) {
-     res.status(400).json({ error: "A published map project must be completed and have a locatable public area." });
+      res.status(400).json({
+        error: next.installationStatus !== "completed"
+          ? "Un trabajo publicado en el mapa debe estar marcado como completado."
+          : !(next.city ?? "").trim()
+          ? "Agrega la ciudad de instalación para publicar este trabajo en el mapa."
+          : !hasPublicArea
+          ? "Agrega un vecindario o ZIP parcial para publicar este trabajo en el mapa."
+          : "No se pudo localizar el área pública. Prueba con un vecindario o ZIP parcial más específico.",
+      });
     return;
   }
 
@@ -476,7 +498,39 @@ router.post("/portfolio", adminAuth, async (req, res): Promise<void> => {
     uniqueSlug = `${baseSlug}-${suffix}`;
   }
   const { collectionSlugs, ...projectData } = body.data;
-  const [project] = await db.insert(portfolioTable).values({ ...projectData, slug: uniqueSlug }).returning();
+  const publicAddress = publicLocationLabel({
+    city: projectData.city,
+    mapNeighborhood: projectData.mapNeighborhood ?? null,
+    mapPostalCodePartial: projectData.mapPostalCodePartial ?? null,
+  });
+  const hasPublicArea = Boolean(projectData.mapNeighborhood?.trim() || projectData.mapPostalCodePartial?.trim());
+  const geocoded = hasPublicArea && publicAddress ? await geocodePublicAddress(publicAddress) : null;
+  const mapLatitude = geocoded?.latitude ?? projectData.mapLatitude ?? null;
+  const mapLongitude = geocoded?.longitude ?? projectData.mapLongitude ?? null;
+  if (projectData.mapPublished && (
+    projectData.installationStatus !== "completed" ||
+    !hasPublicArea ||
+    mapLatitude == null ||
+    mapLongitude == null
+  )) {
+    res.status(400).json({
+      error: !projectData.installationStatus || projectData.installationStatus !== "completed"
+        ? "Un trabajo publicado en el mapa debe estar marcado como completado."
+        : !projectData.city?.trim()
+        ? "Agrega la ciudad de instalación para publicar este trabajo en el mapa."
+        : !hasPublicArea
+        ? "Agrega un vecindario o ZIP parcial para publicar este trabajo en el mapa."
+        : "No se pudo localizar el área pública. Prueba con un vecindario o ZIP parcial más específico.",
+    });
+    return;
+  }
+  const [project] = await db.insert(portfolioTable).values({
+    ...projectData,
+    mapLatitude,
+    mapLongitude,
+    googleMapsUrl: mapsUrlForAddress(publicAddress),
+    slug: uniqueSlug,
+  }).returning();
   try {
     await replaceProjectCollections(project.id, collectionSlugs);
   } catch (error) {
