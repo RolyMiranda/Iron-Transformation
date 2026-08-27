@@ -182,7 +182,7 @@ export default function AdminPortfolio() {
       </section>
 
       <PortfolioCollectionManager />
-      <PortfolioForm open={formOpen} onClose={closeForm} project={editing} />
+      <PortfolioForm open={formOpen} onClose={closeForm} project={editing} mapMode />
     </div>
   );
 }
