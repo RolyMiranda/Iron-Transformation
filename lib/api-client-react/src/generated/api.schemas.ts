@@ -148,6 +148,24 @@ export interface PortfolioMapUpdate {
   mapSeoDescription?: string | null;
 }
 
+export interface AddressSuggestion {
+  displayName: string;
+  /** @nullable */
+  streetAddress: string | null;
+  /** @nullable */
+  area: string | null;
+  /** @nullable */
+  city: string | null;
+  /** @nullable */
+  state: string | null;
+  /** @nullable */
+  postalCode: string | null;
+  /** @nullable */
+  latitude: number | null;
+  /** @nullable */
+  longitude: number | null;
+}
+
 export interface PublicMapSettings {
   enabled: boolean;
   widgetEnabled: boolean;
@@ -746,6 +764,22 @@ export type ListPortfolioParams = {
 type?: string;
 city?: string;
 };
+
+export type ListAddressSuggestionsParams = {
+/**
+ * @minLength 3
+ */
+q: string;
+mode?: ListAddressSuggestionsMode;
+};
+
+export type ListAddressSuggestionsMode = typeof ListAddressSuggestionsMode[keyof typeof ListAddressSuggestionsMode];
+
+
+export const ListAddressSuggestionsMode = {
+  address: 'address',
+  postal_code: 'postal_code',
+} as const;
 
 export type ListQuotesParams = {
 status?: string;

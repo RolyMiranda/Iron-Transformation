@@ -6,6 +6,7 @@
  * OpenAPI spec version: 0.1.0
  */
 
+export * from './addressSuggestion';
 export * from './adminStats';
 export * from './analyticsEventInput';
 export * from './analyticsEventInputEventName';
@@ -18,6 +19,8 @@ export * from './errorResponse';
 export * from './getAnalyticsSummary200';
 export * from './healthStatus';
 export * from './leadInput';
+export * from './listAddressSuggestionsMode';
+export * from './listAddressSuggestionsParams';
 export * from './listPortfolioParams';
 export * from './listProductsParams';
 export * from './listQuotesParams';

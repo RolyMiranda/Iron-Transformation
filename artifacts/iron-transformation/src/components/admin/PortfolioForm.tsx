@@ -33,8 +33,10 @@ import {
   useUpdatePortfolioProject,
   useListProducts,
   useListPortfolioCollections,
+  useListAddressSuggestions,
   type PortfolioInput,
   type PortfolioProject,
+  type AddressSuggestion,
 } from "@workspace/api-client-react";
 import { useToast } from "@/hooks/use-toast";
 import { ImageUploadButton } from "./ImageUploadButton";
@@ -205,6 +207,57 @@ function SectionHeading({ eyebrow, title, hint }: { eyebrow: string; title: stri
 
 function FieldError({ children }: { children?: string }) {
   return children ? <p className="text-xs font-medium text-destructive">{children}</p> : null;
+}
+
+function AddressSuggestionList({
+  suggestions,
+  isFetching,
+  mode,
+  onSelect,
+}: {
+  suggestions: AddressSuggestion[];
+  isFetching: boolean;
+  mode: "address" | "postal_code";
+  onSelect: (suggestion: AddressSuggestion) => void;
+}) {
+  if (!isFetching && suggestions.length === 0) {
+    return (
+      <div className="absolute inset-x-0 top-full z-50 mt-1 border border-border bg-card p-3 text-xs text-muted-foreground shadow-xl">
+        No encontramos sugerencias. Puedes continuar escribiendo manualmente.
+      </div>
+    );
+  }
+
+  return (
+    <div className="absolute inset-x-0 top-full z-50 mt-1 overflow-hidden border border-border bg-card shadow-xl">
+      {isFetching && (
+        <div className="flex items-center gap-2 border-b border-border px-3 py-2 text-xs text-muted-foreground">
+          <span className="h-3 w-3 animate-spin rounded-full border-2 border-primary/30 border-t-primary" />
+          Buscando {mode === "postal_code" ? "códigos postales" : "direcciones"}…
+        </div>
+      )}
+      {suggestions.map((suggestion, index) => (
+        <button
+          key={`${suggestion.displayName}-${index}`}
+          type="button"
+          data-testid={`address-suggestion-${mode}-${index}`}
+          onMouseDown={(event) => event.preventDefault()}
+          onClick={() => onSelect(suggestion)}
+          className="block w-full border-b border-border px-3 py-3 text-left text-xs transition-colors last:border-b-0 hover:bg-primary/10 focus:bg-primary/10 focus:outline-none"
+        >
+          <span className="block font-semibold text-foreground">
+            {mode === "postal_code" && suggestion.postalCode ? `${suggestion.postalCode} · ` : ""}
+            {suggestion.city ?? suggestion.area ?? suggestion.displayName}
+          </span>
+          <span className="mt-0.5 block leading-relaxed text-muted-foreground">
+            {mode === "postal_code"
+              ? [suggestion.area, suggestion.state].filter(Boolean).join(", ") || suggestion.displayName
+              : suggestion.displayName}
+          </span>
+        </button>
+      ))}
+    </div>
+  );
 }
 
 interface GalleryEditorProps {
@@ -491,12 +544,14 @@ export default function PortfolioForm({
   const [errors, setErrors] = useState<Partial<Record<keyof PortfolioInput | keyof MapPortfolioFields, string>>>({});
   const [dirty, setDirty] = useState(false);
   const [mode, setMode] = useState<"edit" | "preview">("edit");
+  const [focusedSuggestionField, setFocusedSuggestionField] = useState<"address" | "postal_code" | null>(null);
 
   useEffect(() => {
     setForm(formStateFromProject(project ?? initialValues));
     setErrors({});
     setDirty(false);
     setMode("edit");
+    setFocusedSuggestionField(null);
   }, [project, initialValues, open]);
 
   const patch = <K extends keyof PortfolioFormState>(key: K, value: PortfolioFormState[K]) => {
@@ -609,6 +664,57 @@ export default function PortfolioForm({
     [products, form.relatedProductId],
   );
   const relatedProductName = relatedProduct?.name;
+  const addressSearchValue = form.mapAddress?.trim() ?? "";
+  const postalSearchValue = form.mapPostalCodePartial?.trim() ?? "";
+  const addressSuggestionsQuery = useListAddressSuggestions(
+    {
+      q: addressSearchValue.length >= 3 ? addressSearchValue : "___",
+      mode: "address",
+    },
+    {
+      query: {
+        enabled: Boolean(
+          mapMode &&
+          open &&
+          focusedSuggestionField === "address" &&
+          addressSearchValue.length >= 3,
+        ),
+      },
+    },
+  );
+  const postalSuggestionsQuery = useListAddressSuggestions(
+    {
+      q: postalSearchValue.length >= 3 ? postalSearchValue : "___",
+      mode: "postal_code",
+    },
+    {
+      query: {
+        enabled: Boolean(
+          mapMode &&
+          open &&
+          focusedSuggestionField === "postal_code" &&
+          postalSearchValue.length >= 3,
+        ),
+      },
+    },
+  );
+
+  const selectAddressSuggestion = (suggestion: AddressSuggestion) => {
+    setFocusedSuggestionField(null);
+    patch("mapAddress", suggestion.displayName);
+    if (suggestion.city) patch("city", suggestion.city);
+    if (suggestion.area) patch("mapNeighborhood", suggestion.area);
+    if (suggestion.postalCode) patch("mapPostalCodePartial", suggestion.postalCode.split("-")[0].slice(0, 5));
+    if (suggestion.latitude != null) patch("mapLatitude", suggestion.latitude);
+    if (suggestion.longitude != null) patch("mapLongitude", suggestion.longitude);
+  };
+
+  const selectPostalSuggestion = (suggestion: AddressSuggestion) => {
+    setFocusedSuggestionField(null);
+    if (suggestion.postalCode) patch("mapPostalCodePartial", suggestion.postalCode.split("-")[0].slice(0, 5));
+    if (suggestion.city) patch("city", suggestion.city);
+    if (suggestion.area) patch("mapNeighborhood", suggestion.area);
+  };
 
   return (
     <Dialog open={open} onOpenChange={(value) => !value && handleClose()}>
@@ -803,13 +909,64 @@ export default function PortfolioForm({
                          </div>
                          <div className="space-y-2">
                            <Label htmlFor="portfolio-map-zip" className="text-[10px] font-bold uppercase tracking-[0.16em]">ZIP parcial</Label>
-                           <Input id="portfolio-map-zip" data-testid="input-map-zip" inputMode="numeric" maxLength={10} value={form.mapPostalCodePartial ?? ""} onChange={(event) => patch("mapPostalCodePartial", event.target.value.replace(/[^\d-]/g, "").slice(0, 10) || null)} className="h-11 rounded-none border-border bg-card" placeholder="337 o 3370" />
+                            <div className="relative">
+                              <Input
+                                id="portfolio-map-zip"
+                                data-testid="input-map-zip"
+                                inputMode="numeric"
+                                maxLength={10}
+                                value={form.mapPostalCodePartial ?? ""}
+                                onFocus={() => setFocusedSuggestionField("postal_code")}
+                                onBlur={() => window.setTimeout(() => setFocusedSuggestionField((current) => current === "postal_code" ? null : current), 160)}
+                                onChange={(event) => {
+                                  setFocusedSuggestionField("postal_code");
+                                  patch("mapPostalCodePartial", event.target.value.replace(/[^\d-]/g, "").slice(0, 10) || null);
+                                }}
+                                className="h-11 rounded-none border-border bg-card"
+                                placeholder="337 o 3370"
+                                aria-autocomplete="list"
+                                aria-expanded={focusedSuggestionField === "postal_code" && postalSearchValue.length >= 3}
+                              />
+                              {focusedSuggestionField === "postal_code" && postalSearchValue.length >= 3 && (
+                                <AddressSuggestionList
+                                  suggestions={postalSuggestionsQuery.data ?? []}
+                                  isFetching={postalSuggestionsQuery.isFetching}
+                                  mode="postal_code"
+                                  onSelect={selectPostalSuggestion}
+                                />
+                              )}
+                            </div>
                          </div>
                        </div>
                      </div>
                      <div className="space-y-2">
                        <Label htmlFor="portfolio-map-address" className="text-[10px] font-bold uppercase tracking-[0.16em]">Dirección exacta · privada</Label>
-                       <Input id="portfolio-map-address" data-testid="input-map-private-address" value={form.mapAddress ?? ""} onChange={(event) => patch("mapAddress", event.target.value || null)} className="h-11 rounded-none border-border bg-card" placeholder="Solo administración; nunca se muestra públicamente" />
+                        <div className="relative">
+                          <Input
+                            id="portfolio-map-address"
+                            data-testid="input-map-private-address"
+                            value={form.mapAddress ?? ""}
+                            onFocus={() => setFocusedSuggestionField("address")}
+                            onBlur={() => window.setTimeout(() => setFocusedSuggestionField((current) => current === "address" ? null : current), 160)}
+                            onChange={(event) => {
+                              setFocusedSuggestionField("address");
+                              patch("mapAddress", event.target.value || null);
+                            }}
+                            className="h-11 rounded-none border-border bg-card"
+                            placeholder="Solo administración; nunca se muestra públicamente"
+                            aria-autocomplete="list"
+                            aria-expanded={focusedSuggestionField === "address" && addressSearchValue.length >= 3}
+                          />
+                          {focusedSuggestionField === "address" && addressSearchValue.length >= 3 && (
+                            <AddressSuggestionList
+                              suggestions={addressSuggestionsQuery.data ?? []}
+                              isFetching={addressSuggestionsQuery.isFetching}
+                              mode="address"
+                              onSelect={selectAddressSuggestion}
+                            />
+                          )}
+                        </div>
+                        <p className="text-[11px] leading-relaxed text-muted-foreground">Escribe al menos 3 caracteres para ver direcciones de Florida y selecciona una sugerencia.</p>
                      </div>
                      <div className="space-y-2">
                        <Label htmlFor="portfolio-map-title" className="text-[10px] font-bold uppercase tracking-[0.16em]">Título del pin</Label>

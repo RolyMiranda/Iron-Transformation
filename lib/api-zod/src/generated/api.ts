@@ -285,6 +285,31 @@ export const ListMapProjectsAdminResponse = zod.array(ListMapProjectsAdminRespon
 
 
 /**
+ * @summary Search address and ZIP suggestions for the admin map editor
+ */
+export const listAddressSuggestionsQueryQMin = 3;
+
+export const listAddressSuggestionsQueryModeDefault = `address`;
+
+export const ListAddressSuggestionsQueryParams = zod.object({
+  "q": zod.coerce.string().min(listAddressSuggestionsQueryQMin),
+  "mode": zod.enum(['address', 'postal_code']).default(listAddressSuggestionsQueryModeDefault)
+})
+
+export const ListAddressSuggestionsResponseItem = zod.object({
+  "displayName": zod.string(),
+  "streetAddress": zod.string().nullable(),
+  "area": zod.string().nullable(),
+  "city": zod.string().nullable(),
+  "state": zod.string().nullable(),
+  "postalCode": zod.string().nullable(),
+  "latitude": zod.number().nullable(),
+  "longitude": zod.number().nullable()
+})
+export const ListAddressSuggestionsResponse = zod.array(ListAddressSuggestionsResponseItem)
+
+
+/**
  * @summary Update installation and map publishing fields
  */
 export const UpdateMapProjectParams = zod.object({

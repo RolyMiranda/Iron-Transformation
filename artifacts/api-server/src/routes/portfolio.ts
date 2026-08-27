@@ -19,6 +19,44 @@ import { isLegacyNumericSlug, publicProjectSlug, publicProductSlug, slugify } fr
 const router: IRouter = Router();
 const NumericPortfolioIdParams = z.object({ id: z.coerce.number().int().positive() });
 const NumericCollectionIdParams = z.object({ id: z.coerce.number().int().positive() });
+const AddressSuggestionsQuery = z.object({
+  q: z.string().trim().min(3).max(120),
+  mode: z.enum(["address", "postal_code"]).optional().default("address"),
+});
+
+type NominatimAddress = {
+  house_number?: string;
+  road?: string;
+  pedestrian?: string;
+  neighbourhood?: string;
+  suburb?: string;
+  city?: string;
+  town?: string;
+  village?: string;
+  county?: string;
+  state?: string;
+  postcode?: string;
+};
+
+type NominatimResult = {
+  display_name?: string;
+  lat?: string;
+  lon?: string;
+  address?: NominatimAddress;
+};
+
+type AddressSuggestion = {
+  displayName: string;
+  streetAddress: string | null;
+  area: string | null;
+  city: string | null;
+  state: string | null;
+  postalCode: string | null;
+  latitude: number | null;
+  longitude: number | null;
+};
+
+const addressSuggestionCache = new Map<string, { expiresAt: number; data: AddressSuggestion[] }>();
 
 const PortfolioBody = z.object({
   title: z.string().min(1, "Title is required"),
@@ -116,6 +154,61 @@ async function geocodePublicAddress(address: string): Promise<{ latitude: number
   } catch {
     return null;
   }
+}
+
+async function fetchAddressSuggestions(
+  query: string,
+  mode: "address" | "postal_code",
+): Promise<AddressSuggestion[]> {
+  const cacheKey = `${mode}:${query.toLowerCase()}`;
+  const cached = addressSuggestionCache.get(cacheKey);
+  if (cached && cached.expiresAt > Date.now()) return cached.data;
+
+  const url = new URL("https://nominatim.openstreetmap.org/search");
+  url.searchParams.set("format", "jsonv2");
+  url.searchParams.set("addressdetails", "1");
+  url.searchParams.set("limit", "5");
+  url.searchParams.set("countrycodes", "us");
+  url.searchParams.set("q", `${query}, Florida, USA`);
+
+  const response = await fetch(url, {
+    headers: { "User-Agent": "Iron Transformation admin address search/1.0" },
+    signal: AbortSignal.timeout(5000),
+  });
+  if (!response.ok) throw new Error(`Address provider returned ${response.status}`);
+
+  const results = await response.json() as NominatimResult[];
+  const data = results
+    .map((result): AddressSuggestion | null => {
+      const address = result.address ?? {};
+      const street = [address.house_number, address.road ?? address.pedestrian]
+        .filter(Boolean)
+        .join(" ");
+      const area = address.neighbourhood ?? address.suburb ?? address.county ?? null;
+      const city = address.city ?? address.town ?? address.village ?? null;
+      const latitude = Number(result.lat);
+      const longitude = Number(result.lon);
+      return result.display_name?.trim()
+        ? {
+            displayName: result.display_name.trim(),
+            streetAddress: street || null,
+            area,
+            city,
+            state: address.state ?? null,
+            postalCode: address.postcode ?? null,
+            latitude: Number.isFinite(latitude) ? latitude : null,
+            longitude: Number.isFinite(longitude) ? longitude : null,
+          }
+        : null;
+    })
+    .filter((suggestion): suggestion is AddressSuggestion => Boolean(suggestion));
+
+  addressSuggestionCache.set(cacheKey, { expiresAt: Date.now() + 5 * 60 * 1000, data });
+  if (addressSuggestionCache.size > 200) {
+    const firstKey = addressSuggestionCache.keys().next().value;
+    if (firstKey) addressSuggestionCache.delete(firstKey);
+  }
+  return data;
 }
 
 function approximateCoordinate(value: number | null | undefined): number | null {
@@ -385,6 +478,21 @@ router.get("/portfolio/map/admin", adminAuth, async (_req, res): Promise<void> =
   const projects = await db.select().from(portfolioTable).orderBy(portfolioTable.updatedAt);
   const projectsWithCollections = await attachCollectionSlugs(projects);
   res.json(projectsWithCollections.map((project) => ({ ...project, slug: publicProjectSlug(project), relatedProductSlug: null })));
+});
+
+router.get("/portfolio/address-suggestions", adminAuth, async (req, res): Promise<void> => {
+  const query = AddressSuggestionsQuery.safeParse(req.query);
+  if (!query.success) {
+    res.status(400).json({ error: query.error.message });
+    return;
+  }
+
+  try {
+    res.json(await fetchAddressSuggestions(query.data.q, query.data.mode));
+  } catch (error) {
+    console.error("Address suggestions failed", error);
+    res.status(502).json({ error: "No se pudieron cargar sugerencias de dirección." });
+  }
 });
 
 router.patch("/portfolio/:id/map", adminAuth, async (req, res): Promise<void> => {

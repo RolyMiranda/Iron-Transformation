@@ -20,6 +20,7 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  AddressSuggestion,
   AdminStats,
   AnalyticsEventInput,
   CheckoutInput,
@@ -29,6 +30,7 @@ import type {
   GetAnalyticsSummary200,
   HealthStatus,
   LeadInput,
+  ListAddressSuggestionsParams,
   ListPortfolioParams,
   ListProductsParams,
   ListQuotesParams,
@@ -779,6 +781,90 @@ export function useListMapProjectsAdmin<TData = Awaited<ReturnType<typeof listMa
  ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
 
   const queryOptions = getListMapProjectsAdminQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getListAddressSuggestionsUrl = (params: ListAddressSuggestionsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/portfolio/address-suggestions?${stringifiedParams}` : `/api/portfolio/address-suggestions`
+}
+
+/**
+ * @summary Search address and ZIP suggestions for the admin map editor
+ */
+export const listAddressSuggestions = async (params: ListAddressSuggestionsParams, options?: Parameters<typeof customFetch>[1]): Promise<AddressSuggestion[]> => {
+
+  return customFetch<AddressSuggestion[]>(getListAddressSuggestionsUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListAddressSuggestionsQueryKey = (params?: ListAddressSuggestionsParams,) => {
+    return [
+    `/api/portfolio/address-suggestions`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getListAddressSuggestionsQueryOptions = <TData = Awaited<ReturnType<typeof listAddressSuggestions>>, TError = ErrorType<ErrorResponse>>(params: ListAddressSuggestionsParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listAddressSuggestions>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListAddressSuggestionsQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listAddressSuggestions>>> = ({ signal }) => listAddressSuggestions(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listAddressSuggestions>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListAddressSuggestionsQueryResult = NonNullable<Awaited<ReturnType<typeof listAddressSuggestions>>>
+export type ListAddressSuggestionsQueryError = ErrorType<ErrorResponse>
+
+
+/**
+ * @summary Search address and ZIP suggestions for the admin map editor
+ */
+
+export function useListAddressSuggestions<TData = Awaited<ReturnType<typeof listAddressSuggestions>>, TError = ErrorType<ErrorResponse>>(
+ params: ListAddressSuggestionsParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listAddressSuggestions>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListAddressSuggestionsQueryOptions(params,options)
 
   const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
 

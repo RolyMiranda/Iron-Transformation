@@ -201,6 +201,40 @@ paths:
                 items:
                   $ref: "#/components/schemas/PortfolioProject"
 
+  /portfolio/address-suggestions:
+    get:
+      operationId: listAddressSuggestions
+      tags: [completed-projects]
+      summary: Search address and ZIP suggestions for the admin map editor
+      parameters:
+        - name: q
+          in: query
+          required: true
+          schema:
+            type: string
+            minLength: 3
+        - name: mode
+          in: query
+          schema:
+            type: string
+            enum: [address, postal_code]
+            default: address
+      responses:
+        "200":
+          description: Address suggestions
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AddressSuggestion"
+        "400":
+          description: Invalid search query
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
   /portfolio/{id}/map:
     patch:
       operationId: updateMapProject
@@ -988,6 +1022,27 @@ components:
           type: ["string", "null"]
         mapSeoDescription:
           type: ["string", "null"]
+
+    AddressSuggestion:
+      type: object
+      properties:
+        displayName:
+          type: string
+        streetAddress:
+          type: ["string", "null"]
+        area:
+          type: ["string", "null"]
+        city:
+          type: ["string", "null"]
+        state:
+          type: ["string", "null"]
+        postalCode:
+          type: ["string", "null"]
+        latitude:
+          type: ["number", "null"]
+        longitude:
+          type: ["number", "null"]
+      required: [displayName, streetAddress, area, city, state, postalCode, latitude, longitude]
 
     PublicMapSettings:
       type: object
