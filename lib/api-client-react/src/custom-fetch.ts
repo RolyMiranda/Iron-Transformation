@@ -95,7 +95,7 @@ function rewritePublicPortfolioPath(input: RequestInfo | URL, method: string): R
             // Public project routes are a single slug segment. Admin routes
             // such as collections/admin, map/admin, and address-suggestions
             // must remain on /api and keep their session cookie.
-            return suffix && !suffix.includes("/") && suffix !== "address-suggestions"
+            return suffix && !suffix.includes("/") && !["admin", "address-suggestions"].includes(suffix)
               ? `/data/portfolio/${suffix}`
               : null;
           })();
