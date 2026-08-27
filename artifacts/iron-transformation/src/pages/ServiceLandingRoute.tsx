@@ -343,7 +343,7 @@ function ServiceLandingRoute() {
     let active = true;
     const imageUrls = portfolio
       .filter((project) => project.collectionSlugs?.includes(config.slug))
-      .map((project) => project.afterImages?.[0] ?? project.beforeImages?.[0])
+      .map((project) => project.galleryImages?.[0])
       .filter((url): url is string => Boolean(url));
 
     void Promise.all(imageUrls.map(async (url) => [url, await getManagedImageAlt(url)] as const))
@@ -377,7 +377,7 @@ function ServiceLandingRoute() {
           .map((project) => ({ project, assignment: undefined })));
     const mapped = matches
       .map(({ project, assignment }, index) => {
-        const imageUrl = project.afterImages?.[0] ?? project.beforeImages?.[0] ?? "";
+        const imageUrl = project.galleryImages?.[0] ?? "";
         return {
           id: project.id,
           title: project.title,

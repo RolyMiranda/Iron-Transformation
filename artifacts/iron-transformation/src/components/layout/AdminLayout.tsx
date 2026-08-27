@@ -26,6 +26,7 @@ import {
   FilePenLine,
 } from "lucide-react";
 import AdminNotifications from "@/components/admin/AdminNotifications";
+import PendingQuotesAlert from "@/components/admin/PendingQuotesAlert";
 import { useState } from "react";
 
 const BASE = import.meta.env.BASE_URL?.replace(/\/$/, "") || "";
@@ -220,6 +221,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
           </div>
         </div>
       </main>
+      <PendingQuotesAlert />
     </div>
   );
 }

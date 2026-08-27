@@ -275,7 +275,7 @@ async function buildSeoCatalog() {
         project.description,
         `See ${project.title}, a custom ${project.type.toLowerCase()} project in ${project.city}, Florida.`,
       ),
-      defaultOgImage: project.afterImages?.[0] ?? null,
+      defaultOgImage: project.galleryImages?.[0] ?? null,
     })),
   ];
 
@@ -550,12 +550,12 @@ async function getPublicSeoMetadata(rawSlug: string, sharedImage?: string, langu
   if (!sharedImage || !rawSlug.startsWith("portfolio/")) return metadata;
 
   const projectSlug = rawSlug.slice("portfolio/".length);
-  const [project] = await db.select({ afterImages: portfolioTable.afterImages })
+  const [project] = await db.select({ galleryImages: portfolioTable.galleryImages })
     .from(portfolioTable)
     .where(eq(portfolioTable.slug, projectSlug))
     .limit(1);
   const requestedImage = normalizeSharedImage(sharedImage);
-  const projectImages = (project?.afterImages ?? []).map(normalizeSharedImage);
+  const projectImages = (project?.galleryImages ?? []).map(normalizeSharedImage);
   if (!projectImages.includes(requestedImage)) return metadata;
 
   const ogUrl = new URL(metadata.canonical);
@@ -923,8 +923,8 @@ router.post("/seo/generate-alts", adminAuth, async (req, res): Promise<void> => 
       for (const url of urls) images.push({ url, context: "product", name: p.name });
     }
     for (const p of portfolio) {
-      const afters = (p.afterImages as string[]) ?? [];
-      for (const url of afters) images.push({ url, context: "portfolio", name: p.title });
+      const galleryImages = (p.galleryImages as string[]) ?? [];
+      for (const url of galleryImages) images.push({ url, context: "portfolio", name: p.title });
     }
 
     const [settings] = await db.select().from(seoSettingsTable);

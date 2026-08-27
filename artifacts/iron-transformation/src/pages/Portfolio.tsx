@@ -95,9 +95,9 @@ export default function Portfolio() {
               <Link key={project.id} href={projectPath(project)}
                  className="group relative block">
                 <div className="relative aspect-[4/3] overflow-hidden bg-card border border-border mb-6">
-                  {project.afterImages?.[0] ? (
+                  {project.galleryImages?.[0] ? (
                     <ImagePreview
-                      src={project.afterImages[0]}
+                      src={project.galleryImages[0]}
                       alt={project.title}
                       className="absolute inset-0 h-full w-full"
                       imageClassName="transition-transform duration-1000 group-hover:scale-105"

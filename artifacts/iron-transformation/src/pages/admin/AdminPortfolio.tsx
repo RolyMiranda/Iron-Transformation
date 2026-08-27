@@ -10,7 +10,7 @@ import { useToast } from "@/hooks/use-toast";
 import ProjectShareActions from "@/components/ProjectShareActions";
 
 function coverImage(project: PortfolioProject) {
-  return project.afterImages?.find(Boolean) || project.beforeImages?.find(Boolean);
+  return project.galleryImages?.find(Boolean);
 }
 
 export default function AdminPortfolio() {
@@ -152,7 +152,7 @@ export default function AdminPortfolio() {
                           </div>
                         </td>
                         <td className="px-5 py-4"><p className="text-[10px] font-bold uppercase tracking-wider text-primary">{project.type}</p><p className="mt-1 text-xs text-muted-foreground">{project.style}</p></td>
-                         <td className="px-5 py-4"><p className="font-mono text-xs">{project.beforeImages?.length ?? 0}B <span className="text-muted-foreground">/</span> {project.afterImages?.length ?? 0}A</p>{project.afterImages?.[0] && <p className="mt-1 text-[10px] text-muted-foreground">Portada definida</p>}</td>
+                         <td className="px-5 py-4"><p className="font-mono text-xs">{project.galleryImages?.length ?? 0}G <span className="text-muted-foreground">/</span> {project.beforeImages?.length ?? 0}B <span className="text-muted-foreground">/</span> {project.afterImages?.length ?? 0}A</p>{coverImage(project) && <p className="mt-1 text-[10px] text-muted-foreground">Portada definida</p>}</td>
                          <td className="px-5 py-4"><div className="flex flex-wrap items-center gap-1.5">{project.collectionSlugs?.slice(0, 2).map((slug) => <span key={slug} className="border border-border px-2 py-1 text-[9px] uppercase tracking-wider">{slug.replace(/-/g, " ")}</span>)}{(project.collectionSlugs?.length ?? 0) > 2 && <span className="text-[10px] text-muted-foreground">+{project.collectionSlugs.length - 2}</span>}{project.isAwarded && <Award className="ml-1 h-4 w-4 text-primary" />}</div></td>
                           <td className="px-5 py-4"><div className="flex justify-end gap-1">{project.slug && <Link data-testid={`link-open-project-${project.id}`} href={`/portfolio/${project.slug}`} target="_blank" rel="noreferrer" className="p-2 text-muted-foreground transition-colors hover:text-primary" title="Abrir proyecto público"><ExternalLink className="h-4 w-4" /></Link>}<ProjectShareActions compact title={project.title} description={project.description} imageUrl={coverImage(project)} url={project.slug ? `/portfolio/${project.slug}` : undefined} /><button type="button" data-testid={`button-edit-project-${project.id}`} onClick={() => openEdit(project)} className="p-2 text-muted-foreground transition-colors hover:text-primary" title="Editar proyecto"><Edit className="h-4 w-4" /></button><button type="button" data-testid={`button-delete-project-${project.id}`} onClick={() => handleDelete(project)} className="p-2 text-muted-foreground transition-colors hover:text-destructive" title="Eliminar proyecto"><Trash2 className="h-4 w-4" /></button></div></td>
                       </tr>
@@ -170,7 +170,7 @@ export default function AdminPortfolio() {
                     <div className="min-w-0 flex-1">
                       <button type="button" onClick={() => openEdit(project)} className="max-w-full truncate text-left text-sm font-bold">{project.title}</button>
                        <p className="mt-1 text-xs text-muted-foreground">{project.type} · {project.city}</p>
-                       <p className="mt-1 font-mono text-[10px] text-muted-foreground">{project.beforeImages?.length ?? 0} antes / {project.afterImages?.length ?? 0} después</p>
+                       <p className="mt-1 font-mono text-[10px] text-muted-foreground">{project.galleryImages?.length ?? 0} galería / {project.beforeImages?.length ?? 0} antes / {project.afterImages?.length ?? 0} después</p>
                        <div className="mt-3 flex items-center gap-3"><button type="button" data-testid={`button-edit-mobile-${project.id}`} onClick={() => openEdit(project)} className="text-[10px] font-bold uppercase tracking-wider text-primary">Editar</button>{project.slug && <Link data-testid={`link-open-mobile-${project.id}`} href={`/portfolio/${project.slug}`} target="_blank" rel="noreferrer" className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Abrir</Link>}<button type="button" data-testid={`button-delete-mobile-${project.id}`} onClick={() => handleDelete(project)} className="text-[10px] font-bold uppercase tracking-wider text-destructive">Eliminar</button></div>
                     </div>
                   </article>

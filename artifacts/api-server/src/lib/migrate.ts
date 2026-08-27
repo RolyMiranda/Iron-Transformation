@@ -260,6 +260,25 @@ const MIGRATIONS: { name: string; sql: string }[] = [
     sql: `ALTER TABLE marketing_contacts
             ADD COLUMN IF NOT EXISTS research_group TEXT NOT NULL DEFAULT 'other';`,
   },
+  {
+    name: "add_portfolio_gallery_images",
+    sql: `ALTER TABLE portfolio_projects
+            ADD COLUMN IF NOT EXISTS gallery_images JSONB;
+          UPDATE portfolio_projects
+            SET gallery_images = after_images
+            WHERE gallery_images IS NULL
+              AND jsonb_array_length(after_images) > 0;`,
+  },
+  {
+    name: "finalize_portfolio_gallery_images",
+    sql: `ALTER TABLE portfolio_projects
+            ALTER COLUMN gallery_images SET DEFAULT '[]'::jsonb;
+          UPDATE portfolio_projects
+            SET gallery_images = '[]'::jsonb
+            WHERE gallery_images IS NULL;
+          ALTER TABLE portfolio_projects
+            ALTER COLUMN gallery_images SET NOT NULL;`,
+  },
 ];
 
 export async function runStartupMigrations(): Promise<void> {

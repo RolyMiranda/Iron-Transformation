@@ -17,6 +17,7 @@ export interface PortfolioMapUpdate {
   description?: string | null;
   /** @nullable */
   challenge?: string | null;
+  galleryImages?: string[];
   beforeImages?: string[];
   afterImages?: string[];
   isAwarded?: boolean;

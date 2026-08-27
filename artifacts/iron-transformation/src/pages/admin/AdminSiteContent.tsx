@@ -401,7 +401,7 @@ function ProjectsEditor({
                 </div>
               );
             }
-            const image = project.afterImages?.[0] ?? project.beforeImages?.[0];
+            const image = project.galleryImages?.[0];
             return (
               <div key={assignment.projectId} className="flex flex-col gap-3 border border-border bg-card p-3 sm:flex-row sm:items-center">
                 <div className="flex items-center gap-3">
@@ -461,7 +461,7 @@ function ProjectsEditor({
             ) : availableProjects.length === 0 ? (
               <div className="p-5 text-sm text-muted-foreground">{search.trim() ? "No hay proyectos que coincidan con la búsqueda." : "Todos los proyectos disponibles ya están en esta página."}</div>
             ) : availableProjects.map((project) => {
-              const image = project.afterImages?.[0] ?? project.beforeImages?.[0];
+              const image = project.galleryImages?.[0];
               return (
                 <button key={project.id} type="button" onClick={() => addProject(project.id)} className="flex w-full items-center gap-3 border-b border-border p-3 text-left last:border-0 hover:bg-secondary/50" data-testid={`button-add-existing-project-${project.id}`}>
                   <div className="h-12 w-16 shrink-0 overflow-hidden border border-border bg-secondary">

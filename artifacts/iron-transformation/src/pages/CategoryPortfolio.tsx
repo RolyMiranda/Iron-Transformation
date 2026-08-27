@@ -152,9 +152,9 @@ export default function CategoryPortfolio({ category }: { category: Category }) 
                  className="group block"
               >
                 <div className="relative mb-6 aspect-[4/3] overflow-hidden border border-border bg-card">
-                  {project.afterImages?.[0] ? (
+                  {project.galleryImages?.[0] ? (
                     <ImagePreview
-                      src={project.afterImages[0]}
+                      src={project.galleryImages[0]}
                       alt={project.title}
                       className="absolute inset-0 h-full w-full"
                       imageClassName="transition-transform duration-1000 group-hover:scale-105"

@@ -30,7 +30,7 @@ export default function ProjectDetail() {
   useSEO({
     title: project?.mapSeoTitle ?? (project ? `${project.title} – ${project.type}${displayCity ? ` in ${displayCity}` : " in Florida"}` : "Ironwork Case Study"),
     description: project?.mapSeoDescription ?? localizedDescription ?? `See the before and after transformation for ${project?.title ?? "this custom ironwork project"} in ${displayCity ?? "Florida"}.`,
-    image: project?.afterImages?.[0],
+    image: project?.galleryImages?.[0],
     seoSlug: project?.slug ? `portfolio/${project.slug}` : slug ? `portfolio/${slug}` : undefined,
   });
 
@@ -49,7 +49,7 @@ export default function ProjectDetail() {
       name: project.title,
        description: project.mapSeoDescription || localizedDescription || undefined,
       url: window.location.href,
-      image: project.afterImages?.length ? project.afterImages : undefined,
+      image: project.galleryImages?.length ? project.galleryImages : undefined,
        about: {
         "@type": "Service",
         name: project.type,
@@ -105,9 +105,10 @@ export default function ProjectDetail() {
             ? "/fencing#projects"
           : "/portfolio";
   const quoteService = isGateProject ? "gates" : isEntranceProject ? "iron-doors" : isStairProject ? "stairs" : isRailingProject ? "railings" : isFencingProject ? "fencing" : "ironwork";
-  const galleryImages = [
-    ...(project.afterImages ?? []).map((src) => ({ src, label: t("projectDetail.detail") })),
+  const galleryImages = (project.galleryImages ?? []).map((src) => ({ src, label: t("projectDetail.detail") }));
+  const beforeAfterImages = [
     ...(project.beforeImages ?? []).map((src) => ({ src, label: t("projectDetail.before") })),
+    ...(project.afterImages ?? []).map((src) => ({ src, label: t("projectDetail.detail") })),
   ];
   const collectionLabels = (project.collectionSlugs ?? []).map((slug) => slug.replace(/[-_]/g, " ").replace(/\b\w/g, (letter) => letter.toUpperCase()));
 
@@ -141,17 +142,17 @@ export default function ProjectDetail() {
             <ProjectShareActions
               title={project.title}
               description={project.mapSeoDescription ?? localizedDescription}
-              imageUrl={project.afterImages?.[0]}
+              imageUrl={project.galleryImages?.[0]}
               url={`/portfolio/${project.slug}`}
             />
           </div>
         </div>
 
         <div className="mb-20">
-          {project.afterImages?.[0] ? (
+          {project.galleryImages?.[0] ? (
             <div className="w-full aspect-[21/9] bg-card border border-border overflow-hidden">
               <ImagePreview
-                src={project.afterImages[0]}
+                src={project.galleryImages[0]}
                 alt={project.title}
                 className="h-full w-full"
                 share={{
@@ -257,6 +258,28 @@ export default function ProjectDetail() {
                         alt={`${project.title} — ${label}`}
                         className="h-full w-full"
                          share={{ title: project.title, description: project.mapSeoDescription ?? localizedDescription, url: `/portfolio/${project.slug}` }}
+                      />
+                      <div className="absolute left-4 top-4 bg-background/90 px-3 py-1 text-xs font-bold uppercase tracking-widest text-foreground">
+                        {label}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+            {beforeAfterImages.length > 0 && (
+              <div>
+                <h2 className="text-3xl font-display font-bold uppercase tracking-tight mb-8">
+                  {t("projectDetail.before_after")}
+                </h2>
+                <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+                  {beforeAfterImages.map(({ src, label }, i) => (
+                    <div key={`before-after-${src}-${i}`} className="relative aspect-[4/3] overflow-hidden border border-border bg-card">
+                      <ImagePreview
+                        src={src}
+                        alt={`${project.title} — ${label}`}
+                        className="h-full w-full"
+                        share={{ title: project.title, description: project.mapSeoDescription ?? localizedDescription, url: `/portfolio/${project.slug}` }}
                       />
                       <div className="absolute left-4 top-4 bg-background/90 px-3 py-1 text-xs font-bold uppercase tracking-widest text-foreground">
                         {label}

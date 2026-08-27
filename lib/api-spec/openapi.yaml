@@ -930,6 +930,10 @@ components:
           type: ["string", "null"]
         challenge:
           type: ["string", "null"]
+        galleryImages:
+          type: array
+          items:
+            type: string
         beforeImages:
           type: array
           items:
@@ -981,7 +985,7 @@ components:
           type: ["string", "null"]
         mapSeoDescription:
           type: ["string", "null"]
-      required: [id, title, type, style, material, city, beforeImages, afterImages, collectionSlugs, isAwarded, installationStatus, mapPublished]
+      required: [id, title, type, style, material, city, galleryImages, beforeImages, afterImages, collectionSlugs, isAwarded, installationStatus, mapPublished]
 
     PortfolioMapUpdate:
       type: object
@@ -1000,6 +1004,9 @@ components:
           type: ["string", "null"]
         challenge:
           type: ["string", "null"]
+        galleryImages:
+          type: array
+          items: { type: string }
         beforeImages:
           type: array
           items: { type: string }

@@ -250,7 +250,7 @@ function CityServicePage() {
         return project ? [project] : [];
       });
       const selected = selectedProjects.flatMap((project) => {
-        const imageUrls = project.afterImages?.length ? project.afterImages : project.beforeImages;
+        const imageUrls = project.galleryImages ?? [];
         return imageUrls.map((src, index) => ({
           id: `${project.id}-${index}-${src}`,
           src,
@@ -297,7 +297,7 @@ function CityServicePage() {
       return b.id - a.id;
     });
     const allImages = orderedProjects.flatMap((project) => {
-      const imageUrls = project.afterImages?.length ? project.afterImages : project.beforeImages;
+      const imageUrls = project.galleryImages ?? [];
       return imageUrls.map((src, index) => ({
         id: `${project.id}-${index}-${src}`,
         src,
@@ -351,11 +351,8 @@ function CityServicePage() {
         ...service,
         image:
           portfolio.find(
-            (project) => project.collectionSlugs?.includes(service.collection) && (project.afterImages?.[0] || project.beforeImages?.[0]),
-          )?.afterImages?.[0] ??
-          portfolio.find(
-            (project) => project.collectionSlugs?.includes(service.collection) && (project.afterImages?.[0] || project.beforeImages?.[0]),
-          )?.beforeImages?.[0] ??
+            (project) => project.collectionSlugs?.includes(service.collection) && project.galleryImages?.[0],
+          )?.galleryImages?.[0] ??
           service.fallback,
       })),
     [portfolio],

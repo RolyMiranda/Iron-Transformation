@@ -18,6 +18,7 @@ export interface PortfolioProject {
   description?: string | null;
   /** @nullable */
   challenge?: string | null;
+  galleryImages: string[];
   beforeImages: string[];
   afterImages: string[];
   collectionSlugs: string[];

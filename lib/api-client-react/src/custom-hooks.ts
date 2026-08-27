@@ -93,6 +93,7 @@ export interface PortfolioInput {
   city: string;
   description?: string | null;
   challenge?: string | null;
+  galleryImages?: string[];
   beforeImages?: string[];
   afterImages?: string[];
   isAwarded?: boolean;

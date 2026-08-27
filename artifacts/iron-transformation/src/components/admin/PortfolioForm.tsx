@@ -131,6 +131,7 @@ const EMPTY: PortfolioFormState = {
   descriptionEs: "",
   challengeEn: "",
   challengeEs: "",
+  galleryImages: [""],
   beforeImages: [""],
   afterImages: [""],
   isAwarded: false,
@@ -168,6 +169,7 @@ function formStateFromProject(source?: Partial<PortfolioProject & { pageSlugs?: 
     descriptionEs: localizedText(source?.description, "es"),
     challengeEn: localizedText(source?.challenge, "en"),
     challengeEs: localizedText(source?.challenge, "es"),
+    galleryImages: source?.galleryImages?.length ? [...source.galleryImages] : [""],
     beforeImages: source?.beforeImages?.length ? [...source.beforeImages] : [""],
     afterImages: source?.afterImages?.length ? [...source.afterImages] : [""],
     isAwarded: Boolean(source?.isAwarded),
@@ -265,7 +267,7 @@ function AddressSuggestionList({
 }
 
 interface GalleryEditorProps {
-  kind: "beforeImages" | "afterImages";
+  kind: "galleryImages" | "beforeImages" | "afterImages";
   label: string;
   description: string;
   values: string[];
@@ -285,6 +287,7 @@ function GalleryEditor({
   onRemove,
   onMove,
 }: GalleryEditorProps) {
+  const isCoverGallery = kind === "galleryImages";
   return (
     <div className="space-y-4">
       <div className="flex items-end justify-between gap-4">
@@ -309,7 +312,7 @@ function GalleryEditor({
               key={`${kind}-${index}`}
               data-testid={`image-row-${kind}-${index}`}
               className={`portfolio-image-tile grid gap-3 border bg-background p-3 sm:grid-cols-[112px_minmax(0,1fr)] ${
-                index === 0 ? "border-primary/60 shadow-[inset_3px_0_0_hsl(var(--primary))]" : "border-border"
+                isCoverGallery && index === 0 ? "border-primary/60 shadow-[inset_3px_0_0_hsl(var(--primary))]" : "border-border"
               }`}
             >
               <div className="relative aspect-[4/3] overflow-hidden border border-border bg-secondary">
@@ -326,7 +329,7 @@ function GalleryEditor({
                     <span className="text-[9px] uppercase tracking-wider">Sin vista previa</span>
                   </div>
                 )}
-                {index === 0 && (
+                {isCoverGallery && index === 0 && (
                   <span className="absolute left-1.5 top-1.5 inline-flex items-center gap-1 bg-primary px-2 py-1 text-[9px] font-bold uppercase tracking-wider text-primary-foreground">
                     <Check className="h-3 w-3" /> Portada
                   </span>
@@ -383,7 +386,11 @@ function GalleryEditor({
                 </div>
                 <div className="flex items-center justify-between gap-3">
                   <span className="truncate text-[10px] text-muted-foreground">
-                     {hasImage ? "Vista previa lista. Reordena para cambiar la portada." : "Sube un archivo o pega una URL para ver la imagen."}
+                      {hasImage
+                        ? isCoverGallery
+                          ? "Vista previa lista. Reordena para cambiar la portada."
+                          : "Vista previa lista."
+                        : "Sube un archivo o pega una URL para ver la imagen."}
                   </span>
                   {hasImage && (
                     <a
@@ -414,9 +421,10 @@ interface LocalPreviewProps {
 }
 
 function LocalPreview({ form, relatedProductName, relatedProductSlug, projectSlug }: LocalPreviewProps) {
+  const galleryImages = imageList(form.galleryImages);
   const afterImages = imageList(form.afterImages);
   const beforeImages = imageList(form.beforeImages);
-  const hero = afterImages[0];
+  const hero = galleryImages[0];
   const collections = form.collectionSlugs ?? [];
   const description = form.descriptionEn.trim() || form.descriptionEs.trim();
   const challenge = form.challengeEn?.trim() || form.challengeEs?.trim();
@@ -454,7 +462,7 @@ function LocalPreview({ form, relatedProductName, relatedProductSlug, projectSlu
             <ImagePreview src={hero} alt={form.title || "Project cover"} className="aspect-[16/9] w-full" />
           ) : (
             <div className="flex aspect-[16/9] items-center justify-center text-center text-xs uppercase tracking-wider text-muted-foreground">
-              Add an after image to set the public cover
+              Add a main gallery image to set the public cover
             </div>
           )}
         </div>
@@ -498,11 +506,15 @@ function LocalPreview({ form, relatedProductName, relatedProductSlug, projectSlu
             </div>
           </div>
         )}
-        {(afterImages.length + beforeImages.length > 1) && (
+        {(galleryImages.length + afterImages.length + beforeImages.length > 1) && (
           <div className="mt-7">
             <p className="mb-3 text-[9px] font-bold uppercase tracking-wider text-muted-foreground">Galería</p>
             <div className="grid grid-cols-2 gap-2">
-              {[...afterImages.map((src) => ({ src, label: "Detalle" })), ...beforeImages.map((src) => ({ src, label: "Antes" }))]
+              {[
+                ...galleryImages.map((src) => ({ src, label: "Galería principal" })),
+                ...afterImages.map((src) => ({ src, label: "Después" })),
+                ...beforeImages.map((src) => ({ src, label: "Antes" })),
+              ]
                 .slice(0, 6)
                 .map(({ src, label }, index) => (
                   <div key={`${src}-${index}`} className="relative aspect-[4/3] overflow-hidden border border-border">
@@ -604,6 +616,7 @@ export default function PortfolioForm({
       city: form.city.trim(),
       description: localizedDescription,
       challenge: localizedChallenge,
+      galleryImages: imageList(form.galleryImages),
       beforeImages: imageList(form.beforeImages),
       afterImages: imageList(form.afterImages),
       isAwarded: Boolean(form.isAwarded),
@@ -644,17 +657,17 @@ export default function PortfolioForm({
     }
   };
 
-  const updateImage = (kind: "beforeImages" | "afterImages", index: number, value: string) => {
+  const updateImage = (kind: "galleryImages" | "beforeImages" | "afterImages", index: number, value: string) => {
     const next = [...(form[kind] ?? [])];
     next[index] = value;
     patch(kind, next);
   };
-  const addImage = (kind: "beforeImages" | "afterImages") => patch(kind, [...(form[kind] ?? []), ""]);
-  const removeImage = (kind: "beforeImages" | "afterImages", index: number) => {
+  const addImage = (kind: "galleryImages" | "beforeImages" | "afterImages") => patch(kind, [...(form[kind] ?? []), ""]);
+  const removeImage = (kind: "galleryImages" | "beforeImages" | "afterImages", index: number) => {
     const next = (form[kind] ?? []).filter((_, imageIndex) => imageIndex !== index);
     patch(kind, next.length ? next : [""]);
   };
-  const moveImage = (kind: "beforeImages" | "afterImages", index: number, direction: -1 | 1) => {
+  const moveImage = (kind: "galleryImages" | "beforeImages" | "afterImages", index: number, direction: -1 | 1) => {
     const next = [...(form[kind] ?? [])];
     const target = index + direction;
     if (target < 0 || target >= next.length) return;
@@ -851,7 +864,8 @@ export default function PortfolioForm({
                 </section>
 
                 <section className="space-y-6 border-t border-border pt-8">
-                   <SectionHeading eyebrow="03 / Evidencia" title="Galerías del proyecto" hint="La primera imagen final es la portada pública. Usa las flechas para dejar la secuencia como quieres." />
+                   <SectionHeading eyebrow="03 / Evidencia" title="Galerías del proyecto" hint="La primera imagen de la galería principal es la portada pública. Antes y Después son opcionales y nunca cambian la portada." />
+                   <GalleryEditor kind="galleryImages" label="Galería principal / portada" description="Imágenes del trabajo terminado. La primera define la portada en todo el sitio." values={form.galleryImages ?? [""]} onChange={(index, value) => updateImage("galleryImages", index, value)} onAdd={() => addImage("galleryImages")} onRemove={(index) => removeImage("galleryImages", index)} onMove={(index, direction) => moveImage("galleryImages", index, direction)} />
                    <GalleryEditor kind="afterImages" label="Después / trabajo terminado" description="Muestra primero la instalación final." values={form.afterImages ?? [""]} onChange={(index, value) => updateImage("afterImages", index, value)} onAdd={() => addImage("afterImages")} onRemove={(index) => removeImage("afterImages", index)} onMove={(index, direction) => moveImage("afterImages", index, direction)} />
                    <GalleryEditor kind="beforeImages" label="Antes / condición original" description="Contexto opcional para contar la transformación." values={form.beforeImages ?? [""]} onChange={(index, value) => updateImage("beforeImages", index, value)} onAdd={() => addImage("beforeImages")} onRemove={(index) => removeImage("beforeImages", index)} onMove={(index, direction) => moveImage("beforeImages", index, direction)} />
                 </section>

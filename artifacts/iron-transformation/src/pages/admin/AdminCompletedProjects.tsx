@@ -60,6 +60,7 @@ export default function AdminCompletedProjects() {
       city: selected.city,
       description: selected.description ?? "",
       challenge: selected.challenge ?? "",
+      galleryImages: selected.galleryImages ?? [],
       beforeImages: selected.beforeImages ?? [],
       afterImages: selected.afterImages ?? [],
       isAwarded: selected.isAwarded,
@@ -74,7 +75,7 @@ export default function AdminCompletedProjects() {
        mapLongitude: null,
       mapTitle: selected.mapTitle ?? selected.title,
       mapDescription: selected.mapDescription ?? selected.description ?? null,
-      mapImageUrl: selected.mapImageUrl ?? selected.afterImages?.[0] ?? null,
+      mapImageUrl: selected.mapImageUrl ?? selected.galleryImages?.[0] ?? null,
       googleMapsUrl: selected.googleMapsUrl ?? null,
       mapSeoTitle: selected.mapSeoTitle ?? null,
       mapSeoDescription: selected.mapSeoDescription ?? null,
@@ -133,19 +134,19 @@ export default function AdminCompletedProjects() {
     refetch();
   };
 
-  const updateImage = (kind: "beforeImages" | "afterImages", index: number, value: string) => {
+  const updateImage = (kind: "galleryImages" | "beforeImages" | "afterImages", index: number, value: string) => {
     const images = [...(form[kind] ?? [])];
     images[index] = value;
     setField(kind, images);
   };
 
-  const addImage = (kind: "beforeImages" | "afterImages") =>
+  const addImage = (kind: "galleryImages" | "beforeImages" | "afterImages") =>
     setField(kind, [...(form[kind] ?? []), ""]);
 
-  const removeImage = (kind: "beforeImages" | "afterImages", index: number) =>
+  const removeImage = (kind: "galleryImages" | "beforeImages" | "afterImages", index: number) =>
     setField(kind, (form[kind] ?? []).filter((_, imageIndex) => imageIndex !== index));
 
-  const imageEditor = (kind: "beforeImages" | "afterImages", label: string) => {
+  const imageEditor = (kind: "galleryImages" | "beforeImages" | "afterImages", label: string) => {
     const images = form[kind] ?? [];
     return (
       <div className="space-y-3">
@@ -244,7 +245,7 @@ export default function AdminCompletedProjects() {
               ) : projects?.map((project) => (
                 <button key={project.id} type="button" onClick={() => setSelectedId(project.id)} className={`flex w-full items-center gap-4 p-4 text-left transition-colors hover:bg-secondary/50 ${selected?.id === project.id ? "bg-primary/5" : ""}`}>
                   <div className="h-12 w-16 shrink-0 overflow-hidden border border-border bg-secondary">
-                    {(project.mapImageUrl || project.afterImages?.[0]) && <img src={project.mapImageUrl || project.afterImages[0]} alt="" className="h-full w-full object-cover" />}
+                    {(project.mapImageUrl || project.galleryImages?.[0]) && <img src={project.mapImageUrl || project.galleryImages[0]} alt="" className="h-full w-full object-cover" />}
                   </div>
                   <div className="min-w-0 flex-1">
                     <p className="truncate font-semibold">{project.mapTitle || project.title}</p>
@@ -333,6 +334,7 @@ export default function AdminCompletedProjects() {
               <div className="border-b border-border pb-5">
                  <p className="mb-4 text-xs font-bold uppercase tracking-widest text-primary">Fotos del proyecto</p>
                 <div className="space-y-5">
+                  {imageEditor("galleryImages", "Galería principal / portada")}
                  {imageEditor("beforeImages", "Fotos del antes")}
                  {imageEditor("afterImages", "Fotos del después")}
                 </div>

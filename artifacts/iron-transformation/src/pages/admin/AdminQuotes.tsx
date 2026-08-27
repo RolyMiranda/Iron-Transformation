@@ -14,7 +14,12 @@ export default function AdminQuotes() {
   const handleStatusChange = (id: number, newStatus: string) => {
     updateQuote.mutate(
       { id, data: { status: newStatus } },
-      { onSuccess: () => queryClient.invalidateQueries({ queryKey: ["/api/quotes"] }) }
+      {
+        onSuccess: () => {
+          queryClient.invalidateQueries({ queryKey: ["/api/quotes"] });
+          queryClient.invalidateQueries({ queryKey: ["/api/admin/stats"] });
+        },
+      }
     );
   };
 

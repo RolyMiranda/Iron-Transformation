@@ -12,6 +12,7 @@ export const portfolioTable = pgTable("portfolio_projects", {
   city: text("city").notNull(),
   description: text("description"),
   challenge: text("challenge"),
+  galleryImages: jsonb("gallery_images").$type<string[]>().notNull().default([]),
   beforeImages: jsonb("before_images").$type<string[]>().notNull().default([]),
   afterImages: jsonb("after_images").$type<string[]>().notNull().default([]),
   isAwarded: boolean("is_awarded").notNull().default(false),

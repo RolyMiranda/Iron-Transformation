@@ -34,8 +34,8 @@ const FALLBACK_RAILING = "/images/railing-exterior-aluminum.jpg";
 const FALLBACK_STAIRS = "/images/stairs/modern-geometric-stair-01.jpg";
 const FALLBACK_ORNAMENT = "/images/railing-ornamental-01.jpg";
 
-function projectCoverImage(project: { afterImages?: string[] }) {
-  return project.afterImages?.[0] ?? null;
+function projectCoverImage(project: { galleryImages?: string[] }) {
+  return project.galleryImages?.[0] ?? null;
 }
 
 interface HeroSlide {
@@ -180,7 +180,7 @@ export default function Home() {
 
   useEffect(() => {
     const urls = [
-      ...(portfolioProjects ?? []).flatMap((project) => project.afterImages ?? []),
+      ...(portfolioProjects ?? []).flatMap((project) => project.galleryImages ?? []),
       ...(homeShopProducts ?? []).flatMap((product) => product.imageUrls ?? []),
     ];
     const uniqueUrls = [...new Set(urls.filter((url): url is string => Boolean(url)))];
@@ -189,8 +189,8 @@ export default function Home() {
 
   const portfolioImage = (projectSlug: string, collectionSlug: string, fallback: string) =>
     portfolioProjects?.find(
-      (project) => project.slug === projectSlug && project.collectionSlugs?.includes(collectionSlug) && project.afterImages?.[0],
-    )?.afterImages?.[0] ?? fallback;
+      (project) => project.slug === projectSlug && project.collectionSlugs?.includes(collectionSlug) && project.galleryImages?.[0],
+    )?.galleryImages?.[0] ?? fallback;
 
   const selectedWorkProjects = homeConfigured
     ? (savedHomePage?.assignments ?? [])
@@ -340,14 +340,14 @@ export default function Home() {
                   {t("studio_home.hero_work")} <ArrowUpRight className="h-4 w-4" />
                 </a>
               </div>
-              {activeRealProject?.afterImages?.[0] && (
+              {activeRealProject?.galleryImages?.[0] && (
                 <Link
                   href="/portfolio"
                   className="mt-7 flex max-w-[390px] items-center gap-3 border-t border-[#d7d0c4] pt-4 transition-colors hover:text-[#c87c3e]"
                   data-testid="link-home-real-proof"
                 >
                   <img
-                    src={activeRealProject.afterImages[0]}
+                    src={activeRealProject.galleryImages[0]}
                     alt={activeRealProject.title}
                     width={72}
                     height={56}
