@@ -171,7 +171,7 @@ export default function AdminQuotes() {
                 <tr><td colSpan={5} className="px-6 py-8 text-center text-muted-foreground">No se encontraron cotizaciones.</td></tr>
               ) : (
                 sorted.map(quote => {
-                  const history = quote.chatHistory as Array<{ role: string; content: string }> | undefined;
+                  const history = quote.chatHistory ?? [];
                   const isExpanded = expandedChat === quote.id;
                   const isDetailsExpanded = expandedQuote === quote.id;
                   return (
@@ -298,6 +298,135 @@ export default function AdminQuotes() {
               )}
             </tbody>
           </table>
+        </div>
+
+        <div className="divide-y divide-border sm:hidden" data-testid="mobile-quotes-list">
+          {isLoading ? (
+            <div className="px-4 py-10 text-center text-sm text-muted-foreground" data-testid="state-mobile-quotes-loading">
+              Cargando cotizaciones…
+            </div>
+          ) : sorted.length === 0 ? (
+            <div className="px-4 py-10 text-center text-sm text-muted-foreground" data-testid="state-mobile-quotes-empty">
+              No se encontraron cotizaciones.
+            </div>
+          ) : (
+            sorted.map((quote) => {
+              const history = quote.chatHistory ?? [];
+              const isExpanded = expandedChat === quote.id;
+              const isDetailsExpanded = expandedQuote === quote.id;
+              const location = [quote.city, quote.zipCode].filter(Boolean).join(", ");
+              const dimensions = quote.width != null && quote.height != null
+                ? `${quote.width}' × ${quote.height}'${quote.sections ? ` · ${quote.sections} secciones` : ""}`
+                : "Dimensiones no indicadas";
+
+              return (
+                <article key={quote.id} className="p-4" data-testid={`mobile-quote-card-${quote.id}`}>
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-primary">{quote.projectType}</p>
+                      <h2 className="mt-1 truncate text-lg font-display font-bold leading-tight">{quote.customerName}</h2>
+                      <p className="mt-1 truncate text-xs text-muted-foreground">{quote.style} · {quote.material}</p>
+                    </div>
+                    <span className={`shrink-0 px-2 py-1 text-[9px] font-bold uppercase tracking-[0.1em] ${statusColor(quote.status)}`}>
+                      {statusLabels[quote.status] ?? quote.status}
+                    </span>
+                  </div>
+
+                  <div className="mt-4 grid gap-2">
+                    <div className="border border-border bg-background/50 p-3">
+                      <p className="text-[9px] font-bold uppercase tracking-[0.16em] text-muted-foreground">Información del proyecto</p>
+                      <p className="mt-2 text-sm font-semibold">{quote.style} · {quote.material}</p>
+                      <p className="mt-1 text-xs text-muted-foreground">{dimensions}</p>
+                      {quote.notes && <p className="mt-2 line-clamp-3 text-xs leading-5 text-muted-foreground">{quote.notes}</p>}
+                    </div>
+                    <div className="border border-border bg-background/50 p-3">
+                      <p className="text-[9px] font-bold uppercase tracking-[0.16em] text-muted-foreground">Contacto</p>
+                      <p className="mt-2 break-words text-sm font-semibold">{quote.customerEmail}</p>
+                      {quote.customerPhone && <p className="mt-1 text-xs text-muted-foreground">{quote.customerPhone}</p>}
+                      {location ? (
+                        <a
+                          href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(location)}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="mt-1 block break-words text-xs text-primary/80 underline-offset-2 hover:underline"
+                          title="Abrir la ubicación del cliente en Google Maps"
+                        >
+                          {location}
+                        </a>
+                      ) : (
+                        <p className="mt-1 text-xs text-muted-foreground">Ubicación no indicada</p>
+                      )}
+                    </div>
+                  </div>
+
+                  {!!quote.imageUrls?.length && (
+                    <div className="mt-3 flex items-center gap-2 overflow-x-auto pb-1">
+                      {quote.imageUrls.map((url, index) => (
+                        <a key={`${url}-${index}`} href={url} target="_blank" rel="noopener noreferrer" title={`Abrir foto ${index + 1}`} className="shrink-0">
+                          <img src={url} alt={`Foto de cotización ${index + 1}`} className="h-14 w-14 border border-border object-cover hover:border-primary" />
+                        </a>
+                      ))}
+                      <span className="text-[10px] uppercase tracking-wider text-muted-foreground">
+                        {quote.imageUrls.length} foto{quote.imageUrls.length === 1 ? "" : "s"}
+                      </span>
+                    </div>
+                  )}
+
+                  <div className="mt-4 grid gap-2">
+                    <label className="text-[9px] font-bold uppercase tracking-[0.16em] text-muted-foreground">
+                      Estado de la cotización
+                      <select
+                        value={quote.status}
+                        onChange={(event) => handleStatusChange(quote.id, event.target.value)}
+                        className={`mt-2 h-11 w-full border border-border px-3 text-xs font-bold uppercase tracking-widest outline-none ${statusColor(quote.status)}`}
+                        aria-label={`Estado de la cotización de ${quote.customerName}`}
+                        data-testid={`select-mobile-quote-status-${quote.id}`}
+                      >
+                        {Object.entries(statusLabels).map(([value, label]) => (
+                          <option key={value} value={value}>{label}</option>
+                        ))}
+                      </select>
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() => setExpandedQuote(isDetailsExpanded ? null : quote.id)}
+                      className="flex min-h-11 w-full items-center justify-between border border-primary/40 px-3 text-left text-[10px] font-bold uppercase tracking-[0.16em] text-primary transition-colors hover:bg-primary/[0.08]"
+                      data-testid={`button-mobile-quote-details-${quote.id}`}
+                    >
+                      <span>{isDetailsExpanded ? "Ocultar ficha completa" : "Abrir ficha completa"}</span>
+                      {isDetailsExpanded ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
+                    </button>
+                    {history.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => setExpandedChat(isExpanded ? null : quote.id)}
+                        className="flex min-h-11 w-full items-center justify-between border border-border px-3 text-left text-[10px] font-bold uppercase tracking-[0.16em] text-blue-400 transition-colors hover:bg-secondary"
+                        data-testid={`button-mobile-quote-chat-${quote.id}`}
+                      >
+                        <span>{isExpanded ? "Ocultar chat" : `Ver chat · ${history.length} mensajes`}</span>
+                        {isExpanded ? <ChevronUp className="h-4 w-4" /> : <MessageSquare className="h-4 w-4" />}
+                      </button>
+                    )}
+                  </div>
+
+                  <div className="mt-3 text-[10px] uppercase tracking-wider text-muted-foreground/70">
+                    Recibida {new Date(quote.createdAt).toLocaleDateString("es-US", { day: "numeric", month: "short", year: "numeric" })}
+                  </div>
+
+                  {isDetailsExpanded && (
+                    <div className="mt-4 border-t border-border bg-primary/5 px-1 py-5" data-testid={`mobile-quote-details-${quote.id}`}>
+                      <QuoteDetails quote={quote} />
+                    </div>
+                  )}
+                  {isExpanded && history.length > 0 && (
+                    <div className="mt-4 max-h-72 overflow-y-auto border-t border-border bg-blue-500/5 px-1 py-5" data-testid={`mobile-quote-chat-${quote.id}`}>
+                      <QuoteChatHistory quote={quote} history={history} />
+                    </div>
+                  )}
+                </article>
+              );
+            })
+          )}
         </div>
       </div>
     </div>
