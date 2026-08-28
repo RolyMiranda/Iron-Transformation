@@ -19,6 +19,7 @@ import {
   Target,
   Settings2,
   Share2,
+  Smartphone,
   FilePenLine,
   ArrowRight,
   type LucideIcon,
@@ -58,6 +59,7 @@ const sectionDestinations: Record<SectionId, Destination[]> = {
   ],
   Sistema: [
     { href: "/admin/api-configuration", title: "Config. de APIs",   description: "Llaves y servicios",        icon: Settings2 },
+    { href: "/admin/install",            title: "Instalar app",       description: "QR y acceso móvil",         icon: Smartphone },
     { href: "/admin/maintenance",        title: "Mantenimiento",      description: "Estado del sitio",          icon: Wrench },
     { href: "/admin/connections",        title: "Conexiones",         description: "Integraciones activas",     icon: Plug },
   ],
@@ -83,7 +85,7 @@ export default function AdminSectionHub() {
   const caption = sectionCaptions[section];
   const cols =
     section === "Sistema"
-      ? "grid-cols-1 sm:grid-cols-3"
+      ? "grid-cols-1 sm:grid-cols-2 md:grid-cols-4"
       : "grid-cols-1 sm:grid-cols-2 md:grid-cols-3";
 
   return (

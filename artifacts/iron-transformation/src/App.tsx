@@ -47,6 +47,7 @@ import AdminCompletedProjects from '@/pages/admin/AdminCompletedProjects';
 import AdminMaintenance from '@/pages/admin/AdminMaintenance';
 import AdminGoogleAds from '@/pages/admin/AdminGoogleAds';
 import AdminApiConfiguration from '@/pages/admin/AdminApiConfiguration';
+import AdminInstallApp from '@/pages/admin/AdminInstallApp';
 import AdminSectionHub from '@/pages/admin/AdminSectionHub';
 import AdminSiteContent from '@/pages/admin/AdminSiteContent';
 import ReviewPage from '@/pages/ReviewPage';
@@ -154,6 +155,9 @@ function Router() {
       </Route>
       <Route path="/admin/api-configuration">
         {() => <LayoutWrapper path="/admin"><AdminApiConfiguration /></LayoutWrapper>}
+      </Route>
+      <Route path="/admin/install">
+        {() => <LayoutWrapper path="/admin"><AdminInstallApp /></LayoutWrapper>}
       </Route>
       {/* Admin login — standalone (no admin sidebar, no auth check) */}
       <Route path="/admin/login">

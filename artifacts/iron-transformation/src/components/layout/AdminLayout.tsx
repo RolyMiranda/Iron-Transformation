@@ -25,6 +25,7 @@ import {
   MessageCircle,
   FilePenLine,
   Megaphone,
+  Smartphone,
 } from "lucide-react";
 import AdminNotifications from "@/components/admin/AdminNotifications";
 import AdminPushNotifications from "@/components/admin/AdminPushNotifications";
@@ -67,6 +68,7 @@ export const ADMIN_ROUTE_CONFIG: RouteConfig[] = [
   { href: "/admin/google-ads",        label: "Google Ads",           section: "Contenido", icon: Target },
   { href: "/admin/sistema",           label: "Sistema",              section: "Sistema",   icon: Settings2 },
   { href: "/admin/api-configuration", label: "Config. de APIs",      section: "Sistema",   icon: Settings2 },
+  { href: "/admin/install",          label: "Instalar app",           section: "Sistema",   icon: Smartphone },
   { href: "/admin/maintenance",       label: "Mantenimiento",        section: "Sistema",   icon: Wrench },
   { href: "/admin/connections",       label: "Conexiones",           section: "Sistema",   icon: Plug },
 ];
