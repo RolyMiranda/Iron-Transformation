@@ -3,9 +3,10 @@
  * Streams responses from the active AI provider via /api/chat (SSE).
  */
 import { useState, useRef, useEffect, useCallback } from "react";
-import { MessageSquare, X, Send, Phone, Minimize2, ClipboardList, CheckCircle2 } from "lucide-react";
+import { MessageSquare, X, Send, Phone, Minimize2, ClipboardList, CheckCircle2, Bell, BellRing, Loader2 } from "lucide-react";
 import { LocalCaptcha } from "@/components/LocalCaptcha";
 import { trackEvent } from "@/lib/analytics";
+import { registerPushSubscription, requestAndRegisterPushSubscription, revokePushSubscription } from "@/lib/pushNotifications";
 
 const BASE = import.meta.env.BASE_URL?.replace(/\/$/, "") || "";
 const PHONE = "+1 (813) 797-2316";
@@ -50,6 +51,7 @@ export default function AISecretary() {
   const [captchaToken, setCaptchaToken] = useState("");
   const [captchaAnswer, setCaptchaAnswer] = useState("");
   const [captchaVisible, setCaptchaVisible] = useState(false);
+  const [pushStatus, setPushStatus] = useState<"idle" | "working" | "enabled" | "denied" | "error">("idle");
   const bottomRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const abortRef = useRef<AbortController | null>(null);
@@ -93,6 +95,19 @@ export default function AISecretary() {
     const interval = window.setInterval(() => void syncConversation(), 8_000);
     return () => window.clearInterval(interval);
   }, [conversationId, syncConversation]);
+
+  useEffect(() => {
+    if (!conversationId || !("Notification" in window) || !("serviceWorker" in navigator) || !("PushManager" in window)) return;
+    if (Notification.permission === "denied") {
+      setPushStatus("denied");
+      return;
+    }
+    if (Notification.permission === "granted" && window.localStorage.getItem(`iron-transformation:visitor-push-opt-out:${conversationId}`) !== "true") {
+      void registerPushSubscription("visitor", conversationId)
+        .then(() => setPushStatus("enabled"))
+        .catch(() => setPushStatus("error"));
+    }
+  }, [conversationId]);
 
   // Scroll to bottom on new messages
   useEffect(() => {
@@ -245,6 +260,30 @@ export default function AISecretary() {
     }
   };
 
+  const enableVisitorPush = async () => {
+    if (!conversationId) return;
+    setPushStatus("working");
+    try {
+      await requestAndRegisterPushSubscription("visitor", conversationId);
+      window.localStorage.removeItem(`iron-transformation:visitor-push-opt-out:${conversationId}`);
+      setPushStatus("enabled");
+    } catch {
+      setPushStatus(Notification.permission === "denied" ? "denied" : "error");
+    }
+  };
+
+  const disableVisitorPush = async () => {
+    if (!conversationId) return;
+    setPushStatus("working");
+    try {
+      await revokePushSubscription("visitor", conversationId);
+      window.localStorage.setItem(`iron-transformation:visitor-push-opt-out:${conversationId}`, "true");
+      setPushStatus("idle");
+    } catch {
+      setPushStatus("error");
+    }
+  };
+
   const submitLead = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!captchaVisible) {
@@ -311,6 +350,25 @@ export default function AISecretary() {
             </div>
           </div>
           <div className="flex items-center gap-2">
+            {conversationId && typeof window !== "undefined" && "Notification" in window && "PushManager" in window && (
+              pushStatus === "enabled" ? (
+                <button type="button" onClick={() => void disableVisitorPush()} className="p-1 text-primary transition-colors hover:text-primary/70" title="Desactivar avisos de respuestas" data-testid="button-disable-chat-push">
+                  <BellRing className="w-4 h-4" />
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => void enableVisitorPush()}
+                  disabled={pushStatus === "working" || pushStatus === "denied"}
+                  className="p-1 text-white/60 transition-colors hover:text-primary disabled:opacity-50"
+                  title={pushStatus === "denied" ? "Avisos bloqueados en el navegador" : "Avisarme cuando el equipo responda"}
+                  aria-label="Activar avisos de respuestas"
+                  data-testid="button-enable-chat-push"
+                >
+                  {pushStatus === "working" ? <Loader2 className="w-4 h-4 animate-spin" /> : <Bell className="w-4 h-4" />}
+                </button>
+              )
+            )}
             <a
               href={PHONE_TEL}
               className="text-white/60 hover:text-primary transition-colors p-1"

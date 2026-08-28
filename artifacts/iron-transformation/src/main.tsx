@@ -7,6 +7,13 @@ import './i18n';
 
 const BASE = import.meta.env.BASE_URL?.replace(/\/$/, "") || "";
 
+if (typeof navigator !== "undefined" && "serviceWorker" in navigator) {
+  void navigator.serviceWorker.register(`${BASE}/sw.js`, { scope: `${BASE || "/"}` }).catch(() => {
+    // Push remains an optional enhancement; a registration failure must not
+    // prevent the public site or the authenticated panel from rendering.
+  });
+}
+
 function applyFaviconUrl(rawUrl?: string | null) {
   const managedLinks = document.querySelectorAll<HTMLLinkElement>('link[data-managed-favicon="true"]');
   if (!rawUrl) {

@@ -30,6 +30,7 @@ import {
   markConversationRead,
   serializeChatMessage,
 } from "../lib/chatConversations";
+import { sendVisitorReplyPush } from "../lib/pushNotifications";
 
 const router: IRouter = Router();
 const publicLeadLimiter = rateLimit({
@@ -147,6 +148,9 @@ router.post("/admin/chat/conversations/:publicId/reply", adminAuth, async (req, 
     res.status(400).json({ error: "Escribe un mensaje de respuesta." });
     return;
   }
+  void sendVisitorReplyPush(conversation.publicId).catch((error) => {
+    console.error("[push] visitor reply delivery failed", error);
+  });
   res.status(201).json({ message: serializeChatMessage(message) });
 });
 

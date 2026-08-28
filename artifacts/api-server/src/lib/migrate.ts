@@ -356,6 +356,23 @@ const MIGRATIONS: { name: string; sql: string }[] = [
           CREATE INDEX IF NOT EXISTS chat_messages_conversation_idx
             ON chat_messages(conversation_id, created_at);`,
   },
+  {
+    name: "add_push_subscriptions",
+    sql: `CREATE TABLE IF NOT EXISTS push_subscriptions (
+            id SERIAL PRIMARY KEY,
+            endpoint TEXT NOT NULL,
+            p256dh TEXT NOT NULL,
+            auth TEXT NOT NULL,
+            audience TEXT NOT NULL,
+            conversation_public_id TEXT,
+            created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+            updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+          );
+          CREATE UNIQUE INDEX IF NOT EXISTS push_subscriptions_endpoint_audience_unique
+            ON push_subscriptions(endpoint, audience);
+          CREATE INDEX IF NOT EXISTS push_subscriptions_audience_conversation_idx
+            ON push_subscriptions(audience, conversation_public_id);`,
+  },
 ];
 
 export async function runStartupMigrations(): Promise<void> {

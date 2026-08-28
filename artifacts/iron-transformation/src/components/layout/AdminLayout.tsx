@@ -27,6 +27,7 @@ import {
   Megaphone,
 } from "lucide-react";
 import AdminNotifications from "@/components/admin/AdminNotifications";
+import AdminPushNotifications from "@/components/admin/AdminPushNotifications";
 import PendingQuotesAlert from "@/components/admin/PendingQuotesAlert";
 import { useState } from "react";
 
@@ -178,6 +179,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
 
           {/* Right actions */}
           <div className="flex shrink-0 items-center gap-2">
+            <AdminPushNotifications />
             <AdminNotifications />
             <Link
               href="/"

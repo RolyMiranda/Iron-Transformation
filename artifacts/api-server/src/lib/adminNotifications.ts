@@ -1,5 +1,6 @@
 import { and, desc, eq, inArray, isNull } from "drizzle-orm";
 import { adminNotificationsTable, db } from "@workspace/db";
+import { sendAdminPushForNotification } from "./pushNotifications";
 
 export const ADMIN_NOTIFICATION_CATEGORIES = ["general", "email", "quotes", "laura"] as const;
 export type AdminNotificationCategory = (typeof ADMIN_NOTIFICATION_CATEGORIES)[number];
@@ -46,6 +47,11 @@ export async function notifyAdmin(input: AdminNotificationInput) {
     dedupeKey: input.dedupeKey ?? null,
   }).onConflictDoNothing({ target: adminNotificationsTable.dedupeKey }).returning();
 
+  if (created) {
+    void sendAdminPushForNotification(created).catch((error) => {
+      console.error("[push] admin notification delivery failed", error);
+    });
+  }
   return created ?? null;
 }
 
