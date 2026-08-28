@@ -1,7 +1,91 @@
 import { Fragment, useState } from "react";
-import { useListQuotes, useUpdateQuote } from "@workspace/api-client-react";
+import { useListQuotes, useUpdateQuote, type Quote } from "@workspace/api-client-react";
 import { Image as ImageIcon, MessageSquare, ChevronDown, ChevronUp } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
+
+type QuoteChatMessage = NonNullable<Quote["chatHistory"]>[number];
+
+const statusLabels: Record<string, string> = {
+  "chat-lead": "Lead de Laura",
+  pending: "Pendiente",
+  reviewed: "Revisada",
+  accepted: "Aceptada",
+  rejected: "Rechazada",
+};
+
+function QuoteDetails({ quote }: { quote: Quote }) {
+  return (
+    <div className="grid gap-6 lg:grid-cols-[1fr_1fr]">
+      <div>
+        <p className="mb-4 text-[10px] font-bold uppercase tracking-widest text-primary">Detalle de la solicitud</p>
+        <dl className="grid grid-cols-1 gap-x-6 gap-y-3 text-sm sm:grid-cols-2">
+          <div><dt className="text-xs uppercase tracking-wider text-muted-foreground">Servicio</dt><dd className="mt-1 font-semibold">{quote.projectType || "—"}</dd></div>
+          <div><dt className="text-xs uppercase tracking-wider text-muted-foreground">Estilo</dt><dd className="mt-1">{quote.style || "—"}</dd></div>
+          <div><dt className="text-xs uppercase tracking-wider text-muted-foreground">Material</dt><dd className="mt-1">{quote.material || "—"}</dd></div>
+          <div><dt className="text-xs uppercase tracking-wider text-muted-foreground">Acabado</dt><dd className="mt-1">{quote.finish || "—"}</dd></div>
+          <div><dt className="text-xs uppercase tracking-wider text-muted-foreground">Ancho</dt><dd className="mt-1">{quote.width != null ? `${quote.width} pies` : "No indicado"}</dd></div>
+          <div><dt className="text-xs uppercase tracking-wider text-muted-foreground">Alto</dt><dd className="mt-1">{quote.height != null ? `${quote.height} pies` : "No indicado"}</dd></div>
+          <div><dt className="text-xs uppercase tracking-wider text-muted-foreground">Secciones</dt><dd className="mt-1">{quote.sections ?? "No indicado"}</dd></div>
+          <div><dt className="text-xs uppercase tracking-wider text-muted-foreground">Ubicación</dt><dd className="mt-1">{[quote.city, quote.zipCode].filter(Boolean).join(", ") || "No indicada"}</dd></div>
+        </dl>
+        {quote.notes && (
+          <div className="mt-5 border-l-2 border-primary/50 pl-4">
+            <p className="text-xs uppercase tracking-wider text-muted-foreground">Notas del cliente</p>
+            <p className="mt-2 whitespace-pre-wrap text-sm leading-6">{quote.notes}</p>
+          </div>
+        )}
+      </div>
+      <div>
+        <p className="mb-4 text-[10px] font-bold uppercase tracking-widest text-primary">Contacto y seguimiento</p>
+        <dl className="grid grid-cols-1 gap-x-6 gap-y-3 text-sm sm:grid-cols-2">
+          <div><dt className="text-xs uppercase tracking-wider text-muted-foreground">Nombre</dt><dd className="mt-1 font-semibold">{quote.customerName}</dd></div>
+          <div><dt className="text-xs uppercase tracking-wider text-muted-foreground">Email</dt><dd className="mt-1 break-all">{quote.customerEmail}</dd></div>
+          <div><dt className="text-xs uppercase tracking-wider text-muted-foreground">Teléfono</dt><dd className="mt-1">{quote.customerPhone || "No indicado"}</dd></div>
+          <div><dt className="text-xs uppercase tracking-wider text-muted-foreground">Preferencia</dt><dd className="mt-1">{quote.contactPreference || "Email"}</dd></div>
+          <div><dt className="text-xs uppercase tracking-wider text-muted-foreground">Origen</dt><dd className="mt-1">{quote.pageSource || "Formulario de cotización"}</dd></div>
+          <div><dt className="text-xs uppercase tracking-wider text-muted-foreground">Consentimiento SMS</dt><dd className="mt-1">{quote.smsConsent ? "Sí" : "No"}</dd></div>
+          <div><dt className="text-xs uppercase tracking-wider text-muted-foreground">Enviada</dt><dd className="mt-1">{new Date(quote.createdAt).toLocaleString("es-US")}</dd></div>
+        </dl>
+        {!!quote.imageUrls?.length && (
+          <div className="mt-5">
+            <p className="mb-2 text-xs uppercase tracking-wider text-muted-foreground">Fotos adjuntas</p>
+            <div className="flex flex-wrap gap-2">
+              {quote.imageUrls.map((url, index) => (
+                <a key={`${url}-${index}`} href={url} target="_blank" rel="noopener noreferrer" title={`Abrir foto ${index + 1}`}>
+                  <img src={url} alt={`Foto adjunta ${index + 1}`} className="h-20 w-24 border border-border object-cover hover:border-primary" />
+                </a>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function QuoteChatHistory({ quote, history }: { quote: Quote; history: QuoteChatMessage[] }) {
+  return (
+    <div className="space-y-2 overflow-y-auto pr-2">
+      <p className="mb-3 text-[10px] font-bold uppercase tracking-widest text-blue-400">
+        Historial de chat de Laura — {quote.customerName}
+      </p>
+      {history.map((msg, idx) => (
+        <div key={idx} className={`flex ${msg.role === "user" ? "justify-end" : "justify-start"}`}>
+          <div className={`max-w-[85%] whitespace-pre-wrap rounded-none border px-3 py-2 text-xs ${
+            msg.role === "user"
+              ? "border-primary/30 bg-primary/20 text-foreground"
+              : "border-border bg-card text-muted-foreground"
+          }`}>
+            <span className={`mb-1 block text-[9px] font-bold uppercase tracking-widest ${msg.role === "user" ? "text-primary" : "text-blue-400"}`}>
+              {msg.role === "user" ? quote.customerName : "Laura"}
+            </span>
+            {msg.content}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
 
 export default function AdminQuotes() {
   const [statusFilter, setStatusFilter] = useState<string>("");
@@ -56,6 +140,8 @@ export default function AdminQuotes() {
               className="h-10 px-3 bg-background border border-border rounded-none text-xs font-bold uppercase tracking-widest outline-none"
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
+              aria-label="Filtrar cotizaciones por estado"
+              data-testid="select-quotes-status-filter"
             >
               <option value="">Todos los estados</option>
               <option value="chat-lead">Leads de Laura</option>
@@ -67,7 +153,7 @@ export default function AdminQuotes() {
           </div>
         </div>
 
-        <div className="overflow-x-auto">
+        <div className="hidden overflow-x-auto sm:block">
           <table className="w-full text-sm text-left">
             <thead className="text-xs uppercase tracking-widest text-muted-foreground border-b border-border bg-background/50">
               <tr>
@@ -194,51 +280,7 @@ export default function AdminQuotes() {
                       {isDetailsExpanded && (
                         <tr key={`${quote.id}-details`} className="bg-primary/5">
                           <td colSpan={5} className="px-6 py-6">
-                            <div className="grid gap-6 lg:grid-cols-[1fr_1fr]">
-                              <div>
-                                <p className="mb-4 text-[10px] font-bold uppercase tracking-widest text-primary">Detalle de la solicitud</p>
-                                <dl className="grid grid-cols-1 gap-x-6 gap-y-3 text-sm sm:grid-cols-2">
-                                  <div><dt className="text-xs uppercase tracking-wider text-muted-foreground">Servicio</dt><dd className="mt-1 font-semibold">{quote.projectType || "—"}</dd></div>
-                                  <div><dt className="text-xs uppercase tracking-wider text-muted-foreground">Estilo</dt><dd className="mt-1">{quote.style || "—"}</dd></div>
-                                  <div><dt className="text-xs uppercase tracking-wider text-muted-foreground">Material</dt><dd className="mt-1">{quote.material || "—"}</dd></div>
-                                  <div><dt className="text-xs uppercase tracking-wider text-muted-foreground">Acabado</dt><dd className="mt-1">{quote.finish || "—"}</dd></div>
-                                  <div><dt className="text-xs uppercase tracking-wider text-muted-foreground">Ancho</dt><dd className="mt-1">{quote.width != null ? `${quote.width} pies` : "No indicado"}</dd></div>
-                                  <div><dt className="text-xs uppercase tracking-wider text-muted-foreground">Alto</dt><dd className="mt-1">{quote.height != null ? `${quote.height} pies` : "No indicado"}</dd></div>
-                                  <div><dt className="text-xs uppercase tracking-wider text-muted-foreground">Secciones</dt><dd className="mt-1">{quote.sections ?? "No indicado"}</dd></div>
-                                  <div><dt className="text-xs uppercase tracking-wider text-muted-foreground">Ubicación</dt><dd className="mt-1">{[quote.city, quote.zipCode].filter(Boolean).join(", ") || "No indicada"}</dd></div>
-                                </dl>
-                                {quote.notes && (
-                                  <div className="mt-5 border-l-2 border-primary/50 pl-4">
-                                    <p className="text-xs uppercase tracking-wider text-muted-foreground">Notas del cliente</p>
-                                    <p className="mt-2 whitespace-pre-wrap text-sm leading-6">{quote.notes}</p>
-                                  </div>
-                                )}
-                              </div>
-                              <div>
-                                <p className="mb-4 text-[10px] font-bold uppercase tracking-widest text-primary">Contacto y seguimiento</p>
-                                <dl className="grid grid-cols-1 gap-x-6 gap-y-3 text-sm sm:grid-cols-2">
-                                  <div><dt className="text-xs uppercase tracking-wider text-muted-foreground">Nombre</dt><dd className="mt-1 font-semibold">{quote.customerName}</dd></div>
-                                  <div><dt className="text-xs uppercase tracking-wider text-muted-foreground">Email</dt><dd className="mt-1 break-all">{quote.customerEmail}</dd></div>
-                                  <div><dt className="text-xs uppercase tracking-wider text-muted-foreground">Teléfono</dt><dd className="mt-1">{quote.customerPhone || "No indicado"}</dd></div>
-                                  <div><dt className="text-xs uppercase tracking-wider text-muted-foreground">Preferencia</dt><dd className="mt-1">{quote.contactPreference || "Email"}</dd></div>
-                                  <div><dt className="text-xs uppercase tracking-wider text-muted-foreground">Origen</dt><dd className="mt-1">{quote.pageSource || "Formulario de cotización"}</dd></div>
-                                  <div><dt className="text-xs uppercase tracking-wider text-muted-foreground">Consentimiento SMS</dt><dd className="mt-1">{quote.smsConsent ? "Sí" : "No"}</dd></div>
-                                  <div><dt className="text-xs uppercase tracking-wider text-muted-foreground">Enviada</dt><dd className="mt-1">{new Date(quote.createdAt).toLocaleString("es-US")}</dd></div>
-                                </dl>
-                                {!!quote.imageUrls?.length && (
-                                  <div className="mt-5">
-                                    <p className="mb-2 text-xs uppercase tracking-wider text-muted-foreground">Fotos adjuntas</p>
-                                    <div className="flex flex-wrap gap-2">
-                                      {quote.imageUrls.map((url, index) => (
-                                        <a key={`${url}-${index}`} href={url} target="_blank" rel="noopener noreferrer">
-                                          <img src={url} alt={`Foto adjunta ${index + 1}`} className="h-20 w-24 border border-border object-cover hover:border-primary" />
-                                        </a>
-                                      ))}
-                                    </div>
-                                  </div>
-                                )}
-                              </div>
-                            </div>
+                            <QuoteDetails quote={quote} />
                           </td>
                         </tr>
                       )}
@@ -246,30 +288,7 @@ export default function AdminQuotes() {
                       {isExpanded && history && history.length > 0 && (
                         <tr key={`${quote.id}-chat`} className="bg-blue-500/5">
                           <td colSpan={5} className="px-6 py-4">
-                            <div className="space-y-2 max-h-64 overflow-y-auto pr-2">
-                              <p className="text-[10px] uppercase tracking-widest text-blue-400 font-bold mb-3">
-                                 Historial de chat de Laura — {quote.customerName}
-                              </p>
-                              {history.map((msg, idx) => (
-                                <div
-                                  key={idx}
-                                  className={`flex ${msg.role === "user" ? "justify-end" : "justify-start"}`}
-                                >
-                                  <div
-                                    className={`max-w-[70%] px-3 py-2 text-xs rounded-none whitespace-pre-wrap ${
-                                      msg.role === "user"
-                                        ? "bg-primary/20 text-foreground border border-primary/30"
-                                        : "bg-card text-muted-foreground border border-border"
-                                    }`}
-                                  >
-                                    <span className={`text-[9px] uppercase tracking-widest font-bold block mb-1 ${msg.role === "user" ? "text-primary" : "text-blue-400"}`}>
-                                      {msg.role === "user" ? quote.customerName : "Laura"}
-                                    </span>
-                                    {msg.content}
-                                  </div>
-                                </div>
-                              ))}
-                            </div>
+                            <QuoteChatHistory quote={quote} history={history} />
                           </td>
                         </tr>
                       )}
