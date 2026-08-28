@@ -94,6 +94,7 @@ export default function AdminNotifications() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const rootRef = useRef<HTMLDivElement>(null);
+  const closeButtonRef = useRef<HTMLButtonElement>(null);
 
   const loadNotifications = useCallback(async () => {
     setLoading(true);
@@ -124,6 +125,24 @@ export default function AdminNotifications() {
     document.addEventListener("mousedown", closeOnOutsideClick);
     return () => document.removeEventListener("mousedown", closeOnOutsideClick);
   }, []);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setIsOpen(false);
+    };
+    document.addEventListener("keydown", closeOnEscape);
+    const isMobile = window.matchMedia("(max-width: 639px)").matches;
+    const previousOverflow = document.body.style.overflow;
+    if (isMobile) {
+      document.body.style.overflow = "hidden";
+      window.requestAnimationFrame(() => closeButtonRef.current?.focus());
+    }
+    return () => {
+      document.removeEventListener("keydown", closeOnEscape);
+      if (isMobile) document.body.style.overflow = previousOverflow;
+    };
+  }, [isOpen]);
 
   const unreadCount = useMemo(
     () => unreadByCategory[activeCategory] ?? notifications.filter((notification) => !notification.readAt).length,
@@ -165,6 +184,7 @@ export default function AdminNotifications() {
 
   const activeMeta = CATEGORY_META[activeCategory];
   const ActiveIcon = activeMeta.icon;
+  const totalUnreadCount = Object.values(unreadByCategory).reduce((total, count) => total + (count ?? 0), 0);
 
   return (
     <div ref={rootRef} className="relative" data-testid="admin-notifications">
@@ -185,6 +205,8 @@ export default function AdminNotifications() {
                 setIsOpen(true);
               }}
               className={`relative flex h-9 w-9 items-center justify-center border bg-card transition-colors ${
+                category !== "general" ? "hidden sm:flex" : ""
+              } ${
                 selected ? "border-primary bg-primary/[0.08] text-primary" : "border-border text-muted-foreground hover:border-primary/50 hover:text-primary"
               }`}
               data-testid={`button-open-notifications-${category}`}
@@ -202,12 +224,26 @@ export default function AdminNotifications() {
       </div>
 
       {isOpen && (
-        <section className="absolute right-0 top-12 z-50 w-[min(370px,calc(100vw-2rem))] overflow-hidden border border-border bg-card shadow-[0_18px_45px_hsl(var(--foreground)/0.14)]" aria-label="Actividad reciente" data-testid="panel-notifications">
+        <>
+          <button
+            type="button"
+            className="fixed inset-x-0 bottom-0 top-[calc(3.5rem+env(safe-area-inset-top))] z-[55] bg-black/45 sm:hidden"
+            onClick={() => setIsOpen(false)}
+            aria-label="Cerrar actividad"
+            data-testid="button-dismiss-notifications-mobile"
+          />
+          <section
+            className="absolute right-0 top-12 z-50 w-[min(370px,calc(100vw-2rem))] overflow-hidden border border-border bg-card shadow-[0_18px_45px_hsl(var(--foreground)/0.14)] max-sm:fixed max-sm:inset-x-0 max-sm:bottom-0 max-sm:top-[calc(3.5rem+env(safe-area-inset-top))] max-sm:z-[60] max-sm:flex max-sm:w-full max-sm:flex-col max-sm:border-x-0 max-sm:border-b-0 max-sm:shadow-2xl"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="admin-notifications-title"
+            data-testid="panel-notifications"
+          >
           <div className="flex items-start justify-between border-b border-border px-4 py-3">
             <div>
               <div className="flex items-center gap-2">
                 <ActiveIcon className="h-4 w-4 text-primary" />
-                <h2 className="text-xs font-bold uppercase tracking-[0.18em]">{activeMeta.label}</h2>
+                <h2 id="admin-notifications-title" className="text-xs font-bold uppercase tracking-[0.18em]">{activeMeta.label}</h2>
               </div>
               <p className="mt-1 text-xs text-muted-foreground">
                 {unreadCount ? `${unreadCount} pendientes de revisar` : activeMeta.description}
@@ -217,11 +253,43 @@ export default function AdminNotifications() {
               <button type="button" onClick={() => void loadNotifications()} className="p-1.5 text-muted-foreground hover:text-primary" aria-label="Actualizar notificaciones" data-testid="button-refresh-notifications">
                 <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
               </button>
-              <button type="button" onClick={() => setIsOpen(false)} className="p-1.5 text-muted-foreground hover:text-foreground" aria-label="Cerrar actividad" data-testid="button-close-notifications">
+              <button ref={closeButtonRef} type="button" onClick={() => setIsOpen(false)} className="p-1.5 text-muted-foreground hover:text-foreground" aria-label="Cerrar actividad" data-testid="button-close-notifications">
                 <X className="h-3.5 w-3.5" />
               </button>
             </div>
           </div>
+
+          <div className="flex overflow-x-auto border-b border-border sm:hidden" role="tablist" aria-label="Categorías de actividad">
+            {(Object.keys(CATEGORY_META) as NotificationCategory[]).map((category) => {
+              const meta = CATEGORY_META[category];
+              const Icon = meta.icon;
+              const count = unreadByCategory[category] ?? 0;
+              const selected = activeCategory === category;
+              return (
+                <button
+                  key={category}
+                  type="button"
+                  role="tab"
+                  aria-selected={selected}
+                  onClick={() => setActiveCategory(category)}
+                  className={`relative flex min-h-12 min-w-[105px] flex-1 items-center justify-center gap-1.5 border-b-2 px-2 text-[10px] font-bold uppercase tracking-[0.08em] ${
+                    selected ? "border-primary text-primary" : "border-transparent text-muted-foreground"
+                  }`}
+                  data-testid={`tab-notifications-${category}`}
+                >
+                  <Icon className="h-3.5 w-3.5" />
+                  <span>{meta.label}</span>
+                  {count > 0 && <span className="rounded-full bg-primary px-1.5 py-0.5 text-[9px] text-primary-foreground">{count > 9 ? "9+" : count}</span>}
+                </button>
+              );
+            })}
+          </div>
+
+          {totalUnreadCount > 0 && (
+            <div className="border-b border-border px-4 py-2 text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground sm:hidden">
+              {totalUnreadCount > 9 ? "9+" : totalUnreadCount} avisos pendientes en total
+            </div>
+          )}
 
           {unreadCount > 0 && (
             <div className="flex justify-end border-b border-border px-4 py-2">
@@ -255,7 +323,7 @@ export default function AdminNotifications() {
               <p className="mt-1 text-xs text-muted-foreground">Aquí aparecerán nuevos contactos, pedidos y alertas.</p>
             </div>
           ) : (
-            <div className="max-h-[min(430px,60vh)] overflow-y-auto" data-testid="list-notifications">
+            <div className="max-h-[min(430px,60vh)] overflow-y-auto max-sm:min-h-0 max-sm:flex-1 max-sm:max-h-none" data-testid="list-notifications">
               {notifications.map((notification) => {
                 const NotificationIcon = CATEGORY_META[notification.category ?? activeCategory]?.icon ?? activeMeta.icon;
                 const content = (
@@ -290,7 +358,8 @@ export default function AdminNotifications() {
           )}
 
           {busy && <div className="flex items-center gap-2 border-t border-border px-4 py-2 text-[10px] uppercase tracking-widest text-muted-foreground"><Loader2 className="h-3 w-3 animate-spin" /> Actualizando</div>}
-        </section>
+          </section>
+        </>
       )}
     </div>
   );

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, type ComponentType, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ComponentType, type ReactNode } from "react";
 import { Link, useLocation } from "wouter";
 import {
   LayoutDashboard,
@@ -28,11 +28,11 @@ import {
   Menu,
   Smartphone,
   X,
+  MoreHorizontal,
 } from "lucide-react";
 import AdminNotifications from "@/components/admin/AdminNotifications";
 import AdminPushNotifications from "@/components/admin/AdminPushNotifications";
 import PendingQuotesAlert from "@/components/admin/PendingQuotesAlert";
-import { useState } from "react";
 
 const BASE = import.meta.env.BASE_URL?.replace(/\/$/, "") || "";
 
@@ -80,6 +80,13 @@ const SECTION_HUBS: Record<SectionId, string> = {
   Contenido: "/admin/contenido",
   Sistema:   "/admin/sistema",
 };
+
+const MOBILE_PRIMARY_ROUTES = [
+  { href: "/admin", label: "Inicio", icon: LayoutDashboard },
+  { href: "/admin/quotes", label: "Cotizaciones", icon: ClipboardList },
+  { href: "/admin/laura", label: "Laura", icon: MessageCircle },
+  { href: "/admin/orders", label: "Órdenes", icon: ShoppingCart },
+] as const;
 
 export default function AdminLayout({ children }: { children: ReactNode }) {
   const [location, setLocation] = useLocation();
@@ -162,16 +169,22 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
   return (
     <div className="min-h-dvh bg-background text-foreground">
       {/* ── Top Navbar ─────────────────────────────────────────────── */}
-      <header className="fixed inset-x-0 top-0 z-30 h-14 border-b border-border bg-card/95 backdrop-blur-sm">
-        <div className="mx-auto flex h-full max-w-screen-2xl items-center justify-between gap-4 px-4 sm:px-6">
+      <header className="fixed inset-x-0 top-0 z-50 h-[calc(3.5rem+env(safe-area-inset-top))] border-b border-border bg-card/95 pt-[env(safe-area-inset-top)] backdrop-blur-sm">
+        <div className="mx-auto flex h-14 max-w-screen-2xl items-center justify-between gap-3 px-4 sm:gap-4 sm:px-6">
           {/* Wordmark */}
           <Link
             href="/"
-            className="min-w-0 shrink text-[11px] font-semibold uppercase tracking-[0.16em] text-foreground hover:text-primary transition-colors sm:text-[12px] sm:tracking-[0.22em]"
+            className="shrink-0 text-[11px] font-semibold uppercase tracking-[0.2em] text-foreground transition-colors hover:text-primary sm:text-[12px] sm:tracking-[0.22em]"
             data-testid="link-admin-logo"
           >
-            <span className="block truncate">Iron Transformation</span>
+            <span className="sm:hidden">Iron</span>
+            <span className="hidden sm:block">Iron Transformation</span>
           </Link>
+
+          <div className="min-w-0 flex-1 sm:hidden" aria-live="polite">
+            <p className="truncate text-[9px] font-bold uppercase tracking-[0.22em] text-primary">Panel privado</p>
+            <p className="truncate text-xs font-semibold">{activeRoute.label}</p>
+          </div>
 
           {/* Section tabs */}
           <nav
@@ -209,7 +222,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
             <button
               type="button"
               onClick={handleLogout}
-              className="flex h-8 w-8 items-center justify-center border border-border text-muted-foreground hover:border-primary hover:text-primary transition-colors"
+              className="hidden h-8 w-8 items-center justify-center border border-border text-muted-foreground transition-colors hover:border-primary hover:text-primary sm:flex"
               aria-label="Cerrar sesión"
               data-testid="button-admin-logout"
             >
@@ -231,7 +244,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
       </header>
 
       {mobileMenuOpen && (
-        <div className="fixed inset-x-0 bottom-0 top-14 z-40 sm:hidden">
+        <div className="fixed inset-0 z-40 sm:hidden">
           <button
             type="button"
             className="absolute inset-0 w-full bg-black/45"
@@ -240,8 +253,9 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
           />
           <aside
             id="admin-mobile-navigation"
-            className="relative h-full w-[min(88vw,360px)] overflow-y-auto border-r border-border bg-card shadow-2xl"
+            className="absolute inset-x-0 bottom-0 top-[calc(3.5rem+env(safe-area-inset-top))] flex flex-col overflow-hidden border-t border-border bg-card shadow-2xl"
             aria-label="Navegación móvil del panel"
+            aria-modal="true"
           >
             <div className="flex items-center justify-between border-b border-border px-5 py-4">
               <div>
@@ -258,7 +272,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
               </button>
             </div>
 
-            <nav className="space-y-6 px-3 py-5">
+            <nav className="min-h-0 flex-1 space-y-6 overflow-y-auto px-3 py-5">
               {(Object.keys(SECTION_HUBS) as SectionId[]).map((section) => (
                 <div key={section}>
                   <Link
@@ -299,16 +313,26 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
               ))}
             </nav>
 
-            <div className="border-t border-border px-6 py-5 text-xs leading-5 text-muted-foreground">
-              <p>Los avisos Push siguen activos aunque cierres esta navegación.</p>
-              <p className="mt-2">Elige “Instalar app” en Sistema para añadir el panel a tu teléfono.</p>
+            <div className="border-t border-border px-5 py-4">
+              <button
+                type="button"
+                onClick={() => void handleLogout()}
+                className="flex min-h-11 w-full items-center gap-3 px-3 text-sm text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
+                data-testid="button-mobile-admin-logout"
+              >
+                <LogOut className="h-4 w-4" />
+                <span>Cerrar sesión</span>
+              </button>
+              <p className="mt-3 px-3 text-[11px] leading-5 text-muted-foreground">
+                Instala el panel desde Sistema → Instalar app para recibir avisos y abrirlo como una aplicación.
+              </p>
             </div>
           </aside>
         </div>
       )}
 
       {/* ── Breadcrumb bar ─────────────────────────────────────────── */}
-      <div className="fixed inset-x-0 top-14 z-20 h-9 border-b border-border bg-background/80 backdrop-blur-sm">
+      <div className="fixed inset-x-0 top-14 z-20 hidden h-9 border-b border-border bg-background/80 backdrop-blur-sm sm:block">
         <div className="mx-auto flex h-full max-w-screen-2xl items-center px-4 sm:px-6">
           <Link
             href={SECTION_HUBS[activeSection]}
@@ -324,13 +348,60 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
       </div>
 
       {/* ── Page content ───────────────────────────────────────────── */}
-      <main className="pt-[92px]">
-        <div className="px-4 py-8 sm:px-6 md:px-10">
+      <main className="pt-[calc(3.5rem+env(safe-area-inset-top))] sm:pt-[92px]">
+        <div className="px-4 py-5 pb-28 sm:px-6 sm:py-8 sm:pb-8 md:px-10">
           <div className="mx-auto w-full max-w-6xl">
             {children}
           </div>
         </div>
       </main>
+
+      <nav
+        className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-card/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-sm sm:hidden"
+        aria-label="Navegación principal móvil"
+        data-testid="mobile-bottom-navigation"
+      >
+        <div className="mx-auto grid h-16 max-w-lg grid-cols-5">
+          {MOBILE_PRIMARY_ROUTES.map((route) => {
+            const Icon = route.icon;
+            const isActive =
+              location === route.href ||
+              (route.href !== "/admin" && location.startsWith(route.href));
+            return (
+              <Link
+                key={route.href}
+                href={route.href}
+                className={`flex min-w-0 flex-col items-center justify-center gap-1 px-1 text-[9px] font-bold uppercase tracking-[0.08em] transition-colors ${
+                  isActive ? "text-primary" : "text-muted-foreground"
+                }`}
+                aria-current={isActive ? "page" : undefined}
+                data-testid={`mobile-tab-${route.label.toLowerCase()}`}
+              >
+                <span className={`flex h-7 w-9 items-center justify-center ${isActive ? "bg-primary/[0.12]" : ""}`}>
+                  <Icon className="h-[17px] w-[17px]" />
+                </span>
+                <span className="max-w-full truncate">{route.label}</span>
+              </Link>
+            );
+          })}
+          <button
+            type="button"
+            onClick={() => setMobileMenuOpen(true)}
+            className={`flex min-w-0 flex-col items-center justify-center gap-1 px-1 text-[9px] font-bold uppercase tracking-[0.08em] transition-colors ${
+              mobileMenuOpen ? "text-primary" : "text-muted-foreground"
+            }`}
+            aria-label="Abrir más secciones"
+            aria-expanded={mobileMenuOpen}
+            data-testid="mobile-tab-more"
+          >
+            <span className={`flex h-7 w-9 items-center justify-center ${mobileMenuOpen ? "bg-primary/[0.12]" : ""}`}>
+              <MoreHorizontal className="h-[19px] w-[19px]" />
+            </span>
+            <span>Más</span>
+          </button>
+        </div>
+      </nav>
+
       <PendingQuotesAlert />
     </div>
   );
