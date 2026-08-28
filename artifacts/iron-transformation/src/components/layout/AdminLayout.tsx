@@ -124,9 +124,14 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!mobileMenuOpen) return;
     const previousOverflow = document.body.style.overflow;
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setMobileMenuOpen(false);
+    };
     document.body.style.overflow = "hidden";
+    document.addEventListener("keydown", closeOnEscape);
     return () => {
       document.body.style.overflow = previousOverflow;
+      document.removeEventListener("keydown", closeOnEscape);
     };
   }, [mobileMenuOpen]);
 
@@ -244,7 +249,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
       </header>
 
       {mobileMenuOpen && (
-        <div className="fixed inset-0 z-40 sm:hidden">
+        <div className="fixed inset-x-0 bottom-0 top-[calc(3.5rem+env(safe-area-inset-top))] z-[60] sm:hidden">
           <button
             type="button"
             className="absolute inset-0 w-full bg-black/45"
@@ -253,20 +258,23 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
           />
           <aside
             id="admin-mobile-navigation"
-            className="absolute inset-x-0 bottom-0 top-[calc(3.5rem+env(safe-area-inset-top))] flex flex-col overflow-hidden border-t border-border bg-card shadow-2xl"
+            className="absolute inset-0 flex flex-col overflow-hidden border-t border-border bg-card shadow-2xl"
+            role="dialog"
+            aria-labelledby="admin-mobile-navigation-title"
             aria-label="Navegación móvil del panel"
             aria-modal="true"
           >
             <div className="flex items-center justify-between border-b border-border px-5 py-4">
               <div>
                 <p className="text-[10px] font-bold uppercase tracking-[0.28em] text-primary">Panel privado</p>
-                <p className="mt-1 text-sm font-semibold text-foreground">Navegación</p>
+                <p id="admin-mobile-navigation-title" className="mt-1 text-sm font-semibold text-foreground">Navegación</p>
               </div>
               <button
                 type="button"
                 onClick={() => setMobileMenuOpen(false)}
                 className="flex h-8 w-8 items-center justify-center border border-border text-muted-foreground hover:border-primary hover:text-primary"
                 aria-label="Cerrar menú"
+                data-testid="button-close-mobile-navigation"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -375,7 +383,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
                   isActive ? "text-primary" : "text-muted-foreground"
                 }`}
                 aria-current={isActive ? "page" : undefined}
-                data-testid={`mobile-tab-${route.label.toLowerCase()}`}
+                data-testid={`mobile-tab-${route.href.split("/").pop() || "dashboard"}`}
               >
                 <span className={`flex h-7 w-9 items-center justify-center ${isActive ? "bg-primary/[0.12]" : ""}`}>
                   <Icon className="h-[17px] w-[17px]" />

@@ -21,7 +21,7 @@ export default function PendingQuotesAlert() {
 
   return (
     <aside
-      className="fixed bottom-5 right-5 z-40 w-[min(22rem,calc(100vw-2rem))] border border-primary/40 bg-foreground text-background shadow-2xl"
+      className="fixed bottom-[calc(5.5rem+env(safe-area-inset-bottom))] right-4 z-40 w-[min(22rem,calc(100vw-2rem))] border border-primary/40 bg-foreground text-background shadow-2xl sm:bottom-5 sm:right-5"
       role="alert"
       aria-live="polite"
       data-testid="pending-quotes-alert"
