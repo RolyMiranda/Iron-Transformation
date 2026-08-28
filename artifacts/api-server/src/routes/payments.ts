@@ -6,6 +6,7 @@ import { getUncachableStripeClient } from "../lib/stripeClient";
 import { getShippingRate } from "../lib/shipping";
 import { isShopEnabled } from "../lib/shopStatus";
 import { getTwilioNotificationPhone, isTwilioEnabled, sendSms, setSmsPreference } from "../lib/twilioSms";
+import { notifyAdmin } from "../lib/adminNotifications";
 
 const router: IRouter = Router();
 
@@ -322,6 +323,17 @@ router.post("/payments/confirm/:orderId", async (req, res): Promise<void> => {
       paymentStatus: "paid",
       balanceDue: 0,
     }).where(eq(ordersTable.id, order.id)).returning();
+    await notifyAdmin({
+      type: "order_paid",
+      title: "Nueva orden pagada",
+      body: `${updated.customerName} completó la orden de tienda #${updated.id}.`,
+      severity: "success",
+      href: "/admin/orders",
+      entityType: "order",
+      entityId: updated.id,
+      metadata: { orderId: updated.id, total: updated.total },
+      dedupeKey: `order:${updated.id}:paid-admin-notification`,
+    });
     let sms = null;
     if (updated.smsConsent && updated.customerPhone && await isTwilioEnabled()) {
       await setSmsPreference(updated.customerPhone, {

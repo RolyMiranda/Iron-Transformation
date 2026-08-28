@@ -25,7 +25,9 @@ import {
   MessageCircle,
   FilePenLine,
   Megaphone,
+  Menu,
   Smartphone,
+  X,
 } from "lucide-react";
 import AdminNotifications from "@/components/admin/AdminNotifications";
 import AdminPushNotifications from "@/components/admin/AdminPushNotifications";
@@ -82,6 +84,7 @@ const SECTION_HUBS: Record<SectionId, string> = {
 export default function AdminLayout({ children }: { children: ReactNode }) {
   const [location, setLocation] = useLocation();
   const [authState, setAuthState] = useState<AuthState>("loading");
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   useEffect(() => {
     fetch(`${BASE}/api/admin/me`, { credentials: "include" })
@@ -106,6 +109,19 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
         setLocation(`/admin/login${returnTo}`);
       });
   }, [location, setLocation]);
+
+  useEffect(() => {
+    setMobileMenuOpen(false);
+  }, [location]);
+
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [mobileMenuOpen]);
 
   const activeRoute = useMemo(
     () =>
@@ -151,15 +167,15 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
           {/* Wordmark */}
           <Link
             href="/"
-            className="shrink-0 text-[12px] font-semibold uppercase tracking-[0.22em] text-foreground hover:text-primary transition-colors"
+            className="min-w-0 shrink text-[11px] font-semibold uppercase tracking-[0.16em] text-foreground hover:text-primary transition-colors sm:text-[12px] sm:tracking-[0.22em]"
             data-testid="link-admin-logo"
           >
-            Iron Transformation
+            <span className="block truncate">Iron Transformation</span>
           </Link>
 
           {/* Section tabs */}
           <nav
-            className="flex h-full items-center gap-0.5"
+            className="hidden h-full items-center gap-0.5 sm:flex"
             aria-label="Secciones del panel"
           >
             {(Object.keys(SECTION_HUBS) as SectionId[]).map((section) => (
@@ -199,9 +215,97 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
             >
               <LogOut className="h-[15px] w-[15px]" strokeWidth={1.8} />
             </button>
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen((open) => !open)}
+              className="flex h-8 w-8 items-center justify-center border border-border text-muted-foreground transition-colors hover:border-primary hover:text-primary sm:hidden"
+              aria-label={mobileMenuOpen ? "Cerrar menú de administración" : "Abrir menú de administración"}
+              aria-expanded={mobileMenuOpen}
+              aria-controls="admin-mobile-navigation"
+              data-testid="button-admin-mobile-menu"
+            >
+              {mobileMenuOpen ? <X className="h-[17px] w-[17px]" /> : <Menu className="h-[17px] w-[17px]" />}
+            </button>
           </div>
         </div>
       </header>
+
+      {mobileMenuOpen && (
+        <div className="fixed inset-x-0 bottom-0 top-14 z-40 sm:hidden">
+          <button
+            type="button"
+            className="absolute inset-0 w-full bg-black/45"
+            onClick={() => setMobileMenuOpen(false)}
+            aria-label="Cerrar menú de administración"
+          />
+          <aside
+            id="admin-mobile-navigation"
+            className="relative h-full w-[min(88vw,360px)] overflow-y-auto border-r border-border bg-card shadow-2xl"
+            aria-label="Navegación móvil del panel"
+          >
+            <div className="flex items-center justify-between border-b border-border px-5 py-4">
+              <div>
+                <p className="text-[10px] font-bold uppercase tracking-[0.28em] text-primary">Panel privado</p>
+                <p className="mt-1 text-sm font-semibold text-foreground">Navegación</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setMobileMenuOpen(false)}
+                className="flex h-8 w-8 items-center justify-center border border-border text-muted-foreground hover:border-primary hover:text-primary"
+                aria-label="Cerrar menú"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <nav className="space-y-6 px-3 py-5">
+              {(Object.keys(SECTION_HUBS) as SectionId[]).map((section) => (
+                <div key={section}>
+                  <Link
+                    href={SECTION_HUBS[section]}
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="mb-2 flex items-center justify-between px-3 text-[10px] font-bold uppercase tracking-[0.24em] text-primary"
+                  >
+                    <span>{section}</span>
+                    <ChevronRight className="h-3 w-3" />
+                  </Link>
+                  <div className="space-y-1">
+                    {ADMIN_ROUTE_CONFIG.filter((route) => route.section === section).map((route) => {
+                      const Icon = route.icon;
+                      const isActive =
+                        location === route.href ||
+                        (route.href !== "/admin" && location.startsWith(route.href));
+                      return (
+                        <Link
+                          key={route.href}
+                          href={route.href}
+                          onClick={() => setMobileMenuOpen(false)}
+                          className={`flex min-h-11 items-center gap-3 px-3 text-sm transition-colors ${
+                            isActive
+                              ? "bg-primary text-primary-foreground"
+                              : "text-foreground hover:bg-secondary"
+                          }`}
+                          aria-current={isActive ? "page" : undefined}
+                          data-testid={`mobile-nav-${route.href.split("/").pop() || "dashboard"}`}
+                        >
+                          <Icon className="h-4 w-4 shrink-0" />
+                          <span className="truncate">{route.label}</span>
+                          {isActive && <span className="ml-auto h-1.5 w-1.5 rounded-full bg-current" />}
+                        </Link>
+                      );
+                    })}
+                  </div>
+                </div>
+              ))}
+            </nav>
+
+            <div className="border-t border-border px-6 py-5 text-xs leading-5 text-muted-foreground">
+              <p>Los avisos Push siguen activos aunque cierres esta navegación.</p>
+              <p className="mt-2">Elige “Instalar app” en Sistema para añadir el panel a tu teléfono.</p>
+            </div>
+          </aside>
+        </div>
+      )}
 
       {/* ── Breadcrumb bar ─────────────────────────────────────────── */}
       <div className="fixed inset-x-0 top-14 z-20 h-9 border-b border-border bg-background/80 backdrop-blur-sm">
