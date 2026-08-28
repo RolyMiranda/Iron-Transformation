@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { CheckCircle2, MessageCircle, RefreshCw, Save, UserRound } from "lucide-react";
+import { CheckCircle2, CircleAlert, Loader2, MessageCircle, RefreshCw, Save, Send, UserRound } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
 const BASE = import.meta.env.BASE_URL?.replace(/\/$/, "") || "";
@@ -16,6 +16,35 @@ type HandoffNotification = {
   body: string;
   createdAt: string;
   readAt?: string | null;
+};
+
+type ConversationSummary = {
+  id: number;
+  publicId: string;
+  status: string;
+  language: string;
+  adminUnread: boolean;
+  customerName?: string | null;
+  customerEmail?: string | null;
+  customerPhone?: string | null;
+  city?: string | null;
+  lastMessagePreview?: string | null;
+  lastMessageAt?: string | null;
+  createdAt: string;
+  messageCount: number;
+};
+
+type ThreadMessage = {
+  id: number;
+  role: "user" | "assistant";
+  source: "visitor" | "laura" | "admin";
+  content: string;
+  createdAt: string;
+};
+
+type ConversationThread = {
+  conversation: ConversationSummary;
+  messages: ThreadMessage[];
 };
 
 const DEFAULT_SETTINGS: LauraSettings = {
@@ -41,23 +70,39 @@ export default function AdminLaura() {
   const [requests, setRequests] = useState<HandoffNotification[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [conversations, setConversations] = useState<ConversationSummary[]>([]);
+  const [selectedConversationId, setSelectedConversationId] = useState<string | null>(null);
+  const [thread, setThread] = useState<ConversationThread | null>(null);
+  const [threadLoading, setThreadLoading] = useState(false);
+  const [reply, setReply] = useState("");
+  const [replySaving, setReplySaving] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const [settingsResponse, notificationsResponse] = await Promise.all([
+      const [settingsResponse, notificationsResponse, conversationsResponse] = await Promise.all([
         fetch(`${BASE}/api/chat/handoff-settings`, { credentials: "include" }),
         fetch(`${BASE}/api/admin/notifications?limit=40&category=laura`, { credentials: "include" }),
+        fetch(`${BASE}/api/admin/chat/conversations?limit=60`, { credentials: "include" }),
       ]);
-      if (!settingsResponse.ok || !notificationsResponse.ok) throw new Error("No se pudo cargar la configuración de Laura.");
+      if (!settingsResponse.ok || !notificationsResponse.ok || !conversationsResponse.ok) throw new Error("No se pudo cargar la configuración de Laura.");
       const saved = await settingsResponse.json();
       const notificationPayload = await notificationsResponse.json();
+      const conversationsPayload = await conversationsResponse.json();
+      const nextConversations = Array.isArray(conversationsPayload.conversations) ? conversationsPayload.conversations : [];
       setSettings({
         enabled: saved.enabled !== false,
         replyEn: saved.replyEn || DEFAULT_SETTINGS.replyEn,
         replyEs: saved.replyEs || DEFAULT_SETTINGS.replyEs,
       });
       setRequests(Array.isArray(notificationPayload.notifications) ? notificationPayload.notifications : []);
+      setConversations(nextConversations);
+      setSelectedConversationId((current) => {
+        const requested = new URLSearchParams(window.location.search).get("conversation");
+        if (requested && nextConversations.some((conversation: ConversationSummary) => conversation.publicId === requested)) return requested;
+        if (current && nextConversations.some((conversation: ConversationSummary) => conversation.publicId === current)) return current;
+        return nextConversations[0]?.publicId ?? null;
+      });
     } catch (error) {
       toast({
         title: "No se pudo cargar Laura",
@@ -69,9 +114,69 @@ export default function AdminLaura() {
     }
   }, [toast]);
 
+  const loadThread = useCallback(async (publicId: string) => {
+    setThreadLoading(true);
+    try {
+      const response = await fetch(`${BASE}/api/admin/chat/conversations/${encodeURIComponent(publicId)}`, { credentials: "include" });
+      const payload = await response.json();
+      if (!response.ok) throw new Error(payload.error || "No se pudo cargar la conversación.");
+      setThread(payload);
+      setConversations((current) => current.map((conversation) =>
+        conversation.publicId === publicId ? { ...conversation, adminUnread: false } : conversation,
+      ));
+    } catch (error) {
+      toast({
+        title: "No se pudo cargar el hilo",
+        description: error instanceof Error ? error.message : "Inténtalo de nuevo.",
+        variant: "destructive",
+      });
+    } finally {
+      setThreadLoading(false);
+    }
+  }, [toast]);
+
   useEffect(() => {
     void load();
   }, [load]);
+
+  useEffect(() => {
+    if (selectedConversationId) void loadThread(selectedConversationId);
+    else setThread(null);
+  }, [loadThread, selectedConversationId]);
+
+  const sendReply = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!selectedConversationId || !reply.trim() || replySaving) return;
+    setReplySaving(true);
+    try {
+      const response = await fetch(`${BASE}/api/admin/chat/conversations/${encodeURIComponent(selectedConversationId)}/reply`, {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ content: reply }),
+      });
+      const payload = await response.json();
+      if (!response.ok) throw new Error(payload.error || "No se pudo enviar la respuesta.");
+      if (payload.message) {
+        setThread((current) => current ? { ...current, messages: [...current.messages, payload.message] } : current);
+        setConversations((current) => current.map((conversation) =>
+          conversation.publicId === selectedConversationId
+            ? { ...conversation, adminUnread: false, lastMessagePreview: payload.message.content, lastMessageAt: payload.message.createdAt, messageCount: conversation.messageCount + 1 }
+            : conversation,
+        ));
+      }
+      setReply("");
+      toast({ title: "Respuesta enviada", description: "El visitante la verá en su conversación." });
+    } catch (error) {
+      toast({
+        title: "No se pudo enviar",
+        description: error instanceof Error ? error.message : "Inténtalo de nuevo.",
+        variant: "destructive",
+      });
+    } finally {
+      setReplySaving(false);
+    }
+  };
 
   const save = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -122,6 +227,112 @@ export default function AdminLaura() {
           <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} /> Actualizar
         </button>
       </header>
+
+      <section className="border border-border bg-card">
+        <div className="border-b border-border px-6 py-5">
+          <div className="flex items-center gap-3">
+            <MessageCircle className="h-5 w-5 text-primary" />
+            <div>
+              <h2 className="text-lg font-semibold">Bandeja de conversaciones</h2>
+              <p className="mt-1 text-sm text-muted-foreground">Lee el historial completo y responde desde el mismo hilo.</p>
+            </div>
+          </div>
+        </div>
+        <div className="grid min-h-[520px] lg:grid-cols-[minmax(260px,0.38fr)_minmax(0,0.62fr)]">
+          <div className="border-b border-border lg:border-b-0 lg:border-r">
+            {loading ? (
+              <div className="space-y-3 p-4">
+                {[0, 1, 2].map((item) => <div key={item} className="h-16 animate-pulse bg-secondary" />)}
+              </div>
+            ) : conversations.length === 0 ? (
+              <div className="px-6 py-12 text-center">
+                <CircleAlert className="mx-auto h-7 w-7 text-muted-foreground/50" />
+                <p className="mt-3 text-sm font-semibold">No hay conversaciones todavía</p>
+                <p className="mt-1 text-xs text-muted-foreground">Los mensajes nuevos de Laura aparecerán aquí.</p>
+              </div>
+            ) : (
+              <div className="max-h-[520px] overflow-y-auto">
+                {conversations.map((conversation) => (
+                  <button
+                    key={conversation.publicId}
+                    type="button"
+                    onClick={() => setSelectedConversationId(conversation.publicId)}
+                    className={`w-full border-b border-border px-4 py-4 text-left transition-colors hover:bg-secondary/60 ${selectedConversationId === conversation.publicId ? "bg-primary/[0.08]" : ""}`}
+                    data-testid={`button-conversation-${conversation.publicId}`}
+                  >
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-semibold">{conversation.customerName || "Visitante del sitio"}</p>
+                        <p className="mt-0.5 text-[10px] uppercase tracking-widest text-muted-foreground">
+                          {conversation.language === "es" ? "Español" : "English"} · {conversation.messageCount} mensajes
+                        </p>
+                      </div>
+                      {conversation.adminUnread && <span className="mt-1 h-2 w-2 shrink-0 rounded-full bg-primary" title="Sin leer" />}
+                    </div>
+                    <p className="mt-2 line-clamp-2 text-xs leading-5 text-muted-foreground">{conversation.lastMessagePreview || "Sin mensajes"}</p>
+                    <time className="mt-2 block text-[10px] uppercase tracking-wider text-muted-foreground/60">
+                      {formatTime(conversation.lastMessageAt || conversation.createdAt)}
+                    </time>
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+          <div className="flex min-h-[520px] flex-col">
+            {!selectedConversationId ? (
+              <div className="flex flex-1 items-center justify-center px-6 text-center text-sm text-muted-foreground">Selecciona una conversación para comenzar.</div>
+            ) : threadLoading ? (
+              <div className="flex flex-1 items-center justify-center gap-2 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" /> Cargando hilo…</div>
+            ) : !thread ? (
+              <div className="flex flex-1 items-center justify-center gap-2 px-6 text-center text-sm text-destructive"><CircleAlert className="h-4 w-4" /> No se pudo cargar este hilo.</div>
+            ) : (
+              <>
+                <div className="border-b border-border px-5 py-4">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <h3 className="font-semibold">{thread.conversation.customerName || "Visitante del sitio"}</h3>
+                      <p className="mt-1 text-xs text-muted-foreground">
+                        {[thread.conversation.customerEmail, thread.conversation.customerPhone, thread.conversation.city].filter(Boolean).join(" · ") || "Sin datos de contacto"}
+                      </p>
+                    </div>
+                    <span className="text-[10px] font-bold uppercase tracking-widest text-primary">{thread.conversation.language === "es" ? "Español" : "English"}</span>
+                  </div>
+                </div>
+                <div className="flex-1 space-y-3 overflow-y-auto px-5 py-5">
+                  {thread.messages.length === 0 ? (
+                    <p className="text-sm text-muted-foreground">Este hilo todavía no tiene mensajes.</p>
+                  ) : thread.messages.map((message) => (
+                    <div key={message.id} className={`flex ${message.source === "visitor" ? "justify-start" : "justify-end"}`}>
+                      <div className={`max-w-[85%] border px-3 py-2 ${message.source === "visitor" ? "border-border bg-background" : message.source === "admin" ? "border-primary/30 bg-primary/10" : "border-blue-500/20 bg-blue-500/5"}`}>
+                        <div className="mb-1 flex items-center justify-between gap-4 text-[9px] font-bold uppercase tracking-widest text-muted-foreground">
+                          <span>{message.source === "visitor" ? (thread.conversation.customerName || "Visitante") : message.source === "admin" ? "Tú" : "Laura"}</span>
+                          <time>{formatTime(message.createdAt)}</time>
+                        </div>
+                        <p className="whitespace-pre-wrap text-sm leading-6">{message.content}</p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+                <form onSubmit={sendReply} className="flex gap-2 border-t border-border p-4">
+                  <textarea
+                    value={reply}
+                    onChange={(event) => setReply(event.target.value)}
+                    placeholder="Escribe una respuesta para el visitante…"
+                    rows={2}
+                    maxLength={4000}
+                    className="min-w-0 flex-1 resize-none border border-border bg-background px-3 py-2 text-sm outline-none focus:border-primary"
+                    data-testid="textarea-admin-chat-reply"
+                  />
+                  <button type="submit" disabled={replySaving || !reply.trim()} className="inline-flex h-10 shrink-0 items-center gap-2 self-end bg-primary px-4 text-xs font-bold uppercase tracking-widest text-primary-foreground disabled:opacity-50" data-testid="button-send-admin-chat-reply">
+                    {replySaving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Send className="h-3.5 w-3.5" />}
+                    Enviar
+                  </button>
+                </form>
+              </>
+            )}
+          </div>
+        </div>
+      </section>
 
       <form onSubmit={save} className="space-y-6">
         <section className="border border-border bg-card">

@@ -19,6 +19,17 @@ import {
   requestsHumanHandoff,
 } from "../lib/lauraHandoffRules";
 import { getLauraHandoffSettings, saveLauraHandoffSettings } from "../lib/lauraHandoff";
+import { afterHoursReply, isLauraOfficeHours } from "../lib/lauraOfficeHours";
+import {
+  appendConversationMessage,
+  attachConversationToQuote,
+  getConversationByPublicId,
+  getOrCreateConversation,
+  listChatConversations,
+  listConversationMessages,
+  markConversationRead,
+  serializeChatMessage,
+} from "../lib/chatConversations";
 
 const router: IRouter = Router();
 const publicLeadLimiter = rateLimit({
@@ -27,6 +38,13 @@ const publicLeadLimiter = rateLimit({
   standardHeaders: true,
   legacyHeaders: false,
   message: { error: "Too many lead requests. Please try again shortly." },
+});
+const publicChatLimiter = rateLimit({
+  windowMs: 10 * 60 * 1000,
+  limit: 60,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: "Too many chat requests. Please try again shortly." },
 });
 
 router.get("/chat/handoff-settings", adminAuth, async (_req, res): Promise<void> => {
@@ -44,6 +62,92 @@ router.patch("/chat/handoff-settings", adminAuth, async (req, res): Promise<void
     return;
   }
   res.json(await saveLauraHandoffSettings(parsed.data));
+});
+
+const publicConversationId = z.string().uuid();
+
+// Public visitors can only read messages from a conversation when they know its
+// random public ID. Internal numeric IDs never leave the server.
+router.get("/chat/conversations/:publicId/messages", async (req, res): Promise<void> => {
+  const publicId = typeof req.params.publicId === "string" ? req.params.publicId : "";
+  if (!publicConversationId.safeParse(publicId).success) {
+    res.status(404).json({ error: "Conversation not found." });
+    return;
+  }
+  const conversation = await getConversationByPublicId(publicId);
+  if (!conversation) {
+    res.status(404).json({ error: "Conversation not found." });
+    return;
+  }
+  const messages = await listConversationMessages(conversation.id);
+  res.json({
+    conversationId: conversation.publicId,
+    language: conversation.language,
+    messages: messages.map(serializeChatMessage),
+  });
+});
+
+router.get("/admin/chat/conversations", adminAuth, async (req, res): Promise<void> => {
+  const limit = Number(req.query.limit ?? 50);
+  res.json({ conversations: await listChatConversations(Number.isFinite(limit) ? limit : 50) });
+});
+
+router.get("/admin/chat/conversations/:publicId", adminAuth, async (req, res): Promise<void> => {
+  const publicId = typeof req.params.publicId === "string" ? req.params.publicId : "";
+  if (!publicConversationId.safeParse(publicId).success) {
+    res.status(404).json({ error: "Conversation not found." });
+    return;
+  }
+  const conversation = await getConversationByPublicId(publicId);
+  if (!conversation) {
+    res.status(404).json({ error: "Conversation not found." });
+    return;
+  }
+  await markConversationRead(conversation.id);
+  const messages = await listConversationMessages(conversation.id, 200);
+  res.json({
+    conversation: { ...conversation, adminUnread: false },
+    messages: messages.map(serializeChatMessage),
+  });
+});
+
+router.patch("/admin/chat/conversations/:publicId/read", adminAuth, async (req, res): Promise<void> => {
+  const publicId = typeof req.params.publicId === "string" ? req.params.publicId : "";
+  if (!publicConversationId.safeParse(publicId).success) {
+    res.status(404).json({ error: "Conversation not found." });
+    return;
+  }
+  const conversation = await getConversationByPublicId(publicId);
+  if (!conversation) {
+    res.status(404).json({ error: "Conversation not found." });
+    return;
+  }
+  await markConversationRead(conversation.id);
+  res.json({ ok: true });
+});
+
+router.post("/admin/chat/conversations/:publicId/reply", adminAuth, async (req, res): Promise<void> => {
+  const publicId = typeof req.params.publicId === "string" ? req.params.publicId : "";
+  if (!publicConversationId.safeParse(publicId).success) {
+    res.status(404).json({ error: "Conversation not found." });
+    return;
+  }
+  const parsed = z.object({ content: z.string().trim().min(1).max(4000) }).safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: "Escribe un mensaje de respuesta." });
+    return;
+  }
+  const conversation = await getConversationByPublicId(publicId);
+  if (!conversation) {
+    res.status(404).json({ error: "Conversation not found." });
+    return;
+  }
+  const message = await appendConversationMessage(conversation.id, "assistant", "admin", parsed.data.content);
+  if (!message) {
+    res.status(400).json({ error: "Escribe un mensaje de respuesta." });
+    return;
+  }
+  res.status(201).json({ message: serializeChatMessage(message) });
 });
 
 // Admin notification phone — falls back to the studio's published number.
@@ -65,7 +169,7 @@ Key facts you know:
 - Services: Custom iron railings, driveway gates, iron doors, fences, ornamental metalwork
 - Phone: +1 (813) 797-2316
 - Email: info@irontransformation.com
-- Hours: Mon–Fri 8 AM–5 PM, Sat 9 AM–2 PM
+- Hours: 8:15 AM–5 PM Eastern
 - Process: Free on-site consultation → custom design → hand fabrication → professional installation
 - No deposit required just to get a quote — it's completely free and no commitment
 - Licensed & insured
@@ -91,19 +195,28 @@ function hasLeadFormBeenTriggered(messages: Array<{ role: string; content: strin
   return messages.filter(m => m.role === "assistant").length >= 3;
 }
 
-router.post("/chat", async (req, res): Promise<void> => {
-  const { messages } = req.body as {
-    messages: Array<{ role: "user" | "assistant"; content: string }>;
-  };
-
-  if (!Array.isArray(messages) || messages.length === 0) {
-    res.status(400).json({ error: "messages array is required" });
+router.post("/chat", publicChatLimiter, async (req, res): Promise<void> => {
+  const parsedBody = z.object({
+    messages: z.array(z.object({
+      role: z.enum(["user", "assistant"]),
+      content: z.string().trim().min(1).max(4000),
+    })).min(1).max(40),
+    conversationId: publicConversationId.optional(),
+    language: z.enum(["en", "es"]).optional(),
+  }).safeParse(req.body);
+  if (!parsedBody.success) {
+    res.status(400).json({ error: "A valid messages array is required." });
     return;
   }
 
   // Limit history to last 20 messages to avoid token overflow
+  const { messages, conversationId: requestedConversationId, language } = parsedBody.data;
   const recent = messages.slice(-20);
   const latestUserMessage = [...recent].reverse().find((message) => message.role === "user");
+  if (!latestUserMessage) {
+    res.status(400).json({ error: "A user message is required." });
+    return;
+  }
   const handoffRequested = Boolean(latestUserMessage?.content && requestsHumanHandoff(latestUserMessage.content));
 
   res.setHeader("Content-Type", "text/event-stream");
@@ -111,6 +224,44 @@ router.post("/chat", async (req, res): Promise<void> => {
   res.setHeader("Connection", "keep-alive");
 
   try {
+    const conversation = await getOrCreateConversation(requestedConversationId, language ?? detectMessageLanguage(latestUserMessage.content));
+    const storedMessages = await listConversationMessages(conversation.id, 100);
+    const lastStoredMessage = storedMessages.at(-1);
+    const userAlreadyStored =
+      lastStoredMessage?.role === "user" &&
+      lastStoredMessage.content === latestUserMessage.content.trim();
+    if (!userAlreadyStored) {
+      await appendConversationMessage(conversation.id, "user", "visitor", latestUserMessage.content);
+    }
+    const persistedMessages = userAlreadyStored
+      ? storedMessages
+      : [...storedMessages, { role: "user" as const, content: latestUserMessage.content.trim() }];
+
+    if (!isLauraOfficeHours()) {
+      const language = detectMessageLanguage(latestUserMessage.content);
+      const reply = afterHoursReply(language);
+      await appendConversationMessage(conversation.id, "assistant", "laura", reply);
+      try {
+        await notifyAdmin({
+          type: "chat_after_hours",
+          title: "Mensaje recibido fuera de horario",
+          body: `Un visitante dejó un mensaje fuera de horario${language === "es" ? " y recibió una solicitud de nombre y teléfono" : " and was asked for a name and phone number"}.`,
+          severity: "info",
+          href: `/admin/laura?conversation=${encodeURIComponent(conversation.publicId)}`,
+          entityType: "chat_conversation",
+          entityId: conversation.id,
+          metadata: { language, conversationId: conversation.publicId, officeHours: "08:15-17:00 America/New_York" },
+          dedupeKey: `chat-after-hours:${conversation.id}:${Math.floor(Date.now() / (10 * 60 * 1000))}`,
+        });
+      } catch (notificationError) {
+        console.error("[chat] after-hours notification failed", notificationError);
+      }
+      res.write(`data: ${JSON.stringify({ content: reply })}\n\n`);
+      res.write(`data: ${JSON.stringify({ done: true, showLeadForm: true, conversationId: conversation.publicId })}\n\n`);
+      res.end();
+      return;
+    }
+
     if (handoffRequested) {
       const handoffSettings = await getLauraHandoffSettings();
       const question = latestUserMessage!.content.trim().replace(/\s+/g, " ");
@@ -121,9 +272,11 @@ router.post("/chat", async (req, res): Promise<void> => {
           title: "Solicitud de hablar con el taller",
           body: question.length > 180 ? `${question.slice(0, 177)}…` : question,
           severity: "warning",
-          href: "/admin/laura",
-          metadata: { question, language, autoReplyEnabled: handoffSettings.enabled },
-          dedupeKey: `chat-handoff:${createHash("sha256").update(question).digest("hex").slice(0, 24)}:${Math.floor(Date.now() / (10 * 60 * 1000))}`,
+          href: `/admin/laura?conversation=${encodeURIComponent(conversation.publicId)}`,
+          entityType: "chat_conversation",
+          entityId: conversation.id,
+          metadata: { question, language, conversationId: conversation.publicId, autoReplyEnabled: handoffSettings.enabled },
+          dedupeKey: `chat-handoff:${conversation.id}:${createHash("sha256").update(question).digest("hex").slice(0, 24)}:${Math.floor(Date.now() / (10 * 60 * 1000))}`,
         });
       } catch (notificationError) {
         console.error("[chat] handoff notification failed", notificationError);
@@ -131,8 +284,9 @@ router.post("/chat", async (req, res): Promise<void> => {
 
       if (handoffSettings.enabled) {
         const reply = language === "es" ? handoffSettings.replyEs : handoffSettings.replyEn;
+        await appendConversationMessage(conversation.id, "assistant", "laura", reply);
         res.write(`data: ${JSON.stringify({ content: reply })}\n\n`);
-        res.write(`data: ${JSON.stringify({ done: true, handoffRequested: true })}\n\n`);
+        res.write(`data: ${JSON.stringify({ done: true, handoffRequested: true, conversationId: conversation.publicId })}\n\n`);
         res.end();
         return;
       }
@@ -140,7 +294,12 @@ router.post("/chat", async (req, res): Promise<void> => {
 
     const fullMessages = [
       { role: "system" as const, content: SYSTEM_PROMPT },
-      ...recent,
+      ...(storedMessages.length > 0
+        ? persistedMessages.slice(-20).map((message) => ({
+            role: message.role === "assistant" ? ("assistant" as const) : ("user" as const),
+            content: message.content,
+          }))
+        : recent),
     ];
 
     let accumulated = "";
@@ -157,6 +316,10 @@ router.post("/chat", async (req, res): Promise<void> => {
 
     // After full response, check if Laura triggered the lead form
     const hasToken = accumulated.includes("[LEAD_FORM]");
+    const savedAssistantMessage = accumulated.replace(/\[LEAD_FORM\]/g, "").trim();
+    if (savedAssistantMessage) {
+      await appendConversationMessage(conversation.id, "assistant", "laura", savedAssistantMessage);
+    }
 
     if (latestUserMessage?.content.trim() && !handoffRequested) {
       const question = latestUserMessage.content.trim().replace(/\s+/g, " ");
@@ -167,8 +330,11 @@ router.post("/chat", async (req, res): Promise<void> => {
           title: "Nueva pregunta en el chat",
           body: question.length > 180 ? `${question.slice(0, 177)}…` : question,
           severity: "info",
-          metadata: { question },
-          dedupeKey: `chat-question:${fingerprint}:${Math.floor(Date.now() / (10 * 60 * 1000))}`,
+          href: `/admin/laura?conversation=${encodeURIComponent(conversation.publicId)}`,
+          entityType: "chat_conversation",
+          entityId: conversation.id,
+          metadata: { question, conversationId: conversation.publicId },
+          dedupeKey: `chat-question:${conversation.id}:${fingerprint}:${Math.floor(Date.now() / (10 * 60 * 1000))}`,
         });
       } catch (notificationError) {
         console.error("[chat] question notification failed", notificationError);
@@ -176,7 +342,7 @@ router.post("/chat", async (req, res): Promise<void> => {
     }
 
     // Send done event, optionally with showLeadForm flag
-    res.write(`data: ${JSON.stringify({ done: true, ...(hasToken ? { showLeadForm: true } : {}) })}\n\n`);
+    res.write(`data: ${JSON.stringify({ done: true, conversationId: conversation.publicId, ...(hasToken ? { showLeadForm: true } : {}) })}\n\n`);
     res.end();
   } catch (err: any) {
     console.error("[chat] completion failed", err);
@@ -200,6 +366,7 @@ router.post("/chat/lead", publicLeadLimiter, async (req, res): Promise<void> => 
     chatHistory,
     captchaToken,
     captchaAnswer,
+    conversationId,
   } = req.body as Record<string, unknown>;
 
   const captcha = verifyLocalCaptcha(captchaToken, captchaAnswer);
@@ -273,6 +440,19 @@ router.post("/chat/lead", publicLeadLimiter, async (req, res): Promise<void> => 
       })
       .returning();
 
+    if (typeof conversationId === "string" && publicConversationId.safeParse(conversationId).success) {
+      const conversation = await getConversationByPublicId(conversationId);
+      if (conversation) {
+        await attachConversationToQuote(conversation.id, {
+          id: quote.id,
+          customerName: cleanName,
+          customerEmail: email,
+          customerPhone: cleanPhone,
+          city: cleanCity,
+        });
+      }
+    }
+
     const [existingCustomer] = await db
       .select()
       .from(customersTable)
@@ -323,16 +503,19 @@ router.post("/chat/lead", publicLeadLimiter, async (req, res): Promise<void> => 
       title: "Nuevo lead capturado por Laura",
       body: `${cleanName} pidió seguimiento para ${cleanProjectType}${cleanCity ? ` en ${cleanCity}` : ""}.`,
       severity: "success",
-      href: "/admin/quotes",
+      href: typeof conversationId === "string" && publicConversationId.safeParse(conversationId).success
+        ? `/admin/laura?conversation=${encodeURIComponent(conversationId)}`
+        : "/admin/quotes",
       entityType: "quote",
       entityId: quote.id,
-      metadata: { source: "sofia-chat", customerEmail: email },
+      metadata: { source: "sofia-chat", customerEmail: email, ...(typeof conversationId === "string" ? { conversationId } : {}) },
       dedupeKey: `quote:${quote.id}:chat-lead`,
     });
 
     res.status(201).json({
       ok: true,
       quoteId: quote.id,
+      ...(typeof conversationId === "string" && publicConversationId.safeParse(conversationId).success ? { conversationId } : {}),
       message: "Your request was sent to Iron Transformation.",
     });
   } catch (error) {

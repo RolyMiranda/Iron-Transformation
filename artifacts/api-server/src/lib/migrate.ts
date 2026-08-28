@@ -321,6 +321,41 @@ const MIGRATIONS: { name: string; sql: string }[] = [
           CREATE INDEX IF NOT EXISTS home_marketing_posts_public_order_idx
             ON home_marketing_posts (is_active, sort_order, id);`,
   },
+  {
+    name: "add_chat_conversations_and_messages",
+    sql: `CREATE TABLE IF NOT EXISTS chat_conversations (
+            id SERIAL PRIMARY KEY,
+            public_id TEXT NOT NULL,
+            status TEXT NOT NULL DEFAULT 'open',
+            language TEXT NOT NULL DEFAULT 'en',
+            admin_unread BOOLEAN NOT NULL DEFAULT TRUE,
+            quote_id INTEGER,
+            customer_name TEXT,
+            customer_email TEXT,
+            customer_phone TEXT,
+            city TEXT,
+            last_message_preview TEXT,
+            last_message_at TIMESTAMPTZ,
+            created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+            updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+          );
+          CREATE UNIQUE INDEX IF NOT EXISTS chat_conversations_public_id_unique
+            ON chat_conversations(public_id);
+          CREATE INDEX IF NOT EXISTS chat_conversations_unread_idx
+            ON chat_conversations(admin_unread, last_message_at);
+          CREATE INDEX IF NOT EXISTS chat_conversations_last_message_idx
+            ON chat_conversations(last_message_at);
+          CREATE TABLE IF NOT EXISTS chat_messages (
+            id SERIAL PRIMARY KEY,
+            conversation_id INTEGER NOT NULL,
+            role TEXT NOT NULL,
+            source TEXT NOT NULL DEFAULT 'visitor',
+            content TEXT NOT NULL,
+            created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+          );
+          CREATE INDEX IF NOT EXISTS chat_messages_conversation_idx
+            ON chat_messages(conversation_id, created_at);`,
+  },
 ];
 
 export async function runStartupMigrations(): Promise<void> {

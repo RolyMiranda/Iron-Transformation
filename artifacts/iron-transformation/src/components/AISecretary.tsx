@@ -12,8 +12,11 @@ const PHONE = "+1 (813) 797-2316";
 const PHONE_TEL = "tel:+18137972316";
 
 interface Message {
+  id?: number;
   role: "user" | "assistant";
   content: string;
+  source?: "visitor" | "laura" | "admin";
+  createdAt?: string;
   streaming?: boolean;
 }
 
@@ -22,10 +25,12 @@ const GREETING: Message = {
   content:
     "Hello! I'm Laura, virtual assistant for Iron Transformation. How can I help you today? I can answer questions about our services, pricing process, or schedule a free consultation. 😊\n\n¡Hola! También hablo español — dime en qué puedo ayudarte.",
 };
+const CONVERSATION_STORAGE_KEY = "iron-transformation:laura-conversation";
 
 export default function AISecretary() {
   const [open, setOpen] = useState(false);
   const [messages, setMessages] = useState<Message[]>([GREETING]);
+  const [conversationId, setConversationId] = useState<string | null>(null);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
   const [unread, setUnread] = useState(0);
@@ -48,6 +53,46 @@ export default function AISecretary() {
   const bottomRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const abortRef = useRef<AbortController | null>(null);
+  const knownRemoteMessageIdsRef = useRef<Set<number>>(new Set());
+
+  // Restore the visitor's conversation token. The token is random and does
+  // not contain customer data, so it is safe to keep in localStorage.
+  useEffect(() => {
+    const saved = window.localStorage.getItem(CONVERSATION_STORAGE_KEY);
+    if (saved) setConversationId(saved);
+  }, []);
+
+  const syncConversation = useCallback(async () => {
+    if (!conversationId || loading) return;
+    try {
+      const response = await fetch(`${BASE}/api/chat/conversations/${encodeURIComponent(conversationId)}/messages`, {
+        credentials: "include",
+      });
+      if (!response.ok) return;
+      const payload = await response.json();
+      const remoteMessages = Array.isArray(payload?.messages) ? payload.messages as Message[] : [];
+      const hasNewAdminReply = remoteMessages.some(
+        (message) => message.source === "admin" && typeof message.id === "number" && !knownRemoteMessageIdsRef.current.has(message.id),
+      );
+      remoteMessages.forEach((message) => {
+        if (typeof message.id === "number") knownRemoteMessageIdsRef.current.add(message.id);
+      });
+      if (hasNewAdminReply && !open) setUnread((count) => Math.max(count, 1));
+      setMessages((current) => {
+        const streamingMessages = current.filter((message) => message.streaming);
+        return [GREETING, ...remoteMessages, ...streamingMessages];
+      });
+    } catch {
+      // A temporary polling failure should not interrupt an active chat.
+    }
+  }, [conversationId, loading, open]);
+
+  useEffect(() => {
+    if (!conversationId) return;
+    void syncConversation();
+    const interval = window.setInterval(() => void syncConversation(), 8_000);
+    return () => window.clearInterval(interval);
+  }, [conversationId, syncConversation]);
 
   // Scroll to bottom on new messages
   useEffect(() => {
@@ -84,6 +129,7 @@ export default function AISecretary() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           messages: newMessages.map((m) => ({ role: m.role, content: m.content })),
+          ...(conversationId ? { conversationId } : {}),
         }),
         signal: abortRef.current.signal,
       });
@@ -146,6 +192,10 @@ export default function AISecretary() {
             if (data.done) {
               streamFinished = true;
               finishAssistantMessage("");
+              if (typeof data.conversationId === "string") {
+                setConversationId(data.conversationId);
+                window.localStorage.setItem(CONVERSATION_STORAGE_KEY, data.conversationId);
+              }
 
               // Auto-show the lead form if Laura signalled it (only once per session)
               if (data.showLeadForm && !leadFormTriggeredRef.current) {
@@ -186,7 +236,7 @@ export default function AISecretary() {
     } finally {
       setLoading(false);
     }
-  }, [input, loading, messages, open]);
+  }, [conversationId, input, loading, messages, open]);
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === "Enter" && !e.shiftKey) {
@@ -211,7 +261,7 @@ export default function AISecretary() {
       const response = await fetch(`${BASE}/api/chat/lead`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-         body: JSON.stringify({ ...lead, chatHistory, captchaToken, captchaAnswer }),
+          body: JSON.stringify({ ...lead, chatHistory, captchaToken, captchaAnswer, conversationId }),
       });
       if (!response.ok) throw new Error("Unable to save lead");
       setLeadSaved(true);

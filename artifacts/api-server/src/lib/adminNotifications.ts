@@ -6,7 +6,7 @@ export type AdminNotificationCategory = (typeof ADMIN_NOTIFICATION_CATEGORIES)[n
 export type AdminNotificationFilter = AdminNotificationCategory | "all";
 
 export function getAdminNotificationCategory(type: string): AdminNotificationCategory {
-  if (type === "chat_question" || type === "chat_handoff_requested") return "laura";
+  if (type === "chat_question" || type === "chat_handoff_requested" || type === "chat_after_hours") return "laura";
   if (type === "quote_created" || type === "chat_lead" || type.startsWith("quote_")) return "quotes";
   if (type.startsWith("email_") || type.startsWith("marketing_")) return "email";
   return "general";
