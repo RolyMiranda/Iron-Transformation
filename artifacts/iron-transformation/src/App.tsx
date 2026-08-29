@@ -310,10 +310,6 @@ function MaintenanceGate({ children }: { children: React.ReactNode }) {
     };
   }, [BASE, isAdmin]);
 
-  if (!isAdmin && status === null) {
-    return <MaintenancePage loading />;
-  }
-
   if (!isAdmin && status?.enabled) {
     return <MaintenancePage message={status.message} />;
   }

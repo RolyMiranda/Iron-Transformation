@@ -4,10 +4,9 @@ const BASE = import.meta.env.BASE_URL?.replace(/\/$/, "") || "";
 
 type MaintenancePageProps = {
   message?: string;
-  loading?: boolean;
 };
 
-export default function MaintenancePage({ message, loading = false }: MaintenancePageProps) {
+export default function MaintenancePage({ message }: MaintenancePageProps) {
   return (
     <main className="min-h-screen bg-[#242321] text-[#f4eee5] flex items-center justify-center px-6 py-16">
       <div className="w-full max-w-2xl text-center">
@@ -22,7 +21,7 @@ export default function MaintenancePage({ message, loading = false }: Maintenanc
         </h1>
         <div className="mx-auto mt-7 max-w-xl border-y border-white/15 py-7">
           <p className="text-lg leading-8 text-[#d9d1c5]">
-            {loading ? "We are preparing the site. Please check back shortly." : message}
+            {message}
           </p>
         </div>
         <div className="mt-8 flex flex-col items-center justify-center gap-3 text-sm text-[#bdb3a5] sm:flex-row">
