@@ -1967,15 +1967,17 @@ components:
     AdminStats:
       type: object
       properties:
-        totalRevenue:
-          type: number
         pendingQuotes:
           type: number
         activeProjects:
           type: number
         totalCustomers:
           type: number
-      required: [totalRevenue, pendingQuotes, activeProjects, totalCustomers]
+        chatLeads:
+          type: number
+        completedProjects:
+          type: number
+      required: [pendingQuotes, activeProjects, totalCustomers, chatLeads, completedProjects]
 
     PipelineStage:
       type: object
@@ -1984,9 +1986,7 @@ components:
           type: string
         count:
           type: number
-        totalValue:
-          type: number
-      required: [status, count, totalValue]
+      required: [status, count]
 
     SeoPage:
       type: object

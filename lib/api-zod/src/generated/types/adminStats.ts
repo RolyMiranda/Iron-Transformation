@@ -7,8 +7,9 @@
  */
 
 export interface AdminStats {
-  totalRevenue: number;
   pendingQuotes: number;
   activeProjects: number;
   totalCustomers: number;
+  chatLeads: number;
+  completedProjects: number;
 }

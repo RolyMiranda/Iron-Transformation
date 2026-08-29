@@ -9,5 +9,4 @@
 export interface PipelineStage {
   status: string;
   count: number;
-  totalValue: number;
 }

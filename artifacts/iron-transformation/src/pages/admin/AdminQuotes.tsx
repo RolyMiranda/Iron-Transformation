@@ -1,6 +1,6 @@
 import { Fragment, useState } from "react";
 import { useListQuotes, useUpdateQuote, type Quote } from "@workspace/api-client-react";
-import { Image as ImageIcon, MessageSquare, ChevronDown, ChevronUp } from "lucide-react";
+import { ArrowLeft, Image as ImageIcon, MessageSquare, ChevronDown, ChevronUp } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 
 type QuoteChatMessage = NonNullable<Quote["chatHistory"]>[number];
@@ -123,6 +123,10 @@ export default function AdminQuotes() {
         return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
       })
     : [];
+  const selectedMobileQuote = expandedQuote === null
+    ? null
+    : sorted.find((quote) => quote.id === expandedQuote) ?? null;
+  const selectedMobileHistory = selectedMobileQuote?.chatHistory ?? [];
 
   return (
     <div className="space-y-8">
@@ -159,16 +163,15 @@ export default function AdminQuotes() {
               <tr>
                 <th className="px-6 py-4 font-bold">Cliente</th>
                 <th className="px-6 py-4 font-bold">Información del proyecto</th>
-                <th className="px-6 py-4 font-bold">Valor estimado</th>
                 <th className="px-6 py-4 font-bold">Estado</th>
                 <th className="px-6 py-4 font-bold text-right">Acciones</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
               {isLoading ? (
-                <tr><td colSpan={5} className="px-6 py-8 text-center text-muted-foreground">Cargando cotizaciones...</td></tr>
+                <tr><td colSpan={4} className="px-6 py-8 text-center text-muted-foreground">Cargando cotizaciones...</td></tr>
               ) : sorted.length === 0 ? (
-                <tr><td colSpan={5} className="px-6 py-8 text-center text-muted-foreground">No se encontraron cotizaciones.</td></tr>
+                <tr><td colSpan={4} className="px-6 py-8 text-center text-muted-foreground">No se encontraron cotizaciones.</td></tr>
               ) : (
                 sorted.map(quote => {
                   const history = quote.chatHistory ?? [];
@@ -238,11 +241,6 @@ export default function AdminQuotes() {
                             </button>
                           )}
                         </td>
-                        <td className="px-6 py-4 font-mono">
-                          {quote.estimatedMin && quote.estimatedMax
-                            ? `$${quote.estimatedMin.toLocaleString()} - $${quote.estimatedMax.toLocaleString()}`
-                            : "Por definir"}
-                        </td>
                         <td className="px-6 py-4">
                           <select
                             value={quote.status}
@@ -279,7 +277,7 @@ export default function AdminQuotes() {
                       </tr>
                       {isDetailsExpanded && (
                         <tr key={`${quote.id}-details`} className="bg-primary/5">
-                          <td colSpan={5} className="px-6 py-6">
+                          <td colSpan={4} className="px-6 py-6">
                             <QuoteDetails quote={quote} />
                           </td>
                         </tr>
@@ -287,7 +285,7 @@ export default function AdminQuotes() {
                       {/* Chat history inline expansion */}
                       {isExpanded && history && history.length > 0 && (
                         <tr key={`${quote.id}-chat`} className="bg-blue-500/5">
-                          <td colSpan={5} className="px-6 py-4">
+                          <td colSpan={4} className="px-6 py-4">
                             <QuoteChatHistory quote={quote} history={history} />
                           </td>
                         </tr>
@@ -300,7 +298,74 @@ export default function AdminQuotes() {
           </table>
         </div>
 
-        <div className="divide-y divide-border sm:hidden" data-testid="mobile-quotes-list">
+        <div className="sm:hidden" data-testid="mobile-quotes-view">
+          {selectedMobileQuote ? (
+            <section className="p-4" data-testid={`mobile-quote-detail-view-${selectedMobileQuote.id}`}>
+              <button
+                type="button"
+                onClick={() => {
+                  setExpandedQuote(null);
+                  setExpandedChat(null);
+                }}
+                className="mb-5 inline-flex min-h-10 items-center gap-2 text-[10px] font-bold uppercase tracking-[0.16em] text-primary hover:underline"
+                data-testid="button-mobile-quotes-back"
+              >
+                <ArrowLeft className="h-4 w-4" /> Volver a cotizaciones
+              </button>
+              <div className="flex items-start justify-between gap-3 border-b border-border pb-4">
+                <div className="min-w-0">
+                  <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-primary">{selectedMobileQuote.projectType}</p>
+                  <h2 className="mt-1 break-words text-2xl font-display font-bold leading-tight">{selectedMobileQuote.customerName}</h2>
+                  <p className="mt-2 break-words text-sm text-muted-foreground">{selectedMobileQuote.style} · {selectedMobileQuote.material}</p>
+                  <p className="mt-1 text-[10px] uppercase tracking-wider text-muted-foreground/70">
+                    Recibida {new Date(selectedMobileQuote.createdAt).toLocaleDateString("es-US", { day: "numeric", month: "short", year: "numeric" })}
+                  </p>
+                </div>
+                <span className={`shrink-0 px-2 py-1 text-[9px] font-bold uppercase tracking-[0.1em] ${statusColor(selectedMobileQuote.status)}`}>
+                  {statusLabels[selectedMobileQuote.status] ?? selectedMobileQuote.status}
+                </span>
+              </div>
+
+              <label className="mt-4 block text-[9px] font-bold uppercase tracking-[0.16em] text-muted-foreground">
+                Estado de la cotización
+                <select
+                  value={selectedMobileQuote.status}
+                  onChange={(event) => handleStatusChange(selectedMobileQuote.id, event.target.value)}
+                  className={`mt-2 h-11 w-full border border-border px-3 text-xs font-bold uppercase tracking-widest outline-none ${statusColor(selectedMobileQuote.status)}`}
+                  aria-label={`Estado de la cotización de ${selectedMobileQuote.customerName}`}
+                  data-testid={`select-mobile-quote-status-${selectedMobileQuote.id}`}
+                >
+                  {Object.entries(statusLabels).map(([value, label]) => (
+                    <option key={value} value={value}>{label}</option>
+                  ))}
+                </select>
+              </label>
+
+              <div className="mt-5 border border-border bg-primary/5 px-3 py-5" data-testid={`mobile-quote-details-${selectedMobileQuote.id}`}>
+                <QuoteDetails quote={selectedMobileQuote} />
+              </div>
+
+              {selectedMobileHistory.length > 0 && (
+                <div className="mt-4">
+                  <button
+                    type="button"
+                    onClick={() => setExpandedChat(expandedChat === selectedMobileQuote.id ? null : selectedMobileQuote.id)}
+                    className="flex min-h-11 w-full items-center justify-between border border-border px-3 text-left text-[10px] font-bold uppercase tracking-[0.16em] text-blue-400 transition-colors hover:bg-secondary"
+                    data-testid={`button-mobile-quote-chat-${selectedMobileQuote.id}`}
+                  >
+                    <span>{expandedChat === selectedMobileQuote.id ? "Ocultar chat" : `Ver chat · ${selectedMobileHistory.length} mensajes`}</span>
+                    {expandedChat === selectedMobileQuote.id ? <ChevronUp className="h-4 w-4" /> : <MessageSquare className="h-4 w-4" />}
+                  </button>
+                  {expandedChat === selectedMobileQuote.id && (
+                    <div className="mt-3 max-h-72 overflow-y-auto border border-border bg-blue-500/5 px-3 py-5" data-testid={`mobile-quote-chat-${selectedMobileQuote.id}`}>
+                      <QuoteChatHistory quote={selectedMobileQuote} history={selectedMobileHistory} />
+                    </div>
+                  )}
+                </div>
+              )}
+            </section>
+          ) : (
+          <div className="divide-y divide-border" data-testid="mobile-quotes-list">
           {isLoading ? (
             <div className="px-4 py-10 text-center text-sm text-muted-foreground" data-testid="state-mobile-quotes-loading">
               Cargando cotizaciones…
@@ -311,14 +376,6 @@ export default function AdminQuotes() {
             </div>
           ) : (
             sorted.map((quote) => {
-              const history = quote.chatHistory ?? [];
-              const isExpanded = expandedChat === quote.id;
-              const isDetailsExpanded = expandedQuote === quote.id;
-              const location = [quote.city, quote.zipCode].filter(Boolean).join(", ");
-              const dimensions = quote.width != null && quote.height != null
-                ? `${quote.width}' × ${quote.height}'${quote.sections ? ` · ${quote.sections} secciones` : ""}`
-                : "Dimensiones no indicadas";
-
               return (
                 <article key={quote.id} className="p-4" data-testid={`mobile-quote-card-${quote.id}`}>
                   <div className="flex items-start justify-between gap-3">
@@ -332,100 +389,27 @@ export default function AdminQuotes() {
                     </span>
                   </div>
 
-                  <div className="mt-4 grid gap-2">
-                    <div className="border border-border bg-background/50 p-3">
-                      <p className="text-[9px] font-bold uppercase tracking-[0.16em] text-muted-foreground">Información del proyecto</p>
-                      <p className="mt-2 text-sm font-semibold">{quote.style} · {quote.material}</p>
-                      <p className="mt-1 text-xs text-muted-foreground">{dimensions}</p>
-                      {quote.notes && <p className="mt-2 line-clamp-3 text-xs leading-5 text-muted-foreground">{quote.notes}</p>}
-                    </div>
-                    <div className="border border-border bg-background/50 p-3">
-                      <p className="text-[9px] font-bold uppercase tracking-[0.16em] text-muted-foreground">Contacto</p>
-                      <p className="mt-2 break-words text-sm font-semibold">{quote.customerEmail}</p>
-                      {quote.customerPhone && <p className="mt-1 text-xs text-muted-foreground">{quote.customerPhone}</p>}
-                      {location ? (
-                        <a
-                          href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(location)}`}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="mt-1 block break-words text-xs text-primary/80 underline-offset-2 hover:underline"
-                          title="Abrir la ubicación del cliente en Google Maps"
-                        >
-                          {location}
-                        </a>
-                      ) : (
-                        <p className="mt-1 text-xs text-muted-foreground">Ubicación no indicada</p>
-                      )}
-                    </div>
-                  </div>
-
-                  {!!quote.imageUrls?.length && (
-                    <div className="mt-3 flex items-center gap-2 overflow-x-auto pb-1">
-                      {quote.imageUrls.map((url, index) => (
-                        <a key={`${url}-${index}`} href={url} target="_blank" rel="noopener noreferrer" title={`Abrir foto ${index + 1}`} className="shrink-0">
-                          <img src={url} alt={`Foto de cotización ${index + 1}`} className="h-14 w-14 border border-border object-cover hover:border-primary" />
-                        </a>
-                      ))}
-                      <span className="text-[10px] uppercase tracking-wider text-muted-foreground">
-                        {quote.imageUrls.length} foto{quote.imageUrls.length === 1 ? "" : "s"}
-                      </span>
-                    </div>
-                  )}
-
-                  <div className="mt-4 grid gap-2">
-                    <label className="text-[9px] font-bold uppercase tracking-[0.16em] text-muted-foreground">
-                      Estado de la cotización
-                      <select
-                        value={quote.status}
-                        onChange={(event) => handleStatusChange(quote.id, event.target.value)}
-                        className={`mt-2 h-11 w-full border border-border px-3 text-xs font-bold uppercase tracking-widest outline-none ${statusColor(quote.status)}`}
-                        aria-label={`Estado de la cotización de ${quote.customerName}`}
-                        data-testid={`select-mobile-quote-status-${quote.id}`}
-                      >
-                        {Object.entries(statusLabels).map(([value, label]) => (
-                          <option key={value} value={value}>{label}</option>
-                        ))}
-                      </select>
-                    </label>
+                  <div className="mt-3 grid gap-2">
                     <button
                       type="button"
-                      onClick={() => setExpandedQuote(isDetailsExpanded ? null : quote.id)}
+                      onClick={() => setExpandedQuote(quote.id)}
                       className="flex min-h-11 w-full items-center justify-between border border-primary/40 px-3 text-left text-[10px] font-bold uppercase tracking-[0.16em] text-primary transition-colors hover:bg-primary/[0.08]"
                       data-testid={`button-mobile-quote-details-${quote.id}`}
                     >
-                      <span>{isDetailsExpanded ? "Ocultar ficha completa" : "Abrir ficha completa"}</span>
-                      {isDetailsExpanded ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
+                      <span>Abrir datos de la cotización</span>
+                      <ChevronDown className="h-4 w-4" />
                     </button>
-                    {history.length > 0 && (
-                      <button
-                        type="button"
-                        onClick={() => setExpandedChat(isExpanded ? null : quote.id)}
-                        className="flex min-h-11 w-full items-center justify-between border border-border px-3 text-left text-[10px] font-bold uppercase tracking-[0.16em] text-blue-400 transition-colors hover:bg-secondary"
-                        data-testid={`button-mobile-quote-chat-${quote.id}`}
-                      >
-                        <span>{isExpanded ? "Ocultar chat" : `Ver chat · ${history.length} mensajes`}</span>
-                        {isExpanded ? <ChevronUp className="h-4 w-4" /> : <MessageSquare className="h-4 w-4" />}
-                      </button>
-                    )}
                   </div>
 
                   <div className="mt-3 text-[10px] uppercase tracking-wider text-muted-foreground/70">
                     Recibida {new Date(quote.createdAt).toLocaleDateString("es-US", { day: "numeric", month: "short", year: "numeric" })}
                   </div>
 
-                  {isDetailsExpanded && (
-                    <div className="mt-4 border-t border-border bg-primary/5 px-1 py-5" data-testid={`mobile-quote-details-${quote.id}`}>
-                      <QuoteDetails quote={quote} />
-                    </div>
-                  )}
-                  {isExpanded && history.length > 0 && (
-                    <div className="mt-4 max-h-72 overflow-y-auto border-t border-border bg-blue-500/5 px-1 py-5" data-testid={`mobile-quote-chat-${quote.id}`}>
-                      <QuoteChatHistory quote={quote} history={history} />
-                    </div>
-                  )}
                 </article>
               );
             })
+          )}
+          </div>
           )}
         </div>
       </div>

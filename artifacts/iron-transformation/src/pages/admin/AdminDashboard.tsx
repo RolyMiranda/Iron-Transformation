@@ -5,7 +5,6 @@ import {
   BarChart3,
   CheckCircle2,
   ClipboardList,
-  DollarSign,
   FileText,
   Hammer,
   ImageIcon,
@@ -25,12 +24,6 @@ import {
   useListPortfolio,
   useListProducts,
 } from "@workspace/api-client-react";
-
-const currency = new Intl.NumberFormat("es-US", {
-  style: "currency",
-  currency: "USD",
-  maximumFractionDigits: 0,
-});
 
 const pipelineLabels: Record<string, string> = {
   inquiry: "Consulta",
@@ -103,9 +96,10 @@ export default function AdminDashboard() {
   }, [stats?.activeProjects, stats?.pendingQuotes]);
 
   const statCards = [
-    { label: "Ingresos totales", value: statsLoading ? null : currency.format(stats?.totalRevenue ?? 0), icon: DollarSign, href: "/admin/analytics", accent: "text-primary" },
     { label: "Cotizaciones pendientes", value: statsLoading ? null : String(stats?.pendingQuotes ?? 0), icon: FileText, href: "/admin/quotes", accent: "text-amber-700" },
+    { label: "Leads de Laura", value: statsLoading ? null : String(stats?.chatLeads ?? 0), icon: ClipboardList, href: "/admin/laura", accent: "text-blue-700" },
     { label: "Proyectos activos", value: statsLoading ? null : String(stats?.activeProjects ?? 0), icon: Hammer, href: "/admin/orders", accent: "text-sky-700" },
+    { label: "Instalaciones completadas", value: statsLoading ? null : String(stats?.completedProjects ?? 0), icon: CheckCircle2, href: "/admin/completed-projects", accent: "text-violet-700" },
     { label: "Clientes totales", value: statsLoading ? null : String(stats?.totalCustomers ?? 0), icon: Users, href: "/admin/customers", accent: "text-emerald-700" },
   ];
 
@@ -176,7 +170,7 @@ export default function AdminDashboard() {
 
       <section>
         <SectionHeading eyebrow="Salud del negocio" title="Lo esencial, de un vistazo" />
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-5 lg:gap-4">
           {statsError ? (
             <div className="col-span-full border border-destructive/30 bg-destructive/5 p-5 text-sm text-destructive" data-testid="state-dashboard-stats-error">No se pudo cargar el resumen del negocio. Actualiza la página para reintentar.</div>
           ) : statCards.map((stat) => {
@@ -217,7 +211,7 @@ export default function AdminDashboard() {
           ) : (
             <div className="space-y-5">
               {pipeline.map((stage) => {
-                const Icon = stage.status.includes("quoted") ? FileText : stage.status.includes("deposit") ? DollarSign : stage.status.includes("fabrication") ? Hammer : stage.status.includes("installed") ? CheckCircle2 : ClipboardList;
+                const Icon = stage.status.includes("quoted") ? FileText : stage.status.includes("fabrication") ? Hammer : stage.status.includes("installed") ? CheckCircle2 : ClipboardList;
                 const percentage = Math.min(100, Math.max(8, (stage.count / Math.max(...pipeline.map((item) => item.count), 1)) * 100));
                 return (
                   <div key={stage.status} className="grid grid-cols-[auto_1fr_auto] items-center gap-3 md:gap-5" data-testid={`row-pipeline-${stage.status}`}>
@@ -229,7 +223,6 @@ export default function AdminDashboard() {
                       </div>
                       <div className="h-1.5 w-full bg-secondary"><div className="h-full bg-primary transition-[width] duration-500" style={{ width: `${percentage}%` }} /></div>
                     </div>
-                    <div className="hidden text-right sm:block"><span className="block font-display text-lg font-bold">{currency.format(stage.totalValue ?? 0)}</span><span className="text-[9px] font-bold uppercase tracking-widest text-muted-foreground">Valor</span></div>
                   </div>
                 );
               })}

@@ -1379,10 +1379,11 @@ export const GetAnalyticsSummaryResponse = zod.record(zod.string(), zod.unknown(
  * @summary Get admin dashboard stats
  */
 export const GetAdminStatsResponse = zod.object({
-  "totalRevenue": zod.number(),
   "pendingQuotes": zod.number(),
   "activeProjects": zod.number(),
-  "totalCustomers": zod.number()
+  "totalCustomers": zod.number(),
+  "chatLeads": zod.number(),
+  "completedProjects": zod.number()
 })
 
 
@@ -1391,8 +1392,7 @@ export const GetAdminStatsResponse = zod.object({
  */
 export const GetProjectPipelineResponseItem = zod.object({
   "status": zod.string(),
-  "count": zod.number(),
-  "totalValue": zod.number()
+  "count": zod.number()
 })
 export const GetProjectPipelineResponse = zod.array(GetProjectPipelineResponseItem)
 

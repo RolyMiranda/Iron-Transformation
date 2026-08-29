@@ -782,16 +782,16 @@ export interface AnalyticsEventInput {
 }
 
 export interface AdminStats {
-  totalRevenue: number;
   pendingQuotes: number;
   activeProjects: number;
   totalCustomers: number;
+  chatLeads: number;
+  completedProjects: number;
 }
 
 export interface PipelineStage {
   status: string;
   count: number;
-  totalValue: number;
 }
 
 export interface SeoPage {

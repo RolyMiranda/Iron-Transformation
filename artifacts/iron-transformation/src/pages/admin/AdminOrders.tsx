@@ -114,16 +114,15 @@ export default function AdminOrders() {
             <thead className="text-xs uppercase tracking-widest text-muted-foreground border-b border-border bg-background/50">
               <tr>
                 <th className="px-6 py-4 font-bold">Orden / Cliente</th>
-                <th className="px-6 py-4 font-bold">Valor / saldo</th>
                 <th className="px-6 py-4 font-bold">Flujo de estado</th>
                 <th className="px-6 py-4 font-bold text-right">Acciones</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
               {isLoading ? (
-                <tr><td colSpan={4} className="px-6 py-8 text-center text-muted-foreground">Cargando órdenes...</td></tr>
+                <tr><td colSpan={3} className="px-6 py-8 text-center text-muted-foreground">Cargando órdenes...</td></tr>
               ) : orders?.length === 0 ? (
-                <tr><td colSpan={4} className="px-6 py-8 text-center text-muted-foreground">No se encontraron órdenes.</td></tr>
+                <tr><td colSpan={3} className="px-6 py-8 text-center text-muted-foreground">No se encontraron órdenes.</td></tr>
               ) : (
                 orders?.map((order) => (
                   <>
@@ -135,10 +134,6 @@ export default function AdminOrders() {
                         {order.orderType === "shop" && (
                           <div className="text-[10px] uppercase tracking-widest text-blue-400 font-bold mt-2">Pedido de tienda</div>
                         )}
-                      </td>
-                      <td className="px-6 py-4">
-                        <div className="font-bold">${order.total?.toLocaleString() || 0}</div>
-                        <div className="text-xs text-muted-foreground mt-1">Pendiente: ${order.balanceDue?.toLocaleString() || 0}</div>
                       </td>
                       <td className="px-6 py-4">
                         {order.orderType === "shop" ? (
@@ -174,7 +169,7 @@ export default function AdminOrders() {
                     </tr>
                     {shippingOrderId === order.id && order.orderType === "shop" && (
                       <tr key={`${order.id}-shipping`} className="bg-background/70">
-                        <td colSpan={4} className="px-6 py-6">
+                        <td colSpan={3} className="px-6 py-6">
                           <div className="border border-primary/30 bg-primary/5 p-5 space-y-5">
                             <div className="flex items-center gap-3">
                               <PackageCheck className="w-5 h-5 text-primary" />
