@@ -56,3 +56,9 @@ window.addEventListener("it-favicon-updated", (event) => {
 });
 
 createRoot(document.getElementById('root')!).render(<App />);
+
+// Keep the first-paint cover in place until React has had a frame to mount
+// its branded loader. This prevents stale HTML or a slow bundle from exposing
+// an intermediate page during startup.
+const initialLoadCover = document.getElementById("initial-load-cover");
+requestAnimationFrame(() => initialLoadCover?.remove());

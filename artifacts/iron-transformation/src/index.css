@@ -205,6 +205,37 @@
   --radius: 0;
 }
 
+/* ── Admin workspace contrast ────────────────────────────────────────────────
+   Same warm iron palette, with stronger surface separation so operational
+   controls remain legible on long sessions and small screens. */
+.admin-shell {
+  --background: 38 24% 89%;
+  --foreground: 40 6% 14%;
+  --border: 36 25% 70%;
+  --card: 39 44% 96%;
+  --card-foreground: 40 6% 14%;
+  --card-border: 36 25% 70%;
+  --popover: 39 44% 96%;
+  --popover-foreground: 40 6% 14%;
+  --popover-border: 36 25% 70%;
+  --primary: 38 57% 50%;
+  --primary-foreground: 40 6% 10%;
+  --secondary: 37 34% 82%;
+  --secondary-foreground: 40 6% 14%;
+  --muted: 37 28% 84%;
+  --muted-foreground: 32 13% 32%;
+  --accent: 38 60% 72%;
+  --accent-foreground: 40 6% 14%;
+  --input: 36 25% 70%;
+  --ring: 38 57% 50%;
+}
+
+.admin-shell input,
+.admin-shell textarea,
+.admin-shell select {
+  color-scheme: light;
+}
+
 /* ── Dark variant (admin sidebar & any dark sections) ──────────────────────── */
 .dark, [data-theme="dark"] {
   --button-outline: rgba(255, 255, 255, 0.1);

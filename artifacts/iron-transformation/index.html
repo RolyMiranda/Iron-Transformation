@@ -59,8 +59,80 @@
       gtag('js', new Date());
       gtag('config', 'AW-649651735');
     </script>
+
+    <style>
+      #initial-load-cover {
+        position: fixed;
+        inset: 0;
+        z-index: 2147483647;
+        display: grid;
+        place-items: center;
+        overflow: hidden;
+        background: #faf7f2;
+        color: #2b2a28;
+      }
+      #initial-load-cover::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        opacity: .32;
+        background-image:
+          linear-gradient(rgba(198,166,100,.12) 1px, transparent 1px),
+          linear-gradient(90deg, rgba(198,166,100,.12) 1px, transparent 1px);
+        background-size: 32px 32px;
+        mask-image: linear-gradient(to bottom, transparent, black 28%, black 72%, transparent);
+      }
+      #initial-load-cover__content {
+        position: relative;
+        width: min(82vw, 360px);
+        text-align: center;
+      }
+      #initial-load-cover__content::before,
+      #initial-load-cover__content::after {
+        content: "";
+        position: absolute;
+        pointer-events: none;
+        border: 1px solid rgba(198,166,100,.38);
+      }
+      #initial-load-cover__content::before { inset: -20px; }
+      #initial-load-cover__content::after { inset: -8px; border-color: rgba(198,166,100,.58); }
+      #initial-load-cover img {
+        position: relative;
+        height: 80px;
+        width: auto;
+        object-fit: contain;
+      }
+      #initial-load-cover__bar {
+        position: relative;
+        height: 4px;
+        margin-top: 34px;
+        overflow: hidden;
+        background: #ded5c5;
+      }
+      #initial-load-cover__bar::after {
+        content: "";
+        display: block;
+        height: 100%;
+        width: 42%;
+        background: #c6a664;
+        animation: initial-load-progress 1.1s ease-in-out infinite alternate;
+      }
+      @keyframes initial-load-progress {
+        from { transform: translateX(-100%); }
+        to { transform: translateX(240%); }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #initial-load-cover__bar::after { animation: none; width: 100%; }
+      }
+    </style>
   </head>
   <body>
+    <div id="initial-load-cover" aria-label="Loading Iron Transformation">
+      <div id="initial-load-cover__content">
+        <img src="/logo.png" alt="Iron Transformation" />
+        <div id="initial-load-cover__bar" aria-hidden="true"></div>
+      </div>
+    </div>
     <div id="root"><!-- SEO_SHELL --></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

@@ -158,7 +158,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
 
   if (authState === "loading") {
     return (
-      <div className="min-h-screen bg-background flex items-center justify-center">
+      <div className="admin-shell min-h-screen bg-background flex items-center justify-center">
         <div className="flex flex-col items-center gap-4 text-muted-foreground">
           <Lock className="w-8 h-8 animate-pulse" />
           <p className="text-sm uppercase tracking-widest">Verificando acceso…</p>
@@ -172,7 +172,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
   }
 
   return (
-    <div className="min-h-dvh bg-background text-foreground">
+    <div className="admin-shell min-h-dvh bg-background text-foreground">
       {/* ── Top Navbar ─────────────────────────────────────────────── */}
       <header className="fixed inset-x-0 top-0 z-50 h-[calc(3.5rem+env(safe-area-inset-top))] border-b border-border bg-card/95 pt-[env(safe-area-inset-top)] backdrop-blur-sm">
         <div className="mx-auto flex h-14 max-w-screen-2xl items-center justify-between gap-3 px-4 sm:gap-4 sm:px-6">
