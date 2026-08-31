@@ -3,6 +3,7 @@ import { Phone, X } from "lucide-react";
 import { useLocation } from "wouter";
 import { useTranslation } from "react-i18next";
 import { trackEvent } from "@/lib/analytics";
+import { formatPhoneForDisplay } from "@/lib/formatPhone";
 
 const BASE = import.meta.env.BASE_URL?.replace(/\/$/, "") || "";
 const FALLBACK_PHONE = "+1 813 797 2316";
@@ -15,6 +16,7 @@ export default function CallIntentModal() {
   const [location] = useLocation();
   const [isOpen, setIsOpen] = useState(false);
   const [businessPhone, setBusinessPhone] = useState(FALLBACK_PHONE);
+  const displayPhone = formatPhoneForDisplay(businessPhone);
 
   useEffect(() => {
     if (location !== "/") return;
@@ -119,7 +121,10 @@ export default function CallIntentModal() {
         >
           <Phone className="h-5 w-5" />
           <span>
-            {t("home.call_intent.call")} <span className="ml-1 block font-display text-xl tracking-tight sm:inline sm:text-lg">{businessPhone}</span>
+            {t("home.call_intent.call")}{" "}
+            <span className="ml-1 block whitespace-nowrap font-sans text-[0.95em] font-semibold tabular-nums tracking-[0.02em] sm:inline">
+              {displayPhone}
+            </span>
           </span>
         </a>
 

@@ -21,6 +21,7 @@ import {
 import type { LucideIcon } from "lucide-react";
 import { useSEO } from "@/hooks/useSEO";
 import { trackEvent } from "@/lib/analytics";
+import { formatPhoneForDisplay } from "@/lib/formatPhone";
 import { LocalCaptcha } from "@/components/LocalCaptcha";
 
 export interface ServiceFeature {
@@ -326,6 +327,7 @@ export default function ServiceLandingPage({
 
   const areas = config.serviceAreas?.length ? config.serviceAreas : FALLBACK_AREAS;
   const phoneHref = `tel:${businessProfile.businessPhone.replace(/[^\d+]/g, "")}`;
+  const displayPhone = formatPhoneForDisplay(businessProfile.businessPhone);
   const pageCanonical = `${businessProfile.siteUrl.replace(/\/$/, "")}/${sourceSlug.replace(/^\/+/, "")}`;
 
   useSEO({
@@ -1141,7 +1143,7 @@ export default function ServiceLandingPage({
                   style={{ color: "#68645d" }}
                   data-testid="link-service-territory-phone"
                 >
-                  {businessProfile.businessPhone}
+                  {displayPhone}
                 </a>
                 <a
                   href={`mailto:${businessProfile.email}`}
@@ -1472,7 +1474,7 @@ export default function ServiceLandingPage({
                 <Phone className="h-4 w-4" />
                 {labels.callEstimate}
               </span>
-              <span className="mt-2 block text-[10px] tracking-[0.14em] text-[#68645d]">{businessProfile.businessPhone}</span>
+               <span className="mt-2 block font-sans text-xs font-semibold tabular-nums tracking-[0.04em] text-[#68645d]">{displayPhone}</span>
             </a>
             <div className="h-1.5 w-1.5 rounded-full" style={{ background: "#d7d0c4" }} />
             <Link
