@@ -50,6 +50,22 @@ type RadarEvent = {
   error: string | null;
   createdAt: string;
 };
+type RadarBulkResultRow = {
+  contactId: number;
+  email?: string;
+  status: "updated" | "sent" | "blocked" | "failed";
+  subject?: string;
+  message?: string;
+};
+type RadarBulkResult = {
+  action: "status" | "send";
+  selectedCount: number;
+  updatedCount?: number;
+  sentCount?: number;
+  blockedCount: number;
+  failedCount: number;
+  results: RadarBulkResultRow[];
+};
 type LeadRadar = {
   queueDate: string;
   limit: number;
@@ -210,6 +226,9 @@ export default function AdminEmailMarketing() {
   const [radarSendContact, setRadarSendContact] = useState<RadarContact | null>(null);
   const [radarSending, setRadarSending] = useState(false);
   const [radarNote, setRadarNote] = useState("");
+  const [radarSelectedIds, setRadarSelectedIds] = useState<number[]>([]);
+  const [radarBulkBusy, setRadarBulkBusy] = useState(false);
+  const [radarBulkResult, setRadarBulkResult] = useState<RadarBulkResult | null>(null);
 
   const load = async () => {
     setLoading(true);
@@ -238,6 +257,7 @@ export default function AdminEmailMarketing() {
            counts: overview.leadRadar?.counts ?? {},
          },
        });
+       setRadarSelectedIds((current) => current.filter((id) => overview.leadRadar?.queue?.some((contact: RadarContact) => contact.id === id)));
        setAutomationForm({
          enabled: overview.automation.config.enabled,
          frequency: overview.automation.config.frequency,
@@ -314,6 +334,12 @@ export default function AdminEmailMarketing() {
       return matchesGroup && matchesStatus && matchesSearch;
     });
   }, [radarGroupFilter, radarQueueItems, radarSearch, radarStatusFilter]);
+  const radarSelectedSet = useMemo(() => new Set(radarSelectedIds), [radarSelectedIds]);
+  const allVisibleRadarSelected = radarQueue.length > 0 && radarQueue.every((contact) => radarSelectedSet.has(contact.id));
+  const selectedRadarItems = useMemo(
+    () => radarQueueItems.filter((contact) => radarSelectedSet.has(contact.id)),
+    [radarQueueItems, radarSelectedSet],
+  );
   const selectedRadarContact = useMemo(
     () => radarQueueItems.find((contact) => contact.id === radarSelectedId) ?? null,
     [radarQueueItems, radarSelectedId],
@@ -575,6 +601,77 @@ export default function AdminEmailMarketing() {
       toast({ title: "No se pudo actualizar la entregabilidad", description: error instanceof Error ? error.message : "Inténtalo de nuevo.", variant: "destructive" });
     } finally {
       setRadarBusy(null);
+    }
+  };
+
+  const toggleRadarSelection = (contactId: number) => {
+    setRadarSelectedIds((current) =>
+      current.includes(contactId) ? current.filter((id) => id !== contactId) : [...current, contactId],
+    );
+  };
+
+  const toggleAllVisibleRadarSelection = () => {
+    const visibleIds = radarQueue.map((contact) => contact.id);
+    setRadarSelectedIds((current) => {
+      if (visibleIds.every((id) => current.includes(id))) {
+        return current.filter((id) => !visibleIds.includes(id));
+      }
+      return [...new Set([...current, ...visibleIds])];
+    });
+  };
+
+  const applyBulkRadarStatus = async (status: "pending" | "approved" | "dismissed" | "do_not_contact") => {
+    if (!radarSelectedIds.length) return;
+    const label = RADAR_STATUS_LABELS[status].toLowerCase();
+    if (!confirm(`¿Marcar ${radarSelectedIds.length} prospecto(s) como ${label}? Cada cambio quedará registrado en su historial.`)) return;
+    setRadarBulkBusy(true);
+    try {
+      const result = await requestJSON("/api/email-marketing/radar/bulk", {
+        method: "PATCH",
+        body: JSON.stringify({ contactIds: radarSelectedIds, status }),
+      }) as RadarBulkResult;
+      setRadarBulkResult(result);
+      setRadarSelectedIds([]);
+      toast({
+        title: "Acción masiva procesada",
+        description: `${result.updatedCount ?? 0} actualizado(s), ${result.blockedCount} bloqueado(s) y ${result.failedCount} fallido(s).`,
+      });
+      await load();
+    } catch (error) {
+      toast({ title: "No se pudo aplicar la acción masiva", description: error instanceof Error ? error.message : "Inténtalo de nuevo.", variant: "destructive" });
+    } finally {
+      setRadarBulkBusy(false);
+    }
+  };
+
+  const sendRadarGroup = async () => {
+    if (!radarSelectedIds.length || !radarTemplateId) {
+      toast({ title: "Selecciona una plantilla", description: "Elige una plantilla antes de enviar el grupo.", variant: "destructive" });
+      return;
+    }
+    const approvedCount = selectedRadarItems.filter((contact) => contact.radarStatus === "approved").length;
+    if (!approvedCount) {
+      toast({ title: "No hay prospectos aprobados", description: "Solo los prospectos aprobados pueden recibir outreach.", variant: "destructive" });
+      return;
+    }
+    if (!confirm(`¿Enviar una copia individual a ${approvedCount} prospecto(s) aprobado(s)? Los demás seleccionados se volverán a validar y pueden quedar bloqueados.`)) return;
+    setRadarBulkBusy(true);
+    try {
+      const result = await requestJSON("/api/email-marketing/radar/bulk-send", {
+        method: "POST",
+        body: JSON.stringify({ contactIds: radarSelectedIds, templateId: radarTemplateId }),
+      }) as RadarBulkResult;
+      setRadarBulkResult(result);
+      setRadarSelectedIds([]);
+      toast({
+        title: "Envío de grupo procesado",
+        description: `${result.sentCount ?? 0} enviado(s), ${result.blockedCount} bloqueado(s) y ${result.failedCount} fallido(s).`,
+      });
+      await load();
+    } catch (error) {
+      toast({ title: "No se pudo enviar el grupo", description: error instanceof Error ? error.message : "Verifica la configuración del remitente.", variant: "destructive" });
+    } finally {
+      setRadarBulkBusy(false);
     }
   };
 
@@ -916,6 +1013,38 @@ export default function AdminEmailMarketing() {
           </label>
         </div>
 
+         {radarSelectedIds.length > 0 && <div className="border border-primary/40 bg-primary/5 p-4" data-testid="panel-radar-bulk-actions">
+           <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+             <div>
+               <p className="text-xs font-bold uppercase tracking-widest text-primary">{radarSelectedIds.length} prospecto(s) seleccionado(s)</p>
+               <p className="mt-1 text-xs leading-5 text-muted-foreground">Las acciones se vuelven a validar por contacto en el servidor. El envío siempre usa correos separados.</p>
+             </div>
+             <div className="flex flex-wrap gap-2">
+               <Button type="button" data-testid="button-radar-bulk-approve" disabled={radarBulkBusy} onClick={() => void applyBulkRadarStatus("approved")} className="h-9 rounded-none gap-2 text-[10px] font-bold uppercase tracking-widest"><Check className="h-3.5 w-3.5" /> Aprobar</Button>
+               <Button type="button" variant="outline" data-testid="button-radar-bulk-dismiss" disabled={radarBulkBusy} onClick={() => void applyBulkRadarStatus("dismissed")} className="h-9 rounded-none gap-2 text-[10px] font-bold uppercase tracking-widest"><UserX className="h-3.5 w-3.5" /> Descartar</Button>
+               <Button type="button" variant="outline" data-testid="button-radar-bulk-dnc" disabled={radarBulkBusy} onClick={() => void applyBulkRadarStatus("do_not_contact")} className="h-9 rounded-none gap-2 text-[10px] font-bold uppercase tracking-widest text-red-700 hover:text-red-800"><Ban className="h-3.5 w-3.5" /> No contactar</Button>
+               <Button type="button" data-testid="button-radar-bulk-send" disabled={radarBulkBusy || !radarTemplateId || !data.email.ready} onClick={() => void sendRadarGroup()} className="h-9 rounded-none gap-2 text-[10px] font-bold uppercase tracking-widest"><Send className="h-3.5 w-3.5" /> {radarBulkBusy ? "Procesando…" : "Enviar grupo"}</Button>
+               <Button type="button" variant="ghost" data-testid="button-radar-clear-selection" disabled={radarBulkBusy} onClick={() => setRadarSelectedIds([])} className="h-9 rounded-none text-[10px] font-bold uppercase tracking-widest">Limpiar</Button>
+             </div>
+           </div>
+           {!radarTemplateId && <p className="mt-3 text-[11px] text-amber-700">Selecciona una plantilla para habilitar el envío de grupo.</p>}
+           {!data.email.ready && <p className="mt-1 text-[11px] text-amber-700">El envío está bloqueado hasta completar la configuración del remitente.</p>}
+         </div>}
+
+         {radarBulkResult && <div className="border border-border bg-card p-4" data-testid="panel-radar-bulk-result">
+           <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+             <div>
+               <p className="text-xs font-bold uppercase tracking-widest">{radarBulkResult.action === "send" ? "Resultado del envío de grupo" : "Resultado de la acción masiva"}</p>
+               <p className="mt-1 text-xs text-muted-foreground">{radarBulkResult.action === "send" ? `${radarBulkResult.sentCount ?? 0} enviado(s)` : `${radarBulkResult.updatedCount ?? 0} actualizado(s)`} · {radarBulkResult.blockedCount} bloqueado(s) · {radarBulkResult.failedCount} fallido(s) de {radarBulkResult.selectedCount}</p>
+             </div>
+             <button type="button" onClick={() => setRadarBulkResult(null)} className="self-start p-1 text-muted-foreground hover:text-foreground" aria-label="Cerrar resultado masivo"><X className="h-4 w-4" /></button>
+           </div>
+           {radarBulkResult.results.some((result) => result.status === "blocked" || result.status === "failed") && <div className="mt-3 space-y-1 border-t border-border pt-3 text-xs">
+             {radarBulkResult.results.filter((result) => result.status === "blocked" || result.status === "failed").slice(0, 8).map((result) => <p key={`${result.contactId}-${result.status}`} className={result.status === "failed" ? "text-red-700" : "text-muted-foreground"}><span className="font-bold">{result.email || `Prospecto ${result.contactId}`}</span> · {result.message || (result.status === "failed" ? "Falló el procesamiento." : "Bloqueado por las reglas de seguridad.")}</p>)}
+             {radarBulkResult.results.filter((result) => result.status === "blocked" || result.status === "failed").length > 8 && <p className="text-muted-foreground">Se muestran los primeros 8 bloqueos o fallos.</p>}
+           </div>}
+         </div>}
+
         <div className="grid gap-5 xl:grid-cols-[minmax(0,1.35fr)_minmax(340px,.65fr)]">
           <div className="min-w-0 border border-border bg-card">
             <div className="flex items-center justify-between border-b border-border px-4 py-3">
@@ -923,7 +1052,13 @@ export default function AdminEmailMarketing() {
                 <p className="text-xs font-bold uppercase tracking-widest">Cola priorizada</p>
                 <p className="mt-1 text-xs text-muted-foreground">{radarQueue.length} de {radarQueueItems.length} prospecto(s) visibles · límite diario {leadRadar.limit || "sin límite"}</p>
               </div>
-              <span className="font-mono text-xs text-muted-foreground">{radarQueueItems.length ? `${Math.round((radarQueue.length / radarQueueItems.length) * 100)}%` : "0%"}</span>
+               <div className="flex items-center gap-3">
+                 <label className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
+                   <input type="checkbox" data-testid="checkbox-radar-select-all" checked={allVisibleRadarSelected} onChange={toggleAllVisibleRadarSelection} aria-label="Seleccionar todos los prospectos visibles" />
+                   Todos visibles
+                 </label>
+                 <span className="font-mono text-xs text-muted-foreground">{radarQueueItems.length ? `${Math.round((radarQueue.length / radarQueueItems.length) * 100)}%` : "0%"}</span>
+               </div>
             </div>
             {radarQueue.length === 0 ? (
               <div className="flex min-h-56 flex-col items-center justify-center px-6 py-10 text-center">
@@ -936,29 +1071,36 @@ export default function AdminEmailMarketing() {
               <div className="divide-y divide-border">
                 {radarQueue.map((contact) => {
                   const active = selectedRadarContact?.id === contact.id;
-                  return <button type="button" data-testid={`row-radar-contact-${contact.id}`} key={contact.id} onClick={() => selectRadarContact(contact)} className={`w-full p-4 text-left transition-colors hover:bg-primary/5 ${active ? "bg-primary/5 shadow-[inset_3px_0_0_hsl(var(--primary))]" : ""}`}>
-                    <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-                      <div className="flex min-w-0 gap-3">
-                        <div className="flex h-9 w-9 shrink-0 items-center justify-center border border-primary/30 bg-primary/10 text-xs font-bold text-primary">{(contact.name || contact.company || contact.email).slice(0, 2).toUpperCase()}</div>
-                        <div className="min-w-0">
-                          <p className="truncate font-bold">{contact.name || "Contacto sin nombre"}</p>
-                          <p className="truncate text-xs text-muted-foreground">{contact.company || "Empresa no registrada"} · {contact.email}</p>
-                          <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[10px] uppercase tracking-wider text-muted-foreground">
-                            <span>{CONTACT_GROUP_LABELS[contact.researchGroup ?? "other"]}</span>
-                            {contact.city && <span className="inline-flex items-center gap-1"><MapPin className="h-3 w-3" />{contact.city}, {contact.state}</span>}
+                   return <div data-testid={`row-radar-contact-${contact.id}`} key={contact.id} className={`w-full p-4 transition-colors hover:bg-primary/5 ${active ? "bg-primary/5 shadow-[inset_3px_0_0_hsl(var(--primary))]" : ""}`}>
+                     <div className="flex gap-3">
+                       <label className="flex shrink-0 items-start pt-1" onClick={(event) => event.stopPropagation()}>
+                         <input type="checkbox" data-testid={`checkbox-radar-contact-${contact.id}`} checked={radarSelectedSet.has(contact.id)} onChange={() => toggleRadarSelection(contact.id)} aria-label={`Seleccionar ${contact.email}`} />
+                       </label>
+                       <button type="button" onClick={() => selectRadarContact(contact)} className="min-w-0 flex-1 text-left">
+                         <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                           <div className="flex min-w-0 gap-3">
+                             <div className="flex h-9 w-9 shrink-0 items-center justify-center border border-primary/30 bg-primary/10 text-xs font-bold text-primary">{(contact.name || contact.company || contact.email).slice(0, 2).toUpperCase()}</div>
+                             <div className="min-w-0">
+                               <p className="truncate font-bold">{contact.name || "Contacto sin nombre"}</p>
+                               <p className="truncate text-xs text-muted-foreground">{contact.company || "Empresa no registrada"} · {contact.email}</p>
+                               <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[10px] uppercase tracking-wider text-muted-foreground">
+                                 <span>{CONTACT_GROUP_LABELS[contact.researchGroup ?? "other"]}</span>
+                                 {contact.city && <span className="inline-flex items-center gap-1"><MapPin className="h-3 w-3" />{contact.city}, {contact.state}</span>}
+                               </div>
                           </div>
                         </div>
+                           <div className="flex shrink-0 flex-col items-start gap-2 sm:items-end">
+                             <span className={`border px-2 py-1 text-[10px] font-bold uppercase tracking-widest ${RADAR_STATUS_STYLES[contact.radarStatus]}`}>{RADAR_STATUS_LABELS[contact.radarStatus]}</span>
+                             <span className={`text-[10px] font-bold uppercase tracking-widest ${contact.deliverabilityStatus === "bounced" ? "text-red-700" : contact.deliverabilityStatus === "deliverable" ? "text-green-700" : "text-muted-foreground"}`}>{contact.deliverabilityStatus === "deliverable" ? "Correo entregable" : contact.deliverabilityStatus === "bounced" ? "Correo rebotado" : "Entregabilidad sin verificar"}</span>
+                           </div>
                       </div>
-                      <div className="flex shrink-0 flex-col items-start gap-2 sm:items-end">
-                        <span className={`border px-2 py-1 text-[10px] font-bold uppercase tracking-widest ${RADAR_STATUS_STYLES[contact.radarStatus]}`}>{RADAR_STATUS_LABELS[contact.radarStatus]}</span>
-                        <span className={`text-[10px] font-bold uppercase tracking-widest ${contact.deliverabilityStatus === "bounced" ? "text-red-700" : contact.deliverabilityStatus === "deliverable" ? "text-green-700" : "text-muted-foreground"}`}>{contact.deliverabilityStatus === "deliverable" ? "Correo entregable" : contact.deliverabilityStatus === "bounced" ? "Correo rebotado" : "Entregabilidad sin verificar"}</span>
-                      </div>
-                    </div>
-                    <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-border/70 pt-3 text-[10px] text-muted-foreground">
-                      <span className="inline-flex items-center gap-1"><CalendarDays className="h-3 w-3" /> En cola {formatRadarDate(contact.queuedAt || contact.queueDate)}</span>
-                      <span>Origen: {contact.source || "No indicado"}</span>
-                    </div>
-                  </button>;
+                         <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-border/70 pt-3 text-[10px] text-muted-foreground">
+                           <span className="inline-flex items-center gap-1"><CalendarDays className="h-3 w-3" /> En cola {formatRadarDate(contact.queuedAt || contact.queueDate)}</span>
+                           <span>Origen: {contact.source || "No indicado"}</span>
+                         </div>
+                       </button>
+                     </div>
+                   </div>;
                 })}
               </div>
             )}
@@ -1029,7 +1171,7 @@ export default function AdminEmailMarketing() {
         </div>
 
         <div className="border border-border bg-card">
-          <div className="flex items-center gap-2 border-b border-border px-4 py-3"><Clock3 className="h-4 w-4 text-primary" /><div><p className="text-xs font-bold uppercase tracking-widest">Historial reciente del radar</p><p className="mt-1 text-xs text-muted-foreground">Cambios de estado y envíos individuales registrados por el servidor.</p></div></div>
+           <div className="flex items-center gap-2 border-b border-border px-4 py-3"><Clock3 className="h-4 w-4 text-primary" /><div><p className="text-xs font-bold uppercase tracking-widest">Historial reciente del radar</p><p className="mt-1 text-xs text-muted-foreground">Cambios de estado y envíos individuales o de grupo registrados por el servidor.</p></div></div>
           {leadRadar.events.length === 0 ? <p className="p-5 text-sm text-muted-foreground">Todavía no hay actividad registrada para esta cola.</p> : <div className="divide-y divide-border">{leadRadar.events.slice(0, 12).map((event, index) => {
             const eventContact = event.contact || event.contactSummary || radarQueueItems.find((contact) => contact.id === event.contactId);
             return <div key={event.id ?? `${event.createdAt}-${index}`} className="flex flex-col gap-2 p-4 text-sm md:flex-row md:items-start md:justify-between"><div className="flex gap-3"><div className="mt-0.5 h-2 w-2 shrink-0 rounded-full bg-primary" /><div><p className="font-bold">{eventContact?.name || eventContact?.email || "Prospecto"} <span className="ml-2 text-[10px] font-normal uppercase tracking-widest text-muted-foreground">{event.eventType}</span></p><p className="mt-1 text-xs text-muted-foreground">{event.fromStatus ? `${RADAR_STATUS_LABELS[event.fromStatus]} → ` : ""}{event.toStatus ? RADAR_STATUS_LABELS[event.toStatus] : event.subject || "Actividad registrada"}{event.note ? ` · ${event.note}` : ""}</p>{event.error && <p className="mt-1 text-xs text-red-700">{event.error}</p>}</div></div><time className="shrink-0 text-[10px] uppercase tracking-widest text-muted-foreground">{formatRadarDateTime(event.createdAt)}</time></div>;

@@ -88,6 +88,7 @@ export function getLeadRadarSendBlockReason(
   now = new Date(),
 ): string | null {
   if (!contact.isActive) return "El contacto está inactivo.";
+  if (contact.source !== "public-b2b-prospect") return "El contacto no pertenece a la cola de Lead Radar.";
   if (contact.consentStatus === "unsubscribed") return "El contacto se dio de baja.";
   if (contact.deliverabilityStatus === "bounced") return "El proveedor marcó este correo como rebotado.";
   if (contact.radarStatus === "do_not_contact") return "El contacto está marcado como no contactar.";

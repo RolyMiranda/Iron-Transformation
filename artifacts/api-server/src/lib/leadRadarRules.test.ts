@@ -81,4 +81,8 @@ test("Lead Radar outreach requires approval and blocks unsafe states", () => {
     getLeadRadarSendBlockReason({ ...eligibleContact, radarStatus: "do_not_contact" }, now),
     "El contacto está marcado como no contactar.",
   );
+  assert.equal(
+    getLeadRadarSendBlockReason({ ...eligibleContact, source: "website-form", radarStatus: "approved" }, now),
+    "El contacto no pertenece a la cola de Lead Radar.",
+  );
 });

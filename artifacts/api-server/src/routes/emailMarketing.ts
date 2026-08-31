@@ -20,6 +20,7 @@ import {
   getEmailReadiness,
   getLeadRadarMessagePreview,
   sendLeadRadarOutreach,
+  sendLeadRadarOutreachBatch,
   sendMarketingCampaign,
 } from "../lib/marketingCampaignSender";
 import { getMarketingAutomationOverview, saveMarketingAutomationConfig } from "../lib/marketingAutomation";
@@ -84,6 +85,18 @@ const leadRadarStatusSchema = z.object({
 });
 
 const leadRadarTemplateSchema = z.object({
+  templateId: z.number().int().positive(),
+});
+
+const leadRadarBulkStatusSchema = z.object({
+  contactIds: z.array(z.number().int().positive()).min(1).max(LEAD_RADAR_DAILY_LIMIT),
+  status: z.enum(["pending", "approved", "dismissed", "do_not_contact"]),
+  note: z.string().max(2000).optional().nullable(),
+  deliverabilityStatus: z.enum(["unknown", "deliverable", "bounced"]).optional(),
+});
+
+const leadRadarBulkSendSchema = z.object({
+  contactIds: z.array(z.number().int().positive()).min(1).max(LEAD_RADAR_DAILY_LIMIT),
   templateId: z.number().int().positive(),
 });
 
@@ -260,6 +273,49 @@ async function getLeadRadarOverview(now = new Date()) {
       .map((status) => [status, queue.filter((contact) => contact.radarStatus === status).length]),
   );
   return { queueDate, limit: LEAD_RADAR_DAILY_LIMIT, queue, events, counts };
+}
+
+type LeadRadarContactRow = typeof marketingContactsTable.$inferSelect;
+
+function isLeadRadarStatusBlockMessage(message: string) {
+  return message.startsWith("A unsubscribed or bounced")
+    || message.startsWith("A bounced contact must");
+}
+
+async function updateLeadRadarContact(
+  contact: LeadRadarContactRow,
+  status: string,
+  note?: string | null,
+  deliverabilityStatus?: string,
+) {
+  if (status === "approved" && (contact.consentStatus === "unsubscribed" || contact.deliverabilityStatus === "bounced")) {
+    throw new Error("A unsubscribed or bounced contact cannot be approved for outreach.");
+  }
+  if (deliverabilityStatus === "bounced" && status !== "do_not_contact") {
+    throw new Error("A bounced contact must be marked as do not contact.");
+  }
+
+  const now = new Date();
+  const nextStatus = deliverabilityStatus === "bounced" ? "do_not_contact" : status;
+  const [updated] = await db.update(marketingContactsTable).set({
+    radarStatus: nextStatus,
+    ...(nextStatus === "approved" && !contact.approvedAt ? { approvedAt: now } : {}),
+    ...(deliverabilityStatus ? {
+      deliverabilityStatus,
+      lastVerifiedAt: now,
+      bouncedAt: deliverabilityStatus === "bounced" ? now : null,
+    } : {}),
+    updatedAt: now,
+  }).where(eq(marketingContactsTable.id, contact.id)).returning();
+  await db.insert(marketingLeadRadarEventsTable).values({
+    contactId: contact.id,
+    eventType: "status_change",
+    fromStatus: contact.radarStatus,
+    toStatus: nextStatus,
+    note: note || null,
+    createdAt: now,
+  });
+  return updated;
 }
 
 router.get("/email-marketing/overview", adminAuth, async (_req, res): Promise<void> => {
@@ -444,6 +500,60 @@ router.patch("/email-marketing/contacts/:id", adminAuth, async (req, res): Promi
   res.json(serializeDates(contact));
 });
 
+router.patch("/email-marketing/radar/bulk", adminAuth, async (req, res): Promise<void> => {
+  const parsed = leadRadarBulkStatusSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.message });
+    return;
+  }
+
+  const contactIds = [...new Set(parsed.data.contactIds)];
+  if (contactIds.length > LEAD_RADAR_DAILY_LIMIT) {
+    res.status(400).json({ error: `Lead Radar bulk actions are limited to ${LEAD_RADAR_DAILY_LIMIT} contacts.` });
+    return;
+  }
+  const contacts = await db.select().from(marketingContactsTable).where(inArray(marketingContactsTable.id, contactIds));
+  const contactsById = new Map(contacts.map((contact) => [contact.id, contact]));
+  const results: Array<{ contactId: number; email?: string; status: "updated" | "blocked" | "failed"; message?: string }> = [];
+
+  for (const contactId of contactIds) {
+    const contact = contactsById.get(contactId);
+    if (!contact || contact.source !== "public-b2b-prospect") {
+      results.push({ contactId, status: "blocked", message: "El contacto no pertenece a la cola de Lead Radar." });
+      continue;
+    }
+    try {
+      await updateLeadRadarContact(
+        contact,
+        parsed.data.status,
+        parsed.data.note || "Cambio masivo desde Lead Radar.",
+        parsed.data.deliverabilityStatus,
+      );
+      results.push({ contactId, email: contact.email, status: "updated" });
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "No se pudo actualizar el prospecto.";
+      results.push({
+        contactId,
+        email: contact.email,
+        status: isLeadRadarStatusBlockMessage(message) ? "blocked" : "failed",
+        message,
+      });
+    }
+  }
+
+  const updatedCount = results.filter((result) => result.status === "updated").length;
+  const blockedCount = results.filter((result) => result.status === "blocked").length;
+  const failedCount = results.filter((result) => result.status === "failed").length;
+  res.json({
+    action: "status",
+    selectedCount: contactIds.length,
+    updatedCount,
+    blockedCount,
+    failedCount,
+    results,
+  });
+});
+
 router.patch("/email-marketing/radar/:id", adminAuth, async (req, res): Promise<void> => {
   const id = Number(req.params.id);
   const parsed = leadRadarStatusSchema.safeParse(req.body);
@@ -470,26 +580,7 @@ router.patch("/email-marketing/radar/:id", adminAuth, async (req, res): Promise<
     return;
   }
 
-  const now = new Date();
-  const nextStatus = deliverabilityStatus === "bounced" ? "do_not_contact" : status;
-  const [updated] = await db.update(marketingContactsTable).set({
-    radarStatus: nextStatus,
-    ...(nextStatus === "approved" && !contact.approvedAt ? { approvedAt: now } : {}),
-    ...(deliverabilityStatus ? {
-      deliverabilityStatus,
-      lastVerifiedAt: now,
-      bouncedAt: deliverabilityStatus === "bounced" ? now : null,
-    } : {}),
-    updatedAt: now,
-  }).where(eq(marketingContactsTable.id, id)).returning();
-  await db.insert(marketingLeadRadarEventsTable).values({
-    contactId: id,
-    eventType: "status_change",
-    fromStatus: contact.radarStatus,
-    toStatus: nextStatus,
-    note: note || null,
-    createdAt: now,
-  });
+  const updated = await updateLeadRadarContact(contact, status, note, deliverabilityStatus);
   res.json(serializeDates(updated));
 });
 
@@ -505,6 +596,25 @@ router.post("/email-marketing/radar/:id/preview", adminAuth, async (req, res): P
   } catch (error) {
     const message = error instanceof Error ? error.message : "Could not preview outreach.";
     res.status(message === "Prospect not found." || message === "Template not found." ? 404 : 400).json({ error: message });
+  }
+});
+
+router.post("/email-marketing/radar/bulk-send", adminAuth, async (req, res): Promise<void> => {
+  const parsed = leadRadarBulkSendSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.message });
+    return;
+  }
+  const contactIds = [...new Set(parsed.data.contactIds)];
+  if (contactIds.length > LEAD_RADAR_DAILY_LIMIT) {
+    res.status(400).json({ error: `Lead Radar bulk sends are limited to ${LEAD_RADAR_DAILY_LIMIT} contacts.` });
+    return;
+  }
+  try {
+    res.json(await sendLeadRadarOutreachBatch(contactIds, parsed.data.templateId));
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "Could not send Lead Radar group.";
+    res.status(message === "Template not found." ? 404 : 400).json({ error: message });
   }
 });
 

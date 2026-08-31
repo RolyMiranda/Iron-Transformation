@@ -20,6 +20,7 @@ import {
 import { notifyAdmin } from "./adminNotifications";
 import { getAutomationReadiness } from "./marketingAutomationRules";
 import {
+  LEAD_RADAR_DAILY_LIMIT,
   getLeadRadarQueueDate,
   getLeadRadarSendBlockReason,
   type DeliverabilityStatus,
@@ -364,5 +365,89 @@ export async function sendLeadRadarOutreach(contactId: number, templateId: numbe
     messageId: result.messageId,
     subject: message.subject,
     contactedAt,
+  };
+}
+
+function isLeadRadarBlockMessage(message: string) {
+  return message === "Prospect not found."
+    || message.startsWith("El contacto está")
+    || message.startsWith("El contacto se")
+    || message.startsWith("El proveedor marcó")
+    || message.startsWith("El prospecto debe")
+    || message.startsWith("Este contacto ya");
+}
+
+export async function sendLeadRadarOutreachBatch(contactIds: number[], templateId: number) {
+  const uniqueContactIds = [...new Set(contactIds)];
+  if (!uniqueContactIds.length) throw new Error("Select at least one Lead Radar prospect.");
+  if (uniqueContactIds.length > LEAD_RADAR_DAILY_LIMIT) {
+    throw new Error(`Lead Radar group sends are limited to ${LEAD_RADAR_DAILY_LIMIT} contacts.`);
+  }
+
+  const [template] = await db.select({ id: marketingTemplatesTable.id })
+    .from(marketingTemplatesTable)
+    .where(eq(marketingTemplatesTable.id, templateId));
+  if (!template) throw new Error("Template not found.");
+
+  const config = await getEmailConfig();
+  const domainStatus = config.provider === "resend" ? await getResendDomainStatus(config.domain) : undefined;
+  const readiness = getEmailReadiness(config, domainStatus);
+  if (!readiness.ready) throw new Error(readiness.missing.join(" "));
+
+  const contacts = await db.select({
+    id: marketingContactsTable.id,
+    email: marketingContactsTable.email,
+    name: marketingContactsTable.name,
+    source: marketingContactsTable.source,
+    isActive: marketingContactsTable.isActive,
+    consentStatus: marketingContactsTable.consentStatus,
+    radarStatus: marketingContactsTable.radarStatus,
+    deliverabilityStatus: marketingContactsTable.deliverabilityStatus,
+    lastContactedAt: marketingContactsTable.lastContactedAt,
+  }).from(marketingContactsTable).where(inArray(marketingContactsTable.id, uniqueContactIds));
+  const contactsById = new Map(contacts.map((contact) => [contact.id, contact]));
+  const results: Array<{
+    contactId: number;
+    email?: string;
+    status: "sent" | "blocked" | "failed";
+    subject?: string;
+    message?: string;
+  }> = [];
+
+  for (const contactId of uniqueContactIds) {
+    const contact = contactsById.get(contactId);
+    if (!contact || contact.source !== "public-b2b-prospect") {
+      results.push({ contactId, status: "blocked", message: "El contacto no pertenece a la cola de Lead Radar." });
+      continue;
+    }
+    const blockReason = getLeadRadarSendBlockReason(contact);
+    if (blockReason) {
+      results.push({ contactId, email: contact.email, status: "blocked", message: blockReason });
+      continue;
+    }
+    try {
+      const result = await sendLeadRadarOutreach(contactId, templateId);
+      results.push({ contactId, email: contact.email, status: "sent", subject: result.subject });
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "Outreach failed.";
+      results.push({
+        contactId,
+        email: contact.email,
+        status: isLeadRadarBlockMessage(message) ? "blocked" : "failed",
+        message,
+      });
+    }
+  }
+
+  const sentCount = results.filter((result) => result.status === "sent").length;
+  const blockedCount = results.filter((result) => result.status === "blocked").length;
+  const failedCount = results.filter((result) => result.status === "failed").length;
+  return {
+    action: "send",
+    selectedCount: uniqueContactIds.length,
+    sentCount,
+    blockedCount,
+    failedCount,
+    results,
   };
 }
