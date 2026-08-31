@@ -1,5 +1,6 @@
 import { Activity, MapPin, RefreshCw, Users, X } from "lucide-react";
 import { useEffect, useState } from "react";
+import { adminApiUrl } from "@/lib/admin-api";
 
 type LiveCount = {
   label: string;
@@ -13,7 +14,6 @@ type LiveSummary = {
   locations: LiveCount[];
 };
 
-const BASE = import.meta.env.BASE_URL?.replace(/\/$/, "") || "";
 const LOCATION_LABELS: Record<string, string> = {
   unknown: "Ubicación no disponible",
   outside_florida: "Fuera de Florida",
@@ -36,7 +36,11 @@ function displayTime(value?: string) {
   }).format(date);
 }
 
-export default function AdminLiveVisitorsWidget() {
+type AdminLiveVisitorsWidgetProps = {
+  onSessionExpired?: () => void;
+};
+
+export default function AdminLiveVisitorsWidget({ onSessionExpired }: AdminLiveVisitorsWidgetProps) {
   const [open, setOpen] = useState(false);
   const [summary, setSummary] = useState<LiveSummary | null>(null);
   const [loading, setLoading] = useState(true);
@@ -46,8 +50,15 @@ export default function AdminLiveVisitorsWidget() {
     setLoading(true);
     setError("");
     try {
-      const response = await fetch(`${BASE}/api/analytics/live`, { credentials: "include" });
-      if (!response.ok) throw new Error(response.status === 401 ? "Sesión administrativa requerida." : "No se pudo cargar la actividad.");
+      const response = await fetch(adminApiUrl("/analytics/live"), {
+        credentials: "include",
+        cache: "no-store",
+      });
+      if (response.status === 401) {
+        onSessionExpired?.();
+        throw new Error("La sesión expiró. Vuelve a iniciar sesión.");
+      }
+      if (!response.ok) throw new Error("No se pudo cargar la actividad.");
       const data = await response.json() as LiveSummary;
       setSummary(data);
     } catch (loadError) {
@@ -61,7 +72,7 @@ export default function AdminLiveVisitorsWidget() {
     void load();
     const interval = window.setInterval(() => void load(), 15_000);
     return () => window.clearInterval(interval);
-  }, []);
+  }, [onSessionExpired]);
 
   const count = loading ? "—" : error ? "!" : String(summary?.activeVisitors ?? 0);
 

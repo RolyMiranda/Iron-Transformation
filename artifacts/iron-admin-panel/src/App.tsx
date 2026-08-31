@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   ArrowRight,
   ArrowRightLeft,
@@ -29,6 +29,8 @@ import {
   Wrench,
 } from "lucide-react";
 import AdminLiveVisitorsWidget from "@/components/admin-live-visitors-widget";
+import AdminAuthScreen, { AdminAuthLoading } from "@/components/admin-auth-screen";
+import { getAdminSession, logoutAdmin } from "@/lib/admin-api";
 
 type Section = "Negocio" | "Contenido" | "Sistema";
 type Severity = "error" | "success" | "info";
@@ -102,13 +104,30 @@ const severityStyles: Record<Severity, { border: string; icon: string; label: st
 };
 
 function App() {
+  const [authState, setAuthState] = useState<"loading" | "authenticated" | "unauthenticated">("loading");
+  const [authNotice, setAuthNotice] = useState("");
+  const [loggingOut, setLoggingOut] = useState(false);
   const [section, setSection] = useState<Section>("Negocio");
   const [currentPage, setCurrentPage] = useState("Dashboard");
   const [notifications, setNotifications] = useState(initialNotifications);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [locked, setLocked] = useState(false);
   const [feedback, setFeedback] = useState("Listo para operar");
-  const [exitNotice, setExitNotice] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    void getAdminSession()
+      .then((session) => {
+        if (!active) return;
+        setAuthState(session ? "authenticated" : "unauthenticated");
+      })
+      .catch(() => {
+        if (active) setAuthState("unauthenticated");
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const currentDestination = useMemo(
     () => destinations[section].find((destination) => destination.title === currentPage),
@@ -119,13 +138,11 @@ function App() {
     setSection(nextSection);
     setCurrentPage(destinations[nextSection][0].title);
     setFeedback(`Centro de ${nextSection.toLowerCase()} activo`);
-    setExitNotice(false);
   };
 
   const chooseDestination = (destination: Destination) => {
     setCurrentPage(destination.title);
     setFeedback(`${destination.title} seleccionado`);
-    setExitNotice(false);
   };
 
   const toggleLock = () => {
@@ -134,11 +151,37 @@ function App() {
     setFeedback(nextLocked ? "Panel bloqueado" : "Panel desbloqueado");
   };
 
-  const handleExit = () => {
-    setExitNotice(true);
-    setFeedback("Vista previa protegida");
+  const handleExit = async () => {
+    setLoggingOut(true);
     setNotificationsOpen(false);
+    try {
+      await logoutAdmin();
+      setAuthNotice("");
+      setAuthState("unauthenticated");
+    } catch {
+      setFeedback("No se pudo cerrar sesión");
+    } finally {
+      setLoggingOut(false);
+    }
   };
+
+  const handleSessionExpired = useCallback(() => {
+    setAuthNotice("Tu sesión administrativa expiró. Inicia sesión nuevamente.");
+    setAuthState("unauthenticated");
+  }, []);
+
+  if (authState === "loading") return <AdminAuthLoading />;
+  if (authState === "unauthenticated") {
+    return (
+      <AdminAuthScreen
+        notice={authNotice || undefined}
+        onAuthenticated={() => {
+          setAuthNotice("");
+          setAuthState("authenticated");
+        }}
+      />
+    );
+  }
 
   return (
     <div className="admin-noise relative min-h-[100dvh] overflow-hidden bg-[#1a1714] text-[#f4ede3]">
@@ -194,11 +237,12 @@ function App() {
             <button
               type="button"
               data-testid="button-exit"
-              onClick={handleExit}
-              className="flex items-center gap-1.5 text-[9px] font-semibold uppercase tracking-[0.12em] text-[#8a8070] hover:text-[#f4ede3] sm:text-[10px] sm:tracking-[0.18em]"
+              onClick={() => void handleExit()}
+              disabled={loggingOut}
+              className="flex items-center gap-1.5 text-[9px] font-semibold uppercase tracking-[0.12em] text-[#8a8070] hover:text-[#f4ede3] disabled:cursor-wait disabled:opacity-50 sm:text-[10px] sm:tracking-[0.18em]"
             >
               <LogOut className="h-3.5 w-3.5 sm:hidden" strokeWidth={1.8} />
-              <span>Salir</span>
+              <span>{loggingOut ? "Cerrando..." : "Salir"}</span>
             </button>
             <button
               type="button"
@@ -301,18 +345,6 @@ function App() {
           </div>
         </div>
 
-        {exitNotice && (
-          <div className="mb-5 flex items-center justify-between gap-4 border border-[#c9a66b]/40 bg-[#292722] px-4 py-3 text-[11px] text-[#c9a66b]" role="status" data-testid="status-exit">
-            <div className="flex items-center gap-2.5">
-              <LogOut className="h-4 w-4" strokeWidth={1.6} />
-              <span>La vista previa está protegida. Puedes continuar trabajando en este panel.</span>
-            </div>
-            <button type="button" data-testid="button-dismiss-exit" onClick={() => setExitNotice(false)} className="shrink-0 text-[#8a8070] hover:text-[#f4ede3]" aria-label="Cerrar aviso de salida">
-              <span className="text-lg leading-none">×</span>
-            </button>
-          </div>
-        )}
-
         <div className={`grid gap-2.5 ${section === "Sistema" ? "grid-cols-1 sm:grid-cols-3" : "grid-cols-1 sm:grid-cols-2 md:grid-cols-3"}`} data-testid="grid-destinations">
           {destinations[section].map((destination, index) => {
             const Icon = destination.icon;
@@ -352,7 +384,7 @@ function App() {
         </div>
       </main>
 
-      <AdminLiveVisitorsWidget />
+      <AdminLiveVisitorsWidget onSessionExpired={handleSessionExpired} />
     </div>
   );
 }
