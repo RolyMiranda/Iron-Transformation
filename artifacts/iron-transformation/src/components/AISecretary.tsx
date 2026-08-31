@@ -217,7 +217,6 @@ export default function AISecretary() {
                 }
                 return updated;
               });
-              if (!openRef.current) setUnread((u) => u + 1);
             }
             if (data.done) {
               streamFinished = true;
