@@ -49,6 +49,7 @@ type GalleryImage = {
   location?: string;
   href?: string;
   isLocal: boolean;
+  isGate: boolean;
 };
 
 const SERVICE_CARDS = [
@@ -182,6 +183,13 @@ function normalizeCity(value: string) {
     .trim();
 }
 
+function isGateProject(project: { collectionSlugs?: string[]; type?: string; title?: string }) {
+  return Boolean(
+    project.collectionSlugs?.includes("gates")
+      || /gate|port[oó]n/i.test(`${project.type ?? ""} ${project.title ?? ""}`),
+  );
+}
+
 function copyFor(city: CityLandingData, isSpanish: boolean) {
   return {
     intro: isSpanish ? city.introEs : city.intro,
@@ -261,6 +269,7 @@ function CityServicePage() {
           location: project.city === "Multiple Florida locations" ? undefined : project.city,
           href: projectPath(project),
           isLocal: normalizeCity(project.city) === normalizeCity(city.name),
+          isGate: isGateProject(project),
         }));
       });
       const seen = new Set<string>();
@@ -279,6 +288,7 @@ function CityServicePage() {
           title: city.name,
           type: "Studio reference",
           isLocal: false,
+          isGate: false,
         }];
       }
       return FALLBACK_IMAGES.map((src, index) => ({
@@ -288,12 +298,16 @@ function CityServicePage() {
         title: "Iron Transformation studio",
         type: "Studio reference",
         isLocal: false,
+        isGate: index === 0,
       }));
     }
     const orderedProjects = [...portfolio].sort((a, b) => {
       const aLocal = normalizeCity(a.city) === normalizeCity(city.name);
       const bLocal = normalizeCity(b.city) === normalizeCity(city.name);
       if (aLocal !== bLocal) return aLocal ? -1 : 1;
+      const aGate = isGateProject(a);
+      const bGate = isGateProject(b);
+      if (aGate !== bGate) return aGate ? -1 : 1;
       if (a.isAwarded !== b.isAwarded) return a.isAwarded ? -1 : 1;
       return b.id - a.id;
     });
@@ -308,6 +322,7 @@ function CityServicePage() {
         location: project.city === "Multiple Florida locations" ? undefined : project.city,
         href: projectPath(project),
         isLocal: normalizeCity(project.city) === normalizeCity(city.name),
+        isGate: isGateProject(project),
       }));
     });
 
@@ -335,6 +350,7 @@ function CityServicePage() {
       title: "Iron Transformation",
       type: "Custom ironwork",
       isLocal: false,
+      isGate: index === 0,
     }));
   }, [activeAssignments, city, city.name, city.heroImageIndex, citySlug, isConfigured, language, portfolio, savedContent]);
 
@@ -354,6 +370,7 @@ function CityServicePage() {
       return {
         ...service,
         image: portfolioGalleryImages(project)[0] ?? service.fallback,
+        featured: service.collection === "gates",
       };
     }),
     [portfolio],
@@ -371,6 +388,7 @@ function CityServicePage() {
   const callLabel = isSpanish ? "Llamar por cotización gratis" : "Call for a free estimate";
   const quoteLabel = isSpanish ? "Iniciar cotización" : "Start a project";
   const servicesLabel = isSpanish ? "Lo que hacemos" : "What we make";
+  const gatesLabel = isSpanish ? "Portones · especialidad del estudio" : "Gates · the studio specialty";
   const processLabel = isSpanish ? "Cómo trabajamos" : "How the studio works";
   const process = isSpanish
     ? [
@@ -384,8 +402,8 @@ function CityServicePage() {
         ["03", "Fabricate and install", "One accountable team carries the piece from the shop to your property."],
       ];
 
-  const heroImage = gallery[0];
-  const heroSecondary = gallery.slice(1, 4);
+  const heroImage = gallery.find((image) => image.isGate) ?? gallery[0];
+  const heroSecondary = gallery.filter((image) => image.id !== heroImage?.id).slice(0, 4);
   const isDedicatedLocalSelection = isConfigured && gallery.length > 0 && gallery.every((image) => image.isLocal);
   const studioSelectionLabel = isSpanish ? "Selección del estudio" : "Studio selection";
   const heroWorkLabel = isDedicatedLocalSelection ? copy.localLabel : isConfigured ? studioSelectionLabel : copy.localLabel;
@@ -404,6 +422,17 @@ function CityServicePage() {
       style={{ background: styles.background, color: styles.ink }}
       data-testid={`city-landing-${citySlug}`}
     >
+      <div className="mx-auto max-w-[1480px] px-5 pt-8 sm:px-10 lg:px-16">
+        <Link
+          href="/gates"
+          className="group inline-flex items-center gap-3 border px-4 py-3 text-[10px] font-bold uppercase tracking-[0.2em] transition-colors hover:text-white"
+          style={{ borderColor: styles.accent, color: styles.accent }}
+        >
+          <span className="h-1.5 w-1.5 rounded-full" style={{ background: styles.accent }} aria-hidden="true" />
+          {gatesLabel}
+          <ArrowUpRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+        </Link>
+      </div>
       {/* The hero changes composition by city archetype instead of repeating one template. */}
       {city.variant === "urban" ? (
         <section className="relative min-h-[calc(100vh-80px)] px-5 pb-10 pt-28 sm:px-10 lg:px-16" data-testid="section-city-hero">
@@ -634,16 +663,16 @@ function CityServicePage() {
             </div>
             <ArrowDownRight className="hidden h-10 w-10 md:block" style={{ color: styles.accent }} />
           </div>
-          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-5">
+           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-5">
             {serviceCards.map((service) => (
-              <Link key={service.number} href={service.href} className="group relative min-h-[330px] overflow-hidden" style={{ background: styles.ink }} data-testid={`city-service-card-${service.collection}`}>
+              <Link key={service.number} href={service.href} className={`group relative overflow-hidden ${service.featured ? "min-h-[430px] sm:col-span-2 lg:col-span-2" : "min-h-[330px]"}`} style={{ background: styles.ink }} data-testid={`city-service-card-${service.collection}`}>
                 <img src={service.image} alt={`${isSpanish ? service.titleEs : service.title} for ${city.name} properties`} className="absolute inset-0 h-full w-full object-cover opacity-70 grayscale-[28%] transition duration-700 group-hover:scale-105 group-hover:opacity-95 group-hover:grayscale-0" width={800} height={1000} loading="lazy" decoding="async" />
                 <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/10 to-black/10" />
                 <div className="absolute left-4 right-4 top-4 flex items-center justify-between text-[10px] font-bold uppercase tracking-[0.2em] text-white">
-                  <span>{service.number}</span><ArrowUpRight className="h-4 w-4" style={{ color: styles.accent }} />
+                  <span>{service.number}{service.featured ? ` / ${isSpanish ? "Firma" : "Signature"}` : ""}</span><ArrowUpRight className="h-4 w-4" style={{ color: styles.accent }} />
                 </div>
                 <div className="absolute bottom-5 left-4 right-4 text-white">
-                  <div className="text-[25px] font-semibold leading-[0.95] tracking-[-0.04em]" style={{ fontFamily: "Georgia, 'Times New Roman', serif" }}>{isSpanish ? service.titleEs : service.title}</div>
+                  <div className={`${service.featured ? "text-[34px] sm:text-[42px]" : "text-[25px]"} font-semibold leading-[0.95] tracking-[-0.04em]`} style={{ fontFamily: "Georgia, 'Times New Roman', serif" }}>{isSpanish ? service.titleEs : service.title}</div>
                   <div className="mt-2 text-[10px] leading-relaxed text-white/70">{isSpanish ? service.detailEs : service.detail}</div>
                 </div>
               </Link>
