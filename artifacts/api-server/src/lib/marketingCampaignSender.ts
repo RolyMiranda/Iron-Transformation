@@ -4,6 +4,8 @@ import {
   marketingCampaignRecipientsTable,
   marketingCampaignsTable,
   marketingContactsTable,
+  marketingLeadRadarEventsTable,
+  marketingTemplatesTable,
 } from "@workspace/db";
 import {
   emailConfigReady,
@@ -17,6 +19,11 @@ import {
 } from "./emailMarketing";
 import { notifyAdmin } from "./adminNotifications";
 import { getAutomationReadiness } from "./marketingAutomationRules";
+import {
+  getLeadRadarQueueDate,
+  getLeadRadarSendBlockReason,
+  type DeliverabilityStatus,
+} from "./leadRadarRules";
 
 export function getEmailReadiness(
   config: Awaited<ReturnType<typeof getEmailConfig>>,
@@ -170,4 +177,192 @@ export async function sendMarketingCampaign(campaignId: number) {
   });
 
   return { campaign: updated ?? campaign, sent, failed, contactsCount: contacts.length };
+}
+
+function escapeHtml(value: unknown): string {
+  return String(value ?? "")
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#039;");
+}
+
+function renderLeadRadarMessage(
+  contact: {
+    email: string;
+    name: string | null;
+    company: string | null;
+    city: string | null;
+    sourceUrl: string | null;
+  },
+  template: {
+    subject: string;
+    htmlBody: string;
+    textBody: string | null;
+  },
+  siteUrl: string,
+  businessAddress?: string,
+) {
+  const unsubscribeUrl = `${siteUrl.replace(/\/$/, "")}/api/email-marketing/unsubscribe/${getUnsubscribeToken(contact.email)}`;
+  const values = {
+    site_url: siteUrl.replace(/\/$/, ""),
+    unsubscribe_url: unsubscribeUrl,
+    contact_name: contact.name || "there",
+    company: contact.company || "your team",
+    city: contact.city || "Florida",
+    source_url: contact.sourceUrl || siteUrl,
+  };
+  const replaceTokens = (body: string, escapeValues: boolean) =>
+    Object.entries(values).reduce(
+      (result, [key, value]) => result.replaceAll(`{{${key}}}`, escapeValues ? escapeHtml(value) : value),
+      body,
+    );
+  const businessAddressFooter = businessAddress
+    ? `<p>Iron Transformation · ${escapeHtml(businessAddress)}</p>`
+    : "";
+  const businessAddressText = businessAddress
+    ? `\n\nIron Transformation · ${businessAddress}`
+    : "";
+  const html = `${replaceTokens(template.htmlBody, true)}
+    <div style="font-family:Arial,sans-serif;font-size:12px;line-height:1.6;color:#666;max-width:640px;margin:24px auto;border-top:1px solid #ddd;padding-top:16px">
+      ${businessAddressFooter}
+      <p><a href="${escapeHtml(unsubscribeUrl)}">Unsubscribe from marketing emails</a></p>
+    </div>`;
+  const text = `${replaceTokens(template.textBody || "", false)}${businessAddressText}\nUnsubscribe: ${unsubscribeUrl}`;
+  return {
+    subject: replaceTokens(template.subject, false),
+    html,
+    text,
+    unsubscribeUrl,
+  };
+}
+
+export async function getLeadRadarMessagePreview(contactId: number, templateId: number) {
+  const [contact] = await db.select({
+    id: marketingContactsTable.id,
+    email: marketingContactsTable.email,
+    name: marketingContactsTable.name,
+    company: marketingContactsTable.company,
+    city: marketingContactsTable.city,
+    sourceUrl: marketingContactsTable.sourceUrl,
+  }).from(marketingContactsTable).where(eq(marketingContactsTable.id, contactId));
+  if (!contact) throw new Error("Prospect not found.");
+
+  const [template] = await db.select({
+    id: marketingTemplatesTable.id,
+    name: marketingTemplatesTable.name,
+    subject: marketingTemplatesTable.subject,
+    htmlBody: marketingTemplatesTable.htmlBody,
+    textBody: marketingTemplatesTable.textBody,
+  }).from(marketingTemplatesTable).where(eq(marketingTemplatesTable.id, templateId));
+  if (!template) throw new Error("Template not found.");
+
+  const config = await getEmailConfig();
+  const message = renderLeadRadarMessage(
+    contact,
+    template,
+    config.siteUrl || "https://irontransformation.com",
+    config.businessAddress,
+  );
+  return {
+    contact,
+    template: { id: template.id, name: template.name },
+    ...message,
+  };
+}
+
+function isBounceLikeError(message: string): boolean {
+  return /(bounce|bounced|invalid recipient|mailbox unavailable|user unknown|address rejected|recipient rejected|no such user)/i.test(message);
+}
+
+export async function sendLeadRadarOutreach(contactId: number, templateId: number) {
+  const [contact] = await db.select().from(marketingContactsTable).where(eq(marketingContactsTable.id, contactId));
+  if (!contact) throw new Error("Prospect not found.");
+
+  const blockReason = getLeadRadarSendBlockReason(contact);
+  if (blockReason) throw new Error(blockReason);
+
+  const config = await getEmailConfig();
+  const domainStatus = config.provider === "resend" ? await getResendDomainStatus(config.domain) : undefined;
+  const readiness = getEmailReadiness(config, domainStatus);
+  if (!readiness.ready) throw new Error(readiness.missing.join(" "));
+
+  const [template] = await db.select().from(marketingTemplatesTable).where(eq(marketingTemplatesTable.id, templateId));
+  if (!template) throw new Error("Template not found.");
+
+  const message = renderLeadRadarMessage(
+    contact,
+    template,
+    config.siteUrl || "https://irontransformation.com",
+    config.businessAddress,
+  );
+  let result: { messageId: string };
+  try {
+    result = await sendMarketingEmail({
+      to: contact.email,
+      recipientName: contact.name,
+      subject: message.subject,
+      html: message.html,
+      text: message.text,
+      idempotencyKey: `lead-radar:${contact.id}:${getLeadRadarQueueDate()}`,
+    });
+  } catch (error) {
+    const errorMessage = error instanceof Error ? error.message : "Outreach failed.";
+    const bounced = isBounceLikeError(errorMessage);
+    const failedAt = new Date();
+    await db.update(marketingContactsTable).set({
+      ...(bounced ? {
+        deliverabilityStatus: "bounced" satisfies DeliverabilityStatus,
+        bouncedAt: failedAt,
+        radarStatus: "do_not_contact",
+      } : {}),
+      updatedAt: failedAt,
+    }).where(eq(marketingContactsTable.id, contactId));
+    await db.insert(marketingLeadRadarEventsTable).values({
+      contactId,
+      eventType: "outreach_failed",
+      fromStatus: contact.radarStatus,
+      toStatus: bounced ? "do_not_contact" : contact.radarStatus,
+      subject: message.subject,
+      error: errorMessage,
+      createdAt: failedAt,
+    });
+    throw error;
+  }
+
+  const contactedAt = new Date();
+  const [updated] = await db.update(marketingContactsTable).set({
+    radarStatus: "contacted",
+    lastContactedAt: contactedAt,
+    deliverabilityStatus: contact.deliverabilityStatus === "unknown" ? "deliverable" : contact.deliverabilityStatus,
+    updatedAt: contactedAt,
+  }).where(eq(marketingContactsTable.id, contactId)).returning();
+  await db.insert(marketingLeadRadarEventsTable).values({
+    contactId,
+    eventType: "outreach_sent",
+    fromStatus: contact.radarStatus,
+    toStatus: "contacted",
+    subject: message.subject,
+    providerMessageId: result.messageId,
+    createdAt: contactedAt,
+  });
+  await notifyAdmin({
+    type: "lead_radar_outreach_sent",
+    title: "Outreach de Lead Radar enviado",
+    body: `Se envió un mensaje a ${contact.company || contact.email}.`,
+    severity: "success",
+    href: "/admin/email-marketing",
+    entityType: "marketing_contact",
+    entityId: contactId,
+    metadata: { messageId: result.messageId },
+    dedupeKey: `lead-radar-outreach:${contactId}:${contactedAt.toISOString()}`,
+  });
+
+  return {
+    contact: updated ?? contact,
+    messageId: result.messageId,
+    subject: message.subject,
+    contactedAt,
+  };
 }

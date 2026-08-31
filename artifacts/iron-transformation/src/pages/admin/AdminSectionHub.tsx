@@ -54,7 +54,7 @@ const sectionDestinations: Record<SectionId, Destination[]> = {
     { href: "/admin/seo",             title: "SEO",                   description: "Metadata y sitemap",         icon: Search },
     { href: "/admin/social",           title: "Redes sociales",       description: "Links y perfiles",           icon: Share2 },
     { href: "/admin/redirects",        title: "Redirecciones",        description: "301 y canónicas",            icon: ArrowRightLeft },
-    { href: "/admin/email-marketing",  title: "Marketing por correo", description: "Campañas",                   icon: Mail },
+    { href: "/admin/email-marketing",  title: "Marketing por correo", description: "Campañas y Lead Radar",      icon: Mail },
     { href: "/admin/google-ads",       title: "Google Ads",           description: "Laboratorio de anuncios",    icon: Target },
   ],
   Sistema: [

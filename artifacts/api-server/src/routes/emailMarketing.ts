@@ -5,6 +5,8 @@ import {
   marketingCampaignRecipientsTable,
   marketingCampaignsTable,
   marketingContactsTable,
+  marketingLeadRadarEventsTable,
+  marketingLeadRadarQueueTable,
   marketingTemplatesTable,
   systemSettingsTable,
 } from "@workspace/db";
@@ -14,8 +16,21 @@ import { PARTNER_PROSPECTS, type ProspectGroup } from "../data/partnerProspects"
 import { RESEARCHED_PARTNER_PROSPECTS } from "../data/researchedPartnerProspects";
 import { z } from "zod";
 import { notifyAdmin } from "../lib/adminNotifications";
-import { getEmailReadiness, sendMarketingCampaign } from "../lib/marketingCampaignSender";
+import {
+  getEmailReadiness,
+  getLeadRadarMessagePreview,
+  sendLeadRadarOutreach,
+  sendMarketingCampaign,
+} from "../lib/marketingCampaignSender";
 import { getMarketingAutomationOverview, saveMarketingAutomationConfig } from "../lib/marketingAutomation";
+import {
+  LEAD_RADAR_DAILY_LIMIT,
+  getLeadRadarQueueDate,
+  isLeadRadarQueueCandidate,
+  selectLeadRadarQueueCandidates,
+  isLeadRadarStatus,
+  isDeliverabilityStatus,
+} from "../lib/leadRadarRules";
 
 const router: IRouter = Router();
 const OPEN_PIXEL = Buffer.from("R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=", "base64");
@@ -60,6 +75,16 @@ const automationSchema = z.object({
   minute: z.number().int().min(0).max(59),
   timezone: z.string().min(1).max(80),
   templateId: z.number().int().positive().nullable(),
+});
+
+const leadRadarStatusSchema = z.object({
+  status: z.string().refine(isLeadRadarStatus, "Invalid Lead Radar status."),
+  note: z.string().max(2000).optional().nullable(),
+  deliverabilityStatus: z.string().refine(isDeliverabilityStatus, "Invalid email delivery status.").optional(),
+});
+
+const leadRadarTemplateSchema = z.object({
+  templateId: z.number().int().positive(),
 });
 
 const DEFAULT_TEMPLATES = [
@@ -156,6 +181,87 @@ async function ensurePartnerProspects() {
   }
 }
 
+async function ensureLeadRadarQueue(now = new Date()) {
+  const queueDate = getLeadRadarQueueDate(now);
+  const [{ count }] = await db.select({ count: sql<number>`count(*)` })
+    .from(marketingLeadRadarQueueTable)
+    .where(eq(marketingLeadRadarQueueTable.queueDate, queueDate));
+  const remaining = LEAD_RADAR_DAILY_LIMIT - Number(count ?? 0);
+  if (remaining <= 0) return queueDate;
+
+  const candidates = await db.select({
+    id: marketingContactsTable.id,
+    isActive: marketingContactsTable.isActive,
+    source: marketingContactsTable.source,
+    consentStatus: marketingContactsTable.consentStatus,
+    radarStatus: marketingContactsTable.radarStatus,
+    deliverabilityStatus: marketingContactsTable.deliverabilityStatus,
+    lastContactedAt: marketingContactsTable.lastContactedAt,
+  })
+    .from(marketingContactsTable)
+    .where(and(
+      eq(marketingContactsTable.isActive, true),
+      eq(marketingContactsTable.source, "public-b2b-prospect"),
+      eq(marketingContactsTable.consentStatus, "unknown"),
+      eq(marketingContactsTable.radarStatus, "pending"),
+      sql`${marketingContactsTable.deliverabilityStatus} <> 'bounced'`,
+      sql`NOT EXISTS (
+        SELECT 1 FROM marketing_lead_radar_queue queue
+        WHERE queue.contact_id = ${marketingContactsTable.id}
+      )`,
+    ))
+    .orderBy(asc(marketingContactsTable.createdAt), asc(marketingContactsTable.id))
+    .limit(remaining);
+
+  const eligible = selectLeadRadarQueueCandidates(candidates, new Set(), remaining);
+  if (eligible.length) {
+    await db.insert(marketingLeadRadarQueueTable).values(
+      eligible.map((candidate) => ({ queueDate, contactId: candidate.id })),
+    ).onConflictDoNothing();
+  }
+  return queueDate;
+}
+
+async function getLeadRadarOverview(now = new Date()) {
+  const queueDate = await ensureLeadRadarQueue(now);
+  const queueRows = await db.select({
+    queue: marketingLeadRadarQueueTable,
+    contact: marketingContactsTable,
+  })
+    .from(marketingLeadRadarQueueTable)
+    .innerJoin(marketingContactsTable, eq(marketingContactsTable.id, marketingLeadRadarQueueTable.contactId))
+    .where(eq(marketingLeadRadarQueueTable.queueDate, queueDate))
+    .orderBy(asc(marketingLeadRadarQueueTable.createdAt));
+  const eventRows = await db.select({
+    event: marketingLeadRadarEventsTable,
+    contact: {
+      id: marketingContactsTable.id,
+      email: marketingContactsTable.email,
+      name: marketingContactsTable.name,
+      company: marketingContactsTable.company,
+    },
+  })
+    .from(marketingLeadRadarEventsTable)
+    .innerJoin(marketingContactsTable, eq(marketingContactsTable.id, marketingLeadRadarEventsTable.contactId))
+    .orderBy(desc(marketingLeadRadarEventsTable.createdAt))
+    .limit(100);
+
+  const queue = queueRows.map(({ queue: item, contact }) => serializeDates({
+    ...contact,
+    queueDate: item.queueDate,
+    queuedAt: item.createdAt,
+  }));
+  const events = eventRows.map(({ event, contact }) => serializeDates({
+    ...event,
+    contact,
+  }));
+  const counts = Object.fromEntries(
+    ["pending", "approved", "dismissed", "contacted", "replied", "do_not_contact"]
+      .map((status) => [status, queue.filter((contact) => contact.radarStatus === status).length]),
+  );
+  return { queueDate, limit: LEAD_RADAR_DAILY_LIMIT, queue, events, counts };
+}
+
 router.get("/email-marketing/overview", adminAuth, async (_req, res): Promise<void> => {
   await ensureDefaultTemplates();
   await ensurePartnerProspects();
@@ -172,6 +278,7 @@ router.get("/email-marketing/overview", adminAuth, async (_req, res): Promise<vo
   } satisfies ResendDomainStatus;
   const readiness = getEmailReadiness(config, domainStatus);
   const automation = await getMarketingAutomationOverview();
+  const leadRadar = await getLeadRadarOverview();
   res.json({
     contacts: contacts.map(serializeDates),
     templates: templates.map(serializeDates),
@@ -191,7 +298,12 @@ router.get("/email-marketing/overview", adminAuth, async (_req, res): Promise<vo
       siteUrl: config.siteUrl || null,
     },
     automation,
+    leadRadar,
   });
+});
+
+router.get("/email-marketing/radar", adminAuth, async (_req, res): Promise<void> => {
+  res.json(await getLeadRadarOverview());
 });
 
 router.get("/email-marketing/automation", adminAuth, async (_req, res): Promise<void> => {
@@ -330,6 +442,85 @@ router.patch("/email-marketing/contacts/:id", adminAuth, async (req, res): Promi
   }).where(eq(marketingContactsTable.id, id)).returning();
   if (!contact) { res.status(404).json({ error: "Contact not found." }); return; }
   res.json(serializeDates(contact));
+});
+
+router.patch("/email-marketing/radar/:id", adminAuth, async (req, res): Promise<void> => {
+  const id = Number(req.params.id);
+  const parsed = leadRadarStatusSchema.safeParse(req.body);
+  if (!Number.isInteger(id) || !parsed.success) {
+    res.status(400).json({ error: parsed.success ? "Invalid prospect id." : parsed.error.message });
+    return;
+  }
+
+  const [contact] = await db.select().from(marketingContactsTable).where(and(
+    eq(marketingContactsTable.id, id),
+    eq(marketingContactsTable.source, "public-b2b-prospect"),
+  ));
+  if (!contact) {
+    res.status(404).json({ error: "Prospect not found." });
+    return;
+  }
+  const { status, note, deliverabilityStatus } = parsed.data;
+  if (status === "approved" && (contact.consentStatus === "unsubscribed" || contact.deliverabilityStatus === "bounced")) {
+    res.status(400).json({ error: "A unsubscribed or bounced contact cannot be approved for outreach." });
+    return;
+  }
+  if (deliverabilityStatus === "bounced" && status !== "do_not_contact") {
+    res.status(400).json({ error: "A bounced contact must be marked as do not contact." });
+    return;
+  }
+
+  const now = new Date();
+  const nextStatus = deliverabilityStatus === "bounced" ? "do_not_contact" : status;
+  const [updated] = await db.update(marketingContactsTable).set({
+    radarStatus: nextStatus,
+    ...(nextStatus === "approved" && !contact.approvedAt ? { approvedAt: now } : {}),
+    ...(deliverabilityStatus ? {
+      deliverabilityStatus,
+      lastVerifiedAt: now,
+      bouncedAt: deliverabilityStatus === "bounced" ? now : null,
+    } : {}),
+    updatedAt: now,
+  }).where(eq(marketingContactsTable.id, id)).returning();
+  await db.insert(marketingLeadRadarEventsTable).values({
+    contactId: id,
+    eventType: "status_change",
+    fromStatus: contact.radarStatus,
+    toStatus: nextStatus,
+    note: note || null,
+    createdAt: now,
+  });
+  res.json(serializeDates(updated));
+});
+
+router.post("/email-marketing/radar/:id/preview", adminAuth, async (req, res): Promise<void> => {
+  const id = Number(req.params.id);
+  const parsed = leadRadarTemplateSchema.safeParse(req.body);
+  if (!Number.isInteger(id) || !parsed.success) {
+    res.status(400).json({ error: parsed.success ? "Invalid prospect id." : parsed.error.message });
+    return;
+  }
+  try {
+    res.json(await getLeadRadarMessagePreview(id, parsed.data.templateId));
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "Could not preview outreach.";
+    res.status(message === "Prospect not found." || message === "Template not found." ? 404 : 400).json({ error: message });
+  }
+});
+
+router.post("/email-marketing/radar/:id/send", adminAuth, async (req, res): Promise<void> => {
+  const id = Number(req.params.id);
+  const parsed = leadRadarTemplateSchema.safeParse(req.body);
+  if (!Number.isInteger(id) || !parsed.success) {
+    res.status(400).json({ error: parsed.success ? "Invalid prospect id." : parsed.error.message });
+    return;
+  }
+  try {
+    res.json(await sendLeadRadarOutreach(id, parsed.data.templateId));
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "Could not send outreach.";
+    res.status(message === "Prospect not found." ? 404 : 400).json({ error: message });
+  }
 });
 
 router.delete("/email-marketing/contacts/:id", adminAuth, async (req, res): Promise<void> => {

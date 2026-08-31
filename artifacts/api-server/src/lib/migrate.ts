@@ -389,6 +389,42 @@ const MIGRATIONS: { name: string; sql: string }[] = [
            CREATE INDEX IF NOT EXISTS visitor_presence_location_area_idx
              ON visitor_presence(location_area);`,
   },
+  {
+    name: "add_lead_radar",
+    sql: `ALTER TABLE marketing_contacts
+            ADD COLUMN IF NOT EXISTS radar_status TEXT NOT NULL DEFAULT 'pending',
+            ADD COLUMN IF NOT EXISTS deliverability_status TEXT NOT NULL DEFAULT 'unknown',
+            ADD COLUMN IF NOT EXISTS approved_at TIMESTAMPTZ,
+            ADD COLUMN IF NOT EXISTS last_verified_at TIMESTAMPTZ,
+            ADD COLUMN IF NOT EXISTS last_contacted_at TIMESTAMPTZ,
+            ADD COLUMN IF NOT EXISTS bounced_at TIMESTAMPTZ;
+          CREATE INDEX IF NOT EXISTS marketing_contacts_radar_status_idx
+            ON marketing_contacts(radar_status);
+          CREATE TABLE IF NOT EXISTS marketing_lead_radar_queue (
+            id SERIAL PRIMARY KEY,
+            queue_date TEXT NOT NULL,
+            contact_id INTEGER NOT NULL UNIQUE,
+            created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+          );
+          CREATE INDEX IF NOT EXISTS marketing_lead_radar_queue_date_idx
+            ON marketing_lead_radar_queue(queue_date, created_at);
+          CREATE TABLE IF NOT EXISTS marketing_lead_radar_events (
+            id SERIAL PRIMARY KEY,
+            contact_id INTEGER NOT NULL,
+            event_type TEXT NOT NULL,
+            from_status TEXT,
+            to_status TEXT,
+            note TEXT,
+            subject TEXT,
+            provider_message_id TEXT,
+            error TEXT,
+            created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+          );
+          CREATE INDEX IF NOT EXISTS marketing_lead_radar_events_contact_created_idx
+            ON marketing_lead_radar_events(contact_id, created_at);
+          CREATE INDEX IF NOT EXISTS marketing_lead_radar_events_created_idx
+            ON marketing_lead_radar_events(created_at);`,
+  },
 ];
 
 export async function runStartupMigrations(): Promise<void> {

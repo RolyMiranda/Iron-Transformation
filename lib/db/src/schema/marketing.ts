@@ -1,4 +1,4 @@
-import { pgTable, serial, text, timestamp, boolean, integer, uniqueIndex, jsonb } from "drizzle-orm/pg-core";
+import { pgTable, serial, text, timestamp, boolean, integer, uniqueIndex, jsonb, index } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod/v4";
 
@@ -17,12 +17,19 @@ export const marketingContactsTable = pgTable("marketing_contacts", {
   consentSource: text("consent_source"),
   consentedAt: timestamp("consented_at", { withTimezone: true }),
   unsubscribedAt: timestamp("unsubscribed_at", { withTimezone: true }),
+  radarStatus: text("radar_status").notNull().default("pending"), // pending | approved | dismissed | contacted | replied | do_not_contact
+  deliverabilityStatus: text("deliverability_status").notNull().default("unknown"), // unknown | deliverable | bounced
+  approvedAt: timestamp("approved_at", { withTimezone: true }),
+  lastVerifiedAt: timestamp("last_verified_at", { withTimezone: true }),
+  lastContactedAt: timestamp("last_contacted_at", { withTimezone: true }),
+  bouncedAt: timestamp("bounced_at", { withTimezone: true }),
   notes: text("notes"),
   isActive: boolean("is_active").notNull().default(true),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow().$onUpdate(() => new Date()),
 }, (table) => ({
   emailUnique: uniqueIndex("marketing_contacts_email_unique").on(table.email),
+  radarStatusIndex: index("marketing_contacts_radar_status_idx").on(table.radarStatus),
 }));
 
 export const marketingTemplatesTable = pgTable("marketing_templates", {
@@ -87,6 +94,32 @@ export const marketingAutomationRunsTable = pgTable("marketing_automation_runs",
   runKeyUnique: uniqueIndex("marketing_automation_run_key_unique").on(table.runKey),
 }));
 
+export const marketingLeadRadarQueueTable = pgTable("marketing_lead_radar_queue", {
+  id: serial("id").primaryKey(),
+  queueDate: text("queue_date").notNull(),
+  contactId: integer("contact_id").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (table) => ({
+  queueContactUnique: uniqueIndex("marketing_lead_radar_queue_contact_unique").on(table.contactId),
+  queueDateIndex: index("marketing_lead_radar_queue_date_idx").on(table.queueDate, table.createdAt),
+}));
+
+export const marketingLeadRadarEventsTable = pgTable("marketing_lead_radar_events", {
+  id: serial("id").primaryKey(),
+  contactId: integer("contact_id").notNull(),
+  eventType: text("event_type").notNull(), // status_change | outreach_sent | outreach_failed
+  fromStatus: text("from_status"),
+  toStatus: text("to_status"),
+  note: text("note"),
+  subject: text("subject"),
+  providerMessageId: text("provider_message_id"),
+  error: text("error"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (table) => ({
+  contactCreatedIndex: index("marketing_lead_radar_events_contact_created_idx").on(table.contactId, table.createdAt),
+  createdIndex: index("marketing_lead_radar_events_created_idx").on(table.createdAt),
+}));
+
 export const insertMarketingContactSchema = createInsertSchema(marketingContactsTable).omit({
   id: true, createdAt: true, updatedAt: true,
 });
@@ -101,4 +134,6 @@ export type MarketingContact = typeof marketingContactsTable.$inferSelect;
 export type MarketingTemplate = typeof marketingTemplatesTable.$inferSelect;
 export type MarketingCampaign = typeof marketingCampaignsTable.$inferSelect;
 export type MarketingAutomationRun = typeof marketingAutomationRunsTable.$inferSelect;
+export type MarketingLeadRadarQueue = typeof marketingLeadRadarQueueTable.$inferSelect;
+export type MarketingLeadRadarEvent = typeof marketingLeadRadarEventsTable.$inferSelect;
 export type InsertMarketingContact = z.infer<typeof insertMarketingContactSchema>;

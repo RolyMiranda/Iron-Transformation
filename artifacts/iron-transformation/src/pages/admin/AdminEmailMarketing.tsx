@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
 import {
-  AlertTriangle, CheckCircle2, Clock3, Edit3, Mail, PauseCircle, PlayCircle, Plus, RefreshCw,
-  Save, Send, ShieldCheck, Trash2, Users, XCircle,
+  Activity, AlertTriangle, Ban, Building2, CalendarDays, CheckCircle2, Check, Clock3, Edit3,
+  ExternalLink, Eye, Filter, Mail, MapPin, MessageCircle, PauseCircle, PlayCircle, Plus,
+  RefreshCw, Save, Search, Send, ShieldCheck, Trash2, UserCheck, UserRound, UserX, Users,
+  X, XCircle,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -18,10 +20,43 @@ type Contact = {
   phone: string | null; city: string | null; state: string; source: string; sourceUrl: string | null;
   researchGroup: "builders" | "contractors" | "architecture_design" | "other";
   consentStatus: "subscribed" | "unknown" | "unsubscribed"; consentSource: string | null;
-  createdAt: string;
+  notes?: string | null; createdAt: string;
 };
 type Template = { id: number; name: string; subject: string; preheader: string | null; htmlBody: string; textBody: string | null; category: string; isSystem: boolean };
 type Campaign = { id: number; name: string; subject: string; htmlBody: string; textBody: string | null; status: string; audience: string; totalRecipients: number; deliveredCount: number; failedCount: number; createdAt: string };
+type RadarStatus = "pending" | "approved" | "dismissed" | "contacted" | "replied" | "do_not_contact";
+type DeliverabilityStatus = "unknown" | "deliverable" | "bounced";
+type RadarContact = Contact & {
+  queueDate: string;
+  queuedAt: string;
+  radarStatus: RadarStatus;
+  deliverabilityStatus: DeliverabilityStatus;
+  approvedAt: string | null;
+  lastVerifiedAt: string | null;
+  lastContactedAt: string | null;
+  bouncedAt: string | null;
+};
+type RadarEvent = {
+  id?: number;
+  contact?: Pick<RadarContact, "id" | "email" | "name" | "company"> | null;
+  contactSummary?: Pick<RadarContact, "id" | "email" | "name" | "company"> | null;
+  contactId?: number;
+  eventType: string;
+  fromStatus: RadarStatus | null;
+  toStatus: RadarStatus | null;
+  note: string | null;
+  subject: string | null;
+  providerMessageId: string | null;
+  error: string | null;
+  createdAt: string;
+};
+type LeadRadar = {
+  queueDate: string;
+  limit: number;
+  queue: RadarContact[];
+  events: RadarEvent[];
+  counts: Record<string, number>;
+};
 type AutomationRun = {
   id: number; status: string; campaignId: number | null; campaignName: string | null;
   scheduledFor: string; startedAt: string; completedAt: string | null;
@@ -56,6 +91,7 @@ type Overview = {
     siteUrl: string | null;
   };
   automation: Automation;
+  leadRadar: LeadRadar;
 };
 
 const emptyContact = { email: "", name: "", company: "", phone: "", city: "", state: "FL", source: "admin", sourceUrl: "", researchGroup: "other", consentStatus: "unknown", consentSource: "", notes: "" };
@@ -78,6 +114,39 @@ const CONTACT_GROUP_LABELS: Record<Contact["researchGroup"], string> = {
   architecture_design: "Arquitectura y diseño",
   other: "Otros",
 };
+const RADAR_STATUS_LABELS: Record<RadarStatus, string> = {
+  pending: "Pendiente",
+  approved: "Aprobado",
+  dismissed: "Descartado",
+  contacted: "Contactado",
+  replied: "Respondió",
+  do_not_contact: "No contactar",
+};
+const RADAR_STATUS_STYLES: Record<RadarStatus, string> = {
+  pending: "border-amber-500/30 bg-amber-500/10 text-amber-800",
+  approved: "border-green-600/30 bg-green-600/10 text-green-800",
+  dismissed: "border-border bg-muted text-muted-foreground",
+  contacted: "border-primary/30 bg-primary/10 text-primary",
+  replied: "border-sky-600/30 bg-sky-600/10 text-sky-800",
+  do_not_contact: "border-red-600/30 bg-red-600/10 text-red-800",
+};
+const EMPTY_RADAR: LeadRadar = { queueDate: "", limit: 0, queue: [], events: [], counts: {} };
+
+function formatRadarDate(value: string | null | undefined) {
+  if (!value) return "Sin registro";
+  const date = new Date(value);
+  return Number.isNaN(date.getTime())
+    ? "Sin registro"
+    : date.toLocaleDateString("es-US", { month: "short", day: "numeric", year: "numeric" });
+}
+
+function formatRadarDateTime(value: string | null | undefined) {
+  if (!value) return "Sin registro";
+  const date = new Date(value);
+  return Number.isNaN(date.getTime())
+    ? "Sin registro"
+    : date.toLocaleString("es-US", { dateStyle: "medium", timeStyle: "short" });
+}
 
 async function requestJSON(path: string, options?: RequestInit) {
   const response = await fetch(`${BASE}${path}`, {
@@ -98,8 +167,9 @@ export default function AdminEmailMarketing() {
   const { toast } = useToast();
   const [data, setData] = useState<Overview | null>(null);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
-  const [activeTab, setActiveTab] = useState<"contacts" | "templates" | "campaigns">("contacts");
+  const [activeTab, setActiveTab] = useState<"contacts" | "templates" | "campaigns" | "radar">("contacts");
   const [contactForm, setContactForm] = useState(emptyContact);
   const [contactOpen, setContactOpen] = useState(false);
   const [contactGroupFilter, setContactGroupFilter] = useState<Contact["researchGroup"] | "all">("all");
@@ -129,9 +199,21 @@ export default function AdminEmailMarketing() {
     timezone: "America/New_York",
     templateId: null as number | null,
   });
+  const [radarGroupFilter, setRadarGroupFilter] = useState<RadarContact["researchGroup"] | "all">("all");
+  const [radarStatusFilter, setRadarStatusFilter] = useState<RadarStatus | "all">("all");
+  const [radarSearch, setRadarSearch] = useState("");
+  const [radarSelectedId, setRadarSelectedId] = useState<number | null>(null);
+  const [radarTemplateId, setRadarTemplateId] = useState<number | null>(null);
+  const [radarPreview, setRadarPreview] = useState<{ contact: RadarContact; template: Template; subject: string; html: string; text: string } | null>(null);
+  const [radarPreviewLoading, setRadarPreviewLoading] = useState(false);
+  const [radarBusy, setRadarBusy] = useState<number | null>(null);
+  const [radarSendContact, setRadarSendContact] = useState<RadarContact | null>(null);
+  const [radarSending, setRadarSending] = useState(false);
+  const [radarNote, setRadarNote] = useState("");
 
   const load = async () => {
     setLoading(true);
+    setLoadError(null);
     try {
       const [overview, settings] = await Promise.all([
         requestJSON("/api/email-marketing/overview"),
@@ -146,7 +228,16 @@ export default function AdminEmailMarketing() {
         || byKey.email_domain === "yourdomain.com"
         || (Boolean(byKey.email_domain) && Boolean(savedFromDomain) && byKey.email_domain!.toLowerCase() !== savedFromDomain)
       );
-      setData(overview);
+       setData({
+         ...overview,
+         leadRadar: {
+           ...EMPTY_RADAR,
+           ...(overview.leadRadar ?? {}),
+           queue: overview.leadRadar?.queue ?? [],
+           events: overview.leadRadar?.events ?? [],
+           counts: overview.leadRadar?.counts ?? {},
+         },
+       });
        setAutomationForm({
          enabled: overview.automation.config.enabled,
          frequency: overview.automation.config.frequency,
@@ -170,7 +261,11 @@ export default function AdminEmailMarketing() {
          siteUrl: byKey.email_site_url || overview.email.siteUrl || current.siteUrl,
       }));
     }
-    catch (error) { toast({ title: "No se pudo cargar el marketing por correo", description: error instanceof Error ? error.message : "Inténtalo de nuevo.", variant: "destructive" }); }
+    catch (error) {
+      const message = error instanceof Error ? error.message : "Inténtalo de nuevo.";
+      setLoadError(message);
+      toast({ title: "No se pudo cargar el marketing por correo", description: message, variant: "destructive" });
+    }
     finally { setLoading(false); }
   };
 
@@ -205,6 +300,29 @@ export default function AdminEmailMarketing() {
         .some((value) => value!.toLowerCase().includes(query)),
     );
   }, [recipientSearch, subscribedContacts]);
+  const leadRadar = data?.leadRadar ?? EMPTY_RADAR;
+  const radarCounts = leadRadar.counts ?? {};
+  const radarQueueItems = leadRadar.queue ?? [];
+  const radarQueue = useMemo(() => {
+    const query = radarSearch.trim().toLowerCase();
+    return radarQueueItems.filter((contact) => {
+      const matchesGroup = radarGroupFilter === "all" || contact.researchGroup === radarGroupFilter;
+      const matchesStatus = radarStatusFilter === "all" || contact.radarStatus === radarStatusFilter;
+      const matchesSearch = !query || [contact.name, contact.company, contact.email, contact.city, contact.source]
+        .filter(Boolean)
+        .some((value) => value!.toLowerCase().includes(query));
+      return matchesGroup && matchesStatus && matchesSearch;
+    });
+  }, [radarGroupFilter, radarQueueItems, radarSearch, radarStatusFilter]);
+  const selectedRadarContact = useMemo(
+    () => radarQueueItems.find((contact) => contact.id === radarSelectedId) ?? null,
+    [radarQueueItems, radarSelectedId],
+  );
+  const selectRadarContact = (contact: RadarContact) => {
+    setRadarSelectedId(contact.id);
+    setRadarPreview(null);
+    setRadarNote(contact.notes ?? "");
+  };
 
   const saveSmtp = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -409,7 +527,132 @@ export default function AdminEmailMarketing() {
     return null;
   };
 
-  if (loading || !data) return <div className="py-16 text-center text-muted-foreground">Cargando marketing por correo…</div>;
+  const updateRadarContact = async (
+    contact: RadarContact,
+    status: RadarStatus,
+    extra: { note?: string; deliverabilityStatus?: DeliverabilityStatus } = {},
+  ) => {
+    setRadarBusy(contact.id);
+    try {
+      await requestJSON(`/api/email-marketing/radar/${contact.id}`, {
+        method: "PATCH",
+        body: JSON.stringify({
+          status,
+          ...(extra.note?.trim() ? { note: extra.note.trim() } : {}),
+          ...(extra.deliverabilityStatus ? { deliverabilityStatus: extra.deliverabilityStatus } : {}),
+        }),
+      });
+      setRadarNote("");
+      toast({
+        title: "Prospecto actualizado",
+        description: `${contact.name || contact.email} ahora está marcado como ${RADAR_STATUS_LABELS[status].toLowerCase()}.`,
+      });
+      await load();
+    } catch (error) {
+      toast({
+        title: "No se pudo actualizar el prospecto",
+        description: error instanceof Error ? error.message : "Inténtalo de nuevo.",
+        variant: "destructive",
+      });
+    } finally {
+      setRadarBusy(null);
+    }
+  };
+
+  const updateRadarDeliverability = async (contact: RadarContact, deliverabilityStatus: DeliverabilityStatus) => {
+    setRadarBusy(contact.id);
+    try {
+      await requestJSON(`/api/email-marketing/radar/${contact.id}`, {
+        method: "PATCH",
+        body: JSON.stringify({
+          status: deliverabilityStatus === "bounced" ? "do_not_contact" : contact.radarStatus,
+          deliverabilityStatus,
+        }),
+      });
+      toast({ title: "Entregabilidad actualizada", description: `${contact.email} · ${deliverabilityStatus === "deliverable" ? "Entregable" : deliverabilityStatus === "bounced" ? "Rebotado" : "Sin verificar"}.` });
+      await load();
+    } catch (error) {
+      toast({ title: "No se pudo actualizar la entregabilidad", description: error instanceof Error ? error.message : "Inténtalo de nuevo.", variant: "destructive" });
+    } finally {
+      setRadarBusy(null);
+    }
+  };
+
+  const previewRadarEmail = async (contact: RadarContact) => {
+    if (!radarTemplateId) {
+      toast({ title: "Selecciona una plantilla", description: "Elige la plantilla que quieres revisar para este prospecto.", variant: "destructive" });
+      return;
+    }
+    setRadarSelectedId(contact.id);
+    setRadarPreviewLoading(true);
+    try {
+      const result = await requestJSON(`/api/email-marketing/radar/${contact.id}/preview`, {
+        method: "POST",
+        body: JSON.stringify({ templateId: radarTemplateId }),
+      });
+      const template = data?.templates.find((item) => item.id === radarTemplateId);
+      if (!template) throw new Error("La plantilla seleccionada ya no está disponible.");
+      setRadarPreview({
+        contact,
+        template,
+        subject: result.subject ?? template.subject,
+        html: result.html ?? template.htmlBody,
+        text: result.text ?? template.textBody ?? "",
+      });
+    } catch (error) {
+      toast({ title: "No se pudo generar la vista previa", description: error instanceof Error ? error.message : "Inténtalo de nuevo.", variant: "destructive" });
+    } finally {
+      setRadarPreviewLoading(false);
+    }
+  };
+
+  const sendRadarEmail = async () => {
+    if (!radarSendContact || !radarTemplateId) return;
+    if (radarSendContact.radarStatus !== "approved") {
+      toast({ title: "El prospecto no está aprobado", description: "Aprueba el prospecto antes de enviar un correo individual.", variant: "destructive" });
+      setRadarSendContact(null);
+      return;
+    }
+    setRadarSending(true);
+    try {
+      const result = await requestJSON(`/api/email-marketing/radar/${radarSendContact.id}/send`, {
+        method: "POST",
+        body: JSON.stringify({ templateId: radarTemplateId }),
+      });
+      toast({ title: "Correo enviado", description: `${result.subject} · ${result.contactedAt ? formatRadarDateTime(result.contactedAt) : "Enviado ahora"}.` });
+      setRadarSendContact(null);
+      await load();
+    } catch (error) {
+      toast({ title: "No se pudo enviar el correo", description: error instanceof Error ? error.message : "Verifica la configuración del remitente.", variant: "destructive" });
+    } finally {
+      setRadarSending(false);
+    }
+  };
+
+  if (loading && !data) {
+    return (
+      <div className="space-y-5 py-8" aria-label="Cargando marketing por correo">
+        <div className="h-4 w-36 animate-pulse bg-muted" />
+        <div className="h-10 w-80 animate-pulse bg-muted" />
+        <div className="grid gap-4 md:grid-cols-3">
+          {[1, 2, 3].map((item) => <div key={item} className="h-28 animate-pulse border border-border bg-card" />)}
+        </div>
+        <div className="h-64 animate-pulse border border-border bg-card" />
+      </div>
+    );
+  }
+  if (!data) {
+    return (
+      <div className="border border-red-600/30 bg-red-600/5 p-8 text-center">
+        <AlertTriangle className="mx-auto h-6 w-6 text-red-700" />
+        <h2 className="mt-3 font-bold">No se pudo abrir el marketing por correo</h2>
+        <p className="mt-1 text-sm text-muted-foreground">{loadError || "La información no está disponible."}</p>
+        <Button type="button" onClick={() => void load()} className="mt-5 rounded-none gap-2 uppercase tracking-widest text-xs font-bold">
+          <RefreshCw className="h-4 w-4" /> Reintentar
+        </Button>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-8">
@@ -595,9 +838,212 @@ export default function AdminEmailMarketing() {
         </div>
       </section>
 
-      <div className="flex border-b border-border gap-6">
-         {(["contacts", "templates", "campaigns"] as const).map(tab => <button key={tab} onClick={() => setActiveTab(tab)} className={`pb-3 text-xs uppercase tracking-widest font-bold border-b-2 ${activeTab === tab ? "border-primary text-primary" : "border-transparent text-muted-foreground"}`}>{tab === "contacts" ? "Contactos" : tab === "templates" ? "Plantillas" : "Campañas"}</button>)}
+       <div className="flex flex-wrap border-b border-border gap-x-6 gap-y-3">
+          {(["contacts", "templates", "campaigns", "radar"] as const).map(tab => <button type="button" data-testid={`tab-email-${tab}`} key={tab} onClick={() => setActiveTab(tab)} className={`pb-3 text-xs uppercase tracking-widest font-bold border-b-2 transition-colors ${activeTab === tab ? "border-primary text-primary" : "border-transparent text-muted-foreground hover:text-foreground"}`}>{tab === "contacts" ? "Contactos" : tab === "templates" ? "Plantillas" : tab === "campaigns" ? "Campañas" : `Lead Radar${radarQueueItems.length ? ` · ${radarQueueItems.length}` : ""}`}</button>)}
       </div>
+
+      {activeTab === "radar" && <section className="space-y-5" data-testid="section-lead-radar">
+        <div className="flex flex-col gap-4 border border-border bg-card p-5 lg:flex-row lg:items-end lg:justify-between">
+          <div>
+            <div className="flex items-center gap-2 text-primary">
+              <Activity className="h-4 w-4" />
+              <p className="text-[10px] font-bold uppercase tracking-[0.25em]">Prospección comercial</p>
+            </div>
+            <h2 className="mt-2 text-3xl font-bold tracking-tight">Lead Radar</h2>
+            <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">Revisa los prospectos públicos que el radar encontró para Iron Transformation. Decide con criterio antes de abrir una conversación individual.</p>
+          </div>
+          <div className="flex items-center gap-3 text-xs">
+            <div className="border-l-2 border-primary pl-3">
+              <p className="font-bold uppercase tracking-widest text-muted-foreground">Cola del día</p>
+              <p className="mt-1 font-mono font-bold text-foreground">{leadRadar.queueDate ? formatRadarDate(leadRadar.queueDate) : "Sin fecha"}</p>
+            </div>
+            <Button type="button" variant="outline" data-testid="button-refresh-radar" onClick={() => void load()} disabled={loading} className="h-9 rounded-none gap-2 px-3 text-[10px] font-bold uppercase tracking-widest">
+              <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} /> Actualizar
+            </Button>
+          </div>
+        </div>
+
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          {([
+            ["pending", "Por revisar", AlertTriangle, "text-amber-700"],
+            ["approved", "Aprobados", UserCheck, "text-green-700"],
+            ["contacted", "Contactados", Send, "text-primary"],
+            ["replied", "Respondieron", MessageCircle, "text-sky-700"],
+          ] as const).map(([status, label, Icon, color]) => {
+            const count = radarCounts[status] ?? radarQueueItems.filter((item) => item.radarStatus === status).length;
+            return <div key={status} className="border border-border bg-card p-4" data-testid={`metric-radar-${status}`}>
+              <div className="flex items-center justify-between"><Icon className={`h-4 w-4 ${color}`} /><span className="font-mono text-2xl font-bold">{count}</span></div>
+              <p className="mt-3 text-[10px] font-bold uppercase tracking-widest text-muted-foreground">{label}</p>
+            </div>;
+          })}
+        </div>
+
+        <div className="flex gap-3 border border-primary/30 bg-primary/5 p-4" data-testid="notice-radar-consent">
+          <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-primary" />
+          <div className="text-sm leading-6">
+            <p className="font-bold">Consentimiento separado, decisión documentada</p>
+            <p className="mt-1 text-muted-foreground">El consentimiento desconocido del Lead Radar no se convierte en consentimiento para el boletín. Se mantiene separado del consentimiento de newsletter; solo un prospecto aprobado puede recibir un correo individual y cada cambio queda en el historial.</p>
+          </div>
+        </div>
+
+        <div className="grid gap-3 border border-border bg-card p-4 md:grid-cols-[1fr_200px_200px_1fr]">
+          <label className="relative block">
+            <span className="sr-only">Buscar en Lead Radar</span>
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+            <Input data-testid="input-radar-search" value={radarSearch} onChange={(event) => setRadarSearch(event.target.value)} placeholder="Buscar nombre, empresa, correo o ciudad" className="h-10 rounded-none pl-9" />
+          </label>
+          <label className="relative">
+            <span className="sr-only">Filtrar por grupo</span>
+            <Filter className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
+            <select data-testid="select-radar-group" value={radarGroupFilter} onChange={(event) => setRadarGroupFilter(event.target.value as RadarContact["researchGroup"] | "all")} className="h-10 w-full appearance-none border border-input bg-background pl-9 pr-2 text-sm">
+              <option value="all">Todos los grupos</option>
+              {(Object.keys(CONTACT_GROUP_LABELS) as RadarContact["researchGroup"][]).map((group) => <option key={group} value={group}>{CONTACT_GROUP_LABELS[group]}</option>)}
+            </select>
+          </label>
+          <label>
+            <span className="sr-only">Filtrar por estado</span>
+            <select data-testid="select-radar-status" value={radarStatusFilter} onChange={(event) => setRadarStatusFilter(event.target.value as RadarStatus | "all")} className="h-10 w-full border border-input bg-background px-3 text-sm">
+              <option value="all">Todos los estados</option>
+              {(Object.keys(RADAR_STATUS_LABELS) as RadarStatus[]).map((status) => <option key={status} value={status}>{RADAR_STATUS_LABELS[status]}</option>)}
+            </select>
+          </label>
+          <label>
+            <span className="mb-1.5 block text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Plantilla para contacto</span>
+            <select data-testid="select-radar-template" value={radarTemplateId ?? ""} onChange={(event) => { setRadarTemplateId(event.target.value ? Number(event.target.value) : null); setRadarPreview(null); }} className="h-10 w-full border border-input bg-background px-3 text-sm">
+              <option value="">Seleccionar plantilla…</option>
+              {data.templates.map((template) => <option key={template.id} value={template.id}>{template.name}</option>)}
+            </select>
+          </label>
+        </div>
+
+        <div className="grid gap-5 xl:grid-cols-[minmax(0,1.35fr)_minmax(340px,.65fr)]">
+          <div className="min-w-0 border border-border bg-card">
+            <div className="flex items-center justify-between border-b border-border px-4 py-3">
+              <div>
+                <p className="text-xs font-bold uppercase tracking-widest">Cola priorizada</p>
+                <p className="mt-1 text-xs text-muted-foreground">{radarQueue.length} de {radarQueueItems.length} prospecto(s) visibles · límite diario {leadRadar.limit || "sin límite"}</p>
+              </div>
+              <span className="font-mono text-xs text-muted-foreground">{radarQueueItems.length ? `${Math.round((radarQueue.length / radarQueueItems.length) * 100)}%` : "0%"}</span>
+            </div>
+            {radarQueue.length === 0 ? (
+              <div className="flex min-h-56 flex-col items-center justify-center px-6 py-10 text-center">
+                <Search className="h-6 w-6 text-muted-foreground" />
+                <p className="mt-3 font-bold">No hay prospectos con estos filtros</p>
+                <p className="mt-1 max-w-sm text-sm text-muted-foreground">Prueba otra combinación de grupo, estado o búsqueda. La cola no cambia el consentimiento de los contactos.</p>
+                <Button type="button" variant="outline" onClick={() => { setRadarSearch(""); setRadarGroupFilter("all"); setRadarStatusFilter("all"); }} className="mt-4 rounded-none text-xs font-bold uppercase tracking-widest">Limpiar filtros</Button>
+              </div>
+            ) : (
+              <div className="divide-y divide-border">
+                {radarQueue.map((contact) => {
+                  const active = selectedRadarContact?.id === contact.id;
+                  return <button type="button" data-testid={`row-radar-contact-${contact.id}`} key={contact.id} onClick={() => selectRadarContact(contact)} className={`w-full p-4 text-left transition-colors hover:bg-primary/5 ${active ? "bg-primary/5 shadow-[inset_3px_0_0_hsl(var(--primary))]" : ""}`}>
+                    <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                      <div className="flex min-w-0 gap-3">
+                        <div className="flex h-9 w-9 shrink-0 items-center justify-center border border-primary/30 bg-primary/10 text-xs font-bold text-primary">{(contact.name || contact.company || contact.email).slice(0, 2).toUpperCase()}</div>
+                        <div className="min-w-0">
+                          <p className="truncate font-bold">{contact.name || "Contacto sin nombre"}</p>
+                          <p className="truncate text-xs text-muted-foreground">{contact.company || "Empresa no registrada"} · {contact.email}</p>
+                          <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[10px] uppercase tracking-wider text-muted-foreground">
+                            <span>{CONTACT_GROUP_LABELS[contact.researchGroup ?? "other"]}</span>
+                            {contact.city && <span className="inline-flex items-center gap-1"><MapPin className="h-3 w-3" />{contact.city}, {contact.state}</span>}
+                          </div>
+                        </div>
+                      </div>
+                      <div className="flex shrink-0 flex-col items-start gap-2 sm:items-end">
+                        <span className={`border px-2 py-1 text-[10px] font-bold uppercase tracking-widest ${RADAR_STATUS_STYLES[contact.radarStatus]}`}>{RADAR_STATUS_LABELS[contact.radarStatus]}</span>
+                        <span className={`text-[10px] font-bold uppercase tracking-widest ${contact.deliverabilityStatus === "bounced" ? "text-red-700" : contact.deliverabilityStatus === "deliverable" ? "text-green-700" : "text-muted-foreground"}`}>{contact.deliverabilityStatus === "deliverable" ? "Correo entregable" : contact.deliverabilityStatus === "bounced" ? "Correo rebotado" : "Entregabilidad sin verificar"}</span>
+                      </div>
+                    </div>
+                    <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-border/70 pt-3 text-[10px] text-muted-foreground">
+                      <span className="inline-flex items-center gap-1"><CalendarDays className="h-3 w-3" /> En cola {formatRadarDate(contact.queuedAt || contact.queueDate)}</span>
+                      <span>Origen: {contact.source || "No indicado"}</span>
+                    </div>
+                  </button>;
+                })}
+              </div>
+            )}
+          </div>
+
+          <aside className="min-w-0 space-y-4">
+            {!selectedRadarContact ? (
+              <div className="flex min-h-72 flex-col items-center justify-center border border-dashed border-border bg-card px-6 text-center">
+                <UserRound className="h-7 w-7 text-muted-foreground" />
+                <p className="mt-3 font-bold">Selecciona un prospecto</p>
+                <p className="mt-1 max-w-xs text-sm leading-6 text-muted-foreground">Aquí verás el contexto, las acciones de revisión y la vista previa antes de enviar.</p>
+              </div>
+            ) : (
+              <div className="border border-border bg-card" data-testid={`panel-radar-contact-${selectedRadarContact.id}`}>
+                <div className="border-b border-border bg-secondary/35 p-5">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="flex min-w-0 gap-3">
+                      <div className="flex h-11 w-11 shrink-0 items-center justify-center border border-primary/30 bg-primary/10 font-bold text-primary">{(selectedRadarContact.name || selectedRadarContact.company || selectedRadarContact.email).slice(0, 2).toUpperCase()}</div>
+                      <div className="min-w-0"><h3 className="truncate text-lg font-bold">{selectedRadarContact.name || "Contacto sin nombre"}</h3><p className="truncate text-xs text-muted-foreground">{selectedRadarContact.email}</p></div>
+                    </div>
+                    <button type="button" data-testid="button-close-radar-detail" onClick={() => { setRadarSelectedId(null); setRadarPreview(null); }} className="p-1 text-muted-foreground hover:text-foreground" aria-label="Cerrar detalle"><X className="h-4 w-4" /></button>
+                  </div>
+                  <div className="mt-4 flex flex-wrap items-center gap-2"><span className={`border px-2 py-1 text-[10px] font-bold uppercase tracking-widest ${RADAR_STATUS_STYLES[selectedRadarContact.radarStatus]}`}>{RADAR_STATUS_LABELS[selectedRadarContact.radarStatus]}</span><span className="text-[10px] uppercase tracking-widest text-muted-foreground">Grupo: {CONTACT_GROUP_LABELS[selectedRadarContact.researchGroup ?? "other"]}</span></div>
+                </div>
+                <div className="space-y-5 p-5">
+                  <div className="grid gap-3 text-sm sm:grid-cols-2">
+                    <div><p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Empresa</p><p className="mt-1 flex items-center gap-2 font-medium"><Building2 className="h-3.5 w-3.5 text-primary" />{selectedRadarContact.company || "Sin empresa"}</p></div>
+                    <div><p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Ubicación</p><p className="mt-1 flex items-center gap-2 font-medium"><MapPin className="h-3.5 w-3.5 text-primary" />{selectedRadarContact.city ? `${selectedRadarContact.city}, ${selectedRadarContact.state}` : "Sin ubicación"}</p></div>
+                    <div><p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Teléfono</p><p className="mt-1 font-medium">{selectedRadarContact.phone || "Sin teléfono"}</p></div>
+                    <div><p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Fuente</p><p className="mt-1 truncate font-medium" title={selectedRadarContact.sourceUrl || undefined}>{selectedRadarContact.sourceUrl ? <a href={selectedRadarContact.sourceUrl} target="_blank" rel="noreferrer" onClick={(event) => event.stopPropagation()} className="inline-flex items-center gap-1 text-primary hover:underline">{selectedRadarContact.source || "Fuente pública"} <ExternalLink className="h-3 w-3" /></a> : selectedRadarContact.source || "No indicada"}</p></div>
+                  </div>
+
+                  <div className="border-y border-border py-4">
+                    <div className="flex items-center justify-between gap-3"><p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Entregabilidad del correo</p><select data-testid={`select-radar-deliverability-${selectedRadarContact.id}`} value={selectedRadarContact.deliverabilityStatus} onChange={(event) => void updateRadarDeliverability(selectedRadarContact, event.target.value as DeliverabilityStatus)} disabled={radarBusy === selectedRadarContact.id} className="h-8 border border-input bg-background px-2 text-xs"><option value="unknown">Sin verificar</option><option value="deliverable">Entregable</option><option value="bounced">Rebotado</option></select></div>
+                    <p className="mt-2 text-xs leading-5 text-muted-foreground">{selectedRadarContact.lastVerifiedAt ? `Verificado ${formatRadarDateTime(selectedRadarContact.lastVerifiedAt)}.` : "Aún no hay una verificación registrada."}{selectedRadarContact.bouncedAt ? ` Rebote registrado ${formatRadarDateTime(selectedRadarContact.bouncedAt)}.` : ""}</p>
+                  </div>
+
+                  <div className="space-y-3">
+                    <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Decisión del revisor</p>
+                    <Textarea data-testid={`textarea-radar-note-${selectedRadarContact.id}`} value={radarNote} onChange={(event) => setRadarNote(event.target.value)} placeholder="Añadir una nota al historial (opcional)" className="min-h-20 rounded-none text-sm" />
+                    <div className="grid grid-cols-2 gap-2">
+                      <Button type="button" data-testid={`button-radar-approve-${selectedRadarContact.id}`} disabled={radarBusy === selectedRadarContact.id || selectedRadarContact.radarStatus === "approved"} onClick={() => void updateRadarContact(selectedRadarContact, "approved", { note: radarNote })} className="h-9 rounded-none gap-2 text-[10px] font-bold uppercase tracking-widest"><Check className="h-3.5 w-3.5" /> Aprobar</Button>
+                      <Button type="button" variant="outline" data-testid={`button-radar-dismiss-${selectedRadarContact.id}`} disabled={radarBusy === selectedRadarContact.id || selectedRadarContact.radarStatus === "dismissed"} onClick={() => void updateRadarContact(selectedRadarContact, "dismissed", { note: radarNote })} className="h-9 rounded-none gap-2 text-[10px] font-bold uppercase tracking-widest"><UserX className="h-3.5 w-3.5" /> Descartar</Button>
+                      <Button type="button" variant="outline" data-testid={`button-radar-dnc-${selectedRadarContact.id}`} disabled={radarBusy === selectedRadarContact.id || selectedRadarContact.radarStatus === "do_not_contact"} onClick={() => void updateRadarContact(selectedRadarContact, "do_not_contact", { note: radarNote })} className="h-9 rounded-none gap-2 text-[10px] font-bold uppercase tracking-widest text-red-700 hover:text-red-800"><Ban className="h-3.5 w-3.5" /> No contactar</Button>
+                      <Button type="button" variant="outline" data-testid={`button-radar-replied-${selectedRadarContact.id}`} disabled={radarBusy === selectedRadarContact.id || selectedRadarContact.radarStatus === "replied"} onClick={() => void updateRadarContact(selectedRadarContact, "replied", { note: radarNote })} className="h-9 rounded-none gap-2 text-[10px] font-bold uppercase tracking-widest"><MessageCircle className="h-3.5 w-3.5" /> Marcar respuesta</Button>
+                    </div>
+                  </div>
+
+                  <div className="space-y-3 border-t border-border pt-4">
+                    <div><p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Correo individual</p><p className="mt-1 text-xs leading-5 text-muted-foreground">Solo disponible después de aprobar este prospecto. No entra en una campaña ni modifica su consentimiento de newsletter.</p></div>
+                    <div className="grid gap-2 sm:grid-cols-2">
+                      <Button type="button" variant="outline" data-testid={`button-radar-preview-${selectedRadarContact.id}`} disabled={!radarTemplateId || radarPreviewLoading} onClick={() => void previewRadarEmail(selectedRadarContact)} className="h-9 rounded-none gap-2 text-[10px] font-bold uppercase tracking-widest"><Eye className="h-3.5 w-3.5" /> {radarPreviewLoading ? "Generando…" : "Vista previa"}</Button>
+                      <Button type="button" data-testid={`button-radar-send-${selectedRadarContact.id}`} disabled={!radarTemplateId || selectedRadarContact.radarStatus !== "approved" || radarSending || !data.email.ready} onClick={() => setRadarSendContact(selectedRadarContact)} className="h-9 rounded-none gap-2 text-[10px] font-bold uppercase tracking-widest"><Send className="h-3.5 w-3.5" /> Enviar correo</Button>
+                    </div>
+                    {!data.email.ready && <p className="text-[11px] text-amber-700">El envío está bloqueado hasta completar la configuración del remitente.</p>}
+                    {selectedRadarContact.radarStatus !== "approved" && <p className="text-[11px] text-muted-foreground">Aprueba primero el prospecto para habilitar el envío.</p>}
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {radarPreview && selectedRadarContact?.id === radarPreview.contact.id && <div className="border border-border bg-card" data-testid="panel-radar-preview">
+              <div className="flex items-center justify-between border-b border-border px-4 py-3"><div><p className="text-[10px] font-bold uppercase tracking-widest text-primary">Vista previa del servidor</p><p className="mt-1 text-sm font-bold">{radarPreview.subject}</p></div><button type="button" onClick={() => setRadarPreview(null)} className="p-1 text-muted-foreground hover:text-foreground" aria-label="Cerrar vista previa"><X className="h-4 w-4" /></button></div>
+              <div className="bg-muted/35 p-3"><iframe title={`Vista previa para ${radarPreview.contact.email}`} srcDoc={radarPreview.html} sandbox="" className="h-72 w-full border border-border bg-background" /></div>
+              <details className="border-t border-border px-4 py-3 text-xs"><summary className="cursor-pointer font-bold uppercase tracking-widest text-muted-foreground">Ver texto alternativo</summary><pre className="mt-3 max-h-32 overflow-auto whitespace-pre-wrap font-sans leading-5 text-muted-foreground">{radarPreview.text}</pre></details>
+            </div>}
+          </aside>
+        </div>
+
+        <div className="border border-border bg-card">
+          <div className="flex items-center gap-2 border-b border-border px-4 py-3"><Clock3 className="h-4 w-4 text-primary" /><div><p className="text-xs font-bold uppercase tracking-widest">Historial reciente del radar</p><p className="mt-1 text-xs text-muted-foreground">Cambios de estado y envíos individuales registrados por el servidor.</p></div></div>
+          {leadRadar.events.length === 0 ? <p className="p-5 text-sm text-muted-foreground">Todavía no hay actividad registrada para esta cola.</p> : <div className="divide-y divide-border">{leadRadar.events.slice(0, 12).map((event, index) => {
+            const eventContact = event.contact || event.contactSummary || radarQueueItems.find((contact) => contact.id === event.contactId);
+            return <div key={event.id ?? `${event.createdAt}-${index}`} className="flex flex-col gap-2 p-4 text-sm md:flex-row md:items-start md:justify-between"><div className="flex gap-3"><div className="mt-0.5 h-2 w-2 shrink-0 rounded-full bg-primary" /><div><p className="font-bold">{eventContact?.name || eventContact?.email || "Prospecto"} <span className="ml-2 text-[10px] font-normal uppercase tracking-widest text-muted-foreground">{event.eventType}</span></p><p className="mt-1 text-xs text-muted-foreground">{event.fromStatus ? `${RADAR_STATUS_LABELS[event.fromStatus]} → ` : ""}{event.toStatus ? RADAR_STATUS_LABELS[event.toStatus] : event.subject || "Actividad registrada"}{event.note ? ` · ${event.note}` : ""}</p>{event.error && <p className="mt-1 text-xs text-red-700">{event.error}</p>}</div></div><time className="shrink-0 text-[10px] uppercase tracking-widest text-muted-foreground">{formatRadarDateTime(event.createdAt)}</time></div>;
+          })}</div>}
+        </div>
+      </section>}
+
+      {radarSendContact && <div className="fixed inset-0 z-50 flex items-center justify-center bg-foreground/35 p-4" role="dialog" aria-modal="true" aria-labelledby="radar-send-confirm-title">
+        <div className="w-full max-w-md border border-border bg-card p-6 shadow-2xl">
+          <div className="flex items-start justify-between gap-4"><div><p className="text-[10px] font-bold uppercase tracking-[0.2em] text-primary">Confirmar envío individual</p><h2 id="radar-send-confirm-title" className="mt-2 text-2xl font-bold">¿Enviar este correo?</h2></div><button type="button" onClick={() => setRadarSendContact(null)} className="p-1 text-muted-foreground hover:text-foreground" aria-label="Cancelar confirmación"><X className="h-5 w-5" /></button></div>
+          <div className="mt-5 border border-border bg-background p-4 text-sm"><p className="font-bold">{radarSendContact.name || "Contacto sin nombre"}</p><p className="mt-1 text-muted-foreground">{radarSendContact.email}</p><p className="mt-3 text-xs leading-5 text-muted-foreground">Plantilla: <span className="font-bold text-foreground">{data.templates.find((template) => template.id === radarTemplateId)?.name || "Sin seleccionar"}</span>. El servidor marcará el prospecto como contactado si el proveedor acepta el envío.</p></div>
+          <div className="mt-5 flex justify-end gap-2"><Button type="button" variant="outline" onClick={() => setRadarSendContact(null)} disabled={radarSending} className="rounded-none text-xs font-bold uppercase tracking-widest">Cancelar</Button><Button type="button" onClick={() => void sendRadarEmail()} disabled={radarSending} className="rounded-none gap-2 text-xs font-bold uppercase tracking-widest"><Send className="h-4 w-4" /> {radarSending ? "Enviando…" : "Confirmar envío"}</Button></div>
+        </div>
+      </div>}
 
       {activeTab === "contacts" && <section className="space-y-4">
          <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between"><div><h2 className="font-bold">Lista de contactos</h2><p className="text-sm text-muted-foreground">El origen y el consentimiento se registran para cada contacto.</p></div><div className="flex flex-wrap gap-2"><Button variant="outline" onClick={() => void subscribeAllContacts()} disabled={bulkSubscribing || data.contacts.length === 0} className="rounded-none uppercase tracking-widest text-xs font-bold gap-2"><ShieldCheck className="w-4 h-4" />{bulkSubscribing ? "Actualizando…" : "Suscribir todos los contactos"}</Button><Button onClick={() => setContactOpen(!contactOpen)} className="rounded-none uppercase tracking-widest text-xs font-bold gap-2"><Plus className="w-4 h-4" /> Agregar contacto</Button></div></div>
