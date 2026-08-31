@@ -36,13 +36,13 @@ const SERVICE_SLUG_BY_PATH: Record<string, string> = {
 const SERVICE_CONFIGS: Record<string, ServiceLandingConfig> = {
   gates: {
     slug: "gates",
-    eyebrow: "Custom driveway & pedestrian gates",
-    title: "Custom Iron Gates That Make an Entrance",
-    titleAccent: "Built to welcome.",
-    intro: "Driveway, pedestrian, and garden gates designed around the opening with CNC-cut precision, hand-finished detail, and the architecture beyond it.",
-    description: "Security should feel like part of the architecture.",
-    seoTitle: "Custom Iron Gates in Florida | Free Design & Estimate",
-    seoDescription: "Custom driveway, pedestrian, and garden iron gates designed with CNC cutting and hand-finished detail for Florida properties. Book a free on-site visit.",
+     eyebrow: "The studio signature · driveway & pedestrian gates",
+     title: "Custom Iron Gates That Make an Entrance",
+     titleAccent: "Built to welcome.",
+     intro: "Driveway, pedestrian, and garden gates designed around the opening with CNC-cut precision, hand-finished detail, and the architecture beyond it. This is where the studio begins.",
+     description: "The gate is the first piece of architecture your guests experience.",
+     seoTitle: "Custom Iron Gates in Florida | Iron Transformation",
+     seoDescription: "Iron Transformation's signature service: custom driveway, pedestrian, and garden gates designed with CNC precision and hand-finished detail for Florida properties.",
     portfolioHref: "/gates/portfolio",
     marketingImageUrl: `${BASE}/images/gates-detail-marketing.png`,
     marketingImageAlt: "Custom iron entry gate with fabrication, welding, weather resistance, and powder coat detail panels",
@@ -185,13 +185,13 @@ const SERVICE_CONFIGS: Record<string, ServiceLandingConfig> = {
 
 const SPANISH_COPY: Record<string, Pick<ServiceLandingConfig, "eyebrow" | "title" | "titleAccent" | "intro" | "description" | "serviceFeatures" | "faqs" | "seoTitle" | "seoDescription" | "portfolioHref">> = {
   gates: {
-    eyebrow: "Portones vehiculares y peatonales a medida",
+     eyebrow: "La firma del estudio · portones vehiculares y peatonales",
     title: "Portones de Hierro que Hacen la Entrada",
     titleAccent: "Hechos para recibir.",
-    intro: "Portones vehiculares, peatonales y de jardín diseñados para tu abertura, tu llegada y la arquitectura que hay detrás.",
-    description: "La seguridad debe sentirse parte de la arquitectura.",
-    seoTitle: "Portones de Hierro a Medida en Florida | Cotización Gratis",
-    seoDescription: "Portones de hierro vehiculares y peatonales fabricados e instalados en Florida. Agenda una visita gratis con Iron Transformation.",
+     intro: "Portones vehiculares, peatonales y de jardín diseñados para tu abertura, tu llegada y la arquitectura que hay detrás. Aquí comienza el trabajo del estudio.",
+     description: "El portón es la primera pieza de arquitectura que viven tus invitados.",
+     seoTitle: "Portones de Hierro a Medida en Florida | Iron Transformation",
+     seoDescription: "El servicio insignia de Iron Transformation: portones vehiculares, peatonales y de jardín diseñados con precisión CNC y acabados a mano para propiedades en Florida.",
     serviceFeatures: [
       { title: "Medido a tu espacio", description: "Medimos cada abertura, pendiente, bisagra y línea de vista antes de fabricar." },
       { title: "Para el clima de Florida", description: "Elegimos acabados y detalles de instalación para el sol, la lluvia y el aire costero." },

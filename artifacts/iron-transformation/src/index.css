@@ -1,3 +1,4 @@
+@import url('https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap');
 @import 'tailwindcss';
 @import 'tw-animate-css';
 @plugin "@tailwindcss/typography";
@@ -196,13 +197,49 @@
   --ring: 40 46% 58%;
 
   /* ── Typography ───────────────────────────────────────────────────────── */
-  /* Body: Inter — máxima legibilidad */
-  --app-font-sans: 'Inter', sans-serif;
-  /* Display / headings: Playfair Display — herencia, artesanía, permanencia */
-  --app-font-display: 'Playfair Display', Georgia, serif;
+  /* Body: Plus Jakarta Sans — clear, warm, architectural */
+  --app-font-sans: 'Plus Jakarta Sans', sans-serif;
+  /* Display: Instrument Serif — editorial, tactile, unmistakable */
+  --app-font-display: 'Instrument Serif', Georgia, serif;
 
   /* Sharp corners — editorial, premium */
   --radius: 0;
+}
+
+/* Public brand layer: gates are the studio's signature, not another tile. */
+.gate-signature {
+  position: relative;
+  isolation: isolate;
+}
+
+.gate-signature::before {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(115deg, hsl(40 46% 58% / .16), transparent 42%);
+  content: "";
+  pointer-events: none;
+}
+
+.gate-signature__line {
+  transform-origin: left;
+  transition: transform 360ms cubic-bezier(.2,.75,.25,1);
+}
+
+.gate-signature:hover .gate-signature__line {
+  transform: scaleX(1.2);
+}
+
+.public-nav-gate {
+  box-shadow: inset 0 -2px 0 hsl(var(--primary));
+}
+
+.image-lift {
+  transition: transform 700ms cubic-bezier(.2,.75,.25,1);
+}
+
+.image-lift:hover {
+  transform: scale(1.025);
 }
 
 /* ── Admin workspace contrast ────────────────────────────────────────────────
@@ -467,6 +504,15 @@
   .page-transition__line {
     animation: none !important;
     transition: none !important;
+  }
+
+  .gate-signature__line,
+  .image-lift {
+    transition: none !important;
+  }
+
+  .image-lift:hover {
+    transform: none;
   }
 
   .brand-loader__progress {

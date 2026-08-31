@@ -269,8 +269,8 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
     { href: "/help", label: t("nav.help") },
   ];
   const workLinks = [
-    { href: "/portfolio", label: t("nav.projects") },
     { href: "/gates", label: t("nav.services_gates") },
+    { href: "/portfolio", label: t("nav.projects") },
     { href: "/fencing", label: t("nav.services_fencing") },
     { href: "/railings", label: t("nav.services_railings") },
     { href: "/stairs", label: t("nav.services_stairs") },
@@ -300,6 +300,16 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
                 {link.label}
               </Link>
             ))}
+             <Link
+               href="/gates"
+               onClick={() => trackEvent("portfolio_view", { service: "gates", placement: "desktop_header" })}
+               className={`public-nav-gate inline-flex items-center gap-2 pb-1 text-sm font-bold uppercase tracking-widest transition-colors hover:text-primary ${
+                 location === "/gates" || location.startsWith("/gates/") ? "text-primary" : "text-foreground"
+               }`}
+             >
+               <span className="h-1.5 w-1.5 rounded-full bg-primary" aria-hidden="true" />
+               {t("nav.gates_focus")}
+             </Link>
             <div
               ref={servicesMenuRef}
               className="relative"
@@ -313,7 +323,7 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
                 aria-expanded={servicesOpen}
                 aria-haspopup="menu"
               >
-                 {t("nav.projects")}
+                 {t("nav.services")}
                 <ChevronDown className={`h-3.5 w-3.5 transition-transform ${servicesOpen ? "rotate-180" : ""}`} />
               </button>
               {servicesOpen && (
@@ -402,6 +412,19 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
                 {link.label}
               </Link>
             ))}
+             <Link
+               href="/gates"
+               onClick={() => {
+                 trackEvent("portfolio_view", { service: "gates", placement: "mobile_menu" });
+                 setMobileMenuOpen(false);
+               }}
+               className={`public-nav-gate inline-flex items-center gap-3 pb-3 text-2xl font-display uppercase tracking-widest ${
+                 location === "/gates" || location.startsWith("/gates/") ? "text-primary" : "text-foreground"
+               }`}
+             >
+               <span className="h-2 w-2 rounded-full bg-primary" aria-hidden="true" />
+               {t("nav.gates_focus")}
+             </Link>
             <div ref={mobileServicesMenuRef} className="border-y border-border/70 py-4">
               <button
                 type="button"
@@ -409,7 +432,7 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
                 className="flex w-full items-center justify-between text-2xl font-display uppercase tracking-widest text-foreground"
                 aria-expanded={servicesOpen}
               >
-                 {t("nav.projects")}
+                  {t("nav.services")}
                 <ChevronDown className={`h-5 w-5 text-primary transition-transform ${servicesOpen ? "rotate-180" : ""}`} />
               </button>
               {servicesOpen && (
@@ -525,10 +548,10 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
               <ul className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm text-muted-foreground">
                 <li><Link href="/" className="hover:text-primary transition-colors">{t("nav.home")}</Link></li>
                 <li><Link href="/about" className="hover:text-primary transition-colors">{t("nav.about")}</Link></li>
-                <li><Link href="/portfolio" className="hover:text-primary transition-colors">{t("nav.projects")}</Link></li>
+                 <li><Link href="/gates" className="font-bold text-foreground hover:text-primary transition-colors">{t("nav.services_gates")}</Link></li>
+                 <li><Link href="/portfolio" className="hover:text-primary transition-colors">{t("nav.projects")}</Link></li>
                 <li><Link href="/services" className="hover:text-primary transition-colors">Service areas</Link></li>
                 {shopEnabled && <li><Link href="/shop" className="hover:text-primary transition-colors">{t("nav.shop")}</Link></li>}
-                <li><Link href="/gates" className="hover:text-primary transition-colors">{t("nav.services_gates")}</Link></li>
                 <li><Link href="/fencing" className="hover:text-primary transition-colors">{t("nav.services_fencing")}</Link></li>
                 <li><Link href="/railings" className="hover:text-primary transition-colors">{t("nav.services_railings")}</Link></li>
                 <li><Link href="/iron-doors" className="hover:text-primary transition-colors">{t("nav.services_doors")}</Link></li>

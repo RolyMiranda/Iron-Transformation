@@ -248,6 +248,8 @@ export default function ServiceLandingPage({
     gateGalleryMarker: isSpanish ? "Portones reales" : "Real gate work",
     gateGalleryTitle: isSpanish ? "Una entrada que responde a tu propiedad." : "An entrance that answers to your property.",
     gateGalleryCta: isSpanish ? "Preguntar por un portón similar" : "Ask about a similar gate",
+    gateSpecialty: isSpanish ? "Servicio insignia del estudio" : "The studio signature service",
+    gatePortfolio: isSpanish ? "Explorar portfolio de portones" : "Explore the gate portfolio",
     beforeLabel: isSpanish ? "Antes" : "Before",
     afterLabel: isSpanish ? "Después" : "After",
   };
@@ -389,11 +391,17 @@ export default function ServiceLandingPage({
     >
       {/* ── HERO ─────────────────────────────────────────────────────────── */}
       <section
-        className="relative grid min-h-[90vh] grid-cols-1 overflow-hidden md:grid-cols-[0.86fr_1.14fr]"
+        className={`relative grid min-h-[90vh] grid-cols-1 overflow-hidden md:grid-cols-[0.86fr_1.14fr] ${config.slug === "gates" ? "gate-signature" : ""}`}
         data-testid="section-service-hero"
       >
         {/* Left: typography */}
         <div className="z-10 flex w-full flex-col justify-center border-b px-8 py-16 md:border-b-0 md:border-r md:px-12 lg:px-20 lg:py-20">
+          {config.slug === "gates" && (
+            <div className="mb-5 inline-flex w-fit items-center gap-2 border border-[#c87c3e]/50 bg-[#e8e1d7] px-3 py-2 text-[9px] font-bold uppercase tracking-[0.18em] text-[#8d5d3c]">
+              <span className="h-1.5 w-1.5 rounded-full bg-[#c87c3e]" />
+              {labels.gateSpecialty}
+            </div>
+          )}
           <div
             className="mb-12 text-[10px] font-bold uppercase tracking-[0.2em]"
             style={{ color: "#68645d" }}
@@ -452,6 +460,15 @@ export default function ServiceLandingPage({
               {labels.callEstimate}
               <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" />
             </a>
+            {config.slug === "gates" && (
+              <a
+                href="#gate-projects"
+                className="group inline-flex min-h-[52px] w-full items-center justify-center gap-3 border border-[#c87c3e] px-7 text-[11px] font-bold uppercase tracking-[0.18em] text-[#c87c3e] transition-colors hover:bg-[#c87c3e] hover:text-[#292a26] sm:w-auto"
+              >
+                {labels.gatePortfolio}
+                <ArrowUpRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-0.5" />
+              </a>
+            )}
             <a
               href="#request-estimate"
               onClick={() =>
@@ -509,7 +526,7 @@ export default function ServiceLandingPage({
                 <img
                   src={heroProject.imageUrl}
                   alt={heroProject.alt ?? heroProject.title}
-                  className="h-full w-full bg-[#e8e1d7] object-cover transition-transform duration-700 group-hover:scale-[1.025]"
+                  className="image-lift h-full w-full bg-[#e8e1d7] object-cover"
                   width={1122}
                   height={1402}
                   loading="eager"
@@ -619,7 +636,7 @@ export default function ServiceLandingPage({
               {gateProjects.map((project) => (
                 <article key={project.id} className="border border-[#d0c7b9] bg-[#f2eee6]">
                   <div className="relative aspect-[4/3] overflow-hidden">
-                    <img src={project.imageUrl} alt={project.alt ?? project.title} className="h-full w-full object-cover" loading="lazy" />
+                    <img src={project.imageUrl} alt={project.alt ?? project.title} className="image-lift h-full w-full object-cover" loading="lazy" />
                   </div>
                   <div className="p-5">
                     <div className="flex flex-wrap gap-x-4 gap-y-2 text-[9px] font-bold uppercase tracking-[0.16em]" style={{ color: "#a27250" }}>
