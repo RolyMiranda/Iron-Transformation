@@ -164,6 +164,12 @@ export default function CategoryPortfolio({ category }: { category: Category }) 
                         description: project.mapSeoDescription ?? project.description,
                         url: projectPath(project),
                       }}
+                       quoteCta={{
+                         service: category,
+                         project: project.title,
+                         reference: project.slug ?? project.id,
+                         pageSource: `${category}-portfolio-image`,
+                       }}
                     />
                   ) : (
                     <div className="absolute inset-0 flex items-center justify-center text-muted-foreground">

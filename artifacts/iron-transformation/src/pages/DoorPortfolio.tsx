@@ -92,6 +92,12 @@ export default function DoorPortfolio() {
                         description: project.mapSeoDescription ?? project.description,
                         url: projectPath(project),
                       }}
+                       quoteCta={{
+                         service: "iron-doors",
+                         project: project.title,
+                         reference: project.slug ?? project.id,
+                         pageSource: "iron-doors-portfolio-image",
+                       }}
                     />
                   ) : (
                     <div className="absolute inset-0 flex items-center justify-center text-muted-foreground">

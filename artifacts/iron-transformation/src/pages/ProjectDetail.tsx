@@ -161,6 +161,12 @@ export default function ProjectDetail() {
                   description: project.mapSeoDescription ?? localizedDescription,
                   url: `/portfolio/${project.slug}`,
                 }}
+                 quoteCta={{
+                   service: quoteService,
+                   project: project.title,
+                   reference: project.slug ?? project.id,
+                   pageSource: "project-cover-image",
+                 }}
               />
             </div>
           ) : (
@@ -259,6 +265,12 @@ export default function ProjectDetail() {
                         alt={`${project.title} — ${label}`}
                         className="h-full w-full"
                          share={{ title: project.title, description: project.mapSeoDescription ?? localizedDescription, url: `/portfolio/${project.slug}` }}
+                         quoteCta={{
+                           service: quoteService,
+                           project: project.title,
+                           reference: project.slug ?? project.id,
+                           pageSource: "project-gallery-image",
+                         }}
                       />
                       <div className="absolute left-4 top-4 bg-background/90 px-3 py-1 text-xs font-bold uppercase tracking-widest text-foreground">
                         {label}
@@ -281,6 +293,12 @@ export default function ProjectDetail() {
                         alt={`${project.title} — ${label}`}
                         className="h-full w-full"
                         share={{ title: project.title, description: project.mapSeoDescription ?? localizedDescription, url: `/portfolio/${project.slug}` }}
+                         quoteCta={{
+                           service: quoteService,
+                           project: project.title,
+                           reference: project.slug ?? project.id,
+                           pageSource: "project-before-after-image",
+                         }}
                       />
                       <div className="absolute left-4 top-4 bg-background/90 px-3 py-1 text-xs font-bold uppercase tracking-widest text-foreground">
                         {label}

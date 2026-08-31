@@ -3,6 +3,16 @@ import { Dialog, DialogContent, DialogTitle, DialogTrigger } from "@/components/
 import { cn } from "@/lib/utils";
 import { getManagedImageAlt } from "@/lib/imageAlt";
 import ProjectShareActions from "@/components/ProjectShareActions";
+import { Link } from "wouter";
+import { useTranslation } from "react-i18next";
+import { trackEvent } from "@/lib/analytics";
+
+export interface ImagePreviewQuoteCta {
+  service: string;
+  project: string;
+  reference?: string | number | null;
+  pageSource?: string;
+}
 
 interface ImagePreviewProps {
   src: string;
@@ -15,6 +25,7 @@ interface ImagePreviewProps {
     description?: string | null;
     url?: string;
   };
+  quoteCta?: ImagePreviewQuoteCta;
 }
 
 function normalizeImageSrc(src: string): string {
@@ -32,9 +43,11 @@ export function ImagePreview({
   imageClassName,
   onTriggerClick,
   share,
+  quoteCta,
 }: ImagePreviewProps) {
   const normalizedSrc = normalizeImageSrc(src);
   const [managedAlt, setManagedAlt] = useState<string | null>(null);
+  const { t } = useTranslation();
 
   useEffect(() => {
     let active = true;
@@ -48,6 +61,17 @@ export function ImagePreview({
   }, [src]);
 
   const resolvedAlt = managedAlt || alt;
+  const quoteParams = quoteCta
+    ? new URLSearchParams({
+        service: quoteCta.service,
+        project: quoteCta.project,
+        page_source: quoteCta.pageSource ?? "image-preview",
+      })
+    : null;
+  if (quoteParams && quoteCta?.reference !== undefined && quoteCta.reference !== null) {
+    quoteParams.set("reference", String(quoteCta.reference));
+  }
+  const quoteHref = quoteParams ? `/quote?${quoteParams.toString()}` : null;
 
   return (
     <Dialog>
@@ -82,6 +106,32 @@ export function ImagePreview({
             url={share.url}
             overlay
           />
+        )}
+        {quoteCta && quoteHref && (
+          <div className="mt-3 flex flex-col gap-4 border border-primary/35 bg-primary/10 p-4 text-left sm:flex-row sm:items-center sm:justify-between sm:p-5">
+            <div className="min-w-0">
+              <div className="text-xs font-bold uppercase tracking-[0.16em] text-primary">
+                {t("projectDetail.want_similar")}
+              </div>
+              <p className="mt-1 max-w-2xl text-sm leading-relaxed text-white/75">
+                {t("projectDetail.want_similar_sub")}
+              </p>
+            </div>
+            <Link
+              href={quoteHref}
+              onClick={() =>
+                trackEvent("quote_started", {
+                  page_source: quoteCta.pageSource ?? "image-preview",
+                  placement: "image_preview",
+                  service: quoteCta.service,
+                  project: quoteCta.project,
+                })
+              }
+              className="inline-flex shrink-0 items-center justify-center bg-primary px-5 py-3 text-center text-[10px] font-bold uppercase tracking-[0.14em] text-primary-foreground transition-colors hover:bg-primary/90"
+            >
+              {t("projectDetail.start_quote")}
+            </Link>
+          </div>
         )}
       </DialogContent>
     </Dialog>

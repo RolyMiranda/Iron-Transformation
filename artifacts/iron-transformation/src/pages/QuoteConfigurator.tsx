@@ -60,8 +60,23 @@ export default function QuoteConfigurator() {
   const pageSource = params.get("page_source") || undefined;
   const referenceId = params.get("reference") || undefined;
   const referencedProject = params.get("project") || undefined;
-  const isIronDoorsQuote = params.get("service") === "iron-doors";
-  const isIronGatesQuote = params.get("service") === "gates";
+  const quoteService = params.get("service") || "";
+  const isIronDoorsQuote = quoteService === "iron-doors";
+  const isIronGatesQuote = quoteService === "gates";
+  const initialProjectId =
+    isIronDoorsQuote
+      ? "door"
+      : isIronGatesQuote
+        ? "gate"
+        : quoteService === "fencing"
+          ? "fence"
+          : quoteService === "stairs"
+            ? "balcony"
+            : quoteService === "railings"
+              ? "rail"
+              : quoteService === "ornamental-metalwork"
+                ? "ornament"
+                : "gate";
 
   useSEO({
     title: "Get a Free Custom Iron Quote – Clearwater, FL | All of Florida",
@@ -70,12 +85,18 @@ export default function QuoteConfigurator() {
     canonical: "https://irontransformation.com/quote",
   });
 
-  const initialProjectType = isIronDoorsQuote
-    ? t("quote.type_door")
-    : isIronGatesQuote
-      ? t("quote.type_gate")
-      : t("quote.type_gate");
-  const initialProjectId = isIronDoorsQuote ? "door" : "gate";
+  const initialProjectType =
+    initialProjectId === "door"
+      ? t("quote.type_door")
+      : initialProjectId === "fence"
+        ? t("quote.type_fence")
+        : initialProjectId === "balcony"
+          ? t("quote.type_balcony")
+          : initialProjectId === "rail"
+            ? t("quote.type_railing")
+            : initialProjectId === "ornament"
+              ? t("quote.type_ornament")
+              : t("quote.type_gate");
 
   const [step, setStep] = useState(1);
   const [, setLocation] = useLocation();
@@ -298,7 +319,8 @@ export default function QuoteConfigurator() {
             formData.notes,
             `Project context: ${contextLabel}`,
             `Preferred contact: ${contactLabel}`,
-            referenceId ? `Portfolio project reference: ${referencedProject || referenceId}` : "",
+            referencedProject ? `Inspired by: ${referencedProject}` : "",
+            referenceId ? `Portfolio project reference: ${referenceId}` : "",
             uploadedPhotos.length ? `[${uploadedPhotos.length} photo(s) attached]` : "",
           ]
             .filter(Boolean)

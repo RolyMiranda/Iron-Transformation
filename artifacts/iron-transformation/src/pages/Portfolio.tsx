@@ -10,6 +10,20 @@ import { ImagePreview } from "@/components/ImagePreview";
 import CompletedProjectsMap from "@/components/CompletedProjectsMap";
 import { portfolioCoverImage } from "@/lib/portfolioImages";
 
+function quoteServiceForProject(project: { type?: string | null; collectionSlugs?: string[] | null }) {
+  const collection = project.collectionSlugs?.find((slug) =>
+    ["gates", "iron-doors", "stairs", "railings", "fencing"].includes(slug),
+  );
+  if (collection) return collection;
+  const type = project.type?.toLowerCase() ?? "";
+  if (type.includes("door")) return "iron-doors";
+  if (type.includes("gate")) return "gates";
+  if (type.includes("stair")) return "stairs";
+  if (type.includes("rail")) return "railings";
+  if (type.includes("fence")) return "fencing";
+  return "ironwork";
+}
+
 export default function Portfolio() {
   const { t } = useTranslation();
   useSEO({
@@ -107,6 +121,12 @@ export default function Portfolio() {
                         description: project.mapSeoDescription ?? project.description,
                         url: projectPath(project),
                       }}
+                       quoteCta={{
+                         service: quoteServiceForProject(project),
+                         project: project.title,
+                         reference: project.slug ?? project.id,
+                         pageSource: "portfolio-image",
+                       }}
                       onTriggerClick={(event) => {
                         event.preventDefault();
                         event.stopPropagation();
