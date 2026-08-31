@@ -56,6 +56,7 @@ export default function AISecretary() {
   const inputRef = useRef<HTMLInputElement>(null);
   const abortRef = useRef<AbortController | null>(null);
   const knownRemoteMessageIdsRef = useRef<Set<number>>(new Set());
+  const observedConversationIdRef = useRef<string | null>(null);
   const openRef = useRef(open);
 
   // Restore the visitor's conversation token. The token is random and does
@@ -74,6 +75,14 @@ export default function AISecretary() {
       if (!response.ok) return;
       const payload = await response.json();
       const remoteMessages = Array.isArray(payload?.messages) ? payload.messages as Message[] : [];
+      const isInitialSync = observedConversationIdRef.current !== conversationId;
+      if (isInitialSync) {
+        // Existing replies are history, not new notifications. Only messages
+        // discovered after this baseline should increment the unread badge.
+        observedConversationIdRef.current = conversationId;
+        knownRemoteMessageIdsRef.current.clear();
+        setUnread(0);
+      }
       const hasNewAdminReply = remoteMessages.some(
         (message) => message.source === "admin" && typeof message.id === "number" && !knownRemoteMessageIdsRef.current.has(message.id),
       );
@@ -82,7 +91,9 @@ export default function AISecretary() {
       });
       // A poll can finish after the visitor opens the panel. Read the current
       // panel state instead of the state captured when the request started.
-      if (hasNewAdminReply && !openRef.current) setUnread((count) => Math.max(count, 1));
+      if (!isInitialSync && hasNewAdminReply && !openRef.current) {
+        setUnread((count) => Math.max(count, 1));
+      }
       setMessages((current) => {
         const streamingMessages = current.filter((message) => message.streaming);
         return [GREETING, ...remoteMessages, ...streamingMessages];
