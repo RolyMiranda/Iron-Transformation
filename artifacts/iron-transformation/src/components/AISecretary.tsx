@@ -356,8 +356,15 @@ export default function AISecretary() {
           <div className="flex items-center gap-2">
             {conversationId && typeof window !== "undefined" && "Notification" in window && "PushManager" in window && (
               pushStatus === "enabled" ? (
-                <button type="button" onClick={() => void disableVisitorPush()} className="p-1 text-primary transition-colors hover:text-primary/70" title="Desactivar avisos de respuestas" data-testid="button-disable-chat-push">
-                  <BellRing className="w-4 h-4" />
+                <button
+                  type="button"
+                  onClick={() => void disableVisitorPush()}
+                  className="p-1 text-primary transition-colors hover:text-primary/70"
+                  title={unread > 0 ? "Tienes una respuesta nueva. Toca para desactivar avisos." : "Avisos activados. Toca para desactivarlos."}
+                  aria-label={unread > 0 ? "Respuesta nueva; desactivar avisos" : "Avisos activados; desactivar avisos"}
+                  data-testid="button-disable-chat-push"
+                >
+                  {unread > 0 ? <BellRing className="w-4 h-4" /> : <Bell className="w-4 h-4" />}
                 </button>
               ) : (
                 <button
