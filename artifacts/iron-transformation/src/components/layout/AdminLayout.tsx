@@ -34,6 +34,7 @@ import AdminNotifications from "@/components/admin/AdminNotifications";
 import AdminPushNotifications from "@/components/admin/AdminPushNotifications";
 import AdminLiveVisitorsWidget from "@/components/admin/AdminLiveVisitorsWidget";
 import PendingQuotesAlert from "@/components/admin/PendingQuotesAlert";
+import { AdminAccessProvider } from "@/context/AdminAccessContext";
 
 const BASE = import.meta.env.BASE_URL?.replace(/\/$/, "") || "";
 
@@ -92,6 +93,7 @@ const MOBILE_PRIMARY_ROUTES = [
 export default function AdminLayout({ children }: { children: ReactNode }) {
   const [location, setLocation] = useLocation();
   const [authState, setAuthState] = useState<AuthState>("loading");
+  const [isMasterAdmin, setIsMasterAdmin] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   useEffect(() => {
@@ -105,6 +107,8 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
               : "";
           setLocation(`/admin/login${returnTo}`);
         } else {
+          const payload = await res.json().catch(() => null) as { account?: unknown } | null;
+          setIsMasterAdmin(payload?.account === "master");
           setAuthState("authenticated");
         }
       })
@@ -173,7 +177,8 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
   }
 
   return (
-    <div className="admin-shell min-h-dvh bg-background text-foreground">
+    <AdminAccessProvider isMasterAdmin={isMasterAdmin}>
+      <div className="admin-shell min-h-dvh bg-background text-foreground">
       {/* ── Top Navbar ─────────────────────────────────────────────── */}
       <header className="fixed inset-x-0 top-0 z-50 h-[calc(3.5rem+env(safe-area-inset-top))] border-b border-border bg-card/95 pt-[env(safe-area-inset-top)] backdrop-blur-sm">
         <div className="mx-auto flex h-14 max-w-screen-2xl items-center justify-between gap-3 px-4 sm:gap-4 sm:px-6">
@@ -411,8 +416,9 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
         </div>
       </nav>
 
-      <AdminLiveVisitorsWidget />
+      {isMasterAdmin && <AdminLiveVisitorsWidget />}
       <PendingQuotesAlert />
-    </div>
+      </div>
+    </AdminAccessProvider>
   );
 }

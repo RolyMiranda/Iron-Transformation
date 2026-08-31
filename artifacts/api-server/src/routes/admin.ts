@@ -4,7 +4,7 @@ import { adminUsersTable } from "@workspace/db";
 import { and, eq, count, ne, desc } from "drizzle-orm";
 import rateLimit from "express-rate-limit";
 import { z } from "zod";
-import { adminAuth } from "../middleware/adminAuth";
+import { adminAuth, getAdminSession } from "../middleware/adminAuth";
 import { hashAdminPassword, verifyAdminPassword } from "../lib/adminPasswords";
 
 const router: IRouter = Router();
@@ -107,28 +107,13 @@ router.post("/admin/logout", (_req, res): void => {
  * Returns authentication status — used by the frontend to guard admin routes.
  */
 router.get("/admin/me", (req, res): void => {
-  const token = req.signedCookies?.[COOKIE_NAME];
-  if (token === "legacy:master") {
-    res.json({ authenticated: true, account: "master" });
-    return;
-  }
-  if (typeof token !== "string" || !token.startsWith("admin:")) {
-    res.status(401).json({ authenticated: false });
-    return;
-  }
-  const id = Number(token.slice("admin:".length));
-  void db.select({ id: adminUsersTable.id, name: adminUsersTable.name, email: adminUsersTable.email, isActive: adminUsersTable.isActive })
-    .from(adminUsersTable)
-    .where(eq(adminUsersTable.id, id))
-    .limit(1)
-    .then(([admin]) => {
-      if (!admin?.isActive) {
-        res.status(401).json({ authenticated: false });
-        return;
-      }
-      res.json({ authenticated: true, account: admin });
-    })
-    .catch(() => res.status(401).json({ authenticated: false }));
+  void getAdminSession(req).then((session) => {
+    if (!session) {
+      res.status(401).json({ authenticated: false });
+      return;
+    }
+    res.json({ authenticated: true, account: session.account });
+  });
 });
 
 // ── Admin user management ───────────────────────────────────────────────────

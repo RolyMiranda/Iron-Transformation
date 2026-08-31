@@ -1,7 +1,7 @@
 import { Router, type IRouter } from "express";
 import { gte, lt, sql } from "drizzle-orm";
 import { db, analyticsEventsTable, visitorPresenceTable } from "@workspace/db";
-import { adminAuth } from "../middleware/adminAuth";
+import { masterAdminAuth, adminAuth } from "../middleware/adminAuth";
 import { z } from "zod";
 import rateLimit from "express-rate-limit";
 import {
@@ -86,7 +86,7 @@ router.get("/analytics/summary", adminAuth, async (_req, res): Promise<void> => 
   res.json({ since: since.toISOString(), ...summary });
 });
 
-router.get("/analytics/live", adminAuth, async (_req, res): Promise<void> => {
+router.get("/analytics/live", masterAdminAuth, async (_req, res): Promise<void> => {
   const now = Date.now();
   await removeExpiredPresence(now);
   const rows = await db

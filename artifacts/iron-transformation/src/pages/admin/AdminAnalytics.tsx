@@ -1,4 +1,5 @@
 import { useGetAnalyticsSummary, useGetLiveAnalytics } from "@workspace/api-client-react";
+import { useAdminAccess } from "@/context/AdminAccessContext";
 import { Activity, BarChart3, Eye, FileText, MapPin, MessageCircle, MessageSquare, Phone, RefreshCw, Send, Users, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
@@ -39,10 +40,12 @@ function formatUpdatedAt(value?: string) {
 }
 
 export default function AdminAnalytics() {
+  const { isMasterAdmin } = useAdminAccess();
   const { data, isLoading, isError } = useGetAnalyticsSummary();
   const liveQuery = useGetLiveAnalytics({
     query: {
       queryKey: ["analytics-live"],
+      enabled: isMasterAdmin,
       refetchInterval: 15_000,
       staleTime: 0,
     },
@@ -96,6 +99,7 @@ export default function AdminAnalytics() {
         </button>
       </div>
 
+      {isMasterAdmin && (
       <section className="border border-primary/45 bg-primary/[0.07] p-5 shadow-sm sm:p-6" aria-labelledby="live-visitors-heading">
         <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-4">
@@ -162,6 +166,7 @@ export default function AdminAnalytics() {
           </div>
         )}
       </section>
+      )}
 
       {isError ? (
         <div className="border border-destructive/30 bg-destructive/10 p-6 text-destructive">
