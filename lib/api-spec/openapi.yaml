@@ -863,6 +863,23 @@ paths:
         "204":
           description: Event recorded
 
+  /analytics/presence:
+    post:
+      operationId: updateVisitorPresence
+      tags: [analytics]
+      summary: Update anonymous public visitor presence
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AnalyticsPresenceInput"
+      responses:
+        "204":
+          description: Presence recorded
+        "400":
+          description: Invalid presence payload
+
   /analytics/summary:
     get:
       operationId: getAnalyticsSummary
@@ -876,6 +893,21 @@ paths:
               schema:
                 type: object
                 additionalProperties: true
+
+  /analytics/live:
+    get:
+      operationId: getLiveAnalytics
+      tags: [analytics]
+      summary: Get currently active anonymous visitors
+      responses:
+        "200":
+          description: Current visitor presence summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AnalyticsLiveSummary"
+        "401":
+          description: Authentication required
 
   # ── Admin ──────────────────────────────────────────────────────────────────
   /admin/stats:
@@ -1963,6 +1995,58 @@ components:
           type: object
           additionalProperties: true
       required: [eventName]
+
+    AnalyticsPresenceInput:
+      type: object
+      properties:
+        sessionId:
+          type: string
+        pagePath:
+          type: string
+          maxLength: 300
+        location:
+          type: object
+          properties:
+            city:
+              type: string
+              maxLength: 100
+            region:
+              type: string
+              maxLength: 100
+            countryCode:
+              type: string
+              minLength: 2
+              maxLength: 2
+      required: [sessionId, pagePath]
+
+    AnalyticsLiveCount:
+      type: object
+      properties:
+        label:
+          type: string
+        count:
+          type: number
+      required: [label, count]
+
+    AnalyticsLiveSummary:
+      type: object
+      properties:
+        activeVisitors:
+          type: number
+        updatedAt:
+          type: string
+          format: date-time
+        ttlSeconds:
+          type: number
+        pages:
+          type: array
+          items:
+            $ref: "#/components/schemas/AnalyticsLiveCount"
+        locations:
+          type: array
+          items:
+            $ref: "#/components/schemas/AnalyticsLiveCount"
+      required: [activeVisitors, updatedAt, ttlSeconds, pages, locations]
 
     AdminStats:
       type: object

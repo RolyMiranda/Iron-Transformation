@@ -1370,9 +1370,54 @@ export const CreateAnalyticsEventResponse = zod.void()
 
 
 /**
+ * @summary Update anonymous public visitor presence
+ */
+export const updateVisitorPresenceBodyPagePathMax = 300;
+
+export const updateVisitorPresenceBodyLocationCityMax = 100;
+
+export const updateVisitorPresenceBodyLocationRegionMax = 100;
+
+export const updateVisitorPresenceBodyLocationCountryCodeMin = 2;
+export const updateVisitorPresenceBodyLocationCountryCodeMax = 2;
+
+
+
+export const UpdateVisitorPresenceBody = zod.object({
+  "sessionId": zod.string(),
+  "pagePath": zod.string().max(updateVisitorPresenceBodyPagePathMax),
+  "location": zod.object({
+  "city": zod.string().max(updateVisitorPresenceBodyLocationCityMax).optional(),
+  "region": zod.string().max(updateVisitorPresenceBodyLocationRegionMax).optional(),
+  "countryCode": zod.string().min(updateVisitorPresenceBodyLocationCountryCodeMin).max(updateVisitorPresenceBodyLocationCountryCodeMax).optional()
+}).optional()
+})
+
+export const UpdateVisitorPresenceResponse = zod.void()
+
+
+/**
  * @summary Get the last 30 days of conversion events
  */
 export const GetAnalyticsSummaryResponse = zod.record(zod.string(), zod.unknown())
+
+
+/**
+ * @summary Get currently active anonymous visitors
+ */
+export const GetLiveAnalyticsResponse = zod.object({
+  "activeVisitors": zod.number(),
+  "updatedAt": zod.coerce.date(),
+  "ttlSeconds": zod.number(),
+  "pages": zod.array(zod.object({
+  "label": zod.string(),
+  "count": zod.number()
+})),
+  "locations": zod.array(zod.object({
+  "label": zod.string(),
+  "count": zod.number()
+}))
+})
 
 
 /**

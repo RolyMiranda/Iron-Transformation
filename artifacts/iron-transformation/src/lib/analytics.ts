@@ -13,6 +13,129 @@ export type AnalyticsEventName =
 import { hasAnalyticsConsent } from "@/lib/cookieConsent";
 
 const BASE = import.meta.env.BASE_URL?.replace(/\/$/, "") || "";
+const PRESENCE_SESSION_KEY = "it-visitor-presence-session";
+const PRESENCE_LOCATION_KEY = "it-visitor-presence-location";
+const LOCATION_LOOKUP_URL = "https://ipapi.co/json/";
+
+export interface VisitorLocation {
+  city?: string;
+  region?: string;
+  countryCode?: string;
+}
+
+let fallbackPresenceSessionId: string | null = null;
+let visitorLocationPromise: Promise<VisitorLocation | null> | null = null;
+
+function createPresenceSessionId(): string {
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+    return crypto.randomUUID();
+  }
+  // Keep the fallback UUID-shaped because the API rejects arbitrary
+  // identifiers. It is only used in older browsers without randomUUID.
+  return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, (character) => {
+    const random = Math.floor(Math.random() * 16);
+    const value = character === "x" ? random : (random & 0x3) | 0x8;
+    return value.toString(16);
+  });
+}
+
+function getPresenceSessionId(): string {
+  if (fallbackPresenceSessionId) return fallbackPresenceSessionId;
+  try {
+    const saved = window.sessionStorage.getItem(PRESENCE_SESSION_KEY);
+    if (saved) {
+      fallbackPresenceSessionId = saved;
+      return saved;
+    }
+    const created = createPresenceSessionId();
+    window.sessionStorage.setItem(PRESENCE_SESSION_KEY, created);
+    fallbackPresenceSessionId = created;
+    return created;
+  } catch {
+    fallbackPresenceSessionId = createPresenceSessionId();
+    return fallbackPresenceSessionId;
+  }
+}
+
+function readCachedVisitorLocation(): VisitorLocation | null | undefined {
+  try {
+    const saved = window.sessionStorage.getItem(PRESENCE_LOCATION_KEY);
+    if (!saved) return undefined;
+    if (saved === "unavailable") return null;
+    const parsed = JSON.parse(saved) as VisitorLocation;
+    return parsed && typeof parsed === "object" ? parsed : null;
+  } catch {
+    return undefined;
+  }
+}
+
+async function resolveVisitorLocation(): Promise<VisitorLocation | null> {
+  if (!hasAnalyticsConsent()) return null;
+  const cached = readCachedVisitorLocation();
+  if (cached !== undefined) return cached;
+  if (visitorLocationPromise) return visitorLocationPromise;
+
+  visitorLocationPromise = (async () => {
+    const controller = new AbortController();
+    const timeout = window.setTimeout(() => controller.abort(), 2500);
+    try {
+      const response = await fetch(LOCATION_LOOKUP_URL, {
+        signal: controller.signal,
+        headers: { Accept: "application/json" },
+      });
+      if (!response.ok) throw new Error("Location lookup failed");
+      const data = await response.json() as {
+        city?: unknown;
+        region?: unknown;
+        country_code?: unknown;
+      };
+      const location: VisitorLocation = {
+        city: typeof data.city === "string" ? data.city.slice(0, 100) : undefined,
+        region: typeof data.region === "string" ? data.region.slice(0, 100) : undefined,
+        countryCode: typeof data.country_code === "string" ? data.country_code.slice(0, 2).toUpperCase() : undefined,
+      };
+      if (!location.city && !location.region && !location.countryCode) throw new Error("Location was empty");
+      try {
+        window.sessionStorage.setItem(PRESENCE_LOCATION_KEY, JSON.stringify(location));
+      } catch {
+        // Location is an optional enhancement.
+      }
+      return location;
+    } catch {
+      try {
+        window.sessionStorage.setItem(PRESENCE_LOCATION_KEY, "unavailable");
+      } catch {
+        // Storage is optional.
+      }
+      return null;
+    } finally {
+      window.clearTimeout(timeout);
+      visitorLocationPromise = null;
+    }
+  })();
+
+  return visitorLocationPromise;
+}
+
+export async function sendVisitorPresence(pagePath: string): Promise<void> {
+  if (typeof window === "undefined" || !hasAnalyticsConsent()) return;
+  const normalizedPath = pagePath.split("?")[0].split("#")[0].trim();
+  if (!normalizedPath.startsWith("/") || normalizedPath.length > 300) return;
+
+  const location = await resolveVisitorLocation();
+  if (!hasAnalyticsConsent()) return;
+  void fetch(`${BASE}/api/analytics/presence`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    credentials: "include",
+    keepalive: true,
+    body: JSON.stringify({
+      sessionId: getPresenceSessionId(),
+      pagePath: normalizedPath,
+      location,
+    }),
+  }).catch(() => undefined);
+}
 
 export interface GoogleAdsTrackingConfig {
   conversionId?: string | null;

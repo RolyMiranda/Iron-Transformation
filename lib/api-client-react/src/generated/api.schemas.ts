@@ -781,6 +781,38 @@ export interface AnalyticsEventInput {
   metadata?: AnalyticsEventInputMetadata;
 }
 
+export type AnalyticsPresenceInputLocation = {
+  /** @maxLength 100 */
+  city?: string;
+  /** @maxLength 100 */
+  region?: string;
+  /**
+     * @minLength 2
+     * @maxLength 2
+     */
+  countryCode?: string;
+};
+
+export interface AnalyticsPresenceInput {
+  sessionId: string;
+  /** @maxLength 300 */
+  pagePath: string;
+  location?: AnalyticsPresenceInputLocation;
+}
+
+export interface AnalyticsLiveCount {
+  label: string;
+  count: number;
+}
+
+export interface AnalyticsLiveSummary {
+  activeVisitors: number;
+  updatedAt: string;
+  ttlSeconds: number;
+  pages: AnalyticsLiveCount[];
+  locations: AnalyticsLiveCount[];
+}
+
 export interface AdminStats {
   pendingQuotes: number;
   activeProjects: number;

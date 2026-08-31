@@ -23,6 +23,8 @@ import type {
   AddressSuggestion,
   AdminStats,
   AnalyticsEventInput,
+  AnalyticsLiveSummary,
+  AnalyticsPresenceInput,
   CheckoutInput,
   Customer,
   ErrorEnvelope,
@@ -3188,6 +3190,77 @@ export const useCreateAnalyticsEvent = <TError = ErrorType<unknown>,
       return useMutation(getCreateAnalyticsEventMutationOptions(options));
     }
 
+export const getUpdateVisitorPresenceUrl = () => {
+
+
+
+
+  return `/api/analytics/presence`
+}
+
+/**
+ * @summary Update anonymous public visitor presence
+ */
+export const updateVisitorPresence = async (analyticsPresenceInput: AnalyticsPresenceInput, options?: Parameters<typeof customFetch>[1]): Promise<void> => {
+
+  return customFetch<void>(getUpdateVisitorPresenceUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(analyticsPresenceInput)
+  }
+);}
+
+
+
+
+
+export const getUpdateVisitorPresenceMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateVisitorPresence>>, TError,{data: BodyType<AnalyticsPresenceInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateVisitorPresence>>, TError,{data: BodyType<AnalyticsPresenceInput>}, TContext> => {
+
+const mutationKey = ['updateVisitorPresence'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateVisitorPresence>>, {data: BodyType<AnalyticsPresenceInput>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  updateVisitorPresence(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateVisitorPresenceMutationResult = NonNullable<Awaited<ReturnType<typeof updateVisitorPresence>>>
+    export type UpdateVisitorPresenceMutationBody = BodyType<AnalyticsPresenceInput>
+    export type UpdateVisitorPresenceMutationError = ErrorType<void>
+
+    /**
+ * @summary Update anonymous public visitor presence
+ */
+export const useUpdateVisitorPresence = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateVisitorPresence>>, TError,{data: BodyType<AnalyticsPresenceInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof updateVisitorPresence>>,
+        TError,
+        {data: BodyType<AnalyticsPresenceInput>},
+        TContext
+      > => {
+      return useMutation(getUpdateVisitorPresenceMutationOptions(options));
+    }
+
 export const getGetAnalyticsSummaryUrl = () => {
 
 
@@ -3253,6 +3326,83 @@ export function useGetAnalyticsSummary<TData = Awaited<ReturnType<typeof getAnal
  ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
 
   const queryOptions = getGetAnalyticsSummaryQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetLiveAnalyticsUrl = () => {
+
+
+
+
+  return `/api/analytics/live`
+}
+
+/**
+ * @summary Get currently active anonymous visitors
+ */
+export const getLiveAnalytics = async ( options?: Parameters<typeof customFetch>[1]): Promise<AnalyticsLiveSummary> => {
+
+  return customFetch<AnalyticsLiveSummary>(getGetLiveAnalyticsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetLiveAnalyticsQueryKey = () => {
+    return [
+    `/api/analytics/live`
+    ] as const;
+    }
+
+
+export const getGetLiveAnalyticsQueryOptions = <TData = Awaited<ReturnType<typeof getLiveAnalytics>>, TError = ErrorType<void>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getLiveAnalytics>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetLiveAnalyticsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getLiveAnalytics>>> = ({ signal }) => getLiveAnalytics({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getLiveAnalytics>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetLiveAnalyticsQueryResult = NonNullable<Awaited<ReturnType<typeof getLiveAnalytics>>>
+export type GetLiveAnalyticsQueryError = ErrorType<void>
+
+
+/**
+ * @summary Get currently active anonymous visitors
+ */
+
+export function useGetLiveAnalytics<TData = Awaited<ReturnType<typeof getLiveAnalytics>>, TError = ErrorType<void>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getLiveAnalytics>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetLiveAnalyticsQueryOptions(options)
 
   const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
 

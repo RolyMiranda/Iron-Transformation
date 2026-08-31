@@ -373,6 +373,22 @@ const MIGRATIONS: { name: string; sql: string }[] = [
           CREATE INDEX IF NOT EXISTS push_subscriptions_audience_conversation_idx
             ON push_subscriptions(audience, conversation_public_id);`,
   },
+  {
+    name: "add_visitor_presence",
+    sql: `CREATE TABLE IF NOT EXISTS visitor_presence (
+             session_id TEXT PRIMARY KEY,
+             current_path TEXT NOT NULL,
+             location_area TEXT NOT NULL DEFAULT 'unknown',
+             last_seen_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+             created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+           );
+           CREATE INDEX IF NOT EXISTS visitor_presence_last_seen_at_idx
+             ON visitor_presence(last_seen_at);
+           CREATE INDEX IF NOT EXISTS visitor_presence_current_path_idx
+             ON visitor_presence(current_path);
+           CREATE INDEX IF NOT EXISTS visitor_presence_location_area_idx
+             ON visitor_presence(location_area);`,
+  },
 ];
 
 export async function runStartupMigrations(): Promise<void> {

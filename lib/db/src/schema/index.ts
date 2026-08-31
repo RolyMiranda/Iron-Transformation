@@ -23,3 +23,4 @@ export * from "./siteContent";
 export * from "./chatConversations";
 export * from "./startupMigrationMarkers";
 export * from "./pushSubscriptions";
+export * from "./visitorPresence";

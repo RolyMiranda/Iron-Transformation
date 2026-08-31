@@ -3,7 +3,7 @@ import { Menu, X, ArrowRight, ShoppingCart, Facebook, Instagram, Youtube, Chevro
 import { useState, useEffect, useRef } from "react";
 import { useCart } from "@/context/CartContext";
 import { useTranslation } from "react-i18next";
-import { configureGoogleAdsTracking, trackEvent } from "@/lib/analytics";
+import { configureGoogleAdsTracking, sendVisitorPresence, trackEvent } from "@/lib/analytics";
 import AISecretary from "@/components/AISecretary";
 import PageTransition from "@/components/PageTransition";
 import { hasAnalyticsConsent, requestCookiePreferences } from "@/lib/cookieConsent";
@@ -188,6 +188,23 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
     window.scrollTo({ top: 0, behavior: "instant" });
     trackEvent("page_view");
   }, [location]);
+
+  useEffect(() => {
+    if (!analyticsConsent) return;
+    let stopped = false;
+    const sendPresence = () => {
+      if (!stopped) void sendVisitorPresence(location);
+    };
+
+    sendPresence();
+    const interval = window.setInterval(sendPresence, 25_000);
+    window.addEventListener("pagehide", sendPresence);
+    return () => {
+      stopped = true;
+      window.clearInterval(interval);
+      window.removeEventListener("pagehide", sendPresence);
+    };
+  }, [analyticsConsent, location]);
 
   useEffect(() => {
     if (!servicesOpen) return;

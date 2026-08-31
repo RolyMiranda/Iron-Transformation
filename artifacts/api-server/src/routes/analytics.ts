@@ -1,10 +1,30 @@
 import { Router, type IRouter } from "express";
-import { and, eq, gte, sql } from "drizzle-orm";
-import { db, analyticsEventsTable } from "@workspace/db";
+import { gte, lt, sql } from "drizzle-orm";
+import { db, analyticsEventsTable, visitorPresenceTable } from "@workspace/db";
 import { adminAuth } from "../middleware/adminAuth";
 import { z } from "zod";
+import rateLimit from "express-rate-limit";
+import {
+  PRESENCE_TTL_MS,
+  VisitorPresenceBody,
+  normalizeLocationArea,
+  presenceExpiry,
+  summarizePresence,
+} from "../lib/visitorPresence";
 
 const router: IRouter = Router();
+
+const presenceLimiter = rateLimit({
+  windowMs: 60_000,
+  limit: 12,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: "Too many presence updates. Please try again shortly." },
+});
+
+async function removeExpiredPresence(now = Date.now()): Promise<void> {
+  await db.delete(visitorPresenceTable).where(lt(visitorPresenceTable.lastSeenAt, presenceExpiry(now)));
+}
 
 const AnalyticsEventBody = z.object({
   eventName: z.enum(["page_view", "quote_started", "quote_submitted", "phone_click", "sms_click", "whatsapp_click", "portfolio_view"]),
@@ -27,6 +47,33 @@ router.post("/analytics/events", async (req, res): Promise<void> => {
   res.sendStatus(204);
 });
 
+router.post("/analytics/presence", presenceLimiter, async (req, res): Promise<void> => {
+  const parsed = VisitorPresenceBody.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: "A valid anonymous session, page path, and location are required." });
+    return;
+  }
+
+  const now = new Date();
+  await removeExpiredPresence(now.getTime());
+  await db.insert(visitorPresenceTable).values({
+    sessionId: parsed.data.sessionId,
+    currentPath: parsed.data.pagePath,
+    locationArea: normalizeLocationArea(parsed.data.location),
+    lastSeenAt: now,
+    createdAt: now,
+  }).onConflictDoUpdate({
+    target: visitorPresenceTable.sessionId,
+    set: {
+      currentPath: parsed.data.pagePath,
+      locationArea: normalizeLocationArea(parsed.data.location),
+      lastSeenAt: now,
+    },
+  });
+
+  res.sendStatus(204);
+});
+
 router.get("/analytics/summary", adminAuth, async (_req, res): Promise<void> => {
   const since = new Date();
   since.setDate(since.getDate() - 30);
@@ -37,6 +84,27 @@ router.get("/analytics/summary", adminAuth, async (_req, res): Promise<void> => 
     .groupBy(analyticsEventsTable.eventName);
   const summary = Object.fromEntries(rows.map((row) => [row.eventName, Number(row.count)]));
   res.json({ since: since.toISOString(), ...summary });
+});
+
+router.get("/analytics/live", adminAuth, async (_req, res): Promise<void> => {
+  const now = Date.now();
+  await removeExpiredPresence(now);
+  const rows = await db
+    .select({
+      currentPath: visitorPresenceTable.currentPath,
+      locationArea: visitorPresenceTable.locationArea,
+    })
+    .from(visitorPresenceTable)
+    .where(gte(visitorPresenceTable.lastSeenAt, presenceExpiry(now)));
+
+  const summary = summarizePresence(rows);
+  res.json({
+    activeVisitors: summary.activeVisitors,
+    updatedAt: new Date(now).toISOString(),
+    ttlSeconds: PRESENCE_TTL_MS / 1000,
+    pages: summary.pages,
+    locations: summary.locations,
+  });
 });
 
 export default router;
