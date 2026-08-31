@@ -56,6 +56,7 @@ export default function AISecretary() {
   const inputRef = useRef<HTMLInputElement>(null);
   const abortRef = useRef<AbortController | null>(null);
   const knownRemoteMessageIdsRef = useRef<Set<number>>(new Set());
+  const openRef = useRef(open);
 
   // Restore the visitor's conversation token. The token is random and does
   // not contain customer data, so it is safe to keep in localStorage.
@@ -79,7 +80,9 @@ export default function AISecretary() {
       remoteMessages.forEach((message) => {
         if (typeof message.id === "number") knownRemoteMessageIdsRef.current.add(message.id);
       });
-      if (hasNewAdminReply && !open) setUnread((count) => Math.max(count, 1));
+      // A poll can finish after the visitor opens the panel. Read the current
+      // panel state instead of the state captured when the request started.
+      if (hasNewAdminReply && !openRef.current) setUnread((count) => Math.max(count, 1));
       setMessages((current) => {
         const streamingMessages = current.filter((message) => message.streaming);
         return [GREETING, ...remoteMessages, ...streamingMessages];
@@ -87,7 +90,7 @@ export default function AISecretary() {
     } catch {
       // A temporary polling failure should not interrupt an active chat.
     }
-  }, [conversationId, loading, open]);
+  }, [conversationId, loading]);
 
   useEffect(() => {
     if (!conversationId) return;
@@ -116,6 +119,7 @@ export default function AISecretary() {
 
   // Focus input when opened
   useEffect(() => {
+    openRef.current = open;
     if (open) {
       setUnread(0);
       setTimeout(() => inputRef.current?.focus(), 100);
@@ -202,7 +206,7 @@ export default function AISecretary() {
                 }
                 return updated;
               });
-              if (!open) setUnread((u) => u + 1);
+              if (!openRef.current) setUnread((u) => u + 1);
             }
             if (data.done) {
               streamFinished = true;
@@ -251,7 +255,7 @@ export default function AISecretary() {
     } finally {
       setLoading(false);
     }
-  }, [conversationId, input, loading, messages, open]);
+  }, [conversationId, input, loading, messages]);
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === "Enter" && !e.shiftKey) {
