@@ -24,7 +24,6 @@ import {
   useListPortfolio,
   useListProducts,
 } from "@workspace/api-client-react";
-import AdminLiveVisitorsWidget from "@/components/admin/AdminLiveVisitorsWidget";
 
 const pipelineLabels: Record<string, string> = {
   inquiry: "Consulta",
@@ -260,7 +259,6 @@ export default function AdminDashboard() {
         </Link>
       </section>
     </div>
-    <AdminLiveVisitorsWidget />
     </>
   );
 }

@@ -28,6 +28,7 @@ import {
   Users,
   Wrench,
 } from "lucide-react";
+import AdminLiveVisitorsWidget from "@/components/admin-live-visitors-widget";
 
 type Section = "Negocio" | "Contenido" | "Sistema";
 type Severity = "error" | "success" | "info";
@@ -350,6 +351,8 @@ function App() {
           </p>
         </div>
       </main>
+
+      <AdminLiveVisitorsWidget />
     </div>
   );
 }

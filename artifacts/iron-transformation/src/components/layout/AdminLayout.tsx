@@ -32,6 +32,7 @@ import {
 } from "lucide-react";
 import AdminNotifications from "@/components/admin/AdminNotifications";
 import AdminPushNotifications from "@/components/admin/AdminPushNotifications";
+import AdminLiveVisitorsWidget from "@/components/admin/AdminLiveVisitorsWidget";
 import PendingQuotesAlert from "@/components/admin/PendingQuotesAlert";
 
 const BASE = import.meta.env.BASE_URL?.replace(/\/$/, "") || "";
@@ -410,6 +411,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
         </div>
       </nav>
 
+      <AdminLiveVisitorsWidget />
       <PendingQuotesAlert />
     </div>
   );
