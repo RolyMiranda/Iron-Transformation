@@ -13,6 +13,8 @@ import { useToast } from "@/hooks/use-toast";
 const BASE = import.meta.env.BASE_URL?.replace(/\/$/, "") || "";
 const RESEND_DOMAIN = "irontransformation.com";
 const RESEND_SENDER = `sales@${RESEND_DOMAIN}`;
+const MICROSOFT_365_SMTP_HOST = "smtp.office365.com";
+const BUSINESS_EMAIL = `sales@${RESEND_DOMAIN}`;
 const PUBLIC_EMAIL_DOMAINS = new Set(["gmail.com", "googlemail.com", "yahoo.com", "hotmail.com", "outlook.com", "aol.com", "icloud.com"]);
 
 type Contact = {
@@ -191,9 +193,9 @@ export default function AdminEmailMarketing() {
   const [contactGroupFilter, setContactGroupFilter] = useState<Contact["researchGroup"] | "all">("all");
   const [campaignForm, setCampaignForm] = useState(emptyCampaign);
   const [smtp, setSmtp] = useState({
-    provider: "resend", host: "smtpout.secureserver.net", port: "465",
-    secure: true, user: "", password: "", fromName: "Iron Transformation",
-    fromAddress: RESEND_SENDER, replyTo: "", domain: RESEND_DOMAIN,
+    provider: "smtp", host: MICROSOFT_365_SMTP_HOST, port: "587",
+    secure: false, user: BUSINESS_EMAIL, password: "", fromName: "Iron Transformation",
+    fromAddress: BUSINESS_EMAIL, replyTo: BUSINESS_EMAIL, domain: RESEND_DOMAIN,
     businessAddress: "", siteUrl: "",
   });
   const [smtpSaving, setSmtpSaving] = useState(false);
@@ -266,13 +268,16 @@ export default function AdminEmailMarketing() {
          timezone: overview.automation.config.timezone,
          templateId: overview.automation.config.templateId,
        });
-      setSmtp((current) => ({
+       const useMicrosoft365Defaults = savedProvider === "smtp" && (
+         !byKey.email_smtp_host || byKey.email_smtp_host.toLowerCase() === "smtpout.secureserver.net"
+       );
+       setSmtp((current) => ({
         ...current,
          provider: savedProvider,
-        host: byKey.email_smtp_host || current.host,
-        port: byKey.email_smtp_port || current.port,
-        secure: byKey.email_smtp_secure ? byKey.email_smtp_secure === "true" : current.secure,
-        user: byKey.email_smtp_user || current.user,
+         host: useMicrosoft365Defaults ? MICROSOFT_365_SMTP_HOST : (byKey.email_smtp_host || current.host),
+         port: useMicrosoft365Defaults ? "587" : (byKey.email_smtp_port || current.port),
+         secure: useMicrosoft365Defaults ? false : (byKey.email_smtp_secure ? byKey.email_smtp_secure === "true" : current.secure),
+         user: byKey.email_smtp_user || current.user,
         fromName: byKey.email_from_name || current.fromName,
          fromAddress: invalidResendSender ? RESEND_SENDER : (byKey.email_from_address || current.fromAddress),
         replyTo: byKey.email_reply_to || current.replyTo,
@@ -913,9 +918,9 @@ export default function AdminEmailMarketing() {
        </section>
 
            <section className="bg-card border border-border p-6 space-y-5">
-           <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between"><div><h2 className="font-bold uppercase tracking-widest text-sm">Configuración del proveedor de correo</h2><p className="text-sm text-muted-foreground mt-1">{smtp.provider === "resend" ? "Resend está conectado mediante Replit. Esta pantalla consulta en vivo el estado del dominio en la cuenta conectada de Resend; la prueba de envío es un paso separado." : "GoDaddy Professional Email suele usar smtpout.secureserver.net. Confirma el servidor exacto en tu plan de GoDaddy."}</p></div><div className="flex items-center gap-3 shrink-0"><span className={`text-xs uppercase tracking-widest font-bold ${smtp.provider === "resend" && data.email.domainStatus === "verified" ? "text-green-600" : "text-amber-600"}`}>{smtp.provider === "resend" ? resendDomainLabel : (data.email.confirmed ? "Verificado" : "Se requiere una prueba")}</span>{smtp.provider === "resend" && <Button type="button" variant="outline" onClick={() => void checkResendStatus()} disabled={checkingResend} className="rounded-none uppercase tracking-widest text-[10px] font-bold gap-2"><RefreshCw className={`w-3 h-3 ${checkingResend ? "animate-spin" : ""}`} />{checkingResend ? "Consultando…" : "Consultar estado"}</Button>}</div></div>
+           <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between"><div><h2 className="font-bold uppercase tracking-widest text-sm">Configuración del proveedor de correo</h2><p className="text-sm text-muted-foreground mt-1">{smtp.provider === "resend" ? "Resend está conectado mediante Replit. Esta pantalla consulta en vivo el estado del dominio en la cuenta conectada de Resend; la prueba de envío es un paso separado." : "Microsoft 365 usa smtp.office365.com en el puerto 587 con STARTTLS. SMTP AUTH debe estar habilitado para este buzón en Microsoft 365."}</p></div><div className="flex items-center gap-3 shrink-0"><span className={`text-xs uppercase tracking-widest font-bold ${smtp.provider === "resend" && data.email.domainStatus === "verified" ? "text-green-600" : "text-amber-600"}`}>{smtp.provider === "resend" ? resendDomainLabel : (data.email.confirmed ? "Verificado" : "Se requiere una prueba")}</span>{smtp.provider === "resend" && <Button type="button" variant="outline" onClick={() => void checkResendStatus()} disabled={checkingResend} className="rounded-none uppercase tracking-widest text-[10px] font-bold gap-2"><RefreshCw className={`w-3 h-3 ${checkingResend ? "animate-spin" : ""}`} />{checkingResend ? "Consultando…" : "Consultar estado"}</Button>}</div></div>
         <form onSubmit={saveSmtp} className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-           <Field label="Proveedor"><select value={smtp.provider} onChange={e => setSmtp({ ...smtp, provider: e.target.value as "resend" | "smtp" })} className="h-9 w-full border border-input bg-background px-3 text-sm"><option value="resend">Resend API</option><option value="smtp">GoDaddy SMTP</option></select></Field>
+           <Field label="Proveedor"><select value={smtp.provider} onChange={e => setSmtp({ ...smtp, provider: e.target.value as "resend" | "smtp" })} className="h-9 w-full border border-input bg-background px-3 text-sm"><option value="resend">Resend API</option><option value="smtp">Microsoft 365 SMTP</option></select></Field>
             {smtp.provider === "resend" ? <div className={`rounded-none border p-3 text-xs ${data.email.domainStatus === "verified" ? "border-green-500/30 bg-green-500/5" : "border-amber-500/30 bg-amber-500/5"}`}><strong className={data.email.domainStatus === "verified" ? "text-green-700" : "text-amber-700"}>Resend conectado. {resendDomainLabel}.</strong><br />La conexión de Replit proporciona la credencial de API de forma segura. {data.email.domainMessage}</div> : <><Field label="Servidor SMTP"><Input value={smtp.host} onChange={e => setSmtp({ ...smtp, host: e.target.value })} className="rounded-none" /></Field>
           <Field label="Puerto"><Input value={smtp.port} onChange={e => setSmtp({ ...smtp, port: e.target.value })} className="rounded-none" inputMode="numeric" /></Field>
           <Field label="Usuario SMTP"><Input type="email" value={smtp.user} onChange={e => setSmtp({ ...smtp, user: e.target.value })} className="rounded-none" placeholder="hello@yourdomain.com" /></Field>

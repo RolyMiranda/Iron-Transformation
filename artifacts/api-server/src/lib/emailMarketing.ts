@@ -5,6 +5,8 @@ import { db, systemSettingsTable } from "@workspace/db";
 import { ReplitConnectors } from "@replit/connectors-sdk";
 
 const BUSINESS_EMAIL = "sales@irontransformation.com";
+const MICROSOFT_365_SMTP_HOST = "smtp.office365.com";
+const LEGACY_GODADDY_SMTP_HOST = "smtpout.secureserver.net";
 
 type EmailConfig = {
   provider: "resend" | "smtp";
@@ -75,12 +77,16 @@ export async function getEmailConfig(): Promise<EmailConfig> {
   const inferredBusinessAddress = storedBusinessAddress || (
     shippingAddressParts.length === 4 ? shippingAddressParts.join(", ") : undefined
   );
+  const storedHost = values.email_smtp_host?.trim() || "";
+  const useMicrosoft365Defaults = provider === "smtp" && (
+    !storedHost || storedHost.toLowerCase() === LEGACY_GODADDY_SMTP_HOST
+  );
   return {
     provider,
     resendApiKey: values.email_resend_api_key ?? "",
-    host: values.email_smtp_host ?? "",
-    port: Number(values.email_smtp_port ?? 587),
-    secure: values.email_smtp_secure === "true",
+    host: useMicrosoft365Defaults ? MICROSOFT_365_SMTP_HOST : storedHost,
+    port: useMicrosoft365Defaults ? 587 : Number(values.email_smtp_port ?? 587),
+    secure: useMicrosoft365Defaults ? false : values.email_smtp_secure === "true",
     user: values.email_smtp_user ?? "",
     password: values.email_smtp_password ?? "",
     // Quote notifications must remain operational even when the admin panel
