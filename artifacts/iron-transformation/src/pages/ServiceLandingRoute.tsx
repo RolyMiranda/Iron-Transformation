@@ -445,7 +445,7 @@ function ServiceLandingRoute() {
     businessAddress: "Clearwater, FL",
     serviceArea: "All of Florida",
     businessHours: "Mon–Fri 8:00 AM–5:00 PM · Sat 9:00 AM–2:00 PM",
-    email: "sales@irontrasnformation.com",
+    email: "sales@irontransformation.com",
   });
   useEffect(() => {
     fetch(`${BASE}/api/seo/business-profile`)

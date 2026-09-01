@@ -192,7 +192,7 @@ export function EditorialGridLanding() {
               <div>
                 <div className="text-[#292a26] font-bold text-sm uppercase tracking-wider mb-2">Direct</div>
                 <div className="text-[#68645d] text-sm hover:text-[#c87c3e] transition-colors cursor-pointer">(727) 555-0182</div>
-                <div className="text-[#68645d] text-sm hover:text-[#c87c3e] transition-colors cursor-pointer">sales@irontrasnformation.com</div>
+                <div className="text-[#68645d] text-sm hover:text-[#c87c3e] transition-colors cursor-pointer">sales@irontransformation.com</div>
               </div>
               
               <div className="grid grid-cols-2 gap-8 mt-4 pt-10 border-t border-[#d7d0c4]">

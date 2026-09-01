@@ -68,7 +68,7 @@ export default function AdminLogin() {
               value={email}
               onChange={e => setEmail(e.target.value)}
               className="rounded-none border-border"
-              placeholder="sales@irontrasnformation.com"
+              placeholder="sales@irontransformation.com"
               autoComplete="username"
             />
           </div>

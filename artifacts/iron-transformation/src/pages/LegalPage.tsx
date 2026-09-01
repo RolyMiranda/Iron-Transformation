@@ -72,7 +72,7 @@ const DOCUMENTS: Partial<Record<"en" | "es", LegalDocuments>> & { en: LegalDocum
           title: "Your choices and rights",
           paragraphs: [
             "You may ask us to access, correct, or delete personal information we hold about you, subject to legal and operational requirements. You can opt out of marketing email using its unsubscribe link or reply STOP to an SMS campaign. You can change optional cookie preferences from the footer at any time.",
-            "To make a privacy request, email sales@irontrasnformation.com. We may need to verify your identity before completing a request.",
+            "To make a privacy request, email sales@irontransformation.com. We may need to verify your identity before completing a request.",
           ],
         },
         {
@@ -84,7 +84,7 @@ const DOCUMENTS: Partial<Record<"en" | "es", LegalDocuments>> & { en: LegalDocum
         {
           title: "Contact",
           paragraphs: [
-            "Iron Transformation · Clearwater, Florida · Serving all of Florida · sales@irontrasnformation.com · +1 813 797 2316",
+            "Iron Transformation · Clearwater, Florida · Serving all of Florida · sales@irontransformation.com · +1 813 797 2316",
             "We may update this policy as our services or legal obligations change. The date above shows when it was last revised.",
           ],
         },
@@ -146,7 +146,7 @@ const DOCUMENTS: Partial<Record<"en" | "es", LegalDocuments>> & { en: LegalDocum
         {
           title: "Contact",
           paragraphs: [
-            "Questions about these terms can be sent to sales@irontrasnformation.com or +1 813 797 2316. We may update these terms by posting a revised version with a new effective date.",
+            "Questions about these terms can be sent to sales@irontransformation.com or +1 813 797 2316. We may update these terms by posting a revised version with a new effective date.",
           ],
         },
       ],
@@ -183,7 +183,7 @@ const DOCUMENTS: Partial<Record<"en" | "es", LegalDocuments>> & { en: LegalDocum
         {
           title: "Damage, delay, or loss",
           paragraphs: [
-            "Inspect packages as soon as they arrive. Photograph visible damage and the packaging, keep the shipment, and contact us at sales@irontrasnformation.com within 48 hours so we can coordinate a carrier claim or replacement review. Carrier delays, weather, address issues, and events outside our reasonable control may change an estimate.",
+            "Inspect packages as soon as they arrive. Photograph visible damage and the packaging, keep the shipment, and contact us at sales@irontransformation.com within 48 hours so we can coordinate a carrier claim or replacement review. Carrier delays, weather, address issues, and events outside our reasonable control may change an estimate.",
           ],
         },
         {
@@ -195,7 +195,7 @@ const DOCUMENTS: Partial<Record<"en" | "es", LegalDocuments>> & { en: LegalDocum
         {
           title: "Questions",
           paragraphs: [
-            "For delivery help, include your order number and contact details when emailing sales@irontrasnformation.com. You can also call +1 813 797 2316 during business hours.",
+            "For delivery help, include your order number and contact details when emailing sales@irontransformation.com. You can also call +1 813 797 2316 during business hours.",
           ],
         },
       ],
@@ -211,7 +211,7 @@ const DOCUMENTS: Partial<Record<"en" | "es", LegalDocuments>> & { en: LegalDocum
         {
           title: "Start with our team",
           paragraphs: [
-            "Contact sales@irontrasnformation.com before sending anything back. Include your order number, the item involved, a description of the issue, and photographs when relevant. We will confirm whether the request qualifies and provide return instructions.",
+            "Contact sales@irontransformation.com before sending anything back. Include your order number, the item involved, a description of the issue, and photographs when relevant. We will confirm whether the request qualifies and provide return instructions.",
           ],
         },
         {
@@ -247,7 +247,7 @@ const DOCUMENTS: Partial<Record<"en" | "es", LegalDocuments>> & { en: LegalDocum
         {
           title: "Questions",
           paragraphs: [
-            "We want to resolve issues fairly and quickly. Email sales@irontrasnformation.com or call +1 813 797 2316 with your order number.",
+            "We want to resolve issues fairly and quickly. Email sales@irontransformation.com or call +1 813 797 2316 with your order number.",
           ],
         },
       ],
@@ -295,7 +295,7 @@ const DOCUMENTS: Partial<Record<"en" | "es", LegalDocuments>> & { en: LegalDocum
         {
           title: "Contact",
           paragraphs: [
-            "Questions about cookies or privacy can be sent to sales@irontrasnformation.com. This policy may be updated when our website or analytics configuration changes.",
+            "Questions about cookies or privacy can be sent to sales@irontransformation.com. This policy may be updated when our website or analytics configuration changes.",
           ],
         },
       ],
@@ -326,7 +326,7 @@ const DOCUMENTS: Partial<Record<"en" | "es", LegalDocuments>> & { en: LegalDocum
         {
           title: "Need assistance?",
           paragraphs: [
-            "If you have difficulty using any part of the website, contact sales@irontrasnformation.com or +1 813 797 2316. Tell us the page, the task you were trying to complete, and the best way to reach you. We will work with you to provide the information or assistance you need.",
+            "If you have difficulty using any part of the website, contact sales@irontransformation.com or +1 813 797 2316. Tell us the page, the task you were trying to complete, and the best way to reach you. We will work with you to provide the information or assistance you need.",
           ],
         },
         {

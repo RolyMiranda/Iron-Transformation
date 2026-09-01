@@ -4,7 +4,7 @@ import { eq } from "drizzle-orm";
 import { db, systemSettingsTable } from "@workspace/db";
 import { ReplitConnectors } from "@replit/connectors-sdk";
 
-const BUSINESS_EMAIL = "sales@irontrasnformation.com";
+const BUSINESS_EMAIL = "sales@irontransformation.com";
 
 type EmailConfig = {
   provider: "resend" | "smtp";
