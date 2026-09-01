@@ -179,7 +179,7 @@ function Breakdown({
         <p className="py-2 text-[11px] text-[#716a5f]">Sin visitantes activos</p>
       ) : (
         <div className="space-y-2.5">
-          {items.slice(0, 4).map((item) => (
+          {items.map((item) => (
             <div key={item.label}>
               <div className="mb-1 flex items-center justify-between gap-2 text-[11px] text-[#f4ede3]">
                 <span className="min-w-0 truncate" title={displayLabel(item.label)}>{displayLabel(item.label)}</span>

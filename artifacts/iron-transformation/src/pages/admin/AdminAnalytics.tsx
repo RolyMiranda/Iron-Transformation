@@ -24,6 +24,11 @@ function formatPagePath(path: string) {
   return path.replace(/\/+$/, "") || "Inicio";
 }
 
+function formatActivePages(pages: Array<{ label: string; count: number }>) {
+  if (pages.length === 0) return "página no identificada";
+  return pages.map((page) => `${formatPagePath(page.label)} (${page.count})`).join(", ");
+}
+
 function formatLocation(label: string) {
   return LOCATION_LABELS[label] ?? label;
 }
@@ -64,11 +69,7 @@ export default function AdminAnalytics() {
     const shouldNotify = isNewActivity || (hasQuoteActivity && previous !== live.activeVisitors);
 
     if (shouldNotify && Date.now() >= noticeCooldownUntil.current) {
-      setPresenceNotice(
-        hasQuoteActivity
-          ? `${live.pages.find((page) => page.label === "/quote")?.count ?? 1} visitante(s) está(n) revisando la cotización.`
-          : `Hay ${live.activeVisitors} visitante(s) activo(s) en el sitio.`,
-      );
+      setPresenceNotice(`Hay ${live.activeVisitors} visitante(s) activo(s) en el sitio. Páginas: ${formatActivePages(live.pages)}.`);
       noticeCooldownUntil.current = Date.now() + 10 * 60 * 1000;
     }
     previousActiveVisitors.current = live.activeVisitors;

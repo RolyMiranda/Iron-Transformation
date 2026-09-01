@@ -14,6 +14,11 @@ function formatLabel(label: string) {
   return LOCATION_LABELS[label] ?? (label.replace(/\/+$/, "") || "Inicio");
 }
 
+function formatActivePages(pages: Array<{ label: string; count: number }>) {
+  if (pages.length === 0) return "página no identificada";
+  return pages.map((page) => `${formatLabel(page.label)} (${page.count})`).join(", ");
+}
+
 function formatUpdatedAt(value?: string) {
   if (!value) return "Esperando datos";
   const date = new Date(value);
@@ -43,7 +48,7 @@ export default function AdminLiveVisitorsWidget() {
     if (!live) return;
     const wasEmpty = previousActive.current === 0;
     if (wasEmpty && live.activeVisitors > 0 && Date.now() >= noticeCooldownUntil.current) {
-      setNotice(`Hay ${live.activeVisitors} visitante(s) activo(s) ahora.`);
+      setNotice(`Hay ${live.activeVisitors} visitante(s) activo(s) ahora. Páginas: ${formatActivePages(live.pages)}.`);
       noticeCooldownUntil.current = Date.now() + 10 * 60 * 1000;
     }
     previousActive.current = live.activeVisitors;
@@ -184,7 +189,7 @@ function Breakdown({
         <p className="py-2 text-[11px] text-muted-foreground">Sin visitantes</p>
       ) : (
         <div className="space-y-2.5">
-          {items.slice(0, 4).map((item) => (
+          {items.map((item) => (
             <div key={item.label}>
               <div className="mb-1 flex items-center justify-between gap-2 text-[11px]">
                 <span className="min-w-0 truncate" title={formatLabel(item.label)}>{formatLabel(item.label)}</span>
