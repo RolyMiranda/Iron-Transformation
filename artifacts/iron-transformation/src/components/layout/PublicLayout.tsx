@@ -651,7 +651,7 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
 
         {/* Mobile conversion bar — shared across public pages. */}
         <div
-           className="fixed bottom-0 left-0 right-0 z-50 grid min-h-16 grid-cols-2 border-t border-[#3a3b36] bg-[#292a26] text-[#f2eee6] shadow-2xl md:hidden"
+          className="fixed bottom-0 left-0 right-0 z-50 grid min-h-16 grid-cols-2 border-t border-[#3a3b36] bg-[#292a26] pb-[env(safe-area-inset-bottom)] text-[#f2eee6] shadow-2xl md:hidden"
           data-testid="mobile-conversion-bar"
         >
           <a

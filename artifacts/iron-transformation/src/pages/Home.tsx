@@ -29,8 +29,8 @@ import { portfolioCoverImage } from "@/lib/portfolioImages";
 
 const BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
 const FALLBACK_HERO = "/images/gate-entrance-01.jpg";
-const FEATURED_PROJECT_SLUG = "st-petersburg-custom-driveway-pedestrian-gates";
-const FEATURED_PORTON_IMAGE = "/api/storage/objects/uploads/0589ee18-078c-47fc-ac1e-a6de7eb8bd2a";
+const FEATURED_PROJECT_SLUG = "snell-isle-custom-double-driveway-gate";
+const FEATURED_PORTON_IMAGE = "/api/storage/objects/uploads/a3cded32-635f-4429-aedd-da77ed01811b";
 const FALLBACK_RAILING = "/images/railing-exterior-aluminum.jpg";
 const FALLBACK_STAIRS = "/images/stairs/modern-geometric-stair-01.jpg";
 const FALLBACK_ORNAMENT = "/images/railing-ornamental-01.jpg";
@@ -161,7 +161,12 @@ export default function Home() {
   }, [slides.length]);
 
   const currentSlide = slides[slideIdx % slides.length] ?? FALLBACK_SLIDES[0];
-  const currentImage = (typeof homeContent.heroImageUrl === "string" && homeContent.heroImageUrl) || currentSlide.imageUrl || FALLBACK_HERO;
+  const configuredHeroImage = typeof homeContent.heroImageUrl === "string" && homeContent.heroImageUrl
+    ? homeContent.heroImageUrl
+    : "";
+  // Keep the editorial slide copy, but lead with the clean completed gate installation
+  // instead of the legacy composite artwork in the first stored slide.
+  const currentImage = configuredHeroImage || (slideIdx === 0 ? FEATURED_PORTON_IMAGE : currentSlide.imageUrl || FALLBACK_HERO);
 
   const { data: publicSettings } = useQuery<{ showShopOnHome?: boolean; shopEnabled?: boolean }>({
     queryKey: ["/api/seo/public-settings"],
@@ -329,7 +334,7 @@ export default function Home() {
     <div className="w-full bg-[#f2eee6] text-[#292a26]">
       <section id="top" className="scroll-mt-20 border-b border-[#d7d0c4] pt-20">
         <div className="mx-auto grid max-w-[1480px] grid-cols-1 lg:grid-cols-[0.86fr_1.14fr]">
-          <div className="flex min-h-[620px] flex-col justify-between px-5 py-12 sm:px-8 sm:py-16 lg:min-h-[calc(100vh-80px)] lg:px-12 lg:py-20">
+          <div className="flex min-h-[620px] flex-col justify-start px-5 py-12 sm:px-8 sm:py-16 lg:min-h-[calc(100vh-80px)] lg:px-12 lg:py-20">
             <div>
               <div className="flex items-center gap-3 text-[10px] font-bold uppercase tracking-[0.23em] text-[#a27250]">
                 <span className="h-px w-8 bg-[#c87c3e]" />
@@ -347,41 +352,47 @@ export default function Home() {
                 {homeText("heroTitle2", t("studio_home.hero_title_2"))}
               </h1>
               <p className="mt-8 max-w-[410px] text-[15px] leading-7 text-[#68645d]">{homeText("heroSub", t("studio_home.hero_sub"))}</p>
-              <div className="mt-8 flex flex-wrap items-center gap-3">
-                <Link
-                  href="/gates"
-                  onClick={() => trackEvent("portfolio_view", { page_source: "home-studio", service: "gates", placement: "hero" })}
-                  className="group flex h-12 items-center gap-3 bg-[#292a26] px-5 text-[10px] font-bold uppercase tracking-[0.17em] text-[#f2eee6] transition-colors hover:bg-[#41423c]"
-                  data-testid="link-home-gates-hero"
-                >
-                  {isEs ? "Explorar portones" : "Explore gates"}
-                  <ArrowRight className="h-4 w-4 text-[#e5a05e] transition-transform group-hover:translate-x-1" />
-                </Link>
-                <a
-                  href={phoneHref}
-                  onClick={() => trackEvent("phone_click", { page_source: "home-studio", placement: "hero" })}
-                  className="group flex h-12 items-center gap-3 bg-[#c87c3e] px-5 text-[10px] font-bold uppercase tracking-[0.17em] text-[#f2eee6] transition-colors hover:bg-[#a86530]"
-                  data-testid="link-home-call-hero"
-                >
-                  <Phone className="h-4 w-4" />
-                  {isEs ? "Llamar al estudio" : "Call the studio"}
-                  <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
-                </a>
+              <div className="mt-8 flex flex-wrap items-center gap-x-5 gap-y-4">
                 <a
                   href="#quote"
                   onClick={() => trackEvent("quote_started", { page_source: "home-studio", placement: "hero" })}
-                  className="group flex h-12 items-center gap-3 border border-[#292a26] px-5 text-[10px] font-bold uppercase tracking-[0.17em] text-[#292a26] transition-colors hover:bg-[#292a26] hover:text-[#f2eee6]"
+                  className="group flex h-12 items-center gap-3 bg-[#292a26] px-5 text-[10px] font-bold uppercase tracking-[0.17em] text-[#f2eee6] transition-colors hover:bg-[#41423c]"
+                  data-testid="link-home-visit-hero"
                 >
-                  {t("studio_home.hero_cta")} <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
+                  {t("studio_home.hero_cta")}
+                  <ArrowRight className="h-4 w-4 text-[#e5a05e] transition-transform group-hover:translate-x-1" />
                 </a>
-                <a href="#work" className="flex h-12 items-center gap-2 border border-[#bdb5a8] px-5 text-[10px] font-bold uppercase tracking-[0.17em] text-[#4f4d47] transition-colors hover:border-[#c87c3e] hover:text-[#c87c3e]">
-                  {t("studio_home.hero_work")} <ArrowUpRight className="h-4 w-4" />
+                <a
+                  href={phoneHref}
+                  onClick={() => trackEvent("phone_click", { page_source: "home-studio", placement: "hero" })}
+                  className="group inline-flex items-center gap-2 border-b border-[#c87c3e] pb-2 text-[10px] font-bold uppercase tracking-[0.17em] text-[#292a26] transition-colors hover:text-[#c87c3e]"
+                  data-testid="link-home-call-hero"
+                >
+                  <Phone className="h-3.5 w-3.5 text-[#c87c3e]" />
+                  {t("home.hero_cta_call")}
                 </a>
+                <Link href="/portfolio" onClick={() => trackEvent("portfolio_view", { page_source: "home-studio", placement: "hero" })} className="flex h-12 items-center gap-2 text-[10px] font-bold uppercase tracking-[0.17em] text-[#4f4d47] transition-colors hover:text-[#c87c3e]" data-testid="link-home-portfolio-hero">
+                  {t("studio_home.hero_work")} <ArrowUpRight className="h-4 w-4 text-[#c87c3e]" />
+                </Link>
+              </div>
+              <div className="mt-8 border-y border-[#d7d0c4] py-4" aria-label={isEs ? "Confianza del estudio" : "Studio trust markers"} data-testid="trust-strip-hero">
+                <div className="grid grid-cols-1 divide-y divide-[#d7d0c4] sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+                  {[
+                    t("home.hero_trust_licensed"),
+                    t("home.hero_trust_estimate"),
+                    t("home.hero_trust_studio"),
+                  ].map((trustLabel, index) => (
+                    <div key={trustLabel} className={`flex items-center gap-2 py-2 text-[9px] font-bold uppercase tracking-[0.14em] text-[#68645d] sm:py-0 ${index > 0 ? "sm:pl-4" : ""}`}>
+                      <Check className="h-3.5 w-3.5 shrink-0 text-[#c87c3e]" aria-hidden="true" />
+                      <span>{trustLabel}</span>
+                    </div>
+                  ))}
+                </div>
               </div>
               {portfolioCoverImage(activeRealProject) && (
                 <Link
                   href="/portfolio"
-                  className="gate-signature mt-7 flex max-w-[390px] items-center gap-3 border-t border-[#d7d0c4] pt-4 transition-colors hover:text-[#c87c3e]"
+                  className="gate-signature mt-5 flex max-w-[390px] items-center gap-3 transition-colors hover:text-[#c87c3e]"
                   data-testid="link-home-real-proof"
                 >
                   <img
@@ -395,7 +406,7 @@ export default function Home() {
                   />
                   <span className="min-w-0">
                     <span className="block text-[9px] font-bold uppercase tracking-[0.16em] text-[#a27250]">
-                      {isEs ? "Portón instalado" : "Gate installation"}
+                       {t("studio_home.hero_proof_label")}
                     </span>
                     <span className="mt-1 block truncate text-xs font-bold uppercase tracking-[0.08em]">
                       {activeRealProject.title}
@@ -407,19 +418,11 @@ export default function Home() {
                 </Link>
               )}
             </div>
-            <div className="mt-14 grid max-w-[470px] grid-cols-3 border-t border-[#d7d0c4] pt-5">
-              <div><div className="text-[25px] font-semibold tracking-[-0.05em] text-[#c87c3e]" style={{ fontFamily: "Georgia, serif" }}>25+</div><div className="mt-1 text-[9px] uppercase tracking-[0.15em] text-[#8a857b]">{t("studio_home.stat_years")}</div></div>
-              <div className="border-l border-[#d7d0c4] pl-4"><div className="text-[25px] font-semibold tracking-[-0.05em] text-[#c87c3e]" style={{ fontFamily: "Georgia, serif" }}>500+</div><div className="mt-1 text-[9px] uppercase tracking-[0.15em] text-[#8a857b]">{t("studio_home.stat_projects")}</div></div>
-              <div className="border-l border-[#d7d0c4] pl-4"><div className="text-[25px] font-semibold tracking-[-0.05em] text-[#c87c3e]" style={{ fontFamily: "Georgia, serif" }}>4.9/5</div><div className="mt-1 text-[9px] uppercase tracking-[0.15em] text-[#8a857b]">{t("studio_home.stat_rating")}</div></div>
-            </div>
           </div>
            <div className="relative min-h-[540px] overflow-hidden border-t border-[#d7d0c4] bg-[#4c4d46] lg:min-h-0 lg:border-l lg:border-t-0">
              <img src={currentImage} alt={t("studio_home.hero_image_alt")} width={1122} height={1402} decoding="async" fetchPriority="high" className="absolute inset-0 h-full w-full bg-[#e8e1d7] object-contain grayscale-[18%] contrast-[1.06] transition-opacity duration-500" style={{ opacity: slideVisible ? 1 : 0 }} />
             <div className="absolute inset-0 bg-gradient-to-t from-[#292a26]/80 via-transparent to-[#292a26]/10" />
             <div className="absolute left-6 top-6 border border-[#eee8dd]/45 px-3 py-2 text-[9px] font-bold uppercase tracking-[0.19em] text-[#f2eee6] sm:left-10 sm:top-10">{t("studio_home.hero_image_label")}</div>
-            <Link href="/gates" className="absolute right-6 top-6 inline-flex items-center gap-2 bg-[#e5a05e] px-3 py-2 text-[9px] font-bold uppercase tracking-[0.17em] text-[#292a26] transition-colors hover:bg-[#f1b477] sm:right-10 sm:top-10">
-              {isEs ? "Ver portones" : "Gate portfolio"} <ArrowUpRight className="h-3.5 w-3.5" />
-            </Link>
             <div className="absolute bottom-6 left-5 right-5 flex items-end justify-between gap-4 sm:bottom-10 sm:left-10 sm:right-10">
               <div className="max-w-[280px] text-[#f2eee6]">
                 <div className="mb-2 flex items-center gap-2 text-[9px] font-bold uppercase tracking-[0.2em] text-[#e5a05e]"><MapPin className="h-3.5 w-3.5" /> {t("studio_home.hero_location")}</div>
@@ -462,6 +465,35 @@ export default function Home() {
         </div>
       </section>
 
+      <section className="border-b border-[#b7783e] bg-[#e5a05e] text-[#292a26]" data-testid="section-home-early-contact">
+        <div className="mx-auto flex max-w-[1480px] flex-col gap-6 px-5 py-8 sm:px-8 lg:flex-row lg:items-center lg:justify-between lg:px-12 lg:py-9">
+          <div>
+            <div className="text-[10px] font-bold uppercase tracking-[0.2em] opacity-70">
+              {isEs ? "Siguiente paso" : "The next step"}
+            </div>
+            <h2 className="mt-2 max-w-2xl text-[29px] font-semibold leading-none tracking-[-0.05em] sm:text-[38px]" style={{ fontFamily: "Georgia, serif" }}>
+              {isEs ? "Hablemos de lo que debe cambiar." : "Let’s talk about what should change."}
+            </h2>
+          </div>
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+            <a
+              href="#quote"
+              onClick={() => trackEvent("quote_started", { page_source: "home-studio", placement: "early-contact" })}
+              className="inline-flex min-h-12 items-center justify-center gap-3 bg-[#292a26] px-5 text-[10px] font-bold uppercase tracking-[0.16em] text-[#f2eee6] transition-colors hover:bg-[#41423c]"
+            >
+              {t("studio_home.hero_cta")} <ArrowRight className="h-4 w-4 text-[#e5a05e]" />
+            </a>
+            <a
+              href={phoneHref}
+              onClick={() => trackEvent("phone_click", { page_source: "home-studio", placement: "early-contact" })}
+              className="inline-flex min-h-12 items-center justify-center gap-2 border border-[#292a26]/40 px-5 text-[10px] font-bold uppercase tracking-[0.16em] transition-colors hover:bg-[#f1b477]"
+            >
+              <Phone className="h-3.5 w-3.5" /> {t("home.hero_cta_call")}
+            </a>
+          </div>
+        </div>
+      </section>
+
       {recentWorkProjects.length > 0 && (
         <section id="recent-work" className="border-b border-[#d7d0c4] bg-[#f2eee6]">
           <div className="mx-auto max-w-[1480px] px-5 py-14 sm:px-8 lg:px-12 lg:py-20">
@@ -484,10 +516,10 @@ export default function Home() {
                 const image = projectCoverImage(project);
                 if (!image) return null;
                 return (
-                  <Link key={project.id} href={projectPath(project)} className="group relative aspect-[1.35] overflow-hidden bg-[#d7d0c4]">
+                    <Link key={project.id} href={projectPath(project)} className="group relative aspect-[1.35] overflow-hidden bg-[#d7d0c4]" data-testid={`link-home-recent-project-${project.id}`}>
                     <img src={image} alt={managedImageAlts[image] ?? project.title} width={1200} height={900} loading="lazy" decoding="async" className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105" />
-                    <div className="absolute inset-0 bg-gradient-to-t from-[#292a26]/85 via-transparent to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
-                    <div className="absolute inset-x-4 bottom-4 flex items-end justify-between gap-3 text-[#f2eee6] opacity-0 transition-opacity duration-300 group-hover:opacity-100">
+                     <div className="absolute inset-0 bg-gradient-to-t from-[#292a26]/85 via-transparent to-transparent opacity-100 transition-opacity duration-300 md:opacity-0 md:group-hover:opacity-100" />
+                     <div className="absolute inset-x-4 bottom-4 flex items-end justify-between gap-3 text-[#f2eee6] opacity-100 transition-opacity duration-300 md:opacity-0 md:group-hover:opacity-100">
                       <div className="min-w-0">
                         <div className="text-[9px] font-bold uppercase tracking-[0.16em] text-[#e5a05e]">{project.type}</div>
                         <h3 className="mt-1 truncate text-sm font-semibold" style={{ fontFamily: "Georgia, serif" }}>{project.title}</h3>
@@ -581,7 +613,7 @@ export default function Home() {
         <div className="mx-auto grid max-w-[1480px] grid-cols-1 lg:grid-cols-[1fr_0.8fr]"><div className="px-5 py-14 sm:px-8 lg:px-12 lg:py-20"><div className="text-[10px] font-bold uppercase tracking-[0.22em] text-[#a27250]">{t("studio_home.quote_label")}</div><h2 className="mt-6 max-w-[620px] text-[53px] font-semibold leading-[0.91] tracking-[-0.075em] sm:text-[76px]" style={{ fontFamily: "Georgia, serif" }}>{t("studio_home.quote_title_1")} <em className="font-normal text-[#c87c3e]">{t("studio_home.quote_title_2")}</em></h2><p className="mt-7 max-w-[410px] text-[14px] leading-6 text-[#6e685f]">{t("studio_home.quote_sub")}</p></div><div className="border-t border-[#d0c7b9] bg-[#292a26] px-5 py-10 text-[#f2eee6] sm:px-8 lg:border-l lg:border-t-0 lg:px-10 lg:py-14">{!quickQuoteSent ? <form onSubmit={handleQuickQuote}><div className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#e5a05e]">{t("studio_home.quote_form_label")}</div><label className="mt-8 block text-[10px] font-bold uppercase tracking-[0.15em] text-[#aaa69b]">{t("studio_home.quote_name")}<input required value={quickQuote.name} onChange={(event) => setQuickQuote((form) => ({ ...form, name: event.target.value }))} className="mt-2 h-12 w-full border-b border-[#5a5c53] bg-transparent text-[14px] text-[#f2eee6] outline-none placeholder:text-[#6f7169] focus:border-[#e5a05e]" placeholder={t("studio_home.quote_name_placeholder")} /></label><label className="mt-6 block text-[10px] font-bold uppercase tracking-[0.15em] text-[#aaa69b]">{t("studio_home.quote_email")}<input required type="email" value={quickQuote.email} onChange={(event) => setQuickQuote((form) => ({ ...form, email: event.target.value }))} className="mt-2 h-12 w-full border-b border-[#5a5c53] bg-transparent text-[14px] text-[#f2eee6] outline-none placeholder:text-[#6f7169] focus:border-[#e5a05e]" placeholder={t("studio_home.quote_email_placeholder")} /></label><label className="mt-6 block text-[10px] font-bold uppercase tracking-[0.15em] text-[#aaa69b]">{t("studio_home.quote_project")}<select value={quickQuote.project} onChange={(event) => setQuickQuote((form) => ({ ...form, project: event.target.value as QuickQuoteForm["project"] }))} className="mt-2 h-12 w-full border-b border-[#5a5c53] bg-[#292a26] text-[14px] text-[#f2eee6] outline-none focus:border-[#e5a05e]"><option value="Gate">{t("studio_home.project_gate")}</option><option value="Railing">{t("studio_home.project_railing")}</option><option value="Iron Door">{t("studio_home.project_door")}</option><option value="Custom project">{t("studio_home.project_custom")}</option></select></label>{captchaVisible ? <LocalCaptcha onChange={({ token, answer }) => { setCaptchaToken(token); setCaptchaAnswer(answer); }} label={isEs ? "Verificación de seguridad" : "Security check"} /> : null}<button type="submit" disabled={createQuote.isPending} className="group mt-9 flex min-h-[52px] w-full items-center justify-center gap-3 bg-[#e5a05e] px-5 text-[10px] font-bold uppercase tracking-[0.17em] text-[#292a26] transition-colors hover:bg-[#f1b477] disabled:cursor-wait disabled:opacity-60">{createQuote.isPending ? t("studio_home.quote_sending") : t("studio_home.quote_send")} <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" /></button>{quickQuoteError ? <p className="mt-3 text-xs text-[#f1b477]">{quickQuoteError}</p> : null}<div className="mt-4 flex items-start gap-2 text-[10px] leading-4 text-[#85867c]"><ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#e5a05e]" /> {t("studio_home.quote_no_sales")}</div></form> : <div className="flex min-h-[330px] flex-col justify-center"><div className="flex h-11 w-11 items-center justify-center bg-[#e5a05e] text-[#292a26]"><Check className="h-5 w-5" /></div><div className="mt-7 text-[31px] font-semibold leading-none tracking-[-0.04em]" style={{ fontFamily: "Georgia, serif" }}>{t("studio_home.quote_success_title")}</div><p className="mt-4 max-w-[310px] text-[13px] leading-6 text-[#b9b8ad]">{t("studio_home.quote_success_sub", { name: quickQuote.name })}</p><button onClick={() => { setQuickQuoteSent(false); setQuickQuote({ name: "", email: "", project: "Gate" }); setCaptchaVisible(false); }} className="mt-8 self-start text-[10px] font-bold uppercase tracking-[0.17em] text-[#e5a05e] hover:underline">{t("studio_home.quote_another")}</button></div>}</div></div>
       </section>
 
-       <section className="border-b border-[#d7d0c4] bg-[#f2eee6]"><div className="mx-auto max-w-[1480px] px-5 py-14 sm:px-8 lg:px-12 lg:py-20"><div className="flex flex-col justify-between gap-5 border-b border-[#d7d0c4] pb-8 sm:flex-row sm:items-end"><div><div className="text-[10px] font-bold uppercase tracking-[0.22em] text-[#a27250]">{t("studio_home.gallery_label")}</div><h2 className="mt-4 text-4xl font-semibold tracking-[-0.06em]" style={{ fontFamily: "Georgia, serif" }}>{t("studio_home.gallery_title_1")} <em className="font-normal text-[#c87c3e]">{t("studio_home.gallery_title_2")}</em></h2></div><Link href="/portfolio" className="inline-flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.16em] text-[#c87c3e]">{t("studio_home.gallery_view")} <ArrowUpRight className="h-4 w-4" /></Link></div><div className="mt-8 grid grid-cols-2 gap-3 md:grid-cols-4">{galleryImages.map((image) => <div key={`${image.id}-${image.imageUrl}`} className="group relative aspect-[4/3] overflow-hidden bg-[#d7d0c4]"><ImagePreview src={image.imageUrl} alt={image.altText} className="absolute inset-0 h-full w-full" imageClassName="h-full w-full object-cover grayscale-[15%] transition-transform duration-700 group-hover:scale-105" share={{ title: image.altText, description: isEs ? "Trabajo personalizado de Iron Transformation en Florida." : "Custom ironwork by Iron Transformation in Florida.", url: "/portfolio" }} quoteCta={{ service: "ironwork", project: image.altText, pageSource: "home-gallery" }} /></div>)}</div></div></section>
+        <section className="border-b border-[#d7d0c4] bg-[#f2eee6]"><div className="mx-auto max-w-[1480px] px-5 py-14 sm:px-8 lg:px-12 lg:py-20"><div className="flex flex-col justify-between gap-5 border-b border-[#d7d0c4] pb-8 sm:flex-row sm:items-end"><div><div className="text-[10px] font-bold uppercase tracking-[0.22em] text-[#a27250]">{t("studio_home.gallery_label")}</div><h2 className="mt-4 text-4xl font-semibold tracking-[-0.06em]" style={{ fontFamily: "Georgia, serif" }}>{t("studio_home.gallery_title_1")} <em className="font-normal text-[#c87c3e]">{t("studio_home.gallery_title_2")}</em></h2></div><Link href="/portfolio" className="inline-flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.16em] text-[#c87c3e]">{t("studio_home.gallery_view")} <ArrowUpRight className="h-4 w-4" /></Link></div><div className="mt-8 grid grid-cols-2 gap-3 md:grid-cols-4">{galleryImages.map((image) => <div key={`${image.id}-${image.imageUrl}`} className="group relative aspect-[4/3] overflow-hidden bg-[#d7d0c4]" data-testid={`card-home-gallery-${image.id}`}><ImagePreview src={image.imageUrl} alt={image.altText} className="absolute inset-0 z-0 h-full w-full" imageClassName="h-full w-full object-cover grayscale-[15%] transition-transform duration-700 group-hover:scale-105" share={{ title: image.altText, description: isEs ? "Trabajo personalizado de Iron Transformation en Florida." : "Custom ironwork by Iron Transformation in Florida.", url: "/portfolio" }} quoteCta={{ service: "ironwork", project: image.altText, pageSource: "home-gallery" }} /><div className="pointer-events-none absolute inset-0 z-10 bg-gradient-to-t from-[#292a26]/70 via-transparent to-transparent" /><span className="pointer-events-none absolute inset-x-3 bottom-3 z-20 line-clamp-2 text-[10px] font-bold uppercase leading-4 tracking-[0.12em] text-[#f2eee6]">{image.altText}</span></div>)}</div></div></section>
 
       <section className="border-b border-[#d7d0c4] bg-[#e8e1d7] py-16"><div className="mx-auto max-w-[1480px] px-5 sm:px-8 lg:px-12"><div className="grid grid-cols-1 gap-10 lg:grid-cols-[0.8fr_1.2fr]"><div><div className="text-[10px] font-bold uppercase tracking-[0.22em] text-[#a27250]">{t("studio_home.reviews_label")}</div><h2 className="mt-4 max-w-[460px] text-4xl font-semibold tracking-[-0.06em]" style={{ fontFamily: "Georgia, serif" }}>{t("studio_home.reviews_title")}</h2></div><div className="grid grid-cols-1 gap-4 md:grid-cols-3">{displayTestimonials.map((review) => <div key={review.name} className="border border-[#d0c7b9] bg-[#f2eee6] p-5"><div className="flex gap-1">{Array.from({ length: review.rating }).map((_, index) => <Star key={index} className="h-3.5 w-3.5 fill-[#c87c3e] text-[#c87c3e]" />)}</div><blockquote className="mt-5 text-sm leading-6 text-[#68645d]">“{review.text}”</blockquote><div className="mt-5 border-t border-[#d7d0c4] pt-4"><div className="text-sm font-semibold" style={{ fontFamily: "Georgia, serif" }}>{review.name}</div><div className="mt-1 text-[9px] uppercase tracking-[0.14em] text-[#8a857b]">{review.location} · {review.project}</div></div></div>)}</div></div></div></section>
 
@@ -616,6 +648,7 @@ export default function Home() {
       </section>
 
       {publicMapSettings?.enabled && publicMapSettings.widgetEnabled && publishedMapProjects?.length ? <section className="border-b border-[#d7d0c4] bg-[#e8e1d7] py-16"><div className="mx-auto max-w-[1480px] px-5 sm:px-8 lg:px-12"><div className="mb-8 flex flex-col justify-between gap-5 sm:flex-row sm:items-end"><div><div className="text-[10px] font-bold uppercase tracking-[0.22em] text-[#a27250]">{t("studio_home.map_label")}</div><h2 className="mt-4 text-4xl font-semibold tracking-[-0.06em]" style={{ fontFamily: "Georgia, serif" }}>{t("studio_home.map_title")}</h2><p className="mt-3 max-w-xl text-sm leading-6 text-[#68645d]">{t("studio_home.map_sub")}</p></div><Link href="/portfolio" className="inline-flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.16em] text-[#c87c3e]">{t("studio_home.gallery_view")} <ArrowUpRight className="h-4 w-4" /></Link></div><CompletedProjectsMap projects={publishedMapProjects} compact /></div></section> : null}
+
     </div>
   );
 }
