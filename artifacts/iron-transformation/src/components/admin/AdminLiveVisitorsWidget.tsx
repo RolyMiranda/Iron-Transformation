@@ -159,6 +159,11 @@ export default function AdminLiveVisitorsWidget() {
             <span className="min-w-0">
               <span className="block text-[10px] font-bold uppercase tracking-[0.16em] text-muted-foreground">Ahora en el sitio</span>
               <span className="mt-1 block truncate text-sm font-bold">{activeVisitors} visitante(s) en vivo</span>
+              {live && live.activeVisitors > 0 && (
+                <span className="mt-1 block truncate text-[10px] text-primary" title={`Páginas: ${formatActivePages(live.pages)}`}>
+                  En: {formatActivePages(live.pages)}
+                </span>
+              )}
             </span>
           </span>
           <Activity className="h-4 w-4 shrink-0 text-primary transition-transform group-hover:scale-110" />

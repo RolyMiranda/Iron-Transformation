@@ -149,6 +149,11 @@ export default function AdminLiveVisitorsWidget({ onSessionExpired }: AdminLiveV
             <span className="min-w-0">
               <span className="block text-[9px] font-bold uppercase tracking-[0.18em] text-[#8a8070]">Ahora en el sitio</span>
               <span className="mt-1 block truncate text-sm font-semibold text-[#f4ede3]">{count} visitante(s) en vivo</span>
+              {summary && summary.activeVisitors > 0 && (
+                <span className="mt-1 block truncate text-[10px] text-[#c9a66b]" title={`Páginas: ${summary.pages.map((page) => `${displayLabel(page.label)} (${page.count})`).join(", ")}`}>
+                  En: {summary.pages.map((page) => `${displayLabel(page.label)} (${page.count})`).join(", ")}
+                </span>
+              )}
             </span>
           </span>
           <Activity className="h-4 w-4 shrink-0 text-[#c9a66b] transition-transform group-hover:scale-110" />
