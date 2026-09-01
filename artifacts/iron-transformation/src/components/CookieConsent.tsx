@@ -32,7 +32,7 @@ export default function CookieConsent() {
 
   return (
     <aside
-      className="cookie-consent fixed left-3 right-3 bottom-[4.25rem] z-[70] max-h-[220px] w-auto border border-primary/45 bg-[#211f1b] px-3 pb-3 pt-3 text-[#f7f1e8] shadow-[0_18px_60px_rgba(25,21,16,0.28)] sm:bottom-5 sm:left-1/2 sm:right-auto sm:max-h-none sm:w-[calc(100vw-2rem)] sm:max-w-4xl sm:-translate-x-1/2 sm:px-7 sm:py-5 sm:pb-5"
+      className="cookie-consent fixed bottom-[4.25rem] left-3 right-3 z-[70] mx-auto max-h-[220px] w-auto max-w-4xl border border-primary/45 bg-[#211f1b] px-3 pb-3 pt-3 text-[#f7f1e8] shadow-[0_18px_60px_rgba(25,21,16,0.28)] sm:bottom-5 sm:max-h-none sm:px-7 sm:py-5 sm:pb-5"
       role="dialog"
       aria-label={t("cookies.aria_label")}
       aria-live="polite"
