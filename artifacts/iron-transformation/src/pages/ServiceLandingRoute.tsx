@@ -36,10 +36,11 @@ const SERVICE_SLUG_BY_PATH: Record<string, string> = {
 const SERVICE_CONFIGS: Record<string, ServiceLandingConfig> = {
   gates: {
     slug: "gates",
+    heroProjectSlug: "snell-isle-custom-double-driveway-gate",
      eyebrow: "The studio signature · driveway & pedestrian gates",
-     title: "Custom Iron Gates That Make an Entrance",
-     titleAccent: "Built to welcome.",
-     intro: "Driveway, pedestrian, and garden gates designed around the opening with CNC-cut precision, hand-finished detail, and the architecture beyond it. This is where the studio begins.",
+    title: "A gate worth",
+    titleAccent: "remembering.",
+    intro: "Gates made around your arrival — measured on site, finished by hand, and built for Florida.",
      description: "The gate is the first piece of architecture your guests experience.",
      seoTitle: "Custom Iron Gates in Florida | Iron Transformation",
      seoDescription: "Iron Transformation's signature service: custom driveway, pedestrian, and garden gates designed with CNC precision and hand-finished detail for Florida properties.",
@@ -185,10 +186,10 @@ const SERVICE_CONFIGS: Record<string, ServiceLandingConfig> = {
 
 const SPANISH_COPY: Record<string, Pick<ServiceLandingConfig, "eyebrow" | "title" | "titleAccent" | "intro" | "description" | "serviceFeatures" | "faqs" | "seoTitle" | "seoDescription" | "portfolioHref">> = {
   gates: {
-     eyebrow: "La firma del estudio · portones vehiculares y peatonales",
-    title: "Portones de Hierro que Hacen la Entrada",
-    titleAccent: "Hechos para recibir.",
-     intro: "Portones vehiculares, peatonales y de jardín diseñados para tu abertura, tu llegada y la arquitectura que hay detrás. Aquí comienza el trabajo del estudio.",
+    eyebrow: "La firma del estudio · portones vehiculares y peatonales",
+    title: "Un portón que",
+    titleAccent: "vale recordar.",
+    intro: "Portones hechos alrededor de tu llegada — medidos en sitio, terminados a mano y preparados para Florida.",
      description: "El portón es la primera pieza de arquitectura que viven tus invitados.",
      seoTitle: "Portones de Hierro a Medida en Florida | Iron Transformation",
      seoDescription: "El servicio insignia de Iron Transformation: portones vehiculares, peatonales y de jardín diseñados con precisión CNC y acabados a mano para propiedades en Florida.",
@@ -381,6 +382,7 @@ function ServiceLandingRoute() {
         const imageUrl = portfolioCoverImage(project) ?? "";
         return {
           id: project.id,
+          slug: project.slug ?? undefined,
           title: project.title,
           href: projectPath(project),
           imageUrl,

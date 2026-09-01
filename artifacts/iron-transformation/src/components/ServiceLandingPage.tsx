@@ -43,6 +43,7 @@ export interface ServiceFaq {
 
 export interface ServiceLandingConfig {
   slug: string;
+  heroProjectSlug?: string;
   eyebrow: string;
   title: string;
   titleAccent?: string;
@@ -67,6 +68,7 @@ export interface ServiceLandingConfig {
 
 export interface ServiceProject {
   id: string | number;
+  slug?: string;
   title: string;
   href?: string;
   imageUrl: string;
@@ -215,9 +217,11 @@ export default function ServiceLandingPage({
       : "Good ironwork starts with a good conversation.",
     startProject: isSpanish ? "Iniciar proyecto" : "Start project",
     viewGallery: isSpanish ? "Ver galería" : "View gallery",
-    servicePromise: isSpanish
-      ? "Diseño, corte CNC, acabado manual e instalación en un solo estudio."
-      : "Design, CNC cutting, hand finishing, and installation from one accountable studio.",
+    servicePromise: config.slug === "gates"
+      ? (isSpanish ? "Medido en sitio · terminado a mano · hecho para Florida." : "Measured on site · finished by hand · built for Florida.")
+      : (isSpanish
+        ? "Diseño, corte CNC, acabado manual e instalación en un solo estudio."
+        : "Design, CNC cutting, hand finishing, and installation from one accountable studio."),
     heroNote: isSpanish
       ? "Visita al sitio gratis · Cotización clara · Sin compromiso"
       : "Free site visit · Clear estimate · No commitment",
@@ -251,6 +255,10 @@ export default function ServiceLandingPage({
     gateGalleryCta: isSpanish ? "Preguntar por un portón similar" : "Ask about a similar gate",
     gateSpecialty: isSpanish ? "Servicio insignia del estudio" : "The studio signature service",
     gatePortfolio: isSpanish ? "Explorar portfolio de portones" : "Explore the gate portfolio",
+    requestVisit: isSpanish ? "Solicitar una visita gratis" : "Request a free site visit",
+    freeVisit: isSpanish ? "Visita gratis al sitio" : "Free on-site visit",
+    floridaBased: isSpanish ? "Estudio basado en Florida" : "Florida-based studio",
+    completedInstallation: isSpanish ? "Instalación completada" : "Completed installation",
     beforeLabel: isSpanish ? "Antes" : "Before",
     afterLabel: isSpanish ? "Después" : "After",
   };
@@ -280,13 +288,24 @@ export default function ServiceLandingPage({
       return true;
     });
   }, [projects]);
-  const gateProjects = config.slug === "gates" ? uniqueProjects.slice(0, 4) : [];
+  const gateHeroProject = config.slug === "gates"
+    ? uniqueProjects.find((project) => project.slug === config.heroProjectSlug)
+    : undefined;
+  const gateProjects = config.slug === "gates"
+    ? uniqueProjects
+      .filter((project) => project.id !== gateHeroProject?.id)
+      .slice(0, 4)
+    : [];
   const genericProjects = config.slug === "gates"
-    ? uniqueProjects.slice(gateProjects.length)
+    ? uniqueProjects.filter(
+      (project) =>
+        project.id !== gateHeroProject?.id &&
+        !gateProjects.some((gateProject) => gateProject.id === project.id),
+    )
     : uniqueProjects;
   const heroProject = useMemo(
-    () => genericProjects.find((p) => p.featured) ?? genericProjects[0],
-    [genericProjects],
+    () => gateHeroProject ?? genericProjects.find((p) => p.featured) ?? genericProjects[0],
+    [gateHeroProject, genericProjects],
   );
   const galleryProjects = useMemo(
     () => genericProjects.filter((p) => p.id !== heroProject?.id).slice(0, 4),
@@ -397,28 +416,32 @@ export default function ServiceLandingPage({
         data-testid="section-service-hero"
       >
         {/* Left: typography */}
-        <div className="z-10 flex w-full flex-col justify-center border-b px-8 py-16 md:border-b-0 md:border-r md:px-12 lg:px-20 lg:py-20">
+        <div className={`z-10 flex w-full flex-col border-b md:border-b-0 md:border-r ${
+          config.slug === "gates"
+            ? "justify-start px-8 pb-12 pt-24 md:px-12 md:pt-24 lg:px-16 lg:pb-16 lg:pt-24"
+            : "justify-center px-8 py-16 md:px-12 lg:px-20 lg:py-20"
+        }`}>
           {config.slug === "gates" && (
-            <div className="mb-5 inline-flex w-fit items-center gap-2 border border-[#c87c3e]/50 bg-[#e8e1d7] px-3 py-2 text-[9px] font-bold uppercase tracking-[0.18em] text-[#8d5d3c]">
+            <div className="mb-4 inline-flex w-fit items-center gap-2 border border-[#c87c3e]/50 bg-[#e8e1d7] px-3 py-2 text-[9px] font-bold uppercase tracking-[0.18em] text-[#8d5d3c]">
               <span className="h-1.5 w-1.5 rounded-full bg-[#c87c3e]" />
               {labels.gateSpecialty}
             </div>
           )}
           <div
-            className="mb-12 text-[10px] font-bold uppercase tracking-[0.2em]"
+            className={`text-[10px] font-bold uppercase tracking-[0.2em] ${config.slug === "gates" ? "mb-8 flex items-center gap-3" : "mb-12"}`}
             style={{ color: "#68645d" }}
             data-testid="text-service-eyebrow"
           >
-            {config.eyebrow}
-            {businessProfile.serviceArea ? ` · ${businessProfile.serviceArea}` : " · Florida"}
+            {config.slug === "gates" && <span className="h-px w-8 shrink-0 bg-[#c87c3e]" />}
+            <span className="min-w-0">{config.eyebrow}{businessProfile.serviceArea ? ` · ${businessProfile.serviceArea}` : " · Florida"}</span>
           </div>
 
           <div className="relative">
             <h1
-              className="uppercase leading-[0.88] tracking-[-0.065em]"
+              className={`leading-[0.88] tracking-[-0.065em] ${config.slug === "gates" ? "max-w-[620px]" : "uppercase"}`}
               style={{
                 fontFamily: "Georgia, 'Times New Roman', serif",
-                fontSize: "clamp(56px, 7vw, 112px)",
+                fontSize: config.slug === "gates" ? "clamp(48px, 5.8vw, 92px)" : "clamp(56px, 7vw, 112px)",
                 color: "#292a26",
               }}
               data-testid="text-service-title"
@@ -435,7 +458,7 @@ export default function ServiceLandingPage({
           </div>
 
           <p
-            className="mb-10 max-w-sm text-lg leading-relaxed"
+            className={`max-w-sm text-lg leading-relaxed ${config.slug === "gates" ? "mb-7 max-w-md" : "mb-10"}`}
             style={{ color: "#68645d" }}
             data-testid="text-service-intro"
           >
@@ -443,73 +466,113 @@ export default function ServiceLandingPage({
           </p>
 
           <p
-            className="mb-8 flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.16em]"
+            className={`flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.16em] ${config.slug === "gates" ? "mb-6" : "mb-8"}`}
             style={{ color: "#68645d" }}
           >
             <Check className="h-4 w-4" style={{ color: "#c87c3e" }} />
             {labels.servicePromise}
           </p>
 
-          <div className="flex flex-col gap-3 sm:flex-row">
-            <a
-              href={phoneHref}
-              onClick={handlePhoneClick}
-              className="group inline-flex min-h-[52px] w-full items-center justify-center gap-3 px-7 text-[11px] font-bold uppercase tracking-[0.18em] transition-colors sm:w-auto"
-              style={{ background: "#c87c3e", color: "#f2eee6" }}
-              data-testid="link-service-request-estimate"
-            >
-              <Phone className="h-4 w-4" />
-              {labels.callEstimate}
-              <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" />
-            </a>
-            {config.slug === "gates" && (
+          {config.slug === "gates" ? (
+            <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-center">
+              <a
+                href="#request-estimate"
+                onClick={() =>
+                  trackEvent("quote_started", { page_source: sourceSlug, service: config.slug, placement: "hero" })
+                }
+                className="group inline-flex min-h-[52px] w-full items-center justify-center gap-3 bg-[#292a26] px-7 text-[11px] font-bold uppercase tracking-[0.18em] text-[#f2eee6] transition-colors hover:bg-[#c87c3e] sm:w-auto"
+                data-testid="link-service-request-estimate"
+              >
+                {labels.requestVisit}
+                <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" />
+              </a>
+              <a
+                href={phoneHref}
+                onClick={handlePhoneClick}
+                className="group inline-flex min-h-[42px] w-full items-center justify-center gap-2 border-b border-[#c87c3e] px-1 text-[11px] font-bold uppercase tracking-[0.18em] text-[#292a26] transition-colors hover:text-[#c87c3e] sm:w-auto"
+                data-testid="link-service-request-call"
+              >
+                <Phone className="h-4 w-4 text-[#c87c3e]" />
+                {labels.callEstimate}
+              </a>
               <a
                 href="#gate-projects"
-                className="group inline-flex min-h-[52px] w-full items-center justify-center gap-3 border border-[#c87c3e] px-7 text-[11px] font-bold uppercase tracking-[0.18em] text-[#c87c3e] transition-colors hover:bg-[#c87c3e] hover:text-[#292a26] sm:w-auto"
+                className="group inline-flex min-h-[42px] w-full items-center gap-2 text-[10px] font-bold uppercase tracking-[0.18em] text-[#68645d] transition-colors hover:text-[#c87c3e] sm:w-auto"
               >
                 {labels.gatePortfolio}
                 <ArrowUpRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-0.5" />
               </a>
-            )}
-            <a
-              href="#request-estimate"
-              onClick={() =>
-                trackEvent("quote_started", { page_source: sourceSlug, service: config.slug })
-              }
-              className="group inline-flex min-h-[52px] w-full items-center justify-center gap-3 border px-7 text-[11px] font-bold uppercase tracking-[0.18em] transition-colors hover:text-[#c87c3e] sm:w-auto"
-              style={{ borderColor: "#292a26", color: "#292a26" }}
-              data-testid="link-service-request-form"
-            >
-              {labels.quoteCta}
-              <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" />
-            </a>
-          </div>
+            </div>
+          ) : (
+            <div className="flex flex-col gap-3 sm:flex-row">
+              <a
+                href={phoneHref}
+                onClick={handlePhoneClick}
+                className="group inline-flex min-h-[52px] w-full items-center justify-center gap-3 px-7 text-[11px] font-bold uppercase tracking-[0.18em] transition-colors sm:w-auto"
+                style={{ background: "#c87c3e", color: "#f2eee6" }}
+                data-testid="link-service-request-estimate"
+              >
+                <Phone className="h-4 w-4" />
+                {labels.callEstimate}
+                <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" />
+              </a>
+              <a
+                href="#request-estimate"
+                onClick={() =>
+                  trackEvent("quote_started", { page_source: sourceSlug, service: config.slug })
+                }
+                className="group inline-flex min-h-[52px] w-full items-center justify-center gap-3 border px-7 text-[11px] font-bold uppercase tracking-[0.18em] transition-colors hover:text-[#c87c3e] sm:w-auto"
+                style={{ borderColor: "#292a26", color: "#292a26" }}
+                data-testid="link-service-request-form"
+              >
+                {labels.quoteCta}
+                <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" />
+              </a>
+            </div>
+          )}
 
-          <div
-            className="mt-6 flex flex-wrap gap-x-5 gap-y-3 text-[10px] font-bold uppercase tracking-[0.14em]"
-            style={{ color: "#68645d" }}
-          >
-            <span className="inline-flex items-center gap-2" data-testid="text-service-licensed">
-              <ShieldCheck className="h-4 w-4" style={{ color: "#c87c3e" }} />
-              {businessProfile.licensedLabel ?? labels.licensed}
-            </span>
-            <span className="inline-flex items-center gap-2" data-testid="text-service-response">
-              <Clock3 className="h-4 w-4" style={{ color: "#c87c3e" }} />
-              {businessProfile.responseTime ?? labels.response}
-            </span>
-            <a
-              href="https://www.bbb.org/us/fl/clearwater/profile/metal-fabrication/iron-transformation-llc-0653-90377330"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 transition-colors hover:text-[#c87c3e]"
-              style={{ color: "#292a26" }}
-              data-testid="link-service-bbb-profile"
+          {config.slug === "gates" ? (
+            <div className="mt-8 grid max-w-xl grid-cols-3 border-y border-[#d7d0c4] py-4 text-[9px] font-bold uppercase tracking-[0.14em] text-[#68645d]">
+              <span className="flex items-center gap-2 pr-3">
+                <Check className="h-3.5 w-3.5 shrink-0 text-[#c87c3e]" />
+                {businessProfile.licensedLabel ?? labels.licensed}
+              </span>
+              <span className="flex items-center gap-2 border-l border-[#d7d0c4] px-3">
+                <Check className="h-3.5 w-3.5 shrink-0 text-[#c87c3e]" />
+                {labels.freeVisit}
+              </span>
+              <span className="flex items-center gap-2 border-l border-[#d7d0c4] pl-3">
+                <Check className="h-3.5 w-3.5 shrink-0 text-[#c87c3e]" />
+                {labels.floridaBased}
+              </span>
+            </div>
+          ) : (
+            <div
+              className="mt-6 flex flex-wrap gap-x-5 gap-y-3 text-[10px] font-bold uppercase tracking-[0.14em]"
+              style={{ color: "#68645d" }}
             >
-              <ShieldCheck className="h-4 w-4" style={{ color: "#c87c3e" }} />
-              {labels.bbb}
-              <ArrowUpRight className="h-3.5 w-3.5" />
-            </a>
-          </div>
+              <span className="inline-flex items-center gap-2" data-testid="text-service-licensed">
+                <ShieldCheck className="h-4 w-4" style={{ color: "#c87c3e" }} />
+                {businessProfile.licensedLabel ?? labels.licensed}
+              </span>
+              <span className="inline-flex items-center gap-2" data-testid="text-service-response">
+                <Clock3 className="h-4 w-4" style={{ color: "#c87c3e" }} />
+                {businessProfile.responseTime ?? labels.response}
+              </span>
+              <a
+                href="https://www.bbb.org/us/fl/clearwater/profile/metal-fabrication/iron-transformation-llc-0653-90377330"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-2 transition-colors hover:text-[#c87c3e]"
+                style={{ color: "#292a26" }}
+                data-testid="link-service-bbb-profile"
+              >
+                <ShieldCheck className="h-4 w-4" style={{ color: "#c87c3e" }} />
+                {labels.bbb}
+                <ArrowUpRight className="h-3.5 w-3.5" />
+              </a>
+            </div>
+          )}
         </div>
 
         {/* Right: one real installation */}
@@ -543,7 +606,7 @@ export default function ServiceLandingPage({
                 >
                   <div className="min-w-0">
                     <div className="mb-2 text-[9px] font-bold uppercase tracking-[0.2em] text-[#e5a05e]">
-                      {isSpanish ? "Proyecto destacado" : "Featured installation"}
+                      {config.slug === "gates" ? labels.completedInstallation : (isSpanish ? "Proyecto destacado" : "Featured installation")}
                     </div>
                     <span className="block max-w-[42rem] text-sm font-bold uppercase tracking-[0.12em] text-white" data-testid="text-service-hero-project">
                       {heroProject.title}

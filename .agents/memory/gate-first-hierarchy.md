@@ -7,4 +7,4 @@ The public experience should present custom gates as Iron Transformation’s sig
 
 **Why:** The business direction is to move as many visitors as possible toward a contextual gate project, using real gate installations and image-led calls to action rather than adding a generic conversion form.
 
-**How to apply:** On new or revised public pages, lead with a real or clearly labeled studio gate reference, link directly to `/gates`, and preserve the contextual project/image information into the quote flow. Never relabel non-gate installations as gates or override editor-managed city/gallery selections without a safe fallback.
+**How to apply:** On new or revised public pages, lead with a real or clearly labeled studio gate reference, link directly to `/gates`, and preserve the contextual project/image information into the quote flow. Declare the featured project explicitly instead of relying on portfolio order. Never relabel non-gate installations as gates or override editor-managed city/gallery selections without a safe fallback.
