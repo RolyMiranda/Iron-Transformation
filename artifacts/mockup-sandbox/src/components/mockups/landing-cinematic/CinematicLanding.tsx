@@ -19,7 +19,7 @@ const DATA = {
   phone: "(727) 555-0182",
   hours: "Mon–Fri 8 am – 6 pm",
   address: "Clearwater area, FL",
-  email: "studio@irontransformation.com",
+  email: "sales@irontrasnformation.com",
   stats: [
     ["500+", "Florida installs"],
     ["25+", "Years in the trade"],

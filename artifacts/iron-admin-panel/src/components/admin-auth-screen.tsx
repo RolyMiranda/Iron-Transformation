@@ -80,7 +80,7 @@ export default function AdminAuthScreen({ onAuthenticated, notice }: AdminAuthSc
                 type="email"
                 value={email}
                 onChange={(event) => setEmail(event.target.value)}
-                placeholder="admin@irontransformation.com"
+                placeholder="sales@irontrasnformation.com"
                 autoComplete="username"
                 className="h-11 w-full border border-[#38342e] bg-[#1a1714] px-3 text-sm text-[#f4ede3] outline-none transition-colors placeholder:text-[#5d574e] focus:border-[#c9a66b]"
                 data-testid="input-admin-email"

@@ -21,7 +21,7 @@ type PushPayload = {
   tag?: string;
 };
 
-const VAPID_SUBJECT = process.env.VAPID_SUBJECT?.trim() || "mailto:irontransformation@gmail.com";
+const VAPID_SUBJECT = process.env.VAPID_SUBJECT?.trim() || "mailto:sales@irontrasnformation.com";
 const CURVE_ORDER = BigInt("0xffffffff00000000ffffffffffffffffbce6faada7179e84f3b9cac2fc632551");
 
 function toBase64Url(value: Buffer): string {

@@ -39,7 +39,7 @@ const DEFAULT_BUSINESS_PROFILE = {
   businessAddress: "Clearwater, FL",
   serviceArea: "All of Florida",
   businessHours: "Lun–Vie 8AM–5PM · Sáb 9AM–2PM",
-  email: "info@irontransformation.com",
+  email: "sales@irontrasnformation.com",
   openingHoursSpecification: [
     {
       "@type": "OpeningHoursSpecification",

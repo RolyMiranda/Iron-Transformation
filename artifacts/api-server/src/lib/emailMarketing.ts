@@ -4,6 +4,8 @@ import { eq } from "drizzle-orm";
 import { db, systemSettingsTable } from "@workspace/db";
 import { ReplitConnectors } from "@replit/connectors-sdk";
 
+const BUSINESS_EMAIL = "sales@irontrasnformation.com";
+
 type EmailConfig = {
   provider: "resend" | "smtp";
   resendApiKey: string;
@@ -45,8 +47,10 @@ export async function getEmailConfig(): Promise<EmailConfig> {
   ];
   const values = Object.fromEntries(await Promise.all(keys.map(async (key) => [key, await getSetting(key)])));
   const provider = values.email_provider === "smtp" ? "smtp" : "resend";
-  const defaultFromAddress = "sales@irontransformation.com";
-  const configuredFromAddress = values.email_from_address?.trim() || defaultFromAddress;
+  const defaultFromAddress = BUSINESS_EMAIL;
+  // The business uses one public mailbox everywhere. Do not let an older
+  // persisted sender setting silently reintroduce a retired address.
+  const configuredFromAddress = BUSINESS_EMAIL;
   const configuredSenderDomain = configuredFromAddress.split("@")[1]?.trim().toLowerCase().replace(/\.$/, "");
   const configuredDomain = values.email_domain?.trim().toLowerCase().replace(/\.$/, "") || "";
   const invalidResendSender = provider === "resend" && (
@@ -83,7 +87,7 @@ export async function getEmailConfig(): Promise<EmailConfig> {
     // has not yet persisted sender settings in the current database.
     fromName: values.email_from_name || "Iron Transformation",
     fromAddress,
-    replyTo: values.email_reply_to ?? undefined,
+    replyTo: BUSINESS_EMAIL,
     // Older installations may have the verified sender saved without the
     // newer email_domain setting. Resend verifies the sender's domain, so use
     // that domain for the live check instead of reporting a false
@@ -323,7 +327,7 @@ export async function sendQuoteNotificationEmail(input: {
     imageUrls.length ? `Customer photos:\n${imageUrls.join("\n")}` : "",
   ].filter(Boolean).join("\n");
   return sendMarketingEmail({
-    to: "irontransformation@gmail.com",
+    to: BUSINESS_EMAIL,
     subject: `New quote request · ${input.projectType} · ${input.customerName}`,
     html,
     text,
