@@ -437,6 +437,36 @@ export const GetPublicMapSettingsResponse = zod.object({
 
 
 /**
+ * @summary Save Google Ads credentials securely
+ */
+export const saveGoogleAdsCredentialsBodyClientIdMax = 500;
+
+export const saveGoogleAdsCredentialsBodyClientSecretMax = 500;
+
+export const saveGoogleAdsCredentialsBodyDeveloperTokenMax = 500;
+
+
+
+export const SaveGoogleAdsCredentialsBody = zod.object({
+  "clientId": zod.string().max(saveGoogleAdsCredentialsBodyClientIdMax).optional(),
+  "clientSecret": zod.string().max(saveGoogleAdsCredentialsBodyClientSecretMax).optional(),
+  "developerToken": zod.string().max(saveGoogleAdsCredentialsBodyDeveloperTokenMax).optional()
+})
+
+export const SaveGoogleAdsCredentialsResponse = zod.object({
+  "configured": zod.boolean(),
+  "connected": zod.boolean(),
+  "email": zod.string().nullable(),
+  "customerId": zod.string().nullable(),
+  "loginCustomerId": zod.string().nullable(),
+  "connectedAt": zod.coerce.date().nullable(),
+  "apiVersion": zod.string(),
+  "redirectUri": zod.string(),
+  "missingConfiguration": zod.array(zod.string())
+})
+
+
+/**
  * @summary Get Google Business Profile connection status
  */
 export const GetGoogleBusinessProfileStatusResponse = zod.object({

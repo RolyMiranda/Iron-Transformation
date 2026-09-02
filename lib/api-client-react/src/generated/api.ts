@@ -33,6 +33,8 @@ import type {
   ErrorEnvelope,
   ErrorResponse,
   GetAnalyticsSummary200,
+  GoogleAdsCredentialsUpdate,
+  GoogleAdsStatus,
   GoogleBusinessProfileSettingsUpdate,
   GoogleBusinessProfileStatus,
   GoogleBusinessProfileSyncResult,
@@ -1122,6 +1124,77 @@ export function useGetPublicMapSettings<TData = Awaited<ReturnType<typeof getPub
 
 
 
+
+export const getSaveGoogleAdsCredentialsUrl = () => {
+
+
+
+
+  return `/api/google-ads/credentials`
+}
+
+/**
+ * @summary Save Google Ads credentials securely
+ */
+export const saveGoogleAdsCredentials = async (googleAdsCredentialsUpdate: GoogleAdsCredentialsUpdate, options?: Parameters<typeof customFetch>[1]): Promise<GoogleAdsStatus> => {
+
+  return customFetch<GoogleAdsStatus>(getSaveGoogleAdsCredentialsUrl(),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(googleAdsCredentialsUpdate)
+  }
+);}
+
+
+
+
+
+export const getSaveGoogleAdsCredentialsMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof saveGoogleAdsCredentials>>, TError,{data: BodyType<GoogleAdsCredentialsUpdate>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof saveGoogleAdsCredentials>>, TError,{data: BodyType<GoogleAdsCredentialsUpdate>}, TContext> => {
+
+const mutationKey = ['saveGoogleAdsCredentials'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof saveGoogleAdsCredentials>>, {data: BodyType<GoogleAdsCredentialsUpdate>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  saveGoogleAdsCredentials(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SaveGoogleAdsCredentialsMutationResult = NonNullable<Awaited<ReturnType<typeof saveGoogleAdsCredentials>>>
+    export type SaveGoogleAdsCredentialsMutationBody = BodyType<GoogleAdsCredentialsUpdate>
+    export type SaveGoogleAdsCredentialsMutationError = ErrorType<void>
+
+    /**
+ * @summary Save Google Ads credentials securely
+ */
+export const useSaveGoogleAdsCredentials = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof saveGoogleAdsCredentials>>, TError,{data: BodyType<GoogleAdsCredentialsUpdate>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof saveGoogleAdsCredentials>>,
+        TError,
+        {data: BodyType<GoogleAdsCredentialsUpdate>},
+        TContext
+      > => {
+      return useMutation(getSaveGoogleAdsCredentialsMutationOptions(options));
+    }
 
 export const getGetGoogleBusinessProfileStatusUrl = () => {
 

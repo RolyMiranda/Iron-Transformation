@@ -25,6 +25,8 @@ export * from './customer';
 export * from './errorEnvelope';
 export * from './errorResponse';
 export * from './getAnalyticsSummary200';
+export * from './googleAdsCredentialsUpdate';
+export * from './googleAdsStatus';
 export * from './googleBusinessProfileAccount';
 export * from './googleBusinessProfileLocation';
 export * from './googleBusinessProfilePost';

@@ -28,6 +28,8 @@ tags:
   - name: shipping
   - name: google-business-profile
     description: Administrative Google Business Profile OAuth and local post publishing.
+  - name: google-ads
+    description: Administrative Google Ads credentials, OAuth and campaign tools.
 paths:
   /healthz:
     get:
@@ -297,6 +299,29 @@ paths:
                 $ref: "#/components/schemas/PublicMapSettings"
 
   # ── Google Business Profile ────────────────────────────────────────────────
+  /google-ads/credentials:
+    patch:
+      operationId: saveGoogleAdsCredentials
+      tags: [google-ads]
+      summary: Save Google Ads credentials securely
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GoogleAdsCredentialsUpdate"
+      responses:
+        "200":
+          description: Updated Google Ads connection status
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GoogleAdsStatus"
+        "400":
+          description: Invalid credentials payload
+        "401":
+          description: Authentication required
+
   /google-business-profile/status:
     get:
       operationId: getGoogleBusinessProfileStatus
@@ -1459,6 +1484,45 @@ components:
           type: ["string", "null"]
         mapSeoDescription:
           type: ["string", "null"]
+
+    GoogleAdsCredentialsUpdate:
+      type: object
+      properties:
+        clientId:
+          type: string
+          maxLength: 500
+        clientSecret:
+          type: string
+          maxLength: 500
+        developerToken:
+          type: string
+          maxLength: 500
+      minProperties: 1
+
+    GoogleAdsStatus:
+      type: object
+      properties:
+        configured:
+          type: boolean
+        connected:
+          type: boolean
+        email:
+          type: ["string", "null"]
+        customerId:
+          type: ["string", "null"]
+        loginCustomerId:
+          type: ["string", "null"]
+        connectedAt:
+          type: ["string", "null"]
+          format: date-time
+        apiVersion:
+          type: string
+        redirectUri:
+          type: string
+        missingConfiguration:
+          type: array
+          items: { type: string }
+      required: [configured, connected, email, customerId, loginCustomerId, connectedAt, apiVersion, redirectUri, missingConfiguration]
 
     GoogleBusinessProfileStatus:
       type: object

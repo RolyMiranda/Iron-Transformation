@@ -17,6 +17,12 @@ type Status = {
   missingConfiguration: string[];
 };
 
+type GoogleAdsCredentials = {
+  clientId: string;
+  clientSecret: string;
+  developerToken: string;
+};
+
 type GoogleBusinessProfileStatus = {
   configured: boolean;
   connected: boolean;
@@ -56,6 +62,11 @@ export default function AdminApiConfiguration() {
   const [saving, setSaving] = useState(false);
   const [customerId, setCustomerId] = useState("");
   const [loginCustomerId, setLoginCustomerId] = useState("");
+  const [credentials, setCredentials] = useState<GoogleAdsCredentials>({
+    clientId: "",
+    clientSecret: "",
+    developerToken: "",
+  });
   const [businessProfile, setBusinessProfile] = useState<GoogleBusinessProfileStatus | null>(null);
   const [businessAccounts, setBusinessAccounts] = useState<GoogleBusinessAccount[]>([]);
   const [businessLocations, setBusinessLocations] = useState<GoogleBusinessLocation[]>([]);
@@ -217,6 +228,34 @@ export default function AdminApiConfiguration() {
     }
   };
 
+  const saveCredentials = async () => {
+    const payload = Object.fromEntries(
+      Object.entries(credentials).filter(([, value]) => value.trim().length > 0),
+    );
+    if (Object.keys(payload).length === 0) {
+      toast({ title: "Faltan credenciales", description: "Escribe al menos una credencial antes de guardar.", variant: "destructive" });
+      return;
+    }
+    setSaving(true);
+    try {
+      const response = await fetch(`${BASE}/api/google-ads/credentials`, {
+        method: "PATCH",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "No se pudieron guardar las credenciales.");
+      setStatus(data);
+      setCredentials({ clientId: "", clientSecret: "", developerToken: "" });
+      toast({ title: "Credenciales guardadas", description: "Ya puedes continuar con la autorización de Google Ads." });
+    } catch (error) {
+      toast({ title: "No se pudieron guardar las credenciales", description: error instanceof Error ? error.message : "Error desconocido.", variant: "destructive" });
+    } finally {
+      setSaving(false);
+    }
+  };
+
   const copyCallback = async () => {
     if (!status?.redirectUri) return;
     await navigator.clipboard.writeText(status.redirectUri);
@@ -274,26 +313,51 @@ export default function AdminApiConfiguration() {
               <a href={`${BASE}/admin/google-ads`} className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-primary hover:underline">Abrir laboratorio <ArrowRight className="h-3.5 w-3.5" /></a>
             </div>
 
-            <div className="grid gap-6 p-6 xl:grid-cols-2">
-              <div>
-                <div className="mb-4 flex items-center gap-2"><KeyRound className="h-4 w-4 text-primary" /><h3 className="text-xs font-bold uppercase tracking-widest">Secrets requeridos</h3></div>
-                <div className="space-y-2">
-                  {["GOOGLE_ADS_CLIENT_ID", "GOOGLE_ADS_CLIENT_SECRET", "GOOGLE_ADS_DEVELOPER_TOKEN"].map((key) => (
-                    <div key={key} className="flex items-center justify-between border border-border px-3 py-3">
-                      <code className="text-xs">{key}</code>
-                      {isMissing(key) ? <span className="text-[10px] font-bold uppercase tracking-widest text-amber-700">Falta</span> : <span className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-widest text-green-700"><CheckCircle2 className="h-3.5 w-3.5" /> Lista</span>}
-                    </div>
+            <div className="grid gap-8 p-6 xl:grid-cols-[minmax(0,1.12fr)_minmax(280px,0.88fr)]">
+              <div className="min-w-0">
+                <div className="mb-5 flex items-start gap-3">
+                  <KeyRound className="mt-0.5 h-5 w-5 shrink-0 text-primary" />
+                  <div>
+                    <h3 className="text-sm font-bold uppercase tracking-[0.14em]">Credenciales de Google Ads</h3>
+                    <p className="mt-1 text-sm leading-6 text-muted-foreground">Introduce aquí las credenciales de tu aplicación de Google Cloud. Se guardan cifradas y nunca se vuelven a mostrar.</p>
+                  </div>
+                </div>
+                <div className="space-y-4">
+                  {([
+                    ["clientId", "GOOGLE_ADS_CLIENT_ID", "ID de cliente OAuth"],
+                    ["clientSecret", "GOOGLE_ADS_CLIENT_SECRET", "Secreto de cliente OAuth"],
+                    ["developerToken", "GOOGLE_ADS_DEVELOPER_TOKEN", "Token de desarrollador"],
+                  ] as const).map(([field, key, label]) => (
+                    <label key={field} className="block">
+                      <span className="mb-1.5 flex flex-wrap items-center justify-between gap-2 text-xs font-bold uppercase tracking-[0.12em] text-muted-foreground">
+                        <span>{label}</span>
+                        {isMissing(key) ? <span className="text-[10px] tracking-[0.1em] text-amber-700">Falta</span> : <span className="flex items-center gap-1 text-[10px] tracking-[0.1em] text-green-700"><CheckCircle2 className="h-3.5 w-3.5" /> Guardada</span>}
+                      </span>
+                      <input
+                        type="password"
+                        value={credentials[field]}
+                        onChange={(event) => setCredentials((current) => ({ ...current, [field]: event.target.value }))}
+                        placeholder={isMissing(key) ? `Pega aquí ${key}` : "Escribe una nueva para reemplazarla"}
+                        autoComplete="new-password"
+                        className="h-12 w-full border border-input bg-background px-3 font-mono text-sm outline-none transition-colors placeholder:font-sans placeholder:text-muted-foreground/65 focus:border-primary"
+                      />
+                    </label>
                   ))}
                 </div>
-                <p className="mt-3 text-xs leading-5 text-muted-foreground">Los valores nunca se imprimen ni se editan dentro de esta página. Añádelos en el gestor de Secrets y vuelve a actualizar estados.</p>
+                <div className="mt-5 flex flex-wrap items-center gap-3">
+                  <Button type="button" onClick={() => void saveCredentials()} disabled={saving} className="rounded-none text-xs font-bold uppercase tracking-[0.12em]">
+                    {saving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null} Guardar credenciales
+                  </Button>
+                  <p className="max-w-md text-xs leading-5 text-muted-foreground">Si una credencial ya está guardada y no la cambias, se conserva.</p>
+                </div>
               </div>
 
-              <div>
-                <div className="mb-4 flex items-center gap-2"><Settings2 className="h-4 w-4 text-primary" /><h3 className="text-xs font-bold uppercase tracking-widest">OAuth y API</h3></div>
+              <div className="min-w-0 border-t border-border pt-6 xl:border-l xl:border-t-0 xl:pl-8 xl:pt-0">
+                <div className="mb-5 flex items-start gap-3"><Settings2 className="mt-0.5 h-5 w-5 shrink-0 text-primary" /><div><h3 className="text-sm font-bold uppercase tracking-[0.14em]">OAuth y API</h3><p className="mt-1 text-sm leading-6 text-muted-foreground">Después de guardar las credenciales, usa estos datos para autorizar la cuenta.</p></div></div>
                 <div className="space-y-3 text-sm">
-                  <div><p className="mb-1 text-xs font-bold uppercase tracking-widest text-muted-foreground">Versión API</p><div className="border border-input bg-secondary px-3 py-2 font-mono text-xs">{status?.apiVersion || "v22"}</div></div>
-                  <div><div className="mb-1 flex items-center justify-between"><p className="text-xs font-bold uppercase tracking-widest text-muted-foreground">Callback autorizado</p><button type="button" onClick={() => void copyCallback()} className="text-primary hover:underline"><Clipboard className="h-4 w-4" /></button></div><code className="block break-all border border-input bg-secondary px-3 py-2 text-xs">{status?.redirectUri}</code></div>
-                  <a href="https://console.cloud.google.com/apis/credentials" target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-primary hover:underline">Abrir Google Cloud Credentials <ExternalLink className="h-3.5 w-3.5" /></a>
+                  <div><p className="mb-1.5 text-xs font-bold uppercase tracking-[0.12em] text-muted-foreground">Versión API</p><div className="border border-input bg-secondary px-3 py-3 font-mono text-sm">{status?.apiVersion || "v22"}</div></div>
+                  <div><div className="mb-1.5 flex items-center justify-between gap-2"><p className="text-xs font-bold uppercase tracking-[0.12em] text-muted-foreground">Callback autorizado</p><button type="button" onClick={() => void copyCallback()} className="text-primary hover:underline" aria-label="Copiar callback"><Clipboard className="h-4 w-4" /></button></div><code className="block break-all border border-input bg-secondary px-3 py-3 text-xs leading-5">{status?.redirectUri}</code></div>
+                  <a href="https://console.cloud.google.com/apis/credentials" target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 pt-1 text-xs font-bold uppercase tracking-[0.12em] text-primary hover:underline">Abrir Google Cloud Credentials <ExternalLink className="h-3.5 w-3.5" /></a>
                 </div>
               </div>
             </div>

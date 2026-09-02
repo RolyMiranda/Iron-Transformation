@@ -9,6 +9,9 @@ const GOOGLE_USERINFO_URL = "https://openidconnect.googleapis.com/v1/userinfo";
 const GOOGLE_ADS_API_ROOT = `https://googleads.googleapis.com/${GOOGLE_ADS_API_VERSION}`;
 
 const SETTING_KEYS = {
+  clientId: "google_ads_client_id",
+  clientSecret: "google_ads_client_secret",
+  developerToken: "google_ads_developer_token",
   refreshToken: "google_ads_refresh_token",
   email: "google_ads_email",
   customerId: "google_ads_customer_id",
@@ -107,23 +110,28 @@ function decryptSecret(value: string): string {
   ]).toString("utf8");
 }
 
-export function getGoogleAdsConfig(): GoogleAdsConfig {
+export async function getGoogleAdsConfig(): Promise<GoogleAdsConfig> {
   const defaultRedirect = `${(process.env.PUBLIC_SITE_URL || "https://irontransformation.com").replace(/\/+$/, "")}/api/google-ads/oauth/callback`;
+  const [storedClientId, storedClientSecret, storedDeveloperToken] = await Promise.all([
+    getSetting(SETTING_KEYS.clientId),
+    getSetting(SETTING_KEYS.clientSecret),
+    getSetting(SETTING_KEYS.developerToken),
+  ]);
   return {
-    clientId: process.env.GOOGLE_ADS_CLIENT_ID || null,
-    clientSecret: process.env.GOOGLE_ADS_CLIENT_SECRET || null,
-    developerToken: process.env.GOOGLE_ADS_DEVELOPER_TOKEN || null,
+    clientId: storedClientId ? decryptSecret(storedClientId) : (process.env.GOOGLE_ADS_CLIENT_ID || null),
+    clientSecret: storedClientSecret ? decryptSecret(storedClientSecret) : (process.env.GOOGLE_ADS_CLIENT_SECRET || null),
+    developerToken: storedDeveloperToken ? decryptSecret(storedDeveloperToken) : (process.env.GOOGLE_ADS_DEVELOPER_TOKEN || null),
     redirectUri: process.env.GOOGLE_ADS_REDIRECT_URI || defaultRedirect,
   };
 }
 
-export function isGoogleAdsConfigured(): boolean {
-  const config = getGoogleAdsConfig();
+export async function isGoogleAdsConfigured(): Promise<boolean> {
+  const config = await getGoogleAdsConfig();
   return Boolean(config.clientId && config.clientSecret && config.developerToken);
 }
 
-export function createGoogleAdsAuthorizationUrl(state: string): string {
-  const config = getGoogleAdsConfig();
+export async function createGoogleAdsAuthorizationUrl(state: string): Promise<string> {
+  const config = await getGoogleAdsConfig();
   if (!config.clientId) throw new Error("Google Ads OAuth client ID is not configured.");
   const url = new URL("https://accounts.google.com/o/oauth2/v2/auth");
   url.searchParams.set("client_id", config.clientId);
@@ -147,7 +155,7 @@ async function parseResponse(response: Response): Promise<Record<string, any>> {
 }
 
 async function exchangeAuthorizationCode(code: string): Promise<{ accessToken: string; refreshToken: string }> {
-  const config = getGoogleAdsConfig();
+  const config = await getGoogleAdsConfig();
   if (!config.clientId || !config.clientSecret) throw new Error("Google Ads OAuth credentials are not configured.");
   const response = await fetch(GOOGLE_TOKEN_URL, {
     method: "POST",
@@ -168,7 +176,7 @@ async function exchangeAuthorizationCode(code: string): Promise<{ accessToken: s
 }
 
 async function refreshAccessToken(): Promise<string> {
-  const config = getGoogleAdsConfig();
+  const config = await getGoogleAdsConfig();
   const encryptedRefreshToken = await getSetting(SETTING_KEYS.refreshToken);
   if (!config.clientId || !config.clientSecret || !encryptedRefreshToken) {
     throw new Error("Google Ads is not connected.");
@@ -218,9 +226,9 @@ export async function getGoogleAdsStatus() {
     getSetting(SETTING_KEYS.connectedAt),
     getSetting(SETTING_KEYS.refreshToken),
   ]);
-  const config = getGoogleAdsConfig();
+  const config = await getGoogleAdsConfig();
   return {
-    configured: isGoogleAdsConfigured(),
+    configured: await isGoogleAdsConfigured(),
     connected: Boolean(refreshToken),
     email,
     customerId,
@@ -245,8 +253,26 @@ export async function saveGoogleAdsSettings(input: { customerId?: string | null;
   await setSetting(SETTING_KEYS.loginCustomerId, normalize(input.loginCustomerId), "Google Ads login customer ID");
 }
 
+export async function saveGoogleAdsCredentials(input: {
+  clientId?: string | null;
+  clientSecret?: string | null;
+  developerToken?: string | null;
+}) {
+  const credentials = [
+    { key: SETTING_KEYS.clientId, value: input.clientId, label: "Google Ads OAuth client ID" },
+    { key: SETTING_KEYS.clientSecret, value: input.clientSecret, label: "Google Ads OAuth client secret" },
+    { key: SETTING_KEYS.developerToken, value: input.developerToken, label: "Google Ads developer token" },
+  ];
+
+  for (const credential of credentials) {
+    const value = credential.value?.trim();
+    if (!value) continue;
+    await setSetting(credential.key, encryptSecret(value), credential.label, true);
+  }
+}
+
 async function googleAdsRequest(path: string, body?: unknown, loginCustomerId?: string | null): Promise<any> {
-  const config = getGoogleAdsConfig();
+  const config = await getGoogleAdsConfig();
   if (!config.developerToken) throw new Error("GOOGLE_ADS_DEVELOPER_TOKEN is not configured.");
   const accessToken = await refreshAccessToken();
   const headers: Record<string, string> = {

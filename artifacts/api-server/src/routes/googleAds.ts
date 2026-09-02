@@ -1,5 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { Router, type IRouter } from "express";
+import { z } from "zod";
 import { adminAuth } from "../middleware/adminAuth";
 import { callCompletion } from "../lib/aiProvider";
 import {
@@ -11,12 +12,20 @@ import {
   isGoogleAdsConfigured,
   listAccessibleGoogleAdsAccounts,
   mutateGoogleAds,
+  saveGoogleAdsCredentials,
   saveGoogleAdsSettings,
 } from "../lib/googleAds";
 
 const router: IRouter = Router();
 const OAUTH_STATE_COOKIE = "google_ads_oauth_state";
 const OAUTH_STATE_MAX_AGE = 10 * 60 * 1000;
+const googleAdsCredentialsSchema = z.object({
+  clientId: z.string().trim().max(500).optional(),
+  clientSecret: z.string().trim().max(500).optional(),
+  developerToken: z.string().trim().max(500).optional(),
+}).refine((value) => Boolean(value.clientId || value.clientSecret || value.developerToken), {
+  message: "Escribe al menos una credencial antes de guardar.",
+});
 
 function frontendRedirect(req: any, query: string): string {
   const base = process.env.GOOGLE_ADS_POST_AUTH_REDIRECT || "/admin/google-ads";
@@ -127,7 +136,7 @@ router.get("/google-ads/status", adminAuth, async (_req, res): Promise<void> => 
 });
 
 router.get("/google-ads/oauth/start", adminAuth, async (req, res): Promise<void> => {
-  if (!isGoogleAdsConfigured()) {
+  if (!await isGoogleAdsConfigured()) {
     res.redirect(frontendRedirect(req, "?error=missing_configuration"));
     return;
   }
@@ -140,7 +149,7 @@ router.get("/google-ads/oauth/start", adminAuth, async (req, res): Promise<void>
     maxAge: OAUTH_STATE_MAX_AGE,
     path: "/",
   });
-  res.redirect(createGoogleAdsAuthorizationUrl(state));
+  res.redirect(await createGoogleAdsAuthorizationUrl(state));
 });
 
 router.get("/google-ads/oauth/callback", async (req, res): Promise<void> => {
@@ -184,6 +193,16 @@ router.patch("/google-ads/settings", adminAuth, async (req, res): Promise<void> 
     customerId: typeof req.body?.customerId === "string" ? req.body.customerId : null,
     loginCustomerId: typeof req.body?.loginCustomerId === "string" ? req.body.loginCustomerId : null,
   });
+  res.json(await getGoogleAdsStatus());
+});
+
+router.patch("/google-ads/credentials", adminAuth, async (req, res): Promise<void> => {
+  const parsed = googleAdsCredentialsSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: "Escribe al menos una credencial antes de guardar." });
+    return;
+  }
+  await saveGoogleAdsCredentials(parsed.data);
   res.json(await getGoogleAdsStatus());
 });
 

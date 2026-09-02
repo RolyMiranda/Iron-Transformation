@@ -179,6 +179,31 @@ export interface PortfolioMapUpdate {
   mapSeoDescription?: string | null;
 }
 
+export interface GoogleAdsCredentialsUpdate {
+  /** @maxLength 500 */
+  clientId?: string;
+  /** @maxLength 500 */
+  clientSecret?: string;
+  /** @maxLength 500 */
+  developerToken?: string;
+}
+
+export interface GoogleAdsStatus {
+  configured: boolean;
+  connected: boolean;
+  /** @nullable */
+  email: string | null;
+  /** @nullable */
+  customerId: string | null;
+  /** @nullable */
+  loginCustomerId: string | null;
+  /** @nullable */
+  connectedAt: string | null;
+  apiVersion: string;
+  redirectUri: string;
+  missingConfiguration: string[];
+}
+
 export interface GoogleBusinessProfileStatus {
   configured: boolean;
   connected: boolean;
