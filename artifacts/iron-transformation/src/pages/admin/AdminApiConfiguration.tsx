@@ -300,12 +300,15 @@ export default function AdminApiConfiguration() {
           </section>
 
           <section className="border border-border bg-card p-6">
-            <div className="mb-5 flex items-center gap-3"><ShieldCheck className="h-5 w-5 text-primary" /><div><h2 className="font-bold uppercase tracking-widest">Cuenta de trabajo y MCC</h2><p className="mt-1 text-xs text-muted-foreground">Estos valores no son secretos y se pueden cambiar sin volver a autorizar OAuth.</p></div></div>
+            <div className="mb-5 flex items-center gap-3"><ShieldCheck className="h-5 w-5 text-primary" /><div><h2 className="font-bold uppercase tracking-widest">Cuenta de trabajo y MCC</h2><p className="mt-1 text-xs text-muted-foreground">Estos valores no son secretos y se pueden guardar antes de conectar Google Ads.</p></div></div>
             <div className="grid gap-4 md:grid-cols-2">
               <div><label className="mb-1.5 block text-xs font-bold uppercase tracking-widest text-muted-foreground">Customer ID de trabajo</label><input value={customerId} onChange={(event) => setCustomerId(event.target.value)} placeholder="Ej. 1234567890" className="h-11 w-full border border-input bg-background px-3 text-sm" /></div>
               <div><label className="mb-1.5 block text-xs font-bold uppercase tracking-widest text-muted-foreground">Login Customer ID / MCC</label><input value={loginCustomerId} onChange={(event) => setLoginCustomerId(event.target.value)} placeholder="Opcional si no usas MCC" className="h-11 w-full border border-input bg-background px-3 text-sm" /></div>
             </div>
-            <Button type="button" onClick={() => void saveAccount()} disabled={saving || !status?.connected} className="mt-4 rounded-none text-xs font-bold uppercase tracking-widest">{saving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null} Guardar cuenta</Button>
+            <div className="mt-4 flex flex-wrap items-center gap-3">
+              <Button type="button" onClick={() => void saveAccount()} disabled={saving} className="rounded-none text-xs font-bold uppercase tracking-widest">{saving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null} Guardar cuenta</Button>
+              {!status?.connected && <span className="text-xs text-muted-foreground">Después completa los Secrets y autoriza Google Ads.</span>}
+            </div>
           </section>
 
            <section id="google-business-profile" className="scroll-mt-6 border border-border bg-card">
