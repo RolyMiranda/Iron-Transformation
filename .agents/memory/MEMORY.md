@@ -56,6 +56,7 @@
 - [Landings locales](city-landings.md) — las páginas de ciudad combinan variantes visuales, copy único y galerías deterministas sin atribuir proyectos estatales como locales.
 - [Mapa estructurado de keywords](structured-keyword-map.md) — separar planificación editorial, metadata persistida y rankings reales; auditar filas guardadas y fusionar keywords manuales.
 - [Integración Google Ads](google-ads-integration.md) — OAuth guarda el refresh token cifrado y cualquier mutación exige confirmación administrativa explícita.
+- [Google Business Profile](google-business-profile.md) — esperar un conector OAuth específico; Google Maps no permite crear publicaciones en el perfil.
 - [Campañas manuales de reseñas](manual-review-campaigns.md) — los contactos manuales usan consentimiento explícito, 24 h + tres recordatorios de 72 h y el mismo token rastreable.
 - [Notificaciones administrativas](admin-notifications-and-email-opens.md) — actividad persistente y deduplicable; aperturas solo para campañas de marketing con token firmado.
 - [Retención de cotizaciones rechazadas](rejected-quote-retention.md) — las cotizaciones rechazadas se conservan 24 horas y luego se eliminan automáticamente.
