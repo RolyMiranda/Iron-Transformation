@@ -96,8 +96,26 @@ function decryptSecret(value: string): string {
   ]).toString("utf8");
 }
 
+function normalizeOrigin(value: string): string {
+  const trimmed = value.trim().replace(/\/+$/, "");
+  return /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
+}
+
+function defaultPublicOrigin(): string {
+  if (process.env.PUBLIC_SITE_URL?.trim()) {
+    return normalizeOrigin(process.env.PUBLIC_SITE_URL);
+  }
+  if (process.env.NODE_ENV !== "production" && process.env.REPLIT_DEV_DOMAIN?.trim()) {
+    return normalizeOrigin(process.env.REPLIT_DEV_DOMAIN);
+  }
+  const firstReplitDomain = process.env.REPLIT_DOMAINS?.split(",").map((value) => value.trim()).find(Boolean);
+  return firstReplitDomain
+    ? normalizeOrigin(firstReplitDomain)
+    : "https://irontransformation.com";
+}
+
 export async function getGoogleBusinessProfileConfig(): Promise<GoogleBusinessProfileConfig> {
-  const defaultRedirect = `${(process.env.PUBLIC_SITE_URL || "https://irontransformation.com").replace(/\/+$/, "")}/api/google-business-profile/oauth/callback`;
+  const defaultRedirect = `${defaultPublicOrigin()}/api/google-business-profile/oauth/callback`;
   const [storedClientId, storedClientSecret] = await Promise.all([
     getSetting(SETTING_KEYS.clientId),
     getSetting(SETTING_KEYS.clientSecret),

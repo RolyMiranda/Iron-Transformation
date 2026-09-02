@@ -299,6 +299,12 @@ export default function AdminApiConfiguration() {
     toast({ title: "Callback copiado" });
   };
 
+  const copyBusinessCallback = async () => {
+    if (!businessProfile?.redirectUri) return;
+    await navigator.clipboard.writeText(businessProfile.redirectUri);
+    toast({ title: "Callback de Business Profile copiado" });
+  };
+
   if (loading) {
     return <div className="flex items-center gap-3 text-muted-foreground"><Loader2 className="h-5 w-5 animate-spin" /> Cargando configuración…</div>;
   }
@@ -312,7 +318,7 @@ export default function AdminApiConfiguration() {
           <p className="mb-2 text-xs font-bold uppercase tracking-[0.2em] text-primary">Centro de conexiones</p>
           <h1 className="font-display text-4xl font-bold uppercase tracking-tight">Configuración de APIs</h1>
           <p className="mt-3 max-w-3xl text-sm leading-6 text-muted-foreground">
-            Administra qué servicios pueden conectarse al estudio. Las credenciales sensibles viven en Secrets del servidor; aquí solo se muestran estados y opciones seguras.
+            Administra qué servicios pueden conectarse al estudio. Las credenciales se guardan cifradas y cada proveedor mantiene su propio flujo de autorización.
           </p>
         </div>
         <Button type="button" variant="outline" onClick={() => void loadStatus()} className="rounded-none text-xs font-bold uppercase tracking-widest">
@@ -408,7 +414,7 @@ export default function AdminApiConfiguration() {
             </div>
             <div className="mt-4 flex flex-wrap items-center gap-3">
               <Button type="button" onClick={() => void saveAccount()} disabled={saving} className="rounded-none text-xs font-bold uppercase tracking-widest">{saving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null} Guardar cuenta</Button>
-              {!status?.connected && <span className="text-xs text-muted-foreground">Después completa los Secrets y autoriza Google Ads.</span>}
+              {!status?.connected && <span className="text-xs text-muted-foreground">Google Ads es opcional y no afecta a Maps ni a Google Business Profile.</span>}
             </div>
           </section>
 
@@ -453,6 +459,16 @@ export default function AdminApiConfiguration() {
                    <p className="max-w-xl text-xs leading-5 text-muted-foreground">Copia estos datos desde Google Cloud Console. Si una credencial ya está guardada y no la cambias, se conserva.</p>
                  </div>
                  {!businessProfile?.configured ? <div className="mt-4 flex gap-2 border-t border-amber-500/20 pt-4 text-xs leading-5 text-amber-800"><AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" /><span>Cuando ambas aparezcan como “Guardada”, podrás conectar tu cuenta de Google y elegir el perfil y la ubicación.</span></div> : null}
+               </div>
+               <div className="border border-border bg-background p-5">
+                 <div className="mb-2 flex items-center justify-between gap-3">
+                   <div>
+                     <h3 className="text-sm font-bold uppercase tracking-[0.12em]">URL de retorno autorizada</h3>
+                     <p className="mt-1 text-xs leading-5 text-muted-foreground">Copia esta URL exactamente en Google Cloud Console → OAuth client → Authorized redirect URIs.</p>
+                   </div>
+                   <button type="button" onClick={() => void copyBusinessCallback()} className="shrink-0 text-primary hover:underline" aria-label="Copiar callback de Google Business Profile"><Clipboard className="h-4 w-4" /></button>
+                 </div>
+                 <code className="block break-all border border-input bg-secondary px-3 py-3 text-xs leading-5">{businessProfile?.redirectUri}</code>
                </div>
                {businessProfile?.configured && !businessProfile.connected ? <div><a href={`${BASE}/api/google-business-profile/oauth/start`} className="inline-flex h-11 items-center bg-primary px-4 text-xs font-bold uppercase tracking-widest text-primary-foreground hover:bg-primary/90"><Building2 className="mr-2 h-4 w-4" /> Conectar con Google</a><p className="mt-3 text-xs leading-5 text-muted-foreground">Se solicitará el permiso business.manage. La autorización se completa en Google y el refresh token queda cifrado en el servidor.</p></div> : null}
                {businessProfile?.connected ? <><div className="grid gap-4 md:grid-cols-2">
