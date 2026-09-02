@@ -437,6 +437,145 @@ export const GetPublicMapSettingsResponse = zod.object({
 
 
 /**
+ * @summary Get Google Business Profile connection status
+ */
+export const GetGoogleBusinessProfileStatusResponse = zod.object({
+  "configured": zod.boolean(),
+  "connected": zod.boolean(),
+  "email": zod.string().nullable(),
+  "accountName": zod.string().nullable(),
+  "locationName": zod.string().nullable(),
+  "connectedAt": zod.coerce.date().nullable(),
+  "autoPublish": zod.boolean(),
+  "redirectUri": zod.string(),
+  "missingConfiguration": zod.array(zod.string())
+})
+
+
+/**
+ * @summary Start Google Business Profile OAuth
+ */
+export const StartGoogleBusinessProfileOAuthResponse = zod.void()
+
+
+/**
+ * @summary Complete Google Business Profile OAuth
+ */
+export const CompleteGoogleBusinessProfileOAuthQueryParams = zod.object({
+  "code": zod.coerce.string().optional(),
+  "state": zod.coerce.string().optional(),
+  "error": zod.coerce.string().optional()
+})
+
+export const CompleteGoogleBusinessProfileOAuthResponse = zod.void()
+
+
+/**
+ * @summary Disconnect Google Business Profile
+ */
+export const DisconnectGoogleBusinessProfileResponse = zod.unknown()
+
+
+/**
+ * @summary List accessible Google Business Profile accounts
+ */
+export const ListGoogleBusinessProfileAccountsResponse = zod.object({
+  "accounts": zod.array(zod.object({
+  "name": zod.string(),
+  "accountName": zod.string().nullable(),
+  "type": zod.string().nullable(),
+  "role": zod.string().nullable()
+}))
+})
+
+
+/**
+ * @summary List locations under a Google Business Profile account
+ */
+export const ListGoogleBusinessProfileLocationsQueryParams = zod.object({
+  "accountName": zod.coerce.string()
+})
+
+export const ListGoogleBusinessProfileLocationsResponse = zod.object({
+  "locations": zod.array(zod.object({
+  "name": zod.string(),
+  "title": zod.string(),
+  "storeCode": zod.string().nullable(),
+  "websiteUri": zod.string().nullable()
+}))
+})
+
+
+/**
+ * @summary Save Google Business Profile account, location and auto-publishing settings
+ */
+export const UpdateGoogleBusinessProfileSettingsBody = zod.object({
+  "accountName": zod.string().nullish(),
+  "locationName": zod.string().nullish(),
+  "autoPublish": zod.boolean().optional()
+})
+
+export const UpdateGoogleBusinessProfileSettingsResponse = zod.object({
+  "configured": zod.boolean(),
+  "connected": zod.boolean(),
+  "email": zod.string().nullable(),
+  "accountName": zod.string().nullable(),
+  "locationName": zod.string().nullable(),
+  "connectedAt": zod.coerce.date().nullable(),
+  "autoPublish": zod.boolean(),
+  "redirectUri": zod.string(),
+  "missingConfiguration": zod.array(zod.string())
+})
+
+
+/**
+ * @summary List local post publication attempts
+ */
+export const listGoogleBusinessProfilePostsQueryLimitDefault = 50;
+export const listGoogleBusinessProfilePostsQueryLimitMax = 100;
+
+
+
+export const ListGoogleBusinessProfilePostsQueryParams = zod.object({
+  "limit": zod.coerce.number().min(1).max(listGoogleBusinessProfilePostsQueryLimitMax).default(listGoogleBusinessProfilePostsQueryLimitDefault)
+})
+
+export const ListGoogleBusinessProfilePostsResponse = zod.object({
+  "posts": zod.array(zod.object({
+  "id": zod.number(),
+  "projectId": zod.number(),
+  "locationName": zod.string(),
+  "remotePostName": zod.string().nullable(),
+  "status": zod.string(),
+  "error": zod.string().nullable(),
+  "attemptedAt": zod.coerce.date().nullable(),
+  "publishedAt": zod.coerce.date().nullable(),
+  "projectTitle": zod.string().nullable()
+}))
+})
+
+
+/**
+ * @summary Retry pending and published map projects
+ */
+export const SyncGoogleBusinessProfilePostsResponse = zod.object({
+  "attempted": zod.number(),
+  "published": zod.number(),
+  "failed": zod.number()
+})
+
+
+/**
+ * @summary Retry a local post
+ */
+export const RetryGoogleBusinessProfilePostParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const RetryGoogleBusinessProfilePostResponse = zod.unknown()
+
+
+/**
  * @summary List editable public pages
  */
 export const ListSiteContentPagesResponseItem = zod.object({

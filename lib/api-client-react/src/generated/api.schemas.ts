@@ -151,6 +151,72 @@ export interface PortfolioMapUpdate {
   mapSeoDescription?: string | null;
 }
 
+export interface GoogleBusinessProfileStatus {
+  configured: boolean;
+  connected: boolean;
+  /** @nullable */
+  email: string | null;
+  /** @nullable */
+  accountName: string | null;
+  /** @nullable */
+  locationName: string | null;
+  /** @nullable */
+  connectedAt: string | null;
+  autoPublish: boolean;
+  redirectUri: string;
+  missingConfiguration: string[];
+}
+
+export interface GoogleBusinessProfileAccount {
+  name: string;
+  /** @nullable */
+  accountName: string | null;
+  /** @nullable */
+  type: string | null;
+  /** @nullable */
+  role: string | null;
+}
+
+export interface GoogleBusinessProfileLocation {
+  name: string;
+  title: string;
+  /** @nullable */
+  storeCode: string | null;
+  /** @nullable */
+  websiteUri: string | null;
+}
+
+export interface GoogleBusinessProfileSettingsUpdate {
+  /** @nullable */
+  accountName?: string | null;
+  /** @nullable */
+  locationName?: string | null;
+  autoPublish?: boolean;
+}
+
+export interface GoogleBusinessProfilePost {
+  id: number;
+  projectId: number;
+  locationName: string;
+  /** @nullable */
+  remotePostName: string | null;
+  status: string;
+  /** @nullable */
+  error: string | null;
+  /** @nullable */
+  attemptedAt: string | null;
+  /** @nullable */
+  publishedAt: string | null;
+  /** @nullable */
+  projectTitle: string | null;
+}
+
+export interface GoogleBusinessProfileSyncResult {
+  attempted: number;
+  published: number;
+  failed: number;
+}
+
 export interface AddressSuggestion {
   displayName: string;
   /** @nullable */
@@ -987,6 +1053,36 @@ export const ListAddressSuggestionsMode = {
   address: 'address',
   postal_code: 'postal_code',
 } as const;
+
+export type CompleteGoogleBusinessProfileOAuthParams = {
+code?: string;
+state?: string;
+error?: string;
+};
+
+export type ListGoogleBusinessProfileAccounts200 = {
+  accounts: GoogleBusinessProfileAccount[];
+};
+
+export type ListGoogleBusinessProfileLocationsParams = {
+accountName: string;
+};
+
+export type ListGoogleBusinessProfileLocations200 = {
+  locations: GoogleBusinessProfileLocation[];
+};
+
+export type ListGoogleBusinessProfilePostsParams = {
+/**
+ * @minimum 1
+ * @maximum 100
+ */
+limit?: number;
+};
+
+export type ListGoogleBusinessProfilePosts200 = {
+  posts: GoogleBusinessProfilePost[];
+};
 
 export type ListQuotesParams = {
 status?: string;

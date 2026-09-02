@@ -26,6 +26,8 @@ tags:
   - name: analytics
   - name: payments
   - name: shipping
+  - name: google-business-profile
+    description: Administrative Google Business Profile OAuth and local post publishing.
 paths:
   /healthz:
     get:
@@ -293,6 +295,169 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/PublicMapSettings"
+
+  # ── Google Business Profile ────────────────────────────────────────────────
+  /google-business-profile/status:
+    get:
+      operationId: getGoogleBusinessProfileStatus
+      tags: [google-business-profile]
+      summary: Get Google Business Profile connection status
+      responses:
+        "200":
+          description: Connection status
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GoogleBusinessProfileStatus"
+
+  /google-business-profile/oauth/start:
+    get:
+      operationId: startGoogleBusinessProfileOAuth
+      tags: [google-business-profile]
+      summary: Start Google Business Profile OAuth
+      responses:
+        "302":
+          description: Redirect to Google OAuth
+
+  /google-business-profile/oauth/callback:
+    get:
+      operationId: completeGoogleBusinessProfileOAuth
+      tags: [google-business-profile]
+      summary: Complete Google Business Profile OAuth
+      parameters:
+        - name: code
+          in: query
+          schema: { type: string }
+        - name: state
+          in: query
+          schema: { type: string }
+        - name: error
+          in: query
+          schema: { type: string }
+      responses:
+        "302":
+          description: Redirect to the admin configuration page
+
+  /google-business-profile/disconnect:
+    post:
+      operationId: disconnectGoogleBusinessProfile
+      tags: [google-business-profile]
+      summary: Disconnect Google Business Profile
+      responses:
+        "200":
+          description: Disconnected
+
+  /google-business-profile/accounts:
+    get:
+      operationId: listGoogleBusinessProfileAccounts
+      tags: [google-business-profile]
+      summary: List accessible Google Business Profile accounts
+      responses:
+        "200":
+          description: Accounts
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  accounts:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/GoogleBusinessProfileAccount"
+                required: [accounts]
+
+  /google-business-profile/locations:
+    get:
+      operationId: listGoogleBusinessProfileLocations
+      tags: [google-business-profile]
+      summary: List locations under a Google Business Profile account
+      parameters:
+        - name: accountName
+          in: query
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Locations
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  locations:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/GoogleBusinessProfileLocation"
+                required: [locations]
+
+  /google-business-profile/settings:
+    patch:
+      operationId: updateGoogleBusinessProfileSettings
+      tags: [google-business-profile]
+      summary: Save Google Business Profile account, location and auto-publishing settings
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GoogleBusinessProfileSettingsUpdate"
+      responses:
+        "200":
+          description: Updated settings
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GoogleBusinessProfileStatus"
+
+  /google-business-profile/posts:
+    get:
+      operationId: listGoogleBusinessProfilePosts
+      tags: [google-business-profile]
+      summary: List local post publication attempts
+      parameters:
+        - name: limit
+          in: query
+          schema: { type: number, minimum: 1, maximum: 100, default: 50 }
+      responses:
+        "200":
+          description: Publication attempts
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  posts:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/GoogleBusinessProfilePost"
+                required: [posts]
+
+  /google-business-profile/sync:
+    post:
+      operationId: syncGoogleBusinessProfilePosts
+      tags: [google-business-profile]
+      summary: Retry pending and published map projects
+      responses:
+        "200":
+          description: Synchronization result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GoogleBusinessProfileSyncResult"
+
+  /google-business-profile/posts/{id}/retry:
+    post:
+      operationId: retryGoogleBusinessProfilePost
+      tags: [google-business-profile]
+      summary: Retry a local post
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: number }
+      responses:
+        "200":
+          description: Retried
 
   # ── Editable site content ──────────────────────────────────────────────────
   /site-content/pages:
@@ -1243,6 +1408,103 @@ components:
           type: ["string", "null"]
         mapSeoDescription:
           type: ["string", "null"]
+
+    GoogleBusinessProfileStatus:
+      type: object
+      properties:
+        configured:
+          type: boolean
+        connected:
+          type: boolean
+        email:
+          type: ["string", "null"]
+        accountName:
+          type: ["string", "null"]
+        locationName:
+          type: ["string", "null"]
+        connectedAt:
+          type: ["string", "null"]
+          format: date-time
+        autoPublish:
+          type: boolean
+        redirectUri:
+          type: string
+        missingConfiguration:
+          type: array
+          items: { type: string }
+      required: [configured, connected, email, accountName, locationName, connectedAt, autoPublish, redirectUri, missingConfiguration]
+
+    GoogleBusinessProfileAccount:
+      type: object
+      properties:
+        name:
+          type: string
+        accountName:
+          type: ["string", "null"]
+        type:
+          type: ["string", "null"]
+        role:
+          type: ["string", "null"]
+      required: [name, accountName, type, role]
+
+    GoogleBusinessProfileLocation:
+      type: object
+      properties:
+        name:
+          type: string
+        title:
+          type: string
+        storeCode:
+          type: ["string", "null"]
+        websiteUri:
+          type: ["string", "null"]
+      required: [name, title, storeCode, websiteUri]
+
+    GoogleBusinessProfileSettingsUpdate:
+      type: object
+      properties:
+        accountName:
+          type: ["string", "null"]
+        locationName:
+          type: ["string", "null"]
+        autoPublish:
+          type: boolean
+
+    GoogleBusinessProfilePost:
+      type: object
+      properties:
+        id:
+          type: number
+        projectId:
+          type: number
+        locationName:
+          type: string
+        remotePostName:
+          type: ["string", "null"]
+        status:
+          type: string
+        error:
+          type: ["string", "null"]
+        attemptedAt:
+          type: ["string", "null"]
+          format: date-time
+        publishedAt:
+          type: ["string", "null"]
+          format: date-time
+        projectTitle:
+          type: ["string", "null"]
+      required: [id, projectId, locationName, remotePostName, status, error, attemptedAt, publishedAt, projectTitle]
+
+    GoogleBusinessProfileSyncResult:
+      type: object
+      properties:
+        attempted:
+          type: number
+        published:
+          type: number
+        failed:
+          type: number
+      required: [attempted, published, failed]
 
     AddressSuggestion:
       type: object

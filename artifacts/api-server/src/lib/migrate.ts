@@ -512,6 +512,25 @@ const MIGRATIONS: { name: string; sql: string }[] = [
         ALTER COLUMN order_number SET NOT NULL;
     `,
   },
+  {
+    name: "add_google_business_posts",
+    sql: `
+      CREATE TABLE IF NOT EXISTS google_business_posts (
+        id SERIAL PRIMARY KEY,
+        project_id INTEGER NOT NULL,
+        location_name TEXT NOT NULL,
+        remote_post_name TEXT,
+        status TEXT NOT NULL DEFAULT 'pending',
+        error TEXT,
+        attempted_at TIMESTAMPTZ,
+        published_at TIMESTAMPTZ,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      );
+      CREATE UNIQUE INDEX IF NOT EXISTS google_business_posts_project_location_unique
+        ON google_business_posts(project_id, location_name);
+    `,
+  },
 ];
 
 export async function runStartupMigrations(): Promise<void> {

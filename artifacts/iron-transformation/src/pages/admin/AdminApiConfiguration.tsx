@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { ArrowRight, CheckCircle2, Clipboard, ExternalLink, KeyRound, Loader2, Plus, RefreshCw, Settings2, ShieldCheck, Sparkles, Target } from "lucide-react";
+import { AlertTriangle, ArrowRight, Building2, CheckCircle2, Clipboard, ExternalLink, KeyRound, Loader2, MapPin, Plus, RefreshCw, Settings2, ShieldCheck, Sparkles, Target, Unplug } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 
@@ -17,10 +17,35 @@ type Status = {
   missingConfiguration: string[];
 };
 
+type GoogleBusinessProfileStatus = {
+  configured: boolean;
+  connected: boolean;
+  email: string | null;
+  accountName: string | null;
+  locationName: string | null;
+  connectedAt: string | null;
+  autoPublish: boolean;
+  redirectUri: string;
+  missingConfiguration: string[];
+};
+
+type GoogleBusinessAccount = { name: string; accountName: string | null; type: string | null; role: string | null };
+type GoogleBusinessLocation = { name: string; title: string; storeCode: string | null; websiteUri: string | null };
+type GoogleBusinessPost = {
+  id: number;
+  projectId: number;
+  locationName: string;
+  remotePostName: string | null;
+  status: string;
+  error: string | null;
+  attemptedAt: string | null;
+  publishedAt: string | null;
+  projectTitle: string | null;
+};
+
 const futureIntegrations = [
   { name: "Google Analytics 4", detail: "Conversiones, embudos y atribución de llamadas.", color: "bg-blue-500/10 text-blue-700" },
   { name: "Google Search Console", detail: "Consultas, páginas, cobertura e impresiones orgánicas.", color: "bg-green-500/10 text-green-700" },
-  { name: "Google Business Profile", detail: "Perfil local, llamadas y reseñas verificables.", color: "bg-amber-500/10 text-amber-700" },
   { name: "Meta Ads", detail: "Preparado para una futura conexión de campañas sociales.", color: "bg-violet-500/10 text-violet-700" },
 ];
 
@@ -31,6 +56,14 @@ export default function AdminApiConfiguration() {
   const [saving, setSaving] = useState(false);
   const [customerId, setCustomerId] = useState("");
   const [loginCustomerId, setLoginCustomerId] = useState("");
+  const [businessProfile, setBusinessProfile] = useState<GoogleBusinessProfileStatus | null>(null);
+  const [businessAccounts, setBusinessAccounts] = useState<GoogleBusinessAccount[]>([]);
+  const [businessLocations, setBusinessLocations] = useState<GoogleBusinessLocation[]>([]);
+  const [businessPosts, setBusinessPosts] = useState<GoogleBusinessPost[]>([]);
+  const [businessLoading, setBusinessLoading] = useState(true);
+  const [businessSaving, setBusinessSaving] = useState(false);
+  const [selectedBusinessAccount, setSelectedBusinessAccount] = useState("");
+  const [selectedBusinessLocation, setSelectedBusinessLocation] = useState("");
 
   const loadStatus = async () => {
     setLoading(true);
@@ -50,7 +83,119 @@ export default function AdminApiConfiguration() {
 
   useEffect(() => {
     void loadStatus();
+    void loadBusinessProfile();
   }, []);
+
+  const loadBusinessProfile = async () => {
+    setBusinessLoading(true);
+    try {
+      const statusResponse = await fetch(`${BASE}/api/google-business-profile/status`, { credentials: "include" });
+      const statusData = await statusResponse.json();
+      if (!statusResponse.ok) throw new Error(statusData.error || "No se pudo cargar Google Business Profile.");
+      setBusinessProfile(statusData);
+      setSelectedBusinessAccount(statusData.accountName || "");
+      setSelectedBusinessLocation(statusData.locationName || "");
+
+      const postsResponse = await fetch(`${BASE}/api/google-business-profile/posts`, { credentials: "include" });
+      const postsData = await postsResponse.json();
+      if (postsResponse.ok) setBusinessPosts(postsData.posts || []);
+
+      if (statusData.connected) {
+        const accountsResponse = await fetch(`${BASE}/api/google-business-profile/accounts`, { credentials: "include" });
+        const accountsData = await accountsResponse.json();
+        if (accountsResponse.ok) {
+          setBusinessAccounts(accountsData.accounts || []);
+          const account = statusData.accountName || accountsData.accounts?.[0]?.name || "";
+          setSelectedBusinessAccount(account);
+          if (account) {
+            const locationsResponse = await fetch(`${BASE}/api/google-business-profile/locations?accountName=${encodeURIComponent(account)}`, { credentials: "include" });
+            const locationsData = await locationsResponse.json();
+            if (locationsResponse.ok) setBusinessLocations(locationsData.locations || []);
+          }
+        }
+      }
+    } catch (error) {
+      toast({ title: "No se pudo cargar Google Business Profile", description: error instanceof Error ? error.message : "Error desconocido.", variant: "destructive" });
+    } finally {
+      setBusinessLoading(false);
+    }
+  };
+
+  const changeBusinessAccount = async (accountName: string) => {
+    setSelectedBusinessAccount(accountName);
+    setSelectedBusinessLocation("");
+    setBusinessLocations([]);
+    if (!accountName) return;
+    const response = await fetch(`${BASE}/api/google-business-profile/locations?accountName=${encodeURIComponent(accountName)}`, { credentials: "include" });
+    const data = await response.json();
+    if (!response.ok) {
+      toast({ title: "No se pudieron cargar las ubicaciones", description: data.error || "Error desconocido.", variant: "destructive" });
+      return;
+    }
+    setBusinessLocations(data.locations || []);
+  };
+
+  const saveBusinessProfile = async (autoPublish = businessProfile?.autoPublish ?? false) => {
+    setBusinessSaving(true);
+    try {
+      const response = await fetch(`${BASE}/api/google-business-profile/settings`, {
+        method: "PATCH",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ accountName: selectedBusinessAccount || null, locationName: selectedBusinessLocation || null, autoPublish }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "No se pudo guardar Google Business Profile.");
+      setBusinessProfile(data);
+      setBusinessPosts((await (await fetch(`${BASE}/api/google-business-profile/posts`, { credentials: "include" })).json()).posts || []);
+      toast({ title: "Google Business Profile actualizado", description: autoPublish ? "La publicación automática está activa." : "La configuración se guardó correctamente." });
+    } catch (error) {
+      toast({ title: "No se pudo guardar", description: error instanceof Error ? error.message : "Error desconocido.", variant: "destructive" });
+    } finally {
+      setBusinessSaving(false);
+    }
+  };
+
+  const disconnectBusinessProfile = async () => {
+    setBusinessSaving(true);
+    try {
+      const response = await fetch(`${BASE}/api/google-business-profile/disconnect`, { method: "POST", credentials: "include" });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "No se pudo desconectar.");
+      await loadBusinessProfile();
+      toast({ title: "Google Business Profile desconectado" });
+    } catch (error) {
+      toast({ title: "No se pudo desconectar", description: error instanceof Error ? error.message : "Error desconocido.", variant: "destructive" });
+    } finally {
+      setBusinessSaving(false);
+    }
+  };
+
+  const syncBusinessProfile = async () => {
+    setBusinessSaving(true);
+    try {
+      const response = await fetch(`${BASE}/api/google-business-profile/sync`, { method: "POST", credentials: "include" });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "No se pudo sincronizar.");
+      await loadBusinessProfile();
+      toast({ title: "Sincronización terminada", description: `${data.published || 0} publicaciones enviadas; ${data.failed || 0} con error.` });
+    } catch (error) {
+      toast({ title: "No se pudo sincronizar", description: error instanceof Error ? error.message : "Error desconocido.", variant: "destructive" });
+    } finally {
+      setBusinessSaving(false);
+    }
+  };
+
+  const retryBusinessPost = async (id: number) => {
+    const response = await fetch(`${BASE}/api/google-business-profile/posts/${id}/retry`, { method: "POST", credentials: "include" });
+    const data = await response.json();
+    if (!response.ok) {
+      toast({ title: "No se pudo publicar", description: data.error || "Error desconocido.", variant: "destructive" });
+      return;
+    }
+    await loadBusinessProfile();
+    toast({ title: "Publicación reintentada" });
+  };
 
   const saveAccount = async () => {
     setSaving(true);
@@ -105,7 +250,10 @@ export default function AdminApiConfiguration() {
           <a href="#google-ads" className="flex items-center gap-3 border-l-2 border-primary bg-primary/5 px-3 py-3 text-sm font-semibold">
             <Target className="h-4 w-4 text-primary" /> Google Ads
           </a>
-          <a href="#futuras-integraciones" className="mt-1 flex items-center gap-3 px-3 py-3 text-sm text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground">
+           <a href="#google-business-profile" className="mt-1 flex items-center gap-3 px-3 py-3 text-sm text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground">
+             <MapPin className="h-4 w-4" /> Google Business Profile
+           </a>
+           <a href="#futuras-integraciones" className="mt-1 flex items-center gap-3 px-3 py-3 text-sm text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground">
             <Plus className="h-4 w-4" /> Añadir después
           </a>
           <div className="mt-5 border-t border-border pt-4">
@@ -159,6 +307,31 @@ export default function AdminApiConfiguration() {
             </div>
             <Button type="button" onClick={() => void saveAccount()} disabled={saving || !status?.connected} className="mt-4 rounded-none text-xs font-bold uppercase tracking-widest">{saving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null} Guardar cuenta</Button>
           </section>
+
+           <section id="google-business-profile" className="scroll-mt-6 border border-border bg-card">
+             <div className="flex flex-col gap-4 border-b border-border p-6 md:flex-row md:items-start md:justify-between">
+               <div className="flex gap-3">
+                 <div className="flex h-10 w-10 items-center justify-center bg-amber-500/10"><MapPin className="h-5 w-5 text-amber-700" /></div>
+                 <div>
+                   <div className="flex flex-wrap items-center gap-3"><h2 className="font-bold uppercase tracking-widest">Google Business Profile</h2><span className={`px-2 py-1 text-[10px] font-bold uppercase tracking-widest ${businessProfile?.connected ? "bg-green-500/10 text-green-700" : "bg-amber-500/10 text-amber-700"}`}>{businessProfile?.connected ? "Conectado" : "Pendiente"}</span></div>
+                   <p className="mt-2 text-sm text-muted-foreground">{businessProfile?.email || "Publica automáticamente los trabajos completados que marques en el mapa."}</p>
+                 </div>
+               </div>
+               {businessProfile?.connected ? <Button type="button" variant="outline" onClick={() => void disconnectBusinessProfile()} disabled={businessSaving} className="rounded-none text-xs font-bold uppercase tracking-widest"><Unplug className="mr-2 h-4 w-4" /> Desconectar</Button> : null}
+             </div>
+             <div className="space-y-6 p-6">
+               {!businessProfile?.configured ? <div className="flex gap-3 border border-amber-500/30 bg-amber-500/5 p-4 text-sm"><AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-amber-700" /><div><p className="font-semibold">Faltan las credenciales OAuth del servidor.</p><p className="mt-1 text-muted-foreground">Añade los Secrets indicados y vuelve a actualizar estados. Nunca pegues client secrets ni tokens aquí.</p><div className="mt-3 flex flex-wrap gap-2">{businessProfile?.missingConfiguration.map((key) => <code key={key} className="border border-amber-500/30 px-2 py-1 text-xs">{key}</code>)}</div></div></div> : null}
+               {businessProfile?.configured && !businessProfile.connected ? <div><a href={`${BASE}/api/google-business-profile/oauth/start`} className="inline-flex h-11 items-center bg-primary px-4 text-xs font-bold uppercase tracking-widest text-primary-foreground hover:bg-primary/90"><Building2 className="mr-2 h-4 w-4" /> Conectar con Google</a><p className="mt-3 text-xs leading-5 text-muted-foreground">Se solicitará el permiso business.manage. La autorización se completa en Google y el refresh token queda cifrado en el servidor.</p></div> : null}
+               {businessProfile?.connected ? <><div className="grid gap-4 md:grid-cols-2">
+                 <div><label className="mb-1.5 block text-xs font-bold uppercase tracking-widest text-muted-foreground">Cuenta</label><select value={selectedBusinessAccount} onChange={(event) => void changeBusinessAccount(event.target.value)} disabled={businessLoading || businessSaving} className="h-11 w-full border border-input bg-background px-3 text-sm"><option value="">Selecciona una cuenta</option>{businessAccounts.map((account) => <option key={account.name} value={account.name}>{account.accountName || account.name}</option>)}</select></div>
+                 <div><label className="mb-1.5 block text-xs font-bold uppercase tracking-widest text-muted-foreground">Ubicación</label><select value={selectedBusinessLocation} onChange={(event) => setSelectedBusinessLocation(event.target.value)} disabled={!selectedBusinessAccount || businessLoading || businessSaving} className="h-11 w-full border border-input bg-background px-3 text-sm"><option value="">Selecciona una ubicación</option>{businessLocations.map((location) => <option key={location.name} value={location.name}>{location.title}{location.storeCode ? ` · ${location.storeCode}` : ""}</option>)}</select></div>
+               </div>
+               <div className="flex flex-col gap-4 border border-border p-4 md:flex-row md:items-center md:justify-between"><div><p className="font-semibold">Publicar trabajos del mapa automáticamente</p><p className="mt-1 text-xs leading-5 text-muted-foreground">Solo se activa al pasar de no publicado a publicado y no duplica un post ya confirmado.</p></div><label className="flex shrink-0 cursor-pointer items-center gap-3 text-xs font-bold uppercase tracking-widest"><input type="checkbox" checked={businessProfile.autoPublish} onChange={(event) => void saveBusinessProfile(event.target.checked)} disabled={businessSaving || !selectedBusinessAccount || !selectedBusinessLocation} className="h-5 w-5 accent-primary" /> {businessProfile.autoPublish ? "Activo" : "Inactivo"}</label></div>
+               <Button type="button" onClick={() => void saveBusinessProfile()} disabled={businessSaving || !selectedBusinessAccount || !selectedBusinessLocation} className="rounded-none text-xs font-bold uppercase tracking-widest">{businessSaving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null} Guardar cuenta y ubicación</Button>
+               </> : null}
+               {businessProfile?.connected ? <div className="border-t border-border pt-5"><div className="mb-4 flex items-center justify-between gap-3"><div><h3 className="text-xs font-bold uppercase tracking-widest">Estado de publicaciones</h3><p className="mt-1 text-xs text-muted-foreground">Trabajos publicados o pendientes en la ubicación seleccionada.</p></div><Button type="button" variant="outline" onClick={() => void syncBusinessProfile()} disabled={businessSaving} className="rounded-none text-xs font-bold uppercase tracking-widest"><RefreshCw className="mr-2 h-4 w-4" /> Sincronizar</Button></div>{businessPosts.length === 0 ? <p className="border border-dashed border-border p-4 text-sm text-muted-foreground">Todavía no hay publicaciones registradas.</p> : <div className="space-y-2">{businessPosts.map((post) => <div key={post.id} className="flex flex-col gap-3 border border-border p-3 text-sm md:flex-row md:items-center md:justify-between"><div><p className="font-semibold">{post.projectTitle || `Proyecto #${post.projectId}`}</p><p className="mt-1 text-xs text-muted-foreground">{post.status === "published" ? "Publicado" : post.status === "failed" ? "Error" : "Pendiente"}{post.error ? ` · ${post.error}` : ""}</p></div>{post.status !== "published" ? <Button type="button" variant="outline" onClick={() => void retryBusinessPost(post.id)} disabled={businessSaving} className="w-fit rounded-none text-xs font-bold uppercase tracking-widest">Reintentar</Button> : null}</div>)}</div>}</div> : null}
+             </div>
+           </section>
 
           <section id="futuras-integraciones" className="scroll-mt-6 border border-border bg-card p-6">
             <div className="mb-5 flex items-center gap-3"><Sparkles className="h-5 w-5 text-primary" /><div><h2 className="font-bold uppercase tracking-widest">APIs preparadas para después</h2><p className="mt-1 text-xs text-muted-foreground">La estructura de configuración ya está lista para sumar proveedores sin mezclar permisos ni credenciales.</p></div></div>

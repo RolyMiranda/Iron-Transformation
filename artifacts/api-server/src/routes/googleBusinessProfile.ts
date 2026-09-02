@@ -1,0 +1,174 @@
+import { randomBytes } from "node:crypto";
+import { Router, type IRouter } from "express";
+import { eq } from "drizzle-orm";
+import { db, googleBusinessPostsTable, portfolioTable } from "@workspace/db";
+import { adminAuth } from "../middleware/adminAuth";
+import { logger } from "../lib/logger";
+import {
+  completeGoogleBusinessProfileOAuth,
+  createGoogleBusinessProfileAuthorizationUrl,
+  disconnectGoogleBusinessProfile,
+  getGoogleBusinessProfileStatus,
+  isGoogleBusinessProfileConfigured,
+  listGoogleBusinessAccounts,
+  listGoogleBusinessLocations,
+  listGoogleBusinessPosts,
+  publishPortfolioProjectToGoogleBusinessProfile,
+  saveGoogleBusinessProfileSettings,
+  syncPendingGoogleBusinessPosts,
+  syncPublishedMapProjects,
+} from "../lib/googleBusinessProfile";
+
+const router: IRouter = Router();
+const OAUTH_STATE_COOKIE = "google_business_profile_oauth_state";
+const OAUTH_STATE_MAX_AGE = 10 * 60 * 1000;
+
+function frontendRedirect(query: string): string {
+  const base = process.env.GOOGLE_BUSINESS_PROFILE_POST_AUTH_REDIRECT || "/admin/api-configuration";
+  return `${base}${query}`;
+}
+
+router.get("/google-business-profile/status", adminAuth, async (_req, res): Promise<void> => {
+  res.json(await getGoogleBusinessProfileStatus());
+});
+
+router.get("/google-business-profile/oauth/start", adminAuth, async (_req, res): Promise<void> => {
+  if (!isGoogleBusinessProfileConfigured()) {
+    res.redirect(frontendRedirect("?google_business_profile_error=missing_configuration"));
+    return;
+  }
+  const state = randomBytes(32).toString("base64url");
+  res.cookie(OAUTH_STATE_COOKIE, state, {
+    signed: true,
+    httpOnly: true,
+    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
+    maxAge: OAUTH_STATE_MAX_AGE,
+    path: "/",
+  });
+  res.redirect(createGoogleBusinessProfileAuthorizationUrl(state));
+});
+
+router.get("/google-business-profile/oauth/callback", async (req, res): Promise<void> => {
+  const expectedState = req.signedCookies?.[OAUTH_STATE_COOKIE];
+  const returnedState = typeof req.query.state === "string" ? req.query.state : "";
+  res.clearCookie(OAUTH_STATE_COOKIE, { path: "/" });
+  if (!expectedState || !returnedState || expectedState !== returnedState) {
+    res.redirect(frontendRedirect("?google_business_profile_error=oauth_state"));
+    return;
+  }
+  if (typeof req.query.error === "string") {
+    res.redirect(frontendRedirect(`?google_business_profile_error=${encodeURIComponent(req.query.error)}`));
+    return;
+  }
+  try {
+    const code = typeof req.query.code === "string" ? req.query.code : "";
+    if (!code) throw new Error("Google did not return an authorization code.");
+    const result = await completeGoogleBusinessProfileOAuth(code);
+    const email = result.email ? `&email=${encodeURIComponent(result.email)}` : "";
+    res.redirect(frontendRedirect(`?google_business_profile_connected=1${email}`));
+  } catch (error) {
+    res.redirect(frontendRedirect(`?google_business_profile_error=${encodeURIComponent(error instanceof Error ? error.message : "oauth_failed")}`));
+  }
+});
+
+router.post("/google-business-profile/disconnect", adminAuth, async (_req, res): Promise<void> => {
+  await disconnectGoogleBusinessProfile();
+  res.json({ ok: true });
+});
+
+router.get("/google-business-profile/accounts", adminAuth, async (_req, res): Promise<void> => {
+  try {
+    res.json({ accounts: await listGoogleBusinessAccounts() });
+  } catch (error) {
+    res.status(502).json({ error: error instanceof Error ? error.message : "No se pudieron consultar las cuentas de Google Business Profile." });
+  }
+});
+
+router.get("/google-business-profile/locations", adminAuth, async (req, res): Promise<void> => {
+  const accountName = typeof req.query.accountName === "string" ? req.query.accountName.trim() : "";
+  if (!/^accounts\/[^/]+$/.test(accountName)) {
+    res.status(400).json({ error: "Selecciona una cuenta válida de Google Business Profile." });
+    return;
+  }
+  try {
+    res.json({ locations: await listGoogleBusinessLocations(accountName) });
+  } catch (error) {
+    res.status(502).json({ error: error instanceof Error ? error.message : "No se pudieron consultar las ubicaciones de Google Business Profile." });
+  }
+});
+
+router.patch("/google-business-profile/settings", adminAuth, async (req, res): Promise<void> => {
+  const accountName = req.body?.accountName;
+  const locationName = req.body?.locationName;
+  const autoPublish = req.body?.autoPublish;
+  if (accountName !== undefined && accountName !== null && typeof accountName !== "string") {
+    res.status(400).json({ error: "La cuenta de Google Business Profile no es válida." });
+    return;
+  }
+  if (locationName !== undefined && locationName !== null && typeof locationName !== "string") {
+    res.status(400).json({ error: "La ubicación de Google Business Profile no es válida." });
+    return;
+  }
+  if (autoPublish !== undefined && typeof autoPublish !== "boolean") {
+    res.status(400).json({ error: "El estado de publicación automática no es válido." });
+    return;
+  }
+  try {
+    const status = await saveGoogleBusinessProfileSettings({ accountName, locationName, autoPublish });
+    if (autoPublish === true) {
+      void syncPublishedMapProjects().catch((error) => {
+        logger.warn({ err: error }, "Google Business Profile initial synchronization failed");
+      });
+    }
+    res.json(status);
+  } catch (error) {
+    res.status(400).json({ error: error instanceof Error ? error.message : "No se pudo guardar la configuración de Google Business Profile." });
+  }
+});
+
+router.get("/google-business-profile/posts", adminAuth, async (req, res): Promise<void> => {
+  const rawLimit = typeof req.query.limit === "string" ? Number(req.query.limit) : 50;
+  res.json({ posts: await listGoogleBusinessPosts(Number.isFinite(rawLimit) ? rawLimit : 50) });
+});
+
+router.post("/google-business-profile/sync", adminAuth, async (_req, res): Promise<void> => {
+  const status = await getGoogleBusinessProfileStatus();
+  if (!status.connected || !status.accountName || !status.locationName) {
+    res.status(400).json({ error: "Conecta Google y selecciona una cuenta y ubicación antes de sincronizar." });
+    return;
+  }
+  const result = await syncPublishedMapProjects();
+  const pendingResult = await syncPendingGoogleBusinessPosts();
+  res.json({
+    attempted: result.attempted + pendingResult.attempted,
+    published: result.published + pendingResult.published,
+    failed: result.failed + pendingResult.failed,
+  });
+});
+
+router.post("/google-business-profile/posts/:id/retry", adminAuth, async (req, res): Promise<void> => {
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id) || id <= 0) {
+    res.status(400).json({ error: "Post ID is not valid." });
+    return;
+  }
+  const [post] = await db.select().from(googleBusinessPostsTable).where(eq(googleBusinessPostsTable.id, id));
+  if (!post) {
+    res.status(404).json({ error: "Google Business Profile post not found." });
+    return;
+  }
+  const [project] = await db.select().from(portfolioTable).where(eq(portfolioTable.id, post.projectId));
+  if (!project) {
+    res.status(404).json({ error: "Portfolio project not found." });
+    return;
+  }
+  try {
+    await publishPortfolioProjectToGoogleBusinessProfile(project);
+    res.json({ ok: true });
+  } catch (error) {
+    res.status(502).json({ error: error instanceof Error ? error.message : "Google Business Profile rejected the post." });
+  }
+});
+
+export default router;

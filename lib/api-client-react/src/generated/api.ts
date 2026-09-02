@@ -26,13 +26,22 @@ import type {
   AnalyticsLiveSummary,
   AnalyticsPresenceInput,
   CheckoutInput,
+  CompleteGoogleBusinessProfileOAuthParams,
   Customer,
   ErrorEnvelope,
   ErrorResponse,
   GetAnalyticsSummary200,
+  GoogleBusinessProfileSettingsUpdate,
+  GoogleBusinessProfileStatus,
+  GoogleBusinessProfileSyncResult,
   HealthStatus,
   LeadInput,
   ListAddressSuggestionsParams,
+  ListGoogleBusinessProfileAccounts200,
+  ListGoogleBusinessProfileLocations200,
+  ListGoogleBusinessProfileLocationsParams,
+  ListGoogleBusinessProfilePosts200,
+  ListGoogleBusinessProfilePostsParams,
   ListPortfolioParams,
   ListProductsParams,
   ListQuotesParams,
@@ -1111,6 +1120,773 @@ export function useGetPublicMapSettings<TData = Awaited<ReturnType<typeof getPub
 
 
 
+
+export const getGetGoogleBusinessProfileStatusUrl = () => {
+
+
+
+
+  return `/api/google-business-profile/status`
+}
+
+/**
+ * @summary Get Google Business Profile connection status
+ */
+export const getGoogleBusinessProfileStatus = async ( options?: Parameters<typeof customFetch>[1]): Promise<GoogleBusinessProfileStatus> => {
+
+  return customFetch<GoogleBusinessProfileStatus>(getGetGoogleBusinessProfileStatusUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetGoogleBusinessProfileStatusQueryKey = () => {
+    return [
+    `/api/google-business-profile/status`
+    ] as const;
+    }
+
+
+export const getGetGoogleBusinessProfileStatusQueryOptions = <TData = Awaited<ReturnType<typeof getGoogleBusinessProfileStatus>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getGoogleBusinessProfileStatus>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetGoogleBusinessProfileStatusQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getGoogleBusinessProfileStatus>>> = ({ signal }) => getGoogleBusinessProfileStatus({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getGoogleBusinessProfileStatus>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetGoogleBusinessProfileStatusQueryResult = NonNullable<Awaited<ReturnType<typeof getGoogleBusinessProfileStatus>>>
+export type GetGoogleBusinessProfileStatusQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary Get Google Business Profile connection status
+ */
+
+export function useGetGoogleBusinessProfileStatus<TData = Awaited<ReturnType<typeof getGoogleBusinessProfileStatus>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getGoogleBusinessProfileStatus>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetGoogleBusinessProfileStatusQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getStartGoogleBusinessProfileOAuthUrl = () => {
+
+
+
+
+  return `/api/google-business-profile/oauth/start`
+}
+
+/**
+ * @summary Start Google Business Profile OAuth
+ */
+export const startGoogleBusinessProfileOAuth = async ( options?: Parameters<typeof customFetch>[1]): Promise<unknown> => {
+
+  return customFetch<unknown>(getStartGoogleBusinessProfileOAuthUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getStartGoogleBusinessProfileOAuthQueryKey = () => {
+    return [
+    `/api/google-business-profile/oauth/start`
+    ] as const;
+    }
+
+
+export const getStartGoogleBusinessProfileOAuthQueryOptions = <TData = Awaited<ReturnType<typeof startGoogleBusinessProfileOAuth>>, TError = ErrorType<void>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof startGoogleBusinessProfileOAuth>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getStartGoogleBusinessProfileOAuthQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof startGoogleBusinessProfileOAuth>>> = ({ signal }) => startGoogleBusinessProfileOAuth({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof startGoogleBusinessProfileOAuth>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type StartGoogleBusinessProfileOAuthQueryResult = NonNullable<Awaited<ReturnType<typeof startGoogleBusinessProfileOAuth>>>
+export type StartGoogleBusinessProfileOAuthQueryError = ErrorType<void>
+
+
+/**
+ * @summary Start Google Business Profile OAuth
+ */
+
+export function useStartGoogleBusinessProfileOAuth<TData = Awaited<ReturnType<typeof startGoogleBusinessProfileOAuth>>, TError = ErrorType<void>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof startGoogleBusinessProfileOAuth>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getStartGoogleBusinessProfileOAuthQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getCompleteGoogleBusinessProfileOAuthUrl = (params?: CompleteGoogleBusinessProfileOAuthParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/google-business-profile/oauth/callback?${stringifiedParams}` : `/api/google-business-profile/oauth/callback`
+}
+
+/**
+ * @summary Complete Google Business Profile OAuth
+ */
+export const completeGoogleBusinessProfileOAuth = async (params?: CompleteGoogleBusinessProfileOAuthParams, options?: Parameters<typeof customFetch>[1]): Promise<unknown> => {
+
+  return customFetch<unknown>(getCompleteGoogleBusinessProfileOAuthUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getCompleteGoogleBusinessProfileOAuthQueryKey = (params?: CompleteGoogleBusinessProfileOAuthParams,) => {
+    return [
+    `/api/google-business-profile/oauth/callback`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getCompleteGoogleBusinessProfileOAuthQueryOptions = <TData = Awaited<ReturnType<typeof completeGoogleBusinessProfileOAuth>>, TError = ErrorType<void>>(params?: CompleteGoogleBusinessProfileOAuthParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof completeGoogleBusinessProfileOAuth>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getCompleteGoogleBusinessProfileOAuthQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof completeGoogleBusinessProfileOAuth>>> = ({ signal }) => completeGoogleBusinessProfileOAuth(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof completeGoogleBusinessProfileOAuth>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type CompleteGoogleBusinessProfileOAuthQueryResult = NonNullable<Awaited<ReturnType<typeof completeGoogleBusinessProfileOAuth>>>
+export type CompleteGoogleBusinessProfileOAuthQueryError = ErrorType<void>
+
+
+/**
+ * @summary Complete Google Business Profile OAuth
+ */
+
+export function useCompleteGoogleBusinessProfileOAuth<TData = Awaited<ReturnType<typeof completeGoogleBusinessProfileOAuth>>, TError = ErrorType<void>>(
+ params?: CompleteGoogleBusinessProfileOAuthParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof completeGoogleBusinessProfileOAuth>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getCompleteGoogleBusinessProfileOAuthQueryOptions(params,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getDisconnectGoogleBusinessProfileUrl = () => {
+
+
+
+
+  return `/api/google-business-profile/disconnect`
+}
+
+/**
+ * @summary Disconnect Google Business Profile
+ */
+export const disconnectGoogleBusinessProfile = async ( options?: Parameters<typeof customFetch>[1]): Promise<void> => {
+
+  return customFetch<void>(getDisconnectGoogleBusinessProfileUrl(),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getDisconnectGoogleBusinessProfileMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof disconnectGoogleBusinessProfile>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof disconnectGoogleBusinessProfile>>, TError,void, TContext> => {
+
+const mutationKey = ['disconnectGoogleBusinessProfile'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof disconnectGoogleBusinessProfile>>, void> = () => {
+
+
+          return  disconnectGoogleBusinessProfile(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DisconnectGoogleBusinessProfileMutationResult = NonNullable<Awaited<ReturnType<typeof disconnectGoogleBusinessProfile>>>
+
+    export type DisconnectGoogleBusinessProfileMutationError = ErrorType<unknown>
+
+    /**
+ * @summary Disconnect Google Business Profile
+ */
+export const useDisconnectGoogleBusinessProfile = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof disconnectGoogleBusinessProfile>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof disconnectGoogleBusinessProfile>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getDisconnectGoogleBusinessProfileMutationOptions(options));
+    }
+
+export const getListGoogleBusinessProfileAccountsUrl = () => {
+
+
+
+
+  return `/api/google-business-profile/accounts`
+}
+
+/**
+ * @summary List accessible Google Business Profile accounts
+ */
+export const listGoogleBusinessProfileAccounts = async ( options?: Parameters<typeof customFetch>[1]): Promise<ListGoogleBusinessProfileAccounts200> => {
+
+  return customFetch<ListGoogleBusinessProfileAccounts200>(getListGoogleBusinessProfileAccountsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListGoogleBusinessProfileAccountsQueryKey = () => {
+    return [
+    `/api/google-business-profile/accounts`
+    ] as const;
+    }
+
+
+export const getListGoogleBusinessProfileAccountsQueryOptions = <TData = Awaited<ReturnType<typeof listGoogleBusinessProfileAccounts>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listGoogleBusinessProfileAccounts>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListGoogleBusinessProfileAccountsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listGoogleBusinessProfileAccounts>>> = ({ signal }) => listGoogleBusinessProfileAccounts({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listGoogleBusinessProfileAccounts>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListGoogleBusinessProfileAccountsQueryResult = NonNullable<Awaited<ReturnType<typeof listGoogleBusinessProfileAccounts>>>
+export type ListGoogleBusinessProfileAccountsQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary List accessible Google Business Profile accounts
+ */
+
+export function useListGoogleBusinessProfileAccounts<TData = Awaited<ReturnType<typeof listGoogleBusinessProfileAccounts>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listGoogleBusinessProfileAccounts>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListGoogleBusinessProfileAccountsQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getListGoogleBusinessProfileLocationsUrl = (params: ListGoogleBusinessProfileLocationsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/google-business-profile/locations?${stringifiedParams}` : `/api/google-business-profile/locations`
+}
+
+/**
+ * @summary List locations under a Google Business Profile account
+ */
+export const listGoogleBusinessProfileLocations = async (params: ListGoogleBusinessProfileLocationsParams, options?: Parameters<typeof customFetch>[1]): Promise<ListGoogleBusinessProfileLocations200> => {
+
+  return customFetch<ListGoogleBusinessProfileLocations200>(getListGoogleBusinessProfileLocationsUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListGoogleBusinessProfileLocationsQueryKey = (params?: ListGoogleBusinessProfileLocationsParams,) => {
+    return [
+    `/api/google-business-profile/locations`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getListGoogleBusinessProfileLocationsQueryOptions = <TData = Awaited<ReturnType<typeof listGoogleBusinessProfileLocations>>, TError = ErrorType<unknown>>(params: ListGoogleBusinessProfileLocationsParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listGoogleBusinessProfileLocations>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListGoogleBusinessProfileLocationsQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listGoogleBusinessProfileLocations>>> = ({ signal }) => listGoogleBusinessProfileLocations(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listGoogleBusinessProfileLocations>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListGoogleBusinessProfileLocationsQueryResult = NonNullable<Awaited<ReturnType<typeof listGoogleBusinessProfileLocations>>>
+export type ListGoogleBusinessProfileLocationsQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary List locations under a Google Business Profile account
+ */
+
+export function useListGoogleBusinessProfileLocations<TData = Awaited<ReturnType<typeof listGoogleBusinessProfileLocations>>, TError = ErrorType<unknown>>(
+ params: ListGoogleBusinessProfileLocationsParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listGoogleBusinessProfileLocations>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListGoogleBusinessProfileLocationsQueryOptions(params,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getUpdateGoogleBusinessProfileSettingsUrl = () => {
+
+
+
+
+  return `/api/google-business-profile/settings`
+}
+
+/**
+ * @summary Save Google Business Profile account, location and auto-publishing settings
+ */
+export const updateGoogleBusinessProfileSettings = async (googleBusinessProfileSettingsUpdate: GoogleBusinessProfileSettingsUpdate, options?: Parameters<typeof customFetch>[1]): Promise<GoogleBusinessProfileStatus> => {
+
+  return customFetch<GoogleBusinessProfileStatus>(getUpdateGoogleBusinessProfileSettingsUrl(),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(googleBusinessProfileSettingsUpdate)
+  }
+);}
+
+
+
+
+
+export const getUpdateGoogleBusinessProfileSettingsMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateGoogleBusinessProfileSettings>>, TError,{data: BodyType<GoogleBusinessProfileSettingsUpdate>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateGoogleBusinessProfileSettings>>, TError,{data: BodyType<GoogleBusinessProfileSettingsUpdate>}, TContext> => {
+
+const mutationKey = ['updateGoogleBusinessProfileSettings'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateGoogleBusinessProfileSettings>>, {data: BodyType<GoogleBusinessProfileSettingsUpdate>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  updateGoogleBusinessProfileSettings(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateGoogleBusinessProfileSettingsMutationResult = NonNullable<Awaited<ReturnType<typeof updateGoogleBusinessProfileSettings>>>
+    export type UpdateGoogleBusinessProfileSettingsMutationBody = BodyType<GoogleBusinessProfileSettingsUpdate>
+    export type UpdateGoogleBusinessProfileSettingsMutationError = ErrorType<unknown>
+
+    /**
+ * @summary Save Google Business Profile account, location and auto-publishing settings
+ */
+export const useUpdateGoogleBusinessProfileSettings = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateGoogleBusinessProfileSettings>>, TError,{data: BodyType<GoogleBusinessProfileSettingsUpdate>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof updateGoogleBusinessProfileSettings>>,
+        TError,
+        {data: BodyType<GoogleBusinessProfileSettingsUpdate>},
+        TContext
+      > => {
+      return useMutation(getUpdateGoogleBusinessProfileSettingsMutationOptions(options));
+    }
+
+export const getListGoogleBusinessProfilePostsUrl = (params?: ListGoogleBusinessProfilePostsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/google-business-profile/posts?${stringifiedParams}` : `/api/google-business-profile/posts`
+}
+
+/**
+ * @summary List local post publication attempts
+ */
+export const listGoogleBusinessProfilePosts = async (params?: ListGoogleBusinessProfilePostsParams, options?: Parameters<typeof customFetch>[1]): Promise<ListGoogleBusinessProfilePosts200> => {
+
+  return customFetch<ListGoogleBusinessProfilePosts200>(getListGoogleBusinessProfilePostsUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListGoogleBusinessProfilePostsQueryKey = (params?: ListGoogleBusinessProfilePostsParams,) => {
+    return [
+    `/api/google-business-profile/posts`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getListGoogleBusinessProfilePostsQueryOptions = <TData = Awaited<ReturnType<typeof listGoogleBusinessProfilePosts>>, TError = ErrorType<unknown>>(params?: ListGoogleBusinessProfilePostsParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listGoogleBusinessProfilePosts>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListGoogleBusinessProfilePostsQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listGoogleBusinessProfilePosts>>> = ({ signal }) => listGoogleBusinessProfilePosts(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listGoogleBusinessProfilePosts>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListGoogleBusinessProfilePostsQueryResult = NonNullable<Awaited<ReturnType<typeof listGoogleBusinessProfilePosts>>>
+export type ListGoogleBusinessProfilePostsQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary List local post publication attempts
+ */
+
+export function useListGoogleBusinessProfilePosts<TData = Awaited<ReturnType<typeof listGoogleBusinessProfilePosts>>, TError = ErrorType<unknown>>(
+ params?: ListGoogleBusinessProfilePostsParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listGoogleBusinessProfilePosts>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListGoogleBusinessProfilePostsQueryOptions(params,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getSyncGoogleBusinessProfilePostsUrl = () => {
+
+
+
+
+  return `/api/google-business-profile/sync`
+}
+
+/**
+ * @summary Retry pending and published map projects
+ */
+export const syncGoogleBusinessProfilePosts = async ( options?: Parameters<typeof customFetch>[1]): Promise<GoogleBusinessProfileSyncResult> => {
+
+  return customFetch<GoogleBusinessProfileSyncResult>(getSyncGoogleBusinessProfilePostsUrl(),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getSyncGoogleBusinessProfilePostsMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof syncGoogleBusinessProfilePosts>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof syncGoogleBusinessProfilePosts>>, TError,void, TContext> => {
+
+const mutationKey = ['syncGoogleBusinessProfilePosts'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof syncGoogleBusinessProfilePosts>>, void> = () => {
+
+
+          return  syncGoogleBusinessProfilePosts(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SyncGoogleBusinessProfilePostsMutationResult = NonNullable<Awaited<ReturnType<typeof syncGoogleBusinessProfilePosts>>>
+
+    export type SyncGoogleBusinessProfilePostsMutationError = ErrorType<unknown>
+
+    /**
+ * @summary Retry pending and published map projects
+ */
+export const useSyncGoogleBusinessProfilePosts = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof syncGoogleBusinessProfilePosts>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof syncGoogleBusinessProfilePosts>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getSyncGoogleBusinessProfilePostsMutationOptions(options));
+    }
+
+export const getRetryGoogleBusinessProfilePostUrl = (id: number,) => {
+
+
+
+
+  return `/api/google-business-profile/posts/${id}/retry`
+}
+
+/**
+ * @summary Retry a local post
+ */
+export const retryGoogleBusinessProfilePost = async (id: number, options?: Parameters<typeof customFetch>[1]): Promise<void> => {
+
+  return customFetch<void>(getRetryGoogleBusinessProfilePostUrl(id),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getRetryGoogleBusinessProfilePostMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof retryGoogleBusinessProfilePost>>, TError,{id: number}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof retryGoogleBusinessProfilePost>>, TError,{id: number}, TContext> => {
+
+const mutationKey = ['retryGoogleBusinessProfilePost'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof retryGoogleBusinessProfilePost>>, {id: number}> = (props) => {
+          const {id} = props ?? {};
+
+          return  retryGoogleBusinessProfilePost(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RetryGoogleBusinessProfilePostMutationResult = NonNullable<Awaited<ReturnType<typeof retryGoogleBusinessProfilePost>>>
+
+    export type RetryGoogleBusinessProfilePostMutationError = ErrorType<unknown>
+
+    /**
+ * @summary Retry a local post
+ */
+export const useRetryGoogleBusinessProfilePost = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof retryGoogleBusinessProfilePost>>, TError,{id: number}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof retryGoogleBusinessProfilePost>>,
+        TError,
+        {id: number},
+        TContext
+      > => {
+      return useMutation(getRetryGoogleBusinessProfilePostMutationOptions(options));
+    }
 
 export const getListSiteContentPagesUrl = () => {
 

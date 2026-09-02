@@ -18,6 +18,8 @@ import { z } from "zod";
 import { adminAuth } from "../middleware/adminAuth";
 import { isLegacyNumericSlug, publicProjectSlug, publicProductSlug, slugify } from "../lib/seoSlug";
 import { PAGE_CATALOG } from "./siteContent";
+import { publishPortfolioProjectToGoogleBusinessProfile } from "../lib/googleBusinessProfile";
+import { logger } from "../lib/logger";
 
 const router: IRouter = Router();
 const NumericPortfolioIdParams = z.object({ id: z.coerce.number().int().positive() });
@@ -687,6 +689,11 @@ router.patch("/portfolio/:id/map", adminAuth, async (req, res): Promise<void> =>
     })
     .where(eq(portfolioTable.id, params.data.id))
     .returning();
+    if (!existing.mapPublished && updated.mapPublished && updated.installationStatus === "completed") {
+      void publishPortfolioProjectToGoogleBusinessProfile(updated).catch((error) => {
+        logger.warn({ err: error, projectId: updated.id }, "Google Business Profile publication failed");
+      });
+    }
    if (pageSlugs !== undefined) {
      try {
        await replaceProjectPages(updated.id, pageSlugs);
