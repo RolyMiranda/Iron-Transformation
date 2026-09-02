@@ -5,6 +5,7 @@
  * Iron Transformation API
  * OpenAPI spec version: 0.1.0
  */
+import type { Order } from './order';
 import type { Quote } from './quote';
 import type { QuoteBackupChatConversationsItem } from './quoteBackupChatConversationsItem';
 import type { QuoteBackupChatMessagesItem } from './quoteBackupChatMessagesItem';
@@ -13,6 +14,7 @@ export interface QuoteBackup {
   backupVersion: number;
   generatedAt: Date;
   quotes: Quote[];
+  orders: Order[];
   chatConversations: QuoteBackupChatConversationsItem[];
   chatMessages: QuoteBackupChatMessagesItem[];
 }

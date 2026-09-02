@@ -424,6 +424,9 @@ export default function AdminQuotes() {
                         >
                           <div className="font-bold uppercase tracking-widest text-[10px] text-primary">{quote.projectType}</div>
                           <div className="text-muted-foreground">{quote.style} • {quote.material}</div>
+                          {quote.orderNumber && (
+                            <div className="mt-2 text-[10px] font-bold uppercase tracking-widest text-primary">Orden {quote.orderNumber}</div>
+                          )}
                           {quote.width && quote.height && (
                             <div className="text-xs text-muted-foreground mt-1">Dimensiones: {quote.width}' x {quote.height}' ({quote.sections} secciones)</div>
                           )}

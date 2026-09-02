@@ -2,6 +2,7 @@ import { Router, type IRouter } from "express";
 import { and, eq, inArray } from "drizzle-orm";
 import { z } from "zod";
 import { db, customersTable, ordersTable, productsTable, systemSettingsTable } from "@workspace/db";
+import { createOrderNumber } from "../lib/orderNumber";
 import { getUncachableStripeClient } from "../lib/stripeClient";
 import { getShippingRate } from "../lib/shipping";
 import { isShopEnabled } from "../lib/shopStatus";
@@ -216,7 +217,7 @@ router.post("/payments/create-intent", async (req, res): Promise<void> => {
     if (existingOrder?.stripePaymentIntentId) {
       const stripe = await getUncachableStripeClient();
       const intent = await stripe.paymentIntents.retrieve(existingOrder.stripePaymentIntentId);
-      res.json({ orderId: existingOrder.id, clientSecret: intent.client_secret, total: existingOrder.total, reused: true });
+      res.json({ orderId: existingOrder.id, orderNumber: existingOrder.orderNumber, clientSecret: intent.client_secret, total: existingOrder.total, reused: true });
       return;
     }
 
@@ -250,6 +251,7 @@ router.post("/payments/create-intent", async (req, res): Promise<void> => {
     );
 
     const [order] = await db.insert(ordersTable).values({
+      orderNumber: createOrderNumber(),
       checkoutReference: input.checkoutReference,
       customerName: input.customerName,
       customerEmail: input.customerEmail,
@@ -279,7 +281,7 @@ router.post("/payments/create-intent", async (req, res): Promise<void> => {
     }).returning();
 
     await stripe.paymentIntents.update(intent.id, { metadata: { ...intent.metadata, orderId: String(order.id) } });
-    res.status(201).json({ orderId: order.id, clientSecret: intent.client_secret, total: resolved.total });
+    res.status(201).json({ orderId: order.id, orderNumber: order.orderNumber, clientSecret: intent.client_secret, total: resolved.total });
   } catch (error) {
     console.error("Unable to start checkout", error);
     res.status(400).json({ error: "Online payment is temporarily unavailable. Please contact us." });

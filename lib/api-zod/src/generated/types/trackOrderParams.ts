@@ -7,6 +7,6 @@
  */
 
 export type TrackOrderParams = {
-orderId: number;
+orderId: string;
 email: string;
 };

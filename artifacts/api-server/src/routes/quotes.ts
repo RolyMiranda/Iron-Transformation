@@ -6,6 +6,7 @@ import {
   chatConversationsTable,
   chatMessagesTable,
   customersTable,
+  ordersTable,
   quotesTable,
   reviewSettingsTable,
 } from "@workspace/db";
@@ -28,6 +29,7 @@ import { sendQuoteConfirmationEmail, sendQuoteNotificationEmail, sendQuoteReview
 import { notifyAdmin } from "../lib/adminNotifications";
 import rateLimit from "express-rate-limit";
 import { captchaErrorStatus, verifyLocalCaptcha } from "../lib/localCaptcha";
+import { createOrderNumber } from "../lib/orderNumber";
 
 const router: IRouter = Router();
 const reviewEmailSchema = z.object({
@@ -81,18 +83,52 @@ router.post("/quotes", publicQuoteLimiter, async (req, res): Promise<void> => {
   }
   const { captchaToken: _captchaToken, captchaAnswer: _captchaAnswer, ...quoteData } = parsed.data;
   const { estimatedMin, estimatedMax } = estimateQuote(quoteData as any);
-  const [quote] = await db
-    .insert(quotesTable)
-    .values({
-      ...quoteData,
-      smsConsent: quoteData.smsConsent === true,
-      smsConsentAt: quoteData.smsConsent === true ? new Date() : null,
-      smsConsentSource: quoteData.smsConsent === true ? "quote-form" : null,
-      smsConsentVersion: quoteData.smsConsent === true ? "2026-08-17" : null,
-      estimatedMin,
-      estimatedMax,
-    })
-    .returning();
+  const { quote, order } = await db.transaction(async (tx) => {
+    const [quote] = await tx
+      .insert(quotesTable)
+      .values({
+        ...quoteData,
+        smsConsent: quoteData.smsConsent === true,
+        smsConsentAt: quoteData.smsConsent === true ? new Date() : null,
+        smsConsentSource: quoteData.smsConsent === true ? "quote-form" : null,
+        smsConsentVersion: quoteData.smsConsent === true ? "2026-08-17" : null,
+        estimatedMin,
+        estimatedMax,
+      })
+      .returning();
+    const [order] = await tx
+      .insert(ordersTable)
+      .values({
+        orderNumber: createOrderNumber(),
+        quoteId: quote.id,
+        customerName: quote.customerName,
+        customerEmail: quote.customerEmail,
+        customerPhone: quote.customerPhone,
+        smsConsent: quote.smsConsent,
+        smsConsentAt: quote.smsConsentAt,
+        smsConsentSource: quote.smsConsentSource,
+        smsConsentVersion: quote.smsConsentVersion,
+        city: quote.city,
+        zip: quote.zipCode,
+        orderNotes: quote.notes,
+        total: 0,
+        subtotal: 0,
+        tax: 0,
+        balanceDue: 0,
+        status: "quoted",
+        paymentStatus: "not_applicable",
+        orderType: "project",
+        items: [{ name: quote.projectType, quantity: 1, unitPrice: 0 }],
+        shippingStatus: "not_applicable",
+      })
+      .returning();
+    await tx
+      .update(quotesTable)
+      .set({ orderId: order.id, updatedAt: new Date() })
+      .where(eq(quotesTable.id, quote.id));
+    return { quote, order };
+  });
+  const quoteWithOrder = { ...quote, orderId: order.id, orderNumber: order.orderNumber };
   const [existingCustomer] = await db
     .select()
     .from(customersTable)
@@ -208,7 +244,7 @@ router.post("/quotes", publicQuoteLimiter, async (req, res): Promise<void> => {
   }
 
   res.status(201).json({
-    ...quote,
+    ...quoteWithOrder,
     createdAt: quote.createdAt.toISOString(),
     sms,
     adminSms,
@@ -228,16 +264,23 @@ router.get("/quotes", adminAuth, async (req, res): Promise<void> => {
   const conditions: SQL[] = [];
   if (query.data.status) conditions.push(eq(quotesTable.status, query.data.status));
   const quotes = await db
-    .select()
+    .select({ quote: quotesTable, orderId: ordersTable.id, orderNumber: ordersTable.orderNumber })
     .from(quotesTable)
+    .leftJoin(ordersTable, eq(ordersTable.quoteId, quotesTable.id))
     .where(conditions.length ? conditions[0] : undefined)
     .orderBy(quotesTable.createdAt);
-  res.json(quotes.map(q => ({ ...q, createdAt: q.createdAt.toISOString() })));
+  res.json(quotes.map(({ quote, orderId, orderNumber }) => ({
+    ...quote,
+    orderId: orderId ?? quote.orderId ?? null,
+    orderNumber: orderNumber ?? null,
+    createdAt: quote.createdAt.toISOString(),
+  })));
 });
 
 router.get("/quotes/backup", adminAuth, async (_req, res): Promise<void> => {
-  const [quotes, chatConversations, chatMessages] = await Promise.all([
+  const [quotes, orders, chatConversations, chatMessages] = await Promise.all([
     db.select().from(quotesTable).orderBy(quotesTable.createdAt),
+    db.select().from(ordersTable).orderBy(ordersTable.createdAt),
     db.select().from(chatConversationsTable).orderBy(chatConversationsTable.createdAt),
     db.select().from(chatMessagesTable).orderBy(chatMessagesTable.createdAt),
   ]);
@@ -249,6 +292,7 @@ router.get("/quotes/backup", adminAuth, async (_req, res): Promise<void> => {
     backupVersion: 1,
     generatedAt,
     quotes,
+    orders,
     chatConversations,
     chatMessages,
   });

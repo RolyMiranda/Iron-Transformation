@@ -628,7 +628,7 @@ paths:
         - name: orderId
           in: query
           required: true
-          schema: { type: integer }
+          schema: { type: string }
         - name: email
           in: query
           required: true
@@ -1542,6 +1542,10 @@ components:
       properties:
         id:
           type: number
+        orderId:
+          type: ["number", "null"]
+        orderNumber:
+          type: ["string", "null"]
         customerName:
           type: string
         customerEmail:
@@ -1685,6 +1689,10 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/Quote"
+        orders:
+          type: array
+          items:
+            $ref: "#/components/schemas/Order"
         chatConversations:
           type: array
           items:
@@ -1695,13 +1703,17 @@ components:
           items:
             type: object
             additionalProperties: true
-      required: [backupVersion, generatedAt, quotes, chatConversations, chatMessages]
+      required: [backupVersion, generatedAt, quotes, orders, chatConversations, chatMessages]
 
     Order:
       type: object
       properties:
         id:
           type: number
+        orderNumber:
+          type: string
+        quoteId:
+          type: ["number", "null"]
         customerName:
           type: string
         customerEmail:
@@ -1771,7 +1783,7 @@ components:
           format: date-time
         createdAt:
           type: string
-      required: [id, customerName, customerEmail, total, balanceDue, status, orderType, items, shippingStatus, createdAt]
+      required: [id, orderNumber, customerName, customerEmail, total, balanceDue, status, orderType, items, shippingStatus, createdAt]
 
     PaymentConfig:
       type: object
@@ -1828,13 +1840,15 @@ components:
       properties:
         orderId:
           type: number
+        orderNumber:
+          type: string
         clientSecret:
           type: ["string", "null"]
         total:
           type: number
         reused:
           type: boolean
-      required: [orderId, clientSecret, total]
+      required: [orderId, orderNumber, clientSecret, total]
 
     PaymentConfirmationInput:
       type: object

@@ -8,6 +8,7 @@
 
 export interface PaymentIntentResponse {
   orderId: number;
+  orderNumber: string;
   /** @nullable */
   clientSecret: string | null;
   total: number;

@@ -5,11 +5,12 @@
  */
 import { Router, type IRouter } from "express";
 import { streamCompletion } from "../lib/aiProvider";
-import { db, quotesTable, customersTable } from "@workspace/db";
+import { db, quotesTable, customersTable, ordersTable } from "@workspace/db";
 import { eq } from "drizzle-orm";
 import { isTwilioEnabled, sendSms } from "../lib/twilioSms";
 import { notifyAdmin } from "../lib/adminNotifications";
 import { createHash } from "node:crypto";
+import { createOrderNumber } from "../lib/orderNumber";
 import rateLimit from "express-rate-limit";
 import { captchaErrorStatus, verifyLocalCaptcha } from "../lib/localCaptcha";
 import { adminAuth } from "../middleware/adminAuth";
@@ -425,24 +426,48 @@ router.post("/chat/lead", publicLeadLimiter, async (req, res): Promise<void> => 
     : undefined;
 
   try {
-    const [quote] = await db
-      .insert(quotesTable)
-      .values({
-        customerName: cleanName,
-        customerEmail: email,
-        customerPhone: cleanPhone,
-        city: cleanCity,
-        projectType: cleanProjectType,
-        style: "To discuss",
-        material: "To discuss",
-        finish: "To discuss",
-        status: "chat-lead",
-        notes: cleanNotes,
-        contactPreference: "phone",
-        imageUrls: [],
-        chatHistory: cleanHistory ?? null,
-      })
-      .returning();
+    const { quote, order } = await db.transaction(async (tx) => {
+      const [quote] = await tx
+        .insert(quotesTable)
+        .values({
+          customerName: cleanName,
+          customerEmail: email,
+          customerPhone: cleanPhone,
+          city: cleanCity,
+          projectType: cleanProjectType,
+          style: "To discuss",
+          material: "To discuss",
+          finish: "To discuss",
+          status: "chat-lead",
+          notes: cleanNotes,
+          contactPreference: "phone",
+          imageUrls: [],
+          chatHistory: cleanHistory ?? null,
+        })
+        .returning();
+      const [order] = await tx
+        .insert(ordersTable)
+        .values({
+          orderNumber: createOrderNumber(),
+          quoteId: quote.id,
+          customerName: cleanName,
+          customerEmail: email,
+          customerPhone: cleanPhone,
+          city: cleanCity,
+          orderNotes: cleanNotes,
+          status: "quoted",
+          paymentStatus: "not_applicable",
+          orderType: "project",
+          items: [{ name: cleanProjectType, quantity: 1, unitPrice: 0 }],
+          shippingStatus: "not_applicable",
+        })
+        .returning();
+      await tx
+        .update(quotesTable)
+        .set({ orderId: order.id, updatedAt: new Date() })
+        .where(eq(quotesTable.id, quote.id));
+      return { quote, order };
+    });
 
     if (typeof conversationId === "string" && publicConversationId.safeParse(conversationId).success) {
       const conversation = await getConversationByPublicId(conversationId);
@@ -519,6 +544,8 @@ router.post("/chat/lead", publicLeadLimiter, async (req, res): Promise<void> => 
     res.status(201).json({
       ok: true,
       quoteId: quote.id,
+      orderId: order.id,
+      orderNumber: order.orderNumber,
       ...(typeof conversationId === "string" && publicConversationId.safeParse(conversationId).success ? { conversationId } : {}),
       message: "Your request was sent to Iron Transformation.",
     });

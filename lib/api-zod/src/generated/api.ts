@@ -765,6 +765,8 @@ export const ListQuotesQueryParams = zod.object({
 
 export const ListQuotesResponseItem = zod.object({
   "id": zod.number(),
+  "orderId": zod.number().nullish(),
+  "orderNumber": zod.string().nullish(),
   "customerName": zod.string(),
   "customerEmail": zod.string(),
   "customerPhone": zod.string().nullish(),
@@ -824,6 +826,8 @@ export const CreateQuoteBody = zod.object({
 
 export const CreateQuoteResponse = zod.object({
   "id": zod.number(),
+  "orderId": zod.number().nullish(),
+  "orderNumber": zod.string().nullish(),
   "customerName": zod.string(),
   "customerEmail": zod.string(),
   "customerPhone": zod.string().nullish(),
@@ -863,6 +867,8 @@ export const DownloadQuotesBackupResponse = zod.object({
   "generatedAt": zod.coerce.date(),
   "quotes": zod.array(zod.object({
   "id": zod.number(),
+  "orderId": zod.number().nullish(),
+  "orderNumber": zod.string().nullish(),
   "customerName": zod.string(),
   "customerEmail": zod.string(),
   "customerPhone": zod.string().nullish(),
@@ -892,6 +898,43 @@ export const DownloadQuotesBackupResponse = zod.object({
   "reviewedBy": zod.string().nullish(),
   "createdAt": zod.string()
 })),
+  "orders": zod.array(zod.object({
+  "id": zod.number(),
+  "orderNumber": zod.string(),
+  "quoteId": zod.number().nullish(),
+  "customerName": zod.string(),
+  "customerEmail": zod.string(),
+  "customerPhone": zod.string().nullish(),
+  "address": zod.string().nullish(),
+  "city": zod.string().nullish(),
+  "state": zod.string().nullish(),
+  "zip": zod.string().nullish(),
+  "subtotal": zod.number().optional(),
+  "tax": zod.number().optional(),
+  "paymentStatus": zod.string().optional(),
+  "checkoutReference": zod.string().nullish(),
+  "shippingRateId": zod.string().nullish(),
+  "shippingService": zod.string().nullish(),
+  "shippingLabelUrl": zod.string().nullish(),
+  "total": zod.number(),
+  "balanceDue": zod.number(),
+  "status": zod.string(),
+  "orderType": zod.string(),
+  "items": zod.array(zod.record(zod.string(), zod.unknown())),
+  "shippingStatus": zod.string(),
+  "shippingCarrier": zod.string().nullish(),
+  "shippingTrackingNumber": zod.string().nullish(),
+  "shippingTrackingUrl": zod.string().nullish(),
+  "shippingPackageType": zod.string().nullish(),
+  "shippingWeightOz": zod.number().nullish(),
+  "shippingLengthIn": zod.number().nullish(),
+  "shippingWidthIn": zod.number().nullish(),
+  "shippingHeightIn": zod.number().nullish(),
+  "shippingNotes": zod.string().nullish(),
+  "shippedAt": zod.coerce.date().nullish(),
+  "deliveredAt": zod.coerce.date().nullish(),
+  "createdAt": zod.string()
+})),
   "chatConversations": zod.array(zod.record(zod.string(), zod.unknown())),
   "chatMessages": zod.array(zod.record(zod.string(), zod.unknown()))
 })
@@ -912,6 +955,8 @@ export const UpdateQuoteBody = zod.object({
 
 export const UpdateQuoteResponse = zod.object({
   "id": zod.number(),
+  "orderId": zod.number().nullish(),
+  "orderNumber": zod.string().nullish(),
   "customerName": zod.string(),
   "customerEmail": zod.string(),
   "customerPhone": zod.string().nullish(),
@@ -972,6 +1017,8 @@ export const SendQuoteReviewEmailResponse = zod.object({
  */
 export const ListOrdersResponseItem = zod.object({
   "id": zod.number(),
+  "orderNumber": zod.string(),
+  "quoteId": zod.number().nullish(),
   "customerName": zod.string(),
   "customerEmail": zod.string(),
   "customerPhone": zod.string().nullish(),
@@ -1012,12 +1059,14 @@ export const ListOrdersResponse = zod.array(ListOrdersResponseItem)
  * @summary Look up a customer's Shop shipment
  */
 export const TrackOrderQueryParams = zod.object({
-  "orderId": zod.coerce.number().int(),
+  "orderId": zod.coerce.string(),
   "email": zod.coerce.string()
 })
 
 export const TrackOrderResponse = zod.object({
   "id": zod.number(),
+  "orderNumber": zod.string(),
+  "quoteId": zod.number().nullish(),
   "customerName": zod.string(),
   "customerEmail": zod.string(),
   "customerPhone": zod.string().nullish(),
@@ -1075,6 +1124,8 @@ export const UpdateOrderShippingBody = zod.object({
 
 export const UpdateOrderShippingResponse = zod.object({
   "id": zod.number(),
+  "orderNumber": zod.string(),
+  "quoteId": zod.number().nullish(),
   "customerName": zod.string(),
   "customerEmail": zod.string(),
   "customerPhone": zod.string().nullish(),
@@ -1123,6 +1174,8 @@ export const UpdateOrderStatusBody = zod.object({
 
 export const UpdateOrderStatusResponse = zod.object({
   "id": zod.number(),
+  "orderNumber": zod.string(),
+  "quoteId": zod.number().nullish(),
   "customerName": zod.string(),
   "customerEmail": zod.string(),
   "customerPhone": zod.string().nullish(),
@@ -1195,6 +1248,7 @@ export const CreatePaymentIntentBody = zod.object({
 
 export const CreatePaymentIntentResponse = zod.object({
   "orderId": zod.number(),
+  "orderNumber": zod.string(),
   "clientSecret": zod.string().nullable(),
   "total": zod.number(),
   "reused": zod.boolean().optional()
@@ -1216,6 +1270,8 @@ export const ConfirmPaymentResponse = zod.object({
   "ok": zod.boolean(),
   "order": zod.object({
   "id": zod.number(),
+  "orderNumber": zod.string(),
+  "quoteId": zod.number().nullish(),
   "customerName": zod.string(),
   "customerEmail": zod.string(),
   "customerPhone": zod.string().nullish(),
@@ -1337,6 +1393,8 @@ export const BuyShippingLabelBody = zod.object({
 export const BuyShippingLabelResponse = zod.object({
   "order": zod.object({
   "id": zod.number(),
+  "orderNumber": zod.string(),
+  "quoteId": zod.number().nullish(),
   "customerName": zod.string(),
   "customerEmail": zod.string(),
   "customerPhone": zod.string().nullish(),

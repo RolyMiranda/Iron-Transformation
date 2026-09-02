@@ -1,10 +1,12 @@
-import { boolean, pgTable, text, serial, timestamp, real, jsonb, uniqueIndex } from "drizzle-orm/pg-core";
+import { boolean, pgTable, text, serial, timestamp, real, jsonb, uniqueIndex, integer } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod/v4";
 
 export const ordersTable = pgTable("orders", {
   id: serial("id").primaryKey(),
+  orderNumber: text("order_number").notNull(),
+  quoteId: integer("quote_id"),
   customerName: text("customer_name").notNull(),
   customerEmail: text("customer_email").notNull(),
   customerPhone: text("customer_phone"),
@@ -56,6 +58,10 @@ export const ordersTable = pgTable("orders", {
   stripePaymentIntentUnique: uniqueIndex("orders_stripe_payment_intent_id_unique")
     .on(table.stripePaymentIntentId)
     .where(sql`${table.stripePaymentIntentId} IS NOT NULL`),
+  orderNumberUnique: uniqueIndex("orders_order_number_unique").on(table.orderNumber),
+  quoteIdUnique: uniqueIndex("orders_quote_id_unique")
+    .on(table.quoteId)
+    .where(sql`${table.quoteId} IS NOT NULL`),
 }));
 
 export const insertOrderSchema = createInsertSchema(ordersTable).omit({ id: true, createdAt: true, updatedAt: true });

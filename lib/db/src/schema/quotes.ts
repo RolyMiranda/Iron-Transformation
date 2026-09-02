@@ -4,6 +4,7 @@ import { z } from "zod/v4";
 
 export const quotesTable = pgTable("quotes", {
   id: serial("id").primaryKey(),
+  orderId: integer("order_id"),
   customerName: text("customer_name").notNull(),
   customerEmail: text("customer_email").notNull(),
   customerPhone: text("customer_phone"),

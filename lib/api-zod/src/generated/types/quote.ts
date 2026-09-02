@@ -9,6 +9,10 @@ import type { QuoteChatHistoryItem } from './quoteChatHistoryItem';
 
 export interface Quote {
   id: number;
+  /** @nullable */
+  orderId?: number | null;
+  /** @nullable */
+  orderNumber?: string | null;
   customerName: string;
   customerEmail: string;
   /** @nullable */

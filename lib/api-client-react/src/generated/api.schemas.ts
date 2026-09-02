@@ -408,6 +408,10 @@ export type QuoteChatHistoryItem = {
 
 export interface Quote {
   id: number;
+  /** @nullable */
+  orderId?: number | null;
+  /** @nullable */
+  orderNumber?: string | null;
   customerName: string;
   customerEmail: string;
   /** @nullable */
@@ -494,18 +498,13 @@ export type QuoteBackupChatConversationsItem = { [key: string]: unknown };
 
 export type QuoteBackupChatMessagesItem = { [key: string]: unknown };
 
-export interface QuoteBackup {
-  backupVersion: number;
-  generatedAt: string;
-  quotes: Quote[];
-  chatConversations: QuoteBackupChatConversationsItem[];
-  chatMessages: QuoteBackupChatMessagesItem[];
-}
-
 export type OrderItemsItem = { [key: string]: unknown };
 
 export interface Order {
   id: number;
+  orderNumber: string;
+  /** @nullable */
+  quoteId?: number | null;
   customerName: string;
   customerEmail: string;
   /** @nullable */
@@ -560,6 +559,15 @@ export interface Order {
   createdAt: string;
 }
 
+export interface QuoteBackup {
+  backupVersion: number;
+  generatedAt: string;
+  quotes: Quote[];
+  orders: Order[];
+  chatConversations: QuoteBackupChatConversationsItem[];
+  chatMessages: QuoteBackupChatMessagesItem[];
+}
+
 export interface PaymentConfig {
   /** @nullable */
   publishableKey: string | null;
@@ -593,6 +601,7 @@ export interface CheckoutInput {
 
 export interface PaymentIntentResponse {
   orderId: number;
+  orderNumber: string;
   /** @nullable */
   clientSecret: string | null;
   total: number;
@@ -979,7 +988,7 @@ export type SendQuoteReviewEmail200 = {
 };
 
 export type TrackOrderParams = {
-orderId: number;
+orderId: string;
 email: string;
 };
 

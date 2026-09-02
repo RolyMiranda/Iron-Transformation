@@ -432,6 +432,86 @@ const MIGRATIONS: { name: string; sql: string }[] = [
             ADD COLUMN IF NOT EXISTS reviewed_at TIMESTAMPTZ,
             ADD COLUMN IF NOT EXISTS reviewed_by TEXT;`,
   },
+  {
+    name: "unify_quote_and_order_records",
+    sql: `
+      ALTER TABLE orders
+        ADD COLUMN IF NOT EXISTS order_number TEXT,
+        ADD COLUMN IF NOT EXISTS quote_id INTEGER;
+      ALTER TABLE quotes
+        ADD COLUMN IF NOT EXISTS order_id INTEGER;
+
+      UPDATE orders
+        SET order_number = CONCAT('ORD-', LPAD(id::text, 6, '0'))
+        WHERE order_number IS NULL OR order_number = '';
+
+      WITH created_orders AS (
+        INSERT INTO orders (
+          order_number,
+          quote_id,
+          customer_name,
+          customer_email,
+          customer_phone,
+          address,
+          city,
+          zip,
+          order_notes,
+          total,
+          subtotal,
+          tax,
+          balance_due,
+          status,
+          payment_status,
+          order_type,
+          items,
+          shipping_status,
+          created_at,
+          updated_at
+        )
+        SELECT
+          CONCAT('ORD-Q-', LPAD(q.id::text, 6, '0')),
+          q.id,
+          q.customer_name,
+          q.customer_email,
+          q.customer_phone,
+          NULL,
+          q.city,
+          q.zip_code,
+          q.notes,
+          0,
+          0,
+          0,
+          0,
+          'quoted',
+          'not_applicable',
+          'project',
+          jsonb_build_array(jsonb_build_object(
+            'name', q.project_type,
+            'quantity', 1,
+            'unitPrice', 0
+          )),
+          'not_applicable',
+          q.created_at,
+          q.updated_at
+        FROM quotes q
+        WHERE q.order_id IS NULL
+        RETURNING id, quote_id
+      )
+      UPDATE quotes q
+        SET order_id = created_orders.id,
+            updated_at = NOW()
+        FROM created_orders
+        WHERE q.id = created_orders.quote_id;
+
+      CREATE UNIQUE INDEX IF NOT EXISTS orders_order_number_unique
+        ON orders(order_number);
+      CREATE UNIQUE INDEX IF NOT EXISTS orders_quote_id_unique
+        ON orders(quote_id)
+        WHERE quote_id IS NOT NULL;
+      ALTER TABLE orders
+        ALTER COLUMN order_number SET NOT NULL;
+    `,
+  },
 ];
 
 export async function runStartupMigrations(): Promise<void> {

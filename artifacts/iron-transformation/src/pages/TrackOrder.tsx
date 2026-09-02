@@ -46,9 +46,9 @@ function consumeSessionPrefill(): { orderId: string; email: string } | null {
   }
 }
 
-// Strip "ORD-" prefix and leading zeros so customers can paste the formatted order number
+// Keep the full stable order number so new orders such as ORD-2026-A1B2C3D4 work.
 function normalizeOrderId(value: string): string {
-  return value.replace(/^\s*ORD[-\s]*/i, "").replace(/^0+(?=\d)/, "").trim();
+  return value.trim().toUpperCase();
 }
 
 export default function TrackOrder() {
@@ -71,11 +71,11 @@ export default function TrackOrder() {
     () => Boolean(prefill?.orderId && prefill?.email),
   );
   const query = useTrackOrder(
-    { orderId: Number(orderId), email: email.trim() },
+    { orderId, email: email.trim() },
     {
       query: {
         queryKey: ["/api/orders/track", orderId, email.trim()],
-        enabled: submitted && Number(orderId) > 0 && !!email.trim(),
+        enabled: submitted && !!orderId.trim() && !!email.trim(),
         retry: false,
       },
     },
@@ -140,7 +140,7 @@ export default function TrackOrder() {
               <div className="flex flex-col sm:flex-row justify-between gap-5 mb-8">
                 <div>
                   <p className="text-xs uppercase tracking-widest text-muted-foreground mb-2">Order</p>
-                  <h2 className="text-3xl font-display font-bold">ORD-{String(query.data.id).padStart(4, "0")}</h2>
+                   <h2 className="text-3xl font-display font-bold">{query.data.orderNumber ?? `ORD-${String(query.data.id).padStart(4, "0")}`}</h2>
                   <p className="text-sm text-muted-foreground mt-2">Placed {formatDate(query.data.createdAt)}</p>
                 </div>
                 <div className="inline-flex self-start items-center gap-2 border border-primary/40 bg-primary/10 text-primary px-4 py-2 text-xs uppercase tracking-widest font-bold">

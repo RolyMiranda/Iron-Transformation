@@ -9,6 +9,9 @@ import type { OrderItemsItem } from './orderItemsItem';
 
 export interface Order {
   id: number;
+  orderNumber: string;
+  /** @nullable */
+  quoteId?: number | null;
   customerName: string;
   customerEmail: string;
   /** @nullable */

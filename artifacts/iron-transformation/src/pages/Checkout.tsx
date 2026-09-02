@@ -154,6 +154,7 @@ export default function Checkout() {
   const [stripePromise, setStripePromise] = useState<Promise<StripeType | null> | null>(null);
   const [clientSecret, setClientSecret] = useState<string | null>(null);
   const [orderId, setOrderId] = useState<number | null>(null);
+  const [orderNumber, setOrderNumber] = useState<string | null>(null);
   const [apiError, setApiError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [stripeConfigured, setStripeConfigured] = useState<boolean | null>(null);
@@ -253,11 +254,12 @@ export default function Checkout() {
         );
       }
 
-      if (typeof data.clientSecret !== "string" || typeof data.orderId !== "number") {
+      if (typeof data.clientSecret !== "string" || typeof data.orderId !== "number" || typeof data.orderNumber !== "string") {
         throw new Error(t("checkout.payment_unavailable"));
       }
       setClientSecret(data.clientSecret);
       setOrderId(data.orderId);
+      setOrderNumber(data.orderNumber);
       setServerTotal(typeof data.total === "number" ? data.total : null);
       setStep("payment");
     } catch (err: unknown) {
@@ -306,11 +308,11 @@ export default function Checkout() {
 
   // Confirmation screen
   if (step === "confirm") {
-    const formattedOrderId = orderId ? `ORD-${String(orderId).padStart(4, "0")}` : "—";
+    const formattedOrderId = orderNumber ?? (orderId ? `ORD-${String(orderId).padStart(4, "0")}` : "—");
     // Store prefill data in sessionStorage so TrackOrder can auto-submit without exposing email in URL
-    if (orderId && info.email) {
+    if (formattedOrderId !== "—" && info.email) {
       try {
-        sessionStorage.setItem("iron-track-prefill", JSON.stringify({ orderId: String(orderId), email: info.email }));
+        sessionStorage.setItem("iron-track-prefill", JSON.stringify({ orderId: formattedOrderId, email: info.email }));
       } catch { /* sessionStorage unavailable — manual entry works */ }
     }
     const trackUrl = "/track-order";

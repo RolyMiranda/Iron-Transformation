@@ -1,5 +1,5 @@
 import { Router, type IRouter } from "express";
-import { eq, and } from "drizzle-orm";
+import { eq, and, or } from "drizzle-orm";
 import { db, ordersTable } from "@workspace/db";
 import {
   UpdateOrderStatusParams,
@@ -146,15 +146,17 @@ router.patch("/orders/:id/shipping", adminAuth, async (req, res): Promise<void> 
 // Public customer lookup: order number plus the email used at checkout.
 // Only shipping-safe fields are returned; payment and internal notes stay private.
 router.get("/orders/track", async (req, res): Promise<void> => {
-  const orderId = Number(req.query.orderId);
+  const orderReference = typeof req.query.orderId === "string" ? req.query.orderId.trim() : "";
+  const legacyOrderId = Number(orderReference);
   const email = typeof req.query.email === "string" ? req.query.email.trim().toLowerCase() : "";
-  if (!Number.isInteger(orderId) || orderId <= 0 || !email) {
+  if (!orderReference || !email) {
     res.status(400).json({ error: "Order number and email are required" });
     return;
   }
   const [order] = await db
     .select({
       id: ordersTable.id,
+      orderNumber: ordersTable.orderNumber,
       customerName: ordersTable.customerName,
       customerEmail: ordersTable.customerEmail,
       status: ordersTable.status,
@@ -170,7 +172,16 @@ router.get("/orders/track", async (req, res): Promise<void> => {
       items: ordersTable.items,
     })
     .from(ordersTable)
-    .where(and(eq(ordersTable.id, orderId), eq(ordersTable.customerEmail, email)));
+    .where(and(
+      or(
+        Number.isInteger(legacyOrderId) && legacyOrderId > 0
+          ? eq(ordersTable.id, legacyOrderId)
+          : eq(ordersTable.orderNumber, orderReference.toUpperCase()),
+        eq(ordersTable.orderNumber, orderReference.toUpperCase()),
+      ),
+      eq(ordersTable.customerEmail, email),
+      eq(ordersTable.orderType, "shop"),
+    ));
   if (!order) {
     res.status(404).json({ error: "Order not found" });
     return;

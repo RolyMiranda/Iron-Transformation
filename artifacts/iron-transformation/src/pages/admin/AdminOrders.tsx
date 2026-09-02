@@ -104,7 +104,7 @@ export default function AdminOrders() {
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
           <h1 className="text-3xl font-display font-bold uppercase tracking-tight">Órdenes activas</h1>
-          <p className="text-muted-foreground">Da seguimiento a la fabricación, instalación y preparación de pedidos de tienda.</p>
+          <p className="text-muted-foreground">Una sola bandeja para órdenes de tienda y proyectos nacidos de una cotización.</p>
         </div>
       </div>
 
@@ -128,11 +128,14 @@ export default function AdminOrders() {
                   <>
                     <tr key={order.id} className="hover:bg-secondary/50 transition-colors">
                       <td className="px-6 py-4">
-                        <div className="font-bold">ORD-{String(order.id).padStart(4, "0")}</div>
+                        <div className="font-bold">{order.orderNumber ?? `ORD-${String(order.id).padStart(4, "0")}`}</div>
                         <div className="text-primary font-bold text-xs uppercase tracking-widest mt-1">{order.customerName}</div>
                         <div className="text-muted-foreground mt-1">{order.city || order.address || "Sin dirección"}</div>
-                        {order.orderType === "shop" && (
-                          <div className="text-[10px] uppercase tracking-widest text-blue-400 font-bold mt-2">Pedido de tienda</div>
+                        <div className={`text-[10px] uppercase tracking-widest font-bold mt-2 ${order.orderType === "shop" ? "text-blue-400" : "text-primary"}`}>
+                          {order.orderType === "shop" ? "Origen · Tienda" : "Origen · Cotización"}
+                        </div>
+                        {order.quoteId && (
+                          <div className="text-[10px] uppercase tracking-widest text-muted-foreground font-bold mt-1">Solicitud #{order.quoteId} vinculada</div>
                         )}
                       </td>
                       <td className="px-6 py-4">
