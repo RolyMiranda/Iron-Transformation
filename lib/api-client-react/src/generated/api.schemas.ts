@@ -13,6 +13,34 @@ export interface ErrorResponse {
   error: string;
 }
 
+export interface AdminAssistantRequest {
+  /**
+     * @minLength 2
+     * @maxLength 600
+     */
+  message: string;
+  /** @maxLength 200 */
+  currentPath?: string;
+}
+
+export type AdminAssistantResponseConfidence = typeof AdminAssistantResponseConfidence[keyof typeof AdminAssistantResponseConfidence];
+
+
+export const AdminAssistantResponseConfidence = {
+  high: 'high',
+  medium: 'medium',
+  low: 'low',
+} as const;
+
+export interface AdminAssistantResponse {
+  reply: string;
+  /** @nullable */
+  suggestedPath: string | null;
+  /** @nullable */
+  suggestedLabel: string | null;
+  confidence: AdminAssistantResponseConfidence;
+}
+
 export interface Product {
   id: number;
   slug?: string;

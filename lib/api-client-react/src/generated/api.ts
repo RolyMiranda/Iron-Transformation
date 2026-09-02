@@ -21,6 +21,8 @@ import type {
 
 import type {
   AddressSuggestion,
+  AdminAssistantRequest,
+  AdminAssistantResponse,
   AdminStats,
   AnalyticsEventInput,
   AnalyticsLiveSummary,
@@ -4496,6 +4498,77 @@ export function useGetProjectPipeline<TData = Awaited<ReturnType<typeof getProje
 
 
 
+
+export const getAskAdminAssistantUrl = () => {
+
+
+
+
+  return `/api/admin/assistant`
+}
+
+/**
+ * @summary Ask the admin assistant which view to open
+ */
+export const askAdminAssistant = async (adminAssistantRequest: AdminAssistantRequest, options?: Parameters<typeof customFetch>[1]): Promise<AdminAssistantResponse> => {
+
+  return customFetch<AdminAssistantResponse>(getAskAdminAssistantUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(adminAssistantRequest)
+  }
+);}
+
+
+
+
+
+export const getAskAdminAssistantMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof askAdminAssistant>>, TError,{data: BodyType<AdminAssistantRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof askAdminAssistant>>, TError,{data: BodyType<AdminAssistantRequest>}, TContext> => {
+
+const mutationKey = ['askAdminAssistant'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof askAdminAssistant>>, {data: BodyType<AdminAssistantRequest>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  askAdminAssistant(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AskAdminAssistantMutationResult = NonNullable<Awaited<ReturnType<typeof askAdminAssistant>>>
+    export type AskAdminAssistantMutationBody = BodyType<AdminAssistantRequest>
+    export type AskAdminAssistantMutationError = ErrorType<void>
+
+    /**
+ * @summary Ask the admin assistant which view to open
+ */
+export const useAskAdminAssistant = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof askAdminAssistant>>, TError,{data: BodyType<AdminAssistantRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof askAdminAssistant>>,
+        TError,
+        {data: BodyType<AdminAssistantRequest>},
+        TContext
+      > => {
+      return useMutation(getAskAdminAssistantMutationOptions(options));
+    }
 
 export const getRequestUploadUrlUrl = () => {
 

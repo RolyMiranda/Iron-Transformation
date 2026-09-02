@@ -1718,6 +1718,29 @@ export const GetProjectPipelineResponse = zod.array(GetProjectPipelineResponseIt
 
 
 /**
+ * @summary Ask the admin assistant which view to open
+ */
+export const askAdminAssistantBodyMessageMin = 2;
+export const askAdminAssistantBodyMessageMax = 600;
+
+export const askAdminAssistantBodyCurrentPathMax = 200;
+
+
+
+export const AskAdminAssistantBody = zod.object({
+  "message": zod.string().min(askAdminAssistantBodyMessageMin).max(askAdminAssistantBodyMessageMax),
+  "currentPath": zod.string().max(askAdminAssistantBodyCurrentPathMax).optional()
+})
+
+export const AskAdminAssistantResponse = zod.object({
+  "reply": zod.string(),
+  "suggestedPath": zod.string().nullable(),
+  "suggestedLabel": zod.string().nullable(),
+  "confidence": zod.enum(['high', 'medium', 'low'])
+})
+
+
+/**
  * @summary Request a presigned URL for file upload
  */
 export const RequestUploadUrlBody = zod.object({

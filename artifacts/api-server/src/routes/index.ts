@@ -29,6 +29,7 @@ import adminNotificationsRouter from "./adminNotifications";
 import captchaRouter from "./captcha";
 import siteContentRouter from "./siteContent";
 import pushRouter from "./push";
+import adminAssistantRouter from "./adminAssistant";
 
 const router: IRouter = Router();
 
@@ -62,5 +63,6 @@ router.use(adminNotificationsRouter);
 router.use(captchaRouter);
 router.use(siteContentRouter);
 router.use(pushRouter);
+router.use(adminAssistantRouter);
 
 export default router;

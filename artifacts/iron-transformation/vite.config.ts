@@ -33,6 +33,9 @@ if (!basePath) {
 const STATIC_FRONTEND_PATHS = new Set([
   ...PRERENDER_ROUTES,
   "/admin",
+  "/admin/negocio",
+  "/admin/contenido",
+  "/admin/sistema",
   "/admin/products",
   "/admin/portfolio",
   "/admin/quotes",

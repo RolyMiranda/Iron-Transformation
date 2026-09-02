@@ -35,6 +35,7 @@ import AdminPushNotifications from "@/components/admin/AdminPushNotifications";
 import AdminLiveVisitorsWidget from "@/components/admin/AdminLiveVisitorsWidget";
 import PendingQuotesAlert from "@/components/admin/PendingQuotesAlert";
 import { AdminAccessProvider } from "@/context/AdminAccessContext";
+import AdminAssistant from "@/components/admin/AdminAssistant";
 
 const BASE = import.meta.env.BASE_URL?.replace(/\/$/, "") || "";
 
@@ -418,6 +419,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
 
       {isMasterAdmin && <AdminLiveVisitorsWidget />}
       <PendingQuotesAlert />
+      <AdminAssistant />
       </div>
     </AdminAccessProvider>
   );

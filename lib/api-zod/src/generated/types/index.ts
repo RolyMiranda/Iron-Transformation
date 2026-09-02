@@ -7,6 +7,9 @@
  */
 
 export * from './addressSuggestion';
+export * from './adminAssistantRequest';
+export * from './adminAssistantResponse';
+export * from './adminAssistantResponseConfidence';
 export * from './adminStats';
 export * from './analyticsEventInput';
 export * from './analyticsEventInputEventName';
