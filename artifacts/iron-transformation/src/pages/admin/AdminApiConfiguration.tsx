@@ -84,6 +84,7 @@ export default function AdminApiConfiguration() {
   });
   const [selectedBusinessAccount, setSelectedBusinessAccount] = useState("");
   const [selectedBusinessLocation, setSelectedBusinessLocation] = useState("");
+  const [googleBusinessProfileNotice, setGoogleBusinessProfileNotice] = useState<{ title: string; description: string } | null>(null);
 
   const loadStatus = async () => {
     setLoading(true);
@@ -104,6 +105,34 @@ export default function AdminApiConfiguration() {
   useEffect(() => {
     void loadStatus();
     void loadBusinessProfile();
+  }, []);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const oauthError = params.get("google_business_profile_error");
+    if (!oauthError) return;
+
+    const notices: Record<string, { title: string; description: string }> = {
+      access_denied: {
+        title: "Google bloqueó la autorización",
+        description: "El proyecto OAuth está en modo de prueba. Agrega la cuenta de Google que administra el perfil como usuario de prueba en Google Cloud → OAuth consent screen → Test users y vuelve a conectar.",
+      },
+      missing_configuration: {
+        title: "Faltan las credenciales de Google Business Profile",
+        description: "Guarda el Client ID y el Client Secret de un cliente OAuth de tipo Aplicación web antes de conectar Google.",
+      },
+      oauth_state: {
+        title: "La autorización expiró",
+        description: "Inicia la conexión nuevamente desde este panel.",
+      },
+    };
+    setGoogleBusinessProfileNotice(notices[oauthError] || {
+      title: "Google no pudo completar la autorización",
+      description: oauthError,
+    });
+    params.delete("google_business_profile_error");
+    const query = params.toString();
+    window.history.replaceState({}, "", `${window.location.pathname}${query ? `?${query}` : ""}${window.location.hash}`);
   }, []);
 
   const loadBusinessProfile = async () => {
@@ -325,6 +354,16 @@ export default function AdminApiConfiguration() {
           <RefreshCw className="mr-2 h-4 w-4" /> Actualizar estados
         </Button>
       </header>
+
+      {googleBusinessProfileNotice ? (
+        <div role="alert" className="flex items-start gap-3 border border-amber-500/40 bg-amber-500/10 p-5 text-sm">
+          <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-amber-700" />
+          <div>
+            <p className="font-bold text-amber-900">{googleBusinessProfileNotice.title}</p>
+            <p className="mt-1 leading-6 text-amber-900/80">{googleBusinessProfileNotice.description}</p>
+          </div>
+        </div>
+      ) : null}
 
       <div className="grid gap-6 lg:grid-cols-[240px_1fr]">
         <aside className="h-fit border border-border bg-card p-3">
