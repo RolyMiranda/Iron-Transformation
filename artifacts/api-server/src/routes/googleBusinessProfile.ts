@@ -164,7 +164,7 @@ router.post("/google-business-profile/posts/:id/retry", adminAuth, async (req, r
     return;
   }
   try {
-    await publishPortfolioProjectToGoogleBusinessProfile(project);
+    await publishPortfolioProjectToGoogleBusinessProfile(project, { force: true });
     res.json({ ok: true });
   } catch (error) {
     res.status(502).json({ error: error instanceof Error ? error.message : "Google Business Profile rejected the post." });
