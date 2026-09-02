@@ -536,6 +536,19 @@ paths:
               schema:
                 $ref: "#/components/schemas/Quote"
 
+  /quotes/backup:
+    get:
+      operationId: downloadQuotesBackup
+      tags: [quotes]
+      summary: Download a complete quotes backup
+      responses:
+        "200":
+          description: Complete quotes and chat backup
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/QuoteBackup"
+
   /quotes/{id}:
     patch:
       operationId: updateQuote
@@ -1659,6 +1672,30 @@ components:
           minLength: 1
           maxLength: 6000
       required: [subject, message]
+
+    QuoteBackup:
+      type: object
+      properties:
+        backupVersion:
+          type: number
+        generatedAt:
+          type: string
+          format: date-time
+        quotes:
+          type: array
+          items:
+            $ref: "#/components/schemas/Quote"
+        chatConversations:
+          type: array
+          items:
+            type: object
+            additionalProperties: true
+        chatMessages:
+          type: array
+          items:
+            type: object
+            additionalProperties: true
+      required: [backupVersion, generatedAt, quotes, chatConversations, chatMessages]
 
     Order:
       type: object

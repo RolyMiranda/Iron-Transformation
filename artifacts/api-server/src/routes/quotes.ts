@@ -1,7 +1,14 @@
 import { Router, type IRouter } from "express";
 import { eq, type SQL } from "drizzle-orm";
 import { z } from "zod";
-import { db, quotesTable, customersTable } from "@workspace/db";
+import {
+  db,
+  chatConversationsTable,
+  chatMessagesTable,
+  customersTable,
+  quotesTable,
+  reviewSettingsTable,
+} from "@workspace/db";
 import {
   ListQuotesQueryParams,
   CreateQuoteBody,
@@ -17,7 +24,6 @@ import {
   sendSms,
   setSmsPreference,
 } from "../lib/twilioSms";
-import { reviewSettingsTable } from "@workspace/db";
 import { sendQuoteConfirmationEmail, sendQuoteNotificationEmail, sendQuoteReviewEmail } from "../lib/emailMarketing";
 import { notifyAdmin } from "../lib/adminNotifications";
 import rateLimit from "express-rate-limit";
@@ -227,6 +233,25 @@ router.get("/quotes", adminAuth, async (req, res): Promise<void> => {
     .where(conditions.length ? conditions[0] : undefined)
     .orderBy(quotesTable.createdAt);
   res.json(quotes.map(q => ({ ...q, createdAt: q.createdAt.toISOString() })));
+});
+
+router.get("/quotes/backup", adminAuth, async (_req, res): Promise<void> => {
+  const [quotes, chatConversations, chatMessages] = await Promise.all([
+    db.select().from(quotesTable).orderBy(quotesTable.createdAt),
+    db.select().from(chatConversationsTable).orderBy(chatConversationsTable.createdAt),
+    db.select().from(chatMessagesTable).orderBy(chatMessagesTable.createdAt),
+  ]);
+
+  const generatedAt = new Date().toISOString();
+  const fileDate = generatedAt.slice(0, 19).replace(/[T:]/g, "-");
+  res.setHeader("Content-Disposition", `attachment; filename="iron-transformation-quotes-backup-${fileDate}.json"`);
+  res.json({
+    backupVersion: 1,
+    generatedAt,
+    quotes,
+    chatConversations,
+    chatMessages,
+  });
 });
 
 router.patch("/quotes/:id", adminAuth, async (req, res): Promise<void> => {

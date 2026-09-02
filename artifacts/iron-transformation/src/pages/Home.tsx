@@ -26,6 +26,7 @@ import CompletedProjectsMap from "@/components/CompletedProjectsMap";
 import { LocalCaptcha } from "@/components/LocalCaptcha";
 import { siteText } from "@/lib/siteContent";
 import { portfolioCoverImage } from "@/lib/portfolioImages";
+import DesignLanguageExplorer from "@/components/DesignLanguageExplorer";
 
 const BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
 const FALLBACK_HERO = "/images/gate-entrance-01.jpg";
@@ -112,6 +113,9 @@ export default function Home() {
   const homeContent = (savedHomePage?.page?.content ?? {}) as Record<string, unknown>;
   const homeConfigured = savedHomePage?.configured === true;
   const homeText = (key: string, fallback: string) => siteText(homeContent, key, isEs ? "es" : "en", fallback);
+  const homeDesignAsset = (key: string, fallback: string) => typeof homeContent[`design:${key}`] === "string" && homeContent[`design:${key}`]
+    ? homeContent[`design:${key}`] as string
+    : fallback;
   const [businessPhone, setBusinessPhone] = useState("+1 813 797 2316");
   const [slideIdx, setSlideIdx] = useState(0);
   const [slideVisible, setSlideVisible] = useState(true);
@@ -492,6 +496,58 @@ export default function Home() {
             >
               <Phone className="h-3.5 w-3.5" /> {t("home.hero_cta_call")}
             </a>
+          </div>
+        </div>
+      </section>
+
+      <section id="sketch-to-structure" className="border-b border-[#d7d0c4] bg-[#292a26] text-[#f2eee6]" data-testid="section-home-sketch-to-structure">
+        <div className="mx-auto grid max-w-[1480px] grid-cols-1 lg:grid-cols-[0.74fr_1.26fr]">
+          <div className="flex flex-col justify-between border-b border-[#4b4d46] px-5 py-14 sm:px-8 lg:border-b-0 lg:border-r lg:px-12 lg:py-20">
+            <div>
+              <div className="flex items-center gap-3 text-[10px] font-bold uppercase tracking-[0.22em] text-[#e5a05e]">
+                <span className="h-px w-8 bg-[#c87c3e]" />
+                {isEs ? "04 / Del dibujo a la estructura" : "04 / Sketch to structure"}
+              </div>
+              <h2 className="mt-6 max-w-lg text-[48px] font-semibold leading-[0.92] tracking-[-0.07em] sm:text-[70px]" style={{ fontFamily: "Georgia, serif" }}>
+                {isEs ? <>Una idea.<br /><em className="font-normal text-[#e5a05e]">Una línea.</em><br />Una entrada.</> : <>An idea.<br /><em className="font-normal text-[#e5a05e]">A line.</em><br />An entrance.</>}
+              </h2>
+              <p className="mt-7 max-w-sm text-[13px] leading-6 text-[#aaa69b]">
+                {isEs
+                  ? "Antes de soldar, estudiamos el gesto: cómo se repite, cómo se abre y qué parte de la arquitectura debe permanecer en silencio."
+                  : "Before we weld, we study the gesture: how it repeats, how it opens, and which part of the architecture should stay quiet."}
+              </p>
+            </div>
+            <div className="mt-12 border-t border-[#4b4d46] pt-5 text-[10px] font-bold uppercase tracking-[0.16em] text-[#aaa69b]">
+              <span className="text-[#e5a05e]">01</span> {isEs ? "criterio" : "design judgment"} <span className="mx-2 text-[#5d5f56]">/</span>
+              <span className="text-[#e5a05e]">02</span> {isEs ? "proporción" : "proportion"} <span className="mx-2 text-[#5d5f56]">/</span>
+              <span className="text-[#e5a05e]">03</span> {isEs ? "oficio" : "craft"}
+            </div>
+          </div>
+          <div className="grid grid-cols-1 gap-2 bg-[#e8e1d7] p-2 sm:grid-cols-[0.86fr_1.14fr]">
+            <figure className="relative min-h-[350px] overflow-hidden bg-[#c4bdb1]" data-testid="figure-home-design-study">
+              <img src={homeDesignAsset("modernMinimalist", `${BASE}/design-library/geometric-insert.jpg`)} alt={isEs ? "Estudio de inserto geométrico de herrería" : "Geometric ironwork insert design study"} width={640} height={900} loading="lazy" decoding="async" className="h-full w-full object-cover grayscale-[12%]" />
+              <figcaption className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-[#292a26]/90 to-transparent px-5 pb-5 pt-16 text-[9px] font-bold uppercase tracking-[0.16em] text-[#f2eee6]">
+                <span className="text-[#e5a05e]">01 /</span> {isEs ? "Estudio de lenguaje · concepto" : "Language study · concept"}
+              </figcaption>
+            </figure>
+            <div className="grid grid-rows-[1.18fr_0.82fr] gap-2">
+              <figure className="relative min-h-[250px] overflow-hidden bg-[#c4bdb1]" data-testid="figure-home-installation-reference">
+                <img src={homeDesignAsset("staircase", `${BASE}/design-library/staircase-installation.jpg`)} alt={isEs ? "Referencia visual de instalación de baranda en escalera" : "Visual reference of an installed staircase railing"} width={1024} height={768} loading="lazy" decoding="async" className="h-full w-full object-cover" />
+                <figcaption className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-[#292a26]/90 to-transparent px-5 pb-5 pt-16 text-[9px] font-bold uppercase tracking-[0.16em] text-[#f2eee6]">
+                  <span className="text-[#e5a05e]">02 /</span> {isEs ? "En contexto · referencia visual" : "In context · visual reference"}
+                </figcaption>
+              </figure>
+              <div className="grid grid-cols-2 gap-2">
+                <figure className="relative overflow-hidden bg-[#c4bdb1]" data-testid="figure-home-ornamental-detail">
+                  <img src={homeDesignAsset("classicOrnamental", `${BASE}/design-library/ornamental-vertical.jpg`)} alt={isEs ? "Detalle ornamental de herrería" : "Ornamental ironwork detail"} width={610} height={900} loading="lazy" decoding="async" className="h-full w-full object-cover" />
+                  <figcaption className="absolute inset-x-3 bottom-3 text-[8px] font-bold uppercase tracking-[0.14em] text-[#f2eee6]">Detail / {isEs ? "detalle" : "detail"}</figcaption>
+                </figure>
+                <figure className="relative overflow-hidden bg-[#c4bdb1]" data-testid="figure-home-gate-reference">
+                  <img src={homeDesignAsset("doubleGate", `${BASE}/design-library/ornamental-double-gate.jpg`)} alt={isEs ? "Referencia visual de portón ornamental doble" : "Visual reference of an ornamental double gate"} width={610} height={900} loading="lazy" decoding="async" className="h-full w-full object-cover" />
+                  <figcaption className="absolute inset-x-3 bottom-3 text-[8px] font-bold uppercase tracking-[0.14em] text-[#f2eee6]">Context / {isEs ? "contexto" : "context"}</figcaption>
+                </figure>
+              </div>
+            </div>
           </div>
         </div>
       </section>

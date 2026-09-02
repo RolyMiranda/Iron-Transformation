@@ -53,6 +53,7 @@ import type {
   Product,
   PublicMapSettings,
   Quote,
+  QuoteBackup,
   QuoteInput,
   QuoteReviewEmail,
   QuoteUpdate,
@@ -2007,6 +2008,83 @@ export const useCreateQuote = <TError = ErrorType<unknown>,
       > => {
       return useMutation(getCreateQuoteMutationOptions(options));
     }
+
+export const getDownloadQuotesBackupUrl = () => {
+
+
+
+
+  return `/api/quotes/backup`
+}
+
+/**
+ * @summary Download a complete quotes backup
+ */
+export const downloadQuotesBackup = async ( options?: Parameters<typeof customFetch>[1]): Promise<QuoteBackup> => {
+
+  return customFetch<QuoteBackup>(getDownloadQuotesBackupUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getDownloadQuotesBackupQueryKey = () => {
+    return [
+    `/api/quotes/backup`
+    ] as const;
+    }
+
+
+export const getDownloadQuotesBackupQueryOptions = <TData = Awaited<ReturnType<typeof downloadQuotesBackup>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof downloadQuotesBackup>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getDownloadQuotesBackupQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof downloadQuotesBackup>>> = ({ signal }) => downloadQuotesBackup({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof downloadQuotesBackup>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type DownloadQuotesBackupQueryResult = NonNullable<Awaited<ReturnType<typeof downloadQuotesBackup>>>
+export type DownloadQuotesBackupQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary Download a complete quotes backup
+ */
+
+export function useDownloadQuotesBackup<TData = Awaited<ReturnType<typeof downloadQuotesBackup>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof downloadQuotesBackup>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getDownloadQuotesBackupQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
 
 export const getUpdateQuoteUrl = (id: number,) => {
 

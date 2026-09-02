@@ -28,10 +28,8 @@ import { useUpload } from "@workspace/object-storage-web";
 import { trackEvent } from "@/lib/analytics";
 import { LocalCaptcha } from "@/components/LocalCaptcha";
 import { clearQuoteDraft, QUOTE_DRAFT_STORAGE_KEY, readQuoteDraft, type QuoteDraft } from "@/components/QuoteRecoveryPrompt";
+import DesignLanguageExplorer, { type DesignLanguageId } from "@/components/DesignLanguageExplorer";
 
-const styleModern = "/images/railing-exterior-aluminum.jpg";
-const styleClassic = "/images/railing-classic-01.webp";
-const styleMediterranean = "/images/railing-ornamental-01.jpg";
 const quoteProjectImages = {
   gate: "/images/gate-hero-verified.jpg",
   railing: "/images/quote/quote-railing.jpg",
@@ -218,13 +216,6 @@ export default function QuoteConfigurator() {
       note: t("quote.project_ornament_note"),
       image: quoteProjectImages.ornament,
     },
-  ];
-
-  const STYLE_OPTIONS = [
-    { id: "Modern Minimalist", img: styleModern, descKey: "style_modern_desc" },
-    { id: "Classic Ornamental", img: styleClassic, descKey: "style_classic_desc" },
-    { id: "Mediterranean", img: styleMediterranean, descKey: "style_med_desc" },
-    { id: "Industrial", img: styleModern, descKey: "style_ind_desc" },
   ];
 
   const MATERIALS = [
@@ -544,17 +535,11 @@ export default function QuoteConfigurator() {
                 </div>
               </div>
 
-              <div className="mt-8">
-                <div className="mb-4 text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">{t("quote.step_style")}</div>
-                <div className="grid gap-3 sm:grid-cols-2">
-                  {STYLE_OPTIONS.map((style) => (
-                    <button key={style.id} type="button" onClick={() => updateForm("style", style.id)} className={`flex items-center gap-3 border p-3 text-left transition-colors ${formData.style === style.id ? "border-primary bg-[#e7e1d6]" : "border-[#d8d0c2] bg-[#f5f1e9] hover:border-primary"}`}>
-                      <img src={style.img} alt={`${style.id} ironwork style`} width={160} height={112} loading="lazy" decoding="async" className={`h-14 w-20 object-cover ${formData.style === style.id ? "" : "grayscale-[35%]"}`} />
-                      <span><span className="block text-xs font-bold uppercase tracking-[0.12em]">{style.id}</span><span className="mt-1 block text-[10px] text-muted-foreground">{t(`quote.${style.descKey}`, style.id)}</span></span>
-                    </button>
-                  ))}
-                </div>
-              </div>
+              <DesignLanguageExplorer
+                compact
+                selectedId={formData.style}
+                onSelect={(id: DesignLanguageId) => updateForm("style", id)}
+              />
 
               <div className="mt-8 grid gap-3 sm:grid-cols-2">
                 <label className="block"><span className="mb-2 block text-[10px] font-bold uppercase tracking-[0.15em] text-muted-foreground">{t("quote.s4_width")}</span><Input type="number" min="0" value={formData.width} onChange={(event) => updateForm("width", event.target.value)} placeholder="20" className="h-12 rounded-none border-[#d8d0c2] bg-[#f5f1e9]" /></label>

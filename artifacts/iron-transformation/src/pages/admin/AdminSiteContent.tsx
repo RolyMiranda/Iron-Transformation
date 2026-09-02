@@ -197,6 +197,46 @@ function readList(content: ContentRecord, key: string) {
   });
 }
 
+const DESIGN_IMAGE_FIELDS = [
+  ["modernMinimalist", "01 · Geometría / minimalismo moderno"],
+  ["classicOrnamental", "02 · Ornamental clásico"],
+  ["mediterranean", "03 · Forja curva / mediterránea"],
+  ["industrial", "04 · Estructura industrial"],
+  ["staircase", "05 · Referencia de escalera"],
+  ["doubleGate", "06 · Referencia de portón doble"],
+  ["gateFence", "07 · Referencia de portón y cerca"],
+  ["pedestrianGate", "08 · Referencia de portón peatonal"],
+] as const;
+
+function DesignReferenceFields({
+  content,
+  setContent,
+}: {
+  content: ContentRecord;
+  setContent: (content: ContentRecord) => void;
+}) {
+  return (
+    <div className="space-y-5 border-t border-border pt-6">
+      <div>
+        <h3 className="text-[10px] font-bold uppercase tracking-[0.16em] text-muted-foreground">Biblioteca visual de diseño</h3>
+        <p className="mt-2 max-w-2xl text-xs leading-5 text-muted-foreground">
+          Reemplaza estas referencias con imágenes de App Storage. La etiqueta pública distingue conceptos y referencias de los trabajos terminados.
+        </p>
+      </div>
+      <div className="grid gap-5 lg:grid-cols-2">
+        {DESIGN_IMAGE_FIELDS.map(([key, label]) => (
+          <ImageField
+            key={key}
+            label={label}
+            value={typeof content[`design:${key}`] === "string" ? content[`design:${key}`] as string : ""}
+            onChange={(value) => setContent({ ...content, [`design:${key}`]: value })}
+          />
+        ))}
+      </div>
+    </div>
+  );
+}
+
 function ContentFields({
   pageType,
   content,
@@ -223,6 +263,7 @@ function ContentFields({
         <LocalizedField label="Introducción del hero" value={contentValue(content, "heroSub")} onChange={(value) => setLocalized("heroSub", value)} multiline />
         <ImageField label="Imagen alternativa del hero" value={typeof content.heroImageUrl === "string" ? content.heroImageUrl : ""} onChange={(value) => setString("heroImageUrl", value)} />
         <LocalizedField label="Alt de la imagen del hero" value={contentValue(content, "heroImageAlt")} onChange={(value) => setLocalized("heroImageAlt", value)} />
+        <DesignReferenceFields content={content} setContent={setContent} />
         <div className="space-y-5 border-t border-border pt-6">
           <div className="text-[10px] font-bold uppercase tracking-[0.16em] text-muted-foreground">Tarjetas de servicios</div>
           {[
@@ -275,6 +316,7 @@ function ContentFields({
         <LocalizedField label="Introducción" value={contentValue(content, "intro")} onChange={(value) => setLocalized("intro", value)} multiline />
         <LocalizedField label="Descripción / promesa" value={contentValue(content, "description")} onChange={(value) => setLocalized("description", value)} multiline />
         <ImageField label="Imagen destacada" value={typeof content.heroImageUrl === "string" ? content.heroImageUrl : ""} onChange={(value) => setString("heroImageUrl", value)} />
+        <DesignReferenceFields content={content} setContent={setContent} />
         <ListTextEditor label="Beneficios del servicio" items={features} onChange={(items) => setContent({ ...content, serviceFeatures: items })} />
         <ListTextEditor label="Proceso" items={process} onChange={(items) => setContent({ ...content, process: items })} />
         <ListTextEditor label="Preguntas frecuentes" items={faqs} onChange={(items) => setContent({ ...content, faqs: items })} />

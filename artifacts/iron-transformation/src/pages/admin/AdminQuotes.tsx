@@ -1,8 +1,9 @@
 import { Fragment, useEffect, useState } from "react";
 import { useListQuotes, useSendQuoteReviewEmail, useUpdateQuote, type Quote } from "@workspace/api-client-react";
-import { AlertCircle, ArrowLeft, CheckCircle2, ChevronDown, ChevronUp, Clock3, Image as ImageIcon, Mail, MapPin, MessageSquare, Phone, Save, Send } from "lucide-react";
+import { AlertCircle, ArrowLeft, CheckCircle2, ChevronDown, ChevronUp, Clock3, Download, Image as ImageIcon, Mail, MapPin, MessageSquare, Phone, Save, Send } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 
+const BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
 type QuoteChatMessage = NonNullable<Quote["chatHistory"]>[number];
 
 const statusLabels: Record<string, string> = {
@@ -231,6 +232,8 @@ export default function AdminQuotes() {
   const queryClient = useQueryClient();
   const [expandedChat, setExpandedChat] = useState<number | null>(null);
   const [expandedQuote, setExpandedQuote] = useState<number | null>(null);
+  const [isDownloadingBackup, setIsDownloadingBackup] = useState(false);
+  const [backupStatus, setBackupStatus] = useState<"idle" | "success" | "error">("idle");
 
   const handleStatusChange = (id: number, newStatus: string) => {
     updateQuote.mutate(
@@ -264,6 +267,32 @@ export default function AdminQuotes() {
     }
   };
 
+  const handleDownloadBackup = async () => {
+    setIsDownloadingBackup(true);
+    setBackupStatus("idle");
+    try {
+      const response = await fetch(`${BASE}/api/quotes/backup`, { credentials: "include" });
+      if (!response.ok) throw new Error("Backup download failed");
+      const blob = await response.blob();
+      const disposition = response.headers.get("content-disposition") ?? "";
+      const filename = disposition.match(/filename="([^"]+)"/)?.[1]
+        ?? `iron-transformation-quotes-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = filename;
+      document.body.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
+      URL.revokeObjectURL(url);
+      setBackupStatus("success");
+    } catch {
+      setBackupStatus("error");
+    } finally {
+      setIsDownloadingBackup(false);
+    }
+  };
+
   // chat-lead quotes sorted first so admin sees new Laura leads at the top
   const sorted = quotes
     ? [...quotes].sort((a, b) => {
@@ -286,6 +315,23 @@ export default function AdminQuotes() {
         <div>
           <h1 className="text-3xl font-display font-bold uppercase tracking-tight">Solicitudes de cotización</h1>
           <p className="text-muted-foreground">Administra las consultas entrantes de herrería personalizada.</p>
+        </div>
+        <div className="flex flex-col items-stretch gap-2 sm:items-end">
+          <button
+            type="button"
+            onClick={() => void handleDownloadBackup()}
+            disabled={isDownloadingBackup}
+            className="inline-flex min-h-10 items-center justify-center gap-2 border border-primary px-4 py-2 text-[10px] font-bold uppercase tracking-[0.14em] text-primary transition-colors hover:bg-primary/10 disabled:cursor-not-allowed disabled:opacity-50"
+            data-testid="button-download-quotes-backup"
+          >
+            <Download className="h-4 w-4" />
+            {isDownloadingBackup ? "Preparando salva..." : "Descargar salva"}
+          </button>
+          <p className="max-w-xs text-right text-[10px] leading-4 text-muted-foreground">
+            Descárgala antes de publicar. Incluye cotizaciones, notas, historial de chat y revisión.
+          </p>
+          {backupStatus === "success" && <p className="text-right text-[10px] font-bold uppercase tracking-widest text-emerald-500">Salva descargada</p>}
+          {backupStatus === "error" && <p className="text-right text-[10px] font-bold uppercase tracking-widest text-destructive">No se pudo descargar la salva</p>}
         </div>
       </div>
 

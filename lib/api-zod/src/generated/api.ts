@@ -856,6 +856,48 @@ export const CreateQuoteResponse = zod.object({
 
 
 /**
+ * @summary Download a complete quotes backup
+ */
+export const DownloadQuotesBackupResponse = zod.object({
+  "backupVersion": zod.number(),
+  "generatedAt": zod.coerce.date(),
+  "quotes": zod.array(zod.object({
+  "id": zod.number(),
+  "customerName": zod.string(),
+  "customerEmail": zod.string(),
+  "customerPhone": zod.string().nullish(),
+  "city": zod.string().nullish(),
+  "zipCode": zod.string().nullish(),
+  "projectType": zod.string(),
+  "style": zod.string(),
+  "material": zod.string(),
+  "finish": zod.string(),
+  "width": zod.number().nullish(),
+  "height": zod.number().nullish(),
+  "sections": zod.number().nullish(),
+  "estimatedMin": zod.number().nullish(),
+  "estimatedMax": zod.number().nullish(),
+  "status": zod.string(),
+  "notes": zod.string().nullish(),
+  "contactPreference": zod.string(),
+  "smsConsent": zod.boolean().optional(),
+  "pageSource": zod.string().nullish(),
+  "imageUrls": zod.array(zod.string()),
+  "chatHistory": zod.array(zod.object({
+  "role": zod.string(),
+  "content": zod.string()
+})).nullish(),
+  "adminNotes": zod.string().nullish(),
+  "reviewedAt": zod.coerce.date().nullish(),
+  "reviewedBy": zod.string().nullish(),
+  "createdAt": zod.string()
+})),
+  "chatConversations": zod.array(zod.record(zod.string(), zod.unknown())),
+  "chatMessages": zod.array(zod.record(zod.string(), zod.unknown()))
+})
+
+
+/**
  * @summary Update a quote
  */
 export const UpdateQuoteParams = zod.object({

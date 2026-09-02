@@ -21,6 +21,7 @@ import { getManagedImageAlt } from "@/lib/imageAlt";
 import { newestPortfolioFirst } from "@/lib/portfolioOrdering";
 import { projectPath } from "@/lib/seoPaths";
 import { siteText, siteTextList } from "@/lib/siteContent";
+import type { DesignLanguageAssetUrls } from "@/components/DesignLanguageExplorer";
 import { portfolioCoverImage } from "@/lib/portfolioImages";
 
 const BASE = import.meta.env.BASE_URL?.replace(/\/$/, "") || "";
@@ -335,6 +336,16 @@ function ServiceLandingRoute() {
         : localizedBase.serviceAreas,
       heroImageUrl: typeof savedContent.heroImageUrl === "string" ? savedContent.heroImageUrl : undefined,
       heroImageAlt: siteText(savedContent, "heroImageAlt", language, ""),
+      designAssetUrls: {
+        modernMinimalist: typeof savedContent["design:modernMinimalist"] === "string" ? savedContent["design:modernMinimalist"] : undefined,
+        classicOrnamental: typeof savedContent["design:classicOrnamental"] === "string" ? savedContent["design:classicOrnamental"] : undefined,
+        mediterranean: typeof savedContent["design:mediterranean"] === "string" ? savedContent["design:mediterranean"] : undefined,
+        industrial: typeof savedContent["design:industrial"] === "string" ? savedContent["design:industrial"] : undefined,
+        staircase: typeof savedContent["design:staircase"] === "string" ? savedContent["design:staircase"] : undefined,
+        doubleGate: typeof savedContent["design:doubleGate"] === "string" ? savedContent["design:doubleGate"] : undefined,
+        gateFence: typeof savedContent["design:gateFence"] === "string" ? savedContent["design:gateFence"] : undefined,
+        pedestrianGate: typeof savedContent["design:pedestrianGate"] === "string" ? savedContent["design:pedestrianGate"] : undefined,
+      } satisfies DesignLanguageAssetUrls,
     };
   }, [baseConfig, savedContent, savedPage, spanish]);
   const { data: portfolio = [] } = useListPortfolio();

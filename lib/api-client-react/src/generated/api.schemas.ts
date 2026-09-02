@@ -490,6 +490,18 @@ export interface QuoteReviewEmail {
   message: string;
 }
 
+export type QuoteBackupChatConversationsItem = { [key: string]: unknown };
+
+export type QuoteBackupChatMessagesItem = { [key: string]: unknown };
+
+export interface QuoteBackup {
+  backupVersion: number;
+  generatedAt: string;
+  quotes: Quote[];
+  chatConversations: QuoteBackupChatConversationsItem[];
+  chatMessages: QuoteBackupChatMessagesItem[];
+}
+
 export type OrderItemsItem = { [key: string]: unknown };
 
 export interface Order {

@@ -23,6 +23,7 @@ import { useSEO } from "@/hooks/useSEO";
 import { trackEvent } from "@/lib/analytics";
 import { formatPhoneForDisplay } from "@/lib/formatPhone";
 import { LocalCaptcha } from "@/components/LocalCaptcha";
+import DesignLanguageExplorer, { type DesignLanguageAssetUrls } from "@/components/DesignLanguageExplorer";
 
 export interface ServiceFeature {
   title: string;
@@ -64,6 +65,7 @@ export interface ServiceLandingConfig {
   heroImageAlt?: string;
   marketingImageUrl?: string;
   marketingImageAlt?: string;
+  designAssetUrls?: DesignLanguageAssetUrls;
 }
 
 export interface ServiceProject {
@@ -798,6 +800,12 @@ export default function ServiceLandingPage({
           </div>
         </div>
       </section>
+
+      <DesignLanguageExplorer
+        serviceSlug={config.slug}
+        showInstallations={config.slug === "gates"}
+        assetUrls={config.designAssetUrls}
+      />
 
       {/* ── VISUAL PROOF STRIP ───────────────────────────────────────────── */}
       {projects.length >= 3 && (
