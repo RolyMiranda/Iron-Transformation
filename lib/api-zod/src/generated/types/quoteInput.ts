@@ -9,7 +9,7 @@
 export interface QuoteInput {
   customerName: string;
   customerEmail: string;
-  customerPhone?: string;
+  customerPhone: string;
   city?: string;
   zipCode?: string;
   projectType: string;

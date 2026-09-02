@@ -62,6 +62,7 @@
 - [Pruebas nativas del API](native-node-tests.md) — el runner Node con TypeScript requiere imports locales explícitos y una opción de compilador compatible.
 - [Modelos Groq](groq-model-availability.md) — los IDs Llama pueden quedar inaccesibles sin aviso; el chat debe usar un modelo vigente y cerrar siempre el stream ante errores.
 - [Bandeja de conversaciones](chat-conversation-inbox.md) — el chat público usa un token aleatorio; solo la lectura o respuesta administrativa limpia el pendiente del visitante.
+- [Revisión de cotizaciones](quote-review-workflow.md) — las nuevas solicitudes exigen teléfono, pero el histórico nullable se conserva y se marca como ficha incompleta.
 - [Marcadores de migraciones](schema-migration-markers.md) — las tablas auxiliares usadas por migraciones deben estar declaradas en Drizzle para evitar drops durante la validación.
 - [Web Push y privacidad](web-push.md) — mantener VAPID estable con el secreto de sesión y enviar payloads genéricos, sin contenido de chats ni datos del cliente.
 - [Routing del panel admin](admin-panel-api-routing.md) — el panel standalone llama al API compartido en `/api`, no en su propio prefijo de artifact.

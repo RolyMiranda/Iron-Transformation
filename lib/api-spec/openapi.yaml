@@ -560,6 +560,36 @@ paths:
               schema:
                 $ref: "#/components/schemas/Quote"
 
+  /quotes/{id}/review-email:
+    post:
+      operationId: sendQuoteReviewEmail
+      tags: [quotes]
+      summary: Send a quote review email to the customer
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: number }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/QuoteReviewEmail"
+      responses:
+        "200":
+          description: Quote review email sent
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  sent:
+                    type: boolean
+                  messageId:
+                    type: string
+                required: [sent, messageId]
+
   # ── Orders ─────────────────────────────────────────────────────────────────
   /orders:
     get:
@@ -1551,6 +1581,13 @@ components:
               content:
                 type: string
             required: [role, content]
+        adminNotes:
+          type: ["string", "null"]
+        reviewedAt:
+          type: ["string", "null"]
+          format: date-time
+        reviewedBy:
+          type: ["string", "null"]
         createdAt:
           type: string
       required: [id, customerName, customerEmail, projectType, style, material, finish, status, contactPreference, imageUrls, createdAt]
@@ -1598,7 +1635,7 @@ components:
           type: string
         captchaAnswer:
           type: string
-      required: [customerName, customerEmail, projectType, style, material, finish]
+      required: [customerName, customerEmail, customerPhone, projectType, style, material, finish]
 
     QuoteUpdate:
       type: object
@@ -1607,6 +1644,21 @@ components:
           type: string
         notes:
           type: string
+        adminNotes:
+          type: string
+
+    QuoteReviewEmail:
+      type: object
+      properties:
+        subject:
+          type: string
+          minLength: 1
+          maxLength: 240
+        message:
+          type: string
+          minLength: 1
+          maxLength: 6000
+      required: [subject, message]
 
     Order:
       type: object

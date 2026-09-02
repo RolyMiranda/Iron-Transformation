@@ -54,7 +54,9 @@ import type {
   PublicMapSettings,
   Quote,
   QuoteInput,
+  QuoteReviewEmail,
   QuoteUpdate,
+  SendQuoteReviewEmail200,
   ShippingConfig,
   ShippingConfigInput,
   ShippingLabelInput,
@@ -2076,6 +2078,78 @@ export const useUpdateQuote = <TError = ErrorType<unknown>,
         TContext
       > => {
       return useMutation(getUpdateQuoteMutationOptions(options));
+    }
+
+export const getSendQuoteReviewEmailUrl = (id: number,) => {
+
+
+
+
+  return `/api/quotes/${id}/review-email`
+}
+
+/**
+ * @summary Send a quote review email to the customer
+ */
+export const sendQuoteReviewEmail = async (id: number,
+    quoteReviewEmail: QuoteReviewEmail, options?: Parameters<typeof customFetch>[1]): Promise<SendQuoteReviewEmail200> => {
+
+  return customFetch<SendQuoteReviewEmail200>(getSendQuoteReviewEmailUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(quoteReviewEmail)
+  }
+);}
+
+
+
+
+
+export const getSendQuoteReviewEmailMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof sendQuoteReviewEmail>>, TError,{id: number;data: BodyType<QuoteReviewEmail>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof sendQuoteReviewEmail>>, TError,{id: number;data: BodyType<QuoteReviewEmail>}, TContext> => {
+
+const mutationKey = ['sendQuoteReviewEmail'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof sendQuoteReviewEmail>>, {id: number;data: BodyType<QuoteReviewEmail>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  sendQuoteReviewEmail(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SendQuoteReviewEmailMutationResult = NonNullable<Awaited<ReturnType<typeof sendQuoteReviewEmail>>>
+    export type SendQuoteReviewEmailMutationBody = BodyType<QuoteReviewEmail>
+    export type SendQuoteReviewEmailMutationError = ErrorType<unknown>
+
+    /**
+ * @summary Send a quote review email to the customer
+ */
+export const useSendQuoteReviewEmail = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof sendQuoteReviewEmail>>, TError,{id: number;data: BodyType<QuoteReviewEmail>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof sendQuoteReviewEmail>>,
+        TError,
+        {id: number;data: BodyType<QuoteReviewEmail>},
+        TContext
+      > => {
+      return useMutation(getSendQuoteReviewEmailMutationOptions(options));
     }
 
 export const getListOrdersUrl = () => {

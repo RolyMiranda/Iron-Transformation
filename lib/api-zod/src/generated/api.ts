@@ -789,6 +789,9 @@ export const ListQuotesResponseItem = zod.object({
   "role": zod.string(),
   "content": zod.string()
 })).nullish(),
+  "adminNotes": zod.string().nullish(),
+  "reviewedAt": zod.coerce.date().nullish(),
+  "reviewedBy": zod.string().nullish(),
   "createdAt": zod.string()
 })
 export const ListQuotesResponse = zod.array(ListQuotesResponseItem)
@@ -800,7 +803,7 @@ export const ListQuotesResponse = zod.array(ListQuotesResponseItem)
 export const CreateQuoteBody = zod.object({
   "customerName": zod.string(),
   "customerEmail": zod.string(),
-  "customerPhone": zod.string().optional(),
+  "customerPhone": zod.string(),
   "city": zod.string().optional(),
   "zipCode": zod.string().optional(),
   "projectType": zod.string(),
@@ -845,6 +848,9 @@ export const CreateQuoteResponse = zod.object({
   "role": zod.string(),
   "content": zod.string()
 })).nullish(),
+  "adminNotes": zod.string().nullish(),
+  "reviewedAt": zod.coerce.date().nullish(),
+  "reviewedBy": zod.string().nullish(),
   "createdAt": zod.string()
 })
 
@@ -858,7 +864,8 @@ export const UpdateQuoteParams = zod.object({
 
 export const UpdateQuoteBody = zod.object({
   "status": zod.string().optional(),
-  "notes": zod.string().optional()
+  "notes": zod.string().optional(),
+  "adminNotes": zod.string().optional()
 })
 
 export const UpdateQuoteResponse = zod.object({
@@ -887,7 +894,34 @@ export const UpdateQuoteResponse = zod.object({
   "role": zod.string(),
   "content": zod.string()
 })).nullish(),
+  "adminNotes": zod.string().nullish(),
+  "reviewedAt": zod.coerce.date().nullish(),
+  "reviewedBy": zod.string().nullish(),
   "createdAt": zod.string()
+})
+
+
+/**
+ * @summary Send a quote review email to the customer
+ */
+export const SendQuoteReviewEmailParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const sendQuoteReviewEmailBodySubjectMax = 240;
+
+export const sendQuoteReviewEmailBodyMessageMax = 6000;
+
+
+
+export const SendQuoteReviewEmailBody = zod.object({
+  "subject": zod.string().min(1).max(sendQuoteReviewEmailBodySubjectMax),
+  "message": zod.string().min(1).max(sendQuoteReviewEmailBodyMessageMax)
+})
+
+export const SendQuoteReviewEmailResponse = zod.object({
+  "sent": zod.boolean(),
+  "messageId": zod.string()
 })
 
 

@@ -1,5 +1,6 @@
 import { Router, type IRouter } from "express";
 import { eq, type SQL } from "drizzle-orm";
+import { z } from "zod";
 import { db, quotesTable, customersTable } from "@workspace/db";
 import {
   ListQuotesQueryParams,
@@ -7,7 +8,7 @@ import {
   UpdateQuoteParams,
   UpdateQuoteBody,
 } from "@workspace/api-zod";
-import { adminAuth } from "../middleware/adminAuth";
+import { adminAuth, getAdminSession } from "../middleware/adminAuth";
 import {
   DEFAULT_QUOTE_SMS,
   getTwilioNotificationPhone,
@@ -17,12 +18,16 @@ import {
   setSmsPreference,
 } from "../lib/twilioSms";
 import { reviewSettingsTable } from "@workspace/db";
-import { sendQuoteConfirmationEmail, sendQuoteNotificationEmail } from "../lib/emailMarketing";
+import { sendQuoteConfirmationEmail, sendQuoteNotificationEmail, sendQuoteReviewEmail } from "../lib/emailMarketing";
 import { notifyAdmin } from "../lib/adminNotifications";
 import rateLimit from "express-rate-limit";
 import { captchaErrorStatus, verifyLocalCaptcha } from "../lib/localCaptcha";
 
 const router: IRouter = Router();
+const reviewEmailSchema = z.object({
+  subject: z.string().trim().min(1).max(240),
+  message: z.string().trim().min(1).max(6000),
+});
 const publicQuoteLimiter = rateLimit({
   windowMs: 10 * 60 * 1000,
   limit: 20,
@@ -235,9 +240,25 @@ router.patch("/quotes/:id", adminAuth, async (req, res): Promise<void> => {
     res.status(400).json({ error: parsed.error.message });
     return;
   }
+  const existingStatus = parsed.data.status;
+  const shouldMarkReviewed = existingStatus === "reviewed"
+    || existingStatus === "accepted"
+    || existingStatus === "rejected";
+  const adminSession = shouldMarkReviewed ? await getAdminSession(req) : null;
+  const reviewedBy = adminSession?.kind === "admin"
+    ? adminSession.account.name
+    : adminSession?.kind === "master"
+      ? "Master admin"
+      : null;
   const [quote] = await db
     .update(quotesTable)
-    .set({ ...parsed.data, updatedAt: new Date() })
+    .set({
+      ...parsed.data,
+      ...(shouldMarkReviewed
+        ? { reviewedAt: new Date(), reviewedBy }
+        : {}),
+      updatedAt: new Date(),
+    })
     .where(eq(quotesTable.id, params.data.id))
     .returning();
   if (!quote) {
@@ -245,6 +266,58 @@ router.patch("/quotes/:id", adminAuth, async (req, res): Promise<void> => {
     return;
   }
   res.json({ ...quote, createdAt: quote.createdAt.toISOString() });
+});
+
+router.post("/quotes/:id/review-email", adminAuth, async (req, res): Promise<void> => {
+  const params = UpdateQuoteParams.safeParse(req.params);
+  if (!params.success) {
+    res.status(400).json({ error: params.error.message });
+    return;
+  }
+  const parsed = reviewEmailSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.message });
+    return;
+  }
+
+  const [quote] = await db
+    .select()
+    .from(quotesTable)
+    .where(eq(quotesTable.id, params.data.id))
+    .limit(1);
+  if (!quote) {
+    res.status(404).json({ error: "Quote not found" });
+    return;
+  }
+
+  try {
+    const result = await sendQuoteReviewEmail({
+      customerName: quote.customerName,
+      customerEmail: quote.customerEmail,
+      projectType: quote.projectType,
+      subject: parsed.data.subject,
+      message: parsed.data.message,
+    });
+    const adminSession = await getAdminSession(req);
+    const reviewedBy = adminSession?.kind === "admin"
+      ? adminSession.account.name
+      : adminSession?.kind === "master"
+        ? "Master admin"
+        : null;
+    await db
+      .update(quotesTable)
+      .set({
+        status: quote.status === "pending" || quote.status === "chat-lead" ? "reviewed" : quote.status,
+        reviewedAt: quote.reviewedAt ?? new Date(),
+        reviewedBy: quote.reviewedBy ?? reviewedBy,
+        updatedAt: new Date(),
+      })
+      .where(eq(quotesTable.id, quote.id));
+    res.json({ sent: true, messageId: result.messageId });
+  } catch (error) {
+    req.log.error({ err: error, quoteId: quote.id }, "Quote review email failed");
+    res.status(503).json({ error: "No se pudo enviar el correo de revisión. Revisa la configuración de email e inténtalo de nuevo." });
+  }
 });
 
 export default router;

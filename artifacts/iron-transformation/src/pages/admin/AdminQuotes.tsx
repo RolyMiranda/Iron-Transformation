@@ -1,6 +1,6 @@
-import { Fragment, useState } from "react";
-import { useListQuotes, useUpdateQuote, type Quote } from "@workspace/api-client-react";
-import { ArrowLeft, Image as ImageIcon, MessageSquare, ChevronDown, ChevronUp } from "lucide-react";
+import { Fragment, useEffect, useState } from "react";
+import { useListQuotes, useSendQuoteReviewEmail, useUpdateQuote, type Quote } from "@workspace/api-client-react";
+import { AlertCircle, ArrowLeft, CheckCircle2, ChevronDown, ChevronUp, Clock3, Image as ImageIcon, Mail, MapPin, MessageSquare, Phone, Save, Send } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 
 type QuoteChatMessage = NonNullable<Quote["chatHistory"]>[number];
@@ -13,52 +13,188 @@ const statusLabels: Record<string, string> = {
   rejected: "Rechazada",
 };
 
-function QuoteDetails({ quote }: { quote: Quote }) {
+const reviewedStatuses = new Set(["reviewed", "accepted", "rejected"]);
+
+function statusColor(status: string) {
+  if (status === "pending") return "bg-yellow-500/10 text-yellow-500";
+  if (status === "accepted") return "bg-green-500/10 text-green-500";
+  if (status === "rejected") return "bg-destructive/10 text-destructive";
+  if (status === "chat-lead") return "bg-blue-500/10 text-blue-400";
+  return "bg-primary/10 text-primary";
+}
+
+function getReviewEmailDraft(quote: Quote) {
+  const firstName = quote.customerName.trim().split(/\s+/)[0] || "there";
+  return {
+    subject: "Revisión de tu solicitud de cotización — Iron Transformation",
+    message: `Hola ${firstName},
+
+Ya revisamos tu solicitud de cotización para ${quote.projectType || "tu proyecto de herrería personalizada"}.
+
+Nos gustaría conversar contigo sobre los siguientes pasos y confirmar los detalles del proyecto. Puedes responder directamente a este correo y te ayudaremos a coordinar una llamada o una visita al sitio.
+
+Gracias por considerar a Iron Transformation.`,
+  };
+}
+
+function QuoteDetails({
+  quote,
+  onSaveNotes,
+  isSavingNotes,
+  onSendReviewEmail,
+  isSendingReviewEmail,
+}: {
+  quote: Quote;
+  onSaveNotes: (id: number, adminNotes: string) => Promise<boolean>;
+  isSavingNotes: boolean;
+  onSendReviewEmail: (id: number, subject: string, message: string) => Promise<boolean>;
+  isSendingReviewEmail: boolean;
+}) {
+  const [adminNotes, setAdminNotes] = useState(quote.adminNotes ?? "");
+  const [emailSubject, setEmailSubject] = useState(() => getReviewEmailDraft(quote).subject);
+  const [emailMessage, setEmailMessage] = useState(() => getReviewEmailDraft(quote).message);
+  const [emailReady, setEmailReady] = useState(false);
+  const [notesSaved, setNotesSaved] = useState(false);
+  const hasBeenReviewed = Boolean(quote.reviewedAt) || reviewedStatuses.has(quote.status);
+
+  useEffect(() => {
+    const draft = getReviewEmailDraft(quote);
+    setAdminNotes(quote.adminNotes ?? "");
+    setEmailSubject(draft.subject);
+    setEmailMessage(draft.message);
+    setEmailReady(false);
+    setNotesSaved(false);
+  }, [quote.id]);
+
+  const resetEmailTemplate = () => {
+    const draft = getReviewEmailDraft(quote);
+    setEmailSubject(draft.subject);
+    setEmailMessage(draft.message);
+    setEmailReady(false);
+  };
+
   return (
-    <div className="grid gap-6 lg:grid-cols-[1fr_1fr]">
-      <div>
-        <p className="mb-4 text-[10px] font-bold uppercase tracking-widest text-primary">Detalle de la solicitud</p>
-        <dl className="grid grid-cols-1 gap-x-6 gap-y-3 text-sm sm:grid-cols-2">
-          <div><dt className="text-xs uppercase tracking-wider text-muted-foreground">Servicio</dt><dd className="mt-1 font-semibold">{quote.projectType || "—"}</dd></div>
-          <div><dt className="text-xs uppercase tracking-wider text-muted-foreground">Estilo</dt><dd className="mt-1">{quote.style || "—"}</dd></div>
-          <div><dt className="text-xs uppercase tracking-wider text-muted-foreground">Material</dt><dd className="mt-1">{quote.material || "—"}</dd></div>
-          <div><dt className="text-xs uppercase tracking-wider text-muted-foreground">Acabado</dt><dd className="mt-1">{quote.finish || "—"}</dd></div>
-          <div><dt className="text-xs uppercase tracking-wider text-muted-foreground">Ancho</dt><dd className="mt-1">{quote.width != null ? `${quote.width} pies` : "No indicado"}</dd></div>
-          <div><dt className="text-xs uppercase tracking-wider text-muted-foreground">Alto</dt><dd className="mt-1">{quote.height != null ? `${quote.height} pies` : "No indicado"}</dd></div>
-          <div><dt className="text-xs uppercase tracking-wider text-muted-foreground">Secciones</dt><dd className="mt-1">{quote.sections ?? "No indicado"}</dd></div>
-          <div><dt className="text-xs uppercase tracking-wider text-muted-foreground">Ubicación</dt><dd className="mt-1">{[quote.city, quote.zipCode].filter(Boolean).join(", ") || "No indicada"}</dd></div>
-        </dl>
-        {quote.notes && (
-          <div className="mt-5 border-l-2 border-primary/50 pl-4">
-            <p className="text-xs uppercase tracking-wider text-muted-foreground">Notas del cliente</p>
-            <p className="mt-2 whitespace-pre-wrap text-sm leading-6">{quote.notes}</p>
-          </div>
-        )}
-      </div>
-      <div>
-        <p className="mb-4 text-[10px] font-bold uppercase tracking-widest text-primary">Contacto y seguimiento</p>
-        <dl className="grid grid-cols-1 gap-x-6 gap-y-3 text-sm sm:grid-cols-2">
-          <div><dt className="text-xs uppercase tracking-wider text-muted-foreground">Nombre</dt><dd className="mt-1 font-semibold">{quote.customerName}</dd></div>
-          <div><dt className="text-xs uppercase tracking-wider text-muted-foreground">Email</dt><dd className="mt-1 break-all">{quote.customerEmail}</dd></div>
-          <div><dt className="text-xs uppercase tracking-wider text-muted-foreground">Teléfono</dt><dd className="mt-1">{quote.customerPhone || "No indicado"}</dd></div>
-          <div><dt className="text-xs uppercase tracking-wider text-muted-foreground">Preferencia</dt><dd className="mt-1">{quote.contactPreference || "Email"}</dd></div>
-          <div><dt className="text-xs uppercase tracking-wider text-muted-foreground">Origen</dt><dd className="mt-1">{quote.pageSource || "Formulario de cotización"}</dd></div>
-          <div><dt className="text-xs uppercase tracking-wider text-muted-foreground">Consentimiento SMS</dt><dd className="mt-1">{quote.smsConsent ? "Sí" : "No"}</dd></div>
-          <div><dt className="text-xs uppercase tracking-wider text-muted-foreground">Enviada</dt><dd className="mt-1">{new Date(quote.createdAt).toLocaleString("es-US")}</dd></div>
-        </dl>
-        {!!quote.imageUrls?.length && (
-          <div className="mt-5">
-            <p className="mb-2 text-xs uppercase tracking-wider text-muted-foreground">Fotos adjuntas</p>
-            <div className="flex flex-wrap gap-2">
-              {quote.imageUrls.map((url, index) => (
-                <a key={`${url}-${index}`} href={url} target="_blank" rel="noopener noreferrer" title={`Abrir foto ${index + 1}`}>
-                  <img src={url} alt={`Foto adjunta ${index + 1}`} className="h-20 w-24 border border-border object-cover hover:border-primary" />
-                </a>
-              ))}
+    <div className="space-y-8">
+      <div className="grid gap-8 xl:grid-cols-[1.1fr_.9fr]">
+        <section>
+          <div className="mb-4 flex items-center gap-2">
+            <div className="flex h-8 w-8 items-center justify-center bg-primary/15 text-primary"><MessageSquare className="h-4 w-4" /></div>
+            <div>
+              <p className="text-[10px] font-bold uppercase tracking-widest text-primary">Lo que quiere el cliente</p>
+              <p className="mt-1 text-xs text-muted-foreground">Brief recibido desde el formulario</p>
             </div>
           </div>
-        )}
+          <div className="grid grid-cols-2 gap-px border border-border bg-border sm:grid-cols-4">
+            {[
+              ["Servicio", quote.projectType],
+              ["Estilo", quote.style],
+              ["Material", quote.material],
+              ["Acabado", quote.finish],
+              ["Ancho", quote.width != null ? `${quote.width} pies` : "Por confirmar"],
+              ["Alto", quote.height != null ? `${quote.height} pies` : "Por confirmar"],
+              ["Secciones", quote.sections ?? "Por confirmar"],
+              ["Ubicación", [quote.city, quote.zipCode].filter(Boolean).join(", ") || "Por confirmar"],
+            ].map(([label, value]) => (
+              <div key={label} className="bg-background px-3 py-3">
+                <dt className="text-[9px] font-bold uppercase tracking-wider text-muted-foreground">{label}</dt>
+                <dd className="mt-1 text-sm font-semibold">{value || "—"}</dd>
+              </div>
+            ))}
+          </div>
+          <div className="mt-5 border border-primary/25 bg-primary/5 p-4">
+            <p className="text-[10px] font-bold uppercase tracking-widest text-primary">Notas del cliente</p>
+            <p className="mt-2 whitespace-pre-wrap text-sm leading-6">{quote.notes || "El cliente no agregó notas adicionales."}</p>
+          </div>
+          {!!quote.imageUrls?.length && (
+            <div className="mt-5">
+              <p className="mb-2 text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Fotos adjuntas · {quote.imageUrls.length}</p>
+              <div className="flex flex-wrap gap-2">
+                {quote.imageUrls.map((url, index) => (
+                  <a key={`${url}-${index}`} href={url} target="_blank" rel="noopener noreferrer" title={`Abrir foto ${index + 1}`}>
+                    <img src={url} alt={`Foto adjunta ${index + 1}`} className="h-20 w-24 border border-border object-cover transition-colors hover:border-primary" />
+                  </a>
+                ))}
+              </div>
+            </div>
+          )}
+        </section>
+
+        <section>
+          <div className="mb-4 flex items-center gap-2">
+            <div className="flex h-8 w-8 items-center justify-center bg-secondary text-primary"><Clock3 className="h-4 w-4" /></div>
+            <div>
+              <p className="text-[10px] font-bold uppercase tracking-widest text-primary">Contacto y revisión</p>
+              <p className="mt-1 text-xs text-muted-foreground">Información para dar seguimiento</p>
+            </div>
+          </div>
+          <div className="border border-border bg-background p-4">
+            <div className="flex items-start justify-between gap-4 border-b border-border pb-4">
+              <div>
+                <p className="text-lg font-bold">{quote.customerName}</p>
+                <a href={`mailto:${quote.customerEmail}`} className="mt-1 block break-all text-sm text-primary hover:underline">{quote.customerEmail}</a>
+              </div>
+              <div className={`shrink-0 px-2 py-1 text-[9px] font-bold uppercase tracking-wider ${statusColor(quote.status)}`}>
+                {statusLabels[quote.status] ?? quote.status}
+              </div>
+            </div>
+            <dl className="mt-4 space-y-3 text-sm">
+              <div className="flex items-start gap-3">
+                <Phone className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+                <div><dt className="text-[9px] font-bold uppercase tracking-wider text-muted-foreground">Teléfono</dt><dd className="mt-1">{quote.customerPhone ? <a href={`tel:${quote.customerPhone}`} className="font-semibold hover:text-primary">{quote.customerPhone}</a> : <span className="font-semibold text-destructive">Falta teléfono</span>}</dd></div>
+              </div>
+              <div className="flex items-start gap-3">
+                <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+                <div><dt className="text-[9px] font-bold uppercase tracking-wider text-muted-foreground">Ubicación</dt><dd className="mt-1">{[quote.city, quote.zipCode].filter(Boolean).join(", ") || "No indicada"}</dd></div>
+              </div>
+              <div className="flex items-start gap-3">
+                <Mail className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+                <div><dt className="text-[9px] font-bold uppercase tracking-wider text-muted-foreground">Preferencia</dt><dd className="mt-1">{quote.contactPreference || "Email"} · SMS {quote.smsConsent ? "consentido" : "no consentido"}</dd></div>
+              </div>
+            </dl>
+          </div>
+          <div className={`mt-4 flex items-start gap-3 border p-4 ${hasBeenReviewed ? "border-emerald-500/30 bg-emerald-500/5" : "border-amber-500/30 bg-amber-500/5"}`}>
+            {hasBeenReviewed ? <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-500" /> : <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-500" />}
+            <div>
+              <p className={`text-[10px] font-bold uppercase tracking-widest ${hasBeenReviewed ? "text-emerald-500" : "text-amber-500"}`}>{hasBeenReviewed ? "Solicitud revisada" : "Pendiente de revisión"}</p>
+              <p className="mt-1 text-xs leading-5 text-muted-foreground">
+                {quote.reviewedAt ? `Revisada el ${new Date(quote.reviewedAt).toLocaleString("es-US")}${quote.reviewedBy ? ` por ${quote.reviewedBy}` : ""}.` : hasBeenReviewed ? "El estado indica que esta solicitud ya fue procesada." : "Cambia el estado o envía el correo de revisión para dejar constancia."}
+              </p>
+            </div>
+          </div>
+        </section>
       </div>
+
+      <section className="border-t border-border pt-6">
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <p className="text-[10px] font-bold uppercase tracking-widest text-primary">Notas internas</p>
+            <p className="mt-1 text-xs text-muted-foreground">Solo visibles para administradores. No se envían al cliente automáticamente.</p>
+          </div>
+          <button type="button" onClick={() => { void onSaveNotes(quote.id, adminNotes).then((saved) => { if (saved) setNotesSaved(true); }); }} disabled={isSavingNotes} className="inline-flex h-10 items-center justify-center gap-2 border border-primary px-4 text-[10px] font-bold uppercase tracking-widest text-primary transition-colors hover:bg-primary/10 disabled:opacity-50">
+            <Save className="h-3.5 w-3.5" /> {isSavingNotes ? "Guardando…" : "Guardar notas"}
+          </button>
+        </div>
+        <textarea value={adminNotes} onChange={(event) => setAdminNotes(event.target.value)} rows={4} maxLength={4000} placeholder="Ej. Llamar después de las 5 pm. Confirmar medidas del acceso y acabado con el cliente." className="mt-3 w-full resize-y border border-border bg-background px-3 py-3 text-sm leading-6 outline-none transition-colors placeholder:text-muted-foreground/60 focus:border-primary" />
+        {notesSaved && <p className="mt-3 text-xs font-semibold text-emerald-500">Notas internas guardadas.</p>}
+      </section>
+
+      <section className="border-t border-border pt-6">
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <p className="text-[10px] font-bold uppercase tracking-widest text-primary">Contactar al cliente</p>
+            <p className="mt-1 text-xs text-muted-foreground">Plantilla editable para avisar que la cotización ya fue revisada.</p>
+          </div>
+          <button type="button" onClick={resetEmailTemplate} className="text-[10px] font-bold uppercase tracking-widest text-primary hover:underline">Restablecer plantilla</button>
+        </div>
+        <div className="mt-4 grid gap-4">
+          <label className="block"><span className="mb-2 block text-[9px] font-bold uppercase tracking-widest text-muted-foreground">Asunto</span><input value={emailSubject} onChange={(event) => setEmailSubject(event.target.value)} maxLength={240} className="h-11 w-full border border-border bg-background px-3 text-sm outline-none focus:border-primary" /></label>
+          <label className="block"><span className="mb-2 block text-[9px] font-bold uppercase tracking-widest text-muted-foreground">Mensaje</span><textarea value={emailMessage} onChange={(event) => setEmailMessage(event.target.value)} maxLength={6000} rows={8} className="w-full resize-y border border-border bg-background px-3 py-3 text-sm leading-6 outline-none focus:border-primary" /></label>
+        </div>
+        {emailReady && <p className="mt-3 text-xs font-semibold text-emerald-500">Correo enviado correctamente a {quote.customerEmail}.</p>}
+        <button type="button" onClick={() => { void onSendReviewEmail(quote.id, emailSubject, emailMessage).then((sent) => { if (sent) setEmailReady(true); }); }} disabled={isSendingReviewEmail || !emailSubject.trim() || !emailMessage.trim()} className="mt-4 inline-flex h-11 items-center justify-center gap-2 bg-primary px-5 text-[10px] font-bold uppercase tracking-widest text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-50">
+          <Send className="h-3.5 w-3.5" /> {isSendingReviewEmail ? "Enviando…" : "Enviar correo de revisión"}
+        </button>
+      </section>
     </div>
   );
 }
@@ -91,6 +227,7 @@ export default function AdminQuotes() {
   const [statusFilter, setStatusFilter] = useState<string>("");
   const { data: quotes, isLoading } = useListQuotes({ status: statusFilter || undefined });
   const updateQuote = useUpdateQuote();
+  const sendReviewEmail = useSendQuoteReviewEmail();
   const queryClient = useQueryClient();
   const [expandedChat, setExpandedChat] = useState<number | null>(null);
   const [expandedQuote, setExpandedQuote] = useState<number | null>(null);
@@ -107,12 +244,24 @@ export default function AdminQuotes() {
     );
   };
 
-  const statusColor = (s: string) => {
-    if (s === "pending")    return "bg-yellow-500/10 text-yellow-500";
-    if (s === "accepted")   return "bg-green-500/10 text-green-500";
-    if (s === "rejected")   return "bg-destructive/10 text-destructive";
-    if (s === "chat-lead")  return "bg-blue-500/10 text-blue-400";
-    return "bg-primary/10 text-primary";
+  const handleSaveNotes = (id: number, adminNotes: string) => {
+    return updateQuote.mutateAsync({ id, data: { adminNotes } })
+      .then(() => {
+        queryClient.invalidateQueries({ queryKey: ["/api/quotes"] });
+        return true;
+      })
+      .catch(() => false);
+  };
+
+  const handleSendReviewEmail = async (id: number, subject: string, message: string) => {
+    try {
+      await sendReviewEmail.mutateAsync({ id, data: { subject, message } });
+      queryClient.invalidateQueries({ queryKey: ["/api/quotes"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/stats"] });
+      return true;
+    } catch {
+      return false;
+    }
   };
 
   // chat-lead quotes sorted first so admin sees new Laura leads at the top
@@ -127,6 +276,9 @@ export default function AdminQuotes() {
     ? null
     : sorted.find((quote) => quote.id === expandedQuote) ?? null;
   const selectedMobileHistory = selectedMobileQuote?.chatHistory ?? [];
+  const awaitingReviewCount = sorted.filter((quote) => quote.status === "pending" || quote.status === "chat-lead").length;
+  const reviewedCount = sorted.filter((quote) => Boolean(quote.reviewedAt) || reviewedStatuses.has(quote.status)).length;
+  const incompleteCount = sorted.filter((quote) => !quote.customerPhone).length;
 
   return (
     <div className="space-y-8">
@@ -134,6 +286,25 @@ export default function AdminQuotes() {
         <div>
           <h1 className="text-3xl font-display font-bold uppercase tracking-tight">Solicitudes de cotización</h1>
           <p className="text-muted-foreground">Administra las consultas entrantes de herrería personalizada.</p>
+        </div>
+      </div>
+
+      <div className="grid gap-px border border-border bg-border sm:grid-cols-2 xl:grid-cols-4">
+        <div className="bg-card px-5 py-4">
+          <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Total de solicitudes</p>
+          <p className="mt-2 font-display text-3xl font-bold">{sorted.length}</p>
+        </div>
+        <div className="bg-card px-5 py-4">
+          <p className="text-[10px] font-bold uppercase tracking-widest text-amber-500">Pendientes de revisión</p>
+          <p className="mt-2 font-display text-3xl font-bold text-amber-500">{awaitingReviewCount}</p>
+        </div>
+        <div className="bg-card px-5 py-4">
+          <p className="text-[10px] font-bold uppercase tracking-widest text-emerald-500">Ya revisadas</p>
+          <p className="mt-2 font-display text-3xl font-bold text-emerald-500">{reviewedCount}</p>
+        </div>
+        <div className="bg-card px-5 py-4">
+          <p className="text-[10px] font-bold uppercase tracking-widest text-destructive">Fichas incompletas</p>
+          <p className="mt-2 font-display text-3xl font-bold text-destructive">{incompleteCount}</p>
         </div>
       </div>
 
@@ -184,6 +355,7 @@ export default function AdminQuotes() {
                           <div className="font-bold">{quote.customerName}</div>
                           <div className="text-xs text-muted-foreground">{quote.customerEmail}</div>
                           {quote.customerPhone && <div className="text-xs text-muted-foreground">{quote.customerPhone}</div>}
+                           {!quote.customerPhone && <div className="mt-2 text-[10px] font-bold uppercase tracking-wider text-destructive">Ficha incompleta · falta teléfono</div>}
                           {(quote.city || quote.zipCode) && (
                             <a
                               href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([quote.city, quote.zipCode].filter(Boolean).join(", "))}`}
@@ -210,8 +382,9 @@ export default function AdminQuotes() {
                             <div className="text-xs text-muted-foreground mt-1">Dimensiones: {quote.width}' x {quote.height}' ({quote.sections} secciones)</div>
                           )}
                           {quote.notes && (
-                            <div className="text-xs text-muted-foreground mt-1 line-clamp-2 max-w-xs">{quote.notes}</div>
+                             <div className="text-xs text-muted-foreground mt-1 line-clamp-2 max-w-xs">{quote.notes}</div>
                           )}
+                           {quote.adminNotes && <div className="mt-2 line-clamp-1 max-w-xs text-xs text-primary">Nota interna: {quote.adminNotes}</div>}
                           {!!quote.imageUrls?.length && (
                             <div className="flex items-center gap-1 text-xs text-primary mt-2">
                                <ImageIcon className="w-3 h-3" /> {quote.imageUrls.length} foto{quote.imageUrls.length === 1 ? "" : "s"}
@@ -242,11 +415,14 @@ export default function AdminQuotes() {
                           )}
                         </td>
                         <td className="px-6 py-4">
-                          <select
-                            value={quote.status}
-                            onChange={(e) => handleStatusChange(quote.id, e.target.value)}
-                            className={`text-[10px] uppercase tracking-widest font-bold px-2 py-1 outline-none border-0 ${statusColor(quote.status)}`}
-                          >
+                           <div className={`mb-2 inline-flex px-2 py-1 text-[9px] font-bold uppercase tracking-widest ${reviewedStatuses.has(quote.status) ? "bg-emerald-500/10 text-emerald-500" : "bg-amber-500/10 text-amber-500"}`}>
+                             {reviewedStatuses.has(quote.status) ? "Revisión registrada" : "Requiere revisión"}
+                           </div>
+                           <select
+                             value={quote.status}
+                             onChange={(e) => handleStatusChange(quote.id, e.target.value)}
+                             className={`text-[10px] uppercase tracking-widest font-bold px-2 py-1 outline-none border-0 ${statusColor(quote.status)}`}
+                           >
                              <option value="chat-lead">Lead de Laura</option>
                              <option value="pending">Pendiente</option>
                              <option value="reviewed">Revisada</option>
@@ -278,7 +454,13 @@ export default function AdminQuotes() {
                       {isDetailsExpanded && (
                         <tr key={`${quote.id}-details`} className="bg-primary/5">
                           <td colSpan={4} className="px-6 py-6">
-                            <QuoteDetails quote={quote} />
+                             <QuoteDetails
+                               quote={quote}
+                               onSaveNotes={handleSaveNotes}
+                               isSavingNotes={updateQuote.isPending}
+                               onSendReviewEmail={handleSendReviewEmail}
+                               isSendingReviewEmail={sendReviewEmail.isPending}
+                             />
                           </td>
                         </tr>
                       )}
@@ -342,7 +524,13 @@ export default function AdminQuotes() {
               </label>
 
               <div className="mt-5 border border-border bg-primary/5 px-3 py-5" data-testid={`mobile-quote-details-${selectedMobileQuote.id}`}>
-                <QuoteDetails quote={selectedMobileQuote} />
+                 <QuoteDetails
+                   quote={selectedMobileQuote}
+                   onSaveNotes={handleSaveNotes}
+                   isSavingNotes={updateQuote.isPending}
+                   onSendReviewEmail={handleSendReviewEmail}
+                   isSendingReviewEmail={sendReviewEmail.isPending}
+                 />
               </div>
 
               {selectedMobileHistory.length > 0 && (

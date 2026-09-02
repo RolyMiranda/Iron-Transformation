@@ -90,7 +90,7 @@ export default function ProductDetail() {
         finish: product.finish,
         customerName: qName,
         customerEmail: qEmail,
-        customerPhone: qPhone || undefined,
+        customerPhone: qPhone,
          captchaToken,
          captchaAnswer,
         notes: `Product reference: ${product.name}${qNote ? `\n${qNote}` : ""}\nPreferred contact: ${qContact}`,
@@ -261,7 +261,7 @@ export default function ProductDetail() {
                         className="h-11 bg-background border-border rounded-none focus-visible:ring-primary text-sm" />
                       <Input required type="email" placeholder={t("product.form_email")} value={qEmail} onChange={(e) => setQEmail(e.target.value)}
                         className="h-11 bg-background border-border rounded-none focus-visible:ring-primary text-sm" />
-                      <Input type="tel" placeholder={t("product.form_phone")} value={qPhone} onChange={(e) => setQPhone(e.target.value)}
+                      <Input required type="tel" placeholder={t("product.form_phone")} value={qPhone} onChange={(e) => setQPhone(e.target.value)}
                         className="h-11 bg-background border-border rounded-none focus-visible:ring-primary text-sm" />
                       <input placeholder={t("product.form_city")} value={qNote} onChange={(e) => setQNote(e.target.value)}
                         className="h-11 px-3 bg-background border border-border text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary" />

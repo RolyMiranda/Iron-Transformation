@@ -9,4 +9,5 @@
 export interface QuoteUpdate {
   status?: string;
   notes?: string;
+  adminNotes?: string;
 }

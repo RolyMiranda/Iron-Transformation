@@ -440,13 +440,19 @@ export interface Quote {
   imageUrls: string[];
   /** @nullable */
   chatHistory?: QuoteChatHistoryItem[] | null;
+  /** @nullable */
+  adminNotes?: string | null;
+  /** @nullable */
+  reviewedAt?: string | null;
+  /** @nullable */
+  reviewedBy?: string | null;
   createdAt: string;
 }
 
 export interface QuoteInput {
   customerName: string;
   customerEmail: string;
-  customerPhone?: string;
+  customerPhone: string;
   city?: string;
   zipCode?: string;
   projectType: string;
@@ -468,6 +474,20 @@ export interface QuoteInput {
 export interface QuoteUpdate {
   status?: string;
   notes?: string;
+  adminNotes?: string;
+}
+
+export interface QuoteReviewEmail {
+  /**
+     * @minLength 1
+     * @maxLength 240
+     */
+  subject: string;
+  /**
+     * @minLength 1
+     * @maxLength 6000
+     */
+  message: string;
 }
 
 export type OrderItemsItem = { [key: string]: unknown };
@@ -939,6 +959,11 @@ export const ListAddressSuggestionsMode = {
 
 export type ListQuotesParams = {
 status?: string;
+};
+
+export type SendQuoteReviewEmail200 = {
+  sent: boolean;
+  messageId: string;
 };
 
 export type TrackOrderParams = {

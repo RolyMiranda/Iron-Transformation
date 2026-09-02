@@ -425,6 +425,13 @@ const MIGRATIONS: { name: string; sql: string }[] = [
           CREATE INDEX IF NOT EXISTS marketing_lead_radar_events_created_idx
             ON marketing_lead_radar_events(created_at);`,
   },
+  {
+    name: "add_quote_review_tracking",
+    sql: `ALTER TABLE quotes
+            ADD COLUMN IF NOT EXISTS admin_notes TEXT,
+            ADD COLUMN IF NOT EXISTS reviewed_at TIMESTAMPTZ,
+            ADD COLUMN IF NOT EXISTS reviewed_by TEXT;`,
+  },
 ];
 
 export async function runStartupMigrations(): Promise<void> {

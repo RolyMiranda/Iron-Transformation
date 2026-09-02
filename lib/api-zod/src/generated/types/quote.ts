@@ -41,5 +41,11 @@ export interface Quote {
   imageUrls: string[];
   /** @nullable */
   chatHistory?: QuoteChatHistoryItem[] | null;
+  /** @nullable */
+  adminNotes?: string | null;
+  /** @nullable */
+  reviewedAt?: Date | null;
+  /** @nullable */
+  reviewedBy?: string | null;
   createdAt: string;
 }
