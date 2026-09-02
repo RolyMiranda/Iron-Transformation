@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { AlertTriangle, Building2, CheckCircle2, Copy, Edit3, ExternalLink, Map, MapPin, Plus, Save, Trash2, Wrench } from "lucide-react";
+import { AlertTriangle, Building2, CheckCircle2, Copy, Edit3, ExternalLink, Loader2, Map as MapIcon, MapPin, Plus, RefreshCw, Save, Trash2, Wrench } from "lucide-react";
 import {
   useGetPublicMapSettings,
   useListMapProjectsAdmin,
@@ -34,6 +34,21 @@ function mapIssue(project: PortfolioProject) {
   return null;
 }
 
+type GoogleBusinessProfileStatus = {
+  configured: boolean;
+  connected: boolean;
+  email: string | null;
+  accountName: string | null;
+  locationName: string | null;
+};
+
+type GoogleBusinessProfilePost = {
+  projectId: number;
+  status: string;
+  error: string | null;
+  publishedAt: string | null;
+};
+
 export default function AdminCompletedProjects() {
   const { data: projects, isLoading, refetch } = useListMapProjectsAdmin();
   const { data: mapSettings } = useGetPublicMapSettings();
@@ -45,6 +60,9 @@ export default function AdminCompletedProjects() {
   const [portfolioEditing, setPortfolioEditing] = useState<PortfolioProject | null>(null);
   const [portfolioSeed, setPortfolioSeed] = useState<Partial<PortfolioProject> | null>(null);
   const [publishingProjectId, setPublishingProjectId] = useState<number | null>(null);
+  const [businessProfile, setBusinessProfile] = useState<GoogleBusinessProfileStatus | null>(null);
+  const [businessPosts, setBusinessPosts] = useState<GoogleBusinessProfilePost[]>([]);
+  const [businessLoading, setBusinessLoading] = useState(true);
 
   const selected = useMemo(
     () => projects?.find((project) => project.id === selectedId) ?? projects?.[0] ?? null,
@@ -83,6 +101,29 @@ export default function AdminCompletedProjects() {
       mapSeoDescription: selected.mapSeoDescription ?? null,
     });
   }, [selected?.id]);
+
+  const loadBusinessProfile = async () => {
+    setBusinessLoading(true);
+    try {
+      const [statusResponse, postsResponse] = await Promise.all([
+        fetch("/api/google-business-profile/status", { credentials: "include" }),
+        fetch("/api/google-business-profile/posts", { credentials: "include" }),
+      ]);
+      const statusData = await statusResponse.json();
+      const postsData = await postsResponse.json();
+      if (!statusResponse.ok) throw new Error(statusData.error || "No se pudo comprobar Google Business Profile.");
+      setBusinessProfile(statusData);
+      if (postsResponse.ok) setBusinessPosts(postsData.posts || []);
+    } catch (error) {
+      toast({ title: "No se pudo comprobar Google Business Profile", description: error instanceof Error ? error.message : "Error desconocido.", variant: "destructive" });
+    } finally {
+      setBusinessLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    void loadBusinessProfile();
+  }, []);
 
   const setField = <K extends keyof PortfolioMapUpdate>(key: K, value: PortfolioMapUpdate[K]) =>
     setForm((current) => ({ ...current, [key]: value }));
@@ -136,17 +177,16 @@ export default function AdminCompletedProjects() {
     refetch();
   };
 
-  const publishSelectedProjectToBusinessProfile = async () => {
-    if (!selected) return;
-    setPublishingProjectId(selected.id);
+  const publishProjectToBusinessProfile = async (projectId: number) => {
+    setPublishingProjectId(projectId);
     try {
-      const response = await fetch(`/api/google-business-profile/projects/${selected.id}/publish`, {
+      const response = await fetch(`/api/google-business-profile/projects/${projectId}/publish`, {
         method: "POST",
         credentials: "include",
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "No se pudo publicar en Google Business Profile.");
-      await refetch();
+      await Promise.all([refetch(), loadBusinessProfile()]);
       toast({ title: "Proyecto enviado a Google Business Profile", description: "La publicación se creó o se confirmó en la ubicación conectada." });
     } catch (error) {
       toast({ title: "No se pudo publicar en Google Business Profile", description: error instanceof Error ? error.message : "Error desconocido.", variant: "destructive" });
@@ -205,13 +245,25 @@ export default function AdminCompletedProjects() {
   const locatedCount = projects?.filter((project) => project.mapLatitude != null && project.mapLongitude != null).length ?? 0;
   const pendingCount = projects?.filter((project) => mapIssue(project) !== null || !project.mapPublished).length ?? 0;
   const selectedIssue = selected ? mapIssue(selected) : null;
+  const googleEligibleProjects = useMemo(
+    () => (projects ?? []).filter((project) => project.installationStatus === "completed" && project.mapPublished && mapIssue(project) === null),
+    [projects],
+  );
+  const googlePostsByProject = useMemo(() => {
+    const posts = new Map<number, GoogleBusinessProfilePost>();
+    for (const post of businessPosts) {
+      if (!posts.has(post.projectId)) posts.set(post.projectId, post);
+    }
+    return posts;
+  }, [businessPosts]);
+  const businessProfileReady = Boolean(businessProfile?.connected && businessProfile.accountName && businessProfile.locationName);
 
   return (
     <div className="space-y-8">
       <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
         <div>
           <div className="mb-3 flex items-center gap-2 text-primary">
-            <Map className="h-5 w-5" />
+            <MapIcon className="h-5 w-5" />
             <span className="text-xs font-bold uppercase tracking-[0.2em]">Instalaciones</span>
           </div>
            <h1 className="font-display text-3xl font-bold uppercase tracking-tight">Mapa de proyectos terminados</h1>
@@ -226,6 +278,88 @@ export default function AdminCompletedProjects() {
             </a>
           </div>
       </div>
+
+      <section className="border border-amber-700/40 bg-card">
+        <div className="flex flex-col gap-4 border-b border-border p-5 md:flex-row md:items-start md:justify-between">
+          <div className="flex gap-3">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center bg-amber-500/10"><Building2 className="h-5 w-5 text-amber-700" /></div>
+            <div>
+              <div className="flex flex-wrap items-center gap-3">
+                <h2 className="font-bold uppercase tracking-widest">Publicar en Google Business</h2>
+                <span className={`px-2 py-1 text-[10px] font-bold uppercase tracking-widest ${businessProfileReady ? "bg-green-500/10 text-green-700" : "bg-amber-500/10 text-amber-700"}`}>
+                  {businessProfileReady ? "Listo para publicar" : "Conexión pendiente"}
+                </span>
+              </div>
+              <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">
+                Esta bandeja comprueba automáticamente qué trabajos están completados y visibles en el mapa. Solo esos trabajos aparecen aquí para publicarlos en la ubicación seleccionada.
+              </p>
+            </div>
+          </div>
+          <div className="flex shrink-0 items-center gap-3">
+            <span className="text-xs font-bold uppercase tracking-widest text-muted-foreground">{googleEligibleProjects.length} elegibles</span>
+            <button type="button" onClick={() => void loadBusinessProfile()} disabled={businessLoading} className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-primary hover:underline disabled:opacity-50">
+              <RefreshCw className={`h-4 w-4 ${businessLoading ? "animate-spin" : ""}`} /> Actualizar
+            </button>
+          </div>
+        </div>
+
+        {businessLoading ? (
+          <div className="flex items-center gap-3 p-5 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" /> Comprobando conexión y publicaciones…</div>
+        ) : (
+          <>
+            {!businessProfileReady ? (
+              <div className="flex flex-col gap-3 border-b border-border p-5 text-sm md:flex-row md:items-center md:justify-between">
+                <div>
+                  <p className="font-semibold">{businessProfile?.connected ? "Elige una cuenta y ubicación antes de publicar." : "Conecta Google Business Profile antes de publicar."}</p>
+                  <p className="mt-1 text-xs leading-5 text-muted-foreground">La publicación usa la cuenta y la ubicación guardadas en Configuración de APIs.</p>
+                </div>
+                <a href="/admin/api-configuration#google-business-profile" className="inline-flex w-fit items-center gap-2 border border-primary px-4 py-3 text-xs font-bold uppercase tracking-widest text-primary hover:bg-primary/5">
+                  Configurar conexión <ExternalLink className="h-3.5 w-3.5" />
+                </a>
+              </div>
+            ) : null}
+            {googleEligibleProjects.length === 0 ? (
+              <div className="p-5">
+                <p className="font-semibold">Todavía no hay trabajos listos para publicar.</p>
+                <p className="mt-1 text-sm leading-6 text-muted-foreground">Marca un trabajo como completado, publica su pin en el mapa y asegúrate de que tenga ciudad, área pública e imagen.</p>
+              </div>
+            ) : (
+              <div className="divide-y divide-border">
+                {googleEligibleProjects.map((project) => {
+              const post = googlePostsByProject.get(project.id);
+              const isPublished = post?.status === "published";
+              const isPublishing = publishingProjectId === project.id;
+              const postSummary = [project.mapTitle || project.title, project.mapDescription || project.description].filter(Boolean).join(" — ");
+              const projectImage = project.mapImageUrl || portfolioCoverImage(project);
+              return (
+                <div key={project.id} className="flex flex-col gap-4 p-5 xl:flex-row xl:items-start xl:justify-between">
+                  <div className="flex min-w-0 gap-4">
+                    <div className="h-20 w-28 shrink-0 overflow-hidden border border-border bg-secondary">
+                      {projectImage ? <img src={projectImage} alt="" className="h-full w-full object-cover" /> : <div className="flex h-full items-center justify-center text-muted-foreground"><MapPin className="h-5 w-5" /></div>}
+                    </div>
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <h3 className="font-semibold">{project.mapTitle || project.title}</h3>
+                        {isPublished ? <span className="inline-flex items-center gap-1 bg-green-500/10 px-2 py-1 text-[10px] font-bold uppercase tracking-widest text-green-700"><CheckCircle2 className="h-3 w-3" /> Publicado</span> : post?.status === "failed" ? <span className="bg-red-500/10 px-2 py-1 text-[10px] font-bold uppercase tracking-widest text-red-700">Reintentar</span> : post?.status === "pending" ? <span className="bg-amber-500/10 px-2 py-1 text-[10px] font-bold uppercase tracking-widest text-amber-700">Pendiente</span> : null}
+                      </div>
+                      <p className="mt-1 flex items-center gap-1 text-xs text-muted-foreground"><MapPin className="h-3 w-3" /> {[project.mapNeighborhood, project.city, project.mapPostalCodePartial].filter(Boolean).join(", ")}</p>
+                      <p className="mt-2 line-clamp-2 max-w-3xl text-sm leading-5 text-muted-foreground">{postSummary || "Se enviará el título del proyecto junto con el enlace público."}</p>
+                      <p className="mt-2 text-[10px] font-bold uppercase tracking-widest text-primary">Incluye título · descripción · imagen · enlace al proyecto</p>
+                      {post?.status === "failed" && post.error ? <p className="mt-2 text-xs text-red-700">{post.error}</p> : null}
+                    </div>
+                  </div>
+                  <div className="flex shrink-0 flex-wrap gap-2 xl:pt-1">
+                    <button type="button" onClick={() => setSelectedId(project.id)} className="border border-border px-3 py-3 text-[10px] font-bold uppercase tracking-widest text-muted-foreground hover:text-foreground">Revisar información</button>
+                    {!isPublished ? <button type="button" onClick={() => void publishProjectToBusinessProfile(project.id)} disabled={isPublishing || publishingProjectId !== null} className="inline-flex items-center justify-center gap-2 bg-amber-700 px-4 py-3 text-[10px] font-bold uppercase tracking-widest text-white disabled:opacity-50">{isPublishing ? <Loader2 className="h-4 w-4 animate-spin" /> : <Building2 className="h-4 w-4" />}{isPublishing ? "Publicando…" : post?.status === "failed" ? "Reintentar publicación" : "Publicar ahora"}</button> : null}
+                  </div>
+                </div>
+              );
+                })}
+              </div>
+            )}
+          </>
+        )}
+      </section>
 
        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
          {[
@@ -414,11 +548,8 @@ export default function AdminCompletedProjects() {
                  <button type="button" onClick={() => saveWithOverrides({ mapPublished: false })} disabled={updateProject.isPending || !selected.mapPublished} className="border border-border px-3 py-3 text-[10px] font-bold uppercase tracking-widest text-muted-foreground disabled:opacity-40">
                    Despublicar / quitar del mapa
                  </button>
-                 <button type="button" onClick={() => void publishSelectedProjectToBusinessProfile()} disabled={updateProject.isPending || publishingProjectId === selected.id || !selected.mapPublished || Boolean(selectedIssue)} className="flex items-center justify-center gap-2 border border-amber-700 px-3 py-3 text-[10px] font-bold uppercase tracking-widest text-amber-800 disabled:opacity-40 sm:col-span-2">
-                   <Building2 className="h-4 w-4" /> {publishingProjectId === selected.id ? "Publicando…" : "Publicar en Google Business"}
-                 </button>
                </div>
-              <p className="mt-3 text-xs leading-5 text-muted-foreground">Este botón publica este trabajo directamente en la ficha de Google Business Profile seleccionada. El trabajo debe estar completado, tener pin público y contar con una ubicación conectada.</p>
+              <p className="mt-3 text-xs leading-5 text-muted-foreground">La publicación en Google Business se gestiona desde la bandeja superior, que solo muestra trabajos completados y visibles en el mapa.</p>
               {googleMapsHref && <a href={googleMapsHref} target="_blank" rel="noreferrer" className="flex items-center justify-center gap-2 text-xs font-bold uppercase tracking-widest text-primary hover:underline">Abrir este trabajo en Google Maps <ExternalLink className="h-3.5 w-3.5" /></a>}
             </div>
           )}
