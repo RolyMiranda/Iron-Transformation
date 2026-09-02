@@ -481,7 +481,17 @@ export interface QuoteUpdate {
   adminNotes?: string;
 }
 
+export type QuoteReviewEmailTemplateId = typeof QuoteReviewEmailTemplateId[keyof typeof QuoteReviewEmailTemplateId];
+
+
+export const QuoteReviewEmailTemplateId = {
+  reviewed: 'reviewed',
+  'site-visit': 'site-visit',
+  'follow-up': 'follow-up',
+} as const;
+
 export interface QuoteReviewEmail {
+  templateId: QuoteReviewEmailTemplateId;
   /**
      * @minLength 1
      * @maxLength 240

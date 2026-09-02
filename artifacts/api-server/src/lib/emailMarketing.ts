@@ -455,28 +455,28 @@ export async function sendQuoteReviewEmail(input: {
       <div style="border-top:6px solid #c9a66b;padding:30px 0 8px">
         <p style="margin:0;letter-spacing:3px;font-size:12px;color:#9b7845;font-weight:bold">IRON TRANSFORMATION</p>
       </div>
-      <p style="margin:18px 0 0">Hi ${escapeHtml(firstName)},</p>
+       <p style="margin:18px 0 0">Hola ${escapeHtml(firstName)} / Hello ${escapeHtml(firstName)},</p>
       <p style="white-space:pre-wrap;margin:18px 0">${messageHtml}</p>
       <div style="margin:26px 0;padding:14px 16px;border-left:4px solid #c9a66b;background:#f4eee5;color:#5f5a51;font-size:13px">
-        Regarding your ${escapeHtml(projectLabel)} quote request.
+         Sobre tu solicitud de ${escapeHtml(projectLabel)} / Regarding your ${escapeHtml(projectLabel)} quote request.
       </div>
-      <p style="margin:24px 0 0">Best,<br /><strong>Iron Transformation</strong></p>
+       <p style="margin:24px 0 0">Saludos / Best,<br /><strong>Iron Transformation</strong></p>
       <p style="margin:24px 0 0;color:#756f65;font-size:12px">
-        Reply to this email or contact us at ${BUSINESS_EMAIL}.
+         Responde a este correo o contáctanos en / Reply to this email or contact us at ${BUSINESS_EMAIL}.
       </p>
     </div>
   `;
   const text = [
-    `Hi ${firstName},`,
+    `Hola ${firstName} / Hello ${firstName},`,
     "",
     message,
     "",
-    `Regarding your ${projectLabel} quote request.`,
+    `Sobre tu solicitud de ${projectLabel} / Regarding your ${projectLabel} quote request.`,
     "",
-    "Best,",
+    "Saludos / Best,",
     "Iron Transformation",
     "",
-    `Reply to this email or contact us at ${BUSINESS_EMAIL}.`,
+    `Responde a este correo o contáctanos en / Reply to this email or contact us at ${BUSINESS_EMAIL}.`,
   ].join("\n");
 
   return sendMarketingEmail({

@@ -33,6 +33,7 @@ import { createOrderNumber } from "../lib/orderNumber";
 
 const router: IRouter = Router();
 const reviewEmailSchema = z.object({
+  templateId: z.enum(["reviewed", "site-visit", "follow-up"]),
   subject: z.string().trim().min(1).max(240),
   message: z.string().trim().min(1).max(6000),
 });

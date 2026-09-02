@@ -57,6 +57,7 @@ export * from './quoteBackupChatMessagesItem';
 export * from './quoteChatHistoryItem';
 export * from './quoteInput';
 export * from './quoteReviewEmail';
+export * from './quoteReviewEmailTemplateId';
 export * from './quoteUpdate';
 export * from './sendQuoteReviewEmail200';
 export * from './seoImageAlt';

@@ -24,17 +24,86 @@ function statusColor(status: string) {
   return "bg-primary/10 text-primary";
 }
 
-function getReviewEmailDraft(quote: Quote) {
-  const firstName = quote.customerName.trim().split(/\s+/)[0] || "there";
-  return {
-    subject: "Revisión de tu solicitud de cotización — Iron Transformation",
-    message: `Hola ${firstName},
+type ReviewEmailTemplateId = "reviewed" | "site-visit" | "follow-up";
+type ReviewEmailTemplate = {
+  label: string;
+  subject: string;
+  message: (quote: Quote) => string;
+};
+
+const reviewEmailTemplates: Record<ReviewEmailTemplateId, ReviewEmailTemplate> = {
+  reviewed: {
+    label: "Revisión inicial / Initial review",
+    subject: "Revisamos tu solicitud de cotización / We reviewed your quote request — Iron Transformation",
+    message: (quote: Quote) => {
+      const firstName = quote.customerName.trim().split(/\s+/)[0] || "there";
+      return `Hola ${firstName},
 
 Ya revisamos tu solicitud de cotización para ${quote.projectType || "tu proyecto de herrería personalizada"}.
 
 Nos gustaría conversar contigo sobre los siguientes pasos y confirmar los detalles del proyecto. Puedes responder directamente a este correo y te ayudaremos a coordinar una llamada o una visita al sitio.
 
-Gracias por considerar a Iron Transformation.`,
+Gracias por considerar a Iron Transformation.
+
+---
+
+Hello ${firstName},
+
+We reviewed your quote request for ${quote.projectType || "your custom ironwork project"}.
+
+We would like to discuss the next steps and confirm your project details. You can reply directly to this email and we will help coordinate a call or site visit.
+
+Thank you for considering Iron Transformation.`;
+    },
+  },
+  "site-visit": {
+    label: "Coordinar visita / Schedule a site visit",
+    subject: "Coordinemos una visita / Let’s schedule a site visit — Iron Transformation",
+    message: (quote: Quote) => {
+      const firstName = quote.customerName.trim().split(/\s+/)[0] || "there";
+      return `Hola ${firstName},
+
+Nos gustaría coordinar una visita al sitio para revisar tu proyecto de ${quote.projectType || "herrería personalizada"}, tomar medidas y conversar sobre materiales, acabado y diseño.
+
+Respóndenos con algunos horarios que te funcionen y nuestro equipo confirmará la visita.
+
+---
+
+Hello ${firstName},
+
+We would like to schedule a site visit to review your ${quote.projectType || "custom ironwork"} project, take measurements, and discuss materials, finish, and design.
+
+Reply with a few times that work for you and our team will confirm the visit.`;
+    },
+  },
+  "follow-up": {
+    label: "Seguimiento / Follow-up",
+    subject: "Seguimiento de tu cotización / Following up on your quote — Iron Transformation",
+    message: (quote: Quote) => {
+      const firstName = quote.customerName.trim().split(/\s+/)[0] || "there";
+      return `Hola ${firstName},
+
+Queríamos dar seguimiento a tu solicitud de cotización para ${quote.projectType || "tu proyecto de herrería personalizada"} y saber si tienes alguna pregunta.
+
+Estamos disponibles para revisar el alcance, los próximos pasos y cualquier detalle que quieras ajustar. Puedes responder directamente a este correo.
+
+---
+
+Hello ${firstName},
+
+We wanted to follow up on your quote request for ${quote.projectType || "your custom ironwork project"} and see if you have any questions.
+
+We are available to review the scope, next steps, and any details you would like to adjust. You can reply directly to this email.`;
+    },
+  },
+};
+
+function getReviewEmailDraft(quote: Quote, templateId: ReviewEmailTemplateId = "reviewed") {
+  const template = reviewEmailTemplates[templateId];
+  return {
+    templateId,
+    subject: template.subject,
+    message: template.message(quote),
   };
 }
 
@@ -48,19 +117,21 @@ function QuoteDetails({
   quote: Quote;
   onSaveNotes: (id: number, adminNotes: string) => Promise<boolean>;
   isSavingNotes: boolean;
-  onSendReviewEmail: (id: number, subject: string, message: string) => Promise<boolean>;
+  onSendReviewEmail: (id: number, templateId: ReviewEmailTemplateId, subject: string, message: string) => Promise<boolean>;
   isSendingReviewEmail: boolean;
 }) {
   const [adminNotes, setAdminNotes] = useState(quote.adminNotes ?? "");
-  const [emailSubject, setEmailSubject] = useState(() => getReviewEmailDraft(quote).subject);
-  const [emailMessage, setEmailMessage] = useState(() => getReviewEmailDraft(quote).message);
+  const [emailTemplateId, setEmailTemplateId] = useState<ReviewEmailTemplateId>("reviewed");
+  const [emailSubject, setEmailSubject] = useState(() => getReviewEmailDraft(quote, "reviewed").subject);
+  const [emailMessage, setEmailMessage] = useState(() => getReviewEmailDraft(quote, "reviewed").message);
   const [emailReady, setEmailReady] = useState(false);
   const [notesSaved, setNotesSaved] = useState(false);
   const hasBeenReviewed = Boolean(quote.reviewedAt) || reviewedStatuses.has(quote.status);
 
   useEffect(() => {
-    const draft = getReviewEmailDraft(quote);
+    const draft = getReviewEmailDraft(quote, "reviewed");
     setAdminNotes(quote.adminNotes ?? "");
+    setEmailTemplateId("reviewed");
     setEmailSubject(draft.subject);
     setEmailMessage(draft.message);
     setEmailReady(false);
@@ -68,7 +139,15 @@ function QuoteDetails({
   }, [quote.id]);
 
   const resetEmailTemplate = () => {
-    const draft = getReviewEmailDraft(quote);
+    const draft = getReviewEmailDraft(quote, emailTemplateId);
+    setEmailSubject(draft.subject);
+    setEmailMessage(draft.message);
+    setEmailReady(false);
+  };
+
+  const selectEmailTemplate = (templateId: ReviewEmailTemplateId) => {
+    const draft = getReviewEmailDraft(quote, templateId);
+    setEmailTemplateId(templateId);
     setEmailSubject(draft.subject);
     setEmailMessage(draft.message);
     setEmailReady(false);
@@ -183,16 +262,17 @@ function QuoteDetails({
         <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <p className="text-[10px] font-bold uppercase tracking-widest text-primary">Contactar al cliente</p>
-            <p className="mt-1 text-xs text-muted-foreground">Plantilla editable para avisar que la cotización ya fue revisada.</p>
+            <p className="mt-1 text-xs text-muted-foreground">Elige una plantilla bilingüe y edítala antes de enviarla.</p>
           </div>
           <button type="button" onClick={resetEmailTemplate} className="text-[10px] font-bold uppercase tracking-widest text-primary hover:underline">Restablecer plantilla</button>
         </div>
         <div className="mt-4 grid gap-4">
+          <label className="block"><span className="mb-2 block text-[9px] font-bold uppercase tracking-widest text-muted-foreground">Plantilla / Template</span><select value={emailTemplateId} onChange={(event) => selectEmailTemplate(event.target.value as ReviewEmailTemplateId)} className="h-11 w-full border border-border bg-background px-3 text-sm outline-none focus:border-primary">{Object.entries(reviewEmailTemplates).map(([id, template]) => <option key={id} value={id}>{template.label}</option>)}</select><span className="mt-2 block text-[10px] text-muted-foreground">Cada opción incluye el mensaje completo en español e inglés.</span></label>
           <label className="block"><span className="mb-2 block text-[9px] font-bold uppercase tracking-widest text-muted-foreground">Asunto</span><input value={emailSubject} onChange={(event) => setEmailSubject(event.target.value)} maxLength={240} className="h-11 w-full border border-border bg-background px-3 text-sm outline-none focus:border-primary" /></label>
           <label className="block"><span className="mb-2 block text-[9px] font-bold uppercase tracking-widest text-muted-foreground">Mensaje</span><textarea value={emailMessage} onChange={(event) => setEmailMessage(event.target.value)} maxLength={6000} rows={8} className="w-full resize-y border border-border bg-background px-3 py-3 text-sm leading-6 outline-none focus:border-primary" /></label>
         </div>
         {emailReady && <p className="mt-3 text-xs font-semibold text-emerald-500">Correo enviado correctamente a {quote.customerEmail}.</p>}
-        <button type="button" onClick={() => { void onSendReviewEmail(quote.id, emailSubject, emailMessage).then((sent) => { if (sent) setEmailReady(true); }); }} disabled={isSendingReviewEmail || !emailSubject.trim() || !emailMessage.trim()} className="mt-4 inline-flex h-11 items-center justify-center gap-2 bg-primary px-5 text-[10px] font-bold uppercase tracking-widest text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-50">
+        <button type="button" onClick={() => { void onSendReviewEmail(quote.id, emailTemplateId, emailSubject, emailMessage).then((sent) => { if (sent) setEmailReady(true); }); }} disabled={isSendingReviewEmail || !emailSubject.trim() || !emailMessage.trim()} className="mt-4 inline-flex h-11 items-center justify-center gap-2 bg-primary px-5 text-[10px] font-bold uppercase tracking-widest text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-50">
           <Send className="h-3.5 w-3.5" /> {isSendingReviewEmail ? "Enviando…" : "Enviar correo de revisión"}
         </button>
       </section>
@@ -256,9 +336,9 @@ export default function AdminQuotes() {
       .catch(() => false);
   };
 
-  const handleSendReviewEmail = async (id: number, subject: string, message: string) => {
+  const handleSendReviewEmail = async (id: number, templateId: "reviewed" | "site-visit" | "follow-up", subject: string, message: string) => {
     try {
-      await sendReviewEmail.mutateAsync({ id, data: { subject, message } });
+      await sendReviewEmail.mutateAsync({ id, data: { templateId, subject, message } });
       queryClient.invalidateQueries({ queryKey: ["/api/quotes"] });
       queryClient.invalidateQueries({ queryKey: ["/api/admin/stats"] });
       return true;

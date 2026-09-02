@@ -1667,6 +1667,9 @@ components:
     QuoteReviewEmail:
       type: object
       properties:
+        templateId:
+          type: string
+          enum: [reviewed, site-visit, follow-up]
         subject:
           type: string
           minLength: 1
@@ -1675,7 +1678,7 @@ components:
           type: string
           minLength: 1
           maxLength: 6000
-      required: [subject, message]
+      required: [templateId, subject, message]
 
     QuoteBackup:
       type: object
