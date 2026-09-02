@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { AlertTriangle, CheckCircle2, Copy, Edit3, ExternalLink, Map, MapPin, Plus, Save, Trash2, Wrench } from "lucide-react";
+import { AlertTriangle, Building2, CheckCircle2, Copy, Edit3, ExternalLink, Map, MapPin, Plus, Save, Trash2, Wrench } from "lucide-react";
 import {
   useGetPublicMapSettings,
   useListMapProjectsAdmin,
@@ -44,6 +44,7 @@ export default function AdminCompletedProjects() {
   const [portfolioFormOpen, setPortfolioFormOpen] = useState(false);
   const [portfolioEditing, setPortfolioEditing] = useState<PortfolioProject | null>(null);
   const [portfolioSeed, setPortfolioSeed] = useState<Partial<PortfolioProject> | null>(null);
+  const [publishingProjectId, setPublishingProjectId] = useState<number | null>(null);
 
   const selected = useMemo(
     () => projects?.find((project) => project.id === selectedId) ?? projects?.[0] ?? null,
@@ -133,6 +134,25 @@ export default function AdminCompletedProjects() {
     setPortfolioEditing(null);
     setPortfolioSeed(null);
     refetch();
+  };
+
+  const publishSelectedProjectToBusinessProfile = async () => {
+    if (!selected) return;
+    setPublishingProjectId(selected.id);
+    try {
+      const response = await fetch(`/api/google-business-profile/projects/${selected.id}/publish`, {
+        method: "POST",
+        credentials: "include",
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "No se pudo publicar en Google Business Profile.");
+      await refetch();
+      toast({ title: "Proyecto enviado a Google Business Profile", description: "La publicación se creó o se confirmó en la ubicación conectada." });
+    } catch (error) {
+      toast({ title: "No se pudo publicar en Google Business Profile", description: error instanceof Error ? error.message : "Error desconocido.", variant: "destructive" });
+    } finally {
+      setPublishingProjectId(null);
+    }
   };
 
   const updateImage = (kind: "galleryImages" | "beforeImages" | "afterImages", index: number, value: string) => {
@@ -394,7 +414,11 @@ export default function AdminCompletedProjects() {
                  <button type="button" onClick={() => saveWithOverrides({ mapPublished: false })} disabled={updateProject.isPending || !selected.mapPublished} className="border border-border px-3 py-3 text-[10px] font-bold uppercase tracking-widest text-muted-foreground disabled:opacity-40">
                    Despublicar / quitar del mapa
                  </button>
+                 <button type="button" onClick={() => void publishSelectedProjectToBusinessProfile()} disabled={updateProject.isPending || publishingProjectId === selected.id || !selected.mapPublished || Boolean(selectedIssue)} className="flex items-center justify-center gap-2 border border-amber-700 px-3 py-3 text-[10px] font-bold uppercase tracking-widest text-amber-800 disabled:opacity-40 sm:col-span-2">
+                   <Building2 className="h-4 w-4" /> {publishingProjectId === selected.id ? "Publicando…" : "Publicar en Google Business"}
+                 </button>
                </div>
+              <p className="mt-3 text-xs leading-5 text-muted-foreground">Este botón publica este trabajo directamente en la ficha de Google Business Profile seleccionada. El trabajo debe estar completado, tener pin público y contar con una ubicación conectada.</p>
               {googleMapsHref && <a href={googleMapsHref} target="_blank" rel="noreferrer" className="flex items-center justify-center gap-2 text-xs font-bold uppercase tracking-widest text-primary hover:underline">Abrir este trabajo en Google Maps <ExternalLink className="h-3.5 w-3.5" /></a>}
             </div>
           )}

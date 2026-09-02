@@ -28,6 +28,7 @@ export * from './getAnalyticsSummary200';
 export * from './googleAdsCredentialsUpdate';
 export * from './googleAdsStatus';
 export * from './googleBusinessProfileAccount';
+export * from './googleBusinessProfileCredentialsUpdate';
 export * from './googleBusinessProfileLocation';
 export * from './googleBusinessProfilePost';
 export * from './googleBusinessProfileSettingsUpdate';

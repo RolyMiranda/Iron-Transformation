@@ -204,6 +204,13 @@ export interface GoogleAdsStatus {
   missingConfiguration: string[];
 }
 
+export interface GoogleBusinessProfileCredentialsUpdate {
+  /** @maxLength 500 */
+  clientId?: string;
+  /** @maxLength 500 */
+  clientSecret?: string;
+}
+
 export interface GoogleBusinessProfileStatus {
   configured: boolean;
   connected: boolean;

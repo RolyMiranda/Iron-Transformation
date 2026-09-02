@@ -35,6 +35,11 @@ type GoogleBusinessProfileStatus = {
   missingConfiguration: string[];
 };
 
+type GoogleBusinessProfileCredentials = {
+  clientId: string;
+  clientSecret: string;
+};
+
 type GoogleBusinessAccount = { name: string; accountName: string | null; type: string | null; role: string | null };
 type GoogleBusinessLocation = { name: string; title: string; storeCode: string | null; websiteUri: string | null };
 type GoogleBusinessPost = {
@@ -73,6 +78,10 @@ export default function AdminApiConfiguration() {
   const [businessPosts, setBusinessPosts] = useState<GoogleBusinessPost[]>([]);
   const [businessLoading, setBusinessLoading] = useState(true);
   const [businessSaving, setBusinessSaving] = useState(false);
+  const [businessCredentials, setBusinessCredentials] = useState<GoogleBusinessProfileCredentials>({
+    clientId: "",
+    clientSecret: "",
+  });
   const [selectedBusinessAccount, setSelectedBusinessAccount] = useState("");
   const [selectedBusinessLocation, setSelectedBusinessLocation] = useState("");
 
@@ -162,6 +171,34 @@ export default function AdminApiConfiguration() {
       toast({ title: "Google Business Profile actualizado", description: autoPublish ? "La publicación automática está activa." : "La configuración se guardó correctamente." });
     } catch (error) {
       toast({ title: "No se pudo guardar", description: error instanceof Error ? error.message : "Error desconocido.", variant: "destructive" });
+    } finally {
+      setBusinessSaving(false);
+    }
+  };
+
+  const saveBusinessCredentials = async () => {
+    const payload = Object.fromEntries(
+      Object.entries(businessCredentials).filter(([, value]) => value.trim().length > 0),
+    );
+    if (Object.keys(payload).length === 0) {
+      toast({ title: "Faltan credenciales", description: "Escribe al menos una credencial antes de guardar.", variant: "destructive" });
+      return;
+    }
+    setBusinessSaving(true);
+    try {
+      const response = await fetch(`${BASE}/api/google-business-profile/credentials`, {
+        method: "PATCH",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "No se pudieron guardar las credenciales.");
+      setBusinessProfile(data);
+      setBusinessCredentials({ clientId: "", clientSecret: "" });
+      toast({ title: "Credenciales de Google Business Profile guardadas", description: "Ya puedes conectar tu cuenta de Google." });
+    } catch (error) {
+      toast({ title: "No se pudieron guardar las credenciales", description: error instanceof Error ? error.message : "Error desconocido.", variant: "destructive" });
     } finally {
       setBusinessSaving(false);
     }
@@ -387,7 +424,36 @@ export default function AdminApiConfiguration() {
                {businessProfile?.connected ? <Button type="button" variant="outline" onClick={() => void disconnectBusinessProfile()} disabled={businessSaving} className="rounded-none text-xs font-bold uppercase tracking-widest"><Unplug className="mr-2 h-4 w-4" /> Desconectar</Button> : null}
              </div>
              <div className="space-y-6 p-6">
-               {!businessProfile?.configured ? <div className="flex gap-3 border border-amber-500/30 bg-amber-500/5 p-4 text-sm"><AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-amber-700" /><div><p className="font-semibold">Faltan las credenciales OAuth del servidor.</p><p className="mt-1 text-muted-foreground">Añade los Secrets indicados y vuelve a actualizar estados. Nunca pegues client secrets ni tokens aquí.</p><div className="mt-3 flex flex-wrap gap-2">{businessProfile?.missingConfiguration.map((key) => <code key={key} className="border border-amber-500/30 px-2 py-1 text-xs">{key}</code>)}</div></div></div> : null}
+               <div className="border border-border bg-secondary/30 p-5">
+                 <div className="mb-5 flex items-start gap-3">
+                   <KeyRound className="mt-0.5 h-5 w-5 shrink-0 text-amber-700" />
+                   <div>
+                     <h3 className="text-sm font-bold uppercase tracking-[0.14em]">Credenciales de Google Business Profile</h3>
+                     <p className="mt-1 text-sm leading-6 text-muted-foreground">Son independientes de Google Ads. Se guardan cifradas y nunca se vuelven a mostrar después de guardarlas.</p>
+                   </div>
+                 </div>
+                 <div className="grid gap-4 md:grid-cols-2">
+                   <label className="block">
+                     <span className="mb-1.5 flex flex-wrap items-center justify-between gap-2 text-xs font-bold uppercase tracking-[0.12em] text-muted-foreground">
+                       <span>OAuth Client ID</span>
+                       {businessProfile?.missingConfiguration.includes("GOOGLE_BUSINESS_PROFILE_CLIENT_ID") ? <span className="text-[10px] tracking-[0.1em] text-amber-700">Falta</span> : <span className="text-[10px] tracking-[0.1em] text-green-700">Guardada</span>}
+                     </span>
+                     <input type="password" value={businessCredentials.clientId} onChange={(event) => setBusinessCredentials((current) => ({ ...current, clientId: event.target.value }))} placeholder={businessProfile?.missingConfiguration.includes("GOOGLE_BUSINESS_PROFILE_CLIENT_ID") ? "Pega aquí el Client ID" : "Escribe uno nuevo para reemplazarlo"} autoComplete="new-password" className="h-12 w-full border border-input bg-background px-3 font-mono text-sm outline-none transition-colors placeholder:font-sans placeholder:text-muted-foreground/65 focus:border-primary" />
+                   </label>
+                   <label className="block">
+                     <span className="mb-1.5 flex flex-wrap items-center justify-between gap-2 text-xs font-bold uppercase tracking-[0.12em] text-muted-foreground">
+                       <span>OAuth Client Secret</span>
+                       {businessProfile?.missingConfiguration.includes("GOOGLE_BUSINESS_PROFILE_CLIENT_SECRET") ? <span className="text-[10px] tracking-[0.1em] text-amber-700">Falta</span> : <span className="text-[10px] tracking-[0.1em] text-green-700">Guardada</span>}
+                     </span>
+                     <input type="password" value={businessCredentials.clientSecret} onChange={(event) => setBusinessCredentials((current) => ({ ...current, clientSecret: event.target.value }))} placeholder={businessProfile?.missingConfiguration.includes("GOOGLE_BUSINESS_PROFILE_CLIENT_SECRET") ? "Pega aquí el Client Secret" : "Escribe uno nuevo para reemplazarlo"} autoComplete="new-password" className="h-12 w-full border border-input bg-background px-3 font-mono text-sm outline-none transition-colors placeholder:font-sans placeholder:text-muted-foreground/65 focus:border-primary" />
+                   </label>
+                 </div>
+                 <div className="mt-5 flex flex-wrap items-center gap-3">
+                   <Button type="button" onClick={() => void saveBusinessCredentials()} disabled={businessSaving} className="rounded-none text-xs font-bold uppercase tracking-[0.12em]">{businessSaving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null} Guardar credenciales</Button>
+                   <p className="max-w-xl text-xs leading-5 text-muted-foreground">Copia estos datos desde Google Cloud Console. Si una credencial ya está guardada y no la cambias, se conserva.</p>
+                 </div>
+                 {!businessProfile?.configured ? <div className="mt-4 flex gap-2 border-t border-amber-500/20 pt-4 text-xs leading-5 text-amber-800"><AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" /><span>Cuando ambas aparezcan como “Guardada”, podrás conectar tu cuenta de Google y elegir el perfil y la ubicación.</span></div> : null}
+               </div>
                {businessProfile?.configured && !businessProfile.connected ? <div><a href={`${BASE}/api/google-business-profile/oauth/start`} className="inline-flex h-11 items-center bg-primary px-4 text-xs font-bold uppercase tracking-widest text-primary-foreground hover:bg-primary/90"><Building2 className="mr-2 h-4 w-4" /> Conectar con Google</a><p className="mt-3 text-xs leading-5 text-muted-foreground">Se solicitará el permiso business.manage. La autorización se completa en Google y el refresh token queda cifrado en el servidor.</p></div> : null}
                {businessProfile?.connected ? <><div className="grid gap-4 md:grid-cols-2">
                  <div><label className="mb-1.5 block text-xs font-bold uppercase tracking-widest text-muted-foreground">Cuenta</label><select value={selectedBusinessAccount} onChange={(event) => void changeBusinessAccount(event.target.value)} disabled={businessLoading || businessSaving} className="h-11 w-full border border-input bg-background px-3 text-sm"><option value="">Selecciona una cuenta</option>{businessAccounts.map((account) => <option key={account.name} value={account.name}>{account.accountName || account.name}</option>)}</select></div>

@@ -35,6 +35,7 @@ import type {
   GetAnalyticsSummary200,
   GoogleAdsCredentialsUpdate,
   GoogleAdsStatus,
+  GoogleBusinessProfileCredentialsUpdate,
   GoogleBusinessProfileSettingsUpdate,
   GoogleBusinessProfileStatus,
   GoogleBusinessProfileSyncResult,
@@ -1273,6 +1274,77 @@ export function useGetGoogleBusinessProfileStatus<TData = Awaited<ReturnType<typ
 
 
 
+export const getSaveGoogleBusinessProfileCredentialsUrl = () => {
+
+
+
+
+  return `/api/google-business-profile/credentials`
+}
+
+/**
+ * @summary Save Google Business Profile OAuth credentials securely
+ */
+export const saveGoogleBusinessProfileCredentials = async (googleBusinessProfileCredentialsUpdate: GoogleBusinessProfileCredentialsUpdate, options?: Parameters<typeof customFetch>[1]): Promise<GoogleBusinessProfileStatus> => {
+
+  return customFetch<GoogleBusinessProfileStatus>(getSaveGoogleBusinessProfileCredentialsUrl(),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(googleBusinessProfileCredentialsUpdate)
+  }
+);}
+
+
+
+
+
+export const getSaveGoogleBusinessProfileCredentialsMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof saveGoogleBusinessProfileCredentials>>, TError,{data: BodyType<GoogleBusinessProfileCredentialsUpdate>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof saveGoogleBusinessProfileCredentials>>, TError,{data: BodyType<GoogleBusinessProfileCredentialsUpdate>}, TContext> => {
+
+const mutationKey = ['saveGoogleBusinessProfileCredentials'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof saveGoogleBusinessProfileCredentials>>, {data: BodyType<GoogleBusinessProfileCredentialsUpdate>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  saveGoogleBusinessProfileCredentials(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SaveGoogleBusinessProfileCredentialsMutationResult = NonNullable<Awaited<ReturnType<typeof saveGoogleBusinessProfileCredentials>>>
+    export type SaveGoogleBusinessProfileCredentialsMutationBody = BodyType<GoogleBusinessProfileCredentialsUpdate>
+    export type SaveGoogleBusinessProfileCredentialsMutationError = ErrorType<void>
+
+    /**
+ * @summary Save Google Business Profile OAuth credentials securely
+ */
+export const useSaveGoogleBusinessProfileCredentials = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof saveGoogleBusinessProfileCredentials>>, TError,{data: BodyType<GoogleBusinessProfileCredentialsUpdate>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof saveGoogleBusinessProfileCredentials>>,
+        TError,
+        {data: BodyType<GoogleBusinessProfileCredentialsUpdate>},
+        TContext
+      > => {
+      return useMutation(getSaveGoogleBusinessProfileCredentialsMutationOptions(options));
+    }
+
 export const getStartGoogleBusinessProfileOAuthUrl = () => {
 
 
@@ -1349,6 +1421,77 @@ export function useStartGoogleBusinessProfileOAuth<TData = Awaited<ReturnType<ty
 
 
 
+
+export const getPublishGoogleBusinessProfileProjectUrl = (projectId: number,) => {
+
+
+
+
+  return `/api/google-business-profile/projects/${projectId}/publish`
+}
+
+/**
+ * @summary Publish a mapped completed project to Google Business Profile
+ */
+export const publishGoogleBusinessProfileProject = async (projectId: number, options?: Parameters<typeof customFetch>[1]): Promise<void> => {
+
+  return customFetch<void>(getPublishGoogleBusinessProfileProjectUrl(projectId),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getPublishGoogleBusinessProfileProjectMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof publishGoogleBusinessProfileProject>>, TError,{projectId: number}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof publishGoogleBusinessProfileProject>>, TError,{projectId: number}, TContext> => {
+
+const mutationKey = ['publishGoogleBusinessProfileProject'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof publishGoogleBusinessProfileProject>>, {projectId: number}> = (props) => {
+          const {projectId} = props ?? {};
+
+          return  publishGoogleBusinessProfileProject(projectId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PublishGoogleBusinessProfileProjectMutationResult = NonNullable<Awaited<ReturnType<typeof publishGoogleBusinessProfileProject>>>
+
+    export type PublishGoogleBusinessProfileProjectMutationError = ErrorType<void>
+
+    /**
+ * @summary Publish a mapped completed project to Google Business Profile
+ */
+export const usePublishGoogleBusinessProfileProject = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof publishGoogleBusinessProfileProject>>, TError,{projectId: number}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof publishGoogleBusinessProfileProject>>,
+        TError,
+        {projectId: number},
+        TContext
+      > => {
+      return useMutation(getPublishGoogleBusinessProfileProjectMutationOptions(options));
+    }
 
 export const getCompleteGoogleBusinessProfileOAuthUrl = (params?: CompleteGoogleBusinessProfileOAuthParams,) => {
   const normalizedParams = new URLSearchParams();

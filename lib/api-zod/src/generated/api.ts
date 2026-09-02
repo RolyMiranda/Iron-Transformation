@@ -483,9 +483,49 @@ export const GetGoogleBusinessProfileStatusResponse = zod.object({
 
 
 /**
+ * @summary Save Google Business Profile OAuth credentials securely
+ */
+export const saveGoogleBusinessProfileCredentialsBodyClientIdMax = 500;
+
+export const saveGoogleBusinessProfileCredentialsBodyClientSecretMax = 500;
+
+
+
+export const SaveGoogleBusinessProfileCredentialsBody = zod.object({
+  "clientId": zod.string().max(saveGoogleBusinessProfileCredentialsBodyClientIdMax).optional(),
+  "clientSecret": zod.string().max(saveGoogleBusinessProfileCredentialsBodyClientSecretMax).optional()
+})
+
+export const SaveGoogleBusinessProfileCredentialsResponse = zod.object({
+  "configured": zod.boolean(),
+  "connected": zod.boolean(),
+  "email": zod.string().nullable(),
+  "accountName": zod.string().nullable(),
+  "locationName": zod.string().nullable(),
+  "connectedAt": zod.coerce.date().nullable(),
+  "autoPublish": zod.boolean(),
+  "redirectUri": zod.string(),
+  "missingConfiguration": zod.array(zod.string())
+})
+
+
+/**
  * @summary Start Google Business Profile OAuth
  */
 export const StartGoogleBusinessProfileOAuthResponse = zod.void()
+
+
+/**
+ * @summary Publish a mapped completed project to Google Business Profile
+ */
+
+
+
+export const PublishGoogleBusinessProfileProjectParams = zod.object({
+  "projectId": zod.coerce.number().int().min(1)
+})
+
+export const PublishGoogleBusinessProfileProjectResponse = zod.unknown()
 
 
 /**

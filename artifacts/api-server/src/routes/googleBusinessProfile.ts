@@ -1,5 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { Router, type IRouter } from "express";
+import { z } from "zod";
 import { eq } from "drizzle-orm";
 import { db, googleBusinessPostsTable, portfolioTable } from "@workspace/db";
 import { adminAuth } from "../middleware/adminAuth";
@@ -15,6 +16,7 @@ import {
   listGoogleBusinessPosts,
   publishPortfolioProjectToGoogleBusinessProfile,
   saveGoogleBusinessProfileSettings,
+  saveGoogleBusinessProfileCredentials,
   syncPendingGoogleBusinessPosts,
   syncPublishedMapProjects,
 } from "../lib/googleBusinessProfile";
@@ -22,6 +24,12 @@ import {
 const router: IRouter = Router();
 const OAUTH_STATE_COOKIE = "google_business_profile_oauth_state";
 const OAUTH_STATE_MAX_AGE = 10 * 60 * 1000;
+const googleBusinessProfileCredentialsSchema = z.object({
+  clientId: z.string().trim().max(500).optional(),
+  clientSecret: z.string().trim().max(500).optional(),
+}).refine((value) => Boolean(value.clientId || value.clientSecret), {
+  message: "Escribe al menos una credencial antes de guardar.",
+});
 
 function frontendRedirect(query: string): string {
   const base = process.env.GOOGLE_BUSINESS_PROFILE_POST_AUTH_REDIRECT || "/admin/api-configuration";
@@ -33,7 +41,7 @@ router.get("/google-business-profile/status", adminAuth, async (_req, res): Prom
 });
 
 router.get("/google-business-profile/oauth/start", adminAuth, async (_req, res): Promise<void> => {
-  if (!isGoogleBusinessProfileConfigured()) {
+  if (!await isGoogleBusinessProfileConfigured()) {
     res.redirect(frontendRedirect("?google_business_profile_error=missing_configuration"));
     return;
   }
@@ -46,7 +54,7 @@ router.get("/google-business-profile/oauth/start", adminAuth, async (_req, res):
     maxAge: OAUTH_STATE_MAX_AGE,
     path: "/",
   });
-  res.redirect(createGoogleBusinessProfileAuthorizationUrl(state));
+  res.redirect(await createGoogleBusinessProfileAuthorizationUrl(state));
 });
 
 router.get("/google-business-profile/oauth/callback", async (req, res): Promise<void> => {
@@ -75,6 +83,20 @@ router.get("/google-business-profile/oauth/callback", async (req, res): Promise<
 router.post("/google-business-profile/disconnect", adminAuth, async (_req, res): Promise<void> => {
   await disconnectGoogleBusinessProfile();
   res.json({ ok: true });
+});
+
+router.patch("/google-business-profile/credentials", adminAuth, async (req, res): Promise<void> => {
+  const parsed = googleBusinessProfileCredentialsSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: "Escribe al menos una credencial antes de guardar." });
+    return;
+  }
+  try {
+    await saveGoogleBusinessProfileCredentials(parsed.data);
+    res.json(await getGoogleBusinessProfileStatus());
+  } catch (error) {
+    res.status(400).json({ error: error instanceof Error ? error.message : "No se pudieron guardar las credenciales." });
+  }
 });
 
 router.get("/google-business-profile/accounts", adminAuth, async (_req, res): Promise<void> => {
@@ -145,6 +167,33 @@ router.post("/google-business-profile/sync", adminAuth, async (_req, res): Promi
     published: result.published + pendingResult.published,
     failed: result.failed + pendingResult.failed,
   });
+});
+
+router.post("/google-business-profile/projects/:projectId/publish", adminAuth, async (req, res): Promise<void> => {
+  const projectId = Number(req.params.projectId);
+  if (!Number.isInteger(projectId) || projectId <= 0) {
+    res.status(400).json({ error: "Project ID is not valid." });
+    return;
+  }
+  const [project] = await db.select().from(portfolioTable).where(eq(portfolioTable.id, projectId));
+  if (!project) {
+    res.status(404).json({ error: "Portfolio project not found." });
+    return;
+  }
+  if (project.installationStatus !== "completed" || !project.mapPublished) {
+    res.status(400).json({ error: "Guarda el trabajo como completado y publicado en el mapa antes de enviarlo a Google Business Profile." });
+    return;
+  }
+  try {
+    const published = await publishPortfolioProjectToGoogleBusinessProfile(project, { force: true });
+    if (!published) {
+      res.status(400).json({ error: "Selecciona una cuenta y ubicación de Google Business Profile antes de publicar." });
+      return;
+    }
+    res.json({ ok: true });
+  } catch (error) {
+    res.status(502).json({ error: error instanceof Error ? error.message : "Google Business Profile rejected the post." });
+  }
 });
 
 router.post("/google-business-profile/posts/:id/retry", adminAuth, async (req, res): Promise<void> => {

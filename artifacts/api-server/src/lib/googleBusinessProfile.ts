@@ -11,6 +11,8 @@ const LOCATION_API_ROOT = "https://mybusinessbusinessinformation.googleapis.com/
 const POSTS_API_ROOT = "https://mybusiness.googleapis.com/v4";
 
 const SETTING_KEYS = {
+  clientId: "google_business_profile_client_id",
+  clientSecret: "google_business_profile_client_secret",
   refreshToken: "google_business_profile_refresh_token",
   email: "google_business_profile_email",
   accountName: "google_business_profile_account_name",
@@ -94,22 +96,26 @@ function decryptSecret(value: string): string {
   ]).toString("utf8");
 }
 
-export function getGoogleBusinessProfileConfig(): GoogleBusinessProfileConfig {
+export async function getGoogleBusinessProfileConfig(): Promise<GoogleBusinessProfileConfig> {
   const defaultRedirect = `${(process.env.PUBLIC_SITE_URL || "https://irontransformation.com").replace(/\/+$/, "")}/api/google-business-profile/oauth/callback`;
+  const [storedClientId, storedClientSecret] = await Promise.all([
+    getSetting(SETTING_KEYS.clientId),
+    getSetting(SETTING_KEYS.clientSecret),
+  ]);
   return {
-    clientId: process.env.GOOGLE_BUSINESS_PROFILE_CLIENT_ID || null,
-    clientSecret: process.env.GOOGLE_BUSINESS_PROFILE_CLIENT_SECRET || null,
+    clientId: storedClientId ? decryptSecret(storedClientId) : (process.env.GOOGLE_BUSINESS_PROFILE_CLIENT_ID || null),
+    clientSecret: storedClientSecret ? decryptSecret(storedClientSecret) : (process.env.GOOGLE_BUSINESS_PROFILE_CLIENT_SECRET || null),
     redirectUri: process.env.GOOGLE_BUSINESS_PROFILE_REDIRECT_URI || defaultRedirect,
   };
 }
 
-export function isGoogleBusinessProfileConfigured(): boolean {
-  const config = getGoogleBusinessProfileConfig();
+export async function isGoogleBusinessProfileConfigured(): Promise<boolean> {
+  const config = await getGoogleBusinessProfileConfig();
   return Boolean(config.clientId && config.clientSecret);
 }
 
-export function createGoogleBusinessProfileAuthorizationUrl(state: string): string {
-  const config = getGoogleBusinessProfileConfig();
+export async function createGoogleBusinessProfileAuthorizationUrl(state: string): Promise<string> {
+  const config = await getGoogleBusinessProfileConfig();
   if (!config.clientId) throw new Error("Google Business Profile OAuth client ID is not configured.");
   const url = new URL("https://accounts.google.com/o/oauth2/v2/auth");
   url.searchParams.set("client_id", config.clientId);
@@ -135,7 +141,7 @@ async function parseGoogleResponse(response: Response): Promise<Record<string, u
 }
 
 async function exchangeAuthorizationCode(code: string): Promise<{ accessToken: string; refreshToken: string }> {
-  const config = getGoogleBusinessProfileConfig();
+  const config = await getGoogleBusinessProfileConfig();
   if (!config.clientId || !config.clientSecret) {
     throw new Error("Google Business Profile OAuth credentials are not configured.");
   }
@@ -158,7 +164,7 @@ async function exchangeAuthorizationCode(code: string): Promise<{ accessToken: s
 }
 
 async function refreshAccessToken(): Promise<string> {
-  const config = getGoogleBusinessProfileConfig();
+  const config = await getGoogleBusinessProfileConfig();
   const encryptedRefreshToken = await getSetting(SETTING_KEYS.refreshToken);
   if (!config.clientId || !config.clientSecret || !encryptedRefreshToken) {
     throw new Error("Google Business Profile is not connected.");
@@ -191,10 +197,14 @@ export async function completeGoogleBusinessProfileOAuth(code: string): Promise<
 }
 
 export async function disconnectGoogleBusinessProfile(): Promise<void> {
-  await Promise.all(Object.entries(SETTING_KEYS).map(([key, settingKey]) => {
-    if (key === "enabled") return setSetting(settingKey, "false", "Enable Google Business Profile auto-publishing");
-    return setSetting(settingKey, null, `Google Business Profile ${key}`, key === "refreshToken");
-  }));
+  await Promise.all([
+    setSetting(SETTING_KEYS.refreshToken, null, "Google Business Profile refresh token", true),
+    setSetting(SETTING_KEYS.email, null, "Google Business Profile Google account email"),
+    setSetting(SETTING_KEYS.accountName, null, "Google Business Profile account name"),
+    setSetting(SETTING_KEYS.locationName, null, "Google Business Profile location name"),
+    setSetting(SETTING_KEYS.connectedAt, null, "Google Business Profile connected at"),
+    setSetting(SETTING_KEYS.enabled, "false", "Enable Google Business Profile auto-publishing"),
+  ]);
 }
 
 export async function getGoogleBusinessProfileStatus() {
@@ -206,9 +216,9 @@ export async function getGoogleBusinessProfileStatus() {
     getSetting(SETTING_KEYS.refreshToken),
     getSetting(SETTING_KEYS.enabled),
   ]);
-  const config = getGoogleBusinessProfileConfig();
+  const config = await getGoogleBusinessProfileConfig();
   return {
-    configured: isGoogleBusinessProfileConfigured(),
+    configured: await isGoogleBusinessProfileConfigured(),
     connected: Boolean(refreshToken),
     email,
     accountName,
@@ -221,6 +231,21 @@ export async function getGoogleBusinessProfileStatus() {
       !config.clientSecret ? "GOOGLE_BUSINESS_PROFILE_CLIENT_SECRET" : null,
     ].filter((value): value is string => Boolean(value)),
   };
+}
+
+export async function saveGoogleBusinessProfileCredentials(input: {
+  clientId?: string | null;
+  clientSecret?: string | null;
+}) {
+  const credentials = [
+    { key: SETTING_KEYS.clientId, value: input.clientId, label: "Google Business Profile OAuth client ID" },
+    { key: SETTING_KEYS.clientSecret, value: input.clientSecret, label: "Google Business Profile OAuth client secret" },
+  ];
+  for (const credential of credentials) {
+    const value = credential.value?.trim();
+    if (!value) continue;
+    await setSetting(credential.key, encryptSecret(value), credential.label, true);
+  }
 }
 
 export async function saveGoogleBusinessProfileSettings(input: {
