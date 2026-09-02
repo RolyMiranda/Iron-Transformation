@@ -442,41 +442,51 @@ export async function sendQuoteConfirmationEmail(input: {
 export async function sendQuoteReviewEmail(input: {
   customerName: string;
   customerEmail: string;
+  language: "es" | "en";
   subject: string;
   message: string;
   projectType?: string | null;
 }) {
-  const firstName = input.customerName.trim().split(/\s+/)[0] || "there";
+  const isSpanish = input.language === "es";
+  const firstName = input.customerName.trim().split(/\s+/)[0] || (isSpanish ? "cliente" : "there");
   const message = input.message.trim();
   const messageHtml = escapeHtml(message).replace(/\r?\n/g, "<br />");
   const projectLabel = input.projectType?.trim() || "custom ironwork";
+  const greeting = isSpanish ? `Hola ${firstName}` : `Hello ${firstName}`;
+  const quoteContext = isSpanish
+    ? `Sobre tu solicitud de ${projectLabel}.`
+    : `Regarding your ${projectLabel} quote request.`;
+  const closing = isSpanish ? "Saludos," : "Best,";
+  const contact = isSpanish
+    ? `Responde a este correo o contáctanos en ${BUSINESS_EMAIL}.`
+    : `Reply to this email or contact us at ${BUSINESS_EMAIL}.`;
   const html = `
     <div style="font-family:Arial,sans-serif;color:#272822;max-width:680px;line-height:1.6">
       <div style="border-top:6px solid #c9a66b;padding:30px 0 8px">
         <p style="margin:0;letter-spacing:3px;font-size:12px;color:#9b7845;font-weight:bold">IRON TRANSFORMATION</p>
       </div>
-       <p style="margin:18px 0 0">Hola ${escapeHtml(firstName)} / Hello ${escapeHtml(firstName)},</p>
+       <p style="margin:18px 0 0">${escapeHtml(greeting)},</p>
       <p style="white-space:pre-wrap;margin:18px 0">${messageHtml}</p>
       <div style="margin:26px 0;padding:14px 16px;border-left:4px solid #c9a66b;background:#f4eee5;color:#5f5a51;font-size:13px">
-         Sobre tu solicitud de ${escapeHtml(projectLabel)} / Regarding your ${escapeHtml(projectLabel)} quote request.
+         ${escapeHtml(quoteContext)}
       </div>
-       <p style="margin:24px 0 0">Saludos / Best,<br /><strong>Iron Transformation</strong></p>
+       <p style="margin:24px 0 0">${escapeHtml(closing)}<br /><strong>Iron Transformation</strong></p>
       <p style="margin:24px 0 0;color:#756f65;font-size:12px">
-         Responde a este correo o contáctanos en / Reply to this email or contact us at ${BUSINESS_EMAIL}.
+         ${escapeHtml(contact)}
       </p>
     </div>
   `;
   const text = [
-    `Hola ${firstName} / Hello ${firstName},`,
+    `${greeting},`,
     "",
     message,
     "",
-    `Sobre tu solicitud de ${projectLabel} / Regarding your ${projectLabel} quote request.`,
+    quoteContext,
     "",
-    "Saludos / Best,",
+    closing,
     "Iron Transformation",
     "",
-    `Responde a este correo o contáctanos en / Reply to this email or contact us at ${BUSINESS_EMAIL}.`,
+    contact,
   ].join("\n");
 
   return sendMarketingEmail({

@@ -5,10 +5,12 @@
  * Iron Transformation API
  * OpenAPI spec version: 0.1.0
  */
+import type { QuoteReviewEmailLanguage } from './quoteReviewEmailLanguage';
 import type { QuoteReviewEmailTemplateId } from './quoteReviewEmailTemplateId';
 
 export interface QuoteReviewEmail {
   templateId: QuoteReviewEmailTemplateId;
+  language: QuoteReviewEmailLanguage;
   /**
      * @minLength 1
      * @maxLength 240

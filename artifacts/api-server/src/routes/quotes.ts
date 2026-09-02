@@ -34,6 +34,7 @@ import { createOrderNumber } from "../lib/orderNumber";
 const router: IRouter = Router();
 const reviewEmailSchema = z.object({
   templateId: z.enum(["reviewed", "site-visit", "follow-up"]),
+  language: z.enum(["es", "en"]),
   subject: z.string().trim().min(1).max(240),
   message: z.string().trim().min(1).max(6000),
 });
@@ -365,6 +366,7 @@ router.post("/quotes/:id/review-email", adminAuth, async (req, res): Promise<voi
       customerName: quote.customerName,
       customerEmail: quote.customerEmail,
       projectType: quote.projectType,
+      language: parsed.data.language,
       subject: parsed.data.subject,
       message: parsed.data.message,
     });

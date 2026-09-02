@@ -1142,6 +1142,7 @@ export const sendQuoteReviewEmailBodyMessageMax = 6000;
 
 export const SendQuoteReviewEmailBody = zod.object({
   "templateId": zod.enum(['reviewed', 'site-visit', 'follow-up']),
+  "language": zod.enum(['es', 'en']),
   "subject": zod.string().min(1).max(sendQuoteReviewEmailBodySubjectMax),
   "message": zod.string().min(1).max(sendQuoteReviewEmailBodyMessageMax)
 })

@@ -69,6 +69,7 @@ export * from './quoteBackupChatMessagesItem';
 export * from './quoteChatHistoryItem';
 export * from './quoteInput';
 export * from './quoteReviewEmail';
+export * from './quoteReviewEmailLanguage';
 export * from './quoteReviewEmailTemplateId';
 export * from './quoteUpdate';
 export * from './sendQuoteReviewEmail200';

@@ -556,8 +556,17 @@ export const QuoteReviewEmailTemplateId = {
   'follow-up': 'follow-up',
 } as const;
 
+export type QuoteReviewEmailLanguage = typeof QuoteReviewEmailLanguage[keyof typeof QuoteReviewEmailLanguage];
+
+
+export const QuoteReviewEmailLanguage = {
+  es: 'es',
+  en: 'en',
+} as const;
+
 export interface QuoteReviewEmail {
   templateId: QuoteReviewEmailTemplateId;
+  language: QuoteReviewEmailLanguage;
   /**
      * @minLength 1
      * @maxLength 240
