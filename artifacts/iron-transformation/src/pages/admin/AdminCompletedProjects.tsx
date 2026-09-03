@@ -566,6 +566,7 @@ export default function AdminCompletedProjects() {
            setSelectedId(savedProject.id);
            refetch();
          }}
+        onPublishToGoogleBusiness={publishProjectToBusinessProfile}
        />
     </div>
   );

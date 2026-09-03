@@ -4,6 +4,8 @@ import {
   ArrowUp,
   Award,
   Check,
+  ChevronLeft,
+  ChevronRight,
   ExternalLink,
   Eye,
   Image as ImageIcon,
@@ -52,6 +54,7 @@ interface PortfolioFormProps {
   mapMode?: boolean;
   initialValues?: Partial<PortfolioProject & { pageSlugs?: string[] }> | null;
   onSaved?: (project: PortfolioProject) => void;
+  onPublishToGoogleBusiness?: (projectId: number) => void | Promise<void>;
 }
 
 const TYPES = [
@@ -550,6 +553,7 @@ export default function PortfolioForm({
   mapMode = false,
   initialValues,
   onSaved,
+  onPublishToGoogleBusiness,
 }: PortfolioFormProps) {
   const { toast } = useToast();
   const createProject = useCreatePortfolioProject();
@@ -561,6 +565,7 @@ export default function PortfolioForm({
   const [errors, setErrors] = useState<Partial<Record<keyof PortfolioInput | keyof MapPortfolioFields, string>>>({});
   const [dirty, setDirty] = useState(false);
   const [mode, setMode] = useState<"edit" | "preview">("edit");
+  const [activeStep, setActiveStep] = useState<1 | 2 | 3>(1);
   const [focusedSuggestionField, setFocusedSuggestionField] = useState<"address" | "postal_code" | null>(null);
 
   useEffect(() => {
@@ -568,6 +573,7 @@ export default function PortfolioForm({
     setErrors({});
     setDirty(false);
     setMode("edit");
+    setActiveStep(1);
     setFocusedSuggestionField(null);
   }, [project, initialValues, open]);
 
@@ -596,7 +602,41 @@ export default function PortfolioForm({
     return Object.keys(nextErrors).length === 0;
   };
 
-  const handleSave = () => {
+  const validateProjectBasics = () => {
+    const nextErrors: Partial<Record<keyof PortfolioInput | keyof MapPortfolioFields, string>> = {};
+    if (!form.title.trim()) nextErrors.title = "Agrega un título para el proyecto.";
+    if (!form.type) nextErrors.type = "Elige un tipo de proyecto.";
+    if (!form.style) nextErrors.style = "Elige un estilo.";
+    if (!form.material) nextErrors.material = "Elige un material.";
+    if (!form.city.trim()) nextErrors.city = "Agrega la ciudad de instalación.";
+    setErrors(nextErrors);
+    return Object.keys(nextErrors).length === 0;
+  };
+
+  const steps = [
+    { id: 1 as const, label: "Proyecto", description: "Datos, historia e imágenes" },
+    { id: 2 as const, label: "SEO", description: "Título y descripción pública" },
+    ...(mapMode ? [{ id: 3 as const, label: "Mapa", description: "Ubicación y Google Business" }] : []),
+  ];
+  const lastStep = mapMode ? 3 : 2;
+
+  const changeStep = (nextStep: 1 | 2 | 3) => {
+    if (nextStep > activeStep && activeStep === 1 && !validateProjectBasics()) {
+      toast({ title: "Completa los datos del proyecto", description: "Necesitas título, tipo, estilo, material y ciudad antes de continuar.", variant: "destructive" });
+      return;
+    }
+    setActiveStep(nextStep);
+  };
+
+  const goToNextStep = () => {
+    if (activeStep < lastStep) changeStep((activeStep + 1) as 1 | 2 | 3);
+  };
+
+  const goToPreviousStep = () => {
+    if (activeStep > 1) setActiveStep((activeStep - 1) as 1 | 2 | 3);
+  };
+
+  const handleSave = (publishToGoogleBusiness = false) => {
     if (!validate()) {
       setMode("edit");
       toast({ title: "Revisa los campos resaltados", description: "Todavía faltan algunos detalles del proyecto.", variant: "destructive" });
@@ -645,6 +685,20 @@ export default function PortfolioForm({
       setDirty(false);
       toast({ title: project ? "Proyecto actualizado" : "Proyecto creado", description: form.title });
       onSaved?.(savedProject);
+      if (publishToGoogleBusiness) {
+        void (onPublishToGoogleBusiness
+          ? onPublishToGoogleBusiness(savedProject.id)
+          : fetch(`/api/google-business-profile/projects/${savedProject.id}/publish`, {
+              method: "POST",
+              credentials: "include",
+            }).then(async (response) => {
+              const data = await response.json();
+              if (!response.ok) throw new Error(data.error || "No se pudo publicar en Google Business Profile.");
+              toast({ title: "Proyecto enviado a Google Business Profile", description: "La publicación se creó o se confirmó en la ubicación conectada." });
+            }).catch((error) => {
+              toast({ title: "No se pudo publicar en Google Business Profile", description: error instanceof Error ? error.message : "Error desconocido.", variant: "destructive" });
+            }));
+      }
       onClose();
     };
     const onError = (error: Error) => {
@@ -791,6 +845,37 @@ export default function PortfolioForm({
           </div>
         </DialogHeader>
 
+        {mode === "edit" && (
+          <nav aria-label="Pasos del proyecto" className="shrink-0 border-b border-border bg-card px-5 py-3 sm:px-8">
+            <ol className="grid gap-2 sm:grid-cols-3">
+              {steps.map((step, index) => {
+                const isActive = activeStep === step.id;
+                const isComplete = activeStep > step.id;
+                return (
+                  <li key={step.id}>
+                    <button
+                      type="button"
+                      data-testid={`button-project-step-${step.id}`}
+                      onClick={() => changeStep(step.id)}
+                      aria-current={isActive ? "step" : undefined}
+                      className={`group flex w-full items-center gap-3 border px-3 py-2 text-left transition-colors ${isActive ? "border-primary bg-primary/5" : "border-transparent hover:border-border hover:bg-background"}`}
+                    >
+                      <span className={`flex h-7 w-7 shrink-0 items-center justify-center border text-[10px] font-bold ${isActive ? "border-primary bg-primary text-primary-foreground" : isComplete ? "border-primary/60 text-primary" : "border-border text-muted-foreground"}`}>
+                        {isComplete ? <Check className="h-3.5 w-3.5" /> : `0${step.id}`}
+                      </span>
+                      <span className="min-w-0">
+                        <span className={`block text-[10px] font-bold uppercase tracking-[0.16em] ${isActive ? "text-primary" : "text-foreground"}`}>{step.label}</span>
+                        <span className="mt-0.5 block truncate text-[11px] text-muted-foreground">{step.description}</span>
+                      </span>
+                      {index < steps.length - 1 && <ChevronRight className="ml-auto hidden h-4 w-4 text-muted-foreground/50 sm:block" />}
+                    </button>
+                  </li>
+                );
+              })}
+            </ol>
+          </nav>
+        )}
+
         <div className="portfolio-editor-scroll min-h-0 flex-1 overflow-y-auto">
           {mode === "preview" ? (
             <div className="mx-auto max-w-3xl px-5 py-6 sm:px-10 sm:py-10">
@@ -799,6 +884,8 @@ export default function PortfolioForm({
           ) : (
             <div className="grid min-h-full lg:grid-cols-[minmax(0,1.08fr)_minmax(390px,.92fr)]">
               <div className="space-y-9 px-5 py-6 sm:px-8 sm:py-8 lg:border-r lg:border-border">
+                {activeStep === 1 && (
+                  <>
                 <section className="space-y-5">
                    <SectionHeading eyebrow="01 / Identidad" title="Datos del proyecto" hint="Estos datos definen el título público, los metadatos y los filtros del portafolio." />
                   <div className="space-y-2">
@@ -924,7 +1011,35 @@ export default function PortfolioForm({
                      <span><span className="flex items-center gap-2 text-sm font-semibold"><Award className="h-4 w-4 text-primary" /> Proyecto premiado / destacado</span><span className="mt-1 block text-xs text-muted-foreground">Agrega la marca de destacado al caso de estudio público.</span></span>
                   </label>
                 </section>
-                 {mapMode && (
+                  </>
+                )}
+
+                {activeStep === 2 && (
+                  <section className="space-y-6">
+                    <SectionHeading
+                      eyebrow="02 / SEO"
+                      title="SEO del proyecto"
+                      hint="Define cómo aparecerá este caso de estudio en buscadores y al compartirlo. Si dejas un campo vacío, el sitio usará el contenido del proyecto como respaldo."
+                    />
+                    <div className="space-y-2">
+                      <Label htmlFor="portfolio-map-seo-title" className="text-[10px] font-bold uppercase tracking-[0.16em]">Título SEO del proyecto</Label>
+                      <Input id="portfolio-map-seo-title" data-testid="input-map-seo-title" value={form.mapSeoTitle ?? ""} onChange={(event) => patch("mapSeoTitle", event.target.value || null)} className="h-11 rounded-none border-border bg-card" placeholder="Ej.: Instalación de portón de entrada en Tampa | Iron Transformation" />
+                      <p className="text-[11px] leading-relaxed text-muted-foreground">Recomendado: describe el trabajo y la ciudad en una frase clara.</p>
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="portfolio-map-seo-description" className="text-[10px] font-bold uppercase tracking-[0.16em]">Descripción SEO del proyecto</Label>
+                      <Textarea id="portfolio-map-seo-description" data-testid="textarea-map-seo-description" value={form.mapSeoDescription ?? ""} onChange={(event) => patch("mapSeoDescription", event.target.value || null)} className="min-h-[140px] resize-y rounded-none border-border bg-card" placeholder="Describe el servicio, la ciudad y el resultado en 1–2 frases." />
+                      <p className="text-[11px] leading-relaxed text-muted-foreground">Este texto se utiliza como descripción de la página pública y al compartir el proyecto.</p>
+                    </div>
+                    <div className="border border-primary/25 bg-primary/5 p-4">
+                      <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-primary">Vista previa del resultado</p>
+                      <p className="mt-2 text-sm font-semibold">{form.mapSeoTitle?.trim() || form.title || "Título del proyecto"}</p>
+                      <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{form.mapSeoDescription?.trim() || "La descripción del proyecto aparecerá aquí cuando la hayas escrito."}</p>
+                    </div>
+                  </section>
+                )}
+
+                 {activeStep === 3 && mapMode && (
                    <section className="space-y-5 border-t border-border pt-8">
                      <SectionHeading
                        eyebrow="05 / Mapa"
@@ -1038,10 +1153,26 @@ export default function PortfolioForm({
                          <ImageUploadButton onUploaded={(url) => patch("mapImageUrl", url)} />
                        </div>
                      </div>
-                     <div className="space-y-3">
-                       <p className="text-[10px] font-bold uppercase tracking-[0.16em]">SEO del pin público</p>
-                       <Input data-testid="input-map-seo-title" value={form.mapSeoTitle ?? ""} onChange={(event) => patch("mapSeoTitle", event.target.value || null)} className="h-11 rounded-none border-border bg-card" placeholder="Título SEO del trabajo y la ciudad" />
-                       <Textarea data-testid="textarea-map-seo-description" value={form.mapSeoDescription ?? ""} onChange={(event) => patch("mapSeoDescription", event.target.value || null)} className="min-h-[90px] resize-y rounded-none border-border bg-card" placeholder="Descripción SEO del servicio, área y resultado." />
+                    <div className="border border-border bg-card p-4">
+                      <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-primary">Google Business Profile</p>
+                      <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+                        Guarda primero el proyecto con estado completado y el pin activo. Después podrás enviarlo a la ficha conectada de Google con la imagen, descripción y enlace público.
+                      </p>
+                      <Button
+                        type="button"
+                        data-testid="button-publish-google-business"
+                        onClick={() => handleSave(true)}
+                        disabled={isPending || !form.title.trim() || !form.city.trim() || form.installationStatus !== "completed" || !form.mapPublished}
+                        className="mt-4 w-full gap-2 rounded-none text-[10px] font-bold uppercase tracking-[0.14em]"
+                      >
+                        <ExternalLink className="h-3.5 w-3.5" />
+                        Guardar y publicar en Google Business
+                      </Button>
+                      {(form.installationStatus !== "completed" || !form.mapPublished) && (
+                        <p className="mt-2 text-[11px] leading-relaxed text-muted-foreground">
+                          Requisitos: estado <strong>Completado</strong> y opción <strong>Publicar este trabajo en el mapa</strong> activada.
+                        </p>
+                      )}
                      </div>
                    </section>
                  )}
@@ -1055,13 +1186,30 @@ export default function PortfolioForm({
 
         <DialogFooter className="shrink-0 flex-row items-center justify-between gap-3 border-t border-border bg-card px-5 py-3 sm:px-8">
           <div className="hidden items-center gap-2 text-xs text-muted-foreground sm:flex">
-             {mode === "preview" ? <><Eye className="h-3.5 w-3.5 text-primary" /> La vista previa refleja el estado actual del formulario</> : <><Upload className="h-3.5 w-3.5 text-primary" /> Las imágenes se pueden subir o enlazar</>}
+             {mode === "preview" ? <><Eye className="h-3.5 w-3.5 text-primary" /> La vista previa refleja el estado actual del formulario</> : <><Upload className="h-3.5 w-3.5 text-primary" /> Paso {activeStep} de {lastStep} · Las imágenes se pueden subir o enlazar</>}
           </div>
-          <div className="ml-auto flex gap-2">
+          <div className="ml-auto flex flex-wrap justify-end gap-2">
             <Button data-testid="button-cancel-portfolio" variant="outline" onClick={handleClose} className="rounded-none uppercase tracking-[0.14em] text-[10px]" disabled={isPending}>Cancelar</Button>
-            <Button data-testid="button-save-portfolio" onClick={handleSave} disabled={isPending} className="gap-2 rounded-none uppercase tracking-[0.14em] text-[10px] font-bold">
-               <Save className="h-3.5 w-3.5" /> {isPending ? "Guardando…" : project ? "Guardar cambios" : "Crear proyecto"}
-            </Button>
+            {mode === "edit" && activeStep > 1 && (
+              <Button type="button" data-testid="button-project-previous" variant="outline" onClick={goToPreviousStep} disabled={isPending} className="gap-2 rounded-none uppercase tracking-[0.14em] text-[10px]">
+                <ChevronLeft className="h-3.5 w-3.5" /> Atrás
+              </Button>
+            )}
+            {mode === "edit" && activeStep < lastStep && (
+              <>
+                <Button type="button" data-testid="button-save-portfolio-draft" variant="outline" onClick={() => handleSave()} disabled={isPending} className="gap-2 rounded-none uppercase tracking-[0.14em] text-[10px]">
+                  <Save className="h-3.5 w-3.5" /> {isPending ? "Guardando…" : "Guardar borrador"}
+                </Button>
+                <Button type="button" data-testid="button-project-next" onClick={goToNextStep} disabled={isPending} className="gap-2 rounded-none uppercase tracking-[0.14em] text-[10px] font-bold">
+                  Siguiente <ChevronRight className="h-3.5 w-3.5" />
+                </Button>
+              </>
+            )}
+            {(mode === "preview" || (mode === "edit" && activeStep === lastStep)) && (
+              <Button data-testid="button-save-portfolio" onClick={() => handleSave()} disabled={isPending} className="gap-2 rounded-none uppercase tracking-[0.14em] text-[10px] font-bold">
+                <Save className="h-3.5 w-3.5" /> {isPending ? "Guardando…" : project ? "Guardar cambios" : "Crear proyecto"}
+              </Button>
+            )}
           </div>
         </DialogFooter>
       </DialogContent>
