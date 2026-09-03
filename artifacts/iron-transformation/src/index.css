@@ -273,6 +273,21 @@
   color-scheme: light;
 }
 
+/* The display face is expressive on the public site, but too decorative for
+   dense admin navigation and operational cards. Keep the admin workspace
+   consistently readable with the sans-serif UI face. */
+.admin-shell h1,
+.admin-shell h2,
+.admin-shell h3,
+.admin-shell h4,
+.admin-shell h5,
+.admin-shell h6,
+.admin-shell .font-display {
+  font-family: var(--app-font-sans);
+  font-feature-settings: "kern" 1, "liga" 1;
+  letter-spacing: -0.025em;
+}
+
 /* ── Dark variant (admin sidebar & any dark sections) ──────────────────────── */
 .dark, [data-theme="dark"] {
   --button-outline: rgba(255, 255, 255, 0.1);
