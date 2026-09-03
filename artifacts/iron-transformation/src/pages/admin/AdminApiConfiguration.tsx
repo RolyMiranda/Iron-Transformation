@@ -153,13 +153,30 @@ export default function AdminApiConfiguration() {
         const accountsResponse = await fetch(`${BASE}/api/google-business-profile/accounts`, { credentials: "include" });
         const accountsData = await accountsResponse.json();
         if (accountsResponse.ok) {
-          setBusinessAccounts(accountsData.accounts || []);
-          const account = statusData.accountName || accountsData.accounts?.[0]?.name || "";
+          const accounts = accountsData.accounts || [];
+          setBusinessAccounts(accounts);
+          const account = statusData.accountName || (accounts.length === 1 ? accounts[0]?.name : "") || "";
           setSelectedBusinessAccount(account);
           if (account) {
             const locationsResponse = await fetch(`${BASE}/api/google-business-profile/locations?accountName=${encodeURIComponent(account)}`, { credentials: "include" });
             const locationsData = await locationsResponse.json();
-            if (locationsResponse.ok) setBusinessLocations(locationsData.locations || []);
+            if (locationsResponse.ok) {
+              const locations = locationsData.locations || [];
+              setBusinessLocations(locations);
+              const location = statusData.locationName || (locations.length === 1 ? locations[0]?.name : "") || "";
+              setSelectedBusinessLocation(location);
+
+              if (!statusData.accountName && !statusData.locationName && accounts.length === 1 && locations.length === 1 && account && location) {
+                const saveResponse = await fetch(`${BASE}/api/google-business-profile/settings`, {
+                  method: "PATCH",
+                  credentials: "include",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({ accountName: account, locationName: location, autoPublish: Boolean(statusData.autoPublish) }),
+                });
+                const savedStatus = await saveResponse.json();
+                if (saveResponse.ok) setBusinessProfile(savedStatus);
+              }
+            }
           }
         }
       }
@@ -339,6 +356,11 @@ export default function AdminApiConfiguration() {
   }
 
   const isMissing = (key: string) => status?.missingConfiguration.includes(key) ?? true;
+  const businessProfileReady = Boolean(
+    businessProfile?.connected &&
+    businessProfile.accountName &&
+    businessProfile.locationName,
+  );
 
   return (
     <div className="space-y-8">
@@ -462,7 +484,7 @@ export default function AdminApiConfiguration() {
                <div className="flex gap-3">
                  <div className="flex h-10 w-10 items-center justify-center bg-amber-500/10"><MapPin className="h-5 w-5 text-amber-700" /></div>
                  <div>
-                   <div className="flex flex-wrap items-center gap-3"><h2 className="font-bold uppercase tracking-widest">Google Business Profile</h2><span className={`px-2 py-1 text-[10px] font-bold uppercase tracking-widest ${businessProfile?.connected ? "bg-green-500/10 text-green-700" : "bg-amber-500/10 text-amber-700"}`}>{businessProfile?.connected ? "Conectado" : "Pendiente"}</span></div>
+                  <div className="flex flex-wrap items-center gap-3"><h2 className="font-bold uppercase tracking-widest">Google Business Profile</h2><span className={`px-2 py-1 text-[10px] font-bold uppercase tracking-widest ${businessProfileReady ? "bg-green-500/10 text-green-700" : businessProfile?.connected ? "bg-amber-500/10 text-amber-700" : "bg-amber-500/10 text-amber-700"}`}>{businessProfileReady ? "Listo para publicar" : businessProfile?.connected ? "Conectado · falta elegir ficha" : "Pendiente"}</span></div>
                    <p className="mt-2 text-sm text-muted-foreground">{businessProfile?.email || "Publica automáticamente los trabajos completados que marques en el mapa."}</p>
                  </div>
                </div>
@@ -517,7 +539,7 @@ export default function AdminApiConfiguration() {
                <div className="flex flex-col gap-4 border border-border p-4 md:flex-row md:items-center md:justify-between"><div><p className="font-semibold">Publicar trabajos del mapa automáticamente</p><p className="mt-1 text-xs leading-5 text-muted-foreground">Solo se activa al pasar de no publicado a publicado y no duplica un post ya confirmado.</p></div><label className="flex shrink-0 cursor-pointer items-center gap-3 text-xs font-bold uppercase tracking-widest"><input type="checkbox" checked={businessProfile.autoPublish} onChange={(event) => void saveBusinessProfile(event.target.checked)} disabled={businessSaving || !selectedBusinessAccount || !selectedBusinessLocation} className="h-5 w-5 accent-primary" /> {businessProfile.autoPublish ? "Activo" : "Inactivo"}</label></div>
                <Button type="button" onClick={() => void saveBusinessProfile()} disabled={businessSaving || !selectedBusinessAccount || !selectedBusinessLocation} className="rounded-none text-xs font-bold uppercase tracking-widest">{businessSaving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null} Guardar cuenta y ubicación</Button>
                </> : null}
-               {businessProfile?.connected ? <div className="border-t border-border pt-5"><div className="mb-4 flex items-center justify-between gap-3"><div><h3 className="text-xs font-bold uppercase tracking-widest">Estado de publicaciones</h3><p className="mt-1 text-xs text-muted-foreground">Trabajos publicados o pendientes en la ubicación seleccionada.</p></div><Button type="button" variant="outline" onClick={() => void syncBusinessProfile()} disabled={businessSaving} className="rounded-none text-xs font-bold uppercase tracking-widest"><RefreshCw className="mr-2 h-4 w-4" /> Sincronizar</Button></div>{businessPosts.length === 0 ? <p className="border border-dashed border-border p-4 text-sm text-muted-foreground">Todavía no hay publicaciones registradas.</p> : <div className="space-y-2">{businessPosts.map((post) => <div key={post.id} className="flex flex-col gap-3 border border-border p-3 text-sm md:flex-row md:items-center md:justify-between"><div><p className="font-semibold">{post.projectTitle || `Proyecto #${post.projectId}`}</p><p className="mt-1 text-xs text-muted-foreground">{post.status === "published" ? "Publicado" : post.status === "failed" ? "Error" : "Pendiente"}{post.error ? ` · ${post.error}` : ""}</p></div>{post.status !== "published" ? <Button type="button" variant="outline" onClick={() => void retryBusinessPost(post.id)} disabled={businessSaving} className="w-fit rounded-none text-xs font-bold uppercase tracking-widest">Reintentar</Button> : null}</div>)}</div>}</div> : null}
+               {businessProfile?.connected ? <div className="border-t border-border pt-5"><div className="mb-4 flex items-center justify-between gap-3"><div><h3 className="text-xs font-bold uppercase tracking-widest">Estado de publicaciones</h3><p className="mt-1 text-xs text-muted-foreground">{businessProfileReady ? "Trabajos publicados o pendientes en la ubicación seleccionada." : "Selecciona y guarda una cuenta y ubicación para consultar publicaciones."}</p></div><Button type="button" variant="outline" onClick={() => void syncBusinessProfile()} disabled={businessSaving || !businessProfileReady} className="rounded-none text-xs font-bold uppercase tracking-widest"><RefreshCw className="mr-2 h-4 w-4" /> Sincronizar</Button></div>{businessPosts.length === 0 ? <p className="border border-dashed border-border p-4 text-sm text-muted-foreground">Todavía no hay publicaciones registradas.</p> : <div className="space-y-2">{businessPosts.map((post) => <div key={post.id} className="flex flex-col gap-3 border border-border p-3 text-sm md:flex-row md:items-center md:justify-between"><div><p className="font-semibold">{post.projectTitle || `Proyecto #${post.projectId}`}</p><p className="mt-1 text-xs text-muted-foreground">{post.status === "published" ? "Publicado" : post.status === "failed" ? "Error" : "Pendiente"}{post.error ? ` · ${post.error}` : ""}</p></div>{post.status !== "published" ? <Button type="button" variant="outline" onClick={() => void retryBusinessPost(post.id)} disabled={businessSaving} className="w-fit rounded-none text-xs font-bold uppercase tracking-widest">Reintentar</Button> : null}</div>)}</div>}</div> : null}
              </div>
            </section>
 

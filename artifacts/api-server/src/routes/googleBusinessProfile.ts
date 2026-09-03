@@ -185,6 +185,15 @@ router.post("/google-business-profile/projects/:projectId/publish", adminAuth, a
     return;
   }
   try {
+    const profileStatus = await getGoogleBusinessProfileStatus();
+    if (!profileStatus.connected) {
+      res.status(400).json({ error: "Conecta Google Business Profile antes de publicar este trabajo." });
+      return;
+    }
+    if (!profileStatus.accountName || !profileStatus.locationName) {
+      res.status(400).json({ error: "Google está conectado, pero falta seleccionar y guardar la cuenta y la ubicación de la ficha en Configuración de APIs." });
+      return;
+    }
     const published = await publishPortfolioProjectToGoogleBusinessProfile(project, { force: true });
     if (!published) {
       res.status(400).json({ error: "Selecciona una cuenta y ubicación de Google Business Profile antes de publicar." });
