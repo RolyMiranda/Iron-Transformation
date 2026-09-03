@@ -156,8 +156,12 @@ router.get("/google-business-profile/posts", adminAuth, async (req, res): Promis
 
 router.post("/google-business-profile/sync", adminAuth, async (_req, res): Promise<void> => {
   const status = await getGoogleBusinessProfileStatus();
-  if (!status.connected || !status.accountName || !status.locationName) {
-    res.status(400).json({ error: "Conecta Google y selecciona una cuenta y ubicación antes de sincronizar." });
+  if (!status.connected) {
+    res.status(400).json({ error: "Conecta Google Business Profile antes de sincronizar." });
+    return;
+  }
+  if (!status.accountName || !status.locationName) {
+    res.status(400).json({ error: "Google está conectado, pero falta seleccionar y guardar la cuenta y la ubicación de la ficha en Configuración de APIs." });
     return;
   }
   const result = await syncPublishedMapProjects();
