@@ -79,6 +79,7 @@ export default function AdminApiConfiguration() {
   const [businessLoading, setBusinessLoading] = useState(true);
   const [businessSaving, setBusinessSaving] = useState(false);
   const [businessProfileError, setBusinessProfileError] = useState<string | null>(null);
+  const [businessProfileNeedsReauthorization, setBusinessProfileNeedsReauthorization] = useState(false);
   const [businessCredentials, setBusinessCredentials] = useState<GoogleBusinessProfileCredentials>({
     clientId: "",
     clientSecret: "",
@@ -139,6 +140,7 @@ export default function AdminApiConfiguration() {
   const loadBusinessProfile = async () => {
     setBusinessLoading(true);
     setBusinessProfileError(null);
+    setBusinessProfileNeedsReauthorization(false);
     try {
       const statusResponse = await fetch(`${BASE}/api/google-business-profile/status`, { credentials: "include" });
       const statusData = await statusResponse.json();
@@ -155,6 +157,9 @@ export default function AdminApiConfiguration() {
         const accountsResponse = await fetch(`${BASE}/api/google-business-profile/accounts`, { credentials: "include" });
         const accountsData = await accountsResponse.json();
         if (!accountsResponse.ok) {
+          if (/insufficient authentication scopes|insufficient.*scope/i.test(accountsData.error || "")) {
+            setBusinessProfileNeedsReauthorization(true);
+          }
           throw new Error(accountsData.error || "Google no permitió consultar las cuentas de Business Profile.");
         }
         if (accountsResponse.ok) {
@@ -169,6 +174,9 @@ export default function AdminApiConfiguration() {
             const locationsResponse = await fetch(`${BASE}/api/google-business-profile/locations?accountName=${encodeURIComponent(account)}`, { credentials: "include" });
             const locationsData = await locationsResponse.json();
             if (!locationsResponse.ok) {
+              if (/insufficient authentication scopes|insufficient.*scope/i.test(locationsData.error || "")) {
+                setBusinessProfileNeedsReauthorization(true);
+              }
               throw new Error(locationsData.error || "Google no permitió consultar las ubicaciones de la cuenta.");
             }
             const locations = locationsData.locations || [];
@@ -196,7 +204,9 @@ export default function AdminApiConfiguration() {
         }
       }
     } catch (error) {
-      setBusinessProfileError(error instanceof Error ? error.message : "No se pudo consultar la información de Google Business Profile.");
+      const message = error instanceof Error ? error.message : "No se pudo consultar la información de Google Business Profile.";
+      if (/business\.manage|insufficient.*scope/i.test(message)) setBusinessProfileNeedsReauthorization(true);
+      setBusinessProfileError(message);
       toast({ title: "No se pudo cargar Google Business Profile", description: error instanceof Error ? error.message : "Error desconocido.", variant: "destructive" });
     } finally {
       setBusinessLoading(false);
@@ -554,10 +564,10 @@ export default function AdminApiConfiguration() {
                  <code className="block break-all border border-input bg-secondary px-3 py-3 text-xs leading-5">{businessProfile?.redirectUri}</code>
                </div>
                {businessProfile?.configured && !businessProfile.connected ? <div><a href={`${BASE}/api/google-business-profile/oauth/start`} className="inline-flex h-11 items-center bg-primary px-4 text-xs font-bold uppercase tracking-widest text-primary-foreground hover:bg-primary/90"><Building2 className="mr-2 h-4 w-4" /> Conectar con Google</a><p className="mt-3 text-xs leading-5 text-muted-foreground">Se solicitará el permiso business.manage. La autorización se completa en Google y el refresh token queda cifrado en el servidor.</p></div> : null}
-              {businessProfile?.connected ? <><div className="flex flex-wrap items-center justify-between gap-3"><div><h3 className="text-sm font-bold uppercase tracking-[0.12em]">Ficha de Google Business Profile</h3><p className="mt-1 text-xs leading-5 text-muted-foreground">La autorización está conectada, pero la cuenta debe administrar al menos una ficha de negocio.</p></div><Button type="button" variant="outline" onClick={() => void loadBusinessProfile()} disabled={businessLoading || businessSaving} className="rounded-none text-xs font-bold uppercase tracking-widest"><RefreshCw className={`mr-2 h-4 w-4 ${businessLoading ? "animate-spin" : ""}`} /> Actualizar cuentas</Button></div><div className="grid gap-4 md:grid-cols-2">
+              {businessProfile?.connected ? <><div className="flex flex-wrap items-center justify-between gap-3"><div><h3 className="text-sm font-bold uppercase tracking-[0.12em]">Ficha de Google Business Profile</h3><p className="mt-1 text-xs leading-5 text-muted-foreground">La autorización está conectada, pero la cuenta debe administrar al menos una ficha de negocio.</p></div><div className="flex flex-wrap gap-2"><Button type="button" variant="outline" onClick={() => void loadBusinessProfile()} disabled={businessLoading || businessSaving} className="rounded-none text-xs font-bold uppercase tracking-widest"><RefreshCw className={`mr-2 h-4 w-4 ${businessLoading ? "animate-spin" : ""}`} /> Actualizar cuentas</Button><a href={`${BASE}/api/google-business-profile/oauth/start`} className="inline-flex h-10 items-center border border-primary px-3 text-xs font-bold uppercase tracking-widest text-primary hover:bg-primary/10"><ExternalLink className="mr-2 h-4 w-4" /> Reautorizar permisos</a></div></div><div className="grid gap-4 md:grid-cols-2">
                  <div><label className="mb-1.5 block text-xs font-bold uppercase tracking-widest text-muted-foreground">Cuenta</label><select value={selectedBusinessAccount} onChange={(event) => void changeBusinessAccount(event.target.value)} disabled={businessLoading || businessSaving} className="h-11 w-full border border-input bg-background px-3 text-sm"><option value="">Selecciona una cuenta</option>{businessAccounts.map((account) => <option key={account.name} value={account.name}>{account.accountName || account.name}</option>)}</select></div>
                  <div><label className="mb-1.5 block text-xs font-bold uppercase tracking-widest text-muted-foreground">Ubicación</label><select value={selectedBusinessLocation} onChange={(event) => setSelectedBusinessLocation(event.target.value)} disabled={!selectedBusinessAccount || businessLoading || businessSaving} className="h-11 w-full border border-input bg-background px-3 text-sm"><option value="">Selecciona una ubicación</option>{businessLocations.map((location) => <option key={location.name} value={location.name}>{location.title}{location.storeCode ? ` · ${location.storeCode}` : ""}</option>)}</select></div>
-              </div>{businessProfileError ? <div className="flex gap-3 border border-amber-500/30 bg-amber-500/10 p-4 text-sm leading-6 text-amber-900"><AlertTriangle className="mt-1 h-4 w-4 shrink-0" /><div><p className="font-semibold">{businessProfileError}</p><p className="mt-2 text-xs leading-5">La cuenta que aparece arriba es el correo autorizado, no una ficha creada por el sistema. Abre Google Business Profile con ese mismo correo y confirma que administra el negocio; después pulsa “Actualizar cuentas”. Si Google sigue devolviendo cero cuentas, revisa que las APIs de Business Profile estén habilitadas en el proyecto de Google Cloud.</p></div></div> : null}
+              </div>{businessProfileError ? <div className="flex gap-3 border border-amber-500/30 bg-amber-500/10 p-4 text-sm leading-6 text-amber-900"><AlertTriangle className="mt-1 h-4 w-4 shrink-0" /><div><p className="font-semibold">{businessProfileError}</p>{businessProfileNeedsReauthorization ? <p className="mt-2 text-xs leading-5">El token guardado no tiene el alcance necesario. Pulsa “Reautorizar permisos”, acepta business.manage en Google y vuelve al panel.</p> : <p className="mt-2 text-xs leading-5">Si Google devuelve cero cuentas después de autorizar correctamente, abre Google Business Profile con ese mismo correo y confirma que administra el negocio; después pulsa “Actualizar cuentas”.</p>}</div></div> : null}
                <div className="flex flex-col gap-4 border border-border p-4 md:flex-row md:items-center md:justify-between"><div><p className="font-semibold">Publicar trabajos del mapa automáticamente</p><p className="mt-1 text-xs leading-5 text-muted-foreground">Solo se activa al pasar de no publicado a publicado y no duplica un post ya confirmado.</p></div><label className="flex shrink-0 cursor-pointer items-center gap-3 text-xs font-bold uppercase tracking-widest"><input type="checkbox" checked={businessProfile.autoPublish} onChange={(event) => void saveBusinessProfile(event.target.checked)} disabled={businessSaving || !selectedBusinessAccount || !selectedBusinessLocation} className="h-5 w-5 accent-primary" /> {businessProfile.autoPublish ? "Activo" : "Inactivo"}</label></div>
                <Button type="button" onClick={() => void saveBusinessProfile()} disabled={businessSaving || !selectedBusinessAccount || !selectedBusinessLocation} className="rounded-none text-xs font-bold uppercase tracking-widest">{businessSaving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null} Guardar cuenta y ubicación</Button>
                </> : null}

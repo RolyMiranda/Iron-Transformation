@@ -153,7 +153,11 @@ async function parseGoogleResponse(response: Response): Promise<Record<string, u
     const message = typeof error === "object" && error
       ? error.message || error.status
       : body.error_description || error;
-    throw new Error(String(message || `Google Business Profile returned ${response.status}.`));
+    const normalizedMessage = String(message || `Google Business Profile returned ${response.status}.`);
+    if (/insufficient authentication scopes|insufficient.*scope/i.test(normalizedMessage)) {
+      throw new Error("El token de Google no tiene el permiso business.manage. Reautoriza Google Business Profile desde Configuración de APIs.");
+    }
+    throw new Error(normalizedMessage);
   }
   return body;
 }
@@ -177,6 +181,10 @@ async function exchangeAuthorizationCode(code: string): Promise<{ accessToken: s
   const body = await parseGoogleResponse(response);
   if (!body.access_token || !body.refresh_token) {
     throw new Error("Google did not return a refresh token. Reconnect with offline access enabled.");
+  }
+  const grantedScopes = typeof body.scope === "string" ? body.scope.split(/\s+/).filter(Boolean) : [];
+  if (grantedScopes.length > 0 && !grantedScopes.includes(GOOGLE_SCOPE)) {
+    throw new Error("Google no concedió el permiso business.manage. Reautoriza el acceso y acepta ese permiso para consultar tus fichas.");
   }
   return { accessToken: String(body.access_token), refreshToken: String(body.refresh_token) };
 }
