@@ -142,6 +142,7 @@ export async function createGoogleBusinessProfileAuthorizationUrl(state: string)
   url.searchParams.set("scope", `openid email profile ${GOOGLE_SCOPE}`);
   url.searchParams.set("access_type", "offline");
   url.searchParams.set("prompt", "consent");
+  url.searchParams.set("include_granted_scopes", "true");
   url.searchParams.set("state", state);
   return url.toString();
 }
