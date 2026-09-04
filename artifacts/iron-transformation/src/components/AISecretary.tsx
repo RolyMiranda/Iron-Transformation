@@ -343,7 +343,7 @@ export default function AISecretary() {
     <>
       {/* ── Chat panel ─────────────────────────────────────────────────── */}
       <div
-        className={`fixed bottom-24 right-6 z-50 w-[360px] max-w-[calc(100vw-2rem)] flex flex-col shadow-2xl border border-border transition-all duration-300 origin-bottom-right ${
+        className={`fixed bottom-[calc(4rem+env(safe-area-inset-bottom)+0.75rem)] right-6 z-50 w-[360px] max-w-[calc(100vw-2rem)] flex flex-col shadow-2xl border border-border transition-all duration-300 origin-bottom-right md:bottom-24 ${
           open ? "opacity-100 scale-100 pointer-events-auto" : "opacity-0 scale-95 pointer-events-none"
         }`}
         style={{ maxHeight: "520px", backgroundColor: "hsl(var(--background))" }}
@@ -532,7 +532,7 @@ export default function AISecretary() {
       {/* ── FAB (floating button) ───────────────────────────────────────── */}
       <button
         onClick={() => setOpen((o) => !o)}
-        className="fixed bottom-6 right-6 z-50 w-14 h-14 bg-primary text-primary-foreground flex items-center justify-center shadow-2xl hover:bg-primary/90 transition-all hover:scale-105 group"
+        className="fixed bottom-[calc(4rem+env(safe-area-inset-bottom)+0.75rem)] right-6 z-50 w-14 h-14 bg-primary text-primary-foreground flex items-center justify-center shadow-2xl hover:bg-primary/90 transition-all hover:scale-105 group md:bottom-6"
         title="Chat with Laura — AI Assistant"
         aria-label="Open chat with Laura"
       >
