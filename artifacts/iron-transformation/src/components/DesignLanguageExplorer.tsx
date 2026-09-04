@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { ArrowRight, Check, Compass, Ruler } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import { ImagePreview } from "@/components/ImagePreview";
 
 export type DesignLanguageId =
   | "Modern Minimalist"
@@ -267,7 +268,12 @@ export default function DesignLanguageExplorer({
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                 {installationReferences.map((reference, index) => (
                   <figure key={reference.image} className="border border-[#d0c7b9] bg-[#f2eee6] p-1.5" data-testid={`figure-design-reference-${index}`}>
-                    <img src={reference.image} alt={isSpanish ? reference.es : reference.en} width={420} height={500} loading="lazy" decoding="async" className="aspect-[0.84] w-full object-cover" />
+                    <ImagePreview
+                      src={reference.image}
+                      alt={isSpanish ? reference.es : reference.en}
+                      className="group block overflow-hidden"
+                      imageClassName="aspect-[0.84] w-full object-cover"
+                    />
                     <figcaption className="px-1.5 py-2 text-[9px] font-bold uppercase leading-4 tracking-[0.12em] text-[#68645d]">{isSpanish ? reference.es : reference.en}</figcaption>
                   </figure>
                 ))}
