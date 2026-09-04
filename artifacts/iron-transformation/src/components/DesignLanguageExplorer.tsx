@@ -227,8 +227,8 @@ export default function DesignLanguageExplorer({
                   data-testid={`button-design-language-${index}`}
                   aria-pressed={isSelected}
                 >
-                  <div className="relative h-36 overflow-hidden bg-[#c4bdb1] sm:h-44">
-                    <img src={option.image} alt={`${optionCopy.name} ironwork reference`} width={640} height={420} loading="lazy" decoding="async" className={`h-full w-full object-cover transition-all duration-500 ${isSelected ? "scale-105" : "grayscale-[25%] opacity-85 group-hover:grayscale-0 group-hover:opacity-100"}`} />
+                  <div className="relative aspect-[5/8] overflow-hidden bg-[#c4bdb1]">
+                    <img src={option.image} alt={`${optionCopy.name} ironwork reference`} width={1600} height={2688} loading="lazy" decoding="async" className={`h-full w-full object-contain transition-all duration-500 ${isSelected ? "" : "grayscale-[25%] opacity-85 group-hover:grayscale-0 group-hover:opacity-100"}`} />
                     <span className="absolute left-3 top-3 flex h-7 w-7 items-center justify-center bg-[#f2eee6] text-[10px] font-bold text-[#c87c3e]">0{index + 1}</span>
                     {isSelected && <span className="absolute right-3 top-3 flex h-7 w-7 items-center justify-center rounded-full bg-[#c87c3e] text-[#292a26]"><Check className="h-4 w-4" /></span>}
                   </div>
@@ -272,7 +272,7 @@ export default function DesignLanguageExplorer({
                       src={reference.image}
                       alt={isSpanish ? reference.es : reference.en}
                       className="group block overflow-hidden"
-                      imageClassName="aspect-[0.84] w-full object-cover"
+                      imageClassName="aspect-[5/8] w-full bg-[#c4bdb1] object-contain"
                     />
                     <figcaption className="px-1.5 py-2 text-[9px] font-bold uppercase leading-4 tracking-[0.12em] text-[#68645d]">{isSpanish ? reference.es : reference.en}</figcaption>
                   </figure>
