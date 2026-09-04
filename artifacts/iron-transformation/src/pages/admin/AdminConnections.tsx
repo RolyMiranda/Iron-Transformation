@@ -23,6 +23,7 @@ import {
   Pencil,
   Power,
   Map,
+  PhoneCall,
 } from "lucide-react";
 
 const BASE = import.meta.env.BASE_URL?.replace(/\/$/, "") || "";
@@ -1245,6 +1246,106 @@ export default function AdminConnections() {
               </button>
             </div>
           </div>
+        </div>
+      </section>
+
+      {/* ── VOICE CALL TRACKING ─────────────────────────────────────────────── */}
+      <section className="rounded-sm border border-border bg-card shadow-sm">
+        <div className="border-b border-border px-6 py-5">
+          <div className="flex items-start gap-3">
+            <PhoneCall className="mt-0.5 h-5 w-5 text-primary" />
+            <div>
+              <h2 className="text-lg font-semibold">Llamadas y conversiones</h2>
+              <p className="mt-2 max-w-3xl text-sm text-muted-foreground">
+                Configura números de seguimiento de Twilio sin confundir un clic con una llamada real.
+                El teléfono de la persona se cifra en la base de datos y las grabaciones están apagadas por defecto.
+              </p>
+            </div>
+          </div>
+        </div>
+        <div className="space-y-5 p-6">
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+            <label className="space-y-2 text-xs font-bold uppercase tracking-widest">
+              Número de seguimiento del sitio
+              <input
+                value={edits.call_tracking_site_number ?? settings.call_tracking_site_number?.value ?? ""}
+                onChange={(event) => setEdit("call_tracking_site_number", event.target.value)}
+                placeholder="+1 813 797 2316"
+                className="h-10 w-full border border-border bg-secondary px-3 font-normal tracking-normal"
+              />
+              <span className="block text-[11px] font-normal normal-case tracking-normal text-muted-foreground">Configúralo en Twilio con el webhook de voz.</span>
+            </label>
+            <label className="space-y-2 text-xs font-bold uppercase tracking-widest">
+              Número de seguimiento de Google Ads
+              <input
+                value={edits.call_tracking_google_ads_number ?? settings.call_tracking_google_ads_number?.value ?? ""}
+                onChange={(event) => setEdit("call_tracking_google_ads_number", event.target.value)}
+                placeholder="+1…"
+                className="h-10 w-full border border-border bg-secondary px-3 font-normal tracking-normal"
+              />
+              <span className="block text-[11px] font-normal normal-case tracking-normal text-muted-foreground">Opcional: sepáralo del número del sitio para atribución directa.</span>
+            </label>
+            <label className="space-y-2 text-xs font-bold uppercase tracking-widest">
+              Número al que se desvían las llamadas
+              <input
+                value={edits.call_tracking_forward_to ?? settings.call_tracking_forward_to?.value ?? ""}
+                onChange={(event) => setEdit("call_tracking_forward_to", event.target.value)}
+                placeholder="+1…"
+                className="h-10 w-full border border-border bg-secondary px-3 font-normal tracking-normal"
+              />
+            </label>
+            <label className="space-y-2 text-xs font-bold uppercase tracking-widest">
+              Segundos mínimos para calificar
+              <input
+                type="number"
+                min="0"
+                max="3600"
+                value={edits.call_tracking_qualification_seconds ?? settings.call_tracking_qualification_seconds?.value ?? "60"}
+                onChange={(event) => setEdit("call_tracking_qualification_seconds", event.target.value)}
+                className="h-10 w-full border border-border bg-secondary px-3 font-normal tracking-normal"
+              />
+            </label>
+          </div>
+          <div className="grid gap-4 border-t border-border pt-5 md:grid-cols-2">
+            <label className="flex items-center gap-3 text-xs font-bold uppercase tracking-widest">
+              <input
+                type="checkbox"
+                checked={(edits.call_tracking_enabled ?? settings.call_tracking_enabled?.value ?? "false") === "true"}
+                onChange={(event) => setEdit("call_tracking_enabled", event.target.checked ? "true" : "false")}
+                className="h-5 w-5 accent-primary"
+              />
+              Activar documentación de llamadas
+            </label>
+            <label className="flex items-center gap-3 text-xs font-bold uppercase tracking-widest">
+              <input
+                type="checkbox"
+                checked={(edits.call_tracking_record_calls ?? settings.call_tracking_record_calls?.value ?? "false") === "true"}
+                onChange={(event) => setEdit("call_tracking_record_calls", event.target.checked ? "true" : "false")}
+                className="h-5 w-5 accent-primary"
+              />
+              Grabar llamadas (requiere consentimiento y política aplicable)
+            </label>
+          </div>
+          <div className="border-t border-border pt-5">
+            <p className="text-xs font-bold uppercase tracking-widest">URLs para Twilio</p>
+            <div className="mt-3 grid gap-2 text-xs text-muted-foreground">
+              <code className="break-all border border-border bg-secondary px-3 py-2">Voz: {`${window.location.origin}${BASE}/api/call-tracking/voice`}</code>
+              <code className="break-all border border-border bg-secondary px-3 py-2">Estado: {`${window.location.origin}${BASE}/api/call-tracking/status`}</code>
+            </div>
+            <p className="mt-3 text-[11px] leading-5 text-muted-foreground">Twilio debe firmar estas solicitudes con el Auth Token. Si no hay Auth Token configurado, el endpoint rechazará el webhook aunque la API de SMS funcione.</p>
+          </div>
+          <button
+            type="button"
+            onClick={() => saveSection([
+              "call_tracking_enabled", "call_tracking_site_number", "call_tracking_google_ads_number",
+              "call_tracking_forward_to", "call_tracking_qualification_seconds", "call_tracking_record_calls",
+            ], "call_tracking")}
+            disabled={saving === "call_tracking"}
+            className="flex items-center justify-center gap-2 bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-50"
+          >
+            {saving === "call_tracking" ? <RefreshCw className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
+            Guardar configuración de llamadas
+          </button>
         </div>
       </section>
 

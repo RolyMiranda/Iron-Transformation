@@ -30,6 +30,7 @@ import captchaRouter from "./captcha";
 import siteContentRouter from "./siteContent";
 import pushRouter from "./push";
 import adminAssistantRouter from "./adminAssistant";
+import callTrackingRouter from "./callTracking";
 
 const router: IRouter = Router();
 
@@ -64,5 +65,6 @@ router.use(captchaRouter);
 router.use(siteContentRouter);
 router.use(pushRouter);
 router.use(adminAssistantRouter);
+router.use(callTrackingRouter);
 
 export default router;

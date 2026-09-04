@@ -23,6 +23,7 @@ import {
   FilePenLine,
   ArrowRight,
   MessageSquare,
+  PhoneCall,
   type LucideIcon,
 } from "lucide-react";
 
@@ -41,6 +42,7 @@ const sectionDestinations: Record<SectionId, Destination[]> = {
   Negocio: [
     { href: "/admin", title: "Dashboard", description: "Resumen del estudio y próximo paso recomendado.", icon: LayoutDashboard, group: "Control del negocio", action: "Ver resumen" },
     { href: "/admin/analytics", title: "Analítica", description: "Mide de dónde llegan los contactos y qué acciones convierten.", icon: BarChart3, group: "Control del negocio", action: "Abrir métricas" },
+    { href: "/admin/calls", title: "Llamadas y conversiones", description: "Distingue clics, llamadas reales, llamadas calificadas y resultados comerciales.", icon: PhoneCall, group: "Control del negocio", action: "Revisar llamadas" },
     { href: "/admin/quotes", title: "Cotizaciones", description: "Revisa solicitudes, responde al cliente y convierte oportunidades.", icon: ClipboardList, group: "Clientes y ventas", action: "Revisar solicitudes" },
     { href: "/admin/laura", title: "Laura IA", description: "Lee conversaciones y recupera los leads que necesitan seguimiento.", icon: MessageSquare, group: "Clientes y ventas", action: "Abrir conversaciones" },
     { href: "/admin/customers", title: "Clientes", description: "Consulta contactos, historial y datos útiles para el seguimiento.", icon: Users, group: "Clientes y ventas", action: "Ver clientes" },

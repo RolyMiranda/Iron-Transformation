@@ -15,6 +15,8 @@ type Status = {
   apiVersion: string;
   redirectUri: string;
   missingConfiguration: string[];
+  phoneConversionActionId: string | null;
+  offlineConversionActionId: string | null;
 };
 
 type Account = {
@@ -76,6 +78,8 @@ export default function AdminGoogleAds() {
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [customerId, setCustomerId] = useState("");
   const [loginCustomerId, setLoginCustomerId] = useState("");
+  const [phoneConversionActionId, setPhoneConversionActionId] = useState("");
+  const [offlineConversionActionId, setOfflineConversionActionId] = useState("");
   const [audit, setAudit] = useState<Audit | null>(null);
   const [loading, setLoading] = useState(true);
   const [accountsLoading, setAccountsLoading] = useState(false);
@@ -94,10 +98,32 @@ export default function AdminGoogleAds() {
       setStatus(data);
       setCustomerId(data.customerId || "");
       setLoginCustomerId(data.loginCustomerId || "");
+      setPhoneConversionActionId(data.phoneConversionActionId || "");
+      setOfflineConversionActionId(data.offlineConversionActionId || "");
     } catch {
       toast({ title: "No se pudo cargar Google Ads", variant: "destructive" });
     } finally {
       setLoading(false);
+    }
+  };
+
+  const saveConversionSettings = async () => {
+    setSaving(true);
+    try {
+      const response = await fetch(`${BASE}/api/google-ads/conversion-settings`, {
+        method: "PATCH",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ phoneConversionActionId, offlineConversionActionId }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "No se pudo guardar la configuración de conversiones.");
+      setStatus(data);
+      toast({ title: "Conversiones guardadas", description: "Los IDs quedan preparados para llamadas calificadas e importación offline." });
+    } catch (error) {
+      toast({ title: "No se pudo guardar", description: error instanceof Error ? error.message : "Error desconocido.", variant: "destructive" });
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -344,6 +370,31 @@ export default function AdminGoogleAds() {
             <li className="flex gap-2"><CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-green-600" /> Las mutaciones futuras requieren confirmación explícita.</li>
           </ul>
         </div>
+      </section>
+
+      <section className="border border-border bg-card p-6">
+        <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
+          <div>
+            <div className="flex items-center gap-3"><Target className="h-5 w-5 text-primary" /><h2 className="font-bold uppercase tracking-widest">Conversiones telefónicas</h2></div>
+            <p className="mt-2 max-w-3xl text-sm leading-6 text-muted-foreground">
+              Guarda los identificadores sin subir conversiones automáticamente. La bandeja de llamadas conserva el GCLID y permite revisar la llamada antes de preparar la importación.
+            </p>
+          </div>
+          <Button type="button" onClick={() => void saveConversionSettings()} disabled={saving} className="rounded-none uppercase tracking-widest text-xs font-bold">
+            {saving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null} Guardar IDs
+          </Button>
+        </div>
+        <div className="mt-5 grid gap-4 md:grid-cols-2">
+          <label className="text-xs font-bold uppercase tracking-widest text-muted-foreground">
+            Phone conversion action ID
+            <input value={phoneConversionActionId} onChange={(event) => setPhoneConversionActionId(event.target.value)} placeholder="customers/123/conversionActions/456" className="mt-2 h-11 w-full border border-input bg-background px-3 text-sm font-normal tracking-normal" />
+          </label>
+          <label className="text-xs font-bold uppercase tracking-widest text-muted-foreground">
+            Offline conversion action ID
+            <input value={offlineConversionActionId} onChange={(event) => setOfflineConversionActionId(event.target.value)} placeholder="customers/123/conversionActions/789" className="mt-2 h-11 w-full border border-input bg-background px-3 text-sm font-normal tracking-normal" />
+          </label>
+        </div>
+        <p className="mt-4 text-xs text-muted-foreground">Requiere que la acción exista en la cuenta elegida. La subida debe seguir siendo una decisión administrativa explícita.</p>
       </section>
 
       <section className="border border-primary/30 bg-primary/5 p-6">

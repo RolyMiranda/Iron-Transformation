@@ -13,6 +13,7 @@ import {
   listAccessibleGoogleAdsAccounts,
   mutateGoogleAds,
   saveGoogleAdsCredentials,
+  saveGoogleAdsConversionSettings,
   saveGoogleAdsSettings,
 } from "../lib/googleAds";
 
@@ -192,6 +193,14 @@ router.patch("/google-ads/settings", adminAuth, async (req, res): Promise<void> 
   await saveGoogleAdsSettings({
     customerId: typeof req.body?.customerId === "string" ? req.body.customerId : null,
     loginCustomerId: typeof req.body?.loginCustomerId === "string" ? req.body.loginCustomerId : null,
+  });
+  res.json(await getGoogleAdsStatus());
+});
+
+router.patch("/google-ads/conversion-settings", adminAuth, async (req, res): Promise<void> => {
+  await saveGoogleAdsConversionSettings({
+    phoneConversionActionId: typeof req.body?.phoneConversionActionId === "string" ? req.body.phoneConversionActionId : null,
+    offlineConversionActionId: typeof req.body?.offlineConversionActionId === "string" ? req.body.offlineConversionActionId : null,
   });
   res.json(await getGoogleAdsStatus());
 });

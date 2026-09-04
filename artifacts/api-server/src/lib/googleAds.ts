@@ -16,6 +16,8 @@ const SETTING_KEYS = {
   email: "google_ads_email",
   customerId: "google_ads_customer_id",
   loginCustomerId: "google_ads_login_customer_id",
+  phoneConversionActionId: "google_ads_phone_conversion_action_id",
+  offlineConversionActionId: "google_ads_offline_conversion_action_id",
   connectedAt: "google_ads_connected_at",
 } as const;
 
@@ -219,12 +221,14 @@ export async function disconnectGoogleAds(): Promise<void> {
 }
 
 export async function getGoogleAdsStatus() {
-  const [email, customerId, loginCustomerId, connectedAt, refreshToken] = await Promise.all([
+  const [email, customerId, loginCustomerId, connectedAt, refreshToken, phoneConversionActionId, offlineConversionActionId] = await Promise.all([
     getSetting(SETTING_KEYS.email),
     getSetting(SETTING_KEYS.customerId),
     getSetting(SETTING_KEYS.loginCustomerId),
     getSetting(SETTING_KEYS.connectedAt),
     getSetting(SETTING_KEYS.refreshToken),
+    getSetting(SETTING_KEYS.phoneConversionActionId),
+    getSetting(SETTING_KEYS.offlineConversionActionId),
   ]);
   const config = await getGoogleAdsConfig();
   return {
@@ -241,6 +245,8 @@ export async function getGoogleAdsStatus() {
       !config.clientSecret ? "GOOGLE_ADS_CLIENT_SECRET" : null,
       !config.developerToken ? "GOOGLE_ADS_DEVELOPER_TOKEN" : null,
     ].filter(Boolean),
+    phoneConversionActionId,
+    offlineConversionActionId,
   };
 }
 
@@ -251,6 +257,22 @@ export async function saveGoogleAdsSettings(input: { customerId?: string | null;
   };
   await setSetting(SETTING_KEYS.customerId, normalize(input.customerId), "Google Ads selected customer ID");
   await setSetting(SETTING_KEYS.loginCustomerId, normalize(input.loginCustomerId), "Google Ads login customer ID");
+}
+
+export async function saveGoogleAdsConversionSettings(input: {
+  phoneConversionActionId?: string | null;
+  offlineConversionActionId?: string | null;
+}) {
+  await setSetting(
+    SETTING_KEYS.phoneConversionActionId,
+    input.phoneConversionActionId?.trim() || null,
+    "Google Ads phone conversion action ID",
+  );
+  await setSetting(
+    SETTING_KEYS.offlineConversionActionId,
+    input.offlineConversionActionId?.trim() || null,
+    "Google Ads offline conversion action ID",
+  );
 }
 
 export async function saveGoogleAdsCredentials(input: {

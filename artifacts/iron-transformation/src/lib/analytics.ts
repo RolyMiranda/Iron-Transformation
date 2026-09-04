@@ -243,7 +243,15 @@ export function trackEvent(
     body: JSON.stringify({
       eventName,
       pagePath: window.location.pathname,
-      metadata: { ...metadata, ...attribution, page_source: pageSource },
+      metadata: {
+        ...metadata,
+        ...attribution,
+        page_source: pageSource,
+        // This is a rotating, session-scoped pseudonymous identifier. It
+        // lets the server correlate consented attribution without collecting
+        // a phone number or other direct identifier in public analytics.
+        session_id: getPresenceSessionId(),
+      },
     }),
   }).catch(() => undefined);
 }

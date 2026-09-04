@@ -41,6 +41,7 @@
 - [Fallback de documentos bilingües](legal-document-language-fallback.md) — las páginas legales pueden traducirse por partes; si falta un idioma, usar inglés sin romper navegación ni renderizado.
 - [Trabajos en Google Maps](completed-projects-map.md) — solo colocar instalaciones reales como marcadores en Google Maps; no rankings, check-ins, publicaciones de GBP ni Semrush.
 - [CTA de llamadas](call-first-ctas.md) — las landings de servicios priorizan llamada, ofrecen SMS como alternativa y dejan la cotización online como tercer camino.
+- [Atribución de llamadas](call-attribution.md) — los clics de teléfono son intención; las llamadas reales requieren webhooks firmados, números de tracking y PII protegida.
 - [Concierge de cotización](quote-concierge.md) — el flujo público de `/quote` debe sentirse como un brief guiado de tres pasos, con resumen vivo y contacto visible.
 - [Órdenes unificadas](order-unification.md) — toda cotización crea una orden interna con número visible; tienda y proyectos comparten la bandeja, pero conservan su origen.
 - [Copy localizado del portafolio](localized-portfolio-copy.md) — las descripciones EN/ES se editan por separado y se conservan compatibles con el campo legado.

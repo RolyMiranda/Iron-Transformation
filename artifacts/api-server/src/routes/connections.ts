@@ -56,6 +56,15 @@ const SETTING_DEFINITIONS: Array<{
   { key: "sms_max_per_phone_per_day", label: "SMS daily limit per phone", category: "twilio", isSecret: false },
   { key: "sms_max_attempts",        label: "SMS maximum attempts",        category: "twilio", isSecret: false },
   { key: "twilio_confirmed_at",      label: "Twilio confirmed at",         category: "twilio", isSecret: false },
+  // Voice call attribution and conversion tracking
+  { key: "call_tracking_enabled",             label: "Enable voice call tracking",       category: "call_tracking", isSecret: false },
+  { key: "call_tracking_site_number",         label: "Website tracking number",          category: "call_tracking", isSecret: false },
+  { key: "call_tracking_google_ads_number",   label: "Google Ads tracking number",       category: "call_tracking", isSecret: false },
+  { key: "call_tracking_forward_to",          label: "Forward calls to",                 category: "call_tracking", isSecret: false },
+  { key: "call_tracking_qualification_seconds", label: "Qualified call minimum seconds", category: "call_tracking", isSecret: false },
+  { key: "call_tracking_record_calls",        label: "Record voice calls",               category: "call_tracking", isSecret: false },
+  { key: "google_ads_phone_conversion_action_id", label: "Google Ads phone conversion action ID", category: "google_ads", isSecret: false },
+  { key: "google_ads_offline_conversion_action_id", label: "Google Ads offline conversion action ID", category: "google_ads", isSecret: false },
   // Shipping
   { key: "shipping_mode",            label: "Shipping fulfillment mode", category: "shipping", isSecret: false },
   { key: "shipping_provider",        label: "Shipping provider",         category: "shipping", isSecret: false },
