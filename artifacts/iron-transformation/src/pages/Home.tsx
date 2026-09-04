@@ -342,6 +342,28 @@ export default function Home() {
   return (
     <div className="w-full bg-[#f2eee6] text-[#292a26]">
       <section id="top" className="scroll-mt-20 border-b border-[#d7d0c4] pt-20">
+        <div className="border-y border-[#5d4a35] bg-[#292a26] text-[#f2eee6]" data-testid="home-labor-day-announcement">
+          <div className="mx-auto flex max-w-[1480px] flex-col gap-4 px-5 py-5 sm:flex-row sm:items-center sm:justify-between sm:px-8 lg:px-12">
+            <div>
+              <p className="text-[10px] font-bold uppercase tracking-[0.24em] text-[#e5a05e]">LABOR DAY / PROMOCIÓN ESPECIAL</p>
+              <p className="mt-1 text-base font-semibold leading-6 sm:text-lg">
+                {isEs ? "Invierte en la seguridad y la belleza de tu hogar." : "Invest in the security and beauty of your home."}
+              </p>
+              <p className="mt-1 max-w-[720px] text-xs leading-5 text-[#d7d0c4]">
+                {isEs
+                  ? "Este Labor Day, haz espacio para un trabajo que permanece: un portón, una puerta o una pieza de hierro hecha para tu hogar."
+                  : "This Labor Day, make room for work that lasts: a gate, door, or custom iron piece made for your home."}
+              </p>
+            </div>
+            <a
+              href="#labor-day"
+              className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 bg-[#e5a05e] px-5 text-[10px] font-bold uppercase tracking-[0.16em] text-[#292a26] transition-colors hover:bg-[#f1b477]"
+              data-testid="link-home-labor-day-announcement"
+            >
+              {isEs ? "Ver la promoción" : "See the offer"} <ArrowRight className="h-4 w-4" />
+            </a>
+          </div>
+        </div>
         <div className="mx-auto grid max-w-[1480px] grid-cols-1 lg:grid-cols-[0.86fr_1.14fr]">
           <div className="flex min-h-[620px] flex-col justify-start px-5 py-12 sm:px-8 sm:py-16 lg:min-h-[calc(100vh-80px)] lg:px-12 lg:py-20">
             <div>
@@ -353,19 +375,6 @@ export default function Home() {
                 <span className="h-1.5 w-1.5 rounded-full bg-[#c87c3e]" />
                 {isEs ? "Especialidad del estudio" : "The studio specialty"}
               </div>
-              <a
-                href="#labor-day"
-                className="mt-5 flex max-w-[520px] items-center justify-between gap-4 border border-[#c87c3e]/55 bg-[#e5a05e] px-4 py-3 text-[#292a26] transition-colors hover:bg-[#f1b477]"
-                data-testid="link-home-labor-day-hero"
-              >
-                <span className="min-w-0">
-                  <span className="block text-[9px] font-bold uppercase tracking-[0.16em] opacity-70">{t("studio_home.labor_day_label")}</span>
-                  <span className="mt-1 block text-sm font-semibold leading-5">{t("studio_home.labor_day_title")}</span>
-                </span>
-                <span className="flex shrink-0 items-center gap-2 text-[9px] font-bold uppercase tracking-[0.13em]">
-                  {t("studio_home.labor_day_hero_cta")} <ArrowRight className="h-3.5 w-3.5" />
-                </span>
-              </a>
               <h1 className="mt-8 max-w-[700px] text-[58px] font-semibold leading-[0.91] tracking-[-0.075em] text-[#292a26] sm:text-[82px] lg:text-[100px]" style={{ fontFamily: "Georgia, 'Times New Roman', serif" }}>
                 {homeText("heroTitle1", t("studio_home.hero_title_1"))}
                 <br />
