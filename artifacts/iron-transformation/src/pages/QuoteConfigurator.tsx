@@ -648,7 +648,7 @@ export default function QuoteConfigurator() {
               )}
               <p className="mt-3 text-[9px] leading-4 text-[#85847a]">{t("quote.no_sales_sequence")}</p>
             </div>
-            <div className="mt-8 flex items-center justify-between border-t border-[#42443d] pt-5 text-[9px] uppercase tracking-[0.13em] text-[#85847a]"><span>Clearwater, FL</span><a href="tel:+18137972316" className="hover:text-[#df9353]">+1 813 797 2316</a></div>
+            <div className="mt-8 flex items-center justify-between border-t border-[#42443d] pt-5 text-[9px] uppercase tracking-[0.13em] text-[#85847a]"><span>Clearwater, FL</span><a href="tel:+18137972316" onClick={() => trackEvent("phone_click", { page_source: "quote", placement: "sidebar_contact" })} className="hover:text-[#df9353]">+1 813 797 2316</a></div>
           </div>
         </aside>
       </form>
@@ -658,7 +658,7 @@ export default function QuoteConfigurator() {
           <div className="w-full max-w-sm border border-border bg-[#f5f1e9] p-7 text-foreground shadow-2xl" onClick={(event) => event.stopPropagation()}>
             <div className="flex items-start justify-between"><div><div className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#a07c5c]">{t("quote.concierge_label")}</div><h2 className="mt-3 font-display text-3xl font-bold leading-none">{t("quote.help_title")}</h2></div><button type="button" onClick={() => setShowHelp(false)} aria-label={t("quote.close_help")}><X className="h-5 w-5 text-muted-foreground" /></button></div>
             <p className="mt-5 text-sm leading-6 text-muted-foreground">{t("quote.help_sub")}</p>
-            <a href="tel:+18137972316" className="mt-6 flex h-12 items-center justify-center gap-2 bg-foreground text-xs font-bold uppercase tracking-[0.16em] text-background">{t("quote.help_call")} <ArrowRight className="h-4 w-4 text-primary" /></a>
+            <a href="tel:+18137972316" onClick={() => trackEvent("phone_click", { page_source: "quote", placement: "help_modal" })} className="mt-6 flex h-12 items-center justify-center gap-2 bg-foreground text-xs font-bold uppercase tracking-[0.16em] text-background">{t("quote.help_call")} <ArrowRight className="h-4 w-4 text-primary" /></a>
           </div>
         </div>
       )}

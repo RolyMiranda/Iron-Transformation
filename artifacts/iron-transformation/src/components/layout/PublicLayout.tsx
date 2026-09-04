@@ -582,7 +582,7 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
                     <Phone className="w-3.5 h-3.5 shrink-0 text-primary/60" aria-hidden="true" />
                     <a
                       href={`tel:${profile.businessPhone.replace(/[^\d+]/g, "")}`}
-                      onClick={() => trackEvent("phone_click")}
+                      onClick={() => trackEvent("phone_click", { page_source: location, placement: "footer_contact" })}
                       className="hover:text-primary transition-colors"
                       itemProp="telephone"
                     >

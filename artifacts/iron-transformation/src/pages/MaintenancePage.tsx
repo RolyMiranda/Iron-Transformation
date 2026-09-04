@@ -1,4 +1,5 @@
 import { AlertTriangle, ArrowRight, Phone } from "lucide-react";
+import { trackEvent } from "@/lib/analytics";
 
 const BASE = import.meta.env.BASE_URL?.replace(/\/$/, "") || "";
 
@@ -27,6 +28,7 @@ export default function MaintenancePage({ message }: MaintenancePageProps) {
         <div className="mt-8 flex flex-col items-center justify-center gap-3 text-sm text-[#bdb3a5] sm:flex-row">
           <a
             href="tel:+18137972316"
+            onClick={() => trackEvent("phone_click", { page_source: "maintenance", placement: "call_cta" })}
             className="inline-flex items-center gap-2 border border-[#c9a66b] px-5 py-3 font-bold uppercase tracking-[0.16em] text-[#c9a66b] transition-colors hover:bg-[#c9a66b] hover:text-[#242321]"
           >
             <Phone className="h-4 w-4" />

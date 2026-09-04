@@ -2,6 +2,7 @@ import { ArrowRight, Phone, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useLocation } from "wouter";
 import { useTranslation } from "react-i18next";
+import { trackEvent } from "@/lib/analytics";
 
 export const QUOTE_DRAFT_STORAGE_KEY = "iron-transformation.quote-draft";
 const QUOTE_RECOVERY_DISMISSED_KEY = "iron-transformation.quote-recovery-dismissed";
@@ -113,7 +114,7 @@ export default function QuoteRecoveryPrompt() {
           <button type="button" onClick={resume} className="inline-flex h-11 items-center justify-center gap-2 bg-[#df9353] px-4 text-[10px] font-bold uppercase tracking-[0.14em] text-[#252722] transition-colors hover:bg-[#edaa70]">
             {isSpanish ? "Continuar cotización" : "Continue quote"} <ArrowRight className="h-4 w-4" />
           </button>
-          <a href="tel:+18137972316" onClick={() => setDraft(null)} className="inline-flex h-11 items-center justify-center gap-2 border border-[#6b6c62] px-4 text-[10px] font-bold uppercase tracking-[0.14em] text-[#f3eee4] transition-colors hover:border-[#df9353] hover:text-[#df9353]">
+          <a href="tel:+18137972316" onClick={() => { trackEvent("phone_click", { page_source: "quote-recovery", placement: "call_cta" }); setDraft(null); }} className="inline-flex h-11 items-center justify-center gap-2 border border-[#6b6c62] px-4 text-[10px] font-bold uppercase tracking-[0.14em] text-[#f3eee4] transition-colors hover:border-[#df9353] hover:text-[#df9353]">
             <Phone className="h-3.5 w-3.5" /> {isSpanish ? "Llámanos" : "Call us"}
           </a>
         </div>

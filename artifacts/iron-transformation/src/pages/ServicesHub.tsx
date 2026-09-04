@@ -3,6 +3,7 @@ import { Link } from "wouter";
 import { useTranslation } from "react-i18next";
 import { useSEO } from "@/hooks/useSEO";
 import { CITY_DATA } from "@/lib/cityLandingData";
+import { trackEvent } from "@/lib/analytics";
 
 const serviceCards = [
   {
@@ -108,7 +109,7 @@ export default function ServicesHub() {
               <Link href="/quote" className="inline-flex min-h-[52px] items-center justify-center gap-3 border border-[#292a26] px-7 text-[11px] font-bold uppercase tracking-[0.18em] transition-colors hover:border-[#c87c3e] hover:text-[#c87c3e]">
                 {copy.quote} <ArrowUpRight className="h-4 w-4" />
               </Link>
-              <a href="tel:+18137972316" className="inline-flex min-h-[52px] items-center justify-center gap-3 px-4 text-[11px] font-bold uppercase tracking-[0.18em] text-[#68645d] transition-colors hover:text-[#c87c3e]">
+              <a href="tel:+18137972316" onClick={() => trackEvent("phone_click", { page_source: "services", placement: "hero" })} className="inline-flex min-h-[52px] items-center justify-center gap-3 px-4 text-[11px] font-bold uppercase tracking-[0.18em] text-[#68645d] transition-colors hover:text-[#c87c3e]">
                 <Phone className="h-4 w-4" /> {copy.call}
               </a>
             </div>

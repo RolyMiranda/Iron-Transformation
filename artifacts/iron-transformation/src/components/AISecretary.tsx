@@ -392,6 +392,7 @@ export default function AISecretary() {
             )}
             <a
               href={PHONE_TEL}
+              onClick={() => trackEvent("phone_click", { page_source: "sofia-chat", placement: "header" })}
               className="text-white/60 hover:text-primary transition-colors p-1"
               title={`Call us: ${PHONE}`}
             >
