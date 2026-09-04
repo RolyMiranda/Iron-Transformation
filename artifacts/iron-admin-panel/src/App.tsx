@@ -30,6 +30,7 @@ import {
 } from "lucide-react";
 import AdminLiveVisitorsWidget from "@/components/admin-live-visitors-widget";
 import AdminAuthScreen, { AdminAuthLoading } from "@/components/admin-auth-screen";
+import OperationsDashboard from "@/components/operations-dashboard";
 import { getAdminSession, logoutAdmin } from "@/lib/admin-api";
 
 type Section = "Negocio" | "Contenido" | "Sistema";
@@ -143,6 +144,14 @@ function App() {
   const chooseDestination = (destination: Destination) => {
     setCurrentPage(destination.title);
     setFeedback(`${destination.title} seleccionado`);
+  };
+
+  const navigateFromDashboard = (destination: string) => {
+    const target = destinations.Negocio.find((item) => item.title === destination);
+    if (!target) return;
+    setSection("Negocio");
+    setCurrentPage(target.title);
+    setFeedback(`${target.title} seleccionado`);
   };
 
   const toggleLock = () => {
@@ -331,9 +340,11 @@ function App() {
             <p className="mb-3 font-mono text-[9px] font-bold uppercase tracking-[0.28em] text-[#c9a66b]">
               Centro de {section.toLowerCase()}
             </p>
-            <h1 className="text-[32px] font-medium tracking-[-0.04em] text-[#f4ede3] sm:text-[40px]" data-testid="text-section-heading">{section}</h1>
+            <h1 className="text-[32px] font-medium tracking-[-0.04em] text-[#f4ede3] sm:text-[40px]" data-testid="text-section-heading">
+              {currentPage === "Dashboard" ? "Dashboard" : section}
+            </h1>
             <p className="mt-3 max-w-md text-[13px] leading-6 text-[#8a8070]">
-              Selecciona un destino para continuar con las operaciones del estudio.
+              {currentPage === "Dashboard" ? "El siguiente paso recomendado y las señales comerciales más importantes de hoy." : "Selecciona un destino para continuar con las operaciones del estudio."}
             </p>
           </div>
           <div className="hidden text-right sm:block">
@@ -345,34 +356,38 @@ function App() {
           </div>
         </div>
 
-        <div className={`grid gap-2.5 ${section === "Sistema" ? "grid-cols-1 sm:grid-cols-3" : "grid-cols-1 sm:grid-cols-2 md:grid-cols-3"}`} data-testid="grid-destinations">
-          {destinations[section].map((destination, index) => {
-            const Icon = destination.icon;
-            const active = currentDestination?.title === destination.title;
-            return (
-              <button
-                key={destination.title}
-                type="button"
-                data-testid={`card-destination-${destination.title.toLowerCase().replaceAll(" ", "-")}`}
-                onClick={() => chooseDestination(destination)}
-                className={`admin-card-enter group relative min-h-[150px] border p-5 text-left transition-[transform,border-color,background-color] duration-200 hover:-translate-y-1 hover:border-[#c9a66b]/60 ${
-                  active ? "border-[#c9a66b]/60 bg-[#292722]" : "border-[#38342e] bg-[#242321]"
-                }`}
-                style={{ animationDelay: `${index * 35}ms` }}
-                aria-pressed={active}
-              >
-                <Icon className={`h-5 w-5 ${active ? "text-[#c9a66b]" : "text-[#8a8070] group-hover:text-[#c9a66b]"}`} strokeWidth={1.55} />
-                <span className="mt-8 block text-[13px] font-semibold text-[#f4ede3]">{destination.title}</span>
-                <span className="mt-1 block text-[11px] text-[#8a8070]">{destination.description}</span>
-                {active ? (
-                  <Check className="absolute bottom-5 right-5 h-4 w-4 text-[#c9a66b]" strokeWidth={1.6} aria-label="Seleccionado" />
-                ) : (
-                  <ArrowRight className="absolute bottom-5 right-5 h-4 w-4 text-[#5d574e] transition-transform group-hover:translate-x-1 group-hover:text-[#c9a66b]" strokeWidth={1.5} />
-                )}
-              </button>
-            );
-          })}
-        </div>
+        {currentPage === "Dashboard" ? (
+          <OperationsDashboard onNavigate={navigateFromDashboard} onSessionExpired={handleSessionExpired} />
+        ) : (
+          <div className={`grid gap-2.5 ${section === "Sistema" ? "grid-cols-1 sm:grid-cols-3" : "grid-cols-1 sm:grid-cols-2 md:grid-cols-3"}`} data-testid="grid-destinations">
+            {destinations[section].map((destination, index) => {
+              const Icon = destination.icon;
+              const active = currentDestination?.title === destination.title;
+              return (
+                <button
+                  key={destination.title}
+                  type="button"
+                  data-testid={`card-destination-${destination.title.toLowerCase().replaceAll(" ", "-")}`}
+                  onClick={() => chooseDestination(destination)}
+                  className={`admin-card-enter group relative min-h-[150px] border p-5 text-left transition-[transform,border-color,background-color] duration-200 hover:-translate-y-1 hover:border-[#c9a66b]/60 ${
+                    active ? "border-[#c9a66b]/60 bg-[#292722]" : "border-[#38342e] bg-[#242321]"
+                  }`}
+                  style={{ animationDelay: `${index * 35}ms` }}
+                  aria-pressed={active}
+                >
+                  <Icon className={`h-5 w-5 ${active ? "text-[#c9a66b]" : "text-[#8a8070] group-hover:text-[#c9a66b]"}`} strokeWidth={1.55} />
+                  <span className="mt-8 block text-[13px] font-semibold text-[#f4ede3]">{destination.title}</span>
+                  <span className="mt-1 block text-[11px] text-[#8a8070]">{destination.description}</span>
+                  {active ? (
+                    <Check className="absolute bottom-5 right-5 h-4 w-4 text-[#c9a66b]" strokeWidth={1.6} aria-label="Seleccionado" />
+                  ) : (
+                    <ArrowRight className="absolute bottom-5 right-5 h-4 w-4 text-[#5d574e] transition-transform group-hover:translate-x-1 group-hover:text-[#c9a66b]" strokeWidth={1.5} />
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        )}
 
         <div className="mt-12 flex flex-col items-center justify-between gap-3 border-t border-[#38342e]/70 pt-5 sm:flex-row">
           <p className="font-mono text-[9px] uppercase tracking-[0.18em] text-[#5d574e]" data-testid="text-preview-note">
