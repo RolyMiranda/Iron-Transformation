@@ -768,6 +768,12 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Quote"
+        "202":
+          description: Submission accepted but filtered as a non-customer solicitation
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/QuoteSubmissionFiltered"
 
   /quotes/backup:
     get:
@@ -2084,6 +2090,17 @@ components:
         captchaAnswer:
           type: string
       required: [customerName, customerEmail, customerPhone, projectType, style, material, finish]
+
+    QuoteSubmissionFiltered:
+      type: object
+      properties:
+        accepted:
+          type: boolean
+          enum: [true]
+        filtered:
+          type: boolean
+          enum: [true]
+      required: [accepted, filtered]
 
     QuoteUpdate:
       type: object

@@ -26,6 +26,7 @@ import { useSEO } from "@/hooks/useSEO";
 import { useTranslation } from "react-i18next";
 import { useUpload } from "@workspace/object-storage-web";
 import { trackEvent } from "@/lib/analytics";
+import { wasQuoteSubmissionFiltered } from "@/lib/quoteSubmission";
 import { LocalCaptcha } from "@/components/LocalCaptcha";
 import { clearQuoteDraft, QUOTE_DRAFT_STORAGE_KEY, readQuoteDraft, type QuoteDraft } from "@/components/QuoteRecoveryPrompt";
 import DesignLanguageExplorer, { type DesignLanguageId } from "@/components/DesignLanguageExplorer";
@@ -320,12 +321,15 @@ export default function QuoteConfigurator() {
       },
       {
         onSuccess: (response) => {
-          trackEvent("quote_submitted", {
-            photos: uploadedPhotos.length,
-            ...(pageSource ? { page_source: pageSource } : {}),
-          });
+          const wasFiltered = wasQuoteSubmissionFiltered(response);
+          if (!wasFiltered) {
+            trackEvent("quote_submitted", {
+              photos: uploadedPhotos.length,
+              ...(pageSource ? { page_source: pageSource } : {}),
+            });
+          }
           setSmsStatus(
-            !formData.smsConsent
+            wasFiltered || !formData.smsConsent
               ? "not_requested"
               : (response as any)?.sms?.ok
                 ? "sent"

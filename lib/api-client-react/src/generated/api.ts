@@ -70,6 +70,7 @@ import type {
   QuoteBackup,
   QuoteInput,
   QuoteReviewEmail,
+  QuoteSubmissionFiltered,
   QuoteUpdate,
   SendQuoteReviewEmail200,
   ShippingConfig,
@@ -2943,9 +2944,9 @@ export const getCreateQuoteUrl = () => {
 /**
  * @summary Submit a quote request
  */
-export const createQuote = async (quoteInput: QuoteInput, options?: Parameters<typeof customFetch>[1]): Promise<Quote> => {
+export const createQuote = async (quoteInput: QuoteInput, options?: Parameters<typeof customFetch>[1]): Promise<Quote | QuoteSubmissionFiltered> => {
 
-  return customFetch<Quote>(getCreateQuoteUrl(),
+  return customFetch<Quote | QuoteSubmissionFiltered>(getCreateQuoteUrl(),
   {
     ...options,
     method: 'POST',

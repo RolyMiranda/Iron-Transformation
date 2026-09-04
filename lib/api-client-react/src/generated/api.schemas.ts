@@ -601,6 +601,11 @@ export interface QuoteInput {
   captchaAnswer?: string;
 }
 
+export interface QuoteSubmissionFiltered {
+  accepted: true;
+  filtered: true;
+}
+
 export interface QuoteUpdate {
   status?: string;
   notes?: string;

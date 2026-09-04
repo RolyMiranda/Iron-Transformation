@@ -14,6 +14,7 @@ import { useSEO } from "@/hooks/useSEO";
 import { getManagedImageAlts } from "@/lib/imageAlt";
 import { ImagePreview } from "@/components/ImagePreview";
 import { trackEvent } from "@/lib/analytics";
+import { wasQuoteSubmissionFiltered } from "@/lib/quoteSubmission";
 import { LocalCaptcha } from "@/components/LocalCaptcha";
 
 export default function ProductDetail() {
@@ -97,8 +98,10 @@ export default function ProductDetail() {
         contactPreference: qContact,
       }
     }, {
-      onSuccess: () => {
-        trackEvent("quote_submitted", { page_source: "product-detail", product: product.name });
+      onSuccess: (response) => {
+        if (!wasQuoteSubmissionFiltered(response)) {
+          trackEvent("quote_submitted", { page_source: "product-detail", product: product.name });
+        }
         setQuoteSubmitted(true);
       },
     });

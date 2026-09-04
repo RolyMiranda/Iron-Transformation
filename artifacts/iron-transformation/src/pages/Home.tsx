@@ -20,6 +20,7 @@ import { useTranslation } from "react-i18next";
 import { productPath, projectPath } from "@/lib/seoPaths";
 import { localizedText } from "@/lib/localizedText";
 import { trackEvent } from "@/lib/analytics";
+import { wasQuoteSubmissionFiltered } from "@/lib/quoteSubmission";
 import { getManagedImageAlts } from "@/lib/imageAlt";
 import { ImagePreview } from "@/components/ImagePreview";
 import CompletedProjectsMap from "@/components/CompletedProjectsMap";
@@ -326,8 +327,10 @@ export default function Home() {
         },
       },
       {
-        onSuccess: () => {
-          trackEvent("quote_submitted", { page_source: "home-studio", quick_form: true });
+        onSuccess: (response) => {
+          if (!wasQuoteSubmissionFiltered(response)) {
+            trackEvent("quote_submitted", { page_source: "home-studio", quick_form: true });
+          }
           setQuickQuoteSent(true);
           setCaptchaVisible(false);
         },

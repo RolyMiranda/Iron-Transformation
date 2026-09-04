@@ -77,6 +77,7 @@ export * from './quoteInput';
 export * from './quoteReviewEmail';
 export * from './quoteReviewEmailLanguage';
 export * from './quoteReviewEmailTemplateId';
+export * from './quoteSubmissionFiltered';
 export * from './quoteUpdate';
 export * from './sendQuoteReviewEmail200';
 export * from './seoImageAlt';

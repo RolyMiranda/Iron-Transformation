@@ -30,6 +30,7 @@ import { notifyAdmin } from "../lib/adminNotifications";
 import rateLimit from "express-rate-limit";
 import { captchaErrorStatus, verifyLocalCaptcha } from "../lib/localCaptcha";
 import { createOrderNumber } from "../lib/orderNumber";
+import { classifyQuoteSubmission } from "../lib/quoteSubmissionFilter";
 
 const router: IRouter = Router();
 const reviewEmailSchema = z.object({
@@ -81,6 +82,19 @@ router.post("/quotes", publicQuoteLimiter, async (req, res): Promise<void> => {
         : "Please complete the security check and try again.",
       code: captcha.code,
     });
+    return;
+  }
+  const screening = classifyQuoteSubmission(parsed.data);
+  if (screening.isVendorSolicitation) {
+    req.log.info(
+      {
+        projectType: parsed.data.projectType,
+        pageSource: parsed.data.pageSource ?? null,
+        reason: screening.reason,
+      },
+      "Quote submission filtered as vendor solicitation",
+    );
+    res.status(202).json({ accepted: true, filtered: true });
     return;
   }
   const { captchaToken: _captchaToken, captchaAnswer: _captchaAnswer, ...quoteData } = parsed.data;
