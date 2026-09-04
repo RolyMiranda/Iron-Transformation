@@ -17,10 +17,13 @@ export type QuoteSubmissionScreeningResult = {
 
 const sellingLanguage = [
   /\b(?:i|we|our|my)\s+(?:offer|provide|sell|specialize|help|can help|would like to offer)\b/,
+  /\b(?:i|we)\s+can\s+(?:promote|improve|increase|optimize|boost|place|provide|offer|help)\b/,
   /\b(?:offering|provide|providing|selling)\s+(?:our\s+)?(?:services?|solutions?)\b/,
   /\b(?:ofrezco|ofrecemos|ofreciendo|brindamos|prestamos|vendemos)\b/,
   /\b(?:podemos ayudarte|podemos ayudarle|nos especializamos)\b/,
   /\b(?:me gustaría ofrecer|quisiera ofrecer)\b/,
+  /\b(?:please\s+)?(?:get|keep|get back|reach)\s+in\s+touch\b/,
+  /\b(?:let me know if you want|i look forward to|thanks and regards)\b/,
   /\b(?:book|get|schedule)\s+(?:a\s+)?(?:free\s+)?(?:audit|demo|consultation|call)\b/,
   /\b(?:agenda|agende|programa|programar)\s+(?:una\s+)?(?:demo|consulta|llamada)\b/,
 ];
@@ -28,6 +31,8 @@ const sellingLanguage = [
 const externalServiceLanguage = [
   /\bseo\b/,
   /\b(?:search engine optimization|google rankings?|rank higher|first page)\b/,
+  /\b(?:promote|optimize|boost)\s+(?:your|the)\s+(?:website|site|rankings?)\b/,
+  /\b(?:natural listings?|search rankings?)\s+(?:on|in)\s+(?:google|yahoo|bing|msn)\b/,
   /\b(?:digital|online|internet)\s+marketing\b/,
   /\b(?:web|website|web site|app|software|saas)\s+(?:design|development|development services?)\b/,
   /\b(?:diseno|desarrollo)\s+(?:web|de sitios|de paginas)\b/,
@@ -46,6 +51,7 @@ const externalServiceLanguage = [
 
 const vendorIdentityLanguage = [
   /\b(?:agency|marketing agency|digital agency|web agency|seo company|software company)\b/,
+  /\b(?:marketing manager|online marketing company|search engine optimization team)\b/,
   /\b(?:agencia|agencia digital|empresa de marketing|empresa de seo)\b/,
   /\b(?:free audit|free analysis|case studies|portfolio of clients)\b/,
   /\b(?:auditoria gratis|analisis gratuito|casos de exito)\b/,

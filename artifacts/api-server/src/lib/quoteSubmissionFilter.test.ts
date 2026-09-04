@@ -16,6 +16,26 @@ test("filters English vendor service pitches", () => {
   });
 });
 
+test("filters the SEO pitch pattern copied from a submitted quote", () => {
+  const result = classifyQuoteSubmission({
+    customerName: "Tanishk Shekhar",
+    customerEmail: "tanishk@example.com",
+    projectType: "Gate",
+    notes: [
+      "I am a marketing manager at a reputable online marketing company.",
+      "We can fairly quickly promote your website to the top of the search rankings.",
+      "We can place your website at the top of the Natural Listings on Google, Yahoo, and MSN.",
+      "Our Search Engine Optimization team delivers more top rankings than anyone else.",
+      "Please get in touch with me so we can schedule a call.",
+    ].join("\n"),
+  });
+
+  assert.deepEqual(result, {
+    isVendorSolicitation: true,
+    reason: "service-pitch",
+  });
+});
+
 test("filters Spanish vendor service pitches", () => {
   const result = classifyQuoteSubmission({
     customerName: "Agencia Digital",
