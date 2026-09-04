@@ -240,7 +240,12 @@ router.post("/quotes", publicQuoteLimiter, async (req, res): Promise<void> => {
       href: "/admin/quotes",
       entityType: "quote",
       entityId: quote.id,
-       metadata: { messageId: result.messageId, recipient: "sales@irontransformation.com" },
+      metadata: {
+        messageId: result.messageId,
+        recipient: "sales@irontransformation.com",
+        subject: result.subject,
+        text: result.text,
+      },
       dedupeKey: `quote:${quote.id}:email-notification`,
     });
   } catch (error) {

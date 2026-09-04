@@ -332,12 +332,14 @@ export async function sendQuoteNotificationEmail(input: {
     `Notes: ${input.notes || "No additional notes."}`,
     imageUrls.length ? `Customer photos:\n${imageUrls.join("\n")}` : "",
   ].filter(Boolean).join("\n");
-  return sendMarketingEmail({
+  const subject = `New quote request · ${input.projectType} · ${input.customerName}`;
+  const result = await sendMarketingEmail({
     to: BUSINESS_EMAIL,
-    subject: `New quote request · ${input.projectType} · ${input.customerName}`,
+    subject,
     html,
     text,
   });
+  return { ...result, subject, text };
 }
 
 /**

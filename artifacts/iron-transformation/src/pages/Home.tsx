@@ -474,31 +474,38 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="border-b border-[#b7783e] bg-[#e5a05e] text-[#292a26]" data-testid="section-home-early-contact">
-        <div className="mx-auto flex max-w-[1480px] flex-col gap-6 px-5 py-8 sm:px-8 lg:flex-row lg:items-center lg:justify-between lg:px-12 lg:py-9">
-          <div>
-            <div className="text-[10px] font-bold uppercase tracking-[0.2em] opacity-70">
-              {isEs ? "Siguiente paso" : "The next step"}
-            </div>
-            <h2 className="mt-2 max-w-2xl text-[29px] font-semibold leading-none tracking-[-0.05em] sm:text-[38px]" style={{ fontFamily: "Georgia, serif" }}>
-              {isEs ? "Hablemos de lo que debe cambiar." : "Let’s talk about what should change."}
-            </h2>
-          </div>
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+       <section className="border-b border-[#b7783e] bg-[#e5a05e] text-[#292a26]" data-testid="section-home-labor-day">
+         <div className="mx-auto flex max-w-[1480px] flex-col gap-7 px-5 py-9 sm:px-8 lg:flex-row lg:items-center lg:justify-between lg:px-12 lg:py-11">
+           <div className="max-w-3xl">
+             <div className="flex items-center gap-3 text-[10px] font-bold uppercase tracking-[0.2em] opacity-70">
+               <span className="h-px w-7 bg-[#292a26]" />
+               {t("studio_home.labor_day_label")}
+             </div>
+             <h2 className="mt-3 max-w-2xl text-[30px] font-semibold leading-[0.96] tracking-[-0.05em] sm:text-[42px]" style={{ fontFamily: "Georgia, serif" }}>
+               {t("studio_home.labor_day_title")}
+             </h2>
+             <p className="mt-3 max-w-2xl text-sm leading-6 text-[#5e432d]">
+               {t("studio_home.labor_day_body")}
+             </p>
+           </div>
+           <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center lg:max-w-[520px] lg:justify-end">
             <a
               href="#quote"
               onClick={() => trackEvent("quote_started", { page_source: "home-studio", placement: "early-contact" })}
               className="inline-flex min-h-12 items-center justify-center gap-3 bg-[#292a26] px-5 text-[10px] font-bold uppercase tracking-[0.16em] text-[#f2eee6] transition-colors hover:bg-[#41423c]"
             >
-              {t("studio_home.hero_cta")} <ArrowRight className="h-4 w-4 text-[#e5a05e]" />
+               {t("studio_home.labor_day_quote")} <ArrowRight className="h-4 w-4 text-[#e5a05e]" />
             </a>
             <a
               href={phoneHref}
               onClick={() => trackEvent("phone_click", { page_source: "home-studio", placement: "early-contact" })}
               className="inline-flex min-h-12 items-center justify-center gap-2 border border-[#292a26]/40 px-5 text-[10px] font-bold uppercase tracking-[0.16em] transition-colors hover:bg-[#f1b477]"
             >
-              <Phone className="h-3.5 w-3.5" /> {t("home.hero_cta_call")}
+               <Phone className="h-3.5 w-3.5" /> {t("studio_home.labor_day_call")}
             </a>
+             <Link href="/portfolio" onClick={() => trackEvent("portfolio_view", { page_source: "home-studio", placement: "labor-day" })} className="inline-flex min-h-12 items-center justify-center gap-2 border border-[#292a26]/40 px-5 text-[10px] font-bold uppercase tracking-[0.16em] transition-colors hover:bg-[#f1b477]">
+               {t("studio_home.labor_day_portfolio")} <ArrowUpRight className="h-3.5 w-3.5" />
+             </Link>
           </div>
         </div>
       </section>

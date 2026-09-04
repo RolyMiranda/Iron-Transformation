@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Bell, CheckCheck, ChevronRight, CircleAlert, Inbox, Loader2, Mail, MessageCircle, RefreshCw, ClipboardList, X, type LucideIcon } from "lucide-react";
 import { Link } from "wouter";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
 const BASE = import.meta.env.BASE_URL?.replace(/\/$/, "") || "";
 
@@ -14,6 +15,7 @@ export type AdminNotification = {
   href?: string | null;
   createdAt: string;
   readAt?: string | null;
+  metadata?: Record<string, unknown>;
 };
 
 type NotificationCategory = "general" | "email" | "quotes" | "laura";
@@ -93,6 +95,7 @@ export default function AdminNotifications() {
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [selectedEmailNotification, setSelectedEmailNotification] = useState<AdminNotification | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
 
@@ -185,6 +188,10 @@ export default function AdminNotifications() {
   const activeMeta = CATEGORY_META[activeCategory];
   const ActiveIcon = activeMeta.icon;
   const totalUnreadCount = Object.values(unreadByCategory).reduce((total, count) => total + (count ?? 0), 0);
+  const emailDetails = selectedEmailNotification?.metadata;
+  const emailText = typeof emailDetails?.text === "string" ? emailDetails.text : "";
+  const emailSubject = typeof emailDetails?.subject === "string" ? emailDetails.subject : "Sin asunto";
+  const emailRecipient = typeof emailDetails?.recipient === "string" ? emailDetails.recipient : "Destinatario no disponible";
 
   return (
     <div ref={rootRef} className="relative" data-testid="admin-notifications">
@@ -326,6 +333,8 @@ export default function AdminNotifications() {
             <div className="max-h-[min(430px,60vh)] overflow-y-auto max-sm:min-h-0 max-sm:flex-1 max-sm:max-h-none" data-testid="list-notifications">
               {notifications.map((notification) => {
                 const NotificationIcon = CATEGORY_META[notification.category ?? activeCategory]?.icon ?? activeMeta.icon;
+                const canOpenEmailDetails = notification.type === "email_sent"
+                  && typeof notification.metadata?.text === "string";
                 const content = (
                   <>
                     <div className="flex items-start gap-3">
@@ -344,7 +353,20 @@ export default function AdminNotifications() {
                     </div>
                   </>
                 );
-                return notification.href ? (
+                return canOpenEmailDetails ? (
+                  <button
+                    key={notification.id}
+                    type="button"
+                    onClick={() => {
+                      setSelectedEmailNotification(notification);
+                      void markRead(notification.id);
+                    }}
+                    className={`block w-full border-l-2 px-4 py-3 text-left transition-colors hover:bg-secondary/60 ${notificationTone(notification.severity)} ${notification.readAt ? "opacity-60" : ""}`}
+                    data-testid={`button-notification-${notification.id}`}
+                  >
+                    {content}
+                  </button>
+                ) : notification.href ? (
                   <Link key={notification.id} href={notification.href} onClick={() => { void markRead(notification.id); setIsOpen(false); }} className={`block border-l-2 px-4 py-3 transition-colors hover:bg-secondary/60 ${notificationTone(notification.severity)} ${notification.readAt ? "opacity-60" : ""}`} data-testid={`link-notification-${notification.id}`}>
                     {content}
                   </Link>
@@ -361,6 +383,43 @@ export default function AdminNotifications() {
           </section>
         </>
       )}
+      <Dialog open={Boolean(selectedEmailNotification)} onOpenChange={(open) => { if (!open) setSelectedEmailNotification(null); }}>
+        <DialogContent className="max-h-[90vh] max-w-2xl overflow-y-auto border-border bg-card">
+          <DialogHeader>
+            <DialogTitle className="pr-6 text-lg">{selectedEmailNotification?.title ?? "Email enviado"}</DialogTitle>
+            <DialogDescription>
+              Contenido de texto plano guardado para revisar el correo administrativo.
+            </DialogDescription>
+          </DialogHeader>
+          {selectedEmailNotification && (
+            <div className="space-y-5 text-sm">
+              <dl className="grid gap-3 border-y border-border py-4 sm:grid-cols-[auto_1fr] sm:gap-x-5">
+                <dt className="text-[10px] font-bold uppercase tracking-[0.14em] text-muted-foreground">Asunto</dt>
+                <dd className="min-w-0 break-words font-medium">{emailSubject}</dd>
+                <dt className="text-[10px] font-bold uppercase tracking-[0.14em] text-muted-foreground">Destinatario</dt>
+                <dd className="min-w-0 break-words font-medium">{emailRecipient}</dd>
+                <dt className="text-[10px] font-bold uppercase tracking-[0.14em] text-muted-foreground">Enviado</dt>
+                <dd className="text-muted-foreground">{formatTime(selectedEmailNotification.createdAt)}</dd>
+              </dl>
+              <div>
+                <div className="mb-2 text-[10px] font-bold uppercase tracking-[0.14em] text-muted-foreground">Texto del correo</div>
+                <pre className="max-h-[50vh] overflow-auto whitespace-pre-wrap break-words border border-border bg-secondary/40 p-4 font-sans text-xs leading-5 text-foreground">
+                  {emailText || "El texto del correo no está disponible."}
+                </pre>
+              </div>
+              {selectedEmailNotification.href && (
+                <Link
+                  href={selectedEmailNotification.href}
+                  onClick={() => setSelectedEmailNotification(null)}
+                  className="inline-flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.15em] text-primary hover:underline"
+                >
+                  Abrir cotización <ChevronRight className="h-3.5 w-3.5" />
+                </Link>
+              )}
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
