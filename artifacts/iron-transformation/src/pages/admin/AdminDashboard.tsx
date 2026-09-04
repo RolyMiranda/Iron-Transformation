@@ -4,7 +4,9 @@ import {
   ArrowRight,
   BarChart3,
   CheckCircle2,
+  CircleAlert,
   ClipboardList,
+  Clock3,
   FileText,
   Hammer,
   ImageIcon,
@@ -21,6 +23,7 @@ import {
   useGetAdminStats,
   useGetAnalyticsSummary,
   useGetProjectPipeline,
+  useListQuotes,
   useListPortfolio,
   useListProducts,
 } from "@workspace/api-client-react";
@@ -35,6 +38,27 @@ const pipelineLabels: Record<string, string> = {
 
 function stageLabel(status: string) {
   return pipelineLabels[status] ?? status.replace(/[-_]/g, " ");
+}
+
+function quoteAgeHours(createdAt: string) {
+  const timestamp = new Date(createdAt).getTime();
+  if (!Number.isFinite(timestamp)) return 0;
+  return Math.max(0, Math.floor((Date.now() - timestamp) / (1000 * 60 * 60)));
+}
+
+function formatQuoteAge(createdAt: string) {
+  const hours = quoteAgeHours(createdAt);
+  if (hours < 1) return "Hace menos de 1 h";
+  if (hours < 24) return `Hace ${hours} h`;
+  const days = Math.floor(hours / 24);
+  return `Hace ${days} día${days === 1 ? "" : "s"}`;
+}
+
+function quoteSourceLabel(source?: string | null) {
+  if (source === "sofia-chat") return "Laura IA";
+  if (source === "home-studio") return "Home";
+  if (source === "mobile-fixed-bar") return "Barra móvil";
+  return source ? source.replace(/[-_]/g, " ") : "";
 }
 
 function Skeleton({ className }: { className: string }) {
@@ -63,6 +87,31 @@ export default function AdminDashboard() {
   const { data: products, isLoading: productsLoading } = useListProducts({ includeInactive: true });
   const { data: portfolioProjects, isLoading: portfolioLoading } = useListPortfolio();
   const { data: analytics, isLoading: analyticsLoading } = useGetAnalyticsSummary();
+  const { data: quotes, isLoading: quotesLoading, isError: quotesError } = useListQuotes();
+
+  const priorityQuotes = useMemo(
+    () =>
+      (quotes ?? [])
+        .filter((quote) => quote.status === "pending" || quote.status === "chat-lead")
+        .sort((a, b) => {
+          if (a.status === "chat-lead" && b.status !== "chat-lead") return -1;
+          if (b.status === "chat-lead" && a.status !== "chat-lead") return 1;
+          return new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
+        })
+        .slice(0, 5),
+    [quotes],
+  );
+
+  const unreviewedQuoteCount = (quotes ?? []).filter((quote) => quote.status === "pending" || quote.status === "chat-lead").length;
+  const quoteStarts = Number(analytics?.quote_started ?? 0);
+  const quoteSubmissions = Number(analytics?.quote_submitted ?? 0);
+  const quoteConversion = quoteStarts > 0 ? `${Math.round((quoteSubmissions / quoteStarts) * 100)}%` : "—";
+  const oldestPendingQuote = (quotes ?? [])
+    .filter((quote) => quote.status === "pending" || quote.status === "chat-lead")
+    .sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime())[0];
+  const oldestQuote = oldestPendingQuote
+    ? formatQuoteAge(oldestPendingQuote.createdAt)
+    : "Sin pendientes";
 
   const nextAction = useMemo(() => {
     if (stats?.pendingQuotes && stats.pendingQuotes > 0) {
@@ -197,6 +246,90 @@ export default function AdminDashboard() {
               <div className="mt-2 text-[9px] font-bold uppercase leading-4 tracking-[0.12em] text-muted-foreground">{String(label)}</div>
             </div>
           ))}
+        </div>
+        <div className="mt-3 grid gap-px border border-border bg-border sm:grid-cols-3">
+          <div className="bg-card p-4 md:p-5" data-testid="metric-dashboard-quote-conversion">
+            <div className="text-2xl font-display font-bold text-primary">{analyticsLoading ? "—" : quoteConversion}</div>
+            <div className="mt-2 text-[9px] font-bold uppercase leading-4 tracking-[0.12em] text-muted-foreground">Inicio → envío de cotización</div>
+          </div>
+          <div className="bg-card p-4 md:p-5" data-testid="metric-dashboard-unreviewed-quotes">
+            <div className="text-2xl font-display font-bold text-amber-700">{quotesLoading ? "—" : unreviewedQuoteCount}</div>
+            <div className="mt-2 text-[9px] font-bold uppercase leading-4 tracking-[0.12em] text-muted-foreground">Oportunidades sin revisar</div>
+          </div>
+          <div className="bg-card p-4 md:p-5" data-testid="metric-dashboard-oldest-quote">
+            <div className="text-2xl font-display font-bold text-primary">{quotesLoading ? "—" : oldestQuote}</div>
+            <div className="mt-2 text-[9px] font-bold uppercase leading-4 tracking-[0.12em] text-muted-foreground">Antigüedad de la más antigua</div>
+          </div>
+        </div>
+      </section>
+
+      <section>
+        <SectionHeading eyebrow="Centro de control · hoy" title="Acciones que no deben esperar" href="/admin/quotes" action="Abrir bandeja" />
+        <div className="grid gap-4 xl:grid-cols-[1.45fr_0.55fr]">
+          <div className="border border-border bg-card">
+            {quotesLoading ? (
+              <div className="space-y-3 p-4 md:p-5" data-testid="state-dashboard-quotes-loading">
+                {[0, 1, 2].map((item) => <Skeleton key={item} className="h-16 w-full" />)}
+              </div>
+            ) : quotesError ? (
+              <div className="flex items-center gap-3 p-6 text-sm text-destructive" data-testid="state-dashboard-quotes-error">
+                <CircleAlert className="h-4 w-4" /> No se pudo cargar la cola de seguimiento.
+              </div>
+            ) : priorityQuotes.length === 0 ? (
+              <div className="px-5 py-10 text-center" data-testid="state-dashboard-quotes-empty">
+                <CheckCircle2 className="mx-auto h-8 w-8 text-emerald-600/70" />
+                <p className="mt-3 text-sm font-semibold">Todo al día.</p>
+                <p className="mt-1 text-xs text-muted-foreground">No hay cotizaciones o leads esperando revisión.</p>
+              </div>
+            ) : (
+              <div className="divide-y divide-border">
+                {priorityQuotes.map((quote) => {
+                  const overdue = quoteAgeHours(quote.createdAt) >= 48;
+                  const statusText = quote.status === "chat-lead"
+                    ? "Lead de Laura"
+                    : overdue
+                      ? "Seguimiento vencido"
+                      : "Cotización nueva";
+                  return (
+                    <Link
+                      key={quote.id}
+                      href="/admin/quotes"
+                      className="group flex items-center gap-3 p-4 transition-colors hover:bg-secondary/50 md:gap-4 md:p-5"
+                      data-testid={`row-dashboard-follow-up-${quote.id}`}
+                    >
+                      <div className={`flex h-10 w-10 shrink-0 items-center justify-center ${overdue ? "bg-amber-500/10 text-amber-700" : "bg-secondary text-primary"}`}>
+                        {overdue ? <Clock3 className="h-4 w-4" /> : <ClipboardList className="h-4 w-4" />}
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                          <p className={`text-[9px] font-bold uppercase tracking-[0.16em] ${overdue ? "text-amber-700" : "text-primary"}`}>{statusText}</p>
+                          <span className="text-[9px] uppercase tracking-[0.12em] text-muted-foreground">{formatQuoteAge(quote.createdAt)}</span>
+                        </div>
+                        <p className="mt-1 truncate text-sm font-semibold">{quote.customerName}</p>
+                        <p className="mt-1 truncate text-xs text-muted-foreground">
+                          {quote.projectType}{quote.city ? ` · ${quote.city}` : ""}{quote.pageSource ? ` · ${quoteSourceLabel(quote.pageSource)}` : ""}
+                        </p>
+                      </div>
+                      <ArrowRight className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-1 group-hover:text-primary" />
+                    </Link>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+          <div className="border border-primary/30 bg-primary/[0.06] p-5 md:p-6">
+            <div className="flex items-start gap-3">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center bg-primary text-primary-foreground"><Clock3 className="h-4 w-4" /></div>
+              <div>
+                <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-primary">Rutina sugerida</p>
+                <h3 className="mt-2 text-lg font-display font-bold leading-tight">Responde primero a lo más antiguo.</h3>
+              </div>
+            </div>
+            <p className="mt-4 text-sm leading-6 text-muted-foreground">La cola prioriza los leads de Laura y después las solicitudes que llevan más tiempo esperando. Así el equipo sabe dónde actuar sin revisar toda la bandeja.</p>
+            <Link href="/admin/quotes" className="mt-5 inline-flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.16em] text-primary hover:underline hover:underline-offset-4" data-testid="link-dashboard-follow-up-queue">
+              Gestionar seguimiento <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
+          </div>
         </div>
       </section>
 
