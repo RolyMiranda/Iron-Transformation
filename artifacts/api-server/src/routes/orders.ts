@@ -25,6 +25,10 @@ const ShippingBody = z.object({
   shippingNotes: z.string().max(2000).optional().nullable(),
 });
 
+const PickupPaymentBody = z.object({
+  paymentStatus: z.literal("paid"),
+});
+
 const serializeOrder = (order: typeof ordersTable.$inferSelect) => ({
   ...order,
   createdAt: order.createdAt.toISOString(),
@@ -86,6 +90,37 @@ router.patch("/orders/:id/status", adminAuth, async (req, res): Promise<void> =>
   if (order.status === "installed") await ensureReviewRequestForOrder(order);
   const lifecycleSms = order.status === "installed" ? await notifyOrderLifecycle(order, "installed") : null;
   res.json({ ...serializeOrder(order), lifecycleSms });
+});
+
+router.patch("/orders/:id/pickup-payment", adminAuth, async (req, res): Promise<void> => {
+  const params = UpdateOrderStatusParams.safeParse(req.params);
+  const parsed = PickupPaymentBody.safeParse(req.body);
+  if (!params.success || !parsed.success) {
+    res.status(400).json({ error: "Invalid pickup payment update" });
+    return;
+  }
+
+  const [existingOrder] = await db
+    .select()
+    .from(ordersTable)
+    .where(eq(ordersTable.id, params.data.id))
+    .limit(1);
+  if (!existingOrder) {
+    res.status(404).json({ error: "Order not found" });
+    return;
+  }
+  if (existingOrder.orderType !== "shop" || existingOrder.fulfillmentMethod !== "pickup") {
+    res.status(400).json({ error: "Only pickup Shop orders can be marked paid at pickup" });
+    return;
+  }
+
+  const [order] = await db.update(ordersTable).set({
+    status: "picked-up",
+    paymentStatus: parsed.data.paymentStatus,
+    balanceDue: 0,
+  }).where(eq(ordersTable.id, existingOrder.id)).returning();
+
+  res.json(serializeOrder(order));
 });
 
 router.patch("/orders/:id/shipping", adminAuth, async (req, res): Promise<void> => {

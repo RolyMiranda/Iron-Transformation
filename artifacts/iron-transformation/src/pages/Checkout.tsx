@@ -166,6 +166,8 @@ export default function Checkout() {
   const [shippingLoading, setShippingLoading] = useState(false);
   const [checkoutReference] = useState(() => crypto.randomUUID());
   const isPickupOnly = items.length > 0 && items.every((item) => item.pickupOnly === true);
+  const [shopEnabled, setShopEnabled] = useState<boolean | null>(null);
+  const [pickupReservation, setPickupReservation] = useState(false);
 
   const [info, setInfo] = useState({
     firstName: "", lastName: "", email: "", phone: "",
@@ -189,15 +191,19 @@ export default function Checkout() {
         } else {
           setStripeConfigured(false);
         }
+        setShopEnabled(data.shopEnabled === true);
       })
-      .catch(() => setStripeConfigured(false));
+      .catch(() => {
+        setStripeConfigured(false);
+        setShopEnabled(false);
+      });
   }, []);
 
   const handleContinueToPayment = useCallback(async () => {
     setLoading(true);
     setApiError(null);
-    if (stripeConfigured !== true) {
-      setApiError(t("checkout.stripe_unavailable_message"));
+    if (isPickupOnly ? shopEnabled !== true : stripeConfigured !== true) {
+      setApiError(isPickupOnly ? "La tienda no está disponible en este momento." : t("checkout.stripe_unavailable_message"));
       setLoading(false);
       return;
     }
@@ -256,13 +262,26 @@ export default function Checkout() {
         );
       }
 
-      if (typeof data.clientSecret !== "string" || typeof data.orderId !== "number" || typeof data.orderNumber !== "string") {
+      if (typeof data.orderId !== "number" || typeof data.orderNumber !== "string") {
         throw new Error(t("checkout.payment_unavailable"));
       }
-      setClientSecret(data.clientSecret);
       setOrderId(data.orderId);
       setOrderNumber(data.orderNumber);
       setServerTotal(typeof data.total === "number" ? data.total : null);
+      if (isPickupOnly && data.requiresPayment === false) {
+        setPickupReservation(true);
+        trackEvent("checkout_completed", {
+          item_count: items.reduce((count, item) => count + item.quantity, 0),
+          order_value: typeof data.total === "number" ? data.total : total,
+        });
+        clearCart();
+        setStep("confirm");
+        return;
+      }
+      if (typeof data.clientSecret !== "string") {
+        throw new Error(t("checkout.payment_unavailable"));
+      }
+      setClientSecret(data.clientSecret);
       trackEvent("checkout_payment_started", {
         item_count: items.reduce((count, item) => count + item.quantity, 0),
         order_value: typeof data.total === "number" ? data.total : total,
@@ -274,7 +293,7 @@ export default function Checkout() {
       setShippingLoading(false);
       setLoading(false);
     }
-  }, [checkoutReference, info, isPickupOnly, items, selectedShippingRate, shippingRates.length, stripeConfigured, t]);
+  }, [checkoutReference, info, isPickupOnly, items, selectedShippingRate, shippingRates.length, shopEnabled, stripeConfigured, t, clearCart, total]);
 
   const handlePaymentSuccess = useCallback(
     async (paymentIntentId: string) => {
@@ -344,6 +363,11 @@ export default function Checkout() {
               <span className="text-muted-foreground uppercase tracking-widest">{t("checkout.confirmed_total")}</span>
               <span className="font-bold">${displayTotal.toFixed(2)}</span>
             </div>
+            {pickupReservation && (
+              <div className="border-t border-border pt-3 text-sm text-primary font-bold">
+                Pago pendiente en el taller al recoger el artículo.
+              </div>
+            )}
             <div className="flex justify-between">
               <span className="text-muted-foreground uppercase tracking-widest">{t("checkout.confirmed_email")}</span>
               <span className="font-bold truncate ml-4">{info.email}</span>
@@ -380,7 +404,7 @@ export default function Checkout() {
           <div className="lg:col-span-2 space-y-8">
             {/* Step tabs */}
             <div className="flex border-b border-border">
-              {(["info", "payment"] as const).map((s, i) => (
+              {(isPickupOnly ? (["info"] as const) : (["info", "payment"] as const)).map((s, i) => (
                 <button key={s}
                   onClick={() => s === "info" && step === "payment" && setStep("info")}
                   className={`flex-1 py-4 text-xs uppercase tracking-widest font-bold border-b-2 transition-colors ${
@@ -480,13 +504,13 @@ export default function Checkout() {
                 {shippingMessage && <p className="text-xs text-muted-foreground border border-border p-3">{shippingMessage}</p>}
 
                 <Button onClick={handleContinueToPayment}
-                  disabled={loading || stripeConfigured !== true || !info.firstName || !info.lastName || !info.email || !info.phone || (!isPickupOnly && !info.address)}
+                  disabled={loading || (isPickupOnly ? shopEnabled !== true : stripeConfigured !== true) || !info.firstName || !info.lastName || !info.email || !info.phone || (!isPickupOnly && !info.address)}
                   className="w-full h-14 rounded-none bg-primary hover:bg-primary/90 text-primary-foreground uppercase tracking-widest text-sm font-bold">
                   {loading ? (
                     <Loader2 className="w-5 h-5 animate-spin" />
                   ) : (
                     <span className="flex items-center gap-2">
-                      <CreditCard className="w-4 h-4" /> {t("checkout.continue_payment")}
+                      <CreditCard className="w-4 h-4" /> {isPickupOnly ? "Solicitar recogida" : t("checkout.continue_payment")}
                     </span>
                   )}
                 </Button>

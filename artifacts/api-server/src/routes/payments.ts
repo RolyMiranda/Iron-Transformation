@@ -1,5 +1,6 @@
 import { Router, type IRouter } from "express";
 import { and, eq, inArray } from "drizzle-orm";
+import type Stripe from "stripe";
 import { z } from "zod";
 import { db, customersTable, ordersTable, productsTable, systemSettingsTable } from "@workspace/db";
 import { createOrderNumber } from "../lib/orderNumber";
@@ -197,15 +198,16 @@ router.get("/payments/config", async (_req, res): Promise<void> => {
       publishableKey: credentials.publishableKey ?? null,
       configured,
       enabled: configured,
+      shopEnabled: await isShopEnabled(),
     });
   } catch {
-    res.json({ publishableKey: null, configured: false, enabled: false });
+    res.json({ publishableKey: null, configured: false, enabled: false, shopEnabled: await isShopEnabled() });
   }
 });
 
 router.post("/payments/create-intent", async (req, res): Promise<void> => {
-  if (!(await isPublicCheckoutEnabled())) {
-    res.status(503).json({ error: "Online payments are not available right now." });
+  if (!(await isShopEnabled())) {
+    res.status(503).json({ error: "The shop is not available right now." });
     return;
   }
   const parsed = CheckoutBody.safeParse(req.body);
@@ -215,6 +217,7 @@ router.post("/payments/create-intent", async (req, res): Promise<void> => {
   }
   const input = { ...parsed.data, customerEmail: parsed.data.customerEmail.toLowerCase() };
 
+  let pickupRequest = false;
   try {
     const [existingOrder] = await db
       .select()
@@ -227,39 +230,56 @@ router.post("/payments/create-intent", async (req, res): Promise<void> => {
       res.json({ orderId: existingOrder.id, orderNumber: existingOrder.orderNumber, clientSecret: intent.client_secret, total: existingOrder.total, reused: true });
       return;
     }
+    if (existingOrder?.fulfillmentMethod === "pickup") {
+      res.json({
+        orderId: existingOrder.id,
+        orderNumber: existingOrder.orderNumber,
+        clientSecret: null,
+        total: existingOrder.total,
+        pickupOnly: true,
+        requiresPayment: false,
+        reused: true,
+      });
+      return;
+    }
 
     const resolved = await resolveCheckout(input);
-    const stripe = await getUncachableStripeClient();
-    const stripeCustomerId = await createOrUpdateStripeCustomer(stripe, input);
-    const shippingAddress = {
-      line1: input.address ?? "",
-      city: input.city ?? "",
-      state: input.state ?? "",
-      postal_code: input.zip ?? "",
-      country: "US",
-    };
-    const intent = await stripe.paymentIntents.create(
-      {
-        amount: Math.round(resolved.total * 100),
-        currency: "usd",
-        customer: stripeCustomerId,
-         payment_method_types: ["card"],
-        description: `Iron Transformation Shop order for ${input.customerName}`,
-        metadata: {
-          checkoutReference: input.checkoutReference,
-          customerEmail: input.customerEmail,
-          orderType: "shop",
-        },
-        ...(resolved.pickupOnly ? {} : { shipping: {
-          name: input.customerName,
-          address: {
-            ...shippingAddress,
-            country: "US",
+    pickupRequest = resolved.pickupOnly;
+    let stripe: Awaited<ReturnType<typeof getUncachableStripeClient>> | null = null;
+    let intent: Stripe.PaymentIntent | null = null;
+    if (!resolved.pickupOnly) {
+      if (!(await isStripeCheckoutEnabled())) {
+        res.status(503).json({ error: "Online payment is not available right now." });
+        return;
+      }
+      stripe = await getUncachableStripeClient();
+      const stripeCustomerId = await createOrUpdateStripeCustomer(stripe, input);
+      intent = await stripe.paymentIntents.create(
+        {
+          amount: Math.round(resolved.total * 100),
+          currency: "usd",
+          customer: stripeCustomerId,
+          payment_method_types: ["card"],
+          description: `Iron Transformation Shop order for ${input.customerName}`,
+          metadata: {
+            checkoutReference: input.checkoutReference,
+            customerEmail: input.customerEmail,
+            orderType: "shop",
           },
-        } }),
-      },
-      { idempotencyKey: `iron-checkout-${input.checkoutReference}` },
-    );
+          shipping: {
+            name: input.customerName,
+            address: {
+              line1: input.address ?? "",
+              city: input.city ?? "",
+              state: input.state ?? "",
+              postal_code: input.zip ?? "",
+              country: "US",
+            },
+          },
+        },
+        { idempotencyKey: `iron-checkout-${input.checkoutReference}` },
+      );
+    }
 
     const [order] = await db.insert(ordersTable).values({
       orderNumber: createOrderNumber(),
@@ -280,9 +300,9 @@ router.post("/payments/create-intent", async (req, res): Promise<void> => {
       subtotal: resolved.subtotal,
       tax: resolved.tax,
       balanceDue: resolved.total,
-      status: "pending-payment",
-      paymentStatus: "requires_payment",
-      stripePaymentIntentId: intent.id,
+      status: resolved.pickupOnly ? "pending-pickup" : "pending-payment",
+      paymentStatus: resolved.pickupOnly ? "pay_at_pickup" : "requires_payment",
+      stripePaymentIntentId: intent?.id ?? null,
       orderType: "shop",
       fulfillmentMethod: resolved.pickupOnly ? "pickup" : "shipping",
       items: resolved.items,
@@ -296,11 +316,37 @@ router.post("/payments/create-intent", async (req, res): Promise<void> => {
           : "Shipping rate will be confirmed before fulfillment.",
     }).returning();
 
-    await stripe.paymentIntents.update(intent.id, { metadata: { ...intent.metadata, orderId: String(order.id) } });
-    res.status(201).json({ orderId: order.id, orderNumber: order.orderNumber, clientSecret: intent.client_secret, total: resolved.total });
+    if (stripe && intent) {
+      await stripe.paymentIntents.update(intent.id, { metadata: { ...intent.metadata, orderId: String(order.id) } });
+    }
+    if (resolved.pickupOnly) {
+      await notifyAdmin({
+        type: "pickup_order_created",
+        title: "Nueva solicitud de recogida",
+        body: `${order.customerName} solicitó ${resolved.items.map((item) => `${item.quantity}× ${item.name}`).join(", ")}. Pago pendiente en el taller.`,
+        severity: "info",
+        href: "/admin/orders",
+        entityType: "order",
+        entityId: order.id,
+        metadata: { orderId: order.id, total: order.total, fulfillmentMethod: "pickup" },
+        dedupeKey: `order:${order.id}:pickup-created`,
+      });
+    }
+    res.status(201).json({
+      orderId: order.id,
+      orderNumber: order.orderNumber,
+      clientSecret: intent?.client_secret ?? null,
+      total: resolved.total,
+      pickupOnly: resolved.pickupOnly,
+      requiresPayment: !resolved.pickupOnly,
+    });
   } catch (error) {
     console.error("Unable to start checkout", error);
-    res.status(400).json({ error: "Online payment is temporarily unavailable. Please contact us." });
+    res.status(400).json({
+      error: pickupRequest
+        ? "No se pudo registrar la solicitud de recogida. Por favor, inténtalo de nuevo."
+        : "Online payment is temporarily unavailable. Please contact us.",
+    });
   }
 });
 

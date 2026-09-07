@@ -199,7 +199,7 @@ export default function ProductDetail() {
                 </div>
                 {product.pickupOnly ? (
                   <p className="text-sm text-muted-foreground">
-                    Pay securely online, then coordinate a pickup time at the Iron Transformation workshop. No delivery address or shipping fee is required.
+                    Request the item online, then coordinate a pickup time at the Iron Transformation workshop. Payment is made when you collect it; no delivery address or shipping fee is required.
                   </p>
                 ) : <div className="grid grid-cols-2 gap-y-4 text-sm">
                   {product.shippingPackageType && (

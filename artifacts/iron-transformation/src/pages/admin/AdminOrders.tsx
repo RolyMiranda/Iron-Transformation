@@ -28,6 +28,7 @@ export default function AdminOrders() {
   const [shippingOrderId, setShippingOrderId] = useState<number | null>(null);
   const [shipping, setShipping] = useState<OrderShippingInput>(EMPTY_SHIPPING);
   const [labelBuying, setLabelBuying] = useState<number | null>(null);
+  const [pickupPaymentId, setPickupPaymentId] = useState<number | null>(null);
 
   useEffect(() => {
     const order = orders?.find((candidate) => candidate.id === shippingOrderId);
@@ -95,6 +96,25 @@ export default function AdminOrders() {
     }
   };
 
+  const markPickupPaid = async (order: any) => {
+    setPickupPaymentId(order.id);
+    try {
+      const response = await fetch(`${BASE}/api/orders/${order.id}/pickup-payment`, {
+        method: "PATCH",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ paymentStatus: "paid" }),
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || "No se pudo marcar la orden como cobrada");
+      queryClient.invalidateQueries({ queryKey: ["/api/orders"] });
+    } catch (error) {
+      window.alert(error instanceof Error ? error.message : "No se pudo marcar la orden como cobrada");
+    } finally {
+      setPickupPaymentId(null);
+    }
+  };
+
   const setShippingField = <K extends keyof OrderShippingInput>(key: K, value: OrderShippingInput[K]) => {
     setShipping((current) => ({ ...current, [key]: value }));
   };
@@ -141,7 +161,7 @@ export default function AdminOrders() {
                       <td className="px-6 py-4">
                         {order.orderType === "shop" ? (
                           <span className="inline-flex items-center gap-2 text-[10px] uppercase tracking-widest font-bold px-3 py-1.5 bg-primary/10 text-primary border border-primary/20">
-                            <Truck className="w-3.5 h-3.5" /> {order.fulfillmentMethod === "pickup" ? "Recogida en taller" : (order.shippingStatus || "pendiente")}
+                            <Truck className="w-3.5 h-3.5" /> {order.fulfillmentMethod === "pickup" ? "Recogida en taller · Pago al recoger" : (order.shippingStatus || "pendiente")}
                           </span>
                         ) : (
                           <select
@@ -163,7 +183,20 @@ export default function AdminOrders() {
                       <td className="px-6 py-4 text-right">
                         {order.orderType === "shop" ? (
                           order.fulfillmentMethod === "pickup" ? (
-                            <span className="text-xs text-primary uppercase tracking-widest font-bold">Coordinar recogida</span>
+                            <div className="inline-flex flex-col items-end gap-2">
+                              <span className="text-xs text-primary uppercase tracking-widest font-bold">Coordinar recogida</span>
+                              {order.paymentStatus === "paid" ? (
+                                <span className="text-[10px] text-muted-foreground uppercase tracking-widest font-bold">Cobrado · Recogido</span>
+                              ) : (
+                                <button
+                                  onClick={() => markPickupPaid(order)}
+                                  disabled={pickupPaymentId === order.id}
+                                  className="text-[10px] text-primary uppercase tracking-widest font-bold border border-primary/40 px-2 py-1 disabled:opacity-50"
+                                >
+                                  {pickupPaymentId === order.id ? "Guardando..." : "Marcar cobrado"}
+                                </button>
+                              )}
+                            </div>
                           ) : (
                             <button onClick={() => openShipping(order)} className="p-2 text-muted-foreground hover:text-primary transition-colors inline-flex items-center gap-2 text-xs font-bold uppercase tracking-widest">
                                <Truck className="w-4 h-4" /> {shippingOrderId === order.id ? "Cerrar" : "Envío"}
