@@ -122,6 +122,14 @@ export default function AdminProducts() {
                         {product.isShopItem && (
                           <span className="px-1.5 py-0.5 text-[9px] uppercase tracking-widest font-bold bg-blue-500/10 text-blue-400">Shop</span>
                         )}
+                        {product.pickupOnly && (
+                          <span className="px-1.5 py-0.5 text-[9px] uppercase tracking-widest font-bold bg-primary/10 text-primary">Recogida</span>
+                        )}
+                        {product.inventoryQuantity != null && (
+                          <span className="px-1.5 py-0.5 text-[9px] uppercase tracking-widest font-bold bg-secondary text-muted-foreground">
+                            Stock: {product.inventoryQuantity}
+                          </span>
+                        )}
                         {product.isCustom && (
                           <span className="px-1.5 py-0.5 text-[9px] uppercase tracking-widest font-bold bg-secondary text-muted-foreground">Personalizado</span>
                         )}

@@ -62,6 +62,9 @@ export interface Product {
   specs?: string | null;
   isFeatured: boolean;
   isShopItem: boolean;
+  pickupOnly: boolean;
+  /** @nullable */
+  inventoryQuantity?: number | null;
   /** @nullable */
   shippingPackageType?: string | null;
   /** @nullable */
@@ -682,6 +685,7 @@ export interface Order {
   balanceDue: number;
   status: string;
   orderType: string;
+  fulfillmentMethod: string;
   items: OrderItemsItem[];
   shippingStatus: string;
   /** @nullable */

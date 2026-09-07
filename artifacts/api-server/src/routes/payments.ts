@@ -43,10 +43,10 @@ const CheckoutBody = z.object({
   customerEmail: z.string().trim().email().max(254),
   customerPhone: z.string().trim().min(7).max(40),
   smsConsent: z.boolean().optional().default(false),
-  address: z.string().trim().min(3).max(240),
-  city: z.string().trim().min(2).max(100),
-  state: z.string().trim().min(2).max(30).transform(normalizeState),
-  zip: z.string().trim().min(5).max(12),
+  address: z.string().trim().max(240).optional().nullable().default(""),
+  city: z.string().trim().max(100).optional().nullable().default(""),
+  state: z.string().trim().max(30).optional().nullable().default("").transform((value) => value ? normalizeState(value) : ""),
+  zip: z.string().trim().max(12).optional().nullable().default(""),
   notes: z.string().trim().max(2000).optional(),
   items: z.array(CheckoutItem).min(1).max(50),
   shippingRateId: z.string().trim().max(160).optional().nullable(),
@@ -87,28 +87,28 @@ async function createOrUpdateStripeCustomer(
     stripeCustomerId = found.data[0]?.id ?? null;
   }
 
-  const address = {
-    line1: input.address,
-    city: input.city,
-    state: input.state,
-    postal_code: input.zip,
+  const hasAddress = Boolean(input.address && input.city && input.state && input.zip);
+  const addressValues = {
+    line1: input.address ?? "",
+    city: input.city ?? "",
+    state: input.state ?? "",
+    postal_code: input.zip ?? "",
     country: "US",
   };
+  const address = hasAddress ? addressValues : undefined;
 
   if (stripeCustomerId) {
     await stripe.customers.update(stripeCustomerId, {
       name: input.customerName,
       phone: input.customerPhone,
-      address,
-      shipping: { name: input.customerName, address },
+      ...(address ? { address, shipping: { name: input.customerName, address } } : {}),
     });
   } else {
     const customer = await stripe.customers.create({
       email: input.customerEmail.toLowerCase(),
       name: input.customerName,
       phone: input.customerPhone,
-      address,
-      shipping: { name: input.customerName, address },
+      ...(address ? { address, shipping: { name: input.customerName, address } } : {}),
     });
     stripeCustomerId = customer.id;
   }
@@ -117,10 +117,10 @@ async function createOrUpdateStripeCustomer(
     name: input.customerName,
     email: input.customerEmail.toLowerCase(),
     phone: input.customerPhone,
-    address: input.address,
-    city: input.city,
-    state: input.state,
-    zip: input.zip,
+    address: input.address || null,
+    city: input.city || null,
+    state: input.state || null,
+    zip: input.zip || null,
     isLead: false,
     source: "shop-checkout",
     stripeCustomerId,
@@ -147,6 +147,13 @@ async function resolveCheckout(
   if (products.length !== new Set(ids).size) {
     throw new Error("One or more Shop products are unavailable");
   }
+  const pickupOnly = products.every((product) => product.pickupOnly);
+  if (products.some((product) => product.pickupOnly !== pickupOnly)) {
+    throw new Error("Pickup and shipping items must be purchased separately");
+  }
+  if (!pickupOnly && (!input.address || !input.city || !input.state || !input.zip)) {
+    throw new Error("A delivery address is required for shipped items");
+  }
 
   const items = input.items.map((item) => {
     const product = byId.get(item.productId)!;
@@ -167,7 +174,7 @@ async function resolveCheckout(
   let shippingRateId: string | null = null;
   let shippingCarrier: string | null = null;
   let shippingService: string | null = null;
-  if (input.shippingRateId) {
+  if (!pickupOnly && input.shippingRateId) {
     const rate = await getShippingRate(input.shippingRateId);
     shippingRateId = input.shippingRateId;
     shipping = money(rate.amount);
@@ -175,7 +182,7 @@ async function resolveCheckout(
     shippingService = rate.service;
   }
   const total = money(subtotal + tax + shipping);
-  return { items, subtotal, tax, shipping, shippingRateId, total, shippingCarrier, shippingService };
+  return { items, subtotal, tax, shipping, shippingRateId, total, shippingCarrier, shippingService, pickupOnly };
 }
 
 router.get("/payments/config", async (_req, res): Promise<void> => {
@@ -224,6 +231,13 @@ router.post("/payments/create-intent", async (req, res): Promise<void> => {
     const resolved = await resolveCheckout(input);
     const stripe = await getUncachableStripeClient();
     const stripeCustomerId = await createOrUpdateStripeCustomer(stripe, input);
+    const shippingAddress = {
+      line1: input.address ?? "",
+      city: input.city ?? "",
+      state: input.state ?? "",
+      postal_code: input.zip ?? "",
+      country: "US",
+    };
     const intent = await stripe.paymentIntents.create(
       {
         amount: Math.round(resolved.total * 100),
@@ -236,16 +250,13 @@ router.post("/payments/create-intent", async (req, res): Promise<void> => {
           customerEmail: input.customerEmail,
           orderType: "shop",
         },
-        shipping: {
+        ...(resolved.pickupOnly ? {} : { shipping: {
           name: input.customerName,
           address: {
-            line1: input.address,
-            city: input.city,
-            state: input.state,
-            postal_code: input.zip,
+            ...shippingAddress,
             country: "US",
           },
-        },
+        } }),
       },
       { idempotencyKey: `iron-checkout-${input.checkoutReference}` },
     );
@@ -273,11 +284,16 @@ router.post("/payments/create-intent", async (req, res): Promise<void> => {
       paymentStatus: "requires_payment",
       stripePaymentIntentId: intent.id,
       orderType: "shop",
+      fulfillmentMethod: resolved.pickupOnly ? "pickup" : "shipping",
       items: resolved.items,
-      shippingStatus: "pending",
+      shippingStatus: resolved.pickupOnly ? "not_applicable" : "pending",
       shippingRateId: resolved.shippingRateId,
       shippingCarrier: resolved.shippingCarrier,
-      shippingNotes: resolved.shippingService ? `Selected service: ${resolved.shippingService}` : "Shipping rate will be confirmed before fulfillment.",
+      shippingNotes: resolved.pickupOnly
+        ? "Customer will collect this order at the Iron Transformation workshop."
+        : resolved.shippingService
+          ? `Selected service: ${resolved.shippingService}`
+          : "Shipping rate will be confirmed before fulfillment.",
     }).returning();
 
     await stripe.paymentIntents.update(intent.id, { metadata: { ...intent.metadata, orderId: String(order.id) } });

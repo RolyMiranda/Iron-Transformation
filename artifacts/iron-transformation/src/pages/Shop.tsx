@@ -39,7 +39,7 @@ export default function Shop() {
     e.preventDefault();
     e.stopPropagation();
     if (!p.price) return;
-    addItem({ id: `product-${p.id}`, productId: p.id, name: p.name, category: p.category, price: p.price, imageUrl: p.imageUrls?.[0] });
+    addItem({ id: `product-${p.id}`, productId: p.id, name: p.name, category: p.category, price: p.price, imageUrl: p.imageUrls?.[0], pickupOnly: p.pickupOnly });
     trackEvent("product_added_to_cart", { product_id: p.id, category: p.category, placement: "shop_grid" });
     setAddedIds((prev) => new Set(prev).add(p.id));
     toast({ title: t("shop.title_1"), description: p.name });

@@ -141,7 +141,7 @@ export default function AdminOrders() {
                       <td className="px-6 py-4">
                         {order.orderType === "shop" ? (
                           <span className="inline-flex items-center gap-2 text-[10px] uppercase tracking-widest font-bold px-3 py-1.5 bg-primary/10 text-primary border border-primary/20">
-                            <Truck className="w-3.5 h-3.5" /> {order.shippingStatus || "pendiente"}
+                            <Truck className="w-3.5 h-3.5" /> {order.fulfillmentMethod === "pickup" ? "Recogida en taller" : (order.shippingStatus || "pendiente")}
                           </span>
                         ) : (
                           <select
@@ -162,9 +162,13 @@ export default function AdminOrders() {
                       </td>
                       <td className="px-6 py-4 text-right">
                         {order.orderType === "shop" ? (
-                          <button onClick={() => openShipping(order)} className="p-2 text-muted-foreground hover:text-primary transition-colors inline-flex items-center gap-2 text-xs font-bold uppercase tracking-widest">
-                             <Truck className="w-4 h-4" /> {shippingOrderId === order.id ? "Cerrar" : "Envío"}
-                          </button>
+                          order.fulfillmentMethod === "pickup" ? (
+                            <span className="text-xs text-primary uppercase tracking-widest font-bold">Coordinar recogida</span>
+                          ) : (
+                            <button onClick={() => openShipping(order)} className="p-2 text-muted-foreground hover:text-primary transition-colors inline-flex items-center gap-2 text-xs font-bold uppercase tracking-widest">
+                               <Truck className="w-4 h-4" /> {shippingOrderId === order.id ? "Cerrar" : "Envío"}
+                            </button>
+                          )
                         ) : (
                             <span className="text-xs text-muted-foreground uppercase tracking-widest">Proyecto</span>
                         )}

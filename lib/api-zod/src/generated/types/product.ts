@@ -27,6 +27,9 @@ export interface Product {
   specs?: string | null;
   isFeatured: boolean;
   isShopItem: boolean;
+  pickupOnly: boolean;
+  /** @nullable */
+  inventoryQuantity?: number | null;
   /** @nullable */
   shippingPackageType?: string | null;
   /** @nullable */

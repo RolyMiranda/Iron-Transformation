@@ -8,6 +8,7 @@ export interface CartItem {
   price: number;      // unit price (or deposit amount)
   quantity: number;
   imageUrl?: string;
+  pickupOnly?: boolean;
   isDeposit?: boolean; // true = custom project deposit
   depositPercent?: number;
 }

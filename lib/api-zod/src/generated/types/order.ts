@@ -39,6 +39,7 @@ export interface Order {
   balanceDue: number;
   status: string;
   orderType: string;
+  fulfillmentMethod: string;
   items: OrderItemsItem[];
   shippingStatus: string;
   /** @nullable */

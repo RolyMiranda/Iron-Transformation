@@ -62,6 +62,12 @@ export default function Cart() {
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-12">
           {/* Items */}
           <div className="lg:col-span-2 space-y-6">
+            {items.every((item) => item.pickupOnly === true) && (
+              <div className="border border-primary/30 bg-primary/5 p-5 text-sm text-muted-foreground">
+                <p className="text-xs uppercase tracking-widest font-bold text-primary mb-2">Recogida en el taller</p>
+                <p>Este carrito contiene artículos para recoger en el taller. No se calculará envío al pagar.</p>
+              </div>
+            )}
             {items.map(item => (
               <div key={item.id} className="flex gap-6 bg-card border border-border p-6">
                 {item.imageUrl ? (
@@ -115,7 +121,9 @@ export default function Cart() {
                 </div>
                 <div className="flex justify-between text-sm">
                   <span className="text-muted-foreground uppercase tracking-widest">{t("cart.shipping")}</span>
-                  <span className="text-muted-foreground text-xs">{t("cart.quoted_sep")}</span>
+                  <span className="text-muted-foreground text-xs">
+                    {items.every((item) => item.pickupOnly === true) ? "Recogida en taller" : t("cart.quoted_sep")}
+                  </span>
                 </div>
                 <div className="border-t border-border pt-4 flex justify-between">
                   <span className="font-bold uppercase tracking-widest">{t("cart.total_due")}</span>

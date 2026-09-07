@@ -1,4 +1,4 @@
-import { pgTable, text, serial, timestamp, boolean, real, jsonb, uniqueIndex } from "drizzle-orm/pg-core";
+import { pgTable, text, serial, timestamp, boolean, real, jsonb, uniqueIndex, integer } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod/v4";
 
@@ -19,6 +19,8 @@ export const productsTable = pgTable("products", {
   specs: text("specs"),
   isFeatured: boolean("is_featured").notNull().default(false),
   isShopItem: boolean("is_shop_item").notNull().default(false),
+  pickupOnly: boolean("pickup_only").notNull().default(false),
+  inventoryQuantity: integer("inventory_quantity"),
   shippingPackageType: text("shipping_package_type"),
   shippingWeightOz: real("shipping_weight_oz"),
   shippingLengthIn: real("shipping_length_in"),

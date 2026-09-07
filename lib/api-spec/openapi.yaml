@@ -1381,6 +1381,10 @@ components:
           type: boolean
         isShopItem:
           type: boolean
+        pickupOnly:
+          type: boolean
+        inventoryQuantity:
+          type: ["number", "null"]
         shippingPackageType:
           type: ["string", "null"]
         shippingWeightOz:
@@ -1393,7 +1397,7 @@ components:
           type: ["number", "null"]
         shippingNotes:
           type: ["string", "null"]
-      required: [id, name, category, style, material, finish, imageUrls, isCustom, isActive, isFeatured, isShopItem]
+      required: [id, name, category, style, material, finish, imageUrls, isCustom, isActive, isFeatured, isShopItem, pickupOnly]
 
     PortfolioProject:
       type: object
@@ -2204,6 +2208,8 @@ components:
           type: string
         orderType:
           type: string
+        fulfillmentMethod:
+          type: string
         items:
           type: array
           items:
@@ -2237,7 +2243,7 @@ components:
           format: date-time
         createdAt:
           type: string
-      required: [id, orderNumber, customerName, customerEmail, total, balanceDue, status, orderType, items, shippingStatus, createdAt]
+      required: [id, orderNumber, customerName, customerEmail, total, balanceDue, status, orderType, fulfillmentMethod, items, shippingStatus, createdAt]
 
     PaymentConfig:
       type: object

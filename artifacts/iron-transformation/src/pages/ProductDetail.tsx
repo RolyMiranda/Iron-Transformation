@@ -80,7 +80,7 @@ export default function ProductDetail() {
 
   const handleAddToCart = () => {
     if (!product.price) return;
-    addItem({ id: `product-${product.id}`, productId: product.id, name: product.name, category: product.category, price: product.price, imageUrl: product.imageUrls?.[0] });
+    addItem({ id: `product-${product.id}`, productId: product.id, name: product.name, category: product.category, price: product.price, imageUrl: product.imageUrls?.[0], pickupOnly: product.pickupOnly });
     trackEvent("product_added_to_cart", { product_id: product.id, category: product.category, placement: "product_detail" });
     setAdded(true);
     toast({ title: t("product.add_cart"), description: product.name });
@@ -194,10 +194,14 @@ export default function ProductDetail() {
 
             {isShopItem && (
               <div className="border-t border-border pt-6 mb-8">
-                <div className="flex items-center gap-2 text-primary text-xs uppercase tracking-widest font-bold mb-4">
-                  <Truck className="w-4 h-4" /> Shipping information
+                  <div className="flex items-center gap-2 text-primary text-xs uppercase tracking-widest font-bold mb-4">
+                    <Truck className="w-4 h-4" /> {product.pickupOnly ? "Workshop pickup" : "Shipping information"}
                 </div>
-                <div className="grid grid-cols-2 gap-y-4 text-sm">
+                {product.pickupOnly ? (
+                  <p className="text-sm text-muted-foreground">
+                    Pay securely online, then coordinate a pickup time at the Iron Transformation workshop. No delivery address or shipping fee is required.
+                  </p>
+                ) : <div className="grid grid-cols-2 gap-y-4 text-sm">
                   {product.shippingPackageType && (
                     <div>
                       <span className="block text-[10px] text-muted-foreground uppercase tracking-widest mb-1">Package</span>
@@ -218,10 +222,10 @@ export default function ProductDetail() {
                       </span>
                     </div>
                   )}
-                </div>
-                <p className="text-xs text-muted-foreground mt-4">
+                </div>}
+                {!product.pickupOnly && <p className="text-xs text-muted-foreground mt-4">
                   Shipping is prepared by our team for delivery within Florida. The carrier and tracking number are provided after your order ships.
-                </p>
+                </p>}
               </div>
             )}
 
@@ -244,7 +248,7 @@ export default function ProductDetail() {
                   </Link>
                 </div>
                 <div className="flex items-center justify-center gap-2 text-sm text-muted-foreground">
-                  <Check className="w-4 h-4 text-primary" /> {t("product.ships_florida")}
+                   <Check className="w-4 h-4 text-primary" /> {product.pickupOnly ? "Pickup at workshop" : t("product.ships_florida")}
                 </div>
               </div>
             )}

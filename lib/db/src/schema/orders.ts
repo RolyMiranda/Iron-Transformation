@@ -28,6 +28,7 @@ export const ordersTable = pgTable("orders", {
   paymentStatus: text("payment_status").notNull().default("pending"),
   stripePaymentIntentId: text("stripe_payment_intent_id"),
   orderType: text("order_type").notNull().default("project"),
+  fulfillmentMethod: text("fulfillment_method").notNull().default("shipping"),
   items: jsonb("items").$type<Array<{
     productId?: number;
     name: string;

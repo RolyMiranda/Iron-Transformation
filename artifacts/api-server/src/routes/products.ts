@@ -25,6 +25,8 @@ const ProductBody = z.object({
   specs: z.string().optional().nullable(),
   isFeatured: z.boolean().optional().default(false),
   isShopItem: z.boolean().optional().default(false),
+  pickupOnly: z.boolean().optional().default(false),
+  inventoryQuantity: z.number().int().nonnegative().optional().nullable(),
   shippingPackageType: z.string().optional().nullable(),
   shippingWeightOz: z.number().nonnegative().optional().nullable(),
   shippingLengthIn: z.number().nonnegative().optional().nullable(),

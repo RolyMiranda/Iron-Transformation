@@ -25,6 +25,8 @@ export interface ProductInput {
   specs?: string | null;
   isFeatured?: boolean;
   isShopItem?: boolean;
+  pickupOnly?: boolean;
+  inventoryQuantity?: number | null;
   shippingPackageType?: string | null;
   shippingWeightOz?: number | null;
   shippingLengthIn?: number | null;

@@ -165,6 +165,7 @@ export default function Checkout() {
   const [shippingMessage, setShippingMessage] = useState<string | null>(null);
   const [shippingLoading, setShippingLoading] = useState(false);
   const [checkoutReference] = useState(() => crypto.randomUUID());
+  const isPickupOnly = items.length > 0 && items.every((item) => item.pickupOnly === true);
 
   const [info, setInfo] = useState({
     firstName: "", lastName: "", email: "", phone: "",
@@ -227,7 +228,7 @@ export default function Checkout() {
     };
 
     try {
-      if (!selectedShippingRate && shippingRates.length === 0) {
+      if (!isPickupOnly && !selectedShippingRate && shippingRates.length === 0) {
         const ratesResponse = await fetch("/api/shipping/rates", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -273,7 +274,7 @@ export default function Checkout() {
       setShippingLoading(false);
       setLoading(false);
     }
-  }, [checkoutReference, info, items, selectedShippingRate, shippingRates.length, stripeConfigured, t]);
+  }, [checkoutReference, info, isPickupOnly, items, selectedShippingRate, shippingRates.length, stripeConfigured, t]);
 
   const handlePaymentSuccess = useCallback(
     async (paymentIntentId: string) => {
@@ -408,12 +409,19 @@ export default function Checkout() {
                   ))}
                 </div>
 
-                <div className="space-y-2">
-                  <label className="text-xs uppercase tracking-widest font-bold text-muted-foreground">{t("checkout.address")}</label>
-                  <Input required value={info.address} onChange={(e) => updateInfo("address", e.target.value)}
-                    className="h-14 bg-background border-border rounded-none focus-visible:ring-primary text-base"
-                    placeholder={t("checkout.street")} />
-                </div>
+                {isPickupOnly ? (
+                  <div className="border border-primary/30 bg-primary/5 p-5 text-sm text-muted-foreground">
+                    <p className="text-xs uppercase tracking-widest font-bold text-primary mb-2">Recogida en el taller</p>
+                    <p>Este pedido se recoge en el taller de Iron Transformation. No necesitas introducir una dirección de entrega; coordinaremos el horario después del pago.</p>
+                  </div>
+                ) : (
+                  <div className="space-y-2">
+                    <label className="text-xs uppercase tracking-widest font-bold text-muted-foreground">{t("checkout.address")}</label>
+                    <Input required value={info.address} onChange={(e) => updateInfo("address", e.target.value)}
+                      className="h-14 bg-background border-border rounded-none focus-visible:ring-primary text-base"
+                      placeholder={t("checkout.street")} />
+                  </div>
+                )}
 
                 <label className="flex items-start gap-3 border border-border bg-card p-4 text-sm text-muted-foreground">
                   <input
@@ -425,7 +433,7 @@ export default function Checkout() {
                   <span>{t("checkout.sms_consent")}</span>
                 </label>
 
-                <div className="grid grid-cols-3 gap-4">
+                {!isPickupOnly && <div className="grid grid-cols-3 gap-4">
                   {[
                     { k: "city", labelKey: "checkout.city", placeholder: "Tampa" },
                     { k: "state", labelKey: "checkout.state", placeholder: "FL" },
@@ -437,7 +445,7 @@ export default function Checkout() {
                         className="h-14 bg-background border-border rounded-none focus-visible:ring-primary text-base" />
                     </div>
                   ))}
-                </div>
+                </div>}
 
                 <div className="space-y-2">
                   <label className="text-xs uppercase tracking-widest font-bold text-muted-foreground">{t("checkout.notes")}</label>
@@ -472,7 +480,7 @@ export default function Checkout() {
                 {shippingMessage && <p className="text-xs text-muted-foreground border border-border p-3">{shippingMessage}</p>}
 
                 <Button onClick={handleContinueToPayment}
-                  disabled={loading || stripeConfigured !== true || !info.firstName || !info.lastName || !info.email || !info.phone || !info.address}
+                  disabled={loading || stripeConfigured !== true || !info.firstName || !info.lastName || !info.email || !info.phone || (!isPickupOnly && !info.address)}
                   className="w-full h-14 rounded-none bg-primary hover:bg-primary/90 text-primary-foreground uppercase tracking-widest text-sm font-bold">
                   {loading ? (
                     <Loader2 className="w-5 h-5 animate-spin" />

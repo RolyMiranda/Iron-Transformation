@@ -66,6 +66,8 @@ const EMPTY: ProductInput = {
   isActive: true,
   isFeatured: false,
   isShopItem: false,
+  pickupOnly: false,
+  inventoryQuantity: null,
   shippingPackageType: "",
   shippingWeightOz: null,
   shippingLengthIn: null,
@@ -99,6 +101,8 @@ export default function ProductForm({ open, onClose, product }: ProductFormProps
         isActive: product.isActive,
         isFeatured: product.isFeatured,
         isShopItem: product.isShopItem,
+        pickupOnly: product.pickupOnly,
+        inventoryQuantity: product.inventoryQuantity ?? null,
         shippingPackageType: product.shippingPackageType ?? "",
         shippingWeightOz: product.shippingWeightOz ?? null,
         shippingLengthIn: product.shippingLengthIn ?? null,
@@ -204,6 +208,19 @@ export default function ProductForm({ open, onClose, product }: ProductFormProps
                 </SelectContent>
               </Select>
               {errors.style && <p className="text-xs text-destructive">{errors.style}</p>}
+            </div>
+            <div className="space-y-2">
+              <Label className="uppercase tracking-widest text-xs font-bold">Cantidad disponible</Label>
+              <Input
+                type="number"
+                min="0"
+                step="1"
+                value={form.inventoryQuantity ?? ""}
+                onChange={e => setForm(f => ({ ...f, inventoryQuantity: e.target.value ? parseInt(e.target.value, 10) : null }))}
+                className="rounded-none border-border"
+                placeholder="Déjalo vacío si no se controla por unidades"
+              />
+              <p className="text-[11px] text-muted-foreground">El borrador puede quedarse vacío hasta contar las piezas terminadas.</p>
             </div>
           </div>
 
@@ -316,7 +333,16 @@ export default function ProductForm({ open, onClose, product }: ProductFormProps
           </div>
 
           {/* Shop logistics */}
-          {form.isShopItem && (
+          {form.isShopItem && form.pickupOnly && (
+            <div className="border border-primary/30 bg-primary/5 p-4">
+              <p className="text-xs uppercase tracking-widest font-bold text-primary">Recogida en taller</p>
+              <p className="text-xs text-muted-foreground mt-1">
+                Este artículo no pedirá dirección de entrega ni calculará envío. El cliente pagará online y coordinará la recogida.
+              </p>
+            </div>
+          )}
+
+          {form.isShopItem && !form.pickupOnly && (
             <div className="space-y-4 border border-primary/30 bg-primary/5 p-4">
               <div>
                  <p className="text-xs uppercase tracking-widest font-bold text-primary">Envío y embalaje</p>
@@ -383,6 +409,7 @@ export default function ProductForm({ open, onClose, product }: ProductFormProps
                { key: "isActive" as const, label: "Activo (visible en el sitio)" },
                { key: "isFeatured" as const, label: "Destacado en la página principal" },
                { key: "isShopItem" as const, label: "Producto de tienda (se puede agregar al carrito)" },
+               { key: "pickupOnly" as const, label: "Solo recogida en el taller (sin envío)" },
                { key: "isCustom" as const, label: "Personalizado / solo cotización" },
             ].map(({ key, label }) => (
               <div key={key} className="flex items-center gap-3">
