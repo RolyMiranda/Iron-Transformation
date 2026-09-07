@@ -13,6 +13,7 @@ import {
 } from "@stripe/react-stripe-js";
 import { useSEO } from "@/hooks/useSEO";
 import { useTranslation } from "react-i18next";
+import { trackEvent } from "@/lib/analytics";
 
 async function readApiResponse(response: Response): Promise<Record<string, unknown>> {
   const raw = await response.text();
@@ -261,6 +262,10 @@ export default function Checkout() {
       setOrderId(data.orderId);
       setOrderNumber(data.orderNumber);
       setServerTotal(typeof data.total === "number" ? data.total : null);
+      trackEvent("checkout_payment_started", {
+        item_count: items.reduce((count, item) => count + item.quantity, 0),
+        order_value: typeof data.total === "number" ? data.total : total,
+      });
       setStep("payment");
     } catch (err: unknown) {
       setApiError(err instanceof Error ? err.message : t("checkout.payment_unavailable"));
@@ -284,10 +289,14 @@ export default function Checkout() {
           return;
         }
       }
+      trackEvent("checkout_completed", {
+        item_count: items.reduce((count, item) => count + item.quantity, 0),
+        order_value: serverTotal ?? total,
+      });
       clearCart();
       setStep("confirm");
     },
-    [orderId, clearCart, t]
+    [orderId, clearCart, items, serverTotal, total, t]
   );
 
   // Redirect if cart empty

@@ -2,15 +2,34 @@ export type AnalyticsEventName =
   | "page_view"
   | "quote_started"
   | "quote_submitted"
+  | "quote_step_completed"
   | "phone_click"
   | "sms_click"
   | "whatsapp_click"
   | "social_facebook_click"
   | "social_instagram_click"
   | "social_youtube_click"
-  | "portfolio_view";
+  | "portfolio_view"
+  | "product_view"
+  | "product_added_to_cart"
+  | "checkout_started"
+  | "checkout_payment_started"
+  | "checkout_completed"
+  | "catalog_filter_used"
+  | "portfolio_filter_used";
 
 import { hasAnalyticsConsent } from "@/lib/cookieConsent";
+
+type AnalyticsValue = string | number | boolean;
+type AnalyticsMetadata = Record<string, AnalyticsValue | null>;
+
+declare global {
+  interface Window {
+    umami?: {
+      track(name: string, data?: Record<string, AnalyticsValue>): void;
+    };
+  }
+}
 
 const BASE = import.meta.env.BASE_URL?.replace(/\/$/, "") || "";
 const PRESENCE_SESSION_KEY = "it-visitor-presence-session";
@@ -226,14 +245,30 @@ function fireGoogleAdsConversion(eventName: AnalyticsEventName) {
   }
 }
 
+function toUmamiMetadata(metadata?: AnalyticsMetadata): Record<string, AnalyticsValue> | undefined {
+  const entries = Object.entries(metadata ?? {}).filter(
+    ([key, value]) => key !== "session_id" && value !== null && ["string", "number", "boolean"].includes(typeof value),
+  ) as Array<[string, AnalyticsValue]>;
+  return entries.length > 0 ? Object.fromEntries(entries) : undefined;
+}
+
 export function trackEvent(
   eventName: AnalyticsEventName,
-  metadata?: Record<string, string | number | boolean | null>,
+  metadata?: AnalyticsMetadata,
 ) {
   // Analytics is optional and must never be sent before consent.
   if (!hasAnalyticsConsent()) return;
   const pageSource = metadata?.page_source ?? (window.location.pathname.replace(/^\/+|\/+$/g, "") || null);
   const attribution = getCampaignAttribution();
+  if (eventName !== "page_view") {
+    try {
+      // Replit injects this tracker only for published sites with analytics enabled.
+      // The optional call is safe during local development and before injection.
+      window.umami?.track(eventName, toUmamiMetadata(metadata));
+    } catch {
+      // Analytics must never break a customer interaction.
+    }
+  }
   fireGoogleAdsConversion(eventName);
   void fetch(`${BASE}/api/analytics/events`, {
     method: "POST",

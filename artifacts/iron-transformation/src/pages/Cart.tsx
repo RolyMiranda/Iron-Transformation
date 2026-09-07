@@ -6,6 +6,7 @@ import { ArrowRight, ArrowLeft, Trash2, Plus, Minus, ShoppingCart } from "lucide
 import { useTranslation } from "react-i18next";
 import { useSEO } from "@/hooks/useSEO";
 import { getManagedImageAlts } from "@/lib/imageAlt";
+import { trackEvent } from "@/lib/analytics";
 
 export default function Cart() {
   useSEO({ title: "Shopping Cart", noindex: true });
@@ -121,7 +122,7 @@ export default function Cart() {
                   <span className="font-bold text-xl text-primary">${total.toFixed(2)}</span>
                 </div>
               </div>
-              <Button onClick={() => setLocation("/checkout")} className="w-full h-14 rounded-none bg-primary hover:bg-primary/90 text-primary-foreground uppercase tracking-widest text-sm font-bold">
+              <Button onClick={() => { trackEvent("checkout_started", { item_count: items.reduce((count, item) => count + item.quantity, 0), placement: "cart_summary" }); setLocation("/checkout"); }} className="w-full h-14 rounded-none bg-primary hover:bg-primary/90 text-primary-foreground uppercase tracking-widest text-sm font-bold">
                 {t("cart.checkout")} <ArrowRight className="w-4 h-4 ml-2" />
               </Button>
               <Link href="/shop" className="block mt-4 text-center text-sm text-muted-foreground hover:text-primary transition-colors uppercase tracking-widest">

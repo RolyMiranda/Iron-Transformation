@@ -27,7 +27,23 @@ async function removeExpiredPresence(now = Date.now()): Promise<void> {
 }
 
 const AnalyticsEventBody = z.object({
-  eventName: z.enum(["page_view", "quote_started", "quote_submitted", "phone_click", "sms_click", "whatsapp_click", "portfolio_view"]),
+  eventName: z.enum([
+    "page_view",
+    "quote_started",
+    "quote_submitted",
+    "quote_step_completed",
+    "phone_click",
+    "sms_click",
+    "whatsapp_click",
+    "portfolio_view",
+    "product_view",
+    "product_added_to_cart",
+    "checkout_started",
+    "checkout_payment_started",
+    "checkout_completed",
+    "catalog_filter_used",
+    "portfolio_filter_used",
+  ]),
   pagePath: z.string().max(300).optional(),
   source: z.string().max(100).optional(),
   metadata: z.record(z.union([z.string(), z.number(), z.boolean(), z.null()])).optional(),

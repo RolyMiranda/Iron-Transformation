@@ -52,6 +52,15 @@ export default function ProductDetail() {
     void getManagedImageAlts(imageUrls).then(setManagedImageAlts);
   }, [product?.imageUrls]);
 
+  useEffect(() => {
+    if (!product) return;
+    trackEvent("product_view", {
+      product_id: product.id,
+      category: product.category,
+      channel: (product as any).isShopItem ? "shop" : "catalog",
+    });
+  }, [product]);
+
   useSEO({
     title: product ? product.name : "Product Details",
     description: product?.description ?? undefined,
@@ -72,6 +81,7 @@ export default function ProductDetail() {
   const handleAddToCart = () => {
     if (!product.price) return;
     addItem({ id: `product-${product.id}`, productId: product.id, name: product.name, category: product.category, price: product.price, imageUrl: product.imageUrls?.[0] });
+    trackEvent("product_added_to_cart", { product_id: product.id, category: product.category, placement: "product_detail" });
     setAdded(true);
     toast({ title: t("product.add_cart"), description: product.name });
     setTimeout(() => setAdded(false), 2500);

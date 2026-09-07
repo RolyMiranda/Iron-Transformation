@@ -7,6 +7,7 @@ import { useSEO } from "@/hooks/useSEO";
 import { useTranslation } from "react-i18next";
 import { productPath } from "@/lib/seoPaths";
 import { ImagePreview } from "@/components/ImagePreview";
+import { trackEvent } from "@/lib/analytics";
 
 export default function Catalog() {
   const { t } = useTranslation();
@@ -70,12 +71,18 @@ export default function Catalog() {
             </div>
             <div className="flex gap-4 w-full lg:w-auto">
               <select className="h-14 px-4 bg-background border border-border rounded-none text-foreground uppercase tracking-widest text-xs font-bold focus:ring-primary focus:border-primary outline-none min-w-[160px]"
-                value={category} onChange={(e) => setCategory(e.target.value)}>
+                 value={category} onChange={(e) => {
+                   setCategory(e.target.value);
+                   if (e.target.value) trackEvent("catalog_filter_used", { filter: "category", value: e.target.value, page_source: "catalog" });
+                 }}>
                 <option value="">{t("catalog.filter_cat_all")}</option>
                 {categories.map((c) => <option key={c} value={c}>{c}</option>)}
               </select>
               <select className="h-14 px-4 bg-background border border-border rounded-none text-foreground uppercase tracking-widest text-xs font-bold focus:ring-primary focus:border-primary outline-none min-w-[150px]"
-                value={material} onChange={(e) => setMaterial(e.target.value)}>
+                 value={material} onChange={(e) => {
+                   setMaterial(e.target.value);
+                   if (e.target.value) trackEvent("catalog_filter_used", { filter: "material", value: e.target.value, page_source: "catalog" });
+                 }}>
                 <option value="">{t("catalog.filter_mat_all")}</option>
                 {materials.map((m) => <option key={m} value={m}>{m}</option>)}
               </select>

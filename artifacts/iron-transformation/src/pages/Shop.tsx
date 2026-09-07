@@ -9,6 +9,7 @@ import { useTranslation } from "react-i18next";
 import { useSEO } from "@/hooks/useSEO";
 import { productPath } from "@/lib/seoPaths";
 import { ImagePreview } from "@/components/ImagePreview";
+import { trackEvent } from "@/lib/analytics";
 
 export default function Shop() {
   const { t } = useTranslation();
@@ -39,6 +40,7 @@ export default function Shop() {
     e.stopPropagation();
     if (!p.price) return;
     addItem({ id: `product-${p.id}`, productId: p.id, name: p.name, category: p.category, price: p.price, imageUrl: p.imageUrls?.[0] });
+    trackEvent("product_added_to_cart", { product_id: p.id, category: p.category, placement: "shop_grid" });
     setAddedIds((prev) => new Set(prev).add(p.id));
     toast({ title: t("shop.title_1"), description: p.name });
     setTimeout(() => setAddedIds((prev) => { const s = new Set(prev); s.delete(p.id); return s; }), 2000);
@@ -80,7 +82,10 @@ export default function Shop() {
           </div>
           <select
             value={category}
-            onChange={(e) => setCategory(e.target.value)}
+             onChange={(e) => {
+               setCategory(e.target.value);
+               if (e.target.value) trackEvent("catalog_filter_used", { filter: "category", value: e.target.value, page_source: "shop" });
+             }}
             className="h-12 px-4 bg-card border border-border rounded-none text-foreground text-xs font-bold uppercase tracking-widest focus:outline-none focus:border-primary min-w-[180px]"
           >
             <option value="">{t("shop.filter_cat_all")}</option>

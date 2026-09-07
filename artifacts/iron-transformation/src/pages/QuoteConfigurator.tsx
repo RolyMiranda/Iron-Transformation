@@ -258,6 +258,17 @@ export default function QuoteConfigurator() {
     updateForm("projectType", project.title);
   };
 
+  const advanceQuoteStep = (nextStep: number) => {
+    if (nextStep > step) {
+      trackEvent("quote_step_completed", {
+        step,
+        project_type: projectId,
+        context: contextId,
+      });
+    }
+    setStep(nextStep);
+  };
+
   const handlePhotoUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const files = event.target.files;
     if (!files) return;
@@ -609,7 +620,7 @@ export default function QuoteConfigurator() {
           <div className="mt-14 flex items-center justify-between border-t border-[#d8d0c2] pt-6">
             <button type="button" onClick={() => setStep((current) => Math.max(1, current - 1))} disabled={step === 1} className={`flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.16em] ${step === 1 ? "invisible" : "text-muted-foreground hover:text-foreground"}`}><ArrowLeft className="h-4 w-4" /> {t("quote.btn_back")}</button>
             {step < 3 ? (
-              <button type="button" onClick={() => setStep((current) => Math.min(3, current + 1))} disabled={!canAdvance} className="flex items-center gap-3 bg-foreground px-6 py-3.5 text-[10px] font-bold uppercase tracking-[0.17em] text-background transition-colors hover:bg-foreground/90 disabled:cursor-not-allowed disabled:opacity-40">{t("quote.btn_next")} <ArrowRight className="h-4 w-4" /></button>
+              <button type="button" onClick={() => advanceQuoteStep(Math.min(3, step + 1))} disabled={!canAdvance} className="flex items-center gap-3 bg-foreground px-6 py-3.5 text-[10px] font-bold uppercase tracking-[0.17em] text-background transition-colors hover:bg-foreground/90 disabled:cursor-not-allowed disabled:opacity-40">{t("quote.btn_next")} <ArrowRight className="h-4 w-4" /></button>
             ) : (
                <div className="flex flex-col items-end gap-3">
                   {captchaVisible ? <LocalCaptcha onChange={({ token, answer }) => { setCaptchaToken(token); setCaptchaAnswer(answer); }} label={t("captcha.security_check")} /> : null}
@@ -642,7 +653,7 @@ export default function QuoteConfigurator() {
                  <div>{formData.customerPhone || t("quote.contact_phone")} · {formData.zipCode || t("quote.contact_zip")}</div>
                </div>
               {step < 3 ? (
-                <button type="button" onClick={() => setStep(3)} className="mt-3 flex h-12 w-full items-center justify-center gap-2 bg-primary text-[10px] font-bold uppercase tracking-[0.16em] text-primary-foreground transition-colors hover:bg-primary/90"><Ruler className="h-4 w-4" /> {t("quote.continue_to_context")}</button>
+                <button type="button" onClick={() => advanceQuoteStep(3)} className="mt-3 flex h-12 w-full items-center justify-center gap-2 bg-primary text-[10px] font-bold uppercase tracking-[0.16em] text-primary-foreground transition-colors hover:bg-primary/90"><Ruler className="h-4 w-4" /> {t("quote.continue_to_context")}</button>
               ) : (
                   <button type="submit" disabled={createQuote.isPending} className="mt-3 flex h-12 w-full items-center justify-center gap-2 bg-primary text-[10px] font-bold uppercase tracking-[0.16em] text-primary-foreground transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50"><Ruler className="h-4 w-4" /> {createQuote.isPending ? t("quote.sending") : t("quote.request_next_step")}</button>
               )}

@@ -9,6 +9,7 @@ import { useTranslation } from "react-i18next";
 import { ImagePreview } from "@/components/ImagePreview";
 import CompletedProjectsMap from "@/components/CompletedProjectsMap";
 import { portfolioCoverImage } from "@/lib/portfolioImages";
+import { trackEvent } from "@/lib/analytics";
 
 function quoteServiceForProject(project: { type?: string | null; collectionSlugs?: string[] | null }) {
   const collection = project.collectionSlugs?.find((slug) =>
@@ -67,17 +68,26 @@ export default function Portfolio() {
         {/* Filters */}
         <div className="flex flex-wrap gap-4 mb-12 items-center">
           <select className="h-12 px-4 bg-card border border-border rounded-none text-foreground uppercase tracking-widest text-xs font-bold focus:border-primary outline-none"
-            value={filterType} onChange={(e) => setFilterType(e.target.value)}>
+             value={filterType} onChange={(e) => {
+               setFilterType(e.target.value);
+               if (e.target.value) trackEvent("portfolio_filter_used", { filter: "type", value: e.target.value });
+             }}>
             <option value="">{t("portfolio.filter_all_types")}</option>
             {types.map(t_ => <option key={t_} value={t_}>{t_}</option>)}
           </select>
           <select className="h-12 px-4 bg-card border border-border rounded-none text-foreground uppercase tracking-widest text-xs font-bold focus:border-primary outline-none"
-            value={filterCity} onChange={(e) => setFilterCity(e.target.value)}>
+             value={filterCity} onChange={(e) => {
+               setFilterCity(e.target.value);
+               if (e.target.value) trackEvent("portfolio_filter_used", { filter: "city", value: e.target.value });
+             }}>
             <option value="">{t("portfolio.filter_all_cities")}</option>
             {cities.map(c => <option key={c} value={c}>{c}</option>)}
           </select>
           <select className="h-12 px-4 bg-card border border-border rounded-none text-foreground uppercase tracking-widest text-xs font-bold focus:border-primary outline-none"
-            value={filterStyle} onChange={(e) => setFilterStyle(e.target.value)}>
+             value={filterStyle} onChange={(e) => {
+               setFilterStyle(e.target.value);
+               if (e.target.value) trackEvent("portfolio_filter_used", { filter: "style", value: e.target.value });
+             }}>
             <option value="">{t("portfolio.filter_all_styles")}</option>
             {styles.map(s => <option key={s} value={s}>{s}</option>)}
           </select>
