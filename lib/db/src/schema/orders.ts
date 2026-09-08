@@ -50,6 +50,8 @@ export const ordersTable = pgTable("orders", {
   shippingNotes: text("shipping_notes"),
   shippedAt: timestamp("shipped_at", { withTimezone: true }),
   deliveredAt: timestamp("delivered_at", { withTimezone: true }),
+  pickupReadyAt: timestamp("pickup_ready_at", { withTimezone: true }),
+  pickupExpiresAt: timestamp("pickup_expires_at", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow().$onUpdate(() => new Date()),
 }, (table) => ({

@@ -65,6 +65,15 @@ function normalizeState(value: string): string {
     : STATE_CODES[normalized] ?? value.trim().toUpperCase();
 }
 
+function PickupDate({ value }: { value: string }) {
+  const { i18n } = useTranslation();
+  return new Intl.DateTimeFormat(i18n.language.startsWith("es") ? "es-US" : "en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  }).format(new Date(value));
+}
+
 function StripePaymentForm({ onSuccess, total, clientSecret }: PaymentFormProps) {
   const stripe = useStripe();
   const elements = useElements();
@@ -157,6 +166,8 @@ export default function Checkout() {
   const [clientSecret, setClientSecret] = useState<string | null>(null);
   const [orderId, setOrderId] = useState<number | null>(null);
   const [orderNumber, setOrderNumber] = useState<string | null>(null);
+  const [pickupReadyAt, setPickupReadyAt] = useState<string | null>(null);
+  const [pickupExpiresAt, setPickupExpiresAt] = useState<string | null>(null);
   const [apiError, setApiError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [stripeConfigured, setStripeConfigured] = useState<boolean | null>(null);
@@ -259,7 +270,9 @@ export default function Checkout() {
       const data = await readApiResponse(res);
       if (!res.ok) {
         throw new Error(
-          typeof data.error === "string"
+          data.error === "PICKUP_EXPIRED"
+            ? t("checkout.pickup_expired")
+            : typeof data.error === "string"
             ? data.error
             : t("checkout.payment_unavailable"),
         );
@@ -271,6 +284,8 @@ export default function Checkout() {
       setOrderId(data.orderId);
       setOrderNumber(data.orderNumber);
       setServerTotal(typeof data.total === "number" ? data.total : null);
+      setPickupReadyAt(typeof data.pickupReadyAt === "string" ? data.pickupReadyAt : null);
+      setPickupExpiresAt(typeof data.pickupExpiresAt === "string" ? data.pickupExpiresAt : null);
       if (isPickupOnly && data.requiresPayment === false) {
         setPickupTicketItems(items.map((item: CartItem) => ({
           name: item.name,
@@ -375,7 +390,19 @@ export default function Checkout() {
             </div>
             {pickupReservation && (
               <div className="border-t border-border pt-3 text-sm text-primary font-bold">
-                Pago pendiente en el taller al recoger el artículo.
+                {t("checkout.pickup_payment_pending")}
+              </div>
+            )}
+            {pickupReservation && pickupReadyAt && pickupExpiresAt && (
+              <div className="border-t border-border pt-3 space-y-2 text-sm">
+                <div className="flex justify-between gap-4">
+                  <span className="text-muted-foreground uppercase tracking-widest">{t("checkout.confirmed_pickup_ready")}</span>
+                  <span className="font-bold text-right"><PickupDate value={pickupReadyAt} /></span>
+                </div>
+                <div className="flex justify-between gap-4">
+                  <span className="text-muted-foreground uppercase tracking-widest">{t("checkout.confirmed_pickup_expires")}</span>
+                  <span className="font-bold text-right"><PickupDate value={pickupExpiresAt} /></span>
+                </div>
               </div>
             )}
             <div className="flex justify-between">
@@ -392,11 +419,13 @@ export default function Checkout() {
                   items={pickupTicketItems}
                   total={displayTotal}
                   createdAt={pickupTicketDate}
+                   pickupReadyAt={pickupReadyAt}
+                   pickupExpiresAt={pickupExpiresAt}
                   paymentStatus="pay_at_pickup"
                 />
               </div>
             )}
-          <p className="text-sm text-muted-foreground mb-8">{t("checkout.confirmed_next")}</p>
+          <p className="text-sm text-muted-foreground mb-8">{t(pickupReservation ? "checkout.confirmed_next_pickup" : "checkout.confirmed_next")}</p>
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
             <Link href={trackUrl}>
               <Button className="rounded-none h-12 px-8 bg-primary hover:bg-primary/90 text-primary-foreground uppercase tracking-widest text-xs font-bold">
@@ -458,8 +487,8 @@ export default function Checkout() {
 
                 {isPickupOnly ? (
                   <div className="border border-primary/30 bg-primary/5 p-5 text-sm text-muted-foreground">
-                    <p className="text-xs uppercase tracking-widest font-bold text-primary mb-2">Recogida en el taller</p>
-                    <p>Este pedido se recoge en el taller de Iron Transformation. No necesitas introducir una dirección de entrega; coordinaremos el horario después del pago.</p>
+                    <p className="text-xs uppercase tracking-widest font-bold text-primary mb-2">{t("checkout.pickup_title")}</p>
+                    <p>{t("checkout.pickup_description")}</p>
                   </div>
                 ) : (
                   <div className="space-y-2">
@@ -533,7 +562,7 @@ export default function Checkout() {
                     <Loader2 className="w-5 h-5 animate-spin" />
                   ) : (
                     <span className="flex items-center gap-2">
-                      <CreditCard className="w-4 h-4" /> {isPickupOnly ? "Solicitar recogida" : t("checkout.continue_payment")}
+                      <CreditCard className="w-4 h-4" /> {isPickupOnly ? t("checkout.pickup_request") : t("checkout.continue_payment")}
                     </span>
                   )}
                 </Button>

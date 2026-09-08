@@ -9,6 +9,7 @@ import { getShippingRate } from "../lib/shipping";
 import { isShopEnabled } from "../lib/shopStatus";
 import { getTwilioNotificationPhone, isTwilioEnabled, sendSms, setSmsPreference } from "../lib/twilioSms";
 import { notifyAdmin } from "../lib/adminNotifications";
+import { expirePickupOrders, getPickupWindow, isPickupOrderExpired } from "../lib/pickupOrders";
 
 const router: IRouter = Router();
 
@@ -58,6 +59,11 @@ const ConfirmBody = z.object({
 });
 
 const money = (value: number) => Math.round(value * 100) / 100;
+
+const pickupExpiryInterval = setInterval(() => {
+  void expirePickupOrders().catch((error) => console.error("Unable to expire pickup orders", error));
+}, 5 * 60 * 1000);
+pickupExpiryInterval.unref?.();
 
 async function isStripeCheckoutEnabled(): Promise<boolean> {
   const [setting] = await db
@@ -219,6 +225,7 @@ router.post("/payments/create-intent", async (req, res): Promise<void> => {
 
   let pickupRequest = false;
   try {
+    await expirePickupOrders();
     const [existingOrder] = await db
       .select()
       .from(ordersTable)
@@ -231,11 +238,17 @@ router.post("/payments/create-intent", async (req, res): Promise<void> => {
       return;
     }
     if (existingOrder?.fulfillmentMethod === "pickup") {
+      if (isPickupOrderExpired(existingOrder)) {
+        res.status(410).json({ error: "PICKUP_EXPIRED" });
+        return;
+      }
       res.json({
         orderId: existingOrder.id,
         orderNumber: existingOrder.orderNumber,
         clientSecret: null,
         total: existingOrder.total,
+        pickupReadyAt: existingOrder.pickupReadyAt?.toISOString() ?? null,
+        pickupExpiresAt: existingOrder.pickupExpiresAt?.toISOString() ?? null,
         pickupOnly: true,
         requiresPayment: false,
         reused: true,
@@ -245,6 +258,7 @@ router.post("/payments/create-intent", async (req, res): Promise<void> => {
 
     const resolved = await resolveCheckout(input);
     pickupRequest = resolved.pickupOnly;
+    const pickupWindow = resolved.pickupOnly ? getPickupWindow() : { pickupReadyAt: null, pickupExpiresAt: null };
     let stripe: Awaited<ReturnType<typeof getUncachableStripeClient>> | null = null;
     let intent: Stripe.PaymentIntent | null = null;
     if (!resolved.pickupOnly) {
@@ -307,6 +321,8 @@ router.post("/payments/create-intent", async (req, res): Promise<void> => {
       fulfillmentMethod: resolved.pickupOnly ? "pickup" : "shipping",
       items: resolved.items,
       shippingStatus: resolved.pickupOnly ? "not_applicable" : "pending",
+      pickupReadyAt: pickupWindow.pickupReadyAt,
+      pickupExpiresAt: pickupWindow.pickupExpiresAt,
       shippingRateId: resolved.shippingRateId,
       shippingCarrier: resolved.shippingCarrier,
       shippingNotes: resolved.pickupOnly
@@ -338,6 +354,8 @@ router.post("/payments/create-intent", async (req, res): Promise<void> => {
       clientSecret: intent?.client_secret ?? null,
       total: resolved.total,
       createdAt: order.createdAt.toISOString(),
+      pickupReadyAt: order.pickupReadyAt?.toISOString() ?? null,
+      pickupExpiresAt: order.pickupExpiresAt?.toISOString() ?? null,
       pickupOnly: resolved.pickupOnly,
       requiresPayment: !resolved.pickupOnly,
     });

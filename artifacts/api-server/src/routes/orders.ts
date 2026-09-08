@@ -9,6 +9,7 @@ import { adminAuth } from "../middleware/adminAuth";
 import { ensureReviewRequestForOrder } from "../lib/reviewAutomation";
 import { z } from "zod";
 import { isTwilioEnabled, sendSms, setSmsPreference } from "../lib/twilioSms";
+import { expirePickupOrders, isPickupOrderExpired } from "../lib/pickupOrders";
 
 const router: IRouter = Router();
 
@@ -34,6 +35,8 @@ const serializeOrder = (order: typeof ordersTable.$inferSelect) => ({
   createdAt: order.createdAt.toISOString(),
   shippedAt: order.shippedAt?.toISOString() ?? null,
   deliveredAt: order.deliveredAt?.toISOString() ?? null,
+  pickupReadyAt: order.pickupReadyAt?.toISOString() ?? null,
+  pickupExpiresAt: order.pickupExpiresAt?.toISOString() ?? null,
 });
 
 async function notifyOrderLifecycle(order: typeof ordersTable.$inferSelect, event: "shipped" | "delivered" | "installed") {
@@ -60,6 +63,7 @@ async function notifyOrderLifecycle(order: typeof ordersTable.$inferSelect, even
 // ── Admin-only: order management ──────────────────────────────────────────
 
 router.get("/orders", adminAuth, async (_req, res): Promise<void> => {
+  await expirePickupOrders();
   const orders = await db
     .select()
     .from(ordersTable)
@@ -100,6 +104,7 @@ router.patch("/orders/:id/pickup-payment", adminAuth, async (req, res): Promise<
     return;
   }
 
+  await expirePickupOrders();
   const [existingOrder] = await db
     .select()
     .from(ordersTable)
@@ -111,6 +116,10 @@ router.patch("/orders/:id/pickup-payment", adminAuth, async (req, res): Promise<
   }
   if (existingOrder.orderType !== "shop" || existingOrder.fulfillmentMethod !== "pickup") {
     res.status(400).json({ error: "Only pickup Shop orders can be marked paid at pickup" });
+    return;
+  }
+  if (isPickupOrderExpired(existingOrder)) {
+    res.status(409).json({ error: "This pickup order expired after 48 hours and cannot be marked as picked up." });
     return;
   }
 
@@ -188,6 +197,7 @@ router.get("/orders/track", async (req, res): Promise<void> => {
     res.status(400).json({ error: "Order number and email are required" });
     return;
   }
+  await expirePickupOrders();
   const [order] = await db
     .select({
       id: ordersTable.id,
@@ -207,6 +217,8 @@ router.get("/orders/track", async (req, res): Promise<void> => {
       shippingPackageType: ordersTable.shippingPackageType,
       shippedAt: ordersTable.shippedAt,
       deliveredAt: ordersTable.deliveredAt,
+       pickupReadyAt: ordersTable.pickupReadyAt,
+       pickupExpiresAt: ordersTable.pickupExpiresAt,
       createdAt: ordersTable.createdAt,
       items: ordersTable.items,
     })
@@ -230,6 +242,8 @@ router.get("/orders/track", async (req, res): Promise<void> => {
     createdAt: order.createdAt.toISOString(),
     shippedAt: order.shippedAt?.toISOString() ?? null,
     deliveredAt: order.deliveredAt?.toISOString() ?? null,
+    pickupReadyAt: order.pickupReadyAt?.toISOString() ?? null,
+    pickupExpiresAt: order.pickupExpiresAt?.toISOString() ?? null,
   });
 });
 

@@ -65,8 +65,8 @@ export default function Cart() {
           <div className="lg:col-span-2 space-y-6">
             {items.every((item) => item.pickupOnly === true) && (
               <div className="border border-primary/30 bg-primary/5 p-5 text-sm text-muted-foreground">
-                <p className="text-xs uppercase tracking-widest font-bold text-primary mb-2">Recogida en el taller</p>
-                <p>Este carrito contiene artículos para recoger en el taller. No se calculará envío al pagar.</p>
+                <p className="text-xs uppercase tracking-widest font-bold text-primary mb-2">{t("cart.pickup_title")}</p>
+                <p>{t("cart.pickup_description")}</p>
               </div>
             )}
             {items.map(item => (

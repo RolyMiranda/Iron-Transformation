@@ -20,6 +20,20 @@ const EMPTY_SHIPPING: OrderShippingInput = {
   shippingNotes: "",
 };
 
+function formatPickupDate(value: unknown) {
+  if (typeof value !== "string") return null;
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return null;
+  return new Intl.DateTimeFormat("es-US", { month: "short", day: "numeric", year: "numeric" }).format(date);
+}
+
+function isPickupExpired(order: any) {
+  if (order.status === "pickup-expired") return true;
+  if (typeof order.pickupExpiresAt !== "string") return false;
+  const expiresAt = new Date(order.pickupExpiresAt);
+  return !Number.isNaN(expiresAt.getTime()) && expiresAt <= new Date();
+}
+
 export default function AdminOrders() {
   const { data: orders, isLoading } = useListOrders();
   const updateOrder = useUpdateOrderStatus();
@@ -161,7 +175,9 @@ export default function AdminOrders() {
                       <td className="px-6 py-4">
                         {order.orderType === "shop" ? (
                           <span className="inline-flex items-center gap-2 text-[10px] uppercase tracking-widest font-bold px-3 py-1.5 bg-primary/10 text-primary border border-primary/20">
-                            <Truck className="w-3.5 h-3.5" /> {order.fulfillmentMethod === "pickup" ? "Recogida en taller · Pago al recoger" : (order.shippingStatus || "pendiente")}
+                            <Truck className="w-3.5 h-3.5" /> {order.fulfillmentMethod === "pickup"
+                              ? (isPickupExpired(order) ? "Recogida vencida" : "Recogida en taller · Pago al recoger")
+                              : (order.shippingStatus || "pendiente")}
                           </span>
                         ) : (
                           <select
@@ -184,13 +200,19 @@ export default function AdminOrders() {
                         {order.orderType === "shop" ? (
                           order.fulfillmentMethod === "pickup" ? (
                             <div className="inline-flex flex-col items-end gap-2">
-                              <span className="text-xs text-primary uppercase tracking-widest font-bold">Coordinar recogida</span>
-                              {order.paymentStatus === "paid" ? (
+                              {formatPickupDate((order as any).pickupExpiresAt) && (
+                                <span className={`text-[10px] uppercase tracking-widest font-bold ${isPickupExpired(order) ? "text-destructive" : "text-muted-foreground"}`}>
+                                  {isPickupExpired(order) ? "Vencida el" : "Recoger antes del"} {formatPickupDate((order as any).pickupExpiresAt)}
+                                </span>
+                              )}
+                              {isPickupExpired(order) ? (
+                                <span className="text-[10px] text-destructive uppercase tracking-widest font-bold">Reserva inválida · No cobrar</span>
+                              ) : order.paymentStatus === "paid" ? (
                                 <span className="text-[10px] text-muted-foreground uppercase tracking-widest font-bold">Cobrado · Recogido</span>
                               ) : (
                                 <button
                                   onClick={() => markPickupPaid(order)}
-                                  disabled={pickupPaymentId === order.id}
+                                  disabled={pickupPaymentId === order.id || isPickupExpired(order)}
                                   className="text-[10px] text-primary uppercase tracking-widest font-bold border border-primary/40 px-2 py-1 disabled:opacity-50"
                                 >
                                   {pickupPaymentId === order.id ? "Guardando..." : "Marcar cobrado"}
