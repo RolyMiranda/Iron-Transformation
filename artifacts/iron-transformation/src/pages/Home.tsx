@@ -377,7 +377,7 @@ export default function Home() {
           </div>
         </div>
         <div className="mx-auto grid max-w-[1480px] grid-cols-1 lg:grid-cols-[0.86fr_1.14fr]">
-           <div className="order-2 flex min-h-0 flex-col justify-start px-5 py-12 sm:px-8 sm:py-16 lg:order-1 lg:min-h-[calc(100vh-80px)] lg:px-12 lg:py-20">
+           <div className="flex min-h-0 flex-col justify-start px-5 py-12 sm:px-8 sm:py-16 lg:min-h-[calc(100vh-80px)] lg:px-12 lg:py-20">
             <div>
               <div className="flex items-center gap-3 text-[10px] font-bold uppercase tracking-[0.23em] text-[#a27250]">
                 <span className="h-px w-8 bg-[#c87c3e]" />
@@ -471,7 +471,7 @@ export default function Home() {
               )}
             </div>
           </div>
-            <div className="order-1 relative min-h-[390px] overflow-hidden border-t border-[#d7d0c4] bg-[#4c4d46] sm:min-h-[480px] lg:order-2 lg:min-h-0 lg:border-l lg:border-t-0">
+            <div className="relative min-h-[390px] overflow-hidden border-t border-[#d7d0c4] bg-[#4c4d46] sm:min-h-[480px] lg:min-h-0 lg:border-l lg:border-t-0">
              <img src={currentImage} alt={t("studio_home.hero_image_alt")} width={1122} height={1402} decoding="async" fetchPriority="high" className="absolute inset-0 h-full w-full bg-[#e8e1d7] object-contain grayscale-[18%] contrast-[1.06] transition-opacity duration-500" style={{ opacity: slideVisible ? 1 : 0 }} />
             <div className="absolute inset-0 bg-gradient-to-t from-[#292a26]/80 via-transparent to-[#292a26]/10" />
             <div className="absolute left-6 top-6 border border-[#eee8dd]/45 px-3 py-2 text-[9px] font-bold uppercase tracking-[0.19em] text-[#f2eee6] sm:left-10 sm:top-10">{t("studio_home.hero_image_label")}</div>
@@ -480,7 +480,7 @@ export default function Home() {
                 <div className="mb-2 flex items-center gap-2 text-[9px] font-bold uppercase tracking-[0.2em] text-[#e5a05e]"><MapPin className="h-3.5 w-3.5" /> {t("studio_home.hero_location")}</div>
                 <div className="text-[27px] font-semibold leading-none tracking-[-0.04em]" style={{ fontFamily: "Georgia, serif" }}>{isEs ? currentSlide.sloganEs : currentSlide.sloganEn}</div>
               </div>
-              <div className="hidden border border-[#eee8dd]/45 bg-[#292a26]/70 px-4 py-3 text-right text-[#f2eee6] sm:block"><div className="text-[22px] font-semibold text-[#e5a05e]" style={{ fontFamily: "Georgia, serif" }}>01</div><div className="mt-1 text-[8px] uppercase tracking-[0.16em] text-[#d7d0c4]">{t("studio_home.hero_image_badge")}</div></div>
+              <div className="border border-[#eee8dd]/45 bg-[#292a26]/70 px-3 py-2 text-right text-[#f2eee6] sm:px-4 sm:py-3"><div className="text-[22px] font-semibold text-[#e5a05e]" style={{ fontFamily: "Georgia, serif" }}>01</div><div className="mt-1 text-[8px] uppercase tracking-[0.16em] text-[#d7d0c4]">{t("studio_home.hero_image_badge")}</div></div>
             </div>
           </div>
         </div>
