@@ -8,7 +8,6 @@ import { Input } from "@/components/ui/input";
 import { useTranslation } from "react-i18next";
 import { useSEO } from "@/hooks/useSEO";
 import { productPath } from "@/lib/seoPaths";
-import { ImagePreview } from "@/components/ImagePreview";
 import { trackEvent } from "@/lib/analytics";
 
 export default function Shop() {
@@ -118,15 +117,14 @@ export default function Shop() {
               <Link key={p.id} href={productPath(p)} className="group flex flex-col bg-card border border-border hover:border-primary/50 transition-all">
                 <div className="aspect-square relative overflow-hidden bg-secondary/30">
                   {p.imageUrls?.[0] ? (
-                    <ImagePreview
+                    <img
                       src={p.imageUrls[0]}
                       alt={p.name}
-                      className="absolute inset-0 h-full w-full"
-                      imageClassName="transition-transform duration-500 group-hover:scale-105"
-                      onTriggerClick={(event) => {
-                        event.preventDefault();
-                        event.stopPropagation();
-                      }}
+                      width={1200}
+                      height={1200}
+                      loading="lazy"
+                      decoding="async"
+                      className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
                     />
                   ) : (
                     <div className="absolute inset-0 flex items-center justify-center text-muted-foreground/20 font-display text-3xl font-bold uppercase">IT</div>
@@ -134,7 +132,7 @@ export default function Shop() {
                 </div>
                 <div className="p-4 flex flex-col flex-1">
                   <div className="text-[10px] uppercase tracking-widest text-muted-foreground mb-1">{p.category}</div>
-                  <h3 className="text-sm font-bold uppercase tracking-tight leading-tight mb-3 flex-1">{p.name}</h3>
+                  <h3 className="mb-3 flex-1 font-sans text-base font-semibold normal-case leading-snug tracking-[-0.01em]">{p.name}</h3>
                   <div className="flex items-center justify-between gap-2 mt-auto">
                     <span className="text-lg font-bold text-foreground">
                       {p.price ? `$${p.price.toLocaleString()}` : p.pricePerFt ? `$${p.pricePerFt}/ft` : "—"}

@@ -152,7 +152,7 @@ export default function ProductDetail() {
               <div className="text-primary text-sm font-bold uppercase tracking-widest mb-4 flex items-center gap-2">
                 {product.category} <ChevronRight className="w-3 h-3 text-muted-foreground" /> {product.style}
               </div>
-              <h1 className="text-4xl md:text-5xl font-display font-bold uppercase tracking-tighter mb-4">{product.name}</h1>
+              <h1 className="mb-4 font-sans text-4xl font-semibold normal-case leading-tight tracking-[-0.03em] md:text-5xl">{product.name}</h1>
               {isShopItem && (
                 <div className="text-3xl font-bold">
                   {product.price ? `$${product.price.toLocaleString()}` : product.pricePerFt ? `$${product.pricePerFt} per foot` : "—"}
