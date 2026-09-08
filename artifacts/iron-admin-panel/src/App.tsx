@@ -12,6 +12,7 @@ import {
   ImageIcon,
   Layers,
   LayoutDashboard,
+  Download,
   Lock,
   LockKeyholeOpen,
   LogOut,
@@ -33,6 +34,8 @@ import AdminLiveVisitorsWidget from "@/components/admin-live-visitors-widget";
 import AdminAuthScreen, { AdminAuthLoading } from "@/components/admin-auth-screen";
 import OperationsDashboard from "@/components/operations-dashboard";
 import CallConversionPanel from "@/components/call-conversion-panel";
+import StoreManagement from "@/components/store-management";
+import DataBackups from "@/components/data-backups";
 import { getAdminSession, logoutAdmin } from "@/lib/admin-api";
 
 type Section = "Negocio" | "Contenido" | "Sistema";
@@ -77,6 +80,7 @@ const destinations: Record<Section, Destination[]> = {
     { title: "Configuración de APIs", description: "Llaves y servicios", icon: Settings2 },
     { title: "Mantenimiento", description: "Estado del sitio", icon: Wrench },
     { title: "Conexiones", description: "Integraciones activas", icon: Plug },
+    { title: "Copias de seguridad", description: "Exporta y restaura datos", icon: Download },
   ],
 };
 
@@ -361,6 +365,10 @@ function App() {
 
         {currentPage === "Dashboard" ? (
           <OperationsDashboard onNavigate={navigateFromDashboard} onSessionExpired={handleSessionExpired} />
+        ) : currentPage === "Productos" ? (
+          <StoreManagement onSessionExpired={handleSessionExpired} />
+        ) : currentPage === "Copias de seguridad" ? (
+          <DataBackups onSessionExpired={handleSessionExpired} />
         ) : currentPage === "Llamadas" ? (
           <CallConversionPanel onSessionExpired={handleSessionExpired} />
         ) : (

@@ -31,6 +31,7 @@ import siteContentRouter from "./siteContent";
 import pushRouter from "./push";
 import adminAssistantRouter from "./adminAssistant";
 import callTrackingRouter from "./callTracking";
+import adminDataRouter from "./adminData";
 
 const router: IRouter = Router();
 
@@ -66,5 +67,6 @@ router.use(siteContentRouter);
 router.use(pushRouter);
 router.use(adminAssistantRouter);
 router.use(callTrackingRouter);
+router.use(adminDataRouter);
 
 export default router;

@@ -1,0 +1,319 @@
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
+import { Archive, Check, Edit3, ImagePlus, Plus, RefreshCw, Save, Store, X } from "lucide-react";
+import { adminApiUrl } from "@/lib/admin-api";
+
+type Product = {
+  id: number;
+  name: string;
+  category: string;
+  style: string;
+  material: string;
+  finish: string;
+  description?: string | null;
+  price?: number | null;
+  pricePerFt?: number | null;
+  imageUrls: string[];
+  isCustom: boolean;
+  isActive: boolean;
+  specs?: string | null;
+  isFeatured: boolean;
+  isShopItem: boolean;
+  pickupOnly: boolean;
+  inventoryQuantity?: number | null;
+  slug?: string | null;
+}
+
+type StoreManagementProps = {
+  onSessionExpired: () => void;
+};
+
+type ProductDraft = {
+  id: number | null;
+  name: string;
+  category: string;
+  style: string;
+  material: string;
+  finish: string;
+  description: string;
+  price: string;
+  pricePerFt: string;
+  specs: string;
+  imageUrls: string;
+  inventoryQuantity: string;
+  isActive: boolean;
+  isShopItem: boolean;
+  pickupOnly: boolean;
+  isFeatured: boolean;
+};
+
+const emptyDraft: ProductDraft = {
+  id: null,
+  name: "",
+  category: "Decorative",
+  style: "Ornamental",
+  material: "Wrought Iron",
+  finish: "Matte Black",
+  description: "",
+  price: "",
+  pricePerFt: "",
+  specs: "",
+  imageUrls: "",
+  inventoryQuantity: "",
+  isActive: true,
+  isShopItem: true,
+  pickupOnly: true,
+  isFeatured: false,
+};
+
+async function adminRequest<T>(path: string, init?: RequestInit): Promise<T> {
+  const response = await fetch(adminApiUrl(path), {
+    ...init,
+    credentials: "include",
+    cache: "no-store",
+    headers: { "Content-Type": "application/json", ...(init?.headers ?? {}) },
+  });
+  if (response.status === 401) throw new Error("SESSION_EXPIRED");
+  const payload = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(payload.error ?? "No se pudo completar la operación.");
+  return payload as T;
+}
+
+function draftFromProduct(product: Product): ProductDraft {
+  return {
+    id: product.id,
+    name: product.name,
+    category: product.category,
+    style: product.style,
+    material: product.material,
+    finish: product.finish,
+    description: product.description ?? "",
+    price: product.price == null ? "" : String(product.price),
+    pricePerFt: product.pricePerFt == null ? "" : String(product.pricePerFt),
+    specs: product.specs ?? "",
+    imageUrls: product.imageUrls.join("\n"),
+    inventoryQuantity: product.inventoryQuantity == null ? "" : String(product.inventoryQuantity),
+    isActive: product.isActive,
+    isShopItem: product.isShopItem,
+    pickupOnly: product.pickupOnly,
+    isFeatured: product.isFeatured,
+  };
+}
+
+function numberOrNull(value: string) {
+  const trimmed = value.trim();
+  if (!trimmed) return null;
+  const parsed = Number(trimmed);
+  return Number.isFinite(parsed) ? parsed : null;
+}
+
+export default function StoreManagement({ onSessionExpired }: StoreManagementProps) {
+  const [products, setProducts] = useState<Product[]>([]);
+  const [draft, setDraft] = useState<ProductDraft>(emptyDraft);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+
+  const loadProducts = useCallback(async (background = false) => {
+    if (background) setRefreshing(true);
+    else setLoading(true);
+    setError("");
+    try {
+      const loaded = await adminRequest<Product[]>("/products?includeInactive=true");
+      setProducts(loaded);
+    } catch (loadError) {
+      if (loadError instanceof Error && loadError.message === "SESSION_EXPIRED") {
+        onSessionExpired();
+        return;
+      }
+      setError(loadError instanceof Error ? loadError.message : "No se pudieron cargar los productos.");
+    } finally {
+      setLoading(false);
+      setRefreshing(false);
+    }
+  }, [onSessionExpired]);
+
+  useEffect(() => {
+    void loadProducts();
+  }, [loadProducts]);
+
+  const shopProducts = useMemo(
+    () => products.filter((product) => product.isShopItem).sort((a, b) => Number(b.isActive) - Number(a.isActive) || a.name.localeCompare(b.name)),
+    [products],
+  );
+
+  const updateDraft = <K extends keyof ProductDraft>(key: K, value: ProductDraft[K]) => {
+    setDraft((current) => ({ ...current, [key]: value }));
+  };
+
+  const saveProduct = async (event: FormEvent) => {
+    event.preventDefault();
+    if (!draft.name.trim()) {
+      setError("El producto necesita un nombre.");
+      return;
+    }
+    setSaving(true);
+    setError("");
+    setNotice("");
+    const body = {
+      name: draft.name.trim(),
+      category: draft.category.trim() || "Decorative",
+      style: draft.style.trim() || "Ornamental",
+      material: draft.material.trim() || "Wrought Iron",
+      finish: draft.finish.trim() || "Matte Black",
+      description: draft.description.trim() || null,
+      price: numberOrNull(draft.price),
+      pricePerFt: numberOrNull(draft.pricePerFt),
+      specs: draft.specs.trim() || null,
+      imageUrls: draft.imageUrls.split(/\n|,/).map((url) => url.trim()).filter(Boolean),
+      inventoryQuantity: draft.inventoryQuantity.trim() ? Math.max(0, Math.floor(Number(draft.inventoryQuantity))) : null,
+      isActive: draft.isActive,
+      isShopItem: draft.isShopItem,
+      pickupOnly: draft.pickupOnly,
+      isFeatured: draft.isFeatured,
+    };
+
+    try {
+      const saved = draft.id
+        ? await adminRequest<Product>(`/products/${draft.id}`, { method: "PATCH", body: JSON.stringify(body) })
+        : await adminRequest<Product>("/products", { method: "POST", body: JSON.stringify({ ...body, isCustom: false }) });
+      setProducts((current) => {
+        const withoutSaved = current.filter((product) => product.id !== saved.id);
+        return [...withoutSaved, saved];
+      });
+      setDraft(draft.id ? draftFromProduct(saved) : emptyDraft);
+      setNotice(draft.id ? "Producto actualizado." : "Producto creado y listo para la tienda.");
+    } catch (saveError) {
+      if (saveError instanceof Error && saveError.message === "SESSION_EXPIRED") {
+        onSessionExpired();
+        return;
+      }
+      setError(saveError instanceof Error ? saveError.message : "No se pudo guardar el producto.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const archiveProduct = async (product: Product) => {
+    if (!window.confirm(`¿Ocultar "${product.name}" de la tienda?`)) return;
+    setError("");
+    try {
+      const saved = await adminRequest<Product>(`/products/${product.id}`, {
+        method: "PATCH",
+        body: JSON.stringify({ isActive: false, isShopItem: false }),
+      });
+      setProducts((current) => current.map((item) => item.id === saved.id ? saved : item));
+      if (draft.id === product.id) setDraft(emptyDraft);
+      setNotice("Producto archivado. Sus datos se conservaron.");
+    } catch (archiveError) {
+      if (archiveError instanceof Error && archiveError.message === "SESSION_EXPIRED") {
+        onSessionExpired();
+        return;
+      }
+      setError(archiveError instanceof Error ? archiveError.message : "No se pudo archivar el producto.");
+    }
+  };
+
+  return (
+    <div className="space-y-5" data-testid="store-management">
+      <section className="border border-[#c9a66b]/45 bg-[#292722] p-5 sm:p-6">
+        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+          <div>
+            <p className="text-[9px] font-bold uppercase tracking-[0.22em] text-[#c9a66b]">Catálogo de venta</p>
+            <h2 className="mt-2 text-2xl font-medium tracking-[-0.04em] text-[#f4ede3]">Alimenta la tienda desde aquí</h2>
+            <p className="mt-2 max-w-xl text-[12px] leading-5 text-[#8a8070]">
+              Publica piezas físicas, controla inventario y define si se recogen en el taller o se envían.
+            </p>
+          </div>
+          <div className="flex gap-2">
+            <button type="button" onClick={() => setDraft(emptyDraft)} className="inline-flex items-center gap-2 border border-[#5d574e] px-3 py-2 text-[9px] font-bold uppercase tracking-[0.14em] text-[#c9a66b] hover:border-[#c9a66b]">
+              <Plus className="h-3.5 w-3.5" /> Nuevo producto
+            </button>
+            <button type="button" onClick={() => void loadProducts(true)} disabled={refreshing} className="inline-flex items-center gap-2 border border-[#5d574e] px-3 py-2 text-[9px] font-bold uppercase tracking-[0.14em] text-[#8a8070] hover:text-[#f4ede3] disabled:opacity-50">
+              <RefreshCw className={`h-3.5 w-3.5 ${refreshing ? "animate-spin" : ""}`} /> Actualizar
+            </button>
+          </div>
+        </div>
+      </section>
+
+      {error && <div className="border border-[#b84b43]/60 bg-[#3a211f] px-4 py-3 text-[11px] leading-5 text-[#e18a82]" role="alert">{error}</div>}
+      {notice && <div className="flex items-center gap-2 border border-[#6d9a73]/60 bg-[#213127] px-4 py-3 text-[11px] text-[#a8d0ad]" role="status"><Check className="h-4 w-4" /> {notice}</div>}
+
+      <div className="grid gap-5 lg:grid-cols-[0.92fr_1.08fr]">
+        <section className="border border-[#38342e] bg-[#242321] p-5 sm:p-6">
+          <div className="mb-4 flex items-center justify-between gap-3">
+            <div>
+              <p className="text-[9px] font-bold uppercase tracking-[0.2em] text-[#c9a66b]">En la tienda</p>
+              <h3 className="mt-1 text-lg font-medium text-[#f4ede3]">{shopProducts.length} productos configurados</h3>
+            </div>
+            <Store className="h-5 w-5 text-[#c9a66b]" strokeWidth={1.5} />
+          </div>
+          {loading ? <div className="h-32 animate-pulse bg-[#292722]" /> : shopProducts.length === 0 ? (
+            <div className="border border-dashed border-[#5d574e] px-4 py-8 text-center text-[12px] text-[#8a8070]">Todavía no hay productos de tienda.</div>
+          ) : (
+            <div className="space-y-2">
+              {shopProducts.map((product) => (
+                <div key={product.id} className={`border p-3 ${product.isActive ? "border-[#38342e] bg-[#1e1b18]" : "border-[#5d574e] bg-[#292722] opacity-60"}`}>
+                  <div className="flex items-start justify-between gap-3">
+                    <button type="button" onClick={() => setDraft(draftFromProduct(product))} className="min-w-0 text-left hover:text-[#c9a66b]">
+                      <span className="block truncate text-[12px] font-semibold text-[#f4ede3]">{product.name}</span>
+                      <span className="mt-1 block text-[10px] text-[#8a8070]">
+                        {product.price != null ? `$${product.price.toFixed(2)}` : "Sin precio"} · {product.inventoryQuantity ?? "—"} en inventario · {product.pickupOnly ? "Recogida" : "Envío"}
+                      </span>
+                    </button>
+                    <div className="flex shrink-0 gap-1">
+                      <button type="button" onClick={() => setDraft(draftFromProduct(product))} className="flex h-8 w-8 items-center justify-center border border-[#38342e] text-[#c9a66b] hover:border-[#c9a66b]" aria-label={`Editar ${product.name}`}><Edit3 className="h-3.5 w-3.5" /></button>
+                      {product.isActive && <button type="button" onClick={() => void archiveProduct(product)} className="flex h-8 w-8 items-center justify-center border border-[#38342e] text-[#8a8070] hover:border-[#b84b43] hover:text-[#e18a82]" aria-label={`Archivar ${product.name}`}><Archive className="h-3.5 w-3.5" /></button>}
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+
+        <form onSubmit={saveProduct} className="border border-[#38342e] bg-[#242321] p-5 sm:p-6">
+          <div className="mb-5 flex items-center justify-between gap-3">
+            <div>
+              <p className="text-[9px] font-bold uppercase tracking-[0.2em] text-[#c9a66b]">Editor</p>
+              <h3 className="mt-1 text-lg font-medium text-[#f4ede3]">{draft.id ? "Editar producto" : "Nuevo producto"}</h3>
+            </div>
+            {draft.id && <button type="button" onClick={() => setDraft(emptyDraft)} className="text-[#8a8070] hover:text-[#f4ede3]" aria-label="Cerrar editor"><X className="h-4 w-4" /></button>}
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2">
+            {([
+              ["name", "Nombre", "Ornamental Floral Medallion"],
+              ["category", "Categoría", "Decorative"],
+              ["style", "Estilo", "Ornamental"],
+              ["material", "Material", "Wrought Iron"],
+              ["finish", "Acabado", "Matte Black"],
+              ["price", "Precio", "370"],
+              ["pricePerFt", "Precio por pie", ""],
+              ["inventoryQuantity", "Inventario", "20"],
+            ] as const).map(([key, label, placeholder]) => (
+              <label key={key} className="block">
+                <span className="mb-1.5 block text-[9px] font-bold uppercase tracking-[0.14em] text-[#8a8070]">{label}</span>
+                <input value={draft[key]} onChange={(event) => updateDraft(key, event.target.value)} placeholder={placeholder} className="w-full border border-[#38342e] bg-[#1e1b18] px-3 py-2.5 text-[12px] text-[#f4ede3] outline-none placeholder:text-[#5d574e] focus:border-[#c9a66b]" />
+              </label>
+            ))}
+          </div>
+          <label className="mt-3 block"><span className="mb-1.5 block text-[9px] font-bold uppercase tracking-[0.14em] text-[#8a8070]">Descripción en inglés</span><textarea value={draft.description} onChange={(event) => updateDraft("description", event.target.value)} rows={3} className="w-full resize-y border border-[#38342e] bg-[#1e1b18] px-3 py-2.5 text-[12px] text-[#f4ede3] outline-none focus:border-[#c9a66b]" /></label>
+          <label className="mt-3 block"><span className="mb-1.5 block text-[9px] font-bold uppercase tracking-[0.14em] text-[#8a8070]">Especificaciones en inglés</span><input value={draft.specs} onChange={(event) => updateDraft("specs", event.target.value)} placeholder="Width: 1.7 ft. Length: 2.10 ft." className="w-full border border-[#38342e] bg-[#1e1b18] px-3 py-2.5 text-[12px] text-[#f4ede3] outline-none placeholder:text-[#5d574e] focus:border-[#c9a66b]" /></label>
+          <label className="mt-3 block"><span className="mb-1.5 flex items-center gap-1.5 text-[9px] font-bold uppercase tracking-[0.14em] text-[#8a8070]"><ImagePlus className="h-3 w-3" /> Imágenes, una URL por línea</span><textarea value={draft.imageUrls} onChange={(event) => updateDraft("imageUrls", event.target.value)} rows={2} className="w-full resize-y border border-[#38342e] bg-[#1e1b18] px-3 py-2.5 text-[12px] text-[#f4ede3] outline-none focus:border-[#c9a66b]" /></label>
+          <div className="mt-4 grid gap-2 sm:grid-cols-2">
+            {([
+              ["isShopItem", "Visible en la tienda"],
+              ["pickupOnly", "Recogida en taller"],
+              ["isActive", "Activo"],
+              ["isFeatured", "Destacado en Home"],
+            ] as const).map(([key, label]) => (
+              <label key={key} className="flex items-center gap-2 text-[11px] text-[#f4ede3]"><input type="checkbox" checked={draft[key]} onChange={(event) => updateDraft(key, event.target.checked)} className="accent-[#c9a66b]" /> {label}</label>
+            ))}
+          </div>
+          <button type="submit" disabled={saving} className="mt-5 inline-flex w-full items-center justify-center gap-2 bg-[#c9a66b] px-4 py-3 text-[10px] font-bold uppercase tracking-[0.16em] text-[#1a1714] hover:bg-[#d8bb84] disabled:cursor-wait disabled:opacity-50"><Save className="h-3.5 w-3.5" /> {saving ? "Guardando..." : "Guardar producto"}</button>
+        </form>
+      </div>
+    </div>
+  );
+}

@@ -1,5 +1,5 @@
 import { Router, type IRouter } from "express";
-import { eq, type SQL } from "drizzle-orm";
+import { eq, inArray, sql, type SQL } from "drizzle-orm";
 import { z } from "zod";
 import {
   db,
@@ -46,6 +46,75 @@ const publicQuoteLimiter = rateLimit({
   legacyHeaders: false,
   message: { error: "Too many quote requests. Please try again shortly." },
 });
+
+type BackupRecord = Record<string, unknown>;
+
+const backupPayloadSchema = z.object({
+  quotes: z.array(z.record(z.string(), z.unknown())).default([]),
+  orders: z.array(z.record(z.string(), z.unknown())).default([]),
+  chatConversations: z.array(z.record(z.string(), z.unknown())).default([]),
+  chatMessages: z.array(z.record(z.string(), z.unknown())).default([]),
+}).passthrough();
+
+function backupString(record: BackupRecord, key: string, fallback = ""): string {
+  const value = record[key];
+  return typeof value === "string" ? value : fallback;
+}
+
+function backupNullableString(record: BackupRecord, key: string): string | null {
+  const value = record[key];
+  return typeof value === "string" && value.length > 0 ? value : null;
+}
+
+function backupNumber(record: BackupRecord, key: string): number | null {
+  const value = record[key];
+  if (typeof value === "number" && Number.isFinite(value)) return value;
+  if (typeof value === "string" && value.trim() !== "" && Number.isFinite(Number(value))) return Number(value);
+  return null;
+}
+
+function backupInteger(record: BackupRecord, key: string): number | null {
+  const value = backupNumber(record, key);
+  return value !== null && Number.isInteger(value) ? value : null;
+}
+
+function backupBoolean(record: BackupRecord, key: string, fallback = false): boolean {
+  return typeof record[key] === "boolean" ? record[key] as boolean : fallback;
+}
+
+function backupDate(record: BackupRecord, key: string, fallback: Date | null = null): Date | null {
+  const value = record[key];
+  if (value === null || value === undefined || value === "") return fallback;
+  const date = new Date(String(value));
+  if (Number.isNaN(date.getTime())) throw new Error(`Invalid backup date: ${key}`);
+  return date;
+}
+
+function backupId(record: BackupRecord, key: string): number {
+  const value = backupInteger(record, key);
+  if (value === null || value <= 0) throw new Error(`Missing backup id: ${key}`);
+  return value;
+}
+
+function backupJsonArray(record: BackupRecord, key: string): string[] {
+  return Array.isArray(record[key]) ? record[key].filter((value): value is string => typeof value === "string") : [];
+}
+
+function backupItems(record: BackupRecord): Array<{ productId?: number; name: string; quantity: number; unitPrice: number }> {
+  if (!Array.isArray(record.items)) return [];
+  return record.items.flatMap((item) => {
+    if (!item || typeof item !== "object") return [];
+    const value = item as BackupRecord;
+    const name = backupString(value, "name");
+    if (!name) return [];
+    return [{
+      productId: backupInteger(value, "productId") ?? undefined,
+      name,
+      quantity: backupNumber(value, "quantity") ?? 1,
+      unitPrice: backupNumber(value, "unitPrice") ?? 0,
+    }];
+  });
+}
 
 // Price estimation logic
 function estimateQuote(data: { projectType: string; material: string; width?: number; height?: number; sections?: number }) {
@@ -317,6 +386,198 @@ router.get("/quotes/backup", adminAuth, async (_req, res): Promise<void> => {
     chatConversations,
     chatMessages,
   });
+});
+
+router.post("/quotes/backup/import", adminAuth, async (req, res): Promise<void> => {
+  const parsed = backupPayloadSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: "Invalid quote backup format.", details: parsed.error.issues.slice(0, 5) });
+    return;
+  }
+
+  try {
+    const result = await db.transaction(async (tx) => {
+      const quoteIds = new Set<number>();
+      const quoteDates = new Map<number, Date>();
+      for (const record of parsed.data.quotes) {
+        const id = backupId(record, "id");
+        const createdAt = backupDate(record, "createdAt", new Date()) ?? new Date();
+        const updatedAt = backupDate(record, "updatedAt", createdAt) ?? createdAt;
+        const values = {
+          orderId: null,
+          customerName: backupString(record, "customerName", "Imported customer"),
+          customerEmail: backupString(record, "customerEmail", "unknown@example.invalid"),
+          customerPhone: backupNullableString(record, "customerPhone"),
+          city: backupNullableString(record, "city"),
+          zipCode: backupNullableString(record, "zipCode"),
+          projectType: backupString(record, "projectType", "Custom project"),
+          style: backupString(record, "style", "Custom"),
+          material: backupString(record, "material", "Solid Iron"),
+          finish: backupString(record, "finish", "Powder-Coated Black"),
+          width: backupNumber(record, "width"),
+          height: backupNumber(record, "height"),
+          sections: backupInteger(record, "sections"),
+          estimatedMin: backupNumber(record, "estimatedMin"),
+          estimatedMax: backupNumber(record, "estimatedMax"),
+          status: backupString(record, "status", "pending"),
+          notes: backupNullableString(record, "notes"),
+          adminNotes: backupNullableString(record, "adminNotes"),
+          reviewedAt: backupDate(record, "reviewedAt"),
+          reviewedBy: backupNullableString(record, "reviewedBy"),
+          contactPreference: backupString(record, "contactPreference", "email"),
+          smsConsent: backupBoolean(record, "smsConsent"),
+          smsConsentAt: backupDate(record, "smsConsentAt"),
+          smsConsentSource: backupNullableString(record, "smsConsentSource"),
+          smsConsentVersion: backupNullableString(record, "smsConsentVersion"),
+          pageSource: backupNullableString(record, "pageSource"),
+          imageUrls: backupJsonArray(record, "imageUrls"),
+          chatHistory: Array.isArray(record.chatHistory) ? record.chatHistory : null,
+          createdAt,
+          updatedAt,
+        };
+        await tx.insert(quotesTable).values({ id, ...values }).onConflictDoUpdate({
+          target: quotesTable.id,
+          set: values,
+        });
+        quoteIds.add(id);
+        quoteDates.set(id, createdAt);
+      }
+
+      const orderIds = new Map<number, number>();
+      const orderNumbers = new Map<string, number>();
+      for (const record of parsed.data.orders) {
+        const backupOrderId = backupInteger(record, "id");
+        const orderNumber = backupString(record, "orderNumber", backupOrderId ? `IMPORTED-${backupOrderId}` : "");
+        if (!orderNumber) continue;
+        const quoteFromOrder = parsed.data.quotes.find((quote) => backupInteger(quote, "orderId") === backupOrderId);
+        const backupQuoteId = backupInteger(record, "quoteId")
+          ?? (quoteFromOrder ? backupInteger(quoteFromOrder, "id") : null);
+        const quoteId = backupQuoteId !== null && quoteIds.has(backupQuoteId) ? backupQuoteId : null;
+        const createdAt = backupDate(record, "createdAt", new Date()) ?? new Date();
+        const updatedAt = backupDate(record, "updatedAt", createdAt) ?? createdAt;
+        const values = {
+          quoteId,
+          customerName: backupString(record, "customerName", "Imported customer"),
+          customerEmail: backupString(record, "customerEmail", "unknown@example.invalid"),
+          customerPhone: backupNullableString(record, "customerPhone"),
+          smsConsent: backupBoolean(record, "smsConsent"),
+          smsConsentAt: backupDate(record, "smsConsentAt"),
+          smsConsentSource: backupNullableString(record, "smsConsentSource"),
+          smsConsentVersion: backupNullableString(record, "smsConsentVersion"),
+          address: backupNullableString(record, "address"),
+          city: backupNullableString(record, "city"),
+          state: backupNullableString(record, "state"),
+          zip: backupNullableString(record, "zip"),
+          orderNotes: backupNullableString(record, "orderNotes"),
+          checkoutReference: backupNullableString(record, "checkoutReference"),
+          total: backupNumber(record, "total") ?? 0,
+          subtotal: backupNumber(record, "subtotal") ?? 0,
+          tax: backupNumber(record, "tax") ?? 0,
+          balanceDue: backupNumber(record, "balanceDue") ?? 0,
+          status: backupString(record, "status", "quoted"),
+          paymentStatus: backupString(record, "paymentStatus", "not_applicable"),
+          stripePaymentIntentId: backupNullableString(record, "stripePaymentIntentId"),
+          orderType: backupString(record, "orderType", "project"),
+          fulfillmentMethod: backupString(record, "fulfillmentMethod", "shipping"),
+          items: backupItems(record),
+          shippingStatus: backupString(record, "shippingStatus", "not_applicable"),
+          shippingRateId: backupNullableString(record, "shippingRateId"),
+          shippingService: backupNullableString(record, "shippingService"),
+          shippingLabelUrl: backupNullableString(record, "shippingLabelUrl"),
+          shippingCarrier: backupNullableString(record, "shippingCarrier"),
+          shippingTrackingNumber: backupNullableString(record, "shippingTrackingNumber"),
+          shippingTrackingUrl: backupNullableString(record, "shippingTrackingUrl"),
+          shippingPackageType: backupNullableString(record, "shippingPackageType"),
+          shippingWeightOz: backupNumber(record, "shippingWeightOz"),
+          shippingLengthIn: backupNumber(record, "shippingLengthIn"),
+          shippingWidthIn: backupNumber(record, "shippingWidthIn"),
+          shippingHeightIn: backupNumber(record, "shippingHeightIn"),
+          shippingNotes: backupNullableString(record, "shippingNotes"),
+          shippedAt: backupDate(record, "shippedAt"),
+          deliveredAt: backupDate(record, "deliveredAt"),
+          createdAt,
+          updatedAt,
+        };
+        const [order] = await tx.insert(ordersTable).values({ orderNumber, ...values }).onConflictDoUpdate({
+          target: ordersTable.orderNumber,
+          set: values,
+        }).returning({ id: ordersTable.id, orderNumber: ordersTable.orderNumber });
+        if (backupOrderId) orderIds.set(backupOrderId, order.id);
+        orderNumbers.set(orderNumber, order.id);
+        if (quoteId !== null) {
+          await tx.update(quotesTable).set({ orderId: order.id, updatedAt: new Date() }).where(eq(quotesTable.id, quoteId));
+        }
+      }
+
+      const conversationIds = new Map<number, number>();
+      for (const record of parsed.data.chatConversations) {
+        const publicId = backupString(record, "publicId");
+        if (!publicId) continue;
+        const values = {
+          publicId,
+          status: backupString(record, "status", "open"),
+          language: backupString(record, "language", "en"),
+          adminUnread: backupBoolean(record, "adminUnread", true),
+          quoteId: (() => {
+            const quoteId = backupInteger(record, "quoteId");
+            return quoteId !== null && quoteIds.has(quoteId) ? quoteId : null;
+          })(),
+          customerName: backupNullableString(record, "customerName"),
+          customerEmail: backupNullableString(record, "customerEmail"),
+          customerPhone: backupNullableString(record, "customerPhone"),
+          city: backupNullableString(record, "city"),
+          lastMessagePreview: backupNullableString(record, "lastMessagePreview"),
+          lastMessageAt: backupDate(record, "lastMessageAt"),
+          createdAt: backupDate(record, "createdAt", new Date()) ?? new Date(),
+          updatedAt: backupDate(record, "updatedAt", new Date()) ?? new Date(),
+        };
+        const [conversation] = await tx.insert(chatConversationsTable).values(values).onConflictDoUpdate({
+          target: chatConversationsTable.publicId,
+          set: values,
+        }).returning({ id: chatConversationsTable.id, publicId: chatConversationsTable.publicId });
+        const backupConversationId = backupInteger(record, "id");
+        if (backupConversationId) conversationIds.set(backupConversationId, conversation.id);
+      }
+
+      const conversationDatabaseIds = [...conversationIds.values()];
+      const existingMessages = conversationDatabaseIds.length
+        ? await tx.select().from(chatMessagesTable).where(inArray(chatMessagesTable.conversationId, conversationDatabaseIds))
+        : [];
+      const existingMessageKeys = new Set(existingMessages.map((message) => `${message.conversationId}|${message.role}|${message.source}|${message.content}|${message.createdAt.toISOString()}`));
+      let importedMessages = 0;
+      for (const record of parsed.data.chatMessages) {
+        const backupConversationId = backupInteger(record, "conversationId");
+        const conversationId = backupConversationId ? conversationIds.get(backupConversationId) : undefined;
+        const content = backupString(record, "content");
+        if (!conversationId || !content) continue;
+        const createdAt = backupDate(record, "createdAt", new Date()) ?? new Date();
+        const key = `${conversationId}|${backupString(record, "role", "user")}|${backupString(record, "source", "visitor")}|${content}|${createdAt.toISOString()}`;
+        if (existingMessageKeys.has(key)) continue;
+        await tx.insert(chatMessagesTable).values({
+          conversationId,
+          role: backupString(record, "role", "user"),
+          source: backupString(record, "source", "visitor"),
+          content,
+          createdAt,
+        });
+        existingMessageKeys.add(key);
+        importedMessages += 1;
+      }
+
+      await tx.execute(sql`SELECT setval(pg_get_serial_sequence('quotes', 'id'), GREATEST(COALESCE((SELECT MAX(id) FROM quotes), 1), 1), true)`);
+      return {
+        quotes: quoteIds.size,
+        orders: orderIds.size || orderNumbers.size,
+        conversations: conversationIds.size,
+        messages: importedMessages,
+        quoteDates: quoteDates.size,
+      };
+    });
+
+    res.json({ ok: true, imported: result });
+  } catch (error) {
+    res.status(400).json({ error: error instanceof Error ? error.message : "Quote backup import failed." });
+  }
 });
 
 router.patch("/quotes/:id", adminAuth, async (req, res): Promise<void> => {
