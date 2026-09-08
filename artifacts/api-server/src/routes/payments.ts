@@ -170,7 +170,7 @@ async function resolveCheckout(
   });
 
   const subtotal = money(items.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0));
-  const tax = money(subtotal * 0.07);
+  const tax = pickupOnly ? 0 : money(subtotal * 0.07);
   let shipping = 0;
   let shippingRateId: string | null = null;
   let shippingCarrier: string | null = null;

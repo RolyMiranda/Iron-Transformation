@@ -15,7 +15,8 @@ export default function Cart() {
   const { t } = useTranslation();
   const [managedImageAlts, setManagedImageAlts] = useState<Record<string, string>>({});
 
-  const tax = subtotal * 0.07;
+  const isPickupOnly = items.length > 0 && items.every((item) => item.pickupOnly === true);
+  const tax = isPickupOnly ? 0 : subtotal * 0.07;
   const total = subtotal + tax;
 
   useEffect(() => {
@@ -115,16 +116,18 @@ export default function Cart() {
                   <span className="text-muted-foreground uppercase tracking-widest">{t("cart.subtotal")}</span>
                   <span className="font-bold">${subtotal.toLocaleString()}</span>
                 </div>
-                <div className="flex justify-between text-sm">
-                  <span className="text-muted-foreground uppercase tracking-widest">{t("cart.tax")}</span>
-                  <span className="font-bold">${tax.toFixed(2)}</span>
-                </div>
-                <div className="flex justify-between text-sm">
-                  <span className="text-muted-foreground uppercase tracking-widest">{t("cart.shipping")}</span>
-                  <span className="text-muted-foreground text-xs">
-                    {items.every((item) => item.pickupOnly === true) ? "Recogida en taller" : t("cart.quoted_sep")}
-                  </span>
-                </div>
+                {!isPickupOnly && (
+                  <>
+                    <div className="flex justify-between text-sm">
+                      <span className="text-muted-foreground uppercase tracking-widest">{t("cart.tax")}</span>
+                      <span className="font-bold">${tax.toFixed(2)}</span>
+                    </div>
+                    <div className="flex justify-between text-sm">
+                      <span className="text-muted-foreground uppercase tracking-widest">{t("cart.shipping")}</span>
+                      <span className="text-muted-foreground text-xs">{t("cart.quoted_sep")}</span>
+                    </div>
+                  </>
+                )}
                 <div className="border-t border-border pt-4 flex justify-between">
                   <span className="font-bold uppercase tracking-widest">{t("cart.total_due")}</span>
                   <span className="font-bold text-xl text-primary">${total.toFixed(2)}</span>

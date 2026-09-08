@@ -17,6 +17,20 @@ import { trackEvent } from "@/lib/analytics";
 import { wasQuoteSubmissionFiltered } from "@/lib/quoteSubmission";
 import { LocalCaptcha } from "@/components/LocalCaptcha";
 
+function englishProductSpecs(specs: string | null | undefined) {
+  if (!specs) return specs;
+  return specs
+    .replace(/\bancho\s+total\b/gi, "Overall Width")
+    .replace(/\bancho\b/gi, "Width")
+    .replace(/\blargo\b/gi, "Length")
+    .replace(/\balto\b/gi, "Height")
+    .replace(/\bprofundidad\b/gi, "Depth")
+    .replace(/\bpies\b/gi, "ft")
+    .replace(/\bpie\b/gi, "ft")
+    .replace(/\bpulgadas\b/gi, "in")
+    .replace(/\bpulgada\b/gi, "in");
+}
+
 export default function ProductDetail() {
   const { slug } = useParams<{ slug: string }>();
   const { data: product, isLoading } = useGetProduct(slug ?? "", { query: { enabled: !!slug } as any });
@@ -187,7 +201,7 @@ export default function ProductDetail() {
               {product.specs && (
                 <div className="col-span-2">
                   <span className="block text-xs text-muted-foreground uppercase tracking-widest mb-1">{t("product.specs_specs")}</span>
-                  <span className="font-bold text-foreground text-sm">{product.specs}</span>
+                  <span className="font-bold text-foreground text-sm">{englishProductSpecs(product.specs)}</span>
                 </div>
               )}
             </div>

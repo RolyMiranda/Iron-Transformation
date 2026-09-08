@@ -177,7 +177,7 @@ export default function Checkout() {
     address: "", city: "", state: "FL", zip: "", notes: "", smsConsent: false,
   });
 
-  const tax = subtotal * 0.07;
+  const tax = isPickupOnly ? 0 : subtotal * 0.07;
   const total = subtotal + tax;
   const displayTotal = serverTotal ?? total + (selectedShippingRate?.amount ?? 0);
 
@@ -603,10 +603,12 @@ export default function Checkout() {
                   <span className="text-muted-foreground uppercase tracking-widest">{t("cart.subtotal")}</span>
                   <span className="font-bold">${subtotal.toLocaleString()}</span>
                 </div>
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground uppercase tracking-widest">{t("cart.tax")}</span>
-                  <span className="font-bold">${tax.toFixed(2)}</span>
-                </div>
+                {!isPickupOnly && (
+                  <div className="flex justify-between">
+                    <span className="text-muted-foreground uppercase tracking-widest">{t("cart.tax")}</span>
+                    <span className="font-bold">${tax.toFixed(2)}</span>
+                  </div>
+                )}
                 <div className="flex justify-between border-t border-border pt-2 mt-2">
                   <span className="font-bold uppercase tracking-widest">{t("cart.total_due")}</span>
                   <span className="font-bold text-primary text-lg">${total.toFixed(2)}</span>
