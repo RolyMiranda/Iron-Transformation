@@ -3,6 +3,7 @@ import { Link } from "wouter";
 import { useQuery } from "@tanstack/react-query";
 import {
   ArrowRight,
+  ArrowDown,
   ArrowUpRight,
   Check,
   ChevronLeft,
@@ -416,6 +417,15 @@ export default function Home() {
                 <Link href="/portfolio" onClick={() => trackEvent("portfolio_view", { page_source: "home-studio", placement: "hero" })} className="flex h-12 items-center gap-2 text-[10px] font-bold uppercase tracking-[0.17em] text-[#4f4d47] transition-colors hover:text-[#c87c3e]" data-testid="link-home-portfolio-hero">
                   {t("studio_home.hero_work")} <ArrowUpRight className="h-4 w-4 text-[#c87c3e]" />
                 </Link>
+                {shopVisible && pickupProducts.length > 0 ? (
+                  <a
+                    href="#atelier-pieces"
+                    className="flex h-12 items-center gap-2 border border-[#c87c3e]/60 px-4 text-[10px] font-bold uppercase tracking-[0.17em] text-[#8d5d3c] transition-colors hover:border-[#c87c3e] hover:bg-[#e8e1d7]"
+                    data-testid="link-home-workshop-pieces-hero"
+                  >
+                    {isEs ? "Piezas del taller" : "Workshop pieces"} <ArrowDown className="h-4 w-4 text-[#c87c3e]" />
+                  </a>
+                ) : null}
               </div>
               <div className="mt-8 border-y border-[#d7d0c4] py-4" aria-label={isEs ? "Confianza del estudio" : "Studio trust markers"} data-testid="trust-strip-hero">
                 <div className="grid grid-cols-1 divide-y divide-[#d7d0c4] sm:grid-cols-3 sm:divide-x sm:divide-y-0">
@@ -707,7 +717,7 @@ export default function Home() {
       </section>
 
         {shopVisible && pickupProducts.length ? (
-          <section id="atelier-pieces" className="border-b border-[#d7d0c4] bg-[#292a26] py-16 text-[#f2eee6]">
+          <section id="atelier-pieces" className="scroll-mt-20 border-b border-[#d7d0c4] bg-[#292a26] py-16 text-[#f2eee6]">
             <div className="mx-auto grid max-w-[1480px] gap-10 px-5 sm:px-8 lg:grid-cols-[0.8fr_1.2fr] lg:items-center lg:px-12">
               <div>
                 <div className="text-[10px] font-bold uppercase tracking-[0.22em] text-[#e5a05e]">
