@@ -726,6 +726,7 @@ export interface PaymentConfig {
   /** @nullable */
   publishableKey: string | null;
   configured: boolean;
+  shopEnabled: boolean;
 }
 
 export interface CheckoutLineInput {
@@ -759,6 +760,9 @@ export interface PaymentIntentResponse {
   /** @nullable */
   clientSecret: string | null;
   total: number;
+  createdAt?: string;
+  pickupOnly: boolean;
+  requiresPayment: boolean;
   reused?: boolean;
 }
 

@@ -1438,7 +1438,8 @@ export const UpdateOrderStatusResponse = zod.object({
  */
 export const GetPaymentConfigResponse = zod.object({
   "publishableKey": zod.string().nullable(),
-  "configured": zod.boolean()
+  "configured": zod.boolean(),
+  "shopEnabled": zod.boolean()
 })
 
 
@@ -1473,6 +1474,9 @@ export const CreatePaymentIntentResponse = zod.object({
   "orderNumber": zod.string(),
   "clientSecret": zod.string().nullable(),
   "total": zod.number(),
+  "createdAt": zod.coerce.date().optional(),
+  "pickupOnly": zod.boolean(),
+  "requiresPayment": zod.boolean(),
   "reused": zod.boolean().optional()
 })
 

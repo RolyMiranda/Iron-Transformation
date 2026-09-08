@@ -337,6 +337,7 @@ router.post("/payments/create-intent", async (req, res): Promise<void> => {
       orderNumber: order.orderNumber,
       clientSecret: intent?.client_secret ?? null,
       total: resolved.total,
+      createdAt: order.createdAt.toISOString(),
       pickupOnly: resolved.pickupOnly,
       requiresPayment: !resolved.pickupOnly,
     });

@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from "react";
 import { Link, useLocation } from "wouter";
-import { useCart } from "@/context/CartContext";
+import { useCart, type CartItem } from "@/context/CartContext";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { ArrowLeft, Check, Loader2, CreditCard, ShieldCheck, Lock } from "lucide-react";
@@ -14,6 +14,7 @@ import {
 import { useSEO } from "@/hooks/useSEO";
 import { useTranslation } from "react-i18next";
 import { trackEvent } from "@/lib/analytics";
+import PickupTicket, { type PickupTicketItem } from "@/components/PickupTicket";
 
 async function readApiResponse(response: Response): Promise<Record<string, unknown>> {
   const raw = await response.text();
@@ -168,6 +169,8 @@ export default function Checkout() {
   const isPickupOnly = items.length > 0 && items.every((item) => item.pickupOnly === true);
   const [shopEnabled, setShopEnabled] = useState<boolean | null>(null);
   const [pickupReservation, setPickupReservation] = useState(false);
+  const [pickupTicketItems, setPickupTicketItems] = useState<PickupTicketItem[]>([]);
+  const [pickupTicketDate, setPickupTicketDate] = useState<string | null>(null);
 
   const [info, setInfo] = useState({
     firstName: "", lastName: "", email: "", phone: "",
@@ -269,6 +272,13 @@ export default function Checkout() {
       setOrderNumber(data.orderNumber);
       setServerTotal(typeof data.total === "number" ? data.total : null);
       if (isPickupOnly && data.requiresPayment === false) {
+        setPickupTicketItems(items.map((item: CartItem) => ({
+          name: item.name,
+          category: item.category,
+          quantity: item.quantity,
+          unitPrice: item.price,
+        })));
+        setPickupTicketDate(typeof data.createdAt === "string" ? data.createdAt : new Date().toISOString());
         setPickupReservation(true);
         trackEvent("checkout_completed", {
           item_count: items.reduce((count, item) => count + item.quantity, 0),
@@ -373,6 +383,19 @@ export default function Checkout() {
               <span className="font-bold truncate ml-4">{info.email}</span>
             </div>
           </div>
+            {pickupReservation && (
+              <div className="mb-10">
+                <PickupTicket
+                  orderNumber={formattedOrderId}
+                  customerName={`${info.firstName} ${info.lastName}`.trim()}
+                  customerEmail={info.email}
+                  items={pickupTicketItems}
+                  total={displayTotal}
+                  createdAt={pickupTicketDate}
+                  paymentStatus="pay_at_pickup"
+                />
+              </div>
+            )}
           <p className="text-sm text-muted-foreground mb-8">{t("checkout.confirmed_next")}</p>
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
             <Link href={trackUrl}>

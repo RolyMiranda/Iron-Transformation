@@ -12,5 +12,8 @@ export interface PaymentIntentResponse {
   /** @nullable */
   clientSecret: string | null;
   total: number;
+  createdAt?: Date;
+  pickupOnly: boolean;
+  requiresPayment: boolean;
   reused?: boolean;
 }

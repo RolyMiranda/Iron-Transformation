@@ -2252,7 +2252,9 @@ components:
           type: ["string", "null"]
         configured:
           type: boolean
-      required: [publishableKey, configured]
+        shopEnabled:
+          type: boolean
+      required: [publishableKey, configured, shopEnabled]
 
     CheckoutLineInput:
       type: object
@@ -2306,9 +2308,16 @@ components:
           type: ["string", "null"]
         total:
           type: number
+        createdAt:
+          type: string
+          format: date-time
+        pickupOnly:
+          type: boolean
+        requiresPayment:
+          type: boolean
         reused:
           type: boolean
-      required: [orderId, orderNumber, clientSecret, total]
+      required: [orderId, orderNumber, clientSecret, total, pickupOnly, requiresPayment]
 
     PaymentConfirmationInput:
       type: object

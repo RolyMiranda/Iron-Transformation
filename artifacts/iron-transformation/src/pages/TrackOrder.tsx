@@ -5,6 +5,7 @@ import { useTrackOrder } from "@workspace/api-client-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useSEO } from "@/hooks/useSEO";
+import PickupTicket from "@/components/PickupTicket";
 
 const STATUS_LABELS: Record<string, string> = {
   not_applicable: "Not applicable",
@@ -95,7 +96,7 @@ export default function TrackOrder() {
           <p className="text-primary text-xs uppercase tracking-[0.25em] font-bold mb-4">Shop fulfillment</p>
           <h1 className="text-5xl md:text-7xl font-display font-bold uppercase tracking-tighter leading-none mb-5">Track your order</h1>
           <p className="text-muted-foreground text-lg leading-relaxed">
-            Enter the order number and the email used at checkout. Your shipping details are only shown after both values match.
+            Enter the order number and the email used at checkout. Your order details are only shown after both values match.
           </p>
         </div>
 
@@ -144,22 +145,28 @@ export default function TrackOrder() {
                   <p className="text-sm text-muted-foreground mt-2">Placed {formatDate(query.data.createdAt)}</p>
                 </div>
                 <div className="inline-flex self-start items-center gap-2 border border-primary/40 bg-primary/10 text-primary px-4 py-2 text-xs uppercase tracking-widest font-bold">
-                  <PackageCheck className="w-4 h-4" /> {STATUS_LABELS[query.data.shippingStatus] ?? query.data.shippingStatus}
+                  <PackageCheck className="w-4 h-4" /> {query.data.fulfillmentMethod === "pickup" ? "Recogida en taller" : (STATUS_LABELS[query.data.shippingStatus] ?? query.data.shippingStatus)}
                 </div>
               </div>
 
-              <div className="grid sm:grid-cols-3 gap-4">
-                {[
-                  ["Carrier", query.data.shippingCarrier || "Not assigned"],
-                  ["Tracking number", query.data.shippingTrackingNumber || "Not assigned"],
-                  ["Shipped", formatDate(query.data.shippedAt) || "Not shipped yet"],
-                ].map(([label, value]) => (
-                  <div key={label} className="border border-border p-4">
-                    <p className="text-[10px] uppercase tracking-widest text-muted-foreground mb-2">{label}</p>
-                    <p className="font-bold break-words">{value}</p>
-                  </div>
-                ))}
-              </div>
+              {query.data.fulfillmentMethod === "pickup" ? (
+                <p className="text-sm text-muted-foreground border border-primary/30 bg-primary/5 p-4">
+                  Presenta el comprobante en el taller. El pago queda pendiente hasta la recogida.
+                </p>
+              ) : (
+                <div className="grid sm:grid-cols-3 gap-4">
+                  {[
+                    ["Carrier", query.data.shippingCarrier || "Not assigned"],
+                    ["Tracking number", query.data.shippingTrackingNumber || "Not assigned"],
+                    ["Shipped", formatDate(query.data.shippedAt) || "Not shipped yet"],
+                  ].map(([label, value]) => (
+                    <div key={label} className="border border-border p-4">
+                      <p className="text-[10px] uppercase tracking-widest text-muted-foreground mb-2">{label}</p>
+                      <p className="font-bold break-words">{value}</p>
+                    </div>
+                  ))}
+                </div>
+              )}
 
               {query.data.shippingTrackingUrl && (
                 <a href={query.data.shippingTrackingUrl} target="_blank" rel="noopener noreferrer" className="mt-6 inline-flex items-center gap-2 text-primary hover:underline text-xs uppercase tracking-widest font-bold">
@@ -167,6 +174,23 @@ export default function TrackOrder() {
                 </a>
               )}
             </div>
+
+            {query.data.fulfillmentMethod === "pickup" && (
+              <PickupTicket
+                orderNumber={query.data.orderNumber ?? `ORD-${String(query.data.id).padStart(4, "0")}`}
+                customerName={query.data.customerName}
+                customerEmail={query.data.customerEmail}
+                items={(query.data.items ?? []).map((item) => ({
+                  name: String(item.name ?? "Shop item"),
+                  category: typeof item.category === "string" ? item.category : null,
+                  quantity: Number(item.quantity ?? 1),
+                  unitPrice: typeof item.unitPrice === "number" ? item.unitPrice : null,
+                }))}
+                total={query.data.total}
+                createdAt={query.data.createdAt}
+                paymentStatus={query.data.paymentStatus}
+              />
+            )}
 
             <div className="bg-card border border-border p-6">
               <h3 className="font-display font-bold uppercase tracking-tight text-xl mb-4">Items in this order</h3>

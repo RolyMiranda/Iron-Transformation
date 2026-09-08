@@ -10,4 +10,5 @@ export interface PaymentConfig {
   /** @nullable */
   publishableKey: string | null;
   configured: boolean;
+  shopEnabled: boolean;
 }

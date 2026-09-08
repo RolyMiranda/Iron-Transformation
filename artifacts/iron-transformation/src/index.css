@@ -82,6 +82,30 @@
   text-decoration: underline;
 }
 
+@media print {
+  body * {
+    visibility: hidden;
+  }
+
+  .pickup-ticket,
+  .pickup-ticket * {
+    visibility: visible;
+  }
+
+  .pickup-ticket {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    max-width: none;
+    margin: 0;
+    box-shadow: none !important;
+  }
+
+  .pickup-ticket .no-print {
+    display: none !important;
+  }
+}
+
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
