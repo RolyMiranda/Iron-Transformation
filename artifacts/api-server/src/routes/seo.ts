@@ -19,7 +19,7 @@ import {
 } from "@workspace/db";
 import { adminAuth } from "../middleware/adminAuth";
 import { streamCompletion, callCompletion } from "../lib/aiProvider";
-import { slugify } from "../lib/seoSlug";
+import { isLegacyNumericSlug, publicProductSlug, slugify } from "../lib/seoSlug";
 import {
   DEFAULT_AGENT_KEYWORDS,
   DEFAULT_PRIMARY_KEYWORDS,
@@ -544,6 +544,46 @@ async function getPublicSeoMetadata(rawSlug: string, sharedImage?: string, langu
         metadata.metaDescription = localizedDescription;
         metadata.ogDescription = localizedDescription;
       }
+    }
+  }
+  const catalogSlug = rawSlug.startsWith("catalog/") ? rawSlug.slice("catalog/".length) : "";
+  if (catalogSlug) {
+    let product: typeof productsTable.$inferSelect | undefined = isLegacyNumericSlug(catalogSlug)
+      ? await db.select().from(productsTable).where(eq(productsTable.id, Number(catalogSlug))).limit(1)
+        .then(([row]) => row)
+      : await db.select().from(productsTable).where(eq(productsTable.slug, catalogSlug)).limit(1)
+        .then(([row]) => row);
+    if (!product && !isLegacyNumericSlug(catalogSlug)) {
+      const candidates = await db.select().from(productsTable);
+      product = candidates.find((candidate) => publicProductSlug(candidate) === catalogSlug);
+    }
+    if (product?.isActive) {
+      const productUrl = new URL(metadata.canonical);
+      productUrl.pathname = `/catalog/${publicProductSlug(product)}`;
+      metadata.canonical = productUrl.toString();
+      metadata.metaTitle = `${product.name} | Iron Transformation Shop`;
+      metadata.ogTitle = metadata.metaTitle;
+      metadata.metaDescription = product.description || `View ${product.name} from Iron Transformation and review ordering details.`;
+      metadata.ogDescription = metadata.metaDescription;
+      const firstImage = product.imageUrls?.[0];
+      if (firstImage) metadata.ogImage = firstImage;
+      metadata.schemaMarkup = JSON.stringify({
+        "@context": "https://schema.org",
+        "@type": "Product",
+        name: product.name,
+        description: metadata.metaDescription,
+        url: metadata.canonical,
+        image: product.imageUrls ?? [],
+        ...(product.price != null ? {
+          offers: {
+            "@type": "Offer",
+            priceCurrency: "USD",
+            price: product.price,
+            availability: product.isActive ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
+            url: metadata.canonical,
+          },
+        } : {}),
+      });
     }
   }
   const targetKeywords = await effectiveKeywordTargets(rawSlug);

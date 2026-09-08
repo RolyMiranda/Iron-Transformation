@@ -16,6 +16,7 @@ import { ImagePreview } from "@/components/ImagePreview";
 import { trackEvent } from "@/lib/analytics";
 import { wasQuoteSubmissionFiltered } from "@/lib/quoteSubmission";
 import { LocalCaptcha } from "@/components/LocalCaptcha";
+import ProductPromotionTools from "@/components/ProductPromotionTools";
 
 function englishProductSpecs(specs: string | null | undefined) {
   if (!specs) return specs;
@@ -246,6 +247,13 @@ export default function ProductDetail() {
             {/* SHOP ITEM: Add to Cart */}
             {isShopItem && (
               <div className="mt-auto space-y-4">
+                <ProductPromotionTools
+                  name={product.name}
+                  description={product.description}
+                  price={product.price}
+                  imageUrl={images[activeImg] || images[0]}
+                  pickupOnly={product.pickupOnly}
+                />
                 <div className="flex gap-4">
                   <Button onClick={handleAddToCart}
                     className={`flex-1 h-16 rounded-none uppercase tracking-widest text-base font-bold transition-all ${
