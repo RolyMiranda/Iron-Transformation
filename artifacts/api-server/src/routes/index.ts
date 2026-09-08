@@ -32,6 +32,7 @@ import pushRouter from "./push";
 import adminAssistantRouter from "./adminAssistant";
 import callTrackingRouter from "./callTracking";
 import adminDataRouter from "./adminData";
+import adminUploadsRouter from "./adminUploads";
 
 const router: IRouter = Router();
 
@@ -68,5 +69,6 @@ router.use(pushRouter);
 router.use(adminAssistantRouter);
 router.use(callTrackingRouter);
 router.use(adminDataRouter);
+router.use(adminUploadsRouter);
 
 export default router;

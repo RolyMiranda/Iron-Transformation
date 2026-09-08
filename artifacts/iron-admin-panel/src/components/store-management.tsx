@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
-import { Archive, Check, Edit3, ImagePlus, Plus, RefreshCw, Save, Store, X } from "lucide-react";
+import { useCallback, useEffect, useMemo, useState, type ChangeEvent, type FormEvent } from "react";
+import { Archive, Check, Edit3, ImagePlus, Plus, RefreshCw, Save, Store, Upload, X } from "lucide-react";
 import { adminApiUrl } from "@/lib/admin-api";
 
 type Product = {
@@ -112,6 +112,7 @@ export default function StoreManagement({ onSessionExpired }: StoreManagementPro
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
+  const [uploadingImages, setUploadingImages] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
 
@@ -145,6 +146,74 @@ export default function StoreManagement({ onSessionExpired }: StoreManagementPro
 
   const updateDraft = <K extends keyof ProductDraft>(key: K, value: ProductDraft[K]) => {
     setDraft((current) => ({ ...current, [key]: value }));
+  };
+
+  const uploadImages = async (event: ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(event.target.files ?? []);
+    event.target.value = "";
+    if (files.length === 0) return;
+    if (files.length > 8) {
+      setError("Puedes subir un máximo de 8 imágenes por artículo.");
+      return;
+    }
+
+    setUploadingImages(true);
+    setError("");
+    setNotice("");
+    try {
+      const uploadedUrls: string[] = [];
+      for (const file of files) {
+        if (!file.type.startsWith("image/")) {
+          throw new Error(`"${file.name}" no es una imagen válida.`);
+        }
+        if (file.size > 12 * 1024 * 1024) {
+          throw new Error(`"${file.name}" supera el límite de 12 MB.`);
+        }
+        const uploadResponse = await adminRequest<{ uploadURL: string; objectPath: string }>(
+          "/admin/storage/uploads/request-url",
+          {
+            method: "POST",
+            body: JSON.stringify({
+              name: file.name,
+              size: file.size,
+              contentType: file.type,
+            }),
+          },
+        );
+        const putResponse = await fetch(uploadResponse.uploadURL, {
+          method: "PUT",
+          headers: { "Content-Type": file.type },
+          body: file,
+        });
+        if (!putResponse.ok) {
+          throw new Error(`No se pudo subir "${file.name}".`);
+        }
+        const imageUrl = uploadResponse.objectPath.startsWith("/api/")
+          ? uploadResponse.objectPath
+          : adminApiUrl(`/storage${uploadResponse.objectPath}`);
+        uploadedUrls.push(imageUrl);
+      }
+      setDraft((current) => ({
+        ...current,
+        imageUrls: [...current.imageUrls.split(/\n|,/).map((url) => url.trim()).filter(Boolean), ...uploadedUrls].join("\n"),
+      }));
+      setNotice(`${uploadedUrls.length} ${uploadedUrls.length === 1 ? "imagen subida" : "imágenes subidas"}. Guarda el producto para asociarlas.`);
+    } catch (uploadError) {
+      if (uploadError instanceof Error && uploadError.message === "SESSION_EXPIRED") {
+        onSessionExpired();
+        return;
+      }
+      setError(uploadError instanceof Error ? uploadError.message : "No se pudieron subir las imágenes.");
+    } finally {
+      setUploadingImages(false);
+    }
+  };
+
+  const removeImage = (urlToRemove: string) => {
+    setDraft((current) => ({
+      ...current,
+      imageUrls: current.imageUrls.split(/\n|,/).map((url) => url.trim()).filter((url) => url && url !== urlToRemove).join("\n"),
+    }));
   };
 
   const saveProduct = async (event: FormEvent) => {
@@ -300,7 +369,25 @@ export default function StoreManagement({ onSessionExpired }: StoreManagementPro
           </div>
           <label className="mt-3 block"><span className="mb-1.5 block text-[9px] font-bold uppercase tracking-[0.14em] text-[#8a8070]">Descripción en inglés</span><textarea value={draft.description} onChange={(event) => updateDraft("description", event.target.value)} rows={3} className="w-full resize-y border border-[#38342e] bg-[#1e1b18] px-3 py-2.5 text-[12px] text-[#f4ede3] outline-none focus:border-[#c9a66b]" /></label>
           <label className="mt-3 block"><span className="mb-1.5 block text-[9px] font-bold uppercase tracking-[0.14em] text-[#8a8070]">Especificaciones en inglés</span><input value={draft.specs} onChange={(event) => updateDraft("specs", event.target.value)} placeholder="Width: 1.7 ft. Length: 2.10 ft." className="w-full border border-[#38342e] bg-[#1e1b18] px-3 py-2.5 text-[12px] text-[#f4ede3] outline-none placeholder:text-[#5d574e] focus:border-[#c9a66b]" /></label>
-          <label className="mt-3 block"><span className="mb-1.5 flex items-center gap-1.5 text-[9px] font-bold uppercase tracking-[0.14em] text-[#8a8070]"><ImagePlus className="h-3 w-3" /> Imágenes, una URL por línea</span><textarea value={draft.imageUrls} onChange={(event) => updateDraft("imageUrls", event.target.value)} rows={2} className="w-full resize-y border border-[#38342e] bg-[#1e1b18] px-3 py-2.5 text-[12px] text-[#f4ede3] outline-none focus:border-[#c9a66b]" /></label>
+          <div className="mt-3">
+            <span className="mb-1.5 flex items-center gap-1.5 text-[9px] font-bold uppercase tracking-[0.14em] text-[#8a8070]"><ImagePlus className="h-3 w-3" /> Fotos del artículo</span>
+            <input id="product-images" type="file" accept="image/png,image/jpeg,image/webp,image/gif" multiple className="sr-only" onChange={uploadImages} disabled={uploadingImages} />
+            <label htmlFor="product-images" className={`flex cursor-pointer items-center justify-center gap-2 border border-dashed border-[#c9a66b] px-4 py-4 text-center text-[10px] font-bold uppercase tracking-[0.14em] text-[#c9a66b] hover:bg-[#c9a66b]/10 ${uploadingImages ? "cursor-wait opacity-50" : ""}`}>
+              <Upload className="h-4 w-4" /> {uploadingImages ? "Subiendo imágenes..." : "Seleccionar fotos"}
+            </label>
+            <p className="mt-1.5 text-[10px] leading-4 text-[#6f685e]">PNG, JPG, WEBP o GIF · máximo 12 MB cada una · hasta 8 fotos.</p>
+            {draft.imageUrls && (
+              <div className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-4">
+                {draft.imageUrls.split(/\n|,/).map((url) => url.trim()).filter(Boolean).map((url) => (
+                  <div key={url} className="group relative aspect-square overflow-hidden border border-[#38342e] bg-[#1e1b18]">
+                    <img src={url} alt="" className="h-full w-full object-cover" />
+                    <button type="button" onClick={() => removeImage(url)} className="absolute right-1 top-1 flex h-6 w-6 items-center justify-center bg-[#1a1714]/90 text-[#f4ede3] opacity-0 transition-opacity group-hover:opacity-100" aria-label="Eliminar imagen"><X className="h-3 w-3" /></button>
+                  </div>
+                ))}
+              </div>
+            )}
+            <label className="mt-3 block"><span className="mb-1.5 block text-[9px] font-bold uppercase tracking-[0.14em] text-[#6f685e]">O añadir una URL manual</span><textarea value={draft.imageUrls} onChange={(event) => updateDraft("imageUrls", event.target.value)} rows={2} placeholder="/api/storage/objects/..." className="w-full resize-y border border-[#38342e] bg-[#1e1b18] px-3 py-2.5 text-[12px] text-[#f4ede3] outline-none placeholder:text-[#5d574e] focus:border-[#c9a66b]" /></label>
+          </div>
           <div className="mt-4 grid gap-2 sm:grid-cols-2">
             {([
               ["isShopItem", "Visible en la tienda"],
