@@ -72,6 +72,10 @@ export default function PickupTicket({
           <div>
             <p className="text-[10px] uppercase tracking-widest text-muted-foreground">{t("checkout.pickup_ticket_location")}</p>
             <p className="font-bold mt-1 inline-flex items-center gap-2"><MapPin className="w-3.5 h-3.5 text-primary" />{t("checkout.pickup_ticket_workshop")}</p>
+            <div className="mt-3 border-2 border-primary bg-primary/10 p-3">
+              <p className="text-[10px] uppercase tracking-widest font-bold text-primary">{t("checkout.pickup_address_label")}</p>
+              <p className="font-display font-bold mt-1">{t("checkout.pickup_address")}</p>
+            </div>
           </div>
         </div>
 

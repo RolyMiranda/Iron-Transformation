@@ -3,7 +3,7 @@ import { Link, useLocation } from "wouter";
 import { useCart, type CartItem } from "@/context/CartContext";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { ArrowLeft, Check, Loader2, CreditCard, ShieldCheck, Lock } from "lucide-react";
+import { ArrowLeft, Check, Loader2, CreditCard, ShieldCheck, Lock, MapPin } from "lucide-react";
 import { loadStripe, type Stripe as StripeType } from "@stripe/stripe-js";
 import {
   Elements,
@@ -489,6 +489,12 @@ export default function Checkout() {
                   <div className="border border-primary/30 bg-primary/5 p-5 text-sm text-muted-foreground">
                     <p className="text-xs uppercase tracking-widest font-bold text-primary mb-2">{t("checkout.pickup_title")}</p>
                     <p>{t("checkout.pickup_description")}</p>
+                    <div className="mt-4 border-2 border-primary bg-primary/10 p-4 text-foreground">
+                      <p className="text-[10px] uppercase tracking-[0.2em] font-bold text-primary inline-flex items-center gap-2">
+                        <MapPin className="w-4 h-4" /> {t("checkout.pickup_address_label")}
+                      </p>
+                      <p className="font-display text-lg font-bold uppercase tracking-wide mt-2">{t("checkout.pickup_address")}</p>
+                    </div>
                   </div>
                 ) : (
                   <div className="space-y-2">

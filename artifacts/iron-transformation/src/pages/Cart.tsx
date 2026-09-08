@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useLocation } from "wouter";
 import { useCart } from "@/context/CartContext";
 import { Button } from "@/components/ui/button";
-import { ArrowRight, ArrowLeft, Trash2, Plus, Minus, ShoppingCart } from "lucide-react";
+import { ArrowRight, ArrowLeft, Trash2, Plus, Minus, ShoppingCart, MapPin } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useSEO } from "@/hooks/useSEO";
 import { getManagedImageAlts } from "@/lib/imageAlt";
@@ -67,6 +67,12 @@ export default function Cart() {
               <div className="border border-primary/30 bg-primary/5 p-5 text-sm text-muted-foreground">
                 <p className="text-xs uppercase tracking-widest font-bold text-primary mb-2">{t("cart.pickup_title")}</p>
                 <p>{t("cart.pickup_description")}</p>
+                <div className="mt-4 border-2 border-primary bg-primary/10 p-4 text-foreground">
+                  <p className="text-[10px] uppercase tracking-[0.2em] font-bold text-primary inline-flex items-center gap-2">
+                    <MapPin className="w-4 h-4" /> {t("cart.pickup_address_label")}
+                  </p>
+                  <p className="font-display text-lg font-bold uppercase tracking-wide mt-2">{t("cart.pickup_address")}</p>
+                </div>
               </div>
             )}
             {items.map(item => (
