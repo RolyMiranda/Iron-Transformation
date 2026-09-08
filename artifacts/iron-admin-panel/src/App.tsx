@@ -37,6 +37,7 @@ import CallConversionPanel from "@/components/call-conversion-panel";
 import StoreManagement from "@/components/store-management";
 import DataBackups from "@/components/data-backups";
 import { getAdminSession, logoutAdmin } from "@/lib/admin-api";
+import ConfettiCelebration from "@/components/confetti-celebration";
 
 type Section = "Negocio" | "Contenido" | "Sistema";
 type Severity = "error" | "success" | "info";
@@ -121,6 +122,7 @@ function App() {
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [locked, setLocked] = useState(false);
   const [feedback, setFeedback] = useState("Listo para operar");
+  const [showConfetti, setShowConfetti] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -186,6 +188,8 @@ function App() {
     setAuthState("unauthenticated");
   }, []);
 
+  const dismissConfetti = useCallback(() => setShowConfetti(false), []);
+
   if (authState === "loading") return <AdminAuthLoading />;
   if (authState === "unauthenticated") {
     return (
@@ -194,13 +198,16 @@ function App() {
         onAuthenticated={() => {
           setAuthNotice("");
           setAuthState("authenticated");
+          setShowConfetti(true);
         }}
       />
     );
   }
 
   return (
-    <div className="admin-noise relative min-h-[100dvh] overflow-hidden bg-[#1a1714] text-[#f4ede3]">
+    <>
+      {showConfetti && <ConfettiCelebration onDone={dismissConfetti} />}
+      <div className="admin-noise relative min-h-[100dvh] overflow-hidden bg-[#1a1714] text-[#f4ede3]">
       <div className="admin-grid pointer-events-none absolute inset-x-0 top-14 h-[520px] opacity-70" aria-hidden="true" />
 
       <header className="fixed inset-x-0 top-0 z-30 h-[58px] border-b border-[#38342e] bg-[#1a1714]/95 backdrop-blur-sm">
@@ -413,7 +420,8 @@ function App() {
       </main>
 
       <AdminLiveVisitorsWidget onSessionExpired={handleSessionExpired} />
-    </div>
+      </div>
+    </>
   );
 }
 

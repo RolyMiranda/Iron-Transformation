@@ -37,6 +37,7 @@ import AdminLiveVisitorsWidget from "@/components/admin/AdminLiveVisitorsWidget"
 import PendingQuotesAlert from "@/components/admin/PendingQuotesAlert";
 import { AdminAccessProvider } from "@/context/AdminAccessContext";
 import AdminAssistant from "@/components/admin/AdminAssistant";
+import AdminConfettiCelebration from "@/components/admin/AdminConfettiCelebration";
 
 const BASE = import.meta.env.BASE_URL?.replace(/\/$/, "") || "";
 
@@ -98,6 +99,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
   const [authState, setAuthState] = useState<AuthState>("loading");
   const [isMasterAdmin, setIsMasterAdmin] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [showConfetti, setShowConfetti] = useState(false);
 
   useEffect(() => {
     fetch(`${BASE}/api/admin/me`, { credentials: "include" })
@@ -124,6 +126,12 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
         setLocation(`/admin/login${returnTo}`);
       });
   }, [location, setLocation]);
+
+  useEffect(() => {
+    if (window.sessionStorage.getItem("iron-admin-just-authenticated") !== "1") return;
+    window.sessionStorage.removeItem("iron-admin-just-authenticated");
+    setShowConfetti(true);
+  }, []);
 
   useEffect(() => {
     setMobileMenuOpen(false);
@@ -164,6 +172,8 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
     setLocation("/admin/login");
   };
 
+  const dismissConfetti = () => setShowConfetti(false);
+
   if (authState === "loading") {
     return (
       <div className="admin-shell min-h-screen bg-background flex items-center justify-center">
@@ -181,6 +191,8 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
 
   return (
     <AdminAccessProvider isMasterAdmin={isMasterAdmin}>
+      <>
+      {showConfetti && <AdminConfettiCelebration onDone={dismissConfetti} />}
       <div className="admin-shell min-h-dvh bg-background text-foreground">
       {/* ── Top Navbar ─────────────────────────────────────────────── */}
       <header className="fixed inset-x-0 top-0 z-50 h-[calc(3.5rem+env(safe-area-inset-top))] border-b border-border bg-card/95 pt-[env(safe-area-inset-top)] backdrop-blur-sm">
@@ -423,6 +435,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
       <PendingQuotesAlert />
       <AdminAssistant />
       </div>
+      </>
     </AdminAccessProvider>
   );
 }

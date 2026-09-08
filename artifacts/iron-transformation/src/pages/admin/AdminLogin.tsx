@@ -27,6 +27,7 @@ export default function AdminLogin() {
         credentials: "include",
       });
       if (res.ok) {
+        window.sessionStorage.setItem("iron-admin-just-authenticated", "1");
         const requestedPath = new URLSearchParams(window.location.search).get("returnTo");
         // Only allow internal admin destinations. Never turn this redirect
         // parameter into an open redirect.
