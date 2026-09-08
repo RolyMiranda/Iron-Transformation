@@ -45,6 +45,7 @@
 - [Concierge de cotización](quote-concierge.md) — el flujo público de `/quote` debe sentirse como un brief guiado de tres pasos, con resumen vivo y contacto visible.
 - [Órdenes unificadas](order-unification.md) — toda cotización crea una orden interna con número visible; tienda y proyectos comparten la bandeja, pero conservan su origen.
 - [Copy localizado del portafolio](localized-portfolio-copy.md) — las descripciones EN/ES se editan por separado y se conservan compatibles con el campo legado.
+- [Descripciones bilingües de tienda](bilingual-shop-descriptions.md) — los productos de tienda necesitan textos EN/ES explícitos; no depender de un único campo `description`.
 - [Rutas de App Storage](object-storage-upload-paths.md) — el `objectPath` interno necesita `/api/storage` para que las imágenes guardadas carguen desde el frontend.
 - [Assets de catálogo](catalog-image-assets.md) — las imágenes entregadas para productos deben vivir en `public/images` y guardarse como URLs públicas; `attached_assets` es una entrada temporal.
 - [Separación de portafolios](portfolio-separation.md) — las colecciones públicas de puertas y portones deben mantenerse separadas; las fichas históricas de portones no se muestran como duplicados.

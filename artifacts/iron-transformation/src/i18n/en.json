@@ -327,7 +327,11 @@
     "promo_download_image": "Open product image",
     "promo_price_label": "Price",
     "promo_pickup_label": "Workshop pickup",
-    "promo_marketplace_pickup": "Workshop pickup only. Payment is due when collected."
+    "promo_marketplace_pickup": "Workshop pickup only. Payment is due when collected.",
+    "description_ornamental_floral_en": "Ornamental wrought-iron piece with a floral composition, scrollwork, and a central medallion. Available to reserve for workshop pickup. Pay at pickup.",
+    "description_ornamental_floral_es": "Pieza ornamental de hierro con composición floral, roleos y un medallón central. Disponible para reserva con recogida en el taller. Pago al recoger.",
+    "description_vinework_rosette_en": "Ornamental wrought-iron piece with a vertical vine composition, scrollwork, and a central rosette. Available to reserve for workshop pickup. Pay at pickup.",
+    "description_vinework_rosette_es": "Pieza ornamental de hierro con composición vertical de vides, roleos y una roseta central. Disponible para reserva con recogida en el taller. Pago al recoger."
   },
   "portfolio": {
     "title": "Our Work",

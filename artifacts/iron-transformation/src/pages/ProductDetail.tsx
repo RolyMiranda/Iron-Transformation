@@ -38,7 +38,7 @@ export default function ProductDetail() {
   const { addItem } = useCart();
   const { toast } = useToast();
   const [, setLocation] = useLocation();
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [activeImg, setActiveImg] = useState(0);
   const [added, setAdded] = useState(false);
   const [managedImageAlts, setManagedImageAlts] = useState<Record<string, string>>({});
@@ -76,9 +76,17 @@ export default function ProductDetail() {
     });
   }, [product]);
 
+  const isShopItem = !!product?.isShopItem;
+  const isSpanish = i18n.language.toLowerCase().startsWith("es");
+  const localizedProductDescription = product?.id === 53
+    ? t(isSpanish ? "product.description_ornamental_floral_es" : "product.description_ornamental_floral_en")
+    : product?.id === 54
+      ? t(isSpanish ? "product.description_vinework_rosette_es" : "product.description_vinework_rosette_en")
+      : product?.description ?? undefined;
+
   useSEO({
     title: product ? product.name : "Product Details",
-    description: product?.description ?? undefined,
+    description: localizedProductDescription,
     seoSlug: product?.slug ? `catalog/${product.slug}` : slug ? `catalog/${slug}` : undefined,
   });
 
@@ -89,7 +97,6 @@ export default function ProductDetail() {
     return <div className="min-h-screen bg-background pt-32 px-6 text-center text-muted-foreground"><p>{t("common.no_image")}</p></div>;
   }
 
-  const isShopItem = !!(product as any).isShopItem;
   const images = product.imageUrls ?? [];
   const backHref = isShopItem ? "/shop" : "/catalog";
 
@@ -182,7 +189,7 @@ export default function ProductDetail() {
 
             <div className="prose prose-invert max-w-none mb-8 text-muted-foreground">
               <p className="text-base leading-relaxed">
-                {product.description || "Premium architectural ironwork fabricated in Clearwater, FL. Built to exact specifications with generational durability."}
+                {localizedProductDescription || "Premium architectural ironwork fabricated in Clearwater, FL. Built to exact specifications with generational durability."}
               </p>
             </div>
 
@@ -249,7 +256,7 @@ export default function ProductDetail() {
               <div className="mt-auto space-y-4">
                 <ProductPromotionTools
                   name={product.name}
-                  description={product.description}
+                  description={localizedProductDescription}
                   price={product.price}
                   imageUrl={images[activeImg] || images[0]}
                   pickupOnly={product.pickupOnly}
