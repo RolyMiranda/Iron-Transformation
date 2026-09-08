@@ -46,6 +46,7 @@
 - [Órdenes unificadas](order-unification.md) — toda cotización crea una orden interna con número visible; tienda y proyectos comparten la bandeja, pero conservan su origen.
 - [Copy localizado del portafolio](localized-portfolio-copy.md) — las descripciones EN/ES se editan por separado y se conservan compatibles con el campo legado.
 - [Rutas de App Storage](object-storage-upload-paths.md) — el `objectPath` interno necesita `/api/storage` para que las imágenes guardadas carguen desde el frontend.
+- [Assets de catálogo](catalog-image-assets.md) — las imágenes entregadas para productos deben vivir en `public/images` y guardarse como URLs públicas; `attached_assets` es una entrada temporal.
 - [Separación de portafolios](portfolio-separation.md) — las colecciones públicas de puertas y portones deben mantenerse separadas; las fichas históricas de portones no se muestran como duplicados.
 - [Slugs legacy del portafolio](legacy-portfolio-slugs.md) — proyectos antiguos de producción pueden no tener slug persistido; las compatibilidades deben usar el slug público canónico.
 - [Landing pages de campaña](campaign-landing-pages.md) — las landings de servicio deben priorizar conversión, prueba real, proceso, zonas, FAQ y contacto directo.

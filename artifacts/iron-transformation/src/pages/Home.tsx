@@ -206,6 +206,17 @@ export default function Home() {
   const { data: publishedTestimonials } = useListTestimonials();
   const { data: publicMapSettings } = useGetPublicMapSettings();
   const { data: publishedMapProjects } = useListPublishedMapProjects();
+  const readyHomeShopProducts = (homeShopProducts ?? []).filter((product) => {
+    const hasPrice = (typeof product.price === "number" && product.price > 0)
+      || (typeof product.pricePerFt === "number" && product.pricePerFt > 0);
+    const hasImages = Array.isArray(product.imageUrls) && product.imageUrls.length > 0;
+    if (product.pickupOnly) {
+      return hasPrice && hasImages && typeof product.inventoryQuantity === "number" && product.inventoryQuantity > 0;
+    }
+    return hasPrice && hasImages;
+  });
+  const pickupProducts = readyHomeShopProducts.filter((product) => product.pickupOnly);
+  const shippableShopProducts = readyHomeShopProducts.filter((product) => !product.pickupOnly);
 
   useEffect(() => {
     const urls = [
@@ -695,7 +706,57 @@ export default function Home() {
         </div>
       </section>
 
-        {shopVisible && (isShopProductsLoading || homeShopProducts?.length) ? <section className="border-b border-[#d7d0c4] bg-[#e8e1d7] py-16"><div className="mx-auto max-w-[1480px] px-5 sm:px-8 lg:px-12"><div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-end"><div><div className="text-[10px] font-bold uppercase tracking-[0.22em] text-[#a27250]">{t("nav.shop")}</div><h2 className="mt-4 text-4xl font-semibold tracking-[-0.06em]" style={{ fontFamily: "Georgia, serif" }}>{t("studio_home.shop_title")}</h2></div><Link href="/shop" className="inline-flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.16em] text-[#c87c3e]">{t("studio_home.shop_view")} <ArrowUpRight className="h-4 w-4" /></Link></div><div className="mt-8 grid grid-cols-1 gap-4 md:grid-cols-3">{isShopProductsLoading ? [1, 2, 3].map((item) => <div key={item} className="aspect-[4/3] animate-pulse bg-[#d7d0c4]" />) : homeShopProducts?.slice(0, 3).map((product) => <Link key={product.id} href={productPath(product)} className="group border border-[#d0c7b9] bg-[#f2eee6]"><div className="aspect-[4/3] overflow-hidden bg-[#d7d0c4]">{product.imageUrls?.[0] && <img src={product.imageUrls[0]} alt={managedImageAlts[product.imageUrls[0]] ?? `${product.name} ironwork product`} width={1200} height={900} loading="lazy" decoding="async" className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105" />}</div><div className="p-5"><div className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#a27250]">{product.category}</div><h3 className="mt-2 text-xl font-semibold" style={{ fontFamily: "Georgia, serif" }}>{product.name}</h3></div></Link>)}</div></div></section> : null}
+        {shopVisible && pickupProducts.length ? (
+          <section id="atelier-pieces" className="border-b border-[#d7d0c4] bg-[#292a26] py-16 text-[#f2eee6]">
+            <div className="mx-auto grid max-w-[1480px] gap-10 px-5 sm:px-8 lg:grid-cols-[0.8fr_1.2fr] lg:items-center lg:px-12">
+              <div>
+                <div className="text-[10px] font-bold uppercase tracking-[0.22em] text-[#e5a05e]">
+                  {isEs ? "Piezas del taller" : "Workshop pieces"}
+                </div>
+                <h2 className="mt-5 max-w-xl text-4xl font-semibold leading-[0.95] tracking-[-0.06em] sm:text-5xl" style={{ fontFamily: "Georgia, serif" }}>
+                  {isEs ? "Hierro ornamental para llevar a casa." : "Ornamental ironwork to take home."}
+                </h2>
+                <p className="mt-5 max-w-md text-sm leading-6 text-[#b9b5aa]">
+                  {isEs
+                    ? "Piezas terminadas y disponibles en cantidades limitadas. Reserva desde la página y paga al recoger en nuestro taller."
+                    : "Finished pieces available in limited quantities. Reserve online and pay when you collect from our workshop."}
+                </p>
+                <Link href="/shop" className="mt-7 inline-flex items-center gap-2 bg-[#e5a05e] px-5 py-3 text-[10px] font-bold uppercase tracking-[0.16em] text-[#292a26] transition-colors hover:bg-[#f1b477]">
+                  {isEs ? "Ver piezas disponibles" : "View available pieces"} <ArrowUpRight className="h-4 w-4" />
+                </Link>
+              </div>
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                {pickupProducts.slice(0, 2).map((product) => (
+                  <Link key={product.id} href={productPath(product)} className="group border border-[#5a5c53] bg-[#f2eee6] text-[#292a26]">
+                    <div className="aspect-[4/3] overflow-hidden bg-[#d7d0c4]">
+                      <img
+                        src={product.imageUrls[0]}
+                        alt={managedImageAlts[product.imageUrls[0]] ?? `${product.name} ironwork product`}
+                        width={1200}
+                        height={900}
+                        loading="lazy"
+                        decoding="async"
+                        className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
+                      />
+                    </div>
+                    <div className="p-5">
+                      <div className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#a27250]">
+                        {isEs ? "Recogida en taller" : "Workshop pickup"}
+                      </div>
+                      <h3 className="mt-2 text-xl font-semibold" style={{ fontFamily: "Georgia, serif" }}>{product.name}</h3>
+                      <div className="mt-4 flex items-center justify-between gap-3 text-[10px] font-bold uppercase tracking-[0.13em] text-[#777067]">
+                        <span>{isEs ? "Pago al recoger" : "Pay when collected"}</span>
+                        <span className="text-[#c87c3e]">${Number(product.price).toLocaleString()}</span>
+                      </div>
+                    </div>
+                  </Link>
+                ))}
+              </div>
+            </div>
+          </section>
+        ) : null}
+
+        {shopVisible && (isShopProductsLoading || shippableShopProducts.length) ? <section className="border-b border-[#d7d0c4] bg-[#e8e1d7] py-16"><div className="mx-auto max-w-[1480px] px-5 sm:px-8 lg:px-12"><div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-end"><div><div className="text-[10px] font-bold uppercase tracking-[0.22em] text-[#a27250]">{t("nav.shop")}</div><h2 className="mt-4 text-4xl font-semibold tracking-[-0.06em]" style={{ fontFamily: "Georgia, serif" }}>{t("studio_home.shop_title")}</h2></div><Link href="/shop" className="inline-flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.16em] text-[#c87c3e]">{t("studio_home.shop_view")} <ArrowUpRight className="h-4 w-4" /></Link></div><div className="mt-8 grid grid-cols-1 gap-4 md:grid-cols-3">{isShopProductsLoading ? [1, 2, 3].map((item) => <div key={item} className="aspect-[4/3] animate-pulse bg-[#d7d0c4]" />) : shippableShopProducts.slice(0, 3).map((product) => <Link key={product.id} href={productPath(product)} className="group border border-[#d0c7b9] bg-[#f2eee6]"><div className="aspect-[4/3] overflow-hidden bg-[#d7d0c4]">{product.imageUrls?.[0] && <img src={product.imageUrls[0]} alt={managedImageAlts[product.imageUrls[0]] ?? `${product.name} ironwork product`} width={1200} height={900} loading="lazy" decoding="async" className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105" />}</div><div className="p-5"><div className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#a27250]">{product.category}</div><h3 className="mt-2 text-xl font-semibold" style={{ fontFamily: "Georgia, serif" }}>{product.name}</h3></div></Link>)}</div></div></section> : null}
 
       {!shopVisible ? <section className="border-b border-[#d7d0c4] bg-[#292a26] py-14 text-[#f2eee6]"><div className="mx-auto flex max-w-[1480px] flex-col justify-between gap-7 px-5 sm:px-8 lg:flex-row lg:items-center lg:px-12"><div><div className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#e5a05e]">{t("home.shop_paused_label")}</div><h2 className="mt-3 text-3xl font-semibold tracking-[-0.05em]" style={{ fontFamily: "Georgia, serif" }}>{t("studio_home.custom_work_open")}</h2><p className="mt-3 max-w-2xl text-sm leading-6 text-[#aaa69b]">{t("home.shop_paused_sub")}</p></div><Link href="/quote" className="inline-flex shrink-0 items-center justify-center gap-2 bg-[#e5a05e] px-6 py-4 text-[10px] font-bold uppercase tracking-[0.16em] text-[#292a26]">{t("home.shop_paused_cta")} <ArrowRight className="h-4 w-4" /></Link></div></section> : null}
 
