@@ -19,7 +19,7 @@ export function printProductionDrawing(product: Product) {
     .filter(row => row.label || row.value)
     .map(row => `<tr><th>${escapeHtml(row.label)}</th><td>${escapeHtml(row.value)} ${escapeHtml(units)}</td></tr>`)
     .join("");
-  const popup = window.open("", "_blank", "noopener,noreferrer");
+  const popup = window.open("", "_blank");
   if (!popup) return;
 
   popup.document.write(`<!doctype html>

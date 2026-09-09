@@ -13,6 +13,7 @@ import { generateProductDescriptionRequest, useCreateProduct, useUpdateProduct, 
 import { useToast } from "@/hooks/use-toast";
 import type { Product } from "@workspace/api-client-react";
 import { ImageUploadButton } from "./ImageUploadButton";
+import { printProductionDrawing } from "@/lib/printProductionDrawing";
 
 interface ProductFormProps {
   open: boolean;
@@ -495,8 +496,8 @@ export default function ProductForm({ open, onClose, product }: ProductFormProps
                 <p className="text-xs font-bold uppercase tracking-widest text-primary">Ficha técnica de fabricación</p>
                 <p className="mt-1 text-xs text-muted-foreground">Estos datos se reutilizan en catálogo, IA y plano imprimible. No se duplican.</p>
               </div>
-              <Button type="button" variant="outline" onClick={printFabricationSheet} className="rounded-none text-[10px] uppercase tracking-widest gap-2">
-                <Printer className="h-3.5 w-3.5" /> Imprimir ficha
+              <Button type="button" variant="outline" onClick={() => product ? printProductionDrawing(product) : printFabricationSheet()} className="rounded-none text-[10px] uppercase tracking-widest gap-2">
+                <Printer className="h-3.5 w-3.5" /> Ficha técnica / plano
               </Button>
             </div>
             <div className="grid grid-cols-2 gap-4">

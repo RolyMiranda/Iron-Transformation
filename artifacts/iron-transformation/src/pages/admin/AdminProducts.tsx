@@ -157,9 +157,9 @@ export default function AdminProducts() {
                         <button
                           onClick={() => printProductionDrawing(product)}
                           className="inline-flex items-center gap-1 px-2 py-1 text-[9px] font-bold uppercase tracking-widest text-primary hover:bg-primary/10"
-                          title="Generar plano de producción"
+                          title="Generar ficha técnica y plano de producción"
                         >
-                          <Ruler className="w-3.5 h-3.5" /> Plano
+                          <Ruler className="w-3.5 h-3.5" /> Ficha técnica
                         </button>
                         <button
                           onClick={() => openEdit(product)}
