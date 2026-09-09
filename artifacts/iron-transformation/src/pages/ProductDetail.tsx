@@ -216,6 +216,58 @@ export default function ProductDetail() {
               )}
             </div>
 
+            {isShopItem && (product.sku || product.brand || product.productType || product.condition || product.availability || product.gtin || product.mpn) && (
+              <div className="border-t border-border pt-6 mb-8">
+                <div className="text-primary text-xs uppercase tracking-widest font-bold mb-4">
+                  {t("product.product_details")}
+                </div>
+                <div className="grid grid-cols-2 gap-x-6 gap-y-5 text-sm">
+                  {product.sku && (
+                    <div>
+                      <span className="block text-[10px] text-muted-foreground uppercase tracking-widest mb-1">{t("product.sku")}</span>
+                      <span className="font-bold text-foreground break-all">{product.sku}</span>
+                    </div>
+                  )}
+                  {product.brand && (
+                    <div>
+                      <span className="block text-[10px] text-muted-foreground uppercase tracking-widest mb-1">{t("product.brand")}</span>
+                      <span className="font-bold text-foreground">{product.brand}</span>
+                    </div>
+                  )}
+                  {product.productType && (
+                    <div>
+                      <span className="block text-[10px] text-muted-foreground uppercase tracking-widest mb-1">{t("product.product_type")}</span>
+                      <span className="font-bold text-foreground">{product.productType}</span>
+                    </div>
+                  )}
+                  {product.condition && (
+                    <div>
+                      <span className="block text-[10px] text-muted-foreground uppercase tracking-widest mb-1">{t("product.condition")}</span>
+                      <span className="font-bold text-foreground">{t(`product.condition_${product.condition}`, { defaultValue: product.condition })}</span>
+                    </div>
+                  )}
+                  {product.availability && (
+                    <div>
+                      <span className="block text-[10px] text-muted-foreground uppercase tracking-widest mb-1">{t("product.availability")}</span>
+                      <span className="font-bold text-foreground">{t(`product.availability_${product.availability}`, { defaultValue: product.availability })}</span>
+                    </div>
+                  )}
+                  {product.gtin && (
+                    <div>
+                      <span className="block text-[10px] text-muted-foreground uppercase tracking-widest mb-1">{t("product.gtin")}</span>
+                      <span className="font-bold text-foreground">{product.gtin}</span>
+                    </div>
+                  )}
+                  {product.mpn && (
+                    <div>
+                      <span className="block text-[10px] text-muted-foreground uppercase tracking-widest mb-1">{t("product.mpn")}</span>
+                      <span className="font-bold text-foreground">{product.mpn}</span>
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+
             {isShopItem && (
               <div className="border-t border-border pt-6 mb-8">
                   <div className="flex items-center gap-2 text-primary text-xs uppercase tracking-widest font-bold mb-4">
