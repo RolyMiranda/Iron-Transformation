@@ -51,6 +51,7 @@ import AdminApiConfiguration from '@/pages/admin/AdminApiConfiguration';
 import AdminInstallApp from '@/pages/admin/AdminInstallApp';
 import AdminSectionHub from '@/pages/admin/AdminSectionHub';
 import AdminSiteContent from '@/pages/admin/AdminSiteContent';
+import AdminDataBackups from '@/pages/admin/AdminDataBackups';
 import ReviewPage from '@/pages/ReviewPage';
 import CityServicePage from '@/pages/CityServicePage';
 import About from '@/pages/About';
@@ -162,6 +163,9 @@ function Router() {
       </Route>
       <Route path="/admin/install">
         {() => <LayoutWrapper path="/admin"><AdminInstallApp /></LayoutWrapper>}
+      </Route>
+      <Route path="/admin/backups">
+        {() => <LayoutWrapper path="/admin"><AdminDataBackups /></LayoutWrapper>}
       </Route>
       {/* Admin login — standalone (no admin sidebar, no auth check) */}
       <Route path="/admin/login">

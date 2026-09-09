@@ -24,6 +24,7 @@ import {
   ArrowRight,
   MessageSquare,
   PhoneCall,
+  Download,
   type LucideIcon,
 } from "lucide-react";
 
@@ -68,6 +69,7 @@ const sectionDestinations: Record<SectionId, Destination[]> = {
     { href: "/admin/connections", title: "Conexiones", description: "Consulta qué integraciones están activas y cuáles necesitan atención.", icon: Plug, group: "Configuración", action: "Revisar conexiones" },
     { href: "/admin/maintenance", title: "Mantenimiento", description: "Activa una pausa pública y revisa el estado visible del sitio.", icon: Wrench, group: "Operación técnica", action: "Ver estado del sitio" },
     { href: "/admin/install", title: "Instalar app", description: "Instala el panel en un teléfono para recibir avisos y entrar más rápido.", icon: Smartphone, group: "Operación técnica", action: "Instalar en el móvil" },
+    { href: "/admin/backups", title: "Copias de seguridad", description: "Exporta administradores, clientes, cotizaciones, productos y configuraciones antes de migrar la base de datos.", icon: Download, group: "Operación técnica", action: "Descargar respaldo" },
   ],
 };
 

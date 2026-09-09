@@ -30,6 +30,7 @@ import {
   Smartphone,
   X,
   MoreHorizontal,
+  Download,
 } from "lucide-react";
 import AdminNotifications from "@/components/admin/AdminNotifications";
 import AdminPushNotifications from "@/components/admin/AdminPushNotifications";
@@ -79,6 +80,7 @@ export const ADMIN_ROUTE_CONFIG: RouteConfig[] = [
   { href: "/admin/install",          label: "Instalar app",           section: "Sistema",   icon: Smartphone },
   { href: "/admin/maintenance",       label: "Mantenimiento",        section: "Sistema",   icon: Wrench },
   { href: "/admin/connections",       label: "Conexiones",           section: "Sistema",   icon: Plug },
+  { href: "/admin/backups",           label: "Copias de seguridad",  section: "Sistema",   icon: Download },
 ];
 
 const SECTION_HUBS: Record<SectionId, string> = {
