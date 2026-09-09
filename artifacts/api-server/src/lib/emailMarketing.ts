@@ -241,6 +241,9 @@ export async function sendMarketingEmail(input: {
     });
     const payload = await response.json().catch(() => ({})) as { id?: string; message?: string; name?: string };
     if (!response.ok || !payload.id) {
+      if (response.status === 401) {
+        throw new Error("Resend rechazó la API key conectada (401). Actualiza o repara la conexión de Resend en Replit; no es un problema del destinatario ni del DNS.");
+      }
       throw new Error(payload.message || payload.name || `Resend connector request failed (${response.status}).`);
     }
     return { messageId: payload.id };
