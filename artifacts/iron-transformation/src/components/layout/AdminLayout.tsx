@@ -471,8 +471,10 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
         </div>
       </nav>
 
-      {isMasterAdmin && <AdminLiveVisitorsWidget />}
-      <PendingQuotesAlert />
+      <div className="pointer-events-none fixed bottom-[calc(8.75rem+env(safe-area-inset-bottom))] right-4 z-[45] flex max-h-[calc(100vh-10rem)] w-[min(360px,calc(100vw-2rem))] flex-col gap-3 overflow-y-auto sm:bottom-[5.25rem] sm:right-6 sm:max-h-[calc(100vh-7rem)]">
+        {isMasterAdmin && <AdminLiveVisitorsWidget embedded />}
+        <PendingQuotesAlert embedded />
+      </div>
       <AdminAssistant />
       </div>
       </>

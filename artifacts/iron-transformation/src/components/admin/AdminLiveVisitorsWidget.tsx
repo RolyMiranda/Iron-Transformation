@@ -30,7 +30,7 @@ function formatUpdatedAt(value?: string) {
   }).format(date);
 }
 
-export default function AdminLiveVisitorsWidget() {
+export default function AdminLiveVisitorsWidget({ embedded = false }: { embedded?: boolean }) {
   const [isOpen, setIsOpen] = useState(false);
   const [notice, setNotice] = useState("");
   const previousActive = useRef<number | null>(null);
@@ -64,7 +64,7 @@ export default function AdminLiveVisitorsWidget() {
 
   return (
     <div
-      className="fixed bottom-[calc(5.25rem+env(safe-area-inset-bottom))] right-4 z-[45] w-[min(360px,calc(100vw-2rem))] sm:bottom-5 sm:right-6"
+      className={`${embedded ? "w-full" : "fixed bottom-[calc(5.25rem+env(safe-area-inset-bottom))] right-4 z-[45] w-[min(360px,calc(100vw-2rem))] sm:bottom-5 sm:right-6"}`}
       data-testid="admin-live-visitors-widget"
     >
       {!isOpen && notice && (

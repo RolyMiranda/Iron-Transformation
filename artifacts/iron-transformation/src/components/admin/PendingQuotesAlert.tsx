@@ -2,7 +2,7 @@ import { BellRing, ChevronRight } from "lucide-react";
 import { Link } from "wouter";
 import { useGetAdminStats } from "@workspace/api-client-react";
 
-export default function PendingQuotesAlert() {
+export default function PendingQuotesAlert({ embedded = false }: { embedded?: boolean }) {
   const { data: stats, isLoading, isError } = useGetAdminStats({
     query: {
       queryKey: ["/api/admin/stats"],
@@ -21,7 +21,7 @@ export default function PendingQuotesAlert() {
 
   return (
     <aside
-      className="fixed bottom-[calc(5.5rem+env(safe-area-inset-bottom))] right-4 z-40 w-[min(22rem,calc(100vw-2rem))] border border-primary/40 bg-foreground text-background shadow-2xl sm:bottom-5 sm:right-5"
+      className={`${embedded ? "w-full" : "fixed bottom-[calc(5.5rem+env(safe-area-inset-bottom))] right-4 z-40 w-[min(22rem,calc(100vw-2rem))] sm:bottom-5 sm:right-5"} border border-primary/40 bg-foreground text-background shadow-2xl`}
       role="alert"
       aria-live="polite"
       data-testid="pending-quotes-alert"
