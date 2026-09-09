@@ -136,6 +136,30 @@ export function emailConfigReady(config: EmailConfig): boolean {
   return getEmailConfigIssue(config) === null;
 }
 
+export function getResendAuthSource(): "project_secret" | "replit_connector" {
+  return process.env.RESEND_API_KEY?.trim() ? "project_secret" : "replit_connector";
+}
+
+type ResendRequestInit = {
+  method?: string;
+  headers?: Record<string, string>;
+  body?: string;
+};
+
+async function resendRequest(path: string, init: ResendRequestInit = {}): Promise<Response> {
+  const apiKey = process.env.RESEND_API_KEY?.trim();
+  if (!apiKey) {
+    return new ReplitConnectors().proxy("resend", path, init);
+  }
+
+  const headers = new Headers(init.headers);
+  headers.set("Authorization", `Bearer ${apiKey}`);
+  return fetch(`https://api.resend.com${path}`, {
+    ...init,
+    headers,
+  });
+}
+
 export async function getResendDomainStatus(domain?: string): Promise<ResendDomainStatus> {
   const normalizedDomain = domain?.trim().toLowerCase().replace(/\.$/, "") || "";
   if (!normalizedDomain) {
@@ -143,7 +167,7 @@ export async function getResendDomainStatus(domain?: string): Promise<ResendDoma
   }
 
   try {
-    const response = await new ReplitConnectors().proxy("resend", "/domains", {
+    const response = await resendRequest("/domains", {
       method: "GET",
       headers: { "Content-Type": "application/json" },
     });
@@ -223,8 +247,7 @@ export async function sendMarketingEmail(input: {
   const config = await getEmailConfig();
   if (config.provider === "resend") {
     if (!emailConfigReady(config)) throw new Error("Configura una dirección de remitente de Resend verificada antes de enviar.");
-    const connectors = new ReplitConnectors();
-    const response = await connectors.proxy("resend", "/emails", {
+    const response = await resendRequest("/emails", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",

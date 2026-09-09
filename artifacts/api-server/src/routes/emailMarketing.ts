@@ -11,7 +11,7 @@ import {
   systemSettingsTable,
 } from "@workspace/db";
 import { adminAuth } from "../middleware/adminAuth";
-import { emailConfigReady, getEmailConfig, getEmailOpenToken, getResendDomainStatus, getUnsubscribeToken, sendMarketingEmail, type ResendDomainStatus } from "../lib/emailMarketing";
+import { emailConfigReady, getEmailConfig, getEmailOpenToken, getResendAuthSource, getResendDomainStatus, getUnsubscribeToken, sendMarketingEmail, type ResendDomainStatus } from "../lib/emailMarketing";
 import { PARTNER_PROSPECTS, type ProspectGroup } from "../data/partnerProspects";
 import { RESEARCHED_PARTNER_PROSPECTS } from "../data/researchedPartnerProspects";
 import { z } from "zod";
@@ -348,6 +348,7 @@ router.get("/email-marketing/overview", adminAuth, async (_req, res): Promise<vo
       domainStatus: domainStatus.status,
       domainName: domainStatus.domain,
       domainMessage: domainStatus.message,
+      resendAuthSource: config.provider === "resend" ? getResendAuthSource() : null,
       fromAddress: config.fromAddress || null,
       host: config.provider === "smtp" ? (config.host || null) : "api.resend.com",
       businessAddress: config.businessAddress || null,
