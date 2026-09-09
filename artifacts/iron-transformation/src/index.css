@@ -291,10 +291,214 @@
   --ring: 38 57% 50%;
 }
 
+/* Admin Operations Center adaptation. The rail uses the approved mockup's
+   charcoal/cream/gold language while the existing route catalog, auth shell,
+   notifications and child pages remain unchanged. */
+.admin-operations-rail {
+  position: fixed;
+  inset: 0 auto 0 0;
+  z-index: 55;
+  display: flex;
+  width: 254px;
+  flex-direction: column;
+  overflow-y: auto;
+  background: hsl(40 6% 14%);
+  color: hsl(39 44% 94%);
+  border-right: 1px solid hsl(40 5% 24%);
+}
+
+.admin-operations-brand {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 29px 24px 24px;
+  border-bottom: 1px solid rgb(243 238 228 / 13%);
+  color: hsl(39 44% 94%);
+  text-decoration: none;
+}
+
+.admin-operations-brand-mark {
+  display: block;
+  width: 23px;
+  height: 23px;
+  flex: none;
+  border: 1px solid hsl(40 46% 70%);
+  transform: rotate(45deg);
+}
+
+.admin-operations-brand strong {
+  display: block;
+  color: hsl(40 46% 70%);
+  font-size: 16px;
+  letter-spacing: -.04em;
+}
+
+.admin-operations-brand small,
+.admin-operations-group-label,
+.admin-operations-operator small {
+  display: block;
+  color: rgb(243 238 228 / 46%);
+  font-size: 9px;
+  line-height: 1.45;
+}
+
+.admin-operations-brand small {
+  margin-top: 10px;
+  font-weight: 700;
+  letter-spacing: .16em;
+  text-transform: uppercase;
+}
+
+.admin-operations-group {
+  margin-top: 25px;
+}
+
+.admin-operations-group-label {
+  margin: 0 25px 9px;
+  color: rgb(243 238 228 / 40%);
+  font-family: var(--app-font-sans);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: .16em;
+  text-decoration: none;
+  text-transform: uppercase;
+}
+
+.admin-operations-group nav {
+  padding: 0 12px;
+}
+
+.admin-operations-nav-item {
+  display: flex;
+  min-height: 39px;
+  align-items: center;
+  gap: 11px;
+  padding: 0 13px;
+  border-left: 2px solid transparent;
+  color: rgb(243 238 228 / 58%);
+  font-size: 12px;
+  text-decoration: none;
+  transition: background-color 180ms ease, color 180ms ease, border-color 180ms ease;
+}
+
+.admin-operations-nav-item:hover {
+  background: rgb(243 238 228 / 7%);
+  color: hsl(39 44% 94%);
+}
+
+.admin-operations-nav-item.is-active {
+  border-left-color: hsl(40 46% 70%);
+  background: rgb(179 138 78 / 18%);
+  color: hsl(39 44% 94%);
+}
+
+.admin-operations-nav-item svg {
+  flex: none;
+  stroke-width: 1.7;
+}
+
+.admin-operations-operator {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: auto;
+  padding: 19px 18px 21px;
+  border-top: 1px solid rgb(243 238 228 / 13%);
+}
+
+.admin-operations-avatar {
+  display: grid;
+  width: 31px;
+  height: 31px;
+  flex: none;
+  place-items: center;
+  border-radius: 50%;
+  background: hsl(40 46% 58%);
+  color: hsl(40 6% 14%);
+  font-family: monospace;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.admin-operations-operator strong {
+  display: block;
+  font-size: 11px;
+}
+
+.admin-operations-operator small {
+  margin-top: 2px;
+}
+
+@media (min-width: 640px) {
+  .admin-shell > header {
+    left: 254px;
+  }
+
+  .admin-shell > .fixed.top-14 {
+    left: 254px;
+  }
+
+  .admin-shell > main {
+    padding-left: 254px;
+  }
+
+  .admin-shell > header nav[aria-label="Secciones del panel"] {
+    display: none;
+  }
+}
+
+@media (max-width: 639px) {
+  .admin-operations-rail {
+    display: none;
+  }
+}
+
 .admin-shell input,
 .admin-shell textarea,
 .admin-shell select {
   color-scheme: light;
+}
+
+.admin-dashboard > section:first-child {
+  border-color: hsl(36 25% 70% / .55);
+  background: hsl(39 44% 96% / .62);
+}
+
+.admin-dashboard > section:first-child h1 {
+  font-size: clamp(2.2rem, 5vw, 3.6rem);
+  font-weight: 500;
+  letter-spacing: -.07em;
+  line-height: .98;
+  text-transform: none;
+}
+
+.admin-dashboard [data-testid="card-next-action"] {
+  border-color: hsl(12 44% 55% / .34);
+  background: hsl(20 68% 93% / .9);
+}
+
+.admin-dashboard [data-testid="card-next-action"] h2 {
+  font-size: 1.4rem;
+  font-weight: 500;
+  letter-spacing: -.05em;
+}
+
+.admin-dashboard [data-testid^="card-dashboard-stat-"] {
+  border-top: 2px solid hsl(40 6% 14%);
+  border-bottom: 0;
+  background: hsl(39 44% 96% / .6);
+}
+
+.admin-dashboard [data-testid^="card-dashboard-stat-"]:nth-child(2) {
+  border-top-color: hsl(40 46% 58%);
+}
+
+.admin-dashboard [data-testid^="card-dashboard-stat-"]:nth-child(3) {
+  border-top-color: hsl(12 44% 55%);
+}
+
+.admin-dashboard [data-testid^="card-dashboard-stat-"]:nth-child(4) {
+  border-top-color: hsl(75 12% 40%);
 }
 
 /* The display face is expressive on the public site, but too decorative for

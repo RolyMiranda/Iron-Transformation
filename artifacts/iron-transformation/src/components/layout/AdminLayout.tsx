@@ -194,6 +194,44 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
       <>
       {showConfetti && <AdminConfettiCelebration onDone={dismissConfetti} />}
       <div className="admin-shell min-h-dvh bg-background text-foreground">
+      {/* Operations Center rail: the full route catalog remains available here,
+          while the compact mobile menu below keeps the same routes reachable. */}
+      <aside className="admin-operations-rail" aria-label="Navegación de operaciones">
+        <Link href="/" className="admin-operations-brand" data-testid="link-admin-logo-rail">
+          <span className="admin-operations-brand-mark" aria-hidden="true" />
+          <span>
+            <strong>Iron Transformation</strong>
+            <small>Centro de operaciones<br />Clearwater · Florida</small>
+          </span>
+        </Link>
+        {(Object.keys(SECTION_HUBS) as SectionId[]).map((section) => (
+          <div className="admin-operations-group" key={section}>
+            <Link href={SECTION_HUBS[section]} className="admin-operations-group-label">
+              {section === "Negocio" ? "Trabajo del estudio" : section === "Contenido" ? "Contenido y crecimiento" : "Capa administrativa"}
+            </Link>
+            <nav aria-label={section}>
+              {ADMIN_ROUTE_CONFIG.filter((route) => route.section === section).map((route) => {
+                const Icon = route.icon;
+                const isActive = location === route.href ||
+                  (route.href !== "/admin" && location.startsWith(route.href));
+                return (
+                  <Link key={route.href} href={route.href}
+                    className={`admin-operations-nav-item ${isActive ? "is-active" : ""}`}
+                    aria-current={isActive ? "page" : undefined}
+                    data-testid={`rail-nav-${route.href.split("/").pop() || "dashboard"}`}>
+                    <Icon className="h-4 w-4" />
+                    <span>{route.label}</span>
+                  </Link>
+                );
+              })}
+            </nav>
+          </div>
+        ))}
+        <div className="admin-operations-operator">
+          <span className="admin-operations-avatar">IT</span>
+          <span><strong>Administración</strong><small>Acceso seguro · en línea</small></span>
+        </div>
+      </aside>
       {/* ── Top Navbar ─────────────────────────────────────────────── */}
       <header className="fixed inset-x-0 top-0 z-50 h-[calc(3.5rem+env(safe-area-inset-top))] border-b border-border bg-card/95 pt-[env(safe-area-inset-top)] backdrop-blur-sm">
         <div className="mx-auto flex h-14 max-w-screen-2xl items-center justify-between gap-3 px-4 sm:gap-4 sm:px-6">
