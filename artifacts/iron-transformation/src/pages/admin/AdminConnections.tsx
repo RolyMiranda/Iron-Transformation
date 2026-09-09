@@ -12,6 +12,8 @@ type Status = {
   social: Record<string, { configured: boolean }>;
   stripe: { configured: boolean; enabled: boolean };
   communicationsProvider: "google_voice_manual";
+  communicationsApiEnabled: boolean;
+  futureCommunicationsProvider: string | null;
   googleVoice: { messagesUrl: string; callsUrl: string };
 };
 
@@ -130,7 +132,7 @@ export default function AdminConnections() {
       </section>
 
       <section className="border border-primary/30 bg-primary/5 p-6">
-        <div className="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between"><div className="flex gap-3"><MessageCircle className="mt-1 h-5 w-5 text-primary" /><div><h2 className="font-bold uppercase tracking-widest">Google Voice manual</h2><p className="mt-2 max-w-xl text-sm text-muted-foreground">Abre Google Voice, copia el teléfono del cliente y gestiona la llamada o el mensaje allí. El panel no marca envíos ni sincroniza estados automáticamente.</p></div></div><ShieldCheck className="hidden h-6 w-6 text-primary sm:block" /></div>
+        <div className="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between"><div className="flex gap-3"><MessageCircle className="mt-1 h-5 w-5 text-primary" /><div><h2 className="font-bold uppercase tracking-widest">Google Voice manual</h2><p className="mt-2 max-w-xl text-sm text-muted-foreground">Abre Google Voice, copia el teléfono del cliente y gestiona la llamada o el mensaje allí. El panel no marca envíos ni sincroniza estados automáticamente.</p><p className="mt-3 text-xs font-semibold uppercase tracking-widest text-primary">API de comunicaciones: preparada, desactivada por defecto</p></div></div><ShieldCheck className="hidden h-6 w-6 text-primary sm:block" /></div>
         <div className="mt-5 flex flex-wrap gap-3"><a className="inline-flex items-center gap-2 border border-border bg-background px-4 py-3 text-xs font-bold uppercase tracking-widest hover:border-primary" href={status?.googleVoice.messagesUrl ?? "https://voice.google.com/u/0/messages"} target="_blank" rel="noreferrer">Mensajes <ExternalLink className="h-3.5 w-3.5" /></a><a className="inline-flex items-center gap-2 border border-border bg-background px-4 py-3 text-xs font-bold uppercase tracking-widest hover:border-primary" href={status?.googleVoice.callsUrl ?? "https://voice.google.com/u/0/calls"} target="_blank" rel="noreferrer">Llamadas <ExternalLink className="h-3.5 w-3.5" /></a></div>
       </section>
 

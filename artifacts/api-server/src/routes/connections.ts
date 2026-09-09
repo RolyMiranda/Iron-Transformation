@@ -32,6 +32,7 @@ const SETTING_DEFINITIONS = [
   ["whatsapp_access_token", "WhatsApp Access Token", "social", true],
   ["stripe_enabled", "Enable Stripe checkout", "payments", false],
   ["communications_provider", "Communications provider", "communications", false],
+  ["communications_api_enabled", "Enable communications API", "communications", false],
   ["shipping_mode", "Shipping fulfillment mode", "shipping", false],
   ["shipping_provider", "Shipping provider", "shipping", false],
   ["shipping_api_key", "Shippo API Key", "shipping", true],
@@ -196,6 +197,8 @@ router.get("/connections/status", adminAuth, async (_req, res): Promise<void> =>
     },
     stripe: { configured: stripeConfigured, enabled: byKey.stripe_enabled === "true" },
     communicationsProvider: "google_voice_manual",
+    communicationsApiEnabled: false,
+    futureCommunicationsProvider: byKey.communications_provider ?? null,
     googleVoice: {
       mode: "manual",
       messagesUrl: "https://voice.google.com/u/0/messages",
