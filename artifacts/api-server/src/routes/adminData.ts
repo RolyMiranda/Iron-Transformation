@@ -223,8 +223,17 @@ async function insertImportedRows(tx: any, table: any, rows: BackupRecord[]) {
 
 async function synchronizeImportedSequences(tx: any) {
   for (const tableName of serialTableNames) {
+    const quotedTableName = `"${tableName.replaceAll('"', '""')}"`;
     await tx.execute(sql.raw(
-      `SELECT setval(pg_get_serial_sequence('${tableName}', 'id'), COALESCE((SELECT MAX(id) FROM "${tableName}"), 1), true)`,
+      `SELECT CASE
+        WHEN pg_get_serial_sequence('${tableName}', 'id') IS NOT NULL THEN
+          setval(
+            pg_get_serial_sequence('${tableName}', 'id'),
+            GREATEST(COALESCE((SELECT MAX(id) FROM ${quotedTableName}), 1), 1),
+            true
+          )
+        ELSE NULL
+      END`,
     ));
   }
 }
