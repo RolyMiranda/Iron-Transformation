@@ -60,6 +60,56 @@ export const ProductAvailability = {
   backorder: 'backorder',
 } as const;
 
+export type ProductTechnicalSpecsUnits = typeof ProductTechnicalSpecsUnits[keyof typeof ProductTechnicalSpecsUnits];
+
+
+export const ProductTechnicalSpecsUnits = {
+  in: 'in',
+  cm: 'cm',
+  mm: 'mm',
+} as const;
+
+export type ProductTechnicalSpecsDimensions = {
+  /** @nullable */
+  diameter?: number | null;
+  /** @nullable */
+  width?: number | null;
+  /** @nullable */
+  height?: number | null;
+  /** @nullable */
+  depth?: number | null;
+  /** @nullable */
+  thickness?: number | null;
+};
+
+export type ProductTechnicalSpecsAdditionalMeasurementsItem = {
+  label: string;
+  value: string;
+};
+
+export interface ProductTechnicalSpecs {
+  units?: ProductTechnicalSpecsUnits;
+  pieceType?: string;
+  dimensions?: ProductTechnicalSpecsDimensions;
+  additionalMeasurements?: ProductTechnicalSpecsAdditionalMeasurementsItem[];
+  /** @nullable */
+  weight?: number | null;
+  /** @nullable */
+  tolerances?: string | null;
+  /** @nullable */
+  technicalDescription?: string | null;
+  materials?: string[];
+  finishes?: string[];
+  processes?: string[];
+  hardware?: string[];
+  /** @nullable */
+  fabricationNotes?: string | null;
+  /** @nullable */
+  installationNotes?: string | null;
+  /** @nullable */
+  internalNotes?: string | null;
+}
+
 export interface Product {
   id: number;
   slug?: string;
@@ -117,6 +167,32 @@ export interface Product {
   descriptionEn?: string | null;
   /** @nullable */
   descriptionEs?: string | null;
+  technicalSpecs?: ProductTechnicalSpecs;
+}
+
+export type ProductDescriptionInputLanguage = typeof ProductDescriptionInputLanguage[keyof typeof ProductDescriptionInputLanguage];
+
+
+export const ProductDescriptionInputLanguage = {
+  en: 'en',
+  es: 'es',
+} as const;
+
+export interface ProductDescriptionInput {
+  language: ProductDescriptionInputLanguage;
+}
+
+export type ProductDescriptionResponseLanguage = typeof ProductDescriptionResponseLanguage[keyof typeof ProductDescriptionResponseLanguage];
+
+
+export const ProductDescriptionResponseLanguage = {
+  en: 'en',
+  es: 'es',
+} as const;
+
+export interface ProductDescriptionResponse {
+  language: ProductDescriptionResponseLanguage;
+  text: string;
 }
 
 export interface PortfolioProject {

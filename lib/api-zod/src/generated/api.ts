@@ -68,7 +68,32 @@ export const ListProductsResponseItem = zod.object({
   "productType": zod.string().nullish(),
   "merchantShippingLabel": zod.string().nullish(),
   "descriptionEn": zod.string().nullish(),
-  "descriptionEs": zod.string().nullish()
+  "descriptionEs": zod.string().nullish(),
+  "technicalSpecs": zod.object({
+  "units": zod.enum(['in', 'cm', 'mm']).optional(),
+  "pieceType": zod.string().optional(),
+  "dimensions": zod.object({
+  "diameter": zod.number().nullish(),
+  "width": zod.number().nullish(),
+  "height": zod.number().nullish(),
+  "depth": zod.number().nullish(),
+  "thickness": zod.number().nullish()
+}).optional(),
+  "additionalMeasurements": zod.array(zod.object({
+  "label": zod.string(),
+  "value": zod.string()
+})).optional(),
+  "weight": zod.number().nullish(),
+  "tolerances": zod.string().nullish(),
+  "technicalDescription": zod.string().nullish(),
+  "materials": zod.array(zod.string()).optional(),
+  "finishes": zod.array(zod.string()).optional(),
+  "processes": zod.array(zod.string()).optional(),
+  "hardware": zod.array(zod.string()).optional(),
+  "fabricationNotes": zod.string().nullish(),
+  "installationNotes": zod.string().nullish(),
+  "internalNotes": zod.string().nullish()
+}).optional()
 })
 export const ListProductsResponse = zod.array(ListProductsResponseItem)
 
@@ -116,7 +141,32 @@ export const GetFeaturedProductsResponseItem = zod.object({
   "productType": zod.string().nullish(),
   "merchantShippingLabel": zod.string().nullish(),
   "descriptionEn": zod.string().nullish(),
-  "descriptionEs": zod.string().nullish()
+  "descriptionEs": zod.string().nullish(),
+  "technicalSpecs": zod.object({
+  "units": zod.enum(['in', 'cm', 'mm']).optional(),
+  "pieceType": zod.string().optional(),
+  "dimensions": zod.object({
+  "diameter": zod.number().nullish(),
+  "width": zod.number().nullish(),
+  "height": zod.number().nullish(),
+  "depth": zod.number().nullish(),
+  "thickness": zod.number().nullish()
+}).optional(),
+  "additionalMeasurements": zod.array(zod.object({
+  "label": zod.string(),
+  "value": zod.string()
+})).optional(),
+  "weight": zod.number().nullish(),
+  "tolerances": zod.string().nullish(),
+  "technicalDescription": zod.string().nullish(),
+  "materials": zod.array(zod.string()).optional(),
+  "finishes": zod.array(zod.string()).optional(),
+  "processes": zod.array(zod.string()).optional(),
+  "hardware": zod.array(zod.string()).optional(),
+  "fabricationNotes": zod.string().nullish(),
+  "installationNotes": zod.string().nullish(),
+  "internalNotes": zod.string().nullish()
+}).optional()
 })
 export const GetFeaturedProductsResponse = zod.array(GetFeaturedProductsResponseItem)
 
@@ -168,7 +218,32 @@ export const GetProductResponse = zod.object({
   "productType": zod.string().nullish(),
   "merchantShippingLabel": zod.string().nullish(),
   "descriptionEn": zod.string().nullish(),
-  "descriptionEs": zod.string().nullish()
+  "descriptionEs": zod.string().nullish(),
+  "technicalSpecs": zod.object({
+  "units": zod.enum(['in', 'cm', 'mm']).optional(),
+  "pieceType": zod.string().optional(),
+  "dimensions": zod.object({
+  "diameter": zod.number().nullish(),
+  "width": zod.number().nullish(),
+  "height": zod.number().nullish(),
+  "depth": zod.number().nullish(),
+  "thickness": zod.number().nullish()
+}).optional(),
+  "additionalMeasurements": zod.array(zod.object({
+  "label": zod.string(),
+  "value": zod.string()
+})).optional(),
+  "weight": zod.number().nullish(),
+  "tolerances": zod.string().nullish(),
+  "technicalDescription": zod.string().nullish(),
+  "materials": zod.array(zod.string()).optional(),
+  "finishes": zod.array(zod.string()).optional(),
+  "processes": zod.array(zod.string()).optional(),
+  "hardware": zod.array(zod.string()).optional(),
+  "fabricationNotes": zod.string().nullish(),
+  "installationNotes": zod.string().nullish(),
+  "internalNotes": zod.string().nullish()
+}).optional()
 })
 
 
@@ -180,6 +255,23 @@ export const DeleteProductParams = zod.object({
 })
 
 export const DeleteProductResponse = zod.void()
+
+
+/**
+ * @summary Generate a product description with AI
+ */
+export const GenerateProductDescriptionParams = zod.object({
+  "id": zod.coerce.number().int()
+})
+
+export const GenerateProductDescriptionBody = zod.object({
+  "language": zod.enum(['en', 'es'])
+})
+
+export const GenerateProductDescriptionResponse = zod.object({
+  "language": zod.enum(['en', 'es']),
+  "text": zod.string()
+})
 
 
 /**

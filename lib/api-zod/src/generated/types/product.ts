@@ -7,6 +7,7 @@
  */
 import type { ProductAvailability } from './productAvailability';
 import type { ProductCondition } from './productCondition';
+import type { ProductTechnicalSpecs } from './productTechnicalSpecs';
 
 export interface Product {
   id: number;
@@ -65,4 +66,5 @@ export interface Product {
   descriptionEn?: string | null;
   /** @nullable */
   descriptionEs?: string | null;
+  technicalSpecs?: ProductTechnicalSpecs;
 }

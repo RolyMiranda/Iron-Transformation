@@ -65,6 +65,8 @@ import type {
   PortfolioMapUpdate,
   PortfolioProject,
   Product,
+  ProductDescriptionInput,
+  ProductDescriptionResponse,
   PublicMapSettings,
   Quote,
   QuoteBackup,
@@ -500,6 +502,78 @@ export const useDeleteProduct = <TError = ErrorType<unknown>,
         TContext
       > => {
       return useMutation(getDeleteProductMutationOptions(options));
+    }
+
+export const getGenerateProductDescriptionUrl = (id: number,) => {
+
+
+
+
+  return `/api/products/${id}/generate-description`
+}
+
+/**
+ * @summary Generate a product description with AI
+ */
+export const generateProductDescription = async (id: number,
+    productDescriptionInput: ProductDescriptionInput, options?: Parameters<typeof customFetch>[1]): Promise<ProductDescriptionResponse> => {
+
+  return customFetch<ProductDescriptionResponse>(getGenerateProductDescriptionUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(productDescriptionInput)
+  }
+);}
+
+
+
+
+
+export const getGenerateProductDescriptionMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof generateProductDescription>>, TError,{id: number;data: BodyType<ProductDescriptionInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof generateProductDescription>>, TError,{id: number;data: BodyType<ProductDescriptionInput>}, TContext> => {
+
+const mutationKey = ['generateProductDescription'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof generateProductDescription>>, {id: number;data: BodyType<ProductDescriptionInput>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  generateProductDescription(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type GenerateProductDescriptionMutationResult = NonNullable<Awaited<ReturnType<typeof generateProductDescription>>>
+    export type GenerateProductDescriptionMutationBody = BodyType<ProductDescriptionInput>
+    export type GenerateProductDescriptionMutationError = ErrorType<unknown>
+
+    /**
+ * @summary Generate a product description with AI
+ */
+export const useGenerateProductDescription = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof generateProductDescription>>, TError,{id: number;data: BodyType<ProductDescriptionInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof generateProductDescription>>,
+        TError,
+        {id: number;data: BodyType<ProductDescriptionInput>},
+        TContext
+      > => {
+      return useMutation(getGenerateProductDescriptionMutationOptions(options));
     }
 
 export const getListPortfolioUrl = (params?: ListPortfolioParams,) => {
