@@ -33,10 +33,12 @@ const BACKUP_SECTIONS = [
 
 export default function DataBackups({ onSessionExpired }: DataBackupsProps) {
   const fileInput = useRef<HTMLInputElement>(null);
+  const sectionFileInput = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState<"download" | "import" | null>(null);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [downloadGroup, setDownloadGroup] = useState<string | null>(null);
+  const [importGroup, setImportGroup] = useState<string | null>(null);
 
   const downloadBackup = async (group?: string) => {
     setBusy("download");
@@ -60,9 +62,12 @@ export default function DataBackups({ onSessionExpired }: DataBackupsProps) {
     }
   };
 
-  const importBackup = async (file: File) => {
-    if (!window.confirm("La restauración agregará los registros que no existan y no borrará los actuales. ¿Deseas continuar?")) {
-      if (fileInput.current) fileInput.current.value = "";
+  const importBackup = async (file: File, expectedGroup?: string) => {
+    const sectionLabel = BACKUP_SECTIONS.find((section) => section.group === expectedGroup)?.label;
+    if (!window.confirm(`${sectionLabel ? `La importación de ${sectionLabel}` : "La restauración"} agregará los registros que no existan y no borrará los actuales. ¿Deseas continuar?`)) {
+      if (expectedGroup ? sectionFileInput.current : fileInput.current) {
+        (expectedGroup ? sectionFileInput.current : fileInput.current)!.value = "";
+      }
       return;
     }
     setBusy("import");
@@ -70,6 +75,14 @@ export default function DataBackups({ onSessionExpired }: DataBackupsProps) {
     setNotice("");
     try {
       const payload = JSON.parse(await file.text()) as unknown;
+      if (expectedGroup) {
+        const backupGroup = payload && typeof payload === "object" && "backupGroup" in payload
+          ? (payload as { backupGroup?: unknown }).backupGroup
+          : null;
+        if (backupGroup !== expectedGroup) {
+          throw new Error(`Selecciona el archivo parcial de ${sectionLabel ?? "esta sección"}.`);
+        }
+      }
       const isLegacyQuoteBackup = Boolean(
         payload &&
         typeof payload === "object" &&
@@ -87,9 +100,10 @@ export default function DataBackups({ onSessionExpired }: DataBackupsProps) {
       if (!response.ok) throw new Error(result.error ?? "No se pudo importar el respaldo.");
       const imported = result.imported ?? {};
       const total = Object.entries(imported)
-        .filter(([key]) => key !== "administratorsPendingReset")
+        .filter(([key]) => key !== "administratorsPendingReset" && key !== "portfolioMapUpdated")
         .reduce((sum, [, count]) => sum + (typeof count === "number" ? count : 0), 0);
-      setNotice(`Respaldo restaurado: ${total} registros procesados. ${result.administratorsPendingReset ?? 0} administradores requieren restablecer su contraseña.`);
+      const mapUpdated = imported.portfolioMapUpdated ?? 0;
+      setNotice(`${sectionLabel ? `Importación de ${sectionLabel.toLowerCase()} completada` : "Respaldo restaurado"}: ${total} registros procesados.${mapUpdated ? ` ${mapUpdated} pines del mapa actualizados.` : ""} ${result.administratorsPendingReset ?? 0} administradores requieren restablecer su contraseña.`);
     } catch (importError) {
       if (importError instanceof Error && importError.message === "SESSION_EXPIRED") {
         onSessionExpired();
@@ -99,6 +113,8 @@ export default function DataBackups({ onSessionExpired }: DataBackupsProps) {
     } finally {
       setBusy(null);
       if (fileInput.current) fileInput.current.value = "";
+      if (sectionFileInput.current) sectionFileInput.current.value = "";
+      setImportGroup(null);
     }
   };
 
@@ -123,6 +139,7 @@ export default function DataBackups({ onSessionExpired }: DataBackupsProps) {
            <h3 className="mt-6 text-lg font-medium text-[#f4ede3]">Restaurar respaldo completo</h3>
             <p className="mt-2 text-[12px] leading-5 text-[#8a8070]">Importa un JSON generado por el panel. La restauración es idempotente: agrega lo que no exista, no borra los datos actuales y puede sincronizar los metadatos públicos del mapa.</p>
            <input ref={fileInput} type="file" accept="application/json,.json" className="sr-only" onChange={(event) => { const file = event.target.files?.[0]; if (file) void importBackup(file); }} />
+            <input ref={sectionFileInput} type="file" accept="application/json,.json" className="sr-only" onChange={(event) => { const file = event.target.files?.[0]; if (file && importGroup) void importBackup(file, importGroup); }} />
            <button type="button" onClick={() => fileInput.current?.click()} disabled={busy !== null} className="mt-6 inline-flex items-center gap-2 border border-[#c9a66b] px-4 py-3 text-[10px] font-bold uppercase tracking-[0.16em] text-[#c9a66b] hover:bg-[#c9a66b]/10 disabled:cursor-wait disabled:opacity-50"><Upload className="h-3.5 w-3.5" /> {busy === "import" ? "Restaurando..." : "Elegir respaldo JSON"}</button>
           {busy === "import" && <RefreshCw className="ml-3 inline h-3.5 w-3.5 animate-spin text-[#c9a66b]" />}
         </section>
@@ -141,6 +158,7 @@ export default function DataBackups({ onSessionExpired }: DataBackupsProps) {
                <h4 className="text-sm font-medium text-[#f4ede3]">{section.label}</h4>
                <p className="mt-1 min-h-10 text-[11px] leading-5 text-[#8a8070]">{section.description}</p>
                <button type="button" onClick={() => void downloadBackup(section.group)} disabled={busy !== null} className="mt-4 inline-flex w-full items-center justify-center gap-2 border border-[#c9a66b] px-3 py-2.5 text-[9px] font-bold uppercase tracking-[0.14em] text-[#c9a66b] hover:bg-[#c9a66b]/10 disabled:cursor-wait disabled:opacity-50"><Download className="h-3.5 w-3.5" /> {downloadGroup === section.group ? "Preparando..." : "Guardar sección"}</button>
+               <button type="button" onClick={() => { setImportGroup(section.group); sectionFileInput.current?.click(); }} disabled={busy !== null} className="mt-1 inline-flex w-full items-center justify-center gap-2 px-3 py-2 text-[9px] font-bold uppercase tracking-[0.14em] text-[#8a8070] hover:bg-[#38342e] hover:text-[#f4ede3] disabled:cursor-wait disabled:opacity-50"><Upload className="h-3.5 w-3.5" /> Importar sección</button>
              </div>
            ))}
          </div>

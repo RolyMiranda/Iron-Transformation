@@ -23,10 +23,12 @@ const BACKUP_SECTIONS = [
 export default function AdminDataBackups() {
   const [, setLocation] = useLocation();
   const fileInput = useRef<HTMLInputElement>(null);
+  const sectionFileInput = useRef<HTMLInputElement>(null);
   const [status, setStatus] = useState<"idle" | "downloading" | "importing" | "success" | "error">("idle");
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [downloadGroup, setDownloadGroup] = useState<string | null>(null);
+  const [importGroup, setImportGroup] = useState<string | null>(null);
 
   async function downloadBackup(group?: string) {
     setStatus("downloading");
@@ -69,9 +71,12 @@ export default function AdminDataBackups() {
     }
   }
 
-  async function importBackup(file: File) {
-    if (!window.confirm("La restauración agregará los registros que no existan y no borrará los actuales. ¿Deseas continuar?")) {
-      if (fileInput.current) fileInput.current.value = "";
+  async function importBackup(file: File, expectedGroup?: string) {
+    const sectionLabel = BACKUP_SECTIONS.find((section) => section.group === expectedGroup)?.label;
+    if (!window.confirm(`${sectionLabel ? `La importación de ${sectionLabel}` : "La restauración"} agregará los registros que no existan y no borrará los actuales. ¿Deseas continuar?`)) {
+      if (expectedGroup ? sectionFileInput.current : fileInput.current) {
+        (expectedGroup ? sectionFileInput.current : fileInput.current)!.value = "";
+      }
       return;
     }
 
@@ -80,6 +85,14 @@ export default function AdminDataBackups() {
     setNotice("");
     try {
       const payload = JSON.parse(await file.text()) as unknown;
+      if (expectedGroup) {
+        const backupGroup = payload && typeof payload === "object" && "backupGroup" in payload
+          ? (payload as { backupGroup?: unknown }).backupGroup
+          : null;
+        if (backupGroup !== expectedGroup) {
+          throw new Error(`Selecciona el archivo parcial de ${sectionLabel ?? "esta sección"}.`);
+        }
+      }
       const response = await fetch(`${BASE}/api/admin/data-backup/import`, {
         method: "POST",
         credentials: "include",
@@ -101,13 +114,15 @@ export default function AdminDataBackups() {
          .filter(([key]) => key !== "administratorsPendingReset" && key !== "portfolioMapUpdated")
         .reduce((sum, [, count]) => sum + (typeof count === "number" ? count : 0), 0);
        const mapUpdated = imported.portfolioMapUpdated ?? 0;
-       setNotice(`Restauración completada: ${total} registros procesados.${mapUpdated ? ` ${mapUpdated} pines del mapa actualizados.` : ""} ${result.administratorsPendingReset ?? 0} administradores requieren restablecer su contraseña.`);
+        setNotice(`${sectionLabel ? `Importación de ${sectionLabel.toLowerCase()} completada` : "Restauración completada"}: ${total} registros procesados.${mapUpdated ? ` ${mapUpdated} pines del mapa actualizados.` : ""} ${result.administratorsPendingReset ?? 0} administradores requieren restablecer su contraseña.`);
       setStatus("success");
     } catch (importError) {
       setStatus("error");
       setError(importError instanceof Error ? importError.message : "No se pudo restaurar el respaldo.");
     } finally {
       if (fileInput.current) fileInput.current.value = "";
+      if (sectionFileInput.current) sectionFileInput.current.value = "";
+      setImportGroup(null);
     }
   }
 
@@ -179,6 +194,16 @@ export default function AdminDataBackups() {
               if (file) void importBackup(file);
             }}
           />
+          <input
+            ref={sectionFileInput}
+            type="file"
+            accept="application/json,.json"
+            className="sr-only"
+            onChange={(event) => {
+              const file = event.target.files?.[0];
+              if (file && importGroup) void importBackup(file, importGroup);
+            }}
+          />
           <Button
             type="button"
             variant="outline"
@@ -218,6 +243,19 @@ export default function AdminDataBackups() {
                  <Download className="h-3.5 w-3.5" />
                  {downloadGroup === section.group ? "Preparando…" : "Guardar sección"}
                </Button>
+                 <Button
+                   type="button"
+                   variant="ghost"
+                   onClick={() => {
+                     setImportGroup(section.group);
+                     sectionFileInput.current?.click();
+                   }}
+                   disabled={downloadGroup !== null || status === "importing"}
+                   className="mt-1 h-8 w-full gap-2 rounded-none px-3 text-[10px] font-bold uppercase tracking-widest"
+                 >
+                   <Upload className="h-3.5 w-3.5" />
+                   Importar sección
+                 </Button>
              </div>
            ))}
          </div>
