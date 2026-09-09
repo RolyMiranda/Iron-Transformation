@@ -38,7 +38,7 @@ async function textBeeRequest(path: string, init?: RequestInit) {
       ...(init?.headers ?? {}),
     },
   });
-  const body = await response.json().catch(() => ({}));
+  const body = await response.json().catch(() => ({})) as { message?: unknown };
   if (!response.ok) {
     const detail = typeof body?.message === "string" ? body.message : "TextBee rejected the request.";
     throw new Error(detail);

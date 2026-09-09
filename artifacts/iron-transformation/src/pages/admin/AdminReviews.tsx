@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { CheckCircle2, Eye, Link as LinkIcon, Plus, Save, Star, XCircle } from "lucide-react";
+import { CheckCircle2, Eye, Link as LinkIcon, Plus, Save, Send, Star, XCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
@@ -70,6 +70,13 @@ export default function AdminReviews() {
     }),
     onSuccess: () => setNotice("Enlace de reseñas guardado."),
   });
+  const sendText = useMutation({
+    mutationFn: (id: number) => requestJSON(`/api/review-requests/${id}/send-text`, { method: "POST" }),
+    onSuccess: () => {
+      setNotice("TextBee aceptó el enlace de reseña.");
+      void queryClient.invalidateQueries({ queryKey: ["/api/review-requests"] });
+    },
+  });
 
   const rows = Array.isArray(requests.data) ? requests.data : [];
   return (
@@ -112,6 +119,7 @@ export default function AdminReviews() {
                 <td className="px-5 py-4 text-xs text-muted-foreground">{new Date(row.createdAt).toLocaleDateString("es-US")}</td>
                 <td className="px-5 py-4"><div className="flex justify-end gap-2">
                   <a href={row.reviewUrl} target="_blank" rel="noreferrer" className="border border-border p-2 text-muted-foreground hover:text-primary" title="Abrir enlace"><LinkIcon className="h-4 w-4" /></a>
+                  {row.customerPhone && <button type="button" onClick={() => sendText.mutate(row.id)} disabled={sendText.isPending} className="border border-border p-2 text-blue-600 hover:bg-blue-500/10" title="Enviar enlace por TextBee"><Send className="h-4 w-4" /></button>}
                   {row.status !== "review_received" && row.status !== "submitted" && <button type="button" onClick={() => update.mutate({ id: row.id, body: { status: "review_received" } })} className="border border-border p-2 text-green-600 hover:bg-green-500/10" title="Marcar reseña recibida"><CheckCircle2 className="h-4 w-4" /></button>}
                   {(row.status === "submitted" || row.status === "review_received") && <button type="button" onClick={() => update.mutate({ id: row.id, body: { status: row.status, isPublished: !row.isPublished } })} className="border border-border p-2 text-primary hover:bg-primary/10" title="Publicar en inicio"><Eye className="h-4 w-4" /></button>}
                   {row.status !== "opted_out" && <button type="button" onClick={() => update.mutate({ id: row.id, body: { status: "opted_out" } })} className="border border-border p-2 text-muted-foreground hover:text-destructive" title="Cerrar solicitud"><XCircle className="h-4 w-4" /></button>}

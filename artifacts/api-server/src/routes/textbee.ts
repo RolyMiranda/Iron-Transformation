@@ -13,7 +13,8 @@ router.get("/textbee/status", adminAuth, async (_req, res): Promise<void> => {
   }
   try {
     const devices = await listTextBeeDevices();
-    res.json({ configured: true, enabled: config.enabled, deviceId: config.deviceId || null, devices: devices?.data ?? devices });
+    const payload = devices as { data?: unknown };
+    res.json({ configured: true, enabled: config.enabled, deviceId: config.deviceId || null, devices: payload.data ?? devices });
   } catch (error) {
     res.status(502).json({ configured: true, enabled: config.enabled, error: error instanceof Error ? error.message : "TextBee is unreachable." });
   }
