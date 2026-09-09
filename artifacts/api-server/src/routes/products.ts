@@ -66,6 +66,21 @@ function shopReadinessError(product: {
   return missing.length ? `Shop products require: ${missing.join(", ")}` : null;
 }
 
+function productSku(product: { id: number; name: string; isShopItem: boolean; sku?: string | null }) {
+  if (product.sku?.trim()) return product.sku.trim();
+  if (!product.isShopItem) return product.sku ?? null;
+  const namePart = slugify(product.name).toUpperCase().replace(/[^A-Z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+  return namePart ? `IT-SHOP-${namePart}` : `IT-SHOP-${product.id}`;
+}
+
+function publicProduct(product: typeof productsTable.$inferSelect) {
+  return {
+    ...product,
+    sku: productSku(product),
+    slug: publicProductSlug(product),
+  };
+}
+
 // ── Public reads ───────────────────────────────────────────────────────────
 
 router.get("/products", async (req, res): Promise<void> => {
@@ -92,7 +107,7 @@ router.get("/products", async (req, res): Promise<void> => {
     .from(productsTable)
     .where(conditions.length ? and(...conditions) : undefined)
     .orderBy(productsTable.createdAt);
-  res.json(products.map((product) => ({ ...product, slug: publicProductSlug(product) })));
+  res.json(products.map(publicProduct));
 });
 
 router.get("/products/featured", async (req, res): Promise<void> => {
@@ -106,7 +121,7 @@ router.get("/products/featured", async (req, res): Promise<void> => {
     .from(productsTable)
     .where(and(eq(productsTable.isFeatured, true), eq(productsTable.isActive, true)))
     .orderBy(productsTable.createdAt);
-  res.json(products.map((product) => ({ ...product, slug: publicProductSlug(product) })));
+  res.json(products.map(publicProduct));
 });
 
 // Public homepage sample: only purchasable products that also exist in /shop.
@@ -122,7 +137,7 @@ router.get("/products/home-shop", async (req, res): Promise<void> => {
     .from(productsTable)
     .where(and(eq(productsTable.isShopItem, true), eq(productsTable.isActive, true)))
     .orderBy(desc(productsTable.isFeatured), asc(productsTable.createdAt));
-  res.json(products.map((product) => ({ ...product, slug: publicProductSlug(product) })));
+  res.json(products.map(publicProduct));
 });
 
 router.get("/products/:slug", async (req, res): Promise<void> => {
@@ -149,7 +164,7 @@ router.get("/products/:slug", async (req, res): Promise<void> => {
     res.status(404).json({ error: "Product not found" });
     return;
   }
-  res.json({ ...product, slug: publicProductSlug(product) });
+  res.json(publicProduct(product));
 });
 
 // ── Admin mutations (require auth) ─────────────────────────────────────────
