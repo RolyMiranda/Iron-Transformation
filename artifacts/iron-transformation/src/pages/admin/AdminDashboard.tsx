@@ -101,9 +101,9 @@ export default function AdminDashboard() {
     <div className="admin-dashboard space-y-8">
       <header className="flex flex-col justify-between gap-5 border-b border-border pb-7 md:flex-row md:items-end">
         <div>
-          <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-primary">Operaciones · hoy</p>
-          <h1 className="mt-2 max-w-2xl text-4xl font-medium leading-[.98] tracking-[-.07em] md:text-6xl">El estudio, bajo control.</h1>
-          <p className="mt-3 max-w-xl text-sm leading-6 text-muted-foreground">Una lectura rápida de lo que necesita una decisión hoy y de quién la tiene en sus manos.</p>
+          <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-primary">Centro de operaciones</p>
+          <h1 className="mt-2 max-w-2xl text-4xl font-medium leading-[.98] tracking-[-.07em] md:text-6xl">Panel de operaciones</h1>
+          <p className="mt-3 max-w-xl text-sm leading-6 text-muted-foreground">Resumen de prioridades, actividad y desempeño operativo.</p>
         </div>
         <div className="text-left text-[10px] uppercase leading-5 tracking-[.12em] text-muted-foreground md:text-right">
           <strong className="block text-foreground">Iron Transformation</strong>
@@ -115,13 +115,13 @@ export default function AdminDashboard() {
         <div className="flex gap-4 p-5 md:p-6">
           <div className="flex h-10 w-10 shrink-0 items-center justify-center bg-[hsl(12_44%_55%)] text-white"><CircleAlert className="h-5 w-5" /></div>
           <div className="min-w-0">
-            <p className="text-[10px] font-bold uppercase tracking-[.18em] text-[hsl(12_44%_40%)]">Una decisión espera tu atención</p>
+            <p className="text-[10px] font-bold uppercase tracking-[.18em] text-[hsl(12_44%_40%)]">Prioridad operativa</p>
             {quotesLoading ? <Skeleton className="mt-2 h-7 w-64" /> : priorityQuote ? (
               <>
-                <h2 className="mt-2 text-xl font-medium leading-tight tracking-tight">{priorityQuote.customerName} necesita seguimiento.</h2>
+                <h2 className="mt-2 text-xl font-medium leading-tight tracking-tight">{priorityQuote.customerName} · seguimiento pendiente</h2>
                 <p className="mt-2 text-sm leading-5 text-muted-foreground">{priorityQuote.projectType}{priorityQuote.city ? ` · ${priorityQuote.city}` : ""} · {ageLabel(priorityQuote.createdAt)}</p>
               </>
-            ) : <><h2 className="mt-2 text-xl font-medium">Todo al día por ahora.</h2><p className="mt-2 text-sm text-muted-foreground">No hay cotizaciones o leads esperando revisión.</p></>}
+            ) : <><h2 className="mt-2 text-xl font-medium">Sin acciones pendientes</h2><p className="mt-2 text-sm text-muted-foreground">No hay cotizaciones o leads esperando revisión.</p></>}
           </div>
         </div>
         <div className="flex items-center justify-between gap-4 border-t border-[hsl(12_44%_55%/.22)] bg-white/25 p-5 lg:border-l lg:border-t-0">
