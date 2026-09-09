@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import ProductForm from "@/components/admin/ProductForm";
 import { useToast } from "@/hooks/use-toast";
 import type { Product } from "@workspace/api-client-react";
+import { printProductionDrawing } from "@/lib/printProductionDrawing";
 
 export default function AdminProducts() {
   const [search, setSearch] = useState("");
@@ -153,6 +154,13 @@ export default function AdminProducts() {
                     </td>
                     <td className="px-6 py-4 text-right">
                       <div className="flex justify-end gap-2">
+                        <button
+                          onClick={() => printProductionDrawing(product)}
+                          className="inline-flex items-center gap-1 px-2 py-1 text-[9px] font-bold uppercase tracking-widest text-primary hover:bg-primary/10"
+                          title="Generar plano de producción"
+                        >
+                          <Ruler className="w-3.5 h-3.5" /> Plano
+                        </button>
                         <button
                           onClick={() => openEdit(product)}
                           className="p-2 text-muted-foreground hover:text-primary transition-colors"
