@@ -74,3 +74,4 @@
 - [Routing del panel admin](admin-panel-api-routing.md) — el panel standalone llama al API compartido en `/api`, no en su propio prefijo de artifact.
 - [Catálogo para Merchant Center](merchant-center-catalog.md) — preparar campos y readiness sin conectar Google ni inventar GTIN; confirmar SKU y marca antes de poblar productos existentes.
 - [Respaldos administrativos portables](portable-admin-backups.md) — exportar datos y configuración no secreta para migraciones, pero recrear contraseñas y credenciales externas después.
+- [Nombres del cliente generado](generated-client-naming.md) — helpers escritos a mano no deben repetir exports creados por Orval.
