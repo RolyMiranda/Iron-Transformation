@@ -78,7 +78,9 @@ export default function ProductDetail() {
 
   const isShopItem = !!product?.isShopItem;
   const isSpanish = i18n.language.toLowerCase().startsWith("es");
-  const localizedProductDescription = product?.id === 53
+  const localizedProductDescription = product?.descriptionEn || product?.descriptionEs
+    ? (isSpanish ? (product.descriptionEs || product.descriptionEn) : (product.descriptionEn || product.descriptionEs))
+    : product?.id === 53
     ? t(isSpanish ? "product.description_ornamental_floral_es" : "product.description_ornamental_floral_en")
     : product?.id === 54
       ? t(isSpanish ? "product.description_vinework_rosette_es" : "product.description_vinework_rosette_en")
@@ -86,7 +88,7 @@ export default function ProductDetail() {
 
   useSEO({
     title: product ? product.name : "Product Details",
-    description: localizedProductDescription,
+    description: localizedProductDescription ?? undefined,
     seoSlug: product?.slug ? `catalog/${product.slug}` : slug ? `catalog/${slug}` : undefined,
   });
 

@@ -33,7 +33,38 @@ const ProductBody = z.object({
   shippingWidthIn: z.number().nonnegative().optional().nullable(),
   shippingHeightIn: z.number().nonnegative().optional().nullable(),
   shippingNotes: z.string().optional().nullable(),
+  sku: z.string().optional().nullable(),
+  brand: z.string().optional().nullable(),
+  gtin: z.string().optional().nullable(),
+  mpn: z.string().optional().nullable(),
+  identifierExists: z.boolean().optional().default(false),
+  condition: z.enum(["new", "refurbished", "used"]).optional().default("new"),
+  availability: z.enum(["in_stock", "out_of_stock", "preorder", "backorder"]).optional().default("in_stock"),
+  googleProductCategory: z.string().optional().nullable(),
+  productType: z.string().optional().nullable(),
+  merchantShippingLabel: z.string().optional().nullable(),
+  descriptionEn: z.string().optional().nullable(),
+  descriptionEs: z.string().optional().nullable(),
 });
+
+function shopReadinessError(product: {
+  isShopItem?: boolean;
+  sku?: string | null;
+  brand?: string | null;
+  price?: number | null;
+  imageUrls?: string[];
+  descriptionEn?: string | null;
+}) {
+  if (!product.isShopItem) return null;
+  const missing = [
+    !product.sku?.trim() && "sku",
+    !product.brand?.trim() && "brand",
+    product.price == null && "price",
+    !product.imageUrls?.some(Boolean) && "image",
+    !product.descriptionEn?.trim() && "descriptionEn",
+  ].filter(Boolean);
+  return missing.length ? `Shop products require: ${missing.join(", ")}` : null;
+}
 
 // ── Public reads ───────────────────────────────────────────────────────────
 
@@ -129,6 +160,11 @@ router.post("/products", adminAuth, async (req, res): Promise<void> => {
     res.status(400).json({ error: body.error.message });
     return;
   }
+  const readinessError = shopReadinessError(body.data);
+  if (readinessError) {
+    res.status(400).json({ error: readinessError });
+    return;
+  }
   const baseSlug = slugify(body.data.name);
   let uniqueSlug = baseSlug;
   for (let suffix = 2; ; suffix += 1) {
@@ -151,15 +187,21 @@ router.patch("/products/:id", adminAuth, async (req, res): Promise<void> => {
     res.status(400).json({ error: body.error.message });
     return;
   }
+  const [existing] = await db.select().from(productsTable).where(eq(productsTable.id, params.data.id));
+  if (!existing) {
+    res.status(404).json({ error: "Product not found" });
+    return;
+  }
+  const readinessError = shopReadinessError({ ...existing, ...body.data });
+  if (readinessError) {
+    res.status(400).json({ error: readinessError });
+    return;
+  }
   const [updated] = await db
     .update(productsTable)
     .set({ ...body.data, updatedAt: new Date() })
     .where(eq(productsTable.id, params.data.id))
     .returning();
-  if (!updated) {
-    res.status(404).json({ error: "Product not found" });
-    return;
-  }
   res.json(updated);
 });
 

@@ -41,6 +41,25 @@ export interface AdminAssistantResponse {
   confidence: AdminAssistantResponseConfidence;
 }
 
+export type ProductCondition = typeof ProductCondition[keyof typeof ProductCondition];
+
+
+export const ProductCondition = {
+  new: 'new',
+  refurbished: 'refurbished',
+  used: 'used',
+} as const;
+
+export type ProductAvailability = typeof ProductAvailability[keyof typeof ProductAvailability];
+
+
+export const ProductAvailability = {
+  in_stock: 'in_stock',
+  out_of_stock: 'out_of_stock',
+  preorder: 'preorder',
+  backorder: 'backorder',
+} as const;
+
 export interface Product {
   id: number;
   slug?: string;
@@ -77,6 +96,27 @@ export interface Product {
   shippingHeightIn?: number | null;
   /** @nullable */
   shippingNotes?: string | null;
+  /** @nullable */
+  sku?: string | null;
+  /** @nullable */
+  brand?: string | null;
+  /** @nullable */
+  gtin?: string | null;
+  /** @nullable */
+  mpn?: string | null;
+  identifierExists: boolean;
+  condition: ProductCondition;
+  availability: ProductAvailability;
+  /** @nullable */
+  googleProductCategory?: string | null;
+  /** @nullable */
+  productType?: string | null;
+  /** @nullable */
+  merchantShippingLabel?: string | null;
+  /** @nullable */
+  descriptionEn?: string | null;
+  /** @nullable */
+  descriptionEs?: string | null;
 }
 
 export interface PortfolioProject {

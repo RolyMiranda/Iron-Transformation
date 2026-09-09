@@ -243,6 +243,19 @@ function publicDescription(value: string | null | undefined, fallback: string): 
   return value.trim();
 }
 
+function productDescription(
+  product: { descriptionEn?: string | null; descriptionEs?: string | null; description?: string | null; id: number },
+  language: "en" | "es" = "en",
+): string | null {
+  const localized = language === "es"
+    ? product.descriptionEs || product.descriptionEn
+    : product.descriptionEn || product.descriptionEs;
+  if (localized?.trim()) return localized.trim();
+  if (product.id === 53) return "Ornamental floral ironwork fabricated by Iron Transformation.";
+  if (product.id === 54) return "Decorative vinework rosette ironwork fabricated by Iron Transformation.";
+  return product.description?.trim() || null;
+}
+
 async function buildSeoCatalog() {
   const [rows, products, projects] = await Promise.all([
     db.select().from(seoPagesTable),
@@ -264,7 +277,7 @@ async function buildSeoCatalog() {
       entityId: product.id,
       robotsDirective: product.isActive ? "index, follow" : "noindex, nofollow",
       defaultMetaTitle: `${product.name} | Custom Ironwork | Iron Transformation`,
-      defaultMetaDescription: product.description || `Explore ${product.name}, custom ${product.category.toLowerCase()} fabricated by Iron Transformation in Florida.`,
+      defaultMetaDescription: productDescription(product) || `Explore ${product.name}, custom ${product.category.toLowerCase()} fabricated by Iron Transformation in Florida.`,
       defaultOgImage: product.imageUrls?.[0] ?? null,
     })),
     ...projects.map((project): SeoCatalogEntry => ({
@@ -563,7 +576,7 @@ async function getPublicSeoMetadata(rawSlug: string, sharedImage?: string, langu
       metadata.canonical = productUrl.toString();
       metadata.metaTitle = `${product.name} | Iron Transformation Shop`;
       metadata.ogTitle = metadata.metaTitle;
-      metadata.metaDescription = product.description || `View ${product.name} from Iron Transformation and review ordering details.`;
+       metadata.metaDescription = productDescription(product, language === "es" ? "es" : "en") || `View ${product.name} from Iron Transformation and review ordering details.`;
       metadata.ogDescription = metadata.metaDescription;
       const firstImage = product.imageUrls?.[0];
       if (firstImage) metadata.ogImage = firstImage;

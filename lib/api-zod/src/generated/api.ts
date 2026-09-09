@@ -28,6 +28,10 @@ export const ListProductsQueryParams = zod.object({
   "includeInactive": zod.coerce.boolean().optional()
 })
 
+export const listProductsResponseIdentifierExistsDefault = false;
+export const listProductsResponseConditionDefault = `new`;
+export const listProductsResponseAvailabilityDefault = `in_stock`;
+
 export const ListProductsResponseItem = zod.object({
   "id": zod.number(),
   "slug": zod.string().optional(),
@@ -52,7 +56,19 @@ export const ListProductsResponseItem = zod.object({
   "shippingLengthIn": zod.number().nullish(),
   "shippingWidthIn": zod.number().nullish(),
   "shippingHeightIn": zod.number().nullish(),
-  "shippingNotes": zod.string().nullish()
+  "shippingNotes": zod.string().nullish(),
+  "sku": zod.string().nullish(),
+  "brand": zod.string().nullish(),
+  "gtin": zod.string().nullish(),
+  "mpn": zod.string().nullish(),
+  "identifierExists": zod.boolean().default(listProductsResponseIdentifierExistsDefault),
+  "condition": zod.enum(['new', 'refurbished', 'used']).default(listProductsResponseConditionDefault),
+  "availability": zod.enum(['in_stock', 'out_of_stock', 'preorder', 'backorder']).default(listProductsResponseAvailabilityDefault),
+  "googleProductCategory": zod.string().nullish(),
+  "productType": zod.string().nullish(),
+  "merchantShippingLabel": zod.string().nullish(),
+  "descriptionEn": zod.string().nullish(),
+  "descriptionEs": zod.string().nullish()
 })
 export const ListProductsResponse = zod.array(ListProductsResponseItem)
 
@@ -60,6 +76,10 @@ export const ListProductsResponse = zod.array(ListProductsResponseItem)
 /**
  * @summary Get featured products
  */
+export const getFeaturedProductsResponseIdentifierExistsDefault = false;
+export const getFeaturedProductsResponseConditionDefault = `new`;
+export const getFeaturedProductsResponseAvailabilityDefault = `in_stock`;
+
 export const GetFeaturedProductsResponseItem = zod.object({
   "id": zod.number(),
   "slug": zod.string().optional(),
@@ -84,7 +104,19 @@ export const GetFeaturedProductsResponseItem = zod.object({
   "shippingLengthIn": zod.number().nullish(),
   "shippingWidthIn": zod.number().nullish(),
   "shippingHeightIn": zod.number().nullish(),
-  "shippingNotes": zod.string().nullish()
+  "shippingNotes": zod.string().nullish(),
+  "sku": zod.string().nullish(),
+  "brand": zod.string().nullish(),
+  "gtin": zod.string().nullish(),
+  "mpn": zod.string().nullish(),
+  "identifierExists": zod.boolean().default(getFeaturedProductsResponseIdentifierExistsDefault),
+  "condition": zod.enum(['new', 'refurbished', 'used']).default(getFeaturedProductsResponseConditionDefault),
+  "availability": zod.enum(['in_stock', 'out_of_stock', 'preorder', 'backorder']).default(getFeaturedProductsResponseAvailabilityDefault),
+  "googleProductCategory": zod.string().nullish(),
+  "productType": zod.string().nullish(),
+  "merchantShippingLabel": zod.string().nullish(),
+  "descriptionEn": zod.string().nullish(),
+  "descriptionEs": zod.string().nullish()
 })
 export const GetFeaturedProductsResponse = zod.array(GetFeaturedProductsResponseItem)
 
@@ -95,6 +127,10 @@ export const GetFeaturedProductsResponse = zod.array(GetFeaturedProductsResponse
 export const GetProductParams = zod.object({
   "slug": zod.coerce.string()
 })
+
+export const getProductResponseIdentifierExistsDefault = false;
+export const getProductResponseConditionDefault = `new`;
+export const getProductResponseAvailabilityDefault = `in_stock`;
 
 export const GetProductResponse = zod.object({
   "id": zod.number(),
@@ -120,7 +156,19 @@ export const GetProductResponse = zod.object({
   "shippingLengthIn": zod.number().nullish(),
   "shippingWidthIn": zod.number().nullish(),
   "shippingHeightIn": zod.number().nullish(),
-  "shippingNotes": zod.string().nullish()
+  "shippingNotes": zod.string().nullish(),
+  "sku": zod.string().nullish(),
+  "brand": zod.string().nullish(),
+  "gtin": zod.string().nullish(),
+  "mpn": zod.string().nullish(),
+  "identifierExists": zod.boolean().default(getProductResponseIdentifierExistsDefault),
+  "condition": zod.enum(['new', 'refurbished', 'used']).default(getProductResponseConditionDefault),
+  "availability": zod.enum(['in_stock', 'out_of_stock', 'preorder', 'backorder']).default(getProductResponseAvailabilityDefault),
+  "googleProductCategory": zod.string().nullish(),
+  "productType": zod.string().nullish(),
+  "merchantShippingLabel": zod.string().nullish(),
+  "descriptionEn": zod.string().nullish(),
+  "descriptionEs": zod.string().nullish()
 })
 
 

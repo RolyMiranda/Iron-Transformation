@@ -21,6 +21,10 @@ type Product = {
   pickupOnly: boolean;
   inventoryQuantity?: number | null;
   slug?: string | null;
+  sku?: string | null; brand?: string | null; gtin?: string | null; mpn?: string | null;
+  identifierExists: boolean; condition: string; availability: string;
+  googleProductCategory?: string | null; productType?: string | null; merchantShippingLabel?: string | null;
+  descriptionEn?: string | null; descriptionEs?: string | null;
 }
 
 type StoreManagementProps = {
@@ -44,6 +48,8 @@ type ProductDraft = {
   isShopItem: boolean;
   pickupOnly: boolean;
   isFeatured: boolean;
+  sku: string; brand: string; gtin: string; mpn: string; identifierExists: boolean; condition: string; availability: string;
+  googleProductCategory: string; productType: string; merchantShippingLabel: string; descriptionEn: string; descriptionEs: string;
 };
 
 const emptyDraft: ProductDraft = {
@@ -63,6 +69,8 @@ const emptyDraft: ProductDraft = {
   isShopItem: true,
   pickupOnly: true,
   isFeatured: false,
+  sku: "", brand: "Iron Transformation", gtin: "", mpn: "", identifierExists: false, condition: "new", availability: "in_stock",
+  googleProductCategory: "", productType: "", merchantShippingLabel: "", descriptionEn: "", descriptionEs: "",
 };
 
 async function adminRequest<T>(path: string, init?: RequestInit): Promise<T> {
@@ -96,6 +104,10 @@ function draftFromProduct(product: Product): ProductDraft {
     isShopItem: product.isShopItem,
     pickupOnly: product.pickupOnly,
     isFeatured: product.isFeatured,
+    sku: product.sku ?? "", brand: product.brand ?? "", gtin: product.gtin ?? "", mpn: product.mpn ?? "",
+    identifierExists: product.identifierExists, condition: product.condition ?? "new", availability: product.availability ?? "in_stock",
+    googleProductCategory: product.googleProductCategory ?? "", productType: product.productType ?? "",
+    merchantShippingLabel: product.merchantShippingLabel ?? "", descriptionEn: product.descriptionEn ?? "", descriptionEs: product.descriptionEs ?? "",
   };
 }
 
@@ -222,6 +234,10 @@ export default function StoreManagement({ onSessionExpired }: StoreManagementPro
       setError("El producto necesita un nombre.");
       return;
     }
+    if (draft.isShopItem && (!draft.sku.trim() || !draft.brand.trim() || numberOrNull(draft.price) == null || !draft.imageUrls.trim() || !draft.descriptionEn.trim())) {
+      setError("Los artículos de tienda requieren SKU, marca, precio, al menos una imagen y descripción en inglés.");
+      return;
+    }
     setSaving(true);
     setError("");
     setNotice("");
@@ -241,6 +257,11 @@ export default function StoreManagement({ onSessionExpired }: StoreManagementPro
       isShopItem: draft.isShopItem,
       pickupOnly: draft.pickupOnly,
       isFeatured: draft.isFeatured,
+      sku: draft.sku.trim() || null, brand: draft.brand.trim() || null, gtin: draft.gtin.trim() || null, mpn: draft.mpn.trim() || null,
+      identifierExists: draft.identifierExists, condition: draft.condition, availability: draft.availability,
+      googleProductCategory: draft.googleProductCategory.trim() || null, productType: draft.productType.trim() || null,
+      merchantShippingLabel: draft.merchantShippingLabel.trim() || null,
+      descriptionEn: draft.descriptionEn.trim() || null, descriptionEs: draft.descriptionEs.trim() || null,
     };
 
     try {
@@ -368,6 +389,22 @@ export default function StoreManagement({ onSessionExpired }: StoreManagementPro
             ))}
           </div>
           <label className="mt-3 block"><span className="mb-1.5 block text-[9px] font-bold uppercase tracking-[0.14em] text-[#8a8070]">Descripción en inglés</span><textarea value={draft.description} onChange={(event) => updateDraft("description", event.target.value)} rows={3} className="w-full resize-y border border-[#38342e] bg-[#1e1b18] px-3 py-2.5 text-[12px] text-[#f4ede3] outline-none focus:border-[#c9a66b]" /></label>
+           <div className="mt-4 border border-[#c9a66b]/45 bg-[#292722] p-3">
+             <p className="mb-3 text-[9px] font-bold uppercase tracking-[0.14em] text-[#c9a66b]">Google Merchant Center</p>
+             <div className="grid gap-3 sm:grid-cols-2">
+               {([
+                 ["sku", "SKU *"], ["brand", "Marca *"], ["gtin", "GTIN (no inventar)"], ["mpn", "MPN"],
+                 ["googleProductCategory", "Categoría Google"], ["productType", "Tipo de producto"], ["merchantShippingLabel", "Etiqueta de envío"],
+               ] as const).map(([key, label]) => <label key={key}><span className="mb-1 block text-[9px] uppercase tracking-[0.12em] text-[#8a8070]">{label}</span><input value={draft[key]} onChange={(event) => updateDraft(key, event.target.value)} className="w-full border border-[#38342e] bg-[#1e1b18] px-3 py-2 text-[12px] text-[#f4ede3]" /></label>)}
+             </div>
+             <div className="mt-3 grid gap-3 sm:grid-cols-2">
+               <label><span className="mb-1 block text-[9px] uppercase text-[#8a8070]">Condición</span><select value={draft.condition} onChange={e => updateDraft("condition", e.target.value)} className="w-full border border-[#38342e] bg-[#1e1b18] px-3 py-2 text-[#f4ede3]"><option value="new">new</option><option value="refurbished">refurbished</option><option value="used">used</option></select></label>
+               <label><span className="mb-1 block text-[9px] uppercase text-[#8a8070]">Disponibilidad</span><select value={draft.availability} onChange={e => updateDraft("availability", e.target.value)} className="w-full border border-[#38342e] bg-[#1e1b18] px-3 py-2 text-[#f4ede3]"><option value="in_stock">in_stock</option><option value="out_of_stock">out_of_stock</option><option value="preorder">preorder</option></select></label>
+             </div>
+             <label className="mt-3 flex items-center gap-2 text-[11px] text-[#f4ede3]"><input type="checkbox" checked={draft.identifierExists} onChange={e => updateDraft("identifierExists", e.target.checked)} className="accent-[#c9a66b]" /> identifier_exists</label>
+             {draft.isShopItem && <p className="mt-3 text-[10px] text-[#8a8070]">Faltan: {[!draft.sku.trim() && "SKU", !draft.brand.trim() && "marca", numberOrNull(draft.price) == null && "precio", !draft.imageUrls.trim() && "imagen", !draft.descriptionEn.trim() && "descripción inglesa"].filter(Boolean).join(", ") || "ningún campo base"}.</p>}
+           </div>
+           <div className="mt-3 grid gap-3 sm:grid-cols-2"><label><span className="mb-1.5 block text-[9px] uppercase text-[#8a8070]">Descripción en inglés *</span><textarea value={draft.descriptionEn} onChange={e => updateDraft("descriptionEn", e.target.value)} rows={3} className="w-full border border-[#38342e] bg-[#1e1b18] p-2 text-[#f4ede3]" /></label><label><span className="mb-1.5 block text-[9px] uppercase text-[#8a8070]">Descripción en español</span><textarea value={draft.descriptionEs} onChange={e => updateDraft("descriptionEs", e.target.value)} rows={3} className="w-full border border-[#38342e] bg-[#1e1b18] p-2 text-[#f4ede3]" /></label></div>
           <label className="mt-3 block"><span className="mb-1.5 block text-[9px] font-bold uppercase tracking-[0.14em] text-[#8a8070]">Especificaciones en inglés</span><input value={draft.specs} onChange={(event) => updateDraft("specs", event.target.value)} placeholder="Width: 1.7 ft. Length: 2.10 ft." className="w-full border border-[#38342e] bg-[#1e1b18] px-3 py-2.5 text-[12px] text-[#f4ede3] outline-none placeholder:text-[#5d574e] focus:border-[#c9a66b]" /></label>
           <div className="mt-3">
             <span className="mb-1.5 flex items-center gap-1.5 text-[9px] font-bold uppercase tracking-[0.14em] text-[#8a8070]"><ImagePlus className="h-3 w-3" /> Fotos del artículo</span>

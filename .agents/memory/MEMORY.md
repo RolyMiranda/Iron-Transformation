@@ -72,3 +72,4 @@
 - [Marcadores de migraciones](schema-migration-markers.md) — las tablas auxiliares usadas por migraciones deben estar declaradas en Drizzle para evitar drops durante la validación.
 - [Web Push y privacidad](web-push.md) — mantener VAPID estable con el secreto de sesión y enviar payloads genéricos, sin contenido de chats ni datos del cliente.
 - [Routing del panel admin](admin-panel-api-routing.md) — el panel standalone llama al API compartido en `/api`, no en su propio prefijo de artifact.
+- [Catálogo para Merchant Center](merchant-center-catalog.md) — preparar campos y readiness sin conectar Google ni inventar GTIN; confirmar SKU y marca antes de poblar productos existentes.

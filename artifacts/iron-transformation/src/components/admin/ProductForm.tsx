@@ -74,6 +74,18 @@ const EMPTY: ProductInput = {
   shippingWidthIn: null,
   shippingHeightIn: null,
   shippingNotes: "",
+  sku: "",
+  brand: "Iron Transformation",
+  gtin: "",
+  mpn: "",
+  identifierExists: false,
+  condition: "new",
+  availability: "in_stock",
+  googleProductCategory: "",
+  productType: "",
+  merchantShippingLabel: "",
+  descriptionEn: "",
+  descriptionEs: "",
 };
 
 export default function ProductForm({ open, onClose, product }: ProductFormProps) {
@@ -109,6 +121,18 @@ export default function ProductForm({ open, onClose, product }: ProductFormProps
         shippingWidthIn: product.shippingWidthIn ?? null,
         shippingHeightIn: product.shippingHeightIn ?? null,
         shippingNotes: product.shippingNotes ?? "",
+        sku: product.sku ?? "",
+        brand: product.brand ?? "",
+        gtin: product.gtin ?? "",
+        mpn: product.mpn ?? "",
+        identifierExists: product.identifierExists,
+        condition: product.condition ?? "new",
+        availability: product.availability ?? "in_stock",
+        googleProductCategory: product.googleProductCategory ?? "",
+        productType: product.productType ?? "",
+        merchantShippingLabel: product.merchantShippingLabel ?? "",
+        descriptionEn: product.descriptionEn ?? "",
+        descriptionEs: product.descriptionEs ?? "",
       });
     } else {
       setForm(EMPTY);
@@ -123,6 +147,13 @@ export default function ProductForm({ open, onClose, product }: ProductFormProps
     if (!form.style) e.style = "El estilo es obligatorio";
     if (!form.material) e.material = "El material es obligatorio";
     if (!form.finish) e.finish = "El acabado es obligatorio";
+    if (form.isShopItem) {
+      if (!form.sku?.trim()) e.sku = "SKU requerido para artículos de tienda";
+      if (!form.brand?.trim()) e.brand = "Marca requerida para artículos de tienda";
+      if (form.price == null) e.price = "Precio requerido para artículos de tienda";
+      if (!(form.imageUrls ?? []).some(Boolean)) e.imageUrls = "Se requiere al menos una imagen";
+      if (!form.descriptionEn?.trim()) e.descriptionEn = "Descripción en inglés requerida para artículos de tienda";
+    }
     setErrors(e);
     return Object.keys(e).length === 0;
   };
@@ -134,6 +165,15 @@ export default function ProductForm({ open, onClose, product }: ProductFormProps
       imageUrls: (form.imageUrls ?? []).filter(Boolean),
       description: form.description || null,
       specs: form.specs || null,
+      sku: form.sku || null,
+      brand: form.brand || null,
+      gtin: form.gtin || null,
+      mpn: form.mpn || null,
+      googleProductCategory: form.googleProductCategory || null,
+      productType: form.productType || null,
+      merchantShippingLabel: form.merchantShippingLabel || null,
+      descriptionEn: form.descriptionEn || null,
+      descriptionEs: form.descriptionEs || null,
     };
     const onSuccess = () => {
       toast({ title: product ? "Producto actualizado" : "Producto creado", description: form.name });
@@ -261,6 +301,53 @@ export default function ProductForm({ open, onClose, product }: ProductFormProps
               className="rounded-none border-border min-h-[100px]"
                placeholder="Describe el producto..."
             />
+          </div>
+
+          <div className="space-y-4 border border-primary/30 bg-primary/5 p-4">
+            <p className="text-xs uppercase tracking-widest font-bold text-primary">Google Merchant Center</p>
+            <div className="grid grid-cols-2 gap-4">
+              {([
+                ["sku", "SKU *", "Código interno único"],
+                ["brand", "Marca *", "Iron Transformation"],
+                ["gtin", "GTIN", "No inventes códigos"],
+                ["mpn", "MPN", "Número de fabricante"],
+                ["googleProductCategory", "Categoría Google", "Ej.: Home & Garden"],
+                ["productType", "Tipo de producto", "Ej.: Decorative ironwork"],
+                ["merchantShippingLabel", "Etiqueta de envío", "Opcional"],
+              ] as const).map(([key, label, placeholder]) => (
+                <div className="space-y-2" key={key}>
+                  <Label className="uppercase tracking-widest text-xs font-bold">{label}</Label>
+                  <Input value={(form[key] as string) ?? ""} onChange={e => setForm(f => ({ ...f, [key]: e.target.value }))} placeholder={placeholder} className="rounded-none border-border" />
+                  {errors[key] && <p className="text-xs text-destructive">{errors[key]}</p>}
+                </div>
+              ))}
+            </div>
+            <div className="grid grid-cols-2 gap-4">
+              {([
+                ["condition", "Condición", ["new", "refurbished", "used"]],
+                ["availability", "Disponibilidad", ["in_stock", "out_of_stock", "preorder"]],
+              ] as const).map(([key, label, options]) => (
+                <div className="space-y-2" key={key}><Label className="uppercase tracking-widest text-xs font-bold">{label}</Label>
+                  <Select value={form[key] as string} onValueChange={v => setForm(f => ({ ...f, [key]: v }))}><SelectTrigger className="rounded-none border-border"><SelectValue /></SelectTrigger><SelectContent>{options.map(v => <SelectItem key={v} value={v}>{v}</SelectItem>)}</SelectContent></Select>
+                </div>
+              ))}
+            </div>
+            <div className="flex items-center gap-3"><Checkbox checked={!!form.identifierExists} onCheckedChange={v => setForm(f => ({ ...f, identifierExists: !!v }))} /><Label>identifier_exists (el producto tiene GTIN/MPN)</Label></div>
+            {form.isShopItem && <p className="text-xs text-muted-foreground">Estado: {[
+              !form.sku?.trim() && "SKU",
+              !form.brand?.trim() && "marca",
+              form.price == null && "precio",
+              !(form.imageUrls ?? []).some(Boolean) && "imagen",
+              !form.descriptionEn?.trim() && "descripción inglesa",
+            ].filter(Boolean).length ? `Faltan ${[
+              !form.sku?.trim() && "SKU", !form.brand?.trim() && "marca", form.price == null && "precio",
+              !(form.imageUrls ?? []).some(Boolean) && "imagen", !form.descriptionEn?.trim() && "descripción inglesa",
+            ].filter(Boolean).join(", ")}.` : "Campos base completos; los identificadores GTIN/MPN siguen siendo opcionales."}</p>}
+          </div>
+
+          <div className="grid grid-cols-2 gap-4">
+            <div className="space-y-2"><Label>Descripción en inglés *</Label><Textarea value={form.descriptionEn ?? ""} onChange={e => setForm(f => ({ ...f, descriptionEn: e.target.value }))} /></div>
+            <div className="space-y-2"><Label>Descripción en español</Label><Textarea value={form.descriptionEs ?? ""} onChange={e => setForm(f => ({ ...f, descriptionEs: e.target.value }))} /></div>
           </div>
 
           {/* Pricing */}

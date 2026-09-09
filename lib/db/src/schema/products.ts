@@ -27,10 +27,23 @@ export const productsTable = pgTable("products", {
   shippingWidthIn: real("shipping_width_in"),
   shippingHeightIn: real("shipping_height_in"),
   shippingNotes: text("shipping_notes"),
+  sku: text("sku"),
+  brand: text("brand"),
+  gtin: text("gtin"),
+  mpn: text("mpn"),
+  identifierExists: boolean("identifier_exists").notNull().default(false),
+  condition: text("condition").notNull().default("new"),
+  availability: text("availability").notNull().default("in_stock"),
+  googleProductCategory: text("google_product_category"),
+  productType: text("product_type"),
+  merchantShippingLabel: text("merchant_shipping_label"),
+  descriptionEn: text("description_en"),
+  descriptionEs: text("description_es"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow().$onUpdate(() => new Date()),
 }, (table) => ({
   slugUnique: uniqueIndex("products_slug_unique").on(table.slug),
+  skuUnique: uniqueIndex("products_sku_unique").on(table.sku),
 }));
 
 export const insertProductSchema = createInsertSchema(productsTable).omit({ id: true, createdAt: true, updatedAt: true });

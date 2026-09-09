@@ -67,6 +67,8 @@ export * from './portfolioMapUpdate';
 export * from './portfolioMapUpdateInstallationStatus';
 export * from './portfolioProject';
 export * from './product';
+export * from './productAvailability';
+export * from './productCondition';
 export * from './publicMapSettings';
 export * from './quote';
 export * from './quoteBackup';

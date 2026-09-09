@@ -1397,7 +1397,36 @@ components:
           type: ["number", "null"]
         shippingNotes:
           type: ["string", "null"]
-      required: [id, name, category, style, material, finish, imageUrls, isCustom, isActive, isFeatured, isShopItem, pickupOnly]
+        sku:
+          type: ["string", "null"]
+        brand:
+          type: ["string", "null"]
+        gtin:
+          type: ["string", "null"]
+        mpn:
+          type: ["string", "null"]
+        identifierExists:
+          type: boolean
+          default: false
+        condition:
+          type: string
+          enum: [new, refurbished, used]
+          default: new
+        availability:
+          type: string
+          enum: [in_stock, out_of_stock, preorder, backorder]
+          default: in_stock
+        googleProductCategory:
+          type: ["string", "null"]
+        productType:
+          type: ["string", "null"]
+        merchantShippingLabel:
+          type: ["string", "null"]
+        descriptionEn:
+          type: ["string", "null"]
+        descriptionEs:
+          type: ["string", "null"]
+      required: [id, name, category, style, material, finish, imageUrls, isCustom, isActive, isFeatured, isShopItem, pickupOnly, identifierExists, condition, availability]
 
     PortfolioProject:
       type: object

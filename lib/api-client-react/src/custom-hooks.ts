@@ -33,6 +33,18 @@ export interface ProductInput {
   shippingWidthIn?: number | null;
   shippingHeightIn?: number | null;
   shippingNotes?: string | null;
+  sku?: string | null;
+  brand?: string | null;
+  gtin?: string | null;
+  mpn?: string | null;
+  identifierExists?: boolean;
+  condition?: string;
+  availability?: string;
+  googleProductCategory?: string | null;
+  productType?: string | null;
+  merchantShippingLabel?: string | null;
+  descriptionEn?: string | null;
+  descriptionEs?: string | null;
 }
 
 // ─── Create Product ───────────────────────────────────────────────────────────
