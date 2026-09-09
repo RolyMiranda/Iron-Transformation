@@ -40,7 +40,7 @@ import {
   socialSettingsTable,
   systemSettingsTable,
 } from "@workspace/db";
-import { eq, sql } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { adminAuth } from "../middleware/adminAuth";
@@ -167,6 +167,50 @@ function normalizeImportedRow(row: BackupRecord): BackupRecord {
     normalized[key] = parsed;
   }
   return normalized;
+}
+
+const PORTFOLIO_MAP_KEYS = [
+  "mapPublished",
+  "mapNeighborhood",
+  "mapPostalCodePartial",
+  "mapLatitude",
+  "mapLongitude",
+  "mapTitle",
+  "mapDescription",
+  "mapImageUrl",
+  "mapSeoTitle",
+  "mapSeoDescription",
+] as const;
+
+async function mergeImportedPortfolioMapRows(tx: any, rows: BackupRecord[]) {
+  let updated = 0;
+
+  for (const row of rows) {
+    if (row.mapPublished !== true) continue;
+
+    const identifier = typeof row.id === "number"
+      ? eq(portfolioTable.id, row.id)
+      : typeof row.slug === "string" && row.slug.trim()
+        ? eq(portfolioTable.slug, row.slug.trim())
+        : null;
+    if (!identifier) continue;
+
+    const mapValues = Object.fromEntries(
+      PORTFOLIO_MAP_KEYS
+        .filter((key) => key in row)
+        .map((key) => [key, row[key]]),
+    );
+    if (!Object.keys(mapValues).length) continue;
+
+    const changed = await tx
+      .update(portfolioTable)
+      .set(mapValues)
+      .where(and(identifier, eq(portfolioTable.installationStatus, "completed")))
+      .returning({ id: portfolioTable.id });
+    updated += changed.length;
+  }
+
+  return updated;
 }
 
 async function insertImportedRows(tx: any, table: any, rows: BackupRecord[]) {
@@ -415,7 +459,9 @@ router.post("/admin/data-backup/import", adminAuth, async (req, res): Promise<vo
       await add("customers", customersTable);
       await add("quotes", quotesTable);
       await add("orders", ordersTable);
-      await add("portfolio", portfolioTable);
+      const portfolioRows = importRows(payload, "portfolio");
+      counts.portfolio = await insertImportedRows(tx, portfolioTable, portfolioRows);
+      counts.portfolioMapUpdated = await mergeImportedPortfolioMapRows(tx, portfolioRows);
       await add("portfolioCollections", portfolioCollectionsTable);
       await add("portfolioProjectCollections", portfolioProjectCollectionsTable);
       await add("heroSlides", heroSlidesTable);

@@ -106,7 +106,7 @@ export default function DataBackups({ onSessionExpired }: DataBackupsProps) {
         <section className="border border-[#38342e] bg-[#242321] p-5 sm:p-6">
           <FileJson className="h-5 w-5 text-[#c9a66b]" strokeWidth={1.5} />
            <h3 className="mt-6 text-lg font-medium text-[#f4ede3]">Restaurar respaldo completo</h3>
-           <p className="mt-2 text-[12px] leading-5 text-[#8a8070]">Importa un JSON generado por el panel. La restauración es idempotente: agrega lo que no exista y no borra los datos actuales.</p>
+            <p className="mt-2 text-[12px] leading-5 text-[#8a8070]">Importa un JSON generado por el panel. La restauración es idempotente: agrega lo que no exista, no borra los datos actuales y puede sincronizar los metadatos públicos del mapa.</p>
            <input ref={fileInput} type="file" accept="application/json,.json" className="sr-only" onChange={(event) => { const file = event.target.files?.[0]; if (file) void importBackup(file); }} />
            <button type="button" onClick={() => fileInput.current?.click()} disabled={busy !== null} className="mt-6 inline-flex items-center gap-2 border border-[#c9a66b] px-4 py-3 text-[10px] font-bold uppercase tracking-[0.16em] text-[#c9a66b] hover:bg-[#c9a66b]/10 disabled:cursor-wait disabled:opacity-50"><Upload className="h-3.5 w-3.5" /> {busy === "import" ? "Restaurando..." : "Elegir respaldo JSON"}</button>
           {busy === "import" && <RefreshCw className="ml-3 inline h-3.5 w-3.5 animate-spin text-[#c9a66b]" />}

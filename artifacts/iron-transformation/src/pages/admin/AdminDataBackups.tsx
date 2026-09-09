@@ -81,9 +81,10 @@ export default function AdminDataBackups() {
       if (!response.ok) throw new Error(result.error || "No se pudo restaurar el respaldo.");
       const imported = result.imported ?? {};
       const total = Object.entries(imported)
-        .filter(([key]) => key !== "administratorsPendingReset")
+         .filter(([key]) => key !== "administratorsPendingReset" && key !== "portfolioMapUpdated")
         .reduce((sum, [, count]) => sum + (typeof count === "number" ? count : 0), 0);
-      setNotice(`Restauración completada: ${total} registros procesados. ${result.administratorsPendingReset ?? 0} administradores requieren restablecer su contraseña.`);
+       const mapUpdated = imported.portfolioMapUpdated ?? 0;
+       setNotice(`Restauración completada: ${total} registros procesados.${mapUpdated ? ` ${mapUpdated} pines del mapa actualizados.` : ""} ${result.administratorsPendingReset ?? 0} administradores requieren restablecer su contraseña.`);
       setStatus("success");
     } catch (importError) {
       setStatus("error");
@@ -149,7 +150,7 @@ export default function AdminDataBackups() {
           </div>
           <h2 className="mt-6 text-xl font-bold">Importar respaldo</h2>
           <p className="mt-2 text-sm leading-6 text-muted-foreground">
-            Selecciona un JSON generado por este panel. La restauración es idempotente: agrega lo que no exista y no borra los datos actuales.
+             Selecciona un JSON generado por este panel. La restauración es idempotente: agrega lo que no exista, no borra los datos actuales y puede sincronizar únicamente los metadatos públicos del mapa.
           </p>
           <input
             ref={fileInput}
