@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { AlertTriangle, CheckCircle2, Download, LockKeyhole } from "lucide-react";
+import { useRef, useState } from "react";
+import { AlertTriangle, CheckCircle2, Download, FileJson, LockKeyhole, Upload } from "lucide-react";
 import { useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
 
@@ -12,12 +12,15 @@ function filenameFromHeader(value: string | null) {
 
 export default function AdminDataBackups() {
   const [, setLocation] = useLocation();
-  const [status, setStatus] = useState<"idle" | "downloading" | "success" | "error">("idle");
+  const fileInput = useRef<HTMLInputElement>(null);
+  const [status, setStatus] = useState<"idle" | "downloading" | "importing" | "success" | "error">("idle");
   const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
 
   async function downloadBackup() {
     setStatus("downloading");
     setError("");
+    setNotice("");
 
     try {
       const response = await fetch(`${BASE}/api/admin/data-backup`, {
@@ -49,6 +52,47 @@ export default function AdminDataBackups() {
     }
   }
 
+  async function importBackup(file: File) {
+    if (!window.confirm("La restauración agregará los registros que no existan y no borrará los actuales. ¿Deseas continuar?")) {
+      if (fileInput.current) fileInput.current.value = "";
+      return;
+    }
+
+    setStatus("importing");
+    setError("");
+    setNotice("");
+    try {
+      const payload = JSON.parse(await file.text()) as unknown;
+      const response = await fetch(`${BASE}/api/admin/data-backup/import`, {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      if (response.status === 401) {
+        setLocation("/admin/login");
+        return;
+      }
+      const result = await response.json().catch(() => ({})) as {
+        error?: string;
+        imported?: Record<string, number>;
+        administratorsPendingReset?: number;
+      };
+      if (!response.ok) throw new Error(result.error || "No se pudo restaurar el respaldo.");
+      const imported = result.imported ?? {};
+      const total = Object.entries(imported)
+        .filter(([key]) => key !== "administratorsPendingReset")
+        .reduce((sum, [, count]) => sum + (typeof count === "number" ? count : 0), 0);
+      setNotice(`Restauración completada: ${total} registros procesados. ${result.administratorsPendingReset ?? 0} administradores requieren restablecer su contraseña.`);
+      setStatus("success");
+    } catch (importError) {
+      setStatus("error");
+      setError(importError instanceof Error ? importError.message : "No se pudo restaurar el respaldo.");
+    } finally {
+      if (fileInput.current) fileInput.current.value = "";
+    }
+  }
+
   return (
     <div className="space-y-8" data-testid="admin-data-backups">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
@@ -74,21 +118,65 @@ export default function AdminDataBackups() {
       {status === "success" && (
         <div className="flex items-start gap-3 border border-green-600/30 bg-green-600/5 px-4 py-3 text-sm text-green-800" role="status">
           <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
-          <span>El respaldo se descargó correctamente. Guárdalo en un lugar privado y seguro.</span>
+          <span>{notice || "El respaldo se descargó correctamente. Guárdalo en un lugar privado y seguro."}</span>
         </div>
       )}
 
-      <section className="border border-primary/30 bg-card p-6 sm:p-8">
-        <div className="flex h-11 w-11 items-center justify-center bg-primary/10 text-primary">
-          <Download className="h-5 w-5" />
-        </div>
-        <h2 className="mt-6 text-xl font-bold">Exportar información del estudio</h2>
-        <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">
-          Genera un archivo JSON con los registros necesarios para conservar la operación y el contenido durante una migración.
-          El archivo no muestra los registros en pantalla: se descarga directamente desde una sesión administrativa.
-        </p>
+      <div className="grid gap-6 lg:grid-cols-2">
+        <section className="border border-primary/30 bg-card p-6 sm:p-8">
+          <div className="flex h-11 w-11 items-center justify-center bg-primary/10 text-primary">
+            <Download className="h-5 w-5" />
+          </div>
+          <h2 className="mt-6 text-xl font-bold">Exportar información del estudio</h2>
+          <p className="mt-2 text-sm leading-6 text-muted-foreground">
+            Genera un archivo JSON con los registros necesarios para conservar la operación y el contenido durante una migración.
+          </p>
+          <Button
+            type="button"
+            onClick={() => void downloadBackup()}
+            disabled={status !== "idle" && status !== "success" && status !== "error"}
+            className="mt-7 h-11 gap-2 rounded-none px-5 text-xs font-bold uppercase tracking-widest"
+            data-testid="button-download-admin-backup"
+          >
+            <Download className="h-4 w-4" />
+            {status === "downloading" ? "Preparando respaldo…" : "Descargar respaldo completo"}
+          </Button>
+        </section>
 
-        <div className="mt-7 grid gap-6 border-t border-border pt-6 md:grid-cols-2">
+        <section className="border border-border bg-card p-6 sm:p-8">
+          <div className="flex h-11 w-11 items-center justify-center bg-secondary text-primary">
+            <FileJson className="h-5 w-5" />
+          </div>
+          <h2 className="mt-6 text-xl font-bold">Importar respaldo</h2>
+          <p className="mt-2 text-sm leading-6 text-muted-foreground">
+            Selecciona un JSON generado por este panel. La restauración es idempotente: agrega lo que no exista y no borra los datos actuales.
+          </p>
+          <input
+            ref={fileInput}
+            type="file"
+            accept="application/json,.json"
+            className="sr-only"
+            onChange={(event) => {
+              const file = event.target.files?.[0];
+              if (file) void importBackup(file);
+            }}
+          />
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => fileInput.current?.click()}
+            disabled={status !== "idle" && status !== "success" && status !== "error"}
+            className="mt-7 h-11 gap-2 rounded-none px-5 text-xs font-bold uppercase tracking-widest"
+            data-testid="button-import-admin-backup"
+          >
+            <Upload className="h-4 w-4" />
+            {status === "importing" ? "Restaurando…" : "Elegir respaldo JSON"}
+          </Button>
+        </section>
+      </div>
+
+      <section className="border border-border bg-card p-6 sm:p-8">
+        <div className="grid gap-6 md:grid-cols-2">
           <div>
             <h3 className="text-xs font-bold uppercase tracking-[0.2em] text-primary">Incluye</h3>
             <p className="mt-3 text-sm leading-6 text-muted-foreground">
@@ -103,20 +191,6 @@ export default function AdminDataBackups() {
               identificadores privados de proveedores, datos de Stripe ni enlaces de grabaciones.
             </p>
           </div>
-        </div>
-
-        <div className="mt-7 flex flex-wrap items-center gap-4">
-          <Button
-            type="button"
-            onClick={() => void downloadBackup()}
-            disabled={status === "downloading"}
-            className="h-11 gap-2 rounded-none px-5 text-xs font-bold uppercase tracking-widest"
-            data-testid="button-download-admin-backup"
-          >
-            <Download className="h-4 w-4" />
-            {status === "downloading" ? "Preparando respaldo…" : "Descargar respaldo completo"}
-          </Button>
-          <span className="text-xs text-muted-foreground">Formato JSON · copia privada · sin importación automática</span>
         </div>
       </section>
     </div>

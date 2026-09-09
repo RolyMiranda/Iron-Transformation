@@ -8,3 +8,9 @@ Los respaldos administrativos portables deben conservar datos operativos, conten
 **Why:** El archivo descargado contiene PII y puede salir del entorno de la aplicación; convertirlo en una copia de credenciales aumentaría el impacto de una pérdida o migración insegura.
 
 **How to apply:** Incluir metadatos de administradores sin hashes de contraseña y declarar las exclusiones dentro del JSON. Las contraseñas y conexiones externas se recrean o reautorizan después de migrar.
+
+La restauración debe aceptar únicamente el formato portable versionado, insertar de forma idempotente sin borrar ni sobrescribir registros actuales y dejar las cuentas administrativas nuevas inactivas hasta que se les asigne una contraseña nueva.
+
+**Why:** Una importación de migración debe poder repetirse con seguridad y no debe permitir que un archivo antiguo o manipulado desactive, reemplace o bloquee la operación existente.
+
+**How to apply:** Validar versión y grupos permitidos en el API, confirmar la acción en el panel y reportar cuántos administradores requieren restablecimiento después de importar.

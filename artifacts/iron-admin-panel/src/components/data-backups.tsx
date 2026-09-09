@@ -45,23 +45,36 @@ export default function DataBackups({ onSessionExpired }: DataBackupsProps) {
     }
   };
 
-  const importQuotes = async (file: File) => {
+  const importBackup = async (file: File) => {
+    if (!window.confirm("La restauración agregará los registros que no existan y no borrará los actuales. ¿Deseas continuar?")) {
+      if (fileInput.current) fileInput.current.value = "";
+      return;
+    }
     setBusy("import");
     setError("");
     setNotice("");
     try {
       const payload = JSON.parse(await file.text()) as unknown;
-      const response = await fetch(adminApiUrl("/quotes/backup/import"), {
+      const isLegacyQuoteBackup = Boolean(
+        payload &&
+        typeof payload === "object" &&
+        "backupVersion" in payload &&
+        (payload as { backupVersion?: unknown }).backupVersion === 1,
+      );
+      const response = await fetch(adminApiUrl(isLegacyQuoteBackup ? "/quotes/backup/import" : "/admin/data-backup/import"), {
         method: "POST",
         credentials: "include",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
       });
       if (response.status === 401) throw new Error("SESSION_EXPIRED");
-      const result = await response.json().catch(() => ({})) as { error?: string; imported?: { quotes?: number; orders?: number; conversations?: number; messages?: number } };
+      const result = await response.json().catch(() => ({})) as { error?: string; imported?: Record<string, number>; administratorsPendingReset?: number };
       if (!response.ok) throw new Error(result.error ?? "No se pudo importar el respaldo.");
       const imported = result.imported ?? {};
-      setNotice(`Respaldo importado: ${imported.quotes ?? 0} cotizaciones, ${imported.orders ?? 0} órdenes, ${imported.conversations ?? 0} conversaciones y ${imported.messages ?? 0} mensajes.`);
+      const total = Object.entries(imported)
+        .filter(([key]) => key !== "administratorsPendingReset")
+        .reduce((sum, [, count]) => sum + (typeof count === "number" ? count : 0), 0);
+      setNotice(`Respaldo restaurado: ${total} registros procesados. ${result.administratorsPendingReset ?? 0} administradores requieren restablecer su contraseña.`);
     } catch (importError) {
       if (importError instanceof Error && importError.message === "SESSION_EXPIRED") {
         onSessionExpired();
@@ -79,7 +92,7 @@ export default function DataBackups({ onSessionExpired }: DataBackupsProps) {
       <section className="border border-[#c9a66b]/45 bg-[#292722] p-5 sm:p-6">
         <p className="text-[9px] font-bold uppercase tracking-[0.22em] text-[#c9a66b]">Continuidad del estudio</p>
         <h2 className="mt-2 text-2xl font-medium tracking-[-0.04em] text-[#f4ede3]">Copias de seguridad</h2>
-        <p className="mt-2 max-w-xl text-[12px] leading-5 text-[#8a8070]">Descarga una copia privada antes de publicar cambios o restaurar información. Los secretos, sesiones y cuentas administrativas nunca se incluyen.</p>
+       <p className="mt-2 max-w-xl text-[12px] leading-5 text-[#8a8070]">Descarga una copia privada antes de publicar cambios o restaurar información. Los secretos, sesiones y contraseñas nunca se incluyen; los administradores se exportan como metadatos.</p>
       </section>
       {error && <div className="border border-[#b84b43]/60 bg-[#3a211f] px-4 py-3 text-[11px] leading-5 text-[#e18a82]" role="alert">{error}</div>}
       {notice && <div className="flex items-center gap-2 border border-[#6d9a73]/60 bg-[#213127] px-4 py-3 text-[11px] text-[#a8d0ad]" role="status"><Check className="h-4 w-4" /> {notice}</div>}
@@ -92,10 +105,10 @@ export default function DataBackups({ onSessionExpired }: DataBackupsProps) {
         </section>
         <section className="border border-[#38342e] bg-[#242321] p-5 sm:p-6">
           <FileJson className="h-5 w-5 text-[#c9a66b]" strokeWidth={1.5} />
-          <h3 className="mt-6 text-lg font-medium text-[#f4ede3]">Restaurar cotizaciones</h3>
-          <p className="mt-2 text-[12px] leading-5 text-[#8a8070]">Importa un JSON de cotizaciones. La restauración es idempotente: volver a cargar el mismo archivo no crea duplicados.</p>
-          <input ref={fileInput} type="file" accept="application/json,.json" className="sr-only" onChange={(event) => { const file = event.target.files?.[0]; if (file) void importQuotes(file); }} />
-          <button type="button" onClick={() => fileInput.current?.click()} disabled={busy !== null} className="mt-6 inline-flex items-center gap-2 border border-[#c9a66b] px-4 py-3 text-[10px] font-bold uppercase tracking-[0.16em] text-[#c9a66b] hover:bg-[#c9a66b]/10 disabled:cursor-wait disabled:opacity-50"><Upload className="h-3.5 w-3.5" /> {busy === "import" ? "Importando..." : "Elegir respaldo JSON"}</button>
+           <h3 className="mt-6 text-lg font-medium text-[#f4ede3]">Restaurar respaldo completo</h3>
+           <p className="mt-2 text-[12px] leading-5 text-[#8a8070]">Importa un JSON generado por el panel. La restauración es idempotente: agrega lo que no exista y no borra los datos actuales.</p>
+           <input ref={fileInput} type="file" accept="application/json,.json" className="sr-only" onChange={(event) => { const file = event.target.files?.[0]; if (file) void importBackup(file); }} />
+           <button type="button" onClick={() => fileInput.current?.click()} disabled={busy !== null} className="mt-6 inline-flex items-center gap-2 border border-[#c9a66b] px-4 py-3 text-[10px] font-bold uppercase tracking-[0.16em] text-[#c9a66b] hover:bg-[#c9a66b]/10 disabled:cursor-wait disabled:opacity-50"><Upload className="h-3.5 w-3.5" /> {busy === "import" ? "Restaurando..." : "Elegir respaldo JSON"}</button>
           {busy === "import" && <RefreshCw className="ml-3 inline h-3.5 w-3.5 animate-spin text-[#c9a66b]" />}
         </section>
       </div>

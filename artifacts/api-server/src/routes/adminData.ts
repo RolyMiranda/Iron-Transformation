@@ -40,7 +40,9 @@ import {
   socialSettingsTable,
   systemSettingsTable,
 } from "@workspace/db";
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
+import { randomUUID } from "node:crypto";
+import { z } from "zod";
 import { adminAuth } from "../middleware/adminAuth";
 
 const router: IRouter = Router();
@@ -53,6 +55,134 @@ function withoutKeys(row: unknown, keys: string[]): Record<string, unknown> {
 
 function withoutKeysFromRows(rows: unknown[], keys: string[]) {
   return rows.map((row) => withoutKeys(row, keys));
+}
+
+type BackupRecord = Record<string, unknown>;
+
+const IMPORT_DATE_KEYS = new Set([
+  "createdAt",
+  "updatedAt",
+  "reviewedAt",
+  "completedAt",
+  "sentAt",
+  "scheduledAt",
+  "scheduledFor",
+  "startedAt",
+  "lastOpenedAt",
+  "openedAt",
+  "approvedAt",
+  "lastVerifiedAt",
+  "lastContactedAt",
+  "bouncedAt",
+  "consentedAt",
+  "unsubscribedAt",
+  "optedOutAt",
+  "lastInboundAt",
+  "completedAt",
+  "attemptedAt",
+  "publishedAt",
+  "appliedAt",
+  "reviewedAt",
+  "smsSentAt",
+  "smsDeliveredAt",
+  "initialSmsDeliveredAt",
+  "reminderSmsDeliveredAt",
+  "smsLastAttemptAt",
+  "reminderSentAt",
+  "googleClickedAt",
+  "siteReviewClickedAt",
+  "callStartedAt",
+  "callAnsweredAt",
+  "callEndedAt",
+  "googleConversionUploadedAt",
+  "shippedAt",
+  "deliveredAt",
+  "pickupReadyAt",
+  "pickupExpiresAt",
+  "failedAt",
+  "sentAt",
+]);
+
+const serialTableNames = [
+  "products",
+  "customers",
+  "quotes",
+  "orders",
+  "portfolio_projects",
+  "portfolio_collections",
+  "portfolio_project_collections",
+  "hero_slides",
+  "home_gallery_images",
+  "home_marketing_posts",
+  "redirects",
+  "site_pages",
+  "site_page_projects",
+  "chat_conversations",
+  "chat_messages",
+  "review_requests",
+  "review_settings",
+  "seo_pages",
+  "seo_settings",
+  "seo_image_alts",
+  "seo_agent_settings",
+  "seo_agent_runs",
+  "seo_recommendations",
+  "seo_change_log",
+  "seo_keyword_targets",
+  "marketing_contacts",
+  "marketing_templates",
+  "marketing_campaigns",
+  "marketing_campaign_recipients",
+  "marketing_automation_runs",
+  "marketing_lead_radar_queue",
+  "marketing_lead_radar_events",
+  "admin_notifications",
+  "sms_preferences",
+  "sms_messages",
+  "google_business_posts",
+  "call_leads",
+  "admin_users",
+] as const;
+
+const importPayloadSchema = z.object({
+  backupVersion: z.number().int().min(3).max(3),
+  scope: z.literal("portable-admin-data"),
+}).passthrough();
+
+function importRows(payload: BackupRecord, group: string): BackupRecord[] {
+  const value = payload[group];
+  if (value === undefined) return [];
+  if (!Array.isArray(value) || value.length > 10000 || value.some((row) => !row || typeof row !== "object" || Array.isArray(row))) {
+    throw new Error(`Invalid or oversized backup group: ${group}`);
+  }
+  return value as BackupRecord[];
+}
+
+function normalizeImportedRow(row: BackupRecord): BackupRecord {
+  const normalized: BackupRecord = { ...row };
+  for (const [key, value] of Object.entries(normalized)) {
+    if (!IMPORT_DATE_KEYS.has(key) || typeof value !== "string") continue;
+    const parsed = new Date(value);
+    if (Number.isNaN(parsed.getTime())) throw new Error(`Invalid backup date: ${key}`);
+    normalized[key] = parsed;
+  }
+  return normalized;
+}
+
+async function insertImportedRows(tx: any, table: any, rows: BackupRecord[]) {
+  if (!rows.length) return 0;
+  await tx.insert(table)
+    .values(rows.map(normalizeImportedRow) as any[])
+    .onConflictDoNothing();
+  return rows.length;
+}
+
+async function synchronizeImportedSequences(tx: any) {
+  for (const tableName of serialTableNames) {
+    await tx.execute(sql.raw(
+      `SELECT setval(pg_get_serial_sequence('${tableName}', 'id'), COALESCE((SELECT MAX(id) FROM "${tableName}"), 1), true)`,
+    ));
+  }
 }
 
 router.get("/admin/data-backup", adminAuth, async (_req, res): Promise<void> => {
@@ -261,6 +391,117 @@ router.get("/admin/data-backup", adminAuth, async (_req, res): Promise<void> => 
     rowCounts: Object.fromEntries(Object.entries(portableData).map(([key, rows]) => [key, Array.isArray(rows) ? rows.length : 0])),
     ...portableData,
   });
+});
+
+router.post("/admin/data-backup/import", adminAuth, async (req, res): Promise<void> => {
+  const parsed = importPayloadSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({
+      error: "El archivo no es un respaldo portable válido.",
+      details: parsed.error.issues.slice(0, 5),
+    });
+    return;
+  }
+
+  try {
+    const payload = parsed.data as BackupRecord;
+    const imported = await db.transaction(async (tx) => {
+      const counts: Record<string, number> = {};
+      const add = async (group: string, table: any) => {
+        counts[group] = await insertImportedRows(tx, table, importRows(payload, group));
+      };
+
+      await add("products", productsTable);
+      await add("customers", customersTable);
+      await add("quotes", quotesTable);
+      await add("orders", ordersTable);
+      await add("portfolio", portfolioTable);
+      await add("portfolioCollections", portfolioCollectionsTable);
+      await add("portfolioProjectCollections", portfolioProjectCollectionsTable);
+      await add("heroSlides", heroSlidesTable);
+      await add("homeGalleryImages", homeGalleryImagesTable);
+      await add("marketingPosts", marketingPostsTable);
+      await add("redirects", redirectsTable);
+      await add("socialSettings", socialSettingsTable);
+      await add("sitePages", sitePagesTable);
+      await add("sitePageProjects", sitePageProjectsTable);
+
+      const systemSettings = importRows(payload, "systemSettings").filter((row) => {
+        const key = typeof row.key === "string" ? row.key : "";
+        return row.isSecret !== true && key.length > 0 && !/(api[_-]?key|secret|token|password|credential|private|auth)/i.test(key);
+      });
+      counts.systemSettings = await insertImportedRows(tx, systemSettingsTable, systemSettings);
+
+      await add("chatConversations", chatConversationsTable);
+      await add("chatMessages", chatMessagesTable);
+
+      const reviewRequests = importRows(payload, "reviewRequests").map((row) => ({
+        ...row,
+        token: typeof row.token === "string" && row.token.length > 20 ? row.token : `imported-${randomUUID()}`,
+      }));
+      counts.reviewRequests = await insertImportedRows(tx, reviewRequestsTable, reviewRequests);
+      await add("reviewSettings", reviewSettingsTable);
+      await add("seoPages", seoPagesTable);
+      await add("seoSettings", seoSettingsTable);
+      await add("seoImageAlts", seoImageAltsTable);
+      await add("seoAgentSettings", seoAgentSettingsTable);
+      await add("seoRecommendations", seoRecommendationsTable);
+      await add("seoChangeLog", seoChangeLogTable);
+      await add("seoKeywordTargets", seoKeywordTargetsTable);
+      await add("marketingContacts", marketingContactsTable);
+      await add("marketingTemplates", marketingTemplatesTable);
+      await add("marketingCampaigns", marketingCampaignsTable);
+      await add("marketingCampaignRecipients", marketingCampaignRecipientsTable);
+      await add("marketingLeadRadarQueue", marketingLeadRadarQueueTable);
+      await add("marketingLeadRadarEvents", marketingLeadRadarEventsTable);
+      await add("adminNotifications", adminNotificationsTable);
+      await add("smsPreferences", smsPreferencesTable);
+      await add("smsMessages", smsMessagesTable);
+      await add("googleBusinessPosts", googleBusinessPostsTable);
+
+      const callLeads = importRows(payload, "callLeads").map((row) => ({
+        ...row,
+        providerCallSid: typeof row.providerCallSid === "string" && row.providerCallSid.length > 10
+          ? row.providerCallSid
+          : `imported-${row.id ?? "call"}-${randomUUID()}`,
+      }));
+      counts.callLeads = await insertImportedRows(tx, callLeadsTable, callLeads);
+
+      let administratorsPendingReset = 0;
+      for (const row of importRows(payload, "adminUsers")) {
+        const email = typeof row.email === "string" ? row.email.trim().toLowerCase() : "";
+        const name = typeof row.name === "string" ? row.name.trim() : "";
+        if (!email || !name) continue;
+        const normalized = normalizeImportedRow(row);
+        const [created] = await tx.insert(adminUsersTable).values({
+          id: typeof row.id === "number" ? row.id : undefined,
+          name,
+          email,
+          passwordHash: "!imported-password-reset-required",
+          isActive: false,
+          createdAt: normalized.createdAt as Date | undefined,
+          updatedAt: normalized.updatedAt as Date | undefined,
+        }).onConflictDoNothing().returning({ id: adminUsersTable.id });
+        if (created) administratorsPendingReset += 1;
+      }
+
+      await synchronizeImportedSequences(tx);
+      return { ...counts, administratorsPendingReset };
+    });
+
+    res.json({
+      ok: true,
+      imported,
+      administratorsPendingReset: imported.administratorsPendingReset,
+      note: "La importación es idempotente. Las cuentas administrativas nuevas quedan inactivas hasta restablecer su contraseña.",
+      excluded: ["secret settings", "password hashes", "provider credentials", "sessions", "analytics"],
+    });
+  } catch (error) {
+    req.log.error({ err: error }, "Admin data backup import failed");
+    res.status(400).json({
+      error: error instanceof Error ? error.message : "No se pudo importar el respaldo.",
+    });
+  }
 });
 
 export default router;
