@@ -36,6 +36,11 @@ const MIGRATIONS: { name: string; sql: string }[] = [
             ADD COLUMN IF NOT EXISTS zip_code TEXT;`,
   },
   {
+    name: "add_product_technical_specs",
+    sql: `ALTER TABLE products
+            ADD COLUMN IF NOT EXISTS technical_specs JSONB;`,
+  },
+  {
     name: "refresh_entry_portfolio_descriptions",
     sql: `UPDATE portfolio_projects
           SET description = CASE slug

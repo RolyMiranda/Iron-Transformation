@@ -2,6 +2,29 @@ import { pgTable, text, serial, timestamp, boolean, real, jsonb, uniqueIndex, in
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod/v4";
 
+export type ProductTechnicalSpecs = {
+  units?: "in" | "cm" | "mm";
+  pieceType?: string;
+  dimensions?: {
+    diameter?: number | null;
+    width?: number | null;
+    height?: number | null;
+    depth?: number | null;
+    thickness?: number | null;
+  };
+  additionalMeasurements?: Array<{ label: string; value: string }>;
+  weight?: number | null;
+  tolerances?: string | null;
+  technicalDescription?: string | null;
+  materials?: string[];
+  finishes?: string[];
+  processes?: string[];
+  hardware?: string[];
+  fabricationNotes?: string | null;
+  installationNotes?: string | null;
+  internalNotes?: string | null;
+};
+
 export const productsTable = pgTable("products", {
   id: serial("id").primaryKey(),
   name: text("name").notNull(),
@@ -39,6 +62,7 @@ export const productsTable = pgTable("products", {
   merchantShippingLabel: text("merchant_shipping_label"),
   descriptionEn: text("description_en"),
   descriptionEs: text("description_es"),
+  technicalSpecs: jsonb("technical_specs").$type<ProductTechnicalSpecs>(),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow().$onUpdate(() => new Date()),
 }, (table) => ({

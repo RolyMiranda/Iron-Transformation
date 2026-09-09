@@ -8,6 +8,29 @@ import { customFetch } from "./custom-fetch";
 import type { ErrorType } from "./custom-fetch";
 import type { Product, PortfolioProject } from "./generated/api.schemas";
 
+export interface ProductTechnicalSpecs {
+  units?: "in" | "cm" | "mm";
+  pieceType?: string;
+  dimensions?: {
+    diameter?: number | null;
+    width?: number | null;
+    height?: number | null;
+    depth?: number | null;
+    thickness?: number | null;
+  };
+  additionalMeasurements?: Array<{ label: string; value: string }>;
+  weight?: number | null;
+  tolerances?: string | null;
+  technicalDescription?: string | null;
+  materials?: string[];
+  finishes?: string[];
+  processes?: string[];
+  hardware?: string[];
+  fabricationNotes?: string | null;
+  installationNotes?: string | null;
+  internalNotes?: string | null;
+}
+
 // ─── Product input ────────────────────────────────────────────────────────────
 
 export interface ProductInput {
@@ -45,7 +68,14 @@ export interface ProductInput {
   merchantShippingLabel?: string | null;
   descriptionEn?: string | null;
   descriptionEs?: string | null;
+  technicalSpecs?: ProductTechnicalSpecs | null;
 }
+
+export const generateProductDescription = (id: number, language: "en" | "es"): Promise<{ language: string; text: string }> =>
+  customFetch<{ language: string; text: string }>(`/api/products/${id}/generate-description`, {
+    method: "POST",
+    body: JSON.stringify({ language }),
+  });
 
 // ─── Create Product ───────────────────────────────────────────────────────────
 

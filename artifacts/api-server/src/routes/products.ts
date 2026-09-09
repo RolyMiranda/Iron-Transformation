@@ -6,9 +6,32 @@ import { z } from "zod";
 import { adminAuth, isAdminRequest } from "../middleware/adminAuth";
 import { isLegacyNumericSlug, publicProductSlug, slugify } from "../lib/seoSlug";
 import { isShopEnabled } from "../lib/shopStatus";
+import { callCompletion } from "../lib/aiProvider";
 
 const router: IRouter = Router();
 const NumericProductIdParams = z.object({ id: z.coerce.number().int().positive() });
+const TechnicalSpecs = z.object({
+  units: z.enum(["in", "cm", "mm"]).optional(),
+  pieceType: z.string().optional(),
+  dimensions: z.object({
+    diameter: z.number().nonnegative().nullable().optional(),
+    width: z.number().nonnegative().nullable().optional(),
+    height: z.number().nonnegative().nullable().optional(),
+    depth: z.number().nonnegative().nullable().optional(),
+    thickness: z.number().nonnegative().nullable().optional(),
+  }).optional(),
+  additionalMeasurements: z.array(z.object({ label: z.string(), value: z.string() })).optional(),
+  weight: z.number().nonnegative().nullable().optional(),
+  tolerances: z.string().nullable().optional(),
+  technicalDescription: z.string().nullable().optional(),
+  materials: z.array(z.string()).optional(),
+  finishes: z.array(z.string()).optional(),
+  processes: z.array(z.string()).optional(),
+  hardware: z.array(z.string()).optional(),
+  fabricationNotes: z.string().nullable().optional(),
+  installationNotes: z.string().nullable().optional(),
+  internalNotes: z.string().nullable().optional(),
+});
 
 const ProductBody = z.object({
   name: z.string().min(1, "Name is required"),
@@ -45,6 +68,7 @@ const ProductBody = z.object({
   merchantShippingLabel: z.string().optional().nullable(),
   descriptionEn: z.string().optional().nullable(),
   descriptionEs: z.string().optional().nullable(),
+  technicalSpecs: TechnicalSpecs.optional().nullable(),
 });
 
 function shopReadinessError(product: {
@@ -218,6 +242,45 @@ router.patch("/products/:id", adminAuth, async (req, res): Promise<void> => {
     .where(eq(productsTable.id, params.data.id))
     .returning();
   res.json(updated);
+});
+
+router.post("/products/:id/generate-description", adminAuth, async (req, res): Promise<void> => {
+  const params = NumericProductIdParams.safeParse(req.params);
+  const language = z.enum(["en", "es"]).safeParse(req.body?.language ?? "en");
+  if (!params.success || !language.success) {
+    res.status(400).json({ error: "Invalid product or language" });
+    return;
+  }
+  const [product] = await db.select().from(productsTable).where(eq(productsTable.id, params.data.id));
+  if (!product) {
+    res.status(404).json({ error: "Product not found" });
+    return;
+  }
+  try {
+    const specs = product.technicalSpecs ?? {};
+    const text = await callCompletion([
+      {
+        role: "system",
+        content: language.data === "es"
+          ? "Escribe una descripción comercial en español para una pieza de herrería artesanal. No inventes medidas, materiales, procesos ni usos. Usa únicamente los datos entregados. Devuelve solo dos párrafos de texto, sin markdown."
+          : "Write a concise commercial description in English for a handcrafted metalwork piece. Do not invent dimensions, materials, processes, or uses. Use only the supplied data. Return only two paragraphs of plain text, without markdown.",
+      },
+      {
+        role: "user",
+        content: JSON.stringify({
+          name: product.name,
+          category: product.category,
+          style: product.style,
+          material: product.material,
+          finish: product.finish,
+          technicalSpecs: specs,
+        }),
+      },
+    ], { max_tokens: 500 });
+    res.json({ language: language.data, text });
+  } catch (error) {
+    res.status(502).json({ error: error instanceof Error ? error.message : "AI description generation failed" });
+  }
 });
 
 router.delete("/products/:slug", adminAuth, async (req, res): Promise<void> => {

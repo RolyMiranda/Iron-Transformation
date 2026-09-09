@@ -130,6 +130,30 @@ paths:
         "204":
           description: Deleted
 
+  /products/{id}/generate-description:
+    post:
+      operationId: generateProductDescription
+      tags: [products]
+      summary: Generate a product description with AI
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProductDescriptionInput"
+      responses:
+        "200":
+          description: Generated description
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProductDescriptionResponse"
+
   # ── Portfolio ──────────────────────────────────────────────────────────────
   /portfolio:
     get:
@@ -1426,7 +1450,73 @@ components:
           type: ["string", "null"]
         descriptionEs:
           type: ["string", "null"]
+        technicalSpecs:
+          $ref: "#/components/schemas/ProductTechnicalSpecs"
       required: [id, name, category, style, material, finish, imageUrls, isCustom, isActive, isFeatured, isShopItem, pickupOnly, identifierExists, condition, availability]
+
+    ProductTechnicalSpecs:
+      type: object
+      properties:
+        units:
+          type: string
+          enum: [in, cm, mm]
+        pieceType:
+          type: string
+        dimensions:
+          type: object
+          properties:
+            diameter: { type: ["number", "null"] }
+            width: { type: ["number", "null"] }
+            height: { type: ["number", "null"] }
+            depth: { type: ["number", "null"] }
+            thickness: { type: ["number", "null"] }
+        additionalMeasurements:
+          type: array
+          items:
+            type: object
+            properties:
+              label: { type: string }
+              value: { type: string }
+            required: [label, value]
+        weight:
+          type: ["number", "null"]
+        tolerances:
+          type: ["string", "null"]
+        technicalDescription:
+          type: ["string", "null"]
+        materials:
+          type: array
+          items: { type: string }
+        finishes:
+          type: array
+          items: { type: string }
+        processes:
+          type: array
+          items: { type: string }
+        hardware:
+          type: array
+          items: { type: string }
+        fabricationNotes:
+          type: ["string", "null"]
+        installationNotes:
+          type: ["string", "null"]
+        internalNotes:
+          type: ["string", "null"]
+
+    ProductDescriptionInput:
+      type: object
+      required: [language]
+      properties:
+        language:
+          type: string
+          enum: [en, es]
+
+    ProductDescriptionResponse:
+      type: object
+      required: [language, text]
+      properties:
+        language: { type: string, enum: [en, es] }
+        text: { type: string }
 
     PortfolioProject:
       type: object
