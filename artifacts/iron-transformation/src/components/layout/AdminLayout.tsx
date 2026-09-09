@@ -34,6 +34,7 @@ import {
 } from "lucide-react";
 import AdminNotifications from "@/components/admin/AdminNotifications";
 import AdminPushNotifications from "@/components/admin/AdminPushNotifications";
+import AdminQuoteAlertSound from "@/components/admin/AdminQuoteAlertSound";
 import AdminLiveVisitorsWidget from "@/components/admin/AdminLiveVisitorsWidget";
 import PendingQuotesAlert from "@/components/admin/PendingQuotesAlert";
 import { AdminAccessProvider } from "@/context/AdminAccessContext";
@@ -194,6 +195,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
   return (
     <AdminAccessProvider isMasterAdmin={isMasterAdmin}>
       <>
+      <AdminQuoteAlertSound />
       {showConfetti && <AdminConfettiCelebration onDone={dismissConfetti} />}
       <div className="admin-shell min-h-dvh bg-background text-foreground">
       {/* Operations Center rail: the full route catalog remains available here,

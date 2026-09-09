@@ -9,7 +9,7 @@ export const modules: ModuleMap = {
   "./components/mockups/editorial-home/EditorialGallery.tsx": () => import("../components/mockups/editorial-home/EditorialGallery.tsx"),
   "./components/mockups/editorial-home/ResidentialGallery.tsx": () => import("../components/mockups/editorial-home/ResidentialGallery.tsx"),
   "./components/mockups/iron-refined/IronStudioHome.tsx": () => import("../components/mockups/iron-refined/IronStudioHome.tsx"),
+  "./components/mockups/iron-signal/IronSignalHome.tsx": () => import("../components/mockups/iron-signal/IronSignalHome.tsx"),
   "./components/mockups/landing-cinematic/CinematicLanding.tsx": () => import("../components/mockups/landing-cinematic/CinematicLanding.tsx"),
-  "./components/mockups/landing-editorial/EditorialGridLanding.tsx": () => import("../components/mockups/landing-editorial/EditorialGridLanding.tsx"),
-  "./components/mockups/iron-signal/IronSignalHome.tsx": () => import("../components/mockups/iron-signal/IronSignalHome.tsx")
+  "./components/mockups/landing-editorial/EditorialGridLanding.tsx": () => import("../components/mockups/landing-editorial/EditorialGridLanding.tsx")
 };

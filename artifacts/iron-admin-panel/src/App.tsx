@@ -33,6 +33,7 @@ import {
 import AdminLiveVisitorsWidget from "@/components/admin-live-visitors-widget";
 import AdminAuthScreen, { AdminAuthLoading } from "@/components/admin-auth-screen";
 import OperationsDashboard from "@/components/operations-dashboard";
+import QuoteAlertSound from "@/components/quote-alert-sound";
 import CallConversionPanel from "@/components/call-conversion-panel";
 import StoreManagement from "@/components/store-management";
 import DataBackups from "@/components/data-backups";
@@ -206,6 +207,7 @@ function App() {
 
   return (
     <>
+      <QuoteAlertSound />
       {showConfetti && <ConfettiCelebration onDone={dismissConfetti} />}
       <div className="admin-noise relative min-h-[100dvh] overflow-hidden bg-[#1a1714] text-[#f4ede3]">
       <div className="admin-grid pointer-events-none absolute inset-x-0 top-14 h-[520px] opacity-70" aria-hidden="true" />
