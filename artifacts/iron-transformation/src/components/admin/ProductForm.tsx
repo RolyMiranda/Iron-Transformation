@@ -9,7 +9,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Plus, X, Sparkles, Printer } from "lucide-react";
-import { generateProductDescription, useCreateProduct, useUpdateProduct, type ProductInput, type ProductTechnicalSpecs } from "@workspace/api-client-react";
+import { generateProductDescriptionRequest, useCreateProduct, useUpdateProduct, type ProductInput, type ProductTechnicalSpecs } from "@workspace/api-client-react";
 import { useToast } from "@/hooks/use-toast";
 import type { Product } from "@workspace/api-client-react";
 import { ImageUploadButton } from "./ImageUploadButton";
@@ -228,7 +228,7 @@ export default function ProductForm({ open, onClose, product }: ProductFormProps
       return;
     }
     try {
-      const result = await generateProductDescription(product.id, language);
+      const result = await generateProductDescriptionRequest(product.id, language);
       setForm(f => ({ ...f, [language === "en" ? "descriptionEn" : "descriptionEs"]: result.text }));
       toast({ title: "Descripción generada", description: language === "en" ? "Inglés listo para revisar." : "Español listo para revisar." });
     } catch (error) {
