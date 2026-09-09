@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Check, ChevronDown, Clock3, Filter, PhoneCall, RefreshCw, Save, ShieldCheck } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import GoogleVoiceActions from "@/components/admin/GoogleVoiceActions";
 
 const BASE = import.meta.env.BASE_URL?.replace(/\/$/, "") || "";
 
@@ -155,8 +156,9 @@ export default function AdminCalls() {
             <p className="text-[10px] font-bold uppercase tracking-[0.28em] text-primary">Adquisición y ventas</p>
             <h1 className="mt-3 text-4xl font-display font-bold tracking-tight">Llamadas y conversiones</h1>
             <p className="mt-3 max-w-2xl text-sm leading-6 text-muted-foreground">
-              Separa la intención de llamar de una llamada real. Los teléfonos se guardan cifrados y aquí solo se muestra una versión protegida.
+              Las llamadas de Google Voice se gestionan en Google Voice. Los registros históricos se conservan aquí; los teléfonos se guardan cifrados y aquí solo se muestra una versión protegida.
             </p>
+            <GoogleVoiceActions compact />
           </div>
           <button type="button" onClick={() => void load()} className="inline-flex items-center justify-center gap-2 border border-border px-4 py-2.5 text-xs font-bold uppercase tracking-widest hover:bg-secondary">
             <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} /> Actualizar
@@ -193,7 +195,7 @@ export default function AdminCalls() {
       {!config?.enabled && (
         <section className="border border-amber-500/40 bg-amber-500/10 p-5 text-sm">
           <p className="font-semibold">El tracking de llamadas todavía está apagado.</p>
-          <p className="mt-1 text-muted-foreground">Configura los números y activa la voz desde Conexiones. La bandeja está lista para recibir los webhooks de Twilio.</p>
+           <p className="mt-1 text-muted-foreground">Google Voice no entrega webhooks de llamadas a este sitio. Usa los accesos directos de Google Voice para gestionar la conversación.</p>
         </section>
       )}
 
@@ -210,7 +212,7 @@ export default function AdminCalls() {
         {loading ? (
           <div className="flex items-center justify-center border border-border bg-card py-16 text-sm text-muted-foreground"><RefreshCw className="mr-2 h-4 w-4 animate-spin" /> Cargando llamadas…</div>
         ) : records.length === 0 ? (
-          <div className="border border-dashed border-border bg-card px-6 py-16 text-center"><PhoneCall className="mx-auto h-8 w-8 text-muted-foreground" /><p className="mt-4 font-semibold">Todavía no hay llamadas documentadas</p><p className="mt-2 text-sm text-muted-foreground">Los registros aparecerán cuando Twilio reciba una llamada en un número configurado.</p></div>
+           <div className="border border-dashed border-border bg-card px-6 py-16 text-center"><PhoneCall className="mx-auto h-8 w-8 text-muted-foreground" /><p className="mt-4 font-semibold">Todavía no hay llamadas documentadas</p><p className="mt-2 text-sm text-muted-foreground">Google Voice se gestiona desde su aplicación y no envía registros automáticos a este panel.</p></div>
         ) : records.map((record) => {
           const draft = drafts[record.id] || record;
           return (

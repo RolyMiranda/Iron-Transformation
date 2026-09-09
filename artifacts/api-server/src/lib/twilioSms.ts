@@ -35,6 +35,8 @@ export type SmsSendOptions = {
   forceRetry?: boolean;
 };
 
+export type CommunicationsProvider = "google_voice_manual" | "twilio";
+
 export function normalizePhone(value: string): string {
   const trimmed = value.trim();
   if (trimmed.startsWith("+")) {
@@ -69,6 +71,12 @@ export async function getTwilioNotificationPhone(): Promise<string | undefined> 
   return (await getConfiguredValue("TWILIO_NOTIFICATION_PHONE")) || process.env.ADMIN_PHONE?.trim() || "+18137972316";
 }
 
+export async function getCommunicationsProvider(): Promise<CommunicationsProvider> {
+  return (await getConfiguredValue("COMMUNICATIONS_PROVIDER")) === "twilio"
+    ? "twilio"
+    : "google_voice_manual";
+}
+
 export function validateTwilioSignature(
   url: string,
   params: Record<string, unknown>,
@@ -85,6 +93,7 @@ export function validateTwilioSignature(
 }
 
 export async function isTwilioEnabled(): Promise<boolean> {
+  if (await getCommunicationsProvider() !== "twilio") return false;
   const value = await getConfiguredValue("TWILIO_ENABLED");
   return value === "true";
 }
@@ -195,6 +204,7 @@ async function recordBlockedMessage(
 }
 
 export async function getTwilioStatus() {
+  const communicationsProvider = await getCommunicationsProvider();
   const enabled = await isTwilioEnabled();
   const accountSid = await getConfiguredValue("TWILIO_ACCOUNT_SID");
   const apiKeySid = await getConfiguredValue("TWILIO_API_KEY_SID");
@@ -210,6 +220,7 @@ export async function getTwilioStatus() {
     : Boolean((accountSid && apiKeySid && apiKeySecret) || (accountSid && authToken));
   const senderConfigured = Boolean(fromNumber || messagingServiceSid);
   return {
+    communicationsProvider,
     enabled,
     mode: directApiValue === "true" ? "direct" : "replit_connector",
     credentialsConfigured,

@@ -44,6 +44,12 @@ interface StatusResp {
   providers: Record<string, { configured: boolean }>;
   social: Record<string, { configured: boolean }>;
   stripe: { configured: boolean; enabled: boolean };
+  communicationsProvider: "google_voice_manual" | "twilio";
+  googleVoice: {
+    mode: "manual";
+    messagesUrl: string;
+    callsUrl: string;
+  };
   twilio: {
     enabled: boolean;
     mode: "direct" | "replit_connector";
@@ -398,6 +404,31 @@ export default function AdminConnections() {
       });
     } catch {
       toast({ title: "Error guardando", variant: "destructive" });
+    } finally {
+      setSaving(null);
+    }
+  };
+
+  const activateGoogleVoice = async () => {
+    setSaving("communications");
+    try {
+      const response = await fetch(`${BASE}/api/connections/settings`, {
+        method: "PATCH",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          communications_provider: "google_voice_manual",
+          twilio_enabled: "false",
+        }),
+      });
+      if (!response.ok) throw new Error("Error del servidor");
+      await fetchData();
+      toast({
+        title: "Google Voice seleccionado",
+        description: "Los envíos automáticos de Twilio quedaron desactivados.",
+      });
+    } catch {
+      toast({ title: "No se pudo seleccionar Google Voice", variant: "destructive" });
     } finally {
       setSaving(null);
     }
@@ -1046,6 +1077,64 @@ export default function AdminConnections() {
         </div>
       </section>
 
+      {/* ── GOOGLE VOICE MANUAL ──────────────────────────────────────────────── */}
+      <section className="rounded-sm border border-primary/40 bg-card shadow-sm">
+        <div className="border-b border-border px-6 py-5">
+          <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+            <div className="flex items-start gap-4">
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center bg-primary text-primary-foreground">
+                <MessageSquare className="h-5 w-5" />
+              </div>
+              <div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <h2 className="text-lg font-semibold">Google Voice — SMS y llamadas</h2>
+                  <span className="border border-green-500/40 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-green-400">
+                    {status?.communicationsProvider === "google_voice_manual" ? "Canal activo" : "Canal manual"}
+                  </span>
+                </div>
+                <p className="mt-2 max-w-3xl text-sm text-muted-foreground">
+                  Google Voice se abre directamente para que el equipo envíe mensajes y gestione llamadas. Google Voice no ofrece una API oficial para automatizar estos eventos desde el sitio.
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => void activateGoogleVoice()}
+              disabled={saving === "communications" || status?.communicationsProvider === "google_voice_manual"}
+              className="inline-flex shrink-0 items-center justify-center gap-2 border border-primary px-4 py-2.5 text-xs font-bold uppercase tracking-widest text-primary hover:bg-primary/10 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {saving === "communications" && <RefreshCw className="h-4 w-4 animate-spin" />}
+              {status?.communicationsProvider === "google_voice_manual" ? "Google Voice activo" : "Usar Google Voice"}
+            </button>
+          </div>
+        </div>
+        <div className="grid gap-3 p-6 sm:grid-cols-2">
+          <a
+            href={status?.googleVoice.messagesUrl ?? "https://voice.google.com/u/0/messages"}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex items-center justify-between border border-border px-4 py-4 text-sm font-semibold transition-colors hover:border-primary hover:text-primary"
+          >
+            <span><MessageSquare className="mr-2 inline h-4 w-4" />Abrir mensajes</span>
+            <ExternalLink className="h-4 w-4" />
+          </a>
+          <a
+            href={status?.googleVoice.callsUrl ?? "https://voice.google.com/u/0/calls"}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex items-center justify-between border border-border px-4 py-4 text-sm font-semibold transition-colors hover:border-primary hover:text-primary"
+          >
+            <span><PhoneCall className="mr-2 inline h-4 w-4" />Abrir llamadas</span>
+            <ExternalLink className="h-4 w-4" />
+          </a>
+        </div>
+        <p className="px-6 pb-6 text-xs leading-5 text-muted-foreground">
+          El sitio conserva la cotización y las notas, pero no marcará un SMS como enviado ni registrará automáticamente una llamada de Google Voice.
+        </p>
+      </section>
+
+      {status?.communicationsProvider === "twilio" && (
+      <>
       {/* ── TWILIO SMS NOTIFICATIONS ───────────────────────────────────────── */}
       <section className="rounded-sm border border-border bg-card shadow-sm">
         <div className="border-b border-border px-6 py-5">
@@ -1248,6 +1337,8 @@ export default function AdminConnections() {
           </div>
         </div>
       </section>
+      </>
+      )}
 
       {/* ── VOICE CALL TRACKING ─────────────────────────────────────────────── */}
       <section className="rounded-sm border border-border bg-card shadow-sm">

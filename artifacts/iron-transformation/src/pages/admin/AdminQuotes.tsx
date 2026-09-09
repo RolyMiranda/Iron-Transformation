@@ -2,6 +2,7 @@ import { Fragment, useEffect, useState } from "react";
 import { useListQuotes, useSendQuoteReviewEmail, useUpdateQuote, type Quote } from "@workspace/api-client-react";
 import { AlertCircle, ArrowLeft, CheckCircle2, ChevronDown, ChevronUp, Clock3, Download, Image as ImageIcon, Mail, MapPin, MessageSquare, Phone, Save, Send } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
+import GoogleVoiceActions from "@/components/admin/GoogleVoiceActions";
 
 const BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
 type QuoteChatMessage = NonNullable<Quote["chatHistory"]>[number];
@@ -267,6 +268,7 @@ function QuoteDetails({
                 <div><dt className="text-[9px] font-bold uppercase tracking-wider text-muted-foreground">Preferencia</dt><dd className="mt-1">{quote.contactPreference || "Email"} · SMS {quote.smsConsent ? "consentido" : "no consentido"}</dd></div>
               </div>
             </dl>
+            <GoogleVoiceActions phone={quote.customerPhone} />
           </div>
           <div className={`mt-4 flex items-start gap-3 border p-4 ${hasBeenReviewed ? "border-emerald-500/30 bg-emerald-500/5" : "border-amber-500/30 bg-amber-500/5"}`}>
             {hasBeenReviewed ? <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-500" /> : <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-500" />}

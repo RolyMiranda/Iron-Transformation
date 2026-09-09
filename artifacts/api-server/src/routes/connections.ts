@@ -8,7 +8,7 @@ import { db, systemSettingsTable } from "@workspace/db";
 import { adminAuth } from "../middleware/adminAuth";
 import { invalidateSettingsCache } from "../lib/aiProvider";
 import { getStripeCredentialsForServer } from "../lib/stripeClient";
-import { getTwilioStatus, sendSms } from "../lib/twilioSms";
+import { getCommunicationsProvider, getTwilioStatus, sendSms } from "../lib/twilioSms";
 import { getEmailConfig, getEmailConfigIssue } from "../lib/emailMarketing";
 
 const router: IRouter = Router();
@@ -40,6 +40,8 @@ const SETTING_DEFINITIONS: Array<{
   { key: "whatsapp_phone_number_id", label: "WhatsApp Phone Number ID",  category: "social", isSecret: false },
   { key: "whatsapp_access_token",    label: "WhatsApp Access Token",     category: "social", isSecret: true },
   { key: "stripe_enabled",           label: "Enable Stripe checkout",    category: "payments", isSecret: false },
+  // Communications are manual through Google Voice unless Twilio is explicitly selected.
+  { key: "communications_provider",   label: "Communications provider",   category: "communications", isSecret: false },
   // Twilio SMS and notification automation
   { key: "twilio_enabled",            label: "Enable Twilio SMS",           category: "twilio", isSecret: false },
   { key: "twilio_direct_api",         label: "Use Twilio direct API",      category: "twilio", isSecret: false },
@@ -300,6 +302,7 @@ router.get("/connections/status", adminAuth, async (_req, res): Promise<void> =>
     stripeConfigured = false;
   }
   const twilio = await getTwilioStatus();
+  const communicationsProvider = await getCommunicationsProvider();
 
   res.json({
     activeAiProvider: byKey["ai_provider_active"] ?? "groq",
@@ -317,6 +320,12 @@ router.get("/connections/status", adminAuth, async (_req, res): Promise<void> =>
     stripe: {
       configured: stripeConfigured,
       enabled: byKey["stripe_enabled"] === "true",
+    },
+    communicationsProvider,
+    googleVoice: {
+      mode: "manual",
+      messagesUrl: "https://voice.google.com/u/0/messages",
+      callsUrl: "https://voice.google.com/u/0/calls",
     },
     twilio,
   });
