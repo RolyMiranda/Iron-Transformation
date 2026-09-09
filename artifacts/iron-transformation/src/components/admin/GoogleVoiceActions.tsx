@@ -33,7 +33,7 @@ export default function GoogleVoiceActions({ phone, compact = false }: GoogleVoi
         className="inline-flex min-h-9 items-center gap-1.5 border border-primary/40 px-3 py-2 text-[10px] font-bold uppercase tracking-widest text-primary transition-colors hover:bg-primary/10"
       >
         <MessageSquare className="h-3.5 w-3.5" />
-        SMS en Google Voice
+        Mensajes en Google Voice
         <ExternalLink className="h-3 w-3" />
       </a>
       <a

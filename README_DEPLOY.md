@@ -86,25 +86,12 @@ Después de copiar nuevos archivos o hacer `git pull`:
 Las migraciones se aplican automáticamente al arrancar el API porque
 `DB_MIGRATE_ON_START=true`.
 
-## SMS y enlaces de reseña
+## Reseñas y contacto telefónico
 
-La aplicación usa la conexión de Twilio para enviar confirmaciones de cotización,
-enlaces seguros de reseña y recordatorios desde el panel administrativo. Define
-`PUBLIC_SITE_URL` con el dominio público real para que los enlaces enviados por SMS
-apunten al sitio correcto. Si Twilio no devuelve automáticamente un remitente,
-define también `TWILIO_FROM_NUMBER` con un número SMS comprado y habilitado en
-Twilio. En una cuenta Twilio Trial, el número destinatario debe estar verificado
-en Twilio.
-
-Para despliegues externos, configura también `TWILIO_ACCOUNT_SID`,
-`TWILIO_API_KEY_SID` y `TWILIO_API_KEY_SECRET`. La aplicación usa las API Keys
-directamente en el despliegue Docker externo cuando `TWILIO_DIRECT_API=true`;
-no imprime estos valores en los logs. En Replit usa el conector Twilio autorizado,
-porque las llamadas directas externas están bloqueadas por la política de red.
-
-La prueba está disponible en **Admin → Reviews → Templates → Test SMS Delivery**.
-El panel solo muestra “enviado” cuando Twilio acepta el mensaje; los errores del
-proveedor se muestran para poder corregirlos.
+Las solicitudes de reseña se crean con un enlace privado y se comparten manualmente
+por el canal que el cliente haya elegido. Las llamadas y los mensajes se gestionan
+manualmente desde Google Voice; la aplicación no automatiza envíos ni estados
+telefónicos.
 
 ## Backups y restauración
 

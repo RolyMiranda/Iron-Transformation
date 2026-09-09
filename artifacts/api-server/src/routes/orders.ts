@@ -6,9 +6,7 @@ import {
   UpdateOrderStatusBody,
 } from "@workspace/api-zod";
 import { adminAuth } from "../middleware/adminAuth";
-import { ensureReviewRequestForOrder } from "../lib/reviewAutomation";
 import { z } from "zod";
-import { isTwilioEnabled, sendSms, setSmsPreference } from "../lib/twilioSms";
 import { expirePickupOrders, isPickupOrderExpired } from "../lib/pickupOrders";
 
 const router: IRouter = Router();
@@ -38,27 +36,6 @@ const serializeOrder = (order: typeof ordersTable.$inferSelect) => ({
   pickupReadyAt: order.pickupReadyAt?.toISOString() ?? null,
   pickupExpiresAt: order.pickupExpiresAt?.toISOString() ?? null,
 });
-
-async function notifyOrderLifecycle(order: typeof ordersTable.$inferSelect, event: "shipped" | "delivered" | "installed") {
-  if (!order.customerPhone || !order.smsConsent || !(await isTwilioEnabled())) return null;
-  await setSmsPreference(order.customerPhone, {
-    consentStatus: "subscribed",
-    consentSource: order.smsConsentSource ?? "order",
-    consentVersion: order.smsConsentVersion ?? "2026-08-17",
-  });
-  const firstName = order.customerName.split(/\s+/)[0];
-  const body = event === "shipped"
-    ? `Hi ${firstName}, order #${order.id} is on its way${order.shippingTrackingNumber ? `: ${order.shippingTrackingNumber}` : ""}. Reply STOP to opt out.`
-    : event === "delivered"
-      ? `Hi ${firstName}, order #${order.id} was marked delivered. Thank you for choosing Iron Transformation. Reply STOP to opt out.`
-      : `Hi ${firstName}, your Iron Transformation project is marked installed. Thank you for trusting our team. Reply STOP to opt out.`;
-  return sendSms(order.customerPhone, body, {
-    category: "transactional",
-    eventType: `order_${event}`,
-    dedupeKey: `order:${order.id}:${event}`,
-    metadata: { orderId: order.id },
-  });
-}
 
 // ── Admin-only: order management ──────────────────────────────────────────
 
@@ -91,9 +68,7 @@ router.patch("/orders/:id/status", adminAuth, async (req, res): Promise<void> =>
     res.status(404).json({ error: "Order not found" });
     return;
   }
-  if (order.status === "installed") await ensureReviewRequestForOrder(order);
-  const lifecycleSms = order.status === "installed" ? await notifyOrderLifecycle(order, "installed") : null;
-  res.json({ ...serializeOrder(order), lifecycleSms });
+  res.json(serializeOrder(order));
 });
 
 router.patch("/orders/:id/pickup-payment", adminAuth, async (req, res): Promise<void> => {
@@ -178,13 +153,7 @@ router.patch("/orders/:id/shipping", adminAuth, async (req, res): Promise<void> 
     res.status(404).json({ error: "Order not found" });
     return;
   }
-  if (order.shippingStatus === "delivered") await ensureReviewRequestForOrder(order);
-  const lifecycleSms = order.shippingStatus === "delivered"
-    ? await notifyOrderLifecycle(order, "delivered")
-    : order.shippingStatus === "shipped"
-      ? await notifyOrderLifecycle(order, "shipped")
-      : null;
-  res.json({ ...serializeOrder(order), lifecycleSms });
+  res.json(serializeOrder(order));
 });
 
 // Public customer lookup: order number plus the email used at checkout.

@@ -2,7 +2,6 @@ import app from "./app";
 import { logger } from "./lib/logger";
 import { initializeStripeSync } from "./lib/stripeClient";
 import { startTrackingPoller } from "./lib/shipping";
-import { startReviewAutomationPoller } from "./lib/reviewAutomation";
 import { runStartupMigrations } from "./lib/migrate";
 import { startQuoteCleanupPoller } from "./lib/quoteCleanup";
 import { startMarketingAutomationPoller } from "./lib/marketingAutomation";
@@ -33,7 +32,6 @@ function startBackgroundServices() {
       logger.error({ err: error }, "Shipping tracking poller failed to start");
     }
 
-    startReviewAutomationPoller();
     startQuoteCleanupPoller();
     startMarketingAutomationPoller();
   })();

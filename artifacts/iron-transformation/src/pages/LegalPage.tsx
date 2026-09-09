@@ -57,21 +57,21 @@ const DOCUMENTS: Partial<Record<"en" | "es", LegalDocuments>> & { en: LegalDocum
           bullets: [
             "Respond to quote requests, schedule site visits, design and deliver projects, and provide customer support.",
             "Process store orders, payments, delivery coordination, returns, and order tracking.",
-            "Send service messages, appointment updates, review invitations, or marketing messages only where permitted and with the controls described in the message.",
+            "Respond to inquiries, coordinate appointments, share review links manually, and send marketing messages only where permitted.",
             "Protect the website, prevent fraud and abuse, maintain records, improve our services, and comply with legal obligations.",
           ],
         },
         {
           title: "Service providers and sharing",
           paragraphs: [
-            "We share information only as needed to operate the business. Service providers may include Stripe for payments, Twilio for approved SMS communications, hosting and storage providers, email providers, delivery carriers, and analytics providers enabled with your consent. These providers may process information only for the services they provide to us.",
+            "We share information only as needed to operate the business. Service providers may include Stripe for payments, hosting and storage providers, email providers, delivery carriers, and analytics providers enabled with your consent. These providers may process information only for the services they provide to us.",
             "We do not sell your personal information. We may disclose information when required by law, to protect people or property, or in connection with a business transfer.",
           ],
         },
         {
           title: "Your choices and rights",
           paragraphs: [
-            "You may ask us to access, correct, or delete personal information we hold about you, subject to legal and operational requirements. You can opt out of marketing email using its unsubscribe link or reply STOP to an SMS campaign. You can change optional cookie preferences from the footer at any time.",
+            "You may ask us to access, correct, or delete personal information we hold about you, subject to legal and operational requirements. You can opt out of marketing email using its unsubscribe link. You can change optional cookie preferences from the footer at any time.",
             "To make a privacy request, email sales@irontransformation.com. We may need to verify your identity before completing a request.",
           ],
         },

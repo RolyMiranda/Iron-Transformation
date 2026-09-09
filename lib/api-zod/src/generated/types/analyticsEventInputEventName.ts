@@ -14,7 +14,6 @@ export const AnalyticsEventInputEventName = {
   quote_started: 'quote_started',
   quote_submitted: 'quote_submitted',
   phone_click: 'phone_click',
-  sms_click: 'sms_click',
   whatsapp_click: 'whatsapp_click',
   portfolio_view: 'portfolio_view',
 } as const;

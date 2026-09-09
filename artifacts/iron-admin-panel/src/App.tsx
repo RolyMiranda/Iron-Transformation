@@ -28,13 +28,11 @@ import {
   Target,
   Users,
   Wrench,
-  PhoneCall,
 } from "lucide-react";
 import AdminLiveVisitorsWidget from "@/components/admin-live-visitors-widget";
 import AdminAuthScreen, { AdminAuthLoading } from "@/components/admin-auth-screen";
 import OperationsDashboard from "@/components/operations-dashboard";
 import QuoteAlertSound from "@/components/quote-alert-sound";
-import CallConversionPanel from "@/components/call-conversion-panel";
 import StoreManagement from "@/components/store-management";
 import DataBackups from "@/components/data-backups";
 import { getAdminSession, logoutAdmin } from "@/lib/admin-api";
@@ -67,7 +65,6 @@ const destinations: Record<Section, Destination[]> = {
     { title: "Mapa de trabajos", description: "Instalaciones reales", icon: Map },
     { title: "Reseñas", description: "Solicitudes y campañas", icon: Star },
     { title: "Analítica", description: "Métricas de adquisición", icon: BarChart3 },
-    { title: "Llamadas", description: "Conversiones telefónicas", icon: PhoneCall },
   ],
   Contenido: [
     { title: "Diapositivas", description: "Hero principal", icon: Layers },
@@ -87,12 +84,6 @@ const destinations: Record<Section, Destination[]> = {
 };
 
 const initialNotifications: Notification[] = [
-  {
-    severity: "error",
-    title: "SMS no enviado",
-    body: "No se pudo enviar un SMS al número terminado en 2316",
-    time: "hace 5 min",
-  },
   {
     severity: "success",
     title: "Nueva cotización",
@@ -378,8 +369,6 @@ function App() {
           <StoreManagement onSessionExpired={handleSessionExpired} />
         ) : currentPage === "Copias de seguridad" ? (
           <DataBackups onSessionExpired={handleSessionExpired} />
-        ) : currentPage === "Llamadas" ? (
-          <CallConversionPanel onSessionExpired={handleSessionExpired} />
         ) : (
           <div className={`grid gap-2.5 ${section === "Sistema" ? "grid-cols-1 sm:grid-cols-3" : "grid-cols-1 sm:grid-cols-2 md:grid-cols-3"}`} data-testid="grid-destinations">
             {destinations[section].map((destination, index) => {

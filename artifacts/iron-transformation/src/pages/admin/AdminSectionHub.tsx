@@ -23,7 +23,6 @@ import {
   FilePenLine,
   ArrowRight,
   MessageSquare,
-  PhoneCall,
   Download,
   type LucideIcon,
 } from "lucide-react";
@@ -43,7 +42,6 @@ const sectionDestinations: Record<SectionId, Destination[]> = {
   Negocio: [
     { href: "/admin", title: "Dashboard", description: "Resumen del estudio y próximo paso recomendado.", icon: LayoutDashboard, group: "Control del negocio", action: "Ver resumen" },
     { href: "/admin/analytics", title: "Analítica", description: "Mide de dónde llegan los contactos y qué acciones convierten.", icon: BarChart3, group: "Control del negocio", action: "Abrir métricas" },
-    { href: "/admin/calls", title: "Llamadas y conversiones", description: "Distingue clics, llamadas reales, llamadas calificadas y resultados comerciales.", icon: PhoneCall, group: "Control del negocio", action: "Revisar llamadas" },
     { href: "/admin/quotes", title: "Cotizaciones", description: "Revisa solicitudes, responde al cliente y convierte oportunidades.", icon: ClipboardList, group: "Clientes y ventas", action: "Revisar solicitudes" },
     { href: "/admin/laura", title: "Laura IA", description: "Lee conversaciones y recupera los leads que necesitan seguimiento.", icon: MessageSquare, group: "Clientes y ventas", action: "Abrir conversaciones" },
     { href: "/admin/customers", title: "Clientes", description: "Consulta contactos, historial y datos útiles para el seguimiento.", icon: Users, group: "Clientes y ventas", action: "Ver clientes" },
@@ -65,7 +63,7 @@ const sectionDestinations: Record<SectionId, Destination[]> = {
     { href: "/admin/google-ads", title: "Google Ads", description: "Revisa la conexión y las herramientas de adquisición pagada.", icon: Target, group: "Visibilidad y campañas", action: "Abrir Google Ads" },
   ],
   Sistema: [
-    { href: "/admin/api-configuration", title: "Configuración de APIs", description: "Conecta correo, pagos, SMS, mapas y servicios externos.", icon: Settings2, group: "Configuración", action: "Configurar servicios" },
+    { href: "/admin/api-configuration", title: "Configuración de APIs", description: "Conecta correo, pagos, mapas y servicios externos.", icon: Settings2, group: "Configuración", action: "Configurar servicios" },
     { href: "/admin/connections", title: "Conexiones", description: "Consulta qué integraciones están activas y cuáles necesitan atención.", icon: Plug, group: "Configuración", action: "Revisar conexiones" },
     { href: "/admin/maintenance", title: "Mantenimiento", description: "Activa una pausa pública y revisa el estado visible del sitio.", icon: Wrench, group: "Operación técnica", action: "Ver estado del sitio" },
     { href: "/admin/install", title: "Instalar app", description: "Instala el panel en un teléfono para recibir avisos y entrar más rápido.", icon: Smartphone, group: "Operación técnica", action: "Instalar en el móvil" },

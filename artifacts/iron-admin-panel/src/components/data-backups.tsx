@@ -25,7 +25,7 @@ const BACKUP_SECTIONS = [
   { group: "operations", label: "Operación", description: "Productos, clientes, cotizaciones y órdenes." },
   { group: "portfolio", label: "Portafolio y mapa", description: "Proyectos, colecciones y galería del Home." },
   { group: "content", label: "Contenido del sitio", description: "Heroes, páginas, publicaciones y redirecciones." },
-  { group: "marketing", label: "Marketing y reseñas", description: "Contactos, campañas, reseñas y SMS." },
+  { group: "marketing", label: "Marketing y reseñas", description: "Contactos, campañas y reseñas." },
   { group: "seo", label: "SEO", description: "Páginas, keywords, recomendaciones e historial." },
   { group: "communications", label: "Conversaciones", description: "Chats, avisos, llamadas y publicaciones externas." },
   { group: "administration", label: "Administración", description: "Metadatos de administradores y configuración pública." },

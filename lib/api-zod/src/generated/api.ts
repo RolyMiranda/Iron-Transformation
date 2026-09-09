@@ -1047,7 +1047,6 @@ export const ListQuotesResponseItem = zod.object({
   "status": zod.string(),
   "notes": zod.string().nullish(),
   "contactPreference": zod.string(),
-  "smsConsent": zod.boolean().optional(),
   "pageSource": zod.string().nullish(),
   "imageUrls": zod.array(zod.string()),
   "chatHistory": zod.array(zod.object({
@@ -1080,7 +1079,6 @@ export const CreateQuoteBody = zod.object({
   "sections": zod.number().optional(),
   "notes": zod.string().optional(),
   "contactPreference": zod.string().optional(),
-  "smsConsent": zod.boolean().optional(),
   "pageSource": zod.string().optional(),
   "imageUrls": zod.array(zod.string()).optional(),
   "captchaToken": zod.string().optional(),
@@ -1108,7 +1106,6 @@ export const CreateQuoteResponse = zod.object({
   "status": zod.string(),
   "notes": zod.string().nullish(),
   "contactPreference": zod.string(),
-  "smsConsent": zod.boolean().optional(),
   "pageSource": zod.string().nullish(),
   "imageUrls": zod.array(zod.string()),
   "chatHistory": zod.array(zod.object({
@@ -1149,7 +1146,6 @@ export const DownloadQuotesBackupResponse = zod.object({
   "status": zod.string(),
   "notes": zod.string().nullish(),
   "contactPreference": zod.string(),
-  "smsConsent": zod.boolean().optional(),
   "pageSource": zod.string().nullish(),
   "imageUrls": zod.array(zod.string()),
   "chatHistory": zod.array(zod.object({
@@ -1238,7 +1234,6 @@ export const UpdateQuoteResponse = zod.object({
   "status": zod.string(),
   "notes": zod.string().nullish(),
   "contactPreference": zod.string(),
-  "smsConsent": zod.boolean().optional(),
   "pageSource": zod.string().nullish(),
   "imageUrls": zod.array(zod.string()),
   "chatHistory": zod.array(zod.object({
@@ -1770,7 +1765,7 @@ export const ListTestimonialsResponse = zod.array(ListTestimonialsResponseItem)
  * @summary Record a public conversion event
  */
 export const CreateAnalyticsEventBody = zod.object({
-  "eventName": zod.enum(['page_view', 'quote_started', 'quote_submitted', 'phone_click', 'sms_click', 'whatsapp_click', 'portfolio_view']),
+  "eventName": zod.enum(['page_view', 'quote_started', 'quote_submitted', 'phone_click', 'whatsapp_click', 'portfolio_view']),
   "pagePath": zod.string().optional(),
   "source": zod.string().optional(),
   "metadata": zod.record(zod.string(), zod.unknown()).optional()

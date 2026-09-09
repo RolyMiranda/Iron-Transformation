@@ -5,7 +5,6 @@ import {
   chatMessagesTable,
   adminNotificationsTable,
   adminUsersTable,
-  callLeadsTable,
   customersTable,
   googleBusinessPostsTable,
   heroSlidesTable,
@@ -35,8 +34,6 @@ import {
   seoSettingsTable,
   sitePageProjectsTable,
   sitePagesTable,
-  smsMessagesTable,
-  smsPreferencesTable,
   socialSettingsTable,
   systemSettingsTable,
 } from "@workspace/db";
@@ -83,18 +80,9 @@ const IMPORT_DATE_KEYS = new Set([
   "publishedAt",
   "appliedAt",
   "reviewedAt",
-  "smsSentAt",
-  "smsDeliveredAt",
-  "initialSmsDeliveredAt",
-  "reminderSmsDeliveredAt",
-  "smsLastAttemptAt",
   "reminderSentAt",
   "googleClickedAt",
   "siteReviewClickedAt",
-  "callStartedAt",
-  "callAnsweredAt",
-  "callEndedAt",
-  "googleConversionUploadedAt",
   "shippedAt",
   "deliveredAt",
   "pickupReadyAt",
@@ -135,10 +123,7 @@ const serialTableNames = [
   "marketing_lead_radar_queue",
   "marketing_lead_radar_events",
   "admin_notifications",
-  "sms_preferences",
-  "sms_messages",
   "google_business_posts",
-  "call_leads",
   "admin_users",
 ] as const;
 
@@ -249,11 +234,9 @@ const BACKUP_GROUPS: Record<string, string[]> = {
     "marketingLeadRadarEvents",
     "reviewRequests",
     "reviewSettings",
-    "smsPreferences",
-    "smsMessages",
   ],
   seo: ["seoPages", "seoSettings", "seoImageAlts", "seoAgentSettings", "seoRecommendations", "seoChangeLog", "seoKeywordTargets"],
-  communications: ["chatConversations", "chatMessages", "adminNotifications", "googleBusinessPosts", "callLeads"],
+  communications: ["chatConversations", "chatMessages", "adminNotifications", "googleBusinessPosts"],
   administration: ["adminUsers", "systemSettings"],
 };
 
@@ -299,10 +282,7 @@ router.get("/admin/data-backup", adminAuth, async (req, res): Promise<void> => {
     marketingLeadRadarQueue,
     marketingLeadRadarEvents,
     adminNotifications,
-    smsPreferences,
-    smsMessages,
     googleBusinessPosts,
-    callLeads,
   ] = await Promise.all([
     db.select({
       id: adminUsersTable.id,
@@ -353,40 +333,7 @@ router.get("/admin/data-backup", adminAuth, async (req, res): Promise<void> => {
     db.select().from(marketingLeadRadarQueueTable),
     db.select().from(marketingLeadRadarEventsTable),
     db.select().from(adminNotificationsTable),
-    db.select().from(smsPreferencesTable),
-    db.select().from(smsMessagesTable),
     db.select().from(googleBusinessPostsTable),
-    db.select({
-      id: callLeadsTable.id,
-      direction: callLeadsTable.direction,
-      callStatus: callLeadsTable.callStatus,
-      fromPhoneHash: callLeadsTable.fromPhoneHash,
-      fromPhoneLast4: callLeadsTable.fromPhoneLast4,
-      source: callLeadsTable.source,
-      campaign: callLeadsTable.campaign,
-      adGroup: callLeadsTable.adGroup,
-      keyword: callLeadsTable.keyword,
-      gclid: callLeadsTable.gclid,
-      gbraid: callLeadsTable.gbraid,
-      wbraid: callLeadsTable.wbraid,
-      landingPage: callLeadsTable.landingPage,
-      pagePath: callLeadsTable.pagePath,
-      placement: callLeadsTable.placement,
-      callStartedAt: callLeadsTable.callStartedAt,
-      callAnsweredAt: callLeadsTable.callAnsweredAt,
-      callEndedAt: callLeadsTable.callEndedAt,
-      durationSeconds: callLeadsTable.durationSeconds,
-      outcome: callLeadsTable.outcome,
-      qualificationStatus: callLeadsTable.qualificationStatus,
-      customerName: callLeadsTable.customerName,
-      customerId: callLeadsTable.customerId,
-      quoteId: callLeadsTable.quoteId,
-      notes: callLeadsTable.notes,
-      googleConversionUploadedAt: callLeadsTable.googleConversionUploadedAt,
-      recordingEnabled: callLeadsTable.recordingEnabled,
-      createdAt: callLeadsTable.createdAt,
-      updatedAt: callLeadsTable.updatedAt,
-    }).from(callLeadsTable),
   ]);
 
   const generatedAt = new Date().toISOString();
@@ -410,20 +357,7 @@ router.get("/admin/data-backup", adminAuth, async (req, res): Promise<void> => {
     systemSettings,
     chatConversations,
     chatMessages,
-    reviewRequests: withoutKeysFromRows(reviewRequests, [
-      "token",
-      "smsMessageSid",
-      "smsDeliveryStatus",
-      "smsDeliveredAt",
-      "initialSmsMessageSid",
-      "initialSmsDeliveryStatus",
-      "initialSmsDeliveredAt",
-      "reminderSmsMessageSid",
-      "reminderSmsDeliveryStatus",
-      "reminderSmsDeliveredAt",
-      "smsLastAttemptAt",
-      "smsError",
-    ]),
+    reviewRequests: withoutKeysFromRows(reviewRequests, ["token"]),
     reviewSettings,
     seoPages,
     seoSettings,
@@ -439,10 +373,7 @@ router.get("/admin/data-backup", adminAuth, async (req, res): Promise<void> => {
     marketingLeadRadarQueue,
     marketingLeadRadarEvents: withoutKeysFromRows(marketingLeadRadarEvents, ["providerMessageId"]),
     adminNotifications,
-    smsPreferences,
-    smsMessages: withoutKeysFromRows(smsMessages, ["messageSid", "metadata"]),
     googleBusinessPosts: withoutKeysFromRows(googleBusinessPosts, ["remotePostName"]),
-    callLeads,
   };
   const selectedGroups = requestedGroup ? new Set(BACKUP_GROUPS[requestedGroup]) : null;
   const exportData = selectedGroups
@@ -461,7 +392,7 @@ router.get("/admin/data-backup", adminAuth, async (req, res): Promise<void> => {
       "secret system settings and environment secrets",
       "Stripe payment identifiers",
       "shipping provider identifiers and label URLs",
-      "review and SMS bearer/provider identifiers",
+      "review bearer/provider identifiers",
       "OAuth/API credentials",
       "push subscriptions",
       "visitor presence sessions",
@@ -470,7 +401,7 @@ router.get("/admin/data-backup", adminAuth, async (req, res): Promise<void> => {
       "call provider identifiers, encrypted phone numbers, recording URLs, and conversion error details",
       "marketing automation runtime runs",
     ],
-    note: "This private admin export contains customer contact details, quote/order information, campaign content, chat messages, and SMS preference data. Store it securely. Administrator accounts are included without password hashes; recreate or reset passwords after migration.",
+    note: "This private admin export contains customer contact details, quote/order information, campaign content, and chat messages. Store it securely. Administrator accounts are included without password hashes; recreate or reset passwords after migration.",
     rowCounts: Object.fromEntries(Object.entries(exportData).map(([key, rows]) => [key, Array.isArray(rows) ? rows.length : 0])),
     ...exportData,
   });
@@ -540,17 +471,7 @@ router.post("/admin/data-backup/import", adminAuth, async (req, res): Promise<vo
       await add("marketingLeadRadarQueue", marketingLeadRadarQueueTable);
       await add("marketingLeadRadarEvents", marketingLeadRadarEventsTable);
       await add("adminNotifications", adminNotificationsTable);
-      await add("smsPreferences", smsPreferencesTable);
-      await add("smsMessages", smsMessagesTable);
       await add("googleBusinessPosts", googleBusinessPostsTable);
-
-      const callLeads = importRows(payload, "callLeads").map((row) => ({
-        ...row,
-        providerCallSid: typeof row.providerCallSid === "string" && row.providerCallSid.length > 10
-          ? row.providerCallSid
-          : `imported-${row.id ?? "call"}-${randomUUID()}`,
-      }));
-      counts.callLeads = await insertImportedRows(tx, callLeadsTable, callLeads);
 
       let administratorsPendingReset = 0;
       for (const row of importRows(payload, "adminUsers")) {

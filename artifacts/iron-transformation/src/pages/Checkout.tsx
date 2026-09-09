@@ -185,7 +185,7 @@ export default function Checkout() {
 
   const [info, setInfo] = useState({
     firstName: "", lastName: "", email: "", phone: "",
-    address: "", city: "", state: "FL", zip: "", notes: "", smsConsent: false,
+    address: "", city: "", state: "FL", zip: "", notes: "",
   });
 
   const tax = isPickupOnly ? 0 : subtotal * 0.07;
@@ -236,7 +236,6 @@ export default function Checkout() {
       customerName: `${info.firstName} ${info.lastName}`.trim(),
       customerEmail: info.email,
       customerPhone: info.phone,
-      smsConsent: info.smsConsent,
       address: info.address,
       city: info.city,
        state: normalizeState(info.state),
@@ -504,16 +503,6 @@ export default function Checkout() {
                       placeholder={t("checkout.street")} />
                   </div>
                 )}
-
-                <label className="flex items-start gap-3 border border-border bg-card p-4 text-sm text-muted-foreground">
-                  <input
-                    type="checkbox"
-                    checked={info.smsConsent}
-                    onChange={(e) => setInfo((current) => ({ ...current, smsConsent: e.target.checked }))}
-                    className="mt-1 h-4 w-4 shrink-0 accent-primary"
-                  />
-                  <span>{t("checkout.sms_consent")}</span>
-                </label>
 
                 {!isPickupOnly && <div className="grid grid-cols-3 gap-4">
                   {[

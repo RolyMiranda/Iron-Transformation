@@ -17,14 +17,6 @@ import {
   UpdateQuoteBody,
 } from "@workspace/api-zod";
 import { adminAuth, getAdminSession } from "../middleware/adminAuth";
-import {
-  DEFAULT_QUOTE_SMS,
-  getTwilioNotificationPhone,
-  isTwilioEnabled,
-  renderSmsTemplate,
-  sendSms,
-  setSmsPreference,
-} from "../lib/twilioSms";
 import { sendQuoteConfirmationEmail, sendQuoteNotificationEmail, sendQuoteReviewEmail } from "../lib/emailMarketing";
 import { notifyAdmin } from "../lib/adminNotifications";
 import rateLimit from "express-rate-limit";
@@ -173,10 +165,6 @@ router.post("/quotes", publicQuoteLimiter, async (req, res): Promise<void> => {
       .insert(quotesTable)
       .values({
         ...quoteData,
-        smsConsent: quoteData.smsConsent === true,
-        smsConsentAt: quoteData.smsConsent === true ? new Date() : null,
-        smsConsentSource: quoteData.smsConsent === true ? "quote-form" : null,
-        smsConsentVersion: quoteData.smsConsent === true ? "2026-08-17" : null,
         estimatedMin,
         estimatedMax,
       })
@@ -189,10 +177,6 @@ router.post("/quotes", publicQuoteLimiter, async (req, res): Promise<void> => {
         customerName: quote.customerName,
         customerEmail: quote.customerEmail,
         customerPhone: quote.customerPhone,
-        smsConsent: quote.smsConsent,
-        smsConsentAt: quote.smsConsentAt,
-        smsConsentSource: quote.smsConsentSource,
-        smsConsentVersion: quote.smsConsentVersion,
         city: quote.city,
         zip: quote.zipCode,
         orderNotes: quote.notes,
@@ -255,45 +239,6 @@ router.post("/quotes", publicQuoteLimiter, async (req, res): Promise<void> => {
     dedupeKey: `quote:${quote.id}:created`,
   });
 
-  let sms: Awaited<ReturnType<typeof sendSms>> | null = null;
-  if (quoteData.customerPhone && quoteData.smsConsent === true && await isTwilioEnabled()) {
-    await setSmsPreference(quoteData.customerPhone, {
-      consentStatus: "subscribed",
-      consentSource: "quote-form",
-      consentVersion: "2026-08-17",
-      allowResubscribe: true,
-    });
-    sms = await sendSms(
-      quoteData.customerPhone,
-      renderSmsTemplate(DEFAULT_QUOTE_SMS, {
-        name: quoteData.customerName.split(/\s+/)[0],
-      }),
-      {
-        category: "transactional",
-        eventType: "quote_confirmation",
-        dedupeKey: `quote:${quote.id}:confirmation`,
-        metadata: { quoteId: quote.id },
-      },
-    );
-  }
-
-  const adminPhone = await getTwilioNotificationPhone();
-  let adminSms: Awaited<ReturnType<typeof sendSms>> | null = null;
-  if (adminPhone && await isTwilioEnabled()) {
-    adminSms = await sendSms(
-      adminPhone,
-      `New quote #${quote.id}: ${quote.customerName} — ${quote.projectType}. Review in Admin → Cotizaciones.`,
-      {
-        category: "admin",
-        eventType: "new_quote",
-        dedupeKey: `quote:${quote.id}:admin-notification`,
-        bypassConsent: true,
-        bypassQuietHours: true,
-        metadata: { quoteId: quote.id },
-      },
-    );
-  }
-
   let emailNotification: { sent: boolean; messageId?: string } = { sent: false };
   try {
     const result = await sendQuoteNotificationEmail({
@@ -336,8 +281,6 @@ router.post("/quotes", publicQuoteLimiter, async (req, res): Promise<void> => {
   res.status(201).json({
     ...quoteWithOrder,
     createdAt: quote.createdAt.toISOString(),
-    sms,
-    adminSms,
     emailNotification,
     customerEmailNotification,
   });
@@ -425,10 +368,6 @@ router.post("/quotes/backup/import", adminAuth, async (req, res): Promise<void> 
           reviewedAt: backupDate(record, "reviewedAt"),
           reviewedBy: backupNullableString(record, "reviewedBy"),
           contactPreference: backupString(record, "contactPreference", "email"),
-          smsConsent: backupBoolean(record, "smsConsent"),
-          smsConsentAt: backupDate(record, "smsConsentAt"),
-          smsConsentSource: backupNullableString(record, "smsConsentSource"),
-          smsConsentVersion: backupNullableString(record, "smsConsentVersion"),
           pageSource: backupNullableString(record, "pageSource"),
           imageUrls: backupJsonArray(record, "imageUrls"),
           chatHistory: Array.isArray(record.chatHistory) ? record.chatHistory : null,
@@ -460,10 +399,6 @@ router.post("/quotes/backup/import", adminAuth, async (req, res): Promise<void> 
           customerName: backupString(record, "customerName", "Imported customer"),
           customerEmail: backupString(record, "customerEmail", "unknown@example.invalid"),
           customerPhone: backupNullableString(record, "customerPhone"),
-          smsConsent: backupBoolean(record, "smsConsent"),
-          smsConsentAt: backupDate(record, "smsConsentAt"),
-          smsConsentSource: backupNullableString(record, "smsConsentSource"),
-          smsConsentVersion: backupNullableString(record, "smsConsentVersion"),
           address: backupNullableString(record, "address"),
           city: backupNullableString(record, "city"),
           state: backupNullableString(record, "state"),

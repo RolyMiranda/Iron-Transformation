@@ -1,4 +1,4 @@
-import { boolean, pgTable, text, serial, timestamp, real, jsonb, uniqueIndex, integer } from "drizzle-orm/pg-core";
+import { pgTable, text, serial, timestamp, real, jsonb, uniqueIndex, integer } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod/v4";
@@ -10,10 +10,6 @@ export const ordersTable = pgTable("orders", {
   customerName: text("customer_name").notNull(),
   customerEmail: text("customer_email").notNull(),
   customerPhone: text("customer_phone"),
-  smsConsent: boolean("sms_consent").notNull().default(false),
-  smsConsentAt: timestamp("sms_consent_at", { withTimezone: true }),
-  smsConsentSource: text("sms_consent_source"),
-  smsConsentVersion: text("sms_consent_version"),
   address: text("address"),
   city: text("city"),
   state: text("state"),

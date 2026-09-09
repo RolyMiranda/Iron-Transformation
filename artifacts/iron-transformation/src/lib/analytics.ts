@@ -4,7 +4,6 @@ export type AnalyticsEventName =
   | "quote_submitted"
   | "quote_step_completed"
   | "phone_click"
-  | "sms_click"
   | "whatsapp_click"
   | "social_facebook_click"
   | "social_instagram_click"

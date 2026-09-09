@@ -132,7 +132,7 @@ export default function AdminInstallApp() {
               </div>
               <div className="min-w-0 flex-1">
                 <h2 className="font-bold">Enlace directo al panel</h2>
-                <p className="mt-1 text-sm text-muted-foreground">También puedes enviártelo por SMS, email o WhatsApp.</p>
+                <p className="mt-1 text-sm text-muted-foreground">También puedes enviártelo por email o WhatsApp.</p>
                 <div className="mt-4 flex flex-col gap-2 sm:flex-row">
                   <div className="min-w-0 flex-1 border border-border bg-background px-3 py-2 text-xs text-muted-foreground">
                     <span className="block truncate">{appUrl || "Generando enlace…"}</span>

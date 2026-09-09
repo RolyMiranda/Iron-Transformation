@@ -672,7 +672,7 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
           </Link>
         </div>
 
-       {/* Legacy WhatsApp markup is intentionally hidden while SMS/calls are the public contact paths. */}
+       {/* Legacy WhatsApp markup is intentionally hidden while manual contact remains available. */}
       <a
         href="https://wa.me/18137972316"
         target="_blank"

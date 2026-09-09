@@ -25,7 +25,7 @@ const destinations = [
   { path: "/admin/redirects", label: "Redirecciones", description: "URLs antiguas y enlaces canónicos" },
   { path: "/admin/email-marketing", label: "Marketing por correo", description: "campañas y Lead Radar" },
   { path: "/admin/google-ads", label: "Google Ads", description: "adquisición pagada y campañas" },
-  { path: "/admin/api-configuration", label: "Configuración de APIs", description: "correo, pagos, SMS, mapas y servicios externos" },
+  { path: "/admin/api-configuration", label: "Configuración de APIs", description: "correo, pagos, mapas y servicios externos" },
   { path: "/admin/connections", label: "Conexiones", description: "integraciones activas y estados de conexión" },
   { path: "/admin/maintenance", label: "Mantenimiento", description: "estado del sitio y pausa pública" },
   { path: "/admin/install", label: "Instalar app", description: "instalación del panel en el móvil" },
@@ -77,7 +77,7 @@ function inferDestination(message: string) {
     { terms: ["red social", "instagram", "facebook"], path: "/admin/social" },
     { terms: ["email marketing", "campaña de correo", "correo masivo"], path: "/admin/email-marketing" },
     { terms: ["google ads", "anuncio pagado", "publicidad"], path: "/admin/google-ads" },
-    { terms: ["api", "stripe", "twilio", "resend", "google business"], path: "/admin/api-configuration" },
+    { terms: ["api", "stripe", "resend", "google business"], path: "/admin/api-configuration" },
     { terms: ["conexión", "conexion", "integración", "integracion"], path: "/admin/connections" },
     { terms: ["mantenimiento", "sitio fuera", "pausa"], path: "/admin/maintenance" },
   ];

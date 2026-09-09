@@ -26,7 +26,6 @@ type AnalyticsSummary = {
   quote_started?: number;
   quote_submitted?: number;
   phone_click?: number;
-  sms_click?: number;
   whatsapp_click?: number;
   portfolio_view?: number;
 };
@@ -294,7 +293,6 @@ export default function OperationsDashboard({ onNavigate, onSessionExpired }: Op
             <div className="mt-5 grid grid-cols-2 gap-3">
               {[
                 ["Teléfono", data?.analytics.phone_click ?? 0],
-                ["SMS", data?.analytics.sms_click ?? 0],
                 ["WhatsApp", data?.analytics.whatsapp_click ?? 0],
                 ["Portafolio", data?.analytics.portfolio_view ?? 0],
               ].map(([label, value]) => (

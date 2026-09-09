@@ -22,7 +22,6 @@ import emailMarketingRouter from "./emailMarketing";
 import maintenanceRouter from "./maintenance";
 import homeGalleryRouter from "./homeGallery";
 import marketingPostsRouter from "./marketingPosts";
-import smsRouter from "./sms";
 import googleAdsRouter from "./googleAds";
 import googleBusinessProfileRouter from "./googleBusinessProfile";
 import adminNotificationsRouter from "./adminNotifications";
@@ -30,9 +29,9 @@ import captchaRouter from "./captcha";
 import siteContentRouter from "./siteContent";
 import pushRouter from "./push";
 import adminAssistantRouter from "./adminAssistant";
-import callTrackingRouter from "./callTracking";
 import adminDataRouter from "./adminData";
 import adminUploadsRouter from "./adminUploads";
+import textbeeRouter from "./textbee";
 
 const router: IRouter = Router();
 
@@ -59,7 +58,6 @@ router.use(shippingRouter);
 router.use(qaRouter);
 router.use(emailMarketingRouter);
 router.use(maintenanceRouter);
-router.use(smsRouter);
 router.use(googleAdsRouter);
 router.use(googleBusinessProfileRouter);
 router.use(adminNotificationsRouter);
@@ -67,8 +65,8 @@ router.use(captchaRouter);
 router.use(siteContentRouter);
 router.use(pushRouter);
 router.use(adminAssistantRouter);
-router.use(callTrackingRouter);
 router.use(adminDataRouter);
 router.use(adminUploadsRouter);
+router.use(textbeeRouter);
 
 export default router;

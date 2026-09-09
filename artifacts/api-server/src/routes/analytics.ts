@@ -33,7 +33,6 @@ const AnalyticsEventBody = z.object({
     "quote_submitted",
     "quote_step_completed",
     "phone_click",
-    "sms_click",
     "whatsapp_click",
     "portfolio_view",
     "product_view",

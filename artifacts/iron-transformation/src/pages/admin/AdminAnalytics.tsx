@@ -7,7 +7,6 @@ const METRICS = [
   { key: "quote_submitted", label: "Cotizaciones enviadas", icon: Send, color: "text-green-600" },
   { key: "quote_started", label: "Cotizaciones iniciadas", icon: FileText, color: "text-primary" },
   { key: "phone_click", label: "Clics en el teléfono", icon: Phone, color: "text-blue-600" },
-  { key: "sms_click", label: "Clics en SMS", icon: MessageSquare, color: "text-cyan-700" },
   { key: "whatsapp_click", label: "Clics en WhatsApp", icon: MessageCircle, color: "text-emerald-600" },
   { key: "portfolio_view", label: "Vistas del portafolio", icon: Eye, color: "text-violet-600" },
   { key: "page_view", label: "Vistas de página", icon: BarChart3, color: "text-muted-foreground" },

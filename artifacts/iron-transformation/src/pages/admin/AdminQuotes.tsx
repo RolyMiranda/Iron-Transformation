@@ -265,7 +265,7 @@ function QuoteDetails({
               </div>
               <div className="flex items-start gap-3">
                 <Mail className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
-                <div><dt className="text-[9px] font-bold uppercase tracking-wider text-muted-foreground">Preferencia</dt><dd className="mt-1">{quote.contactPreference || "Email"} · SMS {quote.smsConsent ? "consentido" : "no consentido"}</dd></div>
+                <div><dt className="text-[9px] font-bold uppercase tracking-wider text-muted-foreground">Preferencia</dt><dd className="mt-1">{quote.contactPreference || "Email"}</dd></div>
               </div>
             </dl>
             <GoogleVoiceActions phone={quote.customerPhone} />

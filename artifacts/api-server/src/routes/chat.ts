@@ -7,7 +7,6 @@ import { Router, type IRouter } from "express";
 import { streamCompletion } from "../lib/aiProvider";
 import { db, quotesTable, customersTable, ordersTable } from "@workspace/db";
 import { eq } from "drizzle-orm";
-import { isTwilioEnabled, sendSms } from "../lib/twilioSms";
 import { notifyAdmin } from "../lib/adminNotifications";
 import { createHash } from "node:crypto";
 import { createOrderNumber } from "../lib/orderNumber";
@@ -154,9 +153,6 @@ router.post("/admin/chat/conversations/:publicId/reply", adminAuth, async (req, 
   });
   res.status(201).json({ message: serializeChatMessage(message) });
 });
-
-// Admin notification phone — falls back to the studio's published number.
-const ADMIN_PHONE = process.env.ADMIN_PHONE?.trim() || "+18137972316";
 
 const SYSTEM_PROMPT = `You are Laura, the virtual assistant and secretary for Iron Transformation — a premium custom iron fabrication studio based in Clearwater, FL, serving all of Florida.
 
@@ -512,21 +508,6 @@ router.post("/chat/lead", publicLeadLimiter, async (req, res): Promise<void> => 
       });
     }
 
-    // Notify admin via SMS when the shared Twilio switch is active.
-    if (await isTwilioEnabled()) {
-      await sendSms(
-        ADMIN_PHONE,
-        `New Laura lead: ${cleanName} — ${cleanProjectType}${cleanCity ? ` (${cleanCity})` : ""}. Phone: ${cleanPhone}. Review in Admin → Cotizaciones #${quote.id}.`,
-        {
-          category: "admin",
-          eventType: "sofia_lead",
-          dedupeKey: `quote:${quote.id}:sofia-notification`,
-          bypassConsent: true,
-          bypassQuietHours: true,
-          metadata: { quoteId: quote.id, source: "sofia-chat" },
-        },
-      );
-    }
     await notifyAdmin({
       type: "chat_lead",
       title: "Nuevo lead capturado por Laura",

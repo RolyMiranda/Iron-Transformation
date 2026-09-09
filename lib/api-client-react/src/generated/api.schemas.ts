@@ -607,7 +607,6 @@ export interface Quote {
   /** @nullable */
   notes?: string | null;
   contactPreference: string;
-  smsConsent?: boolean;
   /** @nullable */
   pageSource?: string | null;
   imageUrls: string[];
@@ -637,7 +636,6 @@ export interface QuoteInput {
   sections?: number;
   notes?: string;
   contactPreference?: string;
-  smsConsent?: boolean;
   pageSource?: string;
   imageUrls?: string[];
   captchaToken?: string;
@@ -1006,7 +1004,6 @@ export const AnalyticsEventInputEventName = {
   quote_started: 'quote_started',
   quote_submitted: 'quote_submitted',
   phone_click: 'phone_click',
-  sms_click: 'sms_click',
   whatsapp_click: 'whatsapp_click',
   portfolio_view: 'portfolio_view',
 } as const;
