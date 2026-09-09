@@ -15,7 +15,7 @@ export default function AdminProducts() {
 
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<Product | null>(null);
-  const [showOrnaments, setShowOrnaments] = useState(false);
+  const [showOrnaments, setShowOrnaments] = useState(() => new URLSearchParams(window.location.search).get("view") === "ornaments");
 
   const openAdd = () => { setEditing(null); setFormOpen(true); };
   const openEdit = (p: Product) => { setEditing(p); setFormOpen(true); };
