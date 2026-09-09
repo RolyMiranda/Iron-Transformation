@@ -9,7 +9,6 @@ import { adminAuth } from "../middleware/adminAuth";
 import { invalidateSettingsCache } from "../lib/aiProvider";
 import { getStripeCredentialsForServer } from "../lib/stripeClient";
 import { getEmailConfig, getEmailConfigIssue } from "../lib/emailMarketing";
-import { getTextBeeConfig, listTextBeeDevices } from "../lib/textbee";
 
 const router: IRouter = Router();
 
@@ -33,10 +32,6 @@ const SETTING_DEFINITIONS = [
   ["whatsapp_access_token", "WhatsApp Access Token", "social", true],
   ["stripe_enabled", "Enable Stripe checkout", "payments", false],
   ["communications_provider", "Communications provider", "communications", false],
-  ["textbee_enabled", "Enable TextBee messaging", "communications", false],
-  ["textbee_api_key", "TextBee API key", "communications", true],
-  ["textbee_device_id", "TextBee Android device ID", "communications", false],
-  ["textbee_webhook_secret", "TextBee webhook signing secret", "communications", true],
   ["shipping_mode", "Shipping fulfillment mode", "shipping", false],
   ["shipping_provider", "Shipping provider", "shipping", false],
   ["shipping_api_key", "Shippo API Key", "shipping", true],
@@ -201,17 +196,6 @@ router.get("/connections/status", adminAuth, async (_req, res): Promise<void> =>
     },
     stripe: { configured: stripeConfigured, enabled: byKey.stripe_enabled === "true" },
     communicationsProvider: "google_voice_manual",
-    textbee: await (async () => {
-      const config = await getTextBeeConfig();
-      if (!config.apiKey) return { configured: false, enabled: false, deviceId: null, devices: [] };
-      try {
-        const result = await listTextBeeDevices();
-        const payload = result as { data?: unknown };
-        return { configured: true, enabled: config.enabled, deviceId: config.deviceId || null, devices: payload.data ?? result };
-      } catch {
-        return { configured: true, enabled: config.enabled, deviceId: config.deviceId || null, devices: [], error: "TextBee could not be reached." };
-      }
-    })(),
     googleVoice: {
       mode: "manual",
       messagesUrl: "https://voice.google.com/u/0/messages",

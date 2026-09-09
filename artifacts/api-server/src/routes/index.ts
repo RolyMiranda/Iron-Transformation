@@ -31,7 +31,6 @@ import pushRouter from "./push";
 import adminAssistantRouter from "./adminAssistant";
 import adminDataRouter from "./adminData";
 import adminUploadsRouter from "./adminUploads";
-import textbeeRouter from "./textbee";
 
 const router: IRouter = Router();
 
@@ -67,6 +66,5 @@ router.use(pushRouter);
 router.use(adminAssistantRouter);
 router.use(adminDataRouter);
 router.use(adminUploadsRouter);
-router.use(textbeeRouter);
 
 export default router;

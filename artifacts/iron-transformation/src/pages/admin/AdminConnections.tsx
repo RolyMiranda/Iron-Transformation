@@ -12,7 +12,6 @@ type Status = {
   social: Record<string, { configured: boolean }>;
   stripe: { configured: boolean; enabled: boolean };
   communicationsProvider: "google_voice_manual";
-  textbee?: { configured: boolean; enabled: boolean; deviceId: string | null; devices: unknown[]; error?: string };
   googleVoice: { messagesUrl: string; callsUrl: string };
 };
 
@@ -30,8 +29,6 @@ export default function AdminConnections() {
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
   const [showSecrets, setShowSecrets] = useState<Record<string, boolean>>({});
-  const [testPhone, setTestPhone] = useState("");
-  const [testMessage, setTestMessage] = useState("Mensaje de prueba de Iron Transformation.");
 
   const load = async () => {
     const [nextSettings, nextStatus] = await Promise.all([
@@ -130,23 +127,6 @@ export default function AdminConnections() {
           {field("email_site_url", "https://irontransformation.com")}
         </div>
         <Button onClick={() => save(["email_provider", "email_resend_api_key", "email_from_name", "email_from_address", "email_reply_to", "email_business_address", "email_site_url"])} disabled={saving} className="mt-5 rounded-none uppercase tracking-widest"><Save className="mr-2 h-4 w-4" />Guardar email</Button>
-      </section>
-
-      <section className="border border-border bg-card p-6">
-        <div className="mb-5 flex items-center gap-3"><MessageCircle className="h-5 w-5 text-primary" /><div><h2 className="font-bold uppercase tracking-widest">TextBee</h2><p className="text-xs text-muted-foreground">SMS mediante un teléfono Android con SIM propia. Configura el webhook en TextBee como <code>/api/webhooks/textbee</code> para recibir estados.</p></div></div>
-        <div className="grid gap-4 md:grid-cols-2">
-          <label className="space-y-2 text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Estado<select value={valueFor("textbee_enabled")} onChange={(event) => setValue("textbee_enabled", event.target.value)} className="mt-2 h-11 w-full rounded-none border border-border bg-background px-3 text-sm font-normal text-foreground"><option value="false">Desactivado</option><option value="true">Activo</option></select></label>
-          {field("textbee_api_key")}
-          {field("textbee_device_id", "ID del dispositivo Android")}
-          {field("textbee_webhook_secret")}
-        </div>
-        <div className="mt-5 grid gap-3 border-t border-border pt-5 md:grid-cols-[1fr_2fr_auto]">
-          <Input placeholder="+18135551234" value={testPhone} onChange={(event) => setTestPhone(event.target.value)} />
-          <Input placeholder="Mensaje de prueba" value={testMessage} onChange={(event) => setTestMessage(event.target.value)} />
-          <Button onClick={async () => { try { await api("/api/textbee/test", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ to: testPhone, message: testMessage }) }); setMessage("TextBee aceptó el mensaje de prueba."); } catch (error) { setMessage(error instanceof Error ? error.message : "No se pudo enviar el mensaje."); } }} disabled={!testPhone || !testMessage} className="rounded-none uppercase tracking-widest">Probar SMS</Button>
-        </div>
-        <Button onClick={() => save(["textbee_enabled", "textbee_api_key", "textbee_device_id", "textbee_webhook_secret"])} disabled={saving} className="mt-5 rounded-none uppercase tracking-widest"><Save className="mr-2 h-4 w-4" />Guardar TextBee</Button>
-        {status?.textbee?.devices && Array.isArray(status.textbee.devices) && status.textbee.devices.length > 0 && <p className="mt-4 text-xs text-muted-foreground">Dispositivos detectados: {status.textbee.devices.length}. Usa el ID del dispositivo seleccionado en tu dashboard de TextBee.</p>}
       </section>
 
       <section className="border border-primary/30 bg-primary/5 p-6">

@@ -5,7 +5,6 @@ import { randomBytes } from "crypto";
 import rateLimit from "express-rate-limit";
 import { adminAuth } from "../middleware/adminAuth";
 import { captchaErrorStatus, verifyLocalCaptcha } from "../lib/localCaptcha";
-import { sendTextBeeSms } from "../lib/textbee";
 
 const router: IRouter = Router();
 const publicReviewLimiter = rateLimit({
@@ -52,34 +51,6 @@ router.post("/review-requests/manual", adminAuth, async (req, res): Promise<void
   res.status(201).json({ ...request, reviewUrl: getReviewUrl(request.token) });
 });
 
-router.post("/review-requests/:id/send-text", adminAuth, async (req, res): Promise<void> => {
-  const id = Number(req.params.id);
-  if (!Number.isInteger(id) || id <= 0) {
-    res.status(400).json({ error: "Invalid review request." });
-    return;
-  }
-  const [request] = await db.select().from(reviewRequestsTable).where(eq(reviewRequestsTable.id, id)).limit(1);
-  if (!request) {
-    res.status(404).json({ error: "Review request not found." });
-    return;
-  }
-  if (!request.customerPhone) {
-    res.status(400).json({ error: "This review request has no phone number." });
-    return;
-  }
-  const recipient = request.customerPhone.trim();
-  const message = `Hi ${request.customerName}, thank you for choosing Iron Transformation. Please share your experience here: ${getReviewUrl(request.token)}`;
-  try {
-    const result = await sendTextBeeSms(recipient, message);
-    const [updated] = await db.update(reviewRequestsTable)
-      .set({ status: "sent", sendAfterAt: new Date() })
-      .where(eq(reviewRequestsTable.id, id))
-      .returning();
-    res.json({ ok: true, request: updated, provider: result });
-  } catch (error) {
-    res.status(400).json({ ok: false, error: error instanceof Error ? error.message : "TextBee could not send the message." });
-  }
-});
 
 router.post("/review-requests", adminAuth, async (req, res): Promise<void> => {
   const orderId = Number(req.body?.orderId);

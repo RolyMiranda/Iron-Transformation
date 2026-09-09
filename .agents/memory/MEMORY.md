@@ -6,7 +6,6 @@
 - [Build externo](external-build-requirements.md) — Vite necesita `PORT`/`BASE_PATH` y el typecheck del API puede requerir regenerar declaraciones de `lib/db`.
 - [Despliegue externo Docker](external-deployment.md) — fuera de Replit usar Compose con PostgreSQL, Nginx, almacenamiento local persistente y migración automática.
 - [Sincronización de datos al publicar](deployment-data-sync.md) — publicar código no copia registros; hay que elegir la sincronización de desarrollo y revisar que no sobrescriba producción.
-- [SMS con TextBee](textbee-sms.md) — TextBee usa un Android con SIM propia y webhooks firmados; las llamadas siguen siendo manuales en Google Voice.
 - [Bajas SMS globales](sms-global-opt-out.md) — STOP bloquea todos los eventos y solo un consentimiento explícito nuevo puede reactivar el número.
 - [Regla comercial de la tienda](store-commerce-rule.md) — la tienda vende artículos con precio; los proyectos grandes se cotizan después de la primera visita y no requieren depósito en checkout.
 - [FAQ pública externa](external-faq-source.md) — la URL pública de FAQ devuelve 404; la ayuda local debe basarse en servicios y contacto verificables.
