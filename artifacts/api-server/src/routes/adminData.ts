@@ -229,7 +229,34 @@ async function synchronizeImportedSequences(tx: any) {
   }
 }
 
-router.get("/admin/data-backup", adminAuth, async (_req, res): Promise<void> => {
+const BACKUP_GROUPS: Record<string, string[]> = {
+  operations: ["products", "customers", "quotes", "orders"],
+  portfolio: ["portfolio", "portfolioCollections", "portfolioProjectCollections", "homeGalleryImages"],
+  content: ["heroSlides", "marketingPosts", "redirects", "sitePages", "sitePageProjects", "socialSettings"],
+  marketing: [
+    "marketingContacts",
+    "marketingTemplates",
+    "marketingCampaigns",
+    "marketingCampaignRecipients",
+    "marketingLeadRadarQueue",
+    "marketingLeadRadarEvents",
+    "reviewRequests",
+    "reviewSettings",
+    "smsPreferences",
+    "smsMessages",
+  ],
+  seo: ["seoPages", "seoSettings", "seoImageAlts", "seoAgentSettings", "seoRecommendations", "seoChangeLog", "seoKeywordTargets"],
+  communications: ["chatConversations", "chatMessages", "adminNotifications", "googleBusinessPosts", "callLeads"],
+  administration: ["adminUsers", "systemSettings"],
+};
+
+router.get("/admin/data-backup", adminAuth, async (req, res): Promise<void> => {
+  const requestedGroup = typeof req.query.group === "string" ? req.query.group.trim().toLowerCase() : "";
+  if (requestedGroup && !BACKUP_GROUPS[requestedGroup]) {
+    res.status(400).json({ error: "La sección de respaldo solicitada no existe." });
+    return;
+  }
+
   const [
     adminUsers,
     products,
@@ -410,13 +437,18 @@ router.get("/admin/data-backup", adminAuth, async (_req, res): Promise<void> => 
     googleBusinessPosts: withoutKeysFromRows(googleBusinessPosts, ["remotePostName"]),
     callLeads,
   };
+  const selectedGroups = requestedGroup ? new Set(BACKUP_GROUPS[requestedGroup]) : null;
+  const exportData = selectedGroups
+    ? Object.fromEntries(Object.entries(portableData).filter(([key]) => selectedGroups.has(key)))
+    : portableData;
   res.setHeader("Cache-Control", "private, no-store");
-  res.setHeader("Content-Disposition", `attachment; filename="iron-transformation-data-backup-${fileDate}.json"`);
+  res.setHeader("Content-Disposition", `attachment; filename="iron-transformation-data-backup-${requestedGroup || "full"}-${fileDate}.json"`);
   res.json({
     backupVersion: 3,
     generatedAt,
     scope: "portable-admin-data",
-    includedGroups: Object.keys(portableData),
+    backupGroup: requestedGroup || "full",
+    includedGroups: Object.keys(exportData),
     excludedData: [
       "admin password hashes",
       "secret system settings and environment secrets",
@@ -432,8 +464,8 @@ router.get("/admin/data-backup", adminAuth, async (_req, res): Promise<void> => 
       "marketing automation runtime runs",
     ],
     note: "This private admin export contains customer contact details, quote/order information, campaign content, chat messages, and SMS preference data. Store it securely. Administrator accounts are included without password hashes; recreate or reset passwords after migration.",
-    rowCounts: Object.fromEntries(Object.entries(portableData).map(([key, rows]) => [key, Array.isArray(rows) ? rows.length : 0])),
-    ...portableData,
+    rowCounts: Object.fromEntries(Object.entries(exportData).map(([key, rows]) => [key, Array.isArray(rows) ? rows.length : 0])),
+    ...exportData,
   });
 });
 

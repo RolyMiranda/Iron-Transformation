@@ -10,20 +10,33 @@ function filenameFromHeader(value: string | null) {
   return match?.[1] || "iron-transformation-data-backup.json";
 }
 
+const BACKUP_SECTIONS = [
+  { group: "operations", label: "Operación", description: "Productos, clientes, cotizaciones y órdenes." },
+  { group: "portfolio", label: "Portafolio y mapa", description: "Proyectos, colecciones y galería del Home." },
+  { group: "content", label: "Contenido del sitio", description: "Heroes, páginas, publicaciones y redirecciones." },
+  { group: "marketing", label: "Marketing y reseñas", description: "Contactos, campañas, reseñas y SMS." },
+  { group: "seo", label: "SEO", description: "Páginas, keywords, recomendaciones e historial." },
+  { group: "communications", label: "Conversaciones", description: "Chats, avisos, llamadas y publicaciones externas." },
+  { group: "administration", label: "Administración", description: "Metadatos de administradores y configuración pública." },
+] as const;
+
 export default function AdminDataBackups() {
   const [, setLocation] = useLocation();
   const fileInput = useRef<HTMLInputElement>(null);
   const [status, setStatus] = useState<"idle" | "downloading" | "importing" | "success" | "error">("idle");
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [downloadGroup, setDownloadGroup] = useState<string | null>(null);
 
-  async function downloadBackup() {
+  async function downloadBackup(group?: string) {
     setStatus("downloading");
+    setDownloadGroup(group ?? "full");
     setError("");
     setNotice("");
 
     try {
-      const response = await fetch(`${BASE}/api/admin/data-backup`, {
+      const query = group ? `?group=${encodeURIComponent(group)}` : "";
+      const response = await fetch(`${BASE}/api/admin/data-backup${query}`, {
         credentials: "include",
         cache: "no-store",
       });
@@ -45,10 +58,14 @@ export default function AdminDataBackups() {
       anchor.click();
       anchor.remove();
       window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
+      const sectionLabel = BACKUP_SECTIONS.find((section) => section.group === group)?.label;
+      setNotice(`${sectionLabel ? `La copia de ${sectionLabel.toLowerCase()}` : "La copia completa"} se descargó correctamente.`);
       setStatus("success");
     } catch (downloadError) {
       setStatus("error");
       setError(downloadError instanceof Error ? downloadError.message : "No se pudo descargar el respaldo.");
+    } finally {
+      setDownloadGroup(null);
     }
   }
 
@@ -134,7 +151,7 @@ export default function AdminDataBackups() {
           </p>
           <Button
             type="button"
-            onClick={() => void downloadBackup()}
+             onClick={() => void downloadBackup()}
             disabled={status !== "idle" && status !== "success" && status !== "error"}
             className="mt-7 h-11 gap-2 rounded-none px-5 text-xs font-bold uppercase tracking-widest"
             data-testid="button-download-admin-backup"
@@ -175,6 +192,36 @@ export default function AdminDataBackups() {
           </Button>
         </section>
       </div>
+
+       <section className="border border-border bg-card p-6 sm:p-8">
+         <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+           <div>
+             <h2 className="text-xl font-bold">Guardar por partes</h2>
+             <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">
+               Descarga solo la sección que necesitas. Cada archivo parcial se puede importar después sin reemplazar las demás secciones.
+             </p>
+           </div>
+           <span className="text-xs font-bold uppercase tracking-widest text-primary">Copias parciales</span>
+         </div>
+         <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+           {BACKUP_SECTIONS.map((section) => (
+             <div key={section.group} className="border border-border/80 p-4">
+               <h3 className="text-sm font-bold">{section.label}</h3>
+               <p className="mt-1 min-h-10 text-xs leading-5 text-muted-foreground">{section.description}</p>
+               <Button
+                 type="button"
+                 variant="outline"
+                 onClick={() => void downloadBackup(section.group)}
+                 disabled={downloadGroup !== null || status === "importing"}
+                 className="mt-4 h-9 w-full gap-2 rounded-none px-3 text-[10px] font-bold uppercase tracking-widest"
+               >
+                 <Download className="h-3.5 w-3.5" />
+                 {downloadGroup === section.group ? "Preparando…" : "Guardar sección"}
+               </Button>
+             </div>
+           ))}
+         </div>
+       </section>
 
       <section className="border border-border bg-card p-6 sm:p-8">
         <div className="grid gap-6 md:grid-cols-2">

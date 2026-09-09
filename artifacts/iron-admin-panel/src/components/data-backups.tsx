@@ -21,19 +21,33 @@ async function downloadAdminFile(path: string, fallbackName: string) {
   URL.revokeObjectURL(url);
 }
 
+const BACKUP_SECTIONS = [
+  { group: "operations", label: "Operación", description: "Productos, clientes, cotizaciones y órdenes." },
+  { group: "portfolio", label: "Portafolio y mapa", description: "Proyectos, colecciones y galería del Home." },
+  { group: "content", label: "Contenido del sitio", description: "Heroes, páginas, publicaciones y redirecciones." },
+  { group: "marketing", label: "Marketing y reseñas", description: "Contactos, campañas, reseñas y SMS." },
+  { group: "seo", label: "SEO", description: "Páginas, keywords, recomendaciones e historial." },
+  { group: "communications", label: "Conversaciones", description: "Chats, avisos, llamadas y publicaciones externas." },
+  { group: "administration", label: "Administración", description: "Metadatos de administradores y configuración pública." },
+] as const;
+
 export default function DataBackups({ onSessionExpired }: DataBackupsProps) {
   const fileInput = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState<"download" | "import" | null>(null);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [downloadGroup, setDownloadGroup] = useState<string | null>(null);
 
-  const downloadBackup = async () => {
+  const downloadBackup = async (group?: string) => {
     setBusy("download");
+    setDownloadGroup(group ?? "full");
     setError("");
     setNotice("");
     try {
-      await downloadAdminFile("/admin/data-backup", "iron-transformation-data-backup.json");
-      setNotice("La copia general se descargó correctamente.");
+      const query = group ? `?group=${encodeURIComponent(group)}` : "";
+      await downloadAdminFile(`/admin/data-backup${query}`, `iron-transformation-data-backup-${group ?? "full"}.json`);
+      const sectionLabel = BACKUP_SECTIONS.find((section) => section.group === group)?.label;
+      setNotice(`${sectionLabel ? `La copia de ${sectionLabel.toLowerCase()}` : "La copia completa"} se descargó correctamente.`);
     } catch (downloadError) {
       if (downloadError instanceof Error && downloadError.message === "SESSION_EXPIRED") {
         onSessionExpired();
@@ -42,6 +56,7 @@ export default function DataBackups({ onSessionExpired }: DataBackupsProps) {
       setError(downloadError instanceof Error ? downloadError.message : "No se pudo descargar la copia.");
     } finally {
       setBusy(null);
+      setDownloadGroup(null);
     }
   };
 
@@ -112,6 +127,24 @@ export default function DataBackups({ onSessionExpired }: DataBackupsProps) {
           {busy === "import" && <RefreshCw className="ml-3 inline h-3.5 w-3.5 animate-spin text-[#c9a66b]" />}
         </section>
       </div>
+       <section className="border border-[#38342e] bg-[#242321] p-5 sm:p-6">
+         <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+           <div>
+             <h3 className="text-lg font-medium text-[#f4ede3]">Guardar por partes</h3>
+             <p className="mt-2 max-w-2xl text-[12px] leading-5 text-[#8a8070]">Descarga solo la sección que necesitas. Cada archivo parcial puede importarse sin reemplazar las demás secciones.</p>
+           </div>
+           <span className="text-[9px] font-bold uppercase tracking-[0.2em] text-[#c9a66b]">Copias parciales</span>
+         </div>
+         <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+           {BACKUP_SECTIONS.map((section) => (
+             <div key={section.group} className="border border-[#38342e] p-4">
+               <h4 className="text-sm font-medium text-[#f4ede3]">{section.label}</h4>
+               <p className="mt-1 min-h-10 text-[11px] leading-5 text-[#8a8070]">{section.description}</p>
+               <button type="button" onClick={() => void downloadBackup(section.group)} disabled={busy !== null} className="mt-4 inline-flex w-full items-center justify-center gap-2 border border-[#c9a66b] px-3 py-2.5 text-[9px] font-bold uppercase tracking-[0.14em] text-[#c9a66b] hover:bg-[#c9a66b]/10 disabled:cursor-wait disabled:opacity-50"><Download className="h-3.5 w-3.5" /> {downloadGroup === section.group ? "Preparando..." : "Guardar sección"}</button>
+             </div>
+           ))}
+         </div>
+       </section>
     </div>
   );
 }
