@@ -182,6 +182,12 @@ export default function ProductDetail() {
                   {product.price ? `$${product.price.toLocaleString()}` : product.pricePerFt ? `$${product.pricePerFt} per foot` : "—"}
                 </div>
               )}
+              {isShopItem && product.sku && (
+                <div className="mt-3 inline-flex items-center gap-2 text-xs uppercase tracking-widest text-muted-foreground">
+                  <span>{t("product.sku")}:</span>
+                  <span className="font-bold text-foreground">{product.sku}</span>
+                </div>
+              )}
               {!isShopItem && (
                 <div className="inline-flex items-center gap-2 border border-primary/30 text-primary text-xs font-bold uppercase tracking-widest px-3 py-1.5">
                   <CalendarCheck className="w-3.5 h-3.5" /> {t("product.price_after_visit")}
