@@ -4,9 +4,17 @@
  */
 import { useState, useRef, useEffect, useCallback } from "react";
 import { MessageSquare, X, Send, Phone, Minimize2, ClipboardList, CheckCircle2, Bell, BellRing, Loader2 } from "lucide-react";
+import { useLocation } from "wouter";
+import { useTranslation } from "react-i18next";
 import { LocalCaptcha } from "@/components/LocalCaptcha";
 import { trackEvent } from "@/lib/analytics";
 import { registerPushSubscription, requestAndRegisterPushSubscription, revokePushSubscription } from "@/lib/pushNotifications";
+import {
+  getLauraPageContext,
+  getLauraProactivePrompt,
+  getLauraRepeatVisitPrompt,
+  type LauraPageContext,
+} from "@/lib/lauraPageContext";
 
 const BASE = import.meta.env.BASE_URL?.replace(/\/$/, "") || "";
 const PHONE = "+1 (813) 797-2316";
@@ -27,8 +35,35 @@ const GREETING: Message = {
     "Hello! I'm Laura, virtual assistant for Iron Transformation. How can I help you today? I can answer questions about our services, pricing process, or schedule a free consultation. 😊\n\n¡Hola! También hablo español — dime en qué puedo ayudarte.",
 };
 const CONVERSATION_STORAGE_KEY = "iron-transformation:laura-conversation";
+const PROACTIVE_LAST_SHOWN_KEY = "iron-transformation:laura-proactive-last-shown";
+const PROACTIVE_SESSION_KEY = "iron-transformation:laura-proactive-session";
+const PROJECT_VISITS_KEY = "iron-transformation:laura-project-visits";
+const PROACTIVE_COOLDOWN_MS = 3 * 24 * 60 * 60 * 1000;
+const REPEAT_PROJECT_COOLDOWN_MS = 14 * 24 * 60 * 60 * 1000;
+
+type ProjectVisitRecord = { count: number; lastVisitAt: number; promptedAt?: number };
+type ProjectVisitRegistry = Record<string, ProjectVisitRecord>;
+
+function readProjectVisits(): ProjectVisitRegistry {
+  try {
+    const parsed = JSON.parse(window.localStorage.getItem(PROJECT_VISITS_KEY) ?? "{}");
+    return parsed && typeof parsed === "object" ? parsed as ProjectVisitRegistry : {};
+  } catch {
+    return {};
+  }
+}
+
+function writeProjectVisits(registry: ProjectVisitRegistry) {
+  try {
+    window.localStorage.setItem(PROJECT_VISITS_KEY, JSON.stringify(registry));
+  } catch {
+    // Persistent interest is an optional enhancement.
+  }
+}
 
 export default function AISecretary() {
+  const [location] = useLocation();
+  const { i18n } = useTranslation();
   const [open, setOpen] = useState(false);
   const [messages, setMessages] = useState<Message[]>([GREETING]);
   const [conversationId, setConversationId] = useState<string | null>(null);
@@ -52,12 +87,16 @@ export default function AISecretary() {
   const [captchaAnswer, setCaptchaAnswer] = useState("");
   const [captchaVisible, setCaptchaVisible] = useState(false);
   const [pushStatus, setPushStatus] = useState<"idle" | "working" | "enabled" | "denied" | "error">("idle");
+  const [proactiveVisible, setProactiveVisible] = useState(false);
+  const [pageContext, setPageContext] = useState<LauraPageContext | null>(null);
+  const [quickReplies, setQuickReplies] = useState<string[]>([]);
   const bottomRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const abortRef = useRef<AbortController | null>(null);
   const knownRemoteMessageIdsRef = useRef<Set<number>>(new Set());
   const observedConversationIdRef = useRef<string | null>(null);
   const openRef = useRef(open);
+  const lastCountedProjectRef = useRef<string | null>(null);
 
   // Restore the visitor's conversation token. The token is random and does
   // not contain customer data, so it is safe to keep in localStorage.
@@ -65,6 +104,107 @@ export default function AISecretary() {
     const saved = window.localStorage.getItem(CONVERSATION_STORAGE_KEY);
     if (saved) setConversationId(saved);
   }, []);
+
+  useEffect(() => {
+    setProactiveVisible(false);
+    setQuickReplies([]);
+    if (open || conversationId || window.localStorage.getItem(CONVERSATION_STORAGE_KEY)) return;
+
+    const language = i18n.language.toLowerCase().startsWith("es") ? "es" : "en";
+    const heading = document.querySelector("main h1")?.textContent ?? document.querySelector("h1")?.textContent;
+    const context = getLauraPageContext(location, language, heading);
+    if (!context) return;
+
+    const projectVisits = readProjectVisits();
+    let projectVisit = projectVisits[context.pagePath];
+    if (context.pageType === "project" && lastCountedProjectRef.current !== context.pagePath) {
+      projectVisit = {
+        count: Math.max(0, Number(projectVisit?.count) || 0) + 1,
+        lastVisitAt: Date.now(),
+        ...(projectVisit?.promptedAt ? { promptedAt: projectVisit.promptedAt } : {}),
+      };
+      projectVisits[context.pagePath] = projectVisit;
+      writeProjectVisits(projectVisits);
+      lastCountedProjectRef.current = context.pagePath;
+    } else if (context.pageType !== "project") {
+      lastCountedProjectRef.current = null;
+    }
+
+    const repeatProjectInterest =
+      context.pageType === "project" &&
+      (projectVisit?.count ?? 0) >= 3 &&
+      (!projectVisit?.promptedAt || Date.now() - projectVisit.promptedAt >= REPEAT_PROJECT_COOLDOWN_MS);
+
+    if (window.sessionStorage.getItem(PROACTIVE_SESSION_KEY) === "shown") return;
+    const lastShown = Number(window.localStorage.getItem(PROACTIVE_LAST_SHOWN_KEY) ?? 0);
+    if (!repeatProjectInterest && Number.isFinite(lastShown) && Date.now() - lastShown < PROACTIVE_COOLDOWN_MS) return;
+
+    const prompt = repeatProjectInterest
+      ? getLauraRepeatVisitPrompt(context)
+      : getLauraProactivePrompt(context);
+    let activeDwellMs = 0;
+    let maximumScrollDepth = 0;
+    let shown = false;
+
+    const updateScrollDepth = () => {
+      const scrollable = document.documentElement.scrollHeight - window.innerHeight;
+      maximumScrollDepth = Math.max(
+        maximumScrollDepth,
+        scrollable <= 0 ? 1 : Math.min(1, window.scrollY / scrollable),
+      );
+    };
+
+    const showPrompt = () => {
+      if (shown || document.visibilityState !== "visible") return;
+      shown = true;
+      setPageContext(context);
+      setQuickReplies(prompt.quickReplies);
+      setMessages(current =>
+        current.length === 1 && current[0]?.content === GREETING.content
+          ? [{ role: "assistant", content: prompt.message }]
+          : current,
+      );
+      setProactiveVisible(true);
+      setUnread(current => Math.max(current, 1));
+      window.sessionStorage.setItem(PROACTIVE_SESSION_KEY, "shown");
+      window.localStorage.setItem(PROACTIVE_LAST_SHOWN_KEY, String(Date.now()));
+      if (repeatProjectInterest) {
+        const registry = readProjectVisits();
+        registry[context.pagePath] = {
+          count: Math.max(3, registry[context.pagePath]?.count ?? 3),
+          lastVisitAt: registry[context.pagePath]?.lastVisitAt ?? Date.now(),
+          promptedAt: Date.now(),
+        };
+        writeProjectVisits(registry);
+      }
+      trackEvent("laura_proactive_prompt", {
+        page_source: context.pagePath,
+        page_type: context.pageType,
+        interest_signal: repeatProjectInterest ? "repeat_project_view" : "engaged_reading",
+      });
+    };
+
+    updateScrollDepth();
+    window.addEventListener("scroll", updateScrollDepth, { passive: true });
+    const interval = window.setInterval(() => {
+      if (document.visibilityState !== "visible") return;
+      activeDwellMs += 1_000;
+      const engagedEnough = maximumScrollDepth >= 0.45;
+      const extendedReading = activeDwellMs >= prompt.minimumDwellMs + 18_000;
+      if (
+        activeDwellMs >= prompt.minimumDwellMs &&
+        (repeatProjectInterest || engagedEnough || extendedReading)
+      ) {
+        showPrompt();
+        window.clearInterval(interval);
+      }
+    }, 1_000);
+
+    return () => {
+      window.clearInterval(interval);
+      window.removeEventListener("scroll", updateScrollDepth);
+    };
+  }, [conversationId, i18n.language, location, open]);
 
   const syncConversation = useCallback(async () => {
     if (!conversationId || loading) return;
@@ -137,11 +277,12 @@ export default function AISecretary() {
     }
   }, [open]);
 
-  const sendMessage = useCallback(async () => {
-    const text = input.trim();
+  const sendMessage = useCallback(async (suggestedText?: string) => {
+    const text = (suggestedText ?? input).trim();
     if (!text || loading) return;
 
     setInput("");
+    setProactiveVisible(false);
     const userMsg: Message = { role: "user", content: text };
     const newMessages = [...messages, userMsg];
     setMessages(newMessages);
@@ -160,6 +301,7 @@ export default function AISecretary() {
         body: JSON.stringify({
           messages: newMessages.map((m) => ({ role: m.role, content: m.content })),
           ...(conversationId ? { conversationId } : {}),
+          ...(pageContext ? { pageContext } : {}),
         }),
         signal: abortRef.current.signal,
       });
@@ -265,13 +407,29 @@ export default function AISecretary() {
     } finally {
       setLoading(false);
     }
-  }, [conversationId, input, loading, messages]);
+  }, [conversationId, input, loading, messages, pageContext]);
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === "Enter" && !e.shiftKey) {
       e.preventDefault();
-      sendMessage();
+      void sendMessage();
     }
+  };
+
+  const openChat = (source: "button" | "proactive") => {
+    setOpen(true);
+    setProactiveVisible(false);
+    setUnread(0);
+    trackEvent("laura_chat_opened", {
+      page_source: location,
+      placement: source,
+      ...(pageContext ? { page_type: pageContext.pageType } : {}),
+    });
+  };
+
+  const dismissProactivePrompt = () => {
+    setProactiveVisible(false);
+    setUnread(0);
   };
 
   const enableVisitorPush = async () => {
@@ -432,6 +590,22 @@ export default function AISecretary() {
           <div ref={bottomRef} />
         </div>
 
+        {quickReplies.length > 0 && messages.every(message => message.role !== "user") && (
+          <div className="flex flex-wrap gap-2 border-t border-border px-3 py-3">
+            {quickReplies.map(reply => (
+              <button
+                key={reply}
+                type="button"
+                onClick={() => void sendMessage(reply)}
+                disabled={loading}
+                className="border border-primary/40 px-2.5 py-1.5 text-left text-[11px] font-medium text-foreground transition-colors hover:border-primary hover:bg-primary/10 disabled:opacity-50"
+              >
+                {reply}
+              </button>
+            ))}
+          </div>
+        )}
+
         {/* Call CTA strip */}
         <div className="px-4 py-2 border-t border-border bg-card flex items-center justify-between">
           <button
@@ -521,7 +695,7 @@ export default function AISecretary() {
             className="flex-1 bg-transparent text-sm text-foreground placeholder:text-muted-foreground focus:outline-none disabled:opacity-50"
           />
           <button
-            onClick={sendMessage}
+            onClick={() => void sendMessage()}
             disabled={!input.trim() || loading}
             className="w-8 h-8 flex items-center justify-center bg-primary text-primary-foreground disabled:opacity-40 hover:bg-primary/90 transition-colors shrink-0"
           >
@@ -530,9 +704,29 @@ export default function AISecretary() {
         </div>
       </div>
 
+      {proactiveVisible && !open && (
+        <div className="fixed bottom-[calc(8rem+env(safe-area-inset-bottom))] right-4 z-50 w-[min(22rem,calc(100vw-2rem))] border border-border bg-card p-4 shadow-2xl md:bottom-24 md:right-6">
+          <button
+            type="button"
+            onClick={dismissProactivePrompt}
+            className="absolute right-2 top-2 p-1 text-muted-foreground transition-colors hover:text-foreground"
+            aria-label={pageContext?.language === "es" ? "Cerrar sugerencia" : "Dismiss suggestion"}
+          >
+            <X className="h-3.5 w-3.5" />
+          </button>
+          <button type="button" onClick={() => openChat("proactive")} className="block w-full pr-5 text-left">
+            <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-primary">Laura · Iron Transformation</p>
+            <p className="mt-2 text-sm leading-5 text-foreground">{messages[0]?.content}</p>
+            <span className="mt-3 inline-block text-[10px] font-bold uppercase tracking-widest text-primary">
+              {pageContext?.language === "es" ? "Responder a Laura" : "Reply to Laura"}
+            </span>
+          </button>
+        </div>
+      )}
+
       {/* ── FAB (floating button) ───────────────────────────────────────── */}
       <button
-        onClick={() => setOpen((o) => !o)}
+        onClick={() => open ? setOpen(false) : openChat("button")}
         className="fixed bottom-[calc(4rem+env(safe-area-inset-bottom)+0.75rem)] right-6 z-50 w-14 h-14 bg-primary text-primary-foreground flex items-center justify-center shadow-2xl hover:bg-primary/90 transition-all hover:scale-105 group md:bottom-6"
         title="Chat with Laura — AI Assistant"
         aria-label="Open chat with Laura"

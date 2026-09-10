@@ -15,7 +15,9 @@ export type AnalyticsEventName =
   | "checkout_payment_started"
   | "checkout_completed"
   | "catalog_filter_used"
-  | "portfolio_filter_used";
+  | "portfolio_filter_used"
+  | "laura_proactive_prompt"
+  | "laura_chat_opened";
 
 import { hasAnalyticsConsent } from "@/lib/cookieConsent";
 
