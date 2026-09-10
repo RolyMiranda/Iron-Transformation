@@ -8,8 +8,8 @@ export default function BrandLoader() {
 
   useEffect(() => {
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const exitTimer = window.setTimeout(() => setExiting(true), reducedMotion ? 250 : 850);
-    const hideTimer = window.setTimeout(() => setVisible(false), reducedMotion ? 400 : 1250);
+    const exitTimer = window.setTimeout(() => setExiting(true), reducedMotion ? 50 : 450);
+    const hideTimer = window.setTimeout(() => setVisible(false), reducedMotion ? 100 : 700);
     return () => {
       window.clearTimeout(exitTimer);
       window.clearTimeout(hideTimer);

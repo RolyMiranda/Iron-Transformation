@@ -1,4 +1,4 @@
-import type { Product } from "@workspace/api-client-react";
+import type { OrnamentTechnicalSheet } from "@workspace/api-client-react";
 
 const escapeHtml = (value: unknown) =>
   String(value ?? "").replace(/[&<>"']/g, char => ({
@@ -7,8 +7,8 @@ const escapeHtml = (value: unknown) =>
 
 const number = (value: number | null | undefined) => value == null ? "—" : String(value);
 
-export function printProductionDrawing(product: Product) {
-  const specs = product.technicalSpecs ?? {};
+export function printProductionDrawing(product: OrnamentTechnicalSheet) {
+  const specs = product;
   const dimensions = specs.dimensions ?? {};
   const units = specs.units ?? "in";
   const width = dimensions.width ?? dimensions.diameter ?? 12;
@@ -38,7 +38,7 @@ export function printProductionDrawing(product: Product) {
     table{width:100%;border-collapse:collapse}th,td{text-align:left;border-bottom:1px solid #ddd;padding:4px}th{width:42%;font-size:8px;text-transform:uppercase;color:#777}
     .notes{white-space:pre-wrap;line-height:1.4;min-height:30px}.footer{margin-top:8px;border-top:1px solid #aaa;padding-top:5px;font-size:8px;color:#666}
   </style></head><body>
-  <div class="top"><div><h1>Plano de producción</h1><div>${escapeHtml(product.name)} · ${escapeHtml(specs.pieceType || product.category)}</div></div><div class="meta">IRON TRANSFORMATION<br>SKU: ${escapeHtml(product.sku || "PENDIENTE")}<br>UNIDADES: ${escapeHtml(units)} · REVISIÓN: 01</div></div>
+  <div class="top"><div><h1>Plano de producción</h1><div>${escapeHtml(product.name)} · ${escapeHtml(specs.pieceType)}</div></div><div class="meta">IRON TRANSFORMATION<br>FICHA: ${escapeHtml(product.id)}<br>UNIDADES: ${escapeHtml(units)} · REVISIÓN: 01</div></div>
   <div class="sheet">
     <section class="drawing"><h2>Vistas y cotas</h2><div class="views">
       <div class="view"><h3>Vista frontal</h3><svg viewBox="0 0 360 250" aria-label="Vista frontal">
@@ -57,10 +57,10 @@ export function printProductionDrawing(product: Product) {
     </div><div class="footer">Cotas sin escala. Verificar medidas contra la pieza o plantilla antes de cortar. Este plano se genera con los datos guardados en la ficha del adorno.</div></section>
     <aside class="side">
       <div class="box"><h2>Identificación y materiales</h2><div class="grid">
-        <div class="cell"><div class="label">Material base</div><div class="value">${escapeHtml(product.material)}</div></div><div class="cell"><div class="label">Acabado</div><div class="value">${escapeHtml(product.finish)}</div></div>
+        <div class="cell"><div class="label">Material base</div><div class="value">${escapeHtml((specs.materials ?? []).join(", ") || "—")}</div></div><div class="cell"><div class="label">Acabado</div><div class="value">${escapeHtml((specs.finishes ?? []).join(", ") || "—")}</div></div>
         <div class="cell"><div class="label">Peso</div><div class="value">${escapeHtml(number(specs.weight))} lb</div></div><div class="cell"><div class="label">Tolerancias</div><div class="value">${escapeHtml(specs.tolerances || "—")}</div></div>
       </div></div>
-      <div class="box"><h2>Componentes</h2><table><tr><th>Materiales</th><td>${escapeHtml((specs.materials ?? []).join(", ") || product.material)}</td></tr><tr><th>Acabados</th><td>${escapeHtml((specs.finishes ?? []).join(", ") || product.finish)}</td></tr><tr><th>Procesos</th><td>${escapeHtml((specs.processes ?? []).join(", ") || "—")}</td></tr><tr><th>Herrajes</th><td>${escapeHtml((specs.hardware ?? []).join(", ") || "—")}</td></tr>${extraRows}</table></div>
+       <div class="box"><h2>Componentes</h2><table><tr><th>Materiales</th><td>${escapeHtml((specs.materials ?? []).join(", ") || "—")}</td></tr><tr><th>Acabados</th><td>${escapeHtml((specs.finishes ?? []).join(", ") || "—")}</td></tr><tr><th>Procesos</th><td>${escapeHtml((specs.processes ?? []).join(", ") || "—")}</td></tr><tr><th>Herrajes</th><td>${escapeHtml((specs.hardware ?? []).join(", ") || "—")}</td></tr>${extraRows}</table></div>
       <div class="box"><h2>Notas de fabricación</h2><div class="notes">${escapeHtml(specs.fabricationNotes || "—")}</div></div>
       <div class="box"><h2>Notas de instalación</h2><div class="notes">${escapeHtml(specs.installationNotes || "—")}</div></div>
     </aside>

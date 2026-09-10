@@ -5,6 +5,137 @@
  * Iron Transformation API
  * OpenAPI spec version: 0.1.0
  */
+export interface OrnamentTechnicalSheetDimensions {
+  /**
+     * @minimum 0
+     * @nullable
+     */
+  diameter?: number | null;
+  /**
+     * @minimum 0
+     * @nullable
+     */
+  width?: number | null;
+  /**
+     * @minimum 0
+     * @nullable
+     */
+  height?: number | null;
+  /**
+     * @minimum 0
+     * @nullable
+     */
+  depth?: number | null;
+  /**
+     * @minimum 0
+     * @nullable
+     */
+  thickness?: number | null;
+}
+
+export interface OrnamentTechnicalSheetMeasurement {
+  label: string;
+  value: string;
+}
+
+export type OrnamentTechnicalSheetInputUnits = typeof OrnamentTechnicalSheetInputUnits[keyof typeof OrnamentTechnicalSheetInputUnits];
+
+
+export const OrnamentTechnicalSheetInputUnits = {
+  in: 'in',
+  cm: 'cm',
+  mm: 'mm',
+} as const;
+
+export interface OrnamentTechnicalSheetInput {
+  /** @minLength 1 */
+  name: string;
+  pieceType?: string;
+  units?: OrnamentTechnicalSheetInputUnits;
+  dimensions?: OrnamentTechnicalSheetDimensions;
+  additionalMeasurements?: OrnamentTechnicalSheetMeasurement[];
+  /**
+     * @minimum 0
+     * @nullable
+     */
+  weight?: number | null;
+  /** @nullable */
+  tolerances?: string | null;
+  /** @nullable */
+  technicalDescription?: string | null;
+  materials?: string[];
+  finishes?: string[];
+  processes?: string[];
+  hardware?: string[];
+  /** @nullable */
+  fabricationNotes?: string | null;
+  /** @nullable */
+  installationNotes?: string | null;
+  /** @nullable */
+  internalNotes?: string | null;
+  imageUrls?: string[];
+  /**
+     * @minimum 1
+     * @nullable
+     */
+  relatedProductId?: number | null;
+  isActive?: boolean;
+}
+
+export type OrnamentTechnicalSheetUpdateUnits = typeof OrnamentTechnicalSheetUpdateUnits[keyof typeof OrnamentTechnicalSheetUpdateUnits];
+
+
+export const OrnamentTechnicalSheetUpdateUnits = {
+  in: 'in',
+  cm: 'cm',
+  mm: 'mm',
+} as const;
+
+export interface OrnamentTechnicalSheetUpdate {
+  /** @minLength 1 */
+  name?: string;
+  pieceType?: string;
+  units?: OrnamentTechnicalSheetUpdateUnits;
+  dimensions?: OrnamentTechnicalSheetDimensions;
+  additionalMeasurements?: OrnamentTechnicalSheetMeasurement[];
+  /**
+     * @minimum 0
+     * @nullable
+     */
+  weight?: number | null;
+  /** @nullable */
+  tolerances?: string | null;
+  /** @nullable */
+  technicalDescription?: string | null;
+  materials?: string[];
+  finishes?: string[];
+  processes?: string[];
+  hardware?: string[];
+  /** @nullable */
+  fabricationNotes?: string | null;
+  /** @nullable */
+  installationNotes?: string | null;
+  /** @nullable */
+  internalNotes?: string | null;
+  imageUrls?: string[];
+  /**
+     * @minimum 1
+     * @nullable
+     */
+  relatedProductId?: number | null;
+  isActive?: boolean;
+}
+
+export type OrnamentTechnicalSheet = OrnamentTechnicalSheetInput & {
+  id: number;
+  createdAt: string;
+  updatedAt: string;
+} & Required<Pick<OrnamentTechnicalSheetInput & {
+  id: number;
+  createdAt: string;
+  updatedAt: string;
+}, 'pieceType' | 'units' | 'dimensions' | 'additionalMeasurements' | 'materials' | 'finishes' | 'processes' | 'hardware' | 'imageUrls' | 'isActive'>>;
+
 export interface HealthStatus {
   status: string;
 }
@@ -1226,7 +1357,19 @@ material?: string;
 minPrice?: number;
 maxPrice?: number;
 includeInactive?: boolean;
+/**
+ * Limit results to custom catalog projects or purchasable shop items.
+ */
+channel?: ListProductsChannel;
 };
+
+export type ListProductsChannel = typeof ListProductsChannel[keyof typeof ListProductsChannel];
+
+
+export const ListProductsChannel = {
+  catalog: 'catalog',
+  shop: 'shop',
+} as const;
 
 export type ListPortfolioParams = {
 type?: string;

@@ -5,6 +5,7 @@
  * Iron Transformation API
  * OpenAPI spec version: 0.1.0
  */
+import type { ListProductsChannel } from './listProductsChannel';
 
 export type ListProductsParams = {
 search?: string;
@@ -13,4 +14,8 @@ material?: string;
 minPrice?: number;
 maxPrice?: number;
 includeInactive?: boolean;
+/**
+ * Limit results to custom catalog projects or purchasable shop items.
+ */
+channel?: ListProductsChannel;
 };

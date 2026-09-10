@@ -369,7 +369,7 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
             >
               <Phone className="h-3.5 w-3.5 text-primary" />
               <span className="hidden 2xl:inline">{profile.businessPhone}</span>
-              <span className="2xl:hidden">Call</span>
+              <span className="2xl:hidden">{t("footer.call")}</span>
             </a>
 
              <Link href="/quote" onClick={() => trackEvent("quote_started", { page_source: location, placement: "desktop_header" })} className="inline-flex">
@@ -400,10 +400,10 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
         </div>
 
         {/* Mobile menu */}
-        <div className={`xl:hidden absolute top-full left-0 right-0 bg-background/98 backdrop-blur-md border-b border-border transition-all duration-300 overflow-hidden ${
-          mobileMenuOpen ? "pointer-events-auto max-h-screen py-8" : "pointer-events-none max-h-0"
+        <div className={`xl:hidden absolute top-full left-0 right-0 bg-background border-b border-border transition-all duration-300 ${
+          mobileMenuOpen ? "pointer-events-auto max-h-[calc(100dvh-4.5rem)] overflow-y-auto py-8" : "pointer-events-none max-h-0 overflow-hidden"
         }`}>
-          <div className="container mx-auto px-6 flex flex-col gap-6">
+          <div className="container mx-auto px-6 flex flex-col gap-6 pb-20">
             {navLinks.map((link) => (
               <Link key={link.href} href={link.href} onClick={() => setMobileMenuOpen(false)}
                 className={`text-2xl font-display uppercase tracking-widest transition-colors ${
@@ -550,14 +550,14 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
                 <li><Link href="/about" className="hover:text-primary transition-colors">{t("nav.about")}</Link></li>
                  <li><Link href="/gates" className="font-bold text-foreground hover:text-primary transition-colors">{t("nav.services_gates")}</Link></li>
                  <li><Link href="/portfolio" className="hover:text-primary transition-colors">{t("nav.projects")}</Link></li>
-                <li><Link href="/services" className="hover:text-primary transition-colors">Service areas</Link></li>
+                <li><Link href="/services" className="hover:text-primary transition-colors">{t("nav.serviceAreas")}</Link></li>
                 {shopEnabled && <li><Link href="/shop" className="hover:text-primary transition-colors">{t("nav.shop")}</Link></li>}
                 <li><Link href="/fencing" className="hover:text-primary transition-colors">{t("nav.services_fencing")}</Link></li>
                 <li><Link href="/railings" className="hover:text-primary transition-colors">{t("nav.services_railings")}</Link></li>
                 <li><Link href="/iron-doors" className="hover:text-primary transition-colors">{t("nav.services_doors")}</Link></li>
                 <li><Link href="/help" className="hover:text-primary transition-colors">{t("nav.help")}</Link></li>
                 <li><Link href="/quote" onClick={() => trackEvent("quote_started", { page_source: location, placement: "footer" })} className="hover:text-primary transition-colors">{t("nav.getQuote")}</Link></li>
-                 <li><Link href="/track-order" className="hover:text-primary transition-colors">Track an order</Link></li>
+                 <li><Link href="/track-order" className="hover:text-primary transition-colors">{t("trackOrder.trackLink")}</Link></li>
               </ul>
             </div>
             <div>

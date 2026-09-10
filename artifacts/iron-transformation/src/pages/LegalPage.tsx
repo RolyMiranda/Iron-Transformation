@@ -338,6 +338,76 @@ const DOCUMENTS: Partial<Record<"en" | "es", LegalDocuments>> & { en: LegalDocum
       ],
     },
   },
+  es: {
+    privacy: {
+      label: "Legal y privacidad", title: "Política de privacidad",
+      description: "Cómo Iron Transformation recopila, usa, protege y comparte información cuando visitas el sitio, solicitas una cotización o compras en la tienda.",
+      updated: "5 de agosto de 2026", updatedIso: "2026-08-05", icon: ShieldCheck,
+      sections: [
+        { title: "Nuestro compromiso", paragraphs: ["Iron Transformation respeta tu privacidad. Esta política explica cómo recopilamos y usamos información personal para nuestros servicios de herrería, tienda, atención al cliente y funcionamiento del sitio.", "Se aplica a la información enviada mediante solicitudes de cotización, cuentas, pagos, seguimiento de pedidos, reseñas, formularios de contacto y conversaciones con Laura, nuestra secretaria de IA."] },
+        { title: "Información que recopilamos", bullets: ["Datos de contacto y del proyecto, como nombre, correo, teléfono, dirección, descripción, medidas, fotografías y preferencias de comunicación.", "Datos de la tienda y del pedido, como dirección de entrega, contenido, envío y estado del pago. Stripe procesa los datos de tarjeta y Iron Transformation no los almacena.", "Información de cuenta y actividad necesaria para protegerla.", "Datos técnicos, como navegador, dispositivo, ubicación aproximada, páginas visitadas y elecciones de consentimiento."] },
+        { title: "Cómo usamos la información", bullets: ["Responder solicitudes, programar visitas, diseñar y entregar proyectos y brindar atención.", "Procesar pedidos, pagos, entregas, devoluciones y seguimiento.", "Responder consultas, coordinar citas y enviar comunicaciones permitidas.", "Proteger el sitio, prevenir fraude, mejorar servicios, conservar registros y cumplir obligaciones legales."] },
+        { title: "Proveedores y divulgación", paragraphs: ["Compartimos información solo cuando es necesario para operar: Stripe, alojamiento, almacenamiento, correo, transportistas y analítica autorizada. Estos proveedores solo pueden procesarla para los servicios que nos prestan.", "No vendemos información personal. Podemos divulgarla cuando la ley lo exija, para proteger a personas o bienes o durante una transferencia empresarial."] },
+        { title: "Tus opciones y derechos", paragraphs: ["Puedes solicitar acceso, corrección o eliminación de tus datos, sujeto a requisitos legales y operativos. Puedes cancelar correos de marketing y cambiar tus preferencias de cookies desde el pie de página.", "Para solicitarlo, escribe a sales@irontransformation.com. Podremos verificar tu identidad antes de atender la solicitud."] },
+        { title: "Conservación y seguridad", paragraphs: ["Conservamos la información el tiempo necesario para prestar servicios, completar transacciones, resolver disputas, mantener registros fiscales y cumplir la ley. Aplicamos medidas razonables, aunque ningún sistema en línea es completamente seguro."] },
+        { title: "Contacto", paragraphs: ["Iron Transformation · Clearwater, Florida · Toda Florida · sales@irontransformation.com · +1 813 797 2316", "Podemos actualizar esta política cuando cambien nuestros servicios u obligaciones. La fecha indica su última revisión."] },
+      ],
+    },
+    terms: {
+      label: "Legal y políticas", title: "Términos y condiciones", description: "Términos aplicables al sitio, proyectos de herrería, cotizaciones, compras y comunicaciones con Iron Transformation.", updated: "5 de agosto de 2026", updatedIso: "2026-08-05", icon: FileText,
+      sections: [
+        { title: "Acuerdo", paragraphs: ["Estos términos rigen el uso del sitio y las solicitudes de servicios o productos. Al usarlo, enviar una solicitud o hacer un pedido, aceptas estos términos y cualquier acuerdo escrito aplicable.", "Iron Transformation es un taller de herrería personalizada en Clearwater, Florida, que atiende todo el estado."] },
+        { title: "Proyectos personalizados y cotizaciones", bullets: ["Una solicitud no es un pedido aceptado ni garantiza precio o fecha.", "Los proyectos grandes se gestionan mediante consulta y cotización escrita.", "Medidas, materiales, acabados, permisos, instalación, tiempos, garantía, pagos y cambios se confirman por escrito.", "Los conceptos, planos y propuestas siguen siendo propiedad de Iron Transformation salvo acuerdo contrario."] },
+        { title: "Pedidos y pagos de la tienda", paragraphs: ["Los productos de la tienda son independientes de la fabricación personalizada. Precios, impuestos, disponibilidad, entrega y pago aparecen al finalizar la compra o los confirma nuestro equipo.", "Stripe procesa los pagos con tarjeta. El pedido depende de disponibilidad y se acepta cuando Iron Transformation lo confirma."] },
+        { title: "Responsabilidades del cliente", bullets: ["Proporcionar datos exactos de contacto, propiedad, entrega y acceso.", "Obtener permisos propios y permitir acceso seguro para medir o instalar.", "No abusar del sitio, acceder sin autorización, subir material ilegal ni interferir con su funcionamiento.", "Revisar diseños, medidas, acabados y datos antes de aprobar o pagar."] },
+        { title: "Propiedad intelectual", paragraphs: ["El nombre, logotipo, contenido, fotografías, diseños, textos y software pertenecen a Iron Transformation o se usan bajo licencia. No puedes copiarlos, redistribuirlos ni explotarlos comercialmente sin permiso escrito."] },
+        { title: "Exenciones y límites", paragraphs: ["El sitio se ofrece con fines informativos y puede sufrir errores o interrupciones. Las garantías se limitan a los términos escritos del proyecto o pedido. La ley de Florida rige estos términos y nada limita derechos que legalmente no puedan renunciarse."] },
+        { title: "Contacto", paragraphs: ["Envía preguntas a sales@irontransformation.com o +1 813 797 2316. Podemos actualizar estos términos publicando una versión revisada con nueva fecha."] },
+      ],
+    },
+    shipping: {
+      label: "Información de la tienda", title: "Envíos y entregas", description: "Información sobre envíos, coordinación, seguimiento e instalación para pedidos y proyectos en Florida.", updated: "5 de agosto de 2026", updatedIso: "2026-08-05", icon: Truck,
+      sections: [
+        { title: "Dos tipos de trabajo", paragraphs: ["Los productos estándar se envían según la confirmación. Los proyectos grandes se cotizan después de una visita y siguen el calendario del acuerdo escrito."] },
+        { title: "Entrega de pedidos", bullets: ["Confirmamos manualmente transportista, método, costo y tiempo estimado.", "El costo depende del tamaño, peso, destino, acceso, transportista y si se solicita instalación.", "Procesamos pedidos tras confirmar el pago y avisamos sobre retrasos o faltantes.", "Agregamos seguimiento cuando se asignan transportista y número."] },
+        { title: "Dirección y acceso", paragraphs: ["Debes proporcionar dirección, teléfono, correo e instrucciones exactas. Informa sobre portones, escaleras, estacionamiento o restricciones; pueden aplicarse cargos por intentos especiales."] },
+        { title: "Daños, retrasos o pérdidas", paragraphs: ["Inspecciona el paquete al llegar, fotografía daños y embalaje, conserva el envío y escribe a sales@irontransformation.com dentro de 48 horas para coordinar el reclamo."] },
+        { title: "Entrega e instalación personalizada", paragraphs: ["Portones, puertas, cercas, barandas y metal arquitectónico se entregan e instalan según el acuerdo. Las fechas dependen del diseño, materiales, fabricación, permisos, clima y disponibilidad del equipo."] },
+        { title: "Preguntas", paragraphs: ["Para recibir ayuda incluye número de pedido y datos de contacto al escribir a sales@irontransformation.com o llama al +1 813 797 2316."] },
+      ],
+    },
+    returns: {
+      label: "Información de la tienda", title: "Devoluciones y reembolsos", description: "Reglas de devoluciones, cambios, reembolsos, envíos dañados y cancelaciones de proyectos.", updated: "5 de agosto de 2026", updatedIso: "2026-08-05", icon: RotateCcw,
+      sections: [
+        { title: "Comienza con nuestro equipo", paragraphs: ["Escribe a sales@irontransformation.com antes de devolver algo e incluye pedido, artículo, problema y fotografías. Confirmaremos si aplica y enviaremos instrucciones."] },
+        { title: "Productos estándar", bullets: ["Los productos sin usar, instalar ni dañar pueden solicitar devolución dentro de 30 días de la entrega.", "Deben regresar en condición y embalaje originales; el cliente paga el envío salvo error, defecto o daño.", "Los reembolsos aprobados vuelven al método original tras inspección; el envío original normalmente no se reembolsa.", "Podemos ofrecer cambio si hay inventario."] },
+        { title: "Trabajo personalizado", paragraphs: ["Los productos fabricados a medida, instalados, personalizados o pedidos para un proyecto generalmente no se pueden devolver. El acuerdo escrito controla cancelaciones, depósitos, cambios, garantía y soluciones."] },
+        { title: "Daño o artículo incorrecto", paragraphs: ["Reporta daños o artículos incorrectos dentro de 48 horas con fotos. No instales ni alteres el artículo; coordinaremos reclamo, reemplazo, reparación o reembolso."] },
+        { title: "Situaciones no retornables", bullets: ["Artículos instalados, usados, modificados, pintados, cortados o dañados por causas ajenas al envío.", "Artículos personalizados salvo que el acuerdo o la ley indique otra solución.", "Devoluciones sin autorización o fuera del plazo."] },
+        { title: "Preguntas", paragraphs: ["Escribe a sales@irontransformation.com o llama al +1 813 797 2316 con tu número de pedido."] },
+      ],
+    },
+    cookies: {
+      label: "Legal y privacidad", title: "Política de cookies", description: "Conoce cómo Iron Transformation usa cookies necesarias y analítica opcional y cómo cambiar tus preferencias.", updated: "5 de agosto de 2026", updatedIso: "2026-08-05", icon: Cookie,
+      sections: [
+        { title: "Qué hacen las cookies", paragraphs: ["Las cookies y tecnologías similares recuerdan preferencias, protegen sesiones, mantienen el carrito y ayudan a entender el uso del sitio."] },
+        { title: "Tecnologías necesarias", paragraphs: ["El almacenamiento esencial permite sesiones, seguridad, consentimiento, carrito y pagos. No se puede desactivar mediante el control de analítica opcional."] },
+        { title: "Analítica opcional", paragraphs: ["Si aceptas cookies opcionales, podemos recopilar páginas, eventos de navegación y datos generales del dispositivo. No son necesarias para cotizar, comprar o contactarnos."] },
+        { title: "Tus opciones", bullets: ["Elige “Solo necesarias” o “Aceptar todas”.", "Usa “Preferencias de cookies” en el pie de página para cambiar la elección.", "Bloquea o elimina cookies desde el navegador; bloquear el almacenamiento esencial puede afectar carrito, cuenta o pago."] },
+        { title: "Servicios de terceros", paragraphs: ["Pagos, comunicaciones, alojamiento y servicios integrados pueden usar sus propias tecnologías. Consulta nuestra Política de privacidad para más información."] },
+        { title: "Contacto", paragraphs: ["Envía preguntas sobre cookies o privacidad a sales@irontransformation.com. Actualizaremos esta política cuando cambie el sitio o la analítica."] },
+      ],
+    },
+    accessibility: {
+      label: "Nuestro compromiso", title: "Declaración de accesibilidad", description: "Iron Transformation trabaja para que el sitio y la experiencia de atención sean accesibles y fáciles de usar.", updated: "5 de agosto de 2026", updatedIso: "2026-08-05", icon: Accessibility,
+      sections: [
+        { title: "Nuestro objetivo", paragraphs: ["Trabajamos para mejorar la accesibilidad y facilidad de uso para personas con discapacidades, con una experiencia clara, legible y compatible con teclado."] },
+        { title: "Cómo trabajamos", bullets: ["Usamos encabezados, etiquetas, enlaces y textos alternativos significativos.", "Procuramos navegación con teclado, foco visible, contraste legible y respeto por movimiento reducido.", "Revisamos contenido y recorridos como cotizaciones, compras, pagos y seguimiento.", "Ofrecemos una vía alternativa de ayuda cuando una función es difícil de usar."] },
+        { title: "¿Necesitas ayuda?", paragraphs: ["Si tienes dificultades, escribe a sales@irontransformation.com o llama al +1 813 797 2316. Indica la página, tarea y mejor forma de contactarte."] },
+        { title: "Mejora continua", paragraphs: ["La accesibilidad es un esfuerzo continuo. Algunos contenidos de terceros o antiguos pueden no ser totalmente accesibles; agradecemos comentarios concretos para priorizar mejoras."] },
+      ],
+    },
+  },
 };
 
 const PAGE_META: Record<LegalSlug, { path: string; seoTitle: string; seoDescription: string }> = {
@@ -374,17 +444,25 @@ const PAGE_META: Record<LegalSlug, { path: string; seoTitle: string; seoDescript
 };
 
 export default function LegalPage({ slug }: { slug: LegalSlug }) {
-  const { i18n } = useTranslation();
+  const { i18n, t } = useTranslation();
   const lang = i18n.language?.startsWith("es") ? "es" : "en";
   const localizedDocuments = DOCUMENTS[lang] ?? DOCUMENTS.en;
   const document = localizedDocuments[slug];
   const meta = PAGE_META[slug];
+  const localizedMeta = lang === "es" ? {
+    privacy: ["Política de privacidad", "Lee cómo Iron Transformation protege tu información."] ,
+    terms: ["Términos y condiciones", "Consulta los términos del sitio, proyectos y compras."],
+    shipping: ["Envíos y entregas", "Información sobre envíos, seguimiento e instalación."],
+    returns: ["Devoluciones y reembolsos", "Consulta nuestras reglas de devoluciones y reembolsos."],
+    cookies: ["Política de cookies", "Conoce cómo usamos las cookies y cambia tus preferencias."],
+    accessibility: ["Declaración de accesibilidad", "Nuestro compromiso con una experiencia accesible."],
+  }[slug] : null;
   const Icon = document.icon;
   const canonical = `https://irontransformation.com${meta.path}`;
 
   useSEO({
-    title: meta.seoTitle,
-    description: meta.seoDescription,
+    title: localizedMeta?.[0] ?? meta.seoTitle,
+    description: localizedMeta?.[1] ?? meta.seoDescription,
     canonical,
     seoSlug: slug === "privacy" ? "privacy-policy" : meta.path.replace(/^\//, ""),
   });
@@ -398,13 +476,13 @@ export default function LegalPage({ slug }: { slug: LegalSlug }) {
             {document.label}
           </div>
           <h1 className="mt-6 max-w-4xl font-display text-5xl font-bold uppercase leading-[0.92] tracking-tighter md:text-7xl">
-            {document.title}
+            {localizedMeta?.[0] ?? document.title}
           </h1>
           <p className="mt-8 max-w-2xl text-lg font-light leading-relaxed text-muted-foreground md:text-xl">
             {document.description}
           </p>
           <p className="mt-8 text-xs uppercase tracking-[0.16em] text-muted-foreground">
-            <span className="font-bold">{lang === "es" ? "Última actualización" : "Last updated"}:</span>{" "}
+             <span className="font-bold">{t("legalUi.lastUpdated")}:</span>{" "}
             <time dateTime={document.updatedIso}>{document.updated}</time>
           </p>
         </div>
@@ -439,9 +517,9 @@ export default function LegalPage({ slug }: { slug: LegalSlug }) {
 
           <aside className="h-fit border border-border bg-card p-6 lg:sticky lg:top-28">
             <p className="text-xs font-bold uppercase tracking-[0.18em] text-primary">
-              {lang === "es" ? "Centro legal" : "Legal center"}
+               {t("legalUi.center")}
             </p>
-            <nav className="mt-5 space-y-3 text-sm" aria-label={lang === "es" ? "Páginas legales" : "Legal pages"}>
+             <nav className="mt-5 space-y-3 text-sm" aria-label={t("legalUi.pages")}>
               {(Object.keys(PAGE_META) as LegalSlug[]).map((item) => (
                 <Link
                   key={item}
@@ -454,10 +532,10 @@ export default function LegalPage({ slug }: { slug: LegalSlug }) {
             </nav>
             <div className="mt-8 border-t border-border pt-6">
               <p className="text-sm leading-6 text-muted-foreground">
-                {lang === "es" ? "¿Tienes una pregunta sobre un pedido o proyecto?" : "Have a question about an order or project?"}
+                 {t("legalUi.helpQuestion")}
               </p>
               <Link href="/help" className="mt-4 inline-flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-primary hover:underline">
-                {lang === "es" ? "Visita Ayuda" : "Visit Help"} <ArrowRight className="h-3.5 w-3.5" />
+                 {t("legalUi.visitHelp")} <ArrowRight className="h-3.5 w-3.5" />
               </Link>
             </div>
           </aside>

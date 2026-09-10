@@ -8,12 +8,11 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Plus, X, Sparkles, Printer } from "lucide-react";
-import { generateProductDescriptionRequest, useCreateProduct, useUpdateProduct, type ProductInput, type ProductTechnicalSpecs } from "@workspace/api-client-react";
+import { Plus, X, Sparkles } from "lucide-react";
+import { generateProductDescriptionRequest, useCreateProduct, useUpdateProduct, type ProductInput } from "@workspace/api-client-react";
 import { useToast } from "@/hooks/use-toast";
 import type { Product } from "@workspace/api-client-react";
 import { ImageUploadButton } from "./ImageUploadButton";
-import { printProductionDrawing } from "@/lib/printProductionDrawing";
 
 interface ProductFormProps {
   open: boolean;
@@ -87,15 +86,6 @@ const EMPTY: ProductInput = {
   merchantShippingLabel: "",
   descriptionEn: "",
   descriptionEs: "",
-  technicalSpecs: {
-    units: "in",
-    dimensions: { diameter: null, width: null, height: null, depth: null, thickness: null },
-    additionalMeasurements: [],
-    materials: [],
-    finishes: [],
-    processes: [],
-    hardware: [],
-  },
 };
 
 export default function ProductForm({ open, onClose, product }: ProductFormProps) {
@@ -143,7 +133,6 @@ export default function ProductForm({ open, onClose, product }: ProductFormProps
         merchantShippingLabel: product.merchantShippingLabel ?? "",
         descriptionEn: product.descriptionEn ?? "",
         descriptionEs: product.descriptionEs ?? "",
-        technicalSpecs: product.technicalSpecs ?? EMPTY.technicalSpecs,
       });
     } else {
       setForm(EMPTY);
@@ -185,7 +174,6 @@ export default function ProductForm({ open, onClose, product }: ProductFormProps
       merchantShippingLabel: form.merchantShippingLabel || null,
       descriptionEn: form.descriptionEn || null,
       descriptionEs: form.descriptionEs || null,
-      technicalSpecs: form.technicalSpecs || null,
     };
     const onSuccess = () => {
       toast({ title: product ? "Producto actualizado" : "Producto creado", description: form.name });
@@ -210,19 +198,6 @@ export default function ProductForm({ open, onClose, product }: ProductFormProps
   const removeImg = (i: number) =>
     setForm(f => ({ ...f, imageUrls: (f.imageUrls ?? []).filter((_, idx) => idx !== i) }));
 
-  const technicalSpecs: ProductTechnicalSpecs = form.technicalSpecs ?? {};
-  const setTechnical = (patch: Partial<ProductTechnicalSpecs>) =>
-    setForm(f => ({ ...f, technicalSpecs: { ...(f.technicalSpecs ?? {}), ...patch } }));
-  const setDimension = (key: keyof NonNullable<ProductTechnicalSpecs["dimensions"]>, value: string) =>
-    setTechnical({
-      dimensions: {
-        ...(technicalSpecs.dimensions ?? {}),
-        [key]: value ? parseFloat(value) : null,
-      },
-    });
-  const setList = (key: "materials" | "finishes" | "processes" | "hardware", value: string) =>
-    setTechnical({ [key]: value.split(",").map(item => item.trim()).filter(Boolean) } as Partial<ProductTechnicalSpecs>);
-
   const generateDescription = async (language: "en" | "es") => {
     if (!product) {
       toast({ title: "Guarda primero la pieza", description: "La IA necesita una pieza guardada para generar el texto.", variant: "destructive" });
@@ -235,37 +210,6 @@ export default function ProductForm({ open, onClose, product }: ProductFormProps
     } catch (error) {
       toast({ title: "No se pudo generar", description: error instanceof Error ? error.message : "Revisa la configuración de IA.", variant: "destructive" });
     }
-  };
-
-  const printFabricationSheet = () => {
-    const escapeHtml = (value: unknown) => String(value ?? "").replace(/[&<>"']/g, char => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;" }[char] ?? char));
-    const specs = technicalSpecs;
-    const dimensions = specs.dimensions ?? {};
-    const rows = [
-      ["Diámetro", dimensions.diameter],
-      ["Ancho", dimensions.width],
-      ["Alto", dimensions.height],
-      ["Profundidad", dimensions.depth],
-      ["Grosor", dimensions.thickness],
-      ...(specs.additionalMeasurements ?? []).map(item => [item.label, item.value]),
-    ].filter(([, value]) => value !== null && value !== undefined && value !== "");
-    const image = (form.imageUrls ?? []).find(Boolean);
-    const popup = window.open("", "_blank", "noopener,noreferrer");
-    if (!popup) return;
-    popup.document.write(`<!doctype html><html><head><title>Ficha de fabricación - ${escapeHtml(form.name)}</title>
-      <style>
-        @page{size:letter;margin:14mm}body{font-family:Arial,sans-serif;color:#201f1c;font-size:11px}h1{font-size:25px;margin:0 0 4px;text-transform:uppercase;letter-spacing:.08em}h2{font-size:12px;text-transform:uppercase;letter-spacing:.14em;border-bottom:2px solid #a45c3b;padding-bottom:5px;margin:20px 0 8px}.meta{color:#69645d;font-size:10px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px 24px}.cell{border-bottom:1px solid #ddd;padding:5px 0}.label{font-size:9px;text-transform:uppercase;color:#777;letter-spacing:.1em}.value{font-weight:bold;margin-top:2px}.notes{white-space:pre-wrap;line-height:1.45}.hero{display:flex;gap:18px;align-items:flex-start}.hero img{max-width:180px;max-height:130px;object-fit:contain;border:1px solid #ddd}.footer{margin-top:24px;border-top:1px solid #ddd;padding-top:8px;color:#777;font-size:9px}
-      </style></head><body>
-      <div class="hero">${image ? `<img src="${escapeHtml(image)}" alt="">` : ""}<div><h1>${escapeHtml(form.name)}</h1><div class="meta">${escapeHtml(form.category)} · ${escapeHtml(form.material)} · ${escapeHtml(form.finish)} · SKU ${escapeHtml(form.sku || "Pendiente")}</div></div></div>
-      <h2>Medidas (${escapeHtml(specs.units || "in")})</h2><div class="grid">${rows.length ? rows.map(([label, value]) => `<div class="cell"><div class="label">${escapeHtml(label)}</div><div class="value">${escapeHtml(value)} ${label === "Diámetro" || ["Ancho","Alto","Profundidad","Grosor"].includes(String(label)) ? escapeHtml(specs.units || "in") : ""}</div></div>`).join("") : `<div class="notes">Sin medidas registradas.</div>`}</div>
-      <h2>Materiales y procesos</h2><div class="grid">${[
-        ["Materiales", specs.materials?.join(", ")], ["Acabados", specs.finishes?.join(", ")], ["Procesos", specs.processes?.join(", ")], ["Herrajes", specs.hardware?.join(", ")], ["Peso", specs.weight ? `${specs.weight} lb` : ""], ["Tolerancias", specs.tolerances],
-      ].map(([label, value]) => `<div class="cell"><div class="label">${label}</div><div class="value">${escapeHtml(value || "—")}</div></div>`).join("")}</div>
-      <h2>Notas de fabricación</h2><div class="notes">${escapeHtml(specs.fabricationNotes || "—")}</div>
-      <h2>Instalación y descripción técnica</h2><div class="notes">${escapeHtml(specs.installationNotes || "—")}\br><br>${escapeHtml(specs.technicalDescription || "—")}</div>
-      <div class="footer">Ficha interna de fabricación · Generada desde Admin Operations Center · ${new Date().toLocaleDateString()}</div>
-      <script>window.onload=()=>window.print()</script></body></html>`);
-    popup.document.close();
   };
 
   const isPending = createProduct.isPending || updateProduct.isPending;
@@ -487,65 +431,6 @@ export default function ProductForm({ open, onClose, product }: ProductFormProps
               className="rounded-none border-border"
                placeholder="Dimensiones, calibre, capacidad de carga..."
             />
-          </div>
-
-          {/* Fabrication record */}
-          <div className="space-y-5 border border-primary/40 bg-primary/[0.04] p-4">
-            <div className="flex items-start justify-between gap-3">
-              <div>
-                <p className="text-xs font-bold uppercase tracking-widest text-primary">Ficha técnica de fabricación</p>
-                <p className="mt-1 text-xs text-muted-foreground">Estos datos se reutilizan en catálogo, IA y plano imprimible. No se duplican.</p>
-              </div>
-              <Button type="button" variant="outline" onClick={() => product ? printProductionDrawing(product) : printFabricationSheet()} className="rounded-none text-[10px] uppercase tracking-widest gap-2">
-                <Printer className="h-3.5 w-3.5" /> Ficha técnica / plano
-              </Button>
-            </div>
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label className="text-xs font-bold uppercase tracking-widest">Tipo de pieza</Label>
-                <Input value={technicalSpecs.pieceType ?? ""} onChange={e => setTechnical({ pieceType: e.target.value })} className="rounded-none border-border" placeholder="Medallón, roseta, ornamento..." />
-              </div>
-              <div className="space-y-2">
-                <Label className="text-xs font-bold uppercase tracking-widest">Unidad</Label>
-                <Select value={technicalSpecs.units ?? "in"} onValueChange={v => setTechnical({ units: v as "in" | "cm" | "mm" })}>
-                  <SelectTrigger className="rounded-none border-border"><SelectValue /></SelectTrigger>
-                  <SelectContent><SelectItem value="in">Pulgadas (in)</SelectItem><SelectItem value="cm">Centímetros (cm)</SelectItem><SelectItem value="mm">Milímetros (mm)</SelectItem></SelectContent>
-                </Select>
-              </div>
-            </div>
-            <div>
-              <p className="mb-2 text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Medidas principales</p>
-              <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
-                {([
-                  ["diameter", "Diámetro"], ["width", "Ancho"], ["height", "Alto"], ["depth", "Profundidad"], ["thickness", "Grosor"],
-                ] as const).map(([key, label]) => (
-                  <div className="space-y-1" key={key}><Label className="text-[10px]">{label}</Label><Input type="number" min="0" step="0.01" value={technicalSpecs.dimensions?.[key] ?? ""} onChange={e => setDimension(key, e.target.value)} className="rounded-none border-border" /></div>
-                ))}
-              </div>
-            </div>
-            <div className="space-y-2">
-              <Label className="text-xs font-bold uppercase tracking-widest">Medidas adicionales</Label>
-              {(technicalSpecs.additionalMeasurements ?? []).map((item, index) => (
-                <div className="flex gap-2" key={`${item.label}-${index}`}><Input value={item.label} onChange={e => setTechnical({ additionalMeasurements: (technicalSpecs.additionalMeasurements ?? []).map((row, i) => i === index ? { ...row, label: e.target.value } : row) })} placeholder="Nombre" className="rounded-none border-border" /><Input value={item.value} onChange={e => setTechnical({ additionalMeasurements: (technicalSpecs.additionalMeasurements ?? []).map((row, i) => i === index ? { ...row, value: e.target.value } : row) })} placeholder="Valor" className="rounded-none border-border" /><Button type="button" variant="ghost" onClick={() => setTechnical({ additionalMeasurements: (technicalSpecs.additionalMeasurements ?? []).filter((_, i) => i !== index) })}><X className="h-4 w-4" /></Button></div>
-              ))}
-              <Button type="button" variant="outline" onClick={() => setTechnical({ additionalMeasurements: [...(technicalSpecs.additionalMeasurements ?? []), { label: "", value: "" }] })} className="rounded-none text-[10px] uppercase tracking-widest"><Plus className="mr-1 h-3 w-3" /> Agregar medida</Button>
-            </div>
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2"><Label className="text-xs font-bold uppercase tracking-widest">Peso (lb)</Label><Input type="number" min="0" step="0.01" value={technicalSpecs.weight ?? ""} onChange={e => setTechnical({ weight: e.target.value ? parseFloat(e.target.value) : null })} className="rounded-none border-border" /></div>
-              <div className="space-y-2"><Label className="text-xs font-bold uppercase tracking-widest">Tolerancias</Label><Input value={technicalSpecs.tolerances ?? ""} onChange={e => setTechnical({ tolerances: e.target.value })} className="rounded-none border-border" placeholder="± 1/16 in" /></div>
-            </div>
-            {([
-              ["materials", "Materiales", "Acero, hierro forjado, latón..."],
-              ["finishes", "Acabados", "Pintura, pátina, galvanizado..."],
-              ["processes", "Procesos", "Corte, rolado, soldadura, lijado..."],
-              ["hardware", "Herrajes", "Tornillos, soportes, anclajes..."],
-            ] as const).map(([key, label, placeholder]) => (
-              <div className="space-y-2" key={key}><Label className="text-xs font-bold uppercase tracking-widest">{label}</Label><Input value={(technicalSpecs[key] ?? []).join(", ")} onChange={e => setList(key, e.target.value)} className="rounded-none border-border" placeholder={placeholder} /><p className="text-[10px] text-muted-foreground">Separa cada elemento con comas.</p></div>
-            ))}
-            <div className="space-y-2"><Label className="text-xs font-bold uppercase tracking-widest">Descripción técnica</Label><Textarea value={technicalSpecs.technicalDescription ?? ""} onChange={e => setTechnical({ technicalDescription: e.target.value })} className="rounded-none border-border" placeholder="Construcción, unión, orientación y criterios de calidad..." /></div>
-            <div className="space-y-2"><Label className="text-xs font-bold uppercase tracking-widest">Notas de fabricación</Label><Textarea value={technicalSpecs.fabricationNotes ?? ""} onChange={e => setTechnical({ fabricationNotes: e.target.value })} className="rounded-none border-border" placeholder="Secuencia de fabricación, plantillas, soldadura, inspección..." /></div>
-            <div className="space-y-2"><Label className="text-xs font-bold uppercase tracking-widest">Notas de instalación</Label><Textarea value={technicalSpecs.installationNotes ?? ""} onChange={e => setTechnical({ installationNotes: e.target.value })} className="rounded-none border-border" placeholder="Orientación, fijaciones, preparación del soporte..." /></div>
-            <div className="space-y-2"><Label className="text-xs font-bold uppercase tracking-widest">Notas internas</Label><Textarea value={technicalSpecs.internalNotes ?? ""} onChange={e => setTechnical({ internalNotes: e.target.value })} className="rounded-none border-border" placeholder="Información solo para el taller..." /></div>
           </div>
 
           {/* AI descriptions */}

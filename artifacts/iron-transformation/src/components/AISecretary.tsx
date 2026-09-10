@@ -29,10 +29,13 @@ interface Message {
   streaming?: boolean;
 }
 
-const GREETING: Message = {
+const GREETING_EN: Message = {
   role: "assistant",
-  content:
-    "Hello! I'm Laura, virtual assistant for Iron Transformation. How can I help you today? I can answer questions about our services, pricing process, or schedule a free consultation. 😊\n\n¡Hola! También hablo español — dime en qué puedo ayudarte.",
+  content: "Hello! I'm Laura, virtual assistant for Iron Transformation. How can I help you today? I can answer questions about our services, pricing process, or schedule a free consultation. 😊",
+};
+const GREETING_ES: Message = {
+  role: "assistant",
+  content: "¡Hola! Soy Laura, la asistente virtual de Iron Transformation. ¿Cómo puedo ayudarte? Puedo responder preguntas sobre nuestros servicios, el proceso de cotización o programar una consulta gratis. 😊",
 };
 const CONVERSATION_STORAGE_KEY = "iron-transformation:laura-conversation";
 const PROACTIVE_LAST_SHOWN_KEY = "iron-transformation:laura-proactive-last-shown";
@@ -63,9 +66,10 @@ function writeProjectVisits(registry: ProjectVisitRegistry) {
 
 export default function AISecretary() {
   const [location] = useLocation();
-  const { i18n } = useTranslation();
+  const { i18n, t } = useTranslation();
+  const greeting = i18n.language.toLowerCase().startsWith("es") ? GREETING_ES : GREETING_EN;
   const [open, setOpen] = useState(false);
-  const [messages, setMessages] = useState<Message[]>([GREETING]);
+  const [messages, setMessages] = useState<Message[]>([greeting]);
   const [conversationId, setConversationId] = useState<string | null>(null);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
@@ -100,6 +104,10 @@ export default function AISecretary() {
 
   // Restore the visitor's conversation token. The token is random and does
   // not contain customer data, so it is safe to keep in localStorage.
+  useEffect(() => {
+    setMessages((current) => current.length === 1 && (current[0]?.content === GREETING_EN.content || current[0]?.content === GREETING_ES.content) ? [greeting] : current);
+  }, [greeting]);
+
   useEffect(() => {
     const saved = window.localStorage.getItem(CONVERSATION_STORAGE_KEY);
     if (saved) setConversationId(saved);
@@ -160,7 +168,7 @@ export default function AISecretary() {
       setPageContext(context);
       setQuickReplies(prompt.quickReplies);
       setMessages(current =>
-        current.length === 1 && current[0]?.content === GREETING.content
+        current.length === 1 && current[0]?.content === greeting.content
           ? [{ role: "assistant", content: prompt.message }]
           : current,
       );
@@ -234,14 +242,14 @@ export default function AISecretary() {
       if (!isInitialSync && hasNewAdminReply && !openRef.current) {
         setUnread((count) => Math.max(count, 1));
       }
-      setMessages((current) => {
+        setMessages((current) => {
         const streamingMessages = current.filter((message) => message.streaming);
-        return [GREETING, ...remoteMessages, ...streamingMessages];
+        return [greeting, ...remoteMessages, ...streamingMessages];
       });
     } catch {
       // A temporary polling failure should not interrupt an active chat.
     }
-  }, [conversationId, loading]);
+  }, [conversationId, loading, greeting]);
 
   useEffect(() => {
     if (!conversationId) return;
@@ -341,9 +349,7 @@ export default function AISecretary() {
             if (data.error) {
               streamFinished = true;
               finishAssistantMessage(
-                "I'm sorry, I'm having trouble connecting right now. Please call us at " +
-                  PHONE +
-                  " and we'll be happy to help.",
+                t("assistant.connectionError", { phone: PHONE }),
               );
               continue;
             }
@@ -384,9 +390,7 @@ export default function AISecretary() {
       // connection without a final event.
       if (!streamFinished) {
         finishAssistantMessage(
-          "I'm sorry, the response was interrupted. Please call us at " +
-            PHONE +
-            " and we'll be happy to help.",
+          t("assistant.interrupted", { phone: PHONE }),
         );
       }
     } catch (err: any) {
@@ -397,7 +401,7 @@ export default function AISecretary() {
           if (last?.role === "assistant" && last.streaming) {
             updated[updated.length - 1] = {
               role: "assistant",
-              content: "I'm sorry, I'm having trouble connecting right now. Please call us at " + PHONE + " and we'll be happy to help.",
+              content: t("assistant.connectionError", { phone: PHONE }),
               streaming: false,
             };
           }
@@ -489,7 +493,7 @@ export default function AISecretary() {
         ...prev,
         {
           role: "assistant",
-          content: `I couldn't save the request right now. Please call us at ${PHONE}.`,
+          content: t("assistant.saveError", { phone: PHONE }),
         },
       ]);
     } finally {
@@ -528,8 +532,8 @@ export default function AISecretary() {
                   type="button"
                   onClick={() => void disableVisitorPush()}
                   className="p-1 text-primary transition-colors hover:text-primary/70"
-                  title={unread > 0 ? "Tienes una respuesta nueva. Toca para desactivar avisos." : "Avisos activados. Toca para desactivarlos."}
-                  aria-label={unread > 0 ? "Respuesta nueva; desactivar avisos" : "Avisos activados; desactivar avisos"}
+                  title={t("assistant.disableNotifications")}
+                  aria-label={unread > 0 ? t("assistant.newReply") : t("assistant.disableNotifications")}
                   data-testid="button-disable-chat-push"
                 >
                   {unread > 0 ? <BellRing className="w-4 h-4" /> : <Bell className="w-4 h-4" />}
@@ -540,8 +544,8 @@ export default function AISecretary() {
                   onClick={() => void enableVisitorPush()}
                   disabled={pushStatus === "working" || pushStatus === "denied"}
                   className="p-1 text-white/60 transition-colors hover:text-primary disabled:opacity-50"
-                  title={pushStatus === "denied" ? "Avisos bloqueados en el navegador" : "Avisarme cuando el equipo responda"}
-                  aria-label="Activar avisos de respuestas"
+                  title={t("assistant.enableNotifications")}
+                  aria-label={t("assistant.enableNotifications")}
                   data-testid="button-enable-chat-push"
                 >
                   {pushStatus === "working" ? <Loader2 className="w-4 h-4 animate-spin" /> : <Bell className="w-4 h-4" />}
@@ -552,7 +556,7 @@ export default function AISecretary() {
               href={PHONE_TEL}
               onClick={() => trackEvent("phone_click", { page_source: "sofia-chat", placement: "header" })}
               className="text-white/60 hover:text-primary transition-colors p-1"
-              title={`Call us: ${PHONE}`}
+              title={t("assistant.callTitle", { phone: PHONE })}
             >
               <Phone className="w-4 h-4" />
             </a>
@@ -612,7 +616,7 @@ export default function AISecretary() {
             onClick={() => setShowLeadForm((value) => !value)}
             className="flex items-center gap-1.5 text-xs font-semibold text-primary hover:underline underline-offset-2"
           >
-            <ClipboardList className="w-3.5 h-3.5" /> Get a free quote
+            <ClipboardList className="w-3.5 h-3.5" /> {t("assistant.freeQuote")}
           </button>
           <a href={PHONE_TEL} className="text-xs text-muted-foreground hover:text-primary transition-colors">
             Call {PHONE}
@@ -623,59 +627,59 @@ export default function AISecretary() {
           <form onSubmit={submitLead} className="px-4 py-3 border-t border-border space-y-2.5 bg-card overflow-y-auto" style={{ maxHeight: "260px" }}>
             {leadSaved ? (
               <div className="flex items-center gap-2 text-sm text-green-700">
-                <CheckCircle2 className="w-4 h-4" /> Request received — we'll be in touch.
+                <CheckCircle2 className="w-4 h-4" /> {t("assistant.requestReceived")}
               </div>
             ) : (
               <>
-                <p className="text-xs font-semibold text-foreground">Tell us a little about your project</p>
+                <p className="text-xs font-semibold text-foreground">{t("assistant.projectPrompt")}</p>
                 <input
                   required
                   value={lead.customerName}
                   onChange={(e) => setLead((p) => ({ ...p, customerName: e.target.value }))}
-                  placeholder="Your name"
+                  placeholder={t("assistant.name")}
                   className="w-full bg-background border border-border px-2.5 py-2 text-xs focus:outline-none focus:border-primary"
                 />
                 <input
                   required
                   value={lead.customerPhone}
                   onChange={(e) => setLead((p) => ({ ...p, customerPhone: e.target.value }))}
-                  placeholder="Phone number"
+                  placeholder={t("assistant.phone")}
                   className="w-full bg-background border border-border px-2.5 py-2 text-xs focus:outline-none focus:border-primary"
                 />
                 <input
                   type="email"
                   value={lead.customerEmail}
                   onChange={(e) => setLead((p) => ({ ...p, customerEmail: e.target.value }))}
-                  placeholder="Email (optional)"
+                  placeholder={t("assistant.emailOptional")}
                   className="w-full bg-background border border-border px-2.5 py-2 text-xs focus:outline-none focus:border-primary"
                 />
                 <input
                   required
                   value={lead.projectType}
                   onChange={(e) => setLead((p) => ({ ...p, projectType: e.target.value }))}
-                  placeholder="Project: gate, railing, door…"
+                  placeholder={t("assistant.projectType")}
                   className="w-full bg-background border border-border px-2.5 py-2 text-xs focus:outline-none focus:border-primary"
                 />
                 <input
                   value={lead.city}
                   onChange={(e) => setLead((p) => ({ ...p, city: e.target.value }))}
-                  placeholder="City"
+                  placeholder={t("assistant.city")}
                   className="w-full bg-background border border-border px-2.5 py-2 text-xs focus:outline-none focus:border-primary"
                 />
                 <textarea
                   value={lead.notes}
                   onChange={(e) => setLead((p) => ({ ...p, notes: e.target.value }))}
-                  placeholder="What would you like us to build?"
+                  placeholder={t("assistant.buildPrompt")}
                   rows={2}
                   className="w-full bg-background border border-border px-2.5 py-2 text-xs focus:outline-none focus:border-primary resize-none"
                 />
-                 {captchaVisible ? <LocalCaptcha onChange={({ token, answer }) => { setCaptchaToken(token); setCaptchaAnswer(answer); }} label="Security check" /> : null}
+                  {captchaVisible ? <LocalCaptcha onChange={({ token, answer }) => { setCaptchaToken(token); setCaptchaAnswer(answer); }} label={t("assistant.security")} /> : null}
                 <button
                   type="submit"
                   disabled={leadSaving}
                   className="w-full bg-primary text-primary-foreground py-2 text-xs font-semibold disabled:opacity-50"
                 >
-                  {leadSaving ? "Sending…" : "Request my free consultation"}
+                  {leadSaving ? t("assistant.send") : t("assistant.requestConsultation")}
                 </button>
               </>
             )}
@@ -690,7 +694,7 @@ export default function AISecretary() {
             value={input}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={handleKeyDown}
-              placeholder="Ask Laura anything…"
+              placeholder={t("assistant.ask")}
             disabled={loading}
             className="flex-1 bg-transparent text-sm text-foreground placeholder:text-muted-foreground focus:outline-none disabled:opacity-50"
           />
@@ -728,8 +732,8 @@ export default function AISecretary() {
       <button
         onClick={() => open ? setOpen(false) : openChat("button")}
         className="fixed bottom-[calc(4rem+env(safe-area-inset-bottom)+0.75rem)] right-6 z-50 w-14 h-14 bg-primary text-primary-foreground flex items-center justify-center shadow-2xl hover:bg-primary/90 transition-all hover:scale-105 group md:bottom-6"
-        title="Chat with Laura — AI Assistant"
-        aria-label="Open chat with Laura"
+        title={t("assistant.open")}
+        aria-label={open ? t("assistant.close") : t("assistant.open")}
       >
         {open ? (
           <X className="w-6 h-6" />

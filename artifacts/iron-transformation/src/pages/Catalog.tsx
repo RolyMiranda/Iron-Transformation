@@ -26,9 +26,10 @@ export default function Catalog() {
     search: search || undefined,
     category: category || undefined,
     material: material || undefined,
+    channel: "catalog",
   });
 
-  const products = allProducts?.filter((p) => !(p as any).isShopItem);
+  const products = allProducts;
   const categories = ["Railings", "Gates", "Fences", "Iron Doors"];
   const materials = ["Solid Iron", "Aluminum", "Steel"];
   const hasFilters = !!(search || category || material);

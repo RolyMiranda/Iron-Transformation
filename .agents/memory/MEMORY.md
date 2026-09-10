@@ -71,6 +71,7 @@
 - [Intervenciones proactivas de Laura](laura-proactive-engagement.md) — usar intención local y contexto de página sin crear leads ni contactar fuera del sitio antes de una respuesta.
 - [Revisión de cotizaciones](quote-review-workflow.md) — las nuevas solicitudes exigen teléfono, pero el histórico nullable se conserva y se marca como ficha incompleta.
 - [Marcadores de migraciones](schema-migration-markers.md) — las tablas auxiliares usadas por migraciones deben estar declaradas en Drizzle para evitar drops durante la validación.
+- [Seguridad al sincronizar esquema](schema-push-safety.md) — si Drizzle propone borrar columnas ajenas, no forzar; aplicar solo la migración aditiva específica.
 - [Web Push y privacidad](web-push.md) — mantener VAPID estable con el secreto de sesión y enviar payloads genéricos, sin contenido de chats ni datos del cliente.
 - [Routing del panel admin](admin-panel-api-routing.md) — el panel standalone llama al API compartido en `/api`, no en su propio prefijo de artifact.
 - [Catálogo para Merchant Center](merchant-center-catalog.md) — preparar campos y readiness sin conectar Google ni inventar GTIN; confirmar SKU y marca antes de poblar productos existentes.

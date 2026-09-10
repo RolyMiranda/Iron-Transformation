@@ -69,6 +69,12 @@ paths:
         - name: includeInactive
           in: query
           schema: { type: boolean }
+        - name: channel
+          in: query
+          description: Limit results to custom catalog projects or purchasable shop items.
+          schema:
+            type: string
+            enum: [catalog, shop]
       responses:
         "200":
           description: List of products
@@ -153,6 +159,111 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ProductDescriptionResponse"
+
+  # ── Ornament fabrication technical sheets ──────────────────────────────────
+  /ornament-technical-sheets:
+    get:
+      operationId: listOrnamentTechnicalSheets
+      tags: [ornament-technical-sheets]
+      summary: List ornament fabrication technical sheets
+      responses:
+        "200":
+          description: Ornament technical sheets
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/OrnamentTechnicalSheet"
+        "401":
+          description: Authentication required
+    post:
+      operationId: createOrnamentTechnicalSheet
+      tags: [ornament-technical-sheets]
+      summary: Create an ornament fabrication technical sheet
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OrnamentTechnicalSheetInput"
+      responses:
+        "201":
+          description: Created technical sheet
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OrnamentTechnicalSheet"
+        "400":
+          description: Invalid technical sheet
+        "401":
+          description: Authentication required
+
+  /ornament-technical-sheets/{id}:
+    get:
+      operationId: getOrnamentTechnicalSheet
+      tags: [ornament-technical-sheets]
+      summary: Get an ornament fabrication technical sheet
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: number, minimum: 1 }
+      responses:
+        "200":
+          description: Ornament technical sheet
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OrnamentTechnicalSheet"
+        "401":
+          description: Authentication required
+        "404":
+          description: Technical sheet not found
+    patch:
+      operationId: updateOrnamentTechnicalSheet
+      tags: [ornament-technical-sheets]
+      summary: Update an ornament fabrication technical sheet
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: number, minimum: 1 }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OrnamentTechnicalSheetUpdate"
+      responses:
+        "200":
+          description: Updated technical sheet
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OrnamentTechnicalSheet"
+        "400":
+          description: Invalid technical sheet
+        "401":
+          description: Authentication required
+        "404":
+          description: Technical sheet not found
+    delete:
+      operationId: deleteOrnamentTechnicalSheet
+      tags: [ornament-technical-sheets]
+      summary: Delete an ornament fabrication technical sheet
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: number, minimum: 1 }
+      responses:
+        "204":
+          description: Deleted
+        "401":
+          description: Authentication required
+        "404":
+          description: Technical sheet not found
 
   # ── Portfolio ──────────────────────────────────────────────────────────────
   /portfolio:
@@ -1328,6 +1439,86 @@ paths:
 
 components:
   schemas:
+    OrnamentTechnicalSheetDimensions:
+      type: object
+      properties:
+        diameter: { type: ["number", "null"], minimum: 0 }
+        width: { type: ["number", "null"], minimum: 0 }
+        height: { type: ["number", "null"], minimum: 0 }
+        depth: { type: ["number", "null"], minimum: 0 }
+        thickness: { type: ["number", "null"], minimum: 0 }
+
+    OrnamentTechnicalSheetMeasurement:
+      type: object
+      properties:
+        label: { type: string }
+        value: { type: string }
+      required: [label, value]
+
+    OrnamentTechnicalSheetInput:
+      type: object
+      required: [name]
+      properties:
+        name: { type: string, minLength: 1 }
+        pieceType: { type: string, default: Ornamento }
+        units: { type: string, enum: [in, cm, mm], default: in }
+        dimensions:
+          $ref: "#/components/schemas/OrnamentTechnicalSheetDimensions"
+        additionalMeasurements:
+          type: array
+          items:
+            $ref: "#/components/schemas/OrnamentTechnicalSheetMeasurement"
+        weight: { type: ["number", "null"], minimum: 0 }
+        tolerances: { type: ["string", "null"] }
+        technicalDescription: { type: ["string", "null"] }
+        materials: { type: array, items: { type: string } }
+        finishes: { type: array, items: { type: string } }
+        processes: { type: array, items: { type: string } }
+        hardware: { type: array, items: { type: string } }
+        fabricationNotes: { type: ["string", "null"] }
+        installationNotes: { type: ["string", "null"] }
+        internalNotes: { type: ["string", "null"] }
+        imageUrls: { type: array, items: { type: string } }
+        relatedProductId: { type: ["number", "null"], minimum: 1 }
+        isActive: { type: boolean, default: true }
+
+    OrnamentTechnicalSheetUpdate:
+      type: object
+      minProperties: 1
+      properties:
+        name: { type: string, minLength: 1 }
+        pieceType: { type: string }
+        units: { type: string, enum: [in, cm, mm] }
+        dimensions:
+          $ref: "#/components/schemas/OrnamentTechnicalSheetDimensions"
+        additionalMeasurements:
+          type: array
+          items:
+            $ref: "#/components/schemas/OrnamentTechnicalSheetMeasurement"
+        weight: { type: ["number", "null"], minimum: 0 }
+        tolerances: { type: ["string", "null"] }
+        technicalDescription: { type: ["string", "null"] }
+        materials: { type: array, items: { type: string } }
+        finishes: { type: array, items: { type: string } }
+        processes: { type: array, items: { type: string } }
+        hardware: { type: array, items: { type: string } }
+        fabricationNotes: { type: ["string", "null"] }
+        installationNotes: { type: ["string", "null"] }
+        internalNotes: { type: ["string", "null"] }
+        imageUrls: { type: array, items: { type: string } }
+        relatedProductId: { type: ["number", "null"], minimum: 1 }
+        isActive: { type: boolean }
+
+    OrnamentTechnicalSheet:
+      allOf:
+        - $ref: "#/components/schemas/OrnamentTechnicalSheetInput"
+        - type: object
+          properties:
+            id: { type: number }
+            createdAt: { type: string, format: date-time }
+            updatedAt: { type: string, format: date-time }
+          required: [id, name, pieceType, units, dimensions, additionalMeasurements, materials, finishes, processes, hardware, imageUrls, isActive, createdAt, updatedAt]
+
     HealthStatus:
       type: object
       properties:

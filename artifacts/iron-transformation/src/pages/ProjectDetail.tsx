@@ -136,10 +136,15 @@ export default function ProjectDetail() {
           )}
           {project.isAwarded && (
             <div className="mt-7 inline-flex items-center gap-2 border border-primary/40 bg-primary/10 px-3 py-2 text-xs font-bold uppercase tracking-widest text-primary">
-              <Award className="h-4 w-4" /> Featured project
+              <Award className="h-4 w-4" /> {t("projectDetail.featured")}
             </div>
           )}
-          <div className="mt-8 max-w-2xl">
+          <div className="mt-8 flex flex-wrap items-center gap-4 max-w-2xl">
+            <Link href={`/quote?service=${quoteService}&reference=${project.id}&project=${encodeURIComponent(project.title)}&page_source=portfolio-project`}>
+              <div className="flex h-12 items-center justify-center bg-primary px-6 text-xs font-bold uppercase tracking-widest text-primary-foreground transition-colors hover:bg-primary/90">
+                {t("projectDetail.similar_cta")}
+              </div>
+            </Link>
             <ProjectShareActions
               title={project.title}
               description={project.mapSeoDescription ?? localizedDescription}
@@ -197,7 +202,7 @@ export default function ProjectDetail() {
                 )}
                 {collectionLabels.length > 0 && (
                   <div className="border-t border-border pt-6">
-                    <div className="text-xs text-muted-foreground uppercase tracking-widest mb-3">Collections</div>
+                    <div className="text-xs text-muted-foreground uppercase tracking-widest mb-3">{t("projectDetail.collections")}</div>
                     <div className="flex flex-wrap gap-2">
                       {collectionLabels.map((label) => (
                         <span key={label} data-testid={`text-project-collection-${label}`} className="border border-border bg-background px-2.5 py-1 text-xs font-semibold">
@@ -250,7 +255,7 @@ export default function ProjectDetail() {
           <div className="lg:col-span-2 space-y-16">
             {localizedChallenge && (
               <div className="border-l-2 border-primary bg-primary/5 px-6 py-5 sm:px-8">
-                <p className="text-xs font-bold uppercase tracking-widest text-primary">The brief</p>
+                <p className="text-xs font-bold uppercase tracking-widest text-primary">{t("projectDetail.brief")}</p>
                 <p className="mt-3 text-lg leading-relaxed text-foreground/80">{localizedChallenge}</p>
               </div>
             )}

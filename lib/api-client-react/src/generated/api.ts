@@ -57,6 +57,9 @@ import type {
   Order,
   OrderShippingUpdate,
   OrderStatusUpdate,
+  OrnamentTechnicalSheet,
+  OrnamentTechnicalSheetInput,
+  OrnamentTechnicalSheetUpdate,
   PaymentConfig,
   PaymentConfirmationInput,
   PaymentConfirmationResponse,
@@ -574,6 +577,374 @@ export const useGenerateProductDescription = <TError = ErrorType<unknown>,
         TContext
       > => {
       return useMutation(getGenerateProductDescriptionMutationOptions(options));
+    }
+
+export const getListOrnamentTechnicalSheetsUrl = () => {
+
+
+
+
+  return `/api/ornament-technical-sheets`
+}
+
+/**
+ * @summary List ornament fabrication technical sheets
+ */
+export const listOrnamentTechnicalSheets = async ( options?: Parameters<typeof customFetch>[1]): Promise<OrnamentTechnicalSheet[]> => {
+
+  return customFetch<OrnamentTechnicalSheet[]>(getListOrnamentTechnicalSheetsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListOrnamentTechnicalSheetsQueryKey = () => {
+    return [
+    `/api/ornament-technical-sheets`
+    ] as const;
+    }
+
+
+export const getListOrnamentTechnicalSheetsQueryOptions = <TData = Awaited<ReturnType<typeof listOrnamentTechnicalSheets>>, TError = ErrorType<void>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listOrnamentTechnicalSheets>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListOrnamentTechnicalSheetsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listOrnamentTechnicalSheets>>> = ({ signal }) => listOrnamentTechnicalSheets({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listOrnamentTechnicalSheets>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListOrnamentTechnicalSheetsQueryResult = NonNullable<Awaited<ReturnType<typeof listOrnamentTechnicalSheets>>>
+export type ListOrnamentTechnicalSheetsQueryError = ErrorType<void>
+
+
+/**
+ * @summary List ornament fabrication technical sheets
+ */
+
+export function useListOrnamentTechnicalSheets<TData = Awaited<ReturnType<typeof listOrnamentTechnicalSheets>>, TError = ErrorType<void>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listOrnamentTechnicalSheets>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListOrnamentTechnicalSheetsQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getCreateOrnamentTechnicalSheetUrl = () => {
+
+
+
+
+  return `/api/ornament-technical-sheets`
+}
+
+/**
+ * @summary Create an ornament fabrication technical sheet
+ */
+export const createOrnamentTechnicalSheet = async (ornamentTechnicalSheetInput: OrnamentTechnicalSheetInput, options?: Parameters<typeof customFetch>[1]): Promise<OrnamentTechnicalSheet> => {
+
+  return customFetch<OrnamentTechnicalSheet>(getCreateOrnamentTechnicalSheetUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(ornamentTechnicalSheetInput)
+  }
+);}
+
+
+
+
+
+export const getCreateOrnamentTechnicalSheetMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createOrnamentTechnicalSheet>>, TError,{data: BodyType<OrnamentTechnicalSheetInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createOrnamentTechnicalSheet>>, TError,{data: BodyType<OrnamentTechnicalSheetInput>}, TContext> => {
+
+const mutationKey = ['createOrnamentTechnicalSheet'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createOrnamentTechnicalSheet>>, {data: BodyType<OrnamentTechnicalSheetInput>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  createOrnamentTechnicalSheet(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateOrnamentTechnicalSheetMutationResult = NonNullable<Awaited<ReturnType<typeof createOrnamentTechnicalSheet>>>
+    export type CreateOrnamentTechnicalSheetMutationBody = BodyType<OrnamentTechnicalSheetInput>
+    export type CreateOrnamentTechnicalSheetMutationError = ErrorType<void>
+
+    /**
+ * @summary Create an ornament fabrication technical sheet
+ */
+export const useCreateOrnamentTechnicalSheet = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createOrnamentTechnicalSheet>>, TError,{data: BodyType<OrnamentTechnicalSheetInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof createOrnamentTechnicalSheet>>,
+        TError,
+        {data: BodyType<OrnamentTechnicalSheetInput>},
+        TContext
+      > => {
+      return useMutation(getCreateOrnamentTechnicalSheetMutationOptions(options));
+    }
+
+export const getGetOrnamentTechnicalSheetUrl = (id: number,) => {
+
+
+
+
+  return `/api/ornament-technical-sheets/${id}`
+}
+
+/**
+ * @summary Get an ornament fabrication technical sheet
+ */
+export const getOrnamentTechnicalSheet = async (id: number, options?: Parameters<typeof customFetch>[1]): Promise<OrnamentTechnicalSheet> => {
+
+  return customFetch<OrnamentTechnicalSheet>(getGetOrnamentTechnicalSheetUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetOrnamentTechnicalSheetQueryKey = (id: number,) => {
+    return [
+    `/api/ornament-technical-sheets/${id}`
+    ] as const;
+    }
+
+
+export const getGetOrnamentTechnicalSheetQueryOptions = <TData = Awaited<ReturnType<typeof getOrnamentTechnicalSheet>>, TError = ErrorType<void>>(id: number, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getOrnamentTechnicalSheet>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetOrnamentTechnicalSheetQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getOrnamentTechnicalSheet>>> = ({ signal }) => getOrnamentTechnicalSheet(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getOrnamentTechnicalSheet>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetOrnamentTechnicalSheetQueryResult = NonNullable<Awaited<ReturnType<typeof getOrnamentTechnicalSheet>>>
+export type GetOrnamentTechnicalSheetQueryError = ErrorType<void>
+
+
+/**
+ * @summary Get an ornament fabrication technical sheet
+ */
+
+export function useGetOrnamentTechnicalSheet<TData = Awaited<ReturnType<typeof getOrnamentTechnicalSheet>>, TError = ErrorType<void>>(
+ id: number, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getOrnamentTechnicalSheet>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetOrnamentTechnicalSheetQueryOptions(id,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getUpdateOrnamentTechnicalSheetUrl = (id: number,) => {
+
+
+
+
+  return `/api/ornament-technical-sheets/${id}`
+}
+
+/**
+ * @summary Update an ornament fabrication technical sheet
+ */
+export const updateOrnamentTechnicalSheet = async (id: number,
+    ornamentTechnicalSheetUpdate: OrnamentTechnicalSheetUpdate, options?: Parameters<typeof customFetch>[1]): Promise<OrnamentTechnicalSheet> => {
+
+  return customFetch<OrnamentTechnicalSheet>(getUpdateOrnamentTechnicalSheetUrl(id),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(ornamentTechnicalSheetUpdate)
+  }
+);}
+
+
+
+
+
+export const getUpdateOrnamentTechnicalSheetMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateOrnamentTechnicalSheet>>, TError,{id: number;data: BodyType<OrnamentTechnicalSheetUpdate>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateOrnamentTechnicalSheet>>, TError,{id: number;data: BodyType<OrnamentTechnicalSheetUpdate>}, TContext> => {
+
+const mutationKey = ['updateOrnamentTechnicalSheet'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateOrnamentTechnicalSheet>>, {id: number;data: BodyType<OrnamentTechnicalSheetUpdate>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  updateOrnamentTechnicalSheet(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateOrnamentTechnicalSheetMutationResult = NonNullable<Awaited<ReturnType<typeof updateOrnamentTechnicalSheet>>>
+    export type UpdateOrnamentTechnicalSheetMutationBody = BodyType<OrnamentTechnicalSheetUpdate>
+    export type UpdateOrnamentTechnicalSheetMutationError = ErrorType<void>
+
+    /**
+ * @summary Update an ornament fabrication technical sheet
+ */
+export const useUpdateOrnamentTechnicalSheet = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateOrnamentTechnicalSheet>>, TError,{id: number;data: BodyType<OrnamentTechnicalSheetUpdate>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof updateOrnamentTechnicalSheet>>,
+        TError,
+        {id: number;data: BodyType<OrnamentTechnicalSheetUpdate>},
+        TContext
+      > => {
+      return useMutation(getUpdateOrnamentTechnicalSheetMutationOptions(options));
+    }
+
+export const getDeleteOrnamentTechnicalSheetUrl = (id: number,) => {
+
+
+
+
+  return `/api/ornament-technical-sheets/${id}`
+}
+
+/**
+ * @summary Delete an ornament fabrication technical sheet
+ */
+export const deleteOrnamentTechnicalSheet = async (id: number, options?: Parameters<typeof customFetch>[1]): Promise<void> => {
+
+  return customFetch<void>(getDeleteOrnamentTechnicalSheetUrl(id),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getDeleteOrnamentTechnicalSheetMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteOrnamentTechnicalSheet>>, TError,{id: number}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteOrnamentTechnicalSheet>>, TError,{id: number}, TContext> => {
+
+const mutationKey = ['deleteOrnamentTechnicalSheet'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteOrnamentTechnicalSheet>>, {id: number}> = (props) => {
+          const {id} = props ?? {};
+
+          return  deleteOrnamentTechnicalSheet(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteOrnamentTechnicalSheetMutationResult = NonNullable<Awaited<ReturnType<typeof deleteOrnamentTechnicalSheet>>>
+
+    export type DeleteOrnamentTechnicalSheetMutationError = ErrorType<void>
+
+    /**
+ * @summary Delete an ornament fabrication technical sheet
+ */
+export const useDeleteOrnamentTechnicalSheet = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteOrnamentTechnicalSheet>>, TError,{id: number}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof deleteOrnamentTechnicalSheet>>,
+        TError,
+        {id: number},
+        TContext
+      > => {
+      return useMutation(getDeleteOrnamentTechnicalSheetMutationOptions(options));
     }
 
 export const getListPortfolioUrl = (params?: ListPortfolioParams,) => {

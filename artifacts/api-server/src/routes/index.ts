@@ -31,6 +31,7 @@ import pushRouter from "./push";
 import adminAssistantRouter from "./adminAssistant";
 import adminDataRouter from "./adminData";
 import adminUploadsRouter from "./adminUploads";
+import ornamentTechnicalSheetsRouter from "./ornamentTechnicalSheets";
 
 const router: IRouter = Router();
 
@@ -43,6 +44,7 @@ router.use(redirectsRouter);
 router.use(healthRouter);
 router.use(storageRouter);
 router.use(productsRouter);
+router.use(ornamentTechnicalSheetsRouter);
 router.use(portfolioRouter);
 router.use(quotesRouter);
 router.use(ordersRouter);

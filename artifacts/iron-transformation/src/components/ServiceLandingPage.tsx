@@ -451,6 +451,7 @@ export default function ServiceLandingPage({
               {config.title}
               {config.titleAccent && (
                 <>
+                  {" "}
                   <br />
                   <span style={{ color: "#c87c3e" }}>{config.titleAccent}</span>
                 </>

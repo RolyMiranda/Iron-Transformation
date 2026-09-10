@@ -1,12 +1,11 @@
 import { useState } from "react";
 import { useListProducts, useDeleteProduct } from "@workspace/api-client-react";
-import { Plus, Search, Edit, Trash2, Ruler } from "lucide-react";
+import { Plus, Search, Edit, Trash2 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import ProductForm from "@/components/admin/ProductForm";
 import { useToast } from "@/hooks/use-toast";
 import type { Product } from "@workspace/api-client-react";
-import { printProductionDrawing } from "@/lib/printProductionDrawing";
 
 export default function AdminProducts() {
   const [search, setSearch] = useState("");
@@ -16,7 +15,6 @@ export default function AdminProducts() {
 
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<Product | null>(null);
-  const [showOrnaments, setShowOrnaments] = useState(() => new URLSearchParams(window.location.search).get("view") === "ornaments");
 
   const openAdd = () => { setEditing(null); setFormOpen(true); };
   const openEdit = (p: Product) => { setEditing(p); setFormOpen(true); };
@@ -61,14 +59,6 @@ export default function AdminProducts() {
               className="w-full pl-9 h-10 bg-background border-border rounded-none focus-visible:ring-primary"
             />
           </div>
-          <Button
-            type="button"
-            variant={showOrnaments ? "default" : "outline"}
-            onClick={() => setShowOrnaments(value => !value)}
-            className="rounded-none text-[10px] uppercase tracking-widest gap-2"
-          >
-            <Ruler className="h-3.5 w-3.5" /> {showOrnaments ? "Todos" : "Adornos"}
-          </Button>
         </div>
 
         <div className="overflow-x-auto">
@@ -96,7 +86,7 @@ export default function AdminProducts() {
                   </td>
                 </tr>
               ) : (
-                products?.filter(product => !showOrnaments || ["Decorative", "Ornamental"].includes(product.category) || !!product.technicalSpecs).map(product => (
+                products?.map(product => (
                   <tr key={product.id} className="hover:bg-secondary/50 transition-colors">
                     <td className="px-6 py-4">
                       <div className="flex items-center gap-4">
@@ -154,13 +144,6 @@ export default function AdminProducts() {
                     </td>
                     <td className="px-6 py-4 text-right">
                       <div className="flex justify-end gap-2">
-                        <button
-                          onClick={() => printProductionDrawing(product)}
-                          className="inline-flex items-center gap-1 px-2 py-1 text-[9px] font-bold uppercase tracking-widest text-primary hover:bg-primary/10"
-                          title="Generar ficha técnica y plano de producción"
-                        >
-                          <Ruler className="w-3.5 h-3.5" /> Ficha técnica
-                        </button>
                         <button
                           onClick={() => openEdit(product)}
                           className="p-2 text-muted-foreground hover:text-primary transition-colors"

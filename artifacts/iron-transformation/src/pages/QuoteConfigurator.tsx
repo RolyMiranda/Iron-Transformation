@@ -52,7 +52,7 @@ interface ProjectOption {
 }
 
 export default function QuoteConfigurator() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const searchString = useSearch();
   const params = new URLSearchParams(searchString);
   const shouldRecover = params.get("recover") === "1";
@@ -78,10 +78,10 @@ export default function QuoteConfigurator() {
                 : "gate";
 
   useSEO({
-    title: "Get a Free Custom Iron Quote – Clearwater, FL | All of Florida",
-    description:
-      "Request a free estimate for custom iron railings, gates, doors, and fences anywhere in Florida. Based in Clearwater — our guided project brief makes it easy. We respond within 24 hours.",
+    title: `${t("quote.title")} – Clearwater, FL | All of Florida`,
+    description: t("quote.brief_sub"),
     canonical: "https://irontransformation.com/quote",
+    seoSlug: i18n.language.startsWith("es") ? "cotizacion" : "quote",
   });
 
   const initialProjectType =
@@ -549,7 +549,7 @@ export default function QuoteConfigurator() {
 
               <div className="mt-8 flex items-center justify-between gap-4 border border-[#d8d0c2] bg-[#e7e1d6] p-5">
                 <div><div className="text-[10px] font-bold uppercase tracking-[0.15em] text-muted-foreground">{t("quote.openings_label")}</div><div className="mt-1 text-[11px] text-muted-foreground">{t("quote.openings_sub")}</div></div>
-                <div className="flex items-center gap-3"><button type="button" onClick={() => updateForm("sections", String(Math.max(1, Number(formData.sections) - 1)))} className="flex h-8 w-8 items-center justify-center border border-[#c8bfb0] hover:bg-[#f5f1e9]" aria-label="Decrease quantity"><Minus className="h-3.5 w-3.5" /></button><span className="w-5 text-center font-mono text-sm font-bold">{formData.sections}</span><button type="button" onClick={() => updateForm("sections", String(Number(formData.sections) + 1))} className="flex h-8 w-8 items-center justify-center border border-[#c8bfb0] hover:bg-[#f5f1e9]" aria-label="Increase quantity"><Plus className="h-3.5 w-3.5" /></button></div>
+                <div className="flex items-center gap-3"><button type="button" onClick={() => updateForm("sections", String(Math.max(1, Number(formData.sections) - 1)))} className="flex h-8 w-8 items-center justify-center border border-[#c8bfb0] hover:bg-[#f5f1e9]" aria-label={t("quote.decrease")}><Minus className="h-3.5 w-3.5" /></button><span className="w-5 text-center font-mono text-sm font-bold">{formData.sections}</span><button type="button" onClick={() => updateForm("sections", String(Number(formData.sections) + 1))} className="flex h-8 w-8 items-center justify-center border border-[#c8bfb0] hover:bg-[#f5f1e9]" aria-label={t("quote.increase")}><Plus className="h-3.5 w-3.5" /></button></div>
               </div>
 
                 <div className="mt-8 grid gap-5 border-t border-[#d8d0c2] pt-8 sm:grid-cols-2 lg:grid-cols-3">

@@ -25,7 +25,8 @@ export const ListProductsQueryParams = zod.object({
   "material": zod.coerce.string().optional(),
   "minPrice": zod.coerce.number().optional(),
   "maxPrice": zod.coerce.number().optional(),
-  "includeInactive": zod.coerce.boolean().optional()
+  "includeInactive": zod.coerce.boolean().optional(),
+  "channel": zod.enum(['catalog', 'shop']).optional().describe('Limit results to custom catalog projects or purchasable shop items.')
 })
 
 export const listProductsResponseIdentifierExistsDefault = false;
@@ -272,6 +273,352 @@ export const GenerateProductDescriptionResponse = zod.object({
   "language": zod.enum(['en', 'es']),
   "text": zod.string()
 })
+
+
+/**
+ * @summary List ornament fabrication technical sheets
+ */
+
+export const listOrnamentTechnicalSheetsResponseOnePieceTypeDefault = `Ornamento`;
+export const listOrnamentTechnicalSheetsResponseOneUnitsDefault = `in`;
+export const listOrnamentTechnicalSheetsResponseOneDimensionsDiameterMin = 0;
+
+export const listOrnamentTechnicalSheetsResponseOneDimensionsWidthMin = 0;
+
+export const listOrnamentTechnicalSheetsResponseOneDimensionsHeightMin = 0;
+
+export const listOrnamentTechnicalSheetsResponseOneDimensionsDepthMin = 0;
+
+export const listOrnamentTechnicalSheetsResponseOneDimensionsThicknessMin = 0;
+
+export const listOrnamentTechnicalSheetsResponseOneWeightMin = 0;
+
+
+export const listOrnamentTechnicalSheetsResponseOneIsActiveDefault = true;
+
+export const ListOrnamentTechnicalSheetsResponseItem = zod.object({
+  "name": zod.string().min(1),
+  "pieceType": zod.string().default(listOrnamentTechnicalSheetsResponseOnePieceTypeDefault),
+  "units": zod.enum(['in', 'cm', 'mm']).default(listOrnamentTechnicalSheetsResponseOneUnitsDefault),
+  "dimensions": zod.object({
+  "diameter": zod.number().min(listOrnamentTechnicalSheetsResponseOneDimensionsDiameterMin).nullish(),
+  "width": zod.number().min(listOrnamentTechnicalSheetsResponseOneDimensionsWidthMin).nullish(),
+  "height": zod.number().min(listOrnamentTechnicalSheetsResponseOneDimensionsHeightMin).nullish(),
+  "depth": zod.number().min(listOrnamentTechnicalSheetsResponseOneDimensionsDepthMin).nullish(),
+  "thickness": zod.number().min(listOrnamentTechnicalSheetsResponseOneDimensionsThicknessMin).nullish()
+}),
+  "additionalMeasurements": zod.array(zod.object({
+  "label": zod.string(),
+  "value": zod.string()
+})),
+  "weight": zod.number().min(listOrnamentTechnicalSheetsResponseOneWeightMin).nullish(),
+  "tolerances": zod.string().nullish(),
+  "technicalDescription": zod.string().nullish(),
+  "materials": zod.array(zod.string()),
+  "finishes": zod.array(zod.string()),
+  "processes": zod.array(zod.string()),
+  "hardware": zod.array(zod.string()),
+  "fabricationNotes": zod.string().nullish(),
+  "installationNotes": zod.string().nullish(),
+  "internalNotes": zod.string().nullish(),
+  "imageUrls": zod.array(zod.string()),
+  "relatedProductId": zod.number().min(1).nullish(),
+  "isActive": zod.boolean().default(listOrnamentTechnicalSheetsResponseOneIsActiveDefault)
+}).and(zod.object({
+  "id": zod.number(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+}))
+export const ListOrnamentTechnicalSheetsResponse = zod.array(ListOrnamentTechnicalSheetsResponseItem)
+
+
+/**
+ * @summary Create an ornament fabrication technical sheet
+ */
+
+export const createOrnamentTechnicalSheetBodyPieceTypeDefault = `Ornamento`;
+export const createOrnamentTechnicalSheetBodyUnitsDefault = `in`;
+export const createOrnamentTechnicalSheetBodyDimensionsDiameterMin = 0;
+
+export const createOrnamentTechnicalSheetBodyDimensionsWidthMin = 0;
+
+export const createOrnamentTechnicalSheetBodyDimensionsHeightMin = 0;
+
+export const createOrnamentTechnicalSheetBodyDimensionsDepthMin = 0;
+
+export const createOrnamentTechnicalSheetBodyDimensionsThicknessMin = 0;
+
+export const createOrnamentTechnicalSheetBodyWeightMin = 0;
+
+
+export const createOrnamentTechnicalSheetBodyIsActiveDefault = true;
+
+export const CreateOrnamentTechnicalSheetBody = zod.object({
+  "name": zod.string().min(1),
+  "pieceType": zod.string().default(createOrnamentTechnicalSheetBodyPieceTypeDefault),
+  "units": zod.enum(['in', 'cm', 'mm']).default(createOrnamentTechnicalSheetBodyUnitsDefault),
+  "dimensions": zod.object({
+  "diameter": zod.number().min(createOrnamentTechnicalSheetBodyDimensionsDiameterMin).nullish(),
+  "width": zod.number().min(createOrnamentTechnicalSheetBodyDimensionsWidthMin).nullish(),
+  "height": zod.number().min(createOrnamentTechnicalSheetBodyDimensionsHeightMin).nullish(),
+  "depth": zod.number().min(createOrnamentTechnicalSheetBodyDimensionsDepthMin).nullish(),
+  "thickness": zod.number().min(createOrnamentTechnicalSheetBodyDimensionsThicknessMin).nullish()
+}).optional(),
+  "additionalMeasurements": zod.array(zod.object({
+  "label": zod.string(),
+  "value": zod.string()
+})).optional(),
+  "weight": zod.number().min(createOrnamentTechnicalSheetBodyWeightMin).nullish(),
+  "tolerances": zod.string().nullish(),
+  "technicalDescription": zod.string().nullish(),
+  "materials": zod.array(zod.string()).optional(),
+  "finishes": zod.array(zod.string()).optional(),
+  "processes": zod.array(zod.string()).optional(),
+  "hardware": zod.array(zod.string()).optional(),
+  "fabricationNotes": zod.string().nullish(),
+  "installationNotes": zod.string().nullish(),
+  "internalNotes": zod.string().nullish(),
+  "imageUrls": zod.array(zod.string()).optional(),
+  "relatedProductId": zod.number().min(1).nullish(),
+  "isActive": zod.boolean().default(createOrnamentTechnicalSheetBodyIsActiveDefault)
+})
+
+
+export const createOrnamentTechnicalSheetResponseOnePieceTypeDefault = `Ornamento`;
+export const createOrnamentTechnicalSheetResponseOneUnitsDefault = `in`;
+export const createOrnamentTechnicalSheetResponseOneDimensionsDiameterMin = 0;
+
+export const createOrnamentTechnicalSheetResponseOneDimensionsWidthMin = 0;
+
+export const createOrnamentTechnicalSheetResponseOneDimensionsHeightMin = 0;
+
+export const createOrnamentTechnicalSheetResponseOneDimensionsDepthMin = 0;
+
+export const createOrnamentTechnicalSheetResponseOneDimensionsThicknessMin = 0;
+
+export const createOrnamentTechnicalSheetResponseOneWeightMin = 0;
+
+
+export const createOrnamentTechnicalSheetResponseOneIsActiveDefault = true;
+
+export const CreateOrnamentTechnicalSheetResponse = zod.object({
+  "name": zod.string().min(1),
+  "pieceType": zod.string().default(createOrnamentTechnicalSheetResponseOnePieceTypeDefault),
+  "units": zod.enum(['in', 'cm', 'mm']).default(createOrnamentTechnicalSheetResponseOneUnitsDefault),
+  "dimensions": zod.object({
+  "diameter": zod.number().min(createOrnamentTechnicalSheetResponseOneDimensionsDiameterMin).nullish(),
+  "width": zod.number().min(createOrnamentTechnicalSheetResponseOneDimensionsWidthMin).nullish(),
+  "height": zod.number().min(createOrnamentTechnicalSheetResponseOneDimensionsHeightMin).nullish(),
+  "depth": zod.number().min(createOrnamentTechnicalSheetResponseOneDimensionsDepthMin).nullish(),
+  "thickness": zod.number().min(createOrnamentTechnicalSheetResponseOneDimensionsThicknessMin).nullish()
+}),
+  "additionalMeasurements": zod.array(zod.object({
+  "label": zod.string(),
+  "value": zod.string()
+})),
+  "weight": zod.number().min(createOrnamentTechnicalSheetResponseOneWeightMin).nullish(),
+  "tolerances": zod.string().nullish(),
+  "technicalDescription": zod.string().nullish(),
+  "materials": zod.array(zod.string()),
+  "finishes": zod.array(zod.string()),
+  "processes": zod.array(zod.string()),
+  "hardware": zod.array(zod.string()),
+  "fabricationNotes": zod.string().nullish(),
+  "installationNotes": zod.string().nullish(),
+  "internalNotes": zod.string().nullish(),
+  "imageUrls": zod.array(zod.string()),
+  "relatedProductId": zod.number().min(1).nullish(),
+  "isActive": zod.boolean().default(createOrnamentTechnicalSheetResponseOneIsActiveDefault)
+}).and(zod.object({
+  "id": zod.number(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+}))
+
+
+/**
+ * @summary Get an ornament fabrication technical sheet
+ */
+
+
+
+export const GetOrnamentTechnicalSheetParams = zod.object({
+  "id": zod.coerce.number().min(1)
+})
+
+
+export const getOrnamentTechnicalSheetResponseOnePieceTypeDefault = `Ornamento`;
+export const getOrnamentTechnicalSheetResponseOneUnitsDefault = `in`;
+export const getOrnamentTechnicalSheetResponseOneDimensionsDiameterMin = 0;
+
+export const getOrnamentTechnicalSheetResponseOneDimensionsWidthMin = 0;
+
+export const getOrnamentTechnicalSheetResponseOneDimensionsHeightMin = 0;
+
+export const getOrnamentTechnicalSheetResponseOneDimensionsDepthMin = 0;
+
+export const getOrnamentTechnicalSheetResponseOneDimensionsThicknessMin = 0;
+
+export const getOrnamentTechnicalSheetResponseOneWeightMin = 0;
+
+
+export const getOrnamentTechnicalSheetResponseOneIsActiveDefault = true;
+
+export const GetOrnamentTechnicalSheetResponse = zod.object({
+  "name": zod.string().min(1),
+  "pieceType": zod.string().default(getOrnamentTechnicalSheetResponseOnePieceTypeDefault),
+  "units": zod.enum(['in', 'cm', 'mm']).default(getOrnamentTechnicalSheetResponseOneUnitsDefault),
+  "dimensions": zod.object({
+  "diameter": zod.number().min(getOrnamentTechnicalSheetResponseOneDimensionsDiameterMin).nullish(),
+  "width": zod.number().min(getOrnamentTechnicalSheetResponseOneDimensionsWidthMin).nullish(),
+  "height": zod.number().min(getOrnamentTechnicalSheetResponseOneDimensionsHeightMin).nullish(),
+  "depth": zod.number().min(getOrnamentTechnicalSheetResponseOneDimensionsDepthMin).nullish(),
+  "thickness": zod.number().min(getOrnamentTechnicalSheetResponseOneDimensionsThicknessMin).nullish()
+}),
+  "additionalMeasurements": zod.array(zod.object({
+  "label": zod.string(),
+  "value": zod.string()
+})),
+  "weight": zod.number().min(getOrnamentTechnicalSheetResponseOneWeightMin).nullish(),
+  "tolerances": zod.string().nullish(),
+  "technicalDescription": zod.string().nullish(),
+  "materials": zod.array(zod.string()),
+  "finishes": zod.array(zod.string()),
+  "processes": zod.array(zod.string()),
+  "hardware": zod.array(zod.string()),
+  "fabricationNotes": zod.string().nullish(),
+  "installationNotes": zod.string().nullish(),
+  "internalNotes": zod.string().nullish(),
+  "imageUrls": zod.array(zod.string()),
+  "relatedProductId": zod.number().min(1).nullish(),
+  "isActive": zod.boolean().default(getOrnamentTechnicalSheetResponseOneIsActiveDefault)
+}).and(zod.object({
+  "id": zod.number(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+}))
+
+
+/**
+ * @summary Update an ornament fabrication technical sheet
+ */
+
+
+
+export const UpdateOrnamentTechnicalSheetParams = zod.object({
+  "id": zod.coerce.number().min(1)
+})
+
+
+export const updateOrnamentTechnicalSheetBodyDimensionsDiameterMin = 0;
+
+export const updateOrnamentTechnicalSheetBodyDimensionsWidthMin = 0;
+
+export const updateOrnamentTechnicalSheetBodyDimensionsHeightMin = 0;
+
+export const updateOrnamentTechnicalSheetBodyDimensionsDepthMin = 0;
+
+export const updateOrnamentTechnicalSheetBodyDimensionsThicknessMin = 0;
+
+export const updateOrnamentTechnicalSheetBodyWeightMin = 0;
+
+
+
+
+export const UpdateOrnamentTechnicalSheetBody = zod.object({
+  "name": zod.string().min(1).optional(),
+  "pieceType": zod.string().optional(),
+  "units": zod.enum(['in', 'cm', 'mm']).optional(),
+  "dimensions": zod.object({
+  "diameter": zod.number().min(updateOrnamentTechnicalSheetBodyDimensionsDiameterMin).nullish(),
+  "width": zod.number().min(updateOrnamentTechnicalSheetBodyDimensionsWidthMin).nullish(),
+  "height": zod.number().min(updateOrnamentTechnicalSheetBodyDimensionsHeightMin).nullish(),
+  "depth": zod.number().min(updateOrnamentTechnicalSheetBodyDimensionsDepthMin).nullish(),
+  "thickness": zod.number().min(updateOrnamentTechnicalSheetBodyDimensionsThicknessMin).nullish()
+}).optional(),
+  "additionalMeasurements": zod.array(zod.object({
+  "label": zod.string(),
+  "value": zod.string()
+})).optional(),
+  "weight": zod.number().min(updateOrnamentTechnicalSheetBodyWeightMin).nullish(),
+  "tolerances": zod.string().nullish(),
+  "technicalDescription": zod.string().nullish(),
+  "materials": zod.array(zod.string()).optional(),
+  "finishes": zod.array(zod.string()).optional(),
+  "processes": zod.array(zod.string()).optional(),
+  "hardware": zod.array(zod.string()).optional(),
+  "fabricationNotes": zod.string().nullish(),
+  "installationNotes": zod.string().nullish(),
+  "internalNotes": zod.string().nullish(),
+  "imageUrls": zod.array(zod.string()).optional(),
+  "relatedProductId": zod.number().min(1).nullish(),
+  "isActive": zod.boolean().optional()
+})
+
+
+export const updateOrnamentTechnicalSheetResponseOnePieceTypeDefault = `Ornamento`;
+export const updateOrnamentTechnicalSheetResponseOneUnitsDefault = `in`;
+export const updateOrnamentTechnicalSheetResponseOneDimensionsDiameterMin = 0;
+
+export const updateOrnamentTechnicalSheetResponseOneDimensionsWidthMin = 0;
+
+export const updateOrnamentTechnicalSheetResponseOneDimensionsHeightMin = 0;
+
+export const updateOrnamentTechnicalSheetResponseOneDimensionsDepthMin = 0;
+
+export const updateOrnamentTechnicalSheetResponseOneDimensionsThicknessMin = 0;
+
+export const updateOrnamentTechnicalSheetResponseOneWeightMin = 0;
+
+
+export const updateOrnamentTechnicalSheetResponseOneIsActiveDefault = true;
+
+export const UpdateOrnamentTechnicalSheetResponse = zod.object({
+  "name": zod.string().min(1),
+  "pieceType": zod.string().default(updateOrnamentTechnicalSheetResponseOnePieceTypeDefault),
+  "units": zod.enum(['in', 'cm', 'mm']).default(updateOrnamentTechnicalSheetResponseOneUnitsDefault),
+  "dimensions": zod.object({
+  "diameter": zod.number().min(updateOrnamentTechnicalSheetResponseOneDimensionsDiameterMin).nullish(),
+  "width": zod.number().min(updateOrnamentTechnicalSheetResponseOneDimensionsWidthMin).nullish(),
+  "height": zod.number().min(updateOrnamentTechnicalSheetResponseOneDimensionsHeightMin).nullish(),
+  "depth": zod.number().min(updateOrnamentTechnicalSheetResponseOneDimensionsDepthMin).nullish(),
+  "thickness": zod.number().min(updateOrnamentTechnicalSheetResponseOneDimensionsThicknessMin).nullish()
+}),
+  "additionalMeasurements": zod.array(zod.object({
+  "label": zod.string(),
+  "value": zod.string()
+})),
+  "weight": zod.number().min(updateOrnamentTechnicalSheetResponseOneWeightMin).nullish(),
+  "tolerances": zod.string().nullish(),
+  "technicalDescription": zod.string().nullish(),
+  "materials": zod.array(zod.string()),
+  "finishes": zod.array(zod.string()),
+  "processes": zod.array(zod.string()),
+  "hardware": zod.array(zod.string()),
+  "fabricationNotes": zod.string().nullish(),
+  "installationNotes": zod.string().nullish(),
+  "internalNotes": zod.string().nullish(),
+  "imageUrls": zod.array(zod.string()),
+  "relatedProductId": zod.number().min(1).nullish(),
+  "isActive": zod.boolean().default(updateOrnamentTechnicalSheetResponseOneIsActiveDefault)
+}).and(zod.object({
+  "id": zod.number(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+}))
+
+
+/**
+ * @summary Delete an ornament fabrication technical sheet
+ */
+
+
+
+export const DeleteOrnamentTechnicalSheetParams = zod.object({
+  "id": zod.coerce.number().min(1)
+})
+
+export const DeleteOrnamentTechnicalSheetResponse = zod.void()
 
 
 /**

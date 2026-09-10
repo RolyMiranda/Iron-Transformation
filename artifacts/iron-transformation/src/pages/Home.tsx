@@ -389,8 +389,10 @@ export default function Home() {
               </div>
               <h1 className="mt-8 max-w-[700px] text-[58px] font-semibold leading-[0.91] tracking-[-0.075em] text-[#292a26] sm:text-[82px] lg:text-[100px]" style={{ fontFamily: "Georgia, 'Times New Roman', serif" }}>
                 {homeText("heroTitle1", t("studio_home.hero_title_1"))}
+                {" "}
                 <br />
                 <em className="font-normal text-[#c87c3e]">{homeText("heroTitleAccent", t("studio_home.hero_title_em"))}</em>
+                {" "}
                 <br />
                 {homeText("heroTitle2", t("studio_home.hero_title_2"))}
               </h1>
@@ -408,7 +410,7 @@ export default function Home() {
                 <a
                   href={phoneHref}
                   onClick={() => trackEvent("phone_click", { page_source: "home-studio", placement: "hero" })}
-                  className="group inline-flex items-center gap-2 border-b border-[#c87c3e] pb-2 text-[10px] font-bold uppercase tracking-[0.17em] text-[#292a26] transition-colors hover:text-[#c87c3e]"
+                  className="group flex h-12 items-center gap-2 text-[10px] font-bold uppercase tracking-[0.17em] text-[#4f4d47] transition-colors hover:text-[#c87c3e]"
                   data-testid="link-home-call-hero"
                 >
                   <Phone className="h-3.5 w-3.5 text-[#c87c3e]" />
@@ -420,7 +422,7 @@ export default function Home() {
                 {shopVisible && pickupProducts.length > 0 ? (
                   <a
                     href="#atelier-pieces"
-                    className="flex h-12 items-center gap-2 border border-[#c87c3e]/60 px-4 text-[10px] font-bold uppercase tracking-[0.17em] text-[#8d5d3c] transition-colors hover:border-[#c87c3e] hover:bg-[#e8e1d7]"
+                    className="flex h-12 items-center gap-2 text-[10px] font-bold uppercase tracking-[0.17em] text-[#4f4d47] transition-colors hover:text-[#c87c3e]"
                     data-testid="link-home-workshop-pieces-hero"
                   >
                     {isEs ? "Piezas del taller" : "Workshop pieces"} <ArrowDown className="h-4 w-4 text-[#c87c3e]" />
@@ -511,7 +513,7 @@ export default function Home() {
             <a
               href={phoneHref}
               onClick={() => trackEvent("phone_click", { page_source: "home-studio", placement: "labor-day" })}
-              className="inline-flex min-h-12 items-center justify-center gap-2 border border-[#292a26]/40 px-5 text-[10px] font-bold uppercase tracking-[0.16em] transition-colors hover:bg-[#f1b477]"
+              className="inline-flex min-h-12 items-center justify-center gap-2 px-5 text-[10px] font-bold uppercase tracking-[0.16em] text-[#5e432d] transition-colors hover:text-[#292a26]"
             >
               <Phone className="h-3.5 w-3.5" /> {t("studio_home.labor_day_call")}
             </a>
@@ -526,7 +528,7 @@ export default function Home() {
         <div className="mx-auto grid max-w-[1480px] grid-cols-1 lg:grid-cols-[0.9fr_1.1fr]">
           <div className="border-b border-[#d0c7b9] px-5 py-14 sm:px-8 lg:border-b-0 lg:border-r lg:px-12 lg:py-20">
              <div className="text-[10px] font-bold uppercase tracking-[0.22em] text-[#a27250]">{homeText("approachLabel", t("studio_home.approach_label"))}</div>
-             <h2 className="mt-6 max-w-[500px] text-[48px] font-semibold leading-[0.94] tracking-[-0.07em] sm:text-[64px]" style={{ fontFamily: "Georgia, serif" }}>{homeText("approachTitle", t("studio_home.approach_title_1"))}<br /><em className="font-normal text-[#c87c3e]">{t("studio_home.approach_title_2")}</em></h2>
+             <h2 className="mt-6 max-w-[500px] text-[48px] font-semibold leading-[0.94] tracking-[-0.07em] sm:text-[64px]" style={{ fontFamily: "Georgia, serif" }}>{homeText("approachTitle", t("studio_home.approach_title_1"))}{" "}<br /><em className="font-normal text-[#c87c3e]">{t("studio_home.approach_title_2")}</em></h2>
              <p className="mt-7 max-w-[410px] text-[15px] leading-7 text-[#6e685f]">{homeText("approachBody", t("studio_home.approach_body"))}</p>
             <a href="#quote" className="mt-8 inline-flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.18em] text-[#292a26] hover:text-[#c87c3e]">{t("studio_home.approach_cta")} <ArrowRight className="h-4 w-4 text-[#c87c3e]" /></a>
           </div>
@@ -562,7 +564,7 @@ export default function Home() {
                 {isEs ? "04 / Del dibujo a la estructura" : "04 / Sketch to structure"}
               </div>
               <h2 className="mt-6 max-w-lg text-[48px] font-semibold leading-[0.92] tracking-[-0.07em] sm:text-[70px]" style={{ fontFamily: "Georgia, serif" }}>
-                {isEs ? <>Una idea.<br /><em className="font-normal text-[#e5a05e]">Una línea.</em><br />Una entrada.</> : <>An idea.<br /><em className="font-normal text-[#e5a05e]">A line.</em><br />An entrance.</>}
+                {isEs ? <>Una idea.{" "}<br /><em className="font-normal text-[#e5a05e]">Una línea.</em>{" "}<br />Una entrada.</> : <>An idea.{" "}<br /><em className="font-normal text-[#e5a05e]">A line.</em>{" "}<br />An entrance.</>}
               </h2>
               <p className="mt-7 max-w-sm text-[13px] leading-6 text-[#aaa69b]">
                 {isEs

@@ -501,6 +501,67 @@ const MIGRATIONS: { name: string; sql: string }[] = [
         ON google_business_posts(project_id, location_name);
     `,
   },
+  {
+    name: "create_ornament_technical_sheets",
+    sql: `
+      CREATE TABLE IF NOT EXISTS ornament_technical_sheets (
+        id SERIAL PRIMARY KEY,
+        name TEXT NOT NULL,
+        piece_type TEXT NOT NULL DEFAULT 'Ornamento',
+        units TEXT NOT NULL DEFAULT 'in',
+        dimensions JSONB NOT NULL DEFAULT '{}'::jsonb,
+        additional_measurements JSONB NOT NULL DEFAULT '[]'::jsonb,
+        weight REAL,
+        tolerances TEXT,
+        technical_description TEXT,
+        materials JSONB NOT NULL DEFAULT '[]'::jsonb,
+        finishes JSONB NOT NULL DEFAULT '[]'::jsonb,
+        processes JSONB NOT NULL DEFAULT '[]'::jsonb,
+        hardware JSONB NOT NULL DEFAULT '[]'::jsonb,
+        fabrication_notes TEXT,
+        installation_notes TEXT,
+        internal_notes TEXT,
+        image_urls JSONB NOT NULL DEFAULT '[]'::jsonb,
+        related_product_id INTEGER REFERENCES products(id) ON DELETE SET NULL,
+        is_active BOOLEAN NOT NULL DEFAULT TRUE,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      );
+
+      INSERT INTO ornament_technical_sheets (
+        name, piece_type, units, dimensions, additional_measurements, weight,
+        tolerances, technical_description, materials, finishes, processes,
+        hardware, fabrication_notes, installation_notes, internal_notes,
+        image_urls, related_product_id, is_active
+      )
+      SELECT
+        p.name || ' — Ficha técnica',
+        COALESCE(NULLIF(p.technical_specs->>'pieceType', ''), 'Ornamento'),
+        COALESCE(NULLIF(p.technical_specs->>'units', ''), 'in'),
+        COALESCE(p.technical_specs->'dimensions', '{}'::jsonb),
+        COALESCE(p.technical_specs->'additionalMeasurements', '[]'::jsonb),
+        NULLIF(p.technical_specs->>'weight', '')::real,
+        p.technical_specs->>'tolerances',
+        p.technical_specs->>'technicalDescription',
+        COALESCE(p.technical_specs->'materials', '[]'::jsonb),
+        COALESCE(p.technical_specs->'finishes', '[]'::jsonb),
+        COALESCE(p.technical_specs->'processes', '[]'::jsonb),
+        COALESCE(p.technical_specs->'hardware', '[]'::jsonb),
+        p.technical_specs->>'fabricationNotes',
+        p.technical_specs->>'installationNotes',
+        p.technical_specs->>'internalNotes',
+        COALESCE(to_jsonb(p.image_urls), '[]'::jsonb),
+        p.id,
+        p.is_active
+      FROM products p
+      WHERE p.technical_specs IS NOT NULL
+        AND p.technical_specs <> '{}'::jsonb
+        AND NOT EXISTS (
+          SELECT 1 FROM ornament_technical_sheets s
+          WHERE s.related_product_id = p.id
+        );
+    `,
+  },
 ];
 
 export async function runStartupMigrations(): Promise<void> {

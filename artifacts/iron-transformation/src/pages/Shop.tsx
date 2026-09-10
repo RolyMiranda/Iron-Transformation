@@ -22,17 +22,15 @@ export default function Shop() {
   const { addItem } = useCart();
   const { toast } = useToast();
 
-  const { data: allProducts, isLoading } = useListProducts({});
+  const { data: allProducts, isLoading } = useListProducts({ channel: "shop" });
 
   const products = allProducts?.filter((p) => {
-    const isShop = (p as any).isShopItem === true;
-    if (!isShop) return false;
     if (search && !p.name.toLowerCase().includes(search.toLowerCase())) return false;
     if (category && p.category !== category) return false;
     return true;
   });
 
-  const shopCategories = [...new Set((allProducts ?? []).filter((p) => (p as any).isShopItem).map((p) => p.category))];
+  const shopCategories = [...new Set((allProducts ?? []).map((p) => p.category))];
 
   const handleAdd = (e: React.MouseEvent, p: NonNullable<typeof products>[0]) => {
     e.preventDefault();

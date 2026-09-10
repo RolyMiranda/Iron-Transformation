@@ -97,9 +97,11 @@ function productSku(product: { id: number; name: string; isShopItem: boolean; sk
   return namePart ? `IT-SHOP-${namePart}` : `IT-SHOP-${product.id}`;
 }
 
-function publicProduct(product: typeof productsTable.$inferSelect) {
+function productResponse(product: typeof productsTable.$inferSelect, includeInternalFields = false) {
+  const { technicalSpecs, shippingNotes, ...publicFields } = product;
   return {
-    ...product,
+    ...publicFields,
+    ...(includeInternalFields ? { technicalSpecs, shippingNotes } : {}),
     sku: productSku(product),
     slug: publicProductSlug(product),
   };
@@ -121,6 +123,9 @@ router.get("/products", async (req, res): Promise<void> => {
   const { search, category, material, minPrice, maxPrice } = query.data;
   const conditions: SQL[] = [];
   if (!isAdmin || !query.data.includeInactive) conditions.push(eq(productsTable.isActive, true));
+  const channel = query.data.channel ?? (isAdmin ? undefined : "catalog");
+  if (channel === "catalog") conditions.push(eq(productsTable.isShopItem, false));
+  if (channel === "shop") conditions.push(eq(productsTable.isShopItem, true));
   if (search) conditions.push(ilike(productsTable.name, `%${search}%`));
   if (category) conditions.push(eq(productsTable.category, category));
   if (material) conditions.push(eq(productsTable.material, material));
@@ -131,7 +136,7 @@ router.get("/products", async (req, res): Promise<void> => {
     .from(productsTable)
     .where(conditions.length ? and(...conditions) : undefined)
     .orderBy(productsTable.createdAt);
-  res.json(products.map(publicProduct));
+  res.json(products.map((product) => productResponse(product, isAdmin)));
 });
 
 router.get("/products/featured", async (req, res): Promise<void> => {
@@ -145,7 +150,7 @@ router.get("/products/featured", async (req, res): Promise<void> => {
     .from(productsTable)
     .where(and(eq(productsTable.isFeatured, true), eq(productsTable.isActive, true)))
     .orderBy(productsTable.createdAt);
-  res.json(products.map(publicProduct));
+  res.json(products.map((product) => productResponse(product, isAdmin)));
 });
 
 // Public homepage sample: only purchasable products that also exist in /shop.
@@ -161,7 +166,7 @@ router.get("/products/home-shop", async (req, res): Promise<void> => {
     .from(productsTable)
     .where(and(eq(productsTable.isShopItem, true), eq(productsTable.isActive, true)))
     .orderBy(desc(productsTable.isFeatured), asc(productsTable.createdAt));
-  res.json(products.map(publicProduct));
+  res.json(products.map((product) => productResponse(product, isAdmin)));
 });
 
 router.get("/products/:slug", async (req, res): Promise<void> => {
@@ -188,7 +193,7 @@ router.get("/products/:slug", async (req, res): Promise<void> => {
     res.status(404).json({ error: "Product not found" });
     return;
   }
-  res.json(publicProduct(product));
+  res.json(productResponse(product, isAdmin));
 });
 
 // ── Admin mutations (require auth) ─────────────────────────────────────────

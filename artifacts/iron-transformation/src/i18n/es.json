@@ -14,7 +14,8 @@
     "services_doors": "Puertas de hierro",
     "getQuote": "Solicitar Cotización",
     "myAccount": "Mi Cuenta",
-    "help": "Ayuda y Preguntas"
+    "help": "Ayuda y Preguntas",
+    "serviceAreas": "Áreas de servicio"
   },
   "footer": {
     "tagline": "Cortado con CNC para precisión. Terminado a mano para la belleza. Construido para durar más que todo lo que lo rodea.",
@@ -378,7 +379,11 @@
     "before_after": "Antes / Después",
     "process": "Proceso y Detalles",
     "before": "Antes",
-    "detail": "Detalle"
+    "detail": "Detalle",
+    "featured": "Proyecto destacado",
+    "similar_cta": "Quiero algo parecido",
+    "collections": "Colecciones",
+    "brief": "El resumen"
   },
   "studio_home": {
     "hero_eyebrow": "Portones de hierro a medida / Clearwater, FL",
@@ -538,6 +543,8 @@
     "no_sales_sequence": "Sin una secuencia de ventas. Solo una respuesta útil de alguien que conoce el trabajo.",
     "submit_error": "No pudimos enviar tu resumen. Inténtalo de nuevo o llama al taller.",
     "close_help": "Cerrar ayuda",
+    "decrease": "Disminuir cantidad",
+    "increase": "Aumentar cantidad",
     "help_title": "Una persona real está cerca.",
     "help_sub": "¿No sabes qué camino elegir? Envíanos una foto o llama al taller. Podemos ayudarte antes de que tengas que elegir.",
     "help_call": "Llamar al taller",
@@ -621,7 +628,7 @@
     "fin_bronze": "Bronce Mate",
     "fin_raw": "Natural / Barniz Claro",
     "fin_custom": "Color Personalizado",
-    "type_railing": "Railing",
+    "type_railing": "Baranda",
     "type_gate": "Portón",
     "type_door": "Puerta de Hierro",
     "type_fence": "Cerca",
@@ -742,5 +749,74 @@
       "q5": "¿Qué idiomas hablan?",
       "a5": "Nuestro equipo está encantado de atenderte en inglés, español y portugués. Solo indícanos tu preferencia al contactarnos."
     }
+  },
+  "trackOrder": {
+    "eyebrow": "Envío de la tienda",
+    "title": "Rastrea tu pedido",
+    "description": "Ingresa el número de pedido y el correo usado al pagar. Solo mostraremos los detalles cuando ambos datos coincidan.",
+    "orderNumber": "Número de pedido",
+    "orderPlaceholder": "p. ej., 1042 u ORD-1042",
+    "checkoutEmail": "Correo de compra",
+    "track": "Rastrear pedido",
+    "loading": "Buscando tu pedido…",
+    "notFound": "No encontramos el pedido",
+    "lookupError": "No se pudo buscar el pedido",
+    "errorHelp": "Revisa el número de pedido y el correo, e inténtalo de nuevo. Si necesitas ayuda, contáctanos.",
+    "order": "Pedido",
+    "placed": "Realizado",
+    "carrier": "Transportista",
+    "notAssigned": "Sin asignar",
+    "trackingNumber": "Número de seguimiento",
+    "shipped": "Enviado",
+    "notShipped": "Aún no enviado",
+    "openTracking": "Abrir seguimiento del transportista",
+    "pickupNote": "Presenta el comprobante en el taller. El pago se realiza al recoger el pedido.",
+    "items": "Artículos del pedido",
+    "shopItem": "Artículo de tienda",
+    "quantity": "Cant.",
+    "continueShopping": "Seguir comprando",
+    "trackLink": "Rastrear un pedido",
+    "statuses": {
+      "not_applicable": "No aplica",
+      "pending": "Pedido recibido",
+      "processing": "En preparación",
+      "packed": "Empacado",
+      "shipped": "Enviado",
+      "delivered": "Entregado",
+      "exception": "Excepción del transportista"
+    }
+  },
+  "assistant": {
+    "aiLabel": "Iron Transformation · Asistente de IA",
+    "call": "Llámanos",
+    "close": "Minimizar chat",
+    "freeQuote": "Solicitar cotización gratis",
+    "requestReceived": "Solicitud recibida — nos pondremos en contacto.",
+    "projectPrompt": "Cuéntanos un poco sobre tu proyecto",
+    "name": "Tu nombre",
+    "phone": "Número de teléfono",
+    "emailOptional": "Correo (opcional)",
+    "projectType": "Proyecto: portón, baranda, puerta…",
+    "city": "Ciudad",
+    "buildPrompt": "¿Qué te gustaría que construyamos?",
+    "security": "Verificación de seguridad",
+    "send": "Enviando…",
+    "requestConsultation": "Solicitar mi consulta gratis",
+    "ask": "Pregúntale lo que quieras a Laura…",
+    "connectionError": "Lo siento, tengo problemas para conectarme. Llámanos al {{phone}} y te ayudaremos.",
+    "interrupted": "Lo siento, la respuesta se interrumpió. Llámanos al {{phone}} y te ayudaremos.",
+    "saveError": "No pude guardar la solicitud. Llámanos al {{phone}}.",
+    "open": "Abrir chat con Laura",
+    "callTitle": "Llámanos: {{phone}}",
+    "enableNotifications": "Activar avisos de respuestas",
+    "disableNotifications": "Desactivar avisos de respuestas",
+    "newReply": "Nueva respuesta; desactivar avisos"
+  },
+  "legalUi": {
+    "lastUpdated": "Última actualización",
+    "center": "Centro legal",
+    "pages": "Páginas legales",
+    "helpQuestion": "¿Tienes una pregunta sobre un pedido o proyecto?",
+    "visitHelp": "Visita Ayuda"
   }
 }

@@ -14,7 +14,8 @@
     "services_doors": "Iron Doors",
     "getQuote": "Get a Quote",
     "myAccount": "Account",
-    "help": "Help & FAQ"
+    "help": "Help & FAQ",
+    "serviceAreas": "Service areas"
   },
   "footer": {
     "tagline": "CNC-cut for precision. Hand-finished for beauty. Built to outlast everything around it.",
@@ -378,7 +379,11 @@
     "before_after": "Before / After",
     "process": "Process & Details",
     "before": "Before",
-    "detail": "Detail"
+    "detail": "Detail",
+    "featured": "Featured project",
+    "similar_cta": "I want something like this",
+    "collections": "Collections",
+    "brief": "The brief"
   },
   "studio_home": {
     "hero_eyebrow": "Custom iron gates / Clearwater, FL",
@@ -539,6 +544,8 @@
     "no_sales_sequence": "No sales sequence. Just a useful reply from a person who knows the work.",
     "submit_error": "We could not send your brief. Please try again or call the studio.",
     "close_help": "Close help",
+    "decrease": "Decrease quantity",
+    "increase": "Increase quantity",
     "help_title": "A real person is close.",
     "help_sub": "Not sure which path fits? Send a photo or call the studio. We can help you choose before you choose anything.",
     "help_call": "Call the studio",
@@ -743,5 +750,74 @@
       "q5": "What languages do you speak?",
       "a5": "Our team is happy to assist you in English, Spanish, and Portuguese. Just let us know your preference when you contact us."
     }
+  },
+  "trackOrder": {
+    "eyebrow": "Shop fulfillment",
+    "title": "Track your order",
+    "description": "Enter the order number and the email used at checkout. Your order details are only shown after both values match.",
+    "orderNumber": "Order number",
+    "orderPlaceholder": "e.g. 1042 or ORD-1042",
+    "checkoutEmail": "Checkout email",
+    "track": "Track order",
+    "loading": "Looking up your order…",
+    "notFound": "Order not found",
+    "lookupError": "Unable to look up this order",
+    "errorHelp": "Check the order number and email, then try again. For help, contact our team.",
+    "order": "Order",
+    "placed": "Placed",
+    "carrier": "Carrier",
+    "notAssigned": "Not assigned",
+    "trackingNumber": "Tracking number",
+    "shipped": "Shipped",
+    "notShipped": "Not shipped yet",
+    "openTracking": "Open carrier tracking",
+    "pickupNote": "Present the receipt at the workshop. Payment is due when you pick up your order.",
+    "items": "Items in this order",
+    "shopItem": "Shop item",
+    "quantity": "Qty",
+    "continueShopping": "Continue shopping",
+    "trackLink": "Track an order",
+    "statuses": {
+      "not_applicable": "Not applicable",
+      "pending": "Order received",
+      "processing": "Processing",
+      "packed": "Packed",
+      "shipped": "Shipped",
+      "delivered": "Delivered",
+      "exception": "Carrier exception"
+    }
+  },
+  "assistant": {
+    "aiLabel": "Iron Transformation · AI Assistant",
+    "call": "Call us",
+    "close": "Minimize chat",
+    "freeQuote": "Get a free quote",
+    "requestReceived": "Request received — we'll be in touch.",
+    "projectPrompt": "Tell us a little about your project",
+    "name": "Your name",
+    "phone": "Phone number",
+    "emailOptional": "Email (optional)",
+    "projectType": "Project: gate, railing, door…",
+    "city": "City",
+    "buildPrompt": "What would you like us to build?",
+    "security": "Security check",
+    "send": "Sending…",
+    "requestConsultation": "Request my free consultation",
+    "ask": "Ask Laura anything…",
+    "connectionError": "I'm sorry, I'm having trouble connecting right now. Please call us at {{phone}} and we'll be happy to help.",
+    "interrupted": "I'm sorry, the response was interrupted. Please call us at {{phone}} and we'll be happy to help.",
+    "saveError": "I couldn't save the request right now. Please call us at {{phone}}.",
+    "open": "Open chat with Laura",
+    "callTitle": "Call us: {{phone}}",
+    "enableNotifications": "Enable reply notifications",
+    "disableNotifications": "Disable reply notifications",
+    "newReply": "New reply; disable notifications"
+  },
+  "legalUi": {
+    "lastUpdated": "Last updated",
+    "center": "Legal center",
+    "pages": "Legal pages",
+    "helpQuestion": "Have a question about an order or project?",
+    "visitHelp": "Visit Help"
   }
 }
