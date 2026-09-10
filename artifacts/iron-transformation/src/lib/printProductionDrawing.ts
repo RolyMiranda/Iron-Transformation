@@ -65,6 +65,8 @@ export function printProductionDrawing(product: OrnamentTechnicalSheet, action: 
     svg { width: 100%; height: 100%; display: block; }
 
     .outline { fill: #f9f9f9; stroke: #000; stroke-width: 1.5; }
+    .photo-outline { filter: grayscale(1) contrast(1.3); opacity: 0.82; }
+    .ai-outline { fill: none; stroke: #000; stroke-width: 1; stroke-dasharray: 2 1; opacity: 0.55; }
     .center-line { stroke: #999; stroke-dasharray: 6 4; stroke-width: 0.75; }
     .dim-line { stroke: #333; stroke-width: 0.75; marker-start: url(#arrow); marker-end: url(#arrow); }
     .dim-text { fill: #000; font-size: 8px; font-family: monospace; font-weight: bold; }
@@ -103,16 +105,22 @@ export function printProductionDrawing(product: OrnamentTechnicalSheet, action: 
 
         <div class="blueprint-svgs">
           <div class="svg-container">
-            <div class="svg-title">Vista Frontal</div>
+            <div class="svg-title">Vista Frontal · Forma tomada de la fotografía · Cotas manuales</div>
             <svg viewBox="0 0 200 150">
               <defs><marker id="arrow" markerWidth="5" markerHeight="5" refX="2.5" refY="2.5" orient="auto"><path d="M0 0 L5 2.5 L0 5" fill="none" stroke="#333" stroke-width="1"/></marker></defs>
               <line class="center-line" x1="100" y1="10" x2="100" y2="140"/>
               <line class="center-line" x1="10" y1="75" x2="190" y2="75"/>
-              ${dimensions.diameter
-                ? `<circle class="outline" cx="100" cy="75" r="45"/><text x="105" y="70" class="dim-text">Ø ${formatNum(dimensions.diameter)} ${escapeHtml(units)}</text>`
-                : `<rect class="outline" x="50" y="30" width="100" height="90"/>`}
+              ${image
+                ? `<image href="${escapeHtml(image)}" x="50" y="25" width="100" height="100" preserveAspectRatio="xMidYMid meet" class="photo-outline"/>`
+                : specs.outlineSvgPath
+                  ? `<svg x="50" y="25" width="100" height="100" viewBox="0 0 100 100"><path d="${escapeHtml(specs.outlineSvgPath)}" class="outline" vector-effect="non-scaling-stroke"/></svg>`
+                  : `<text x="100" y="70" text-anchor="middle" font-size="7px" fill="#777">SIN IMAGEN DE REFERENCIA</text>`}
+              ${image && specs.outlineSvgPath
+                ? `<svg x="50" y="25" width="100" height="100" viewBox="0 0 100 100"><path d="${escapeHtml(specs.outlineSvgPath)}" class="ai-outline" vector-effect="non-scaling-stroke"/></svg>`
+                : ""}
+              ${dimensions.diameter ? `<text x="105" y="60" class="dim-text">Ø ${formatNum(dimensions.diameter)} ${escapeHtml(units)}</text>` : ''}
               <line class="dim-line" x1="50" y1="135" x2="150" y2="135"/><text class="dim-text" x="85" y="145">${formatNum(dimensions.width ?? dimensions.diameter)} ${escapeHtml(units)} ANCHO</text>
-              <line class="dim-line" x1="165" y1="30" x2="165" y2="120"/><text class="dim-text" transform="translate(175 90) rotate(-90)">${formatNum(dimensions.height ?? dimensions.diameter)} ${escapeHtml(units)} ALTO</text>
+              <line class="dim-line" x1="165" y1="25" x2="165" y2="125"/><text class="dim-text" transform="translate(175 90) rotate(-90)">${formatNum(dimensions.height ?? dimensions.diameter)} ${escapeHtml(units)} ALTO</text>
             </svg>
           </div>
           <div class="svg-container">

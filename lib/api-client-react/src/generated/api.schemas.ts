@@ -82,6 +82,11 @@ export interface OrnamentTechnicalSheetInput {
   installationNotes?: string | null;
   /** @nullable */
   internalNotes?: string | null;
+  /**
+     * Sanitized SVG path d string in 0..100 coordinate space
+     * @nullable
+     */
+  outlineSvgPath?: string | null;
   imageUrls?: string[];
   /**
      * @minimum 1
@@ -128,6 +133,11 @@ export interface OrnamentTechnicalSheetUpdate {
   installationNotes?: string | null;
   /** @nullable */
   internalNotes?: string | null;
+  /**
+     * Sanitized SVG path d string in 0..100 coordinate space
+     * @nullable
+     */
+  outlineSvgPath?: string | null;
   imageUrls?: string[];
   /**
      * @minimum 1

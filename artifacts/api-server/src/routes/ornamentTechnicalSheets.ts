@@ -4,6 +4,7 @@ import { db, ornamentTechnicalSheetsTable } from "@workspace/db";
 import { z } from "zod";
 import { adminAuth } from "../middleware/adminAuth";
 import { GoogleGenerativeAI } from "@google/generative-ai";
+import { sanitizeSvgPath } from "../lib/svgSanitizer";
 
 const router: IRouter = Router();
 const IdParams = z.object({ id: z.coerce.number().int().positive() });
@@ -33,6 +34,7 @@ const SheetBody = z.object({
   fabricationNotes: z.string().nullable().optional(),
   installationNotes: z.string().nullable().optional(),
   internalNotes: z.string().nullable().optional(),
+  outlineSvgPath: z.string().nullable().optional(),
   imageUrls: z.array(z.string()).optional().default([]),
   relatedProductId: z.number().int().positive().nullable().optional(),
   isActive: z.boolean().optional().default(true),
@@ -89,7 +91,7 @@ router.post("/ornament-technical-sheets/analyze-image", adminAuth, async (req, r
     const prompt = `
 Analiza esta imagen de un ornamento o pieza de herrería y propón los datos técnicos.
 IMPORTANTE: Debes devolver un objeto JSON estrictamente válido, sin texto adicional. Usa markdown de código JSON.
-NO inventes dimensiones, pesos, ni tolerancias (está estrictamente prohibido, omítelos de tu respuesta, ya que el esquema lo permite).
+NO inventes dimensiones (scale, size), pesos, ni tolerancias ni mediciones inferidas (está estrictamente prohibido, omítelos de tu respuesta).
 
 El JSON debe tener EXACTAMENTE esta estructura:
 {
@@ -102,7 +104,8 @@ El JSON debe tener EXACTAMENTE esta estructura:
   "processes": ["proceso 1"],
   "hardware": ["herraje 1"],
   "fabricationNotes": "Notas sobre cómo fabricarlo",
-  "installationNotes": "Notas sobre su instalación"
+  "installationNotes": "Notas sobre su instalación",
+  "outlineSvgPath": "Un solo path de SVG cerrado que represente la silueta o contorno de la pieza fotografiada. Es una ayuda visual, no una medida. Genera solo los comandos (M/L/C/etc.) normalizados para un viewBox de 0 0 100 100. Para una voluta dibuja la voluta, para una flor dibuja los pétalos, etc. No uses etiquetas <path> ni código HTML, solo el valor del atributo d. Mantenlo simple, menos de 100 comandos."
 }
 `;
 
@@ -138,10 +141,12 @@ El JSON debe tener EXACTAMENTE esta estructura:
       processes: z.array(z.string()).default([]),
       hardware: z.array(z.string()).default([]),
       fabricationNotes: z.string().nullable().default(null),
-      installationNotes: z.string().nullable().default(null)
+      installationNotes: z.string().nullable().default(null),
+      outlineSvgPath: z.string().nullable().optional().default(null)
     });
 
     const safeData = SanitizeSchema.parse(parsed);
+    safeData.outlineSvgPath = sanitizeSvgPath(safeData.outlineSvgPath);
     const internalCode = await generateUniqueCode(safeData.internalCode, true);
     res.json({ ...safeData, internalCode });
   } catch (err) {
@@ -172,10 +177,12 @@ router.post("/ornament-technical-sheets", adminAuth, async (req, res): Promise<v
   }
 
   const internalCode = await generateUniqueCode(body.data.internalCode);
+  const outlineSvgPath = sanitizeSvgPath(body.data.outlineSvgPath);
 
   const [sheet] = await db.insert(ornamentTechnicalSheetsTable).values({
     ...body.data,
-    internalCode
+    internalCode,
+    outlineSvgPath,
   }).returning();
 
   res.status(201).json(sheet);
@@ -208,6 +215,9 @@ router.patch("/ornament-technical-sheets/:id", adminAuth, async (req, res): Prom
   }
 
   const payload = { ...body.data, updatedAt: new Date() } as any;
+  if (Object.prototype.hasOwnProperty.call(body.data, "outlineSvgPath")) {
+    payload.outlineSvgPath = sanitizeSvgPath(body.data.outlineSvgPath);
+  }
   if (internalCode) {
     payload.internalCode = internalCode;
   } else {

@@ -571,6 +571,13 @@ const MIGRATIONS: { name: string; sql: string }[] = [
       CREATE UNIQUE INDEX IF NOT EXISTS ornament_technical_sheets_internal_code_unique ON ornament_technical_sheets (internal_code);
     `,
   },
+  {
+    name: "add_outline_svg_path_to_ornament_technical_sheets",
+    sql: `
+      ALTER TABLE ornament_technical_sheets
+      ADD COLUMN IF NOT EXISTS outline_svg_path TEXT;
+    `,
+  },
 ];
 
 export async function runStartupMigrations(): Promise<void> {

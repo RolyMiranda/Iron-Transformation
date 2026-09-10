@@ -16,7 +16,7 @@ export type QuoteSubmissionScreeningResult = {
 };
 
 const sellingLanguage = [
-  /\b(?:i|we|our|my)\s+(?:offer|provide|sell|specialize|help|can help|would like to offer)\b/,
+  /\b(?:i|we|our|my)\s+(?:offers?|provides?|sell|specialize|help|can help|would like to offer)\b/,
   /\b(?:i|we)\s+can\s+(?:promote|improve|increase|optimize|boost|place|provide|offer|help)\b/,
   /\b(?:offering|provide|providing|selling)\s+(?:our\s+)?(?:services?|solutions?)\b/,
   /\b(?:ofrezco|ofrecemos|ofreciendo|brindamos|prestamos|vendemos)\b/,
@@ -47,6 +47,13 @@ const externalServiceLanguage = [
   /\b(?:limpieza|fumigacion|lavado a presion|techado|paneles solares)\b/,
   /\b(?:payment processing|merchant services?|credit card processing)\b/,
   /\b(?:virtual assistant|call center|telecommunications?)\b/,
+  /\b(?:construction|preconstruction|project|cost)\s+estimat(?:e|es|ing|ion|ions)\b/,
+  /\bestimat(?:e|es|ing|ion|ions)\s+(?:services?|solutions?)\b/,
+  /\b(?:labor|labour)\s+and\s+material\s+cost\s+breakdowns?\b/,
+  /\b(?:material\s+(?:qty|quantit(?:y|ies))|labor\s+hours?|equipment|taxes?|allowances?)\b.*\b(?:project planning|cost breakdown|estimate|estimating)\b/,
+  /\b(?:renovation|restoration|addition|construction)\s+(?:estimating|takeoffs?|costing)\b/,
+  /\b(?:servicios?\s+de\s+)?(?:estimacion|presupuestacion|calculo)\s+(?:de\s+)?(?:construccion|costos?|materiales?|obra)\b/,
+  /\b(?:desglose|calculo)\s+de\s+(?:mano de obra|materiales?|costos?)\b/,
 ];
 
 const vendorIdentityLanguage = [

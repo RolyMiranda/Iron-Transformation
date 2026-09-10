@@ -19,6 +19,7 @@ import { Upload, X, Loader2, Sparkles, FileText, Ruler, Cpu, NotebookPen, ArrowL
 const EMPTY: OrnamentTechnicalSheetInput = {
   name: "", pieceType: "Ornamento", units: "in", internalCode: "",
   dimensions: {}, additionalMeasurements: [], materials: [], finishes: [], processes: [], hardware: [],
+  outlineSvgPath: null,
   imageUrls: [], isActive: true,
 };
 
@@ -124,6 +125,7 @@ export default function TechnicalSheetForm({ sheet, onSaved, onCancel }: {
           hardware: prev.hardware?.length ? prev.hardware : suggestions.hardware,
           fabricationNotes: prev.fabricationNotes || suggestions.fabricationNotes,
           installationNotes: prev.installationNotes || suggestions.installationNotes,
+          outlineSvgPath: prev.outlineSvgPath || suggestions.outlineSvgPath || null,
         }));
         setAiDraftNotice(true);
         toast({ title: "Análisis IA completado", description: "Se han completado los campos descriptivos. Medidas intactas." });
@@ -393,6 +395,25 @@ export default function TechnicalSheetForm({ sheet, onSaved, onCancel }: {
                   />
                 </div>
               </div>
+
+              {form.outlineSvgPath && (
+                <div className="pt-4 border-t border-border/60 space-y-2">
+                  <div className="flex items-center justify-between">
+                    <Label className="text-xs uppercase tracking-wider font-semibold text-muted-foreground">Contorno aproximado por IA</Label>
+                    <Button type="button" variant="ghost" size="sm" onClick={() => set("outlineSvgPath", null)} className="h-6 px-2 text-[10px] text-destructive hover:bg-destructive/10">
+                      Quitar contorno
+                    </Button>
+                  </div>
+                  <div className="border border-border bg-muted/30 rounded-md p-4 flex items-center justify-center aspect-square">
+                    <svg viewBox="0 0 100 100" className="w-full h-full max-w-[150px] max-h-[150px] overflow-visible">
+                      <path d={form.outlineSvgPath} fill="none" stroke="currentColor" strokeWidth="1.5" vectorEffect="non-scaling-stroke" />
+                    </svg>
+                  </div>
+                  <p className="text-[10px] leading-relaxed text-muted-foreground text-center">
+                    La vista frontal impresa utiliza la fotografía real para conservar la forma del objeto. Este vector es solo una guía superpuesta y no define medidas.
+                  </p>
+                </div>
+              )}
             </div>
           </div>
         </div>

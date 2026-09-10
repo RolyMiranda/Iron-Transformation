@@ -322,6 +322,7 @@ export const ListOrnamentTechnicalSheetsResponseItem = zod.object({
   "fabricationNotes": zod.string().nullish(),
   "installationNotes": zod.string().nullish(),
   "internalNotes": zod.string().nullish(),
+  "outlineSvgPath": zod.string().nullish().describe('Sanitized SVG path d string in 0..100 coordinate space'),
   "imageUrls": zod.array(zod.string()),
   "relatedProductId": zod.number().min(1).nullish(),
   "isActive": zod.boolean().default(listOrnamentTechnicalSheetsResponseOneIsActiveDefault)
@@ -381,6 +382,7 @@ export const CreateOrnamentTechnicalSheetBody = zod.object({
   "fabricationNotes": zod.string().nullish(),
   "installationNotes": zod.string().nullish(),
   "internalNotes": zod.string().nullish(),
+  "outlineSvgPath": zod.string().nullish().describe('Sanitized SVG path d string in 0..100 coordinate space'),
   "imageUrls": zod.array(zod.string()).optional(),
   "relatedProductId": zod.number().min(1).nullish(),
   "isActive": zod.boolean().default(createOrnamentTechnicalSheetBodyIsActiveDefault)
@@ -430,6 +432,7 @@ export const CreateOrnamentTechnicalSheetResponse = zod.object({
   "fabricationNotes": zod.string().nullish(),
   "installationNotes": zod.string().nullish(),
   "internalNotes": zod.string().nullish(),
+  "outlineSvgPath": zod.string().nullish().describe('Sanitized SVG path d string in 0..100 coordinate space'),
   "imageUrls": zod.array(zod.string()),
   "relatedProductId": zod.number().min(1).nullish(),
   "isActive": zod.boolean().default(createOrnamentTechnicalSheetResponseOneIsActiveDefault)
@@ -493,6 +496,7 @@ export const AnalyzeOrnamentImageResponse = zod.object({
   "fabricationNotes": zod.string().nullish(),
   "installationNotes": zod.string().nullish(),
   "internalNotes": zod.string().nullish(),
+  "outlineSvgPath": zod.string().nullish().describe('Sanitized SVG path d string in 0..100 coordinate space'),
   "imageUrls": zod.array(zod.string()).optional(),
   "relatedProductId": zod.number().min(1).nullish(),
   "isActive": zod.boolean().default(analyzeOrnamentImageResponseIsActiveDefault)
@@ -553,6 +557,7 @@ export const GetOrnamentTechnicalSheetResponse = zod.object({
   "fabricationNotes": zod.string().nullish(),
   "installationNotes": zod.string().nullish(),
   "internalNotes": zod.string().nullish(),
+  "outlineSvgPath": zod.string().nullish().describe('Sanitized SVG path d string in 0..100 coordinate space'),
   "imageUrls": zod.array(zod.string()),
   "relatedProductId": zod.number().min(1).nullish(),
   "isActive": zod.boolean().default(getOrnamentTechnicalSheetResponseOneIsActiveDefault)
@@ -616,6 +621,7 @@ export const UpdateOrnamentTechnicalSheetBody = zod.object({
   "fabricationNotes": zod.string().nullish(),
   "installationNotes": zod.string().nullish(),
   "internalNotes": zod.string().nullish(),
+  "outlineSvgPath": zod.string().nullish().describe('Sanitized SVG path d string in 0..100 coordinate space'),
   "imageUrls": zod.array(zod.string()).optional(),
   "relatedProductId": zod.number().min(1).nullish(),
   "isActive": zod.boolean().optional()
@@ -665,6 +671,7 @@ export const UpdateOrnamentTechnicalSheetResponse = zod.object({
   "fabricationNotes": zod.string().nullish(),
   "installationNotes": zod.string().nullish(),
   "internalNotes": zod.string().nullish(),
+  "outlineSvgPath": zod.string().nullish().describe('Sanitized SVG path d string in 0..100 coordinate space'),
   "imageUrls": zod.array(zod.string()),
   "relatedProductId": zod.number().min(1).nullish(),
   "isActive": zod.boolean().default(updateOrnamentTechnicalSheetResponseOneIsActiveDefault)

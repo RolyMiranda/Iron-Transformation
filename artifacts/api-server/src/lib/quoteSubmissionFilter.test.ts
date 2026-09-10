@@ -50,12 +50,45 @@ test("filters Spanish vendor service pitches", () => {
   });
 });
 
+test("filters unsolicited construction estimating pitch copied from a submitted quote", () => {
+  const result = classifyQuoteSubmission({
+    customerName: "Ron Roberts",
+    customerEmail: "roberts@allstar-estimation.com",
+    city: "Kalispell, 59901",
+    projectType: "Gate",
+    style: "Modern Minimalist",
+    material: "Aluminum",
+    notes: [
+      "Hello! We offers precise estimates for construction, renovations, additions, and restorations.",
+      "We provide labor and material cost breakdowns, material qty, labor hours, equipment, taxes, and allowances.",
+      "Our team ensures accurate estimates to streamline your project planning.",
+      "Get in touch for a free quote or to review our previous work.",
+    ].join("\n"),
+  });
+
+  assert.deepEqual(result, {
+    isVendorSolicitation: true,
+    reason: "service-pitch",
+  });
+});
+
 test("keeps genuine ironwork requests even when service is mentioned", () => {
   const result = classifyQuoteSubmission({
     customerName: "Maria Rodriguez",
     customerEmail: "maria@example.com",
     projectType: "Gate",
     notes: "I need a quote for installation service on a driveway iron gate.",
+  });
+
+  assert.equal(result.isVendorSolicitation, false);
+});
+
+test("keeps a customer asking for a detailed gate estimate", () => {
+  const result = classifyQuoteSubmission({
+    customerName: "Robert",
+    customerEmail: "robert@example.com",
+    projectType: "Gate",
+    notes: "Can you provide an estimate with labor and material costs for a new aluminum driveway gate at my house?",
   });
 
   assert.equal(result.isVendorSolicitation, false);
