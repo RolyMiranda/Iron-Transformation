@@ -80,3 +80,4 @@
 - [Nombres del cliente generado](generated-client-naming.md) — helpers escritos a mano no deben repetir exports creados por Orval.
 - [Análisis y códigos de fichas](technical-sheet-analysis-codes.md) — la IA tiene límite de espera y las fichas usan códigos `ORN-######` consecutivos no reutilizables.
 - [Fichas como productos](ornament-store-products.md) — la conversión comercial es explícita, idempotente y reversible; sincroniza por vínculo o SKU determinista sin duplicar.
+- [Seguridad del portal de archivos](client-upload-security.md) — cada carga usa una autorización servidor de un solo uso y las descargas pasan por autenticación administrativa.

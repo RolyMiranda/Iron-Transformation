@@ -37,6 +37,16 @@ function filePath(objectId: string): string {
   return join(storageDir(), safeId);
 }
 
+export async function getLocalObjectMetadata(objectPath: string): Promise<{ size: number; contentType?: string }> {
+  const objectId = objectPath.replace(/^\/objects\//, "");
+  const target = filePath(objectId);
+  const info = await stat(target);
+  const metadata: { contentType?: string } = await readFile(`${target}.json`, "utf8")
+    .then((value) => JSON.parse(value) as { contentType?: string })
+    .catch(() => ({ contentType: undefined }));
+  return { size: info.size, contentType: metadata.contentType };
+}
+
 export async function createLocalUpload(fileName: string, contentType: string) {
   await mkdir(storageDir(), { recursive: true });
   const objectId = `${randomUUID()}${safeExtension(fileName, contentType)}`;

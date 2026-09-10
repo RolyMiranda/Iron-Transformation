@@ -1399,6 +1399,103 @@ export interface ErrorEnvelope {
   error: string;
 }
 
+export interface ClientUploadLinkInput {
+  label: string;
+  notes?: string;
+  expiresInDays: number;
+}
+
+export interface ClientUploadLinkAdmin {
+  id: number;
+  token: string;
+  label: string;
+  /** @nullable */
+  notes?: string | null;
+  expiresAt: string;
+  isRevoked: boolean;
+  createdAt: string;
+  fileCount: number;
+}
+
+export interface ClientUploadedFile {
+  id: number;
+  originalFilename: string;
+  contentType: string;
+  size: number;
+  createdAt: string;
+}
+
+export interface ClientUploadLinkPublic {
+  label: string;
+  expiresAt: string;
+  isActive: boolean;
+}
+
+export interface ClientUploadConfirmInput {
+  uploadId: number;
+  confirmationToken: string;
+}
+
+export interface ClientUploadUrlResponse {
+  uploadURL: string;
+  uploadId: number;
+  confirmationToken: string;
+}
+
+export interface WelderApplicationInput {
+  name: string;
+  email: string;
+  phone: string;
+  city: string;
+  yearsExperience: number;
+  migExperience: boolean;
+  electrostaticExperience: boolean;
+  gatesAndRailingsExperience: boolean;
+  availability: string;
+  message?: string;
+  website?: string;
+}
+
+export interface WelderApplicationReceipt {
+  id: number;
+  received: boolean;
+}
+
+export type WelderApplicationStatus = typeof WelderApplicationStatus[keyof typeof WelderApplicationStatus];
+
+
+export const WelderApplicationStatus = {
+  new: 'new',
+  reviewing: 'reviewing',
+  contacted: 'contacted',
+  archived: 'archived',
+} as const;
+
+export type WelderApplication = WelderApplicationInput & ({
+  id: number;
+  status: WelderApplicationStatus;
+  /** @nullable */
+  adminNotes?: string | null;
+  createdAt: string;
+  updatedAt: string;
+});
+
+export type WelderApplicationUpdateStatus = typeof WelderApplicationUpdateStatus[keyof typeof WelderApplicationUpdateStatus];
+
+
+export const WelderApplicationUpdateStatus = {
+  new: 'new',
+  reviewing: 'reviewing',
+  contacted: 'contacted',
+  archived: 'archived',
+} as const;
+
+export interface WelderApplicationUpdate {
+  status?: WelderApplicationUpdateStatus;
+  /** @nullable */
+  adminNotes?: string | null;
+}
+
 export type ListProductsParams = {
 search?: string;
 category?: string;
@@ -1490,4 +1587,8 @@ export type UpdateShippingConfig200 = {
 };
 
 export type GetAnalyticsSummary200 = { [key: string]: unknown };
+
+export type ConfirmClientUpload200 = {
+  success: boolean;
+};
 

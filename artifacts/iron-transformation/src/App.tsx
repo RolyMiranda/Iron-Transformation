@@ -52,7 +52,9 @@ import AdminInstallApp from '@/pages/admin/AdminInstallApp';
 import AdminSectionHub from '@/pages/admin/AdminSectionHub';
 import AdminSiteContent from '@/pages/admin/AdminSiteContent';
 import AdminDataBackups from '@/pages/admin/AdminDataBackups';
+import AdminClientUploads from '@/pages/admin/AdminClientUploads';
 import ReviewPage from '@/pages/ReviewPage';
+import ClientUploadPortal from '@/pages/ClientUploadPortal';
 import CityServicePage from '@/pages/CityServicePage';
 import About from '@/pages/About';
 import Help from '@/pages/Help';
@@ -61,6 +63,8 @@ import LegalPage from '@/pages/LegalPage';
 import ServiceLandingRoute from '@/pages/ServiceLandingRoute';
 import ServicesHub from '@/pages/ServicesHub';
 import ShopAvailabilityGate from '@/components/ShopAvailabilityGate';
+import CareersWelders from '@/pages/CareersWelders';
+import AdminHiring from '@/pages/admin/AdminHiring';
 import BrandLoader from '@/components/BrandLoader';
 import CookieConsent from '@/components/CookieConsent';
 import CallIntentModal from '@/components/CallIntentModal';
@@ -116,6 +120,9 @@ function Router() {
       <Route path="/admin/customers">
         {() => <LayoutWrapper path="/admin"><AdminCustomers /></LayoutWrapper>}
       </Route>
+      <Route path="/admin/client-uploads">
+        {() => <LayoutWrapper path="/admin"><AdminClientUploads /></LayoutWrapper>}
+      </Route>
       <Route path="/admin/analytics">
         {() => <LayoutWrapper path="/admin"><AdminAnalytics /></LayoutWrapper>}
       </Route>
@@ -167,6 +174,9 @@ function Router() {
       <Route path="/admin/backups">
         {() => <LayoutWrapper path="/admin"><AdminDataBackups /></LayoutWrapper>}
       </Route>
+      <Route path="/admin/hiring">
+        {() => <LayoutWrapper path="/admin"><AdminHiring /></LayoutWrapper>}
+      </Route>
       {/* Admin login — standalone (no admin sidebar, no auth check) */}
       <Route path="/admin/login">
         {() => <AdminLogin />}
@@ -181,6 +191,12 @@ function Router() {
       </Route>
 
       {/* Public Routes */}
+      <Route path="/project-upload/:token">
+        {() => <ClientUploadPortal />}
+      </Route>
+      <Route path="/careers/welders">
+        {() => <LayoutWrapper path="/careers/welders"><CareersWelders /></LayoutWrapper>}
+      </Route>
       <Route path="/">
         {() => <LayoutWrapper path="/"><Home /></LayoutWrapper>}
       </Route>
@@ -277,7 +293,6 @@ function Router() {
       <Route path="/review/:token">
         {() => <ReviewPage />}
       </Route>
-
       {/* Unknown public paths return to the studio home instead of dead-ending. */}
       <Route>
         {() => <Redirect to="/" />}
@@ -295,6 +310,7 @@ function MaintenanceGate({ children }: { children: React.ReactNode }) {
   const [location] = useLocation();
   const [status, setStatus] = useState<MaintenanceStatus | null>(null);
   const isAdmin = location === "/admin" || location.startsWith("/admin/");
+  const isClientUpload = location.startsWith("/project-upload/");
   const BASE = import.meta.env.BASE_URL?.replace(/\/$/, "") || "";
 
   useEffect(() => {
@@ -318,11 +334,22 @@ function MaintenanceGate({ children }: { children: React.ReactNode }) {
     };
   }, [BASE, isAdmin]);
 
-  if (!isAdmin && status?.enabled) {
+  if (!isAdmin && !isClientUpload && status?.enabled) {
     return <MaintenancePage message={status.message} />;
   }
 
   return <>{children}</>;
+}
+
+function GlobalOverlays() {
+  const [location] = useLocation();
+  if (location.startsWith("/project-upload/")) return null;
+  return (
+    <>
+      <CookieConsent />
+      <CallIntentModal />
+    </>
+  );
 }
 
 function App() {
@@ -333,8 +360,7 @@ function App() {
           <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, '')}>
             <MaintenanceGate>
               <Router />
-              <CookieConsent />
-              <CallIntentModal />
+              <GlobalOverlays />
             </MaintenanceGate>
           </WouterRouter>
           <Toaster />

@@ -32,6 +32,8 @@ import adminAssistantRouter from "./adminAssistant";
 import adminDataRouter from "./adminData";
 import adminUploadsRouter from "./adminUploads";
 import ornamentTechnicalSheetsRouter from "./ornamentTechnicalSheets";
+import clientUploadsRouter from "./clientUploads";
+import hiringRouter from "./hiring";
 
 const router: IRouter = Router();
 
@@ -68,5 +70,7 @@ router.use(pushRouter);
 router.use(adminAssistantRouter);
 router.use(adminDataRouter);
 router.use(adminUploadsRouter);
+router.use(clientUploadsRouter);
+router.use(hiringRouter);
 
 export default router;

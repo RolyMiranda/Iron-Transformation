@@ -24,6 +24,8 @@ import {
   ArrowRight,
   MessageSquare,
   Download,
+  UploadCloud,
+  HardHat,
   type LucideIcon,
 } from "lucide-react";
 
@@ -42,9 +44,11 @@ const sectionDestinations: Record<SectionId, Destination[]> = {
   Negocio: [
     { href: "/admin", title: "Dashboard", description: "Resumen del estudio y próximo paso recomendado.", icon: LayoutDashboard, group: "Control del negocio", action: "Ver resumen" },
     { href: "/admin/analytics", title: "Analítica", description: "Mide de dónde llegan los contactos y qué acciones convierten.", icon: BarChart3, group: "Control del negocio", action: "Abrir métricas" },
+    { href: "/admin/hiring", title: "Contratación", description: "Revisa aplicaciones de soldadores y candidatos.", icon: HardHat, group: "Control del negocio", action: "Ver candidatos" },
     { href: "/admin/quotes", title: "Cotizaciones", description: "Revisa solicitudes, responde al cliente y convierte oportunidades.", icon: ClipboardList, group: "Clientes y ventas", action: "Revisar solicitudes" },
     { href: "/admin/laura", title: "Laura IA", description: "Lee conversaciones y recupera los leads que necesitan seguimiento.", icon: MessageSquare, group: "Clientes y ventas", action: "Abrir conversaciones" },
     { href: "/admin/customers", title: "Clientes", description: "Consulta contactos, historial y datos útiles para el seguimiento.", icon: Users, group: "Clientes y ventas", action: "Ver clientes" },
+    { href: "/admin/client-uploads", title: "Recepción de archivos", description: "Genera enlaces seguros para que los clientes te envíen fotos y documentos pesados.", icon: UploadCloud, group: "Clientes y ventas", action: "Abrir portal de subidas" },
     { href: "/admin/orders", title: "Órdenes", description: "Sigue cada proyecto desde la venta hasta la fabricación y entrega.", icon: ShoppingCart, group: "Producción y entrega", action: "Ver producción" },
     { href: "/admin/products", title: "Productos y adornos", description: "Administra el catálogo, fichas técnicas, piezas de fabricación y publicación controlada en la tienda.", icon: Package, group: "Producción y entrega", action: "Abrir catálogo y fichas" },
     { href: "/admin/portfolio", title: "Portafolio", description: "Publica trabajos terminados para demostrar la calidad del estudio.", icon: ImageIcon, group: "Prueba y reputación", action: "Gestionar trabajos" },

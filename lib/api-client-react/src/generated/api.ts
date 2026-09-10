@@ -28,7 +28,14 @@ import type {
   AnalyticsLiveSummary,
   AnalyticsPresenceInput,
   CheckoutInput,
+  ClientUploadConfirmInput,
+  ClientUploadLinkAdmin,
+  ClientUploadLinkInput,
+  ClientUploadLinkPublic,
+  ClientUploadUrlResponse,
+  ClientUploadedFile,
   CompleteGoogleBusinessProfileOAuthParams,
+  ConfirmClientUpload200,
   Customer,
   ErrorEnvelope,
   ErrorResponse,
@@ -94,7 +101,11 @@ import type {
   TrackOrderParams,
   UpdateShippingConfig200,
   UploadUrlRequest,
-  UploadUrlResponse
+  UploadUrlResponse,
+  WelderApplication,
+  WelderApplicationInput,
+  WelderApplicationReceipt,
+  WelderApplicationUpdate
 } from './api.schemas';
 
 import { customFetch } from '../custom-fetch';
@@ -123,6 +134,226 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   }
   return result;
 };
+
+export const getCreateWelderApplicationUrl = () => {
+
+
+
+
+  return `/api/hiring/welder-applications`
+}
+
+/**
+ * @summary Submit an application for the welder opening
+ */
+export const createWelderApplication = async (welderApplicationInput: WelderApplicationInput, options?: Parameters<typeof customFetch>[1]): Promise<WelderApplicationReceipt> => {
+
+  return customFetch<WelderApplicationReceipt>(getCreateWelderApplicationUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(welderApplicationInput)
+  }
+);}
+
+
+
+
+
+export const getCreateWelderApplicationMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createWelderApplication>>, TError,{data: BodyType<WelderApplicationInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createWelderApplication>>, TError,{data: BodyType<WelderApplicationInput>}, TContext> => {
+
+const mutationKey = ['createWelderApplication'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createWelderApplication>>, {data: BodyType<WelderApplicationInput>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  createWelderApplication(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateWelderApplicationMutationResult = NonNullable<Awaited<ReturnType<typeof createWelderApplication>>>
+    export type CreateWelderApplicationMutationBody = BodyType<WelderApplicationInput>
+    export type CreateWelderApplicationMutationError = ErrorType<void>
+
+    /**
+ * @summary Submit an application for the welder opening
+ */
+export const useCreateWelderApplication = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createWelderApplication>>, TError,{data: BodyType<WelderApplicationInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof createWelderApplication>>,
+        TError,
+        {data: BodyType<WelderApplicationInput>},
+        TContext
+      > => {
+      return useMutation(getCreateWelderApplicationMutationOptions(options));
+    }
+
+export const getListWelderApplicationsUrl = () => {
+
+
+
+
+  return `/api/hiring/welder-applications/admin`
+}
+
+/**
+ * @summary List welder applications for administration
+ */
+export const listWelderApplications = async ( options?: Parameters<typeof customFetch>[1]): Promise<WelderApplication[]> => {
+
+  return customFetch<WelderApplication[]>(getListWelderApplicationsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListWelderApplicationsQueryKey = () => {
+    return [
+    `/api/hiring/welder-applications/admin`
+    ] as const;
+    }
+
+
+export const getListWelderApplicationsQueryOptions = <TData = Awaited<ReturnType<typeof listWelderApplications>>, TError = ErrorType<void>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listWelderApplications>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListWelderApplicationsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listWelderApplications>>> = ({ signal }) => listWelderApplications({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listWelderApplications>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListWelderApplicationsQueryResult = NonNullable<Awaited<ReturnType<typeof listWelderApplications>>>
+export type ListWelderApplicationsQueryError = ErrorType<void>
+
+
+/**
+ * @summary List welder applications for administration
+ */
+
+export function useListWelderApplications<TData = Awaited<ReturnType<typeof listWelderApplications>>, TError = ErrorType<void>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listWelderApplications>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListWelderApplicationsQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getUpdateWelderApplicationUrl = (id: number,) => {
+
+
+
+
+  return `/api/hiring/welder-applications/${id}`
+}
+
+/**
+ * @summary Update application status and administrative notes
+ */
+export const updateWelderApplication = async (id: number,
+    welderApplicationUpdate: WelderApplicationUpdate, options?: Parameters<typeof customFetch>[1]): Promise<WelderApplication> => {
+
+  return customFetch<WelderApplication>(getUpdateWelderApplicationUrl(id),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(welderApplicationUpdate)
+  }
+);}
+
+
+
+
+
+export const getUpdateWelderApplicationMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateWelderApplication>>, TError,{id: number;data: BodyType<WelderApplicationUpdate>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateWelderApplication>>, TError,{id: number;data: BodyType<WelderApplicationUpdate>}, TContext> => {
+
+const mutationKey = ['updateWelderApplication'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateWelderApplication>>, {id: number;data: BodyType<WelderApplicationUpdate>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  updateWelderApplication(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateWelderApplicationMutationResult = NonNullable<Awaited<ReturnType<typeof updateWelderApplication>>>
+    export type UpdateWelderApplicationMutationBody = BodyType<WelderApplicationUpdate>
+    export type UpdateWelderApplicationMutationError = ErrorType<void>
+
+    /**
+ * @summary Update application status and administrative notes
+ */
+export const useUpdateWelderApplication = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateWelderApplication>>, TError,{id: number;data: BodyType<WelderApplicationUpdate>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof updateWelderApplication>>,
+        TError,
+        {id: number;data: BodyType<WelderApplicationUpdate>},
+        TContext
+      > => {
+      return useMutation(getUpdateWelderApplicationMutationOptions(options));
+    }
 
 export const getHealthCheckUrl = () => {
 
@@ -5525,4 +5756,598 @@ export function useGetStorageObject<TData = Awaited<ReturnType<typeof getStorage
 
 
 
+
+export const getListClientUploadLinksUrl = () => {
+
+
+
+
+  return `/api/client-uploads`
+}
+
+/**
+ * @summary List temporary client upload links
+ */
+export const listClientUploadLinks = async ( options?: Parameters<typeof customFetch>[1]): Promise<ClientUploadLinkAdmin[]> => {
+
+  return customFetch<ClientUploadLinkAdmin[]>(getListClientUploadLinksUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListClientUploadLinksQueryKey = () => {
+    return [
+    `/api/client-uploads`
+    ] as const;
+    }
+
+
+export const getListClientUploadLinksQueryOptions = <TData = Awaited<ReturnType<typeof listClientUploadLinks>>, TError = ErrorType<void>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listClientUploadLinks>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListClientUploadLinksQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listClientUploadLinks>>> = ({ signal }) => listClientUploadLinks({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listClientUploadLinks>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListClientUploadLinksQueryResult = NonNullable<Awaited<ReturnType<typeof listClientUploadLinks>>>
+export type ListClientUploadLinksQueryError = ErrorType<void>
+
+
+/**
+ * @summary List temporary client upload links
+ */
+
+export function useListClientUploadLinks<TData = Awaited<ReturnType<typeof listClientUploadLinks>>, TError = ErrorType<void>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listClientUploadLinks>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListClientUploadLinksQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getCreateClientUploadLinkUrl = () => {
+
+
+
+
+  return `/api/client-uploads`
+}
+
+/**
+ * @summary Create a temporary client upload link
+ */
+export const createClientUploadLink = async (clientUploadLinkInput: ClientUploadLinkInput, options?: Parameters<typeof customFetch>[1]): Promise<ClientUploadLinkAdmin> => {
+
+  return customFetch<ClientUploadLinkAdmin>(getCreateClientUploadLinkUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(clientUploadLinkInput)
+  }
+);}
+
+
+
+
+
+export const getCreateClientUploadLinkMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createClientUploadLink>>, TError,{data: BodyType<ClientUploadLinkInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createClientUploadLink>>, TError,{data: BodyType<ClientUploadLinkInput>}, TContext> => {
+
+const mutationKey = ['createClientUploadLink'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createClientUploadLink>>, {data: BodyType<ClientUploadLinkInput>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  createClientUploadLink(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateClientUploadLinkMutationResult = NonNullable<Awaited<ReturnType<typeof createClientUploadLink>>>
+    export type CreateClientUploadLinkMutationBody = BodyType<ClientUploadLinkInput>
+    export type CreateClientUploadLinkMutationError = ErrorType<void>
+
+    /**
+ * @summary Create a temporary client upload link
+ */
+export const useCreateClientUploadLink = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createClientUploadLink>>, TError,{data: BodyType<ClientUploadLinkInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof createClientUploadLink>>,
+        TError,
+        {data: BodyType<ClientUploadLinkInput>},
+        TContext
+      > => {
+      return useMutation(getCreateClientUploadLinkMutationOptions(options));
+    }
+
+export const getRevokeClientUploadLinkUrl = (id: number,) => {
+
+
+
+
+  return `/api/client-uploads/${id}/revoke`
+}
+
+/**
+ * @summary Revoke a temporary client upload link
+ */
+export const revokeClientUploadLink = async (id: number, options?: Parameters<typeof customFetch>[1]): Promise<ClientUploadLinkAdmin> => {
+
+  return customFetch<ClientUploadLinkAdmin>(getRevokeClientUploadLinkUrl(id),
+  {
+    ...options,
+    method: 'PATCH'
+
+
+  }
+);}
+
+
+
+
+
+export const getRevokeClientUploadLinkMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof revokeClientUploadLink>>, TError,{id: number}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof revokeClientUploadLink>>, TError,{id: number}, TContext> => {
+
+const mutationKey = ['revokeClientUploadLink'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof revokeClientUploadLink>>, {id: number}> = (props) => {
+          const {id} = props ?? {};
+
+          return  revokeClientUploadLink(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RevokeClientUploadLinkMutationResult = NonNullable<Awaited<ReturnType<typeof revokeClientUploadLink>>>
+
+    export type RevokeClientUploadLinkMutationError = ErrorType<void>
+
+    /**
+ * @summary Revoke a temporary client upload link
+ */
+export const useRevokeClientUploadLink = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof revokeClientUploadLink>>, TError,{id: number}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof revokeClientUploadLink>>,
+        TError,
+        {id: number},
+        TContext
+      > => {
+      return useMutation(getRevokeClientUploadLinkMutationOptions(options));
+    }
+
+export const getListClientUploadedFilesUrl = (id: number,) => {
+
+
+
+
+  return `/api/client-uploads/${id}/files`
+}
+
+/**
+ * @summary List files uploaded to a link
+ */
+export const listClientUploadedFiles = async (id: number, options?: Parameters<typeof customFetch>[1]): Promise<ClientUploadedFile[]> => {
+
+  return customFetch<ClientUploadedFile[]>(getListClientUploadedFilesUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListClientUploadedFilesQueryKey = (id: number,) => {
+    return [
+    `/api/client-uploads/${id}/files`
+    ] as const;
+    }
+
+
+export const getListClientUploadedFilesQueryOptions = <TData = Awaited<ReturnType<typeof listClientUploadedFiles>>, TError = ErrorType<void>>(id: number, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listClientUploadedFiles>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListClientUploadedFilesQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listClientUploadedFiles>>> = ({ signal }) => listClientUploadedFiles(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listClientUploadedFiles>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListClientUploadedFilesQueryResult = NonNullable<Awaited<ReturnType<typeof listClientUploadedFiles>>>
+export type ListClientUploadedFilesQueryError = ErrorType<void>
+
+
+/**
+ * @summary List files uploaded to a link
+ */
+
+export function useListClientUploadedFiles<TData = Awaited<ReturnType<typeof listClientUploadedFiles>>, TError = ErrorType<void>>(
+ id: number, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listClientUploadedFiles>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListClientUploadedFilesQueryOptions(id,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetClientUploadedFileDownloadUrlUrl = (id: number,) => {
+
+
+
+
+  return `/api/client-uploads/files/${id}/download`
+}
+
+/**
+ * @summary Get a signed URL or proxy URL to download an uploaded file
+ */
+export const getClientUploadedFileDownloadUrl = async (id: number, options?: Parameters<typeof customFetch>[1]): Promise<Blob> => {
+
+  return customFetch<Blob>(getGetClientUploadedFileDownloadUrlUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetClientUploadedFileDownloadUrlQueryKey = (id: number,) => {
+    return [
+    `/api/client-uploads/files/${id}/download`
+    ] as const;
+    }
+
+
+export const getGetClientUploadedFileDownloadUrlQueryOptions = <TData = Awaited<ReturnType<typeof getClientUploadedFileDownloadUrl>>, TError = ErrorType<void>>(id: number, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getClientUploadedFileDownloadUrl>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetClientUploadedFileDownloadUrlQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getClientUploadedFileDownloadUrl>>> = ({ signal }) => getClientUploadedFileDownloadUrl(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getClientUploadedFileDownloadUrl>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetClientUploadedFileDownloadUrlQueryResult = NonNullable<Awaited<ReturnType<typeof getClientUploadedFileDownloadUrl>>>
+export type GetClientUploadedFileDownloadUrlQueryError = ErrorType<void>
+
+
+/**
+ * @summary Get a signed URL or proxy URL to download an uploaded file
+ */
+
+export function useGetClientUploadedFileDownloadUrl<TData = Awaited<ReturnType<typeof getClientUploadedFileDownloadUrl>>, TError = ErrorType<void>>(
+ id: number, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getClientUploadedFileDownloadUrl>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetClientUploadedFileDownloadUrlQueryOptions(id,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetPublicClientUploadLinkUrl = (token: string,) => {
+
+
+
+
+  return `/api/client-uploads/public/${token}`
+}
+
+/**
+ * @summary Get details of a public upload link by token
+ */
+export const getPublicClientUploadLink = async (token: string, options?: Parameters<typeof customFetch>[1]): Promise<ClientUploadLinkPublic> => {
+
+  return customFetch<ClientUploadLinkPublic>(getGetPublicClientUploadLinkUrl(token),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetPublicClientUploadLinkQueryKey = (token: string,) => {
+    return [
+    `/api/client-uploads/public/${token}`
+    ] as const;
+    }
+
+
+export const getGetPublicClientUploadLinkQueryOptions = <TData = Awaited<ReturnType<typeof getPublicClientUploadLink>>, TError = ErrorType<ErrorResponse>>(token: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getPublicClientUploadLink>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetPublicClientUploadLinkQueryKey(token);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getPublicClientUploadLink>>> = ({ signal }) => getPublicClientUploadLink(token, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: token !== null && token !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getPublicClientUploadLink>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetPublicClientUploadLinkQueryResult = NonNullable<Awaited<ReturnType<typeof getPublicClientUploadLink>>>
+export type GetPublicClientUploadLinkQueryError = ErrorType<ErrorResponse>
+
+
+/**
+ * @summary Get details of a public upload link by token
+ */
+
+export function useGetPublicClientUploadLink<TData = Awaited<ReturnType<typeof getPublicClientUploadLink>>, TError = ErrorType<ErrorResponse>>(
+ token: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getPublicClientUploadLink>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetPublicClientUploadLinkQueryOptions(token,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getRequestClientUploadUrlUrl = (token: string,) => {
+
+
+
+
+  return `/api/client-uploads/public/${token}/request-url`
+}
+
+/**
+ * @summary Request a presigned URL to upload a file
+ */
+export const requestClientUploadUrl = async (token: string,
+    uploadUrlRequest: UploadUrlRequest, options?: Parameters<typeof customFetch>[1]): Promise<ClientUploadUrlResponse> => {
+
+  return customFetch<ClientUploadUrlResponse>(getRequestClientUploadUrlUrl(token),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(uploadUrlRequest)
+  }
+);}
+
+
+
+
+
+export const getRequestClientUploadUrlMutationOptions = <TError = ErrorType<ErrorResponse | void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof requestClientUploadUrl>>, TError,{token: string;data: BodyType<UploadUrlRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof requestClientUploadUrl>>, TError,{token: string;data: BodyType<UploadUrlRequest>}, TContext> => {
+
+const mutationKey = ['requestClientUploadUrl'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof requestClientUploadUrl>>, {token: string;data: BodyType<UploadUrlRequest>}> = (props) => {
+          const {token,data} = props ?? {};
+
+          return  requestClientUploadUrl(token,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RequestClientUploadUrlMutationResult = NonNullable<Awaited<ReturnType<typeof requestClientUploadUrl>>>
+    export type RequestClientUploadUrlMutationBody = BodyType<UploadUrlRequest>
+    export type RequestClientUploadUrlMutationError = ErrorType<ErrorResponse | void>
+
+    /**
+ * @summary Request a presigned URL to upload a file
+ */
+export const useRequestClientUploadUrl = <TError = ErrorType<ErrorResponse | void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof requestClientUploadUrl>>, TError,{token: string;data: BodyType<UploadUrlRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof requestClientUploadUrl>>,
+        TError,
+        {token: string;data: BodyType<UploadUrlRequest>},
+        TContext
+      > => {
+      return useMutation(getRequestClientUploadUrlMutationOptions(options));
+    }
+
+export const getConfirmClientUploadUrl = (token: string,) => {
+
+
+
+
+  return `/api/client-uploads/public/${token}/confirm`
+}
+
+/**
+ * @summary Confirm a file was uploaded successfully
+ */
+export const confirmClientUpload = async (token: string,
+    clientUploadConfirmInput: ClientUploadConfirmInput, options?: Parameters<typeof customFetch>[1]): Promise<ConfirmClientUpload200> => {
+
+  return customFetch<ConfirmClientUpload200>(getConfirmClientUploadUrl(token),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(clientUploadConfirmInput)
+  }
+);}
+
+
+
+
+
+export const getConfirmClientUploadMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof confirmClientUpload>>, TError,{token: string;data: BodyType<ClientUploadConfirmInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof confirmClientUpload>>, TError,{token: string;data: BodyType<ClientUploadConfirmInput>}, TContext> => {
+
+const mutationKey = ['confirmClientUpload'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof confirmClientUpload>>, {token: string;data: BodyType<ClientUploadConfirmInput>}> = (props) => {
+          const {token,data} = props ?? {};
+
+          return  confirmClientUpload(token,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ConfirmClientUploadMutationResult = NonNullable<Awaited<ReturnType<typeof confirmClientUpload>>>
+    export type ConfirmClientUploadMutationBody = BodyType<ClientUploadConfirmInput>
+    export type ConfirmClientUploadMutationError = ErrorType<void>
+
+    /**
+ * @summary Confirm a file was uploaded successfully
+ */
+export const useConfirmClientUpload = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof confirmClientUpload>>, TError,{token: string;data: BodyType<ClientUploadConfirmInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof confirmClientUpload>>,
+        TError,
+        {token: string;data: BodyType<ClientUploadConfirmInput>},
+        TContext
+      > => {
+      return useMutation(getConfirmClientUploadMutationOptions(options));
+    }
 

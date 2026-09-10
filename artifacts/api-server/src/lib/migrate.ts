@@ -609,6 +609,65 @@ const MIGRATIONS: { name: string; sql: string }[] = [
       END $$;
     `,
   },
+  {
+    name: "create_client_uploads_tables",
+    sql: `
+      CREATE TABLE IF NOT EXISTS client_upload_links (
+        id SERIAL PRIMARY KEY,
+        token TEXT NOT NULL UNIQUE,
+        label TEXT NOT NULL,
+        notes TEXT,
+        expires_at TIMESTAMPTZ NOT NULL,
+        is_revoked BOOLEAN NOT NULL DEFAULT FALSE,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      );
+      CREATE INDEX IF NOT EXISTS client_upload_links_created_at_idx ON client_upload_links (created_at);
+
+      CREATE TABLE IF NOT EXISTS client_uploaded_files (
+        id SERIAL PRIMARY KEY,
+        link_id INTEGER NOT NULL REFERENCES client_upload_links(id) ON DELETE CASCADE,
+        original_filename TEXT NOT NULL,
+        content_type TEXT NOT NULL,
+        size INTEGER NOT NULL,
+        object_path TEXT NOT NULL,
+        status TEXT NOT NULL DEFAULT 'confirmed',
+        confirmation_token_hash TEXT,
+        confirmed_at TIMESTAMPTZ,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      );
+      CREATE INDEX IF NOT EXISTS client_uploaded_files_link_id_idx ON client_uploaded_files (link_id);
+      CREATE UNIQUE INDEX IF NOT EXISTS client_uploaded_files_object_path_idx ON client_uploaded_files (object_path);
+      ALTER TABLE client_uploaded_files
+        ADD COLUMN IF NOT EXISTS status TEXT NOT NULL DEFAULT 'confirmed',
+        ADD COLUMN IF NOT EXISTS confirmation_token_hash TEXT,
+        ADD COLUMN IF NOT EXISTS confirmed_at TIMESTAMPTZ;
+    `,
+  },
+  {
+    name: "create_welder_applications_table",
+    sql: `
+      CREATE TABLE IF NOT EXISTS welder_applications (
+        id SERIAL PRIMARY KEY,
+        name TEXT NOT NULL,
+        email TEXT NOT NULL,
+        phone TEXT NOT NULL,
+        city TEXT NOT NULL,
+        years_experience INTEGER NOT NULL,
+        mig_experience BOOLEAN NOT NULL DEFAULT FALSE,
+        electrostatic_experience BOOLEAN NOT NULL DEFAULT FALSE,
+        gates_and_railings_experience BOOLEAN NOT NULL DEFAULT FALSE,
+        availability TEXT NOT NULL,
+        message TEXT,
+        status TEXT NOT NULL DEFAULT 'new',
+        admin_notes TEXT,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      );
+      CREATE INDEX IF NOT EXISTS welder_applications_status_idx ON welder_applications (status);
+      CREATE INDEX IF NOT EXISTS welder_applications_created_at_idx ON welder_applications (created_at);
+    `,
+  },
 ];
 
 export async function runStartupMigrations(): Promise<void> {

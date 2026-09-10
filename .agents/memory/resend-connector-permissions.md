@@ -14,3 +14,9 @@ Cuando exista una clave `RESEND_API_KEY` en los Secrets del proyecto, el servido
 **Why:** La conexión gestionada puede conservar una credencial rechazada aunque el dominio esté verificado y no ofrece un campo dentro del panel de la aplicación para reemplazarla.
 
 **How to apply:** Mantener la clave solo en Secrets, nunca en la UI ni en la base de datos; usar `/emails` como prueba operativa y no interpretar un `401` de `/domains` como fallo de DNS.
+
+Conectar Resend en Replit no cambia por sí solo el proveedor activo guardado por la aplicación. La configuración puede seguir seleccionando SMTP aunque la credencial de Resend esté disponible.
+
+**Why:** Una conexión válida no se usa si `email_provider` todavía apunta a SMTP; el panel puede mostrar que Resend está conectado mientras los envíos siguen otra ruta.
+
+**How to apply:** Al diagnosticar, comprobar por separado credencial disponible, proveedor activo, dominio/remitente y evento del mensaje. Activar Resend explícitamente y confirmar con un envío real.

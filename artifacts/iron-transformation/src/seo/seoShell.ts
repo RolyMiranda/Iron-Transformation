@@ -203,6 +203,18 @@ const STATIC_PAGES: Record<string, SeoPage> = {
       { heading: "A practical next step", text: "After reviewing your request, the studio can arrange a call or free site visit when the project needs measurements and conditions reviewed in person." },
     ],
   },
+  "/careers/welders": {
+    title: "MIG Welder Jobs in Tampa, FL | Iron Transformation",
+    description: "Apply for an experienced MIG welder position with Iron Transformation in Tampa Bay. Experience with custom gates, railings, and electrostatic finishes preferred.",
+    h1: "Experienced MIG welders wanted in Tampa Bay.",
+    eyebrow: "Careers · Tampa, Florida",
+    lead: "Join a custom iron fabrication studio building premium gates, railings, doors, and architectural metalwork for properties across the Tampa Bay area.",
+    sections: [
+      { heading: "Custom iron fabrication", text: "We are looking for experienced tradespeople with strong MIG welding skills and hands-on experience fabricating gates, railings, or iron doors." },
+      { heading: "Finishing experience matters", text: "Experience preparing metal for electrostatic or powder-coat finishes is preferred. Applicants in Tampa and surrounding communities can apply online." },
+      { heading: "Empleo para soldadores en Tampa", text: "Buscamos soldadores con experiencia en soldadura MIG, portones, rejas y preparación para pintura electrostática en Tampa y áreas cercanas." },
+    ],
+  },
   "/shop": {
     title: "Iron Transformation Shop | Ready-to-Order Ironwork",
     description: "Shop Iron Transformation pieces and ready-to-order ironwork. Custom projects are quoted separately after a site visit.",

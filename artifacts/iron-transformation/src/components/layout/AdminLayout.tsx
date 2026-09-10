@@ -31,6 +31,8 @@ import {
   X,
   MoreHorizontal,
   Download,
+  UploadCloud,
+  HardHat,
 } from "lucide-react";
 import AdminNotifications from "@/components/admin/AdminNotifications";
 import AdminPushNotifications from "@/components/admin/AdminPushNotifications";
@@ -60,12 +62,14 @@ export const ADMIN_ROUTE_CONFIG: RouteConfig[] = [
   { href: "/admin/laura",             label: "Laura IA",              section: "Negocio",   icon: MessageCircle },
   { href: "/admin/orders",            label: "Órdenes",              section: "Negocio",   icon: ShoppingCart },
   { href: "/admin/customers",         label: "Clientes",             section: "Negocio",   icon: Users },
+  { href: "/admin/client-uploads",    label: "Recepción de archivos",section: "Negocio",   icon: UploadCloud },
   { href: "/admin/products",          label: "Productos",            section: "Negocio",   icon: Package },
    { href: "/admin/technical-sheets", label: "Fichas de ornamentos", section: "Negocio", icon: Ruler },
   { href: "/admin/portfolio",         label: "Portafolio",           section: "Negocio",   icon: ImageIcon },
   { href: "/admin/completed-projects",label: "Mapa de trabajos",     section: "Negocio",   icon: Map },
   { href: "/admin/reviews",           label: "Reseñas",              section: "Negocio",   icon: Star },
   { href: "/admin/analytics",         label: "Analítica",            section: "Negocio",   icon: BarChart3 },
+  { href: "/admin/hiring",            label: "Contratación",         section: "Negocio",   icon: HardHat },
   { href: "/admin/contenido",         label: "Contenido",            section: "Contenido", icon: Layers },
   { href: "/admin/site-content",      label: "Páginas",               section: "Contenido", icon: FilePenLine },
   { href: "/admin/hero",              label: "Diapositivas",         section: "Contenido", icon: Layers },

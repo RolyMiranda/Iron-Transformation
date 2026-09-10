@@ -25,3 +25,5 @@ export * from "./startupMigrationMarkers";
 export * from "./pushSubscriptions";
 export * from "./visitorPresence";
 export * from "./googleBusinessPosts";
+export * from "./clientUploads";
+export * from "./jobApplications";

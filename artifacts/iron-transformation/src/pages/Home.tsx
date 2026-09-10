@@ -354,7 +354,16 @@ export default function Home() {
   return (
     <div className="w-full bg-[#f2eee6] text-[#292a26]">
       <section id="top" className="scroll-mt-20 border-b border-[#d7d0c4] pt-20">
-        <div className="border-y border-[#5d4a35] bg-[#292a26] text-[#f2eee6]" data-testid="home-labor-day-announcement">
+        <div className="bg-[#e8e1d7] border-y border-[#c87c3e]/30 px-5 py-3 text-center sm:px-8">
+          <p className="text-[11px] font-bold uppercase tracking-[0.15em] text-[#8d5d3c]">
+            <span className="hidden sm:inline">Join the Workshop / Únete al taller: </span>
+            Hiring Experienced Welders in Tampa Bay.
+            <Link href="/careers/welders" className="ml-3 inline-flex items-center justify-center gap-1 border-b border-[#8d5d3c] text-[#292a26] transition-colors hover:text-[#c87c3e]">
+              Apply Now / Aplicar <ArrowRight className="h-3 w-3" />
+            </Link>
+          </p>
+        </div>
+        <div className="border-b border-[#5d4a35] bg-[#292a26] text-[#f2eee6]" data-testid="home-labor-day-announcement">
           <div className="mx-auto flex max-w-[1480px] flex-col gap-4 px-5 py-5 sm:flex-row sm:items-center sm:justify-between sm:px-8 lg:px-12">
             <div>
               <p className="text-[10px] font-bold uppercase tracking-[0.24em] text-[#e5a05e]">LABOR DAY / PROMOCIÓN ESPECIAL</p>

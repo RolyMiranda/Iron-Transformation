@@ -9,6 +9,87 @@ import * as zod from 'zod';
 
 
 /**
+ * @summary Submit an application for the welder opening
+ */
+export const CreateWelderApplicationBody = zod.object({
+  "name": zod.string(),
+  "email": zod.string(),
+  "phone": zod.string(),
+  "city": zod.string(),
+  "yearsExperience": zod.number(),
+  "migExperience": zod.boolean(),
+  "electrostaticExperience": zod.boolean(),
+  "gatesAndRailingsExperience": zod.boolean(),
+  "availability": zod.string(),
+  "message": zod.string().optional(),
+  "website": zod.string().optional()
+})
+
+export const CreateWelderApplicationResponse = zod.object({
+  "id": zod.number(),
+  "received": zod.boolean()
+})
+
+
+/**
+ * @summary List welder applications for administration
+ */
+export const ListWelderApplicationsResponseItem = zod.object({
+  "name": zod.string(),
+  "email": zod.string(),
+  "phone": zod.string(),
+  "city": zod.string(),
+  "yearsExperience": zod.number(),
+  "migExperience": zod.boolean(),
+  "electrostaticExperience": zod.boolean(),
+  "gatesAndRailingsExperience": zod.boolean(),
+  "availability": zod.string(),
+  "message": zod.string().optional(),
+  "website": zod.string().optional()
+}).and(zod.object({
+  "id": zod.number(),
+  "status": zod.enum(['new', 'reviewing', 'contacted', 'archived']),
+  "adminNotes": zod.string().nullish(),
+  "createdAt": zod.string(),
+  "updatedAt": zod.string()
+}))
+export const ListWelderApplicationsResponse = zod.array(ListWelderApplicationsResponseItem)
+
+
+/**
+ * @summary Update application status and administrative notes
+ */
+export const UpdateWelderApplicationParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const UpdateWelderApplicationBody = zod.object({
+  "status": zod.enum(['new', 'reviewing', 'contacted', 'archived']).optional(),
+  "adminNotes": zod.string().nullish()
+})
+
+export const UpdateWelderApplicationResponse = zod.object({
+  "name": zod.string(),
+  "email": zod.string(),
+  "phone": zod.string(),
+  "city": zod.string(),
+  "yearsExperience": zod.number(),
+  "migExperience": zod.boolean(),
+  "electrostaticExperience": zod.boolean(),
+  "gatesAndRailingsExperience": zod.boolean(),
+  "availability": zod.string(),
+  "message": zod.string().optional(),
+  "website": zod.string().optional()
+}).and(zod.object({
+  "id": zod.number(),
+  "status": zod.enum(['new', 'reviewing', 'contacted', 'archived']),
+  "adminNotes": zod.string().nullish(),
+  "createdAt": zod.string(),
+  "updatedAt": zod.string()
+}))
+
+
+/**
  * @summary Health check
  */
 export const HealthCheckResponse = zod.object({
@@ -2563,5 +2644,139 @@ export const GetStorageObjectParams = zod.object({
 })
 
 export const GetStorageObjectResponse = zod.unknown()
+
+
+/**
+ * @summary List temporary client upload links
+ */
+export const ListClientUploadLinksResponseItem = zod.object({
+  "id": zod.number(),
+  "token": zod.string(),
+  "label": zod.string(),
+  "notes": zod.string().nullish(),
+  "expiresAt": zod.string(),
+  "isRevoked": zod.boolean(),
+  "createdAt": zod.string(),
+  "fileCount": zod.number()
+})
+export const ListClientUploadLinksResponse = zod.array(ListClientUploadLinksResponseItem)
+
+
+/**
+ * @summary Create a temporary client upload link
+ */
+export const CreateClientUploadLinkBody = zod.object({
+  "label": zod.string(),
+  "notes": zod.string().optional(),
+  "expiresInDays": zod.number()
+})
+
+export const CreateClientUploadLinkResponse = zod.object({
+  "id": zod.number(),
+  "token": zod.string(),
+  "label": zod.string(),
+  "notes": zod.string().nullish(),
+  "expiresAt": zod.string(),
+  "isRevoked": zod.boolean(),
+  "createdAt": zod.string(),
+  "fileCount": zod.number()
+})
+
+
+/**
+ * @summary Revoke a temporary client upload link
+ */
+export const RevokeClientUploadLinkParams = zod.object({
+  "id": zod.coerce.number().int()
+})
+
+export const RevokeClientUploadLinkResponse = zod.object({
+  "id": zod.number(),
+  "token": zod.string(),
+  "label": zod.string(),
+  "notes": zod.string().nullish(),
+  "expiresAt": zod.string(),
+  "isRevoked": zod.boolean(),
+  "createdAt": zod.string(),
+  "fileCount": zod.number()
+})
+
+
+/**
+ * @summary List files uploaded to a link
+ */
+export const ListClientUploadedFilesParams = zod.object({
+  "id": zod.coerce.number().int()
+})
+
+export const ListClientUploadedFilesResponseItem = zod.object({
+  "id": zod.number(),
+  "originalFilename": zod.string(),
+  "contentType": zod.string(),
+  "size": zod.number(),
+  "createdAt": zod.string()
+})
+export const ListClientUploadedFilesResponse = zod.array(ListClientUploadedFilesResponseItem)
+
+
+/**
+ * @summary Get a signed URL or proxy URL to download an uploaded file
+ */
+export const GetClientUploadedFileDownloadUrlParams = zod.object({
+  "id": zod.coerce.number().int()
+})
+
+export const GetClientUploadedFileDownloadUrlResponse = zod.unknown()
+
+
+/**
+ * @summary Get details of a public upload link by token
+ */
+export const GetPublicClientUploadLinkParams = zod.object({
+  "token": zod.coerce.string()
+})
+
+export const GetPublicClientUploadLinkResponse = zod.object({
+  "label": zod.string(),
+  "expiresAt": zod.string(),
+  "isActive": zod.boolean()
+})
+
+
+/**
+ * @summary Request a presigned URL to upload a file
+ */
+export const RequestClientUploadUrlParams = zod.object({
+  "token": zod.coerce.string()
+})
+
+export const RequestClientUploadUrlBody = zod.object({
+  "name": zod.string(),
+  "size": zod.number(),
+  "contentType": zod.string()
+})
+
+export const RequestClientUploadUrlResponse = zod.object({
+  "uploadURL": zod.string(),
+  "uploadId": zod.number(),
+  "confirmationToken": zod.string()
+})
+
+
+/**
+ * @summary Confirm a file was uploaded successfully
+ */
+export const ConfirmClientUploadParams = zod.object({
+  "token": zod.coerce.string()
+})
+
+export const ConfirmClientUploadBody = zod.object({
+  "uploadId": zod.number(),
+  "confirmationToken": zod.string()
+})
+
+export const ConfirmClientUploadResponse = zod.object({
+  "success": zod.boolean()
+})
 
 

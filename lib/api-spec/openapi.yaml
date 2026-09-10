@@ -30,7 +30,80 @@ tags:
     description: Administrative Google Business Profile OAuth and local post publishing.
   - name: google-ads
     description: Administrative Google Ads credentials, OAuth and campaign tools.
+  - name: client-uploads
+    description: Secure temporary portal for client file uploads.
+  - name: hiring
+    description: Public welder applications and private administrative review.
 paths:
+  /hiring/welder-applications:
+    post:
+      operationId: createWelderApplication
+      tags: [hiring]
+      summary: Submit an application for the welder opening
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WelderApplicationInput"
+      responses:
+        "201":
+          description: Application received
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WelderApplicationReceipt"
+        "400":
+          description: Invalid application
+        "429":
+          description: Too many submissions
+
+  /hiring/welder-applications/admin:
+    get:
+      operationId: listWelderApplications
+      tags: [hiring]
+      summary: List welder applications for administration
+      responses:
+        "200":
+          description: Applications
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/WelderApplication"
+        "401":
+          description: Authentication required
+
+  /hiring/welder-applications/{id}:
+    patch:
+      operationId: updateWelderApplication
+      tags: [hiring]
+      summary: Update application status and administrative notes
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: number
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WelderApplicationUpdate"
+      responses:
+        "200":
+          description: Updated application
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WelderApplication"
+        "401":
+          description: Authentication required
+        "404":
+          description: Application not found
+
   /healthz:
     get:
       operationId: healthCheck
@@ -1499,6 +1572,199 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorEnvelope'
+
+  /client-uploads:
+    get:
+      operationId: listClientUploadLinks
+      tags: [client-uploads]
+      summary: List temporary client upload links
+      responses:
+        "200":
+          description: List of links
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ClientUploadLinkAdmin"
+        "401":
+          description: Authentication required
+    post:
+      operationId: createClientUploadLink
+      tags: [client-uploads]
+      summary: Create a temporary client upload link
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ClientUploadLinkInput"
+      responses:
+        "201":
+          description: Created link
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ClientUploadLinkAdmin"
+        "401":
+          description: Authentication required
+
+  /client-uploads/{id}/revoke:
+    patch:
+      operationId: revokeClientUploadLink
+      tags: [client-uploads]
+      summary: Revoke a temporary client upload link
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        "200":
+          description: Revoked link
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ClientUploadLinkAdmin"
+        "401":
+          description: Authentication required
+        "404":
+          description: Link not found
+
+  /client-uploads/{id}/files:
+    get:
+      operationId: listClientUploadedFiles
+      tags: [client-uploads]
+      summary: List files uploaded to a link
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        "200":
+          description: List of files
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ClientUploadedFile"
+        "401":
+          description: Authentication required
+        "404":
+          description: Link not found
+
+  /client-uploads/files/{id}/download:
+    get:
+      operationId: getClientUploadedFileDownloadUrl
+      tags: [client-uploads]
+      summary: Get a signed URL or proxy URL to download an uploaded file
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        "200":
+          description: Protected file content
+          content:
+            "*/*":
+              schema:
+                type: string
+                format: binary
+        "401":
+          description: Authentication required
+        "404":
+          description: File not found
+
+  /client-uploads/public/{token}:
+    get:
+      operationId: getPublicClientUploadLink
+      tags: [client-uploads]
+      summary: Get details of a public upload link by token
+      parameters:
+        - name: token
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Public link details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ClientUploadLinkPublic"
+        "404":
+          description: Link not found or expired
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /client-uploads/public/{token}/request-url:
+    post:
+      operationId: requestClientUploadUrl
+      tags: [client-uploads]
+      summary: Request a presigned URL to upload a file
+      parameters:
+        - name: token
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UploadUrlRequest"
+      responses:
+        "200":
+          description: Upload URL
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ClientUploadUrlResponse"
+        "400":
+          description: Invalid request or file type not allowed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Link not found or expired
+
+  /client-uploads/public/{token}/confirm:
+    post:
+      operationId: confirmClientUpload
+      tags: [client-uploads]
+      summary: Confirm a file was uploaded successfully
+      parameters:
+        - name: token
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ClientUploadConfirmInput"
+      responses:
+        "200":
+          description: Confirmed upload
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                required: [success]
+        "400":
+          description: Invalid request
+        "404":
+          description: Link not found or expired
 
 components:
   schemas:
@@ -3159,3 +3425,144 @@ components:
       properties:
         error:
           type: string
+
+    ClientUploadLinkInput:
+      type: object
+      required: [label, expiresInDays]
+      properties:
+        label:
+          type: string
+        notes:
+          type: string
+        expiresInDays:
+          type: number
+
+    ClientUploadLinkAdmin:
+      type: object
+      required: [id, token, label, expiresAt, isRevoked, createdAt, fileCount]
+      properties:
+        id:
+          type: number
+        token:
+          type: string
+        label:
+          type: string
+        notes:
+          type: ["string", "null"]
+        expiresAt:
+          type: string
+        isRevoked:
+          type: boolean
+        createdAt:
+          type: string
+        fileCount:
+          type: number
+
+    ClientUploadedFile:
+      type: object
+      required: [id, originalFilename, contentType, size, createdAt]
+      properties:
+        id:
+          type: number
+        originalFilename:
+          type: string
+        contentType:
+          type: string
+        size:
+          type: number
+        createdAt:
+          type: string
+
+    ClientUploadLinkPublic:
+      type: object
+      required: [label, expiresAt, isActive]
+      properties:
+        label:
+          type: string
+        expiresAt:
+          type: string
+        isActive:
+          type: boolean
+
+    ClientUploadConfirmInput:
+      type: object
+      required: [uploadId, confirmationToken]
+      properties:
+        uploadId:
+          type: number
+        confirmationToken:
+          type: string
+
+    ClientUploadUrlResponse:
+      type: object
+      required: [uploadURL, uploadId, confirmationToken]
+      properties:
+        uploadURL:
+          type: string
+        uploadId:
+          type: number
+        confirmationToken:
+          type: string
+
+    WelderApplicationInput:
+      type: object
+      required: [name, email, phone, city, yearsExperience, migExperience, electrostaticExperience, gatesAndRailingsExperience, availability]
+      properties:
+        name:
+          type: string
+        email:
+          type: string
+        phone:
+          type: string
+        city:
+          type: string
+        yearsExperience:
+          type: number
+        migExperience:
+          type: boolean
+        electrostaticExperience:
+          type: boolean
+        gatesAndRailingsExperience:
+          type: boolean
+        availability:
+          type: string
+        message:
+          type: string
+        website:
+          type: string
+
+    WelderApplicationReceipt:
+      type: object
+      required: [id, received]
+      properties:
+        id:
+          type: number
+        received:
+          type: boolean
+
+    WelderApplication:
+      allOf:
+        - $ref: "#/components/schemas/WelderApplicationInput"
+        - type: object
+          required: [id, status, createdAt, updatedAt]
+          properties:
+            id:
+              type: number
+            status:
+              type: string
+              enum: [new, reviewing, contacted, archived]
+            adminNotes:
+              type: ["string", "null"]
+            createdAt:
+              type: string
+            updatedAt:
+              type: string
+
+    WelderApplicationUpdate:
+      type: object
+      properties:
+        status:
+          type: string
+          enum: [new, reviewing, contacted, archived]
+        adminNotes:
+          type: ["string", "null"]
