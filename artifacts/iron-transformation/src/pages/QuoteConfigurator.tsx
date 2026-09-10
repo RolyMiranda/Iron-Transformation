@@ -124,6 +124,7 @@ export default function QuoteConfigurator() {
   });
   const [uploadedPhotos, setUploadedPhotos] = useState<{ name: string; url: string }[]>([]);
   const [showHelp, setShowHelp] = useState(false);
+  const [showOptional, setShowOptional] = useState(false);
   const [contactValidation, setContactValidation] = useState(false);
   const [captchaToken, setCaptchaToken] = useState("");
   const [captchaAnswer, setCaptchaAnswer] = useState("");
@@ -146,7 +147,7 @@ export default function QuoteConfigurator() {
   }, [shouldRecover]);
 
   useEffect(() => {
-    if (!draftReady || step === 6) return;
+    if (!draftReady || step === 3) return;
     const hasProgress =
       step > 1 ||
       projectId !== initialProjectId ||
@@ -224,10 +225,10 @@ export default function QuoteConfigurator() {
   ];
 
   const FINISHES = [
-    { id: t("quote.fin_black"), color: "#2b2a28" },
-    { id: t("quote.fin_bronze"), color: "#6b4b2a" },
-    { id: t("quote.fin_raw"), color: "#8a867e" },
-    { id: t("quote.fin_custom"), color: "linear-gradient(135deg,#b99754,#d9c292,#6e5d45)" },
+    { id: t("quote.fin_black"), swatchClass: "bg-[#2b2a28]" },
+    { id: t("quote.fin_bronze"), swatchClass: "bg-[#6b4b2a]" },
+    { id: t("quote.fin_raw"), swatchClass: "bg-[#8a867e]" },
+    { id: t("quote.fin_custom"), swatchClass: "bg-[linear-gradient(135deg,#b99754,#d9c292,#6e5d45)]" },
   ];
 
   const CONTEXTS: { id: BriefContext; icon: string; title: string; caption: string }[] = [
@@ -236,16 +237,13 @@ export default function QuoteConfigurator() {
     { id: "commercial", icon: "▤", title: t("quote.context_commercial"), caption: t("quote.context_commercial_desc") },
   ];
 
-  const selectedProject = PROJECTS.find((item) => item.id === projectId) ?? PROJECTS[0];
-  const selectedMaterial = MATERIALS.find((item) => item.id === formData.material) ?? MATERIALS[0];
-  const selectedFinish = FINISHES.find((item) => item.id === formData.finish) ?? FINISHES[0];
   const selectedContext = CONTEXTS.find((item) => item.id === contextId) ?? CONTEXTS[0];
-  const progress = step === 1 ? "01 / 03" : step === 2 ? "02 / 03" : "03 / 03";
+  const progress = step === 1 ? "01 / 02" : "02 / 02";
+
   const contactReady =
     Boolean(formData.customerName.trim()) &&
     /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.customerEmail.trim()) &&
-    Boolean(formData.customerPhone.trim()) &&
-    /^\d{5}$/.test(formData.zipCode.trim());
+    Boolean(formData.customerPhone.trim());
 
   const updateForm = (field: keyof typeof formData, value: string) => {
     setFormData((previous) => ({ ...previous, [field]: value }));
@@ -286,7 +284,7 @@ export default function QuoteConfigurator() {
     event.preventDefault();
     setContactValidation(true);
     if (!contactReady) {
-      setStep(3);
+      setStep(2);
       return;
     }
     if (!captchaVisible) {
@@ -296,11 +294,14 @@ export default function QuoteConfigurator() {
     const contactLabel =
       formData.contactPreference === "call" ? t("quote.contact_call") : t("quote.contact_email_opt");
     const contextLabel = selectedContext.title;
+
+    const finalStyle = formData.style || t("quote.style_not_sure");
+
     createQuote.mutate(
       {
         data: {
           projectType: formData.projectType,
-          style: formData.style,
+          style: finalStyle,
           material: formData.material,
           finish: formData.finish,
           width: Number(formData.width) || undefined,
@@ -309,12 +310,12 @@ export default function QuoteConfigurator() {
           customerName: formData.customerName,
           customerEmail: formData.customerEmail,
           customerPhone: formData.customerPhone,
-           captchaToken,
-           captchaAnswer,
+          captchaToken,
+          captchaAnswer,
           imageUrls: uploadedPhotos.map((photo) => photo.url),
           pageSource,
-          city: formData.city,
-          zipCode: formData.zipCode,
+          city: formData.city || undefined,
+          zipCode: formData.zipCode || undefined,
           notes: [
             formData.notes,
             `Project context: ${contextLabel}`,
@@ -336,14 +337,14 @@ export default function QuoteConfigurator() {
               ...(pageSource ? { page_source: pageSource } : {}),
             });
           }
-          setStep(6);
-           clearQuoteDraft();
+          setStep(3);
+          clearQuoteDraft();
         },
       },
     );
   };
 
-  if (step === 6) {
+  if (step === 3) {
     const isCall = formData.contactPreference === "call";
     const contactLabel = isCall ? t("quote.contact_call") : t("quote.contact_email_opt");
     const contactDetail = isCall
@@ -392,7 +393,7 @@ export default function QuoteConfigurator() {
             <div className="grid grid-cols-2 gap-4 text-sm">
               {[
                 { label: t("quote.summary_type"), value: formData.projectType },
-                { label: t("quote.summary_style"), value: formData.style },
+                { label: t("quote.summary_style"), value: formData.style || t("quote.style_not_sure") },
                 { label: t("quote.summary_material"), value: formData.material },
                 { label: t("quote.summary_finish"), value: formData.finish },
                 { label: t("quote.summary_dimensions"), value: formData.width ? `${formData.width}ft × ${formData.height}ft` : t("quote.summary_to_confirm") },
@@ -415,9 +416,6 @@ export default function QuoteConfigurator() {
     );
   }
 
-  const canAdvance =
-    step === 1 ? Boolean(formData.projectType) : step === 2 ? Boolean(formData.style) : true;
-
   return (
     <div className="min-h-screen overflow-hidden bg-[#eee9df] pt-24 text-foreground md:pt-28">
       <div className="border-y border-[#d8d0c2] bg-[#f5f1e9] px-6 py-3 sm:px-10 lg:px-14">
@@ -439,10 +437,12 @@ export default function QuoteConfigurator() {
           <div className="mt-14 space-y-7">
             {[
               ["01", t("quote.step_project")],
-              ["02", t("quote.step_material_finish")],
-              ["03", t("quote.step_context")],
+              ["02", t("quote.step_contact_final")],
             ].map(([number, label], index) => (
-              <button key={number} type="button" onClick={() => setStep(index + 1)} className={`group flex w-full items-start gap-3 text-left ${step === index + 1 ? "text-foreground" : "text-[#9c9588]"}`}>
+              <button key={number} type="button" onClick={() => {
+                if (index === 1 && !formData.projectType) return;
+                setStep(index + 1);
+              }} className={`group flex w-full items-start gap-3 text-left ${step === index + 1 ? "text-foreground" : "text-[#9c9588]"}`}>
                 <span className={`flex h-7 w-7 shrink-0 items-center justify-center border text-[10px] font-bold ${step === index + 1 ? "border-primary bg-primary text-primary-foreground" : "border-[#cfc5b6]"}`}>{number}</span>
                 <span className="pt-1 text-[10px] font-bold uppercase tracking-[0.15em]">{label}</span>
               </button>
@@ -460,7 +460,7 @@ export default function QuoteConfigurator() {
             <div className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#a07c5c]">{t("quote.quieter_way")}</div>
             <div className="font-mono text-[11px] font-bold tracking-[0.14em] text-muted-foreground">{progress}</div>
           </div>
-          <div className="mt-3 h-[3px] w-full bg-[#d8d0c2]"><div className="h-full bg-primary transition-all duration-500" style={{ width: `${(step / 3) * 100}%` }} /></div>
+          <div className="mt-3 h-[3px] w-full bg-[#d8d0c2]"><div className={`h-full bg-primary transition-all duration-500 ${step === 1 ? "w-1/2" : "w-full"}`} /></div>
 
           {step === 1 && (
             <div className="mt-12 animate-[fadein_.35s_ease-out]">
@@ -484,153 +484,183 @@ export default function QuoteConfigurator() {
                   </button>
                 ))}
               </div>
+
+              <div className="mt-12 flex flex-col items-center justify-between gap-4 border-t border-[#d8d0c2] pt-8 sm:flex-row">
+                <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.15em] text-muted-foreground">
+                  <Clock3 className="h-4 w-4 text-primary" />
+                  {t("quote.time_note")}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => advanceQuoteStep(2)}
+                  disabled={!formData.projectType}
+                  className="inline-flex h-14 w-full items-center justify-center bg-primary px-10 text-[11px] font-bold uppercase tracking-[0.15em] text-primary-foreground transition-all hover:bg-primary/90 disabled:opacity-50 sm:w-auto"
+                >
+                  {t("quote.continue_btn")} <ArrowRight className="ml-2 h-4 w-4" />
+                </button>
+              </div>
             </div>
           )}
 
           {step === 2 && (
             <div className="mt-12 animate-[fadein_.35s_ease-out]">
-              <div className="flex items-center gap-3 text-[10px] font-bold uppercase tracking-[0.18em] text-[#a07c5c]"><Hammer className="h-4 w-4" /> {t("quote.material_eyebrow")}</div>
-              <h2 className="mt-4 max-w-2xl font-display text-5xl font-bold leading-[0.95] tracking-[-0.065em] sm:text-6xl">{t("quote.material_title_1")}<br /><em className="font-normal text-primary">{t("quote.material_title_2")}</em></h2>
-              <p className="mt-5 max-w-lg text-sm leading-6 text-muted-foreground">{t("quote.material_sub")}</p>
+              <div className="flex items-center gap-3 text-[10px] font-bold uppercase tracking-[0.18em] text-[#a07c5c]"><Mail className="h-4 w-4" /> {t("quote.contact_eyebrow")}</div>
+              <h2 className="mt-4 max-w-2xl font-display text-5xl font-bold leading-[0.95] tracking-[-0.065em] sm:text-6xl">{t("quote.contact_title_1")}<br /><em className="font-normal text-primary">{t("quote.contact_title_2")}</em></h2>
+              <p className="mt-5 max-w-lg text-sm leading-6 text-muted-foreground">{t("quote.contact_sub")}</p>
 
-              <div className="mt-10">
-                <div className="mb-4 text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">{t("quote.s3_mat_label")}</div>
-                <div className="grid gap-3 md:grid-cols-3">
-                  {MATERIALS.map((material) => (
-                    <button key={material.id} type="button" onClick={() => updateForm("material", material.id)} className={`border p-4 text-left transition-colors ${formData.material === material.id ? "border-primary bg-[#e7e1d6]" : "border-[#d8d0c2] bg-[#f5f1e9] hover:border-primary"}`}>
-                      <div className="font-display text-lg font-bold">{material.id}</div>
-                      <div className="mt-1 text-[11px] leading-4 text-muted-foreground">{t(material.descKey)}</div>
-                    </button>
-                  ))}
+              <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+                <label className="block">
+                  <span className="mb-2 block text-[10px] font-bold uppercase tracking-[0.15em] text-muted-foreground">{t("quote.contact_req_name")} *</span>
+                  <Input required value={formData.customerName} onChange={(event) => updateForm("customerName", event.target.value)} placeholder={t("quote.contact_name")} className={`h-12 rounded-none bg-[#f5f1e9] ${contactValidation && !formData.customerName.trim() ? "border-destructive" : "border-[#d8d0c2]"}`} />
+                </label>
+                <label className="block">
+                  <span className="mb-2 block text-[10px] font-bold uppercase tracking-[0.15em] text-muted-foreground">{t("quote.contact_req_email")} *</span>
+                  <Input required type="email" value={formData.customerEmail} onChange={(event) => updateForm("customerEmail", event.target.value)} placeholder={t("quote.contact_email")} className={`h-12 rounded-none bg-[#f5f1e9] ${contactValidation && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.customerEmail.trim()) ? "border-destructive" : "border-[#d8d0c2]"}`} />
+                </label>
+                <label className="block">
+                  <span className="mb-2 block text-[10px] font-bold uppercase tracking-[0.15em] text-muted-foreground">{t("quote.contact_req_phone")} *</span>
+                  <Input required type="tel" value={formData.customerPhone} onChange={(event) => updateForm("customerPhone", event.target.value)} placeholder="(813) 000-0000" className={`h-12 rounded-none bg-[#f5f1e9] ${contactValidation && !formData.customerPhone.trim() ? "border-destructive" : "border-[#d8d0c2]"}`} />
+                </label>
+                <label className="block sm:col-span-1 lg:col-span-1">
+                  <span className="mb-2 block text-[10px] font-bold uppercase tracking-[0.15em] text-muted-foreground">{t("quote.contact_opt_city")}</span>
+                  <Input value={formData.city} onChange={(event) => updateForm("city", event.target.value)} placeholder={t("quote.contact_city_ph")} className="h-12 rounded-none border-[#d8d0c2] bg-[#f5f1e9]" />
+                </label>
+                <label className="block sm:col-span-1 lg:col-span-2">
+                  <span className="mb-2 block text-[10px] font-bold uppercase tracking-[0.15em] text-muted-foreground">{t("quote.contact_opt_zip")}</span>
+                  <Input value={formData.zipCode} onChange={(event) => updateForm("zipCode", event.target.value)} placeholder="33755" className="h-12 rounded-none border-[#d8d0c2] bg-[#f5f1e9]" />
+                </label>
+              </div>
+
+              {contactValidation && !contactReady && <p className="mt-4 text-xs font-semibold text-destructive">{t("quote.contact_required")}</p>}
+
+              <div className="mt-8 flex flex-col gap-4 sm:flex-row sm:items-center">
+                <span className="text-[10px] font-bold uppercase tracking-[0.15em] text-muted-foreground">{t("quote.s5_pref")}</span>
+                <div className="flex items-center gap-4">
+                  <button type="button" onClick={() => updateForm("contactPreference", "call")} className={`flex items-center gap-2 border px-4 py-2 text-xs font-bold uppercase tracking-wider transition-colors ${formData.contactPreference === "call" ? "border-primary bg-[#e7e1d6] text-primary" : "border-[#d8d0c2] text-muted-foreground hover:border-primary"}`}><Phone className="h-3.5 w-3.5" /> {t("quote.contact_call")}</button>
+                  <button type="button" onClick={() => updateForm("contactPreference", "email")} className={`flex items-center gap-2 border px-4 py-2 text-xs font-bold uppercase tracking-wider transition-colors ${formData.contactPreference === "email" ? "border-primary bg-[#e7e1d6] text-primary" : "border-[#d8d0c2] text-muted-foreground hover:border-primary"}`}><Mail className="h-3.5 w-3.5" /> {t("quote.contact_email_opt")}</button>
                 </div>
               </div>
 
-              <div className="mt-8">
-                <div className="mb-4 text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">{t("quote.s3_fin_label")}</div>
-                <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-                  {FINISHES.map((finish) => (
-                    <button key={finish.id} type="button" onClick={() => updateForm("finish", finish.id)} className={`border p-4 text-left transition-colors ${formData.finish === finish.id ? "border-primary bg-[#e7e1d6]" : "border-[#d8d0c2] bg-[#f5f1e9] hover:border-primary"}`}>
-                      <span className="mb-3 block h-8 w-8 border-4 border-[#f5f1e9] shadow-[0_0_0_1px_#c8bfb0]" style={{ background: finish.color }} />
-                      <span className="block text-[10px] font-bold uppercase leading-tight tracking-[0.12em]">{finish.id}</span>
-                    </button>
-                  ))}
-                </div>
+              <div className="mt-12 border-t border-[#d8d0c2] pt-8">
+                <button
+                  type="button"
+                  onClick={() => setShowOptional(!showOptional)}
+                  className="group flex w-full items-center justify-between border border-[#d8d0c2] bg-[#f5f1e9] p-5 text-left transition-colors hover:border-primary"
+                >
+                  <span className="text-xs font-bold uppercase tracking-[0.15em] text-foreground">{t("quote.optional_details_toggle")}</span>
+                  <div className="flex h-8 w-8 items-center justify-center border border-[#d8d0c2] bg-[#e7e1d6] text-muted-foreground transition-colors group-hover:border-primary group-hover:text-primary">
+                    {showOptional ? <Minus className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
+                  </div>
+                </button>
+
+                {showOptional && (
+                  <div className="mt-4 animate-[fadein_.3s_ease-out] space-y-12 border border-[#d8d0c2] bg-[#f5f1e9] p-6 sm:p-8">
+
+                    <div>
+                      <div className="mb-4 text-[10px] font-bold uppercase tracking-[0.18em] text-[#a07c5c]"><Sparkles className="inline-block h-3.5 w-3.5 mr-1" /> {t("quote.step_context")}</div>
+                      <div className="grid gap-3 sm:grid-cols-3">
+                        {CONTEXTS.map((context) => (
+                          <button key={context.id} type="button" onClick={() => setContextId(context.id)} className={`border p-4 text-left transition-all ${contextId === context.id ? "border-primary bg-[#e7e1d6]" : "border-[#d5ccbe] bg-[#f5f1e9] hover:border-primary"}`}>
+                            <span className="font-display text-xl text-primary">{context.icon}</span>
+                            <span className="mt-2 block font-display text-base font-bold">{context.title}</span>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div className="flex items-center justify-between gap-4 border border-[#d8d0c2] bg-[#e7e1d6] p-5">
+                      <div><div className="text-[10px] font-bold uppercase tracking-[0.15em] text-muted-foreground">{t("quote.openings_label")}</div><div className="mt-1 text-[11px] text-muted-foreground">{t("quote.openings_sub")}</div></div>
+                      <div className="flex items-center gap-3"><button type="button" onClick={() => updateForm("sections", String(Math.max(1, Number(formData.sections) - 1)))} className="flex h-8 w-8 items-center justify-center border border-[#c8bfb0] bg-[#f5f1e9]" aria-label={t("quote.decrease")}><Minus className="h-3.5 w-3.5" /></button><span className="w-5 text-center font-mono text-sm font-bold">{formData.sections}</span><button type="button" onClick={() => updateForm("sections", String(Number(formData.sections) + 1))} className="flex h-8 w-8 items-center justify-center border border-[#c8bfb0] bg-[#f5f1e9]" aria-label={t("quote.increase")}><Plus className="h-3.5 w-3.5" /></button></div>
+                    </div>
+
+                    <div>
+                      <div className="mb-4 text-[10px] font-bold uppercase tracking-[0.18em] text-[#a07c5c]"><Hammer className="inline-block h-3.5 w-3.5 mr-1" /> {t("quote.step_material_finish")}</div>
+
+                      <div className="grid gap-3 md:grid-cols-3">
+                        {MATERIALS.map((material) => (
+                          <button key={material.id} type="button" onClick={() => updateForm("material", material.id)} className={`border p-4 text-left transition-colors ${formData.material === material.id ? "border-primary bg-[#e7e1d6]" : "border-[#d8d0c2] bg-[#f5f1e9] hover:border-primary"}`}>
+                            <div className="font-display text-lg font-bold">{material.id}</div>
+                            <div className="mt-1 text-[11px] leading-4 text-muted-foreground">{t(material.descKey)}</div>
+                          </button>
+                        ))}
+                      </div>
+
+                      <div className="mt-6 grid grid-cols-2 gap-3 md:grid-cols-4">
+                        {FINISHES.map((finish) => (
+                          <button key={finish.id} type="button" onClick={() => updateForm("finish", finish.id)} className={`border p-4 text-left transition-colors ${formData.finish === finish.id ? "border-primary bg-[#e7e1d6]" : "border-[#d8d0c2] bg-[#f5f1e9] hover:border-primary"}`}>
+                            <span className={`mb-3 block h-8 w-8 border-4 border-[#f5f1e9] shadow-[0_0_0_1px_#c8bfb0] ${finish.swatchClass}`} />
+                            <span className="block text-[10px] font-bold uppercase leading-tight tracking-[0.12em]">{finish.id}</span>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div>
+                      <div className="mb-4 text-[10px] font-bold uppercase tracking-[0.18em] text-[#a07c5c]"><Compass className="inline-block h-3.5 w-3.5 mr-1" /> {t("quote.summary_style")}</div>
+                      <DesignLanguageExplorer
+                        compact
+                        selectedId={formData.style === t("quote.style_not_sure") ? "" : formData.style}
+                        onSelect={(id: DesignLanguageId) => updateForm("style", id)}
+                      />
+                    </div>
+
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      <label className="block"><span className="mb-2 block text-[10px] font-bold uppercase tracking-[0.15em] text-muted-foreground">{t("quote.s4_width")}</span><Input type="number" min="0" value={formData.width} onChange={(event) => updateForm("width", event.target.value)} placeholder="20" className="h-12 rounded-none border-[#d8d0c2] bg-[#e7e1d6]" /></label>
+                      <label className="block"><span className="mb-2 block text-[10px] font-bold uppercase tracking-[0.15em] text-muted-foreground">{t("quote.s4_height")}</span><Input type="number" min="0" value={formData.height} onChange={(event) => updateForm("height", event.target.value)} placeholder="4" className="h-12 rounded-none border-[#d8d0c2] bg-[#e7e1d6]" /></label>
+                    </div>
+
+                    <div>
+                      <div className="mb-4 text-[10px] font-bold uppercase tracking-[0.18em] text-[#a07c5c]"><ImagePlus className="inline-block h-3.5 w-3.5 mr-1" /> {t("quote.s5_photos_label")}</div>
+
+                      <div className="grid gap-5 lg:grid-cols-2">
+                        <label className="block"><span className="mb-2 block text-[10px] font-bold uppercase tracking-[0.15em] text-muted-foreground">{t("quote.notes_label")}</span><textarea value={formData.notes} onChange={(event) => updateForm("notes", event.target.value)} rows={5} placeholder={t("quote.notes_placeholder")} className="w-full resize-none border border-[#d8d0c2] bg-[#e7e1d6] px-4 py-4 text-sm text-foreground outline-none placeholder:text-muted-foreground focus:border-primary" /></label>
+
+                        <div>
+                          <div onClick={() => !isUploading && fileInputRef.current?.click()} className="flex h-[130px] cursor-pointer flex-col items-center justify-center gap-2 border border-dashed border-[#c8bfb0] bg-[#e7e1d6] text-center transition-colors hover:border-primary">
+                            {isUploading ? <Upload className="h-7 w-7 animate-pulse text-primary" /> : <ImagePlus className="h-7 w-7 text-muted-foreground" />}
+                            <span className="text-xs text-muted-foreground"><strong className="text-foreground">{isUploading ? "Uploading…" : t("quote.photos_upload")}</strong> {t("quote.photos_drop")}</span>
+                          </div>
+                          <input ref={fileInputRef} type="file" multiple accept="image/*,.pdf" className="hidden" onChange={handlePhotoUpload} />
+                          {uploadedPhotos.length > 0 && <div className="mt-3 grid grid-cols-4 gap-3">{uploadedPhotos.map((photo, index) => <div key={`${photo.name}-${index}`} className="group relative aspect-square overflow-hidden border border-border bg-secondary">{photo.url.toLowerCase().includes(".pdf") ? <div className="flex h-full items-center justify-center p-2 text-center text-[10px] text-muted-foreground">PDF</div> : <img src={photo.url} alt={photo.name} width={320} height={320} loading="lazy" decoding="async" className="h-full w-full object-cover" />}<button type="button" onClick={() => setUploadedPhotos((previous) => previous.filter((_, photoIndex) => photoIndex !== index))} className="absolute right-1 top-1 flex h-6 w-6 items-center justify-center bg-background/90 text-foreground opacity-0 transition-opacity group-hover:opacity-100" aria-label={`Remove ${photo.name}`}><X className="h-3 w-3" /></button></div>)}</div>}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                )}
               </div>
 
-              <DesignLanguageExplorer
-                compact
-                selectedId={formData.style}
-                onSelect={(id: DesignLanguageId) => updateForm("style", id)}
-              />
+              <div className="mt-12 border-t border-[#d8d0c2] pt-8">
+                {captchaVisible && (
+                  <div className="mb-8 animate-[fadein_.3s_ease-out]">
+                    <LocalCaptcha onChange={({ token, answer }) => { setCaptchaToken(token); setCaptchaAnswer(answer); }} />
+                  </div>
+                )}
 
-              <div className="mt-8 grid gap-3 sm:grid-cols-2">
-                <label className="block"><span className="mb-2 block text-[10px] font-bold uppercase tracking-[0.15em] text-muted-foreground">{t("quote.s4_width")}</span><Input type="number" min="0" value={formData.width} onChange={(event) => updateForm("width", event.target.value)} placeholder="20" className="h-12 rounded-none border-[#d8d0c2] bg-[#f5f1e9]" /></label>
-                <label className="block"><span className="mb-2 block text-[10px] font-bold uppercase tracking-[0.15em] text-muted-foreground">{t("quote.s4_height")}</span><Input type="number" min="0" value={formData.height} onChange={(event) => updateForm("height", event.target.value)} placeholder="4" className="h-12 rounded-none border-[#d8d0c2] bg-[#f5f1e9]" /></label>
-              </div>
-              <div className="mt-3 flex gap-3 border border-[#d8d0c2] bg-[#e7e1d6] p-4 text-[11px] leading-4 text-muted-foreground"><Ruler className="mt-0.5 h-4 w-4 shrink-0 text-primary" />{t("quote.s4_note")}</div>
-            </div>
-          )}
-
-          {step === 3 && (
-            <div className="mt-12 animate-[fadein_.35s_ease-out]">
-              <div className="flex items-center gap-3 text-[10px] font-bold uppercase tracking-[0.18em] text-[#a07c5c]"><Sparkles className="h-4 w-4" /> {t("quote.context_eyebrow")}</div>
-              <h2 className="mt-4 max-w-2xl font-display text-5xl font-bold leading-[0.95] tracking-[-0.065em] sm:text-6xl">{t("quote.context_title_1")}<br /><em className="font-normal text-primary">{t("quote.context_title_2")}</em></h2>
-              <p className="mt-5 max-w-lg text-sm leading-6 text-muted-foreground">{t("quote.context_sub")}</p>
-              <div className="mt-10 grid gap-3 sm:grid-cols-3">
-                {CONTEXTS.map((context) => (
-                  <button key={context.id} type="button" onClick={() => setContextId(context.id)} className={`border p-5 text-left transition-all ${contextId === context.id ? "border-primary bg-[#f5f1e9] shadow-[5px_5px_0_#dca56f]" : "border-[#d5ccbe] bg-[#e7e1d6] hover:border-primary"}`}>
-                    <span className="font-display text-3xl text-primary">{context.icon}</span>
-                    <span className="mt-5 block font-display text-lg font-bold">{context.title}</span>
-                    <span className="mt-1 block text-[10px] uppercase tracking-[0.12em] text-muted-foreground">{context.caption}</span>
-                    {contextId === context.id && <span className="mt-5 inline-flex items-center gap-1.5 text-[9px] font-bold uppercase tracking-[0.14em] text-primary"><Check className="h-3.5 w-3.5" /> {t("quote.selected")}</span>}
+                <div className="flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="flex items-center gap-3 text-[10px] font-bold uppercase tracking-[0.15em] text-muted-foreground">
+                    <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+                    {t("quote.privacy_note")}
+                  </div>
+                  <button
+                    type="submit"
+                    disabled={createQuote.isPending || isUploading || (captchaVisible && !captchaToken)}
+                    className="inline-flex h-14 w-full items-center justify-center bg-primary px-10 text-[11px] font-bold uppercase tracking-[0.15em] text-primary-foreground transition-all hover:bg-primary/90 disabled:opacity-50 sm:w-auto"
+                  >
+                    {createQuote.isPending ? t("quote.submitting") : t("quote.submit_btn")}
+                    {!createQuote.isPending && <ArrowRight className="ml-2 h-4 w-4" />}
                   </button>
-                ))}
-              </div>
-
-              <div className="mt-8 flex items-center justify-between gap-4 border border-[#d8d0c2] bg-[#e7e1d6] p-5">
-                <div><div className="text-[10px] font-bold uppercase tracking-[0.15em] text-muted-foreground">{t("quote.openings_label")}</div><div className="mt-1 text-[11px] text-muted-foreground">{t("quote.openings_sub")}</div></div>
-                <div className="flex items-center gap-3"><button type="button" onClick={() => updateForm("sections", String(Math.max(1, Number(formData.sections) - 1)))} className="flex h-8 w-8 items-center justify-center border border-[#c8bfb0] hover:bg-[#f5f1e9]" aria-label={t("quote.decrease")}><Minus className="h-3.5 w-3.5" /></button><span className="w-5 text-center font-mono text-sm font-bold">{formData.sections}</span><button type="button" onClick={() => updateForm("sections", String(Number(formData.sections) + 1))} className="flex h-8 w-8 items-center justify-center border border-[#c8bfb0] hover:bg-[#f5f1e9]" aria-label={t("quote.increase")}><Plus className="h-3.5 w-3.5" /></button></div>
-              </div>
-
-                <div className="mt-8 grid gap-5 border-t border-[#d8d0c2] pt-8 sm:grid-cols-2 lg:grid-cols-3">
-                  <label className="block"><span className="mb-2 block text-[10px] font-bold uppercase tracking-[0.15em] text-muted-foreground">{t("quote.contact_name")}</span><Input required value={formData.customerName} onChange={(event) => updateForm("customerName", event.target.value)} placeholder={t("quote.contact_name")} className="h-12 rounded-none border-[#d8d0c2] bg-[#f5f1e9]" /></label>
-                  <label className="block"><span className="mb-2 block text-[10px] font-bold uppercase tracking-[0.15em] text-muted-foreground">{t("quote.contact_email")}</span><Input required type="email" value={formData.customerEmail} onChange={(event) => updateForm("customerEmail", event.target.value)} placeholder={t("quote.contact_email")} className="h-12 rounded-none border-[#d8d0c2] bg-[#f5f1e9]" /></label>
-                  <label className="block"><span className="mb-2 block text-[10px] font-bold uppercase tracking-[0.15em] text-muted-foreground">{t("quote.contact_phone")}</span><Input required type="tel" value={formData.customerPhone} onChange={(event) => updateForm("customerPhone", event.target.value)} placeholder="(813) 000-0000" className="h-12 rounded-none border-[#d8d0c2] bg-[#f5f1e9]" /></label>
-                <label className="block"><span className="mb-2 block text-[10px] font-bold uppercase tracking-[0.15em] text-muted-foreground">{t("quote.contact_city")}</span><Input value={formData.city} onChange={(event) => updateForm("city", event.target.value)} placeholder={t("quote.contact_city_ph")} className="h-12 rounded-none border-[#d8d0c2] bg-[#f5f1e9]" /></label>
-                 <label className="block"><span className="mb-2 block text-[10px] font-bold uppercase tracking-[0.15em] text-muted-foreground">{t("quote.contact_zip")}</span><Input required inputMode="numeric" pattern="[0-9]{5}" maxLength={5} value={formData.zipCode} onChange={(event) => updateForm("zipCode", event.target.value.replace(/\D/g, "").slice(0, 5))} placeholder="33755" className="h-12 rounded-none border-[#d8d0c2] bg-[#f5f1e9]" /></label>
-              </div>
-                {contactValidation && !contactReady && <p className="mt-4 text-xs font-semibold text-destructive">{t("quote.contact_required")}</p>}
-              <div className="mt-8">
-                <label className="mb-3 block text-[10px] font-bold uppercase tracking-[0.15em] text-muted-foreground">{t("quote.photos_label")} <span className="font-normal normal-case tracking-normal text-muted-foreground/70">{t("quote.photos_hint")}</span></label>
-                <div onClick={() => !isUploading && fileInputRef.current?.click()} className="flex cursor-pointer flex-col items-center justify-center gap-2 border border-dashed border-[#c8bfb0] bg-[#f5f1e9] p-7 text-center transition-colors hover:border-primary">
-                  {isUploading ? <Upload className="h-7 w-7 animate-pulse text-primary" /> : <ImagePlus className="h-7 w-7 text-muted-foreground" />}
-                  <span className="text-xs text-muted-foreground"><strong className="text-foreground">{isUploading ? "Uploading…" : t("quote.photos_upload")}</strong> {t("quote.photos_drop")}</span>
-                  <span className="text-[10px] uppercase tracking-widest text-muted-foreground">{t("quote.photos_types")}</span>
                 </div>
-                <input ref={fileInputRef} type="file" multiple accept="image/*,.pdf" className="hidden" onChange={handlePhotoUpload} />
-                {uploadedPhotos.length > 0 && <div className="mt-3 grid grid-cols-3 gap-3 sm:grid-cols-6">{uploadedPhotos.map((photo, index) => <div key={`${photo.name}-${index}`} className="group relative aspect-square overflow-hidden border border-border bg-secondary">{photo.url.toLowerCase().includes(".pdf") ? <div className="flex h-full items-center justify-center p-2 text-center text-[10px] text-muted-foreground">PDF</div> : <img src={photo.url} alt={photo.name} width={320} height={320} loading="lazy" decoding="async" className="h-full w-full object-cover" />}<button type="button" onClick={() => setUploadedPhotos((previous) => previous.filter((_, photoIndex) => photoIndex !== index))} className="absolute right-1 top-1 flex h-6 w-6 items-center justify-center bg-background/90 text-foreground opacity-0 transition-opacity group-hover:opacity-100" aria-label={`Remove ${photo.name}`}><X className="h-3 w-3" /></button></div>)}</div>}
               </div>
-              <label className="mt-8 block"><span className="mb-2 block text-[10px] font-bold uppercase tracking-[0.15em] text-muted-foreground">{t("quote.notes_label")}</span><textarea value={formData.notes} onChange={(event) => updateForm("notes", event.target.value)} rows={3} placeholder={t("quote.notes_placeholder")} className="w-full resize-none border border-[#d8d0c2] bg-[#f5f1e9] px-3 py-3 text-sm text-foreground outline-none placeholder:text-muted-foreground focus:border-primary" /></label>
             </div>
           )}
 
           <div className="mt-14 flex items-center justify-between border-t border-[#d8d0c2] pt-6">
             <button type="button" onClick={() => setStep((current) => Math.max(1, current - 1))} disabled={step === 1} className={`flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.16em] ${step === 1 ? "invisible" : "text-muted-foreground hover:text-foreground"}`}><ArrowLeft className="h-4 w-4" /> {t("quote.btn_back")}</button>
-            {step < 3 ? (
-              <button type="button" onClick={() => advanceQuoteStep(Math.min(3, step + 1))} disabled={!canAdvance} className="flex items-center gap-3 bg-foreground px-6 py-3.5 text-[10px] font-bold uppercase tracking-[0.17em] text-background transition-colors hover:bg-foreground/90 disabled:cursor-not-allowed disabled:opacity-40">{t("quote.btn_next")} <ArrowRight className="h-4 w-4" /></button>
-            ) : (
-               <div className="flex flex-col items-end gap-3">
-                  {captchaVisible ? <LocalCaptcha onChange={({ token, answer }) => { setCaptchaToken(token); setCaptchaAnswer(answer); }} label={t("captcha.security_check")} /> : null}
-                 <button type="submit" disabled={createQuote.isPending} className="flex items-center gap-3 bg-primary px-6 py-3.5 text-[10px] font-bold uppercase tracking-[0.17em] text-primary-foreground transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-40">{createQuote.isPending ? t("quote.sending") : t("quote.btn_submit")} <ArrowRight className="h-4 w-4" /></button>
-               </div>
-            )}
           </div>
-          {createQuote.isError && <p className="mt-4 text-right text-xs text-destructive">{t("quote.submit_error")}</p>}
         </section>
 
-        <aside className="border-t border-[#3f403a] bg-[#252722] text-[#f3eee4] lg:border-l lg:border-t-0">
-          <div className="flex h-full flex-col p-6 sm:p-8 lg:p-9">
-            <div className="flex items-center justify-between"><div className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#df9353]">{t("quote.live_brief")}</div><div className="flex items-center gap-2 text-[9px] uppercase tracking-[0.15em] text-[#9d9a8e]"><span className="h-1.5 w-1.5 rounded-full bg-[#7ca06a]" /> {t("quote.saving")}</div></div>
-            <div className="mt-9 overflow-hidden border border-[#484a42] bg-[#31332e]">
-              <img src={selectedProject.image} alt={`${selectedProject.title} preview`} width={900} height={500} loading="lazy" decoding="async" className="h-44 w-full object-cover opacity-90" />
-              <div className="p-5"><div className="text-[9px] font-bold uppercase tracking-[0.18em] text-[#df9353]">{selectedProject.number} / {selectedProject.title}</div><div className="mt-2 font-display text-3xl font-bold leading-[0.98]">{selectedProject.title}</div><div className="mt-4 flex items-center gap-2 text-[10px] text-[#aaa89e]"><MapPin className="h-3.5 w-3.5 text-[#df9353]" /> {[formData.city, formData.zipCode].filter(Boolean).join(", ") || t("quote.florida_context")} · {selectedContext.title}</div></div>
-            </div>
-            <div className="mt-7 space-y-4 border-t border-[#42443d] pt-5">
-              <div className="flex justify-between gap-4 text-[10px] uppercase tracking-[0.14em]"><span className="text-[#96968b]">{t("quote.summary_style")}</span><span className="text-right font-bold text-[#ece6da]">{formData.style || t("quote.to_choose")}</span></div>
-              <div className="flex justify-between gap-4 text-[10px] uppercase tracking-[0.14em]"><span className="text-[#96968b]">{t("quote.summary_material")}</span><span className="text-right font-bold text-[#ece6da]">{selectedMaterial.id}</span></div>
-              <div className="flex justify-between gap-4 text-[10px] uppercase tracking-[0.14em]"><span className="text-[#96968b]">{t("quote.summary_finish")}</span><span className="text-right font-bold text-[#df9353]">{selectedFinish.id}</span></div>
-              <div className="flex justify-between gap-4 text-[10px] uppercase tracking-[0.14em]"><span className="text-[#96968b]">{t("quote.summary_sections")}</span><span className="font-bold text-[#ece6da]">{formData.sections}</span></div>
-            </div>
-             <div className="mt-auto pt-10">
-              <div className="mb-4 text-[10px] font-bold uppercase tracking-[0.18em] text-[#df9353]">{t("quote.send_to_studio")}</div>
-               <div className="border border-[#484a42] bg-[#31332e] p-4 text-xs leading-5 text-[#aaa89e]">
-                 <div className="mb-2 text-[9px] font-bold uppercase tracking-[0.16em] text-[#df9353]">{t("quote.contact_details_label")}</div>
-                 <div className="text-[#f3eee4]">{formData.customerName || t("quote.contact_name")}</div>
-                 <div>{formData.customerEmail || t("quote.contact_email")}</div>
-                 <div>{formData.customerPhone || t("quote.contact_phone")} · {formData.zipCode || t("quote.contact_zip")}</div>
-               </div>
-              {step < 3 ? (
-                <button type="button" onClick={() => advanceQuoteStep(3)} className="mt-3 flex h-12 w-full items-center justify-center gap-2 bg-primary text-[10px] font-bold uppercase tracking-[0.16em] text-primary-foreground transition-colors hover:bg-primary/90"><Ruler className="h-4 w-4" /> {t("quote.continue_to_context")}</button>
-              ) : (
-                  <button type="submit" disabled={createQuote.isPending} className="mt-3 flex h-12 w-full items-center justify-center gap-2 bg-primary text-[10px] font-bold uppercase tracking-[0.16em] text-primary-foreground transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50"><Ruler className="h-4 w-4" /> {createQuote.isPending ? t("quote.sending") : t("quote.request_next_step")}</button>
-              )}
-              <p className="mt-3 text-[9px] leading-4 text-[#85847a]">{t("quote.no_sales_sequence")}</p>
-            </div>
-            <div className="mt-8 flex items-center justify-between border-t border-[#42443d] pt-5 text-[9px] uppercase tracking-[0.13em] text-[#85847a]"><span>Clearwater, FL</span><a href="tel:+18137972316" onClick={() => trackEvent("phone_click", { page_source: "quote", placement: "sidebar_contact" })} className="hover:text-[#df9353]">+1 813 797 2316</a></div>
-          </div>
-        </aside>
+        <aside className="hidden bg-white/40 xl:block" />
       </form>
-
-      {showHelp && (
-        <div className="fixed inset-0 z-[70] flex items-center justify-center bg-foreground/60 p-5" onClick={() => setShowHelp(false)}>
-          <div className="w-full max-w-sm border border-border bg-[#f5f1e9] p-7 text-foreground shadow-2xl" onClick={(event) => event.stopPropagation()}>
-            <div className="flex items-start justify-between"><div><div className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#a07c5c]">{t("quote.concierge_label")}</div><h2 className="mt-3 font-display text-3xl font-bold leading-none">{t("quote.help_title")}</h2></div><button type="button" onClick={() => setShowHelp(false)} aria-label={t("quote.close_help")}><X className="h-5 w-5 text-muted-foreground" /></button></div>
-            <p className="mt-5 text-sm leading-6 text-muted-foreground">{t("quote.help_sub")}</p>
-            <a href="tel:+18137972316" onClick={() => trackEvent("phone_click", { page_source: "quote", placement: "help_modal" })} className="mt-6 flex h-12 items-center justify-center gap-2 bg-foreground text-xs font-bold uppercase tracking-[0.16em] text-background">{t("quote.help_call")} <ArrowRight className="h-4 w-4 text-primary" /></a>
-          </div>
-        </div>
-      )}
-      <style>{`@keyframes fadein { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }`}</style>
     </div>
   );
 }
