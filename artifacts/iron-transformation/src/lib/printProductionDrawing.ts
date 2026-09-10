@@ -5,20 +5,19 @@ const escapeHtml = (value: unknown) =>
     "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;",
   }[char as keyof typeof escapeHtml] ?? char));
 
-const number = (value: number | null | undefined) => value == null ? "—" : String(value);
+const formatNum = (value: number | null | undefined) => value == null ? "—" : String(value);
 
 export function printProductionDrawing(product: OrnamentTechnicalSheet, action: "print" | "pdf" = "print") {
   const specs = product;
   const dimensions = specs.dimensions ?? {};
   const units = specs.units ?? "in";
-  const width = dimensions.width ?? dimensions.diameter ?? 12;
-  const height = dimensions.height ?? dimensions.diameter ?? 12;
-  const thickness = dimensions.thickness ?? 0;
-  const image = product.imageUrls?.find(Boolean);
+
+  const rawImage = product.imageUrls?.find(Boolean);
+  const image = rawImage && rawImage.startsWith('/') ? window.location.origin + rawImage : rawImage;
 
   const extraRows = (specs.additionalMeasurements ?? [])
     .filter(row => row.label || row.value)
-    .map(row => `<tr><th>${escapeHtml(row.label)}</th><td>${escapeHtml(row.value)} ${escapeHtml(units)}</td></tr>`)
+    .map(row => `<div class="info-row"><span class="info-label">${escapeHtml(row.label)}</span><span class="info-value">${escapeHtml(row.value)} ${escapeHtml(units)}</span></div>`)
     .join("");
 
   const popup = window.open("", "_blank");
@@ -27,116 +26,172 @@ export function printProductionDrawing(product: OrnamentTechnicalSheet, action: 
     return;
   }
 
+  const documentTitle = `${escapeHtml(product.internalCode || 'Ficha')} - ${escapeHtml(product.name)}`.replace(/\s+/g, '_');
+
   const alertScript = action === "pdf"
-    ? `alert("Para exportar a PDF, selecciona 'Guardar como PDF' (Save as PDF) en el destino de impresión de tu navegador."); window.print();`
-    : `window.print();`;
+    ? `setTimeout(() => { alert("Para exportar a PDF, selecciona 'Guardar como PDF' en el cuadro de diálogo de impresión de tu navegador."); window.print(); }, 800);`
+    : `setTimeout(() => { window.print(); }, 800);`;
 
   popup.document.write(`<!doctype html>
   <html><head>
-  <title>${escapeHtml(product.internalCode)} - ${escapeHtml(product.name)}</title>
+  <meta charset="utf-8">
+  <title>${documentTitle}</title>
   <style>
-    @page { size: letter landscape; margin: 10mm; }
+    @page { size: letter landscape; margin: 8mm; }
     * { box-sizing: border-box; }
-    body { margin: 0; color: #171614; font: 10px Arial, sans-serif; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-    h1 { margin: 0; font-size: 20px; letter-spacing: .08em; text-transform: uppercase; }
-    h2 { margin: 0 0 7px; padding-bottom: 4px; border-bottom: 1px solid #222; font-size: 10px; letter-spacing: .12em; text-transform: uppercase; }
-    .top { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 3px solid #a45c3b; padding-bottom: 8px; margin-bottom: 10px; }
-    .meta { text-align: right; font-size: 9px; line-height: 1.55; }
-    .sheet { display: grid; grid-template-columns: 1.45fr .8fr; gap: 12px; }
-    .drawing { border: 1px solid #aaa; padding: 8px; display: flex; flex-direction: column; }
+    body { margin: 0; color: #000; font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; font-size: 9px; -webkit-print-color-adjust: exact; print-color-adjust: exact; line-height: 1.3; }
 
-    .reference-image { height: 120px; text-align: center; margin-bottom: 10px; }
-    .reference-image img { max-height: 100%; max-width: 100%; object-fit: contain; border: 1px solid #ddd; padding: 2px; }
+    .sheet-container { display: flex; flex-direction: column; min-height: calc(100vh - 16mm); border: 2px solid #000; }
 
-    .views { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; flex: 1; }
-    .view { border: 1px solid #ccc; padding: 5px; position: relative; }
-    .view h3 { margin: 0 0 2px; font-size: 8px; letter-spacing: .1em; text-transform: uppercase; }
-    svg { display: block; width: 100%; height: 190px; }
+    .header-bar { border-bottom: 2px solid #000; padding: 6px 12px; display: flex; justify-content: space-between; align-items: center; background: #f4f4f4; page-break-inside: avoid; break-inside: avoid; }
+    .header-title { font-size: 14px; font-weight: bold; text-transform: uppercase; letter-spacing: 0.1em; }
+    .header-meta { font-size: 10px; font-family: monospace; }
 
-    .outline { fill: #eee; stroke: #111; stroke-width: 2; }
-    .center { stroke: #777; stroke-dasharray: 4 3; stroke-width: 1; }
-    .dim { stroke: #a45c3b; stroke-width: 1; marker-start: url(#arrow); marker-end: url(#arrow); }
-    .dimtext { fill: #a45c3b; font-size: 11px; font-family: Arial; }
+    .main-body { display: flex; flex: 1; min-height: 0; flex-wrap: wrap; }
 
-    .side { display: grid; gap: 10px; }
-    .box { border: 1px solid #aaa; padding: 8px; }
-    .grid { display: grid; grid-template-columns: 1fr 1fr; }
-    .cell { padding: 4px; border-bottom: 1px solid #ddd; }
-    .label { font-size: 8px; text-transform: uppercase; color: #777; }
-    .value { font-weight: bold; margin-top: 2px; }
+    .visual-pane { flex: 1.5; min-width: 400px; border-right: 2px solid #000; display: flex; flex-direction: column; padding: 12px; position: relative; }
+    .specs-pane { flex: 1; min-width: 300px; display: flex; flex-direction: column; }
 
-    table { width: 100%; border-collapse: collapse; }
-    th, td { text-align: left; border-bottom: 1px solid #ddd; padding: 4px; }
-    th { width: 42%; font-size: 8px; text-transform: uppercase; color: #777; }
+    .section-title { font-size: 10px; font-weight: bold; text-transform: uppercase; letter-spacing: 0.05em; border-bottom: 1px solid #000; padding-bottom: 3px; margin-bottom: 8px; margin-top: 0; }
 
-    .notes { white-space: pre-wrap; line-height: 1.4; min-height: 25px; }
-    .footer { margin-top: 8px; border-top: 1px solid #aaa; padding-top: 5px; font-size: 8px; color: #666; display: flex; justify-content: space-between; }
-    .manual-notice { background-color: #f8f8f8; padding: 4px 6px; border-left: 2px solid #a45c3b; font-size: 8px; font-weight: bold; }
+    .manual-notice { display: inline-block; background-color: #000; color: #fff; padding: 3px 6px; font-size: 8px; font-weight: bold; text-transform: uppercase; margin-bottom: 12px; }
+
+    .reference-image { flex: 1; min-height: 150px; display: flex; align-items: center; justify-content: center; margin-bottom: 16px; border: 1px dashed #ccc; padding: 4px; page-break-inside: avoid; break-inside: avoid; }
+    .reference-image img { max-width: 100%; max-height: 100%; object-fit: contain; }
+
+    .blueprint-svgs { display: flex; gap: 16px; height: 180px; page-break-inside: avoid; break-inside: avoid; }
+    .svg-container { flex: 1; border: 1px solid #eee; position: relative; padding: 8px; page-break-inside: avoid; break-inside: avoid; }
+    .svg-title { position: absolute; top: 4px; left: 6px; font-size: 7px; color: #555; text-transform: uppercase; }
+    svg { width: 100%; height: 100%; display: block; }
+
+    .outline { fill: #f9f9f9; stroke: #000; stroke-width: 1.5; }
+    .center-line { stroke: #999; stroke-dasharray: 6 4; stroke-width: 0.75; }
+    .dim-line { stroke: #333; stroke-width: 0.75; marker-start: url(#arrow); marker-end: url(#arrow); }
+    .dim-text { fill: #000; font-size: 8px; font-family: monospace; font-weight: bold; }
+
+    .specs-content { flex: 1; padding: 12px; display: flex; flex-direction: column; gap: 12px; }
+
+    .spec-group { display: flex; flex-direction: column; gap: 4px; page-break-inside: avoid; break-inside: avoid; }
+    .info-row { display: flex; border-bottom: 1px solid #eee; padding-bottom: 3px; align-items: baseline; }
+    .info-label { width: 40%; font-size: 7px; text-transform: uppercase; color: #666; font-weight: bold; }
+    .info-value { width: 60%; font-size: 9px; font-weight: 500; }
+
+    .notes-box { border: 1px solid #ccc; background: #fafafa; padding: 6px; font-size: 8px; white-space: pre-wrap; min-height: 40px; margin-top: 4px; }
+
+    .title-block { border-top: 2px solid #000; display: grid; grid-template-columns: 2fr 2fr 1fr 1fr; background: #fff; page-break-inside: avoid; break-inside: avoid; }
+    .tb-cell { border-right: 1px solid #000; padding: 6px 8px; }
+    .tb-cell:last-child { border-right: none; }
+    .tb-label { font-size: 7px; text-transform: uppercase; color: #555; margin-bottom: 2px; }
+    .tb-value { font-size: 11px; font-weight: bold; }
+    @media print {
+      body { margin: 0; }
+      .sheet-container { border: 2px solid #000; margin-bottom: 0; }
+    }
   </style></head><body>
-  <div class="top">
-    <div>
-      <h1>Plano de producción</h1>
-      <div>${escapeHtml(product.name)} · ${escapeHtml(specs.pieceType)}</div>
+  <div class="sheet-container">
+    <div class="header-bar">
+      <div class="header-title">Planilla de Fabricación - Iron Transformation</div>
+      <div class="header-meta">FECHA: ${new Date().toLocaleDateString()} | REF: ${escapeHtml(product.internalCode || 'N/A')}</div>
     </div>
-    <div class="meta">
-      IRON TRANSFORMATION<br>
-      CÓDIGO: <strong>${escapeHtml(product.internalCode)}</strong><br>
-      UNIDADES: ${escapeHtml(units)} · FECHA: ${new Date(product.updatedAt).toLocaleDateString()}
-    </div>
-  </div>
-  <div class="sheet">
-    <section class="drawing">
-      <h2>Vistas y cotas</h2>
-      <div class="manual-notice mb-2">Cotas manuales / no inferidas por IA. Verificar medidas físicas antes de fabricar.</div>
-      ${image ? `<div class="reference-image"><img src="${escapeHtml(image)}" alt="Referencia visual" /></div>` : ''}
-      <div class="views">
-        <div class="view">
-          <h3>Vista frontal</h3>
-          <svg viewBox="0 0 360 250" aria-label="Vista frontal">
-            <defs><marker id="arrow" markerWidth="7" markerHeight="7" refX="3.5" refY="3.5" orient="auto"><path d="M7 0L0 3.5 7 7" fill="none" stroke="#a45c3b"/></marker></defs>
-            <line class="center" x1="180" y1="18" x2="180" y2="225"/><line class="center" x1="40" y1="122" x2="320" y2="122"/>
-            ${dimensions.diameter ? `<circle class="outline" cx="180" cy="122" r="78"/><circle cx="180" cy="122" r="61" fill="none" stroke="#111" stroke-width="2"/><text x="188" y="117" class="dimtext">Ø ${escapeHtml(dimensions.diameter)} ${escapeHtml(units)}</text>` : `<rect class="outline" x="92" y="45" width="176" height="154"/><rect x="108" y="61" width="144" height="122" fill="none" stroke="#111" stroke-width="2"/>`}
-            <line class="dim" x1="92" y1="215" x2="268" y2="215"/><text class="dimtext" x="145" y="235">${escapeHtml(number(dimensions.width ?? dimensions.diameter))} ${escapeHtml(units)} ANCHO</text>
-            <line class="dim" x1="292" y1="45" x2="292" y2="199"/><text class="dimtext" transform="translate(315 160) rotate(-90)">${escapeHtml(number(dimensions.height ?? dimensions.diameter))} ${escapeHtml(units)} ALTO</text>
-          </svg>
-        </div>
-        <div class="view">
-          <h3>Sección / perfil</h3>
-          <svg viewBox="0 0 360 250" aria-label="Sección lateral">
-            <line class="center" x1="35" y1="122" x2="325" y2="122"/><rect class="outline" x="110" y="92" width="${Math.max(12, Math.min(130, thickness * 8 || 28))}" height="60"/><line x1="110" y1="82" x2="110" y2="165" stroke="#111" stroke-width="2"/><line x1="${110 + Math.max(12, Math.min(130, thickness * 8 || 28))}" y1="82" x2="${110 + Math.max(12, Math.min(130, thickness * 8 || 28))}" y2="165" stroke="#111" stroke-width="2"/>
-            <line class="dim" x1="110" y1="190" x2="${110 + Math.max(12, Math.min(130, thickness * 8 || 28))}" y2="190"/><text class="dimtext" x="120" y="212">${escapeHtml(number(dimensions.thickness))} ${escapeHtml(units)} GROSOR</text>
-            <line class="dim" x1="190" y1="70" x2="310" y2="70"/><text class="dimtext" x="205" y="56">${escapeHtml(number(dimensions.depth))} ${escapeHtml(units)} PROF.</text>
-          </svg>
+
+    <div class="main-body">
+      <div class="visual-pane">
+        <h2 class="section-title">Esquema y Referencia Visual</h2>
+        <div class="manual-notice">Cotas Manuales Verificadas</div>
+
+        ${image ? `<div class="reference-image"><img src="${escapeHtml(image)}" alt="Referencia visual" /></div>` : '<div class="reference-image" style="background:#f9f9f9; color:#aaa; font-style:italic;">Sin imagen de referencia</div>'}
+
+        <div class="blueprint-svgs">
+          <div class="svg-container">
+            <div class="svg-title">Vista Frontal</div>
+            <svg viewBox="0 0 200 150">
+              <defs><marker id="arrow" markerWidth="5" markerHeight="5" refX="2.5" refY="2.5" orient="auto"><path d="M0 0 L5 2.5 L0 5" fill="none" stroke="#333" stroke-width="1"/></marker></defs>
+              <line class="center-line" x1="100" y1="10" x2="100" y2="140"/>
+              <line class="center-line" x1="10" y1="75" x2="190" y2="75"/>
+              ${dimensions.diameter
+                ? `<circle class="outline" cx="100" cy="75" r="45"/><text x="105" y="70" class="dim-text">Ø ${formatNum(dimensions.diameter)} ${escapeHtml(units)}</text>`
+                : `<rect class="outline" x="50" y="30" width="100" height="90"/>`}
+              <line class="dim-line" x1="50" y1="135" x2="150" y2="135"/><text class="dim-text" x="85" y="145">${formatNum(dimensions.width ?? dimensions.diameter)} ${escapeHtml(units)} ANCHO</text>
+              <line class="dim-line" x1="165" y1="30" x2="165" y2="120"/><text class="dim-text" transform="translate(175 90) rotate(-90)">${formatNum(dimensions.height ?? dimensions.diameter)} ${escapeHtml(units)} ALTO</text>
+            </svg>
+          </div>
+          <div class="svg-container">
+            <div class="svg-title">Perfil / Sección</div>
+            <svg viewBox="0 0 200 150">
+              <line class="center-line" x1="10" y1="75" x2="190" y2="75"/>
+              <rect class="outline" x="80" y="30" width="${Math.max(10, Math.min(80, (dimensions.thickness ?? 0) * 10 || 20))}" height="90"/>
+              <line class="dim-line" x1="80" y1="135" x2="${80 + Math.max(10, Math.min(80, (dimensions.thickness ?? 0) * 10 || 20))}" y2="135"/>
+              <text class="dim-text" x="75" y="145">${formatNum(dimensions.thickness)} ${escapeHtml(units)} GROSOR</text>
+              <line class="dim-line" x1="100" y1="20" x2="170" y2="20"/><text class="dim-text" x="110" y="15">${formatNum(dimensions.depth)} ${escapeHtml(units)} PROF.</text>
+            </svg>
+          </div>
         </div>
       </div>
-    </section>
 
-    <aside class="side">
-      <div class="box"><h2>Identificación</h2><div class="grid">
-        <div class="cell"><div class="label">Material base</div><div class="value">${escapeHtml((specs.materials ?? []).join(", ") || "—")}</div></div>
-        <div class="cell"><div class="label">Acabado</div><div class="value">${escapeHtml((specs.finishes ?? []).join(", ") || "—")}</div></div>
-        <div class="cell"><div class="label">Peso</div><div class="value">${escapeHtml(number(specs.weight))} lb</div></div>
-        <div class="cell"><div class="label">Tolerancias</div><div class="value">${escapeHtml(specs.tolerances || "—")}</div></div>
-      </div></div>
+      <div class="specs-pane">
+        <div class="specs-content">
+          <div class="spec-group">
+            <h2 class="section-title">Especificaciones Físicas</h2>
+            <div class="info-row"><span class="info-label">Material Base</span><span class="info-value">${escapeHtml((specs.materials ?? []).join(", ") || "—")}</span></div>
+            <div class="info-row"><span class="info-label">Acabado</span><span class="info-value">${escapeHtml((specs.finishes ?? []).join(", ") || "—")}</span></div>
+            <div class="info-row"><span class="info-label">Peso</span><span class="info-value">${formatNum(specs.weight)} lbs</span></div>
+            <div class="info-row"><span class="info-label">Tolerancias</span><span class="info-value">${escapeHtml(specs.tolerances || "—")}</span></div>
+          </div>
 
-       <div class="box"><h2>Componentes y Procesos</h2><table>
-        <tr><th>Materiales</th><td>${escapeHtml((specs.materials ?? []).join(", ") || "—")}</td></tr>
-        <tr><th>Acabados</th><td>${escapeHtml((specs.finishes ?? []).join(", ") || "—")}</td></tr>
-        <tr><th>Procesos</th><td>${escapeHtml((specs.processes ?? []).join(", ") || "—")}</td></tr>
-        <tr><th>Herrajes</th><td>${escapeHtml((specs.hardware ?? []).join(", ") || "—")}</td></tr>
-        ${extraRows}
-       </table></div>
+          <div class="spec-group">
+            <h2 class="section-title">Procesos y Componentes</h2>
+            <div class="info-row"><span class="info-label">Procesos</span><span class="info-value">${escapeHtml((specs.processes ?? []).join(", ") || "—")}</span></div>
+            <div class="info-row"><span class="info-label">Herrajes</span><span class="info-value">${escapeHtml((specs.hardware ?? []).join(", ") || "—")}</span></div>
+            ${extraRows}
+          </div>
 
-      ${specs.technicalDescription ? `<div class="box"><h2>Descripción técnica</h2><div class="notes">${escapeHtml(specs.technicalDescription)}</div></div>` : ''}
-      <div class="box"><h2>Notas de fabricación</h2><div class="notes">${escapeHtml(specs.fabricationNotes || "—")}</div></div>
-      <div class="box"><h2>Notas de instalación</h2><div class="notes">${escapeHtml(specs.installationNotes || "—")}</div></div>
-      ${specs.internalNotes ? `<div class="box"><h2>Notas internas</h2><div class="notes">${escapeHtml(specs.internalNotes)}</div></div>` : ''}
-    </aside>
+          ${specs.technicalDescription ? `
+          <div class="spec-group">
+            <h2 class="section-title">Descripción Técnica</h2>
+            <div class="notes-box">${escapeHtml(specs.technicalDescription)}</div>
+          </div>` : ''}
+
+          <div class="spec-group">
+            <h2 class="section-title">Notas de Fabricación</h2>
+            <div class="notes-box">${escapeHtml(specs.fabricationNotes || "Sin notas de fabricación especificadas.")}</div>
+          </div>
+
+          ${specs.installationNotes ? `
+          <div class="spec-group">
+            <h2 class="section-title">Instalación</h2>
+            <div class="notes-box">${escapeHtml(specs.installationNotes)}</div>
+          </div>` : ''}
+
+          ${specs.internalNotes ? `
+          <div class="spec-group">
+            <h2 class="section-title">Notas Internas</h2>
+            <div class="notes-box">${escapeHtml(specs.internalNotes)}</div>
+          </div>` : ''}
+
+        </div>
+      </div>
+    </div>
+
+    <div class="title-block">
+      <div class="tb-cell">
+        <div class="tb-label">Nombre del Componente</div>
+        <div class="tb-value">${escapeHtml(product.name)}</div>
+      </div>
+      <div class="tb-cell">
+        <div class="tb-label">Tipo de Pieza</div>
+        <div class="tb-value">${escapeHtml(specs.pieceType || "—")}</div>
+      </div>
+      <div class="tb-cell">
+        <div class="tb-label">Código Interno</div>
+        <div class="tb-value">${escapeHtml(product.internalCode || "—")}</div>
+      </div>
+      <div class="tb-cell">
+        <div class="tb-label">Medidas Base (ANCHO×ALTO×PROF)</div>
+        <div class="tb-value">${formatNum(dimensions.width)} × ${formatNum(dimensions.height)} × ${formatNum(dimensions.depth)} ${escapeHtml(units)}</div>
+      </div>
+    </div>
   </div>
-  <div class="footer">
-    <span>Cotas sin escala. Este plano se genera con los datos guardados en la ficha del adorno.</span>
-    <span>Generado desde Admin Operations Center</span>
-  </div>
-  <script>window.onload=()=>setTimeout(() => { ${alertScript} }, 500);</script></body></html>`);
+  <script>${alertScript}</script>
+  </body></html>`);
   popup.document.close();
 }

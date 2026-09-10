@@ -1,6 +1,7 @@
 import { useState } from "react";
-import { Plus, Edit, Trash2, Printer, FileDown } from "lucide-react";
+import { Plus, Edit, Trash2, Printer, FileDown, Search, Box, Image as ImageIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
 import {
   useDeleteOrnamentTechnicalSheet,
@@ -16,7 +17,10 @@ export default function AdminTechnicalSheets() {
   const { toast } = useToast();
   const [editing, setEditing] = useState<OrnamentTechnicalSheet | null>(null);
   const [formOpen, setFormOpen] = useState(false);
+  const [searchTerm, setSearchTerm] = useState("");
+
   const close = () => { setFormOpen(false); setEditing(null); void refetch(); };
+
   const deleteSheet = (sheet: OrnamentTechnicalSheet) => {
     if (!confirm(`¿Eliminar "${sheet.name}"? Esta acción no se puede deshacer.`)) return;
     remove.mutate({ id: sheet.id }, {
@@ -24,16 +28,126 @@ export default function AdminTechnicalSheets() {
       onError: (error: Error) => toast({ title: "No se pudo eliminar", description: error.message, variant: "destructive" }),
     });
   };
+
+  const filteredSheets = (sheets || []).filter(s =>
+    s.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    s.internalCode?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    s.pieceType?.toLowerCase().includes(searchTerm.toLowerCase())
+  );
+
   return (
-    <div className="space-y-8">
-      <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
-        <div><h1 className="text-3xl font-display font-bold uppercase tracking-tight">Fichas técnicas de ornamentos</h1><p className="text-muted-foreground">Documentación independiente para fabricación, instalación y control interno.</p></div>
-        {!formOpen && <Button onClick={() => setFormOpen(true)} className="rounded-none uppercase tracking-widest text-xs font-bold gap-2"><Plus className="h-4 w-4" /> Nueva ficha</Button>}
-      </div>
-      {formOpen && <TechnicalSheetForm sheet={editing} onSaved={close} onCancel={close} />}
-      <div className="border border-border bg-card">
-        {isLoading ? <p className="p-8 text-center text-muted-foreground">Cargando fichas...</p> : !sheets?.length ? <p className="p-12 text-center text-muted-foreground">No hay fichas técnicas registradas.</p> : <div className="divide-y divide-border">{sheets.map(sheet => <div className="flex items-center justify-between gap-4 p-5" key={sheet.id}><div><div className="flex items-center gap-3"><h2 className="font-bold">{sheet.name}</h2><span className="text-xs px-2 py-0.5 bg-muted rounded-full font-mono">{sheet.internalCode}</span></div><p className="text-xs text-muted-foreground mt-1">{sheet.pieceType} · {(sheet.materials ?? []).join(", ") || "Sin materiales"} · {sheet.units}</p></div><div className="flex gap-1"><Button variant="ghost" size="icon" onClick={() => printProductionDrawing(sheet, "print")} title="Imprimir plano"><Printer className="h-4 w-4" /></Button><Button variant="ghost" size="icon" onClick={() => printProductionDrawing(sheet, "pdf")} title="Exportar PDF"><FileDown className="h-4 w-4" /></Button><Button variant="ghost" size="icon" onClick={() => { setEditing(sheet); setFormOpen(true); }} title="Editar"><Edit className="h-4 w-4" /></Button><Button variant="ghost" size="icon" onClick={() => deleteSheet(sheet)} title="Eliminar"><Trash2 className="h-4 w-4" /></Button></div></div>)}</div>}
-      </div>
+    <div className="space-y-6 max-w-7xl mx-auto pb-12">
+      {!formOpen && (
+        <>
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+            <div>
+              <h1 className="text-3xl font-bold tracking-tight text-foreground">Fichas Técnicas</h1>
+              <p className="text-muted-foreground mt-1 text-sm">
+                Registro maestro de ornamentos, medidas físicas y asistencia IA para producción.
+              </p>
+            </div>
+            <Button onClick={() => setFormOpen(true)} className="gap-2">
+              <Plus className="h-4 w-4" /> Nueva Ficha
+            </Button>
+          </div>
+
+          <div className="flex items-center gap-2 max-w-sm">
+            <div className="relative flex-1">
+              <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+              <Input
+                placeholder="Buscar por nombre, código o tipo..."
+                className="pl-9 bg-card"
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+              />
+            </div>
+          </div>
+        </>
+      )}
+
+      {formOpen ? (
+        <TechnicalSheetForm sheet={editing} onSaved={close} onCancel={close} />
+      ) : (
+        <div className="grid gap-3">
+          {isLoading ? (
+            <div className="flex items-center justify-center p-12 text-muted-foreground bg-card border border-border rounded-lg shadow-sm">
+              <span className="flex items-center gap-2"><Box className="h-4 w-4 animate-pulse" /> Cargando fichas...</span>
+            </div>
+          ) : filteredSheets.length === 0 ? (
+            <div className="flex flex-col items-center justify-center p-16 text-center bg-card border border-border rounded-lg shadow-sm">
+              <Box className="h-10 w-10 text-muted-foreground/40 mb-3" />
+              <p className="font-medium text-foreground">No se encontraron fichas técnicas</p>
+              <p className="text-sm text-muted-foreground mt-1 max-w-sm">
+                {searchTerm ? "Intenta con otros términos de búsqueda." : "Crea tu primera ficha técnica para comenzar a registrar ornamentos."}
+              </p>
+              {!searchTerm && (
+                <Button onClick={() => setFormOpen(true)} variant="outline" className="mt-6 gap-2">
+                  <Plus className="h-4 w-4" /> Crear Ficha
+                </Button>
+              )}
+            </div>
+          ) : (
+            filteredSheets.map(sheet => (
+              <div
+                key={sheet.id}
+                className="group flex flex-col sm:flex-row gap-4 p-4 items-start sm:items-center justify-between bg-card border border-border rounded-lg shadow-sm hover:border-primary/40 transition-colors"
+              >
+                <div className="flex items-center gap-4 flex-1 overflow-hidden">
+                  <div className="h-16 w-16 shrink-0 bg-muted rounded-md border border-border overflow-hidden flex items-center justify-center">
+                    {sheet.imageUrls?.[0] ? (
+                      <img src={sheet.imageUrls[0]} alt={sheet.name} className="h-full w-full object-cover" />
+                    ) : (
+                      <ImageIcon className="h-6 w-6 text-muted-foreground/30" />
+                    )}
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <h2 className="font-bold text-base truncate" title={sheet.name}>{sheet.name}</h2>
+                      {sheet.internalCode && (
+                        <span className="text-[10px] px-2 py-0.5 bg-secondary text-secondary-foreground rounded-sm font-mono font-medium tracking-wide">
+                          {sheet.internalCode}
+                        </span>
+                      )}
+                    </div>
+                    <div className="flex items-center gap-3 text-xs text-muted-foreground mt-1.5 flex-wrap">
+                      <span className="flex items-center gap-1 font-medium text-foreground/80">
+                        <Box className="h-3.5 w-3.5" />
+                        {sheet.pieceType || "Sin tipo"}
+                      </span>
+                      <span>•</span>
+                      <span className="truncate max-w-[200px]" title={(sheet.materials ?? []).join(", ") || "Sin materiales"}>
+                        {(sheet.materials ?? []).join(", ") || "Sin materiales"}
+                      </span>
+                      <span>•</span>
+                      <span className="uppercase font-mono">{sheet.units}</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-1.5 shrink-0 self-end sm:self-auto opacity-100 sm:opacity-60 group-hover:opacity-100 transition-opacity">
+                  <Button variant="ghost" size="icon" className="h-8 w-8 hover:text-primary" onClick={() => printProductionDrawing(sheet, "print")} title="Imprimir Plano">
+                    <Printer className="h-4 w-4" />
+                    <span className="sr-only">Imprimir</span>
+                  </Button>
+                  <Button variant="ghost" size="icon" className="h-8 w-8 hover:text-primary" onClick={() => printProductionDrawing(sheet, "pdf")} title="Guardar como PDF">
+                    <FileDown className="h-4 w-4" />
+                    <span className="sr-only">PDF</span>
+                  </Button>
+                  <div className="w-px h-4 bg-border mx-1" />
+                  <Button variant="ghost" size="icon" className="h-8 w-8 hover:text-primary" onClick={() => { setEditing(sheet); setFormOpen(true); }} title="Editar Ficha">
+                    <Edit className="h-4 w-4" />
+                    <span className="sr-only">Editar</span>
+                  </Button>
+                  <Button variant="ghost" size="icon" className="h-8 w-8 hover:text-destructive" onClick={() => deleteSheet(sheet)} title="Eliminar Ficha">
+                    <Trash2 className="h-4 w-4" />
+                    <span className="sr-only">Eliminar</span>
+                  </Button>
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+      )}
     </div>
   );
 }
