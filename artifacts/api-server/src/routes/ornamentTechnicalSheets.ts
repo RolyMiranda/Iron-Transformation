@@ -1,14 +1,31 @@
 import express, { Router, type IRouter } from "express";
-import { asc, eq } from "drizzle-orm";
-import { db, pool, ornamentTechnicalSheetsTable } from "@workspace/db";
+import { asc, eq, sql } from "drizzle-orm";
+import { db, pool, ornamentTechnicalSheetsTable, productsTable } from "@workspace/db";
 import { z } from "zod";
 import { adminAuth } from "../middleware/adminAuth";
 import { GoogleGenerativeAI } from "@google/generative-ai";
 import { sanitizeSvgPath } from "../lib/svgSanitizer";
 import { formatOrnamentCode } from "../lib/ornamentCode";
+import { generateStoreSku, mapSheetToProductSpecs } from "../lib/ornamentStoreProductMapper";
+import { callCompletion } from "../lib/aiProvider";
+import { publicProductSlug, slugify } from "../lib/seoSlug";
 
 const router: IRouter = Router();
 const IdParams = z.object({ id: z.coerce.number().int().positive() });
+
+async function withTimeout<T>(promise: Promise<T>, milliseconds: number): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      promise,
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(() => reject(new Error("La generación de descripciones tardó demasiado")), milliseconds);
+      }),
+    ]);
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
 
 const Dimensions = z.object({
   diameter: z.number().nonnegative().nullable().optional(),
@@ -221,4 +238,238 @@ router.delete("/ornament-technical-sheets/:id", adminAuth, async (req, res): Pro
   res.sendStatus(204);
 });
 
+
+router.post("/ornament-technical-sheets/:id/store-product", adminAuth, async (req, res): Promise<void> => {
+  const params = IdParams.safeParse(req.params);
+  if (!params.success) {
+    res.status(400).json({ error: params.error.message });
+    return;
+  }
+
+  const bodySchema = z.object({
+    enabled: z.boolean(),
+    price: z.number().nonnegative().nullable().optional(),
+    inventoryQuantity: z.number().int().nonnegative().nullable().optional(),
+    pickupOnly: z.boolean().default(false),
+    isActive: z.boolean().default(true),
+    descriptionEn: z.string().nullable().optional(),
+    descriptionEs: z.string().nullable().optional(),
+  });
+
+  const body = bodySchema.safeParse(req.body);
+  if (!body.success) {
+    res.status(400).json({ error: body.error.message });
+    return;
+  }
+
+  try {
+    await db.transaction(async (tx) => {
+      const [sheet] = await tx.select().from(ornamentTechnicalSheetsTable).where(eq(ornamentTechnicalSheetsTable.id, params.data.id));
+
+      if (!sheet) {
+        res.status(404).json({ error: "Technical sheet not found" });
+        return;
+      }
+
+      const { enabled, price, inventoryQuantity, pickupOnly, isActive, descriptionEn, descriptionEs } = body.data;
+      if (!enabled) {
+        if (!sheet.relatedProductId) {
+          res.json({ sheet, product: null });
+          return;
+        }
+        const [disabledProduct] = await tx
+          .update(productsTable)
+          .set({ isShopItem: false, isActive: false, updatedAt: new Date() })
+          .where(eq(productsTable.id, sheet.relatedProductId))
+          .returning();
+        res.json({
+          sheet,
+          product: disabledProduct ? { ...disabledProduct, slug: publicProductSlug(disabledProduct) } : null,
+        });
+        return;
+      }
+
+      if (price == null) {
+        res.status(400).json({ error: "El precio es obligatorio para vender este ornamento en la tienda." });
+        return;
+      }
+      if (!sheet.materials?.length || !sheet.finishes?.length) {
+        res.status(400).json({ error: "Completa al menos un material y un acabado en la ficha técnica antes de publicarla en la tienda." });
+        return;
+      }
+
+      let aiDescriptionEn = descriptionEn;
+      let aiDescriptionEs = descriptionEs;
+
+      // Auto-fill bilingual commercial descriptions when the request leaves them blank
+      if (!aiDescriptionEn || !aiDescriptionEs) {
+        req.log.info({ sheetId: sheet.id }, "Generating AI store descriptions for technical sheet");
+        try {
+          const specs = {
+            units: sheet.units as "in" | "cm" | "mm",
+            pieceType: sheet.pieceType,
+            dimensions: sheet.dimensions,
+            weight: sheet.weight,
+            tolerances: sheet.tolerances,
+            technicalDescription: sheet.technicalDescription,
+            materials: sheet.materials,
+            finishes: sheet.finishes,
+            processes: sheet.processes,
+            hardware: sheet.hardware,
+          };
+
+          const englishPromise = aiDescriptionEn
+            ? Promise.resolve(aiDescriptionEn)
+            : callCompletion([
+              {
+                role: "system",
+                content: "Write a concise commercial description in English for a handcrafted metalwork piece. Do not invent dimensions, materials, processes, or uses. Use only the supplied data. Return only two paragraphs of plain text, without markdown."
+              },
+              {
+                role: "user",
+                content: JSON.stringify({
+                  name: sheet.name,
+                  category: "Ornamentos",
+                  style: sheet.pieceType || "Ornament",
+                  material: sheet.materials?.join(", ") || "",
+                  finish: sheet.finishes?.join(", ") || "",
+                  technicalSpecs: specs,
+                })
+              }
+            ], { max_tokens: 500 });
+          const spanishPromise = aiDescriptionEs
+            ? Promise.resolve(aiDescriptionEs)
+            : callCompletion([
+              {
+                role: "system",
+                content: "Escribe una descripción comercial en español para una pieza de herrería artesanal. No inventes medidas, materiales, procesos ni usos. Usa únicamente los datos entregados. Devuelve solo dos párrafos de texto, sin markdown."
+              },
+              {
+                role: "user",
+                content: JSON.stringify({
+                  name: sheet.name,
+                  category: "Ornamentos",
+                  style: sheet.pieceType || "Ornament",
+                  material: sheet.materials?.join(", ") || "",
+                  finish: sheet.finishes?.join(", ") || "",
+                  technicalSpecs: specs,
+                })
+              }
+            ], { max_tokens: 500 });
+          [aiDescriptionEn, aiDescriptionEs] = await withTimeout(
+            Promise.all([englishPromise, spanishPromise]),
+            45_000,
+          );
+        } catch (err) {
+          req.log.error({ err }, "AI description generation failed");
+          res.status(502).json({ error: "No se pudieron generar las descripciones. Puedes escribirlas manualmente y volver a guardar." });
+          return;
+        }
+      }
+
+      const productPayload = {
+        name: sheet.name,
+        category: "Ornamentos",
+        style: sheet.pieceType || "Ornament",
+        material: sheet.materials.join(", "),
+        finish: sheet.finishes.join(", "),
+        imageUrls: sheet.imageUrls || [],
+        price,
+        inventoryQuantity,
+        pickupOnly,
+        isShopItem: true,
+        isActive,
+        descriptionEn: aiDescriptionEn,
+        descriptionEs: aiDescriptionEs,
+        description: aiDescriptionEn,
+        brand: "Iron Transformation",
+        productType: "Decorative Iron Ornament",
+        technicalSpecs: mapSheetToProductSpecs(sheet),
+      };
+
+      const targetSku = generateStoreSku(sheet.internalCode);
+      await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${targetSku}))`);
+
+      // Shop readiness checks
+      if ((sheet.imageUrls?.length || 0) === 0 || !aiDescriptionEn || !aiDescriptionEs) {
+        res.status(400).json({ error: "El producto comercial requiere precio, al menos una imagen y descripciones bilingües." });
+        return;
+      }
+
+      let productResult;
+
+      if (sheet.relatedProductId) {
+        const [existingProduct] = await tx.select().from(productsTable).where(eq(productsTable.id, sheet.relatedProductId));
+        if (existingProduct) {
+          // Sync, do not overwrite existing descriptions/price if they are explicitly present?
+          // "explicit request commercial values win. Existing product values should not be overwritten with blanks"
+          // "meaningful sheet updates should sync name, images, technicalSpecs, material/finish/style"
+
+          [productResult] = await tx.update(productsTable).set({
+            ...productPayload,
+            descriptionEn: aiDescriptionEn || existingProduct.descriptionEn,
+            descriptionEs: aiDescriptionEs || existingProduct.descriptionEs,
+            price: price ?? existingProduct.price,
+            inventoryQuantity: inventoryQuantity ?? existingProduct.inventoryQuantity,
+            pickupOnly: pickupOnly ?? existingProduct.pickupOnly,
+            sku: existingProduct.sku || targetSku, // Preserve if existing has a different SKU? No, SKU deterministic
+            updatedAt: new Date()
+          }).where(eq(productsTable.id, existingProduct.id)).returning();
+        }
+      }
+
+      if (!productResult) {
+        // Try linking by SKU if unlinked product exists
+        const [existingBySku] = await tx.select().from(productsTable).where(eq(productsTable.sku, targetSku));
+
+        if (existingBySku) {
+           [productResult] = await tx.update(productsTable).set({
+            ...productPayload,
+            descriptionEn: aiDescriptionEn || existingBySku.descriptionEn,
+            descriptionEs: aiDescriptionEs || existingBySku.descriptionEs,
+            price: price ?? existingBySku.price,
+            inventoryQuantity: inventoryQuantity ?? existingBySku.inventoryQuantity,
+            pickupOnly: pickupOnly ?? existingBySku.pickupOnly,
+            updatedAt: new Date()
+          }).where(eq(productsTable.id, existingBySku.id)).returning();
+        } else {
+          // Generate unique slug
+          const baseSlug = slugify(sheet.name);
+          let uniqueSlug = baseSlug;
+          for (let suffix = 2; ; suffix += 1) {
+            const [taken] = await tx.select({ id: productsTable.id }).from(productsTable).where(eq(productsTable.slug, uniqueSlug));
+            if (!taken) break;
+            uniqueSlug = `${baseSlug}-${suffix}`;
+          }
+
+          [productResult] = await tx.insert(productsTable).values({
+            ...productPayload,
+            sku: targetSku,
+            slug: uniqueSlug
+          }).returning();
+        }
+
+        // Link to sheet
+        await tx.update(ornamentTechnicalSheetsTable).set({
+          relatedProductId: productResult.id
+        }).where(eq(ornamentTechnicalSheetsTable.id, sheet.id));
+
+        sheet.relatedProductId = productResult.id;
+      }
+
+      const { shippingNotes, ...publicFields } = productResult;
+
+      // Compute correct return fields
+      const finalProduct = {
+        ...publicFields,
+        slug: publicProductSlug(productResult),
+      };
+
+      res.json({ sheet, product: finalProduct });
+    });
+  } catch (err) {
+    req.log.error({ err }, "Error creating store product from technical sheet");
+    res.status(500).json({ error: "Internal server error" });
+  }
+});
 export default router;

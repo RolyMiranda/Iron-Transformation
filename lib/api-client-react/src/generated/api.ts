@@ -88,6 +88,8 @@ import type {
   SiteContentPageSummary,
   SiteContentResponse,
   SitePageInput,
+  StoreProductUpsertInput,
+  StoreProductUpsertResult,
   Testimonial,
   TrackOrderParams,
   UpdateShippingConfig200,
@@ -1017,6 +1019,78 @@ export const useDeleteOrnamentTechnicalSheet = <TError = ErrorType<void>,
         TContext
       > => {
       return useMutation(getDeleteOrnamentTechnicalSheetMutationOptions(options));
+    }
+
+export const getUpsertOrnamentStoreProductUrl = (id: number,) => {
+
+
+
+
+  return `/api/ornament-technical-sheets/${id}/store-product`
+}
+
+/**
+ * @summary Publish or update an ornament technical sheet as a store product
+ */
+export const upsertOrnamentStoreProduct = async (id: number,
+    storeProductUpsertInput: StoreProductUpsertInput, options?: Parameters<typeof customFetch>[1]): Promise<StoreProductUpsertResult> => {
+
+  return customFetch<StoreProductUpsertResult>(getUpsertOrnamentStoreProductUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(storeProductUpsertInput)
+  }
+);}
+
+
+
+
+
+export const getUpsertOrnamentStoreProductMutationOptions = <TError = ErrorType<ErrorResponse | void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof upsertOrnamentStoreProduct>>, TError,{id: number;data: BodyType<StoreProductUpsertInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof upsertOrnamentStoreProduct>>, TError,{id: number;data: BodyType<StoreProductUpsertInput>}, TContext> => {
+
+const mutationKey = ['upsertOrnamentStoreProduct'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof upsertOrnamentStoreProduct>>, {id: number;data: BodyType<StoreProductUpsertInput>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  upsertOrnamentStoreProduct(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpsertOrnamentStoreProductMutationResult = NonNullable<Awaited<ReturnType<typeof upsertOrnamentStoreProduct>>>
+    export type UpsertOrnamentStoreProductMutationBody = BodyType<StoreProductUpsertInput>
+    export type UpsertOrnamentStoreProductMutationError = ErrorType<ErrorResponse | void>
+
+    /**
+ * @summary Publish or update an ornament technical sheet as a store product
+ */
+export const useUpsertOrnamentStoreProduct = <TError = ErrorType<ErrorResponse | void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof upsertOrnamentStoreProduct>>, TError,{id: number;data: BodyType<StoreProductUpsertInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof upsertOrnamentStoreProduct>>,
+        TError,
+        {id: number;data: BodyType<StoreProductUpsertInput>},
+        TContext
+      > => {
+      return useMutation(getUpsertOrnamentStoreProductMutationOptions(options));
     }
 
 export const getListPortfolioUrl = (params?: ListPortfolioParams,) => {

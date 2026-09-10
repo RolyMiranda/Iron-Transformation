@@ -234,6 +234,7 @@ function App() {
           </nav>
 
           <div className="relative flex shrink-0 items-center gap-1 sm:gap-3">
+            <AdminLiveVisitorsWidget onSessionExpired={handleSessionExpired} />
             <button
               type="button"
               data-testid="button-notifications"
@@ -410,7 +411,6 @@ function App() {
         </div>
       </main>
 
-      <AdminLiveVisitorsWidget onSessionExpired={handleSessionExpired} />
       </div>
     </>
   );

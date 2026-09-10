@@ -79,3 +79,4 @@
 - [Respaldos administrativos portables](portable-admin-backups.md) — exportar datos y configuración no secreta para migraciones, pero recrear contraseñas y credenciales externas después.
 - [Nombres del cliente generado](generated-client-naming.md) — helpers escritos a mano no deben repetir exports creados por Orval.
 - [Análisis y códigos de fichas](technical-sheet-analysis-codes.md) — la IA tiene límite de espera y las fichas usan códigos `ORN-######` consecutivos no reutilizables.
+- [Fichas como productos](ornament-store-products.md) — la conversión comercial es explícita, idempotente y reversible; sincroniza por vínculo o SKU determinista sin duplicar.

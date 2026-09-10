@@ -292,6 +292,42 @@ paths:
         "404":
           description: Technical sheet not found
 
+  /ornament-technical-sheets/{id}/store-product:
+    post:
+      operationId: upsertOrnamentStoreProduct
+      tags: [ornament-technical-sheets]
+      summary: Publish or update an ornament technical sheet as a store product
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: number, minimum: 1 }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/StoreProductUpsertInput"
+      responses:
+        "200":
+          description: Sheet linked and product created or updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StoreProductUpsertResult"
+        "400":
+          description: Invalid request or missing store-readiness fields
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Authentication required
+        "404":
+          description: Technical sheet not found
+        "502":
+          description: AI description generation failed
+
   # ── Portfolio ──────────────────────────────────────────────────────────────
   /portfolio:
     get:
@@ -1466,6 +1502,29 @@ paths:
 
 components:
   schemas:
+    StoreProductUpsertInput:
+      type: object
+      required: [enabled]
+      properties:
+        enabled: { type: boolean }
+        price: { type: ["number", "null"], minimum: 0 }
+        inventoryQuantity: { type: ["number", "null"], minimum: 0, description: "Whole-unit inventory; integer validation is enforced by the server" }
+        pickupOnly: { type: boolean, default: false }
+        isActive: { type: boolean, default: true }
+        descriptionEn: { type: ["string", "null"] }
+        descriptionEs: { type: ["string", "null"] }
+
+    StoreProductUpsertResult:
+      type: object
+      required: [sheet, product]
+      properties:
+        sheet:
+          $ref: "#/components/schemas/OrnamentTechnicalSheet"
+        product:
+          oneOf:
+            - $ref: "#/components/schemas/Product"
+            - type: "null"
+
     OrnamentTechnicalSheetDimensions:
       type: object
       properties:

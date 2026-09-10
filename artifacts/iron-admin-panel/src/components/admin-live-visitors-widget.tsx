@@ -77,10 +77,10 @@ export default function AdminLiveVisitorsWidget({ onSessionExpired }: AdminLiveV
   const count = loading ? "—" : error ? "!" : String(summary?.activeVisitors ?? 0);
 
   return (
-    <div className="fixed bottom-5 right-4 z-[60] w-[min(370px,calc(100vw-2rem))] sm:bottom-6 sm:right-6" data-testid="admin-live-visitors-widget">
+    <div className="relative" data-testid="admin-live-visitors-widget">
       {open ? (
         <section
-          className="overflow-hidden border border-[#c9a66b]/70 bg-[#242321] shadow-[0_18px_55px_rgba(0,0,0,0.55)]"
+          className="absolute right-0 top-10 z-[80] w-[min(370px,calc(100vw-2rem))] overflow-hidden border border-[#c9a66b]/70 bg-[#242321] shadow-[0_18px_55px_rgba(0,0,0,0.55)]"
           role="dialog"
           aria-labelledby="admin-live-visitors-title"
           data-testid="admin-live-visitors-panel"
@@ -136,27 +136,18 @@ export default function AdminLiveVisitorsWidget({ onSessionExpired }: AdminLiveV
         <button
           type="button"
           onClick={() => setOpen(true)}
-          className="group flex w-full items-center justify-between gap-4 border border-[#c9a66b]/70 bg-[#242321] px-4 py-3 text-left shadow-[0_12px_35px_rgba(0,0,0,0.45)] transition-transform hover:-translate-y-0.5 hover:border-[#c9a66b]"
+          className="relative flex h-8 w-8 items-center justify-center text-[#8a8070] transition-colors hover:text-[#c9a66b]"
           aria-expanded={false}
           aria-controls="admin-live-visitors-panel"
+          aria-label={`Visitantes en vivo: ${count}`}
           data-testid="button-open-live-visitors"
         >
-          <span className="flex min-w-0 items-center gap-3">
-            <span className="relative flex h-9 w-9 shrink-0 items-center justify-center bg-[#c9a66b] text-[#1a1714]">
-              <Users className="h-4 w-4" />
-              <span className="absolute -right-1 -top-1 h-2.5 w-2.5 animate-pulse rounded-full border-2 border-[#242321] bg-[#6d9a73]" />
+          <Users className="h-[17px] w-[17px]" strokeWidth={1.8} />
+          {(summary?.activeVisitors ?? 0) > 0 && (
+            <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#6d9a73] px-1 text-[8px] font-bold leading-none text-[#172019]" aria-label={`${summary?.activeVisitors} visitantes activos`}>
+              {(summary?.activeVisitors ?? 0) > 99 ? "99+" : summary?.activeVisitors}
             </span>
-            <span className="min-w-0">
-              <span className="block text-[9px] font-bold uppercase tracking-[0.18em] text-[#8a8070]">Ahora en el sitio</span>
-              <span className="mt-1 block truncate text-sm font-semibold text-[#f4ede3]">{count} visitante(s) en vivo</span>
-              {summary && summary.activeVisitors > 0 && (
-                <span className="mt-1 block truncate text-[10px] text-[#c9a66b]" title={`Páginas: ${summary.pages.map((page) => `${displayLabel(page.label)} (${page.count})`).join(", ")}`}>
-                  En: {summary.pages.map((page) => `${displayLabel(page.label)} (${page.count})`).join(", ")}
-                </span>
-              )}
-            </span>
-          </span>
-          <Activity className="h-4 w-4 shrink-0 text-[#c9a66b] transition-transform group-hover:scale-110" />
+          )}
         </button>
       )}
     </div>

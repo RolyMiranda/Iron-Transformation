@@ -10,7 +10,12 @@ import {
   type OrnamentTechnicalSheet,
   type OrnamentTechnicalSheetInput,
   useListProducts,
+  useUpsertOrnamentStoreProduct,
+  getListProductsQueryKey,
+  getListOrnamentTechnicalSheetsQueryKey,
+  getGetOrnamentTechnicalSheetQueryKey,
 } from "@workspace/api-client-react";
+import { useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import { printProductionDrawing } from "@/lib/printProductionDrawing";
 import { useUpload } from "@workspace/object-storage-web";
@@ -32,6 +37,8 @@ export default function TechnicalSheetForm({ sheet, onSaved, onCancel }: {
   const create = useCreateOrnamentTechnicalSheet();
   const update = useUpdateOrnamentTechnicalSheet();
   const analyzeImage = useAnalyzeOrnamentImage();
+  const upsertStore = useUpsertOrnamentStoreProduct();
+  const queryClient = useQueryClient();
   const [form, setForm] = useState<OrnamentTechnicalSheetInput>(EMPTY);
   const { data: products } = useListProducts({ includeInactive: true });
 
@@ -39,11 +46,41 @@ export default function TechnicalSheetForm({ sheet, onSaved, onCancel }: {
   const [aiDraftNotice, setAiDraftNotice] = useState(false);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
 
+  const [storeEnabled, setStoreEnabled] = useState(false);
+  const [storePrice, setStorePrice] = useState("");
+  const [storeInventory, setStoreInventory] = useState("");
+  const [storePickupOnly, setStorePickupOnly] = useState(false);
+  const [storePublish, setStorePublish] = useState(true);
+  const [storeDescEn, setStoreDescEn] = useState("");
+  const [storeDescEs, setStoreDescEs] = useState("");
+  const [persistedSheetId, setPersistedSheetId] = useState<number | null>(sheet?.id ?? null);
+
   useEffect(() => {
+    setStoreEnabled(false);
+    setStorePrice("");
+    setStoreInventory("");
+    setStorePickupOnly(false);
+    setStorePublish(true);
+    setStoreDescEn("");
+    setStoreDescEs("");
+    setPersistedSheetId(sheet?.id ?? null);
     if (!sheet) { setForm(EMPTY); return; }
     setForm({ ...sheet });
     setAiDraftNotice(false);
-  }, [sheet]);
+
+    if (sheet.relatedProductId && products) {
+      const linkedProduct = products.find(p => p.id === sheet.relatedProductId);
+      if (linkedProduct) {
+        setStoreEnabled(true);
+        setStorePrice(linkedProduct.price ? String(linkedProduct.price) : "");
+        setStoreInventory(linkedProduct.inventoryQuantity != null ? String(linkedProduct.inventoryQuantity) : "");
+        setStorePickupOnly(linkedProduct.pickupOnly);
+        setStorePublish(linkedProduct.isActive);
+        setStoreDescEn(linkedProduct.descriptionEn || "");
+        setStoreDescEs(linkedProduct.descriptionEs || "");
+      }
+    }
+  }, [sheet, products]);
 
   const { uploadFile, isUploading } = useUpload({
     basePath: "/api/storage",
@@ -153,18 +190,64 @@ export default function TechnicalSheetForm({ sheet, onSaved, onCancel }: {
 
   const save = () => {
     if (!form.name.trim()) { toast({ title: "El nombre es obligatorio", variant: "destructive" }); return; }
+
+    if (storeEnabled && !storePrice) {
+      toast({ title: "El precio es obligatorio para vender en la tienda", variant: "destructive" });
+      return;
+    }
+    if (storeEnabled && (form.imageUrls || []).length === 0) {
+      toast({ title: "Se requiere al menos una imagen para la tienda", variant: "destructive" });
+      return;
+    }
+
+    const effectiveSheetId = sheet?.id ?? persistedSheetId;
     const payload = { ...form, name: form.name.trim(), imageUrls: (form.imageUrls ?? []).filter(Boolean) };
-    if (!sheet) delete payload.internalCode;
+    if (!effectiveSheetId) delete payload.internalCode;
+
+    const handleStoreSync = (savedSheet: OrnamentTechnicalSheet) => {
+      setPersistedSheetId(savedSheet.id);
+      setForm({ ...savedSheet });
+      const wasLinked = Boolean(savedSheet.relatedProductId);
+      if (!storeEnabled && !wasLinked) {
+        toast({ title: sheet ? "Ficha actualizada" : "Ficha creada" });
+        onSaved();
+        return;
+      }
+
+      upsertStore.mutate({
+        id: savedSheet.id,
+        data: {
+          enabled: storeEnabled,
+          price: storeEnabled ? Number(storePrice) : null,
+          inventoryQuantity: storeInventory ? Number(storeInventory) : null,
+          pickupOnly: storePickupOnly,
+          isActive: storePublish,
+          descriptionEn: storeDescEn || null,
+          descriptionEs: storeDescEs || null,
+        }
+      }, {
+        onSuccess: () => {
+          queryClient.invalidateQueries({ queryKey: getListProductsQueryKey() });
+          queryClient.invalidateQueries({ queryKey: getListOrnamentTechnicalSheetsQueryKey() });
+          queryClient.invalidateQueries({ queryKey: getGetOrnamentTechnicalSheetQueryKey(savedSheet.id) });
+          toast({ title: storeEnabled ? "Ficha y producto sincronizados exitosamente" : "Producto retirado de la tienda" });
+          onSaved();
+        },
+        onError: (err: any) => {
+          toast({ title: "La ficha se guardó pero falló la tienda", description: err.data?.error || err.message, variant: "destructive" });
+        }
+      });
+    };
 
     const options = {
-      onSuccess: () => { toast({ title: sheet ? "Ficha actualizada" : "Ficha creada" }); onSaved(); },
+      onSuccess: (res: OrnamentTechnicalSheet) => handleStoreSync(res),
       onError: (error: Error) => toast({ title: "No se pudo guardar", description: error.message, variant: "destructive" }),
     };
-    if (sheet) update.mutate({ id: sheet.id, data: payload }, options);
+    if (effectiveSheetId) update.mutate({ id: effectiveSheetId, data: payload }, options);
     else create.mutate({ data: payload }, options);
   };
 
-  const pending = create.isPending || update.isPending;
+  const pending = create.isPending || update.isPending || upsertStore.isPending;
 
   return (
     <div className="space-y-6 pb-12 max-w-6xl mx-auto">
@@ -222,13 +305,72 @@ export default function TechnicalSheetForm({ sheet, onSaved, onCancel }: {
                 <p className="text-[10px] text-muted-foreground">Patrón consecutivo automático: ORN-000001, ORN-000002…</p>
               </div>
               <div className="space-y-1.5"><Label>Tipo de Pieza</Label><Input placeholder="Ej: Florón, Remate, Roseta..." value={form.pieceType ?? ""} onChange={e => set("pieceType", e.target.value)} /></div>
-              <div className="space-y-1.5"><Label>Producto Comercial Vinculado</Label>
-                <select className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring" value={form.relatedProductId ?? ""} onChange={e => set("relatedProductId", e.target.value ? Number(e.target.value) : null)}>
-                  <option value="">Ninguno (Registro independiente)</option>
-                  {products?.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
-                </select>
+            </div>
+          </section>
+
+          {/* Section: Commercial (Store Product) */}
+          <section className="space-y-4 bg-primary/5 p-5 rounded-lg border border-primary/20">
+            <div className="flex items-center justify-between border-b border-primary/20 pb-2">
+              <div className="flex items-center gap-2">
+                <Sparkles className="w-4 h-4 text-primary" />
+                <h3 className="font-semibold text-base text-primary">Venta en Tienda (Comercial)</h3>
+              </div>
+              <div className="flex items-center gap-2">
+                <Label htmlFor="store-enabled" className="text-sm font-medium cursor-pointer">
+                  Habilitar Venta
+                </Label>
+                <input
+                  type="checkbox"
+                  id="store-enabled"
+                  checked={storeEnabled}
+                  onChange={e => setStoreEnabled(e.target.checked)}
+                  className="w-4 h-4 accent-primary"
+                />
               </div>
             </div>
+
+            {storeEnabled ? (
+              <div className="space-y-4 pt-2 animate-in fade-in slide-in-from-top-2">
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <div className="space-y-1.5">
+                    <Label>Precio ($) *</Label>
+                    <Input type="number" min="0" step="0.01" value={storePrice} onChange={e => setStorePrice(e.target.value)} placeholder="0.00" className="bg-background" />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label>Inventario Disponible</Label>
+                    <Input type="number" min="0" step="1" value={storeInventory} onChange={e => setStoreInventory(e.target.value)} placeholder="En blanco = Ilimitado" className="bg-background" />
+                  </div>
+                </div>
+
+                <div className="grid gap-4 sm:grid-cols-2 pt-2">
+                  <div className="flex items-center gap-2">
+                    <input type="checkbox" id="store-publish" checked={storePublish} onChange={e => setStorePublish(e.target.checked)} className="w-4 h-4 accent-primary" />
+                    <Label htmlFor="store-publish" className="cursor-pointer font-normal">Publicar inmediatamente</Label>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <input type="checkbox" id="store-pickup" checked={storePickupOnly} onChange={e => setStorePickupOnly(e.target.checked)} className="w-4 h-4 accent-primary" />
+                    <Label htmlFor="store-pickup" className="cursor-pointer font-normal">Solo retiro en tienda</Label>
+                  </div>
+                </div>
+
+                <div className="space-y-3 pt-2">
+                  <Label>Descripciones Comerciales (Opcional)</Label>
+                  <p className="text-xs text-muted-foreground leading-relaxed">
+                    Si dejas estos campos en blanco, se generarán automáticamente usando Inteligencia Artificial a partir de los datos verificados (materiales, nombre, estilo). No se inventarán precios ni inventario.
+                  </p>
+                  <Textarea placeholder="Descripción en Español (Opcional)" value={storeDescEs} onChange={e => setStoreDescEs(e.target.value)} className="min-h-[60px] bg-background" />
+                  <Textarea placeholder="Descripción en Inglés (Opcional)" value={storeDescEn} onChange={e => setStoreDescEn(e.target.value)} className="min-h-[60px] bg-background" />
+                </div>
+
+                <div className="text-xs bg-background/50 border border-primary/20 p-3 rounded text-muted-foreground">
+                  <strong>Campos sincronizados automáticamente:</strong> SKU (<code>IT-{form.internalCode || "NUEVO"}</code>), Nombre, Imagen principal, Detalles físicos, Categoría, Marca (Iron Transformation).
+                </div>
+              </div>
+            ) : (
+              <p className="text-sm text-muted-foreground">
+                Activa esta opción para sincronizar automáticamente esta ficha como un producto de la tienda.
+              </p>
+            )}
           </section>
 
           {/* Section 2: Physical Measurements */}

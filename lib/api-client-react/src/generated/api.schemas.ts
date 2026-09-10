@@ -5,6 +5,36 @@
  * Iron Transformation API
  * OpenAPI spec version: 0.1.0
  */
+export interface StoreProductUpsertInput {
+  enabled: boolean;
+  /**
+     * @minimum 0
+     * @nullable
+     */
+  price?: number | null;
+  /**
+     * Whole-unit inventory; integer validation is enforced by the server
+     * @minimum 0
+     * @nullable
+     */
+  inventoryQuantity?: number | null;
+  pickupOnly?: boolean;
+  isActive?: boolean;
+  /** @nullable */
+  descriptionEn?: string | null;
+  /** @nullable */
+  descriptionEs?: string | null;
+}
+
+export type OrnamentTechnicalSheetInputUnits = typeof OrnamentTechnicalSheetInputUnits[keyof typeof OrnamentTechnicalSheetInputUnits];
+
+
+export const OrnamentTechnicalSheetInputUnits = {
+  in: 'in',
+  cm: 'cm',
+  mm: 'mm',
+} as const;
+
 export interface OrnamentTechnicalSheetDimensions {
   /**
      * @minimum 0
@@ -38,22 +68,6 @@ export interface OrnamentTechnicalSheetMeasurement {
   value: string;
 }
 
-export interface OrnamentImageAnalysisInput {
-  /** Base64 image data without data URL prefix */
-  imageData: string;
-  /** MIME type of the image */
-  mimeType: string;
-}
-
-export type OrnamentTechnicalSheetInputUnits = typeof OrnamentTechnicalSheetInputUnits[keyof typeof OrnamentTechnicalSheetInputUnits];
-
-
-export const OrnamentTechnicalSheetInputUnits = {
-  in: 'in',
-  cm: 'cm',
-  mm: 'mm',
-} as const;
-
 export interface OrnamentTechnicalSheetInput {
   /** @nullable */
   internalCode?: string | null;
@@ -61,57 +75,6 @@ export interface OrnamentTechnicalSheetInput {
   name: string;
   pieceType?: string;
   units?: OrnamentTechnicalSheetInputUnits;
-  dimensions?: OrnamentTechnicalSheetDimensions;
-  additionalMeasurements?: OrnamentTechnicalSheetMeasurement[];
-  /**
-     * @minimum 0
-     * @nullable
-     */
-  weight?: number | null;
-  /** @nullable */
-  tolerances?: string | null;
-  /** @nullable */
-  technicalDescription?: string | null;
-  materials?: string[];
-  finishes?: string[];
-  processes?: string[];
-  hardware?: string[];
-  /** @nullable */
-  fabricationNotes?: string | null;
-  /** @nullable */
-  installationNotes?: string | null;
-  /** @nullable */
-  internalNotes?: string | null;
-  /**
-     * Sanitized SVG path d string in 0..100 coordinate space
-     * @nullable
-     */
-  outlineSvgPath?: string | null;
-  imageUrls?: string[];
-  /**
-     * @minimum 1
-     * @nullable
-     */
-  relatedProductId?: number | null;
-  isActive?: boolean;
-}
-
-export type OrnamentTechnicalSheetUpdateUnits = typeof OrnamentTechnicalSheetUpdateUnits[keyof typeof OrnamentTechnicalSheetUpdateUnits];
-
-
-export const OrnamentTechnicalSheetUpdateUnits = {
-  in: 'in',
-  cm: 'cm',
-  mm: 'mm',
-} as const;
-
-export interface OrnamentTechnicalSheetUpdate {
-  /** @nullable */
-  internalCode?: string | null;
-  /** @minLength 1 */
-  name?: string;
-  pieceType?: string;
-  units?: OrnamentTechnicalSheetUpdateUnits;
   dimensions?: OrnamentTechnicalSheetDimensions;
   additionalMeasurements?: OrnamentTechnicalSheetMeasurement[];
   /**
@@ -158,42 +121,6 @@ export type OrnamentTechnicalSheet = OrnamentTechnicalSheetInput & {
   createdAt: string;
   updatedAt: string;
 }, 'pieceType' | 'units' | 'dimensions' | 'additionalMeasurements' | 'materials' | 'finishes' | 'processes' | 'hardware' | 'imageUrls' | 'isActive'>>;
-
-export interface HealthStatus {
-  status: string;
-}
-
-export interface ErrorResponse {
-  error: string;
-}
-
-export interface AdminAssistantRequest {
-  /**
-     * @minLength 2
-     * @maxLength 600
-     */
-  message: string;
-  /** @maxLength 200 */
-  currentPath?: string;
-}
-
-export type AdminAssistantResponseConfidence = typeof AdminAssistantResponseConfidence[keyof typeof AdminAssistantResponseConfidence];
-
-
-export const AdminAssistantResponseConfidence = {
-  high: 'high',
-  medium: 'medium',
-  low: 'low',
-} as const;
-
-export interface AdminAssistantResponse {
-  reply: string;
-  /** @nullable */
-  suggestedPath: string | null;
-  /** @nullable */
-  suggestedLabel: string | null;
-  confidence: AdminAssistantResponseConfidence;
-}
 
 export type ProductCondition = typeof ProductCondition[keyof typeof ProductCondition];
 
@@ -322,6 +249,105 @@ export interface Product {
   /** @nullable */
   descriptionEs?: string | null;
   technicalSpecs?: ProductTechnicalSpecs;
+}
+
+export interface StoreProductUpsertResult {
+  sheet: OrnamentTechnicalSheet;
+  product: Product | null;
+}
+
+export interface OrnamentImageAnalysisInput {
+  /** Base64 image data without data URL prefix */
+  imageData: string;
+  /** MIME type of the image */
+  mimeType: string;
+}
+
+export type OrnamentTechnicalSheetUpdateUnits = typeof OrnamentTechnicalSheetUpdateUnits[keyof typeof OrnamentTechnicalSheetUpdateUnits];
+
+
+export const OrnamentTechnicalSheetUpdateUnits = {
+  in: 'in',
+  cm: 'cm',
+  mm: 'mm',
+} as const;
+
+export interface OrnamentTechnicalSheetUpdate {
+  /** @nullable */
+  internalCode?: string | null;
+  /** @minLength 1 */
+  name?: string;
+  pieceType?: string;
+  units?: OrnamentTechnicalSheetUpdateUnits;
+  dimensions?: OrnamentTechnicalSheetDimensions;
+  additionalMeasurements?: OrnamentTechnicalSheetMeasurement[];
+  /**
+     * @minimum 0
+     * @nullable
+     */
+  weight?: number | null;
+  /** @nullable */
+  tolerances?: string | null;
+  /** @nullable */
+  technicalDescription?: string | null;
+  materials?: string[];
+  finishes?: string[];
+  processes?: string[];
+  hardware?: string[];
+  /** @nullable */
+  fabricationNotes?: string | null;
+  /** @nullable */
+  installationNotes?: string | null;
+  /** @nullable */
+  internalNotes?: string | null;
+  /**
+     * Sanitized SVG path d string in 0..100 coordinate space
+     * @nullable
+     */
+  outlineSvgPath?: string | null;
+  imageUrls?: string[];
+  /**
+     * @minimum 1
+     * @nullable
+     */
+  relatedProductId?: number | null;
+  isActive?: boolean;
+}
+
+export interface HealthStatus {
+  status: string;
+}
+
+export interface ErrorResponse {
+  error: string;
+}
+
+export interface AdminAssistantRequest {
+  /**
+     * @minLength 2
+     * @maxLength 600
+     */
+  message: string;
+  /** @maxLength 200 */
+  currentPath?: string;
+}
+
+export type AdminAssistantResponseConfidence = typeof AdminAssistantResponseConfidence[keyof typeof AdminAssistantResponseConfidence];
+
+
+export const AdminAssistantResponseConfidence = {
+  high: 'high',
+  medium: 'medium',
+  low: 'low',
+} as const;
+
+export interface AdminAssistantResponse {
+  reply: string;
+  /** @nullable */
+  suggestedPath: string | null;
+  /** @nullable */
+  suggestedLabel: string | null;
+  confidence: AdminAssistantResponseConfidence;
 }
 
 export type ProductDescriptionInputLanguage = typeof ProductDescriptionInputLanguage[keyof typeof ProductDescriptionInputLanguage];

@@ -1,6 +1,6 @@
 import { useGetLiveAnalytics } from "@workspace/api-client-react";
 import { Activity, MapPin, RefreshCw, Users, X } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { Link } from "wouter";
 
 const LOCATION_LABELS: Record<string, string> = {
@@ -30,11 +30,8 @@ function formatUpdatedAt(value?: string) {
   }).format(date);
 }
 
-export default function AdminLiveVisitorsWidget({ embedded = false }: { embedded?: boolean }) {
+export default function AdminLiveVisitorsWidget() {
   const [isOpen, setIsOpen] = useState(false);
-  const [notice, setNotice] = useState("");
-  const previousActive = useRef<number | null>(null);
-  const noticeCooldownUntil = useRef(0);
   const liveQuery = useGetLiveAnalytics({
     query: {
       queryKey: ["dashboard-live-analytics"],
@@ -43,38 +40,16 @@ export default function AdminLiveVisitorsWidget({ embedded = false }: { embedded
     },
   });
   const live = liveQuery.data;
-
-  useEffect(() => {
-    if (!live) return;
-    const wasEmpty = previousActive.current === 0;
-    if (wasEmpty && live.activeVisitors > 0 && Date.now() >= noticeCooldownUntil.current) {
-      setNotice(`Hay ${live.activeVisitors} visitante(s) activo(s) ahora. Páginas: ${formatActivePages(live.pages)}.`);
-      noticeCooldownUntil.current = Date.now() + 10 * 60 * 1000;
-    }
-    previousActive.current = live.activeVisitors;
-  }, [live]);
-
-  useEffect(() => {
-    if (!notice) return;
-    const timeout = window.setTimeout(() => setNotice(""), 8_000);
-    return () => window.clearTimeout(timeout);
-  }, [notice]);
-
   const activeVisitors = liveQuery.isLoading ? "—" : liveQuery.isError ? "!" : String(live?.activeVisitors ?? 0);
+  const visitorCount = live?.activeVisitors ?? 0;
 
   return (
     <div
-      className={`${embedded ? "w-full" : "fixed bottom-[calc(5.25rem+env(safe-area-inset-bottom))] right-4 z-[45] w-[min(360px,calc(100vw-2rem))] sm:bottom-5 sm:right-6"}`}
+      className="relative"
       data-testid="admin-live-visitors-widget"
     >
-      {!isOpen && notice && (
-        <div className="mb-2 border border-emerald-600/40 bg-card px-3 py-2 text-xs text-emerald-900 shadow-lg" role="status" data-testid="status-dashboard-live-notice">
-          {notice}
-        </div>
-      )}
-
       {isOpen ? (
-        <section className="overflow-hidden border border-primary/45 bg-card shadow-[0_18px_50px_hsl(var(--foreground)/0.2)]" role="dialog" aria-labelledby="dashboard-live-visitors-title" data-testid="panel-dashboard-live-visitors">
+        <section className="absolute right-0 top-10 z-[80] w-[min(360px,calc(100vw-2rem))] overflow-hidden border border-primary/45 bg-card shadow-[0_18px_50px_hsl(var(--foreground)/0.2)]" role="dialog" aria-labelledby="dashboard-live-visitors-title" data-testid="panel-dashboard-live-visitors">
           <div className="flex items-start justify-between border-b border-border bg-primary/[0.07] px-4 py-3">
             <div className="flex items-center gap-3">
               <div className="flex h-9 w-9 items-center justify-center bg-primary text-primary-foreground">
@@ -146,27 +121,18 @@ export default function AdminLiveVisitorsWidget({ embedded = false }: { embedded
         <button
           type="button"
           onClick={() => setIsOpen(true)}
-          className="group flex w-full items-center justify-between gap-4 border border-primary/50 bg-card px-4 py-3 text-left shadow-[0_12px_35px_hsl(var(--foreground)/0.16)] transition-all hover:-translate-y-0.5 hover:border-primary"
+          className="relative flex h-8 w-8 items-center justify-center text-muted-foreground transition-colors hover:text-primary"
           aria-expanded={false}
           aria-controls="dashboard-live-visitors-title"
+          aria-label={`Visitantes en vivo: ${activeVisitors}`}
           data-testid="button-open-dashboard-live-visitors"
         >
-          <span className="flex min-w-0 items-center gap-3">
-            <span className="relative flex h-9 w-9 shrink-0 items-center justify-center bg-primary text-primary-foreground">
-              <Users className="h-4 w-4" />
-              <span className="absolute -right-1 -top-1 h-2.5 w-2.5 animate-pulse rounded-full border-2 border-card bg-emerald-600" />
+          <Users className="h-[17px] w-[17px]" strokeWidth={1.8} />
+          {visitorCount > 0 && (
+            <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-emerald-600 px-1 text-[8px] font-bold leading-none text-white" aria-label={`${visitorCount} visitantes activos`}>
+              {visitorCount > 99 ? "99+" : visitorCount}
             </span>
-            <span className="min-w-0">
-              <span className="block text-[10px] font-bold uppercase tracking-[0.16em] text-muted-foreground">Ahora en el sitio</span>
-              <span className="mt-1 block truncate text-sm font-bold">{activeVisitors} visitante(s) en vivo</span>
-              {live && live.activeVisitors > 0 && (
-                <span className="mt-1 block truncate text-[10px] text-primary" title={`Páginas: ${formatActivePages(live.pages)}`}>
-                  En: {formatActivePages(live.pages)}
-                </span>
-              )}
-            </span>
-          </span>
-          <Activity className="h-4 w-4 shrink-0 text-primary transition-transform group-hover:scale-110" />
+          )}
         </button>
       )}
     </div>

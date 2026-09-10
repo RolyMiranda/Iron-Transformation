@@ -128,6 +128,8 @@ export * from './sitePageInputContent';
 export * from './sitePageInputPageType';
 export * from './sitePageProjectAssignment';
 export * from './sitePageProjectInput';
+export * from './storeProductUpsertInput';
+export * from './storeProductUpsertResult';
 export * from './testimonial';
 export * from './trackOrderParams';
 export * from './updateShippingConfig200';

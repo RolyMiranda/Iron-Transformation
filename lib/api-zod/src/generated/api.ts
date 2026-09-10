@@ -697,6 +697,157 @@ export const DeleteOrnamentTechnicalSheetResponse = zod.void()
 
 
 /**
+ * @summary Publish or update an ornament technical sheet as a store product
+ */
+
+
+
+export const UpsertOrnamentStoreProductParams = zod.object({
+  "id": zod.coerce.number().min(1)
+})
+
+export const upsertOrnamentStoreProductBodyPriceMin = 0;
+
+export const upsertOrnamentStoreProductBodyInventoryQuantityMin = 0;
+
+export const upsertOrnamentStoreProductBodyPickupOnlyDefault = false;
+export const upsertOrnamentStoreProductBodyIsActiveDefault = true;
+
+export const UpsertOrnamentStoreProductBody = zod.object({
+  "enabled": zod.boolean(),
+  "price": zod.number().min(upsertOrnamentStoreProductBodyPriceMin).nullish(),
+  "inventoryQuantity": zod.number().min(upsertOrnamentStoreProductBodyInventoryQuantityMin).nullish().describe('Whole-unit inventory; integer validation is enforced by the server'),
+  "pickupOnly": zod.boolean().default(upsertOrnamentStoreProductBodyPickupOnlyDefault),
+  "isActive": zod.boolean().default(upsertOrnamentStoreProductBodyIsActiveDefault),
+  "descriptionEn": zod.string().nullish(),
+  "descriptionEs": zod.string().nullish()
+})
+
+
+export const upsertOrnamentStoreProductResponseSheetOnePieceTypeDefault = `Ornamento`;
+export const upsertOrnamentStoreProductResponseSheetOneUnitsDefault = `in`;
+export const upsertOrnamentStoreProductResponseSheetOneDimensionsDiameterMin = 0;
+
+export const upsertOrnamentStoreProductResponseSheetOneDimensionsWidthMin = 0;
+
+export const upsertOrnamentStoreProductResponseSheetOneDimensionsHeightMin = 0;
+
+export const upsertOrnamentStoreProductResponseSheetOneDimensionsDepthMin = 0;
+
+export const upsertOrnamentStoreProductResponseSheetOneDimensionsThicknessMin = 0;
+
+export const upsertOrnamentStoreProductResponseSheetOneWeightMin = 0;
+
+
+export const upsertOrnamentStoreProductResponseSheetOneIsActiveDefault = true;
+export const upsertOrnamentStoreProductResponseProductOneIdentifierExistsDefault = false;
+export const upsertOrnamentStoreProductResponseProductOneConditionDefault = `new`;
+export const upsertOrnamentStoreProductResponseProductOneAvailabilityDefault = `in_stock`;
+
+export const UpsertOrnamentStoreProductResponse = zod.object({
+  "sheet": zod.object({
+  "internalCode": zod.string().nullable(),
+  "name": zod.string().min(1),
+  "pieceType": zod.string().default(upsertOrnamentStoreProductResponseSheetOnePieceTypeDefault),
+  "units": zod.enum(['in', 'cm', 'mm']).default(upsertOrnamentStoreProductResponseSheetOneUnitsDefault),
+  "dimensions": zod.object({
+  "diameter": zod.number().min(upsertOrnamentStoreProductResponseSheetOneDimensionsDiameterMin).nullish(),
+  "width": zod.number().min(upsertOrnamentStoreProductResponseSheetOneDimensionsWidthMin).nullish(),
+  "height": zod.number().min(upsertOrnamentStoreProductResponseSheetOneDimensionsHeightMin).nullish(),
+  "depth": zod.number().min(upsertOrnamentStoreProductResponseSheetOneDimensionsDepthMin).nullish(),
+  "thickness": zod.number().min(upsertOrnamentStoreProductResponseSheetOneDimensionsThicknessMin).nullish()
+}),
+  "additionalMeasurements": zod.array(zod.object({
+  "label": zod.string(),
+  "value": zod.string()
+})),
+  "weight": zod.number().min(upsertOrnamentStoreProductResponseSheetOneWeightMin).nullish(),
+  "tolerances": zod.string().nullish(),
+  "technicalDescription": zod.string().nullish(),
+  "materials": zod.array(zod.string()),
+  "finishes": zod.array(zod.string()),
+  "processes": zod.array(zod.string()),
+  "hardware": zod.array(zod.string()),
+  "fabricationNotes": zod.string().nullish(),
+  "installationNotes": zod.string().nullish(),
+  "internalNotes": zod.string().nullish(),
+  "outlineSvgPath": zod.string().nullish().describe('Sanitized SVG path d string in 0..100 coordinate space'),
+  "imageUrls": zod.array(zod.string()),
+  "relatedProductId": zod.number().min(1).nullish(),
+  "isActive": zod.boolean().default(upsertOrnamentStoreProductResponseSheetOneIsActiveDefault)
+}).and(zod.object({
+  "id": zod.number(),
+  "internalCode": zod.string(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+})),
+  "product": zod.union([zod.object({
+  "id": zod.number(),
+  "slug": zod.string().optional(),
+  "name": zod.string(),
+  "category": zod.string(),
+  "style": zod.string(),
+  "material": zod.string(),
+  "finish": zod.string(),
+  "description": zod.string().nullish(),
+  "price": zod.number().nullish(),
+  "pricePerFt": zod.number().nullish(),
+  "imageUrls": zod.array(zod.string()),
+  "isCustom": zod.boolean(),
+  "isActive": zod.boolean(),
+  "specs": zod.string().nullish(),
+  "isFeatured": zod.boolean(),
+  "isShopItem": zod.boolean(),
+  "pickupOnly": zod.boolean(),
+  "inventoryQuantity": zod.number().nullish(),
+  "shippingPackageType": zod.string().nullish(),
+  "shippingWeightOz": zod.number().nullish(),
+  "shippingLengthIn": zod.number().nullish(),
+  "shippingWidthIn": zod.number().nullish(),
+  "shippingHeightIn": zod.number().nullish(),
+  "shippingNotes": zod.string().nullish(),
+  "sku": zod.string().nullish(),
+  "brand": zod.string().nullish(),
+  "gtin": zod.string().nullish(),
+  "mpn": zod.string().nullish(),
+  "identifierExists": zod.boolean().default(upsertOrnamentStoreProductResponseProductOneIdentifierExistsDefault),
+  "condition": zod.enum(['new', 'refurbished', 'used']).default(upsertOrnamentStoreProductResponseProductOneConditionDefault),
+  "availability": zod.enum(['in_stock', 'out_of_stock', 'preorder', 'backorder']).default(upsertOrnamentStoreProductResponseProductOneAvailabilityDefault),
+  "googleProductCategory": zod.string().nullish(),
+  "productType": zod.string().nullish(),
+  "merchantShippingLabel": zod.string().nullish(),
+  "descriptionEn": zod.string().nullish(),
+  "descriptionEs": zod.string().nullish(),
+  "technicalSpecs": zod.object({
+  "units": zod.enum(['in', 'cm', 'mm']).optional(),
+  "pieceType": zod.string().optional(),
+  "dimensions": zod.object({
+  "diameter": zod.number().nullish(),
+  "width": zod.number().nullish(),
+  "height": zod.number().nullish(),
+  "depth": zod.number().nullish(),
+  "thickness": zod.number().nullish()
+}).optional(),
+  "additionalMeasurements": zod.array(zod.object({
+  "label": zod.string(),
+  "value": zod.string()
+})).optional(),
+  "weight": zod.number().nullish(),
+  "tolerances": zod.string().nullish(),
+  "technicalDescription": zod.string().nullish(),
+  "materials": zod.array(zod.string()).optional(),
+  "finishes": zod.array(zod.string()).optional(),
+  "processes": zod.array(zod.string()).optional(),
+  "hardware": zod.array(zod.string()).optional(),
+  "fabricationNotes": zod.string().nullish(),
+  "installationNotes": zod.string().nullish(),
+  "internalNotes": zod.string().nullish()
+}).optional()
+}),zod.null()])
+})
+
+
+/**
  * @summary List portfolio projects
  */
 export const ListPortfolioQueryParams = zod.object({
