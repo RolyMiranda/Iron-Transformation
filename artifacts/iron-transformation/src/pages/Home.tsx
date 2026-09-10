@@ -9,6 +9,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Clock,
+  HardHat,
   MapPin,
   Phone,
   Ruler,
@@ -354,15 +355,6 @@ export default function Home() {
   return (
     <div className="w-full bg-[#f2eee6] text-[#292a26]">
       <section id="top" className="scroll-mt-20 border-b border-[#d7d0c4] pt-20">
-        <div className="bg-[#e8e1d7] border-y border-[#c87c3e]/30 px-5 py-3 text-center sm:px-8">
-          <p className="text-[11px] font-bold uppercase tracking-[0.15em] text-[#8d5d3c]">
-            <span className="hidden sm:inline">Join the Workshop / Únete al taller: </span>
-            Hiring Experienced Welders in Tampa Bay.
-            <Link href="/careers/welders" className="ml-3 inline-flex items-center justify-center gap-1 border-b border-[#8d5d3c] text-[#292a26] transition-colors hover:text-[#c87c3e]">
-              Apply Now / Aplicar <ArrowRight className="h-3 w-3" />
-            </Link>
-          </p>
-        </div>
         <div className="border-b border-[#5d4a35] bg-[#292a26] text-[#f2eee6]" data-testid="home-labor-day-announcement">
           <div className="mx-auto flex max-w-[1480px] flex-col gap-4 px-5 py-5 sm:flex-row sm:items-center sm:justify-between sm:px-8 lg:px-12">
             <div>
@@ -383,6 +375,36 @@ export default function Home() {
             >
               {isEs ? "Ver la promoción" : "See the offer"} <ArrowRight className="h-4 w-4" />
             </a>
+          </div>
+        </div>
+        <div className="border-b border-[#292a26] bg-[#c87c3e] text-[#211f1b]" data-testid="home-hiring-announcement">
+          <div className="mx-auto grid max-w-[1480px] gap-7 px-5 py-9 sm:px-8 sm:py-11 lg:grid-cols-[1fr_auto] lg:items-center lg:px-12">
+            <div className="flex items-start gap-4 sm:gap-6">
+              <div className="mt-1 flex h-12 w-12 shrink-0 items-center justify-center border border-[#211f1b]/35 bg-[#f2eee6]/20 sm:h-14 sm:w-14">
+                <HardHat className="h-6 w-6 sm:h-7 sm:w-7" />
+              </div>
+              <div>
+                <p className="text-[10px] font-bold uppercase tracking-[0.24em]">
+                  {isEs ? "Estamos contratando · Tampa Bay" : "Now hiring · Tampa Bay"}
+                </p>
+                <h2 className="mt-2 max-w-[850px] text-3xl font-semibold leading-[1.02] tracking-[-0.035em] sm:text-4xl lg:text-[44px]" style={{ fontFamily: "Georgia, 'Times New Roman', serif" }}>
+                  {isEs ? "Buscamos soldadores con experiencia." : "Experienced welders: join our workshop."}
+                </h2>
+                <p className="mt-3 max-w-[780px] text-sm leading-6 text-[#211f1b]/80 sm:text-[15px]">
+                  {isEs
+                    ? "Soldadura MIG, portones y rejas, y experiencia con preparación o acabados electrostáticos."
+                    : "MIG welding, custom gates and railings, plus electrostatic or powder-coat finishing experience."}
+                </p>
+              </div>
+            </div>
+            <Link
+              href="/careers/welders"
+              className="group inline-flex min-h-14 w-full items-center justify-center gap-3 border-2 border-[#211f1b] bg-[#211f1b] px-7 text-[11px] font-bold uppercase tracking-[0.18em] text-[#f2eee6] transition-colors hover:bg-transparent hover:text-[#211f1b] sm:w-auto"
+              data-testid="link-home-hiring-announcement"
+            >
+              {isEs ? "Ver vacante y aplicar" : "View opening & apply"}
+              <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
+            </Link>
           </div>
         </div>
         <div className="mx-auto grid max-w-[1480px] grid-cols-1 lg:grid-cols-[0.86fr_1.14fr]">
