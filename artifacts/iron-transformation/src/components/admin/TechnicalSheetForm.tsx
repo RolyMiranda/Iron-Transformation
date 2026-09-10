@@ -37,6 +37,7 @@ export default function TechnicalSheetForm({ sheet, onSaved, onCancel }: {
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [aiDraftNotice, setAiDraftNotice] = useState(false);
+  const [isAnalyzing, setIsAnalyzing] = useState(false);
 
   useEffect(() => {
     if (!sheet) { setForm(EMPTY); return; }
@@ -106,17 +107,22 @@ export default function TechnicalSheetForm({ sheet, onSaved, onCancel }: {
       const base64Data = dataUrl.split(",")[1];
 
       try {
-        const suggestions = await analyzeImage.mutateAsync({
-          data: {
-            imageData: base64Data,
-            mimeType: file.type
-          }
-        });
+        setIsAnalyzing(true);
+        const suggestions = await Promise.race([
+          analyzeImage.mutateAsync({
+            data: {
+              imageData: base64Data,
+              mimeType: file.type
+            }
+          }),
+          new Promise<never>((_, reject) => {
+            window.setTimeout(() => reject(new Error("El análisis tardó demasiado. Intenta nuevamente.")), 55_000);
+          }),
+        ]);
 
         setForm(prev => ({
           ...prev,
           name: prev.name || suggestions.name,
-          internalCode: prev.internalCode || suggestions.internalCode,
           pieceType: prev.pieceType || suggestions.pieceType,
           technicalDescription: prev.technicalDescription || suggestions.technicalDescription,
           materials: prev.materials?.length ? prev.materials : suggestions.materials,
@@ -131,6 +137,8 @@ export default function TechnicalSheetForm({ sheet, onSaved, onCancel }: {
         toast({ title: "Análisis IA completado", description: "Se han completado los campos descriptivos. Medidas intactas." });
       } catch (err: any) {
         toast({ title: "Análisis IA falló", description: err.message || "Error al procesar la imagen", variant: "destructive" });
+      } finally {
+        setIsAnalyzing(false);
       }
     };
     reader.readAsDataURL(file);
@@ -146,7 +154,7 @@ export default function TechnicalSheetForm({ sheet, onSaved, onCancel }: {
   const save = () => {
     if (!form.name.trim()) { toast({ title: "El nombre es obligatorio", variant: "destructive" }); return; }
     const payload = { ...form, name: form.name.trim(), imageUrls: (form.imageUrls ?? []).filter(Boolean) };
-    if (!payload.internalCode) delete payload.internalCode; // Let API generate it if empty
+    if (!sheet) delete payload.internalCode;
 
     const options = {
       onSuccess: () => { toast({ title: sheet ? "Ficha actualizada" : "Ficha creada" }); onSaved(); },
@@ -157,7 +165,6 @@ export default function TechnicalSheetForm({ sheet, onSaved, onCancel }: {
   };
 
   const pending = create.isPending || update.isPending;
-  const isAnalyzing = analyzeImage.isPending;
 
   return (
     <div className="space-y-6 pb-12 max-w-6xl mx-auto">
@@ -209,7 +216,11 @@ export default function TechnicalSheetForm({ sheet, onSaved, onCancel }: {
             </div>
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-1.5"><Label>Nombre del Ornamento *</Label><Input value={form.name} onChange={e => set("name", e.target.value)} /></div>
-              <div className="space-y-1.5"><Label>Código Interno</Label><Input placeholder="Auto-generado si se deja vacío" value={form.internalCode ?? ""} onChange={e => set("internalCode", e.target.value)} /></div>
+              <div className="space-y-1.5">
+                <Label>Código Interno</Label>
+                <Input readOnly value={form.internalCode || "Se asignará al guardar"} className="font-mono bg-muted/40" />
+                <p className="text-[10px] text-muted-foreground">Patrón consecutivo automático: ORN-000001, ORN-000002…</p>
+              </div>
               <div className="space-y-1.5"><Label>Tipo de Pieza</Label><Input placeholder="Ej: Florón, Remate, Roseta..." value={form.pieceType ?? ""} onChange={e => set("pieceType", e.target.value)} /></div>
               <div className="space-y-1.5"><Label>Producto Comercial Vinculado</Label>
                 <select className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring" value={form.relatedProductId ?? ""} onChange={e => set("relatedProductId", e.target.value ? Number(e.target.value) : null)}>

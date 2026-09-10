@@ -578,6 +578,37 @@ const MIGRATIONS: { name: string; sql: string }[] = [
       ADD COLUMN IF NOT EXISTS outline_svg_path TEXT;
     `,
   },
+  {
+    name: "create_ornament_technical_sheet_code_sequence",
+    sql: `
+      CREATE SEQUENCE IF NOT EXISTS ornament_technical_sheet_code_seq START WITH 1;
+      DO $$
+      DECLARE
+        highest_saved_code BIGINT;
+        current_sequence_value BIGINT;
+      BEGIN
+        SELECT COALESCE(
+          MAX((regexp_match(internal_code, '^ORN-([0-9]{6})$'))[1]::BIGINT),
+          0
+        )
+        INTO highest_saved_code
+        FROM ornament_technical_sheets
+        WHERE internal_code ~ '^ORN-[0-9]{6}$';
+
+        SELECT last_value
+        INTO current_sequence_value
+        FROM ornament_technical_sheet_code_seq;
+
+        IF highest_saved_code >= current_sequence_value THEN
+          PERFORM setval(
+            'ornament_technical_sheet_code_seq',
+            highest_saved_code,
+            true
+          );
+        END IF;
+      END $$;
+    `,
+  },
 ];
 
 export async function runStartupMigrations(): Promise<void> {

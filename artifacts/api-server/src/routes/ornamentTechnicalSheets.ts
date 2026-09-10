@@ -1,10 +1,11 @@
 import express, { Router, type IRouter } from "express";
 import { asc, eq } from "drizzle-orm";
-import { db, ornamentTechnicalSheetsTable } from "@workspace/db";
+import { db, pool, ornamentTechnicalSheetsTable } from "@workspace/db";
 import { z } from "zod";
 import { adminAuth } from "../middleware/adminAuth";
 import { GoogleGenerativeAI } from "@google/generative-ai";
 import { sanitizeSvgPath } from "../lib/svgSanitizer";
+import { formatOrnamentCode } from "../lib/ornamentCode";
 
 const router: IRouter = Router();
 const IdParams = z.object({ id: z.coerce.number().int().positive() });
@@ -45,24 +46,6 @@ const ImageAnalysisBody = z.object({
   mimeType: z.enum(["image/jpeg", "image/png", "image/webp", "image/heic", "image/heif"]),
 });
 
-async function generateUniqueCode(suggested?: string | null, forceSuffix = false): Promise<string> {
-  const base = suggested ? suggested.toUpperCase().replace(/[^A-Z0-9-]/g, "-").replace(/-+/g, "-").replace(/^-|-$/g, "").slice(0, 15) : "ORN-GEN";
-  const prefix = base.startsWith("ORN") ? base : `ORN-${base}`;
-
-  if (suggested && !forceSuffix) {
-    const [existing] = await db.select({ id: ornamentTechnicalSheetsTable.id }).from(ornamentTechnicalSheetsTable).where(eq(ornamentTechnicalSheetsTable.internalCode, prefix));
-    if (!existing) return prefix;
-  }
-
-  for (let i = 0; i < 5; i++) {
-    const suffix = Math.floor(Math.random() * 65536).toString(16).toUpperCase().padStart(4, "0");
-    const code = `${prefix}-${suffix}`;
-    const [existing] = await db.select({ id: ornamentTechnicalSheetsTable.id }).from(ornamentTechnicalSheetsTable).where(eq(ornamentTechnicalSheetsTable.internalCode, code));
-    if (!existing) return code;
-  }
-  return `${prefix}-${Date.now().toString(36).toUpperCase()}`;
-}
-
 router.get("/ornament-technical-sheets", adminAuth, async (_req, res): Promise<void> => {
   const sheets = await db
     .select()
@@ -96,7 +79,6 @@ NO inventes dimensiones (scale, size), pesos, ni tolerancias ni mediciones infer
 El JSON debe tener EXACTAMENTE esta estructura:
 {
   "name": "Nombre descriptivo de la pieza",
-  "internalCode": "Sugerencia de código interno tipo ORN-CATEGORIA (ej. ORN-ROSETA, ORN-VOLUTA), sin sufijo numérico final",
   "pieceType": "Tipo de pieza (ej. Roseta, Voluta, Remate, Panel)",
   "technicalDescription": "Descripción técnica detallada",
   "materials": ["material 1", "material 2"],
@@ -109,14 +91,19 @@ El JSON debe tener EXACTAMENTE esta estructura:
 }
 `;
 
-    const result = await model.generateContent([
-      prompt,
-      {
-        inlineData: {
-          data: body.data.imageData,
-          mimeType: body.data.mimeType
+    const result = await Promise.race([
+      model.generateContent([
+        prompt,
+        {
+          inlineData: {
+            data: body.data.imageData,
+            mimeType: body.data.mimeType
+          }
         }
-      }
+      ]),
+      new Promise<never>((_, reject) => {
+        setTimeout(() => reject(new Error("El análisis superó el límite de 45 segundos")), 45_000);
+      }),
     ]);
 
     const text = result.response.text();
@@ -133,7 +120,6 @@ El JSON debe tener EXACTAMENTE esta estructura:
 
     const SanitizeSchema = z.object({
       name: z.string().default("Ornamento"),
-      internalCode: z.string().default("ORN-GENERIC"),
       pieceType: z.string().default("Ornamento"),
       technicalDescription: z.string().nullable().default(null),
       materials: z.array(z.string()).default([]),
@@ -147,8 +133,7 @@ El JSON debe tener EXACTAMENTE esta estructura:
 
     const safeData = SanitizeSchema.parse(parsed);
     safeData.outlineSvgPath = sanitizeSvgPath(safeData.outlineSvgPath);
-    const internalCode = await generateUniqueCode(safeData.internalCode, true);
-    res.json({ ...safeData, internalCode });
+    res.json(safeData);
   } catch (err) {
     console.error("AI Analysis error:", err);
     res.status(502).json({ error: "Fallo al procesar la imagen con IA", details: err instanceof Error ? err.message : String(err) });
@@ -176,9 +161,11 @@ router.post("/ornament-technical-sheets", adminAuth, async (req, res): Promise<v
     return;
   }
 
-  const internalCode = await generateUniqueCode(body.data.internalCode);
   const outlineSvgPath = sanitizeSvgPath(body.data.outlineSvgPath);
-
+  const codeResult = await pool.query<{ sequence_value: string }>(
+    "SELECT nextval('ornament_technical_sheet_code_seq')::text AS sequence_value",
+  );
+  const internalCode = formatOrnamentCode(BigInt(codeResult.rows[0].sequence_value));
   const [sheet] = await db.insert(ornamentTechnicalSheetsTable).values({
     ...body.data,
     internalCode,
@@ -205,24 +192,11 @@ router.patch("/ornament-technical-sheets/:id", adminAuth, async (req, res): Prom
     return;
   }
 
-  let internalCode = body.data.internalCode;
-  if (internalCode) {
-    // Check if it's taken by someone else
-    const [conflict] = await db.select({ id: ornamentTechnicalSheetsTable.id }).from(ornamentTechnicalSheetsTable).where(eq(ornamentTechnicalSheetsTable.internalCode, internalCode));
-    if (conflict && conflict.id !== existing.id) {
-      internalCode = await generateUniqueCode(internalCode);
-    }
-  }
-
   const payload = { ...body.data, updatedAt: new Date() } as any;
   if (Object.prototype.hasOwnProperty.call(body.data, "outlineSvgPath")) {
     payload.outlineSvgPath = sanitizeSvgPath(body.data.outlineSvgPath);
   }
-  if (internalCode) {
-    payload.internalCode = internalCode;
-  } else {
-    delete payload.internalCode; // don't null it out if empty, retain existing or we might need it, actually wait, if user sends empty internalCode we should generate a new one. But the frontend doesn't send empty unless they cleared it.
-  }
+  delete payload.internalCode;
 
   const [sheet] = await db
     .update(ornamentTechnicalSheetsTable)
