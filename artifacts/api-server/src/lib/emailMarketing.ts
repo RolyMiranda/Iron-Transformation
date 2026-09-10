@@ -369,6 +369,72 @@ export async function sendQuoteNotificationEmail(input: {
 }
 
 /**
+ * Sends an internal transactional email when a welder submits an application.
+ * This does not subscribe the applicant to marketing communications.
+ */
+export async function sendWelderApplicationNotificationEmail(input: {
+  applicationId: number;
+  name: string;
+  email: string;
+  phone: string;
+  city: string;
+  yearsExperience: number;
+  migExperience: boolean;
+  electrostaticExperience: boolean;
+  gatesAndRailingsExperience: boolean;
+  availability: string;
+  message?: string | null;
+  createdAt?: Date | string;
+}) {
+  const config = await getEmailConfig();
+  const createdAt = input.createdAt
+    ? new Date(input.createdAt).toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short" })
+    : new Date().toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short" });
+  const adminUrl = `${(config.siteUrl || "https://irontransformation.com").replace(/\/+$/, "")}/admin/hiring`;
+  const yesNo = (value: boolean) => value ? "Yes / Sí" : "No";
+  const rows = [
+    ["Name / Nombre", input.name],
+    ["Email", input.email],
+    ["Phone / Teléfono", input.phone],
+    ["City / Ciudad", input.city],
+    ["Years of experience / Años", input.yearsExperience],
+    ["MIG welding / Soldadura MIG", yesNo(input.migExperience)],
+    ["Electrostatic finish / Acabado electrostático", yesNo(input.electrostaticExperience)],
+    ["Gates and railings / Portones y rejas", yesNo(input.gatesAndRailingsExperience)],
+    ["Availability / Disponibilidad", input.availability],
+    ["Submitted / Enviada", createdAt],
+  ];
+  const htmlRows = rows
+    .map(([label, value]) => `<tr><td style="padding:8px 12px;border-bottom:1px solid #e5e0d8;color:#756f65;font-size:12px">${escapeHtml(label)}</td><td style="padding:8px 12px;border-bottom:1px solid #e5e0d8;font-size:14px">${escapeHtml(value)}</td></tr>`)
+    .join("");
+  const subject = `New welder application · ${input.name} · ${input.city}`;
+  const html = `
+    <div style="font-family:Arial,sans-serif;color:#272822;max-width:680px">
+      <h1 style="font-size:22px;margin:0 0 6px">New welder application</h1>
+      <p style="margin:0 0 20px;color:#756f65">Nueva solicitud de empleo · Iron Transformation</p>
+      <table style="border-collapse:collapse;width:100%;background:#faf8f4">${htmlRows}</table>
+      <h2 style="font-size:15px;margin:24px 0 8px">Message / Mensaje</h2>
+      <p style="white-space:pre-wrap;background:#faf8f4;border:1px solid #e5e0d8;padding:12px">${escapeHtml(input.message || "No additional message / Sin mensaje adicional")}</p>
+      <p style="margin:24px 0 0"><a href="${escapeHtml(adminUrl)}" style="display:inline-block;background:#272822;color:#ffffff;padding:12px 18px;text-decoration:none;font-size:13px;font-weight:bold">Review in admin / Revisar en admin</a></p>
+    </div>
+  `;
+  const text = [
+    "New welder application / Nueva solicitud de empleo",
+    ...rows.map(([label, value]) => `${label}: ${value}`),
+    `Message / Mensaje: ${input.message || "No additional message / Sin mensaje adicional"}`,
+    `Review in admin / Revisar en admin: ${adminUrl}`,
+  ].join("\n");
+  const result = await sendMarketingEmail({
+    to: BUSINESS_EMAIL,
+    subject,
+    html,
+    text,
+    idempotencyKey: `welder-application-${input.applicationId}`,
+  });
+  return { ...result, subject, text };
+}
+
+/**
  * Sends a confirmation directly to the customer who submitted a quote.
  *
  * This is transactional email: it confirms receipt of the request and does

@@ -8,6 +8,7 @@ import {
 } from "@workspace/api-zod";
 import { adminAuth } from "../middleware/adminAuth";
 import { notifyAdmin } from "../lib/adminNotifications";
+import { sendWelderApplicationNotificationEmail } from "../lib/emailMarketing";
 
 const router: IRouter = Router();
 const applicationLimiter = rateLimit({
@@ -64,6 +65,34 @@ router.post("/hiring/welder-applications", applicationLimiter, async (req, res):
     entityId: application.id,
     dedupeKey: `welder-application:${application.id}`,
   });
+  try {
+    await sendWelderApplicationNotificationEmail({
+      applicationId: application.id,
+      name: application.name,
+      email: application.email,
+      phone: application.phone,
+      city: application.city,
+      yearsExperience: application.yearsExperience,
+      migExperience: application.migExperience,
+      electrostaticExperience: application.electrostaticExperience,
+      gatesAndRailingsExperience: application.gatesAndRailingsExperience,
+      availability: application.availability,
+      message: application.message,
+      createdAt: application.createdAt,
+    });
+  } catch (error) {
+    req.log.error({ err: error, applicationId: application.id }, "Welder application email notification failed");
+    await notifyAdmin({
+      type: "email_failed",
+      title: "No se pudo enviar el email de contratación",
+      body: `La solicitud de ${application.name} se guardó, pero el aviso a sales@irontransformation.com falló.`,
+      severity: "warning",
+      href: "/admin/hiring",
+      entityType: "welder_application",
+      entityId: application.id,
+      dedupeKey: `welder-application:${application.id}:email-failed`,
+    });
+  }
   res.status(201).json({ id: application.id, received: true });
 });
 
