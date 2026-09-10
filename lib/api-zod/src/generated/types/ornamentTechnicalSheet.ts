@@ -9,10 +9,12 @@ import type { OrnamentTechnicalSheetInput } from './ornamentTechnicalSheetInput'
 
 export type OrnamentTechnicalSheet = OrnamentTechnicalSheetInput & {
   id: number;
+  internalCode: string;
   createdAt: Date;
   updatedAt: Date;
 } & Required<Pick<OrnamentTechnicalSheetInput & {
   id: number;
+  internalCode: string;
   createdAt: Date;
   updatedAt: Date;
 }, 'pieceType' | 'units' | 'dimensions' | 'additionalMeasurements' | 'materials' | 'finishes' | 'processes' | 'hardware' | 'imageUrls' | 'isActive'>>;

@@ -199,6 +199,33 @@ paths:
         "401":
           description: Authentication required
 
+  /ornament-technical-sheets/analyze-image:
+    post:
+      operationId: analyzeOrnamentImage
+      tags: [ornament-technical-sheets]
+      summary: Analyze image for technical sheet suggestions
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OrnamentImageAnalysisInput"
+      responses:
+        "200":
+          description: AI suggestions
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OrnamentTechnicalSheetInput"
+        "400":
+          description: Invalid request
+        "401":
+          description: Authentication required
+        "502":
+          description: Bad Gateway (AI failure)
+        "503":
+          description: Service Unavailable
+
   /ornament-technical-sheets/{id}:
     get:
       operationId: getOrnamentTechnicalSheet
@@ -1455,10 +1482,18 @@ components:
         value: { type: string }
       required: [label, value]
 
+    OrnamentImageAnalysisInput:
+      type: object
+      required: [imageData, mimeType]
+      properties:
+        imageData: { type: string, description: "Base64 image data without data URL prefix" }
+        mimeType: { type: string, description: "MIME type of the image" }
+
     OrnamentTechnicalSheetInput:
       type: object
       required: [name]
       properties:
+        internalCode: { type: ["string", "null"] }
         name: { type: string, minLength: 1 }
         pieceType: { type: string, default: Ornamento }
         units: { type: string, enum: [in, cm, mm], default: in }
@@ -1486,6 +1521,7 @@ components:
       type: object
       minProperties: 1
       properties:
+        internalCode: { type: ["string", "null"] }
         name: { type: string, minLength: 1 }
         pieceType: { type: string }
         units: { type: string, enum: [in, cm, mm] }
@@ -1515,9 +1551,10 @@ components:
         - type: object
           properties:
             id: { type: number }
+            internalCode: { type: string }
             createdAt: { type: string, format: date-time }
             updatedAt: { type: string, format: date-time }
-          required: [id, name, pieceType, units, dimensions, additionalMeasurements, materials, finishes, processes, hardware, imageUrls, isActive, createdAt, updatedAt]
+          required: [id, internalCode, name, pieceType, units, dimensions, additionalMeasurements, materials, finishes, processes, hardware, imageUrls, isActive, createdAt, updatedAt]
 
     HealthStatus:
       type: object

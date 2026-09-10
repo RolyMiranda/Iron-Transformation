@@ -562,6 +562,15 @@ const MIGRATIONS: { name: string; sql: string }[] = [
         );
     `,
   },
+  {
+    name: "add_internal_code_to_ornament_technical_sheets",
+    sql: `
+      ALTER TABLE ornament_technical_sheets ADD COLUMN IF NOT EXISTS internal_code TEXT;
+      UPDATE ornament_technical_sheets SET internal_code = 'ORN-' || LPAD(id::text, 6, '0') WHERE internal_code IS NULL;
+      ALTER TABLE ornament_technical_sheets ALTER COLUMN internal_code SET NOT NULL;
+      CREATE UNIQUE INDEX IF NOT EXISTS ornament_technical_sheets_internal_code_unique ON ornament_technical_sheets (internal_code);
+    `,
+  },
 ];
 
 export async function runStartupMigrations(): Promise<void> {

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Plus, Edit, Trash2, Printer } from "lucide-react";
+import { Plus, Edit, Trash2, Printer, FileDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import {
@@ -32,7 +32,7 @@ export default function AdminTechnicalSheets() {
       </div>
       {formOpen && <TechnicalSheetForm sheet={editing} onSaved={close} onCancel={close} />}
       <div className="border border-border bg-card">
-        {isLoading ? <p className="p-8 text-center text-muted-foreground">Cargando fichas...</p> : !sheets?.length ? <p className="p-12 text-center text-muted-foreground">No hay fichas técnicas registradas.</p> : <div className="divide-y divide-border">{sheets.map(sheet => <div className="flex items-center justify-between gap-4 p-5" key={sheet.id}><div><h2 className="font-bold">{sheet.name}</h2><p className="text-xs text-muted-foreground">{sheet.pieceType} · {(sheet.materials ?? []).join(", ") || "Sin materiales"} · {sheet.units}</p></div><div className="flex gap-1"><Button variant="ghost" size="icon" onClick={() => printProductionDrawing(sheet)} title="Imprimir plano"><Printer className="h-4 w-4" /></Button><Button variant="ghost" size="icon" onClick={() => { setEditing(sheet); setFormOpen(true); }} title="Editar"><Edit className="h-4 w-4" /></Button><Button variant="ghost" size="icon" onClick={() => deleteSheet(sheet)} title="Eliminar"><Trash2 className="h-4 w-4" /></Button></div></div>)}</div>}
+        {isLoading ? <p className="p-8 text-center text-muted-foreground">Cargando fichas...</p> : !sheets?.length ? <p className="p-12 text-center text-muted-foreground">No hay fichas técnicas registradas.</p> : <div className="divide-y divide-border">{sheets.map(sheet => <div className="flex items-center justify-between gap-4 p-5" key={sheet.id}><div><div className="flex items-center gap-3"><h2 className="font-bold">{sheet.name}</h2><span className="text-xs px-2 py-0.5 bg-muted rounded-full font-mono">{sheet.internalCode}</span></div><p className="text-xs text-muted-foreground mt-1">{sheet.pieceType} · {(sheet.materials ?? []).join(", ") || "Sin materiales"} · {sheet.units}</p></div><div className="flex gap-1"><Button variant="ghost" size="icon" onClick={() => printProductionDrawing(sheet, "print")} title="Imprimir plano"><Printer className="h-4 w-4" /></Button><Button variant="ghost" size="icon" onClick={() => printProductionDrawing(sheet, "pdf")} title="Exportar PDF"><FileDown className="h-4 w-4" /></Button><Button variant="ghost" size="icon" onClick={() => { setEditing(sheet); setFormOpen(true); }} title="Editar"><Edit className="h-4 w-4" /></Button><Button variant="ghost" size="icon" onClick={() => deleteSheet(sheet)} title="Eliminar"><Trash2 className="h-4 w-4" /></Button></div></div>)}</div>}
       </div>
     </div>
   );

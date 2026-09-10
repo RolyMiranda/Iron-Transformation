@@ -38,6 +38,13 @@ export interface OrnamentTechnicalSheetMeasurement {
   value: string;
 }
 
+export interface OrnamentImageAnalysisInput {
+  /** Base64 image data without data URL prefix */
+  imageData: string;
+  /** MIME type of the image */
+  mimeType: string;
+}
+
 export type OrnamentTechnicalSheetInputUnits = typeof OrnamentTechnicalSheetInputUnits[keyof typeof OrnamentTechnicalSheetInputUnits];
 
 
@@ -48,6 +55,8 @@ export const OrnamentTechnicalSheetInputUnits = {
 } as const;
 
 export interface OrnamentTechnicalSheetInput {
+  /** @nullable */
+  internalCode?: string | null;
   /** @minLength 1 */
   name: string;
   pieceType?: string;
@@ -92,6 +101,8 @@ export const OrnamentTechnicalSheetUpdateUnits = {
 } as const;
 
 export interface OrnamentTechnicalSheetUpdate {
+  /** @nullable */
+  internalCode?: string | null;
   /** @minLength 1 */
   name?: string;
   pieceType?: string;
@@ -128,10 +139,12 @@ export interface OrnamentTechnicalSheetUpdate {
 
 export type OrnamentTechnicalSheet = OrnamentTechnicalSheetInput & {
   id: number;
+  internalCode: string;
   createdAt: string;
   updatedAt: string;
 } & Required<Pick<OrnamentTechnicalSheetInput & {
   id: number;
+  internalCode: string;
   createdAt: string;
   updatedAt: string;
 }, 'pieceType' | 'units' | 'dimensions' | 'additionalMeasurements' | 'materials' | 'finishes' | 'processes' | 'hardware' | 'imageUrls' | 'isActive'>>;

@@ -18,6 +18,7 @@ export type TechnicalSheetAdditionalMeasurement = {
 
 export const ornamentTechnicalSheetsTable = pgTable("ornament_technical_sheets", {
   id: serial("id").primaryKey(),
+  internalCode: text("internal_code").notNull(),
   name: text("name").notNull(),
   pieceType: text("piece_type").notNull().default("Ornamento"),
   units: text("units").notNull().default("in"),

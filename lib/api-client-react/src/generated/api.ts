@@ -57,6 +57,7 @@ import type {
   Order,
   OrderShippingUpdate,
   OrderStatusUpdate,
+  OrnamentImageAnalysisInput,
   OrnamentTechnicalSheet,
   OrnamentTechnicalSheetInput,
   OrnamentTechnicalSheetUpdate,
@@ -725,6 +726,77 @@ export const useCreateOrnamentTechnicalSheet = <TError = ErrorType<void>,
         TContext
       > => {
       return useMutation(getCreateOrnamentTechnicalSheetMutationOptions(options));
+    }
+
+export const getAnalyzeOrnamentImageUrl = () => {
+
+
+
+
+  return `/api/ornament-technical-sheets/analyze-image`
+}
+
+/**
+ * @summary Analyze image for technical sheet suggestions
+ */
+export const analyzeOrnamentImage = async (ornamentImageAnalysisInput: OrnamentImageAnalysisInput, options?: Parameters<typeof customFetch>[1]): Promise<OrnamentTechnicalSheetInput> => {
+
+  return customFetch<OrnamentTechnicalSheetInput>(getAnalyzeOrnamentImageUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(ornamentImageAnalysisInput)
+  }
+);}
+
+
+
+
+
+export const getAnalyzeOrnamentImageMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof analyzeOrnamentImage>>, TError,{data: BodyType<OrnamentImageAnalysisInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof analyzeOrnamentImage>>, TError,{data: BodyType<OrnamentImageAnalysisInput>}, TContext> => {
+
+const mutationKey = ['analyzeOrnamentImage'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof analyzeOrnamentImage>>, {data: BodyType<OrnamentImageAnalysisInput>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  analyzeOrnamentImage(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AnalyzeOrnamentImageMutationResult = NonNullable<Awaited<ReturnType<typeof analyzeOrnamentImage>>>
+    export type AnalyzeOrnamentImageMutationBody = BodyType<OrnamentImageAnalysisInput>
+    export type AnalyzeOrnamentImageMutationError = ErrorType<void>
+
+    /**
+ * @summary Analyze image for technical sheet suggestions
+ */
+export const useAnalyzeOrnamentImage = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof analyzeOrnamentImage>>, TError,{data: BodyType<OrnamentImageAnalysisInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof analyzeOrnamentImage>>,
+        TError,
+        {data: BodyType<OrnamentImageAnalysisInput>},
+        TContext
+      > => {
+      return useMutation(getAnalyzeOrnamentImageMutationOptions(options));
     }
 
 export const getGetOrnamentTechnicalSheetUrl = (id: number,) => {

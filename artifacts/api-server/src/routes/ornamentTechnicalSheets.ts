@@ -1,8 +1,9 @@
-import { Router, type IRouter } from "express";
+import express, { Router, type IRouter } from "express";
 import { asc, eq } from "drizzle-orm";
 import { db, ornamentTechnicalSheetsTable } from "@workspace/db";
 import { z } from "zod";
 import { adminAuth } from "../middleware/adminAuth";
+import { GoogleGenerativeAI } from "@google/generative-ai";
 
 const router: IRouter = Router();
 const IdParams = z.object({ id: z.coerce.number().int().positive() });
@@ -16,6 +17,7 @@ const Dimensions = z.object({
 });
 
 const SheetBody = z.object({
+  internalCode: z.string().nullable().optional(),
   name: z.string().trim().min(1, "Name is required"),
   pieceType: z.string().trim().min(1).optional().default("Ornamento"),
   units: z.enum(["in", "cm", "mm"]).optional().default("in"),
@@ -36,12 +38,116 @@ const SheetBody = z.object({
   isActive: z.boolean().optional().default(true),
 });
 
+const ImageAnalysisBody = z.object({
+  imageData: z.string().min(1).max(10_700_000),
+  mimeType: z.enum(["image/jpeg", "image/png", "image/webp", "image/heic", "image/heif"]),
+});
+
+async function generateUniqueCode(suggested?: string | null, forceSuffix = false): Promise<string> {
+  const base = suggested ? suggested.toUpperCase().replace(/[^A-Z0-9-]/g, "-").replace(/-+/g, "-").replace(/^-|-$/g, "").slice(0, 15) : "ORN-GEN";
+  const prefix = base.startsWith("ORN") ? base : `ORN-${base}`;
+
+  if (suggested && !forceSuffix) {
+    const [existing] = await db.select({ id: ornamentTechnicalSheetsTable.id }).from(ornamentTechnicalSheetsTable).where(eq(ornamentTechnicalSheetsTable.internalCode, prefix));
+    if (!existing) return prefix;
+  }
+
+  for (let i = 0; i < 5; i++) {
+    const suffix = Math.floor(Math.random() * 65536).toString(16).toUpperCase().padStart(4, "0");
+    const code = `${prefix}-${suffix}`;
+    const [existing] = await db.select({ id: ornamentTechnicalSheetsTable.id }).from(ornamentTechnicalSheetsTable).where(eq(ornamentTechnicalSheetsTable.internalCode, code));
+    if (!existing) return code;
+  }
+  return `${prefix}-${Date.now().toString(36).toUpperCase()}`;
+}
+
 router.get("/ornament-technical-sheets", adminAuth, async (_req, res): Promise<void> => {
   const sheets = await db
     .select()
     .from(ornamentTechnicalSheetsTable)
     .orderBy(asc(ornamentTechnicalSheetsTable.name));
   res.json(sheets);
+});
+
+router.post("/ornament-technical-sheets/analyze-image", adminAuth, async (req, res): Promise<void> => {
+  const body = ImageAnalysisBody.safeParse(req.body);
+  if (!body.success) {
+    res.status(400).json({ error: body.error.message });
+    return;
+  }
+
+  const apiKey = process.env.GEMINI_API_KEY;
+  if (!apiKey) {
+    res.status(503).json({ error: "Servicio de análisis de imágenes no disponible (Falta GEMINI_API_KEY)" });
+    return;
+  }
+
+  const genAI = new GoogleGenerativeAI(apiKey);
+  const model = genAI.getGenerativeModel({ model: "gemini-3.6-flash" });
+
+  try {
+    const prompt = `
+Analiza esta imagen de un ornamento o pieza de herrería y propón los datos técnicos.
+IMPORTANTE: Debes devolver un objeto JSON estrictamente válido, sin texto adicional. Usa markdown de código JSON.
+NO inventes dimensiones, pesos, ni tolerancias (está estrictamente prohibido, omítelos de tu respuesta, ya que el esquema lo permite).
+
+El JSON debe tener EXACTAMENTE esta estructura:
+{
+  "name": "Nombre descriptivo de la pieza",
+  "internalCode": "Sugerencia de código interno tipo ORN-CATEGORIA (ej. ORN-ROSETA, ORN-VOLUTA), sin sufijo numérico final",
+  "pieceType": "Tipo de pieza (ej. Roseta, Voluta, Remate, Panel)",
+  "technicalDescription": "Descripción técnica detallada",
+  "materials": ["material 1", "material 2"],
+  "finishes": ["acabado 1"],
+  "processes": ["proceso 1"],
+  "hardware": ["herraje 1"],
+  "fabricationNotes": "Notas sobre cómo fabricarlo",
+  "installationNotes": "Notas sobre su instalación"
+}
+`;
+
+    const result = await model.generateContent([
+      prompt,
+      {
+        inlineData: {
+          data: body.data.imageData,
+          mimeType: body.data.mimeType
+        }
+      }
+    ]);
+
+    const text = result.response.text();
+    const match = text.match(/```(?:json)?\s*([\s\S]*?)\s*```/);
+    const jsonStr = match ? match[1] : text;
+
+    // We parse and sanitize
+    let parsed: any = {};
+    try {
+      parsed = JSON.parse(jsonStr);
+    } catch (e) {
+      throw new Error("El modelo no devolvió JSON válido");
+    }
+
+    const SanitizeSchema = z.object({
+      name: z.string().default("Ornamento"),
+      internalCode: z.string().default("ORN-GENERIC"),
+      pieceType: z.string().default("Ornamento"),
+      technicalDescription: z.string().nullable().default(null),
+      materials: z.array(z.string()).default([]),
+      finishes: z.array(z.string()).default([]),
+      processes: z.array(z.string()).default([]),
+      hardware: z.array(z.string()).default([]),
+      fabricationNotes: z.string().nullable().default(null),
+      installationNotes: z.string().nullable().default(null)
+    });
+
+    const safeData = SanitizeSchema.parse(parsed);
+    const internalCode = await generateUniqueCode(safeData.internalCode, true);
+    res.json({ ...safeData, internalCode });
+  } catch (err) {
+    console.error("AI Analysis error:", err);
+    res.status(502).json({ error: "Fallo al procesar la imagen con IA", details: err instanceof Error ? err.message : String(err) });
+  }
 });
 
 router.get("/ornament-technical-sheets/:id", adminAuth, async (req, res): Promise<void> => {
@@ -64,7 +170,14 @@ router.post("/ornament-technical-sheets", adminAuth, async (req, res): Promise<v
     res.status(400).json({ error: body.error.message });
     return;
   }
-  const [sheet] = await db.insert(ornamentTechnicalSheetsTable).values(body.data).returning();
+
+  const internalCode = await generateUniqueCode(body.data.internalCode);
+
+  const [sheet] = await db.insert(ornamentTechnicalSheetsTable).values({
+    ...body.data,
+    internalCode
+  }).returning();
+
   res.status(201).json(sheet);
 });
 
@@ -84,11 +197,29 @@ router.patch("/ornament-technical-sheets/:id", adminAuth, async (req, res): Prom
     res.status(404).json({ error: "Ornament technical sheet not found" });
     return;
   }
+
+  let internalCode = body.data.internalCode;
+  if (internalCode) {
+    // Check if it's taken by someone else
+    const [conflict] = await db.select({ id: ornamentTechnicalSheetsTable.id }).from(ornamentTechnicalSheetsTable).where(eq(ornamentTechnicalSheetsTable.internalCode, internalCode));
+    if (conflict && conflict.id !== existing.id) {
+      internalCode = await generateUniqueCode(internalCode);
+    }
+  }
+
+  const payload = { ...body.data, updatedAt: new Date() } as any;
+  if (internalCode) {
+    payload.internalCode = internalCode;
+  } else {
+    delete payload.internalCode; // don't null it out if empty, retain existing or we might need it, actually wait, if user sends empty internalCode we should generate a new one. But the frontend doesn't send empty unless they cleared it.
+  }
+
   const [sheet] = await db
     .update(ornamentTechnicalSheetsTable)
-    .set({ ...body.data, updatedAt: new Date() })
+    .set(payload)
     .where(eq(ornamentTechnicalSheetsTable.id, params.data.id))
     .returning();
+
   res.json(sheet);
 });
 

@@ -126,6 +126,9 @@ app.post("/api/stripe/webhook", express.raw({ type: "application/json" }), async
   }
 });
 
+// Ornament image analysis accepts an inline image. Parse only this endpoint
+// with a larger limit; keep the normal API body limit everywhere else.
+app.use("/api/ornament-technical-sheets/analyze-image", express.json({ limit: "12mb" }));
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser(process.env.SESSION_SECRET));

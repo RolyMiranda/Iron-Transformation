@@ -59,6 +59,7 @@ export * from './orderItemsItem';
 export * from './orderShippingUpdate';
 export * from './orderShippingUpdateShippingStatus';
 export * from './orderStatusUpdate';
+export * from './ornamentImageAnalysisInput';
 export * from './ornamentTechnicalSheet';
 export * from './ornamentTechnicalSheetDimensions';
 export * from './ornamentTechnicalSheetInput';

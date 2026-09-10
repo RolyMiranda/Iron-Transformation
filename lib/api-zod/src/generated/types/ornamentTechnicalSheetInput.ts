@@ -10,6 +10,8 @@ import type { OrnamentTechnicalSheetInputUnits } from './ornamentTechnicalSheetI
 import type { OrnamentTechnicalSheetMeasurement } from './ornamentTechnicalSheetMeasurement';
 
 export interface OrnamentTechnicalSheetInput {
+  /** @nullable */
+  internalCode?: string | null;
   /** @minLength 1 */
   name: string;
   pieceType?: string;

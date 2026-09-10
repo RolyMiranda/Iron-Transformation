@@ -297,6 +297,7 @@ export const listOrnamentTechnicalSheetsResponseOneWeightMin = 0;
 export const listOrnamentTechnicalSheetsResponseOneIsActiveDefault = true;
 
 export const ListOrnamentTechnicalSheetsResponseItem = zod.object({
+  "internalCode": zod.string().nullable(),
   "name": zod.string().min(1),
   "pieceType": zod.string().default(listOrnamentTechnicalSheetsResponseOnePieceTypeDefault),
   "units": zod.enum(['in', 'cm', 'mm']).default(listOrnamentTechnicalSheetsResponseOneUnitsDefault),
@@ -326,6 +327,7 @@ export const ListOrnamentTechnicalSheetsResponseItem = zod.object({
   "isActive": zod.boolean().default(listOrnamentTechnicalSheetsResponseOneIsActiveDefault)
 }).and(zod.object({
   "id": zod.number(),
+  "internalCode": zod.string(),
   "createdAt": zod.coerce.date(),
   "updatedAt": zod.coerce.date()
 }))
@@ -354,6 +356,7 @@ export const createOrnamentTechnicalSheetBodyWeightMin = 0;
 export const createOrnamentTechnicalSheetBodyIsActiveDefault = true;
 
 export const CreateOrnamentTechnicalSheetBody = zod.object({
+  "internalCode": zod.string().nullish(),
   "name": zod.string().min(1),
   "pieceType": zod.string().default(createOrnamentTechnicalSheetBodyPieceTypeDefault),
   "units": zod.enum(['in', 'cm', 'mm']).default(createOrnamentTechnicalSheetBodyUnitsDefault),
@@ -402,6 +405,7 @@ export const createOrnamentTechnicalSheetResponseOneWeightMin = 0;
 export const createOrnamentTechnicalSheetResponseOneIsActiveDefault = true;
 
 export const CreateOrnamentTechnicalSheetResponse = zod.object({
+  "internalCode": zod.string().nullable(),
   "name": zod.string().min(1),
   "pieceType": zod.string().default(createOrnamentTechnicalSheetResponseOnePieceTypeDefault),
   "units": zod.enum(['in', 'cm', 'mm']).default(createOrnamentTechnicalSheetResponseOneUnitsDefault),
@@ -431,9 +435,68 @@ export const CreateOrnamentTechnicalSheetResponse = zod.object({
   "isActive": zod.boolean().default(createOrnamentTechnicalSheetResponseOneIsActiveDefault)
 }).and(zod.object({
   "id": zod.number(),
+  "internalCode": zod.string(),
   "createdAt": zod.coerce.date(),
   "updatedAt": zod.coerce.date()
 }))
+
+
+/**
+ * @summary Analyze image for technical sheet suggestions
+ */
+export const AnalyzeOrnamentImageBody = zod.object({
+  "imageData": zod.string().describe('Base64 image data without data URL prefix'),
+  "mimeType": zod.string().describe('MIME type of the image')
+})
+
+
+export const analyzeOrnamentImageResponsePieceTypeDefault = `Ornamento`;
+export const analyzeOrnamentImageResponseUnitsDefault = `in`;
+export const analyzeOrnamentImageResponseDimensionsDiameterMin = 0;
+
+export const analyzeOrnamentImageResponseDimensionsWidthMin = 0;
+
+export const analyzeOrnamentImageResponseDimensionsHeightMin = 0;
+
+export const analyzeOrnamentImageResponseDimensionsDepthMin = 0;
+
+export const analyzeOrnamentImageResponseDimensionsThicknessMin = 0;
+
+export const analyzeOrnamentImageResponseWeightMin = 0;
+
+
+export const analyzeOrnamentImageResponseIsActiveDefault = true;
+
+export const AnalyzeOrnamentImageResponse = zod.object({
+  "internalCode": zod.string().nullish(),
+  "name": zod.string().min(1),
+  "pieceType": zod.string().default(analyzeOrnamentImageResponsePieceTypeDefault),
+  "units": zod.enum(['in', 'cm', 'mm']).default(analyzeOrnamentImageResponseUnitsDefault),
+  "dimensions": zod.object({
+  "diameter": zod.number().min(analyzeOrnamentImageResponseDimensionsDiameterMin).nullish(),
+  "width": zod.number().min(analyzeOrnamentImageResponseDimensionsWidthMin).nullish(),
+  "height": zod.number().min(analyzeOrnamentImageResponseDimensionsHeightMin).nullish(),
+  "depth": zod.number().min(analyzeOrnamentImageResponseDimensionsDepthMin).nullish(),
+  "thickness": zod.number().min(analyzeOrnamentImageResponseDimensionsThicknessMin).nullish()
+}).optional(),
+  "additionalMeasurements": zod.array(zod.object({
+  "label": zod.string(),
+  "value": zod.string()
+})).optional(),
+  "weight": zod.number().min(analyzeOrnamentImageResponseWeightMin).nullish(),
+  "tolerances": zod.string().nullish(),
+  "technicalDescription": zod.string().nullish(),
+  "materials": zod.array(zod.string()).optional(),
+  "finishes": zod.array(zod.string()).optional(),
+  "processes": zod.array(zod.string()).optional(),
+  "hardware": zod.array(zod.string()).optional(),
+  "fabricationNotes": zod.string().nullish(),
+  "installationNotes": zod.string().nullish(),
+  "internalNotes": zod.string().nullish(),
+  "imageUrls": zod.array(zod.string()).optional(),
+  "relatedProductId": zod.number().min(1).nullish(),
+  "isActive": zod.boolean().default(analyzeOrnamentImageResponseIsActiveDefault)
+})
 
 
 /**
@@ -465,6 +528,7 @@ export const getOrnamentTechnicalSheetResponseOneWeightMin = 0;
 export const getOrnamentTechnicalSheetResponseOneIsActiveDefault = true;
 
 export const GetOrnamentTechnicalSheetResponse = zod.object({
+  "internalCode": zod.string().nullable(),
   "name": zod.string().min(1),
   "pieceType": zod.string().default(getOrnamentTechnicalSheetResponseOnePieceTypeDefault),
   "units": zod.enum(['in', 'cm', 'mm']).default(getOrnamentTechnicalSheetResponseOneUnitsDefault),
@@ -494,6 +558,7 @@ export const GetOrnamentTechnicalSheetResponse = zod.object({
   "isActive": zod.boolean().default(getOrnamentTechnicalSheetResponseOneIsActiveDefault)
 }).and(zod.object({
   "id": zod.number(),
+  "internalCode": zod.string(),
   "createdAt": zod.coerce.date(),
   "updatedAt": zod.coerce.date()
 }))
@@ -526,6 +591,7 @@ export const updateOrnamentTechnicalSheetBodyWeightMin = 0;
 
 
 export const UpdateOrnamentTechnicalSheetBody = zod.object({
+  "internalCode": zod.string().nullish(),
   "name": zod.string().min(1).optional(),
   "pieceType": zod.string().optional(),
   "units": zod.enum(['in', 'cm', 'mm']).optional(),
@@ -574,6 +640,7 @@ export const updateOrnamentTechnicalSheetResponseOneWeightMin = 0;
 export const updateOrnamentTechnicalSheetResponseOneIsActiveDefault = true;
 
 export const UpdateOrnamentTechnicalSheetResponse = zod.object({
+  "internalCode": zod.string().nullable(),
   "name": zod.string().min(1),
   "pieceType": zod.string().default(updateOrnamentTechnicalSheetResponseOnePieceTypeDefault),
   "units": zod.enum(['in', 'cm', 'mm']).default(updateOrnamentTechnicalSheetResponseOneUnitsDefault),
@@ -603,6 +670,7 @@ export const UpdateOrnamentTechnicalSheetResponse = zod.object({
   "isActive": zod.boolean().default(updateOrnamentTechnicalSheetResponseOneIsActiveDefault)
 }).and(zod.object({
   "id": zod.number(),
+  "internalCode": zod.string(),
   "createdAt": zod.coerce.date(),
   "updatedAt": zod.coerce.date()
 }))
