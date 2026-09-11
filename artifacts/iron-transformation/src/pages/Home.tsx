@@ -9,6 +9,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Clock,
+  Film,
   HardHat,
   MapPin,
   Phone,
@@ -59,6 +60,15 @@ interface HomeGalleryImage {
   imageUrl: string;
   altText: string;
   sortOrder: number;
+}
+
+interface HomeReel {
+  id: number;
+  videoUrl: string;
+  posterUrl: string | null;
+  language: "both" | "en" | "es";
+  sortOrder: number;
+  isActive: boolean;
 }
 
 function marketingCopy(post: MarketingPost, field: "label" | "title" | "description" | "cta", language: "en" | "es") {
@@ -206,6 +216,15 @@ export default function Home() {
     staleTime: 60_000,
   });
   const { data: marketingPosts = [] } = useListMarketingPosts();
+  const { data: homeReels = [] } = useQuery<HomeReel[]>({
+    queryKey: ["/api/home-reels"],
+    queryFn: async () => {
+      const response = await fetch(`${BASE}/api/home-reels`);
+      if (!response.ok) throw new Error("Failed to load home reels");
+      return response.json();
+    },
+    staleTime: 60_000,
+  });
   const { data: portfolioProjects } = useListPortfolio();
   const { data: publishedTestimonials } = useListTestimonials();
   const { data: publicMapSettings } = useGetPublicMapSettings();
@@ -295,6 +314,9 @@ export default function Home() {
   const visibleMarketingPosts = marketingPosts
     .filter((post) => post.language === "both" || post.language === (isEs ? "es" : "en"))
     .slice(0, 3);
+  const visibleHomeReels = homeReels
+    .filter((reel) => reel.language === "both" || reel.language === (isEs ? "es" : "en"))
+    .slice(0, 8);
 
   const services = [
     { slug: "gates", number: "01", title: homeText("serviceCard:gates:title", t("home.svc_gates_title")), detail: homeText("serviceCard:gates:detail", t("studio_home.service_gate_detail")), image: (typeof homeContent["serviceCard:gates:imageUrl"] === "string" && homeContent["serviceCard:gates:imageUrl"]) || portfolioImage(FEATURED_PROJECT_SLUG, "gates", FEATURED_PORTON_IMAGE), href: "/gates" },
@@ -816,6 +838,41 @@ export default function Home() {
                   <div key={post.id}>{content}</div>
                 );
               })}
+            </div>
+          </div>
+        </section>
+      )}
+
+      {visibleHomeReels.length > 0 && (
+        <section id="reels" className="border-b border-[#d7d0c4] bg-[#292a26] text-[#f2eee6]" data-testid="section-home-reels">
+          <div className="mx-auto max-w-[1480px] px-5 py-14 sm:px-8 lg:px-12 lg:py-20">
+            <div className="flex flex-col justify-between gap-6 border-b border-[#4f5149] pb-8 sm:flex-row sm:items-end">
+              <div>
+                <h2 className="flex items-center gap-3 text-[20px] font-semibold uppercase tracking-[0.12em] text-[#e5a05e] sm:text-[24px]">
+                  <span className="h-px w-8 bg-[#c87c3e]" />
+                  Trabajo / Reel
+                </h2>
+              </div>
+              <Film className="h-8 w-8 text-[#e5a05e]" strokeWidth={1.5} />
+            </div>
+            <div className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+              {visibleHomeReels.map((reel, index) => (
+                <article key={reel.id} className="group relative overflow-hidden bg-black" data-testid={`card-home-reel-${reel.id}`}>
+                  <video
+                    src={reel.videoUrl}
+                    poster={reel.posterUrl ?? undefined}
+                    controls
+                    playsInline
+                    muted
+                    preload="metadata"
+                    className="aspect-[9/16] w-full object-cover"
+                    data-testid={`video-home-reel-${reel.id}`}
+                  />
+                  <div className="pointer-events-none absolute left-3 top-3 bg-[#f2eee6]/90 px-2 py-1 text-[9px] font-bold uppercase tracking-[0.16em] text-[#292a26]">
+                    Trabajo / Reel · {String(index + 1).padStart(2, "0")}
+                  </div>
+                </article>
+              ))}
             </div>
           </div>
         </section>

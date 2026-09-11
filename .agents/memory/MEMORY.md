@@ -20,6 +20,7 @@
 - [Galería Home administrable](home-gallery.md) — Recent Work usa una colección persistente y separada de la tienda para seguir mostrando trabajo cuando Shop está desactivado.
 - [Biblioteca de referencias de diseño](design-reference-library.md) — los dibujos y ejemplos deben ser reemplazables desde contenido administrable y etiquetarse como referencias, no instalaciones reales.
 - [Publicaciones visuales del Home](home-marketing-posts.md) — los gráficos comerciales viven en una colección propia, activa solo tras aprobación y separada del portafolio.
+- [Reels de trabajos](home-reels.md) — colección independiente de videos del taller, con etiqueta fija Trabajo / Reel y sin títulos por video.
 - [Catálogo SEO dinámico](dynamic-seo-catalog.md) — el panel SEO descubre rutas estáticas, ciudades, productos y proyectos automáticamente desde el catálogo del sitio.
 - [Administradores individuales](admin-user-auth.md) — las cuentas adicionales usan contraseñas cifradas; la contraseña maestra queda como acceso de emergencia.
 - [Consentimiento y movimiento](cookie-consent-and-motion.md) — la analítica opcional requiere consentimiento y el loader/transiciones respetan reduced motion.

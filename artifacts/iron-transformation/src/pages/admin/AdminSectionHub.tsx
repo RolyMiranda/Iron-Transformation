@@ -26,6 +26,7 @@ import {
   Download,
   UploadCloud,
   HardHat,
+  Film,
   type LucideIcon,
 } from "lucide-react";
 
@@ -63,6 +64,7 @@ const sectionDestinations: Record<SectionId, Destination[]> = {
     { href: "/admin/social", title: "Redes sociales", description: "Actualiza los enlaces oficiales que ve el visitante.", icon: Share2, group: "Visibilidad y campañas", action: "Editar perfiles" },
     { href: "/admin/redirects", title: "Redirecciones", description: "Mantén URLs antiguas apuntando a las páginas correctas.", icon: ArrowRightLeft, group: "Visibilidad y campañas", action: "Gestionar URLs" },
     { href: "/admin/marketing-posts", title: "Publicaciones visuales", description: "Prepara piezas de marketing separadas del portafolio real.", icon: Megaphone, group: "Visibilidad y campañas", action: "Gestionar publicaciones" },
+    { href: "/admin/reels", title: "Trabajo / Reels", description: "Sube videos del taller sin títulos y decide cuáles aparecen en el Home.", icon: Film, group: "Sitio público", action: "Gestionar reels" },
     { href: "/admin/email-marketing", title: "Marketing por correo", description: "Crea campañas y revisa el seguimiento de Lead Radar.", icon: Mail, group: "Visibilidad y campañas", action: "Abrir campañas" },
     { href: "/admin/google-ads", title: "Google Ads", description: "Revisa la conexión y las herramientas de adquisición pagada.", icon: Target, group: "Visibilidad y campañas", action: "Abrir Google Ads" },
   ],

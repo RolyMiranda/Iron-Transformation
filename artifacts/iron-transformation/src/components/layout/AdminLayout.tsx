@@ -33,6 +33,7 @@ import {
   Download,
   UploadCloud,
   HardHat,
+  Film,
 } from "lucide-react";
 import AdminNotifications from "@/components/admin/AdminNotifications";
 import AdminPushNotifications from "@/components/admin/AdminPushNotifications";
@@ -75,6 +76,7 @@ export const ADMIN_ROUTE_CONFIG: RouteConfig[] = [
   { href: "/admin/hero",              label: "Diapositivas",         section: "Contenido", icon: Layers },
   { href: "/admin/home-gallery",      label: "Galería de inicio",    section: "Contenido", icon: ImageIcon },
   { href: "/admin/marketing-posts",   label: "Publicaciones visuales", section: "Contenido", icon: Megaphone },
+  { href: "/admin/reels",              label: "Trabajo / Reels",         section: "Contenido", icon: Film },
   { href: "/admin/seo",              label: "SEO",                   section: "Contenido", icon: Search },
   { href: "/admin/social",            label: "Redes sociales",       section: "Contenido", icon: Share2 },
   { href: "/admin/redirects",         label: "Redirecciones",        section: "Contenido", icon: ArrowRightLeft },

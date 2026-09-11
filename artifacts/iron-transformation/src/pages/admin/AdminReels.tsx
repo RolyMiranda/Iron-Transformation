@@ -1,5 +1,5 @@
-import { useState, type FormEvent } from "react";
-import { ArrowDown, ArrowUp, Eye, EyeOff, Film, Loader2, Pencil, Plus, Trash2, X } from "lucide-react";
+import { useEffect, useState, type FormEvent } from "react";
+import { ArrowDown, ArrowUp, Eye, EyeOff, Film, Loader2, Pencil, Trash2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { VideoUploadButton } from "@/components/admin/VideoUploadButton";
@@ -55,9 +55,9 @@ export default function AdminReels() {
     }
   };
 
-  useState(() => {
+  useEffect(() => {
     void refresh();
-  });
+  }, []);
 
   const reset = () => {
     setDraft({ ...EMPTY, sortOrder: reels.length });
