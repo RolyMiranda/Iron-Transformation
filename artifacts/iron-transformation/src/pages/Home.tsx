@@ -54,6 +54,7 @@ interface HeroSlide {
   sloganEn: string;
   sloganEs: string;
   imageUrl: string;
+  mediaType?: "image" | "video";
 }
 
 interface HomeGalleryImage {
@@ -170,16 +171,21 @@ export default function Home() {
   const slides = apiSlides?.length ? apiSlides : FALLBACK_SLIDES;
 
   useEffect(() => {
-    if (slides.length < 2) return;
-    const timer = setInterval(() => {
+    const current = slides[slideIdx % slides.length];
+    if (slides.length < 2 || current?.mediaType === "video") return;
+    let transition: number | undefined;
+    const timer = window.setTimeout(() => {
       setSlideVisible(false);
-      window.setTimeout(() => {
+      transition = window.setTimeout(() => {
         setSlideIdx((index) => (index + 1) % slides.length);
         setSlideVisible(true);
       }, 350);
     }, 6000);
-    return () => window.clearInterval(timer);
-  }, [slides.length]);
+    return () => {
+      window.clearTimeout(timer);
+      if (transition !== undefined) window.clearTimeout(transition);
+    };
+  }, [slideIdx, slides]);
 
   const currentSlide = slides[slideIdx % slides.length] ?? FALLBACK_SLIDES[0];
   const configuredHeroImage = typeof homeContent.heroImageUrl === "string" && homeContent.heroImageUrl
@@ -187,7 +193,16 @@ export default function Home() {
     : "";
   // Keep the editorial slide copy, but lead with the clean completed gate installation
   // instead of the legacy composite artwork in the first stored slide.
-  const currentImage = configuredHeroImage || (slideIdx === 0 ? FEATURED_PORTON_IMAGE : currentSlide.imageUrl || FALLBACK_HERO);
+  const isVideoSlide = currentSlide.mediaType === "video";
+  const currentImage = isVideoSlide ? "" : (configuredHeroImage || (slideIdx === 0 ? FEATURED_PORTON_IMAGE : currentSlide.imageUrl || FALLBACK_HERO));
+  const advanceHeroSlide = () => {
+    if (slides.length < 2) return;
+    setSlideVisible(false);
+    window.setTimeout(() => {
+      setSlideIdx((index) => (index + 1) % slides.length);
+      setSlideVisible(true);
+    }, 350);
+  };
 
   const { data: publicSettings } = useQuery<{ showShopOnHome?: boolean; shopEnabled?: boolean }>({
     queryKey: ["/api/seo/public-settings"],
@@ -558,7 +573,21 @@ export default function Home() {
             </div>
           </div>
             <div className="relative min-h-[390px] overflow-hidden border-t border-[#d7d0c4] bg-[#4c4d46] sm:min-h-[480px] lg:min-h-0 lg:border-l lg:border-t-0">
-             <img src={currentImage} alt={t("studio_home.hero_image_alt")} width={1122} height={1402} decoding="async" fetchPriority="high" className="absolute inset-0 h-full w-full bg-[#e8e1d7] object-contain grayscale-[18%] contrast-[1.06] transition-opacity duration-500" style={{ opacity: slideVisible ? 1 : 0 }} />
+             {isVideoSlide ? (
+               <video
+                 key={currentSlide.id}
+                 src={currentSlide.imageUrl}
+                 autoPlay
+                 muted
+                 playsInline
+                 onEnded={advanceHeroSlide}
+                 aria-label={t("studio_home.hero_image_alt")}
+                 className="absolute inset-0 h-full w-full bg-[#e8e1d7] object-cover transition-opacity duration-500"
+                 style={{ opacity: slideVisible ? 1 : 0 }}
+               />
+             ) : (
+               <img src={currentImage ?? FALLBACK_HERO} alt={t("studio_home.hero_image_alt")} width={1122} height={1402} decoding="async" fetchPriority="high" className="absolute inset-0 h-full w-full bg-[#e8e1d7] object-contain grayscale-[18%] contrast-[1.06] transition-opacity duration-500" style={{ opacity: slideVisible ? 1 : 0 }} />
+             )}
             <div className="absolute inset-0 bg-gradient-to-t from-[#292a26]/80 via-transparent to-[#292a26]/10" />
             <div className="absolute left-6 top-6 border border-[#eee8dd]/45 px-3 py-2 text-[9px] font-bold uppercase tracking-[0.19em] text-[#f2eee6] sm:left-10 sm:top-10">{t("studio_home.hero_image_label")}</div>
             <div className="absolute bottom-6 left-5 right-5 flex items-end justify-between gap-4 sm:bottom-10 sm:left-10 sm:right-10">

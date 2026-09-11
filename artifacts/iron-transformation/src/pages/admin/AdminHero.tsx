@@ -41,14 +41,22 @@ async function deleteJSON(path: string) {
 
 // ── Image upload ───────────────────────────────────────────────────────────
 
-function ImageUploader({ value, onChange }: { value: string; onChange: (url: string) => void }) {
+function MediaUploader({
+  value,
+  mediaType,
+  onChange,
+}: {
+  value: string;
+  mediaType: "image" | "video";
+  onChange: (url: string) => void;
+}) {
   const [uploading, setUploading] = useState(false);
   const ref = useRef<HTMLInputElement>(null);
 
   const upload = async (file: File) => {
     setUploading(true);
     try {
-      const urlRes = await fetch(`${BASE}/api/storage/uploads/request-url`, {
+      const urlRes = await fetch(`${BASE}/api/admin/storage/uploads/request-url`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ name: file.name, size: file.size, contentType: file.type }),
@@ -72,7 +80,11 @@ function ImageUploader({ value, onChange }: { value: string; onChange: (url: str
     <div className="space-y-2">
       {value && (
         <div className="relative w-full h-32 border border-border overflow-hidden bg-secondary">
-          <img src={value} alt="" className="w-full h-full object-cover" />
+          {mediaType === "video" ? (
+            <video src={value} controls muted className="w-full h-full object-cover" />
+          ) : (
+            <img src={value} alt="" className="w-full h-full object-cover" />
+          )}
           <button
             type="button"
             onClick={() => onChange("")}
@@ -84,7 +96,7 @@ function ImageUploader({ value, onChange }: { value: string; onChange: (url: str
       )}
       <div className="flex gap-2">
         <Input
-           placeholder="https://... (o sube abajo)"
+           placeholder={mediaType === "video" ? "https://... (o sube un video abajo)" : "https://... (o sube abajo)"}
           value={value}
           onChange={e => onChange(e.target.value)}
           className="rounded-none text-xs h-9"
@@ -100,7 +112,13 @@ function ImageUploader({ value, onChange }: { value: string; onChange: (url: str
           {uploading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Upload className="w-3.5 h-3.5" />}
            {uploading ? "Subiendo…" : "Subir"}
         </Button>
-        <input ref={ref} type="file" accept="image/*" className="hidden" onChange={e => { const f = e.target.files?.[0]; if (f) upload(f); e.target.value = ""; }} />
+        <input
+          ref={ref}
+          type="file"
+          accept={mediaType === "video" ? "video/mp4,video/webm,video/quicktime" : "image/*"}
+          className="hidden"
+          onChange={e => { const f = e.target.files?.[0]; if (f) upload(f); e.target.value = ""; }}
+        />
       </div>
     </div>
   );
@@ -112,11 +130,12 @@ interface SlideFormData {
   sloganEn: string;
   sloganEs: string;
   imageUrl: string;
+  mediaType: "image" | "video";
   sortOrder: number;
   isActive: boolean;
 }
 
-const EMPTY: SlideFormData = { sloganEn: "", sloganEs: "", imageUrl: "", sortOrder: 0, isActive: true };
+const EMPTY: SlideFormData = { sloganEn: "", sloganEs: "", imageUrl: "", mediaType: "image", sortOrder: 0, isActive: true };
 
 function SlideForm({
   initial,
@@ -157,9 +176,24 @@ function SlideForm({
         </div>
       </div>
 
-      <div className="space-y-1.5">
-        <label className="text-xs font-bold uppercase tracking-widest text-muted-foreground">Imagen principal *</label>
-        <ImageUploader value={form.imageUrl} onChange={v => set("imageUrl", v)} />
+      <div className="space-y-3">
+        <label className="text-xs font-bold uppercase tracking-widest text-muted-foreground">Media principal *</label>
+        <div className="flex gap-5 text-sm">
+          <label className="flex items-center gap-2">
+            <input type="radio" checked={form.mediaType === "image"} onChange={() => set("mediaType", "image")} />
+            Imagen
+          </label>
+          <label className="flex items-center gap-2">
+            <input type="radio" checked={form.mediaType === "video"} onChange={() => set("mediaType", "video")} />
+            Video
+          </label>
+        </div>
+        <MediaUploader value={form.imageUrl} mediaType={form.mediaType} onChange={v => set("imageUrl", v)} />
+        {form.mediaType === "video" && (
+          <p className="text-xs text-muted-foreground">
+            MP4, WebM o MOV. El hero avanzará automáticamente solo cuando el video termine. Máximo 100 MB.
+          </p>
+        )}
       </div>
 
       <div className="flex items-center gap-6">
@@ -202,6 +236,7 @@ interface HeroSlide {
   sloganEn: string;
   sloganEs: string;
   imageUrl: string;
+  mediaType: "image" | "video";
   sortOrder: number;
   isActive: boolean;
 }
@@ -271,7 +306,7 @@ export default function AdminHero() {
         <div>
           <h1 className="text-3xl font-display font-bold uppercase tracking-tight">Slides del hero</h1>
           <p className="text-muted-foreground">
-            Gestiona los eslóganes e imágenes rotativos que se muestran en el hero de la página de inicio. Cada slide dura 5 segundos.
+            Gestiona los eslóganes y medios rotativos que se muestran en el hero de la página de inicio. Las imágenes avanzan automáticamente; los videos permanecen hasta terminar.
           </p>
         </div>
         {!adding && (
@@ -317,7 +352,7 @@ export default function AdminHero() {
                 {editing?.id === slide.id ? (
                   <div className="p-4">
                     <SlideForm
-                      initial={{ sloganEn: slide.sloganEn, sloganEs: slide.sloganEs, imageUrl: slide.imageUrl, sortOrder: slide.sortOrder, isActive: slide.isActive }}
+                      initial={{ sloganEn: slide.sloganEn, sloganEs: slide.sloganEs, imageUrl: slide.imageUrl, mediaType: slide.mediaType ?? "image", sortOrder: slide.sortOrder, isActive: slide.isActive }}
                       onSave={data => update.mutate({ id: slide.id, data })}
                       onCancel={() => setEditing(null)}
                       saving={update.isPending}
@@ -335,7 +370,9 @@ export default function AdminHero() {
                     {/* Thumbnail */}
                     <div className="w-24 h-16 bg-secondary border border-border overflow-hidden shrink-0">
                       {slide.imageUrl
-                        ? <img src={slide.imageUrl} alt="" className="w-full h-full object-cover" />
+                        ? slide.mediaType === "video"
+                          ? <video src={slide.imageUrl} muted className="w-full h-full object-cover" />
+                          : <img src={slide.imageUrl} alt="" className="w-full h-full object-cover" />
                          : <div className="w-full h-full flex items-center justify-center text-muted-foreground text-xs">Sin imagen</div>
                       }
                     </div>
@@ -375,7 +412,7 @@ export default function AdminHero() {
       </div>
 
       <p className="text-xs text-muted-foreground">
-         Los slides rotan cada 5 segundos. Solo los activos aparecen en el sitio web. Reordénalos usando ▲ ▼.
+         Las imágenes avanzan automáticamente. Los videos permanecen hasta terminar. Solo los activos aparecen en el sitio web. Reordénalos usando ▲ ▼.
       </p>
     </div>
   );
