@@ -5,6 +5,70 @@
  * Iron Transformation API
  * OpenAPI spec version: 0.1.0
  */
+export type AiSearchCandidateKind = typeof AiSearchCandidateKind[keyof typeof AiSearchCandidateKind];
+
+
+export const AiSearchCandidateKind = {
+  service: 'service',
+  project: 'project',
+  product: 'product',
+  page: 'page',
+} as const;
+
+export interface AiSearchCandidate {
+  /**
+     * @minLength 1
+     * @maxLength 120
+     */
+  id: string;
+  kind: AiSearchCandidateKind;
+  /**
+     * @minLength 1
+     * @maxLength 240
+     */
+  title: string;
+  /** @maxLength 500 */
+  description: string;
+  /** @maxLength 160 */
+  meta?: string;
+  /** @maxLength 700 */
+  terms?: string;
+}
+
+export type AiSearchInputLanguage = typeof AiSearchInputLanguage[keyof typeof AiSearchInputLanguage];
+
+
+export const AiSearchInputLanguage = {
+  en: 'en',
+  es: 'es',
+} as const;
+
+export interface AiSearchInput {
+  /**
+     * @minLength 2
+     * @maxLength 160
+     */
+  query: string;
+  language: AiSearchInputLanguage;
+  /**
+     * @minItems 1
+     * @maxItems 100
+     */
+  candidates: AiSearchCandidate[];
+}
+
+export interface AiSearchResult {
+  /** @maxItems 100 */
+  rankedIds: string[];
+  /**
+     * @maxItems 8
+     * @items.maxLength 80
+     */
+  relatedTerms: string[];
+  /** @maxLength 240 */
+  interpretedQuery: string;
+}
+
 export interface StoreProductFromTechnicalSheetInput {
   enabled: boolean;
   /** Public coming-soon preview; no price or sale readiness is required and checkout is blocked. */

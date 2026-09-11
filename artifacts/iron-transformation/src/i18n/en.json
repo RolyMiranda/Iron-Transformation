@@ -35,6 +35,8 @@
     "pages": "Pages",
     "open": "View more",
     "clear": "Clear search",
+    "ai_assisted": "Smart search",
+    "ai_related": "Also understood: {{terms}}",
     "empty_title": "No results found",
     "empty_description": "Try another term, city, material, or project type.",
     "service_gates": "Custom iron gates with automation, access controls, sensors, and CNC fabrication.",

@@ -84,3 +84,4 @@
 - [Análisis y códigos de fichas](technical-sheet-analysis-codes.md) — la IA tiene límite de espera y las fichas usan códigos `ORN-######` consecutivos no reutilizables.
 - [Fichas como productos](ornament-store-products.md) — la conversión comercial es explícita, idempotente y reversible; sincroniza por vínculo o SKU determinista sin duplicar.
 - [Seguridad del portal de archivos](client-upload-security.md) — cada carga usa una autorización servidor de un solo uso y las descargas pasan por autenticación administrativa.
+- [Fallback de búsqueda asistida](ai-search-fallback.md) — la búsqueda local debe mostrarse de inmediato; la IA solo debe ampliar u ordenar resultados sin bloquear la pantalla.

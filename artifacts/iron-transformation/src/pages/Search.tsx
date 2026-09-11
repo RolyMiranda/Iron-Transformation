@@ -1,6 +1,7 @@
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link, useLocation, useSearch } from "wouter";
-import { useListPortfolio, useListProducts } from "@workspace/api-client-react";
+import { useAiSearch, useListPortfolio, useListProducts } from "@workspace/api-client-react";
+import type { PortfolioProject } from "@workspace/api-client-react";
 import { ArrowRight, FileText, Hammer, Image as ImageIcon, Package, Search as SearchIcon } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useSEO } from "@/hooks/useSEO";
@@ -38,6 +39,36 @@ function kindIcon(kind: ResultKind) {
   return FileText;
 }
 
+const serviceImageFallbacks: Record<string, string> = {
+  gates: "/images/gate-hero-verified.jpg",
+  fencing: "/images/fence-hero-verified.jpeg",
+  railings: "/images/railing-ornamental-01.jpg",
+  stairs: "/images/stairs/modern-geometric-stair-01.jpg",
+  doors: "/images/door-hero-verified.jpg",
+};
+
+function representativeServiceImage(
+  projects: PortfolioProject[] | undefined,
+  terms: string[],
+  fallback: string,
+) {
+  const project = [...(projects ?? [])]
+    .filter((candidate) => portfolioCoverImage(candidate))
+    .sort((a, b) => Number(Boolean(b.installationStatus === "completed")) - Number(Boolean(a.installationStatus === "completed")))
+    .find((candidate) => {
+      const haystack = normalize([
+        candidate.title,
+        candidate.type,
+        candidate.style,
+        candidate.material,
+        candidate.description,
+        candidate.challenge,
+      ].filter(Boolean).join(" "));
+      return terms.some((term) => haystack.includes(normalize(term)));
+    });
+  return portfolioCoverImage(project) ?? fallback;
+}
+
 export default function Search() {
   const { t, i18n } = useTranslation();
   const [location, setLocation] = useLocation();
@@ -49,6 +80,11 @@ export default function Search() {
     { query: { queryKey: ["site-search-shop-products"], enabled: shopSettings?.shopEnabled === true } },
   );
   const searchString = useSearch();
+  const { mutateAsync: rankWithAi } = useAiSearch();
+  const [aiRanking, setAiRanking] = useState<string[] | null>(null);
+  const [aiInterpretation, setAiInterpretation] = useState("");
+  const [aiRelatedTerms, setAiRelatedTerms] = useState<string[]>([]);
+  const [aiUnavailable, setAiUnavailable] = useState(false);
 
   const query = useMemo(() => {
     return new URLSearchParams(searchString).get("q")?.trim() ?? "";
@@ -70,7 +106,8 @@ export default function Search() {
       title: t("nav.services_gates"),
       description: t("search.service_gates"),
       href: "/gates",
-      terms: "gates portones driveway security automation controls keys keypad intercom sensors cnc",
+      image: representativeServiceImage(projects, ["gate", "gates", "porton", "portones"], serviceImageFallbacks.gates),
+      terms: "gates portones porton driveway security automation automatic automatico automática automático controls keys keypad intercom sensors cnc",
     },
     {
       id: "service-fencing",
@@ -78,7 +115,8 @@ export default function Search() {
       title: t("nav.services_fencing"),
       description: t("search.service_fencing"),
       href: "/fencing",
-      terms: "fence fencing cercas cerramientos",
+      image: representativeServiceImage(projects, ["fence", "fencing", "reja", "rejas", "cerramiento"], serviceImageFallbacks.fencing),
+      terms: "fence fencing cercas cerramientos reja rejas modern moderna moderno modernas",
     },
     {
       id: "service-railings",
@@ -86,7 +124,8 @@ export default function Search() {
       title: t("nav.services_railings"),
       description: t("search.service_railings"),
       href: "/railings",
-      terms: "railings barandas handrails balcones",
+      image: representativeServiceImage(projects, ["railing", "railings", "baranda", "barandas", "handrail"], serviceImageFallbacks.railings),
+      terms: "railings barandas handrails balcones railing",
     },
     {
       id: "service-stairs",
@@ -94,7 +133,8 @@ export default function Search() {
       title: t("nav.services_stairs"),
       description: t("search.service_stairs"),
       href: "/stairs",
-      terms: "stairs escaleras steps",
+      image: representativeServiceImage(projects, ["stair", "stairs", "escalera", "escaleras"], serviceImageFallbacks.stairs),
+      terms: "stairs escaleras steps stair",
     },
     {
       id: "service-doors",
@@ -102,7 +142,8 @@ export default function Search() {
       title: t("nav.services_doors"),
       description: t("search.service_doors"),
       href: "/iron-doors",
-      terms: "doors puertas entry iron steel",
+      image: representativeServiceImage(projects, ["door", "doors", "puerta", "puertas", "entry"], serviceImageFallbacks.doors),
+      terms: "doors puertas puerta entry iron steel hierro",
     },
     {
       id: "page-portfolio",
@@ -152,7 +193,7 @@ export default function Search() {
       href: "/quote",
       terms: "quote cotizacion estimate presupuesto consultation consulta",
     },
-  ], [t]);
+  ], [projects, t]);
 
   const dynamicResults = useMemo<SearchResult[]>(() => {
     const productMap = new Map<number, NonNullable<typeof catalogProducts>[number]>();
@@ -189,16 +230,73 @@ export default function Search() {
   const results = useMemo(
     () => normalizedQuery.length < 2
       ? []
-      : allResults.filter((result) => normalize([
+      : allResults.filter((result) => {
+        const haystack = normalize([
         result.title,
         result.description,
         result.meta,
         result.terms,
-      ].filter(Boolean).join(" ")).includes(normalizedQuery)),
+        ].filter(Boolean).join(" "));
+        const queryTokens = normalizedQuery.split(/\s+/).filter((token) => token.length > 1);
+        return queryTokens.some((token) => haystack.includes(token));
+      }),
     [allResults, normalizedQuery],
   );
 
   const isLoading = projectsLoading || catalogLoading || (shopSettings?.shopEnabled === true && shopLoading);
+  const orderedResults = useMemo(() => {
+    if (!aiRanking || normalizedQuery.length < 2) return results;
+    const byId = new Map(allResults.map((result) => [result.id, result]));
+    const ranked = aiRanking.map((id) => byId.get(id)).filter((result): result is SearchResult => Boolean(result));
+    const rankedIds = new Set(ranked.map((result) => result.id));
+    return [...ranked, ...results.filter((result) => !rankedIds.has(result.id))];
+  }, [aiRanking, allResults, normalizedQuery.length, results]);
+
+  useEffect(() => {
+    if (normalizedQuery.length < 2 || isLoading || allResults.length === 0) {
+      setAiRanking(null);
+      setAiInterpretation("");
+      setAiRelatedTerms([]);
+      setAiUnavailable(false);
+      return;
+    }
+
+    let cancelled = false;
+    setAiUnavailable(false);
+    const aiCandidates = [
+      ...staticItems,
+      ...dynamicResults.filter((result) => result.kind === "project").slice(0, 15),
+      ...dynamicResults.filter((result) => result.kind === "product").slice(0, 15),
+    ].slice(0, 45);
+    void rankWithAi({
+      data: {
+        query,
+        language: copyLanguage,
+        candidates: aiCandidates.map((result) => ({
+          id: result.id,
+          kind: result.kind,
+          title: result.title,
+          description: result.description.slice(0, 280),
+          meta: result.meta,
+          terms: result.terms?.slice(0, 400),
+        })),
+      },
+    }).then((response) => {
+      if (cancelled) return;
+      setAiRanking(response.rankedIds);
+      setAiInterpretation(response.interpretedQuery);
+      setAiRelatedTerms(response.relatedTerms);
+    }).catch(() => {
+      if (!cancelled) {
+        setAiRanking(null);
+        setAiUnavailable(true);
+      }
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [allResults, copyLanguage, dynamicResults, isLoading, normalizedQuery.length, query, rankWithAi, staticItems]);
 
   const submitSearch = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -240,7 +338,7 @@ export default function Search() {
           {normalizedQuery.length >= 2 ? (
             <div className="mt-12">
               <div className="mb-6 flex items-end justify-between gap-4 border-b border-border pb-4">
-                <h2 className="font-sans text-xl font-bold tracking-tight">{t("search.results", { count: results.length, query })}</h2>
+                <h2 className="font-sans text-xl font-bold tracking-tight">{t("search.results", { count: orderedResults.length, query })}</h2>
                 <Link href="/search" className="shrink-0 text-xs font-bold uppercase tracking-widest text-foreground/70 hover:text-foreground hover:underline">
                   {t("search.clear")}
                 </Link>
@@ -249,14 +347,23 @@ export default function Search() {
                 <div className="grid gap-4 sm:grid-cols-2">
                   {[1, 2, 3, 4].map((item) => <div key={item} className="h-32 animate-pulse border border-border bg-card" />)}
                 </div>
-              ) : results.length === 0 ? (
+              ) : orderedResults.length === 0 ? (
                 <div className="border border-border bg-card px-6 py-16 text-center">
                   <SearchIcon className="mx-auto h-10 w-10 text-muted-foreground/40" />
                    <h2 className="mt-5 font-sans text-xl font-bold">{t("search.empty_title")}</h2>
                   <p className="mt-2 text-sm text-muted-foreground">{t("search.empty_description")}</p>
                 </div>
               ) : (
-                <ResultGrid results={results} t={t} />
+                <>
+                  {!aiUnavailable && (aiInterpretation || aiRelatedTerms.length > 0) && (
+                    <div className="mb-6 border-l-2 border-primary bg-card px-4 py-3 text-sm text-foreground/75">
+                      <p className="font-semibold">{t("search.ai_assisted")}</p>
+                      {aiInterpretation && <p className="mt-1">{aiInterpretation}</p>}
+                      {aiRelatedTerms.length > 0 && <p className="mt-1 text-xs text-foreground/60">{t("search.ai_related", { terms: aiRelatedTerms.join(", ") })}</p>}
+                    </div>
+                  )}
+                  <ResultGrid results={orderedResults} t={t} />
+                </>
               )}
             </div>
           ) : (

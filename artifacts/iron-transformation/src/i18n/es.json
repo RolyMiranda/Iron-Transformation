@@ -35,6 +35,8 @@
     "pages": "Páginas",
     "open": "Ver más",
     "clear": "Limpiar búsqueda",
+    "ai_assisted": "Búsqueda inteligente",
+    "ai_related": "También entendimos: {{terms}}",
     "empty_title": "No encontramos resultados",
     "empty_description": "Prueba con otro término, una ciudad, un material o un tipo de proyecto.",
     "service_gates": "Portones de hierro a medida con automatización, controles de acceso, sensores y fabricación CNC.",

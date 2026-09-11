@@ -286,6 +286,56 @@ export const HealthCheckResponse = zod.object({
 
 
 /**
+ * @summary Rank public search results with the active AI provider
+ */
+export const aiSearchBodyQueryMin = 2;
+export const aiSearchBodyQueryMax = 160;
+
+export const aiSearchBodyCandidatesItemIdMax = 120;
+
+export const aiSearchBodyCandidatesItemTitleMax = 240;
+
+export const aiSearchBodyCandidatesItemDescriptionMax = 500;
+
+export const aiSearchBodyCandidatesItemMetaMax = 160;
+
+export const aiSearchBodyCandidatesItemTermsMax = 700;
+
+export const aiSearchBodyCandidatesMax = 100;
+
+
+
+export const AiSearchBody = zod.object({
+  "query": zod.string().min(aiSearchBodyQueryMin).max(aiSearchBodyQueryMax),
+  "language": zod.enum(['en', 'es']),
+  "candidates": zod.array(zod.object({
+  "id": zod.string().min(1).max(aiSearchBodyCandidatesItemIdMax),
+  "kind": zod.enum(['service', 'project', 'product', 'page']),
+  "title": zod.string().min(1).max(aiSearchBodyCandidatesItemTitleMax),
+  "description": zod.string().max(aiSearchBodyCandidatesItemDescriptionMax),
+  "meta": zod.string().max(aiSearchBodyCandidatesItemMetaMax).optional(),
+  "terms": zod.string().max(aiSearchBodyCandidatesItemTermsMax).optional()
+})).min(1).max(aiSearchBodyCandidatesMax)
+})
+
+export const aiSearchResponseRankedIdsMax = 100;
+
+export const aiSearchResponseRelatedTermsItemMax = 80;
+
+export const aiSearchResponseRelatedTermsMax = 8;
+
+export const aiSearchResponseInterpretedQueryMax = 240;
+
+
+
+export const AiSearchResponse = zod.object({
+  "rankedIds": zod.array(zod.string()).max(aiSearchResponseRankedIdsMax),
+  "relatedTerms": zod.array(zod.string().max(aiSearchResponseRelatedTermsItemMax)).max(aiSearchResponseRelatedTermsMax),
+  "interpretedQuery": zod.string().max(aiSearchResponseInterpretedQueryMax)
+})
+
+
+/**
  * @summary List products
  */
 export const ListProductsQueryParams = zod.object({

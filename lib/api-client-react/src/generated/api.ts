@@ -24,6 +24,8 @@ import type {
   AdminAssistantRequest,
   AdminAssistantResponse,
   AdminStats,
+  AiSearchInput,
+  AiSearchResult,
   AnalyticsEventInput,
   AnalyticsLiveSummary,
   AnalyticsPresenceInput,
@@ -875,6 +877,77 @@ export function useHealthCheck<TData = Awaited<ReturnType<typeof healthCheck>>, 
 
 
 
+
+export const getAiSearchUrl = () => {
+
+
+
+
+  return `/api/search/ai`
+}
+
+/**
+ * @summary Rank public search results with the active AI provider
+ */
+export const aiSearch = async (aiSearchInput: AiSearchInput, options?: Parameters<typeof customFetch>[1]): Promise<AiSearchResult> => {
+
+  return customFetch<AiSearchResult>(getAiSearchUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(aiSearchInput)
+  }
+);}
+
+
+
+
+
+export const getAiSearchMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof aiSearch>>, TError,{data: BodyType<AiSearchInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof aiSearch>>, TError,{data: BodyType<AiSearchInput>}, TContext> => {
+
+const mutationKey = ['aiSearch'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof aiSearch>>, {data: BodyType<AiSearchInput>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  aiSearch(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AiSearchMutationResult = NonNullable<Awaited<ReturnType<typeof aiSearch>>>
+    export type AiSearchMutationBody = BodyType<AiSearchInput>
+    export type AiSearchMutationError = ErrorType<void>
+
+    /**
+ * @summary Rank public search results with the active AI provider
+ */
+export const useAiSearch = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof aiSearch>>, TError,{data: BodyType<AiSearchInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof aiSearch>>,
+        TError,
+        {data: BodyType<AiSearchInput>},
+        TContext
+      > => {
+      return useMutation(getAiSearchMutationOptions(options));
+    }
 
 export const getListProductsUrl = (params?: ListProductsParams,) => {
   const normalizedParams = new URLSearchParams();
