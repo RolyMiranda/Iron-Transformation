@@ -129,6 +129,10 @@ app.post("/api/stripe/webhook", express.raw({ type: "application/json" }), async
 // Ornament image analysis accepts an inline image. Parse only this endpoint
 // with a larger limit; keep the normal API body limit everywhere else.
 app.use("/api/ornament-technical-sheets/analyze-image", express.json({ limit: "12mb" }));
+// Direct worker identity documents use the same bounded inline-image flow.
+// This must be registered before the normal JSON parser, otherwise Express
+// rejects the base64 payload at its default limit before the OCR route runs.
+app.use("/api/hiring/direct-workers/analyze-document", express.json({ limit: "12mb" }));
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser(process.env.SESSION_SECRET));
