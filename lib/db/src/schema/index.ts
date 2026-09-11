@@ -13,6 +13,7 @@ export * from "./social";
 export * from "./analytics";
 export * from "./hero";
 export * from "./homeGallery";
+export * from "./homeReels";
 export * from "./marketingPosts";
 export * from "./settings";
 export * from "./redirects";

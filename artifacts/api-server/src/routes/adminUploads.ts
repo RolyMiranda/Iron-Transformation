@@ -18,12 +18,18 @@ router.post(
     }
 
     const { name, size, contentType } = parsed.data;
-    if (!contentType.startsWith("image/")) {
-      res.status(400).json({ error: "Only image files can be uploaded to products" });
+    const isImage = contentType.startsWith("image/");
+    const isVideo = contentType.startsWith("video/");
+    if (!isImage && !isVideo) {
+      res.status(400).json({ error: "Only image or video files can be uploaded" });
       return;
     }
-    if (size > 12 * 1024 * 1024) {
+    if (isImage && size > 12 * 1024 * 1024) {
       res.status(400).json({ error: "Product images must be smaller than 12 MB" });
+      return;
+    }
+    if (isVideo && size > 100 * 1024 * 1024) {
+      res.status(400).json({ error: "Reel videos must be smaller than 100 MB" });
       return;
     }
 
