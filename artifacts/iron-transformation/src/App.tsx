@@ -71,6 +71,7 @@ import BrandLoader from '@/components/BrandLoader';
 import CookieConsent from '@/components/CookieConsent';
 import CallIntentModal from '@/components/CallIntentModal';
 import MaintenancePage from '@/pages/MaintenancePage';
+import Search from '@/pages/Search';
 
 const queryClient = new QueryClient();
 
@@ -199,6 +200,9 @@ function Router() {
       </Route>
 
       {/* Public Routes */}
+      <Route path="/search">
+        {() => <LayoutWrapper path="/search"><Search /></LayoutWrapper>}
+      </Route>
       <Route path="/project-upload/:token">
         {() => <ClientUploadPortal />}
       </Route>

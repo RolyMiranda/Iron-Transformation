@@ -65,6 +65,7 @@ const STATIC_FRONTEND_PATHS = new Set([
   "/register",
   "/shop",
   "/catalog",
+  "/search",
   "/quote",
   "/cart",
   "/checkout",

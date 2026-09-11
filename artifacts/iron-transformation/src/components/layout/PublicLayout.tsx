@@ -1,5 +1,5 @@
 import { Link, useLocation } from "wouter";
-import { Menu, X, ArrowRight, ShoppingCart, Facebook, Instagram, Youtube, ChevronDown, Phone, Clock, MapPin, Mail } from "lucide-react";
+import { Menu, X, ArrowRight, Search, ShoppingCart, Facebook, Instagram, Youtube, ChevronDown, Phone, Clock, MapPin, Mail } from "lucide-react";
 import { useState, useEffect, useRef } from "react";
 import { useCart } from "@/context/CartContext";
 import { useTranslation } from "react-i18next";
@@ -86,7 +86,8 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
   const [servicesOpen, setServicesOpen] = useState(false);
   const servicesMenuRef = useRef<HTMLDivElement>(null);
   const mobileServicesMenuRef = useRef<HTMLDivElement>(null);
-  const [location] = useLocation();
+  const [location, setLocation] = useLocation();
+  const [headerSearch, setHeaderSearch] = useState("");
   const { itemCount } = useCart();
   const { t } = useTranslation();
   const { data: shopSettings } = useShopStatus();
@@ -277,6 +278,14 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
     { href: "/iron-doors", label: t("nav.services_doors") },
   ];
 
+  const submitHeaderSearch = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const query = headerSearch.trim();
+    setMobileMenuOpen(false);
+    setServicesOpen(false);
+    setLocation(query ? `/search?q=${encodeURIComponent(query)}` : "/search");
+  };
+
   return (
     <div className="min-h-screen flex flex-col bg-background text-foreground selection:bg-primary selection:text-white">
       {/* Navbar */}
@@ -351,6 +360,15 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
             {/* Language switcher */}
             <LangSwitcher />
 
+             <Link
+               href="/search"
+               className="inline-flex h-10 w-10 items-center justify-center text-foreground/80 transition-colors hover:text-primary"
+               aria-label={t("search.open")}
+               title={t("search.open")}
+             >
+               <Search className="h-5 w-5" />
+             </Link>
+
             {/* Cart icon */}
             {shopEnabled && <Link href="/cart" className="relative inline-flex items-center justify-center w-10 h-10 text-foreground/80 hover:text-primary transition-colors">
               <ShoppingCart className="w-5 h-5" />
@@ -381,6 +399,9 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
 
           {/* Mobile menu button */}
           <div className="flex items-center gap-3 xl:hidden">
+            <Link href="/search" className="inline-flex h-10 w-10 items-center justify-center text-foreground/80 hover:text-primary" aria-label={t("search.open")}>
+              <Search className="h-5 w-5" />
+            </Link>
             <LangSwitcher />
             {shopEnabled && <Link href="/cart" className="relative inline-flex items-center justify-center w-10 h-10 text-foreground/80 hover:text-primary transition-colors">
               <ShoppingCart className="w-5 h-5" />
@@ -404,6 +425,17 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
           mobileMenuOpen ? "pointer-events-auto max-h-[calc(100dvh-4.5rem)] overflow-y-auto py-8" : "pointer-events-none max-h-0 overflow-hidden"
         }`}>
           <div className="container mx-auto px-6 flex flex-col gap-6 pb-20">
+            <form onSubmit={submitHeaderSearch} className="relative" role="search">
+              <label htmlFor="mobile-site-search" className="sr-only">{t("search.input_label")}</label>
+              <Search className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-primary" />
+              <input
+                id="mobile-site-search"
+                value={headerSearch}
+                onChange={(event) => setHeaderSearch(event.target.value)}
+                placeholder={t("search.placeholder")}
+                className="h-14 w-full border border-border bg-card pl-12 pr-4 text-sm outline-none focus:border-primary focus:ring-1 focus:ring-primary"
+              />
+            </form>
             {navLinks.map((link) => (
               <Link key={link.href} href={link.href} onClick={() => setMobileMenuOpen(false)}
                 className={`text-2xl font-display uppercase tracking-widest transition-colors ${

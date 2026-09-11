@@ -1,5 +1,6 @@
 - [Preview proxy y CORS](preview-cors.md) — el proxy local puede presentar `127.0.0.1`; permitirlo solo en desarrollo evita romper eventos same-origin.
 - [Rutas públicas de datos](public-data-routing.md) — los aliases JSON limpios deben ser reclamados por el artefacto API o el web catch-all devuelve HTML.
+- [Registro de rutas públicas](public-route-registration.md) — una ruta React nueva también debe entrar en la lista de rutas conocidas y en los rewrites de publicación.
 - [OpenAPI y Zod](openapi-zod-compatibility.md) — mantener formatos de email compatibles con la versión instalada del generador antes de regenerar clientes.
 - [Migración de galería de portafolio](portfolio-gallery-migration.md) — copiar imágenes heredadas solo durante la inicialización; nunca repoblar una galería vaciada por administración.
 - [Tipos numéricos OpenAPI/Zod](openapi-zod-number-types.md) — el generador actual emite `zod.int()` incompatible con Zod 3; validar enteros en servidor y generar `number`.

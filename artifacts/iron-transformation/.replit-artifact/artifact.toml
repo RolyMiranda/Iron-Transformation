@@ -163,6 +163,14 @@ from = "/privacy-policy/"
 to = "/privacy-policy/index.html"
 
 [[services.production.rewrites]]
+from = "/search"
+to = "/search/index.html"
+
+[[services.production.rewrites]]
+from = "/search/"
+to = "/search/index.html"
+
+[[services.production.rewrites]]
 from = "/quote"
 to = "/quote/index.html"
 

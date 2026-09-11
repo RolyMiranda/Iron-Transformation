@@ -6,6 +6,7 @@ id = "li2LnzAieBWUNbpUQD4W7"
 uri = "file://iron-transformation-project.zip"
 type = "unspecified"
 title = "Descargar proyecto Iron Transformation actualizado"
+logical_id = "4d336977-d3a1-4fce-b27d-1db28113454a"
 
 [[outputs]]
 id = "MXHExgO1e9Kmrqh-uWs23"
@@ -13,6 +14,7 @@ uri = "file://iron-transformation-guia-instalacion.zip"
 type = "unspecified"
 title = "Guía de Instalación — Iron Transformation"
 description = "ZIP con README completo, .env.example, nginx.conf, Caddyfile y servicio systemd para instalar en cualquier servidor externo a Replit."
+logical_id = "f1bf0da8-ecfd-4e5a-bfde-b9b42b28ed70"
 
 [[outputs]]
 id = "0Szi94kcKGDV7xpFcBzSP"
@@ -20,6 +22,7 @@ uri = "file://iron-transformation-source-code.zip"
 type = "unspecified"
 title = "Código fuente — Iron Transformation"
 description = "Todo el código fuente del proyecto (.ts, .tsx, .css, .html, .json, .svg). Sin node_modules ni dist. 356 KB."
+logical_id = "18f7cb5f-1f7d-4433-b989-b15ad209b90a"
 
 [[outputs]]
 id = "WfQ2IFaLo8vRL9oPY-Wlb"
@@ -27,6 +30,7 @@ uri = "file://iron-transformation-proyecto-actualizado.zip"
 type = "unspecified"
 title = "Iron Transformation — Proyecto actualizado"
 description = "ZIP actualizado con frontend, API, esquema de base de datos, assets y configuraciones. Excluye node_modules, dist y archivos generados pesados. Incluye NAP/SEO dinámico, redirects 301 y secretaria IA Sofia."
+logical_id = "f968210b-95d1-4d31-8389-983c6d0bdaa8"
 
 [[outputs]]
 id = "mwDPMBDvYuY0Y23UFtP31"
@@ -34,6 +38,7 @@ uri = "file://iron-transformation-deployable.zip"
 type = "unspecified"
 title = "Iron Transformation — paquete deployable actualizado"
 description = "ZIP listo para despliegue externo con Docker Compose. Incluye normalización de estados en checkout, URLs sociales configurables para Facebook, Instagram y YouTube, migración aditiva y configuración del footer. No incluye dependencias, cachés ni secretos."
+logical_id = "9ea62aa4-f300-47e6-9034-f226c69446bd"
 
 [[outputs]]
 id = "GUhb64DKqakaziq3pkmFA"
@@ -41,6 +46,7 @@ uri = "file://documents/propuesta-google-ads-iron-transformation-es.docx"
 type = "word_document"
 title = "Propuesta Google Ads Iron Transformation — editable"
 description = "Documento Word actualizado con las campañas 1–7 desarrolladas, keywords positivas y negativas, grupos de anuncios, RSA, presupuestos, segmentación, assets y checklist de implementación."
+logical_id = "8f5a8f83-dfee-467b-ba4c-5f22bd9d4b0f"
 
 [[outputs]]
 id = "uLEcmwr7Bz0SJE_f1irIO"
@@ -48,6 +54,8 @@ uri = "file://documents/propuesta-google-ads-iron-transformation-es.html"
 type = "text"
 title = "Propuesta Google Ads Iron Transformation — web"
 description = "Versión HTML navegable del plan completo de campañas Google Ads."
+logical_id = "e1f769cc-15a1-4cf7-a50d-2a96c9aaf523"
+content_type = "text/html"
 
 [[outputs]]
 id = "c7lcdqdCD9AiR5itW9gDs"
@@ -55,6 +63,7 @@ uri = "file://documents/propuesta-google-ads-iron-transformation-es.md"
 type = "text"
 title = "Propuesta Google Ads Iron Transformation — Markdown"
 description = "Fuente Markdown editable con la estrategia y el anexo operativo completo."
+logical_id = "ab461b55-a36d-458d-a19e-985c3e507797"
 
 [[outputs]]
 id = "mAAVap71CdSra5Gdqkp3I"
@@ -62,6 +71,7 @@ uri = "file://docs/google-ads-plan-2500.md"
 type = "text"
 title = "Plan de Google Ads · Todo Florida · $2,500/mes"
 description = "Versión 1.1 actualizada para lanzar Brand, Home y Service Landings en todo Florida, con llamadas como conversión principal."
+logical_id = "f4d0592d-b364-4e00-8d58-655056db8644"
 
 [[outputs]]
 id = "fgQXLgXdMw_dLcA70pNDp"
@@ -69,6 +79,7 @@ uri = "file://docs/google-ads-campaign-build-sheets-florida.md"
 type = "text"
 title = "Descargar · Google Ads fichas por campaña · Florida"
 description = "Documento operativo completo con las 7 campañas, presupuestos, keywords, negativas, anuncios, landings, extensiones, conversiones y checklist de configuración."
+logical_id = "674d9dd6-440b-4d30-84e4-576fa14adefe"
 
 [[outputs]]
 id = "nnCfAFpaRuIQnBU1rHkJD"
@@ -76,3 +87,4 @@ uri = "file://docs/google-ads-final-florida-4000.pdf"
 type = "pdf"
 title = "Descargar PDF final · Campañas y grupos de anuncios"
 description = "Versión ampliada de 29 páginas con la estructura completa de Google Ads: campañas, grupos de anuncios, keywords, RSA, landings, assets, presupuestos diarios, imágenes y promociones."
+logical_id = "d5ab120a-85e4-40e4-895b-6f42918e1ba6"

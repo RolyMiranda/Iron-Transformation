@@ -237,6 +237,17 @@ const STATIC_PAGES: Record<string, SeoPage> = {
       { heading: "Made-to-measure is still possible", text: "If a catalog piece is close but not quite right, send the studio your measurements and reference images for a custom conversation." },
     ],
   },
+  "/search": {
+    title: "Search Iron Transformation | Services, Projects & Products",
+    description: "Search Iron Transformation services, completed projects, products, and helpful pages.",
+    h1: "Find the right ironwork.",
+    eyebrow: "Studio search",
+    lead: "Search services, completed work, ready-to-order pieces, and project information from one place.",
+    sections: [
+      { heading: "Search the studio", text: "Find custom gates, fencing, railings, staircases, iron doors, completed projects, products, and answers to common questions." },
+    ],
+    robots: "noindex, nofollow",
+  },
   "/gates": {
     title: "Custom Iron Gates in Florida | Iron Transformation",
     description: "Custom driveway, pedestrian, and garden iron gates designed for Florida properties. Book a free on-site visit with Iron Transformation.",
