@@ -17,6 +17,7 @@
 - [Stripe controlado por administración](stripe-admin-checkout.md) — el checkout público permanece apagado hasta activarlo explícitamente y solo acepta tarjeta, no métodos automáticos.
 - [Heroes administrables](hero-admin-data.md) — un fallback visual en Home no crea registros; si el contenido debe editarse desde administración, hay que persistir esos defaults en `hero_slides`.
 - [Home editorial del estudio](home-studio-editorial.md) — la Home usa la dirección quiet-industrial del mockup, pero conserva las fuentes reales de heroes, galería, portfolio, tienda, cotizaciones y mapa.
+- [Tipografía funcional legible](functional-typography.md) — reservar la serif decorativa para titulares editoriales grandes; navegación, tarjetas, resultados y textos de conversión usan sans de alto contraste.
 - [Jerarquía gate-first](gate-first-hierarchy.md) — los portones son la especialidad visual y el camino de conversión principal; los demás servicios siguen visibles como opciones secundarias.
 - [Galería Home administrable](home-gallery.md) — Recent Work usa una colección persistente y separada de la tienda para seguir mostrando trabajo cuando Shop está desactivado.
 - [Biblioteca de referencias de diseño](design-reference-library.md) — los dibujos y ejemplos deben ser reemplazables desde contenido administrable y etiquetarse como referencias, no instalaciones reales.

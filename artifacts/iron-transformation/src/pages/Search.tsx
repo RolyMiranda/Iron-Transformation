@@ -7,6 +7,7 @@ import { useSEO } from "@/hooks/useSEO";
 import { useShopStatus } from "@/hooks/useShopStatus";
 import { productPath, projectPath } from "@/lib/seoPaths";
 import { portfolioCoverImage } from "@/lib/portfolioImages";
+import { localizedText } from "@/lib/localizedText";
 import { ImagePreview } from "@/components/ImagePreview";
 
 type ResultKind = "service" | "project" | "product" | "page";
@@ -54,6 +55,7 @@ export default function Search() {
   }, [searchString]);
   const normalizedQuery = normalize(query);
   const isSpanish = i18n.language?.startsWith("es") ?? true;
+  const copyLanguage = isSpanish ? "es" : "en";
 
   useSEO({
     title: t("search.title"),
@@ -173,15 +175,15 @@ export default function Search() {
       id: `project-${project.id}`,
       kind: "project",
       title: project.title,
-      description: project.description || `${project.type} · ${project.style}`,
+      description: localizedText(project.description, copyLanguage) || `${project.type} · ${project.style}`,
       href: projectPath(project),
       meta: [project.city, project.type].filter(Boolean).join(" · "),
       image: portfolioCoverImage(project),
-      terms: [project.type, project.style, project.material, project.city, project.description, project.challenge, project.mapNeighborhood].filter(Boolean).join(" "),
+      terms: [project.type, project.style, project.material, project.city, localizedText(project.description, copyLanguage), localizedText(project.challenge, copyLanguage), project.mapNeighborhood].filter(Boolean).join(" "),
     }));
 
     return [...productResults, ...projectResults];
-  }, [catalogProducts, isSpanish, projects, shopProducts]);
+  }, [catalogProducts, copyLanguage, isSpanish, projects, shopProducts]);
 
   const allResults = useMemo(() => [...staticItems, ...dynamicResults], [dynamicResults, staticItems]);
   const results = useMemo(
@@ -208,11 +210,11 @@ export default function Search() {
   const visibleItems = normalizedQuery.length >= 2 ? results : staticItems.slice(0, 6);
 
   return (
-    <div className="min-h-screen bg-background pb-20 pt-32">
+    <div className="search-page min-h-screen bg-background pb-20 pt-32 font-sans">
       <div className="container mx-auto px-6 md:px-12">
         <div className="mx-auto max-w-4xl">
-          <p className="mb-4 text-xs font-bold uppercase tracking-[0.2em] text-primary">{t("search.eyebrow")}</p>
-          <h1 className="mb-5 max-w-3xl text-5xl font-display font-bold uppercase tracking-tighter md:text-7xl">
+          <p className="mb-4 text-xs font-bold uppercase tracking-[0.2em] text-foreground/65">{t("search.eyebrow")}</p>
+          <h1 className="mb-5 max-w-3xl font-sans text-4xl font-extrabold uppercase leading-[1.05] tracking-[-0.04em] md:text-6xl">
             {t("search.heading")}
           </h1>
           <p className="max-w-2xl text-lg font-light leading-7 text-muted-foreground">{t("search.intro")}</p>
@@ -238,8 +240,8 @@ export default function Search() {
           {normalizedQuery.length >= 2 ? (
             <div className="mt-12">
               <div className="mb-6 flex items-end justify-between gap-4 border-b border-border pb-4">
-                <h2 className="text-xl font-semibold">{t("search.results", { count: results.length, query })}</h2>
-                <Link href="/search" className="shrink-0 text-xs font-bold uppercase tracking-widest text-primary hover:underline">
+                <h2 className="font-sans text-xl font-bold tracking-tight">{t("search.results", { count: results.length, query })}</h2>
+                <Link href="/search" className="shrink-0 text-xs font-bold uppercase tracking-widest text-foreground/70 hover:text-foreground hover:underline">
                   {t("search.clear")}
                 </Link>
               </div>
@@ -250,7 +252,7 @@ export default function Search() {
               ) : results.length === 0 ? (
                 <div className="border border-border bg-card px-6 py-16 text-center">
                   <SearchIcon className="mx-auto h-10 w-10 text-muted-foreground/40" />
-                  <h2 className="mt-5 text-xl font-semibold">{t("search.empty_title")}</h2>
+                   <h2 className="mt-5 font-sans text-xl font-bold">{t("search.empty_title")}</h2>
                   <p className="mt-2 text-sm text-muted-foreground">{t("search.empty_description")}</p>
                 </div>
               ) : (
@@ -260,7 +262,7 @@ export default function Search() {
           ) : (
             <div className="mt-12">
               <div className="mb-6 border-b border-border pb-4">
-                <h2 className="text-xl font-semibold">{t("search.popular")}</h2>
+                <h2 className="font-sans text-xl font-bold tracking-tight">{t("search.popular")}</h2>
               </div>
               <ResultGrid results={visibleItems} t={t} />
             </div>
@@ -295,11 +297,11 @@ function ResultGrid({ results, t }: { results: SearchResult[]; t: (key: string, 
               </div>
             )}
             <div className="min-w-0">
-              <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-primary">{kindLabels[result.kind]}</p>
-              <h3 className="mt-2 line-clamp-2 font-semibold leading-snug group-hover:text-primary">{result.title}</h3>
-              {result.meta && <p className="mt-1 truncate text-xs uppercase tracking-wider text-muted-foreground">{result.meta}</p>}
-              <p className="mt-2 line-clamp-2 text-xs leading-5 text-muted-foreground">{result.description}</p>
-              <span className="mt-3 inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-widest text-primary">
+            <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-foreground/65">{kindLabels[result.kind]}</p>
+            <h3 className="mt-2 line-clamp-2 font-sans text-base font-bold leading-snug group-hover:text-primary">{result.title}</h3>
+            {result.meta && <p className="mt-1 truncate text-xs font-semibold uppercase tracking-wider text-foreground/65">{result.meta}</p>}
+            <p className="mt-2 line-clamp-2 text-sm leading-6 text-foreground/75">{result.description}</p>
+            <span className="mt-3 inline-flex items-center gap-1 text-[11px] font-bold uppercase tracking-widest text-foreground/75 group-hover:text-foreground">
                 {t("search.open")} <ArrowRight className="h-3 w-3 transition-transform group-hover:translate-x-1" />
               </span>
             </div>
