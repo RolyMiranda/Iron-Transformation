@@ -56,7 +56,9 @@ const SERVICE_CONFIGS: Record<string, ServiceLandingConfig> = {
     ],
     faqs: [
       { question: "How much does a custom iron gate cost?", answer: "The final price depends on the opening, automation, finish, design detail, and site conditions. We provide a clear estimate after a free on-site visit." },
-      { question: "Can you automate an iron driveway gate?", answer: "Yes. We can coordinate gate leaves, posts, hinges, latches, and automation requirements so the finished entrance works as one system." },
+      { question: "Can you automate an iron driveway gate?", answer: "Yes. We can coordinate gate leaves, posts, hinges, latches, motors, controls, and automation requirements so the finished entrance works as one system." },
+      { question: "Can the gate use keys, sensors, or a keypad?", answer: "Yes. The access plan can include keyed locks, remotes, keypads, intercoms, vehicle detection, and other compatible controls selected for the property." },
+      { question: "Can you create custom or CNC-cut patterns?", answer: "Yes. Automated CNC cutting can produce panels, screens, logos, and detailed geometry, while the rest of the gate is finished and assembled by hand." },
       { question: "Do you install gates outside Clearwater?", answer: "Yes. We serve homeowners, builders, and commercial properties throughout Florida from our Clearwater-area workshop." },
       { question: "How long does a gate project take?", answer: "Timing depends on design approval, finish, automation, and installation conditions. We will explain the expected schedule with your quote." },
     ],
@@ -203,6 +205,8 @@ const SPANISH_COPY: Record<string, Pick<ServiceLandingConfig, "eyebrow" | "title
     faqs: [
       { question: "¿Cuánto cuesta un portón de hierro a medida?", answer: "El precio depende de la abertura, automatización, acabado, nivel de detalle y condiciones del sitio. Entregamos una cotización clara después de una visita gratis." },
       { question: "¿Pueden automatizar un portón vehicular?", answer: "Sí. Coordinamos hojas, postes, bisagras, cerraduras y requisitos de automatización como un solo sistema." },
+      { question: "¿El portón puede usar llaves, sensores o teclado?", answer: "Sí. El plan de acceso puede incluir cerraduras con llave, controles remotos, teclados, intercomunicadores, detección vehicular y otros controles compatibles con la propiedad." },
+      { question: "¿Pueden crear diseños o patrones cortados con CNC?", answer: "Sí. El corte CNC automatizado permite fabricar paneles, celosías, logotipos y geometrías detalladas, mientras el resto del portón se termina y ensambla a mano." },
       { question: "¿Instalan portones fuera de Clearwater?", answer: "Sí. Atendemos hogares, constructores y propiedades comerciales en toda Florida desde nuestro taller en el área de Clearwater." },
       { question: "¿Cuánto demora el proyecto?", answer: "Depende de la aprobación del diseño, acabado, automatización y condiciones de instalación. Explicamos el calendario con tu cotización." },
     ],

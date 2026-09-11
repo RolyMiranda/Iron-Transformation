@@ -31,6 +31,7 @@ import { LocalCaptcha } from "@/components/LocalCaptcha";
 import { siteText } from "@/lib/siteContent";
 import { portfolioCoverImage } from "@/lib/portfolioImages";
 import DesignLanguageExplorer from "@/components/DesignLanguageExplorer";
+import GateSystemsSection from "@/components/GateSystemsSection";
 
 const BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
 const FALLBACK_HERO = "/images/gate-entrance-01.jpg";
@@ -622,6 +623,8 @@ export default function Home() {
           </div>
         </div>
         </section>
+
+      <GateSystemsSection />
 
       <section id="labor-day" className="border-b border-[#b7783e] bg-[#e5a05e] text-[#292a26]" data-testid="section-home-labor-day">
         <div className="mx-auto flex max-w-[1480px] flex-col gap-7 px-5 py-9 sm:px-8 lg:flex-row lg:items-center lg:justify-between lg:px-12 lg:py-11">

@@ -24,6 +24,7 @@ import { trackEvent } from "@/lib/analytics";
 import { formatPhoneForDisplay } from "@/lib/formatPhone";
 import { LocalCaptcha } from "@/components/LocalCaptcha";
 import DesignLanguageExplorer, { type DesignLanguageAssetUrls } from "@/components/DesignLanguageExplorer";
+import GateSystemsSection from "@/components/GateSystemsSection";
 
 export interface ServiceFeature {
   title: string;
@@ -642,6 +643,8 @@ export default function ServiceLandingPage({
 
         </div>
       </section>
+
+      {config.slug === "gates" && <GateSystemsSection context="service" />}
 
       <div className="grid grid-cols-1 border-b border-[#d7d0c4] sm:grid-cols-2 lg:grid-cols-4" data-testid="section-service-hero-benefits">
         {config.serviceFeatures.slice(0, 4).map((feature, index) => {
