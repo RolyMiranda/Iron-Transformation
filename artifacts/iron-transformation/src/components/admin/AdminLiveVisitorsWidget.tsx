@@ -49,14 +49,14 @@ export default function AdminLiveVisitorsWidget() {
       data-testid="admin-live-visitors-widget"
     >
       {isOpen ? (
-        <section className="absolute right-0 top-10 z-[80] w-[min(360px,calc(100vw-2rem))] overflow-hidden border border-primary/45 bg-card shadow-[0_18px_50px_hsl(var(--foreground)/0.2)]" role="dialog" aria-labelledby="dashboard-live-visitors-title" data-testid="panel-dashboard-live-visitors">
-          <div className="flex items-start justify-between border-b border-border bg-primary/[0.07] px-4 py-3">
-            <div className="flex items-center gap-3">
+        <section className="fixed left-3 right-3 top-[calc(3.5rem+env(safe-area-inset-top)+0.75rem)] z-[80] max-h-[calc(100dvh-5.5rem-env(safe-area-inset-top))] overflow-y-auto border border-primary/45 bg-card shadow-[0_18px_50px_hsl(var(--foreground)/0.2)] sm:absolute sm:left-auto sm:right-0 sm:top-10 sm:max-h-none sm:w-[min(360px,calc(100vw-2rem))] sm:overflow-hidden" role="dialog" aria-labelledby="dashboard-live-visitors-title" data-testid="panel-dashboard-live-visitors">
+          <div className="flex min-w-0 items-start justify-between gap-3 border-b border-border bg-primary/[0.07] px-4 py-3">
+            <div className="flex min-w-0 items-center gap-3">
               <div className="flex h-9 w-9 items-center justify-center bg-primary text-primary-foreground">
                 <Users className="h-4 w-4" />
               </div>
-              <div>
-                <div className="flex items-center gap-2">
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
                   <h2 id="dashboard-live-visitors-title" className="text-xs font-bold uppercase tracking-[0.16em]">Visitantes en vivo</h2>
                   <span className="inline-flex items-center gap-1 rounded-full bg-emerald-600 px-1.5 py-0.5 text-[8px] font-bold uppercase tracking-widest text-white">
                     <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-white" />
@@ -110,8 +110,8 @@ export default function AdminLiveVisitorsWidget() {
             </div>
           )}
 
-          <div className="flex items-center justify-between border-t border-border px-4 py-3">
-            <span className="text-[10px] text-muted-foreground">La sesión expira tras 90 s sin actividad.</span>
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border px-4 py-3">
+            <span className="min-w-0 flex-1 text-[10px] text-muted-foreground">La sesión expira tras 90 s sin actividad.</span>
             <Link href="/admin/analytics" onClick={() => setIsOpen(false)} className="shrink-0 text-[10px] font-bold uppercase tracking-widest text-primary hover:underline hover:underline-offset-4" data-testid="link-dashboard-live-analytics">
               Ver más
             </Link>
