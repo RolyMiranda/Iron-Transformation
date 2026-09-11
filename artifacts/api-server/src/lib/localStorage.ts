@@ -148,3 +148,27 @@ export async function serveLocalObject(
     res.status(404).json({ error: "File not found" });
   }
 }
+
+export async function serveLocalObjectPath(
+  objectPath: string,
+  res: Response,
+): Promise<void> {
+  const objectId = objectPath.replace(/^\/objects\//, "");
+  const target = filePath(objectId);
+
+  try {
+    const info = await stat(target);
+    const metadata: { contentType?: string } = await readFile(`${target}.json`, "utf8")
+      .then((value) => JSON.parse(value) as { contentType?: string })
+      .catch(() => ({ contentType: undefined }));
+    res.status(200);
+    res.setHeader("Content-Length", info.size);
+    res.setHeader(
+      "Content-Type",
+      metadata.contentType || contentTypes[extname(target).toLowerCase()] || "application/octet-stream",
+    );
+    createReadStream(target).pipe(res);
+  } catch {
+    res.status(404).json({ error: "File not found" });
+  }
+}

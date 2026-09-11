@@ -26,6 +26,7 @@ import {
   Download,
   UploadCloud,
   HardHat,
+  UserRound,
   Film,
   type LucideIcon,
 } from "lucide-react";
@@ -46,6 +47,7 @@ const sectionDestinations: Record<SectionId, Destination[]> = {
     { href: "/admin", title: "Dashboard", description: "Resumen del estudio y próximo paso recomendado.", icon: LayoutDashboard, group: "Control del negocio", action: "Ver resumen" },
     { href: "/admin/analytics", title: "Analítica", description: "Mide de dónde llegan los contactos y qué acciones convierten.", icon: BarChart3, group: "Control del negocio", action: "Abrir métricas" },
     { href: "/admin/hiring", title: "Contratación", description: "Revisa aplicaciones de soldadores y candidatos.", icon: HardHat, group: "Control del negocio", action: "Ver candidatos" },
+    { href: "/admin/direct-workers", title: "Entrada directa", description: "Registra trabajadores que llegan al taller y revisa su prueba práctica.", icon: UserRound, group: "Control del negocio", action: "Abrir registro privado" },
     { href: "/admin/quotes", title: "Cotizaciones", description: "Revisa solicitudes, responde al cliente y convierte oportunidades.", icon: ClipboardList, group: "Clientes y ventas", action: "Revisar solicitudes" },
     { href: "/admin/laura", title: "Laura IA", description: "Lee conversaciones y recupera los leads que necesitan seguimiento.", icon: MessageSquare, group: "Clientes y ventas", action: "Abrir conversaciones" },
     { href: "/admin/customers", title: "Clientes", description: "Consulta contactos, historial y datos útiles para el seguimiento.", icon: Users, group: "Clientes y ventas", action: "Ver clientes" },

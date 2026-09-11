@@ -28,3 +28,4 @@ export * from "./visitorPresence";
 export * from "./googleBusinessPosts";
 export * from "./clientUploads";
 export * from "./jobApplications";
+export * from "./directWorkers";

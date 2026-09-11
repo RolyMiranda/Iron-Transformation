@@ -90,6 +90,194 @@ export const UpdateWelderApplicationResponse = zod.object({
 
 
 /**
+ * @summary Request a protected upload URL for an identity document
+ */
+export const RequestDirectWorkerDocumentUploadUrlBody = zod.object({
+  "name": zod.string(),
+  "size": zod.number(),
+  "contentType": zod.string()
+})
+
+export const RequestDirectWorkerDocumentUploadUrlResponse = zod.object({
+  "uploadURL": zod.string(),
+  "objectPath": zod.string(),
+  "metadata": zod.object({
+  "name": zod.string(),
+  "size": zod.number(),
+  "contentType": zod.string()
+}).optional()
+})
+
+
+/**
+ * @summary Extract identity document fields for administrative review
+ */
+export const AnalyzeDirectWorkerDocumentBody = zod.object({
+  "imageData": zod.string(),
+  "mimeType": zod.enum(['image/jpeg', 'image/png', 'image/webp'])
+})
+
+export const AnalyzeDirectWorkerDocumentResponse = zod.object({
+  "fullName": zod.string().nullable(),
+  "idNumber": zod.string().nullable(),
+  "idType": zod.string().nullable(),
+  "idCountry": zod.string().nullable()
+})
+
+
+/**
+ * @summary List workers who arrived directly at the workshop
+ */
+export const ListDirectWorkersResponseItem = zod.object({
+  "fullName": zod.string(),
+  "idNumber": zod.string().nullish(),
+  "idType": zod.string().nullish(),
+  "idCountry": zod.string().nullish(),
+  "idDocumentObjectPath": zod.string().nullish().describe('Server-issued private object path; never displayed publicly.'),
+  "idDocumentFilename": zod.string().nullish(),
+  "idDocumentContentType": zod.union([zod.literal('image/jpeg'),zod.literal('image/png'),zod.literal('image/webp'),zod.literal(null)]).nullish(),
+  "idDocumentSize": zod.number().nullish(),
+  "specialties": zod.array(zod.enum(['welding', 'painting'])).optional(),
+  "demonstratedLevel": zod.union([zod.literal('beginner'),zod.literal('intermediate'),zod.literal('advanced'),zod.literal('expert'),zod.literal('not_assessed'),zod.literal(null)]).nullish(),
+  "phone": zod.string().nullish(),
+  "email": zod.string().nullish(),
+  "city": zod.string().nullish(),
+  "customFields": zod.array(zod.object({
+  "label": zod.string(),
+  "value": zod.string()
+})).optional(),
+  "privateNotes": zod.string().nullish(),
+  "status": zod.enum(['new', 'reviewing', 'approved', 'rejected', 'archived']).optional()
+}).and(zod.object({
+  "id": zod.number(),
+  "hasIdDocument": zod.boolean(),
+  "createdAt": zod.string(),
+  "updatedAt": zod.string()
+}))
+export const ListDirectWorkersResponse = zod.array(ListDirectWorkersResponseItem)
+
+
+/**
+ * @summary Create a direct worker record
+ */
+export const CreateDirectWorkerBody = zod.object({
+  "fullName": zod.string(),
+  "idNumber": zod.string().nullish(),
+  "idType": zod.string().nullish(),
+  "idCountry": zod.string().nullish(),
+  "idDocumentObjectPath": zod.string().nullish().describe('Server-issued private object path; never displayed publicly.'),
+  "idDocumentFilename": zod.string().nullish(),
+  "idDocumentContentType": zod.union([zod.literal('image/jpeg'),zod.literal('image/png'),zod.literal('image/webp'),zod.literal(null)]).nullish(),
+  "idDocumentSize": zod.number().nullish(),
+  "specialties": zod.array(zod.enum(['welding', 'painting'])).optional(),
+  "demonstratedLevel": zod.union([zod.literal('beginner'),zod.literal('intermediate'),zod.literal('advanced'),zod.literal('expert'),zod.literal('not_assessed'),zod.literal(null)]).nullish(),
+  "phone": zod.string().nullish(),
+  "email": zod.string().nullish(),
+  "city": zod.string().nullish(),
+  "customFields": zod.array(zod.object({
+  "label": zod.string(),
+  "value": zod.string()
+})).optional(),
+  "privateNotes": zod.string().nullish(),
+  "status": zod.enum(['new', 'reviewing', 'approved', 'rejected', 'archived']).optional()
+})
+
+export const CreateDirectWorkerResponse = zod.object({
+  "fullName": zod.string(),
+  "idNumber": zod.string().nullish(),
+  "idType": zod.string().nullish(),
+  "idCountry": zod.string().nullish(),
+  "idDocumentObjectPath": zod.string().nullish().describe('Server-issued private object path; never displayed publicly.'),
+  "idDocumentFilename": zod.string().nullish(),
+  "idDocumentContentType": zod.union([zod.literal('image/jpeg'),zod.literal('image/png'),zod.literal('image/webp'),zod.literal(null)]).nullish(),
+  "idDocumentSize": zod.number().nullish(),
+  "specialties": zod.array(zod.enum(['welding', 'painting'])).optional(),
+  "demonstratedLevel": zod.union([zod.literal('beginner'),zod.literal('intermediate'),zod.literal('advanced'),zod.literal('expert'),zod.literal('not_assessed'),zod.literal(null)]).nullish(),
+  "phone": zod.string().nullish(),
+  "email": zod.string().nullish(),
+  "city": zod.string().nullish(),
+  "customFields": zod.array(zod.object({
+  "label": zod.string(),
+  "value": zod.string()
+})).optional(),
+  "privateNotes": zod.string().nullish(),
+  "status": zod.enum(['new', 'reviewing', 'approved', 'rejected', 'archived']).optional()
+}).and(zod.object({
+  "id": zod.number(),
+  "hasIdDocument": zod.boolean(),
+  "createdAt": zod.string(),
+  "updatedAt": zod.string()
+}))
+
+
+/**
+ * @summary Update a direct worker record
+ */
+export const UpdateDirectWorkerParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const UpdateDirectWorkerBody = zod.object({
+  "fullName": zod.string(),
+  "idNumber": zod.string().nullish(),
+  "idType": zod.string().nullish(),
+  "idCountry": zod.string().nullish(),
+  "idDocumentObjectPath": zod.string().nullish().describe('Server-issued private object path; never displayed publicly.'),
+  "idDocumentFilename": zod.string().nullish(),
+  "idDocumentContentType": zod.union([zod.literal('image/jpeg'),zod.literal('image/png'),zod.literal('image/webp'),zod.literal(null)]).nullish(),
+  "idDocumentSize": zod.number().nullish(),
+  "specialties": zod.array(zod.enum(['welding', 'painting'])).optional(),
+  "demonstratedLevel": zod.union([zod.literal('beginner'),zod.literal('intermediate'),zod.literal('advanced'),zod.literal('expert'),zod.literal('not_assessed'),zod.literal(null)]).nullish(),
+  "phone": zod.string().nullish(),
+  "email": zod.string().nullish(),
+  "city": zod.string().nullish(),
+  "customFields": zod.array(zod.object({
+  "label": zod.string(),
+  "value": zod.string()
+})).optional(),
+  "privateNotes": zod.string().nullish(),
+  "status": zod.enum(['new', 'reviewing', 'approved', 'rejected', 'archived']).optional()
+})
+
+export const UpdateDirectWorkerResponse = zod.object({
+  "fullName": zod.string(),
+  "idNumber": zod.string().nullish(),
+  "idType": zod.string().nullish(),
+  "idCountry": zod.string().nullish(),
+  "idDocumentObjectPath": zod.string().nullish().describe('Server-issued private object path; never displayed publicly.'),
+  "idDocumentFilename": zod.string().nullish(),
+  "idDocumentContentType": zod.union([zod.literal('image/jpeg'),zod.literal('image/png'),zod.literal('image/webp'),zod.literal(null)]).nullish(),
+  "idDocumentSize": zod.number().nullish(),
+  "specialties": zod.array(zod.enum(['welding', 'painting'])).optional(),
+  "demonstratedLevel": zod.union([zod.literal('beginner'),zod.literal('intermediate'),zod.literal('advanced'),zod.literal('expert'),zod.literal('not_assessed'),zod.literal(null)]).nullish(),
+  "phone": zod.string().nullish(),
+  "email": zod.string().nullish(),
+  "city": zod.string().nullish(),
+  "customFields": zod.array(zod.object({
+  "label": zod.string(),
+  "value": zod.string()
+})).optional(),
+  "privateNotes": zod.string().nullish(),
+  "status": zod.enum(['new', 'reviewing', 'approved', 'rejected', 'archived']).optional()
+}).and(zod.object({
+  "id": zod.number(),
+  "hasIdDocument": zod.boolean(),
+  "createdAt": zod.string(),
+  "updatedAt": zod.string()
+}))
+
+
+/**
+ * @summary Stream a direct worker identity document to an administrator
+ */
+export const GetDirectWorkerIdDocumentParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const GetDirectWorkerIdDocumentResponse = zod.unknown()
+
+
+/**
  * @summary Health check
  */
 export const HealthCheckResponse = zod.object({
@@ -804,7 +992,7 @@ export const upsertOrnamentStoreProductBodyIsActiveDefault = true;
 export const UpsertOrnamentStoreProductBody = zod.object({
   "enabled": zod.boolean(),
   "isUpcoming": zod.boolean().default(upsertOrnamentStoreProductBodyIsUpcomingDefault).describe('Public coming-soon preview; no price or sale readiness is required and checkout is blocked.'),
-  "price": zod.number().min(upsertOrnamentStoreProductBodyPriceMin).nullish(),
+  "price": zod.number().min(upsertOrnamentStoreProductBodyPriceMin).nullish().describe('Optional for an upcoming preview; sale products require a strictly positive price.'),
   "inventoryQuantity": zod.number().min(upsertOrnamentStoreProductBodyInventoryQuantityMin).nullish().describe('Whole-unit inventory; integer validation is enforced by the server'),
   "pickupOnly": zod.boolean().default(upsertOrnamentStoreProductBodyPickupOnlyDefault),
   "isActive": zod.boolean().default(upsertOrnamentStoreProductBodyIsActiveDefault),

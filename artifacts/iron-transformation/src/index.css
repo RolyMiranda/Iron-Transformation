@@ -3,6 +3,16 @@
 @import 'tw-animate-css';
 @plugin "@tailwindcss/typography";
 
+.field-label {
+  display: block;
+  margin-bottom: 0.375rem;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: hsl(var(--muted-foreground));
+}
+
 /* Portfolio editor surfaces: a quiet, high-contrast workspace inside the
    warm public brand palette. */
 .portfolio-editor-scroll {

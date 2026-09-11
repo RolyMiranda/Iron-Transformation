@@ -23,6 +23,7 @@ export interface ProductInput {
   /** @nullable */
   description?: string | null;
   /**
+     * Optional for an upcoming preview; sale products require a strictly positive price.
      * @minimum 0
      * @nullable
      */

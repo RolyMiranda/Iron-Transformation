@@ -104,6 +104,146 @@ paths:
         "404":
           description: Application not found
 
+  /hiring/direct-workers/document-upload-url:
+    post:
+      operationId: requestDirectWorkerDocumentUploadUrl
+      tags: [hiring]
+      summary: Request a protected upload URL for an identity document
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UploadUrlRequest"
+      responses:
+        "200":
+          description: Presigned upload URL
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UploadUrlResponse"
+        "400":
+          description: Invalid image metadata
+        "401":
+          description: Authentication required
+
+  /hiring/direct-workers/analyze-document:
+    post:
+      operationId: analyzeDirectWorkerDocument
+      tags: [hiring]
+      summary: Extract identity document fields for administrative review
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DirectWorkerDocumentAnalysisInput"
+      responses:
+        "200":
+          description: Extracted fields
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DirectWorkerDocumentAnalysis"
+        "400":
+          description: Invalid image
+        "401":
+          description: Authentication required
+        "502":
+          description: OCR unavailable or could not read the document
+
+  /hiring/direct-workers/admin:
+    get:
+      operationId: listDirectWorkers
+      tags: [hiring]
+      summary: List workers who arrived directly at the workshop
+      responses:
+        "200":
+          description: Direct workers
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/DirectWorker"
+        "401":
+          description: Authentication required
+    post:
+      operationId: createDirectWorker
+      tags: [hiring]
+      summary: Create a direct worker record
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DirectWorkerInput"
+      responses:
+        "201":
+          description: Worker created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DirectWorker"
+        "400":
+          description: Invalid worker
+        "401":
+          description: Authentication required
+
+  /hiring/direct-workers/admin/{id}:
+    patch:
+      operationId: updateDirectWorker
+      tags: [hiring]
+      summary: Update a direct worker record
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: number
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DirectWorkerInput"
+      responses:
+        "200":
+          description: Worker updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DirectWorker"
+        "400":
+          description: Invalid worker
+        "401":
+          description: Authentication required
+        "404":
+          description: Worker not found
+
+  /hiring/direct-workers/{id}/id-document:
+    get:
+      operationId: getDirectWorkerIdDocument
+      tags: [hiring]
+      summary: Stream a direct worker identity document to an administrator
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: number
+      responses:
+        "200":
+          description: Identity document
+          content:
+            image/jpeg: {}
+            image/png: {}
+            image/webp: {}
+        "401":
+          description: Authentication required
+        "404":
+          description: Document not found
+
   /healthz:
     get:
       operationId: healthCheck
@@ -3726,4 +3866,94 @@ components:
           type: string
           enum: [new, reviewing, contacted, archived]
         adminNotes:
+          type: ["string", "null"]
+
+    DirectWorkerInput:
+      type: object
+      required: [fullName]
+      properties:
+        fullName:
+          type: string
+        idNumber:
+          type: ["string", "null"]
+        idType:
+          type: ["string", "null"]
+        idCountry:
+          type: ["string", "null"]
+        idDocumentObjectPath:
+          type: ["string", "null"]
+          description: Server-issued private object path; never displayed publicly.
+        idDocumentFilename:
+          type: ["string", "null"]
+        idDocumentContentType:
+          type: ["string", "null"]
+          enum: [image/jpeg, image/png, image/webp, null]
+        idDocumentSize:
+          type: ["number", "null"]
+        specialties:
+          type: array
+          items:
+            type: string
+            enum: [welding, painting]
+        demonstratedLevel:
+          type: ["string", "null"]
+          enum: [beginner, intermediate, advanced, expert, not_assessed, null]
+        phone:
+          type: ["string", "null"]
+        email:
+          type: ["string", "null"]
+        city:
+          type: ["string", "null"]
+        customFields:
+          type: array
+          items:
+            type: object
+            required: [label, value]
+            properties:
+              label:
+                type: string
+              value:
+                type: string
+        privateNotes:
+          type: ["string", "null"]
+        status:
+          type: string
+          enum: [new, reviewing, approved, rejected, archived]
+
+    DirectWorker:
+      allOf:
+        - $ref: "#/components/schemas/DirectWorkerInput"
+        - type: object
+          required: [id, createdAt, updatedAt, hasIdDocument]
+          properties:
+            id:
+              type: number
+            hasIdDocument:
+              type: boolean
+            createdAt:
+              type: string
+            updatedAt:
+              type: string
+
+    DirectWorkerDocumentAnalysisInput:
+      type: object
+      required: [imageData, mimeType]
+      properties:
+        imageData:
+          type: string
+        mimeType:
+          type: string
+          enum: [image/jpeg, image/png, image/webp]
+
+    DirectWorkerDocumentAnalysis:
+      type: object
+      required: [fullName, idNumber, idType, idCountry]
+      properties:
+        fullName:
+          type: ["string", "null"]
+        idNumber:
+          type: ["string", "null"]
+        idType:
+          type: ["string", "null"]
+        idCountry:
           type: ["string", "null"]

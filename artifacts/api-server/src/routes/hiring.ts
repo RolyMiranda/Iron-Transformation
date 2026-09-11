@@ -1,16 +1,24 @@
+import { Readable } from "node:stream";
 import { Router, type IRouter } from "express";
 import rateLimit from "express-rate-limit";
 import { desc, eq } from "drizzle-orm";
-import { db, welderApplications } from "@workspace/db";
+import { db, directWorkers, welderApplications, type DirectWorkerCustomField } from "@workspace/db";
 import {
   CreateWelderApplicationBody,
+  RequestUploadUrlBody,
+  RequestUploadUrlResponse,
   UpdateWelderApplicationBody,
 } from "@workspace/api-zod";
+import { z } from "zod";
 import { adminAuth } from "../middleware/adminAuth";
 import { notifyAdmin } from "../lib/adminNotifications";
 import { sendWelderApplicationNotificationEmail } from "../lib/emailMarketing";
+import { ObjectNotFoundError, ObjectStorageService } from "../lib/objectStorage";
+import { createLocalUpload, isLocalStorage, serveLocalObjectPath } from "../lib/localStorage";
+import { GoogleGenerativeAI } from "@google/generative-ai";
 
 const router: IRouter = Router();
+const objectStorageService = new ObjectStorageService();
 const applicationLimiter = rateLimit({
   windowMs: 60 * 60 * 1000,
   limit: 5,
@@ -24,6 +32,215 @@ const serialize = (application: typeof welderApplications.$inferSelect) => ({
   website: "",
   createdAt: application.createdAt.toISOString(),
   updatedAt: application.updatedAt.toISOString(),
+});
+
+const DirectWorkerStatus = z.enum(["new", "reviewing", "approved", "rejected", "archived"]);
+const DirectWorkerSpecialty = z.enum(["welding", "painting"]);
+const DirectWorkerLevel = z.enum(["beginner", "intermediate", "advanced", "expert", "not_assessed"]);
+const CustomField = z.object({
+  label: z.string().trim().min(1).max(80),
+  value: z.string().trim().max(500),
+});
+
+const DirectWorkerBody = z.object({
+  fullName: z.string().trim().min(1).max(160),
+  idNumber: z.string().trim().max(80).nullable().optional(),
+  idType: z.string().trim().max(80).nullable().optional(),
+  idCountry: z.string().trim().max(80).nullable().optional(),
+  idDocumentObjectPath: z.string().regex(/^\/objects\/[A-Za-z0-9._/-]+$/).nullable().optional(),
+  idDocumentFilename: z.string().trim().max(180).nullable().optional(),
+  idDocumentContentType: z.enum(["image/jpeg", "image/png", "image/webp"]).nullable().optional(),
+  idDocumentSize: z.number().int().positive().max(12 * 1024 * 1024).nullable().optional(),
+  specialties: z.array(DirectWorkerSpecialty).max(2).default([]),
+  demonstratedLevel: DirectWorkerLevel.nullable().optional(),
+  phone: z.string().trim().max(40).nullable().optional(),
+  email: z.string().trim().email().max(180).nullable().optional(),
+  city: z.string().trim().max(100).nullable().optional(),
+  customFields: z.array(CustomField).max(30).default([]),
+  privateNotes: z.string().trim().max(5000).nullable().optional(),
+  status: DirectWorkerStatus.default("new"),
+});
+
+const DirectWorkerPatch = DirectWorkerBody.partial();
+const ImageAnalysisBody = z.object({
+  imageData: z.string().min(1).max(10_700_000),
+  mimeType: z.enum(["image/jpeg", "image/png", "image/webp"]),
+});
+
+const serializeDirectWorker = (worker: typeof directWorkers.$inferSelect) => {
+  const { idDocumentObjectPath: _path, ...safeWorker } = worker;
+  return {
+    ...safeWorker,
+    hasIdDocument: Boolean(worker.idDocumentObjectPath),
+    createdAt: worker.createdAt.toISOString(),
+    updatedAt: worker.updatedAt.toISOString(),
+  };
+};
+
+const parseDirectWorkerId = (rawId: string) => {
+  const id = Number(rawId);
+  return Number.isInteger(id) && id > 0 ? id : null;
+};
+
+const safeDownloadName = (value: string | null | undefined) => {
+  const fallback = "documento-identidad";
+  const cleaned = (value || fallback).replace(/[^a-zA-Z0-9._-]/g, "_").slice(0, 120);
+  return cleaned || fallback;
+};
+
+router.post("/hiring/direct-workers/document-upload-url", adminAuth, async (req, res): Promise<void> => {
+  const parsed = RequestUploadUrlBody.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: "Datos de carga inválidos." });
+    return;
+  }
+  const { name, size, contentType } = parsed.data;
+  if (!["image/jpeg", "image/png", "image/webp"].includes(contentType) || size > 12 * 1024 * 1024) {
+    res.status(400).json({ error: "La foto debe ser JPG, PNG o WebP y pesar menos de 12 MB." });
+    return;
+  }
+
+  try {
+    if (isLocalStorage()) {
+      const local = await createLocalUpload(name, contentType);
+      res.json(RequestUploadUrlResponse.parse({ ...local, metadata: { name, size, contentType } }));
+      return;
+    }
+    const uploadURL = await objectStorageService.getObjectEntityUploadURL();
+    const objectPath = objectStorageService.normalizeObjectEntityPath(uploadURL);
+    res.json(RequestUploadUrlResponse.parse({ uploadURL, objectPath, metadata: { name, size, contentType } }));
+  } catch (error) {
+    req.log.error({ err: error }, "Failed to create direct worker document upload URL");
+    res.status(500).json({ error: "No se pudo preparar la carga del documento." });
+  }
+});
+
+router.post("/hiring/direct-workers/analyze-document", adminAuth, async (req, res): Promise<void> => {
+  const parsed = ImageAnalysisBody.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: "La imagen no es válida o es demasiado grande." });
+    return;
+  }
+  const apiKey = process.env.GEMINI_API_KEY;
+  if (!apiKey) {
+    res.status(503).json({ error: "El servicio OCR no está disponible." });
+    return;
+  }
+
+  try {
+    const model = new GoogleGenerativeAI(apiKey).getGenerativeModel({ model: "gemini-3.6-flash" });
+    const result = await Promise.race([
+      model.generateContent([
+        `Lee únicamente los datos visibles en esta foto de un documento de identidad.
+No adivines, no completes campos ilegibles y no inventes información.
+Devuelve exclusivamente JSON válido, sin markdown, con esta estructura:
+{"fullName": string|null, "idNumber": string|null, "idType": string|null, "idCountry": string|null}
+Conserva exactamente letras y números legibles del nombre y número. Si un dato no aparece o no es legible, usa null.`,
+        { inlineData: { data: parsed.data.imageData, mimeType: parsed.data.mimeType } },
+      ]),
+      new Promise<never>((_, reject) => setTimeout(() => reject(new Error("OCR timeout")), 45_000)),
+    ]);
+    const rawText = result.response.text();
+    const jsonText = rawText.match(/```(?:json)?\s*([\s\S]*?)\s*```/)?.[1] ?? rawText;
+    const extracted = z.object({
+      fullName: z.string().trim().max(160).nullable().catch(null),
+      idNumber: z.string().trim().max(80).nullable().catch(null),
+      idType: z.string().trim().max(80).nullable().catch(null),
+      idCountry: z.string().trim().max(80).nullable().catch(null),
+    }).parse(JSON.parse(jsonText));
+    res.json(extracted);
+  } catch (error) {
+    req.log.error({ err: error }, "Direct worker document OCR failed");
+    res.status(502).json({ error: "No se pudo leer el documento. Revisa los datos manualmente." });
+  }
+});
+
+router.get("/hiring/direct-workers/admin", adminAuth, async (_req, res): Promise<void> => {
+  const workers = await db.select().from(directWorkers).orderBy(desc(directWorkers.createdAt));
+  res.json(workers.map(serializeDirectWorker));
+});
+
+router.post("/hiring/direct-workers/admin", adminAuth, async (req, res): Promise<void> => {
+  const parsed = DirectWorkerBody.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: "Revisa los campos del trabajador.", details: parsed.error.flatten() });
+    return;
+  }
+  const input = parsed.data;
+  const [worker] = await db.insert(directWorkers).values({
+    ...input,
+    idNumber: input.idNumber?.trim() || null,
+    idType: input.idType?.trim() || null,
+    idCountry: input.idCountry?.trim() || null,
+    idDocumentFilename: input.idDocumentFilename?.trim() || null,
+    phone: input.phone?.trim() || null,
+    email: input.email?.trim().toLowerCase() || null,
+    city: input.city?.trim() || null,
+    privateNotes: input.privateNotes?.trim() || null,
+    customFields: input.customFields as DirectWorkerCustomField[],
+  }).returning();
+  res.status(201).json(serializeDirectWorker(worker));
+});
+
+router.patch("/hiring/direct-workers/admin/:id", adminAuth, async (req, res): Promise<void> => {
+  const id = parseDirectWorkerId(String(req.params.id));
+  const parsed = DirectWorkerPatch.safeParse(req.body);
+  if (!id || !parsed.success || Object.keys(parsed.data).length === 0) {
+    res.status(400).json({ error: "Actualización inválida." });
+    return;
+  }
+  const input = parsed.data;
+  const [worker] = await db.update(directWorkers).set({
+    ...input,
+    ...(input.idNumber !== undefined ? { idNumber: input.idNumber?.trim() || null } : {}),
+    ...(input.idType !== undefined ? { idType: input.idType?.trim() || null } : {}),
+    ...(input.idCountry !== undefined ? { idCountry: input.idCountry?.trim() || null } : {}),
+    ...(input.idDocumentFilename !== undefined ? { idDocumentFilename: input.idDocumentFilename?.trim() || null } : {}),
+    ...(input.phone !== undefined ? { phone: input.phone?.trim() || null } : {}),
+    ...(input.email !== undefined ? { email: input.email?.trim().toLowerCase() || null } : {}),
+    ...(input.city !== undefined ? { city: input.city?.trim() || null } : {}),
+    ...(input.privateNotes !== undefined ? { privateNotes: input.privateNotes?.trim() || null } : {}),
+    ...(input.customFields !== undefined ? { customFields: input.customFields as DirectWorkerCustomField[] } : {}),
+    updatedAt: new Date(),
+  }).where(eq(directWorkers.id, id)).returning();
+  if (!worker) {
+    res.status(404).json({ error: "Trabajador no encontrado." });
+    return;
+  }
+  res.json(serializeDirectWorker(worker));
+});
+
+router.get("/hiring/direct-workers/:id/id-document", adminAuth, async (req, res): Promise<void> => {
+  const id = parseDirectWorkerId(String(req.params.id));
+  if (!id) {
+    res.status(400).json({ error: "Identificador inválido." });
+    return;
+  }
+  const [worker] = await db.select().from(directWorkers).where(eq(directWorkers.id, id));
+  if (!worker?.idDocumentObjectPath) {
+    res.status(404).json({ error: "Documento no encontrado." });
+    return;
+  }
+  res.setHeader("Content-Disposition", `inline; filename="${safeDownloadName(worker.idDocumentFilename)}"`);
+  try {
+    if (isLocalStorage()) {
+      await serveLocalObjectPath(worker.idDocumentObjectPath, res);
+      return;
+    }
+    const objectFile = await objectStorageService.getObjectEntityFile(worker.idDocumentObjectPath);
+    const response = await objectStorageService.downloadObject(objectFile, 60);
+    res.status(response.status);
+    response.headers.forEach((value, key) => res.setHeader(key, value));
+    if (response.body) Readable.fromWeb(response.body as ReadableStream<Uint8Array>).pipe(res);
+    else res.end();
+  } catch (error) {
+    if (error instanceof ObjectNotFoundError) {
+      res.status(404).json({ error: "Documento no encontrado." });
+      return;
+    }
+    req.log.error({ err: error, workerId: id }, "Failed to serve direct worker document");
+    res.status(500).json({ error: "No se pudo abrir el documento." });
+  }
 });
 
 router.post("/hiring/welder-applications", applicationLimiter, async (req, res): Promise<void> => {

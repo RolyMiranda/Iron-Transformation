@@ -38,6 +38,10 @@ import type {
   CompleteGoogleBusinessProfileOAuthParams,
   ConfirmClientUpload200,
   Customer,
+  DirectWorker,
+  DirectWorkerDocumentAnalysis,
+  DirectWorkerDocumentAnalysisInput,
+  DirectWorkerInput,
   ErrorEnvelope,
   ErrorResponse,
   GetAnalyticsSummary200,
@@ -355,6 +359,445 @@ export const useUpdateWelderApplication = <TError = ErrorType<void>,
       > => {
       return useMutation(getUpdateWelderApplicationMutationOptions(options));
     }
+
+export const getRequestDirectWorkerDocumentUploadUrlUrl = () => {
+
+
+
+
+  return `/api/hiring/direct-workers/document-upload-url`
+}
+
+/**
+ * @summary Request a protected upload URL for an identity document
+ */
+export const requestDirectWorkerDocumentUploadUrl = async (uploadUrlRequest: UploadUrlRequest, options?: Parameters<typeof customFetch>[1]): Promise<UploadUrlResponse> => {
+
+  return customFetch<UploadUrlResponse>(getRequestDirectWorkerDocumentUploadUrlUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(uploadUrlRequest)
+  }
+);}
+
+
+
+
+
+export const getRequestDirectWorkerDocumentUploadUrlMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof requestDirectWorkerDocumentUploadUrl>>, TError,{data: BodyType<UploadUrlRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof requestDirectWorkerDocumentUploadUrl>>, TError,{data: BodyType<UploadUrlRequest>}, TContext> => {
+
+const mutationKey = ['requestDirectWorkerDocumentUploadUrl'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof requestDirectWorkerDocumentUploadUrl>>, {data: BodyType<UploadUrlRequest>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  requestDirectWorkerDocumentUploadUrl(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RequestDirectWorkerDocumentUploadUrlMutationResult = NonNullable<Awaited<ReturnType<typeof requestDirectWorkerDocumentUploadUrl>>>
+    export type RequestDirectWorkerDocumentUploadUrlMutationBody = BodyType<UploadUrlRequest>
+    export type RequestDirectWorkerDocumentUploadUrlMutationError = ErrorType<void>
+
+    /**
+ * @summary Request a protected upload URL for an identity document
+ */
+export const useRequestDirectWorkerDocumentUploadUrl = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof requestDirectWorkerDocumentUploadUrl>>, TError,{data: BodyType<UploadUrlRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof requestDirectWorkerDocumentUploadUrl>>,
+        TError,
+        {data: BodyType<UploadUrlRequest>},
+        TContext
+      > => {
+      return useMutation(getRequestDirectWorkerDocumentUploadUrlMutationOptions(options));
+    }
+
+export const getAnalyzeDirectWorkerDocumentUrl = () => {
+
+
+
+
+  return `/api/hiring/direct-workers/analyze-document`
+}
+
+/**
+ * @summary Extract identity document fields for administrative review
+ */
+export const analyzeDirectWorkerDocument = async (directWorkerDocumentAnalysisInput: DirectWorkerDocumentAnalysisInput, options?: Parameters<typeof customFetch>[1]): Promise<DirectWorkerDocumentAnalysis> => {
+
+  return customFetch<DirectWorkerDocumentAnalysis>(getAnalyzeDirectWorkerDocumentUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(directWorkerDocumentAnalysisInput)
+  }
+);}
+
+
+
+
+
+export const getAnalyzeDirectWorkerDocumentMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof analyzeDirectWorkerDocument>>, TError,{data: BodyType<DirectWorkerDocumentAnalysisInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof analyzeDirectWorkerDocument>>, TError,{data: BodyType<DirectWorkerDocumentAnalysisInput>}, TContext> => {
+
+const mutationKey = ['analyzeDirectWorkerDocument'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof analyzeDirectWorkerDocument>>, {data: BodyType<DirectWorkerDocumentAnalysisInput>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  analyzeDirectWorkerDocument(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AnalyzeDirectWorkerDocumentMutationResult = NonNullable<Awaited<ReturnType<typeof analyzeDirectWorkerDocument>>>
+    export type AnalyzeDirectWorkerDocumentMutationBody = BodyType<DirectWorkerDocumentAnalysisInput>
+    export type AnalyzeDirectWorkerDocumentMutationError = ErrorType<void>
+
+    /**
+ * @summary Extract identity document fields for administrative review
+ */
+export const useAnalyzeDirectWorkerDocument = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof analyzeDirectWorkerDocument>>, TError,{data: BodyType<DirectWorkerDocumentAnalysisInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof analyzeDirectWorkerDocument>>,
+        TError,
+        {data: BodyType<DirectWorkerDocumentAnalysisInput>},
+        TContext
+      > => {
+      return useMutation(getAnalyzeDirectWorkerDocumentMutationOptions(options));
+    }
+
+export const getListDirectWorkersUrl = () => {
+
+
+
+
+  return `/api/hiring/direct-workers/admin`
+}
+
+/**
+ * @summary List workers who arrived directly at the workshop
+ */
+export const listDirectWorkers = async ( options?: Parameters<typeof customFetch>[1]): Promise<DirectWorker[]> => {
+
+  return customFetch<DirectWorker[]>(getListDirectWorkersUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListDirectWorkersQueryKey = () => {
+    return [
+    `/api/hiring/direct-workers/admin`
+    ] as const;
+    }
+
+
+export const getListDirectWorkersQueryOptions = <TData = Awaited<ReturnType<typeof listDirectWorkers>>, TError = ErrorType<void>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listDirectWorkers>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListDirectWorkersQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listDirectWorkers>>> = ({ signal }) => listDirectWorkers({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listDirectWorkers>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListDirectWorkersQueryResult = NonNullable<Awaited<ReturnType<typeof listDirectWorkers>>>
+export type ListDirectWorkersQueryError = ErrorType<void>
+
+
+/**
+ * @summary List workers who arrived directly at the workshop
+ */
+
+export function useListDirectWorkers<TData = Awaited<ReturnType<typeof listDirectWorkers>>, TError = ErrorType<void>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listDirectWorkers>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListDirectWorkersQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getCreateDirectWorkerUrl = () => {
+
+
+
+
+  return `/api/hiring/direct-workers/admin`
+}
+
+/**
+ * @summary Create a direct worker record
+ */
+export const createDirectWorker = async (directWorkerInput: DirectWorkerInput, options?: Parameters<typeof customFetch>[1]): Promise<DirectWorker> => {
+
+  return customFetch<DirectWorker>(getCreateDirectWorkerUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(directWorkerInput)
+  }
+);}
+
+
+
+
+
+export const getCreateDirectWorkerMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createDirectWorker>>, TError,{data: BodyType<DirectWorkerInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createDirectWorker>>, TError,{data: BodyType<DirectWorkerInput>}, TContext> => {
+
+const mutationKey = ['createDirectWorker'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createDirectWorker>>, {data: BodyType<DirectWorkerInput>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  createDirectWorker(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateDirectWorkerMutationResult = NonNullable<Awaited<ReturnType<typeof createDirectWorker>>>
+    export type CreateDirectWorkerMutationBody = BodyType<DirectWorkerInput>
+    export type CreateDirectWorkerMutationError = ErrorType<void>
+
+    /**
+ * @summary Create a direct worker record
+ */
+export const useCreateDirectWorker = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createDirectWorker>>, TError,{data: BodyType<DirectWorkerInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof createDirectWorker>>,
+        TError,
+        {data: BodyType<DirectWorkerInput>},
+        TContext
+      > => {
+      return useMutation(getCreateDirectWorkerMutationOptions(options));
+    }
+
+export const getUpdateDirectWorkerUrl = (id: number,) => {
+
+
+
+
+  return `/api/hiring/direct-workers/admin/${id}`
+}
+
+/**
+ * @summary Update a direct worker record
+ */
+export const updateDirectWorker = async (id: number,
+    directWorkerInput: DirectWorkerInput, options?: Parameters<typeof customFetch>[1]): Promise<DirectWorker> => {
+
+  return customFetch<DirectWorker>(getUpdateDirectWorkerUrl(id),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(directWorkerInput)
+  }
+);}
+
+
+
+
+
+export const getUpdateDirectWorkerMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateDirectWorker>>, TError,{id: number;data: BodyType<DirectWorkerInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateDirectWorker>>, TError,{id: number;data: BodyType<DirectWorkerInput>}, TContext> => {
+
+const mutationKey = ['updateDirectWorker'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateDirectWorker>>, {id: number;data: BodyType<DirectWorkerInput>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  updateDirectWorker(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateDirectWorkerMutationResult = NonNullable<Awaited<ReturnType<typeof updateDirectWorker>>>
+    export type UpdateDirectWorkerMutationBody = BodyType<DirectWorkerInput>
+    export type UpdateDirectWorkerMutationError = ErrorType<void>
+
+    /**
+ * @summary Update a direct worker record
+ */
+export const useUpdateDirectWorker = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateDirectWorker>>, TError,{id: number;data: BodyType<DirectWorkerInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof updateDirectWorker>>,
+        TError,
+        {id: number;data: BodyType<DirectWorkerInput>},
+        TContext
+      > => {
+      return useMutation(getUpdateDirectWorkerMutationOptions(options));
+    }
+
+export const getGetDirectWorkerIdDocumentUrl = (id: number,) => {
+
+
+
+
+  return `/api/hiring/direct-workers/${id}/id-document`
+}
+
+/**
+ * @summary Stream a direct worker identity document to an administrator
+ */
+export const getDirectWorkerIdDocument = async (id: number, options?: Parameters<typeof customFetch>[1]): Promise<Blob> => {
+
+  return customFetch<Blob>(getGetDirectWorkerIdDocumentUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetDirectWorkerIdDocumentQueryKey = (id: number,) => {
+    return [
+    `/api/hiring/direct-workers/${id}/id-document`
+    ] as const;
+    }
+
+
+export const getGetDirectWorkerIdDocumentQueryOptions = <TData = Awaited<ReturnType<typeof getDirectWorkerIdDocument>>, TError = ErrorType<void>>(id: number, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getDirectWorkerIdDocument>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetDirectWorkerIdDocumentQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getDirectWorkerIdDocument>>> = ({ signal }) => getDirectWorkerIdDocument(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getDirectWorkerIdDocument>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetDirectWorkerIdDocumentQueryResult = NonNullable<Awaited<ReturnType<typeof getDirectWorkerIdDocument>>>
+export type GetDirectWorkerIdDocumentQueryError = ErrorType<void>
+
+
+/**
+ * @summary Stream a direct worker identity document to an administrator
+ */
+
+export function useGetDirectWorkerIdDocument<TData = Awaited<ReturnType<typeof getDirectWorkerIdDocument>>, TError = ErrorType<void>>(
+ id: number, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getDirectWorkerIdDocument>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetDirectWorkerIdDocumentQueryOptions(id,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
 
 export const getHealthCheckUrl = () => {
 

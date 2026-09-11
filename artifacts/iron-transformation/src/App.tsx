@@ -66,6 +66,7 @@ import ServicesHub from '@/pages/ServicesHub';
 import ShopAvailabilityGate from '@/components/ShopAvailabilityGate';
 import CareersWelders from '@/pages/CareersWelders';
 import AdminHiring from '@/pages/admin/AdminHiring';
+import AdminDirectWorkers from '@/pages/admin/AdminDirectWorkers';
 import BrandLoader from '@/components/BrandLoader';
 import CookieConsent from '@/components/CookieConsent';
 import CallIntentModal from '@/components/CallIntentModal';
@@ -180,6 +181,9 @@ function Router() {
       </Route>
       <Route path="/admin/hiring">
         {() => <LayoutWrapper path="/admin"><AdminHiring /></LayoutWrapper>}
+      </Route>
+      <Route path="/admin/direct-workers">
+        {() => <LayoutWrapper path="/admin"><AdminDirectWorkers /></LayoutWrapper>}
       </Route>
       {/* Admin login — standalone (no admin sidebar, no auth check) */}
       <Route path="/admin/login">

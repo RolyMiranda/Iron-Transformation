@@ -11,6 +11,7 @@ export interface StoreProductFromTechnicalSheetInput {
   /** Public coming-soon preview; no price or sale readiness is required and checkout is blocked. */
   isUpcoming?: boolean;
   /**
+     * Optional for an upcoming preview; sale products require a strictly positive price.
      * @minimum 0
      * @nullable
      */

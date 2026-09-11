@@ -10,6 +10,7 @@ export interface StoreProductFromTechnicalSheetInput {
   /** Public coming-soon preview; no price or sale readiness is required and checkout is blocked. */
   isUpcoming?: boolean;
   /**
+     * Optional for an upcoming preview; sale products require a strictly positive price.
      * @minimum 0
      * @nullable
      */
@@ -364,6 +365,7 @@ export interface ProductInput {
   /** @nullable */
   description?: string | null;
   /**
+     * Optional for an upcoming preview; sale products require a strictly positive price.
      * @minimum 0
      * @nullable
      */
@@ -1700,6 +1702,122 @@ export interface WelderApplicationUpdate {
   status?: WelderApplicationUpdateStatus;
   /** @nullable */
   adminNotes?: string | null;
+}
+
+/**
+ * @nullable
+ */
+export type DirectWorkerInputIdDocumentContentType = typeof DirectWorkerInputIdDocumentContentType[keyof typeof DirectWorkerInputIdDocumentContentType] | null;
+
+
+export const DirectWorkerInputIdDocumentContentType = {
+  'image/jpeg': 'image/jpeg',
+  'image/png': 'image/png',
+  'image/webp': 'image/webp',
+} as const;
+
+export type DirectWorkerInputSpecialtiesItem = typeof DirectWorkerInputSpecialtiesItem[keyof typeof DirectWorkerInputSpecialtiesItem];
+
+
+export const DirectWorkerInputSpecialtiesItem = {
+  welding: 'welding',
+  painting: 'painting',
+} as const;
+
+/**
+ * @nullable
+ */
+export type DirectWorkerInputDemonstratedLevel = typeof DirectWorkerInputDemonstratedLevel[keyof typeof DirectWorkerInputDemonstratedLevel] | null;
+
+
+export const DirectWorkerInputDemonstratedLevel = {
+  beginner: 'beginner',
+  intermediate: 'intermediate',
+  advanced: 'advanced',
+  expert: 'expert',
+  not_assessed: 'not_assessed',
+} as const;
+
+export type DirectWorkerInputCustomFieldsItem = {
+  label: string;
+  value: string;
+};
+
+export type DirectWorkerInputStatus = typeof DirectWorkerInputStatus[keyof typeof DirectWorkerInputStatus];
+
+
+export const DirectWorkerInputStatus = {
+  new: 'new',
+  reviewing: 'reviewing',
+  approved: 'approved',
+  rejected: 'rejected',
+  archived: 'archived',
+} as const;
+
+export interface DirectWorkerInput {
+  fullName: string;
+  /** @nullable */
+  idNumber?: string | null;
+  /** @nullable */
+  idType?: string | null;
+  /** @nullable */
+  idCountry?: string | null;
+  /**
+     * Server-issued private object path; never displayed publicly.
+     * @nullable
+     */
+  idDocumentObjectPath?: string | null;
+  /** @nullable */
+  idDocumentFilename?: string | null;
+  /** @nullable */
+  idDocumentContentType?: DirectWorkerInputIdDocumentContentType;
+  /** @nullable */
+  idDocumentSize?: number | null;
+  specialties?: DirectWorkerInputSpecialtiesItem[];
+  /** @nullable */
+  demonstratedLevel?: DirectWorkerInputDemonstratedLevel;
+  /** @nullable */
+  phone?: string | null;
+  /** @nullable */
+  email?: string | null;
+  /** @nullable */
+  city?: string | null;
+  customFields?: DirectWorkerInputCustomFieldsItem[];
+  /** @nullable */
+  privateNotes?: string | null;
+  status?: DirectWorkerInputStatus;
+}
+
+export type DirectWorker = DirectWorkerInput & {
+  id: number;
+  hasIdDocument: boolean;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type DirectWorkerDocumentAnalysisInputMimeType = typeof DirectWorkerDocumentAnalysisInputMimeType[keyof typeof DirectWorkerDocumentAnalysisInputMimeType];
+
+
+export const DirectWorkerDocumentAnalysisInputMimeType = {
+  'image/jpeg': 'image/jpeg',
+  'image/png': 'image/png',
+  'image/webp': 'image/webp',
+} as const;
+
+export interface DirectWorkerDocumentAnalysisInput {
+  imageData: string;
+  mimeType: DirectWorkerDocumentAnalysisInputMimeType;
+}
+
+export interface DirectWorkerDocumentAnalysis {
+  /** @nullable */
+  fullName: string | null;
+  /** @nullable */
+  idNumber: string | null;
+  /** @nullable */
+  idType: string | null;
+  /** @nullable */
+  idCountry: string | null;
 }
 
 export type ListProductsParams = {

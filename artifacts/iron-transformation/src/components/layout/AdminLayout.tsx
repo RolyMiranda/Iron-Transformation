@@ -33,6 +33,7 @@ import {
   Download,
   UploadCloud,
   HardHat,
+  UserRound,
   Film,
 } from "lucide-react";
 import AdminNotifications from "@/components/admin/AdminNotifications";
@@ -71,6 +72,7 @@ export const ADMIN_ROUTE_CONFIG: RouteConfig[] = [
   { href: "/admin/reviews",           label: "Reseñas",              section: "Negocio",   icon: Star },
   { href: "/admin/analytics",         label: "Analítica",            section: "Negocio",   icon: BarChart3 },
   { href: "/admin/hiring",            label: "Contratación",         section: "Negocio",   icon: HardHat },
+  { href: "/admin/direct-workers",    label: "Entrada directa",      section: "Negocio",   icon: UserRound },
   { href: "/admin/contenido",         label: "Contenido",            section: "Contenido", icon: Layers },
   { href: "/admin/site-content",      label: "Páginas",               section: "Contenido", icon: FilePenLine },
   { href: "/admin/hero",              label: "Diapositivas",         section: "Contenido", icon: Layers },
