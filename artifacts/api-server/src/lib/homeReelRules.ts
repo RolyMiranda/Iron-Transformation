@@ -13,11 +13,6 @@ const nullableText = z.preprocess(
 export const homeReelBodySchema = z.object({
   videoUrl: mediaUrl,
   posterUrl: mediaUrl.nullable().optional(),
-  titleEn: nullableText,
-  titleEs: nullableText,
-  descriptionEn: z.preprocess((value) => value === "" ? null : value, z.string().trim().max(1000).nullable().optional()),
-  descriptionEs: z.preprocess((value) => value === "" ? null : value, z.string().trim().max(1000).nullable().optional()),
-  category: z.string().trim().min(1).max(80).default("Workshop"),
   language: z.enum(["both", "en", "es"]).default("both"),
   sortOrder: z.number().int().nonnegative().default(0),
   isActive: z.boolean().default(true),

@@ -9,11 +9,6 @@ const BASE = import.meta.env.BASE_URL?.replace(/\/$/, "") || "";
 const EMPTY = {
   videoUrl: "",
   posterUrl: "",
-  titleEn: "",
-  titleEs: "",
-  descriptionEn: "",
-  descriptionEs: "",
-  category: "Workshop",
   language: "both",
   sortOrder: 0,
   isActive: true,
@@ -36,11 +31,6 @@ function draftFromReel(reel: Reel): Draft {
   return {
     videoUrl: reel.videoUrl,
     posterUrl: reel.posterUrl ?? "",
-    titleEn: reel.titleEn ?? "",
-    titleEs: reel.titleEs ?? "",
-    descriptionEn: reel.descriptionEn ?? "",
-    descriptionEs: reel.descriptionEs ?? "",
-    category: reel.category,
     language: reel.language,
     sortOrder: reel.sortOrder,
     isActive: reel.isActive,
@@ -85,10 +75,6 @@ export default function AdminReels() {
       const payload = {
         ...draft,
         posterUrl: draft.posterUrl.trim() || null,
-        titleEn: draft.titleEn.trim() || null,
-        titleEs: draft.titleEs.trim() || null,
-        descriptionEn: draft.descriptionEn.trim() || null,
-        descriptionEs: draft.descriptionEs.trim() || null,
       };
       if (editingId) await requestJSON(`/api/home-reels/${editingId}`, { method: "PATCH", body: JSON.stringify(payload) });
       else await requestJSON("/api/home-reels", { method: "POST", body: JSON.stringify(payload) });
@@ -131,7 +117,7 @@ export default function AdminReels() {
       <div>
         <div className="flex items-center gap-3 text-primary"><Film className="h-5 w-5" /><span className="text-[10px] font-bold uppercase tracking-[0.22em]">Contenido del Home</span></div>
         <h1 className="mt-3 text-3xl font-display font-bold uppercase tracking-tight">Reels del taller</h1>
-        <p className="mt-2 max-w-3xl text-muted-foreground">Sube videos verticales o clips del taller. Esta colección es libre: fabricación, instalaciones, piezas, promociones o cualquier historia visual. No está conectada con contratación.</p>
+        <p className="mt-2 max-w-3xl text-muted-foreground">Sube videos verticales o clips del taller. Todos aparecen como Trabajo / Reel; no se les agrega título ni se mezclan con contratación.</p>
       </div>
 
       <form onSubmit={save} className="space-y-5 border border-border bg-card p-5 sm:p-7">
@@ -157,15 +143,6 @@ export default function AdminReels() {
           </div>
           <div className="space-y-5">
             <div className="grid gap-4 sm:grid-cols-2">
-              <label className="space-y-2"><span className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Título English</span><Input value={draft.titleEn} onChange={(event) => update("titleEn", event.target.value)} placeholder="Inside the workshop" className="h-10 rounded-none" /></label>
-              <label className="space-y-2"><span className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Título Español</span><Input value={draft.titleEs} onChange={(event) => update("titleEs", event.target.value)} placeholder="Dentro del taller" className="h-10 rounded-none" /></label>
-            </div>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <label className="space-y-2"><span className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Texto English</span><textarea value={draft.descriptionEn} onChange={(event) => update("descriptionEn", event.target.value)} className="min-h-24 w-full border border-border bg-background px-3 py-2 text-sm" /></label>
-              <label className="space-y-2"><span className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Texto Español</span><textarea value={draft.descriptionEs} onChange={(event) => update("descriptionEs", event.target.value)} className="min-h-24 w-full border border-border bg-background px-3 py-2 text-sm" /></label>
-            </div>
-            <div className="grid gap-4 sm:grid-cols-3">
-              <label className="space-y-2"><span className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Categoría</span><Input value={draft.category} onChange={(event) => update("category", event.target.value)} className="h-10 rounded-none" /></label>
               <label className="space-y-2"><span className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Idioma</span><select value={draft.language} onChange={(event) => update("language", event.target.value)} className="h-10 w-full border border-border bg-background px-3 text-sm"><option value="both">English + Español</option><option value="en">English</option><option value="es">Español</option></select></label>
               <label className="space-y-2"><span className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Orden</span><Input type="number" min={0} value={draft.sortOrder} onChange={(event) => update("sortOrder", Number(event.target.value))} className="h-10 rounded-none" /></label>
             </div>
@@ -182,7 +159,7 @@ export default function AdminReels() {
           {reels.map((reel, index) => (
             <article key={reel.id} className={`overflow-hidden border border-border bg-card ${!reel.isActive ? "opacity-60" : ""}`}>
               <div className="relative bg-black"><video src={reel.videoUrl} poster={reel.posterUrl ?? undefined} muted playsInline preload="metadata" className="aspect-[9/16] w-full object-cover" /><span className="absolute left-3 top-3 bg-background/90 px-2 py-1 text-[10px] font-bold uppercase tracking-widest">#{index + 1}</span><div className="absolute right-3 top-3 flex gap-1"><button type="button" onClick={() => index > 0 && void move(index, -1)} disabled={index === 0} className="bg-background/90 p-1.5 disabled:opacity-30" aria-label="Subir reel"><ArrowUp className="h-4 w-4" /></button><button type="button" onClick={() => index < reels.length - 1 && void move(index, 1)} disabled={index === reels.length - 1} className="bg-background/90 p-1.5 disabled:opacity-30" aria-label="Bajar reel"><ArrowDown className="h-4 w-4" /></button></div></div>
-              <div className="space-y-3 p-4"><div className="text-[10px] font-bold uppercase tracking-widest text-primary">{reel.category}</div><h3 className="font-display text-lg font-bold uppercase">{reel.titleEs || reel.titleEn || "Reel del taller"}</h3><div className="flex items-center justify-between border-t border-border pt-3"><button type="button" onClick={() => void toggle(reel)} className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-muted-foreground">{reel.isActive ? <Eye className="h-4 w-4 text-primary" /> : <EyeOff className="h-4 w-4" />}{reel.isActive ? "Visible" : "Oculto"}</button><div className="flex gap-3"><button type="button" onClick={() => { setEditingId(reel.id); setDraft(draftFromReel(reel)); window.scrollTo({ top: 0, behavior: "smooth" }); }} className="inline-flex items-center gap-1 text-xs font-bold uppercase tracking-widest text-primary"><Pencil className="h-3.5 w-3.5" /> Editar</button><button type="button" onClick={() => void remove(reel)} className="text-destructive"><Trash2 className="h-4 w-4" /></button></div></div></div>
+              <div className="space-y-3 p-4"><div className="text-[10px] font-bold uppercase tracking-widest text-primary">Trabajo / Reel</div><div className="flex items-center justify-between border-t border-border pt-3"><button type="button" onClick={() => void toggle(reel)} className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-muted-foreground">{reel.isActive ? <Eye className="h-4 w-4 text-primary" /> : <EyeOff className="h-4 w-4" />}{reel.isActive ? "Visible" : "Oculto"}</button><div className="flex gap-3"><button type="button" onClick={() => { setEditingId(reel.id); setDraft(draftFromReel(reel)); window.scrollTo({ top: 0, behavior: "smooth" }); }} className="inline-flex items-center gap-1 text-xs font-bold uppercase tracking-widest text-primary"><Pencil className="h-3.5 w-3.5" /> Editar</button><button type="button" onClick={() => void remove(reel)} className="text-destructive"><Trash2 className="h-4 w-4" /></button></div></div></div>
             </article>
           ))}
         </div>
