@@ -81,6 +81,8 @@ export default function Search() {
   );
   const searchString = useSearch();
   const { mutateAsync: rankWithAi } = useAiSearch();
+  const [draftQuery, setDraftQuery] = useState("");
+  const [isAutocompleteOpen, setIsAutocompleteOpen] = useState(false);
   const [aiRanking, setAiRanking] = useState<string[] | null>(null);
   const [aiInterpretation, setAiInterpretation] = useState("");
   const [aiRelatedTerms, setAiRelatedTerms] = useState<string[]>([]);
@@ -92,6 +94,11 @@ export default function Search() {
   const normalizedQuery = normalize(query);
   const isSpanish = i18n.language?.startsWith("es") ?? true;
   const copyLanguage = isSpanish ? "es" : "en";
+
+  useEffect(() => {
+    setDraftQuery(query);
+    setIsAutocompleteOpen(false);
+  }, [query]);
 
   useSEO({
     title: t("search.title"),
@@ -252,6 +259,27 @@ export default function Search() {
     return [...ranked, ...results.filter((result) => !rankedIds.has(result.id))];
   }, [aiRanking, allResults, normalizedQuery.length, results]);
 
+  const autocompleteSuggestions = useMemo(() => {
+    const normalizedDraft = normalize(draftQuery);
+    if (normalizedDraft.length < 2) return [];
+
+    const tokens = normalizedDraft.split(/\s+/).filter((token) => token.length > 1);
+    return allResults
+      .map((result) => {
+        const title = normalize(result.title);
+        const haystack = normalize([result.title, result.description, result.meta, result.terms].filter(Boolean).join(" "));
+        const tokenMatches = tokens.filter((token) => haystack.includes(token)).length;
+        const score = (title.startsWith(normalizedDraft) ? 10 : 0)
+          + (title.includes(normalizedDraft) ? 5 : 0)
+          + tokenMatches;
+        return { result, score };
+      })
+      .filter(({ score }) => score > 0)
+      .sort((a, b) => b.score - a.score || a.result.title.localeCompare(b.result.title))
+      .slice(0, 5)
+      .map(({ result }) => result);
+  }, [allResults, draftQuery]);
+
   useEffect(() => {
     if (normalizedQuery.length < 2 || isLoading || allResults.length === 0) {
       setAiRanking(null);
@@ -300,8 +328,8 @@ export default function Search() {
 
   const submitSearch = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const formData = new FormData(event.currentTarget);
-    const nextQuery = String(formData.get("query") ?? "").trim();
+    const nextQuery = draftQuery.trim();
+    setIsAutocompleteOpen(false);
     setLocation(nextQuery ? `/search?q=${encodeURIComponent(nextQuery)}` : "/search");
   };
 
@@ -324,16 +352,64 @@ export default function Search() {
               <input
                 id="site-search"
                 name="query"
-                defaultValue={query}
+                value={draftQuery}
                 autoComplete="off"
                 placeholder={t("search.placeholder")}
+                onChange={(event) => {
+                  setDraftQuery(event.target.value);
+                  setIsAutocompleteOpen(true);
+                }}
+                onFocus={() => setIsAutocompleteOpen(true)}
+                onKeyDown={(event) => {
+                  if (event.key === "Escape") setIsAutocompleteOpen(false);
+                }}
                 className="h-14 w-full border border-border bg-card pl-12 pr-4 text-base outline-none transition-colors placeholder:text-muted-foreground/70 focus:border-primary focus:ring-1 focus:ring-primary"
               />
+              {isAutocompleteOpen && autocompleteSuggestions.length > 0 && normalize(draftQuery).length >= 2 && (
+                <div className="absolute inset-x-0 top-[calc(100%+0.5rem)] z-30 overflow-hidden border border-border bg-card shadow-xl" role="listbox" aria-label={t("search.autocomplete_title")}>
+                  <p className="border-b border-border px-4 py-3 text-[10px] font-bold uppercase tracking-[0.18em] text-foreground/60">{t("search.autocomplete_title")}</p>
+                  {autocompleteSuggestions.map((suggestion) => {
+                    const Icon = kindIcon(suggestion.kind);
+                    return (
+                      <button
+                        key={suggestion.id}
+                        type="button"
+                        role="option"
+                        aria-selected="false"
+                        onMouseDown={(event) => event.preventDefault()}
+                        onClick={() => {
+                          setDraftQuery(suggestion.title);
+                          setIsAutocompleteOpen(false);
+                          setLocation(`/search?q=${encodeURIComponent(suggestion.title)}`);
+                        }}
+                        className="flex w-full items-center gap-3 border-b border-border px-4 py-3 text-left last:border-b-0 hover:bg-secondary"
+                      >
+                        <Icon className="h-4 w-4 shrink-0 text-primary" />
+                        <span className="min-w-0">
+                          <span className="block truncate text-sm font-semibold">{suggestion.title}</span>
+                          <span className="block truncate text-xs text-muted-foreground">{suggestion.meta ?? t(`search.${suggestion.kind}s`)}</span>
+                        </span>
+                        <ArrowRight className="ml-auto h-3.5 w-3.5 shrink-0 text-foreground/50" />
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
             </div>
             <button type="submit" className="inline-flex h-14 items-center justify-center gap-2 bg-primary px-7 text-xs font-bold uppercase tracking-widest text-primary-foreground transition-colors hover:bg-primary/90">
               {t("search.submit")} <ArrowRight className="h-4 w-4" />
             </button>
           </form>
+
+          <div className="mt-4 flex flex-col gap-4 border border-primary/30 bg-primary/5 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <p className="text-sm font-bold">{t("search.quote_cta_title")}</p>
+              <p className="mt-1 text-sm text-muted-foreground">{t("search.quote_cta_description")}</p>
+            </div>
+            <Link href="/quote" className="inline-flex shrink-0 items-center justify-center gap-2 self-start border border-primary px-4 py-2.5 text-xs font-bold uppercase tracking-widest text-foreground transition-colors hover:bg-primary hover:text-primary-foreground sm:self-auto">
+              {t("search.quote_cta_action")} <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
+          </div>
 
           {normalizedQuery.length >= 2 ? (
             <div className="mt-12">
@@ -352,6 +428,9 @@ export default function Search() {
                   <SearchIcon className="mx-auto h-10 w-10 text-muted-foreground/40" />
                    <h2 className="mt-5 font-sans text-xl font-bold">{t("search.empty_title")}</h2>
                   <p className="mt-2 text-sm text-muted-foreground">{t("search.empty_description")}</p>
+                  <Link href="/quote" className="mt-6 inline-flex items-center gap-2 bg-primary px-5 py-3 text-xs font-bold uppercase tracking-widest text-primary-foreground transition-colors hover:bg-primary/90">
+                    {t("search.quote_cta_action")} <ArrowRight className="h-3.5 w-3.5" />
+                  </Link>
                 </div>
               ) : (
                 <>
