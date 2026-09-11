@@ -35,8 +35,9 @@ export default function Shop() {
   const handleAdd = (e: React.MouseEvent, p: NonNullable<typeof products>[0]) => {
     e.preventDefault();
     e.stopPropagation();
-    if (!p.price) return;
-    addItem({ id: `product-${p.id}`, productId: p.id, name: p.name, category: p.category, price: p.price, imageUrl: p.imageUrls?.[0], pickupOnly: p.pickupOnly });
+    const isOutOfStock = !p.isUpcoming && p.inventoryQuantity != null && p.inventoryQuantity <= 0;
+    if (p.isUpcoming || !p.price || p.price <= 0 || isOutOfStock) return;
+    addItem({ id: `product-${p.id}`, productId: p.id, name: p.name, category: p.category, price: p.price, imageUrl: p.imageUrls?.[0], pickupOnly: p.pickupOnly, isUpcoming: p.isUpcoming });
     trackEvent("product_added_to_cart", { product_id: p.id, category: p.category, placement: "shop_grid" });
     setAddedIds((prev) => new Set(prev).add(p.id));
     toast({ title: t("shop.title_1"), description: p.name });
@@ -131,21 +132,39 @@ export default function Shop() {
                 <div className="p-4 flex flex-col flex-1">
                   <div className="text-[10px] uppercase tracking-widest text-muted-foreground mb-1">{p.category}</div>
                   <h3 className="mb-3 flex-1 font-sans text-base font-semibold normal-case leading-snug tracking-[-0.01em]">{p.name}</h3>
+                   {p.isUpcoming && (
+                     <div className="mb-3 border border-primary/30 bg-primary/5 px-3 py-2" data-testid={`status-coming-soon-${p.id}`}>
+                       <div className="text-[10px] font-bold uppercase tracking-widest text-primary">
+                         {t("shop.coming_soon")}
+                       </div>
+                       <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+                         {t("shop.coming_soon_description")}
+                       </p>
+                     </div>
+                   )}
                   <div className="flex items-center justify-between gap-2 mt-auto">
-                    <span className="text-lg font-bold text-foreground">
-                      {p.price ? `$${p.price.toLocaleString()}` : p.pricePerFt ? `$${p.pricePerFt}/ft` : "—"}
+                     <span className="text-lg font-bold text-foreground" data-testid={`price-or-status-${p.id}`}>
+                       {p.isUpcoming
+                         ? t("shop.coming_soon")
+                         : p.inventoryQuantity != null && p.inventoryQuantity <= 0
+                           ? t("shop.out_of_stock")
+                           : p.price ? `$${p.price.toLocaleString()}` : p.pricePerFt ? `$${p.pricePerFt}/ft` : "—"}
                     </span>
-                    <button
-                      onClick={(e) => handleAdd(e, p)}
-                      className={`w-9 h-9 flex items-center justify-center border transition-all ${
-                        addedIds.has(p.id)
-                          ? "border-primary bg-primary/20 text-primary"
-                          : "border-border hover:border-primary hover:bg-primary/10 hover:text-primary text-muted-foreground"
-                      }`}
-                      title={t("product.add_cart")}
-                    >
-                      {addedIds.has(p.id) ? <Check className="w-4 h-4" /> : <ShoppingCart className="w-4 h-4" />}
-                    </button>
+                     {!p.isUpcoming && (
+                       <button
+                         onClick={(e) => handleAdd(e, p)}
+                         disabled={!p.price || p.price <= 0 || (p.inventoryQuantity != null && p.inventoryQuantity <= 0)}
+                         className={`w-9 h-9 flex items-center justify-center border transition-all disabled:cursor-not-allowed disabled:opacity-40 ${
+                           addedIds.has(p.id)
+                             ? "border-primary bg-primary/20 text-primary"
+                             : "border-border hover:border-primary hover:bg-primary/10 hover:text-primary text-muted-foreground"
+                         }`}
+                         title={!p.price || p.price <= 0 || (p.inventoryQuantity != null && p.inventoryQuantity <= 0) ? t("shop.out_of_stock") : t("product.add_cart")}
+                         aria-label={!p.price || p.price <= 0 || (p.inventoryQuantity != null && p.inventoryQuantity <= 0) ? t("shop.out_of_stock") : t("product.add_cart")}
+                       >
+                         {addedIds.has(p.id) ? <Check className="w-4 h-4" /> : <ShoppingCart className="w-4 h-4" />}
+                       </button>
+                     )}
                   </div>
                 </div>
               </Link>

@@ -8,7 +8,7 @@ export const ordersTable = pgTable("orders", {
   orderNumber: text("order_number").notNull(),
   quoteId: integer("quote_id"),
   customerName: text("customer_name").notNull(),
-  customerEmail: text("customer_email").notNull(),
+  customerEmail: text("customer_email"),
   customerPhone: text("customer_phone"),
   address: text("address"),
   city: text("city"),

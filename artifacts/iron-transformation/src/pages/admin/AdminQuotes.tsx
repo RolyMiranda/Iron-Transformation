@@ -248,7 +248,9 @@ function QuoteDetails({
             <div className="flex items-start justify-between gap-4 border-b border-border pb-4">
               <div>
                 <p className="text-lg font-bold">{quote.customerName}</p>
-                <a href={`mailto:${quote.customerEmail}`} className="mt-1 block break-all text-sm text-primary hover:underline">{quote.customerEmail}</a>
+                {quote.customerEmail
+                  ? <a href={`mailto:${quote.customerEmail}`} className="mt-1 block break-all text-sm text-primary hover:underline">{quote.customerEmail}</a>
+                  : <p className="mt-1 text-sm text-muted-foreground">Sin correo · contactar por teléfono</p>}
               </div>
               <div className={`shrink-0 px-2 py-1 text-[9px] font-bold uppercase tracking-wider ${statusColor(quote.status)}`}>
                 {statusLabels[quote.status] ?? quote.status}
@@ -312,8 +314,9 @@ function QuoteDetails({
           <label className="block"><span className="mb-2 block text-[9px] font-bold uppercase tracking-widest text-muted-foreground">Asunto</span><input value={emailSubject} onChange={(event) => setEmailSubject(event.target.value)} maxLength={240} className="h-11 w-full border border-border bg-background px-3 text-sm outline-none focus:border-primary" /></label>
           <label className="block"><span className="mb-2 block text-[9px] font-bold uppercase tracking-widest text-muted-foreground">Mensaje</span><textarea value={emailMessage} onChange={(event) => setEmailMessage(event.target.value)} maxLength={6000} rows={8} className="w-full resize-y border border-border bg-background px-3 py-3 text-sm leading-6 outline-none focus:border-primary" /></label>
         </div>
-        {emailReady && <p className="mt-3 text-xs font-semibold text-emerald-500">Correo enviado correctamente a {quote.customerEmail}.</p>}
-        <button type="button" onClick={() => { void onSendReviewEmail(quote.id, emailTemplateId, emailLanguage, emailSubject, emailMessage).then((sent) => { if (sent) setEmailReady(true); }); }} disabled={isSendingReviewEmail || !emailSubject.trim() || !emailMessage.trim()} className="mt-4 inline-flex h-11 items-center justify-center gap-2 bg-primary px-5 text-[10px] font-bold uppercase tracking-widest text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-50">
+        {emailReady && quote.customerEmail && <p className="mt-3 text-xs font-semibold text-emerald-500">Correo enviado correctamente a {quote.customerEmail}.</p>}
+        {!quote.customerEmail && <p className="mt-3 text-xs text-muted-foreground">Este lead no dejó correo. Usa el teléfono para darle seguimiento.</p>}
+        <button type="button" onClick={() => { void onSendReviewEmail(quote.id, emailTemplateId, emailLanguage, emailSubject, emailMessage).then((sent) => { if (sent) setEmailReady(true); }); }} disabled={isSendingReviewEmail || !quote.customerEmail || !emailSubject.trim() || !emailMessage.trim()} className="mt-4 inline-flex h-11 items-center justify-center gap-2 bg-primary px-5 text-[10px] font-bold uppercase tracking-widest text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-50">
           <Send className="h-3.5 w-3.5" /> {isSendingReviewEmail ? "Enviando…" : "Enviar correo de revisión"}
         </button>
       </section>
@@ -520,7 +523,7 @@ export default function AdminQuotes() {
                       <tr key={quote.id} className="hover:bg-secondary/50 transition-colors">
                         <td className="px-6 py-4">
                           <div className="font-bold">{quote.customerName}</div>
-                          <div className="text-xs text-muted-foreground">{quote.customerEmail}</div>
+                          <div className="text-xs text-muted-foreground">{quote.customerEmail || "Sin correo electrónico"}</div>
                           {quote.customerPhone && <div className="text-xs text-muted-foreground">{quote.customerPhone}</div>}
                            {!quote.customerPhone && <div className="mt-2 text-[10px] font-bold uppercase tracking-wider text-destructive">Ficha incompleta · falta teléfono</div>}
                           {(quote.city || quote.zipCode) && (
@@ -544,7 +547,7 @@ export default function AdminQuotes() {
                           title={isDetailsExpanded ? "Ocultar ficha de la cotización" : "Abrir ficha de la cotización"}
                         >
                           <div className="font-bold uppercase tracking-widest text-[10px] text-primary">{quote.projectType}</div>
-                          <div className="text-muted-foreground">{quote.style} • {quote.material}</div>
+                          <div className="text-muted-foreground">{quote.style || "Por confirmar"} • {quote.material || "Por confirmar"}</div>
                           {quote.orderNumber && (
                             <div className="mt-2 text-[10px] font-bold uppercase tracking-widest text-primary">Orden {quote.orderNumber}</div>
                           )}

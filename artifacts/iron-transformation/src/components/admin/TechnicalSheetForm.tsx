@@ -47,20 +47,22 @@ export default function TechnicalSheetForm({ sheet, onSaved, onCancel }: {
   const [isAnalyzing, setIsAnalyzing] = useState(false);
 
   const [storeEnabled, setStoreEnabled] = useState(false);
+  const [storeMode, setStoreMode] = useState<"sale" | "upcoming">("sale");
   const [storePrice, setStorePrice] = useState("");
   const [storeInventory, setStoreInventory] = useState("");
   const [storePickupOnly, setStorePickupOnly] = useState(false);
-  const [storePublish, setStorePublish] = useState(true);
+  const [storePublish, setStorePublish] = useState(false);
   const [storeDescEn, setStoreDescEn] = useState("");
   const [storeDescEs, setStoreDescEs] = useState("");
   const [persistedSheetId, setPersistedSheetId] = useState<number | null>(sheet?.id ?? null);
 
   useEffect(() => {
     setStoreEnabled(false);
+    setStoreMode("sale");
     setStorePrice("");
     setStoreInventory("");
     setStorePickupOnly(false);
-    setStorePublish(true);
+    setStorePublish(false);
     setStoreDescEn("");
     setStoreDescEs("");
     setPersistedSheetId(sheet?.id ?? null);
@@ -71,10 +73,13 @@ export default function TechnicalSheetForm({ sheet, onSaved, onCancel }: {
     if (sheet.relatedProductId && products) {
       const linkedProduct = products.find(p => p.id === sheet.relatedProductId);
       if (linkedProduct) {
-        setStoreEnabled(true);
-        setStorePrice(linkedProduct.price ? String(linkedProduct.price) : "");
+        // A linked product can have been deliberately disabled. Keep that
+        // distinction so opening an existing sheet never republishes it.
+        setStoreEnabled(linkedProduct.isShopItem);
+        setStoreMode(linkedProduct.isUpcoming ? "upcoming" : "sale");
+        setStorePrice(linkedProduct.price != null ? String(linkedProduct.price) : "");
         setStoreInventory(linkedProduct.inventoryQuantity != null ? String(linkedProduct.inventoryQuantity) : "");
-        setStorePickupOnly(linkedProduct.pickupOnly);
+        setStorePickupOnly(linkedProduct.pickupOnly && !linkedProduct.isUpcoming);
         setStorePublish(linkedProduct.isActive);
         setStoreDescEn(linkedProduct.descriptionEn || "");
         setStoreDescEs(linkedProduct.descriptionEs || "");
@@ -191,11 +196,12 @@ export default function TechnicalSheetForm({ sheet, onSaved, onCancel }: {
   const save = () => {
     if (!form.name.trim()) { toast({ title: "El nombre es obligatorio", variant: "destructive" }); return; }
 
-    if (storeEnabled && !storePrice) {
-      toast({ title: "El precio es obligatorio para vender en la tienda", variant: "destructive" });
+    const parsedPrice = Number(storePrice);
+    if (storeEnabled && storeMode === "sale" && (!storePrice.trim() || !Number.isFinite(parsedPrice) || parsedPrice <= 0)) {
+      toast({ title: "Indica un precio válido para vender en la tienda", variant: "destructive" });
       return;
     }
-    if (storeEnabled && (form.imageUrls || []).length === 0) {
+    if (storeEnabled && storeMode === "sale" && (form.imageUrls || []).length === 0) {
       toast({ title: "Se requiere al menos una imagen para la tienda", variant: "destructive" });
       return;
     }
@@ -218,9 +224,12 @@ export default function TechnicalSheetForm({ sheet, onSaved, onCancel }: {
         id: savedSheet.id,
         data: {
           enabled: storeEnabled,
-          price: storeEnabled ? Number(storePrice) : null,
-          inventoryQuantity: storeInventory ? Number(storeInventory) : null,
-          pickupOnly: storePickupOnly,
+          isUpcoming: storeMode === "upcoming",
+          ...(storeMode === "sale" ? {
+            price: parsedPrice,
+            inventoryQuantity: storeInventory ? Number(storeInventory) : null,
+            pickupOnly: storePickupOnly,
+          } : {}),
           isActive: storePublish,
           descriptionEn: storeDescEn || null,
           descriptionEs: storeDescEs || null,
@@ -317,7 +326,7 @@ export default function TechnicalSheetForm({ sheet, onSaved, onCancel }: {
               </div>
               <div className="flex items-center gap-2">
                 <Label htmlFor="store-enabled" className="text-sm font-medium cursor-pointer">
-                  Habilitar Venta
+                   Publicar en tienda / Enable listing
                 </Label>
                 <input
                   type="checkbox"
@@ -329,8 +338,34 @@ export default function TechnicalSheetForm({ sheet, onSaved, onCancel }: {
               </div>
             </div>
 
-            {storeEnabled ? (
+             {storeEnabled ? (
               <div className="space-y-4 pt-2 animate-in fade-in slide-in-from-top-2">
+                 <div className="space-y-2">
+                   <Label htmlFor="store-mode">Modo de tienda</Label>
+                   <select
+                     id="store-mode"
+                     value={storeMode}
+                     onChange={e => {
+                       const nextMode = e.target.value as "sale" | "upcoming";
+                       setStoreMode(nextMode);
+                       if (nextMode === "upcoming") {
+                         setStorePrice("");
+                         setStoreInventory("");
+                         setStorePickupOnly(false);
+                       }
+                     }}
+                     className="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                   >
+                     <option value="sale">Para la venta / For sale</option>
+                     <option value="upcoming">Próximamente / Coming soon</option>
+                   </select>
+                   {storeMode === "upcoming" && (
+                     <p className="text-xs text-muted-foreground">
+                       Se mostrará públicamente como Próximamente / Coming soon, sin precio, inventario ni compra.
+                     </p>
+                   )}
+                 </div>
+                 {storeMode === "sale" && (
                 <div className="grid gap-4 sm:grid-cols-2">
                   <div className="space-y-1.5">
                     <Label>Precio ($) *</Label>
@@ -341,16 +376,17 @@ export default function TechnicalSheetForm({ sheet, onSaved, onCancel }: {
                     <Input type="number" min="0" step="1" value={storeInventory} onChange={e => setStoreInventory(e.target.value)} placeholder="En blanco = Ilimitado" className="bg-background" />
                   </div>
                 </div>
+                 )}
 
                 <div className="grid gap-4 sm:grid-cols-2 pt-2">
                   <div className="flex items-center gap-2">
-                    <input type="checkbox" id="store-publish" checked={storePublish} onChange={e => setStorePublish(e.target.checked)} className="w-4 h-4 accent-primary" />
-                    <Label htmlFor="store-publish" className="cursor-pointer font-normal">Publicar inmediatamente</Label>
+                     <input type="checkbox" id="store-publish" checked={storePublish} onChange={e => setStorePublish(e.target.checked)} className="w-4 h-4 accent-primary" />
+                     <Label htmlFor="store-publish" className="cursor-pointer font-normal">Publicado / Published</Label>
                   </div>
-                  <div className="flex items-center gap-2">
+                   {storeMode === "sale" && <div className="flex items-center gap-2">
                     <input type="checkbox" id="store-pickup" checked={storePickupOnly} onChange={e => setStorePickupOnly(e.target.checked)} className="w-4 h-4 accent-primary" />
                     <Label htmlFor="store-pickup" className="cursor-pointer font-normal">Solo retiro en tienda</Label>
-                  </div>
+                   </div>}
                 </div>
 
                 <div className="space-y-3 pt-2">
@@ -362,7 +398,7 @@ export default function TechnicalSheetForm({ sheet, onSaved, onCancel }: {
                   <Textarea placeholder="Descripción en Inglés (Opcional)" value={storeDescEn} onChange={e => setStoreDescEn(e.target.value)} className="min-h-[60px] bg-background" />
                 </div>
 
-                <div className="text-xs bg-background/50 border border-primary/20 p-3 rounded text-muted-foreground">
+                 <div className="text-xs bg-background/50 border border-primary/20 p-3 rounded text-muted-foreground">
                   <strong>Campos sincronizados automáticamente:</strong> SKU (<code>IT-{form.internalCode || "NUEVO"}</code>), Nombre, Imagen principal, Detalles físicos, Categoría, Marca (Iron Transformation).
                 </div>
               </div>

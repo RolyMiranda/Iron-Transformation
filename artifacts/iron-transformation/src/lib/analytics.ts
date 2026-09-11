@@ -36,6 +36,11 @@ const BASE = import.meta.env.BASE_URL?.replace(/\/$/, "") || "";
 const PRESENCE_SESSION_KEY = "it-visitor-presence-session";
 const PRESENCE_LOCATION_KEY = "it-visitor-presence-location";
 const LOCATION_LOOKUP_URL = "https://ipapi.co/json/";
+const QUOTE_FUNNEL_EVENTS = new Set<AnalyticsEventName>([
+  "quote_started",
+  "quote_step_completed",
+  "quote_submitted",
+]);
 
 export interface VisitorLocation {
   city?: string;
@@ -259,13 +264,18 @@ export function trackEvent(
 ) {
   // Analytics is optional and must never be sent before consent.
   if (!hasAnalyticsConsent()) return;
-  const pageSource = metadata?.page_source ?? (window.location.pathname.replace(/^\/+|\/+$/g, "") || null);
+  // Keep one stable flow key for the quote funnel. Callers can provide an
+  // explicit flow when a separate quote form needs independent measurement.
+  const trackingMetadata = QUOTE_FUNNEL_EVENTS.has(eventName)
+    ? { flow: "quote", ...metadata }
+    : metadata;
+  const pageSource = trackingMetadata?.page_source ?? (window.location.pathname.replace(/^\/+|\/+$/g, "") || null);
   const attribution = getCampaignAttribution();
   if (eventName !== "page_view") {
     try {
       // Replit injects this tracker only for published sites with analytics enabled.
       // The optional call is safe during local development and before injection.
-      window.umami?.track(eventName, toUmamiMetadata(metadata));
+        window.umami?.track(eventName, toUmamiMetadata(trackingMetadata));
     } catch {
       // Analytics must never break a customer interaction.
     }
@@ -280,7 +290,7 @@ export function trackEvent(
       eventName,
       pagePath: window.location.pathname,
       metadata: {
-        ...metadata,
+        ...trackingMetadata,
         ...attribution,
         page_source: pageSource,
         // This is a rotating, session-scoped pseudonymous identifier. It

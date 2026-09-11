@@ -90,6 +90,35 @@ function publicAssetUrl(value, canonical) {
   return `${origin}/${value.replace(/^\/+/, "")}`;
 }
 
+function stripProductOffers(markup) {
+  try {
+    const parsed = JSON.parse(markup);
+    const strip = (value) => {
+      if (Array.isArray(value)) return value.map(strip);
+      if (!value || typeof value !== "object") return value;
+      const next = Object.fromEntries(Object.entries(value).map(([key, child]) => [key, strip(child)]));
+      if (next["@type"] === "Product") delete next.offers;
+      return next;
+    };
+    return JSON.stringify(strip(parsed)) || markup;
+  } catch {
+    return markup;
+  }
+}
+
+async function isUpcomingCatalogProduct(pathname) {
+  const apiPath = dynamicContentApiPath(pathname);
+  if (!apiPath || !pathname.startsWith("/catalog/")) return false;
+  try {
+    const response = await fetch(`${apiOrigin}${apiPath}`, { signal: AbortSignal.timeout(750) });
+    if (!response.ok) return false;
+    const product = await response.json();
+    return product?.isUpcoming === true;
+  } catch {
+    return false;
+  }
+}
+
 async function injectRuntimeSeo(body, pathname, sharedImage) {
   try {
     const metadataUrl = new URL("/api/seo/page-metadata", apiOrigin);
@@ -101,6 +130,7 @@ async function injectRuntimeSeo(body, pathname, sharedImage) {
     );
     if (!response.ok) return body;
     const metadata = await response.json();
+    const upcomingProduct = await isUpcomingCatalogProduct(pathname);
     let output = body.toString("utf8");
     if (metadata.metaTitle) {
       output = output.replace(/<title>[\s\S]*?<\/title>/i, `<title>${escapeHtml(metadata.metaTitle)}</title>`);
@@ -127,7 +157,8 @@ async function injectRuntimeSeo(body, pathname, sharedImage) {
     }
     output = output.replace(/<script[^>]*data-seo-database-schema=["']true["'][^>]*>[\s\S]*?<\/script>/gi, "");
     if (metadata.schemaMarkup) {
-      const schemaBody = metadata.schemaMarkup.replace(/<script[^>]*>|<\/script>/gi, "").trim();
+      const cleanSchema = metadata.schemaMarkup.replace(/<script[^>]*>|<\/script>/gi, "").trim();
+      const schemaBody = upcomingProduct ? stripProductOffers(cleanSchema) : cleanSchema;
       output = output.replace("</head>", `    <script type="application/ld+json" data-seo-database-schema="true">${schemaBody}</script>\n  </head>`);
     }
     return Buffer.from(output, "utf8");

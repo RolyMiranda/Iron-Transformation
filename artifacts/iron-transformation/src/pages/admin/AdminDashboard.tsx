@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link } from "wouter";
 import {
   ArrowRight,
@@ -21,6 +21,25 @@ import {
   useListProducts,
   useListQuotes,
 } from "@workspace/api-client-react";
+
+type QuoteFunnel = {
+  sessions: {
+    started: number;
+    submitted: number;
+    conversionRatePercent: number | null;
+  };
+};
+
+const BASE = import.meta.env.BASE_URL?.replace(/\/$/, "") || "";
+
+async function fetchQuoteFunnel(): Promise<QuoteFunnel> {
+  const response = await fetch(`${BASE}/api/analytics/quote-funnel`, {
+    credentials: "include",
+    cache: "no-store",
+  });
+  if (!response.ok) throw new Error("No se pudo cargar la cohorte de cotizaciones.");
+  return (await response.json()) as QuoteFunnel;
+}
 
 const pipelineLabels: Record<string, string> = {
   inquiry: "Consulta",
@@ -74,8 +93,27 @@ export default function AdminDashboard() {
   const { data: quotes, isLoading: quotesLoading, isError: quotesError } = useListQuotes();
   const { data: pipeline, isLoading: pipelineLoading, isError: pipelineError } = useGetProjectPipeline();
   const { data: analytics, isLoading: analyticsLoading } = useGetAnalyticsSummary();
+  const [quoteFunnel, setQuoteFunnel] = useState<QuoteFunnel | null>(null);
+  const [quoteFunnelLoading, setQuoteFunnelLoading] = useState(true);
   const { data: products, isLoading: productsLoading } = useListProducts({ includeInactive: true });
   const { data: portfolio, isLoading: portfolioLoading } = useListPortfolio();
+
+  useEffect(() => {
+    let active = true;
+    void fetchQuoteFunnel()
+      .then((funnel) => {
+        if (active) setQuoteFunnel(funnel);
+      })
+      .catch(() => {
+        if (active) setQuoteFunnel(null);
+      })
+      .finally(() => {
+        if (active) setQuoteFunnelLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const pendingQuotes = useMemo(
     () => (quotes ?? [])
@@ -86,15 +124,16 @@ export default function AdminDashboard() {
   const priorityQuote = pendingQuotes[0];
   const visibleQuotes = pendingQuotes.slice(0, 4);
   const quoteCount = pendingQuotes.length;
-  const quoteStarts = Number(analytics?.quote_started ?? 0);
   const quoteSubmissions = Number(analytics?.quote_submitted ?? 0);
-  const conversion = quoteStarts ? `${Math.round((quoteSubmissions / quoteStarts) * 100)}%` : "—";
+  const conversion = quoteFunnel?.sessions.conversionRatePercent === null || quoteFunnel?.sessions.conversionRatePercent === undefined
+    ? "—"
+    : `${quoteFunnel.sessions.conversionRatePercent}%`;
 
   const metrics = [
     { label: "Por responder", value: statsLoading ? null : String(stats?.pendingQuotes ?? quoteCount), note: quoteCount ? `${quoteCount} en la cola comercial` : "Sin pendientes", icon: Clock3, href: "/admin/quotes", tone: "border-t-terracotta" },
     { label: "En producción", value: statsLoading ? null : String(stats?.activeProjects ?? 0), note: "Proyectos activos", icon: Hammer, href: "/admin/orders", tone: "border-t-gold" },
     { label: "Contactos", value: statsLoading ? null : String(stats?.totalCustomers ?? 0), note: "Clientes registrados", icon: Users, href: "/admin/customers", tone: "border-t-olive" },
-    { label: "Conversión", value: analyticsLoading ? null : conversion, note: "Inicio → envío", icon: TrendingUp, href: "/admin/analytics", tone: "border-t-charcoal" },
+    { label: "Conversión de sesión", value: quoteFunnelLoading ? null : conversion, note: "Sesiones consentidas · inicio → envío", icon: TrendingUp, href: "/admin/analytics", tone: "border-t-charcoal" },
   ];
 
   return (

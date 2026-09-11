@@ -285,12 +285,17 @@
     "filter_cat_all": "Todas las categorías",
     "filter_clear": "Limpiar",
     "empty_title": "No se encontraron productos",
-    "empty_sub": "Prueba con otra búsqueda o categoría"
+    "empty_sub": "Prueba con otra búsqueda o categoría",
+    "coming_soon": "Próximamente",
+    "coming_soon_description": "Estamos preparando esta pieza para la tienda. Todavía no está disponible para comprar.",
+    "out_of_stock": "Agotado"
   },
   "product": {
     "back_catalog": "Volver al Catálogo",
     "back_shop": "Volver a la Tienda",
     "price_after_visit": "Precio tras visita gratuita",
+    "coming_soon": "Próximamente",
+    "coming_soon_description": "Estamos preparando esta pieza para la tienda. Todavía no está disponible para comprar.",
     "ships_florida": "Envío a toda Florida",
     "add_cart": "Añadir al carrito",
     "added": "Añadido",
@@ -677,7 +682,8 @@
     "checkout": "Proceder al Pago",
     "continue": "Continuar Comprando",
     "store_security_1": "Pago protegido: tu información se cifra y Stripe procesa los datos de pago de forma segura.",
-    "store_security_2": "Los proyectos grandes no se venden desde la tienda: primero hacemos la visita y después presentamos la cotización. Cualquier pago se conversa luego de esa visita."
+    "store_security_2": "Los proyectos grandes no se venden desde la tienda: primero hacemos la visita y después presentamos la cotización. Cualquier pago se conversa luego de esa visita.",
+    "coming_soon_blocked": "Las piezas Próximamente no se pueden comprar. Regresa a la tienda para elegir una pieza disponible."
   },
   "checkout": {
     "title": "Pago",
@@ -710,6 +716,7 @@
     "err_payment": "Pago fallido. Por favor intenta de nuevo.",
     "err_unexpected": "Estado de pago inesperado. Por favor contáctanos.",
     "payment_unavailable": "El pago en línea no está disponible en este momento. Tu información no fue cobrada; contáctanos para ayudarte.",
+    "coming_soon_blocked": "Las piezas Próximamente no se pueden comprar. Regresa a la tienda para elegir una pieza disponible.",
     "stripe_unavailable_title": "Pago en línea no disponible",
     "stripe_unavailable_message": "El pago seguro estará disponible próximamente. Si necesitas completar tu pedido, contáctanos y te ayudaremos.",
     "confirmed_title": "Gracias, {{name}}. Tu pago fue exitoso y tu pedido ya está en camino.",

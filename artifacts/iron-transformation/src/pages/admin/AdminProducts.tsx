@@ -107,7 +107,9 @@ export default function AdminProducts() {
                       <div className="text-muted-foreground">{product.style}</div>
                     </td>
                     <td className="px-6 py-4 font-mono text-sm">
-                      {product.price
+                       {product.isUpcoming
+                         ? <span className="text-primary italic">Próximamente / Coming soon</span>
+                         : product.price
                         ? `$${product.price.toLocaleString()}`
                         : product.pricePerFt
                           ? `$${product.pricePerFt}/ft`
@@ -122,10 +124,13 @@ export default function AdminProducts() {
                         {product.isShopItem && (
                           <span className="px-1.5 py-0.5 text-[9px] uppercase tracking-widest font-bold bg-blue-500/10 text-blue-400">Shop</span>
                         )}
+                         {product.isUpcoming && (
+                           <span className="px-1.5 py-0.5 text-[9px] uppercase tracking-widest font-bold bg-amber-500/10 text-amber-400">Próximamente</span>
+                         )}
                         {product.pickupOnly && (
                           <span className="px-1.5 py-0.5 text-[9px] uppercase tracking-widest font-bold bg-primary/10 text-primary">Recogida</span>
                         )}
-                        {product.inventoryQuantity != null && (
+                         {!product.isUpcoming && product.inventoryQuantity != null && (
                           <span className="px-1.5 py-0.5 text-[9px] uppercase tracking-widest font-bold bg-secondary text-muted-foreground">
                             Stock: {product.inventoryQuantity}
                           </span>

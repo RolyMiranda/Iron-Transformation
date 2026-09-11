@@ -110,6 +110,7 @@ export const ListProductsQueryParams = zod.object({
   "channel": zod.enum(['catalog', 'shop']).optional().describe('Limit results to custom catalog projects or purchasable shop items.')
 })
 
+export const listProductsResponseIsUpcomingDefault = false;
 export const listProductsResponseIdentifierExistsDefault = false;
 export const listProductsResponseConditionDefault = `new`;
 export const listProductsResponseAvailabilityDefault = `in_stock`;
@@ -131,6 +132,7 @@ export const ListProductsResponseItem = zod.object({
   "specs": zod.string().nullish(),
   "isFeatured": zod.boolean(),
   "isShopItem": zod.boolean(),
+  "isUpcoming": zod.boolean().default(listProductsResponseIsUpcomingDefault).describe('Public coming-soon preview; active previews are visible in Shop but cannot be purchased.'),
   "pickupOnly": zod.boolean(),
   "inventoryQuantity": zod.number().nullish(),
   "shippingPackageType": zod.string().nullish(),
@@ -183,6 +185,7 @@ export const ListProductsResponse = zod.array(ListProductsResponseItem)
 /**
  * @summary Get featured products
  */
+export const getFeaturedProductsResponseIsUpcomingDefault = false;
 export const getFeaturedProductsResponseIdentifierExistsDefault = false;
 export const getFeaturedProductsResponseConditionDefault = `new`;
 export const getFeaturedProductsResponseAvailabilityDefault = `in_stock`;
@@ -204,6 +207,7 @@ export const GetFeaturedProductsResponseItem = zod.object({
   "specs": zod.string().nullish(),
   "isFeatured": zod.boolean(),
   "isShopItem": zod.boolean(),
+  "isUpcoming": zod.boolean().default(getFeaturedProductsResponseIsUpcomingDefault).describe('Public coming-soon preview; active previews are visible in Shop but cannot be purchased.'),
   "pickupOnly": zod.boolean(),
   "inventoryQuantity": zod.number().nullish(),
   "shippingPackageType": zod.string().nullish(),
@@ -260,6 +264,7 @@ export const GetProductParams = zod.object({
   "slug": zod.coerce.string()
 })
 
+export const getProductResponseIsUpcomingDefault = false;
 export const getProductResponseIdentifierExistsDefault = false;
 export const getProductResponseConditionDefault = `new`;
 export const getProductResponseAvailabilityDefault = `in_stock`;
@@ -281,6 +286,7 @@ export const GetProductResponse = zod.object({
   "specs": zod.string().nullish(),
   "isFeatured": zod.boolean(),
   "isShopItem": zod.boolean(),
+  "isUpcoming": zod.boolean().default(getProductResponseIsUpcomingDefault).describe('Public coming-soon preview; active previews are visible in Shop but cannot be purchased.'),
   "pickupOnly": zod.boolean(),
   "inventoryQuantity": zod.number().nullish(),
   "shippingPackageType": zod.string().nullish(),
@@ -787,6 +793,7 @@ export const UpsertOrnamentStoreProductParams = zod.object({
   "id": zod.coerce.number().min(1)
 })
 
+export const upsertOrnamentStoreProductBodyIsUpcomingDefault = false;
 export const upsertOrnamentStoreProductBodyPriceMin = 0;
 
 export const upsertOrnamentStoreProductBodyInventoryQuantityMin = 0;
@@ -796,6 +803,7 @@ export const upsertOrnamentStoreProductBodyIsActiveDefault = true;
 
 export const UpsertOrnamentStoreProductBody = zod.object({
   "enabled": zod.boolean(),
+  "isUpcoming": zod.boolean().default(upsertOrnamentStoreProductBodyIsUpcomingDefault).describe('Public coming-soon preview; no price or sale readiness is required and checkout is blocked.'),
   "price": zod.number().min(upsertOrnamentStoreProductBodyPriceMin).nullish(),
   "inventoryQuantity": zod.number().min(upsertOrnamentStoreProductBodyInventoryQuantityMin).nullish().describe('Whole-unit inventory; integer validation is enforced by the server'),
   "pickupOnly": zod.boolean().default(upsertOrnamentStoreProductBodyPickupOnlyDefault),
@@ -821,6 +829,7 @@ export const upsertOrnamentStoreProductResponseSheetOneWeightMin = 0;
 
 
 export const upsertOrnamentStoreProductResponseSheetOneIsActiveDefault = true;
+export const upsertOrnamentStoreProductResponseProductOneIsUpcomingDefault = false;
 export const upsertOrnamentStoreProductResponseProductOneIdentifierExistsDefault = false;
 export const upsertOrnamentStoreProductResponseProductOneConditionDefault = `new`;
 export const upsertOrnamentStoreProductResponseProductOneAvailabilityDefault = `in_stock`;
@@ -879,6 +888,7 @@ export const UpsertOrnamentStoreProductResponse = zod.object({
   "specs": zod.string().nullish(),
   "isFeatured": zod.boolean(),
   "isShopItem": zod.boolean(),
+  "isUpcoming": zod.boolean().default(upsertOrnamentStoreProductResponseProductOneIsUpcomingDefault).describe('Public coming-soon preview; active previews are visible in Shop but cannot be purchased.'),
   "pickupOnly": zod.boolean(),
   "inventoryQuantity": zod.number().nullish(),
   "shippingPackageType": zod.string().nullish(),
@@ -1777,14 +1787,14 @@ export const ListQuotesResponseItem = zod.object({
   "orderId": zod.number().nullish(),
   "orderNumber": zod.string().nullish(),
   "customerName": zod.string(),
-  "customerEmail": zod.string(),
+  "customerEmail": zod.string().nullable(),
   "customerPhone": zod.string().nullish(),
   "city": zod.string().nullish(),
   "zipCode": zod.string().nullish(),
   "projectType": zod.string(),
-  "style": zod.string(),
-  "material": zod.string(),
-  "finish": zod.string(),
+  "style": zod.string().nullable(),
+  "material": zod.string().nullable(),
+  "finish": zod.string().nullable(),
   "width": zod.number().nullish(),
   "height": zod.number().nullish(),
   "sections": zod.number().nullish(),
@@ -1810,40 +1820,63 @@ export const ListQuotesResponse = zod.array(ListQuotesResponseItem)
 /**
  * @summary Submit a quote request
  */
+export const createQuoteBodyCustomerNameMin = 2;
+export const createQuoteBodyCustomerNameMax = 160;
+
+export const createQuoteBodyCustomerEmailMax = 254;
+
+export const createQuoteBodyCustomerPhoneMin = 7;
+export const createQuoteBodyCustomerPhoneMax = 40;
+
+
+export const createQuoteBodyCustomerPhoneRegExp = new RegExp('^\\+?[0-9().\\-\\s]+$');
+export const createQuoteBodyCityMax = 120;
+
+export const createQuoteBodyProjectTypeMin = 2;
+export const createQuoteBodyProjectTypeMax = 160;
+
+export const createQuoteBodyStyleMax = 160;
+
+export const createQuoteBodyMaterialMax = 160;
+
+export const createQuoteBodyFinishMax = 160;
+
+
+
 export const CreateQuoteBody = zod.object({
-  "customerName": zod.string(),
-  "customerEmail": zod.string(),
-  "customerPhone": zod.string(),
-  "city": zod.string().optional(),
+  "customerName": zod.string().min(createQuoteBodyCustomerNameMin).max(createQuoteBodyCustomerNameMax),
+  "customerEmail": zod.string().max(createQuoteBodyCustomerEmailMax).nullish(),
+  "customerPhone": zod.string().min(createQuoteBodyCustomerPhoneMin).max(createQuoteBodyCustomerPhoneMax).regex(createQuoteBodyCustomerPhoneRegExp),
+  "city": zod.string().min(1).max(createQuoteBodyCityMax).nullish(),
   "zipCode": zod.string().optional(),
-  "projectType": zod.string(),
-  "style": zod.string(),
-  "material": zod.string(),
-  "finish": zod.string(),
+  "projectType": zod.string().min(createQuoteBodyProjectTypeMin).max(createQuoteBodyProjectTypeMax),
+  "style": zod.string().min(1).max(createQuoteBodyStyleMax).optional(),
+  "material": zod.string().min(1).max(createQuoteBodyMaterialMax).optional(),
+  "finish": zod.string().min(1).max(createQuoteBodyFinishMax).optional(),
   "width": zod.number().optional(),
   "height": zod.number().optional(),
   "sections": zod.number().optional(),
   "notes": zod.string().optional(),
-  "contactPreference": zod.string().optional(),
+  "contactPreference": zod.enum(['email', 'phone', 'call']).optional(),
   "pageSource": zod.string().optional(),
   "imageUrls": zod.array(zod.string()).optional(),
   "captchaToken": zod.string().optional(),
   "captchaAnswer": zod.string().optional()
-})
+}).describe('A short quote contact requires customerName, customerPhone, city, and projectType. city remains optional only for legacy full quote producers that provide style, material, and finish. customerEmail is optional for phone or call contact and required for email contact. Captcha fields remain supported for spam protection.')
 
 export const CreateQuoteResponse = zod.object({
   "id": zod.number(),
   "orderId": zod.number().nullish(),
   "orderNumber": zod.string().nullish(),
   "customerName": zod.string(),
-  "customerEmail": zod.string(),
+  "customerEmail": zod.string().nullable(),
   "customerPhone": zod.string().nullish(),
   "city": zod.string().nullish(),
   "zipCode": zod.string().nullish(),
   "projectType": zod.string(),
-  "style": zod.string(),
-  "material": zod.string(),
-  "finish": zod.string(),
+  "style": zod.string().nullable(),
+  "material": zod.string().nullable(),
+  "finish": zod.string().nullable(),
   "width": zod.number().nullish(),
   "height": zod.number().nullish(),
   "sections": zod.number().nullish(),
@@ -1876,14 +1909,14 @@ export const DownloadQuotesBackupResponse = zod.object({
   "orderId": zod.number().nullish(),
   "orderNumber": zod.string().nullish(),
   "customerName": zod.string(),
-  "customerEmail": zod.string(),
+  "customerEmail": zod.string().nullable(),
   "customerPhone": zod.string().nullish(),
   "city": zod.string().nullish(),
   "zipCode": zod.string().nullish(),
   "projectType": zod.string(),
-  "style": zod.string(),
-  "material": zod.string(),
-  "finish": zod.string(),
+  "style": zod.string().nullable(),
+  "material": zod.string().nullable(),
+  "finish": zod.string().nullable(),
   "width": zod.number().nullish(),
   "height": zod.number().nullish(),
   "sections": zod.number().nullish(),
@@ -1908,7 +1941,7 @@ export const DownloadQuotesBackupResponse = zod.object({
   "orderNumber": zod.string(),
   "quoteId": zod.number().nullish(),
   "customerName": zod.string(),
-  "customerEmail": zod.string(),
+  "customerEmail": zod.string().nullable(),
   "customerPhone": zod.string().nullish(),
   "address": zod.string().nullish(),
   "city": zod.string().nullish(),
@@ -1964,14 +1997,14 @@ export const UpdateQuoteResponse = zod.object({
   "orderId": zod.number().nullish(),
   "orderNumber": zod.string().nullish(),
   "customerName": zod.string(),
-  "customerEmail": zod.string(),
+  "customerEmail": zod.string().nullable(),
   "customerPhone": zod.string().nullish(),
   "city": zod.string().nullish(),
   "zipCode": zod.string().nullish(),
   "projectType": zod.string(),
-  "style": zod.string(),
-  "material": zod.string(),
-  "finish": zod.string(),
+  "style": zod.string().nullable(),
+  "material": zod.string().nullable(),
+  "finish": zod.string().nullable(),
   "width": zod.number().nullish(),
   "height": zod.number().nullish(),
   "sections": zod.number().nullish(),
@@ -2027,7 +2060,7 @@ export const ListOrdersResponseItem = zod.object({
   "orderNumber": zod.string(),
   "quoteId": zod.number().nullish(),
   "customerName": zod.string(),
-  "customerEmail": zod.string(),
+  "customerEmail": zod.string().nullable(),
   "customerPhone": zod.string().nullish(),
   "address": zod.string().nullish(),
   "city": zod.string().nullish(),
@@ -2076,7 +2109,7 @@ export const TrackOrderResponse = zod.object({
   "orderNumber": zod.string(),
   "quoteId": zod.number().nullish(),
   "customerName": zod.string(),
-  "customerEmail": zod.string(),
+  "customerEmail": zod.string().nullable(),
   "customerPhone": zod.string().nullish(),
   "address": zod.string().nullish(),
   "city": zod.string().nullish(),
@@ -2136,7 +2169,7 @@ export const UpdateOrderShippingResponse = zod.object({
   "orderNumber": zod.string(),
   "quoteId": zod.number().nullish(),
   "customerName": zod.string(),
-  "customerEmail": zod.string(),
+  "customerEmail": zod.string().nullable(),
   "customerPhone": zod.string().nullish(),
   "address": zod.string().nullish(),
   "city": zod.string().nullish(),
@@ -2187,7 +2220,7 @@ export const UpdateOrderStatusResponse = zod.object({
   "orderNumber": zod.string(),
   "quoteId": zod.number().nullish(),
   "customerName": zod.string(),
-  "customerEmail": zod.string(),
+  "customerEmail": zod.string().nullable(),
   "customerPhone": zod.string().nullish(),
   "address": zod.string().nullish(),
   "city": zod.string().nullish(),
@@ -2288,7 +2321,7 @@ export const ConfirmPaymentResponse = zod.object({
   "orderNumber": zod.string(),
   "quoteId": zod.number().nullish(),
   "customerName": zod.string(),
-  "customerEmail": zod.string(),
+  "customerEmail": zod.string().nullable(),
   "customerPhone": zod.string().nullish(),
   "address": zod.string().nullish(),
   "city": zod.string().nullish(),
@@ -2412,7 +2445,7 @@ export const BuyShippingLabelResponse = zod.object({
   "orderNumber": zod.string(),
   "quoteId": zod.number().nullish(),
   "customerName": zod.string(),
-  "customerEmail": zod.string(),
+  "customerEmail": zod.string().nullable(),
   "customerPhone": zod.string().nullish(),
   "address": zod.string().nullish(),
   "city": zod.string().nullish(),
@@ -2455,7 +2488,7 @@ export const BuyShippingLabelResponse = zod.object({
 export const ListCustomersResponseItem = zod.object({
   "id": zod.number(),
   "name": zod.string(),
-  "email": zod.string(),
+  "email": zod.string().nullable(),
   "phone": zod.string().nullish(),
   "address": zod.string().nullish(),
   "city": zod.string().nullish(),
@@ -2473,7 +2506,7 @@ export const ListCustomersResponse = zod.array(ListCustomersResponseItem)
  */
 export const CreateLeadBody = zod.object({
   "name": zod.string(),
-  "email": zod.string(),
+  "email": zod.string().nullish(),
   "phone": zod.string().nullish(),
   "city": zod.string().nullish(),
   "source": zod.string().nullish()
@@ -2482,7 +2515,7 @@ export const CreateLeadBody = zod.object({
 export const CreateLeadResponse = zod.object({
   "id": zod.number(),
   "name": zod.string(),
-  "email": zod.string(),
+  "email": zod.string().nullable(),
   "phone": zod.string().nullish(),
   "address": zod.string().nullish(),
   "city": zod.string().nullish(),
@@ -2551,6 +2584,39 @@ export const UpdateVisitorPresenceResponse = zod.void()
  * @summary Get the last 30 days of conversion events
  */
 export const GetAnalyticsSummaryResponse = zod.record(zod.string(), zod.unknown())
+
+
+/**
+ * @summary Get the consented quote session funnel for the last 30 days
+ */
+export const GetQuoteFunnelAnalyticsResponse = zod.object({
+  "since": zod.coerce.date(),
+  "windowDays": zod.number(),
+  "starts": zod.object({
+  "events": zod.number(),
+  "flows": zod.number()
+}),
+  "sessions": zod.object({
+  "started": zod.number(),
+  "submitted": zod.number(),
+  "conversionRatePercent": zod.number().nullable()
+}),
+  "steps": zod.object({
+  "events": zod.number(),
+  "sessions": zod.number()
+}),
+  "sends": zod.object({
+  "events": zod.number(),
+  "sessions": zod.number()
+}),
+  "sampleSize": zod.object({
+  "consentedSessions": zod.number(),
+  "startedSessions": zod.number(),
+  "eventsWithoutSession": zod.number(),
+  "consentedOnly": zod.boolean(),
+  "caveat": zod.string()
+})
+})
 
 
 /**

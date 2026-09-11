@@ -9,6 +9,7 @@ export interface CartItem {
   quantity: number;
   imageUrl?: string;
   pickupOnly?: boolean;
+  isUpcoming?: boolean;
   isDeposit?: boolean; // true = custom project deposit
   depositPercent?: number;
 }
@@ -29,6 +30,9 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const [items, setItems] = useState<CartItem[]>([]);
 
   const addItem = useCallback((item: Omit<CartItem, "quantity"> & { quantity?: number }) => {
+    // Coming-soon previews are intentionally not purchasable. Keep this
+    // invariant at the cart boundary as well as in shop/product controls.
+    if (item.isUpcoming) return;
     setItems(prev => {
       const existing = prev.find(i => i.id === item.id);
       if (existing) {

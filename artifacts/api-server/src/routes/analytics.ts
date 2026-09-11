@@ -1,8 +1,9 @@
 import { Router, type IRouter } from "express";
-import { gte, lt, sql } from "drizzle-orm";
+import { and, gte, inArray, lt, sql } from "drizzle-orm";
 import { db, analyticsEventsTable, visitorPresenceTable } from "@workspace/db";
 import { masterAdminAuth, adminAuth } from "../middleware/adminAuth";
 import { z } from "zod";
+import { aggregateQuoteFunnel, type QuoteFunnelEventName } from "../lib/analyticsFunnel";
 import rateLimit from "express-rate-limit";
 import {
   PRESENCE_TTL_MS,
@@ -99,6 +100,38 @@ router.get("/analytics/summary", adminAuth, async (_req, res): Promise<void> => 
     .groupBy(analyticsEventsTable.eventName);
   const summary = Object.fromEntries(rows.map((row) => [row.eventName, Number(row.count)]));
   res.json({ since: since.toISOString(), ...summary });
+});
+
+router.get("/analytics/quote-funnel", adminAuth, async (_req, res): Promise<void> => {
+  const since = new Date();
+  since.setDate(since.getDate() - 30);
+  const funnelEventNames: QuoteFunnelEventName[] = [
+    "quote_started",
+    "quote_step_completed",
+    "quote_submitted",
+  ];
+  const rows = await db
+    .select({
+      eventName: analyticsEventsTable.eventName,
+      metadata: analyticsEventsTable.metadata,
+      createdAt: analyticsEventsTable.createdAt,
+    })
+    .from(analyticsEventsTable)
+    .where(and(
+      gte(analyticsEventsTable.createdAt, since),
+      inArray(analyticsEventsTable.eventName, funnelEventNames),
+    ));
+
+  const metrics = aggregateQuoteFunnel(rows.map((row) => ({
+    eventName: row.eventName as QuoteFunnelEventName,
+    metadata: row.metadata,
+    createdAt: row.createdAt,
+  })));
+  res.json({
+    since: since.toISOString(),
+    windowDays: 30,
+    ...metrics,
+  });
 });
 
 router.get("/analytics/live", masterAdminAuth, async (_req, res): Promise<void> => {

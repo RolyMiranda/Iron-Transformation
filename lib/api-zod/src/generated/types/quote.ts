@@ -14,7 +14,8 @@ export interface Quote {
   /** @nullable */
   orderNumber?: string | null;
   customerName: string;
-  customerEmail: string;
+  /** @nullable */
+  customerEmail: string | null;
   /** @nullable */
   customerPhone?: string | null;
   /** @nullable */
@@ -22,9 +23,12 @@ export interface Quote {
   /** @nullable */
   zipCode?: string | null;
   projectType: string;
-  style: string;
-  material: string;
-  finish: string;
+  /** @nullable */
+  style: string | null;
+  /** @nullable */
+  material: string | null;
+  /** @nullable */
+  finish: string | null;
   /** @nullable */
   width?: number | null;
   /** @nullable */

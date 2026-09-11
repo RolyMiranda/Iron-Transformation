@@ -147,7 +147,12 @@ async function resolveCheckout(
   const products = await db
     .select()
     .from(productsTable)
-    .where(and(inArray(productsTable.id, ids), eq(productsTable.isActive, true), eq(productsTable.isShopItem, true)));
+    .where(and(
+      inArray(productsTable.id, ids),
+      eq(productsTable.isActive, true),
+      eq(productsTable.isShopItem, true),
+      eq(productsTable.isUpcoming, false),
+    ));
   const byId = new Map(products.map((product) => [product.id, product]));
   if (products.length !== new Set(ids).size) {
     throw new Error("One or more Shop products are unavailable");

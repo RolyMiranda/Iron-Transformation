@@ -13,7 +13,8 @@ export interface Order {
   /** @nullable */
   quoteId?: number | null;
   customerName: string;
-  customerEmail: string;
+  /** @nullable */
+  customerEmail: string | null;
   /** @nullable */
   customerPhone?: string | null;
   /** @nullable */

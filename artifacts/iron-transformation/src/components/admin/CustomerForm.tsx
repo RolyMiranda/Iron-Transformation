@@ -11,7 +11,7 @@ const BASE = import.meta.env.BASE_URL?.replace(/\/$/, "") || "";
 export interface CustomerData {
   id?: number;
   name: string;
-  email: string;
+  email: string | null;
   phone?: string | null;
   address?: string | null;
   city?: string | null;
@@ -69,7 +69,6 @@ export default function CustomerForm({ open, onClose, initialData, onSuccess }: 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!form.name.trim()) { setError("El nombre es obligatorio"); return; }
-    if (!form.email.trim()) { setError("El correo electrónico es obligatorio"); return; }
     setSaving(true);
     setError(null);
     try {
@@ -80,7 +79,12 @@ export default function CustomerForm({ open, onClose, initialData, onSuccess }: 
         method: isEditing ? "PATCH" : "POST",
         headers: { "Content-Type": "application/json" },
         credentials: "include",
-        body: JSON.stringify(form),
+        body: JSON.stringify({
+          ...form,
+          name: form.name.trim(),
+          email: form.email?.trim() || null,
+          phone: form.phone?.trim() || null,
+        }),
       });
       if (!res.ok) {
         const d = await res.json().catch(() => ({}));
@@ -126,8 +130,8 @@ export default function CustomerForm({ open, onClose, initialData, onSuccess }: 
             </div>
 
             <div className="col-span-2 space-y-1.5">
-              <Label className="uppercase tracking-widest text-xs font-bold">Correo electrónico *</Label>
-              <Input type="email" value={form.email} onChange={set("email")} className="rounded-none" placeholder="john@example.com" required />
+              <Label className="uppercase tracking-widest text-xs font-bold">Correo electrónico (opcional)</Label>
+              <Input type="email" value={form.email ?? ""} onChange={set("email")} className="rounded-none" placeholder="john@example.com" />
             </div>
 
             <div className="space-y-1.5">

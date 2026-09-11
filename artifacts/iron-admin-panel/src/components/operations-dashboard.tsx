@@ -30,6 +30,29 @@ type AnalyticsSummary = {
   portfolio_view?: number;
 };
 
+type QuoteFunnel = {
+  sessions: {
+    started: number;
+    submitted: number;
+    conversionRatePercent: number | null;
+  };
+  steps: {
+    events: number;
+    sessions: number;
+  };
+  sends: {
+    events: number;
+    sessions: number;
+  };
+  sampleSize: {
+    consentedSessions: number;
+    startedSessions: number;
+    eventsWithoutSession: number;
+    consentedOnly: true;
+    caveat: string;
+  };
+};
+
 type Quote = {
   id: number;
   customerName: string;
@@ -48,6 +71,7 @@ type OperationsDashboardProps = {
 type DashboardData = {
   stats: AdminStats;
   analytics: AnalyticsSummary;
+  funnel: QuoteFunnel;
   quotes: Quote[];
 };
 
@@ -132,12 +156,13 @@ export default function OperationsDashboard({ onNavigate, onSessionExpired }: Op
       setError("");
 
       try {
-        const [stats, analytics, quotes] = await Promise.all([
+        const [stats, analytics, funnel, quotes] = await Promise.all([
           fetchAdminJson<AdminStats>("/admin/stats"),
           fetchAdminJson<AnalyticsSummary>("/analytics/summary"),
+          fetchAdminJson<QuoteFunnel>("/analytics/quote-funnel"),
           fetchAdminJson<Quote[]>("/quotes"),
         ]);
-        setData({ stats, analytics, quotes });
+        setData({ stats, analytics, funnel, quotes });
       } catch (loadError) {
         if (loadError instanceof Error && loadError.message === "SESSION_EXPIRED") {
           onSessionExpired();
@@ -172,9 +197,9 @@ export default function OperationsDashboard({ onNavigate, onSessionExpired }: Op
   );
 
   const pendingCount = (data?.quotes ?? []).filter((quote) => pendingStatuses.has(quote.status)).length;
-  const quoteStarts = Number(data?.analytics.quote_started ?? 0);
-  const quoteSubmissions = Number(data?.analytics.quote_submitted ?? 0);
-  const conversion = quoteStarts > 0 ? `${Math.round((quoteSubmissions / quoteStarts) * 100)}%` : "—";
+  const conversion = data?.funnel.sessions.conversionRatePercent === null || data?.funnel.sessions.conversionRatePercent === undefined
+    ? "—"
+    : `${data.funnel.sessions.conversionRatePercent}%`;
   const oldestQuote = [...(data?.quotes ?? [])]
     .filter((quote) => pendingStatuses.has(quote.status))
     .sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime())[0];
@@ -232,7 +257,7 @@ export default function OperationsDashboard({ onNavigate, onSessionExpired }: Op
         <MetricCard label="Cotizaciones pendientes" value={loading ? "—" : String(data?.stats.pendingQuotes ?? 0)} detail="Solicitudes esperando respuesta" icon={FileText} />
         <MetricCard label="Leads de Laura" value={loading ? "—" : String(data?.stats.chatLeads ?? 0)} detail="Conversaciones listas para seguir" icon={Users} accent="text-[#8fba93]" />
         <MetricCard label="Proyectos activos" value={loading ? "—" : String(data?.stats.activeProjects ?? 0)} detail="Trabajos antes de instalación" icon={Hammer} accent="text-[#82a9bd]" />
-        <MetricCard label="Conversión de cotización" value={loading ? "—" : conversion} detail="Últimos 30 días · inicio a envío" icon={TrendingUp} accent="text-[#c9a66b]" />
+        <MetricCard label="Conversión de sesión" value={loading ? "—" : conversion} detail="Cohorte consentida · inicio → envío" icon={TrendingUp} accent="text-[#c9a66b]" />
       </section>
 
       <div className="grid gap-5 lg:grid-cols-[1.35fr_0.95fr]">
@@ -295,12 +320,25 @@ export default function OperationsDashboard({ onNavigate, onSessionExpired }: Op
                 ["Teléfono", data?.analytics.phone_click ?? 0],
                 ["WhatsApp", data?.analytics.whatsapp_click ?? 0],
                 ["Portafolio", data?.analytics.portfolio_view ?? 0],
+                ["Sesiones con inicio", data?.funnel.sessions.started ?? 0],
+                ["Pasos (eventos)", data?.funnel.steps.events ?? 0],
+                ["Envíos (eventos)", data?.funnel.sends.events ?? 0],
               ].map(([label, value]) => (
                 <div key={String(label)} className="border border-[#38342e] px-3 py-3">
                   <p className="font-mono text-[9px] uppercase tracking-[0.1em] text-[#716a5f]">{label}</p>
                   <p className="mt-2 text-lg font-medium text-[#f4ede3]">{loading ? "—" : String(value)}</p>
                 </div>
               ))}
+            </div>
+            <div className="mt-4 space-y-1 text-[10px] leading-4 text-[#716a5f]">
+              <p>
+                {loading
+                  ? "Calculando cohorte consentida…"
+                  : `${data?.funnel.sessions.submitted ?? 0} sesiones con envío · ${data?.funnel.sends.sessions ?? 0} sesiones registraron envíos.`}
+              </p>
+              <p>
+                Muestra de {data?.funnel.sampleSize.consentedSessions ?? 0} sesiones con consentimiento; no representa todos los visitantes ni leads.
+              </p>
             </div>
             <button
               type="button"

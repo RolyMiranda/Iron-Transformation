@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useParams, Link, useLocation } from "wouter";
-import { useGetProduct, useCreateQuote } from "@workspace/api-client-react";
+import { useGetProduct, useCreateQuote, getGetProductQueryKey } from "@workspace/api-client-react";
 import { useCart } from "@/context/CartContext";
 import { useToast } from "@/hooks/use-toast";
 import {
@@ -34,7 +34,9 @@ function englishProductSpecs(specs: string | null | undefined) {
 
 export default function ProductDetail() {
   const { slug } = useParams<{ slug: string }>();
-  const { data: product, isLoading } = useGetProduct(slug ?? "", { query: { enabled: !!slug } as any });
+  const { data: product, isLoading } = useGetProduct(slug ?? "", {
+    query: { enabled: !!slug, queryKey: getGetProductQueryKey(slug ?? "") },
+  });
   const { addItem } = useCart();
   const { toast } = useToast();
   const [, setLocation] = useLocation();
@@ -72,11 +74,13 @@ export default function ProductDetail() {
     trackEvent("product_view", {
       product_id: product.id,
       category: product.category,
-      channel: (product as any).isShopItem ? "shop" : "catalog",
+      channel: product.isShopItem ? "shop" : "catalog",
     });
   }, [product]);
 
   const isShopItem = !!product?.isShopItem;
+  const isUpcoming = product?.isUpcoming === true;
+  const isOutOfStock = !isUpcoming && product?.inventoryQuantity != null && product.inventoryQuantity <= 0;
   const isSpanish = i18n.language.toLowerCase().startsWith("es");
   const localizedProductDescription = product?.descriptionEn || product?.descriptionEs
     ? (isSpanish ? (product.descriptionEs || product.descriptionEn) : (product.descriptionEn || product.descriptionEs))
@@ -90,6 +94,7 @@ export default function ProductDetail() {
     title: product ? product.name : "Product Details",
     description: localizedProductDescription ?? undefined,
     seoSlug: product?.slug ? `catalog/${product.slug}` : slug ? `catalog/${slug}` : undefined,
+    isUpcoming,
   });
 
   if (isLoading) {
@@ -103,8 +108,8 @@ export default function ProductDetail() {
   const backHref = isShopItem ? "/shop" : "/catalog";
 
   const handleAddToCart = () => {
-    if (!product.price) return;
-    addItem({ id: `product-${product.id}`, productId: product.id, name: product.name, category: product.category, price: product.price, imageUrl: product.imageUrls?.[0], pickupOnly: product.pickupOnly });
+    if (isUpcoming || isOutOfStock || !product.price || product.price <= 0) return;
+    addItem({ id: `product-${product.id}`, productId: product.id, name: product.name, category: product.category, price: product.price, imageUrl: product.imageUrls?.[0], pickupOnly: product.pickupOnly, isUpcoming });
     trackEvent("product_added_to_cart", { product_id: product.id, category: product.category, placement: "product_detail" });
     setAdded(true);
     toast({ title: t("product.add_cart"), description: product.name });
@@ -177,11 +182,23 @@ export default function ProductDetail() {
                 {product.category} <ChevronRight className="w-3 h-3 text-muted-foreground" /> {product.style}
               </div>
               <h1 className="mb-4 font-sans text-4xl font-semibold normal-case leading-tight tracking-[-0.03em] md:text-5xl">{product.name}</h1>
-              {isShopItem && (
-                <div className="text-3xl font-bold">
-                  {product.price ? `$${product.price.toLocaleString()}` : product.pricePerFt ? `$${product.pricePerFt} per foot` : "—"}
+               {isShopItem && !isUpcoming && (
+                 <div className="text-3xl font-bold">
+                   {isOutOfStock
+                     ? t("shop.out_of_stock")
+                     : product.price ? `$${product.price.toLocaleString()}` : product.pricePerFt ? `$${product.pricePerFt} per foot` : "—"}
                 </div>
               )}
+               {isUpcoming && (
+                 <div className="border border-primary/30 bg-primary/5 p-4" data-testid="product-coming-soon">
+                   <div className="text-primary text-sm font-bold uppercase tracking-widest">
+                     {t("product.coming_soon")}
+                   </div>
+                   <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+                     {t("product.coming_soon_description")}
+                   </p>
+                 </div>
+               )}
               {isShopItem && product.sku && (
                 <div className="mt-3 inline-flex items-center gap-2 text-xs uppercase tracking-widest text-muted-foreground">
                   <span>{t("product.sku")}:</span>
@@ -252,7 +269,7 @@ export default function ProductDetail() {
                       <span className="font-bold text-foreground">{t(`product.condition_${product.condition}`, { defaultValue: product.condition })}</span>
                     </div>
                   )}
-                  {product.availability && (
+                   {product.availability && !isUpcoming && (
                     <div>
                       <span className="block text-[10px] text-muted-foreground uppercase tracking-widest mb-1">{t("product.availability")}</span>
                       <span className="font-bold text-foreground">{t(`product.availability_${product.availability}`, { defaultValue: product.availability })}</span>
@@ -274,7 +291,7 @@ export default function ProductDetail() {
               </div>
             )}
 
-            {isShopItem && (
+             {isShopItem && !isUpcoming && (
               <div className="border-t border-border pt-6 mb-8">
                   <div className="flex items-center gap-2 text-primary text-xs uppercase tracking-widest font-bold mb-4">
                     <Truck className="w-4 h-4" /> {product.pickupOnly ? "Workshop pickup" : "Shipping information"}
@@ -312,7 +329,7 @@ export default function ProductDetail() {
             )}
 
             {/* SHOP ITEM: Add to Cart */}
-            {isShopItem && (
+             {isShopItem && !isUpcoming && (
               <div className="mt-auto space-y-4">
                 <ProductPromotionTools
                   name={product.name}
@@ -322,11 +339,13 @@ export default function ProductDetail() {
                   pickupOnly={product.pickupOnly}
                 />
                 <div className="flex gap-4">
-                  <Button onClick={handleAddToCart}
+                  <Button onClick={handleAddToCart} disabled={isOutOfStock}
                     className={`flex-1 h-16 rounded-none uppercase tracking-widest text-base font-bold transition-all ${
                       added ? "bg-primary/20 text-primary border border-primary" : "bg-primary hover:bg-primary/90 text-primary-foreground"
                     }`}>
-                    {added
+                    {isOutOfStock
+                      ? t("shop.out_of_stock")
+                      : added
                       ? <span className="flex items-center gap-2"><Check className="w-5 h-5" /> {t("product.added")}</span>
                       : <span className="flex items-center gap-2"><ShoppingCart className="w-5 h-5" /> {t("product.add_cart")}</span>}
                   </Button>
@@ -341,6 +360,13 @@ export default function ProductDetail() {
                 </div>
               </div>
             )}
+
+             {isUpcoming && (
+               <div className="mt-auto border border-primary/30 bg-primary/5 p-6" data-testid="product-coming-soon-explanation">
+                 <div className="text-xs uppercase tracking-widest font-bold text-primary">{t("product.coming_soon")}</div>
+                 <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{t("product.coming_soon_description")}</p>
+               </div>
+             )}
 
             {/* LARGE PROJECT: Quick Quote Form */}
             {!isShopItem && (

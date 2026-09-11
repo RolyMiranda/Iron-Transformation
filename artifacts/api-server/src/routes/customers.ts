@@ -8,7 +8,7 @@ const router: IRouter = Router();
 
 const CustomerBody = z.object({
   name: z.string().min(1, "Name is required"),
-  email: z.string().email("Invalid email"),
+  email: z.string().trim().email("Invalid email").optional().nullable(),
   phone: z.string().optional().nullable(),
   address: z.string().optional().nullable(),
   city: z.string().optional().nullable(),
@@ -54,7 +54,14 @@ router.post("/customers/lead", async (req, res): Promise<void> => {
     return;
   }
 
-  const [existing] = await db.select().from(customersTable).where(eq(customersTable.email, body.data.email));
+  if (!body.data.email && !body.data.phone) {
+    res.status(400).json({ error: "A customer email or phone is required." });
+    return;
+  }
+  const customerLookup = body.data.email
+    ? eq(customersTable.email, body.data.email)
+    : eq(customersTable.phone, body.data.phone!);
+  const [existing] = await db.select().from(customersTable).where(customerLookup);
   if (existing) {
     const [updated] = await db.update(customersTable)
       .set({

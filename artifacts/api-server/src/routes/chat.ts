@@ -31,6 +31,7 @@ import {
   serializeChatMessage,
 } from "../lib/chatConversations";
 import { sendVisitorReplyPush } from "../lib/pushNotifications";
+import { isValidQuoteEmail, isValidQuotePhone, normalizeQuoteEmail } from "../lib/quoteContact";
 
 const router: IRouter = Router();
 const publicLeadLimiter = rateLimit({
@@ -401,20 +402,22 @@ router.post("/chat/lead", publicLeadLimiter, async (req, res): Promise<void> => 
     typeof customerName !== "string" ||
     customerName.trim().length < 2 ||
     typeof customerPhone !== "string" ||
-    customerPhone.trim().length < 7 ||
+    !isValidQuotePhone(customerPhone) ||
     typeof projectType !== "string" ||
     projectType.trim().length < 2
   ) {
     res.status(400).json({
-      error: "Name, phone, and project type are required.",
+      error: "Name, a valid phone, and project type are required.",
     });
     return;
   }
 
-  const email =
-    typeof customerEmail === "string" && customerEmail.includes("@")
-      ? customerEmail.trim().toLowerCase()
-      : `chat-lead-${Date.now()}@irontransformation.local`;
+  const rawEmail = typeof customerEmail === "string" ? customerEmail.trim() : "";
+  if (rawEmail && !isValidQuoteEmail(rawEmail)) {
+    res.status(400).json({ error: "Please provide a valid email address or leave email blank." });
+    return;
+  }
+  const email = normalizeQuoteEmail(rawEmail);
   const cleanName = customerName.trim();
   const cleanPhone = customerPhone.trim();
   const cleanProjectType = projectType.trim();
@@ -494,10 +497,13 @@ router.post("/chat/lead", publicLeadLimiter, async (req, res): Promise<void> => 
       }
     }
 
+    const customerLookup = email
+      ? eq(customersTable.email, email)
+      : eq(customersTable.phone, cleanPhone);
     const [existingCustomer] = await db
       .select()
       .from(customersTable)
-      .where(eq(customersTable.email, email));
+      .where(customerLookup);
 
     if (existingCustomer) {
       await db
@@ -534,7 +540,7 @@ router.post("/chat/lead", publicLeadLimiter, async (req, res): Promise<void> => 
         : "/admin/quotes",
       entityType: "quote",
       entityId: quote.id,
-      metadata: { source: "sofia-chat", customerEmail: email, ...(typeof conversationId === "string" ? { conversationId } : {}) },
+      metadata: { source: "sofia-chat", ...(email ? { customerEmail: email } : {}), ...(typeof conversationId === "string" ? { conversationId } : {}) },
       dedupeKey: `quote:${quote.id}:chat-lead`,
     });
 

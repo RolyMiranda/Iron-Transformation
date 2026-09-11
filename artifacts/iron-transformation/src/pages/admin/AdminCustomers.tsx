@@ -121,7 +121,7 @@ export default function AdminCustomers() {
                     </td>
                     <td className="px-6 py-4 space-y-1">
                       <div className="flex items-center gap-2 text-muted-foreground">
-                        <Mail className="w-3 h-3" /> {customer.email}
+                        <Mail className="w-3 h-3" /> {customer.email || "Sin correo electrónico"}
                       </div>
                       {customer.phone && (
                         <div className="flex items-center gap-2 text-muted-foreground">
@@ -152,7 +152,7 @@ export default function AdminCustomers() {
                     <td className="px-6 py-4 text-right">
                       <div className="flex items-center justify-end gap-1">
                         <button
-                          onClick={() => handleEdit(customer as CustomerData)}
+                          onClick={() => handleEdit(customer)}
                           className="p-2 text-muted-foreground hover:text-primary transition-colors"
                           title="Editar"
                         >

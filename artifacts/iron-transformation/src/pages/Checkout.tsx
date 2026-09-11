@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from "react";
 import { Link, useLocation } from "wouter";
-import { useCart, type CartItem } from "@/context/CartContext";
+import { useCart } from "@/context/CartContext";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { ArrowLeft, Check, Loader2, CreditCard, ShieldCheck, Lock, MapPin } from "lucide-react";
@@ -159,7 +159,9 @@ export default function Checkout() {
   useSEO({ title: "Checkout", noindex: true });
   const { t } = useTranslation();
 
-  const { items, subtotal, clearCart } = useCart();
+  const { items, removeItem, clearCart } = useCart();
+  const purchasableItems = items.filter((item) => !item.isUpcoming);
+  const hasUpcomingItems = purchasableItems.length !== items.length;
   const [, setLocation] = useLocation();
   const [step, setStep] = useState<Step>("info");
   const [stripePromise, setStripePromise] = useState<Promise<StripeType | null> | null>(null);
@@ -177,7 +179,7 @@ export default function Checkout() {
   const [shippingMessage, setShippingMessage] = useState<string | null>(null);
   const [shippingLoading, setShippingLoading] = useState(false);
   const [checkoutReference] = useState(() => crypto.randomUUID());
-  const isPickupOnly = items.length > 0 && items.every((item) => item.pickupOnly === true);
+  const isPickupOnly = purchasableItems.length > 0 && purchasableItems.every((item) => item.pickupOnly === true);
   const [shopEnabled, setShopEnabled] = useState<boolean | null>(null);
   const [pickupReservation, setPickupReservation] = useState(false);
   const [pickupTicketItems, setPickupTicketItems] = useState<PickupTicketItem[]>([]);
@@ -188,11 +190,20 @@ export default function Checkout() {
     address: "", city: "", state: "FL", zip: "", notes: "",
   });
 
+  const subtotal = purchasableItems.reduce((sum, item) => sum + item.price * item.quantity, 0);
   const tax = isPickupOnly ? 0 : subtotal * 0.07;
   const total = subtotal + tax;
   const displayTotal = serverTotal ?? total + (selectedShippingRate?.amount ?? 0);
 
   const updateInfo = (k: string, v: string) => setInfo((p) => ({ ...p, [k]: v }));
+
+  useEffect(() => {
+    if (hasUpcomingItems) {
+      items.filter((item) => item.isUpcoming).forEach((item) => {
+        removeItem(item.id);
+      });
+    }
+  }, [hasUpcomingItems, items, removeItem]);
 
   useEffect(() => {
     fetch("/api/payments/config")
@@ -216,6 +227,11 @@ export default function Checkout() {
   const handleContinueToPayment = useCallback(async () => {
     setLoading(true);
     setApiError(null);
+    if (hasUpcomingItems) {
+      setApiError(t("checkout.coming_soon_blocked"));
+      setLoading(false);
+      return;
+    }
     if (isPickupOnly ? shopEnabled !== true : stripeConfigured !== true) {
       setApiError(isPickupOnly ? "La tienda no está disponible en este momento." : t("checkout.stripe_unavailable_message"));
       setLoading(false);
@@ -231,7 +247,7 @@ export default function Checkout() {
       zip: info.zip,
       country: "US",
     };
-    const lines = items.map((item) => ({ productId: item.productId, quantity: item.quantity }));
+    const lines = purchasableItems.map((item) => ({ productId: item.productId, quantity: item.quantity }));
     const body = {
       customerName: `${info.firstName} ${info.lastName}`.trim(),
       customerEmail: info.email,
@@ -286,7 +302,7 @@ export default function Checkout() {
       setPickupReadyAt(typeof data.pickupReadyAt === "string" ? data.pickupReadyAt : null);
       setPickupExpiresAt(typeof data.pickupExpiresAt === "string" ? data.pickupExpiresAt : null);
       if (isPickupOnly && data.requiresPayment === false) {
-        setPickupTicketItems(items.map((item: CartItem) => ({
+        setPickupTicketItems(purchasableItems.map((item) => ({
           name: item.name,
           category: item.category,
           quantity: item.quantity,
@@ -295,7 +311,7 @@ export default function Checkout() {
         setPickupTicketDate(typeof data.createdAt === "string" ? data.createdAt : new Date().toISOString());
         setPickupReservation(true);
         trackEvent("checkout_completed", {
-          item_count: items.reduce((count, item) => count + item.quantity, 0),
+          item_count: purchasableItems.reduce((count, item) => count + item.quantity, 0),
           order_value: typeof data.total === "number" ? data.total : total,
         });
         clearCart();
@@ -307,7 +323,7 @@ export default function Checkout() {
       }
       setClientSecret(data.clientSecret);
       trackEvent("checkout_payment_started", {
-        item_count: items.reduce((count, item) => count + item.quantity, 0),
+        item_count: purchasableItems.reduce((count, item) => count + item.quantity, 0),
         order_value: typeof data.total === "number" ? data.total : total,
       });
       setStep("payment");
@@ -317,7 +333,7 @@ export default function Checkout() {
       setShippingLoading(false);
       setLoading(false);
     }
-  }, [checkoutReference, info, isPickupOnly, items, selectedShippingRate, shippingRates.length, shopEnabled, stripeConfigured, t, clearCart, total]);
+  }, [checkoutReference, hasUpcomingItems, info, isPickupOnly, purchasableItems, selectedShippingRate, shippingRates.length, shopEnabled, stripeConfigured, t, clearCart, total]);
 
   const handlePaymentSuccess = useCallback(
     async (paymentIntentId: string) => {
@@ -334,17 +350,17 @@ export default function Checkout() {
         }
       }
       trackEvent("checkout_completed", {
-        item_count: items.reduce((count, item) => count + item.quantity, 0),
+        item_count: purchasableItems.reduce((count, item) => count + item.quantity, 0),
         order_value: serverTotal ?? total,
       });
       clearCart();
       setStep("confirm");
     },
-    [orderId, clearCart, items, serverTotal, total, t]
+    [orderId, clearCart, purchasableItems, serverTotal, total, t]
   );
 
   // Redirect if cart empty
-  if (items.length === 0 && step !== "confirm") {
+  if (purchasableItems.length === 0 && step !== "confirm") {
     return (
       <div className="min-h-screen bg-background pt-32 pb-20 flex items-center justify-center">
         <div className="text-center px-6">
@@ -551,7 +567,7 @@ export default function Checkout() {
                 {shippingMessage && <p className="text-xs text-muted-foreground border border-border p-3">{shippingMessage}</p>}
 
                 <Button onClick={handleContinueToPayment}
-                  disabled={loading || (isPickupOnly ? shopEnabled !== true : stripeConfigured !== true) || !info.firstName || !info.lastName || !info.email || !info.phone || (!isPickupOnly && !info.address)}
+                  disabled={hasUpcomingItems || loading || (isPickupOnly ? shopEnabled !== true : stripeConfigured !== true) || !info.firstName || !info.lastName || !info.email || !info.phone || (!isPickupOnly && !info.address)}
                   className="w-full h-14 rounded-none bg-primary hover:bg-primary/90 text-primary-foreground uppercase tracking-widest text-sm font-bold">
                   {loading ? (
                     <Loader2 className="w-5 h-5 animate-spin" />
@@ -610,7 +626,7 @@ export default function Checkout() {
             <div className="bg-card border border-border p-6 sticky top-32">
               <h2 className="text-sm font-bold uppercase tracking-widest mb-6">{t("cart.order_summary")}</h2>
               <div className="space-y-4 mb-6">
-                {items.map((item) => (
+                {purchasableItems.map((item) => (
                   <div key={item.id} className="flex justify-between items-start text-sm">
                     <div className="min-w-0 mr-4">
                       <div className="font-bold truncate">{item.name}</div>

@@ -5,8 +5,10 @@
  * Iron Transformation API
  * OpenAPI spec version: 0.1.0
  */
-export interface StoreProductUpsertInput {
+export interface StoreProductFromTechnicalSheetInput {
   enabled: boolean;
+  /** Public coming-soon preview; no price or sale readiness is required and checkout is blocked. */
+  isUpcoming?: boolean;
   /**
      * @minimum 0
      * @nullable
@@ -25,6 +27,11 @@ export interface StoreProductUpsertInput {
   /** @nullable */
   descriptionEs?: string | null;
 }
+
+/**
+ * Deprecated compatibility alias for StoreProductFromTechnicalSheetInput.
+ */
+export type StoreProductUpsertInput = StoreProductFromTechnicalSheetInput;
 
 export type OrnamentTechnicalSheetInputUnits = typeof OrnamentTechnicalSheetInputUnits[keyof typeof OrnamentTechnicalSheetInputUnits];
 
@@ -212,6 +219,8 @@ export interface Product {
   specs?: string | null;
   isFeatured: boolean;
   isShopItem: boolean;
+  /** Public coming-soon preview; active previews are visible in Shop but cannot be purchased. */
+  isUpcoming: boolean;
   pickupOnly: boolean;
   /** @nullable */
   inventoryQuantity?: number | null;
@@ -320,6 +329,111 @@ export interface HealthStatus {
 
 export interface ErrorResponse {
   error: string;
+}
+
+export type ProductInputCondition = typeof ProductInputCondition[keyof typeof ProductInputCondition];
+
+
+export const ProductInputCondition = {
+  new: 'new',
+  refurbished: 'refurbished',
+  used: 'used',
+} as const;
+
+export type ProductInputAvailability = typeof ProductInputAvailability[keyof typeof ProductInputAvailability];
+
+
+export const ProductInputAvailability = {
+  in_stock: 'in_stock',
+  out_of_stock: 'out_of_stock',
+  preorder: 'preorder',
+  backorder: 'backorder',
+} as const;
+
+export interface ProductInput {
+  /** @minLength 1 */
+  name: string;
+  /** @minLength 1 */
+  category: string;
+  /** @minLength 1 */
+  style: string;
+  /** Optional for an upcoming preview; required for sale. */
+  material?: string;
+  /** Optional for an upcoming preview; required for sale. */
+  finish?: string;
+  /** @nullable */
+  description?: string | null;
+  /**
+     * @minimum 0
+     * @nullable
+     */
+  price?: number | null;
+  /**
+     * @minimum 0
+     * @nullable
+     */
+  pricePerFt?: number | null;
+  imageUrls?: string[];
+  isCustom?: boolean;
+  isActive?: boolean;
+  /** @nullable */
+  specs?: string | null;
+  isFeatured?: boolean;
+  isShopItem?: boolean;
+  /** Public coming-soon preview; checkout is blocked until converted to a sale product. */
+  isUpcoming?: boolean;
+  pickupOnly?: boolean;
+  /**
+     * @minimum 0
+     * @nullable
+     */
+  inventoryQuantity?: number | null;
+  /** @nullable */
+  shippingPackageType?: string | null;
+  /**
+     * @minimum 0
+     * @nullable
+     */
+  shippingWeightOz?: number | null;
+  /**
+     * @minimum 0
+     * @nullable
+     */
+  shippingLengthIn?: number | null;
+  /**
+     * @minimum 0
+     * @nullable
+     */
+  shippingWidthIn?: number | null;
+  /**
+     * @minimum 0
+     * @nullable
+     */
+  shippingHeightIn?: number | null;
+  /** @nullable */
+  shippingNotes?: string | null;
+  /** @nullable */
+  sku?: string | null;
+  /** @nullable */
+  brand?: string | null;
+  /** @nullable */
+  gtin?: string | null;
+  /** @nullable */
+  mpn?: string | null;
+  identifierExists?: boolean;
+  condition?: ProductInputCondition;
+  availability?: ProductInputAvailability;
+  /** @nullable */
+  googleProductCategory?: string | null;
+  /** @nullable */
+  productType?: string | null;
+  /** @nullable */
+  merchantShippingLabel?: string | null;
+  /** @nullable */
+  descriptionEn?: string | null;
+  /** @nullable */
+  descriptionEs?: string | null;
+  technicalSpecs?: ProductTechnicalSpecs;
 }
 
 export interface AdminAssistantRequest {
@@ -838,7 +952,8 @@ export interface Quote {
   /** @nullable */
   orderNumber?: string | null;
   customerName: string;
-  customerEmail: string;
+  /** @nullable */
+  customerEmail: string | null;
   /** @nullable */
   customerPhone?: string | null;
   /** @nullable */
@@ -846,9 +961,12 @@ export interface Quote {
   /** @nullable */
   zipCode?: string | null;
   projectType: string;
-  style: string;
-  material: string;
-  finish: string;
+  /** @nullable */
+  style: string | null;
+  /** @nullable */
+  material: string | null;
+  /** @nullable */
+  finish: string | null;
   /** @nullable */
   width?: number | null;
   /** @nullable */
@@ -877,21 +995,67 @@ export interface Quote {
   createdAt: string;
 }
 
+export type QuoteInputContactPreference = typeof QuoteInputContactPreference[keyof typeof QuoteInputContactPreference];
+
+
+export const QuoteInputContactPreference = {
+  email: 'email',
+  phone: 'phone',
+  call: 'call',
+} as const;
+
+/**
+ * A short quote contact requires customerName, customerPhone, city, and projectType. city remains optional only for legacy full quote producers that provide style, material, and finish. customerEmail is optional for phone or call contact and required for email contact. Captcha fields remain supported for spam protection.
+ */
 export interface QuoteInput {
+  /**
+     * @minLength 2
+     * @maxLength 160
+     */
   customerName: string;
-  customerEmail: string;
+  /**
+     * @maxLength 254
+     * @nullable
+     */
+  customerEmail?: string | null;
+  /**
+     * @minLength 7
+     * @maxLength 40
+     * @pattern ^\+?[0-9().\-\s]+$
+     */
   customerPhone: string;
-  city?: string;
+  /**
+     * @minLength 1
+     * @maxLength 120
+     * @nullable
+     */
+  city?: string | null;
   zipCode?: string;
+  /**
+     * @minLength 2
+     * @maxLength 160
+     */
   projectType: string;
-  style: string;
-  material: string;
-  finish: string;
+  /**
+     * @minLength 1
+     * @maxLength 160
+     */
+  style?: string;
+  /**
+     * @minLength 1
+     * @maxLength 160
+     */
+  material?: string;
+  /**
+     * @minLength 1
+     * @maxLength 160
+     */
+  finish?: string;
   width?: number;
   height?: number;
   sections?: number;
   notes?: string;
-  contactPreference?: string;
+  contactPreference?: QuoteInputContactPreference;
   pageSource?: string;
   imageUrls?: string[];
   captchaToken?: string;
@@ -953,7 +1117,8 @@ export interface Order {
   /** @nullable */
   quoteId?: number | null;
   customerName: string;
-  customerEmail: string;
+  /** @nullable */
+  customerEmail: string | null;
   /** @nullable */
   customerPhone?: string | null;
   /** @nullable */
@@ -1217,7 +1382,8 @@ export interface OrderShippingUpdate {
 export interface Customer {
   id: number;
   name: string;
-  email: string;
+  /** @nullable */
+  email: string | null;
   /** @nullable */
   phone?: string | null;
   /** @nullable */
@@ -1235,7 +1401,8 @@ export interface Customer {
 
 export interface LeadInput {
   name: string;
-  email: string;
+  /** @nullable */
+  email?: string | null;
   /** @nullable */
   phone?: string | null;
   /** @nullable */
@@ -1303,6 +1470,45 @@ export interface AnalyticsLiveSummary {
   ttlSeconds: number;
   pages: AnalyticsLiveCount[];
   locations: AnalyticsLiveCount[];
+}
+
+export type AnalyticsQuoteFunnelSummaryStarts = {
+  events: number;
+  flows: number;
+};
+
+export type AnalyticsQuoteFunnelSummarySessions = {
+  started: number;
+  submitted: number;
+  conversionRatePercent: number | null;
+};
+
+export type AnalyticsQuoteFunnelSummarySteps = {
+  events: number;
+  sessions: number;
+};
+
+export type AnalyticsQuoteFunnelSummarySends = {
+  events: number;
+  sessions: number;
+};
+
+export type AnalyticsQuoteFunnelSummarySampleSize = {
+  consentedSessions: number;
+  startedSessions: number;
+  eventsWithoutSession: number;
+  consentedOnly: boolean;
+  caveat: string;
+};
+
+export interface AnalyticsQuoteFunnelSummary {
+  since: string;
+  windowDays: number;
+  starts: AnalyticsQuoteFunnelSummaryStarts;
+  sessions: AnalyticsQuoteFunnelSummarySessions;
+  steps: AnalyticsQuoteFunnelSummarySteps;
+  sends: AnalyticsQuoteFunnelSummarySends;
+  sampleSize: AnalyticsQuoteFunnelSummarySampleSize;
 }
 
 export interface AdminStats {

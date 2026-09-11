@@ -66,6 +66,7 @@ const EMPTY: ProductInput = {
   isActive: true,
   isFeatured: false,
   isShopItem: false,
+  isUpcoming: false,
   pickupOnly: false,
   inventoryQuantity: null,
   shippingPackageType: "",
@@ -113,6 +114,7 @@ export default function ProductForm({ open, onClose, product }: ProductFormProps
         isActive: product.isActive,
         isFeatured: product.isFeatured,
         isShopItem: product.isShopItem,
+         isUpcoming: product.isUpcoming,
         pickupOnly: product.pickupOnly,
         inventoryQuantity: product.inventoryQuantity ?? null,
         shippingPackageType: product.shippingPackageType ?? "",
@@ -145,12 +147,13 @@ export default function ProductForm({ open, onClose, product }: ProductFormProps
     if (!form.name.trim()) e.name = "El nombre es obligatorio";
     if (!form.category) e.category = "La categoría es obligatoria";
     if (!form.style) e.style = "El estilo es obligatorio";
-    if (!form.material) e.material = "El material es obligatorio";
-    if (!form.finish) e.finish = "El acabado es obligatorio";
-    if (form.isShopItem) {
+    const isSaleProduct = form.isShopItem && !form.isUpcoming;
+    if (isSaleProduct && !form.material) e.material = "El material es obligatorio";
+    if (isSaleProduct && !form.finish) e.finish = "El acabado es obligatorio";
+    if (isSaleProduct) {
       if (!form.sku?.trim()) e.sku = "SKU requerido para artículos de tienda";
       if (!form.brand?.trim()) e.brand = "Marca requerida para artículos de tienda";
-      if (form.price == null) e.price = "Precio requerido para artículos de tienda";
+      if (form.price == null || !Number.isFinite(form.price) || form.price <= 0) e.price = "Indica un precio válido para artículos de tienda";
       if (!(form.imageUrls ?? []).some(Boolean)) e.imageUrls = "Se requiere al menos una imagen";
       if (!form.descriptionEn?.trim()) e.descriptionEn = "Descripción en inglés requerida para artículos de tienda";
     }
@@ -163,6 +166,11 @@ export default function ProductForm({ open, onClose, product }: ProductFormProps
     const payload: ProductInput = {
       ...form,
       imageUrls: (form.imageUrls ?? []).filter(Boolean),
+      isShopItem: form.isShopItem || form.isUpcoming,
+      price: form.isUpcoming ? null : form.price,
+      pricePerFt: form.isUpcoming ? null : form.pricePerFt,
+      inventoryQuantity: form.isUpcoming ? 0 : form.inventoryQuantity,
+      pickupOnly: form.isUpcoming ? false : form.pickupOnly,
       description: form.description || null,
       specs: form.specs || null,
       sku: form.sku || null,
@@ -213,6 +221,26 @@ export default function ProductForm({ open, onClose, product }: ProductFormProps
   };
 
   const isPending = createProduct.isPending || updateProduct.isPending;
+  const storeMode = form.isUpcoming ? "upcoming" : form.isShopItem ? "sale" : "catalog";
+  const setStoreMode = (mode: string) => {
+    setForm(current => {
+      if (mode === "upcoming") {
+        return {
+          ...current,
+          isShopItem: true,
+          isUpcoming: true,
+          price: null,
+          pricePerFt: null,
+          inventoryQuantity: null,
+          pickupOnly: false,
+        };
+      }
+      if (mode === "sale") {
+        return { ...current, isShopItem: true, isUpcoming: false };
+      }
+      return { ...current, isShopItem: false, isUpcoming: false };
+    });
+  };
 
   return (
     <Sheet open={open} onOpenChange={(v) => !v && onClose()}>
@@ -263,7 +291,7 @@ export default function ProductForm({ open, onClose, product }: ProductFormProps
               </Select>
               {errors.style && <p className="text-xs text-destructive">{errors.style}</p>}
             </div>
-            <div className="space-y-2">
+             {!form.isUpcoming && <div className="space-y-2">
               <Label className="uppercase tracking-widest text-xs font-bold">Cantidad disponible</Label>
               <Input
                 type="number"
@@ -275,13 +303,13 @@ export default function ProductForm({ open, onClose, product }: ProductFormProps
                 placeholder="Déjalo vacío si no se controla por unidades"
               />
               <p className="text-[11px] text-muted-foreground">El borrador puede quedarse vacío hasta contar las piezas terminadas.</p>
-            </div>
+            </div>}
           </div>
 
           {/* Material / Finish */}
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
-              <Label className="uppercase tracking-widest text-xs font-bold">Material *</Label>
+               <Label className="uppercase tracking-widest text-xs font-bold">Material{!form.isUpcoming ? " *" : ""}</Label>
               <Select value={form.material} onValueChange={v => setForm(f => ({ ...f, material: v }))}>
                 <SelectTrigger className="rounded-none border-border">
                   <SelectValue placeholder="Selecciona un material" />
@@ -293,7 +321,7 @@ export default function ProductForm({ open, onClose, product }: ProductFormProps
               {errors.material && <p className="text-xs text-destructive">{errors.material}</p>}
             </div>
             <div className="space-y-2">
-              <Label className="uppercase tracking-widest text-xs font-bold">Acabado *</Label>
+               <Label className="uppercase tracking-widest text-xs font-bold">Acabado{!form.isUpcoming ? " *" : ""}</Label>
               <Select value={form.finish} onValueChange={v => setForm(f => ({ ...f, finish: v }))}>
                 <SelectTrigger className="rounded-none border-border">
                   <SelectValue placeholder="Selecciona un acabado" />
@@ -317,7 +345,7 @@ export default function ProductForm({ open, onClose, product }: ProductFormProps
             />
           </div>
 
-          <div className="space-y-4 border border-primary/30 bg-primary/5 p-4">
+           <div className="space-y-4 border border-primary/30 bg-primary/5 p-4">
             <p className="text-xs uppercase tracking-widest font-bold text-primary">Google Merchant Center</p>
             <div className="grid grid-cols-2 gap-4">
               {([
@@ -347,7 +375,7 @@ export default function ProductForm({ open, onClose, product }: ProductFormProps
               ))}
             </div>
             <div className="flex items-center gap-3"><Checkbox checked={!!form.identifierExists} onCheckedChange={v => setForm(f => ({ ...f, identifierExists: !!v }))} /><Label>identifier_exists (el producto tiene GTIN/MPN)</Label></div>
-            {form.isShopItem && <p className="text-xs text-muted-foreground">Estado: {[
+             {form.isShopItem && !form.isUpcoming && <p className="text-xs text-muted-foreground">Estado: {[
               !form.sku?.trim() && "SKU",
               !form.brand?.trim() && "marca",
               form.price == null && "precio",
@@ -359,38 +387,40 @@ export default function ProductForm({ open, onClose, product }: ProductFormProps
             ].filter(Boolean).join(", ")}.` : "Campos base completos; los identificadores GTIN/MPN siguen siendo opcionales."}</p>}
           </div>
 
-          <div className="grid grid-cols-2 gap-4">
-            <div className="space-y-2"><Label>Descripción en inglés *</Label><Textarea value={form.descriptionEn ?? ""} onChange={e => setForm(f => ({ ...f, descriptionEn: e.target.value }))} /></div>
+           <div className="grid grid-cols-2 gap-4">
+             <div className="space-y-2"><Label>Descripción en inglés{form.isUpcoming ? "" : " *"}</Label><Textarea value={form.descriptionEn ?? ""} onChange={e => setForm(f => ({ ...f, descriptionEn: e.target.value }))} /></div>
             <div className="space-y-2"><Label>Descripción en español</Label><Textarea value={form.descriptionEs ?? ""} onChange={e => setForm(f => ({ ...f, descriptionEs: e.target.value }))} /></div>
           </div>
 
           {/* Pricing */}
-          <div className="grid grid-cols-2 gap-4">
-            <div className="space-y-2">
-              <Label className="uppercase tracking-widest text-xs font-bold">Precio fijo ($)</Label>
-              <Input
-                type="number"
-                min="0"
-                step="0.01"
-                value={form.price ?? ""}
-                onChange={e => setForm(f => ({ ...f, price: e.target.value ? parseFloat(e.target.value) : null }))}
-                className="rounded-none border-border"
-                placeholder="Déjalo en blanco para cotización"
-              />
+           {!form.isUpcoming && (
+             <div className="grid grid-cols-2 gap-4">
+               <div className="space-y-2">
+                 <Label className="uppercase tracking-widest text-xs font-bold">Precio fijo ($)</Label>
+                 <Input
+                   type="number"
+                   min="0"
+                   step="0.01"
+                   value={form.price ?? ""}
+                   onChange={e => setForm(f => ({ ...f, price: e.target.value ? parseFloat(e.target.value) : null }))}
+                   className="rounded-none border-border"
+                   placeholder="Déjalo en blanco para cotización"
+                 />
+               </div>
+               <div className="space-y-2">
+                 <Label className="uppercase tracking-widest text-xs font-bold">Precio por pie ($)</Label>
+                 <Input
+                   type="number"
+                   min="0"
+                   step="0.01"
+                   value={form.pricePerFt ?? ""}
+                   onChange={e => setForm(f => ({ ...f, pricePerFt: e.target.value ? parseFloat(e.target.value) : null }))}
+                   className="rounded-none border-border"
+                   placeholder="Ej.: 45"
+                 />
+               </div>
             </div>
-            <div className="space-y-2">
-              <Label className="uppercase tracking-widest text-xs font-bold">Precio por pie ($)</Label>
-              <Input
-                type="number"
-                min="0"
-                step="0.01"
-                value={form.pricePerFt ?? ""}
-                onChange={e => setForm(f => ({ ...f, pricePerFt: e.target.value ? parseFloat(e.target.value) : null }))}
-                className="rounded-none border-border"
-                placeholder="Ej.: 45"
-              />
-            </div>
-          </div>
+           )}
 
           {/* Image URLs */}
           <div className="space-y-3">
@@ -443,7 +473,7 @@ export default function ProductForm({ open, onClose, product }: ProductFormProps
           </div>
 
           {/* Shop logistics */}
-          {form.isShopItem && form.pickupOnly && (
+           {form.isShopItem && !form.isUpcoming && form.pickupOnly && (
             <div className="border border-primary/30 bg-primary/5 p-4">
               <p className="text-xs uppercase tracking-widest font-bold text-primary">Recogida en taller</p>
               <p className="text-xs text-muted-foreground mt-1">
@@ -452,7 +482,7 @@ export default function ProductForm({ open, onClose, product }: ProductFormProps
             </div>
           )}
 
-          {form.isShopItem && !form.pickupOnly && (
+           {form.isShopItem && !form.isUpcoming && !form.pickupOnly && (
             <div className="space-y-4 border border-primary/30 bg-primary/5 p-4">
               <div>
                  <p className="text-xs uppercase tracking-widest font-bold text-primary">Envío y embalaje</p>
@@ -513,24 +543,41 @@ export default function ProductForm({ open, onClose, product }: ProductFormProps
           )}
 
           {/* Flags */}
-          <div className="space-y-3 border border-border p-4">
-             <p className="text-xs uppercase tracking-widest font-bold text-muted-foreground mb-2">Visibilidad e indicadores</p>
-            {[
-               { key: "isActive" as const, label: "Activo (visible en el sitio)" },
-               { key: "isFeatured" as const, label: "Destacado en la página principal" },
-               { key: "isShopItem" as const, label: "Producto de tienda (se puede agregar al carrito)" },
-               { key: "pickupOnly" as const, label: "Solo recogida en el taller (sin envío)" },
-               { key: "isCustom" as const, label: "Personalizado / solo cotización" },
-            ].map(({ key, label }) => (
-              <div key={key} className="flex items-center gap-3">
-                <Checkbox
-                  id={key}
-                  checked={!!form[key]}
-                  onCheckedChange={v => setForm(f => ({ ...f, [key]: !!v }))}
-                />
-                <Label htmlFor={key} className="text-sm cursor-pointer">{label}</Label>
+           <div className="space-y-4 border border-border p-4">
+              <p className="text-xs uppercase tracking-widest font-bold text-muted-foreground mb-2">Visibilidad e indicadores</p>
+              <div className="space-y-2">
+                <Label className="text-sm font-semibold">Modo de tienda</Label>
+                <Select value={storeMode} onValueChange={setStoreMode}>
+                  <SelectTrigger className="rounded-none border-border">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="catalog">No publicar en tienda</SelectItem>
+                    <SelectItem value="sale">Para la venta / For sale</SelectItem>
+                    <SelectItem value="upcoming">Próximamente / Coming soon</SelectItem>
+                  </SelectContent>
+                </Select>
+                {form.isUpcoming && (
+                  <p className="text-xs text-muted-foreground">
+                    Se mostrará en la tienda como Próximamente / Coming soon, sin precio, inventario ni compra.
+                  </p>
+                )}
               </div>
-            ))}
+             {[
+                { key: "isActive" as const, label: "Publicado (visible en el sitio)" },
+                { key: "isFeatured" as const, label: "Destacado en la página principal" },
+                { key: "pickupOnly" as const, label: "Solo recogida en el taller (sin envío)" },
+                { key: "isCustom" as const, label: "Personalizado / solo cotización" },
+             ].map(({ key, label }) => (
+               <div key={key} className={`flex items-center gap-3 ${key === "pickupOnly" && (form.isUpcoming || !form.isShopItem) ? "hidden" : ""}`}>
+                 <Checkbox
+                   id={key}
+                   checked={!!form[key]}
+                   onCheckedChange={v => setForm(f => ({ ...f, [key]: !!v }))}
+                 />
+                 <Label htmlFor={key} className="text-sm cursor-pointer">{label}</Label>
+               </div>
+             ))}
           </div>
         </div>
 

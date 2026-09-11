@@ -84,7 +84,12 @@ async function buildShipment(address: ShippingAddress, lines: ShippingLine[]) {
   const products = await db
     .select()
     .from(productsTable)
-    .where(and(inArray(productsTable.id, ids), eq(productsTable.isShopItem, true), eq(productsTable.isActive, true)));
+    .where(and(
+      inArray(productsTable.id, ids),
+      eq(productsTable.isShopItem, true),
+      eq(productsTable.isActive, true),
+      eq(productsTable.isUpcoming, false),
+    ));
   const byId = new Map(products.map((product) => [product.id, product]));
   if (products.length !== ids.length) throw new Error("One or more Shop products are unavailable");
 

@@ -10,13 +10,32 @@ interface SEOOptions {
   seoSlug?: string;
   /** Keyword language used by localized service and city pages. */
   language?: "en" | "es";
+  /** Coming-soon products remain discoverable, but must not advertise an Offer. */
+  isUpcoming?: boolean;
+}
+
+function stripProductOffers(markup: string): string {
+  try {
+    const parsed: unknown = JSON.parse(markup);
+    const strip = (value: unknown): unknown => {
+      if (Array.isArray(value)) return value.map(strip);
+      if (!value || typeof value !== "object") return value;
+      const next = Object.fromEntries(Object.entries(value).map(([key, child]) => [key, strip(child)]));
+      if (next["@type"] === "Product") delete next.offers;
+      return next;
+    };
+    const sanitized = JSON.stringify(strip(parsed));
+    return sanitized ?? markup;
+  } catch {
+    return markup;
+  }
 }
 
 /**
  * Sets page-specific <title> and <meta name="description"> on mount.
  * Restores the default on unmount so navigating back to home is clean.
  */
-export function useSEO({ title, description, canonical, image, noindex = false, seoSlug, language }: SEOOptions) {
+export function useSEO({ title, description, canonical, image, noindex = false, seoSlug, language, isUpcoming = false }: SEOOptions) {
   const publicSiteUrl = "https://irontransformation.com";
   const absoluteAssetUrl = (value: string) => {
     if (/^(?:https?:|data:)/i.test(value)) return value;
@@ -132,6 +151,9 @@ export function useSEO({ title, description, canonical, image, noindex = false, 
     let managedSchema: HTMLScriptElement | null = document.querySelector<HTMLScriptElement>(
       'script[data-seo-schema="managed"]',
     );
+    if (isUpcoming && managedSchema?.textContent) {
+      managedSchema.textContent = stripProductOffers(managedSchema.textContent);
+    }
     const sharedImage = new URLSearchParams(window.location.search).get("share-image");
     const metadataUrl = new URL(`${import.meta.env.BASE_URL.replace(/\/$/, "")}/api/seo/page-metadata`, window.location.origin);
     metadataUrl.searchParams.set("slug", inferredSlug);
@@ -204,7 +226,8 @@ export function useSEO({ title, description, canonical, image, noindex = false, 
             document.head.appendChild(schema);
             managedSchema = schema;
           }
-          schema.textContent = metadata.schemaMarkup.replace(/<script[^>]*>|<\/script>/gi, "").trim();
+           const cleanMarkup = metadata.schemaMarkup.replace(/<script[^>]*>|<\/script>/gi, "").trim();
+           schema.textContent = isUpcoming ? stripProductOffers(cleanMarkup) : cleanMarkup;
         } else {
           managedSchema?.remove();
           managedSchema = null;
@@ -221,5 +244,5 @@ export function useSEO({ title, description, canonical, image, noindex = false, 
       if (metaDesc) metaDesc.content = defaultDesc;
       if (metaRobots && noindex) metaRobots.content = "index, follow";
     };
-  }, [title, description, canonical, noindex, seoSlug, language]);
+  }, [title, description, canonical, noindex, seoSlug, language, isUpcoming]);
 }

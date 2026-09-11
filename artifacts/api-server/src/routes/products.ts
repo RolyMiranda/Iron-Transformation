@@ -7,6 +7,9 @@ import { adminAuth, isAdminRequest } from "../middleware/adminAuth";
 import { isLegacyNumericSlug, publicProductSlug, slugify } from "../lib/seoSlug";
 import { isShopEnabled } from "../lib/shopStatus";
 import { callCompletion } from "../lib/aiProvider";
+import { hasPositiveSalePrice, normalizeUpcomingProduct } from "../lib/productState";
+
+export { normalizeUpcomingProduct } from "../lib/productState";
 
 const router: IRouter = Router();
 const NumericProductIdParams = z.object({ id: z.coerce.number().int().positive() });
@@ -37,17 +40,20 @@ const ProductBody = z.object({
   name: z.string().min(1, "Name is required"),
   category: z.string().min(1, "Category is required"),
   style: z.string().min(1, "Style is required"),
-  material: z.string().min(1, "Material is required"),
-  finish: z.string().min(1, "Finish is required"),
+  // Coming-soon previews may not have commercial material/finish data yet.
+  // Sale products are checked by productFieldValidationError below.
+  material: z.string().trim().optional().default(""),
+  finish: z.string().trim().optional().default(""),
   description: z.string().optional().nullable(),
-  price: z.number().optional().nullable(),
-  pricePerFt: z.number().optional().nullable(),
+  price: z.number().nonnegative().optional().nullable(),
+  pricePerFt: z.number().nonnegative().optional().nullable(),
   imageUrls: z.array(z.string()).optional().default([]),
   isCustom: z.boolean().optional().default(false),
   isActive: z.boolean().optional().default(true),
   specs: z.string().optional().nullable(),
   isFeatured: z.boolean().optional().default(false),
   isShopItem: z.boolean().optional().default(false),
+  isUpcoming: z.boolean().optional().default(false),
   pickupOnly: z.boolean().optional().default(false),
   inventoryQuantity: z.number().int().nonnegative().optional().nullable(),
   shippingPackageType: z.string().optional().nullable(),
@@ -73,13 +79,14 @@ const ProductBody = z.object({
 
 function shopReadinessError(product: {
   isShopItem?: boolean;
+  isUpcoming?: boolean;
   sku?: string | null;
   brand?: string | null;
   price?: number | null;
   imageUrls?: string[];
   descriptionEn?: string | null;
 }) {
-  if (!product.isShopItem) return null;
+  if (!product.isShopItem || product.isUpcoming) return null;
   const missing = [
     !product.sku?.trim() && "sku",
     !product.brand?.trim() && "brand",
@@ -88,6 +95,28 @@ function shopReadinessError(product: {
     !product.descriptionEn?.trim() && "descriptionEn",
   ].filter(Boolean);
   return missing.length ? `Shop products require: ${missing.join(", ")}` : null;
+}
+
+function productFieldValidationError(product: {
+  name?: string;
+  category?: string;
+  style?: string;
+  material?: string | null;
+  finish?: string | null;
+  isShopItem?: boolean;
+  price?: number | null;
+  isUpcoming?: boolean;
+}) {
+  if (product.isUpcoming) return null;
+  const missing = [
+    !product.name?.trim() && "name",
+    !product.category?.trim() && "category",
+    !product.style?.trim() && "style",
+    !product.material?.trim() && "material",
+    !product.finish?.trim() && "finish",
+    product.isShopItem && !hasPositiveSalePrice(product) && "price",
+  ].filter(Boolean);
+  return missing.length ? `Products require: ${missing.join(", ")}` : null;
 }
 
 function productSku(product: { id: number; name: string; isShopItem: boolean; sku?: string | null }) {
@@ -153,8 +182,9 @@ router.get("/products/featured", async (req, res): Promise<void> => {
   res.json(products.map((product) => productResponse(product, isAdmin)));
 });
 
-// Public homepage sample: only purchasable products that also exist in /shop.
-// Featured shop items are shown first, then the remaining active shop catalog.
+// Public homepage sample: active products that also exist in /shop, including
+// explicitly marked upcoming previews. Featured shop items are shown first,
+// then the remaining active shop catalog.
 router.get("/products/home-shop", async (req, res): Promise<void> => {
   const isAdmin = req.signedCookies?.["admin_session"] === "ok";
   if (!isAdmin && !(await isShopEnabled())) {
@@ -204,7 +234,13 @@ router.post("/products", adminAuth, async (req, res): Promise<void> => {
     res.status(400).json({ error: body.error.message });
     return;
   }
-  const readinessError = shopReadinessError(body.data);
+  const productPayload = normalizeUpcomingProduct(body.data);
+  const fieldValidationError = productFieldValidationError(productPayload);
+  if (fieldValidationError) {
+    res.status(400).json({ error: fieldValidationError });
+    return;
+  }
+  const readinessError = shopReadinessError(productPayload);
   if (readinessError) {
     res.status(400).json({ error: readinessError });
     return;
@@ -216,7 +252,7 @@ router.post("/products", adminAuth, async (req, res): Promise<void> => {
     if (!taken) break;
     uniqueSlug = `${baseSlug}-${suffix}`;
   }
-  const [product] = await db.insert(productsTable).values({ ...body.data, slug: uniqueSlug }).returning();
+  const [product] = await db.insert(productsTable).values({ ...productPayload, slug: uniqueSlug }).returning();
   res.status(201).json(product);
 });
 
@@ -236,14 +272,23 @@ router.patch("/products/:id", adminAuth, async (req, res): Promise<void> => {
     res.status(404).json({ error: "Product not found" });
     return;
   }
-  const readinessError = shopReadinessError({ ...existing, ...body.data });
+  const mergedProduct = { ...existing, ...body.data };
+  const productPayload = normalizeUpcomingProduct(body.data.isUpcoming || existing.isUpcoming
+    ? { ...body.data, isUpcoming: mergedProduct.isUpcoming }
+    : body.data);
+  const fieldValidationError = productFieldValidationError(mergedProduct);
+  if (fieldValidationError) {
+    res.status(400).json({ error: fieldValidationError });
+    return;
+  }
+  const readinessError = shopReadinessError(mergedProduct);
   if (readinessError) {
     res.status(400).json({ error: readinessError });
     return;
   }
   const [updated] = await db
     .update(productsTable)
-    .set({ ...body.data, updatedAt: new Date() })
+    .set({ ...productPayload, updatedAt: new Date() })
     .where(eq(productsTable.id, params.data.id))
     .returning();
   res.json(updated);

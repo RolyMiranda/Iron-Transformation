@@ -6,47 +6,13 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { UseMutationOptions, UseMutationResult } from "@tanstack/react-query";
 import { customFetch } from "./custom-fetch";
 import type { ErrorType } from "./custom-fetch";
-import type { Product, PortfolioProject, ProductTechnicalSpecs } from "./generated/api.schemas";
+import type {
+  Product,
+  PortfolioProject,
+  ProductInput as GeneratedProductInput,
+} from "./generated/api.schemas";
 
 // ─── Product input ────────────────────────────────────────────────────────────
-
-export interface ProductInput {
-  name: string;
-  category: string;
-  style: string;
-  material: string;
-  finish: string;
-  description?: string | null;
-  price?: number | null;
-  pricePerFt?: number | null;
-  imageUrls?: string[];
-  isCustom?: boolean;
-  isActive?: boolean;
-  specs?: string | null;
-  isFeatured?: boolean;
-  isShopItem?: boolean;
-  pickupOnly?: boolean;
-  inventoryQuantity?: number | null;
-  shippingPackageType?: string | null;
-  shippingWeightOz?: number | null;
-  shippingLengthIn?: number | null;
-  shippingWidthIn?: number | null;
-  shippingHeightIn?: number | null;
-  shippingNotes?: string | null;
-  sku?: string | null;
-  brand?: string | null;
-  gtin?: string | null;
-  mpn?: string | null;
-  identifierExists?: boolean;
-  condition?: string;
-  availability?: string;
-  googleProductCategory?: string | null;
-  productType?: string | null;
-  merchantShippingLabel?: string | null;
-  descriptionEn?: string | null;
-  descriptionEs?: string | null;
-  technicalSpecs?: ProductTechnicalSpecs | null;
-}
 
 export const generateProductDescriptionRequest = (id: number, language: "en" | "es"): Promise<{ language: string; text: string }> =>
   customFetch<{ language: string; text: string }>(`/api/products/${id}/generate-description`, {
@@ -56,17 +22,17 @@ export const generateProductDescriptionRequest = (id: number, language: "en" | "
 
 // ─── Create Product ───────────────────────────────────────────────────────────
 
-export const createProduct = (data: ProductInput): Promise<Product> =>
+export const createProduct = (data: GeneratedProductInput): Promise<Product> =>
   customFetch<Product>("/api/products", {
     method: "POST",
     body: JSON.stringify(data),
   });
 
 export const useCreateProduct = (
-  options?: UseMutationOptions<Product, ErrorType<unknown>, ProductInput>
-): UseMutationResult<Product, ErrorType<unknown>, ProductInput> => {
+  options?: UseMutationOptions<Product, ErrorType<unknown>, GeneratedProductInput>
+): UseMutationResult<Product, ErrorType<unknown>, GeneratedProductInput> => {
   const qc = useQueryClient();
-  return useMutation<Product, ErrorType<unknown>, ProductInput>({
+  return useMutation<Product, ErrorType<unknown>, GeneratedProductInput>({
     mutationFn: createProduct,
     onSuccess: (...args) => {
       qc.invalidateQueries({ queryKey: ["/api/products"] });
@@ -80,7 +46,7 @@ export const useCreateProduct = (
 
 export interface UpdateProductVars {
   id: number;
-  data: Partial<ProductInput>;
+  data: Partial<GeneratedProductInput>;
 }
 
 export const updateProduct = ({ id, data }: UpdateProductVars): Promise<Product> =>

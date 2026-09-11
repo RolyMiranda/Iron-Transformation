@@ -115,7 +115,7 @@ export async function markConversationRead(conversationId: number) {
 
 export async function attachConversationToQuote(
   conversationId: number,
-  quote: { id: number; customerName: string; customerEmail: string; customerPhone?: string | null; city?: string | null },
+  quote: { id: number; customerName: string; customerEmail?: string | null; customerPhone?: string | null; city?: string | null },
 ) {
   await db
     .update(chatConversationsTable)

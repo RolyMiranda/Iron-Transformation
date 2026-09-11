@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState, useRef, type FormEvent } from "react";
 import { Link } from "wouter";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -16,7 +16,7 @@ import {
   ShieldCheck,
   Star,
 } from "lucide-react";
-import { useCreateQuote, useGetPublicMapSettings, useGetSiteContentPage, useListMarketingPosts, useListPortfolio, useListPublishedMapProjects, useListTestimonials, type MarketingPost } from "@workspace/api-client-react";
+import { useCreateQuote, useGetPublicMapSettings, useGetSiteContentPage, useListMarketingPosts, useListPortfolio, useListPublishedMapProjects, useListTestimonials, type MarketingPost, type Product } from "@workspace/api-client-react";
 import { useSEO } from "@/hooks/useSEO";
 import { useTranslation } from "react-i18next";
 import { productPath, projectPath } from "@/lib/seoPaths";
@@ -77,6 +77,8 @@ interface QuickQuoteForm {
   name: string;
   email: string;
   phone: string;
+  city: string;
+  contactPreference: "call" | "email";
   project: "Gate" | "Railing" | "Iron Door" | "Custom project";
 }
 
@@ -123,12 +125,12 @@ export default function Home() {
   const [slideIdx, setSlideIdx] = useState(0);
   const [slideVisible, setSlideVisible] = useState(true);
   const [activeWork, setActiveWork] = useState(0);
-  const [quickQuote, setQuickQuote] = useState<QuickQuoteForm>({ name: "", email: "", phone: "", project: "Gate" });
+  const [quickQuote, setQuickQuote] = useState<QuickQuoteForm>({ name: "", email: "", phone: "", city: "", contactPreference: "call", project: "Gate" });
   const [quickQuoteSent, setQuickQuoteSent] = useState(false);
   const [quickQuoteError, setQuickQuoteError] = useState("");
   const [captchaToken, setCaptchaToken] = useState("");
   const [captchaAnswer, setCaptchaAnswer] = useState("");
-  const [captchaVisible, setCaptchaVisible] = useState(false);
+  
   const createQuote = useCreateQuote();
   const [managedImageAlts, setManagedImageAlts] = useState<Record<string, string>>({});
 
@@ -185,7 +187,7 @@ export default function Home() {
     },
   });
   const shopVisible = publicSettings?.shopEnabled === true && publicSettings.showShopOnHome !== false;
-  const { data: homeShopProducts, isLoading: isShopProductsLoading } = useQuery<any[]>({
+  const { data: homeShopProducts, isLoading: isShopProductsLoading } = useQuery<Product[]>({
     queryKey: ["/api/products/home-shop"],
     queryFn: async () => {
       const response = await fetch(`${BASE}/api/products/home-shop`);
@@ -209,16 +211,19 @@ export default function Home() {
   const { data: publicMapSettings } = useGetPublicMapSettings();
   const { data: publishedMapProjects } = useListPublishedMapProjects();
   const readyHomeShopProducts = (homeShopProducts ?? []).filter((product) => {
+    const hasImages = Array.isArray(product.imageUrls) && product.imageUrls.length > 0;
+    if (product.isUpcoming) return hasImages;
     const hasPrice = (typeof product.price === "number" && product.price > 0)
       || (typeof product.pricePerFt === "number" && product.pricePerFt > 0);
-    const hasImages = Array.isArray(product.imageUrls) && product.imageUrls.length > 0;
     if (product.pickupOnly) {
       return hasPrice && hasImages && typeof product.inventoryQuantity === "number" && product.inventoryQuantity > 0;
     }
     return hasPrice && hasImages;
   });
-  const pickupProducts = readyHomeShopProducts.filter((product) => product.pickupOnly);
-  const shippableShopProducts = readyHomeShopProducts.filter((product) => !product.pickupOnly);
+  const pickupProducts = readyHomeShopProducts.filter((product) => !product.isUpcoming && product.pickupOnly);
+  const upcomingProducts = readyHomeShopProducts.filter((product) => product.isUpcoming);
+  const shippableShopProducts = readyHomeShopProducts.filter((product) => !product.isUpcoming && !product.pickupOnly);
+  const homeShopPreviewProducts = [...upcomingProducts, ...shippableShopProducts];
 
   useEffect(() => {
     const urls = [
@@ -314,29 +319,40 @@ export default function Home() {
     .slice(0, 8);
   const phoneHref = `tel:${businessPhone.replace(/[^\d+]/g, "")}`;
 
+  const formInteracted = useRef(false);
+  const handleFormInteraction = () => {
+    if (!formInteracted.current) {
+      formInteracted.current = true;
+      trackEvent("quote_started", { page_source: "home-studio", placement: "hero_form" });
+    }
+  };
+
   const handleQuickQuote = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setQuickQuoteError("");
-    if (!captchaVisible) {
-      setCaptchaVisible(true);
+    
+    if (quickQuote.contactPreference === "email" && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(quickQuote.email.trim())) {
+      setQuickQuoteError(isEs ? "Un correo electrónico válido es requerido." : "A valid email is required.");
       return;
     }
+    if (!captchaToken || !captchaAnswer) {
+      setQuickQuoteError(isEs ? "Por favor completa el captcha." : "Please complete the captcha.");
+      return;
+    }
+
     createQuote.mutate(
       {
         data: {
           customerName: quickQuote.name.trim(),
-          customerEmail: quickQuote.email.trim(),
+          customerEmail: quickQuote.email.trim() || undefined,
           customerPhone: quickQuote.phone.trim(),
+          city: quickQuote.city.trim() || undefined,
           projectType: quickQuote.project,
-          style: "Studio guidance",
-          material: "Solid Iron",
-          finish: "Powder-Coated Black",
-          sections: 1,
           notes: t("studio_home.quick_quote_note"),
-          contactPreference: "email",
+          contactPreference: quickQuote.contactPreference,
           pageSource: "home-studio",
-           captchaToken,
-           captchaAnswer,
+          captchaToken,
+          captchaAnswer,
         },
       },
       {
@@ -345,7 +361,6 @@ export default function Home() {
             trackEvent("quote_submitted", { page_source: "home-studio", quick_form: true });
           }
           setQuickQuoteSent(true);
-          setCaptchaVisible(false);
         },
         onError: () => setQuickQuoteError(t("studio_home.quick_quote_error")),
       },
@@ -355,7 +370,184 @@ export default function Home() {
   return (
     <div className="w-full bg-[#f2eee6] text-[#292a26]">
       <section id="top" className="scroll-mt-20 border-b border-[#d7d0c4] pt-20">
-        <div className="border-b border-[#5d4a35] bg-[#292a26] text-[#f2eee6]" data-testid="home-labor-day-announcement">
+        <div className="mx-auto grid max-w-[1480px] grid-cols-1 lg:grid-cols-[0.86fr_1.14fr]">
+           <div className="flex min-h-0 flex-col justify-start px-6 py-6 lg:min-h-0 lg:p-6">
+            <div>
+              <div className="flex items-center gap-3 text-[10px] font-bold uppercase tracking-[0.23em] text-[#a27250]">
+                <span className="h-px w-8 bg-[#c87c3e]" />
+                {homeText("heroEyebrow", t("studio_home.hero_eyebrow"))}
+              </div>
+              <div className="mt-5 inline-flex items-center gap-2 border border-[#c87c3e]/50 bg-[#e8e1d7] px-3 py-2 text-[9px] font-bold uppercase tracking-[0.18em] text-[#8d5d3c]">
+                <span className="h-1.5 w-1.5 rounded-full bg-[#c87c3e]" />
+                {isEs ? "Especialidad del estudio" : "The studio specialty"}
+              </div>
+              <h1 className="mt-4 max-w-[700px] text-[36px] font-semibold leading-[0.91] tracking-[-0.075em] text-[#292a26] lg:text-[48px]" style={{ fontFamily: "Georgia, 'Times New Roman', serif" }}>
+                {homeText("heroTitle1", t("studio_home.hero_title_1"))}
+                {" "}
+                
+                <em className="font-normal text-[#c87c3e]">{homeText("heroTitleAccent", t("studio_home.hero_title_em"))}</em>
+                {" "}
+                
+                {homeText("heroTitle2", t("studio_home.hero_title_2"))}
+              </h1>
+              <p className="mt-8 max-w-[410px] text-[15px] leading-7 text-[#68645d]">{homeText("heroSub", t("studio_home.hero_sub"))}</p>
+              <div id="quote" className="mt-8 max-w-[500px] scroll-mt-28">
+                <form onSubmit={handleQuickQuote} className="bg-[#e8e1d7] p-5 border border-[#c87c3e]/30 relative">
+                  <div className="absolute -top-3 left-4 bg-[#c87c3e] text-[#211f1b] px-3 py-1 text-[9px] font-bold uppercase tracking-widest">
+                    {isEs ? "Solicitar Visita / Cotización" : "Request Site Visit / Quote"}
+                  </div>
+                  {quickQuoteSent ? (
+                    <div className="text-center py-6">
+                      <Check className="mx-auto h-10 w-10 text-[#c87c3e] mb-3" />
+                      <p className="text-sm font-bold text-[#292a26] uppercase tracking-widest">
+                        {isEs ? "Solicitud enviada" : "Request sent"}
+                      </p>
+                      <p className="mt-2 text-xs text-[#68645d]">
+                        {isEs ? "Nos pondremos en contacto pronto para agendar la visita." : "We'll be in touch shortly to schedule your visit."}
+                      </p>
+                    </div>
+                  ) : (
+                    <div className="space-y-4">
+                      <div className="grid grid-cols-2 gap-4">
+                        <label className="block">
+                          <span className="mb-1.5 block text-[10px] font-bold uppercase tracking-widest text-[#68645d]">{isEs ? "Nombre *" : "Full name *"}</span>
+                          <input required type="text" value={quickQuote.name} onFocus={handleFormInteraction} onChange={e => setQuickQuote({...quickQuote, name: e.target.value})} className="w-full h-10 bg-[#f2eee6] border border-[#d7d0c4] px-3 text-xs" />
+                        </label>
+                        <label className="block">
+                          <span className="mb-1.5 block text-[10px] font-bold uppercase tracking-widest text-[#68645d]">{isEs ? "Teléfono *" : "Phone number *"}</span>
+                          <input required type="tel" value={quickQuote.phone} onFocus={handleFormInteraction} onChange={e => setQuickQuote({...quickQuote, phone: e.target.value})} className="w-full h-10 bg-[#f2eee6] border border-[#d7d0c4] px-3 text-xs" />
+                        </label>
+                      </div>
+                      <div className="grid grid-cols-2 gap-4">
+                        <label className="block">
+                          <span className="mb-1.5 block text-[10px] font-bold uppercase tracking-widest text-[#68645d]">{isEs ? "Ciudad" : "City"} *</span>
+                          <input required type="text" value={quickQuote.city} onFocus={handleFormInteraction} onChange={e => setQuickQuote({...quickQuote, city: e.target.value})} className="w-full h-10 bg-[#f2eee6] border border-[#d7d0c4] px-3 text-xs" />
+                        </label>
+                        <label className="block">
+                          <span className="mb-1.5 block text-[10px] font-bold uppercase tracking-widest text-[#68645d]">{isEs ? "Tipo de proyecto *" : "Project type *"}</span>
+                          <select value={quickQuote.project} onFocus={handleFormInteraction} onChange={e => setQuickQuote({...quickQuote, project: e.target.value as any})} className="w-full h-10 bg-[#f2eee6] border border-[#d7d0c4] px-3 text-xs">
+                            <option value="Gate">Gate / Portón</option>
+                            <option value="Railing">Railing / Barandal</option>
+                            <option value="Iron Door">Iron Door / Puerta</option>
+                            <option value="Custom project">Custom / A medida</option>
+                          </select>
+                        </label>
+                      </div>
+                      
+                      <div className="pt-2">
+                        <div className="flex items-center gap-4 mb-3">
+                          <span className="text-[10px] font-bold uppercase tracking-widest text-[#68645d]">{isEs ? "Preferencia:" : "Preference:"}</span>
+                          <label className="flex items-center gap-2 text-xs text-[#292a26]">
+                            <input type="radio" checked={quickQuote.contactPreference === 'call'} onChange={() => setQuickQuote({...quickQuote, contactPreference: 'call'})} />
+                            {isEs ? "Llamada" : "Call"}
+                          </label>
+                          <label className="flex items-center gap-2 text-xs text-[#292a26]">
+                            <input type="radio" checked={quickQuote.contactPreference === 'email'} onChange={() => setQuickQuote({...quickQuote, contactPreference: 'email'})} />
+                            {isEs ? "Email" : "Email"}
+                          </label>
+                        </div>
+                        {quickQuote.contactPreference === 'email' && (
+                          <label className="block animate-[fadein_.2s_ease-out]">
+                            <span className="mb-1.5 block text-[10px] font-bold uppercase tracking-widest text-[#68645d]">Email *</span>
+                            <input required type="email" value={quickQuote.email} onFocus={handleFormInteraction} onChange={e => setQuickQuote({...quickQuote, email: e.target.value})} className="w-full h-10 bg-[#f2eee6] border border-[#d7d0c4] px-3 text-xs" />
+                          </label>
+                        )}
+                      </div>
+
+                      <div className="pt-2">
+                        <LocalCaptcha
+                          onChange={({token, answer}) => {
+                            setCaptchaToken(token);
+                            setCaptchaAnswer(answer);
+                          }}
+                        />
+                      </div>
+
+                      {quickQuoteError && <p className="text-[11px] text-red-600 font-bold">{quickQuoteError}</p>}
+                      
+                      <button type="submit" disabled={createQuote.isPending} className="mt-2 w-full h-12 bg-[#292a26] text-[#f2eee6] text-[11px] font-bold uppercase tracking-widest hover:bg-[#41423c] transition-colors disabled:opacity-50 flex items-center justify-center gap-2">
+                        {createQuote.isPending ? (isEs ? "Enviando..." : "Sending...") : (isEs ? "Solicitar Visita y Cotización" : "Request Visit & Quote")}
+                        {!createQuote.isPending && <ArrowRight className="h-4 w-4 text-[#e5a05e]" />}
+                      </button>
+                    </div>
+                  )}
+                </form>
+
+                <div className="mt-5 grid grid-cols-3 gap-4 border-t border-[#d7d0c4] pt-4">
+                  <div>
+                    <div className="text-[10px] font-bold text-[#c87c3e]">01</div>
+                    <div className="text-[9px] font-bold uppercase tracking-widest text-[#292a26] mt-1">{isEs ? "Solicitud Breve" : "Quick Request"}</div>
+                  </div>
+                  <div>
+                    <div className="text-[10px] font-bold text-[#c87c3e]">02</div>
+                    <div className="text-[9px] font-bold uppercase tracking-widest text-[#292a26] mt-1">{isEs ? "Visita Real" : "Site Visit"}</div>
+                  </div>
+                  <div>
+                    <div className="text-[10px] font-bold text-[#c87c3e]">03</div>
+                    <div className="text-[9px] font-bold uppercase tracking-widest text-[#292a26] mt-1">{isEs ? "Cotización Firme" : "Firm Quote"}</div>
+                  </div>
+                </div>
+              </div>
+
+              {publishedTestimonials?.[0] && (
+                <div className="mt-6 pt-6 border-t border-[#d7d0c4] max-w-[500px]">
+                  <div className="flex gap-1 mb-2">
+                    {Array.from({ length: publishedTestimonials[0].rating }).map((_, index) => (
+                      <Star key={index} className="h-3.5 w-3.5 fill-[#c87c3e] text-[#c87c3e]" />
+                    ))}
+                  </div>
+                  <blockquote className="text-sm leading-6 text-[#68645d] italic">
+                    “{publishedTestimonials[0].reviewText}”
+                  </blockquote>
+                  <div className="mt-3 text-[10px] font-bold uppercase tracking-widest text-[#292a26]">
+                    — {publishedTestimonials[0].customerName}
+                  </div>
+                </div>
+              )}
+              {portfolioCoverImage(activeRealProject) && (
+                <Link
+                  href="/portfolio"
+                  className="gate-signature mt-5 flex max-w-[390px] items-center gap-3 transition-colors hover:text-[#c87c3e]"
+                  data-testid="link-home-real-proof"
+                >
+                  <img
+                    src={portfolioCoverImage(activeRealProject)!}
+                    alt={activeRealProject.title}
+                    width={72}
+                    height={56}
+                    loading="eager"
+                    decoding="async"
+                    className="h-14 w-[72px] object-cover"
+                  />
+                  <span className="min-w-0">
+                    <span className="block text-[9px] font-bold uppercase tracking-[0.16em] text-[#a27250]">
+                       {t("studio_home.hero_proof_label")}
+                    </span>
+                    <span className="mt-1 block truncate text-xs font-bold uppercase tracking-[0.08em]">
+                      {activeRealProject.title}
+                    </span>
+                    <span className="mt-1 block text-[10px] text-[#68645d]">
+                      {activeRealProject.city ?? "Florida"}
+                    </span>
+                  </span>
+                </Link>
+              )}
+            </div>
+          </div>
+            <div className="relative min-h-[390px] overflow-hidden border-t border-[#d7d0c4] bg-[#4c4d46] sm:min-h-[480px] lg:min-h-0 lg:border-l lg:border-t-0">
+             <img src={currentImage} alt={t("studio_home.hero_image_alt")} width={1122} height={1402} decoding="async" fetchPriority="high" className="absolute inset-0 h-full w-full bg-[#e8e1d7] object-contain grayscale-[18%] contrast-[1.06] transition-opacity duration-500" style={{ opacity: slideVisible ? 1 : 0 }} />
+            <div className="absolute inset-0 bg-gradient-to-t from-[#292a26]/80 via-transparent to-[#292a26]/10" />
+            <div className="absolute left-6 top-6 border border-[#eee8dd]/45 px-3 py-2 text-[9px] font-bold uppercase tracking-[0.19em] text-[#f2eee6] sm:left-10 sm:top-10">{t("studio_home.hero_image_label")}</div>
+            <div className="absolute bottom-6 left-5 right-5 flex items-end justify-between gap-4 sm:bottom-10 sm:left-10 sm:right-10">
+              <div className="max-w-[280px] text-[#f2eee6]">
+                <div className="mb-2 flex items-center gap-2 text-[9px] font-bold uppercase tracking-[0.2em] text-[#e5a05e]"><MapPin className="h-3.5 w-3.5" /> {t("studio_home.hero_location")}</div>
+                <div className="text-[27px] font-semibold leading-none tracking-[-0.04em]" style={{ fontFamily: "Georgia, serif" }}>{isEs ? currentSlide.sloganEs : currentSlide.sloganEn}</div>
+              </div>
+              <div className="border border-[#eee8dd]/45 bg-[#292a26]/70 px-3 py-2 text-right text-[#f2eee6] sm:px-4 sm:py-3"><div className="text-[22px] font-semibold text-[#e5a05e]" style={{ fontFamily: "Georgia, serif" }}>01</div><div className="mt-1 text-[8px] uppercase tracking-[0.16em] text-[#d7d0c4]">{t("studio_home.hero_image_badge")}</div></div>
+            </div>
+          </div>
+        </div>
+      <div className="border-b border-[#5d4a35] bg-[#292a26] text-[#f2eee6]" data-testid="home-labor-day-announcement">
           <div className="mx-auto flex max-w-[1480px] flex-col gap-4 px-5 py-5 sm:flex-row sm:items-center sm:justify-between sm:px-8 lg:px-12">
             <div>
               <p className="text-[10px] font-bold uppercase tracking-[0.24em] text-[#e5a05e]">LABOR DAY / PROMOCIÓN ESPECIAL</p>
@@ -407,117 +599,7 @@ export default function Home() {
             </Link>
           </div>
         </div>
-        <div className="mx-auto grid max-w-[1480px] grid-cols-1 lg:grid-cols-[0.86fr_1.14fr]">
-           <div className="flex min-h-0 flex-col justify-start px-5 py-12 sm:px-8 sm:py-16 lg:min-h-[calc(100vh-80px)] lg:px-12 lg:py-20">
-            <div>
-              <div className="flex items-center gap-3 text-[10px] font-bold uppercase tracking-[0.23em] text-[#a27250]">
-                <span className="h-px w-8 bg-[#c87c3e]" />
-                {homeText("heroEyebrow", t("studio_home.hero_eyebrow"))}
-              </div>
-              <div className="mt-5 inline-flex items-center gap-2 border border-[#c87c3e]/50 bg-[#e8e1d7] px-3 py-2 text-[9px] font-bold uppercase tracking-[0.18em] text-[#8d5d3c]">
-                <span className="h-1.5 w-1.5 rounded-full bg-[#c87c3e]" />
-                {isEs ? "Especialidad del estudio" : "The studio specialty"}
-              </div>
-              <h1 className="mt-8 max-w-[700px] text-[58px] font-semibold leading-[0.91] tracking-[-0.075em] text-[#292a26] sm:text-[82px] lg:text-[100px]" style={{ fontFamily: "Georgia, 'Times New Roman', serif" }}>
-                {homeText("heroTitle1", t("studio_home.hero_title_1"))}
-                {" "}
-                <br />
-                <em className="font-normal text-[#c87c3e]">{homeText("heroTitleAccent", t("studio_home.hero_title_em"))}</em>
-                {" "}
-                <br />
-                {homeText("heroTitle2", t("studio_home.hero_title_2"))}
-              </h1>
-              <p className="mt-8 max-w-[410px] text-[15px] leading-7 text-[#68645d]">{homeText("heroSub", t("studio_home.hero_sub"))}</p>
-              <div className="mt-8 flex flex-wrap items-center gap-x-5 gap-y-4">
-                <a
-                  href="#quote"
-                  onClick={() => trackEvent("quote_started", { page_source: "home-studio", placement: "hero" })}
-                  className="group flex h-12 items-center gap-3 bg-[#292a26] px-5 text-[10px] font-bold uppercase tracking-[0.17em] text-[#f2eee6] transition-colors hover:bg-[#41423c]"
-                  data-testid="link-home-visit-hero"
-                >
-                  {t("studio_home.hero_cta")}
-                  <ArrowRight className="h-4 w-4 text-[#e5a05e] transition-transform group-hover:translate-x-1" />
-                </a>
-                <a
-                  href={phoneHref}
-                  onClick={() => trackEvent("phone_click", { page_source: "home-studio", placement: "hero" })}
-                  className="group flex h-12 items-center gap-2 text-[10px] font-bold uppercase tracking-[0.17em] text-[#4f4d47] transition-colors hover:text-[#c87c3e]"
-                  data-testid="link-home-call-hero"
-                >
-                  <Phone className="h-3.5 w-3.5 text-[#c87c3e]" />
-                  {t("home.hero_cta_call")}
-                </a>
-                <Link href="/portfolio" onClick={() => trackEvent("portfolio_view", { page_source: "home-studio", placement: "hero" })} className="flex h-12 items-center gap-2 text-[10px] font-bold uppercase tracking-[0.17em] text-[#4f4d47] transition-colors hover:text-[#c87c3e]" data-testid="link-home-portfolio-hero">
-                  {t("studio_home.hero_work")} <ArrowUpRight className="h-4 w-4 text-[#c87c3e]" />
-                </Link>
-                {shopVisible && pickupProducts.length > 0 ? (
-                  <a
-                    href="#atelier-pieces"
-                    className="flex h-12 items-center gap-2 text-[10px] font-bold uppercase tracking-[0.17em] text-[#4f4d47] transition-colors hover:text-[#c87c3e]"
-                    data-testid="link-home-workshop-pieces-hero"
-                  >
-                    {isEs ? "Piezas del taller" : "Workshop pieces"} <ArrowDown className="h-4 w-4 text-[#c87c3e]" />
-                  </a>
-                ) : null}
-              </div>
-              <div className="mt-8 border-y border-[#d7d0c4] py-4" aria-label={isEs ? "Confianza del estudio" : "Studio trust markers"} data-testid="trust-strip-hero">
-                <div className="grid grid-cols-1 divide-y divide-[#d7d0c4] sm:grid-cols-3 sm:divide-x sm:divide-y-0">
-                  {[
-                    t("home.hero_trust_licensed"),
-                    t("home.hero_trust_estimate"),
-                    t("home.hero_trust_studio"),
-                  ].map((trustLabel, index) => (
-                    <div key={trustLabel} className={`flex items-center gap-2 py-2 text-[9px] font-bold uppercase tracking-[0.14em] text-[#68645d] sm:py-0 ${index > 0 ? "sm:pl-4" : ""}`}>
-                      <Check className="h-3.5 w-3.5 shrink-0 text-[#c87c3e]" aria-hidden="true" />
-                      <span>{trustLabel}</span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-              {portfolioCoverImage(activeRealProject) && (
-                <Link
-                  href="/portfolio"
-                  className="gate-signature mt-5 flex max-w-[390px] items-center gap-3 transition-colors hover:text-[#c87c3e]"
-                  data-testid="link-home-real-proof"
-                >
-                  <img
-                    src={portfolioCoverImage(activeRealProject)!}
-                    alt={activeRealProject.title}
-                    width={72}
-                    height={56}
-                    loading="eager"
-                    decoding="async"
-                    className="h-14 w-[72px] object-cover"
-                  />
-                  <span className="min-w-0">
-                    <span className="block text-[9px] font-bold uppercase tracking-[0.16em] text-[#a27250]">
-                       {t("studio_home.hero_proof_label")}
-                    </span>
-                    <span className="mt-1 block truncate text-xs font-bold uppercase tracking-[0.08em]">
-                      {activeRealProject.title}
-                    </span>
-                    <span className="mt-1 block text-[10px] text-[#68645d]">
-                      {activeRealProject.city ?? "Florida"}
-                    </span>
-                  </span>
-                </Link>
-              )}
-            </div>
-          </div>
-            <div className="relative min-h-[390px] overflow-hidden border-t border-[#d7d0c4] bg-[#4c4d46] sm:min-h-[480px] lg:min-h-0 lg:border-l lg:border-t-0">
-             <img src={currentImage} alt={t("studio_home.hero_image_alt")} width={1122} height={1402} decoding="async" fetchPriority="high" className="absolute inset-0 h-full w-full bg-[#e8e1d7] object-contain grayscale-[18%] contrast-[1.06] transition-opacity duration-500" style={{ opacity: slideVisible ? 1 : 0 }} />
-            <div className="absolute inset-0 bg-gradient-to-t from-[#292a26]/80 via-transparent to-[#292a26]/10" />
-            <div className="absolute left-6 top-6 border border-[#eee8dd]/45 px-3 py-2 text-[9px] font-bold uppercase tracking-[0.19em] text-[#f2eee6] sm:left-10 sm:top-10">{t("studio_home.hero_image_label")}</div>
-            <div className="absolute bottom-6 left-5 right-5 flex items-end justify-between gap-4 sm:bottom-10 sm:left-10 sm:right-10">
-              <div className="max-w-[280px] text-[#f2eee6]">
-                <div className="mb-2 flex items-center gap-2 text-[9px] font-bold uppercase tracking-[0.2em] text-[#e5a05e]"><MapPin className="h-3.5 w-3.5" /> {t("studio_home.hero_location")}</div>
-                <div className="text-[27px] font-semibold leading-none tracking-[-0.04em]" style={{ fontFamily: "Georgia, serif" }}>{isEs ? currentSlide.sloganEs : currentSlide.sloganEn}</div>
-              </div>
-              <div className="border border-[#eee8dd]/45 bg-[#292a26]/70 px-3 py-2 text-right text-[#f2eee6] sm:px-4 sm:py-3"><div className="text-[22px] font-semibold text-[#e5a05e]" style={{ fontFamily: "Georgia, serif" }}>01</div><div className="mt-1 text-[8px] uppercase tracking-[0.16em] text-[#d7d0c4]">{t("studio_home.hero_image_badge")}</div></div>
-            </div>
-          </div>
-        </div>
-      </section>
+        </section>
 
       <section id="labor-day" className="border-b border-[#b7783e] bg-[#e5a05e] text-[#292a26]" data-testid="section-home-labor-day">
         <div className="mx-auto flex max-w-[1480px] flex-col gap-7 px-5 py-9 sm:px-8 lg:flex-row lg:items-center lg:justify-between lg:px-12 lg:py-11">
@@ -799,13 +881,44 @@ export default function Home() {
           </section>
         ) : null}
 
-        {shopVisible && (isShopProductsLoading || shippableShopProducts.length) ? <section className="border-b border-[#d7d0c4] bg-[#e8e1d7] py-16"><div className="mx-auto max-w-[1480px] px-5 sm:px-8 lg:px-12"><div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-end"><div><div className="text-[10px] font-bold uppercase tracking-[0.22em] text-[#a27250]">{t("nav.shop")}</div><h2 className="mt-4 text-4xl font-semibold tracking-[-0.06em]" style={{ fontFamily: "Georgia, serif" }}>{t("studio_home.shop_title")}</h2></div><Link href="/shop" className="inline-flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.16em] text-[#c87c3e]">{t("studio_home.shop_view")} <ArrowUpRight className="h-4 w-4" /></Link></div><div className="mt-8 grid grid-cols-1 gap-4 md:grid-cols-3">{isShopProductsLoading ? [1, 2, 3].map((item) => <div key={item} className="aspect-[4/3] animate-pulse bg-[#d7d0c4]" />) : shippableShopProducts.slice(0, 3).map((product) => <Link key={product.id} href={productPath(product)} className="group border border-[#d0c7b9] bg-[#f2eee6]"><div className="aspect-[4/3] overflow-hidden bg-[#d7d0c4]">{product.imageUrls?.[0] && <img src={product.imageUrls[0]} alt={managedImageAlts[product.imageUrls[0]] ?? `${product.name} ironwork product`} width={1200} height={900} loading="lazy" decoding="async" className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105" />}</div><div className="p-5"><div className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#a27250]">{product.category}</div><h3 className="mt-2 text-xl font-semibold" style={{ fontFamily: "Georgia, serif" }}>{product.name}</h3></div></Link>)}</div></div></section> : null}
+        {shopVisible && (isShopProductsLoading || homeShopPreviewProducts.length) ? (
+          <section className="border-b border-[#d7d0c4] bg-[#e8e1d7] py-16">
+            <div className="mx-auto max-w-[1480px] px-5 sm:px-8 lg:px-12">
+              <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
+                <div>
+                  <div className="text-[10px] font-bold uppercase tracking-[0.22em] text-[#a27250]">{t("nav.shop")}</div>
+                  <h2 className="mt-4 text-4xl font-semibold tracking-[-0.06em]" style={{ fontFamily: "Georgia, serif" }}>{t("studio_home.shop_title")}</h2>
+                </div>
+                <Link href="/shop" className="inline-flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.16em] text-[#c87c3e]">{t("studio_home.shop_view")} <ArrowUpRight className="h-4 w-4" /></Link>
+              </div>
+              <div className="mt-8 grid grid-cols-1 gap-4 md:grid-cols-3">
+                {isShopProductsLoading ? [1, 2, 3].map((item) => <div key={item} className="aspect-[4/3] animate-pulse bg-[#d7d0c4]" />) : homeShopPreviewProducts.slice(0, 3).map((product) => (
+                  <Link key={product.id} href={productPath(product)} className="group border border-[#d0c7b9] bg-[#f2eee6]">
+                    <div className="aspect-[4/3] overflow-hidden bg-[#d7d0c4]">
+                      {product.imageUrls?.[0] && <img src={product.imageUrls[0]} alt={managedImageAlts[product.imageUrls[0]] ?? `${product.name} ironwork product`} width={1200} height={900} loading="lazy" decoding="async" className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105" />}
+                    </div>
+                    <div className="p-5">
+                      <div className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#a27250]">{product.category}</div>
+                      <h3 className="mt-2 text-xl font-semibold" style={{ fontFamily: "Georgia, serif" }}>{product.name}</h3>
+                      {product.isUpcoming && (
+                        <div className="mt-3 border border-[#c87c3e]/40 bg-[#c87c3e]/10 px-3 py-2" data-testid={`home-coming-soon-${product.id}`}>
+                          <div className="text-[10px] font-bold uppercase tracking-[0.14em] text-[#a27250]">{isEs ? "Próximamente" : "Coming soon"}</div>
+                          <p className="mt-1 text-[11px] leading-4 text-[#68645d]">
+                            {isEs ? "Disponible próximamente. Sin compra todavía." : "Available soon. Not available for purchase yet."}
+                          </p>
+                        </div>
+                      )}
+                    </div>
+                  </Link>
+                ))}
+              </div>
+            </div>
+          </section>
+        ) : null}
 
       {!shopVisible ? <section className="border-b border-[#d7d0c4] bg-[#292a26] py-14 text-[#f2eee6]"><div className="mx-auto flex max-w-[1480px] flex-col justify-between gap-7 px-5 sm:px-8 lg:flex-row lg:items-center lg:px-12"><div><div className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#e5a05e]">{t("home.shop_paused_label")}</div><h2 className="mt-3 text-3xl font-semibold tracking-[-0.05em]" style={{ fontFamily: "Georgia, serif" }}>{t("studio_home.custom_work_open")}</h2><p className="mt-3 max-w-2xl text-sm leading-6 text-[#aaa69b]">{t("home.shop_paused_sub")}</p></div><Link href="/quote" className="inline-flex shrink-0 items-center justify-center gap-2 bg-[#e5a05e] px-6 py-4 text-[10px] font-bold uppercase tracking-[0.16em] text-[#292a26]">{t("home.shop_paused_cta")} <ArrowRight className="h-4 w-4" /></Link></div></section> : null}
 
-       <section id="quote" className="scroll-mt-20 bg-[#e8e1d7]">
-         <div className="mx-auto grid max-w-[1480px] grid-cols-1 lg:grid-cols-[1fr_0.8fr]"><div className="px-5 py-14 sm:px-8 lg:px-12 lg:py-20"><div className="text-[10px] font-bold uppercase tracking-[0.22em] text-[#a27250]">{t("studio_home.quote_label")}</div><h2 className="mt-6 max-w-[620px] text-[53px] font-semibold leading-[0.91] tracking-[-0.075em] sm:text-[76px]" style={{ fontFamily: "Georgia, serif" }}>{t("studio_home.quote_title_1")} <em className="font-normal text-[#c87c3e]">{t("studio_home.quote_title_2")}</em></h2><p className="mt-7 max-w-[410px] text-[14px] leading-6 text-[#6e685f]">{t("studio_home.quote_sub")}</p></div><div className="border-t border-[#d0c7b9] bg-[#292a26] px-5 py-10 text-[#f2eee6] sm:px-8 lg:border-l lg:border-t-0 lg:px-10 lg:py-14">{!quickQuoteSent ? <form onSubmit={handleQuickQuote}><div className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#e5a05e]">{t("studio_home.quote_form_label")}</div><label className="mt-8 block text-[10px] font-bold uppercase tracking-[0.15em] text-[#aaa69b]">{t("studio_home.quote_name")}<input required value={quickQuote.name} onChange={(event) => setQuickQuote((form) => ({ ...form, name: event.target.value }))} className="mt-2 h-12 w-full border-b border-[#5a5c53] bg-transparent text-[14px] text-[#f2eee6] outline-none placeholder:text-[#6f7169] focus:border-[#e5a05e]" placeholder={t("studio_home.quote_name_placeholder")} /></label><label className="mt-6 block text-[10px] font-bold uppercase tracking-[0.15em] text-[#aaa69b]">{t("studio_home.quote_email")}<input required type="email" value={quickQuote.email} onChange={(event) => setQuickQuote((form) => ({ ...form, email: event.target.value }))} className="mt-2 h-12 w-full border-b border-[#5a5c53] bg-transparent text-[14px] text-[#f2eee6] outline-none placeholder:text-[#6f7169] focus:border-[#e5a05e]" placeholder={t("studio_home.quote_email_placeholder")} /></label><label className="mt-6 block text-[10px] font-bold uppercase tracking-[0.15em] text-[#aaa69b]">{isEs ? "Teléfono" : "Phone"}<input required type="tel" value={quickQuote.phone} onChange={(event) => setQuickQuote((form) => ({ ...form, phone: event.target.value }))} className="mt-2 h-12 w-full border-b border-[#5a5c53] bg-transparent text-[14px] text-[#f2eee6] outline-none placeholder:text-[#6f7169] focus:border-[#e5a05e]" placeholder={isEs ? "Tu número de teléfono" : "Your phone number"} /></label><label className="mt-6 block text-[10px] font-bold uppercase tracking-[0.15em] text-[#aaa69b]">{t("studio_home.quote_project")}<select value={quickQuote.project} onChange={(event) => setQuickQuote((form) => ({ ...form, project: event.target.value as QuickQuoteForm["project"] }))} className="mt-2 h-12 w-full border-b border-[#5a5c53] bg-[#292a26] text-[14px] text-[#f2eee6] outline-none focus:border-[#e5a05e]"><option value="Gate">{t("studio_home.project_gate")}</option><option value="Railing">{t("studio_home.project_railing")}</option><option value="Iron Door">{t("studio_home.project_door")}</option><option value="Custom project">{t("studio_home.project_custom")}</option></select></label>{captchaVisible ? <LocalCaptcha onChange={({ token, answer }) => { setCaptchaToken(token); setCaptchaAnswer(answer); }} label={isEs ? "Verificación de seguridad" : "Security check"} /> : null}<button type="submit" disabled={createQuote.isPending} className="group mt-9 flex min-h-[52px] w-full items-center justify-center gap-3 bg-[#e5a05e] px-5 text-[10px] font-bold uppercase tracking-[0.17em] text-[#292a26] transition-colors hover:bg-[#f1b477] disabled:cursor-wait disabled:opacity-60">{createQuote.isPending ? t("studio_home.quote_sending") : t("studio_home.quote_send")} <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" /></button>{quickQuoteError ? <p className="mt-3 text-xs text-[#f1b477]">{quickQuoteError}</p> : null}<div className="mt-4 flex items-start gap-2 text-[10px] leading-4 text-[#85867c]"><ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#e5a05e]" /> {t("studio_home.quote_no_sales")}</div></form> : <div className="flex min-h-[330px] flex-col justify-center"><div className="flex h-11 w-11 items-center justify-center bg-[#e5a05e] text-[#292a26]"><Check className="h-5 w-5" /></div><div className="mt-7 text-[31px] font-semibold leading-none tracking-[-0.04em]" style={{ fontFamily: "Georgia, serif" }}>{t("studio_home.quote_success_title")}</div><p className="mt-4 max-w-[310px] text-[13px] leading-6 text-[#b9b8ad]">{t("studio_home.quote_success_sub", { name: quickQuote.name })}</p><button onClick={() => { setQuickQuoteSent(false); setQuickQuote({ name: "", email: "", phone: "", project: "Gate" }); setCaptchaVisible(false); }} className="mt-8 self-start text-[10px] font-bold uppercase tracking-[0.17em] text-[#e5a05e] hover:underline">{t("studio_home.quote_another")}</button></div>}</div></div>
-      </section>
+       
 
         <section className="border-b border-[#d7d0c4] bg-[#f2eee6]"><div className="mx-auto max-w-[1480px] px-5 py-14 sm:px-8 lg:px-12 lg:py-20"><div className="flex flex-col justify-between gap-5 border-b border-[#d7d0c4] pb-8 sm:flex-row sm:items-end"><div><div className="text-[10px] font-bold uppercase tracking-[0.22em] text-[#a27250]">{t("studio_home.gallery_label")}</div><h2 className="mt-4 text-4xl font-semibold tracking-[-0.06em]" style={{ fontFamily: "Georgia, serif" }}>{t("studio_home.gallery_title_1")} <em className="font-normal text-[#c87c3e]">{t("studio_home.gallery_title_2")}</em></h2></div><Link href="/portfolio" className="inline-flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.16em] text-[#c87c3e]">{t("studio_home.gallery_view")} <ArrowUpRight className="h-4 w-4" /></Link></div><div className="mt-8 grid grid-cols-2 gap-3 md:grid-cols-4">{galleryImages.map((image) => <div key={`${image.id}-${image.imageUrl}`} className="group relative aspect-[4/3] overflow-hidden bg-[#d7d0c4]" data-testid={`card-home-gallery-${image.id}`}><ImagePreview src={image.imageUrl} alt={image.altText} className="absolute inset-0 z-0 h-full w-full" imageClassName="h-full w-full object-cover grayscale-[15%] transition-transform duration-700 group-hover:scale-105" share={{ title: image.altText, description: isEs ? "Trabajo personalizado de Iron Transformation en Florida." : "Custom ironwork by Iron Transformation in Florida.", url: "/portfolio" }} quoteCta={{ service: "ironwork", project: image.altText, pageSource: "home-gallery" }} /><div className="pointer-events-none absolute inset-0 z-10 bg-gradient-to-t from-[#292a26]/70 via-transparent to-transparent" /><span className="pointer-events-none absolute inset-x-3 bottom-3 z-20 line-clamp-2 text-[10px] font-bold uppercase leading-4 tracking-[0.12em] text-[#f2eee6]">{image.altText}</span></div>)}</div></div></section>
 

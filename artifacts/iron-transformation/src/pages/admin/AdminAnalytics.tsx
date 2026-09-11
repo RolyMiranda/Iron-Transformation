@@ -4,13 +4,47 @@ import { Activity, BarChart3, Eye, FileText, MapPin, MessageCircle, MessageSquar
 import { useEffect, useRef, useState } from "react";
 
 const METRICS = [
-  { key: "quote_submitted", label: "Cotizaciones enviadas", icon: Send, color: "text-green-600" },
-  { key: "quote_started", label: "Cotizaciones iniciadas", icon: FileText, color: "text-primary" },
+  { key: "quote_submitted", label: "Envíos (eventos)", icon: Send, color: "text-green-600" },
+  { key: "quote_started", label: "Inicios (eventos)", icon: FileText, color: "text-primary" },
   { key: "phone_click", label: "Clics en el teléfono", icon: Phone, color: "text-blue-600" },
   { key: "whatsapp_click", label: "Clics en WhatsApp", icon: MessageCircle, color: "text-emerald-600" },
   { key: "portfolio_view", label: "Vistas del portafolio", icon: Eye, color: "text-violet-600" },
   { key: "page_view", label: "Vistas de página", icon: BarChart3, color: "text-muted-foreground" },
 ] as const;
+
+type QuoteFunnel = {
+  sessions: {
+    started: number;
+    submitted: number;
+    conversionRatePercent: number | null;
+  };
+  steps: {
+    events: number;
+    sessions: number;
+  };
+  sends: {
+    events: number;
+    sessions: number;
+  };
+  sampleSize: {
+    consentedSessions: number;
+    startedSessions: number;
+    eventsWithoutSession: number;
+    consentedOnly: true;
+    caveat: string;
+  };
+};
+
+const BASE = import.meta.env.BASE_URL?.replace(/\/$/, "") || "";
+
+async function fetchQuoteFunnel(): Promise<QuoteFunnel> {
+  const response = await fetch(`${BASE}/api/analytics/quote-funnel`, {
+    credentials: "include",
+    cache: "no-store",
+  });
+  if (!response.ok) throw new Error("No se pudo cargar la cohorte de cotizaciones.");
+  return (await response.json()) as QuoteFunnel;
+}
 
 const LOCATION_LABELS: Record<string, string> = {
   unknown: "Ubicación no disponible",
@@ -46,6 +80,9 @@ function formatUpdatedAt(value?: string) {
 export default function AdminAnalytics() {
   const { isMasterAdmin } = useAdminAccess();
   const { data, isLoading, isError } = useGetAnalyticsSummary();
+  const [funnel, setFunnel] = useState<QuoteFunnel | null>(null);
+  const [funnelLoading, setFunnelLoading] = useState(true);
+  const [funnelError, setFunnelError] = useState(false);
   const liveQuery = useGetLiveAnalytics({
     query: {
       queryKey: ["analytics-live"],
@@ -59,6 +96,25 @@ export default function AdminAnalytics() {
   const previousActiveVisitors = useRef<number | null>(null);
   const noticeCooldownUntil = useRef(0);
   const [presenceNotice, setPresenceNotice] = useState("");
+
+  useEffect(() => {
+    let active = true;
+    setFunnelLoading(true);
+    setFunnelError(false);
+    void fetchQuoteFunnel()
+      .then((nextFunnel) => {
+        if (active) setFunnel(nextFunnel);
+      })
+      .catch(() => {
+        if (active) setFunnelError(true);
+      })
+      .finally(() => {
+        if (active) setFunnelLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   useEffect(() => {
     if (!live) return;
@@ -168,7 +224,7 @@ export default function AdminAnalytics() {
       </section>
       )}
 
-      {isError ? (
+      {isError || funnelError ? (
         <div className="border border-destructive/30 bg-destructive/10 p-6 text-destructive">
           La analítica solo está disponible para administradores autenticados.
         </div>
@@ -187,13 +243,59 @@ export default function AdminAnalytics() {
       )}
 
       <div className="border border-border bg-card p-6">
-        <h2 className="mb-4 text-sm font-bold uppercase tracking-widest">Conversión de cotizaciones</h2>
-        <p className="text-sm text-muted-foreground">
-          {Number(summary.quote_started ?? 0) > 0
-            ? `${Math.round((Number(summary.quote_submitted ?? 0) / Number(summary.quote_started)) * 100)}% de las cotizaciones iniciadas se enviaron.`
-            : "Cuando los visitantes empiecen el formulario de cotización, aquí aparecerá la tasa de conversión."}
+        <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-start">
+          <div>
+            <h2 className="text-sm font-bold uppercase tracking-widest">Cohorte de sesiones consentidas</h2>
+            <p className="mt-1 text-xs text-muted-foreground">Últimos 30 días · inicio de sesión → envío posterior</p>
+          </div>
+          <p className="text-[10px] uppercase tracking-wider text-muted-foreground">No representa todos los visitantes ni leads</p>
+        </div>
+        <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+          <FunnelMetric
+            label="Conversión"
+            value={funnelLoading ? "—" : funnel?.sessions.conversionRatePercent === null || funnel?.sessions.conversionRatePercent === undefined ? "—" : `${funnel.sessions.conversionRatePercent}%`}
+            detail="Sesiones con envío / sesiones con inicio"
+            testId="text-quote-session-conversion"
+          />
+          <FunnelMetric
+            label="Sesiones con inicio"
+            value={funnelLoading ? "—" : String(funnel?.sessions.started ?? 0)}
+            detail="Cohorte consentida deduplicada"
+            testId="text-quote-started-sessions"
+          />
+          <FunnelMetric
+            label="Sesiones con envío"
+            value={funnelLoading ? "—" : String(funnel?.sessions.submitted ?? 0)}
+            detail="Envío estrictamente posterior"
+            testId="text-quote-submitted-sessions"
+          />
+          <FunnelMetric
+            label="Pasos (eventos)"
+            value={funnelLoading ? "—" : String(funnel?.steps.events ?? 0)}
+            detail={`${funnel?.steps.sessions ?? 0} sesiones con pasos`}
+            testId="text-quote-step-events"
+          />
+          <FunnelMetric
+            label="Envíos (eventos)"
+            value={funnelLoading ? "—" : String(funnel?.sends.events ?? 0)}
+            detail={`${funnel?.sends.sessions ?? 0} sesiones con envíos`}
+            testId="text-quote-send-events"
+          />
+        </div>
+        <p className="mt-5 text-xs leading-5 text-muted-foreground">
+          Muestra: {funnelLoading ? "—" : funnel?.sampleSize.consentedSessions ?? 0} sesiones con consentimiento de analítica. Los pasos y envíos son conteos de eventos; la conversión solo usa sesiones únicas con un inicio y un envío posterior.
         </p>
       </div>
+    </div>
+  );
+}
+
+function FunnelMetric({ label, value, detail, testId }: { label: string; value: string; detail: string; testId: string }) {
+  return (
+    <div className="border border-border/80 bg-secondary/30 p-4">
+      <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">{label}</p>
+      <p className="mt-3 text-2xl font-display font-bold text-foreground" data-testid={testId}>{value}</p>
+      <p className="mt-1 text-[10px] leading-4 text-muted-foreground">{detail}</p>
     </div>
   );
 }

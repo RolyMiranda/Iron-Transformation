@@ -5,22 +5,60 @@
  * Iron Transformation API
  * OpenAPI spec version: 0.1.0
  */
+import type { QuoteInputContactPreference } from './quoteInputContactPreference';
 
+/**
+ * A short quote contact requires customerName, customerPhone, city, and projectType. city remains optional only for legacy full quote producers that provide style, material, and finish. customerEmail is optional for phone or call contact and required for email contact. Captcha fields remain supported for spam protection.
+ */
 export interface QuoteInput {
+  /**
+     * @minLength 2
+     * @maxLength 160
+     */
   customerName: string;
-  customerEmail: string;
+  /**
+     * @maxLength 254
+     * @nullable
+     */
+  customerEmail?: string | null;
+  /**
+     * @minLength 7
+     * @maxLength 40
+     * @pattern ^\+?[0-9().\-\s]+$
+     */
   customerPhone: string;
-  city?: string;
+  /**
+     * @minLength 1
+     * @maxLength 120
+     * @nullable
+     */
+  city?: string | null;
   zipCode?: string;
+  /**
+     * @minLength 2
+     * @maxLength 160
+     */
   projectType: string;
-  style: string;
-  material: string;
-  finish: string;
+  /**
+     * @minLength 1
+     * @maxLength 160
+     */
+  style?: string;
+  /**
+     * @minLength 1
+     * @maxLength 160
+     */
+  material?: string;
+  /**
+     * @minLength 1
+     * @maxLength 160
+     */
+  finish?: string;
   width?: number;
   height?: number;
   sections?: number;
   notes?: string;
-  contactPreference?: string;
+  contactPreference?: QuoteInputContactPreference;
   pageSource?: string;
   imageUrls?: string[];
   captchaToken?: string;

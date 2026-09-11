@@ -5,24 +5,9 @@
  * Iron Transformation API
  * OpenAPI spec version: 0.1.0
  */
+import type { StoreProductFromTechnicalSheetInput } from './storeProductFromTechnicalSheetInput';
 
-export interface StoreProductUpsertInput {
-  enabled: boolean;
-  /**
-     * @minimum 0
-     * @nullable
-     */
-  price?: number | null;
-  /**
-     * Whole-unit inventory; integer validation is enforced by the server
-     * @minimum 0
-     * @nullable
-     */
-  inventoryQuantity?: number | null;
-  pickupOnly?: boolean;
-  isActive?: boolean;
-  /** @nullable */
-  descriptionEn?: string | null;
-  /** @nullable */
-  descriptionEs?: string | null;
-}
+/**
+ * Deprecated compatibility alias for StoreProductFromTechnicalSheetInput.
+ */
+export type StoreProductUpsertInput = StoreProductFromTechnicalSheetInput;

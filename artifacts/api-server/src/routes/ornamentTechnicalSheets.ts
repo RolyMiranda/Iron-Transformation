@@ -9,6 +9,7 @@ import { formatOrnamentCode } from "../lib/ornamentCode";
 import { generateStoreSku, mapSheetToProductSpecs } from "../lib/ornamentStoreProductMapper";
 import { callCompletion } from "../lib/aiProvider";
 import { publicProductSlug, slugify } from "../lib/seoSlug";
+import { hasPositiveSalePrice, normalizeUpcomingProduct } from "../lib/productState";
 
 const router: IRouter = Router();
 const IdParams = z.object({ id: z.coerce.number().int().positive() });
@@ -248,6 +249,7 @@ router.post("/ornament-technical-sheets/:id/store-product", adminAuth, async (re
 
   const bodySchema = z.object({
     enabled: z.boolean(),
+    isUpcoming: z.boolean().default(false),
     price: z.number().nonnegative().nullable().optional(),
     inventoryQuantity: z.number().int().nonnegative().nullable().optional(),
     pickupOnly: z.boolean().default(false),
@@ -271,7 +273,16 @@ router.post("/ornament-technical-sheets/:id/store-product", adminAuth, async (re
         return;
       }
 
-      const { enabled, price, inventoryQuantity, pickupOnly, isActive, descriptionEn, descriptionEs } = body.data;
+      const {
+        enabled,
+        isUpcoming,
+        price,
+        inventoryQuantity,
+        pickupOnly,
+        isActive,
+        descriptionEn,
+        descriptionEs,
+      } = body.data;
       if (!enabled) {
         if (!sheet.relatedProductId) {
           res.json({ sheet, product: null });
@@ -289,11 +300,11 @@ router.post("/ornament-technical-sheets/:id/store-product", adminAuth, async (re
         return;
       }
 
-      if (price == null) {
+      if (!isUpcoming && !hasPositiveSalePrice({ isUpcoming, price })) {
         res.status(400).json({ error: "El precio es obligatorio para vender este ornamento en la tienda." });
         return;
       }
-      if (!sheet.materials?.length || !sheet.finishes?.length) {
+      if (!isUpcoming && (!sheet.materials?.length || !sheet.finishes?.length)) {
         res.status(400).json({ error: "Completa al menos un material y un acabado en la ficha técnica antes de publicarla en la tienda." });
         return;
       }
@@ -301,8 +312,10 @@ router.post("/ornament-technical-sheets/:id/store-product", adminAuth, async (re
       let aiDescriptionEn = descriptionEn;
       let aiDescriptionEs = descriptionEs;
 
-      // Auto-fill bilingual commercial descriptions when the request leaves them blank
-      if (!aiDescriptionEn || !aiDescriptionEs) {
+      // Auto-fill bilingual commercial descriptions only for products that are
+      // actually being sold. Upcoming previews must never invent commercial
+      // copy or physical/commercial fields.
+      if (!isUpcoming && (!aiDescriptionEn || !aiDescriptionEs)) {
         req.log.info({ sheetId: sheet.id }, "Generating AI store descriptions for technical sheet");
         try {
           const specs = {
@@ -367,31 +380,33 @@ router.post("/ornament-technical-sheets/:id/store-product", adminAuth, async (re
         }
       }
 
-      const productPayload = {
+      const productPayload = normalizeUpcomingProduct({
         name: sheet.name,
         category: "Ornamentos",
         style: sheet.pieceType || "Ornament",
         material: sheet.materials.join(", "),
         finish: sheet.finishes.join(", "),
         imageUrls: sheet.imageUrls || [],
-        price,
-        inventoryQuantity,
-        pickupOnly,
+        price: isUpcoming ? (price ?? null) : price,
+        inventoryQuantity: isUpcoming ? 0 : inventoryQuantity,
+        pickupOnly: isUpcoming ? false : pickupOnly,
         isShopItem: true,
+        isUpcoming,
         isActive,
-        descriptionEn: aiDescriptionEn,
-        descriptionEs: aiDescriptionEs,
+        descriptionEn: aiDescriptionEn ?? null,
+        descriptionEs: aiDescriptionEs ?? null,
         description: aiDescriptionEn,
         brand: "Iron Transformation",
         productType: "Decorative Iron Ornament",
         technicalSpecs: mapSheetToProductSpecs(sheet),
-      };
+      });
 
       const targetSku = generateStoreSku(sheet.internalCode);
       await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${targetSku}))`);
 
-      // Shop readiness checks
-      if ((sheet.imageUrls?.length || 0) === 0 || !aiDescriptionEn || !aiDescriptionEs) {
+      // Shop readiness checks apply to sale products only. Upcoming products
+      // are public previews and intentionally may omit commercial data.
+      if (!isUpcoming && ((sheet.imageUrls?.length || 0) === 0 || !aiDescriptionEn || !aiDescriptionEs)) {
         res.status(400).json({ error: "El producto comercial requiere precio, al menos una imagen y descripciones bilingües." });
         return;
       }
@@ -409,9 +424,10 @@ router.post("/ornament-technical-sheets/:id/store-product", adminAuth, async (re
             ...productPayload,
             descriptionEn: aiDescriptionEn || existingProduct.descriptionEn,
             descriptionEs: aiDescriptionEs || existingProduct.descriptionEs,
-            price: price ?? existingProduct.price,
-            inventoryQuantity: inventoryQuantity ?? existingProduct.inventoryQuantity,
-            pickupOnly: pickupOnly ?? existingProduct.pickupOnly,
+             price: isUpcoming ? null : (price ?? existingProduct.price),
+             pricePerFt: isUpcoming ? null : existingProduct.pricePerFt,
+            inventoryQuantity: isUpcoming ? 0 : (inventoryQuantity ?? existingProduct.inventoryQuantity),
+            pickupOnly: isUpcoming ? false : (pickupOnly ?? existingProduct.pickupOnly),
             sku: existingProduct.sku || targetSku, // Preserve if existing has a different SKU? No, SKU deterministic
             updatedAt: new Date()
           }).where(eq(productsTable.id, existingProduct.id)).returning();
@@ -427,9 +443,10 @@ router.post("/ornament-technical-sheets/:id/store-product", adminAuth, async (re
             ...productPayload,
             descriptionEn: aiDescriptionEn || existingBySku.descriptionEn,
             descriptionEs: aiDescriptionEs || existingBySku.descriptionEs,
-            price: price ?? existingBySku.price,
-            inventoryQuantity: inventoryQuantity ?? existingBySku.inventoryQuantity,
-            pickupOnly: pickupOnly ?? existingBySku.pickupOnly,
+              price: isUpcoming ? null : (price ?? existingBySku.price),
+              pricePerFt: isUpcoming ? null : existingBySku.pricePerFt,
+             inventoryQuantity: isUpcoming ? 0 : (inventoryQuantity ?? existingBySku.inventoryQuantity),
+             pickupOnly: isUpcoming ? false : (pickupOnly ?? existingBySku.pickupOnly),
             updatedAt: new Date()
           }).where(eq(productsTable.id, existingBySku.id)).returning();
         } else {

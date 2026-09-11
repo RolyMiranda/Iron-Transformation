@@ -300,14 +300,14 @@ function escapeHtml(value: unknown): string {
  */
 export async function sendQuoteNotificationEmail(input: {
   customerName: string;
-  customerEmail: string;
+  customerEmail?: string | null;
   customerPhone?: string | null;
   city?: string | null;
   zipCode?: string | null;
   projectType: string;
-  style: string;
-  material: string;
-  finish: string;
+  style?: string | null;
+  material?: string | null;
+  finish?: string | null;
   width?: number | null;
   height?: number | null;
   sections?: number | null;
@@ -327,13 +327,13 @@ export async function sendQuoteNotificationEmail(input: {
   const imageUrls = input.imageUrls?.filter(Boolean) ?? [];
   const rows = [
     ["Name", input.customerName],
-    ["Email", input.customerEmail],
+    ["Email", input.customerEmail || "Not provided"],
     ["Phone", input.customerPhone || "Not provided"],
     ["Location", location],
     ["Project type", input.projectType],
-    ["Style", input.style],
-    ["Material", input.material],
-    ["Finish", input.finish],
+    ["Style", input.style || "Not provided"],
+    ["Material", input.material || "Not provided"],
+    ["Finish", input.finish || "Not provided"],
     ["Dimensions", dimensions],
     ["Contact preference", input.contactPreference],
     ["Source", input.pageSource || "Quote form"],
@@ -447,9 +447,9 @@ export async function sendQuoteConfirmationEmail(input: {
   city?: string | null;
   zipCode?: string | null;
   projectType: string;
-  style: string;
-  material: string;
-  finish: string;
+  style?: string | null;
+  material?: string | null;
+  finish?: string | null;
   width?: number | null;
   height?: number | null;
   sections?: number | null;
@@ -473,9 +473,9 @@ export async function sendQuoteConfirmationEmail(input: {
     : new Date().toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short" });
   const rows = [
     ["Project type", input.projectType],
-    ["Style", input.style],
-    ["Material", input.material],
-    ["Finish", input.finish],
+    ["Style", input.style || "To be confirmed"],
+    ["Material", input.material || "To be confirmed"],
+    ["Finish", input.finish || "To be confirmed"],
     ["Dimensions", dimensions],
     ["Location", location],
     ["Preliminary estimate", estimate],

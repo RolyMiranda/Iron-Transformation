@@ -587,7 +587,7 @@ async function getPublicSeoMetadata(rawSlug: string, sharedImage?: string, langu
         description: metadata.metaDescription,
         url: metadata.canonical,
         image: product.imageUrls ?? [],
-        ...(product.price != null ? {
+        ...(product.price != null && !product.isUpcoming ? {
           offers: {
             "@type": "Offer",
             priceCurrency: "USD",

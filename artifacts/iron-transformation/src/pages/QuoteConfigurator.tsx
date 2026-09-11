@@ -53,6 +53,7 @@ interface ProjectOption {
 
 export default function QuoteConfigurator() {
   const { t, i18n } = useTranslation();
+  const isEs = i18n.language.startsWith("es");
   const searchString = useSearch();
   const params = new URLSearchParams(searchString);
   const shouldRecover = params.get("recover") === "1";
@@ -128,8 +129,8 @@ export default function QuoteConfigurator() {
   const [contactValidation, setContactValidation] = useState(false);
   const [captchaToken, setCaptchaToken] = useState("");
   const [captchaAnswer, setCaptchaAnswer] = useState("");
-  const [captchaVisible, setCaptchaVisible] = useState(false);
   const [draftReady, setDraftReady] = useState(false);
+  const [submitError, setSubmitError] = useState("");
 
   useEffect(() => {
     const draft = shouldRecover ? readQuoteDraft() : null;
@@ -169,9 +170,13 @@ export default function QuoteConfigurator() {
     }
   }, [draftReady, step, projectId, contextId, formData, uploadedPhotos, initialProjectId]);
 
-  useEffect(() => {
-    trackEvent("quote_started", pageSource ? { page_source: pageSource } : undefined);
-  }, [pageSource]);
+  const formInteracted = useRef(false);
+  const handleInteraction = () => {
+    if (!formInteracted.current) {
+      formInteracted.current = true;
+      trackEvent("quote_started", pageSource ? { page_source: pageSource } : undefined);
+    }
+  };
 
   const PROJECTS: ProjectOption[] = [
     {
@@ -242,19 +247,21 @@ export default function QuoteConfigurator() {
 
   const contactReady =
     Boolean(formData.customerName.trim()) &&
-    /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.customerEmail.trim()) &&
-    Boolean(formData.customerPhone.trim());
-
+    Boolean(formData.customerPhone.trim()) &&
+    Boolean(formData.city.trim()) &&
+    (formData.contactPreference === "call" || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.customerEmail.trim()));
   const updateForm = (field: keyof typeof formData, value: string) => {
     setFormData((previous) => ({ ...previous, [field]: value }));
   };
 
   const chooseProject = (project: ProjectOption) => {
+    handleInteraction();
     setProjectId(project.id);
     updateForm("projectType", project.title);
   };
 
   const advanceQuoteStep = (nextStep: number) => {
+    handleInteraction();
     if (nextStep > step) {
       trackEvent("quote_step_completed", {
         step,
@@ -287,8 +294,7 @@ export default function QuoteConfigurator() {
       setStep(2);
       return;
     }
-    if (!captchaVisible) {
-      setCaptchaVisible(true);
+    if (!captchaToken || !captchaAnswer) {
       return;
     }
     const contactLabel =
@@ -308,7 +314,7 @@ export default function QuoteConfigurator() {
           height: Number(formData.height) || undefined,
           sections: Number(formData.sections) || 1,
           customerName: formData.customerName,
-          customerEmail: formData.customerEmail,
+          customerEmail: formData.contactPreference === "email" ? formData.customerEmail : (formData.customerEmail || undefined),
           customerPhone: formData.customerPhone,
           captchaToken,
           captchaAnswer,
@@ -316,6 +322,7 @@ export default function QuoteConfigurator() {
           pageSource,
           city: formData.city || undefined,
           zipCode: formData.zipCode || undefined,
+          contactPreference: formData.contactPreference,
           notes: [
             formData.notes,
             `Project context: ${contextLabel}`,
@@ -338,8 +345,8 @@ export default function QuoteConfigurator() {
             });
           }
           setStep(3);
-          clearQuoteDraft();
         },
+        onError: () => setSubmitError(isEs ? "Error al enviar. Intenta de nuevo." : "Failed to submit. Please try again.")
       },
     );
   };
@@ -513,17 +520,19 @@ export default function QuoteConfigurator() {
                   <span className="mb-2 block text-[10px] font-bold uppercase tracking-[0.15em] text-muted-foreground">{t("quote.contact_req_name")} *</span>
                   <Input required value={formData.customerName} onChange={(event) => updateForm("customerName", event.target.value)} placeholder={t("quote.contact_name")} className={`h-12 rounded-none bg-[#f5f1e9] ${contactValidation && !formData.customerName.trim() ? "border-destructive" : "border-[#d8d0c2]"}`} />
                 </label>
-                <label className="block">
-                  <span className="mb-2 block text-[10px] font-bold uppercase tracking-[0.15em] text-muted-foreground">{t("quote.contact_req_email")} *</span>
-                  <Input required type="email" value={formData.customerEmail} onChange={(event) => updateForm("customerEmail", event.target.value)} placeholder={t("quote.contact_email")} className={`h-12 rounded-none bg-[#f5f1e9] ${contactValidation && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.customerEmail.trim()) ? "border-destructive" : "border-[#d8d0c2]"}`} />
-                </label>
+                {formData.contactPreference === "email" && (
+                  <label className="block">
+                    <span className="mb-2 block text-[10px] font-bold uppercase tracking-[0.15em] text-muted-foreground">{t("quote.contact_req_email")} *</span>
+                    <Input required type="email" value={formData.customerEmail} onChange={(event) => updateForm("customerEmail", event.target.value)} placeholder={t("quote.contact_email")} className={`h-12 rounded-none bg-[#f5f1e9] ${contactValidation && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.customerEmail.trim()) ? "border-destructive" : "border-[#d8d0c2]"}`} />
+                  </label>
+                )}
                 <label className="block">
                   <span className="mb-2 block text-[10px] font-bold uppercase tracking-[0.15em] text-muted-foreground">{t("quote.contact_req_phone")} *</span>
                   <Input required type="tel" value={formData.customerPhone} onChange={(event) => updateForm("customerPhone", event.target.value)} placeholder="(813) 000-0000" className={`h-12 rounded-none bg-[#f5f1e9] ${contactValidation && !formData.customerPhone.trim() ? "border-destructive" : "border-[#d8d0c2]"}`} />
                 </label>
                 <label className="block sm:col-span-1 lg:col-span-1">
-                  <span className="mb-2 block text-[10px] font-bold uppercase tracking-[0.15em] text-muted-foreground">{t("quote.contact_opt_city")}</span>
-                  <Input value={formData.city} onChange={(event) => updateForm("city", event.target.value)} placeholder={t("quote.contact_city_ph")} className="h-12 rounded-none border-[#d8d0c2] bg-[#f5f1e9]" />
+                  <span className="mb-2 block text-[10px] font-bold uppercase tracking-[0.15em] text-muted-foreground">{isEs ? "Ciudad" : "City"} *</span>
+                  <Input required value={formData.city} onChange={(event) => updateForm("city", event.target.value)} placeholder={t("quote.contact_city_ph")} className={`h-12 rounded-none bg-[#f5f1e9] ${contactValidation && !formData.city.trim() ? "border-destructive" : "border-[#d8d0c2]"}`} />
                 </label>
                 <label className="block sm:col-span-1 lg:col-span-2">
                   <span className="mb-2 block text-[10px] font-bold uppercase tracking-[0.15em] text-muted-foreground">{t("quote.contact_opt_zip")}</span>
@@ -630,11 +639,9 @@ export default function QuoteConfigurator() {
               </div>
 
               <div className="mt-12 border-t border-[#d8d0c2] pt-8">
-                {captchaVisible && (
-                  <div className="mb-8 animate-[fadein_.3s_ease-out]">
-                    <LocalCaptcha onChange={({ token, answer }) => { setCaptchaToken(token); setCaptchaAnswer(answer); }} />
-                  </div>
-                )}
+                <div className="mb-8 animate-[fadein_.3s_ease-out]">
+                  <LocalCaptcha onChange={({ token, answer }) => { setCaptchaToken(token); setCaptchaAnswer(answer); }} />
+                </div>
 
                 <div className="flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
                   <div className="flex items-center gap-3 text-[10px] font-bold uppercase tracking-[0.15em] text-muted-foreground">
@@ -643,13 +650,14 @@ export default function QuoteConfigurator() {
                   </div>
                   <button
                     type="submit"
-                    disabled={createQuote.isPending || isUploading || (captchaVisible && !captchaToken)}
+                    disabled={createQuote.isPending || isUploading || !captchaToken || !captchaAnswer}
                     className="inline-flex h-14 w-full items-center justify-center bg-primary px-10 text-[11px] font-bold uppercase tracking-[0.15em] text-primary-foreground transition-all hover:bg-primary/90 disabled:opacity-50 sm:w-auto"
                   >
                     {createQuote.isPending ? t("quote.submitting") : t("quote.submit_btn")}
                     {!createQuote.isPending && <ArrowRight className="ml-2 h-4 w-4" />}
                   </button>
                 </div>
+                {submitError && <div className="mt-4 text-xs font-bold text-destructive">{submitError}</div>}
               </div>
             </div>
           )}

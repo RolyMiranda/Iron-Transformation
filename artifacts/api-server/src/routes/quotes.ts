@@ -23,6 +23,7 @@ import rateLimit from "express-rate-limit";
 import { captchaErrorStatus, verifyLocalCaptcha } from "../lib/localCaptcha";
 import { createOrderNumber } from "../lib/orderNumber";
 import { classifyQuoteSubmission } from "../lib/quoteSubmissionFilter";
+import { isValidQuoteEmail, isValidQuotePhone, normalizeQuoteEmail } from "../lib/quoteContact";
 
 const router: IRouter = Router();
 const reviewEmailSchema = z.object({
@@ -109,7 +110,7 @@ function backupItems(record: BackupRecord): Array<{ productId?: number; name: st
 }
 
 // Price estimation logic
-function estimateQuote(data: { projectType: string; material: string; width?: number; height?: number; sections?: number }) {
+function estimateQuote(data: { projectType: string; material?: string | null; width?: number; height?: number; sections?: number }) {
   const baseRates: Record<string, number> = {
     "Railing": 120,
     "Gate": 800,
@@ -127,10 +128,41 @@ function estimateQuote(data: { projectType: string; material: string; width?: nu
   return { estimatedMin, estimatedMax };
 }
 
+const quoteContactBody = CreateQuoteBody.superRefine((data, context) => {
+  if (data.customerName.trim().length < 2) {
+    context.addIssue({ code: z.ZodIssueCode.too_small, minimum: 2, type: "string", inclusive: true, path: ["customerName"], message: "Name is required." });
+  }
+  if (!isValidQuotePhone(data.customerPhone)) {
+    context.addIssue({ code: z.ZodIssueCode.custom, path: ["customerPhone"], message: "A valid phone number is required." });
+  }
+  if (data.projectType.trim().length < 2) {
+    context.addIssue({ code: z.ZodIssueCode.too_small, minimum: 2, type: "string", inclusive: true, path: ["projectType"], message: "Project type is required." });
+  }
+
+  const city = typeof data.city === "string" ? data.city.trim() : "";
+  const hasLegacyProjectDetails = [data.style, data.material, data.finish]
+    .every((value) => typeof value === "string" && value.trim().length > 0);
+  // Full quote submissions from older public producers did not always include
+  // city. Keep those records working while requiring city for the new short
+  // contact payload.
+  if (!city && !hasLegacyProjectDetails) {
+    context.addIssue({ code: z.ZodIssueCode.custom, path: ["city"], message: "City is required." });
+  }
+
+  const email = normalizeQuoteEmail(data.customerEmail);
+  if (data.customerEmail !== undefined && data.customerEmail !== null && data.customerEmail.trim() && !isValidQuoteEmail(data.customerEmail)) {
+    context.addIssue({ code: z.ZodIssueCode.custom, path: ["customerEmail"], message: "A valid email address is required." });
+  }
+  const contactPreference = data.contactPreference?.trim().toLowerCase();
+  if (contactPreference === "email" && !email) {
+    context.addIssue({ code: z.ZodIssueCode.custom, path: ["customerEmail"], message: "Email is required when email contact is selected." });
+  }
+});
+
 // ── Public: customer submits a quote ──────────────────────────────────────
 
 router.post("/quotes", publicQuoteLimiter, async (req, res): Promise<void> => {
-  const parsed = CreateQuoteBody.safeParse(req.body);
+  const parsed = quoteContactBody.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: parsed.error.message });
     return;
@@ -158,13 +190,32 @@ router.post("/quotes", publicQuoteLimiter, async (req, res): Promise<void> => {
     res.status(202).json({ accepted: true, filtered: true });
     return;
   }
-  const { captchaToken: _captchaToken, captchaAnswer: _captchaAnswer, ...quoteData } = parsed.data;
-  const { estimatedMin, estimatedMax } = estimateQuote(quoteData as any);
+  const input = parsed.data;
+  const customerEmail = normalizeQuoteEmail(input.customerEmail);
+  const contactPreference = input.contactPreference?.trim().toLowerCase() || (customerEmail ? "email" : "phone");
+  const quoteData = {
+    ...input,
+    customerName: input.customerName.trim(),
+    customerEmail,
+    customerPhone: input.customerPhone.trim(),
+    city: typeof input.city === "string" && input.city.trim() ? input.city.trim() : null,
+    zipCode: input.zipCode?.trim() || null,
+    projectType: input.projectType.trim(),
+    style: input.style?.trim() || null,
+    material: input.material?.trim() || null,
+    finish: input.finish?.trim() || null,
+    notes: input.notes?.trim() || null,
+    contactPreference,
+    pageSource: input.pageSource?.trim() || null,
+    imageUrls: input.imageUrls ?? [],
+  };
+  const { captchaToken: _captchaToken, captchaAnswer: _captchaAnswer, ...quoteValues } = quoteData;
+  const { estimatedMin, estimatedMax } = estimateQuote(quoteValues);
   const { quote, order } = await db.transaction(async (tx) => {
     const [quote] = await tx
       .insert(quotesTable)
       .values({
-        ...quoteData,
+        ...quoteValues,
         estimatedMin,
         estimatedMax,
       })
@@ -198,10 +249,13 @@ router.post("/quotes", publicQuoteLimiter, async (req, res): Promise<void> => {
     return { quote, order };
   });
   const quoteWithOrder = { ...quote, orderId: order.id, orderNumber: order.orderNumber };
+  const customerLookup = customerEmail
+    ? eq(customersTable.email, customerEmail)
+    : eq(customersTable.phone, quoteData.customerPhone);
   const [existingCustomer] = await db
     .select()
     .from(customersTable)
-    .where(eq(customersTable.email, quoteData.customerEmail));
+    .where(customerLookup);
   if (existingCustomer) {
     await db
       .update(customersTable)
@@ -267,15 +321,18 @@ router.post("/quotes", publicQuoteLimiter, async (req, res): Promise<void> => {
   }
 
   let customerEmailNotification: { sent: boolean; messageId?: string } = { sent: false };
-  try {
-    const result = await sendQuoteConfirmationEmail({
-      ...quote,
-      createdAt: quote.createdAt,
-      idempotencyKey: `quote:${quote.id}:customer-confirmation`,
-    });
-    customerEmailNotification = { sent: true, messageId: result.messageId };
-  } catch (error) {
-    req.log.error({ err: error, quoteId: quote.id }, "Customer quote confirmation email failed");
+  if (quote.customerEmail) {
+    try {
+      const result = await sendQuoteConfirmationEmail({
+        ...quote,
+        customerEmail: quote.customerEmail,
+        createdAt: quote.createdAt,
+        idempotencyKey: `quote:${quote.id}:customer-confirmation`,
+      });
+      customerEmailNotification = { sent: true, messageId: result.messageId };
+    } catch (error) {
+      req.log.error({ err: error, quoteId: quote.id }, "Customer quote confirmation email failed");
+    }
   }
 
   res.status(201).json({
@@ -349,14 +406,14 @@ router.post("/quotes/backup/import", adminAuth, async (req, res): Promise<void> 
         const values = {
           orderId: null,
           customerName: backupString(record, "customerName", "Imported customer"),
-          customerEmail: backupString(record, "customerEmail", "unknown@example.invalid"),
+          customerEmail: backupNullableString(record, "customerEmail"),
           customerPhone: backupNullableString(record, "customerPhone"),
           city: backupNullableString(record, "city"),
           zipCode: backupNullableString(record, "zipCode"),
           projectType: backupString(record, "projectType", "Custom project"),
-          style: backupString(record, "style", "Custom"),
-          material: backupString(record, "material", "Solid Iron"),
-          finish: backupString(record, "finish", "Powder-Coated Black"),
+          style: backupNullableString(record, "style"),
+          material: backupNullableString(record, "material"),
+          finish: backupNullableString(record, "finish"),
           width: backupNumber(record, "width"),
           height: backupNumber(record, "height"),
           sections: backupInteger(record, "sections"),
@@ -397,7 +454,7 @@ router.post("/quotes/backup/import", adminAuth, async (req, res): Promise<void> 
         const values = {
           quoteId,
           customerName: backupString(record, "customerName", "Imported customer"),
-          customerEmail: backupString(record, "customerEmail", "unknown@example.invalid"),
+          customerEmail: backupNullableString(record, "customerEmail"),
           customerPhone: backupNullableString(record, "customerPhone"),
           address: backupNullableString(record, "address"),
           city: backupNullableString(record, "city"),
@@ -573,6 +630,10 @@ router.post("/quotes/:id/review-email", adminAuth, async (req, res): Promise<voi
     .limit(1);
   if (!quote) {
     res.status(404).json({ error: "Quote not found" });
+    return;
+  }
+  if (!quote.customerEmail) {
+    res.status(400).json({ error: "This quote does not include a customer email address." });
     return;
   }
 

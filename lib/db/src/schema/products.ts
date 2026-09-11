@@ -42,6 +42,7 @@ export const productsTable = pgTable("products", {
   specs: text("specs"),
   isFeatured: boolean("is_featured").notNull().default(false),
   isShopItem: boolean("is_shop_item").notNull().default(false),
+  isUpcoming: boolean("is_upcoming").notNull().default(false),
   pickupOnly: boolean("pickup_only").notNull().default(false),
   inventoryQuantity: integer("inventory_quantity"),
   shippingPackageType: text("shipping_package_type"),

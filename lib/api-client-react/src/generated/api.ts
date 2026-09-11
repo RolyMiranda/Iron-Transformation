@@ -27,6 +27,7 @@ import type {
   AnalyticsEventInput,
   AnalyticsLiveSummary,
   AnalyticsPresenceInput,
+  AnalyticsQuoteFunnelSummary,
   CheckoutInput,
   ClientUploadConfirmInput,
   ClientUploadLinkAdmin,
@@ -95,7 +96,7 @@ import type {
   SiteContentPageSummary,
   SiteContentResponse,
   SitePageInput,
-  StoreProductUpsertInput,
+  StoreProductFromTechnicalSheetInput,
   StoreProductUpsertResult,
   Testimonial,
   TrackOrderParams,
@@ -1264,14 +1265,14 @@ export const getUpsertOrnamentStoreProductUrl = (id: number,) => {
  * @summary Publish or update an ornament technical sheet as a store product
  */
 export const upsertOrnamentStoreProduct = async (id: number,
-    storeProductUpsertInput: StoreProductUpsertInput, options?: Parameters<typeof customFetch>[1]): Promise<StoreProductUpsertResult> => {
+    storeProductFromTechnicalSheetInput: StoreProductFromTechnicalSheetInput, options?: Parameters<typeof customFetch>[1]): Promise<StoreProductUpsertResult> => {
 
   return customFetch<StoreProductUpsertResult>(getUpsertOrnamentStoreProductUrl(id),
   {
     ...options,
     method: 'POST',
     headers: { 'Content-Type': 'application/json', ...options?.headers },
-    body: JSON.stringify(storeProductUpsertInput)
+    body: JSON.stringify(storeProductFromTechnicalSheetInput)
   }
 );}
 
@@ -1280,8 +1281,8 @@ export const upsertOrnamentStoreProduct = async (id: number,
 
 
 export const getUpsertOrnamentStoreProductMutationOptions = <TError = ErrorType<ErrorResponse | void>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof upsertOrnamentStoreProduct>>, TError,{id: number;data: BodyType<StoreProductUpsertInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
-): UseMutationOptions<Awaited<ReturnType<typeof upsertOrnamentStoreProduct>>, TError,{id: number;data: BodyType<StoreProductUpsertInput>}, TContext> => {
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof upsertOrnamentStoreProduct>>, TError,{id: number;data: BodyType<StoreProductFromTechnicalSheetInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof upsertOrnamentStoreProduct>>, TError,{id: number;data: BodyType<StoreProductFromTechnicalSheetInput>}, TContext> => {
 
 const mutationKey = ['upsertOrnamentStoreProduct'];
 const {mutation: mutationOptions, request: requestOptions} = options ?
@@ -1293,7 +1294,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof upsertOrnamentStoreProduct>>, {id: number;data: BodyType<StoreProductUpsertInput>}> = (props) => {
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof upsertOrnamentStoreProduct>>, {id: number;data: BodyType<StoreProductFromTechnicalSheetInput>}> = (props) => {
           const {id,data} = props ?? {};
 
           return  upsertOrnamentStoreProduct(id,data,requestOptions)
@@ -1307,18 +1308,18 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
   return  { mutationFn, ...mutationOptions }}
 
     export type UpsertOrnamentStoreProductMutationResult = NonNullable<Awaited<ReturnType<typeof upsertOrnamentStoreProduct>>>
-    export type UpsertOrnamentStoreProductMutationBody = BodyType<StoreProductUpsertInput>
+    export type UpsertOrnamentStoreProductMutationBody = BodyType<StoreProductFromTechnicalSheetInput>
     export type UpsertOrnamentStoreProductMutationError = ErrorType<ErrorResponse | void>
 
     /**
  * @summary Publish or update an ornament technical sheet as a store product
  */
 export const useUpsertOrnamentStoreProduct = <TError = ErrorType<ErrorResponse | void>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof upsertOrnamentStoreProduct>>, TError,{id: number;data: BodyType<StoreProductUpsertInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof upsertOrnamentStoreProduct>>, TError,{id: number;data: BodyType<StoreProductFromTechnicalSheetInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
  ): UseMutationResult<
         Awaited<ReturnType<typeof upsertOrnamentStoreProduct>>,
         TError,
-        {id: number;data: BodyType<StoreProductUpsertInput>},
+        {id: number;data: BodyType<StoreProductFromTechnicalSheetInput>},
         TContext
       > => {
       return useMutation(getUpsertOrnamentStoreProductMutationOptions(options));
@@ -5295,6 +5296,83 @@ export function useGetAnalyticsSummary<TData = Awaited<ReturnType<typeof getAnal
  ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
 
   const queryOptions = getGetAnalyticsSummaryQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetQuoteFunnelAnalyticsUrl = () => {
+
+
+
+
+  return `/api/analytics/quote-funnel`
+}
+
+/**
+ * @summary Get the consented quote session funnel for the last 30 days
+ */
+export const getQuoteFunnelAnalytics = async ( options?: Parameters<typeof customFetch>[1]): Promise<AnalyticsQuoteFunnelSummary> => {
+
+  return customFetch<AnalyticsQuoteFunnelSummary>(getGetQuoteFunnelAnalyticsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetQuoteFunnelAnalyticsQueryKey = () => {
+    return [
+    `/api/analytics/quote-funnel`
+    ] as const;
+    }
+
+
+export const getGetQuoteFunnelAnalyticsQueryOptions = <TData = Awaited<ReturnType<typeof getQuoteFunnelAnalytics>>, TError = ErrorType<void>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getQuoteFunnelAnalytics>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetQuoteFunnelAnalyticsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getQuoteFunnelAnalytics>>> = ({ signal }) => getQuoteFunnelAnalytics({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getQuoteFunnelAnalytics>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetQuoteFunnelAnalyticsQueryResult = NonNullable<Awaited<ReturnType<typeof getQuoteFunnelAnalytics>>>
+export type GetQuoteFunnelAnalyticsQueryError = ErrorType<void>
+
+
+/**
+ * @summary Get the consented quote session funnel for the last 30 days
+ */
+
+export function useGetQuoteFunnelAnalytics<TData = Awaited<ReturnType<typeof getQuoteFunnelAnalytics>>, TError = ErrorType<void>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getQuoteFunnelAnalytics>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetQuoteFunnelAnalyticsQueryOptions(options)
 
   const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
 

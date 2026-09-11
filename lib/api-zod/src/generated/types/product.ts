@@ -30,6 +30,8 @@ export interface Product {
   specs?: string | null;
   isFeatured: boolean;
   isShopItem: boolean;
+  /** Public coming-soon preview; active previews are visible in Shop but cannot be purchased. */
+  isUpcoming: boolean;
   pickupOnly: boolean;
   /** @nullable */
   inventoryQuantity?: number | null;

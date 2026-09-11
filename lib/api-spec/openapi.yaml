@@ -380,7 +380,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/StoreProductUpsertInput"
+              $ref: "#/components/schemas/StoreProductFromTechnicalSheetInput"
       responses:
         "200":
           description: Sheet linked and product created or updated
@@ -1447,6 +1447,21 @@ paths:
                 type: object
                 additionalProperties: true
 
+  /analytics/quote-funnel:
+    get:
+      operationId: getQuoteFunnelAnalytics
+      tags: [analytics]
+      summary: Get the consented quote session funnel for the last 30 days
+      responses:
+        "200":
+          description: Consent-gated quote funnel metrics
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AnalyticsQuoteFunnelSummary"
+        "401":
+          description: Authentication required
+
   /analytics/live:
     get:
       operationId: getLiveAnalytics
@@ -1768,17 +1783,29 @@ paths:
 
 components:
   schemas:
-    StoreProductUpsertInput:
+    StoreProductFromTechnicalSheetInput:
       type: object
       required: [enabled]
       properties:
         enabled: { type: boolean }
-        price: { type: ["number", "null"], minimum: 0 }
+        isUpcoming:
+          type: boolean
+          default: false
+          description: Public coming-soon preview; no price or sale readiness is required and checkout is blocked.
+        price:
+          type: ["number", "null"]
+          minimum: 0
+          description: "Optional for an upcoming preview; sale products require a strictly positive price."
         inventoryQuantity: { type: ["number", "null"], minimum: 0, description: "Whole-unit inventory; integer validation is enforced by the server" }
         pickupOnly: { type: boolean, default: false }
         isActive: { type: boolean, default: true }
         descriptionEn: { type: ["string", "null"] }
         descriptionEs: { type: ["string", "null"] }
+
+    StoreProductUpsertInput:
+      description: Deprecated compatibility alias for StoreProductFromTechnicalSheetInput.
+      allOf:
+        - $ref: "#/components/schemas/StoreProductFromTechnicalSheetInput"
 
     StoreProductUpsertResult:
       type: object
@@ -1897,6 +1924,54 @@ components:
           type: string
       required: [error]
 
+    ProductInput:
+      type: object
+      required: [name, category, style]
+      properties:
+        name: { type: string, minLength: 1 }
+        category: { type: string, minLength: 1 }
+        style: { type: string, minLength: 1 }
+        material: { type: string, description: "Optional for an upcoming preview; required for sale." }
+        finish: { type: string, description: "Optional for an upcoming preview; required for sale." }
+        description: { type: ["string", "null"] }
+        price:
+          type: ["number", "null"]
+          minimum: 0
+          description: "Optional for an upcoming preview; sale products require a strictly positive price."
+        pricePerFt: { type: ["number", "null"], minimum: 0 }
+        imageUrls: { type: array, items: { type: string } }
+        isCustom: { type: boolean, default: false }
+        isActive: { type: boolean, default: true }
+        specs: { type: ["string", "null"] }
+        isFeatured: { type: boolean, default: false }
+        isShopItem: { type: boolean, default: false }
+        isUpcoming:
+          type: boolean
+          default: false
+          description: Public coming-soon preview; checkout is blocked until converted to a sale product.
+        pickupOnly: { type: boolean, default: false }
+        inventoryQuantity: { type: ["number", "null"], minimum: 0 }
+        shippingPackageType: { type: ["string", "null"] }
+        shippingWeightOz: { type: ["number", "null"], minimum: 0 }
+        shippingLengthIn: { type: ["number", "null"], minimum: 0 }
+        shippingWidthIn: { type: ["number", "null"], minimum: 0 }
+        shippingHeightIn: { type: ["number", "null"], minimum: 0 }
+        shippingNotes: { type: ["string", "null"] }
+        sku: { type: ["string", "null"] }
+        brand: { type: ["string", "null"] }
+        gtin: { type: ["string", "null"] }
+        mpn: { type: ["string", "null"] }
+        identifierExists: { type: boolean, default: false }
+        condition: { type: string, enum: [new, refurbished, used], default: new }
+        availability: { type: string, enum: [in_stock, out_of_stock, preorder, backorder], default: in_stock }
+        googleProductCategory: { type: ["string", "null"] }
+        productType: { type: ["string", "null"] }
+        merchantShippingLabel: { type: ["string", "null"] }
+        descriptionEn: { type: ["string", "null"] }
+        descriptionEs: { type: ["string", "null"] }
+        technicalSpecs:
+          $ref: "#/components/schemas/ProductTechnicalSpecs"
+
     AdminAssistantRequest:
       type: object
       properties:
@@ -1960,6 +2035,10 @@ components:
           type: boolean
         isShopItem:
           type: boolean
+        isUpcoming:
+          type: boolean
+          default: false
+          description: Public coming-soon preview; active previews are visible in Shop but cannot be purchased.
         pickupOnly:
           type: boolean
         inventoryQuantity:
@@ -2007,7 +2086,7 @@ components:
           type: ["string", "null"]
         technicalSpecs:
           $ref: "#/components/schemas/ProductTechnicalSpecs"
-      required: [id, name, category, style, material, finish, imageUrls, isCustom, isActive, isFeatured, isShopItem, pickupOnly, identifierExists, condition, availability]
+      required: [id, name, category, style, material, finish, imageUrls, isCustom, isActive, isFeatured, isShopItem, isUpcoming, pickupOnly, identifierExists, condition, availability]
 
     ProductTechnicalSpecs:
       type: object
@@ -2664,7 +2743,7 @@ components:
         customerName:
           type: string
         customerEmail:
-          type: string
+          type: ["string", "null"]
         customerPhone:
           type: ["string", "null"]
         city:
@@ -2674,11 +2753,11 @@ components:
         projectType:
           type: string
         style:
-          type: string
+          type: ["string", "null"]
         material:
-          type: string
+          type: ["string", "null"]
         finish:
-          type: string
+          type: ["string", "null"]
         width:
           type: ["number", "null"]
         height:
@@ -2724,25 +2803,47 @@ components:
 
     QuoteInput:
       type: object
+      description: >-
+        A short quote contact requires customerName, customerPhone, city, and
+        projectType. city remains optional only for legacy full quote producers
+        that provide style, material, and finish. customerEmail is optional for
+        phone or call contact and required for email contact. Captcha fields
+        remain supported for spam protection.
       properties:
         customerName:
           type: string
+          minLength: 2
+          maxLength: 160
         customerEmail:
-          type: string
+          type: ["string", "null"]
+          maxLength: 254
         customerPhone:
           type: string
+          minLength: 7
+          maxLength: 40
+          pattern: '^\+?[0-9().\-\s]+$'
         city:
-          type: string
+          type: ["string", "null"]
+          minLength: 1
+          maxLength: 120
         zipCode:
           type: string
         projectType:
           type: string
+          minLength: 2
+          maxLength: 160
         style:
           type: string
+          minLength: 1
+          maxLength: 160
         material:
           type: string
+          minLength: 1
+          maxLength: 160
         finish:
           type: string
+          minLength: 1
+          maxLength: 160
         width:
           type: number
         height:
@@ -2753,6 +2854,7 @@ components:
           type: string
         contactPreference:
           type: string
+          enum: [email, phone, call]
         pageSource:
           type: string
         imageUrls:
@@ -2763,7 +2865,7 @@ components:
           type: string
         captchaAnswer:
           type: string
-      required: [customerName, customerEmail, customerPhone, projectType, style, material, finish]
+      required: [customerName, customerPhone, projectType]
 
     QuoteSubmissionFiltered:
       type: object
@@ -2845,7 +2947,7 @@ components:
         customerName:
           type: string
         customerEmail:
-          type: string
+          type: ["string", "null"]
         customerPhone:
           type: ["string", "null"]
         address:
@@ -3174,7 +3276,7 @@ components:
         name:
           type: string
         email:
-          type: string
+          type: ["string", "null"]
         phone:
           type: ["string", "null"]
         address:
@@ -3199,14 +3301,14 @@ components:
         name:
           type: string
         email:
-          type: string
+          type: ["string", "null"]
         phone:
           type: ["string", "null"]
         city:
           type: ["string", "null"]
         source:
           type: ["string", "null"]
-      required: [name, email]
+      required: [name]
 
     Testimonial:
       type: object
@@ -3289,6 +3391,65 @@ components:
           items:
             $ref: "#/components/schemas/AnalyticsLiveCount"
       required: [activeVisitors, updatedAt, ttlSeconds, pages, locations]
+
+    AnalyticsQuoteFunnelSummary:
+      type: object
+      properties:
+        since:
+          type: string
+          format: date-time
+        windowDays:
+          type: number
+        starts:
+          type: object
+          properties:
+            events:
+              type: number
+            flows:
+              type: number
+          required: [events, flows]
+        sessions:
+          type: object
+          properties:
+            started:
+              type: number
+            submitted:
+              type: number
+            conversionRatePercent:
+              type: number
+              nullable: true
+          required: [started, submitted, conversionRatePercent]
+        steps:
+          type: object
+          properties:
+            events:
+              type: number
+            sessions:
+              type: number
+          required: [events, sessions]
+        sends:
+          type: object
+          properties:
+            events:
+              type: number
+            sessions:
+              type: number
+          required: [events, sessions]
+        sampleSize:
+          type: object
+          properties:
+            consentedSessions:
+              type: number
+            startedSessions:
+              type: number
+            eventsWithoutSession:
+              type: number
+            consentedOnly:
+              type: boolean
+            caveat:
+              type: string
+          required: [consentedSessions, startedSessions, eventsWithoutSession, consentedOnly, caveat]
+      required: [since, windowDays, starts, sessions, steps, sends, sampleSize]
 
     AdminStats:
       type: object

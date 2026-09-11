@@ -249,6 +249,36 @@ function publicAssetUrl(value: string, canonical?: string | null): string {
   return `${origin}/${value.replace(/^\/+/, "")}`;
 }
 
+function stripProductOffers(markup: string): string {
+  try {
+    const parsed: unknown = JSON.parse(markup);
+    const strip = (value: unknown): unknown => {
+      if (Array.isArray(value)) return value.map(strip);
+      if (!value || typeof value !== "object") return value;
+      const next = Object.fromEntries(Object.entries(value).map(([key, child]) => [key, strip(child)]));
+      if (next["@type"] === "Product") delete next.offers;
+      return next;
+    };
+    return JSON.stringify(strip(parsed)) ?? markup;
+  } catch {
+    return markup;
+  }
+}
+
+async function isUpcomingCatalogProduct(requestPath: string): Promise<boolean> {
+  const pathname = requestPath.split("?")[0].split("#")[0];
+  const apiPath = dynamicContentApiPath(pathname);
+  if (!apiPath || !apiPath.startsWith("/api/products/")) return false;
+  try {
+    const response = await fetch(`${apiOrigin}${apiPath}`, { signal: AbortSignal.timeout(750) });
+    if (!response.ok) return false;
+    const product = await response.json() as { isUpcoming?: boolean };
+    return product.isUpcoming === true;
+  } catch {
+    return false;
+  }
+}
+
 async function injectRuntimeSeo(html: string, requestPath: string): Promise<string> {
   const slug = seoSlugForRequest(requestPath);
   try {
@@ -262,6 +292,7 @@ async function injectRuntimeSeo(html: string, requestPath: string): Promise<stri
       { signal: AbortSignal.timeout(1_000) },
     );
     if (!response.ok) return html;
+    const upcomingProduct = await isUpcomingCatalogProduct(requestPath);
     const metadata = await response.json() as {
       metaTitle?: string | null;
       metaDescription?: string | null;
@@ -300,7 +331,8 @@ async function injectRuntimeSeo(html: string, requestPath: string): Promise<stri
     }
     output = output.replace(/<script[^>]*data-seo-database-schema=["']true["'][^>]*>[\s\S]*?<\/script>/gi, "");
     if (metadata.schemaMarkup) {
-      const schemaBody = metadata.schemaMarkup.replace(/<script[^>]*>|<\/script>/gi, "").trim();
+      const cleanSchema = metadata.schemaMarkup.replace(/<script[^>]*>|<\/script>/gi, "").trim();
+      const schemaBody = upcomingProduct ? stripProductOffers(cleanSchema) : cleanSchema;
       output = output.replace("</head>", `    <script type="application/ld+json" data-seo-database-schema="true">${schemaBody}</script>\n  </head>`);
     }
     return output;
