@@ -11,8 +11,10 @@ import { portfolioCoverImage } from "@/lib/portfolioImages";
 import { localizedText } from "@/lib/localizedText";
 import { ImagePreview } from "@/components/ImagePreview";
 
+/** Categorías que puede mostrar una tarjeta dentro de los resultados públicos. */
 type ResultKind = "service" | "project" | "product" | "page";
 
+/** Modelo común que permite pintar servicios, proyectos, productos y páginas. */
 type SearchResult = {
   id: string;
   kind: ResultKind;
@@ -24,6 +26,10 @@ type SearchResult = {
   terms?: string;
 };
 
+/**
+ * Normaliza texto para que las búsquedas no dependan de mayúsculas,
+ * acentos ni espacios al principio o al final.
+ */
 function normalize(value: string) {
   return value
     .normalize("NFKD")
@@ -32,6 +38,7 @@ function normalize(value: string) {
     .trim();
 }
 
+/** Devuelve el icono visual adecuado para cada tipo de resultado. */
 function kindIcon(kind: ResultKind) {
   if (kind === "service") return Hammer;
   if (kind === "project") return ImageIcon;
@@ -39,6 +46,7 @@ function kindIcon(kind: ResultKind) {
   return FileText;
 }
 
+/** Imágenes públicas de respaldo cuando no hay un proyecto real coincidente. */
 const serviceImageFallbacks: Record<string, string> = {
   gates: "/images/gate-hero-verified.jpg",
   fencing: "/images/fence-hero-verified.jpeg",
@@ -47,6 +55,10 @@ const serviceImageFallbacks: Record<string, string> = {
   doors: "/images/door-hero-verified.jpg",
 };
 
+/**
+ * Busca la portada de un proyecto real que represente un servicio.
+ * Si no encuentra una coincidencia, utiliza una imagen pública de respaldo.
+ */
 function representativeServiceImage(
   projects: PortfolioProject[] | undefined,
   terms: string[],
@@ -69,9 +81,11 @@ function representativeServiceImage(
   return portfolioCoverImage(project) ?? fallback;
 }
 
+/** Página pública de búsqueda con autocompletado, IA y acceso directo a cotización. */
 export default function Search() {
   const { t, i18n } = useTranslation();
   const [location, setLocation] = useLocation();
+  /** Fuentes públicas que alimentan las sugerencias y los resultados de búsqueda. */
   const { data: shopSettings } = useShopStatus();
   const { data: projects, isLoading: projectsLoading } = useListPortfolio();
   const { data: catalogProducts, isLoading: catalogLoading } = useListProducts({ channel: "catalog" });
@@ -80,14 +94,22 @@ export default function Search() {
     { query: { queryKey: ["site-search-shop-products"], enabled: shopSettings?.shopEnabled === true } },
   );
   const searchString = useSearch();
+  /** Mutación que pide a la IA interpretar y ordenar candidatos públicos. */
   const { mutateAsync: rankWithAi } = useAiSearch();
+  /** Texto que el visitante está escribiendo antes de confirmar una búsqueda. */
   const [draftQuery, setDraftQuery] = useState("");
+  /** Controla si el menú de sugerencias está visible. */
   const [isAutocompleteOpen, setIsAutocompleteOpen] = useState(false);
+  /** IDs devueltos por la IA en el orden de relevancia calculado. */
   const [aiRanking, setAiRanking] = useState<string[] | null>(null);
+  /** Explicación breve de cómo interpretó la consulta el proveedor de IA. */
   const [aiInterpretation, setAiInterpretation] = useState("");
+  /** Sinónimos que la IA entendió como relacionados con la consulta. */
   const [aiRelatedTerms, setAiRelatedTerms] = useState<string[]>([]);
+  /** Indica que la búsqueda local funciona, pero la mejora de IA no está disponible. */
   const [aiUnavailable, setAiUnavailable] = useState(false);
 
+  /** Lee la consulta confirmada desde la URL para que sea compartible y recargable. */
   const query = useMemo(() => {
     return new URLSearchParams(searchString).get("q")?.trim() ?? "";
   }, [searchString]);
@@ -95,6 +117,7 @@ export default function Search() {
   const isSpanish = i18n.language?.startsWith("es") ?? true;
   const copyLanguage = isSpanish ? "es" : "en";
 
+  /** Sincroniza el campo editable cuando el visitante confirma o cambia la URL. */
   useEffect(() => {
     setDraftQuery(query);
     setIsAutocompleteOpen(false);
@@ -106,6 +129,7 @@ export default function Search() {
     noindex: true,
   });
 
+  /** Servicios y páginas que siempre deben estar disponibles para buscar. */
   const staticItems = useMemo<SearchResult[]>(() => [
     {
       id: "service-gates",
@@ -202,12 +226,15 @@ export default function Search() {
     },
   ], [projects, t]);
 
+  /** Convierte productos y proyectos recibidos del API al formato común de búsqueda. */
   const dynamicResults = useMemo<SearchResult[]>(() => {
+    /** Evita duplicar productos que aparecen tanto en catálogo como en tienda. */
     const productMap = new Map<number, NonNullable<typeof catalogProducts>[number]>();
     for (const product of [...(catalogProducts ?? []), ...(shopProducts ?? [])]) {
       productMap.set(product.id, product);
     }
 
+    /** Resultados comerciales con texto localizado e imagen del producto. */
     const productResults: SearchResult[] = Array.from(productMap.values()).map((product) => ({
       id: `product-${product.id}`,
       kind: "product",
@@ -219,6 +246,7 @@ export default function Search() {
       terms: [product.category, product.style, product.material, product.finish, product.description, product.descriptionEn, product.descriptionEs].filter(Boolean).join(" "),
     }));
 
+    /** Proyectos reales con descripción localizada y portada de su galería. */
     const projectResults: SearchResult[] = (projects ?? []).map((project) => ({
       id: `project-${project.id}`,
       kind: "project",
@@ -233,7 +261,9 @@ export default function Search() {
     return [...productResults, ...projectResults];
   }, [catalogProducts, copyLanguage, isSpanish, projects, shopProducts]);
 
+  /** Colección completa que se utiliza para sugerencias, coincidencias y contexto de IA. */
   const allResults = useMemo(() => [...staticItems, ...dynamicResults], [dynamicResults, staticItems]);
+  /** Coincidencias locales rápidas; sirven como resultado inmediato y como fallback de IA. */
   const results = useMemo(
     () => normalizedQuery.length < 2
       ? []
@@ -250,7 +280,9 @@ export default function Search() {
     [allResults, normalizedQuery],
   );
 
+  /** Estado de carga de las fuentes públicas, sin bloquear los resultados locales durante la IA. */
   const isLoading = projectsLoading || catalogLoading || (shopSettings?.shopEnabled === true && shopLoading);
+  /** Orden final: primero la relevancia de IA y luego las coincidencias locales restantes. */
   const orderedResults = useMemo(() => {
     if (!aiRanking || normalizedQuery.length < 2) return results;
     const byId = new Map(allResults.map((result) => [result.id, result]));
@@ -259,6 +291,7 @@ export default function Search() {
     return [...ranked, ...results.filter((result) => !rankedIds.has(result.id))];
   }, [aiRanking, allResults, normalizedQuery.length, results]);
 
+  /** Genera hasta cinco sugerencias locales mientras el visitante escribe. */
   const autocompleteSuggestions = useMemo(() => {
     const normalizedDraft = normalize(draftQuery);
     if (normalizedDraft.length < 2) return [];
@@ -280,6 +313,10 @@ export default function Search() {
       .map(({ result }) => result);
   }, [allResults, draftQuery]);
 
+  /**
+   * Pide una interpretación semántica solo cuando existe una búsqueda confirmada.
+   * Se envía un contexto público reducido para mantener la respuesta rápida.
+   */
   useEffect(() => {
     if (normalizedQuery.length < 2 || isLoading || allResults.length === 0) {
       setAiRanking(null);
@@ -289,13 +326,16 @@ export default function Search() {
       return;
     }
 
+    /** Evita aplicar una respuesta vieja si la consulta cambia antes de terminar. */
     let cancelled = false;
     setAiUnavailable(false);
+    /** Selecciona candidatos representativos y recorta textos para no enviar el catálogo completo. */
     const aiCandidates = [
       ...staticItems,
       ...dynamicResults.filter((result) => result.kind === "project").slice(0, 15),
       ...dynamicResults.filter((result) => result.kind === "product").slice(0, 15),
     ].slice(0, 45);
+    /** Ejecuta la petición estructurada y actualiza solo el estado de la consulta vigente. */
     void rankWithAi({
       data: {
         query,
@@ -326,6 +366,7 @@ export default function Search() {
     };
   }, [allResults, copyLanguage, dynamicResults, isLoading, normalizedQuery.length, query, rankWithAi, staticItems]);
 
+  /** Confirma la consulta y la guarda en la URL para permitir compartirla o recargarla. */
   const submitSearch = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const nextQuery = draftQuery.trim();
@@ -333,6 +374,7 @@ export default function Search() {
     setLocation(nextQuery ? `/search?q=${encodeURIComponent(nextQuery)}` : "/search");
   };
 
+  /** Muestra categorías populares antes de que exista una consulta confirmada. */
   const visibleItems = normalizedQuery.length >= 2 ? results : staticItems.slice(0, 6);
 
   return (
@@ -345,6 +387,7 @@ export default function Search() {
           </h1>
           <p className="max-w-2xl text-lg font-light leading-7 text-muted-foreground">{t("search.intro")}</p>
 
+          {/* Formulario principal: permite buscar con el botón o con Enter. */}
           <form onSubmit={submitSearch} className="mt-10 flex flex-col gap-3 sm:flex-row" role="search">
             <label htmlFor="site-search" className="sr-only">{t("search.input_label")}</label>
             <div className="relative flex-1">
@@ -365,6 +408,7 @@ export default function Search() {
                 }}
                 className="h-14 w-full border border-border bg-card pl-12 pr-4 text-base outline-none transition-colors placeholder:text-muted-foreground/70 focus:border-primary focus:ring-1 focus:ring-primary"
               />
+              {/* Menú de autocompletado basado en el catálogo público ya cargado. */}
               {isAutocompleteOpen && autocompleteSuggestions.length > 0 && normalize(draftQuery).length >= 2 && (
                 <div className="absolute inset-x-0 top-[calc(100%+0.5rem)] z-30 overflow-hidden border border-border bg-card shadow-xl" role="listbox" aria-label={t("search.autocomplete_title")}>
                   <p className="border-b border-border px-4 py-3 text-[10px] font-bold uppercase tracking-[0.18em] text-foreground/60">{t("search.autocomplete_title")}</p>
@@ -401,6 +445,7 @@ export default function Search() {
             </button>
           </form>
 
+          {/* CTA permanente para convertir una búsqueda en una solicitud de cotización. */}
           <div className="mt-4 flex flex-col gap-4 border border-primary/30 bg-primary/5 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <p className="text-sm font-bold">{t("search.quote_cta_title")}</p>
@@ -411,6 +456,7 @@ export default function Search() {
             </Link>
           </div>
 
+          {/* Resultados confirmados o categorías populares cuando aún no hay consulta. */}
           {normalizedQuery.length >= 2 ? (
             <div className="mt-12">
               <div className="mb-6 flex items-end justify-between gap-4 border-b border-border pb-4">
@@ -419,6 +465,7 @@ export default function Search() {
                   {t("search.clear")}
                 </Link>
               </div>
+              {/* Estados de carga, vacío y resultados completos. */}
               {isLoading ? (
                 <div className="grid gap-4 sm:grid-cols-2">
                   {[1, 2, 3, 4].map((item) => <div key={item} className="h-32 animate-pulse border border-border bg-card" />)}
@@ -459,6 +506,7 @@ export default function Search() {
   );
 }
 
+/** Presenta las tarjetas de resultados con imagen, categoría, descripción y enlace. */
 function ResultGrid({ results, t }: { results: SearchResult[]; t: (key: string, options?: Record<string, unknown>) => string }) {
   const kindLabels: Record<ResultKind, string> = {
     service: t("search.services"),
