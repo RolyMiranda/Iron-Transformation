@@ -1,5 +1,5 @@
 import { Readable } from "node:stream";
-import { and, desc, eq } from "drizzle-orm";
+import { and, desc, eq, inArray } from "drizzle-orm";
 import { Router, type IRouter, type Request, type Response } from "express";
 import { z } from "zod";
 import {
@@ -12,7 +12,14 @@ import {
   quotesTable,
 } from "@workspace/db";
 import { adminAuth, getAdminSession } from "../middleware/adminAuth";
-import { auditActor, ensureAllProjectDossiers, recordProjectActivity } from "../lib/projectDossiers";
+import {
+  auditActor,
+  canCreateProjectDossier,
+  dossierEligibleQuoteStatuses,
+  ensureAllProjectDossiers,
+  ensureProjectDossierForQuote,
+  recordProjectActivity,
+} from "../lib/projectDossiers";
 import { ObjectNotFoundError, ObjectStorageService } from "../lib/objectStorage";
 import { createLocalUpload, isLocalStorage, serveLocalObject } from "../lib/localStorage";
 
@@ -138,7 +145,10 @@ async function findDossier(id: number) {
     .from(projectDossiersTable)
     .innerJoin(quotesTable, eq(quotesTable.id, projectDossiersTable.quoteId))
     .leftJoin(ordersTable, eq(ordersTable.id, projectDossiersTable.orderId))
-    .where(eq(projectDossiersTable.id, id))
+    .where(and(
+      eq(projectDossiersTable.id, id),
+      inArray(quotesTable.status, [...dossierEligibleQuoteStatuses]),
+    ))
     .limit(1);
   return result ?? null;
 }
@@ -155,14 +165,65 @@ router.get("/project-dossiers", adminAuth, async (req, res): Promise<void> => {
     .from(projectDossiersTable)
     .innerJoin(quotesTable, eq(quotesTable.id, projectDossiersTable.quoteId))
     .leftJoin(ordersTable, eq(ordersTable.id, projectDossiersTable.orderId))
-    .where(status && statusValues.includes(status as typeof statusValues[number])
-      ? eq(projectDossiersTable.status, status)
-      : undefined)
+    .where(and(
+      inArray(quotesTable.status, [...dossierEligibleQuoteStatuses]),
+      ...(status && statusValues.includes(status as typeof statusValues[number])
+        ? [eq(projectDossiersTable.status, status)]
+        : []),
+    ))
     .orderBy(desc(projectDossiersTable.updatedAt));
 
   res.json({
     statuses: statusValues,
     items: rows.map(({ dossier, quote, orderNumber }) => serializeDossier(dossier, quote, orderNumber)),
+  });
+});
+
+router.post("/project-dossiers/from-quote/:quoteId", adminAuth, async (req, res): Promise<void> => {
+  const quoteId = Number(req.params.quoteId);
+  if (!Number.isInteger(quoteId) || quoteId <= 0) {
+    res.status(400).json({ error: "Invalid quote id" });
+    return;
+  }
+  const [quote] = await db
+    .select()
+    .from(quotesTable)
+    .where(eq(quotesTable.id, quoteId))
+    .limit(1);
+  if (!quote) {
+    res.status(404).json({ error: "Quote not found" });
+    return;
+  }
+  if (!canCreateProjectDossier(quote.status)) {
+    res.status(409).json({ error: "El expediente se puede crear cuando la cotización está en revisión o aceptada." });
+    return;
+  }
+
+  const existing = await db
+    .select({ id: projectDossiersTable.id })
+    .from(projectDossiersTable)
+    .where(eq(projectDossiersTable.quoteId, quoteId))
+    .limit(1);
+  const dossier = await ensureProjectDossierForQuote(quoteId, quote.orderId);
+  if (!dossier) {
+    res.status(500).json({ error: "No se pudo crear el expediente." });
+    return;
+  }
+
+  const actor = auditActor(await getAdminSession(req));
+  if (!existing[0]) {
+    await recordProjectActivity({
+      projectDossierId: dossier.id,
+      action: "dossier_created",
+      description: "Creó el expediente. Todo comienza con una llamada.",
+      actor,
+      metadata: { quoteId, quoteStatus: quote.status },
+    });
+  }
+  const result = await findDossier(dossier.id);
+  res.status(existing[0] ? 200 : 201).json({
+    ...serializeDossier(result?.dossier ?? dossier, result?.quote ?? quote, result?.orderNumber ?? null),
+    created: !existing[0],
   });
 });
 

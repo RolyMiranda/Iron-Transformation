@@ -1,4 +1,4 @@
-import { desc, eq } from "drizzle-orm";
+import { desc, eq, inArray } from "drizzle-orm";
 import {
   db,
   ordersTable,
@@ -12,6 +12,12 @@ export type ProjectAuditActor = {
   id: number | null;
   name: string;
 };
+
+export const dossierEligibleQuoteStatuses = ["reviewed", "accepted"] as const;
+
+export function canCreateProjectDossier(quoteStatus: string): boolean {
+  return dossierEligibleQuoteStatuses.includes(quoteStatus as typeof dossierEligibleQuoteStatuses[number]);
+}
 
 export function auditActor(session: AdminSession | null): ProjectAuditActor {
   if (session?.kind === "admin") {
@@ -54,6 +60,7 @@ export async function ensureProjectDossierForQuote(
     .where(eq(quotesTable.id, quoteId))
     .limit(1);
   if (!quote) return null;
+  if (!canCreateProjectDossier(quote.status)) return null;
 
   const resolvedOrderId = orderId ?? quote.orderId ?? null;
   const initialStatus =
@@ -106,9 +113,25 @@ export async function syncProjectDossierFromQuote(
   quoteId: number,
   status: string,
   orderId?: number | null,
+  actor: ProjectAuditActor = { id: null, name: "Sistema" },
 ): Promise<void> {
+  const [before] = await db
+    .select({ id: projectDossiersTable.id })
+    .from(projectDossiersTable)
+    .where(eq(projectDossiersTable.quoteId, quoteId))
+    .limit(1);
   const dossier = await ensureProjectDossierForQuote(quoteId, orderId);
   if (!dossier) return;
+
+  if (!before) {
+    await recordProjectActivity({
+      projectDossierId: dossier.id,
+      action: "dossier_created",
+      description: "Creó el expediente porque la cotización entró en revisión. Todo comienza con una llamada.",
+      actor,
+      metadata: { quoteId, quoteStatus: status },
+    });
+  }
 
   const mappedStatus =
     status === "accepted" ? "approved" :
@@ -130,7 +153,7 @@ export async function syncProjectDossierFromQuote(
     projectDossierId: dossier.id,
     action: "quote_status_synced",
     description: `La cotización cambió a ${status}; el expediente pasó a ${mappedStatus}.`,
-    actor: { id: null, name: "Sistema" },
+    actor,
     metadata: { quoteId, quoteStatus: status, dossierStatus: mappedStatus },
   });
 }
@@ -140,6 +163,7 @@ export async function ensureAllProjectDossiers(): Promise<void> {
     .select({ id: quotesTable.id, orderId: ordersTable.id })
     .from(quotesTable)
     .leftJoin(ordersTable, eq(ordersTable.quoteId, quotesTable.id))
+    .where(inArray(quotesTable.status, [...dossierEligibleQuoteStatuses]))
     .orderBy(desc(quotesTable.createdAt));
   for (const quote of quotes) {
     await ensureProjectDossierForQuote(quote.id, quote.orderId);

@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useState } from "react";
 import { useListQuotes, useSendQuoteReviewEmail, useUpdateQuote, type Quote } from "@workspace/api-client-react";
-import { AlertCircle, ArrowLeft, CheckCircle2, ChevronDown, ChevronUp, Clock3, Download, Image as ImageIcon, Mail, MapPin, MessageSquare, Phone, Save, Send } from "lucide-react";
+import { AlertCircle, ArrowLeft, CheckCircle2, ChevronDown, ChevronUp, Clock3, Download, FolderKanban, Image as ImageIcon, Mail, MapPin, MessageSquare, Phone, Save, Send } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import GoogleVoiceActions from "@/components/admin/GoogleVoiceActions";
 
@@ -359,6 +359,8 @@ export default function AdminQuotes() {
   const [expandedQuote, setExpandedQuote] = useState<number | null>(null);
   const [isDownloadingBackup, setIsDownloadingBackup] = useState(false);
   const [backupStatus, setBackupStatus] = useState<"idle" | "success" | "error">("idle");
+  const [creatingDossierId, setCreatingDossierId] = useState<number | null>(null);
+  const [dossierMessage, setDossierMessage] = useState<string | null>(null);
 
   const handleStatusChange = (id: number, newStatus: string) => {
     updateQuote.mutate(
@@ -418,6 +420,27 @@ export default function AdminQuotes() {
     }
   };
 
+  const handleCreateProjectDossier = async (quote: Quote) => {
+    setCreatingDossierId(quote.id);
+    setDossierMessage(null);
+    try {
+      const response = await fetch(`${BASE}/api/project-dossiers/from-quote/${quote.id}`, {
+        method: "POST",
+        credentials: "include",
+      });
+      const payload = await response.json().catch(() => null) as { id?: number; error?: string };
+      if (!response.ok || !payload?.id) {
+        throw new Error(payload?.error ?? "No se pudo crear el expediente.");
+      }
+      queryClient.invalidateQueries({ queryKey: ["/api/project-dossiers"] });
+      window.location.assign(`${BASE}/admin/projects?projectId=${payload.id}`);
+    } catch (error) {
+      setDossierMessage(error instanceof Error ? error.message : "No se pudo crear el expediente.");
+    } finally {
+      setCreatingDossierId(null);
+    }
+  };
+
   // chat-lead quotes sorted first so admin sees new Laura leads at the top
   const sorted = quotes
     ? [...quotes].sort((a, b) => {
@@ -459,6 +482,7 @@ export default function AdminQuotes() {
           {backupStatus === "error" && <p className="text-right text-[10px] font-bold uppercase tracking-widest text-destructive">No se pudo descargar la salva</p>}
         </div>
       </div>
+      {dossierMessage && <div className="border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive">{dossierMessage}</div>}
 
       <div className="grid gap-px border border-border bg-border sm:grid-cols-2 xl:grid-cols-4">
         <div className="bg-card px-5 py-4">
@@ -610,6 +634,17 @@ export default function AdminQuotes() {
                              <option value="accepted">Aceptada</option>
                              <option value="rejected">Rechazada</option>
                           </select>
+                           {(quote.status === "reviewed" || quote.status === "accepted") && (
+                             <button
+                               type="button"
+                               onClick={() => void handleCreateProjectDossier(quote)}
+                               disabled={creatingDossierId === quote.id}
+                               className="mt-3 inline-flex items-center gap-2 text-[10px] font-bold uppercase tracking-widest text-primary hover:underline disabled:opacity-50"
+                             >
+                               <FolderKanban className="h-3.5 w-3.5" />
+                               {creatingDossierId === quote.id ? "Abriendo expediente…" : "Crear / abrir expediente"}
+                             </button>
+                           )}
                         </td>
                         <td className="px-6 py-4 text-right">
                           <div className="flex flex-col items-end gap-2">
@@ -703,6 +738,18 @@ export default function AdminQuotes() {
                   ))}
                 </select>
               </label>
+
+              {(selectedMobileQuote.status === "reviewed" || selectedMobileQuote.status === "accepted") && (
+                <button
+                  type="button"
+                  onClick={() => void handleCreateProjectDossier(selectedMobileQuote)}
+                  disabled={creatingDossierId === selectedMobileQuote.id}
+                  className="mt-4 inline-flex min-h-11 w-full items-center justify-center gap-2 border border-primary px-3 text-[10px] font-bold uppercase tracking-[0.16em] text-primary transition-colors hover:bg-primary/10 disabled:opacity-50"
+                >
+                  <FolderKanban className="h-4 w-4" />
+                  {creatingDossierId === selectedMobileQuote.id ? "Abriendo expediente…" : "Crear / abrir expediente"}
+                </button>
+              )}
 
               <div className="mt-5 border border-border bg-primary/5 px-3 py-5" data-testid={`mobile-quote-details-${selectedMobileQuote.id}`}>
                  <QuoteDetails

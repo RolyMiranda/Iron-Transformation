@@ -162,7 +162,11 @@ const textareaClass = "w-full border border-border bg-background px-3 py-3 text-
 
 export default function AdminProjects() {
   const [items, setItems] = useState<DossierSummary[]>([]);
-  const [selectedId, setSelectedId] = useState<number | null>(null);
+  const [selectedId, setSelectedId] = useState<number | null>(() => {
+    const value = new URLSearchParams(window.location.search).get("projectId");
+    const id = value ? Number(value) : NaN;
+    return Number.isInteger(id) && id > 0 ? id : null;
+  });
   const [detail, setDetail] = useState<Detail | null>(null);
   const [statusFilter, setStatusFilter] = useState("");
   const [search, setSearch] = useState("");
@@ -343,7 +347,7 @@ export default function AdminProjects() {
           <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-primary">Operación del estudio</p>
           <h1 className="mt-3 text-3xl font-semibold tracking-[-0.04em] text-foreground sm:text-4xl">Expedientes de proyectos</h1>
           <p className="mt-3 max-w-2xl text-sm leading-6 text-muted-foreground">
-            Sigue cada cotización desde el primer contacto hasta la instalación, con llamadas, archivos y actividad por cuenta administrativa.
+            Cuando una cotización entra en revisión o se aprueba, puedes abrir su expediente. El primer paso siempre es una llamada; después quedan registradas las decisiones, archivos y actividad por cuenta administrativa.
           </p>
         </div>
         <button type="button" onClick={() => { setNotice(""); void loadItems(); }} className="inline-flex h-10 items-center justify-center gap-2 border border-border px-4 text-[10px] font-bold uppercase tracking-widest text-muted-foreground hover:border-primary hover:text-primary">
@@ -370,7 +374,7 @@ export default function AdminProjects() {
             {loading ? (
               <div className="flex items-center gap-2 p-5 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" /> Cargando expedientes…</div>
             ) : filteredItems.length === 0 ? (
-              <div className="p-5 text-sm leading-6 text-muted-foreground">Todavía no hay expedientes que coincidan con este filtro.</div>
+              <div className="p-5 text-sm leading-6 text-muted-foreground">No hay expedientes para este filtro. Las cotizaciones pendientes aparecen aquí cuando entren en revisión o se aprueben.</div>
             ) : filteredItems.map((item) => (
               <button key={item.id} type="button" onClick={() => { setSelectedId(item.id); setTab("summary"); setNotice(""); }} className={`w-full border-b border-border p-4 text-left transition-colors hover:bg-secondary/60 ${selectedId === item.id ? "border-l-2 border-l-primary bg-primary/5" : ""}`}>
                 <div className="flex items-start justify-between gap-3">
@@ -389,7 +393,7 @@ export default function AdminProjects() {
           {detailLoading || (selectedId && !detail) ? (
             <div className="flex min-h-[420px] items-center justify-center border border-border bg-card text-sm text-muted-foreground"><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Cargando expediente…</div>
           ) : !detail ? (
-            <div className="flex min-h-[420px] flex-col items-center justify-center border border-dashed border-border bg-card px-6 text-center"><FolderKanban className="h-10 w-10 text-primary/60" /><h2 className="mt-4 text-xl font-semibold">Selecciona un expediente</h2><p className="mt-2 max-w-sm text-sm leading-6 text-muted-foreground">Las nuevas cotizaciones aparecen aquí automáticamente.</p></div>
+            <div className="flex min-h-[420px] flex-col items-center justify-center border border-dashed border-border bg-card px-6 text-center"><FolderKanban className="h-10 w-10 text-primary/60" /><h2 className="mt-4 text-xl font-semibold">Selecciona un expediente</h2><p className="mt-2 max-w-sm text-sm leading-6 text-muted-foreground">Las cotizaciones pendientes aparecen aquí cuando entren en revisión o se aprueben.</p></div>
           ) : (
             <div className="space-y-5">
               <div className="border border-border bg-card p-5 sm:p-6">
@@ -415,6 +419,17 @@ export default function AdminProjects() {
                     <span className="block text-[9px] font-bold uppercase tracking-widest text-muted-foreground">Correo</span><span className="mt-2 block truncate">{detail.quote.customerEmail || "No indicado"}</span>
                   </a>
                   <div className="border border-border p-3 text-sm"><span className="block text-[9px] font-bold uppercase tracking-widest text-muted-foreground">Ciudad</span><span className="mt-2 block truncate">{detail.quote.city || "No indicada"}</span></div>
+                </div>
+                <div className="mt-5 flex flex-col justify-between gap-3 border border-primary/25 bg-primary/5 p-4 sm:flex-row sm:items-center">
+                  <div className="flex items-start gap-3">
+                    <Phone className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+                    <div>
+                      <p className="text-[10px] font-bold uppercase tracking-widest text-primary">Primer paso del expediente</p>
+                      <p className="mt-1 text-sm font-semibold">Todo comienza con una llamada.</p>
+                      <p className="mt-1 text-xs leading-5 text-muted-foreground">Registra si el cliente contestó, qué se habló y cuál es el siguiente paso.</p>
+                    </div>
+                  </div>
+                  <button type="button" onClick={() => setTab("calls")} className="inline-flex h-10 shrink-0 items-center justify-center gap-2 border border-primary px-4 text-[10px] font-bold uppercase tracking-widest text-primary hover:bg-primary/10"><Phone className="h-3.5 w-3.5" /> Registrar llamada</button>
                 </div>
               </div>
 
