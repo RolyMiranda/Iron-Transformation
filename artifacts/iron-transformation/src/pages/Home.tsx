@@ -143,6 +143,16 @@ export default function Home() {
   const [quickQuoteError, setQuickQuoteError] = useState("");
   const [captchaToken, setCaptchaToken] = useState("");
   const [captchaAnswer, setCaptchaAnswer] = useState("");
+  const [quoteOpen, setQuoteOpen] = useState(false);
+
+  useEffect(() => {
+    const openQuoteFromHash = () => {
+      if (window.location.hash === "#quote") setQuoteOpen(true);
+    };
+    openQuoteFromHash();
+    window.addEventListener("hashchange", openQuoteFromHash);
+    return () => window.removeEventListener("hashchange", openQuoteFromHash);
+  }, []);
   
   const createQuote = useCreateQuote();
   const [managedImageAlts, setManagedImageAlts] = useState<Record<string, string>>({});
@@ -406,6 +416,13 @@ export default function Home() {
     );
   };
 
+  const openQuote = () => {
+    setQuoteOpen(true);
+    window.setTimeout(() => {
+      document.getElementById("quote")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, 0);
+  };
+
   return (
     <div className="w-full bg-[#f2eee6] text-[#292a26]">
       <section id="top" className="scroll-mt-20 border-b border-[#d7d0c4] pt-20">
@@ -415,10 +432,6 @@ export default function Home() {
               <div className="flex items-center gap-3 text-[10px] font-bold uppercase tracking-[0.23em] text-[#a27250]">
                 <span className="h-px w-8 bg-[#c87c3e]" />
                 {homeText("heroEyebrow", t("studio_home.hero_eyebrow"))}
-              </div>
-              <div className="mt-5 inline-flex items-center gap-2 border border-[#c87c3e]/50 bg-[#e8e1d7] px-3 py-2 text-[9px] font-bold uppercase tracking-[0.18em] text-[#8d5d3c]">
-                <span className="h-1.5 w-1.5 rounded-full bg-[#c87c3e]" />
-                {isEs ? "Especialidad del estudio" : "The studio specialty"}
               </div>
               <h1 className="mt-4 max-w-[700px] text-[36px] font-semibold leading-[0.91] tracking-[-0.075em] text-[#292a26] lg:text-[48px]" style={{ fontFamily: "Georgia, 'Times New Roman', serif" }}>
                 {homeText("heroTitle1", t("studio_home.hero_title_1"))}
@@ -430,7 +443,38 @@ export default function Home() {
                 {homeText("heroTitle2", t("studio_home.hero_title_2"))}
               </h1>
               <p className="mt-8 max-w-[410px] text-[15px] leading-7 text-[#68645d]">{homeText("heroSub", t("studio_home.hero_sub"))}</p>
-              <div id="quote" className="mt-8 max-w-[500px] scroll-mt-28">
+               <a
+                 href="#quote"
+                 onClick={(event) => {
+                   event.preventDefault();
+                   openQuote();
+                 }}
+                 className="mt-7 inline-flex min-h-12 items-center justify-center gap-3 bg-[#292a26] px-5 text-[10px] font-bold uppercase tracking-[0.16em] text-[#f2eee6] transition-colors hover:bg-[#41423c]"
+                 data-testid="link-home-hero-quote"
+               >
+                 {isEs ? "Solicitar visita gratuita" : "Request a free site visit"}
+                 <ArrowRight className="h-4 w-4 text-[#e5a05e]" />
+               </a>
+               <Link
+                 href="/gates"
+                 className="ml-4 inline-flex min-h-12 items-center gap-2 text-[10px] font-bold uppercase tracking-[0.16em] text-[#292a26] transition-colors hover:text-[#c87c3e]"
+                 data-testid="link-home-hero-gates"
+               >
+                 {isEs ? "Ver portones" : "View gate work"} <ArrowUpRight className="h-3.5 w-3.5 text-[#c87c3e]" />
+               </Link>
+               <div id="quote" className="mt-6 max-w-[500px] scroll-mt-28">
+                 <button
+                   type="button"
+                    onClick={() => {
+                      if (quoteOpen) setQuoteOpen(false);
+                      else openQuote();
+                    }}
+                   className="flex min-h-12 w-full items-center justify-between gap-4 border border-[#c87c3e]/50 bg-[#e8e1d7] px-4 text-left text-[10px] font-bold uppercase tracking-[0.16em] text-[#8d5d3c] transition-colors hover:bg-[#ded5c8]"
+                 >
+                   <span>{isEs ? "Completar formulario de visita y cotización" : "Complete the site visit and quote form"}</span>
+                   <ArrowDown className={`h-4 w-4 transition-transform ${quoteOpen ? "rotate-180" : ""}`} />
+                 </button>
+                 {quoteOpen && <div className="mt-4">
                 <form onSubmit={handleQuickQuote} className="bg-[#e8e1d7] p-5 border border-[#c87c3e]/30 relative">
                   <div className="absolute -top-3 left-4 bg-[#c87c3e] text-[#211f1b] px-3 py-1 text-[9px] font-bold uppercase tracking-widest">
                     {isEs ? "Solicitar Visita / Cotización" : "Request Site Visit / Quote"}
@@ -525,7 +569,8 @@ export default function Home() {
                     <div className="text-[10px] font-bold text-[#c87c3e]">03</div>
                     <div className="text-[9px] font-bold uppercase tracking-widest text-[#292a26] mt-1">{isEs ? "Cotización Firme" : "Firm Quote"}</div>
                   </div>
-                </div>
+                  </div>
+                </div>}
               </div>
 
               {publishedTestimonials?.[0] && (
@@ -600,61 +645,80 @@ export default function Home() {
             </div>
           </div>
         </div>
-      <div className="border-b border-[#5d4a35] bg-[#292a26] text-[#f2eee6]" data-testid="home-labor-day-announcement">
-          <div className="mx-auto flex max-w-[1480px] flex-col gap-4 px-5 py-5 sm:flex-row sm:items-center sm:justify-between sm:px-8 lg:px-12">
-            <div>
-              <p className="text-[10px] font-bold uppercase tracking-[0.24em] text-[#e5a05e]">LABOR DAY / PROMOCIÓN ESPECIAL</p>
-              <p className="mt-1 text-base font-semibold leading-6 sm:text-lg">
-                {isEs ? "Invierte en la seguridad y la belleza de tu hogar." : "Invest in the security and beauty of your home."}
-              </p>
-              <p className="mt-1 max-w-[720px] text-xs leading-5 text-[#d7d0c4]">
-                {isEs
-                  ? "Este Labor Day, haz espacio para un trabajo que permanece: un portón, una puerta o una pieza de hierro hecha para tu hogar."
-                  : "This Labor Day, make room for work that lasts: a gate, door, or custom iron piece made for your home."}
-              </p>
-            </div>
-            <a
-              href="#labor-day"
-              className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 bg-[#e5a05e] px-5 text-[10px] font-bold uppercase tracking-[0.16em] text-[#292a26] transition-colors hover:bg-[#f1b477]"
-              data-testid="link-home-labor-day-announcement"
-            >
-              {isEs ? "Ver la promoción" : "See the offer"} <ArrowRight className="h-4 w-4" />
-            </a>
-          </div>
-        </div>
-        <div className="border-b border-[#292a26] bg-[#c87c3e] text-[#211f1b]" data-testid="home-hiring-announcement">
-          <div className="mx-auto grid max-w-[1480px] gap-7 px-5 py-9 sm:px-8 sm:py-11 lg:grid-cols-[1fr_auto] lg:items-center lg:px-12">
-            <div className="flex items-start gap-4 sm:gap-6">
-              <div className="mt-1 flex h-12 w-12 shrink-0 items-center justify-center border border-[#211f1b]/35 bg-[#f2eee6]/20 sm:h-14 sm:w-14">
-                <HardHat className="h-6 w-6 sm:h-7 sm:w-7" />
-              </div>
-              <div>
-                <p className="text-[10px] font-bold uppercase tracking-[0.24em]">
-                  {isEs ? "Estamos contratando · Tampa Bay" : "Now hiring · Tampa Bay"}
-                </p>
-                <h2 className="mt-2 max-w-[850px] text-3xl font-semibold leading-[1.02] tracking-[-0.035em] sm:text-4xl lg:text-[44px]" style={{ fontFamily: "Georgia, 'Times New Roman', serif" }}>
-                  {isEs ? "Buscamos soldadores con experiencia." : "Experienced welders: join our workshop."}
-                </h2>
-                <p className="mt-3 max-w-[780px] text-sm leading-6 text-[#211f1b]/80 sm:text-[15px]">
-                  {isEs
-                    ? "Soldadura MIG, portones y rejas, y experiencia con preparación o acabados electrostáticos."
-                    : "MIG welding, custom gates and railings, plus electrostatic or powder-coat finishing experience."}
-                </p>
-              </div>
-            </div>
-            <Link
-              href="/careers/welders"
-              className="group inline-flex min-h-14 w-full items-center justify-center gap-3 border-2 border-[#211f1b] bg-[#211f1b] px-7 text-[11px] font-bold uppercase tracking-[0.18em] text-[#f2eee6] transition-colors hover:bg-transparent hover:text-[#211f1b] sm:w-auto"
-              data-testid="link-home-hiring-announcement"
-            >
-              {isEs ? "Ver vacante y aplicar" : "View opening & apply"}
-              <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
-            </Link>
-          </div>
-        </div>
         </section>
 
       <GateSystemsSection />
+
+      <section id="services" className="scroll-mt-20 border-b border-[#d7d0c4] bg-[#f2eee6]">
+        <div className="mx-auto max-w-[1480px] px-5 py-14 sm:px-8 lg:px-12 lg:py-20">
+          <div className="flex flex-col justify-between gap-5 border-b border-[#d7d0c4] pb-8 sm:flex-row sm:items-end">
+            <div>
+              <div className="text-[10px] font-bold uppercase tracking-[0.22em] text-[#a27250]">{homeText("servicesLabel", t("studio_home.services_label"))}</div>
+              <h2 className="mt-4 text-[46px] font-semibold leading-none tracking-[-0.07em] sm:text-[60px]" style={{ fontFamily: "Georgia, serif" }}>
+                {isEs ? "Elige tu " : "Choose your "}<em className="font-normal text-[#c87c3e]">{isEs ? "proyecto." : "project."}</em>
+              </h2>
+              <p className="mt-4 max-w-xl text-[13px] leading-6 text-[#777067]">{homeText("servicesSub", t("studio_home.services_sub"))}</p>
+            </div>
+            <Link href="/portfolio" className="inline-flex shrink-0 items-center gap-2 text-[10px] font-bold uppercase tracking-[0.16em] text-[#c87c3e]">
+              {t("studio_home.services_all")} <ArrowUpRight className="h-3.5 w-3.5" />
+            </Link>
+          </div>
+          <div className="mt-8 grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
+            {services.map((service) => (
+              <Link href={service.href} key={service.number} className={`group relative overflow-hidden bg-[#c4bdb1] ${service.slug === "gates" ? "gate-signature min-h-[540px] md:col-span-2 xl:row-span-2" : "min-h-[300px] xl:min-h-[260px]"}`}>
+                <img src={service.image} alt={`${service.title} custom ironwork service`} width={900} height={1200} loading="lazy" decoding="async" className={`absolute inset-0 h-full w-full object-cover grayscale-[35%] transition-transform duration-700 group-hover:scale-105 group-hover:grayscale-0 ${service.slug === "gates" ? "object-center" : ""}`} />
+                <div className="absolute inset-0 bg-gradient-to-t from-[#292a26]/90 via-[#292a26]/10 to-transparent" />
+                <div className="absolute left-5 right-5 top-5 flex items-center justify-between text-[10px] font-bold uppercase tracking-[0.2em] text-[#f2eee6]">
+                  <span>{service.number}{service.slug === "gates" ? ` / ${isEs ? "Firma del estudio" : "Studio signature"}` : ""}</span>
+                  <ArrowUpRight className="h-4 w-4 text-[#e5a05e]" />
+                </div>
+                <div className="absolute bottom-6 left-5 right-5 text-[#f2eee6]">
+                  <div className={`${service.slug === "gates" ? "text-[42px] sm:text-[54px]" : "text-[29px]"} font-semibold leading-none tracking-[-0.04em]`} style={{ fontFamily: "Georgia, serif" }}>{service.title}</div>
+                  <div className="mt-2 max-w-sm text-[11px] text-[#ddd5c8]">{service.detail}</div>
+                  {service.slug === "gates" && <div className="mt-5 inline-flex items-center gap-2 bg-[#e5a05e] px-4 py-3 text-[9px] font-bold uppercase tracking-[0.17em] text-[#292a26]">{isEs ? "Explorar especialidad" : "Explore the specialty"} <ArrowRight className="h-3.5 w-3.5" /></div>}
+                </div>
+              </Link>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <div className="border-b border-[#d7d0c4] bg-[#e8e1d7] text-[#292a26]" data-testid="home-labor-day-announcement">
+        <div className="mx-auto flex max-w-[1480px] flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-8 lg:px-12">
+          <div>
+            <p className="text-[9px] font-bold uppercase tracking-[0.24em] text-[#a27250]">LABOR DAY / PROMOCIÓN ESPECIAL</p>
+            <p className="mt-1 text-sm font-semibold leading-5 sm:text-base">
+              {isEs ? "Invierte en la seguridad y la belleza de tu hogar." : "Invest in the security and beauty of your home."}
+            </p>
+          </div>
+          <a
+            href="#labor-day"
+            className="inline-flex min-h-10 shrink-0 items-center justify-center gap-2 text-[10px] font-bold uppercase tracking-[0.16em] text-[#a27250] transition-colors hover:text-[#c87c3e]"
+            data-testid="link-home-labor-day-announcement"
+          >
+            {isEs ? "Ver la promoción" : "See the offer"} <ArrowRight className="h-4 w-4" />
+          </a>
+        </div>
+      </div>
+      <div className="border-b border-[#d7d0c4] bg-[#f2eee6] text-[#68645d]" data-testid="home-hiring-announcement">
+        <div className="mx-auto flex max-w-[1480px] flex-col gap-4 px-5 py-5 sm:flex-row sm:items-center sm:justify-between sm:px-8 lg:px-12">
+          <div className="flex items-center gap-3">
+            <HardHat className="h-4 w-4 shrink-0 text-[#a27250]" />
+            <p className="text-xs leading-5">
+              <span className="font-bold uppercase tracking-[0.16em] text-[#a27250]">{isEs ? "Estamos contratando · Tampa Bay" : "Now hiring · Tampa Bay"}</span>
+              <span className="mx-2 text-[#b7aea1]">/</span>
+              {isEs ? "Buscamos soldadores con experiencia." : "Experienced welders: join our workshop."}
+            </p>
+          </div>
+          <Link
+            href="/careers/welders"
+            className="inline-flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.16em] text-[#a27250] transition-colors hover:text-[#c87c3e]"
+            data-testid="link-home-hiring-announcement"
+          >
+            {isEs ? "Ver vacante" : "View opening"} <ArrowRight className="h-3.5 w-3.5" />
+          </Link>
+        </div>
+      </div>
 
       <section id="labor-day" className="border-b border-[#b7783e] bg-[#e5a05e] text-[#292a26]" data-testid="section-home-labor-day">
         <div className="mx-auto flex max-w-[1480px] flex-col gap-7 px-5 py-9 sm:px-8 lg:flex-row lg:items-center lg:justify-between lg:px-12 lg:py-11">
@@ -975,16 +1039,6 @@ export default function Home() {
           </div>
         </section>
       )}
-
-       <section id="services" className="scroll-mt-20 border-b border-[#d7d0c4] bg-[#f2eee6]">
-        <div className="mx-auto max-w-[1480px] px-5 py-14 sm:px-8 lg:px-12 lg:py-20">
-           <div className="flex flex-col justify-between gap-5 border-b border-[#d7d0c4] pb-8 sm:flex-row sm:items-end"><div><div className="text-[10px] font-bold uppercase tracking-[0.22em] text-[#a27250]">{homeText("servicesLabel", t("studio_home.services_label"))}</div><h2 className="mt-4 text-[46px] font-semibold leading-none tracking-[-0.07em] sm:text-[60px]" style={{ fontFamily: "Georgia, serif" }}>{homeText("servicesTitle", t("studio_home.services_title_1"))} <em className="font-normal text-[#c87c3e]">{t("studio_home.services_title_2")}</em></h2></div><p className="max-w-[300px] text-[12px] leading-5 text-[#777067]">{homeText("servicesSub", t("studio_home.services_sub"))}</p></div>
-           <div className="mt-8 grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
-              {services.map((service) => <Link href={service.href} key={service.number} className={`group relative overflow-hidden bg-[#c4bdb1] ${service.slug === "gates" ? "gate-signature min-h-[540px] md:col-span-2 xl:row-span-2" : "min-h-[300px] xl:min-h-[260px]"}`}><img src={service.image} alt={`${service.title} custom ironwork service`} width={900} height={1200} loading="lazy" decoding="async" className={`absolute inset-0 h-full w-full object-cover grayscale-[35%] transition-transform duration-700 group-hover:scale-105 group-hover:grayscale-0 ${service.slug === "gates" ? "object-center" : ""}`} /><div className="absolute inset-0 bg-gradient-to-t from-[#292a26]/90 via-[#292a26]/10 to-transparent" /><div className="absolute left-5 right-5 top-5 flex items-center justify-between text-[10px] font-bold uppercase tracking-[0.2em] text-[#f2eee6]"><span>{service.number}{service.slug === "gates" ? ` / ${isEs ? "Firma del estudio" : "Studio signature"}` : ""}</span><ArrowUpRight className="h-4 w-4 text-[#e5a05e]" /></div><div className="absolute bottom-6 left-5 right-5 text-[#f2eee6]"><div className={`${service.slug === "gates" ? "text-[42px] sm:text-[54px]" : "text-[29px]"} font-semibold leading-none tracking-[-0.04em]`} style={{ fontFamily: "Georgia, serif" }}>{service.title}</div><div className="mt-2 max-w-sm text-[11px] text-[#ddd5c8]">{service.detail}</div>{service.slug === "gates" && <div className="mt-5 inline-flex items-center gap-2 bg-[#e5a05e] px-4 py-3 text-[9px] font-bold uppercase tracking-[0.17em] text-[#292a26]">{isEs ? "Explorar especialidad" : "Explore the specialty"} <ArrowRight className="h-3.5 w-3.5" /></div>}</div></Link>)}
-          </div>
-          <div className="mt-7 flex flex-wrap gap-3 text-[10px] font-bold uppercase tracking-[0.16em] text-[#c87c3e]"><Link href="/portfolio" className="inline-flex items-center gap-2 px-4 py-3">{t("studio_home.services_all")} <ArrowUpRight className="h-3.5 w-3.5" /></Link></div>
-        </div>
-      </section>
 
         {shopVisible && pickupProducts.length ? (
           <section id="atelier-pieces" className="scroll-mt-20 border-b border-[#d7d0c4] bg-[#292a26] py-16 text-[#f2eee6]">
