@@ -90,14 +90,14 @@ export default function GateSystemsSection({ context = "home" }: GateSystemsSect
 
           <div className="grid gap-px bg-[#5d5f56] sm:grid-cols-2">
             {cards.map(({ enTitle, esTitle, enBody, esBody }, index) => (
-              <article key={enTitle} className="min-h-[220px] bg-[#292a26] p-7 sm:p-9" data-testid={`card-gate-system-${index}`}>
+              <article key={enTitle} className="min-h-[285px] bg-[#292a26] p-8 sm:min-h-[330px] sm:p-11" data-testid={`card-gate-system-${index}`}>
                 <div className="flex items-start justify-end">
-                  <span className="font-mono text-[10px] font-medium tracking-[0.12em] text-[#9c998f]">0{index + 1}</span>
+                  <span className="font-mono text-[11px] font-medium tracking-[0.16em] text-[#b2aea3]">0{index + 1}</span>
                 </div>
-                <h3 className="mt-12 max-w-sm font-sans text-[19px] font-semibold leading-tight tracking-[-0.025em] text-[#f2eee6]">
+                <h3 className="mt-16 max-w-md font-sans text-[26px] font-semibold leading-[1.05] tracking-[-0.035em] text-[#f2eee6] sm:text-[30px]">
                   {isSpanish ? esTitle : enTitle}
                 </h3>
-                <p className="mt-4 max-w-md text-[14px] leading-6 text-[#d0cbc0]">{isSpanish ? esBody : enBody}</p>
+                <p className="mt-6 max-w-lg text-[16px] leading-7 text-[#d8d3c8] sm:text-[17px]">{isSpanish ? esBody : enBody}</p>
               </article>
             ))}
           </div>
