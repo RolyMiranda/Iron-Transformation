@@ -72,6 +72,7 @@ import CookieConsent from '@/components/CookieConsent';
 import CallIntentModal from '@/components/CallIntentModal';
 import MaintenancePage from '@/pages/MaintenancePage';
 import Search from '@/pages/Search';
+import BulkOrnamentOrder from '@/pages/BulkOrnamentOrder';
 
 const queryClient = new QueryClient();
 
@@ -217,6 +218,9 @@ function Router() {
       </Route>
       <Route path="/catalog">
         {() => <LayoutWrapper path="/catalog"><ShopAvailabilityGate><Catalog /></ShopAvailabilityGate></LayoutWrapper>}
+      </Route>
+      <Route path="/ornament-bulk-order">
+        {() => <LayoutWrapper path="/ornament-bulk-order"><BulkOrnamentOrder /></LayoutWrapper>}
       </Route>
       <Route path="/catalog/:slug">
         {() => <LayoutWrapper path="/catalog"><ShopAvailabilityGate><ProductDetail /></ShopAvailabilityGate></LayoutWrapper>}

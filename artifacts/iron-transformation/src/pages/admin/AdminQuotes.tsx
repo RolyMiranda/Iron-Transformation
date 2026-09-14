@@ -155,6 +155,7 @@ function QuoteDetails({
   const [emailReady, setEmailReady] = useState(false);
   const [notesSaved, setNotesSaved] = useState(false);
   const hasBeenReviewed = Boolean(quote.reviewedAt) || reviewedStatuses.has(quote.status);
+  const isBulkOrnamentQuote = quote.pageSource === "ornament-bulk-order";
 
   useEffect(() => {
     const draft = getReviewEmailDraft(quote, "reviewed", "es");
@@ -209,7 +210,7 @@ function QuoteDetails({
               ["Acabado", quote.finish],
               ["Ancho", quote.width != null ? `${quote.width} pies` : "Por confirmar"],
               ["Alto", quote.height != null ? `${quote.height} pies` : "Por confirmar"],
-              ["Secciones", quote.sections ?? "Por confirmar"],
+              [isBulkOrnamentQuote ? "Cantidad" : "Secciones", quote.sections ?? "Por confirmar"],
               ["Ubicación", [quote.city, quote.zipCode].filter(Boolean).join(", ") || "Por confirmar"],
             ].map(([label, value]) => (
               <div key={label} className="bg-background px-3 py-3">
@@ -546,7 +547,14 @@ export default function AdminQuotes() {
                           onClick={() => setExpandedQuote(isDetailsExpanded ? null : quote.id)}
                           title={isDetailsExpanded ? "Ocultar ficha de la cotización" : "Abrir ficha de la cotización"}
                         >
-                          <div className="font-bold uppercase tracking-widest text-[10px] text-primary">{quote.projectType}</div>
+                          <div className="flex flex-wrap items-center gap-2">
+                            <div className="font-bold uppercase tracking-widest text-[10px] text-primary">{quote.projectType}</div>
+                            {quote.pageSource === "ornament-bulk-order" && (
+                              <span className="border border-primary/40 bg-primary/10 px-2 py-1 text-[9px] font-bold uppercase tracking-widest text-primary">
+                                Pedido por cantidad
+                              </span>
+                            )}
+                          </div>
                           <div className="text-muted-foreground">{quote.style || "Por confirmar"} • {quote.material || "Por confirmar"}</div>
                           {quote.orderNumber && (
                             <div className="mt-2 text-[10px] font-bold uppercase tracking-widest text-primary">Orden {quote.orderNumber}</div>

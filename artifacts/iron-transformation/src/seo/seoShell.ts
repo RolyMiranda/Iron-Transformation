@@ -31,6 +31,7 @@ const SITE_NAVIGATION_LINKS = [
   { path: "/services", label: "Services" },
   ...SERVICE_LINKS,
   { path: "/portfolio", label: "Projects" },
+  { path: "/ornament-bulk-order", label: "Bulk ornament quote" },
   { path: "/quote", label: "Get a free estimate" },
 ];
 
@@ -235,6 +236,22 @@ const STATIC_PAGES: Record<string, SeoPage> = {
     sections: [
       { heading: "Clear pricing for listed pieces", text: "The catalog is for products with a listed price and checkout availability. Custom architectural work follows a separate quote process." },
       { heading: "Made-to-measure is still possible", text: "If a catalog piece is close but not quite right, send the studio your measurements and reference images for a custom conversation." },
+    ],
+  },
+  "/ornament-bulk-order": {
+    title: "Bulk Iron Ornament Orders | Iron Transformation",
+    description: "Request a fabrication quote for repeated iron ornaments used on fences, gates, railings, and architectural details across Florida.",
+    h1: "Repeat the detail.",
+    eyebrow: "Architectural ornament · Quantity quotes",
+    lead: "Choose a reference, estimate how many pieces your fence or gate needs, and send the studio a fabrication brief without using the store checkout.",
+    image: "/images/quote/ornament-bulk-reference.png",
+    sections: [
+      { heading: "Built for repeated details", text: "Use a reference ornament for a fence, gate, balcony, railing, or other architectural project. We can review the quantity, spacing, dimensions, material, and finish before preparing a quote." },
+      { heading: "A quote, not a checkout", text: "Bulk ornament requests are reviewed by the fabrication team. The final price and timing depend on the approved design, quantity, finish, packaging, delivery, and installation needs." },
+    ],
+    faqs: [
+      { question: "Can I request a specific quantity?", answer: "Yes. Enter the quantity directly or use the fence-length calculator to get a starting count and adjust it for your layout." },
+      { question: "Can the ornament be modified?", answer: "Yes. The reference starts the conversation; dimensions, material, finish, and related variations can be reviewed with the studio." },
     ],
   },
   "/search": {

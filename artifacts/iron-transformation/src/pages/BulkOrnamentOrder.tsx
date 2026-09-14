@@ -1,0 +1,366 @@
+import { useMemo, useRef, useState } from "react";
+import type { ChangeEvent, FormEvent } from "react";
+import { useCreateQuote } from "@workspace/api-client-react";
+import { useUpload } from "@workspace/object-storage-web";
+import {
+  ArrowRight,
+  Check,
+  CheckCircle2,
+  ImagePlus,
+  Loader2,
+  Minus,
+  Plus,
+  Ruler,
+  ShieldCheck,
+  Upload,
+  X,
+} from "lucide-react";
+import { useTranslation } from "react-i18next";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { LocalCaptcha } from "@/components/LocalCaptcha";
+import { useSEO } from "@/hooks/useSEO";
+import { trackEvent } from "@/lib/analytics";
+import { wasQuoteSubmissionFiltered } from "@/lib/quoteSubmission";
+
+type ReferenceId = "scroll" | "floral" | "custom";
+type ContactPreference = "call" | "email";
+
+interface UploadedPhoto {
+  name: string;
+  url: string;
+}
+
+/** Prefijo del artefacto para que los recursos funcionen en preview y publicación. */
+const BASE = import.meta.env.BASE_URL?.replace(/\/$/, "") || "";
+/** Imagen principal que sirve como referencia visual del pedido por cantidad. */
+const REFERENCE_IMAGE = `${BASE}/images/quote/ornament-bulk-reference.png`;
+
+export default function BulkOrnamentOrder() {
+  const { t, i18n } = useTranslation();
+  const isEs = i18n.language.startsWith("es");
+  const createQuote = useCreateQuote();
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const storageBase = `${import.meta.env.BASE_URL?.replace(/\/$/, "") || ""}/api/storage`;
+  const { uploadFile, isUploading } = useUpload({ basePath: storageBase });
+
+  const tx = (key: string, en: string, es: string) =>
+    t(key, { defaultValue: isEs ? es : en });
+
+  useSEO({
+    title: tx("bulk_ornament.seo_title", "Bulk iron ornament quote", "Cotización de ornamentos de hierro por cantidad"),
+    description: tx(
+      "bulk_ornament.seo_description",
+      "Request a tailored quote for architectural iron ornaments fabricated by Iron Transformation.",
+      "Solicita una cotización a la medida para ornamentos de hierro fabricados por Iron Transformation.",
+    ),
+    canonical: "https://irontransformation.com/ornament-bulk-order",
+    image: REFERENCE_IMAGE,
+    seoSlug: isEs ? "pedido-ornamentos" : "ornament-bulk-order",
+    language: isEs ? "es" : "en",
+  });
+
+  const [reference, setReference] = useState<ReferenceId>("scroll");
+  const [fenceLength, setFenceLength] = useState("");
+  const [separation, setSeparation] = useState("24");
+  const [manualQuantity, setManualQuantity] = useState("");
+  const [width, setWidth] = useState("");
+  const [height, setHeight] = useState("");
+  const [units, setUnits] = useState("in");
+  const [material, setMaterial] = useState("mild steel");
+  const [finish, setFinish] = useState("powder-coated black");
+  const [useCase, setUseCase] = useState("");
+  const [city, setCity] = useState("");
+  const [zipCode, setZipCode] = useState("");
+  const [customerName, setCustomerName] = useState("");
+  const [customerEmail, setCustomerEmail] = useState("");
+  const [customerPhone, setCustomerPhone] = useState("");
+  const [contactPreference, setContactPreference] = useState<ContactPreference>("call");
+  const [notes, setNotes] = useState("");
+  const [uploadedPhotos, setUploadedPhotos] = useState<UploadedPhoto[]>([]);
+  const [captcha, setCaptcha] = useState({ token: "", answer: "" });
+  const [submitted, setSubmitted] = useState(false);
+  const [submitError, setSubmitError] = useState("");
+  const [touched, setTouched] = useState(false);
+
+  const calculatedQuantity = useMemo(() => {
+    const length = Number(fenceLength);
+    const gap = Number(separation);
+    if (!Number.isFinite(length) || length <= 0 || !Number.isFinite(gap) || gap <= 0) return 0;
+    return Math.max(1, Math.ceil((length * 12) / gap));
+  }, [fenceLength, separation]);
+
+  const quantity = Number(manualQuantity) > 0 ? Math.floor(Number(manualQuantity)) : calculatedQuantity;
+  const referenceLabel = {
+    scroll: tx("bulk_ornament.reference_scroll", "Scroll and medallion", "Espiral y medallón"),
+    floral: tx("bulk_ornament.reference_floral", "Floral center", "Centro floral"),
+    custom: tx("bulk_ornament.reference_custom", "A related custom variation", "Una variación personalizada"),
+  }[reference];
+  const contactReady =
+    customerName.trim().length >= 2 &&
+    customerPhone.trim().length >= 7 &&
+    city.trim().length > 0 &&
+    (contactPreference === "call" || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customerEmail.trim()));
+
+  const handlePhotoUpload = async (event: ChangeEvent<HTMLInputElement>) => {
+    const files = event.target.files;
+    if (!files) return;
+    for (const file of Array.from(files).slice(0, 5 - uploadedPhotos.length)) {
+      const response = await uploadFile(file);
+      if (response) {
+        setUploadedPhotos((current) => [
+          ...current,
+          { name: file.name, url: `${storageBase}${response.objectPath}` },
+        ]);
+      }
+    }
+    if (fileInputRef.current) fileInputRef.current.value = "";
+  };
+
+  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setTouched(true);
+    setSubmitError("");
+    if (!contactReady || quantity < 1 || !captcha.token || !captcha.answer) return;
+
+    trackEvent("quote_step_completed", {
+      step: 1,
+      project_type: "bulk-ornament",
+      quantity,
+    });
+
+    const measuredNotes = [
+      `Bulk ornament reference: ${referenceLabel}`,
+      `Quantity requested: ${quantity}`,
+      fenceLength ? `Fence length: ${fenceLength} ft` : "Fence length: not provided",
+      separation ? `Ornament separation: ${separation} in` : "Ornament separation: not provided",
+      `Units: ${units}`,
+      `Use: ${useCase || "Not specified"}`,
+      notes.trim(),
+    ].filter(Boolean).join("\n\n");
+
+    createQuote.mutate(
+      {
+        data: {
+          customerName: customerName.trim(),
+          customerEmail: contactPreference === "email" ? customerEmail.trim() : (customerEmail.trim() || undefined),
+          customerPhone: customerPhone.trim(),
+          city: city.trim(),
+          zipCode: zipCode.trim() || undefined,
+          projectType: "Bulk architectural iron ornaments",
+          style: referenceLabel,
+          material,
+          finish,
+          width: Number(width) || undefined,
+          height: Number(height) || undefined,
+          sections: quantity,
+          contactPreference,
+          pageSource: "ornament-bulk-order",
+          imageUrls: uploadedPhotos.map((photo) => photo.url),
+          captchaToken: captcha.token,
+          captchaAnswer: captcha.answer,
+          notes: measuredNotes,
+        },
+      },
+      {
+        onSuccess: (response) => {
+          if (!wasQuoteSubmissionFiltered(response)) {
+            trackEvent("quote_submitted", {
+              photos: uploadedPhotos.length,
+              project_type: "bulk-ornament",
+              quantity,
+              page_source: "ornament-bulk-order",
+            });
+          }
+          setSubmitted(true);
+        },
+        onError: () =>
+          setSubmitError(tx(
+            "bulk_ornament.submit_error",
+            "We could not send your request. Please try again, or call our studio directly.",
+            "No pudimos enviar tu solicitud. Inténtalo de nuevo o llama directamente a nuestro estudio.",
+          )),
+      },
+    );
+  };
+
+  if (submitted) {
+    return (
+      <main className="min-h-[100dvh] bg-[#eee9df] px-5 pb-20 pt-28 text-[#242220] sm:px-8">
+        <div className="mx-auto max-w-3xl border border-[#d6ccbc] bg-[#f8f5ef] p-7 shadow-[8px_8px_0_#d8cfc1] sm:p-12">
+          <div className="flex h-14 w-14 items-center justify-center bg-[#2c5146] text-[#f8f5ef]">
+            <Check className="h-7 w-7" />
+          </div>
+          <p className="mt-10 text-[10px] font-bold uppercase tracking-[0.24em] text-[#9c7155]">
+            {tx("bulk_ornament.success_eyebrow", "Request received", "Solicitud recibida")}
+          </p>
+          <h1 className="mt-4 max-w-xl font-display text-5xl font-bold leading-[0.92] tracking-[-0.06em] sm:text-7xl">
+            {tx("bulk_ornament.success_title", "We will shape the next detail.", "Daremos forma al siguiente detalle.")}
+          </h1>
+          <p className="mt-7 max-w-xl text-sm leading-7 text-[#70695f]">
+            {tx(
+              "bulk_ornament.success_body",
+              "Your ornament brief is with our studio. A fabricator will review the quantity, spacing and finish, then contact you using your preferred method.",
+              "Tu solicitud ya está con nuestro estudio. Un fabricador revisará la cantidad, separación y acabado, y te contactará por el medio que elegiste.",
+            )}
+          </p>
+          <div className="mt-10 grid gap-4 border-t border-[#d6ccbc] pt-7 text-sm sm:grid-cols-3">
+            <div><span className="block text-[10px] font-bold uppercase tracking-widest text-[#9c7155]">{tx("bulk_ornament.summary_quantity", "Quantity", "Cantidad")}</span><strong className="mt-1 block text-xl">{quantity}</strong></div>
+            <div><span className="block text-[10px] font-bold uppercase tracking-widest text-[#9c7155]">{tx("bulk_ornament.summary_reference", "Reference", "Referencia")}</span><strong className="mt-1 block">{referenceLabel}</strong></div>
+            <div><span className="block text-[10px] font-bold uppercase tracking-widest text-[#9c7155]">{tx("bulk_ornament.summary_contact", "Contact", "Contacto")}</span><strong className="mt-1 block">{contactPreference === "call" ? customerPhone : customerEmail}</strong></div>
+          </div>
+        </div>
+      </main>
+    );
+  }
+
+  return (
+    <main className="min-h-[100dvh] overflow-hidden bg-[#eee9df] text-[#242220]">
+      <div className="border-b border-[#d7cdbd] bg-[#f6f2eb] px-5 py-3 sm:px-8">
+        <div className="mx-auto flex max-w-[1420px] items-center justify-between gap-4 text-[10px] font-bold uppercase tracking-[0.18em]">
+          <span className="flex items-center gap-2"><span className="h-1.5 w-1.5 rounded-full bg-[#2c5146]" /> Iron Transformation</span>
+          <span className="hidden text-[#81786c] sm:block">{tx("bulk_ornament.bar_note", "A quote, not a checkout.", "Una cotización, no un checkout.")}</span>
+          <span className="text-[#9c7155]">{isEs ? "EN / ES" : "EN / ES"}</span>
+        </div>
+      </div>
+
+      <div className="mx-auto grid max-w-[1420px] grid-cols-1 lg:grid-cols-[300px_minmax(0,1fr)]">
+        <aside className="border-b border-[#d7cdbd] bg-[#e7e0d4] px-6 py-9 sm:px-9 lg:min-h-[calc(100dvh-42px)] lg:border-b-0 lg:border-r lg:px-10 lg:py-14">
+          <p className="text-[10px] font-bold uppercase tracking-[0.24em] text-[#9c7155]">
+            {tx("bulk_ornament.eyebrow", "Architectural ornament", "Ornamento arquitectónico")}
+          </p>
+          <h1 className="mt-5 max-w-[240px] font-display text-5xl font-bold leading-[0.9] tracking-[-0.07em] sm:text-6xl">
+            {tx("bulk_ornament.title", "Repeat the detail.", "Repite el detalle.")}
+          </h1>
+          <p className="mt-6 max-w-[220px] text-sm leading-6 text-[#756d62]">
+            {tx(
+              "bulk_ornament.intro",
+              "Tell us how many pieces your fence, balcony or gate needs. We will turn the reference into a fabrication conversation.",
+              "Indícanos cuántas piezas necesita tu cerca, balcón o portón. Convertiremos la referencia en una conversación de fabricación.",
+            )}
+          </p>
+          <div className="mt-10 hidden border-t border-[#d0c5b5] pt-6 lg:block">
+            <div className="flex items-start gap-3">
+              <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#2c5146]" />
+              <p className="text-xs leading-5 text-[#756d62]">
+                {tx("bulk_ornament.quality_note", "Every request is reviewed by our fabrication team. No payment is taken here.", "Cada solicitud es revisada por nuestro equipo de fabricación. Aquí no se realiza ningún pago.")}
+              </p>
+            </div>
+          </div>
+          <div className="mt-8 flex items-center gap-3 text-[10px] font-bold uppercase tracking-[0.18em]">
+            <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#242220] text-[#eee9df]">IT</span>
+            Clearwater · Florida
+          </div>
+        </aside>
+
+        <form onSubmit={handleSubmit} noValidate className="min-w-0 px-5 py-9 sm:px-9 sm:py-12 lg:px-16 lg:py-16">
+          <div className="mx-auto max-w-4xl">
+            <div className="grid gap-12 lg:grid-cols-[minmax(0,1fr)_245px]">
+              <section>
+                <div className="flex items-center gap-3 text-[10px] font-bold uppercase tracking-[0.2em] text-[#9c7155]">
+                  <ImagePlus className="h-4 w-4" /> 01 / {tx("bulk_ornament.reference_label", "Reference design", "Diseño de referencia")}
+                </div>
+                <h2 className="mt-4 font-display text-4xl font-bold leading-[0.94] tracking-[-0.06em] sm:text-5xl">
+                  {tx("bulk_ornament.reference_title", "Start with a silhouette.", "Comienza con una silueta.")}
+                </h2>
+                <p className="mt-4 max-w-xl text-sm leading-6 text-[#756d62]">
+                  {tx("bulk_ornament.reference_body", "Use this piece as the visual starting point. The final drawing is confirmed with your quote.", "Usa esta pieza como punto de partida visual. El dibujo final se confirma con tu cotización.")}
+                </p>
+
+                <div className="mt-8 grid gap-3 sm:grid-cols-3">
+                  {(["scroll", "floral", "custom"] as ReferenceId[]).map((id) => (
+                    <button
+                      key={id}
+                      type="button"
+                      onClick={() => setReference(id)}
+                      className={`border p-4 text-left transition-transform hover:-translate-y-0.5 ${reference === id ? "border-[#9c7155] bg-[#f8f5ef] shadow-[4px_4px_0_#d6c6b3]" : "border-[#d3c9ba] bg-[#e7e0d4]"}`}
+                    >
+                      <span className="block text-[10px] font-bold uppercase tracking-[0.16em] text-[#9c7155]">0{(["scroll", "floral", "custom"] as ReferenceId[]).indexOf(id) + 1}</span>
+                      <span className="mt-3 block font-display text-lg font-bold leading-tight">{{
+                        scroll: tx("bulk_ornament.reference_scroll", "Scroll and medallion", "Espiral y medallón"),
+                        floral: tx("bulk_ornament.reference_floral", "Floral center", "Centro floral"),
+                        custom: tx("bulk_ornament.reference_custom", "A related custom variation", "Una variación personalizada"),
+                      }[id]}</span>
+                    </button>
+                  ))}
+                </div>
+              </section>
+
+              <figure className="order-first self-start border border-[#d3c9ba] bg-[#f8f5ef] p-2 lg:order-none">
+                <img src={REFERENCE_IMAGE} alt={tx("bulk_ornament.image_alt", "Hand-finished iron scroll ornament with floral medallion", "Ornamento de hierro artesanal con espiral y medallón floral")} className="h-[280px] w-full object-cover object-center sm:h-[350px] lg:h-[330px]" />
+                <figcaption className="px-2 pb-2 pt-3 text-[10px] font-bold uppercase leading-4 tracking-[0.13em] text-[#81786c]">
+                  {tx("bulk_ornament.caption", "Primary reference · scroll / floral", "Referencia principal · espiral / floral")}
+                </figcaption>
+              </figure>
+            </div>
+
+            <section className="mt-14 border-t border-[#d7cdbd] pt-10">
+              <div className="flex items-center gap-3 text-[10px] font-bold uppercase tracking-[0.2em] text-[#9c7155]"><Ruler className="h-4 w-4" /> 02 / {tx("bulk_ornament.quantity_label", "Quantity calculator", "Calculadora de cantidad")}</div>
+              <h2 className="mt-4 font-display text-4xl font-bold leading-[0.94] tracking-[-0.06em] sm:text-5xl">{tx("bulk_ornament.quantity_title", "Let the fence set the rhythm.", "Deja que la cerca marque el ritmo.")}</h2>
+              <p className="mt-4 max-w-2xl text-sm leading-6 text-[#756d62]">{tx("bulk_ornament.quantity_body", "Add the overall run and the space between ornaments. We will suggest a starting quantity; adjust it when your drawing calls for another cadence.", "Añade el largo total y el espacio entre ornamentos. Sugeriremos una cantidad inicial; ajústala cuando tu dibujo requiera otro ritmo.")}</p>
+
+              <div className="mt-8 grid gap-5 md:grid-cols-[1fr_1fr_1.15fr]">
+                <label className="block"><span className="field-label">{tx("bulk_ornament.fence_length", "Fence length (ft)", "Largo de cerca (pies)")}</span><Input type="number" min="0" step="0.1" value={fenceLength} onChange={(e) => setFenceLength(e.target.value)} placeholder="e.g. 48" className="editorial-input" /></label>
+                <label className="block"><span className="field-label">{tx("bulk_ornament.separation", "Separation (in)", "Separación (pulg.)")}</span><Input type="number" min="1" step="0.5" value={separation} onChange={(e) => setSeparation(e.target.value)} placeholder="24" className="editorial-input" /></label>
+                <div className="border border-[#c9b6a1] bg-[#f5ede3] p-4">
+                  <div className="flex items-center justify-between gap-3"><span className="field-label mb-0">{tx("bulk_ornament.suggested", "Suggested quantity", "Cantidad sugerida")}</span><span className="font-mono text-2xl font-bold text-[#9c7155]">{calculatedQuantity || "—"}</span></div>
+                  <div className="mt-3 flex items-center gap-2 text-[11px] text-[#756d62]"><span>{tx("bulk_ornament.manual", "Manual adjustment", "Ajuste manual")}</span><Input type="number" min="1" value={manualQuantity} onChange={(e) => setManualQuantity(e.target.value)} placeholder={calculatedQuantity ? String(calculatedQuantity) : "—"} className="h-8 w-20 rounded-none border-[#c9b6a1] bg-[#f8f5ef] text-center font-mono" /></div>
+                </div>
+              </div>
+              <div className="mt-7 grid gap-5 sm:grid-cols-[1fr_1fr_85px]">
+                <label className="block"><span className="field-label">{tx("bulk_ornament.width", "Piece width", "Ancho de pieza")}</span><Input type="number" min="0" step="0.1" value={width} onChange={(e) => setWidth(e.target.value)} placeholder="e.g. 12" className="editorial-input" /></label>
+                <label className="block"><span className="field-label">{tx("bulk_ornament.height", "Piece height", "Alto de pieza")}</span><Input type="number" min="0" step="0.1" value={height} onChange={(e) => setHeight(e.target.value)} placeholder="e.g. 30" className="editorial-input" /></label>
+                <label className="block"><span className="field-label">{tx("bulk_ornament.units", "Units", "Unidades")}</span><select value={units} onChange={(e) => setUnits(e.target.value)} className="editorial-input w-full"><option value="in">in</option><option value="cm">cm</option><option value="mm">mm</option></select></label>
+              </div>
+              {quantity > 0 && <p className="mt-5 text-xs font-semibold text-[#2c5146]">{tx("bulk_ornament.quantity_result", "Your request will be prepared for", "Tu solicitud se preparará para")} <strong>{quantity}</strong> {tx("bulk_ornament.pieces", "pieces.", "piezas.")}</p>}
+            </section>
+
+            <section className="mt-14 border-t border-[#d7cdbd] pt-10">
+              <div className="flex items-center gap-3 text-[10px] font-bold uppercase tracking-[0.2em] text-[#9c7155]">03 / {tx("bulk_ornament.specs_label", "Specification", "Especificación")}</div>
+              <div className="mt-7 grid gap-5 md:grid-cols-2">
+                <label className="block"><span className="field-label">{tx("bulk_ornament.material", "Material", "Material")}</span><select value={material} onChange={(e) => setMaterial(e.target.value)} className="editorial-input w-full"><option value="mild steel">{tx("bulk_ornament.material_steel", "Mild steel", "Acero al carbono")}</option><option value="aluminum">{tx("bulk_ornament.material_aluminum", "Aluminum", "Aluminio")}</option><option value="stainless steel">{tx("bulk_ornament.material_stainless", "Stainless steel", "Acero inoxidable")}</option></select></label>
+                <label className="block"><span className="field-label">{tx("bulk_ornament.finish", "Finish", "Acabado")}</span><select value={finish} onChange={(e) => setFinish(e.target.value)} className="editorial-input w-full"><option value="powder-coated black">{tx("bulk_ornament.finish_black", "Powder-coated black", "Pintura electrostática negra")}</option><option value="bronze patina">{tx("bulk_ornament.finish_bronze", "Bronze patina", "Pátina bronce")}</option><option value="raw metal">{tx("bulk_ornament.finish_raw", "Raw metal", "Metal natural")}</option><option value="custom finish">{tx("bulk_ornament.finish_custom", "Custom finish", "Acabado personalizado")}</option></select></label>
+              </div>
+              <label className="mt-5 block"><span className="field-label">{tx("bulk_ornament.use", "Where will the ornament be used?", "¿Dónde se usará el ornamento?")}</span><select value={useCase} onChange={(e) => setUseCase(e.target.value)} className="editorial-input w-full"><option value="">{tx("bulk_ornament.select_one", "Select one", "Selecciona una opción")}</option><option value="fence">{tx("bulk_ornament.use_fence", "Fence / perimeter", "Cerca / perímetro")}</option><option value="gate">{tx("bulk_ornament.use_gate", "Gate / entry", "Portón / entrada")}</option><option value="balcony">{tx("bulk_ornament.use_balcony", "Balcony / railing", "Balcón / baranda")}</option><option value="interior">{tx("bulk_ornament.use_interior", "Interior architectural detail", "Detalle arquitectónico interior")}</option><option value="other">{tx("bulk_ornament.use_other", "Other", "Otro")}</option></select></label>
+              <label className="mt-5 block"><span className="field-label">{tx("bulk_ornament.notes", "Notes for the fabricator", "Notas para el fabricador")}</span><Textarea value={notes} onChange={(e) => setNotes(e.target.value)} placeholder={tx("bulk_ornament.notes_placeholder", "Tell us about the installation, matching details or timeline.", "Cuéntanos sobre la instalación, detalles a igualar o tiempos.")} className="min-h-[105px] rounded-none border-[#d3c9ba] bg-[#f8f5ef]" /></label>
+
+              <div className="mt-7 border border-dashed border-[#c9b6a1] bg-[#f5ede3] p-5">
+                <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+                  <div><span className="field-label mb-1">{tx("bulk_ornament.photos", "Photos (optional)", "Fotos (opcional)")}</span><p className="text-xs text-[#81786c]">{tx("bulk_ornament.photos_note", "Up to five installation or reference photos.", "Hasta cinco fotos de instalación o referencia.")}</p></div>
+                  <input ref={fileInputRef} type="file" accept="image/*" multiple onChange={handlePhotoUpload} className="hidden" />
+                  <button type="button" onClick={() => fileInputRef.current?.click()} disabled={isUploading || uploadedPhotos.length >= 5} className="inline-flex h-10 items-center justify-center border border-[#bca993] px-4 text-[10px] font-bold uppercase tracking-[0.14em] transition-colors hover:border-[#9c7155] disabled:opacity-50"><Upload className="mr-2 h-3.5 w-3.5" /> {isUploading ? tx("bulk_ornament.uploading", "Uploading", "Subiendo") : tx("bulk_ornament.add_photos", "Add photos", "Añadir fotos")}</button>
+                </div>
+                {uploadedPhotos.length > 0 && <div className="mt-4 flex flex-wrap gap-2">{uploadedPhotos.map((photo) => <span key={photo.url} className="flex items-center gap-2 border border-[#d3c9ba] bg-[#f8f5ef] px-2 py-1 text-[11px]"><Check className="h-3 w-3 text-[#2c5146]" /> {photo.name}<button type="button" onClick={() => setUploadedPhotos((current) => current.filter((item) => item.url !== photo.url))} aria-label={tx("bulk_ornament.remove_photo", "Remove photo", "Eliminar foto")}><X className="h-3 w-3 text-[#81786c]" /></button></span>)}</div>}
+              </div>
+            </section>
+
+            <section className="mt-14 border-t border-[#d7cdbd] pt-10">
+              <div className="flex items-center gap-3 text-[10px] font-bold uppercase tracking-[0.2em] text-[#9c7155]">04 / {tx("bulk_ornament.contact_label", "Contact", "Contacto")}</div>
+              <h2 className="mt-4 font-display text-4xl font-bold leading-[0.94] tracking-[-0.06em] sm:text-5xl">{tx("bulk_ornament.contact_title", "Bring it into the real world.", "Llévalo al mundo real.")}</h2>
+              <div className="mt-7 grid gap-5 sm:grid-cols-2">
+                <label className="block"><span className="field-label">{tx("bulk_ornament.name", "Name", "Nombre")} *</span><Input value={customerName} onChange={(e) => setCustomerName(e.target.value)} className={`editorial-input ${touched && customerName.trim().length < 2 ? "border-red-700" : ""}`} /></label>
+                <label className="block"><span className="field-label">{tx("bulk_ornament.phone", "Phone", "Teléfono")} *</span><Input type="tel" value={customerPhone} onChange={(e) => setCustomerPhone(e.target.value)} className={`editorial-input ${touched && customerPhone.trim().length < 7 ? "border-red-700" : ""}`} placeholder="(813) 000-0000" /></label>
+                <label className="block"><span className="field-label">{tx("bulk_ornament.email", "Email", "Correo electrónico")}{contactPreference === "email" ? " *" : ""}</span><Input type="email" value={customerEmail} onChange={(e) => setCustomerEmail(e.target.value)} className={`editorial-input ${touched && contactPreference === "email" && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customerEmail.trim()) ? "border-red-700" : ""}`} /></label>
+                <label className="block"><span className="field-label">{tx("bulk_ornament.city", "City", "Ciudad")} *</span><Input value={city} onChange={(e) => setCity(e.target.value)} className={`editorial-input ${touched && !city.trim() ? "border-red-700" : ""}`} /></label>
+                <label className="block"><span className="field-label">{tx("bulk_ornament.zip", "ZIP code", "Código postal")}</span><Input value={zipCode} onChange={(e) => setZipCode(e.target.value)} className="editorial-input" /></label>
+              </div>
+              <div className="mt-6 flex flex-wrap items-center gap-3"><span className="field-label mb-0 mr-2">{tx("bulk_ornament.preferred", "Preferred reply", "Respuesta preferida")}</span><button type="button" onClick={() => setContactPreference("call")} className={`border px-4 py-2 text-[10px] font-bold uppercase tracking-[0.12em] ${contactPreference === "call" ? "border-[#2c5146] bg-[#e1ebe4] text-[#2c5146]" : "border-[#d3c9ba]"}`}>{tx("bulk_ornament.phone_reply", "Phone call", "Llamada")}</button><button type="button" onClick={() => setContactPreference("email")} className={`border px-4 py-2 text-[10px] font-bold uppercase tracking-[0.12em] ${contactPreference === "email" ? "border-[#2c5146] bg-[#e1ebe4] text-[#2c5146]" : "border-[#d3c9ba]"}`}>{tx("bulk_ornament.email_reply", "Email", "Correo")}</button></div>
+              {touched && !contactReady && <p className="mt-4 text-xs font-semibold text-red-800">{tx("bulk_ornament.required", "Please complete the required contact fields before sending.", "Completa los campos de contacto obligatorios antes de enviar.")}</p>}
+              <div className="mt-7 max-w-sm"><LocalCaptcha onChange={setCaptcha} label={tx("bulk_ornament.captcha", "Security check", "Verificación de seguridad")} /></div>
+              {submitError && <p role="alert" className="mt-5 border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-900">{submitError}</p>}
+              <div className="mt-9 flex flex-col items-start justify-between gap-5 border-t border-[#d7cdbd] pt-7 sm:flex-row sm:items-center">
+                <p className="max-w-sm text-xs leading-5 text-[#81786c]">{tx("bulk_ornament.privacy", "Your details are used only to prepare this quote and follow up with you.", "Tus datos se usan únicamente para preparar esta cotización y contactarte.")}</p>
+                <button type="submit" disabled={createQuote.isPending || isUploading} className="inline-flex h-14 w-full items-center justify-center bg-[#242220] px-7 text-[10px] font-bold uppercase tracking-[0.16em] text-[#f8f5ef] transition-colors hover:bg-[#2c5146] disabled:cursor-wait disabled:opacity-60 sm:w-auto">{createQuote.isPending ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> {tx("bulk_ornament.sending", "Sending request", "Enviando solicitud")}</> : <>{tx("bulk_ornament.submit", "Request a quote", "Solicitar cotización")} <ArrowRight className="ml-3 h-4 w-4" /></>}</button>
+              </div>
+            </section>
+          </div>
+        </form>
+      </div>
+      <style>{`
+        .field-label { display: block; margin-bottom: .55rem; color: #81786c; font-size: 10px; font-weight: 700; letter-spacing: .15em; text-transform: uppercase; }
+        .editorial-input { height: 3rem; border-radius: 0; border-color: #d3c9ba; background: #f8f5ef; color: #242220; }
+        .editorial-input:focus { border-color: #9c7155; box-shadow: none; outline: none; }
+      `}</style>
+    </main>
+  );
+}

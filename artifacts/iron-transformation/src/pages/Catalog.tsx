@@ -58,6 +58,17 @@ export default function Catalog() {
           </Link>
         </div>
 
+        <div className="mb-12 grid gap-5 border border-primary/30 bg-primary/5 p-6 md:grid-cols-[1fr_auto] md:items-center">
+          <div>
+            <div className="mb-1 text-xs font-bold uppercase tracking-widest text-primary">{t("catalog.bulk_label")}</div>
+            <div className="text-lg font-display font-bold uppercase tracking-tight">{t("catalog.bulk_title")}</div>
+            <div className="mt-2 max-w-2xl text-sm text-muted-foreground">{t("catalog.bulk_sub")}</div>
+          </div>
+          <Link href="/ornament-bulk-order" className="inline-flex items-center justify-center gap-2 border border-primary px-5 py-3 text-xs font-bold uppercase tracking-widest text-primary transition-colors hover:bg-primary hover:text-primary-foreground">
+            {t("catalog.bulk_btn")} <ArrowRight className="h-4 w-4" />
+          </Link>
+        </div>
+
         {/* Filters */}
         <div className="bg-card border border-border p-6 mb-12">
           <div className="flex flex-col lg:flex-row gap-4 items-start lg:items-center">
