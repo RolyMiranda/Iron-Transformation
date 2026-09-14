@@ -40,6 +40,7 @@ const FEATURED_PORTON_IMAGE = "/api/storage/objects/uploads/a3cded32-635f-4429-a
 const FALLBACK_RAILING = "/images/railing-exterior-aluminum.jpg";
 const FALLBACK_STAIRS = "/images/stairs/modern-geometric-stair-01.jpg";
 const FALLBACK_ORNAMENT = "/images/railing-ornamental-01.jpg";
+const BULK_ORNAMENT_REFERENCE = `${BASE}/images/quote/ornament-bulk-reference.png`;
 
 function projectCoverImage(project: {
   galleryImages?: string[];
@@ -769,6 +770,71 @@ export default function Home() {
                   <figcaption className="absolute inset-x-3 bottom-3 text-[8px] font-bold uppercase tracking-[0.14em] text-[#f2eee6]">Context / {isEs ? "contexto" : "context"}</figcaption>
                 </figure>
               </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="ornament-orders" className="border-b border-[#d7d0c4] bg-[#e5ded2]" data-testid="section-home-ornament-orders">
+        <div className="mx-auto grid max-w-[1480px] grid-cols-1 lg:grid-cols-[0.92fr_1.08fr]">
+          <figure className="relative min-h-[390px] overflow-hidden border-b border-[#d0c7b9] bg-[#c4bdb1] lg:min-h-[560px] lg:border-b-0 lg:border-r">
+            <img
+              src={BULK_ORNAMENT_REFERENCE}
+              alt={isEs ? "Ornamento de hierro con espiral y medallón floral para repetir por cantidad" : "Iron scroll and floral medallion ornament available for quantity fabrication"}
+              width={900}
+              height={1200}
+              loading="lazy"
+              decoding="async"
+              className="h-full w-full object-contain p-8 sm:p-12"
+            />
+            <figcaption className="absolute bottom-5 left-5 bg-[#292a26]/90 px-3 py-2 text-[9px] font-bold uppercase tracking-[0.16em] text-[#f2eee6] sm:bottom-8 sm:left-8">
+              <span className="text-[#e5a05e]">01 /</span>{" "}
+              {isEs ? "Referencia visual · ornamento" : "Visual reference · ornament"}
+            </figcaption>
+          </figure>
+          <div className="flex flex-col justify-between px-5 py-14 sm:px-8 lg:px-12 lg:py-20">
+            <div>
+              <div className="flex items-center gap-3 text-[10px] font-bold uppercase tracking-[0.22em] text-[#a27250]">
+                <span className="h-px w-8 bg-[#c87c3e]" />
+                {isEs ? "Detalle arquitectónico · por cantidad" : "Architectural detail · quantity orders"}
+              </div>
+              <h2 className="mt-6 max-w-xl text-[48px] font-semibold leading-[0.92] tracking-[-0.07em] sm:text-[70px]" style={{ fontFamily: "Georgia, serif" }}>
+                {isEs ? <>Repite el <em className="font-normal text-[#c87c3e]">detalle.</em></> : <>Repeat the <em className="font-normal text-[#c87c3e]">detail.</em></>}
+              </h2>
+              <p className="mt-7 max-w-lg text-[14px] leading-7 text-[#68645d]">
+                {isEs
+                  ? "Cuando una cerca, un portón, un balcón o una baranda necesita el mismo ornamento varias veces, comienza con una referencia y una cantidad. El taller prepara una cotización de fabricación, no un checkout."
+                  : "When a fence, gate, balcony or railing needs the same ornament repeated, start with a reference and a quantity. The studio prepares a fabrication quote, not a checkout."}
+              </p>
+              <div className="mt-9 grid max-w-lg grid-cols-1 gap-3 border-y border-[#cfc6b8] py-5 sm:grid-cols-3">
+                {[
+                  [isEs ? "Elige" : "Choose", isEs ? "una referencia" : "a reference"],
+                  [isEs ? "Calcula" : "Calculate", isEs ? "la cantidad" : "the quantity"],
+                  [isEs ? "Recibe" : "Receive", isEs ? "una cotización" : "a fabrication quote"],
+                ].map(([title, detail], index) => (
+                  <div key={title} className="flex gap-3 sm:block">
+                    <span className="font-mono text-[10px] font-bold text-[#c87c3e]">0{index + 1}</span>
+                    <span className="block">
+                      <strong className="block text-[10px] font-bold uppercase tracking-[0.14em] text-[#292a26]">{title}</strong>
+                      <span className="mt-1 block text-[11px] leading-4 text-[#777067]">{detail}</span>
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+            <div className="mt-10 flex flex-col items-start gap-4 sm:flex-row sm:items-center">
+              <Link
+                href="/ornament-bulk-order"
+                onClick={() => trackEvent("quote_started", { page_source: "home-studio", placement: "bulk-ornament-section" })}
+                className="inline-flex min-h-14 items-center justify-center gap-3 bg-[#292a26] px-6 text-[10px] font-bold uppercase tracking-[0.16em] text-[#f2eee6] transition-colors hover:bg-[#41423c]"
+                data-testid="link-home-ornament-bulk-order"
+              >
+                {isEs ? "Cotizar ornamentos por cantidad" : "Request a quantity quote"}
+                <ArrowRight className="h-4 w-4 text-[#e5a05e]" />
+              </Link>
+              <Link href="/shop" className="inline-flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.16em] text-[#a27250] transition-colors hover:text-[#c87c3e]">
+                {isEs ? "Ver piezas de tienda" : "See shop pieces"} <ArrowUpRight className="h-3.5 w-3.5" />
+              </Link>
             </div>
           </div>
         </div>
