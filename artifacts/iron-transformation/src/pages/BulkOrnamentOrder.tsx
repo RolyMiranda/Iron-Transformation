@@ -1,15 +1,13 @@
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { ChangeEvent, FormEvent } from "react";
-import { useCreateQuote } from "@workspace/api-client-react";
+import { useCreateQuote, useListProducts } from "@workspace/api-client-react";
+import type { Product } from "@workspace/api-client-react";
 import { useUpload } from "@workspace/object-storage-web";
 import {
   ArrowRight,
   Check,
-  CheckCircle2,
   ImagePlus,
   Loader2,
-  Minus,
-  Plus,
   Ruler,
   ShieldCheck,
   Upload,
@@ -22,8 +20,8 @@ import { LocalCaptcha } from "@/components/LocalCaptcha";
 import { useSEO } from "@/hooks/useSEO";
 import { trackEvent } from "@/lib/analytics";
 import { wasQuoteSubmissionFiltered } from "@/lib/quoteSubmission";
+import { useQuery } from "@tanstack/react-query";
 
-type ReferenceId = "scroll" | "floral" | "custom";
 type ContactPreference = "call" | "email";
 
 interface UploadedPhoto {
@@ -31,10 +29,79 @@ interface UploadedPhoto {
   url: string;
 }
 
+interface PublicTechnicalSheet {
+  id: number;
+  name: string;
+  pieceType: string;
+  units: string;
+  dimensions: {
+    diameter?: number | null;
+    width?: number | null;
+    height?: number | null;
+    depth?: number | null;
+    thickness?: number | null;
+  };
+  additionalMeasurements: Array<{ label: string; value: string }>;
+  materials: string[];
+  finishes: string[];
+  imageUrls: string[];
+  relatedProductId: number | null;
+}
+
+type OrnamentReference =
+  | {
+      key: string;
+      source: "shop";
+      name: string;
+      imageUrl?: string;
+      units: string;
+      dimensionsSummary: string;
+      material?: string | null;
+      finish?: string | null;
+      style?: string | null;
+      productId: number;
+    }
+  | {
+      key: string;
+      source: "admin";
+      name: string;
+      imageUrl?: string;
+      units: string;
+      dimensionsSummary: string;
+      material?: string | null;
+      finish?: string | null;
+      style?: string | null;
+      sheetId: number;
+    };
+
 /** Prefijo del artefacto para que los recursos funcionen en preview y publicación. */
 const BASE = import.meta.env.BASE_URL?.replace(/\/$/, "") || "";
 /** Imagen principal que sirve como referencia visual del pedido por cantidad. */
 const REFERENCE_IMAGE = `${BASE}/images/quote/ornament-bulk-reference.png`;
+
+function formatProductDimensions(product: Product) {
+  return product.specs?.trim() || "Medidas disponibles en la ficha del producto";
+}
+
+function formatSheetDimensions(sheet: PublicTechnicalSheet) {
+  const labels: Array<[keyof PublicTechnicalSheet["dimensions"], string]> = [
+    ["diameter", "Ø"],
+    ["width", "Ancho"],
+    ["height", "Alto"],
+    ["depth", "Profundidad"],
+    ["thickness", "Espesor"],
+  ];
+  const dimensions = labels
+    .map(([key, label]) => {
+      const value = sheet.dimensions?.[key];
+      return value != null ? `${label}: ${value} ${sheet.units}` : null;
+    })
+    .filter(Boolean);
+  const additional = (sheet.additionalMeasurements ?? [])
+    .filter((measurement) => measurement.label && measurement.value)
+    .map((measurement) => `${measurement.label}: ${measurement.value}`);
+  return [...dimensions, ...additional].join(" · ") || "Medidas por confirmar con el taller";
+}
 
 export default function BulkOrnamentOrder() {
   const { t, i18n } = useTranslation();
@@ -43,6 +110,18 @@ export default function BulkOrnamentOrder() {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const storageBase = `${import.meta.env.BASE_URL?.replace(/\/$/, "") || ""}/api/storage`;
   const { uploadFile, isUploading } = useUpload({ basePath: storageBase });
+  const { data: shopProducts = [], isLoading: shopProductsLoading } = useListProducts({ channel: "shop" });
+  const {
+    data: technicalSheets = [],
+    isLoading: technicalSheetsLoading,
+  } = useQuery<PublicTechnicalSheet[]>({
+    queryKey: [`${BASE}/api/ornament-technical-sheets/public`],
+    queryFn: async () => {
+      const response = await fetch(`${BASE}/api/ornament-technical-sheets/public`);
+      if (!response.ok) throw new Error("No se pudieron cargar las referencias de ornamentos");
+      return response.json() as Promise<PublicTechnicalSheet[]>;
+    },
+  });
 
   const tx = (key: string, en: string, es: string) =>
     t(key, { defaultValue: isEs ? es : en });
@@ -60,13 +139,10 @@ export default function BulkOrnamentOrder() {
     language: isEs ? "es" : "en",
   });
 
-  const [reference, setReference] = useState<ReferenceId>("scroll");
+  const [referenceKey, setReferenceKey] = useState("");
   const [fenceLength, setFenceLength] = useState("");
   const [separation, setSeparation] = useState("24");
   const [manualQuantity, setManualQuantity] = useState("");
-  const [width, setWidth] = useState("");
-  const [height, setHeight] = useState("");
-  const [units, setUnits] = useState("in");
   const [material, setMaterial] = useState("mild steel");
   const [finish, setFinish] = useState("powder-coated black");
   const [useCase, setUseCase] = useState("");
@@ -91,11 +167,64 @@ export default function BulkOrnamentOrder() {
   }, [fenceLength, separation]);
 
   const quantity = Number(manualQuantity) > 0 ? Math.floor(Number(manualQuantity)) : calculatedQuantity;
-  const referenceLabel = {
-    scroll: tx("bulk_ornament.reference_scroll", "Scroll and medallion", "Espiral y medallón"),
-    floral: tx("bulk_ornament.reference_floral", "Floral center", "Centro floral"),
-    custom: tx("bulk_ornament.reference_custom", "A related custom variation", "Una variación personalizada"),
-  }[reference];
+  const referenceChoices = useMemo<OrnamentReference[]>(() => [
+    ...shopProducts.map((product) => ({
+      key: `shop-${product.id}`,
+      source: "shop" as const,
+      name: product.name,
+      imageUrl: product.imageUrls?.[0],
+      units: "in",
+      dimensionsSummary: formatProductDimensions(product),
+      material: product.material,
+      finish: product.finish,
+      style: product.style,
+      productId: product.id,
+    })),
+    ...technicalSheets.map((sheet) => ({
+      key: `admin-${sheet.id}`,
+      source: "admin" as const,
+      name: sheet.name,
+      imageUrl: sheet.imageUrls?.[0],
+      units: sheet.units,
+      dimensionsSummary: formatSheetDimensions(sheet),
+      material: sheet.materials?.[0],
+      finish: sheet.finishes?.[0],
+      style: sheet.pieceType,
+      sheetId: sheet.id,
+    })),
+  ], [shopProducts, technicalSheets]);
+  const selectedReference = referenceChoices.find((choice) => choice.key === referenceKey) ?? referenceChoices[0];
+  const referenceLabel = selectedReference?.name ?? tx("bulk_ornament.reference_default", "Ornament reference", "Referencia de ornamento");
+  const referenceImage = selectedReference?.imageUrl || REFERENCE_IMAGE;
+  const referenceDimensions = selectedReference?.dimensionsSummary ?? tx("bulk_ornament.dimensions_pending", "Measurements will be confirmed with the studio.", "Las medidas se confirmarán con el taller.");
+  const referencesLoading = shopProductsLoading || technicalSheetsLoading;
+
+  useEffect(() => {
+    if (!referenceKey && referenceChoices.length > 0) {
+      setReferenceKey(referenceChoices[0].key);
+    }
+  }, [referenceChoices, referenceKey]);
+
+  useEffect(() => {
+    if (!selectedReference) return;
+    if (selectedReference.material) setMaterial(selectedReference.material);
+    if (selectedReference.finish) setFinish(selectedReference.finish);
+  }, [selectedReference?.key]);
+
+  const materialOptions = Array.from(new Set([
+    "mild steel",
+    "aluminum",
+    "stainless steel",
+    selectedReference?.material,
+  ].filter(Boolean) as string[]));
+  const finishOptions = Array.from(new Set([
+    "powder-coated black",
+    "bronze patina",
+    "raw metal",
+    "custom finish",
+    selectedReference?.finish,
+  ].filter(Boolean) as string[]));
+
   const contactReady =
     customerName.trim().length >= 2 &&
     customerPhone.trim().length >= 7 &&
@@ -131,10 +260,13 @@ export default function BulkOrnamentOrder() {
 
     const measuredNotes = [
       `Bulk ornament reference: ${referenceLabel}`,
+      `Reference source: ${selectedReference?.source === "shop" ? "Shop product" : "Admin technical sheet"}`,
+      `Reference measurements: ${referenceDimensions}`,
+      `Reference material: ${selectedReference?.material || material}`,
+      `Reference finish: ${selectedReference?.finish || finish}`,
       `Quantity requested: ${quantity}`,
       fenceLength ? `Fence length: ${fenceLength} ft` : "Fence length: not provided",
       separation ? `Ornament separation: ${separation} in` : "Ornament separation: not provided",
-      `Units: ${units}`,
       `Use: ${useCase || "Not specified"}`,
       notes.trim(),
     ].filter(Boolean).join("\n\n");
@@ -149,10 +281,8 @@ export default function BulkOrnamentOrder() {
           zipCode: zipCode.trim() || undefined,
           projectType: "Bulk architectural iron ornaments",
           style: referenceLabel,
-          material,
-          finish,
-          width: Number(width) || undefined,
-          height: Number(height) || undefined,
+          material: selectedReference?.material || material,
+          finish: selectedReference?.finish || finish,
           sections: quantity,
           contactPreference,
           pageSource: "ornament-bulk-order",
@@ -267,29 +397,40 @@ export default function BulkOrnamentOrder() {
                   {tx("bulk_ornament.reference_body", "Use this piece as the visual starting point. The final drawing is confirmed with your quote.", "Usa esta pieza como punto de partida visual. El dibujo final se confirma con tu cotización.")}
                 </p>
 
-                <div className="mt-8 grid gap-3 sm:grid-cols-3">
-                  {(["scroll", "floral", "custom"] as ReferenceId[]).map((id) => (
-                    <button
-                      key={id}
-                      type="button"
-                      onClick={() => setReference(id)}
-                      className={`border p-4 text-left transition-transform hover:-translate-y-0.5 ${reference === id ? "border-[#9c7155] bg-[#f8f5ef] shadow-[4px_4px_0_#d6c6b3]" : "border-[#d3c9ba] bg-[#e7e0d4]"}`}
-                    >
-                      <span className="block text-[10px] font-bold uppercase tracking-[0.16em] text-[#9c7155]">0{(["scroll", "floral", "custom"] as ReferenceId[]).indexOf(id) + 1}</span>
-                      <span className="mt-3 block font-display text-lg font-bold leading-tight">{{
-                        scroll: tx("bulk_ornament.reference_scroll", "Scroll and medallion", "Espiral y medallón"),
-                        floral: tx("bulk_ornament.reference_floral", "Floral center", "Centro floral"),
-                        custom: tx("bulk_ornament.reference_custom", "A related custom variation", "Una variación personalizada"),
-                      }[id]}</span>
-                    </button>
-                  ))}
+                <div className="mt-8 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                  {referencesLoading ? (
+                    Array.from({ length: 3 }).map((_, index) => <div key={index} className="h-28 animate-pulse border border-[#d3c9ba] bg-[#e7e0d4]" />)
+                  ) : referenceChoices.length > 0 ? (
+                    referenceChoices.map((choice, index) => (
+                      <button
+                        key={choice.key}
+                        type="button"
+                        onClick={() => setReferenceKey(choice.key)}
+                        className={`flex min-h-28 items-center gap-3 border p-3 text-left transition-transform hover:-translate-y-0.5 ${selectedReference?.key === choice.key ? "border-[#9c7155] bg-[#f8f5ef] shadow-[4px_4px_0_#d6c6b3]" : "border-[#d3c9ba] bg-[#e7e0d4]"}`}
+                      >
+                        <span className="h-20 w-16 shrink-0 overflow-hidden border border-[#d3c9ba] bg-[#f8f5ef]">
+                          <img src={choice.imageUrl || REFERENCE_IMAGE} alt="" className="h-full w-full object-cover" loading="lazy" />
+                        </span>
+                        <span className="min-w-0">
+                          <span className="block text-[9px] font-bold uppercase tracking-[0.13em] text-[#9c7155]">{choice.source === "shop" ? tx("bulk_ornament.shop_source", "Shop product", "Producto de tienda") : tx("bulk_ornament.admin_source", "Admin reference", "Referencia del panel")}</span>
+                          <span className="mt-2 block font-display text-base font-bold leading-tight">{choice.name}</span>
+                          <span className="mt-2 block truncate text-[10px] leading-4 text-[#81786c]">{choice.dimensionsSummary}</span>
+                        </span>
+                        <span className="sr-only">{index + 1}</span>
+                      </button>
+                    ))
+                  ) : (
+                    <div className="border border-[#d3c9ba] bg-[#f8f5ef] p-4 text-sm text-[#756d62]">
+                      {tx("bulk_ornament.no_references", "References will be available shortly.", "Las referencias estarán disponibles pronto.")}
+                    </div>
+                  )}
                 </div>
               </section>
 
               <figure className="order-first self-start border border-[#d3c9ba] bg-[#f8f5ef] p-2 lg:order-none">
-                <img src={REFERENCE_IMAGE} alt={tx("bulk_ornament.image_alt", "Hand-finished iron scroll ornament with floral medallion", "Ornamento de hierro artesanal con espiral y medallón floral")} className="h-[280px] w-full object-cover object-center sm:h-[350px] lg:h-[330px]" />
+                <img src={referenceImage} alt={referenceLabel} className="h-[280px] w-full object-cover object-center sm:h-[350px] lg:h-[330px]" />
                 <figcaption className="px-2 pb-2 pt-3 text-[10px] font-bold uppercase leading-4 tracking-[0.13em] text-[#81786c]">
-                  {tx("bulk_ornament.caption", "Primary reference · scroll / floral", "Referencia principal · espiral / floral")}
+                  {referenceLabel} · {selectedReference?.source === "shop" ? tx("bulk_ornament.shop_source", "Shop product", "Producto de tienda") : tx("bulk_ornament.admin_source", "Admin reference", "Referencia del panel")}
                 </figcaption>
               </figure>
             </div>
@@ -307,10 +448,12 @@ export default function BulkOrnamentOrder() {
                   <div className="mt-3 flex items-center gap-2 text-[11px] text-[#756d62]"><span>{tx("bulk_ornament.manual", "Manual adjustment", "Ajuste manual")}</span><Input type="number" min="1" value={manualQuantity} onChange={(e) => setManualQuantity(e.target.value)} placeholder={calculatedQuantity ? String(calculatedQuantity) : "—"} className="h-8 w-20 rounded-none border-[#c9b6a1] bg-[#f8f5ef] text-center font-mono" /></div>
                 </div>
               </div>
-              <div className="mt-7 grid gap-5 sm:grid-cols-[1fr_1fr_85px]">
-                <label className="block"><span className="field-label">{tx("bulk_ornament.width", "Piece width", "Ancho de pieza")}</span><Input type="number" min="0" step="0.1" value={width} onChange={(e) => setWidth(e.target.value)} placeholder="e.g. 12" className="editorial-input" /></label>
-                <label className="block"><span className="field-label">{tx("bulk_ornament.height", "Piece height", "Alto de pieza")}</span><Input type="number" min="0" step="0.1" value={height} onChange={(e) => setHeight(e.target.value)} placeholder="e.g. 30" className="editorial-input" /></label>
-                <label className="block"><span className="field-label">{tx("bulk_ornament.units", "Units", "Unidades")}</span><select value={units} onChange={(e) => setUnits(e.target.value)} className="editorial-input w-full"><option value="in">in</option><option value="cm">cm</option><option value="mm">mm</option></select></label>
+              <div className="mt-7 border border-[#d3c9ba] bg-[#f8f5ef] p-5">
+                <span className="field-label">{tx("bulk_ornament.reference_measurements", "Reference measurements", "Medidas de la referencia")}</span>
+                <p className="text-sm font-semibold leading-6 text-[#242220]">{referenceDimensions}</p>
+                <p className="mt-2 text-xs leading-5 text-[#81786c]">
+                  {tx("bulk_ornament.measurements_note", "These measurements come from the selected product or technical sheet. You do not need to enter them again.", "Estas medidas vienen del producto o de la ficha técnica seleccionada. No tienes que introducirlas otra vez.")}
+                </p>
               </div>
               {quantity > 0 && <p className="mt-5 text-xs font-semibold text-[#2c5146]">{tx("bulk_ornament.quantity_result", "Your request will be prepared for", "Tu solicitud se preparará para")} <strong>{quantity}</strong> {tx("bulk_ornament.pieces", "pieces.", "piezas.")}</p>}
             </section>
@@ -318,8 +461,8 @@ export default function BulkOrnamentOrder() {
             <section className="mt-14 border-t border-[#d7cdbd] pt-10">
               <div className="flex items-center gap-3 text-[10px] font-bold uppercase tracking-[0.2em] text-[#9c7155]">03 / {tx("bulk_ornament.specs_label", "Specification", "Especificación")}</div>
               <div className="mt-7 grid gap-5 md:grid-cols-2">
-                <label className="block"><span className="field-label">{tx("bulk_ornament.material", "Material", "Material")}</span><select value={material} onChange={(e) => setMaterial(e.target.value)} className="editorial-input w-full"><option value="mild steel">{tx("bulk_ornament.material_steel", "Mild steel", "Acero al carbono")}</option><option value="aluminum">{tx("bulk_ornament.material_aluminum", "Aluminum", "Aluminio")}</option><option value="stainless steel">{tx("bulk_ornament.material_stainless", "Stainless steel", "Acero inoxidable")}</option></select></label>
-                <label className="block"><span className="field-label">{tx("bulk_ornament.finish", "Finish", "Acabado")}</span><select value={finish} onChange={(e) => setFinish(e.target.value)} className="editorial-input w-full"><option value="powder-coated black">{tx("bulk_ornament.finish_black", "Powder-coated black", "Pintura electrostática negra")}</option><option value="bronze patina">{tx("bulk_ornament.finish_bronze", "Bronze patina", "Pátina bronce")}</option><option value="raw metal">{tx("bulk_ornament.finish_raw", "Raw metal", "Metal natural")}</option><option value="custom finish">{tx("bulk_ornament.finish_custom", "Custom finish", "Acabado personalizado")}</option></select></label>
+                <label className="block"><span className="field-label">{tx("bulk_ornament.material", "Material", "Material")}</span><select value={material} onChange={(e) => setMaterial(e.target.value)} className="editorial-input w-full">{materialOptions.map((option) => <option key={option} value={option}>{option === "mild steel" ? tx("bulk_ornament.material_steel", "Mild steel", "Acero al carbono") : option === "aluminum" ? tx("bulk_ornament.material_aluminum", "Aluminum", "Aluminio") : option === "stainless steel" ? tx("bulk_ornament.material_stainless", "Stainless steel", "Acero inoxidable") : option}</option>)}</select></label>
+                <label className="block"><span className="field-label">{tx("bulk_ornament.finish", "Finish", "Acabado")}</span><select value={finish} onChange={(e) => setFinish(e.target.value)} className="editorial-input w-full">{finishOptions.map((option) => <option key={option} value={option}>{option === "powder-coated black" ? tx("bulk_ornament.finish_black", "Powder-coated black", "Pintura electrostática negra") : option === "bronze patina" ? tx("bulk_ornament.finish_bronze", "Bronze patina", "Pátina bronce") : option === "raw metal" ? tx("bulk_ornament.finish_raw", "Raw metal", "Metal natural") : option === "custom finish" ? tx("bulk_ornament.finish_custom", "Custom finish", "Acabado personalizado") : option}</option>)}</select></label>
               </div>
               <label className="mt-5 block"><span className="field-label">{tx("bulk_ornament.use", "Where will the ornament be used?", "¿Dónde se usará el ornamento?")}</span><select value={useCase} onChange={(e) => setUseCase(e.target.value)} className="editorial-input w-full"><option value="">{tx("bulk_ornament.select_one", "Select one", "Selecciona una opción")}</option><option value="fence">{tx("bulk_ornament.use_fence", "Fence / perimeter", "Cerca / perímetro")}</option><option value="gate">{tx("bulk_ornament.use_gate", "Gate / entry", "Portón / entrada")}</option><option value="balcony">{tx("bulk_ornament.use_balcony", "Balcony / railing", "Balcón / baranda")}</option><option value="interior">{tx("bulk_ornament.use_interior", "Interior architectural detail", "Detalle arquitectónico interior")}</option><option value="other">{tx("bulk_ornament.use_other", "Other", "Otro")}</option></select></label>
               <label className="mt-5 block"><span className="field-label">{tx("bulk_ornament.notes", "Notes for the fabricator", "Notas para el fabricador")}</span><Textarea value={notes} onChange={(e) => setNotes(e.target.value)} placeholder={tx("bulk_ornament.notes_placeholder", "Tell us about the installation, matching details or timeline.", "Cuéntanos sobre la instalación, detalles a igualar o tiempos.")} className="min-h-[105px] rounded-none border-[#d3c9ba] bg-[#f8f5ef]" /></label>

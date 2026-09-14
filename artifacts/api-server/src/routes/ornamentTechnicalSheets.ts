@@ -72,6 +72,28 @@ router.get("/ornament-technical-sheets", adminAuth, async (_req, res): Promise<v
   res.json(sheets);
 });
 
+// La página pública de pedidos solo necesita referencias visuales y medidas
+// aprobadas; nunca debe recibir notas internas ni datos de fabricación privada.
+router.get("/ornament-technical-sheets/public", async (_req, res): Promise<void> => {
+  const sheets = await db
+    .select({
+      id: ornamentTechnicalSheetsTable.id,
+      name: ornamentTechnicalSheetsTable.name,
+      pieceType: ornamentTechnicalSheetsTable.pieceType,
+      units: ornamentTechnicalSheetsTable.units,
+      dimensions: ornamentTechnicalSheetsTable.dimensions,
+      additionalMeasurements: ornamentTechnicalSheetsTable.additionalMeasurements,
+      materials: ornamentTechnicalSheetsTable.materials,
+      finishes: ornamentTechnicalSheetsTable.finishes,
+      imageUrls: ornamentTechnicalSheetsTable.imageUrls,
+      relatedProductId: ornamentTechnicalSheetsTable.relatedProductId,
+    })
+    .from(ornamentTechnicalSheetsTable)
+    .where(eq(ornamentTechnicalSheetsTable.isActive, true))
+    .orderBy(asc(ornamentTechnicalSheetsTable.name));
+  res.json(sheets);
+});
+
 router.post("/ornament-technical-sheets/analyze-image", adminAuth, async (req, res): Promise<void> => {
   const body = ImageAnalysisBody.safeParse(req.body);
   if (!body.success) {
