@@ -79,28 +79,112 @@ const BASE = import.meta.env.BASE_URL?.replace(/\/$/, "") || "";
 /** Imagen principal que sirve como referencia visual del pedido por cantidad. */
 const REFERENCE_IMAGE = `${BASE}/images/quote/ornament-bulk-reference.png`;
 
-function formatProductDimensions(product: Product) {
-  return product.specs?.trim() || "Medidas disponibles en la ficha del producto";
+function normalizeCatalogText(value: string) {
+  return value
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .trim()
+    .toLowerCase();
 }
 
-function formatSheetDimensions(sheet: PublicTechnicalSheet) {
-  const labels: Array<[keyof PublicTechnicalSheet["dimensions"], string]> = [
-    ["diameter", "Ø"],
-    ["width", "Ancho"],
-    ["height", "Alto"],
-    ["depth", "Profundidad"],
-    ["thickness", "Espesor"],
+const ENGLISH_CATALOG_LABELS: Record<string, string> = {
+  "mild steel": "Mild steel",
+  "aluminum": "Aluminum",
+  "stainless steel": "Stainless steel",
+  "solid iron": "Solid iron",
+  "powder coated black": "Powder-coated black",
+  "powder-coated black": "Powder-coated black",
+  "bronze patina": "Bronze patina",
+  "raw metal": "Raw metal",
+  "custom finish": "Custom finish",
+  "matte bronze": "Matte bronze",
+  "raw / clear coat": "Raw / clear coat",
+  "aluminio": "Aluminum",
+  "aluminio extruido": "Extruded aluminum",
+  "acero inoxidable": "Stainless steel",
+  "acero al carbono": "Mild steel",
+  "cepillado satinado": "Satin brushing",
+  "cepillado satinado concentrico": "Concentric satin brushing",
+  "cepillado mate": "Matte brushing",
+  "esmerilado satinado direccional": "Directional satin grinding",
+  "esmerilado fino": "Fine grinding",
+  "laca protectora transparente": "Clear protective lacquer",
+  "anodizado (si es aluminio)": "Anodized (if aluminum)",
+  "anodizado satinado": "Satin anodized",
+  "satinado cepillado unidireccional": "Unidirectional brushed satin",
+  "pasivado / acabado mate": "Passivation / Matte finish",
+  "acabado mate/satinado": "Matte/satin finish",
+  "roseta circular embellecedora con acabado satinado": "Circular medallion rosette with satin finish",
+  "voluta de remate para pasamanos perfilado": "End scroll for profiled handrail",
+  "voluta doble c ornamental": "Double C ornamental scroll",
+  "voluta ornamental doble en forma de s": "Double S-shaped ornamental scroll",
+  "voluta ornamental en c de perfil plano": "Flat-profile C-shaped ornamental scroll",
+  "voluta ornamental en forma de s": "S-shaped ornamental scroll",
+  "ornamental floral medallion": "Ornamental Floral Medallion",
+  "vinework ornament with rosette": "Vinework Ornament with Rosette",
+};
+
+const SPANISH_CATALOG_LABELS: Record<string, string> = {
+  "mild steel": "Acero al carbono",
+  "aluminum": "Aluminio",
+  "stainless steel": "Acero inoxidable",
+  "solid iron": "Hierro macizo",
+  "powder coated black": "Pintura electrostática negra",
+  "powder-coated black": "Pintura electrostática negra",
+  "bronze patina": "Pátina bronce",
+  "raw metal": "Metal natural",
+  "custom finish": "Acabado personalizado",
+  "matte bronze": "Bronce mate",
+  "raw / clear coat": "Metal natural / laca transparente",
+  "ornamental floral medallion": "Medallón floral ornamental",
+  "vinework ornament with rosette": "Ornamento de vid con roseta",
+};
+
+function localizeCatalogText(value: string | null | undefined, isEs: boolean) {
+  if (!value) return "";
+  const normalized = normalizeCatalogText(value);
+  return (isEs ? SPANISH_CATALOG_LABELS[normalized] : ENGLISH_CATALOG_LABELS[normalized]) ?? value;
+}
+
+function localizeDimensionText(value: string, isEs: boolean) {
+  if (isEs) return value;
+  return value
+    .replace(/\bAncho\b/gi, "Width")
+    .replace(/\bAlto\b/gi, "Height")
+    .replace(/\bProfundidad\b/gi, "Depth")
+    .replace(/\bEspesor\b/gi, "Thickness")
+    .replace(/\bDi[aá]metro\b/gi, "Diameter")
+    .replace(/\bLargo\b/gi, "Length")
+    .replace(/\bpulg(?:ada|adas)?\.?/gi, "in")
+    .replace(/\bpies?\b/gi, "ft");
+}
+
+function formatProductDimensions(product: Product, isEs: boolean) {
+  return product.specs
+    ? localizeDimensionText(product.specs.trim(), isEs)
+    : isEs
+      ? "Medidas disponibles en la ficha del producto"
+      : "Measurements available on the product sheet";
+}
+
+function formatSheetDimensions(sheet: PublicTechnicalSheet, isEs: boolean) {
+  const labels: Array<[keyof PublicTechnicalSheet["dimensions"], string, string]> = [
+    ["diameter", "Ø", "Diameter"],
+    ["width", "Ancho", "Width"],
+    ["height", "Alto", "Height"],
+    ["depth", "Profundidad", "Depth"],
+    ["thickness", "Espesor", "Thickness"],
   ];
   const dimensions = labels
-    .map(([key, label]) => {
+    .map(([key, spanishLabel, englishLabel]) => {
       const value = sheet.dimensions?.[key];
-      return value != null ? `${label}: ${value} ${sheet.units}` : null;
+      return value != null ? `${isEs ? spanishLabel : englishLabel}: ${value} ${sheet.units}` : null;
     })
     .filter(Boolean);
   const additional = (sheet.additionalMeasurements ?? [])
     .filter((measurement) => measurement.label && measurement.value)
-    .map((measurement) => `${measurement.label}: ${measurement.value}`);
-  return [...dimensions, ...additional].join(" · ") || "Medidas por confirmar con el taller";
+    .map((measurement) => `${localizeDimensionText(measurement.label, isEs)}: ${localizeDimensionText(measurement.value, isEs)}`);
+  return [...dimensions, ...additional].join(" · ") || (isEs ? "Medidas por confirmar con el taller" : "Measurements to be confirmed by the studio");
 }
 
 export default function BulkOrnamentOrder() {
@@ -174,7 +258,7 @@ export default function BulkOrnamentOrder() {
       name: product.name,
       imageUrl: product.imageUrls?.[0],
       units: "in",
-      dimensionsSummary: formatProductDimensions(product),
+       dimensionsSummary: formatProductDimensions(product, isEs),
       material: product.material,
       finish: product.finish,
       style: product.style,
@@ -186,15 +270,18 @@ export default function BulkOrnamentOrder() {
       name: sheet.name,
       imageUrl: sheet.imageUrls?.[0],
       units: sheet.units,
-      dimensionsSummary: formatSheetDimensions(sheet),
+       dimensionsSummary: formatSheetDimensions(sheet, isEs),
       material: sheet.materials?.[0],
       finish: sheet.finishes?.[0],
       style: sheet.pieceType,
       sheetId: sheet.id,
     })),
-  ], [shopProducts, technicalSheets]);
+  ], [shopProducts, technicalSheets, isEs]);
   const selectedReference = referenceChoices.find((choice) => choice.key === referenceKey) ?? referenceChoices[0];
   const referenceLabel = selectedReference?.name ?? tx("bulk_ornament.reference_default", "Ornament reference", "Referencia de ornamento");
+  const referenceDisplayLabel = selectedReference
+    ? localizeCatalogText(selectedReference.name, isEs)
+    : referenceLabel;
   const referenceImage = selectedReference?.imageUrl || REFERENCE_IMAGE;
   const referenceDimensions = selectedReference?.dimensionsSummary ?? tx("bulk_ornament.dimensions_pending", "Measurements will be confirmed with the studio.", "Las medidas se confirmarán con el taller.");
   const referencesLoading = shopProductsLoading || technicalSheetsLoading;
@@ -336,7 +423,7 @@ export default function BulkOrnamentOrder() {
           </p>
           <div className="mt-10 grid gap-4 border-t border-[#d6ccbc] pt-7 text-sm sm:grid-cols-3">
             <div><span className="block text-[10px] font-bold uppercase tracking-widest text-[#9c7155]">{tx("bulk_ornament.summary_quantity", "Quantity", "Cantidad")}</span><strong className="mt-1 block text-xl">{quantity}</strong></div>
-            <div><span className="block text-[10px] font-bold uppercase tracking-widest text-[#9c7155]">{tx("bulk_ornament.summary_reference", "Reference", "Referencia")}</span><strong className="mt-1 block">{referenceLabel}</strong></div>
+            <div><span className="block text-[10px] font-bold uppercase tracking-widest text-[#9c7155]">{tx("bulk_ornament.summary_reference", "Reference", "Referencia")}</span><strong className="mt-1 block">{referenceDisplayLabel}</strong></div>
             <div><span className="block text-[10px] font-bold uppercase tracking-widest text-[#9c7155]">{tx("bulk_ornament.summary_contact", "Contact", "Contacto")}</span><strong className="mt-1 block">{contactPreference === "call" ? customerPhone : customerEmail}</strong></div>
           </div>
         </div>
@@ -413,7 +500,7 @@ export default function BulkOrnamentOrder() {
                         </span>
                         <span className="min-w-0">
                           <span className="block text-[9px] font-bold uppercase tracking-[0.13em] text-[#9c7155]">{choice.source === "shop" ? tx("bulk_ornament.shop_source", "Shop product", "Producto de tienda") : tx("bulk_ornament.admin_source", "Admin reference", "Referencia del panel")}</span>
-                          <span className="mt-2 block font-display text-base font-bold leading-tight">{choice.name}</span>
+                          <span className="mt-2 block font-display text-base font-bold leading-tight">{localizeCatalogText(choice.name, isEs)}</span>
                           <span className="mt-2 block truncate text-[10px] leading-4 text-[#81786c]">{choice.dimensionsSummary}</span>
                         </span>
                         <span className="sr-only">{index + 1}</span>
@@ -428,9 +515,9 @@ export default function BulkOrnamentOrder() {
               </section>
 
               <figure className="order-first self-start border border-[#d3c9ba] bg-[#f8f5ef] p-2 lg:order-none">
-                <img src={referenceImage} alt={referenceLabel} className="h-[280px] w-full object-cover object-center sm:h-[350px] lg:h-[330px]" />
+                <img src={referenceImage} alt={referenceDisplayLabel} className="h-[280px] w-full object-cover object-center sm:h-[350px] lg:h-[330px]" />
                 <figcaption className="px-2 pb-2 pt-3 text-[10px] font-bold uppercase leading-4 tracking-[0.13em] text-[#81786c]">
-                  {referenceLabel} · {selectedReference?.source === "shop" ? tx("bulk_ornament.shop_source", "Shop product", "Producto de tienda") : tx("bulk_ornament.admin_source", "Admin reference", "Referencia del panel")}
+                  {referenceDisplayLabel} · {selectedReference?.source === "shop" ? tx("bulk_ornament.shop_source", "Shop product", "Producto de tienda") : tx("bulk_ornament.admin_source", "Admin reference", "Referencia del panel")}
                 </figcaption>
               </figure>
             </div>
@@ -461,8 +548,8 @@ export default function BulkOrnamentOrder() {
             <section className="mt-14 border-t border-[#d7cdbd] pt-10">
               <div className="flex items-center gap-3 text-[10px] font-bold uppercase tracking-[0.2em] text-[#9c7155]">03 / {tx("bulk_ornament.specs_label", "Specification", "Especificación")}</div>
               <div className="mt-7 grid gap-5 md:grid-cols-2">
-                <label className="block"><span className="field-label">{tx("bulk_ornament.material", "Material", "Material")}</span><select value={material} onChange={(e) => setMaterial(e.target.value)} className="editorial-input w-full">{materialOptions.map((option) => <option key={option} value={option}>{option === "mild steel" ? tx("bulk_ornament.material_steel", "Mild steel", "Acero al carbono") : option === "aluminum" ? tx("bulk_ornament.material_aluminum", "Aluminum", "Aluminio") : option === "stainless steel" ? tx("bulk_ornament.material_stainless", "Stainless steel", "Acero inoxidable") : option}</option>)}</select></label>
-                <label className="block"><span className="field-label">{tx("bulk_ornament.finish", "Finish", "Acabado")}</span><select value={finish} onChange={(e) => setFinish(e.target.value)} className="editorial-input w-full">{finishOptions.map((option) => <option key={option} value={option}>{option === "powder-coated black" ? tx("bulk_ornament.finish_black", "Powder-coated black", "Pintura electrostática negra") : option === "bronze patina" ? tx("bulk_ornament.finish_bronze", "Bronze patina", "Pátina bronce") : option === "raw metal" ? tx("bulk_ornament.finish_raw", "Raw metal", "Metal natural") : option === "custom finish" ? tx("bulk_ornament.finish_custom", "Custom finish", "Acabado personalizado") : option}</option>)}</select></label>
+                <label className="block"><span className="field-label">{tx("bulk_ornament.material", "Material", "Material")}</span><select value={material} onChange={(e) => setMaterial(e.target.value)} className="editorial-input w-full">{materialOptions.map((option) => <option key={option} value={option}>{localizeCatalogText(option, isEs)}</option>)}</select></label>
+                <label className="block"><span className="field-label">{tx("bulk_ornament.finish", "Finish", "Acabado")}</span><select value={finish} onChange={(e) => setFinish(e.target.value)} className="editorial-input w-full">{finishOptions.map((option) => <option key={option} value={option}>{localizeCatalogText(option, isEs)}</option>)}</select></label>
               </div>
               <label className="mt-5 block"><span className="field-label">{tx("bulk_ornament.use", "Where will the ornament be used?", "¿Dónde se usará el ornamento?")}</span><select value={useCase} onChange={(e) => setUseCase(e.target.value)} className="editorial-input w-full"><option value="">{tx("bulk_ornament.select_one", "Select one", "Selecciona una opción")}</option><option value="fence">{tx("bulk_ornament.use_fence", "Fence / perimeter", "Cerca / perímetro")}</option><option value="gate">{tx("bulk_ornament.use_gate", "Gate / entry", "Portón / entrada")}</option><option value="balcony">{tx("bulk_ornament.use_balcony", "Balcony / railing", "Balcón / baranda")}</option><option value="interior">{tx("bulk_ornament.use_interior", "Interior architectural detail", "Detalle arquitectónico interior")}</option><option value="other">{tx("bulk_ornament.use_other", "Other", "Otro")}</option></select></label>
               <label className="mt-5 block"><span className="field-label">{tx("bulk_ornament.notes", "Notes for the fabricator", "Notas para el fabricador")}</span><Textarea value={notes} onChange={(e) => setNotes(e.target.value)} placeholder={tx("bulk_ornament.notes_placeholder", "Tell us about the installation, matching details or timeline.", "Cuéntanos sobre la instalación, detalles a igualar o tiempos.")} className="min-h-[105px] rounded-none border-[#d3c9ba] bg-[#f8f5ef]" /></label>
