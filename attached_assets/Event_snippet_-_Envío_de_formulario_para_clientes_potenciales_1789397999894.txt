@@ -1,0 +1,4 @@
+<!-- Event snippet for Envío de formulario para clientes potenciales conversion page -->
+<script>
+  gtag('event', 'conversion', {'send_to': 'AW-649651735/se1ZCOulr-McEJfM47UC'});
+</script>
