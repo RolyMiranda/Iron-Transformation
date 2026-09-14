@@ -1,6 +1,5 @@
 import { Link } from "wouter";
 import { useTranslation } from "react-i18next";
-import { ArrowRight, Cog, KeyRound, Maximize2, Radar, ScanLine } from "lucide-react";
 
 type GateSystemsSectionProps = {
   context?: "home" | "service";
@@ -8,28 +7,24 @@ type GateSystemsSectionProps = {
 
 const cards = [
   {
-    icon: Cog,
     enTitle: "Automated movement",
     esTitle: "Movimiento automatizado",
     enBody: "Swing, slide, hinges, posts, latches, and motor requirements are coordinated as one gate system.",
     esBody: "Hojas, correderas, bisagras, postes, cierres y motor se coordinan como un solo sistema.",
   },
   {
-    icon: KeyRound,
     enTitle: "Keys & access",
     esTitle: "Llaves y acceso",
     enBody: "Build around the way you enter: keyed locks, remotes, keypads, intercoms, or another access setup.",
     esBody: "Diseñamos según cómo entras: cerraduras con llave, controles, teclados, intercomunicadores u otro sistema.",
   },
   {
-    icon: Radar,
     enTitle: "Sensors & safety",
     esTitle: "Sensores y seguridad",
     enBody: "Plan space for vehicle detection, people sensors, safety edges, and the clearances the property needs.",
     esBody: "Prevemos detección vehicular, sensores de paso, dispositivos de seguridad y las distancias que requiere la propiedad.",
   },
   {
-    icon: ScanLine,
     enTitle: "Automated cutting",
     esTitle: "Cortes automatizados",
     enBody: "CNC cutting gives intricate panels, logos, screens, and repeatable geometry a precise starting point.",
@@ -90,28 +85,25 @@ export default function GateSystemsSection({ context = "home" }: GateSystemsSect
               {service
                 ? (isSpanish ? "Hablar de mi sistema" : "Discuss my system")
                 : (isSpanish ? "Explorar portones" : "Explore gates")}
-              <ArrowRight className="h-4 w-4" />
             </Link>
           </div>
 
           <div className="grid gap-px bg-[#5d5f56] sm:grid-cols-2">
-            {cards.map(({ icon: Icon, enTitle, esTitle, enBody, esBody }, index) => (
-              <article key={enTitle} className="min-h-[220px] bg-[#292a26] p-6 sm:p-7" data-testid={`card-gate-system-${index}`}>
-                <div className="flex items-start justify-between gap-4">
-                  <Icon className="h-6 w-6 text-[#e5a05e]" strokeWidth={1.5} />
-                  <span className="font-mono text-[10px] text-[#77786f]">0{index + 1}</span>
+            {cards.map(({ enTitle, esTitle, enBody, esBody }, index) => (
+              <article key={enTitle} className="min-h-[220px] bg-[#292a26] p-7 sm:p-9" data-testid={`card-gate-system-${index}`}>
+                <div className="flex items-start justify-end">
+                  <span className="font-mono text-[10px] font-medium tracking-[0.12em] text-[#9c998f]">0{index + 1}</span>
                 </div>
-                <h3 className="mt-10 text-[17px] font-semibold tracking-[-0.02em]" style={{ fontFamily: "Georgia, serif" }}>
+                <h3 className="mt-12 max-w-sm font-sans text-[19px] font-semibold leading-tight tracking-[-0.025em] text-[#f2eee6]">
                   {isSpanish ? esTitle : enTitle}
                 </h3>
-                <p className="mt-3 text-[12px] leading-5 text-[#aaa69b]">{isSpanish ? esBody : enBody}</p>
+                <p className="mt-4 max-w-md text-[14px] leading-6 text-[#d0cbc0]">{isSpanish ? esBody : enBody}</p>
               </article>
             ))}
           </div>
         </div>
 
-        <div className="mt-10 flex items-center gap-4 border-t border-[#4f5149] pt-6 text-[10px] font-bold uppercase tracking-[0.18em] text-[#e5a05e]">
-          <Maximize2 className="h-4 w-4" />
+        <div className="mt-10 border-t border-[#4f5149] pt-6 text-[11px] font-bold uppercase tracking-[0.18em] text-[#e5a05e]">
           <span>
             {service
               ? (isSpanish ? "No hay límites de diseño; hay que resolver el sistema correcto." : "Design has no limits; the right system still has to be engineered.")
