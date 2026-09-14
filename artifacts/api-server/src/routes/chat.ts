@@ -8,6 +8,7 @@ import { streamCompletion } from "../lib/aiProvider";
 import { db, quotesTable, customersTable, ordersTable } from "@workspace/db";
 import { eq } from "drizzle-orm";
 import { notifyAdmin } from "../lib/adminNotifications";
+import { ensureProjectDossierForQuote } from "../lib/projectDossiers";
 import { createHash } from "node:crypto";
 import { createOrderNumber } from "../lib/orderNumber";
 import rateLimit from "express-rate-limit";
@@ -483,6 +484,7 @@ router.post("/chat/lead", publicLeadLimiter, async (req, res): Promise<void> => 
         .where(eq(quotesTable.id, quote.id));
       return { quote, order };
     });
+    await ensureProjectDossierForQuote(quote.id, order.id);
 
     if (typeof conversationId === "string" && publicConversationId.safeParse(conversationId).success) {
       const conversation = await getConversationByPublicId(conversationId);

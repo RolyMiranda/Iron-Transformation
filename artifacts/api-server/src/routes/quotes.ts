@@ -24,6 +24,7 @@ import { captchaErrorStatus, verifyLocalCaptcha } from "../lib/localCaptcha";
 import { createOrderNumber } from "../lib/orderNumber";
 import { classifyQuoteSubmission } from "../lib/quoteSubmissionFilter";
 import { isValidQuoteEmail, isValidQuotePhone, normalizeQuoteEmail } from "../lib/quoteContact";
+import { ensureProjectDossierForQuote, syncProjectDossierFromQuote } from "../lib/projectDossiers";
 
 const router: IRouter = Router();
 const reviewEmailSchema = z.object({
@@ -248,6 +249,7 @@ router.post("/quotes", publicQuoteLimiter, async (req, res): Promise<void> => {
       .where(eq(quotesTable.id, quote.id));
     return { quote, order };
   });
+  await ensureProjectDossierForQuote(quote.id, order.id);
   const quoteWithOrder = { ...quote, orderId: order.id, orderNumber: order.orderNumber };
   const customerLookup = customerEmail
     ? eq(customersTable.email, customerEmail)
@@ -608,6 +610,7 @@ router.patch("/quotes/:id", adminAuth, async (req, res): Promise<void> => {
     res.status(404).json({ error: "Quote not found" });
     return;
   }
+  await syncProjectDossierFromQuote(quote.id, quote.status, quote.orderId);
   res.json({ ...quote, createdAt: quote.createdAt.toISOString() });
 });
 

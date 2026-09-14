@@ -1,0 +1,431 @@
+import { Readable } from "node:stream";
+import { and, desc, eq } from "drizzle-orm";
+import { Router, type IRouter, type Request, type Response } from "express";
+import { z } from "zod";
+import {
+  db,
+  ordersTable,
+  projectActivityLogTable,
+  projectCallsTable,
+  projectDossiersTable,
+  projectFilesTable,
+  quotesTable,
+} from "@workspace/db";
+import { adminAuth, getAdminSession } from "../middleware/adminAuth";
+import { auditActor, ensureAllProjectDossiers, recordProjectActivity } from "../lib/projectDossiers";
+import { ObjectNotFoundError, ObjectStorageService } from "../lib/objectStorage";
+import { createLocalUpload, isLocalStorage, serveLocalObject } from "../lib/localStorage";
+
+const router: IRouter = Router();
+const objectStorageService = new ObjectStorageService();
+
+const statusValues = [
+  "new",
+  "contacting",
+  "site_visit",
+  "estimating",
+  "approved",
+  "production",
+  "installation",
+  "complete",
+  "on_hold",
+  "lost",
+] as const;
+
+const statusSchema = z.enum(statusValues);
+const updateDossierSchema = z.object({
+  status: statusSchema.optional(),
+  internalNotes: z.string().max(12000).nullable().optional(),
+  nextFollowUpAt: z.string().datetime().nullable().optional(),
+  updatedAt: z.string().datetime().optional(),
+});
+
+const createCallSchema = z.object({
+  contactedAt: z.string().datetime().optional(),
+  direction: z.enum(["outbound", "inbound"]).default("outbound"),
+  outcome: z.enum(["answered", "no-answer", "voicemail", "scheduled", "wrong-number"]),
+  durationSeconds: z.coerce.number().int().min(0).max(86400).nullable().optional(),
+  summary: z.string().max(6000).nullable().optional(),
+  nextAction: z.string().max(2000).nullable().optional(),
+  nextContactAt: z.string().datetime().nullable().optional(),
+});
+
+const fileRequestSchema = z.object({
+  name: z.string().trim().min(1).max(240),
+  size: z.number().int().positive().max(50 * 1024 * 1024),
+  contentType: z.string().trim().min(1).max(160),
+});
+
+const createFileSchema = z.object({
+  category: z.enum(["plan", "photo", "document", "other"]).default("document"),
+  originalFilename: z.string().trim().min(1).max(240),
+  contentType: z.string().trim().min(1).max(160),
+  size: z.number().int().positive().max(50 * 1024 * 1024),
+  objectPath: z.string().regex(/^\/objects\/[^/\s].*$/),
+  notes: z.string().max(2000).nullable().optional(),
+});
+
+function iso(value: Date | null | undefined): string | null {
+  return value ? value.toISOString() : null;
+}
+
+function serializeDossier(
+  dossier: typeof projectDossiersTable.$inferSelect,
+  quote: typeof quotesTable.$inferSelect,
+  orderNumber: string | null,
+) {
+  return {
+    ...dossier,
+    createdAt: dossier.createdAt.toISOString(),
+    updatedAt: dossier.updatedAt.toISOString(),
+    nextFollowUpAt: iso(dossier.nextFollowUpAt),
+    quote: {
+      ...quote,
+      createdAt: quote.createdAt.toISOString(),
+      updatedAt: quote.updatedAt.toISOString(),
+      reviewedAt: iso(quote.reviewedAt),
+    },
+    orderNumber,
+  };
+}
+
+function serializeCall(call: typeof projectCallsTable.$inferSelect) {
+  return {
+    ...call,
+    contactedAt: call.contactedAt.toISOString(),
+    nextContactAt: iso(call.nextContactAt),
+    createdAt: call.createdAt.toISOString(),
+  };
+}
+
+function serializeFile(file: typeof projectFilesTable.$inferSelect) {
+  return {
+    ...file,
+    createdAt: file.createdAt.toISOString(),
+    downloadUrl: `/api/project-dossiers/files/${file.id}/download`,
+  };
+}
+
+function serializeActivity(activity: typeof projectActivityLogTable.$inferSelect) {
+  return {
+    ...activity,
+    createdAt: activity.createdAt.toISOString(),
+  };
+}
+
+function isAllowedProjectFile(name: string, contentType: string): boolean {
+  if (contentType.startsWith("image/")) return true;
+  if ([
+    "application/pdf",
+    "application/msword",
+    "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    "application/vnd.ms-excel",
+    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    "application/acad",
+    "application/dxf",
+    "text/plain",
+  ].includes(contentType)) return true;
+  return /\.(pdf|dwg|dxf|doc|docx|xls|xlsx|txt)$/i.test(name);
+}
+
+async function findDossier(id: number) {
+  const [result] = await db
+    .select({
+      dossier: projectDossiersTable,
+      quote: quotesTable,
+      orderNumber: ordersTable.orderNumber,
+    })
+    .from(projectDossiersTable)
+    .innerJoin(quotesTable, eq(quotesTable.id, projectDossiersTable.quoteId))
+    .leftJoin(ordersTable, eq(ordersTable.id, projectDossiersTable.orderId))
+    .where(eq(projectDossiersTable.id, id))
+    .limit(1);
+  return result ?? null;
+}
+
+router.get("/project-dossiers", adminAuth, async (req, res): Promise<void> => {
+  await ensureAllProjectDossiers();
+  const status = typeof req.query.status === "string" ? req.query.status : null;
+  const rows = await db
+    .select({
+      dossier: projectDossiersTable,
+      quote: quotesTable,
+      orderNumber: ordersTable.orderNumber,
+    })
+    .from(projectDossiersTable)
+    .innerJoin(quotesTable, eq(quotesTable.id, projectDossiersTable.quoteId))
+    .leftJoin(ordersTable, eq(ordersTable.id, projectDossiersTable.orderId))
+    .where(status && statusValues.includes(status as typeof statusValues[number])
+      ? eq(projectDossiersTable.status, status)
+      : undefined)
+    .orderBy(desc(projectDossiersTable.updatedAt));
+
+  res.json({
+    statuses: statusValues,
+    items: rows.map(({ dossier, quote, orderNumber }) => serializeDossier(dossier, quote, orderNumber)),
+  });
+});
+
+router.get("/project-dossiers/:id", adminAuth, async (req, res): Promise<void> => {
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id) || id <= 0) {
+    res.status(400).json({ error: "Invalid project dossier id" });
+    return;
+  }
+  const result = await findDossier(id);
+  if (!result) {
+    res.status(404).json({ error: "Project dossier not found" });
+    return;
+  }
+
+  const [calls, files, activity] = await Promise.all([
+    db.select().from(projectCallsTable).where(eq(projectCallsTable.projectDossierId, id)).orderBy(desc(projectCallsTable.contactedAt)),
+    db.select().from(projectFilesTable).where(and(eq(projectFilesTable.projectDossierId, id), eq(projectFilesTable.isArchived, false))).orderBy(desc(projectFilesTable.createdAt)),
+    db.select().from(projectActivityLogTable).where(eq(projectActivityLogTable.projectDossierId, id)).orderBy(desc(projectActivityLogTable.createdAt)),
+  ]);
+
+  res.json({
+    ...serializeDossier(result.dossier, result.quote, result.orderNumber),
+    calls: calls.map(serializeCall),
+    files: files.map(serializeFile),
+    activity: activity.map(serializeActivity),
+  });
+});
+
+router.patch("/project-dossiers/:id", adminAuth, async (req, res): Promise<void> => {
+  const id = Number(req.params.id);
+  const parsed = updateDossierSchema.safeParse(req.body);
+  if (!Number.isInteger(id) || id <= 0 || !parsed.success) {
+    res.status(400).json({ error: parsed.success ? "Invalid project dossier id" : parsed.error.message });
+    return;
+  }
+  const result = await findDossier(id);
+  if (!result) {
+    res.status(404).json({ error: "Project dossier not found" });
+    return;
+  }
+
+  if (parsed.data.updatedAt) {
+    const expected = new Date(parsed.data.updatedAt).getTime();
+    if (!Number.isFinite(expected) || Math.abs(result.dossier.updatedAt.getTime() - expected) > 1000) {
+      res.status(409).json({ error: "Este expediente cambió en otra sesión. Recarga los datos antes de guardar." });
+      return;
+    }
+  }
+
+  const session = await getAdminSession(req);
+  const actor = auditActor(session);
+  const nextStatus = parsed.data.status ?? result.dossier.status;
+  const nextNotes = parsed.data.internalNotes === undefined ? result.dossier.internalNotes : parsed.data.internalNotes;
+  const nextFollowUpAt = parsed.data.nextFollowUpAt === undefined
+    ? result.dossier.nextFollowUpAt
+    : parsed.data.nextFollowUpAt
+      ? new Date(parsed.data.nextFollowUpAt)
+      : null;
+
+  const [updated] = await db
+    .update(projectDossiersTable)
+    .set({
+      status: nextStatus,
+      internalNotes: nextNotes,
+      nextFollowUpAt,
+      updatedAt: new Date(),
+    })
+    .where(eq(projectDossiersTable.id, id))
+    .returning();
+
+  const changed: string[] = [];
+  if (result.dossier.status !== updated.status) changed.push(`etapa: ${result.dossier.status} → ${updated.status}`);
+  if (result.dossier.internalNotes !== updated.internalNotes) changed.push("notas internas");
+  if (iso(result.dossier.nextFollowUpAt) !== iso(updated.nextFollowUpAt)) changed.push("próximo seguimiento");
+  if (changed.length) {
+    await recordProjectActivity({
+      projectDossierId: id,
+      action: "dossier_updated",
+      description: `Actualizó ${changed.join(", ")}.`,
+      actor,
+      metadata: { changes: changed },
+    });
+  }
+
+  res.json({
+    ...serializeDossier(updated, result.quote, result.orderNumber),
+    changedBy: actor.name,
+  });
+});
+
+router.post("/project-dossiers/:id/calls", adminAuth, async (req, res): Promise<void> => {
+  const id = Number(req.params.id);
+  const parsed = createCallSchema.safeParse(req.body);
+  if (!Number.isInteger(id) || id <= 0 || !parsed.success) {
+    res.status(400).json({ error: parsed.success ? "Invalid project dossier id" : parsed.error.message });
+    return;
+  }
+  const dossier = await db.select({ id: projectDossiersTable.id }).from(projectDossiersTable).where(eq(projectDossiersTable.id, id)).limit(1);
+  if (!dossier[0]) {
+    res.status(404).json({ error: "Project dossier not found" });
+    return;
+  }
+
+  const actor = auditActor(await getAdminSession(req));
+  const [call] = await db
+    .insert(projectCallsTable)
+    .values({
+      projectDossierId: id,
+      contactedAt: parsed.data.contactedAt ? new Date(parsed.data.contactedAt) : new Date(),
+      direction: parsed.data.direction,
+      outcome: parsed.data.outcome,
+      durationSeconds: parsed.data.durationSeconds ?? null,
+      summary: parsed.data.summary ?? null,
+      nextAction: parsed.data.nextAction ?? null,
+      nextContactAt: parsed.data.nextContactAt ? new Date(parsed.data.nextContactAt) : null,
+      createdByAdminId: actor.id,
+      createdByName: actor.name,
+    })
+    .returning();
+
+  if (parsed.data.nextContactAt) {
+    await db.update(projectDossiersTable)
+      .set({ nextFollowUpAt: new Date(parsed.data.nextContactAt), updatedAt: new Date() })
+      .where(eq(projectDossiersTable.id, id));
+  }
+  await recordProjectActivity({
+    projectDossierId: id,
+    action: "call_logged",
+    description: `Registró una llamada: ${parsed.data.outcome}.`,
+    actor,
+    entityType: "call",
+    entityId: call.id,
+    metadata: { outcome: parsed.data.outcome, direction: parsed.data.direction },
+  });
+  res.status(201).json(serializeCall(call));
+});
+
+router.post("/project-dossiers/:id/files/request-url", adminAuth, async (req, res): Promise<void> => {
+  const id = Number(req.params.id);
+  const parsed = fileRequestSchema.safeParse(req.body);
+  if (!Number.isInteger(id) || id <= 0 || !parsed.success) {
+    res.status(400).json({ error: parsed.success ? "Invalid project dossier id" : parsed.error.message });
+    return;
+  }
+  if (!isAllowedProjectFile(parsed.data.name, parsed.data.contentType)) {
+    res.status(400).json({ error: "Solo se permiten imágenes, PDF, documentos y planos DWG/DXF." });
+    return;
+  }
+  const dossier = await db.select({ id: projectDossiersTable.id }).from(projectDossiersTable).where(eq(projectDossiersTable.id, id)).limit(1);
+  if (!dossier[0]) {
+    res.status(404).json({ error: "Project dossier not found" });
+    return;
+  }
+
+  if (isLocalStorage()) {
+    const local = await createLocalUpload(parsed.data.name, parsed.data.contentType);
+    res.json({ ...local, metadata: parsed.data });
+    return;
+  }
+  const uploadURL = await objectStorageService.getObjectEntityUploadURL();
+  const objectPath = objectStorageService.normalizeObjectEntityPath(uploadURL);
+  res.json({ uploadURL, objectPath, metadata: parsed.data });
+});
+
+router.post("/project-dossiers/:id/files", adminAuth, async (req, res): Promise<void> => {
+  const id = Number(req.params.id);
+  const parsed = createFileSchema.safeParse(req.body);
+  if (!Number.isInteger(id) || id <= 0 || !parsed.success) {
+    res.status(400).json({ error: parsed.success ? "Invalid project dossier id" : parsed.error.message });
+    return;
+  }
+  const dossier = await db.select({ id: projectDossiersTable.id }).from(projectDossiersTable).where(eq(projectDossiersTable.id, id)).limit(1);
+  if (!dossier[0]) {
+    res.status(404).json({ error: "Project dossier not found" });
+    return;
+  }
+
+  const actor = auditActor(await getAdminSession(req));
+  const [file] = await db.insert(projectFilesTable).values({
+    projectDossierId: id,
+    category: parsed.data.category,
+    originalFilename: parsed.data.originalFilename,
+    contentType: parsed.data.contentType,
+    size: parsed.data.size,
+    objectPath: parsed.data.objectPath,
+    notes: parsed.data.notes ?? null,
+    uploadedByAdminId: actor.id,
+    uploadedByName: actor.name,
+  }).returning();
+  await db.update(projectDossiersTable).set({ updatedAt: new Date() }).where(eq(projectDossiersTable.id, id));
+  await recordProjectActivity({
+    projectDossierId: id,
+    action: "file_uploaded",
+    description: `Subió ${parsed.data.originalFilename}.`,
+    actor,
+    entityType: "file",
+    entityId: file.id,
+    metadata: { category: parsed.data.category, contentType: parsed.data.contentType, size: parsed.data.size },
+  });
+  res.status(201).json(serializeFile(file));
+});
+
+router.get("/project-dossiers/files/:fileId/download", adminAuth, async (req, res): Promise<void> => {
+  const fileId = Number(req.params.fileId);
+  if (!Number.isInteger(fileId) || fileId <= 0) {
+    res.status(400).json({ error: "Invalid file id" });
+    return;
+  }
+  const [file] = await db.select().from(projectFilesTable).where(and(eq(projectFilesTable.id, fileId), eq(projectFilesTable.isArchived, false))).limit(1);
+  if (!file) {
+    res.status(404).json({ error: "Project file not found" });
+    return;
+  }
+
+  try {
+    if (isLocalStorage()) {
+      req.params.path = file.objectPath.replace(/^\/objects\//, "");
+      await serveLocalObject(req, res);
+      return;
+    }
+    const objectFile = await objectStorageService.getObjectEntityFile(file.objectPath);
+    const response = await objectStorageService.downloadObject(objectFile);
+    res.status(response.status);
+    res.setHeader("Content-Disposition", `inline; filename="${file.originalFilename.replace(/["\r\n]/g, "_")}"`);
+    response.headers.forEach((value, key) => res.setHeader(key, value));
+    if (response.body) {
+      Readable.fromWeb(response.body as ReadableStream<Uint8Array>).pipe(res);
+    } else {
+      res.end();
+    }
+  } catch (error) {
+    if (error instanceof ObjectNotFoundError) {
+      res.status(404).json({ error: "Stored project file not found" });
+      return;
+    }
+    req.log.error({ err: error, fileId }, "Project file download failed");
+    res.status(500).json({ error: "Failed to download project file" });
+  }
+});
+
+router.patch("/project-dossiers/files/:fileId/archive", adminAuth, async (req, res): Promise<void> => {
+  const fileId = Number(req.params.fileId);
+  if (!Number.isInteger(fileId) || fileId <= 0) {
+    res.status(400).json({ error: "Invalid file id" });
+    return;
+  }
+  const [file] = await db.select().from(projectFilesTable).where(eq(projectFilesTable.id, fileId)).limit(1);
+  if (!file) {
+    res.status(404).json({ error: "Project file not found" });
+    return;
+  }
+  const actor = auditActor(await getAdminSession(req));
+  await db.update(projectFilesTable).set({ isArchived: true }).where(eq(projectFilesTable.id, fileId));
+  await recordProjectActivity({
+    projectDossierId: file.projectDossierId,
+    action: "file_archived",
+    description: `Archivó ${file.originalFilename}.`,
+    actor,
+    entityType: "file",
+    entityId: file.id,
+  });
+  res.json({ archived: true });
+});
+
+export default router;

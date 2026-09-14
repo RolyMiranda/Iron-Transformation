@@ -36,6 +36,7 @@ import ornamentTechnicalSheetsRouter from "./ornamentTechnicalSheets";
 import clientUploadsRouter from "./clientUploads";
 import hiringRouter from "./hiring";
 import searchRouter from "./search";
+import projectDossiersRouter from "./projectDossiers";
 
 const router: IRouter = Router();
 
@@ -76,5 +77,6 @@ router.use(adminUploadsRouter);
 router.use(clientUploadsRouter);
 router.use(hiringRouter);
 router.use(searchRouter);
+router.use(projectDossiersRouter);
 
 export default router;

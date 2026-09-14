@@ -1,0 +1,153 @@
+import { desc, eq } from "drizzle-orm";
+import {
+  db,
+  ordersTable,
+  projectActivityLogTable,
+  projectDossiersTable,
+  quotesTable,
+} from "@workspace/db";
+import type { AdminSession } from "../middleware/adminAuth";
+
+export type ProjectAuditActor = {
+  id: number | null;
+  name: string;
+};
+
+export function auditActor(session: AdminSession | null): ProjectAuditActor {
+  if (session?.kind === "admin") {
+    return { id: session.account.id, name: session.account.name };
+  }
+  if (session?.kind === "master") {
+    return { id: null, name: "Master admin" };
+  }
+  return { id: null, name: "System" };
+}
+
+export async function ensureProjectDossierForQuote(
+  quoteId: number,
+  orderId?: number | null,
+): Promise<typeof projectDossiersTable.$inferSelect | null> {
+  const [existing] = await db
+    .select()
+    .from(projectDossiersTable)
+    .where(eq(projectDossiersTable.quoteId, quoteId))
+    .limit(1);
+  if (existing) {
+    if (orderId && existing.orderId !== orderId) {
+      const [updated] = await db
+        .update(projectDossiersTable)
+        .set({ orderId, updatedAt: new Date() })
+        .where(eq(projectDossiersTable.id, existing.id))
+        .returning();
+      return updated ?? existing;
+    }
+    return existing;
+  }
+
+  const [quote] = await db
+    .select({
+      id: quotesTable.id,
+      orderId: quotesTable.orderId,
+      status: quotesTable.status,
+    })
+    .from(quotesTable)
+    .where(eq(quotesTable.id, quoteId))
+    .limit(1);
+  if (!quote) return null;
+
+  const resolvedOrderId = orderId ?? quote.orderId ?? null;
+  const initialStatus =
+    quote.status === "accepted" ? "approved" :
+    quote.status === "rejected" ? "lost" :
+    quote.status === "reviewed" ? "contacting" :
+    "new";
+  const [created] = await db
+    .insert(projectDossiersTable)
+    .values({
+      projectNumber: `PRJ-${String(quoteId).padStart(6, "0")}`,
+      quoteId,
+      orderId: resolvedOrderId,
+      status: initialStatus,
+    })
+    .onConflictDoNothing({ target: projectDossiersTable.quoteId })
+    .returning();
+
+  if (created) return created;
+  const [raceWinner] = await db
+    .select()
+    .from(projectDossiersTable)
+    .where(eq(projectDossiersTable.quoteId, quoteId))
+    .limit(1);
+  return raceWinner ?? null;
+}
+
+export async function recordProjectActivity(input: {
+  projectDossierId: number;
+  action: string;
+  description: string;
+  actor: ProjectAuditActor;
+  entityType?: string;
+  entityId?: number;
+  metadata?: Record<string, unknown>;
+}): Promise<void> {
+  await db.insert(projectActivityLogTable).values({
+    projectDossierId: input.projectDossierId,
+    action: input.action,
+    description: input.description,
+    entityType: input.entityType ?? null,
+    entityId: input.entityId ?? null,
+    metadata: input.metadata ?? null,
+    adminId: input.actor.id,
+    adminName: input.actor.name,
+  });
+}
+
+export async function syncProjectDossierFromQuote(
+  quoteId: number,
+  status: string,
+  orderId?: number | null,
+): Promise<void> {
+  const dossier = await ensureProjectDossierForQuote(quoteId, orderId);
+  if (!dossier) return;
+
+  const mappedStatus =
+    status === "accepted" ? "approved" :
+    status === "rejected" ? "lost" :
+    status === "reviewed" ? "contacting" :
+    null;
+  if (!mappedStatus || dossier.status === mappedStatus) return;
+  // A quote can be reviewed again after an admin has manually moved the
+  // project forward. Do not move a production/install project backwards just
+  // because the quote's editorial status changed. Accepted/rejected remain
+  // authoritative terminal decisions.
+  if (dossier.status !== "new" && status === "reviewed") return;
+
+  await db
+    .update(projectDossiersTable)
+    .set({ status: mappedStatus, updatedAt: new Date() })
+    .where(eq(projectDossiersTable.id, dossier.id));
+  await recordProjectActivity({
+    projectDossierId: dossier.id,
+    action: "quote_status_synced",
+    description: `La cotización cambió a ${status}; el expediente pasó a ${mappedStatus}.`,
+    actor: { id: null, name: "Sistema" },
+    metadata: { quoteId, quoteStatus: status, dossierStatus: mappedStatus },
+  });
+}
+
+export async function ensureAllProjectDossiers(): Promise<void> {
+  const quotes = await db
+    .select({ id: quotesTable.id, orderId: ordersTable.id })
+    .from(quotesTable)
+    .leftJoin(ordersTable, eq(ordersTable.quoteId, quotesTable.id))
+    .orderBy(desc(quotesTable.createdAt));
+  for (const quote of quotes) {
+    await ensureProjectDossierForQuote(quote.id, quote.orderId);
+    const [current] = await db
+      .select({ status: quotesTable.status })
+      .from(quotesTable)
+      .where(eq(quotesTable.id, quote.id))
+      .limit(1);
+    if (current) await syncProjectDossierFromQuote(quote.id, current.status, quote.orderId);
+  }
+}
