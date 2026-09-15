@@ -22,7 +22,10 @@ import {
   FilePlus,
   ArrowLeft,
   Table2,
-  Filter
+  Filter,
+  Maximize2,
+  Minimize2,
+  X
 } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import {
@@ -33,6 +36,7 @@ import {
   useCreateProjectDossierCall,
   getListProjectDossiersQueryKey,
   getGetProjectDossierQueryKey,
+  type ProjectDossier,
   type ProjectDossierDetail,
   type ProjectCall,
   type Quote
@@ -91,6 +95,50 @@ type Activity = {
   adminName: string;
   createdAt: string;
 };
+
+type TableDraft = {
+  receivedDate: string;
+  workOrder: string;
+  finalDate: string;
+  planNumber: string;
+  welder: string;
+  price: string;
+  quantity: string;
+  total: string;
+  status: string;
+  measurementStatus: string;
+  priority: string;
+  productionOwner: string;
+  material: string;
+  finish: string;
+  plannedInstallDate: string;
+  completionPercent: string;
+  blocker: string;
+  productionNotes: string;
+};
+
+function tableDraftFromItem(item: ProjectDossier): TableDraft {
+  return {
+    receivedDate: formatDateInput(item.receivedDate),
+    workOrder: item.workOrder ?? "",
+    finalDate: formatDateInput(item.finalDate),
+    planNumber: item.planNumber ?? "",
+    welder: item.welder ?? "",
+    price: item.price === null || item.price === undefined ? "" : String(item.price),
+    quantity: item.quantity === null || item.quantity === undefined ? "" : String(item.quantity),
+    total: item.total === null || item.total === undefined ? "" : String(item.total),
+    status: item.status,
+    measurementStatus: item.measurementStatus ?? "pending",
+    priority: item.priority ?? "normal",
+    productionOwner: item.productionOwner ?? "",
+    material: item.material ?? item.quote?.material ?? "",
+    finish: item.finish ?? item.quote?.finish ?? "",
+    plannedInstallDate: formatDateInput(item.plannedInstallDate),
+    completionPercent: String(item.completionPercent ?? 0),
+    blocker: item.blocker ?? "",
+    productionNotes: item.productionNotes ?? "",
+  };
+}
 
 async function requestJson<T>(path: string, init?: RequestInit): Promise<T> {
   const response = await fetch(`${BASE}/api${path}`, {
@@ -169,6 +217,7 @@ function statusClass(status: string) {
 
 const fieldClass = "h-11 w-full border border-border bg-background px-3 text-sm outline-none transition-colors focus:border-primary";
 const textareaClass = "w-full border border-border bg-background px-3 py-3 text-sm leading-6 outline-none transition-colors focus:border-primary";
+const tableInputClass = "h-8 min-w-[86px] border border-[#b7c4bc] bg-white px-1.5 text-[10px] text-[#26332e] outline-none focus:border-[#386951]";
 
 export default function AdminProjects() {
   const queryClient = useQueryClient();
@@ -214,6 +263,8 @@ export default function AdminProjects() {
   const [manualStatus, setManualStatus] = useState("new");
   const [manualFollowUp, setManualFollowUp] = useState("");
   const [manualNotes, setManualNotes] = useState("");
+  const [tableDrafts, setTableDrafts] = useState<Record<number, TableDraft>>({});
+  const [tableSavingId, setTableSavingId] = useState<number | null>(null);
   const [constructionForm, setConstructionForm] = useState({
     receivedDate: "",
     workOrder: "",
@@ -297,8 +348,71 @@ export default function AdminProjects() {
     [items],
   );
 
+  useEffect(() => {
+    setTableDrafts((current) => {
+      const next = { ...current };
+      for (const item of items) {
+        if (!next[item.id]) next[item.id] = tableDraftFromItem(item);
+      }
+      return next;
+    });
+  }, [items]);
+
   const updateConstructionField = (key: keyof typeof constructionForm, value: string) => {
     setConstructionForm((current) => ({ ...current, [key]: value }));
+  };
+
+  const updateTableDraft = (id: number, key: keyof TableDraft, value: string) => {
+    setTableDrafts((current) => ({
+      ...current,
+      [id]: { ...(current[id] ?? {} as TableDraft), [key]: value },
+    }));
+  };
+
+  const saveTableRow = (item: ProjectDossier) => {
+    const draft = tableDrafts[item.id] ?? tableDraftFromItem(item);
+    setTableSavingId(item.id);
+    setError("");
+    setNotice("");
+    updateDossier.mutate({
+      id: item.id,
+      data: {
+        status: draft.status as any,
+        receivedDate: draft.receivedDate ? `${draft.receivedDate}T00:00:00.000Z` : null,
+        workOrder: draft.workOrder.trim() || null,
+        finalDate: draft.finalDate ? `${draft.finalDate}T00:00:00.000Z` : null,
+        planNumber: draft.planNumber.trim() || null,
+        welder: draft.welder.trim() || null,
+        price: draft.price === "" ? null : Number(draft.price),
+        quantity: draft.quantity === "" ? null : Number(draft.quantity),
+        total: draft.total === "" ? null : Number(draft.total),
+        measurementStatus: draft.measurementStatus.trim() || "pending",
+        priority: draft.priority.trim() || "normal",
+        productionOwner: draft.productionOwner.trim() || null,
+        material: draft.material.trim() || null,
+        finish: draft.finish.trim() || null,
+        plannedInstallDate: draft.plannedInstallDate ? `${draft.plannedInstallDate}T00:00:00.000Z` : null,
+        completionPercent: draft.completionPercent === "" ? 0 : Number(draft.completionPercent),
+        blocker: draft.blocker.trim() || null,
+        productionNotes: draft.productionNotes.trim() || null,
+        updatedAt: item.updatedAt,
+      },
+    }, {
+      onSuccess: (updated) => {
+        setTableDrafts((current) => ({ ...current, [item.id]: tableDraftFromItem(updated) }));
+        queryClient.setQueryData(getGetProjectDossierQueryKey(item.id), updated);
+        queryClient.invalidateQueries({ queryKey: getListProjectDossiersQueryKey() });
+        if (selectedId === item.id) {
+          setStatus(updated.status);
+          setConstructionForm(tableDraftFromItem(updated));
+        }
+        setNotice(`Datos de construcción guardados para ${item.projectNumber}.`);
+      },
+      onError: (caught: any) => {
+        setError(caught?.message || "No se pudieron guardar los datos de esta fila.");
+      },
+      onSettled: () => setTableSavingId(null),
+    });
   };
 
   const saveDossier = () => {
@@ -503,63 +617,72 @@ export default function AdminProjects() {
         {notice && <div className="border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-300">{notice}</div>}
 
         {productionTableOpen && (
-          <section className="overflow-hidden border border-[#b8c4bc] bg-[#f6f8f7] shadow-sm" data-testid="production-table">
+          <section className={`${productionTableOpen ? "fixed inset-0 z-50 m-0 flex h-[100dvh] flex-col border-0 shadow-2xl" : ""} overflow-hidden border border-[#b8c4bc] bg-[#f6f8f7] shadow-sm`} data-testid="production-table">
             <div className="flex flex-col justify-between gap-3 border-b border-[#cbd4cf] bg-[#edf2ef] px-4 py-3 sm:flex-row sm:items-center">
               <div>
                 <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#386951]">Operación de construcción</p>
                 <h2 className="mt-1 text-lg font-semibold text-[#26332e]">Tabla de expedientes cotizados y en revisión</h2>
                 <p className="mt-1 text-xs text-[#617069]">Aquí aparecen las fichas desde cotización hasta construcción. Todos los datos se guardan en el mismo expediente.</p>
               </div>
-              <span className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.12em] text-[#617069]">
-                <Filter className="h-3 w-3" /> {productionItems.length} expedientes
-              </span>
+              <div className="flex items-center gap-3">
+                <span className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.12em] text-[#617069]">
+                  <Filter className="h-3 w-3" /> {productionItems.length} expedientes
+                </span>
+                <button type="button" onClick={() => setProductionTableOpen(false)} className="inline-flex h-8 items-center gap-1.5 border border-[#8da298] px-2.5 text-[9px] font-bold uppercase tracking-[0.1em] text-[#386951] hover:bg-white" data-testid="button-close-production-table">
+                  {productionTableOpen ? <Minimize2 className="h-3 w-3" /> : <X className="h-3 w-3" />} Cerrar
+                </button>
+              </div>
             </div>
             {productionItems.length === 0 ? (
               <div className="px-5 py-12 text-center text-sm text-[#617069]">
                 No hay expedientes cotizados o en revisión para mostrar en la tabla.
               </div>
             ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full min-w-[2050px] border-collapse text-left font-mono text-[10px]">
+              <div className={productionTableOpen ? "min-h-0 flex-1 overflow-auto" : "overflow-x-auto"}>
+                <table className="w-full min-w-[2320px] border-collapse text-left font-mono text-[10px]">
                   <thead>
-                    <tr className="border-b border-[#29493d] bg-[#4c705f] text-white">
-                      {["#", "Fecha IN", "WO", "Fecha final", "Cliente", "Teléfono", "Ciudad", "No Plano", "Nombre", "Soldador", "Precio", "Cantidad", "Total", "Proceso", "Medir", "Prioridad", "Responsable", "Material", "Acabado", "Instalación", "Avance", "Bloqueo", "Notas"].map((heading) => (
+                    <tr className="sticky top-0 z-10 border-b border-[#29493d] bg-[#4c705f] text-white">
+                      {["#", "Fecha IN", "WO", "Fecha final", "Cliente", "Teléfono", "Ciudad", "No Plano", "Nombre", "Soldador", "Precio", "Cantidad", "Total", "Proceso", "Medir", "Prioridad", "Responsable", "Material", "Acabado", "Instalación", "Avance", "Bloqueo", "Notas", "Guardar"].map((heading) => (
                         <th key={heading} className="whitespace-nowrap border-r border-[#769486] px-2 py-2 text-[9px] font-bold uppercase tracking-[0.05em]">{heading}</th>
                       ))}
                     </tr>
                   </thead>
                   <tbody>
-                    {productionItems.map((item, index) => (
-                      <tr key={item.id} className="border-b border-[#cbd4cf] bg-[#f7f9f8] text-[#26332e] hover:bg-[#e7efea]">
-                        <td className="border-r border-[#cbd4cf] px-2 py-2 text-center text-[#7c8982]">{index + 1}</td>
-                        <td className="whitespace-nowrap border-r border-[#cbd4cf] px-2 py-2">{sheetDate(item.receivedDate)}</td>
-                        <td className="whitespace-nowrap border-r border-[#cbd4cf] px-2 py-2 font-semibold">{item.workOrder || "—"}</td>
-                        <td className="whitespace-nowrap border-r border-[#cbd4cf] px-2 py-2">{sheetDate(item.finalDate)}</td>
-                        <td className="max-w-[150px] border-r border-[#cbd4cf] px-2 py-2">
-                          <button type="button" onClick={() => { setSelectedId(item.id); setViewMode("list"); setTab("summary"); }} className="block max-w-full truncate text-left font-semibold hover:text-[#386951]" data-testid={`button-table-project-${item.id}`}>
-                            {item.customerName || item.quote?.customerName || "Sin nombre"}
-                          </button>
-                        </td>
-                        <td className="whitespace-nowrap border-r border-[#cbd4cf] px-2 py-2">{item.customerPhone || "—"}</td>
-                        <td className="whitespace-nowrap border-r border-[#cbd4cf] px-2 py-2">{item.city || item.quote?.city || "—"}</td>
-                        <td className="whitespace-nowrap border-r border-[#cbd4cf] px-2 py-2">{item.planNumber || "—"}</td>
-                        <td className="max-w-[170px] border-r border-[#cbd4cf] px-2 py-2"><span className="block truncate">{item.projectTitle || item.quote?.projectType || "—"}</span></td>
-                        <td className="whitespace-nowrap border-r border-[#cbd4cf] px-2 py-2">{item.welder || "—"}</td>
-                        <td className="whitespace-nowrap border-r border-[#cbd4cf] px-2 py-2 text-right">{sheetMoney(item.price)}</td>
-                        <td className="whitespace-nowrap border-r border-[#cbd4cf] px-2 py-2 text-right">{item.quantity ?? "—"}</td>
-                        <td className="whitespace-nowrap border-r border-[#cbd4cf] px-2 py-2 text-right font-semibold">{sheetMoney(item.total)}</td>
-                        <td className="border-r border-[#cbd4cf] px-2 py-2"><span className="inline-flex rounded-[4px] bg-[#b62f2f] px-2 py-1 text-[9px] font-bold uppercase text-white">{STATUS_LABELS[item.status] || item.status}</span></td>
-                        <td className="whitespace-nowrap border-r border-[#cbd4cf] px-2 py-2 font-semibold uppercase">{item.measurementStatus === "pending" ? "MEDIR" : item.measurementStatus || "MEDIR"}</td>
-                        <td className="whitespace-nowrap border-r border-[#cbd4cf] px-2 py-2 uppercase">{item.priority || "—"}</td>
-                        <td className="whitespace-nowrap border-r border-[#cbd4cf] px-2 py-2">{item.productionOwner || "—"}</td>
-                        <td className="whitespace-nowrap border-r border-[#cbd4cf] px-2 py-2">{item.material || "—"}</td>
-                        <td className="whitespace-nowrap border-r border-[#cbd4cf] px-2 py-2">{item.finish || "—"}</td>
-                        <td className="whitespace-nowrap border-r border-[#cbd4cf] px-2 py-2">{sheetDate(item.plannedInstallDate)}</td>
-                        <td className="whitespace-nowrap border-r border-[#cbd4cf] px-2 py-2 text-right">{item.completionPercent}%</td>
-                        <td className="max-w-[160px] border-r border-[#cbd4cf] px-2 py-2 text-[#a52e2e]"><span className="block truncate">{item.blocker || "—"}</span></td>
-                        <td className="max-w-[220px] px-2 py-2"><span className="block truncate">{item.productionNotes || "—"}</span></td>
-                      </tr>
-                    ))}
+                    {productionItems.map((item, index) => {
+                      const draft = tableDrafts[item.id] ?? tableDraftFromItem(item);
+                      return (
+                        <tr key={item.id} className="border-b border-[#cbd4cf] bg-[#f7f9f8] text-[#26332e] hover:bg-[#e7efea]">
+                          <td className="border-r border-[#cbd4cf] px-2 py-2 text-center text-[#7c8982]">{index + 1}</td>
+                          <td className="border-r border-[#cbd4cf] px-2 py-2"><input type="date" value={draft.receivedDate} onChange={(event) => updateTableDraft(item.id, "receivedDate", event.target.value)} className={`${tableInputClass} min-w-[116px]`} /></td>
+                          <td className="border-r border-[#cbd4cf] px-2 py-2"><input value={draft.workOrder} onChange={(event) => updateTableDraft(item.id, "workOrder", event.target.value)} className={`${tableInputClass} min-w-[72px]`} placeholder="106" /></td>
+                          <td className="border-r border-[#cbd4cf] px-2 py-2"><input type="date" value={draft.finalDate} onChange={(event) => updateTableDraft(item.id, "finalDate", event.target.value)} className={`${tableInputClass} min-w-[116px]`} /></td>
+                          <td className="max-w-[150px] border-r border-[#cbd4cf] px-2 py-2">
+                            <button type="button" onClick={() => { setSelectedId(item.id); setViewMode("list"); setTab("summary"); }} className="block max-w-full truncate text-left font-semibold hover:text-[#386951]" data-testid={`button-table-project-${item.id}`}>
+                              {item.customerName || item.quote?.customerName || "Sin nombre"}
+                            </button>
+                          </td>
+                          <td className="whitespace-nowrap border-r border-[#cbd4cf] px-2 py-2">{item.customerPhone || "—"}</td>
+                          <td className="whitespace-nowrap border-r border-[#cbd4cf] px-2 py-2">{item.city || item.quote?.city || "—"}</td>
+                          <td className="border-r border-[#cbd4cf] px-2 py-2"><input value={draft.planNumber} onChange={(event) => updateTableDraft(item.id, "planNumber", event.target.value)} className={`${tableInputClass} min-w-[96px]`} placeholder="PL-001" /></td>
+                          <td className="max-w-[170px] border-r border-[#cbd4cf] px-2 py-2"><span className="block truncate">{item.projectTitle || item.quote?.projectType || "—"}</span></td>
+                          <td className="border-r border-[#cbd4cf] px-2 py-2"><input value={draft.welder} onChange={(event) => updateTableDraft(item.id, "welder", event.target.value)} className={`${tableInputClass} min-w-[110px]`} placeholder="Soldador" /></td>
+                          <td className="border-r border-[#cbd4cf] px-2 py-2"><input type="number" min="0" step="0.01" value={draft.price} onChange={(event) => updateTableDraft(item.id, "price", event.target.value)} className={`${tableInputClass} min-w-[92px] text-right`} placeholder="0.00" /></td>
+                          <td className="border-r border-[#cbd4cf] px-2 py-2"><input type="number" min="0" step="1" value={draft.quantity} onChange={(event) => updateTableDraft(item.id, "quantity", event.target.value)} className={`${tableInputClass} min-w-[78px] text-right`} placeholder="0" /></td>
+                          <td className="border-r border-[#cbd4cf] px-2 py-2"><input type="number" min="0" step="0.01" value={draft.total} onChange={(event) => updateTableDraft(item.id, "total", event.target.value)} className={`${tableInputClass} min-w-[92px] text-right`} placeholder="0.00" /></td>
+                          <td className="border-r border-[#cbd4cf] px-2 py-2"><select value={draft.status} onChange={(event) => updateTableDraft(item.id, "status", event.target.value)} className={`${tableInputClass} min-w-[132px]`}><option value="pending">Pendiente</option>{STATUS_OPTIONS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}<option value="design">Diseño</option><option value="fabrication">Fabricación</option><option value="welding">Soldadura</option><option value="install">Instalación</option><option value="blocked">Bloqueado</option></select></td>
+                          <td className="border-r border-[#cbd4cf] px-2 py-2"><select value={draft.measurementStatus} onChange={(event) => updateTableDraft(item.id, "measurementStatus", event.target.value)} className={`${tableInputClass} min-w-[106px]`}><option value="pending">MEDIR</option><option value="measured">MEDIDO</option><option value="approved">APROBADO</option><option value="not_required">NO REQUERIDO</option></select></td>
+                          <td className="border-r border-[#cbd4cf] px-2 py-2"><select value={draft.priority} onChange={(event) => updateTableDraft(item.id, "priority", event.target.value)} className={`${tableInputClass} min-w-[94px]`}><option value="normal">Normal</option><option value="high">Alta</option><option value="urgent">Urgente</option></select></td>
+                          <td className="border-r border-[#cbd4cf] px-2 py-2"><input value={draft.productionOwner} onChange={(event) => updateTableDraft(item.id, "productionOwner", event.target.value)} className={`${tableInputClass} min-w-[110px]`} placeholder="Responsable" /></td>
+                          <td className="border-r border-[#cbd4cf] px-2 py-2"><input value={draft.material} onChange={(event) => updateTableDraft(item.id, "material", event.target.value)} className={`${tableInputClass} min-w-[110px]`} placeholder="Material" /></td>
+                          <td className="border-r border-[#cbd4cf] px-2 py-2"><input value={draft.finish} onChange={(event) => updateTableDraft(item.id, "finish", event.target.value)} className={`${tableInputClass} min-w-[110px]`} placeholder="Acabado" /></td>
+                          <td className="border-r border-[#cbd4cf] px-2 py-2"><input type="date" value={draft.plannedInstallDate} onChange={(event) => updateTableDraft(item.id, "plannedInstallDate", event.target.value)} className={`${tableInputClass} min-w-[116px]`} /></td>
+                          <td className="border-r border-[#cbd4cf] px-2 py-2"><input type="number" min="0" max="100" step="1" value={draft.completionPercent} onChange={(event) => updateTableDraft(item.id, "completionPercent", event.target.value)} className={`${tableInputClass} min-w-[62px] text-right`} /></td>
+                          <td className="border-r border-[#cbd4cf] px-2 py-2"><input value={draft.blocker} onChange={(event) => updateTableDraft(item.id, "blocker", event.target.value)} className={`${tableInputClass} min-w-[130px]`} placeholder="Sin bloqueo" /></td>
+                          <td className="border-r border-[#cbd4cf] px-2 py-2"><input value={draft.productionNotes} onChange={(event) => updateTableDraft(item.id, "productionNotes", event.target.value)} className={`${tableInputClass} min-w-[180px]`} placeholder="Notas" /></td>
+                          <td className="px-2 py-2"><button type="button" onClick={() => saveTableRow(item)} disabled={tableSavingId === item.id} className="inline-flex h-8 items-center gap-1.5 bg-[#386951] px-2.5 text-[9px] font-bold uppercase tracking-[0.08em] text-white hover:bg-[#29493d] disabled:opacity-50" data-testid={`button-save-table-row-${item.id}`}>{tableSavingId === item.id ? <Loader2 className="h-3 w-3 animate-spin" /> : <Save className="h-3 w-3" />} Guardar</button></td>
+                        </tr>
+                      );
+                    })}
                   </tbody>
                 </table>
               </div>
