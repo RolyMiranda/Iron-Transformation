@@ -8,6 +8,7 @@ import {
   ordersTable,
   projectActivityLogTable,
   projectCallsTable,
+  projectDossierProductionLinesTable,
   projectDossiersTable,
   projectFilesTable,
   quotesTable,
@@ -30,6 +31,12 @@ import {
 } from "../lib/projectDossierRules";
 import { ObjectNotFoundError, ObjectStorageService } from "../lib/objectStorage";
 import { createLocalUpload, isLocalStorage, serveLocalObject } from "../lib/localStorage";
+import {
+  getGoogleSheetSyncSettings,
+  previewGoogleSheetSync,
+  pushDossierToGoogleSheet,
+  syncGoogleSheetToProjectDossiers,
+} from "../lib/googleSheetsSync";
 
 const router: IRouter = Router();
 const objectStorageService = new ObjectStorageService();
@@ -180,6 +187,17 @@ function serializeActivity(activity: typeof projectActivityLogTable.$inferSelect
   };
 }
 
+function serializeProductionLine(line: typeof projectDossierProductionLinesTable.$inferSelect) {
+  return {
+    ...line,
+    startedDate: iso(line.startedDate),
+    finalDate: iso(line.finalDate),
+    lastSyncedAt: line.lastSyncedAt.toISOString(),
+    createdAt: line.createdAt.toISOString(),
+    updatedAt: line.updatedAt.toISOString(),
+  };
+}
+
 function isAllowedProjectFile(name: string, contentType: string): boolean {
   if (contentType.startsWith("image/")) return true;
   if ([
@@ -245,6 +263,44 @@ router.get("/project-dossiers", adminAuth, async (req, res): Promise<void> => {
     statuses: statusValues,
     items: rows.map(({ dossier, quote, orderNumber }) => serializeDossier(dossier, quote, orderNumber)),
   });
+});
+
+const googleSheetSyncInputSchema = z.object({
+  spreadsheetUrl: z.string().url(),
+  sheetName: z.string().trim().min(1).max(200).optional(),
+});
+
+router.get("/project-dossiers/google-sheet-sync", adminAuth, async (_req, res): Promise<void> => {
+  res.json({ items: await getGoogleSheetSyncSettings() });
+});
+
+router.post("/project-dossiers/google-sheet-sync/preview", adminAuth, async (req, res): Promise<void> => {
+  const parsed = googleSheetSyncInputSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.message });
+    return;
+  }
+  try {
+    res.json(await previewGoogleSheetSync(parsed.data.spreadsheetUrl, parsed.data.sheetName));
+  } catch (error) {
+    req.log.error({ err: error }, "Google Sheets preview failed");
+    res.status(502).json({ error: error instanceof Error ? error.message : "No se pudo analizar Google Sheets." });
+  }
+});
+
+router.post("/project-dossiers/google-sheet-sync/sync", adminAuth, async (req, res): Promise<void> => {
+  const parsed = googleSheetSyncInputSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.message });
+    return;
+  }
+  try {
+    const actor = auditActor(await getAdminSession(req));
+    res.json(await syncGoogleSheetToProjectDossiers({ ...parsed.data, actor }));
+  } catch (error) {
+    req.log.error({ err: error }, "Google Sheets sync failed");
+    res.status(502).json({ error: error instanceof Error ? error.message : "No se pudo sincronizar Google Sheets." });
+  }
 });
 
 
@@ -415,10 +471,11 @@ router.get("/project-dossiers/:id", adminAuth, async (req, res): Promise<void> =
     return;
   }
 
-  const [calls, files, activity] = await Promise.all([
+  const [calls, files, activity, productionLines] = await Promise.all([
     db.select().from(projectCallsTable).where(eq(projectCallsTable.projectDossierId, id)).orderBy(desc(projectCallsTable.contactedAt)),
     db.select().from(projectFilesTable).where(and(eq(projectFilesTable.projectDossierId, id), eq(projectFilesTable.isArchived, false))).orderBy(desc(projectFilesTable.createdAt)),
     db.select().from(projectActivityLogTable).where(eq(projectActivityLogTable.projectDossierId, id)).orderBy(desc(projectActivityLogTable.createdAt)),
+    db.select().from(projectDossierProductionLinesTable).where(eq(projectDossierProductionLinesTable.projectDossierId, id)).orderBy(projectDossierProductionLinesTable.sourceRowNumber),
   ]);
 
   res.json({
@@ -426,6 +483,7 @@ router.get("/project-dossiers/:id", adminAuth, async (req, res): Promise<void> =
     calls: calls.map(serializeCall),
     files: files.map(serializeFile),
     activity: activity.map(serializeActivity),
+    productionLines: productionLines.map(serializeProductionLine),
   });
 });
 
@@ -525,6 +583,9 @@ router.patch("/project-dossiers/:id", adminAuth, async (req, res): Promise<void>
   res.json({
     ...serializeDossier(updated, result.quote, result.orderNumber),
     changedBy: actor.name,
+  });
+  void pushDossierToGoogleSheet(id).catch((error) => {
+    req.log.warn({ err: error, projectDossierId: id }, "Google Sheets push after dossier update failed");
   });
 });
 

@@ -740,6 +740,77 @@ const MIGRATIONS: { name: string; sql: string }[] = [
          OR priority IS NULL;
     `,
   },
+  {
+    name: "add_project_dossier_google_sheet_sync",
+    sql: `
+      CREATE TABLE IF NOT EXISTS project_dossier_production_lines (
+        id SERIAL PRIMARY KEY,
+        project_dossier_id INTEGER NOT NULL REFERENCES project_dossiers(id) ON DELETE CASCADE,
+        spreadsheet_id TEXT NOT NULL,
+        sheet_name TEXT NOT NULL,
+        source_row_number INTEGER NOT NULL,
+        source_key TEXT NOT NULL,
+        source_hash TEXT NOT NULL,
+        nom TEXT,
+        started_date TIMESTAMPTZ,
+        work_order TEXT,
+        final_date TIMESTAMPTZ,
+        customer_name TEXT,
+        plan_number TEXT,
+        item_name TEXT,
+        welder TEXT,
+        price REAL,
+        quantity REAL,
+        total REAL,
+        process TEXT,
+        extra_data JSONB NOT NULL DEFAULT '{}'::jsonb,
+        last_synced_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      );
+      CREATE INDEX IF NOT EXISTS project_dossier_production_lines_dossier_idx
+        ON project_dossier_production_lines(project_dossier_id);
+      CREATE INDEX IF NOT EXISTS project_dossier_production_lines_source_hash_idx
+        ON project_dossier_production_lines(source_hash);
+      CREATE UNIQUE INDEX IF NOT EXISTS project_dossier_production_lines_source_key_unique
+        ON project_dossier_production_lines(source_key);
+
+      CREATE TABLE IF NOT EXISTS project_dossier_sheet_links (
+        id SERIAL PRIMARY KEY,
+        project_dossier_id INTEGER NOT NULL REFERENCES project_dossiers(id) ON DELETE CASCADE,
+        spreadsheet_id TEXT NOT NULL,
+        sheet_name TEXT NOT NULL,
+        external_key TEXT NOT NULL,
+        last_remote_hash TEXT,
+        last_synced_at TIMESTAMPTZ,
+        last_error TEXT,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      );
+      CREATE INDEX IF NOT EXISTS project_dossier_sheet_links_dossier_idx
+        ON project_dossier_sheet_links(project_dossier_id);
+      CREATE UNIQUE INDEX IF NOT EXISTS project_dossier_sheet_links_external_key_unique
+        ON project_dossier_sheet_links(spreadsheet_id, sheet_name, external_key);
+
+      CREATE TABLE IF NOT EXISTS google_sheet_sync_settings (
+        id SERIAL PRIMARY KEY,
+        spreadsheet_id TEXT NOT NULL,
+        spreadsheet_url TEXT NOT NULL,
+        sheet_name TEXT NOT NULL,
+        enabled BOOLEAN NOT NULL DEFAULT TRUE,
+        poll_interval_seconds INTEGER NOT NULL DEFAULT 300,
+        last_preview_at TIMESTAMPTZ,
+        last_sync_at TIMESTAMPTZ,
+        last_sync_status TEXT,
+        last_sync_summary JSONB,
+        last_error TEXT,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      );
+      CREATE UNIQUE INDEX IF NOT EXISTS google_sheet_sync_settings_spreadsheet_unique
+        ON google_sheet_sync_settings(spreadsheet_id, sheet_name);
+    `,
+  },
 ];
 
 export async function runStartupMigrations(): Promise<void> {

@@ -84,3 +84,4 @@
 - [Seguridad del portal de archivos](client-upload-security.md) — cada carga usa una autorización servidor de un solo uso y las descargas pasan por autenticación administrativa.
 - [Fallback de búsqueda asistida](ai-search-fallback.md) — la búsqueda local debe mostrarse de inmediato; la IA solo debe ampliar u ordenar resultados sin bloquear la pantalla.
 - [Hoja de construcción](production-board-source-of-truth.md) — la hoja muestra fichas aprobadas y activas; tabla y ficha individual escriben sobre el mismo expediente.
+- [Sincronización de producción con Sheets](google-sheets-production-sync.md) — agrupar por WO + cliente, conservar líneas de fabricación y omitir filas no identificables.

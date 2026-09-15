@@ -65,6 +65,90 @@ export const projectDossiersTable = pgTable(
   }),
 );
 
+export const projectDossierProductionLinesTable = pgTable(
+  "project_dossier_production_lines",
+  {
+    id: serial("id").primaryKey(),
+    projectDossierId: integer("project_dossier_id")
+      .notNull()
+      .references(() => projectDossiersTable.id, { onDelete: "cascade" }),
+    spreadsheetId: text("spreadsheet_id").notNull(),
+    sheetName: text("sheet_name").notNull(),
+    sourceRowNumber: integer("source_row_number").notNull(),
+    sourceKey: text("source_key").notNull(),
+    sourceHash: text("source_hash").notNull(),
+    nom: text("nom"),
+    startedDate: timestamp("started_date", { withTimezone: true }),
+    workOrder: text("work_order"),
+    finalDate: timestamp("final_date", { withTimezone: true }),
+    customerName: text("customer_name"),
+    planNumber: text("plan_number"),
+    itemName: text("item_name"),
+    welder: text("welder"),
+    price: real("price"),
+    quantity: real("quantity"),
+    total: real("total"),
+    process: text("process"),
+    extraData: jsonb("extra_data").$type<Record<string, string | null>>().notNull().default({}),
+    lastSyncedAt: timestamp("last_synced_at", { withTimezone: true }).notNull().defaultNow(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow().$onUpdate(() => new Date()),
+  },
+  (table) => ({
+    dossierIdx: index("project_dossier_production_lines_dossier_idx").on(table.projectDossierId),
+    sourceHashIdx: index("project_dossier_production_lines_source_hash_idx").on(table.sourceHash),
+    sourceKeyUnique: uniqueIndex("project_dossier_production_lines_source_key_unique").on(table.sourceKey),
+  }),
+);
+
+export const projectDossierSheetLinksTable = pgTable(
+  "project_dossier_sheet_links",
+  {
+    id: serial("id").primaryKey(),
+    projectDossierId: integer("project_dossier_id")
+      .notNull()
+      .references(() => projectDossiersTable.id, { onDelete: "cascade" }),
+    spreadsheetId: text("spreadsheet_id").notNull(),
+    sheetName: text("sheet_name").notNull(),
+    externalKey: text("external_key").notNull(),
+    lastRemoteHash: text("last_remote_hash"),
+    lastSyncedAt: timestamp("last_synced_at", { withTimezone: true }),
+    lastError: text("last_error"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow().$onUpdate(() => new Date()),
+  },
+  (table) => ({
+    dossierIdx: index("project_dossier_sheet_links_dossier_idx").on(table.projectDossierId),
+    externalKeyUnique: uniqueIndex("project_dossier_sheet_links_external_key_unique").on(
+      table.spreadsheetId,
+      table.sheetName,
+      table.externalKey,
+    ),
+  }),
+);
+
+export const googleSheetSyncSettingsTable = pgTable(
+  "google_sheet_sync_settings",
+  {
+    id: serial("id").primaryKey(),
+    spreadsheetId: text("spreadsheet_id").notNull(),
+    spreadsheetUrl: text("spreadsheet_url").notNull(),
+    sheetName: text("sheet_name").notNull(),
+    enabled: boolean("enabled").notNull().default(true),
+    pollIntervalSeconds: integer("poll_interval_seconds").notNull().default(300),
+    lastPreviewAt: timestamp("last_preview_at", { withTimezone: true }),
+    lastSyncAt: timestamp("last_sync_at", { withTimezone: true }),
+    lastSyncStatus: text("last_sync_status"),
+    lastSyncSummary: jsonb("last_sync_summary").$type<Record<string, unknown> | null>(),
+    lastError: text("last_error"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow().$onUpdate(() => new Date()),
+  },
+  (table) => ({
+    spreadsheetUnique: uniqueIndex("google_sheet_sync_settings_spreadsheet_unique").on(table.spreadsheetId, table.sheetName),
+  }),
+);
+
 export const projectCallsTable = pgTable(
   "project_calls",
   {
@@ -142,6 +226,9 @@ export const insertProjectDossierSchema = createInsertSchema(projectDossiersTabl
 });
 export type InsertProjectDossier = z.infer<typeof insertProjectDossierSchema>;
 export type ProjectDossier = typeof projectDossiersTable.$inferSelect;
+export type ProjectDossierProductionLine = typeof projectDossierProductionLinesTable.$inferSelect;
+export type ProjectDossierSheetLink = typeof projectDossierSheetLinksTable.$inferSelect;
+export type GoogleSheetSyncSettings = typeof googleSheetSyncSettingsTable.$inferSelect;
 export type ProjectCall = typeof projectCallsTable.$inferSelect;
 export type ProjectFile = typeof projectFilesTable.$inferSelect;
 export type ProjectActivityLog = typeof projectActivityLogTable.$inferSelect;

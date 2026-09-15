@@ -25,7 +25,9 @@ import {
   Filter,
   Maximize2,
   Minimize2,
-  X
+  X,
+  ArrowRightLeft,
+  CloudCog
 } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import {
@@ -115,6 +117,22 @@ type TableDraft = {
   completionPercent: string;
   blocker: string;
   productionNotes: string;
+};
+
+type SheetSyncSummary = {
+  spreadsheetId: string;
+  spreadsheetUrl: string;
+  spreadsheetTitle: string | null;
+  selectedSheet: string;
+  availableSheets: Array<{ title: string; rowCount: number; columnCount: number }>;
+  sourceRows: number;
+  skippedRows: number;
+  groups: number;
+  created: number;
+  updated: number;
+  linesUpserted: number;
+  warnings: string[];
+  dryRun: boolean;
 };
 
 function tableDraftFromItem(item: ProjectDossier): TableDraft {
@@ -229,6 +247,11 @@ export default function AdminProjects() {
 
   const [viewMode, setViewMode] = useState<"list" | "create_manual">("list");
   const [productionTableOpen, setProductionTableOpen] = useState(false);
+  const [sheetSyncOpen, setSheetSyncOpen] = useState(false);
+  const [sheetSyncUrl, setSheetSyncUrl] = useState("https://docs.google.com/spreadsheets/d/1jsv6Rk8WF_q0vWsZ7WoKFJOA13u0dMU8cQqWQRVhZNc/edit");
+  const [sheetSyncSheet, setSheetSyncSheet] = useState("CONTROL DE PRODUCCION");
+  const [sheetSyncSummary, setSheetSyncSummary] = useState<SheetSyncSummary | null>(null);
+  const [sheetSyncLoading, setSheetSyncLoading] = useState(false);
   const tableScrollRef = useRef<HTMLDivElement | null>(null);
   const [statusFilter, setStatusFilter] = useState("");
   const [search, setSearch] = useState("");
@@ -288,6 +311,18 @@ export default function AdminProjects() {
 
   const { data: listData, isLoading: listLoading, refetch: refetchList } = useListProjectDossiers();
   const items = listData?.items || [];
+
+  useEffect(() => {
+    requestJson<{ items: Array<{ spreadsheetUrl: string; sheetName: string }> }>("/project-dossiers/google-sheet-sync")
+      .then((response) => {
+        const latest = response.items?.[response.items.length - 1];
+        if (latest) {
+          setSheetSyncUrl(latest.spreadsheetUrl);
+          setSheetSyncSheet(latest.sheetName);
+        }
+      })
+      .catch(() => undefined);
+  }, []);
 
   const { data: detail, isLoading: detailLoading } = useGetProjectDossier(selectedId!, {
     query: {
@@ -592,6 +627,43 @@ export default function AdminProjects() {
     }
   };
 
+  const previewSheetSync = async () => {
+    setSheetSyncLoading(true);
+    setError("");
+    setNotice("");
+    try {
+      const summary = await requestJson<SheetSyncSummary>("/project-dossiers/google-sheet-sync/preview", {
+        method: "POST",
+        body: JSON.stringify({ spreadsheetUrl: sheetSyncUrl.trim(), sheetName: sheetSyncSheet.trim() }),
+      });
+      setSheetSyncSummary(summary);
+      setNotice("Análisis completado. No se modificaron expedientes.");
+    } catch (caught: any) {
+      setError(caught instanceof Error ? caught.message : "No se pudo analizar la hoja.");
+    } finally {
+      setSheetSyncLoading(false);
+    }
+  };
+
+  const applySheetSync = async () => {
+    setSheetSyncLoading(true);
+    setError("");
+    setNotice("");
+    try {
+      const summary = await requestJson<SheetSyncSummary>("/project-dossiers/google-sheet-sync/sync", {
+        method: "POST",
+        body: JSON.stringify({ spreadsheetUrl: sheetSyncUrl.trim(), sheetName: sheetSyncSheet.trim() }),
+      });
+      setSheetSyncSummary(summary);
+      setNotice(`Sincronización completada: ${summary.created} expedientes nuevos, ${summary.updated} actualizados y ${summary.linesUpserted} líneas conservadas.`);
+      await refetchList();
+    } catch (caught: any) {
+      setError(caught instanceof Error ? caught.message : "No se pudo sincronizar la hoja.");
+    } finally {
+      setSheetSyncLoading(false);
+    }
+  };
+
   const files = detail?.files as unknown as ProjectFile[] | undefined;
   const activity = detail?.activity as unknown as Activity[] | undefined;
 
@@ -607,6 +679,16 @@ export default function AdminProjects() {
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setSheetSyncOpen((open) => !open)}
+              className={`inline-flex h-10 items-center justify-center gap-2 border px-4 text-[10px] font-bold uppercase tracking-widest transition-colors ${sheetSyncOpen ? "border-primary bg-primary/10 text-primary" : "border-border text-muted-foreground hover:border-primary hover:text-primary"}`}
+              data-testid="button-open-sheet-sync"
+              aria-expanded={sheetSyncOpen}
+            >
+              <CloudCog className="h-3.5 w-3.5" /> Google Sheets
+              <ArrowRightLeft className="h-3 w-3 opacity-70" />
+            </button>
             <button
               type="button"
               onClick={() => setProductionTableOpen((open) => !open)}
@@ -626,6 +708,53 @@ export default function AdminProjects() {
 
         {error && <div className="border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-300">{error}</div>}
         {notice && <div className="border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-300">{notice}</div>}
+
+        {sheetSyncOpen && (
+          <section className="border border-primary/30 bg-card p-5" data-testid="google-sheet-sync-panel">
+            <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-start">
+              <div>
+                <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-primary">Fuente de producción</p>
+                <h2 className="mt-2 text-xl font-semibold">Sincronización bidireccional con Google Sheets</h2>
+                <p className="mt-2 max-w-3xl text-sm leading-6 text-muted-foreground">
+                  Se agrupa por WO + cliente, se conserva cada línea de fabricación y se evita crear expedientes duplicados. Analiza primero; la escritura solo ocurre al sincronizar.
+                </p>
+              </div>
+              <span className="inline-flex shrink-0 items-center gap-2 border border-primary/30 bg-primary/5 px-3 py-2 text-[9px] font-bold uppercase tracking-widest text-primary">
+                <ArrowRightLeft className="h-3.5 w-3.5" /> Lectura + escritura
+              </span>
+            </div>
+            <div className="mt-5 grid gap-4 lg:grid-cols-[minmax(0,1fr)_260px_auto]">
+              <label className="block">
+                <span className="mb-2 block text-[9px] font-bold uppercase tracking-widest text-muted-foreground">Enlace de la hoja</span>
+                <input value={sheetSyncUrl} onChange={(event) => setSheetSyncUrl(event.target.value)} className={fieldClass} placeholder="https://docs.google.com/spreadsheets/d/…" />
+              </label>
+              <label className="block">
+                <span className="mb-2 block text-[9px] font-bold uppercase tracking-widest text-muted-foreground">Pestaña de proyectos</span>
+                <input value={sheetSyncSheet} onChange={(event) => setSheetSyncSheet(event.target.value)} className={fieldClass} placeholder="CONTROL DE PRODUCCION" />
+              </label>
+              <div className="flex items-end gap-2">
+                <button type="button" onClick={previewSheetSync} disabled={sheetSyncLoading || !sheetSyncUrl.trim()} className="inline-flex h-11 items-center justify-center gap-2 border border-primary px-4 text-[10px] font-bold uppercase tracking-widest text-primary hover:bg-primary/10 disabled:opacity-50">
+                  {sheetSyncLoading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Search className="h-3.5 w-3.5" />} Analizar
+                </button>
+                <button type="button" onClick={applySheetSync} disabled={sheetSyncLoading || !sheetSyncSummary?.dryRun} className="inline-flex h-11 items-center justify-center gap-2 bg-primary px-4 text-[10px] font-bold uppercase tracking-widest text-primary-foreground hover:bg-primary/90 disabled:opacity-50">
+                  {sheetSyncLoading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <ArrowRightLeft className="h-3.5 w-3.5" />} Sincronizar
+                </button>
+              </div>
+            </div>
+            {sheetSyncSummary && (
+              <div className="mt-5 grid gap-3 border-t border-border pt-5 sm:grid-cols-2 lg:grid-cols-4">
+                <div><span className="block text-[9px] font-bold uppercase tracking-widest text-muted-foreground">Filas con datos</span><span className="mt-1 block text-lg font-semibold">{sheetSyncSummary.sourceRows}</span></div>
+                <div><span className="block text-[9px] font-bold uppercase tracking-widest text-muted-foreground">Proyectos por WO + cliente</span><span className="mt-1 block text-lg font-semibold">{sheetSyncSummary.groups}</span></div>
+                <div><span className="block text-[9px] font-bold uppercase tracking-widest text-muted-foreground">Pestañas encontradas</span><span className="mt-1 block text-lg font-semibold">{sheetSyncSummary.availableSheets.length}</span></div>
+                <div><span className="block text-[9px] font-bold uppercase tracking-widest text-muted-foreground">Estado</span><span className="mt-1 block text-sm font-semibold text-primary">{sheetSyncSummary.dryRun ? "Análisis listo" : "Sincronizado"}</span></div>
+                <div className="sm:col-span-2 lg:col-span-4 text-xs leading-5 text-muted-foreground">
+                  {sheetSyncSummary.availableSheets.map((sheet) => `${sheet.title} (${sheet.rowCount}×${sheet.columnCount})`).join(" · ")}
+                </div>
+                {sheetSyncSummary.warnings.map((warning) => <p key={warning} className="sm:col-span-2 lg:col-span-4 border border-yellow-500/30 bg-yellow-500/10 px-3 py-2 text-xs text-yellow-200">{warning}</p>)}
+              </div>
+            )}
+          </section>
+        )}
 
         {productionTableOpen && (
           <section className={`${productionTableOpen ? "fixed inset-0 z-[70] m-0 flex h-[100dvh] w-screen max-w-none flex-col border-0 shadow-2xl" : ""} overflow-hidden border border-[#b8c4bc] bg-[#f6f8f7] shadow-sm`} data-testid="production-table">
@@ -747,7 +876,7 @@ export default function AdminProjects() {
                   </p>
                   <div className="mt-3 flex items-center gap-2">
                     <span className={`inline-flex border px-2 py-1 text-[9px] font-bold uppercase tracking-widest ${statusClass(item.status)}`}>{STATUS_LABELS[item.status] ?? item.status}</span>
-                    {item.source !== 'quote' && <span className="inline-flex border border-muted-foreground/30 px-2 py-1 text-[9px] font-bold uppercase tracking-widest text-muted-foreground">Manual</span>}
+                     {item.source !== 'quote' && <span className="inline-flex border border-muted-foreground/30 px-2 py-1 text-[9px] font-bold uppercase tracking-widest text-muted-foreground">{(item.source as string) === "google_sheet" ? "Google Sheets" : "Manual"}</span>}
                   </div>
                 </button>
               ))}
