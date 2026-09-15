@@ -17,13 +17,20 @@ if (Number.isNaN(port) || port <= 0) {
 
 function startBackgroundServices() {
   void (async () => {
-    try {
-      await initializeStripeSync();
-      logger.info("Stripe synchronization initialized");
-    } catch (error) {
-      // Third-party/database synchronization must not prevent the HTTP
-      // service from becoming ready for the publishing health probe.
-      logger.error({ err: error }, "Stripe initialization failed; continuing without startup sync");
+    // Stripe is optional for this application. Keep publishing and the
+    // non-payment parts of the API independent from the connector/secrets
+    // service until the business explicitly enables payments.
+    if (process.env.STRIPE_SYNC_ENABLED === "true") {
+      try {
+        await initializeStripeSync();
+        logger.info("Stripe synchronization initialized");
+      } catch (error) {
+        // Third-party/database synchronization must not prevent the HTTP
+        // service from becoming ready for the publishing health probe.
+        logger.error({ err: error }, "Stripe initialization failed; continuing without startup sync");
+      }
+    } else {
+      logger.info("Stripe synchronization disabled; skipping Stripe startup connection");
     }
 
     try {
