@@ -5,7 +5,6 @@
  * Iron Transformation API
  * OpenAPI spec version: 0.1.0
  */
-import type { CalendarSyncResult } from './calendarSyncResult';
 import type { ProjectDossierActionType } from './projectDossierActionType';
 import type { ProjectDossierCustomer } from './projectDossierCustomer';
 import type { ProjectDossierSource } from './projectDossierSource';
@@ -41,9 +40,6 @@ export interface ProjectDossier {
   internalNotes: string | null;
   /** @nullable */
   nextFollowUpAt: Date | null;
-  /** @nullable */
-  googleCalendarEventId?: string | null;
-  calendarSync?: CalendarSyncResult;
   createdAt: Date;
   updatedAt: Date;
   customer: ProjectDossierCustomer;

@@ -1588,27 +1588,6 @@ export interface ProjectDossierCustomer {
   city: string | null;
 }
 
-export type CalendarSyncResultStatus = typeof CalendarSyncResultStatus[keyof typeof CalendarSyncResultStatus];
-
-
-export const CalendarSyncResultStatus = {
-  synced: 'synced',
-  failed: 'failed',
-  not_requested: 'not_requested',
-} as const;
-
-export interface CalendarSyncResult {
-  status: CalendarSyncResultStatus;
-  message?: string;
-}
-
-export interface ProjectDossierCalendarStatus {
-  configured: boolean;
-  connector: string;
-  /** @nullable */
-  latestSyncError: string | null;
-}
-
 export type ProjectDossierSource = typeof ProjectDossierSource[keyof typeof ProjectDossierSource];
 
 
@@ -1674,9 +1653,6 @@ export interface ProjectDossier {
   internalNotes: string | null;
   /** @nullable */
   nextFollowUpAt: string | null;
-  /** @nullable */
-  googleCalendarEventId?: string | null;
-  calendarSync?: CalendarSyncResult;
   createdAt: string;
   updatedAt: string;
   customer: ProjectDossierCustomer;
@@ -1708,8 +1684,6 @@ export interface ProjectCall {
   nextAction: string | null;
   /** @nullable */
   nextContactAt: string | null;
-  /** @nullable */
-  googleCalendarEventId?: string | null;
   /** @nullable */
   createdByAdminId: number | null;
   createdByName: string;
