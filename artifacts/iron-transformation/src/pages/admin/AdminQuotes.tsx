@@ -140,12 +140,16 @@ function QuoteDetails({
   isSavingNotes,
   onSendReviewEmail,
   isSendingReviewEmail,
+  onCreateProjectDossier,
+  isCreatingProjectDossier,
 }: {
   quote: Quote;
   onSaveNotes: (id: number, adminNotes: string) => Promise<boolean>;
   isSavingNotes: boolean;
   onSendReviewEmail: (id: number, templateId: ReviewEmailTemplateId, language: ReviewEmailLanguage, subject: string, message: string) => Promise<boolean>;
   isSendingReviewEmail: boolean;
+  onCreateProjectDossier: (quote: Quote) => Promise<void>;
+  isCreatingProjectDossier: boolean;
 }) {
   const [adminNotes, setAdminNotes] = useState(quote.adminNotes ?? "");
   const [emailTemplateId, setEmailTemplateId] = useState<ReviewEmailTemplateId>("reviewed");
@@ -193,6 +197,27 @@ function QuoteDetails({
 
   return (
     <div className="space-y-8">
+      {(quote.status === "reviewed" || quote.status === "accepted") && (
+        <div className="flex flex-col justify-between gap-4 border-2 border-primary/40 bg-primary/10 p-5 sm:flex-row sm:items-center">
+          <div className="flex items-start gap-3">
+            <FolderKanban className="mt-0.5 h-5 w-5 shrink-0 text-primary" />
+            <div>
+              <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-primary">Siguiente paso</p>
+              <p className="mt-1 text-lg font-bold uppercase tracking-tight">Comenzar expediente</p>
+              <p className="mt-1 text-sm leading-5 text-muted-foreground">Esta cotización ya está revisada. Todo comienza con una llamada.</p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => void onCreateProjectDossier(quote)}
+            disabled={isCreatingProjectDossier}
+            className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 bg-primary px-5 py-3 text-[10px] font-bold uppercase tracking-[0.14em] text-primary-foreground transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            <FolderKanban className="h-4 w-4" />
+            {isCreatingProjectDossier ? "Abriendo expediente…" : "Comenzar expediente"}
+          </button>
+        </div>
+      )}
       <div className="grid gap-8 xl:grid-cols-[1.1fr_.9fr]">
         <section>
           <div className="mb-4 flex items-center gap-2">
@@ -676,6 +701,8 @@ export default function AdminQuotes() {
                                isSavingNotes={updateQuote.isPending}
                                onSendReviewEmail={handleSendReviewEmail}
                                isSendingReviewEmail={sendReviewEmail.isPending}
+                               onCreateProjectDossier={handleCreateProjectDossier}
+                               isCreatingProjectDossier={creatingDossierId === quote.id}
                              />
                           </td>
                         </tr>
@@ -758,6 +785,8 @@ export default function AdminQuotes() {
                    isSavingNotes={updateQuote.isPending}
                    onSendReviewEmail={handleSendReviewEmail}
                    isSendingReviewEmail={sendReviewEmail.isPending}
+                    onCreateProjectDossier={handleCreateProjectDossier}
+                    isCreatingProjectDossier={creatingDossierId === selectedMobileQuote.id}
                  />
               </div>
 
