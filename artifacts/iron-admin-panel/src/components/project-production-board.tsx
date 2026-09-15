@@ -600,7 +600,7 @@ export default function ProjectProductionBoard({ onSessionExpired }: ProjectProd
             <table className="w-full min-w-[1420px] border-collapse text-left font-mono">
               <thead>
                 <tr className="border-b border-[#29493d] bg-[#4c705f]">
-                  {["", "Fecha IN", "WO", "Fecha final", "Cliente", "No Plano", "Nombre", "Soldador", "Precio", "Cantidad", "Total", "Proceso", "Columna 2"].map((heading, headingIndex) => (
+                  {["", "Fecha IN", "WO", "Fecha final", "Cliente", "No Plano", "Nombre", "Soldador", "Precio", "Cantidad", "Total", "Proceso", "Columna 2", "Prioridad", "Responsable", "Material", "Acabado", "Instalación", "Avance", "Bloqueo", "Notas"].map((heading, headingIndex) => (
                     <th key={`${heading}-${headingIndex}`} scope="col" className={`whitespace-nowrap border-r border-[#769486] px-2 py-2 text-[9px] font-bold uppercase tracking-[0.06em] text-[#f3f7f4] ${headingIndex === 0 ? "w-9 text-center" : ""}`}>
                       <span className="inline-flex items-center gap-1">{heading || "#"}{headingIndex > 0 && <Filter className="h-2.5 w-2.5 opacity-80" strokeWidth={2.2} />}</span>
                     </th>
@@ -633,6 +633,14 @@ export default function ProjectProductionBoard({ onSessionExpired }: ProjectProd
                       <td className="whitespace-nowrap border-r border-[#cbd4cf] px-2 py-2 text-right text-[10px] text-[#26332e]">{formatMoney(project.total)}</td>
                       <td className="border-r border-[#cbd4cf] px-2 py-2"><span className="inline-flex rounded-[4px] bg-[#b62f2f] px-2 py-1 text-[9px] font-bold uppercase tracking-[0.04em] text-white">{sheetProcess(project.status ?? project.process)}</span></td>
                       <td className="whitespace-nowrap px-2 py-2 text-[10px] font-semibold uppercase text-[#26332e]">{sheetMeasurement(project.measurementStatus)}</td>
+                      <td className="whitespace-nowrap border-l border-[#cbd4cf] px-2 py-2 text-[10px] font-semibold uppercase text-[#26332e]">{displayValue(project.priority)}</td>
+                      <td className="whitespace-nowrap border-l border-[#cbd4cf] px-2 py-2 text-[10px] text-[#26332e]">{displayValue(project.productionOwner)}</td>
+                      <td className="whitespace-nowrap border-l border-[#cbd4cf] px-2 py-2 text-[10px] text-[#26332e]">{displayValue(project.material)}</td>
+                      <td className="whitespace-nowrap border-l border-[#cbd4cf] px-2 py-2 text-[10px] text-[#26332e]">{displayValue(project.finish)}</td>
+                      <td className="whitespace-nowrap border-l border-[#cbd4cf] px-2 py-2 text-[10px] text-[#26332e]">{formatSheetDate(project.plannedInstallDate)}</td>
+                      <td className="whitespace-nowrap border-l border-[#cbd4cf] px-2 py-2 text-[10px] text-[#26332e]">{completion}%</td>
+                      <td className="max-w-[160px] border-l border-[#cbd4cf] px-2 py-2 text-[10px] text-[#a52e2e]"><span className="block truncate">{displayValue(project.blocker, "")}</span></td>
+                      <td className="max-w-[220px] border-l border-[#cbd4cf] px-2 py-2 text-[10px] text-[#26332e]"><span className="block truncate">{displayValue(project.productionNotes, "")}</span></td>
                     </tr>
                   );
                 })}
