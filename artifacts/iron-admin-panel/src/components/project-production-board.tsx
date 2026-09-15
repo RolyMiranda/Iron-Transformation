@@ -356,7 +356,7 @@ export default function ProjectProductionBoard({ onSessionExpired }: ProjectProd
       else setLoading(true);
       setError("");
       try {
-        const payload = await request<BoardResponse>("/project-dossiers");
+        const payload = await request<BoardResponse>("/project-dossiers?productionOnly=true");
         const items = Array.isArray(payload.items) ? payload.items.map(normalizeProject).filter((item): item is ProjectDossier => Boolean(item)) : [];
         const apiStatuses = Array.isArray(payload.statuses) ? payload.statuses.map(normalizeStatus).filter(Boolean) : [];
         setProjects(items);
@@ -469,7 +469,10 @@ export default function ProjectProductionBoard({ onSessionExpired }: ProjectProd
 
     try {
       if (editorMode === "create") {
-        const result = await request<unknown>("/project-dossiers/manual", { method: "POST", body: JSON.stringify({ ...payload, source: "phone" }) });
+        const result = await request<unknown>("/project-dossiers/manual", {
+          method: "POST",
+          body: JSON.stringify({ ...payload, source: "phone", status: payload.status || "approved" }),
+        });
         const created = normalizeProject(result);
         if (created) {
           setProjects((current) => [created, ...current.filter((item) => String(item.id) !== String(created.id))]);
@@ -694,7 +697,7 @@ export default function ProjectProductionBoard({ onSessionExpired }: ProjectProd
               <div>
                 <p className="font-mono text-[9px] font-bold uppercase tracking-[0.2em] text-[#c9a66b]">Project dossier</p>
                 <h2 id="project-detail-title" className="mt-1 text-xl font-medium tracking-[-0.03em] text-[#f4ede3]">{getCustomer(detail ?? selectedProject)}</h2>
-                <p className="mt-1 text-[11px] text-[#8a8070]">{displayValue((detail ?? selectedProject).projectName)} · {displayValue((detail ?? selectedProject).workOrder)}</p>
+                <p className="mt-1 text-[11px] text-[#8a8070]">{getProjectName(detail ?? selectedProject)} · {displayValue((detail ?? selectedProject).workOrder)}</p>
               </div>
               <button type="button" onClick={() => { setSelectedProject(null); setDetail(null); }} className="flex h-8 w-8 items-center justify-center text-[#8a8070] hover:text-[#f4ede3]" aria-label="Close project detail" data-testid="button-close-project-detail"><X className="h-4 w-4" /></button>
             </div>

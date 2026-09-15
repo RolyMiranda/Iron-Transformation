@@ -8,4 +8,8 @@
 
 export type ListProjectDossiersParams = {
 status?: string;
+/**
+ * Only return approved and active production dossiers.
+ */
+productionOnly?: boolean;
 };

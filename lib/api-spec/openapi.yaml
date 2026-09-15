@@ -1291,6 +1291,12 @@ paths:
         - name: status
           in: query
           schema: { type: string }
+        - name: productionOnly
+          in: query
+          description: Only return approved and active production dossiers.
+          schema:
+            type: boolean
+            default: false
       responses:
         "200":
           description: Project dossiers

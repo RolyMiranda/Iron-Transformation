@@ -2293,8 +2293,11 @@ export const SendQuoteReviewEmailResponse = zod.object({
 /**
  * @summary List quote-backed and manually created project dossiers
  */
+export const listProjectDossiersQueryProductionOnlyDefault = false;
+
 export const ListProjectDossiersQueryParams = zod.object({
-  "status": zod.coerce.string().optional()
+  "status": zod.coerce.string().optional(),
+  "productionOnly": zod.coerce.boolean().default(listProjectDossiersQueryProductionOnlyDefault).describe('Only return approved and active production dossiers.')
 })
 
 export const listProjectDossiersResponseItemsItemProjectNumberRegExp = new RegExp('^PRJ-[0-9]+$');

@@ -2395,6 +2395,10 @@ export type SendQuoteReviewEmail200 = {
 
 export type ListProjectDossiersParams = {
 status?: string;
+/**
+ * Only return approved and active production dossiers.
+ */
+productionOnly?: boolean;
 };
 
 export type TrackOrderParams = {

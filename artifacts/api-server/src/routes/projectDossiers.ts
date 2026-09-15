@@ -54,6 +54,18 @@ const statusValues = [
 ] as const;
 
 const statusSchema = z.enum(statusValues);
+const productionDossierStatuses = [
+  "approved",
+  "design",
+  "fabrication",
+  "welding",
+  "production",
+  "installation",
+  "install",
+  "blocked",
+  "on_hold",
+  "complete",
+] as const;
 const updateDossierSchema = z.object({
   status: statusSchema.optional(),
   customerName: z.string().trim().min(1).max(160).nullable().optional(),
@@ -207,6 +219,7 @@ async function findDossier(id: number) {
 router.get("/project-dossiers", adminAuth, async (req, res): Promise<void> => {
   await ensureAllProjectDossiers();
   const status = typeof req.query.status === "string" ? req.query.status : null;
+  const productionOnly = req.query.productionOnly === "true";
   const rows = await db
     .select({
       dossier: projectDossiersTable,
@@ -224,6 +237,7 @@ router.get("/project-dossiers", adminAuth, async (req, res): Promise<void> => {
       ...(status && statusValues.includes(status as typeof statusValues[number])
         ? [eq(projectDossiersTable.status, status)]
         : []),
+      ...(productionOnly ? [inArray(projectDossiersTable.status, [...productionDossierStatuses])] : []),
     ))
     .orderBy(desc(projectDossiersTable.updatedAt));
 
