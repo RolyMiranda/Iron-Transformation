@@ -7,7 +7,6 @@ import { publicPortfolioRouter } from "./routes/portfolio";
 import { publicSeoRouter } from "./routes/seo";
 import { logger } from "./lib/logger";
 import { redirectMiddleware } from "./middleware/redirectMiddleware";
-import { WebhookHandlers } from "./lib/webhookHandlers";
 
 // ── CORS origin allowlist ──────────────────────────────────────────────────
 //
@@ -115,6 +114,7 @@ app.post("/api/stripe/webhook", express.raw({ type: "application/json" }), async
       res.status(400).json({ error: "Missing stripe-signature" });
       return;
     }
+    const { WebhookHandlers } = await import("./lib/webhookHandlers");
     await WebhookHandlers.processWebhook(
       req.body as Buffer,
       Array.isArray(signature) ? signature[0] : signature,
