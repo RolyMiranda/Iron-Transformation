@@ -379,6 +379,12 @@ export default function ProjectProductionBoard({ onSessionExpired }: ProjectProd
   const [statuses, setStatuses] = useState<string[]>([]);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
+  const [cityFilter, setCityFilter] = useState("");
+  const [welderFilter, setWelderFilter] = useState("");
+  const [startDateFilter, setStartDateFilter] = useState("");
+  const [endDateFilter, setEndDateFilter] = useState("");
+  const [onlyBlocked, setOnlyBlocked] = useState(false);
+  const [onlyMissingFinalDate, setOnlyMissingFinalDate] = useState(false);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [lineSavingId, setLineSavingId] = useState<string | null>(null);
@@ -466,22 +472,45 @@ export default function ProjectProductionBoard({ onSessionExpired }: ProjectProd
     });
   }, [productionRows]);
 
+  const cityOptions = useMemo(
+    () => Array.from(new Set(projects.map((project) => valueOf(project.city)).filter(Boolean))).sort((a, b) => a.localeCompare(b)),
+    [projects],
+  );
+
+  const welderOptions = useMemo(
+    () => Array.from(new Set(projects.map((project) => valueOf(project.welder)).filter(Boolean))).sort((a, b) => a.localeCompare(b)),
+    [projects],
+  );
+
   const filteredProjects = useMemo(() => {
     const query = search.trim().toLowerCase();
     return projects.filter((project) => {
       const matchesStatus = statusFilter === "all" || getStatus(project).toLowerCase() === statusFilter.toLowerCase();
+      const receivedDate = valueOf(project.receivedDate).slice(0, 10);
+      const matchesDateRange =
+        (!startDateFilter || (receivedDate && receivedDate >= startDateFilter)) &&
+        (!endDateFilter || (receivedDate && receivedDate <= endDateFilter));
       const haystack = [
         getCustomer(project),
         project.projectTitle ?? project.projectName,
         project.workOrder,
         project.planNumber,
+        project.city,
         project.productionOwner,
         project.welder,
         project.material,
       ].map(valueOf).join(" ").toLowerCase();
-      return matchesStatus && (!query || haystack.includes(query));
+      return (
+        matchesStatus &&
+        (!cityFilter || valueOf(project.city) === cityFilter) &&
+        (!welderFilter || valueOf(project.welder) === welderFilter) &&
+        matchesDateRange &&
+        (!onlyBlocked || Boolean(valueOf(project.blocker).trim())) &&
+        (!onlyMissingFinalDate || !valueOf(project.finalDate).trim()) &&
+        (!query || haystack.includes(query))
+      );
     });
-  }, [projects, search, statusFilter]);
+  }, [projects, search, statusFilter, cityFilter, welderFilter, startDateFilter, endDateFilter, onlyBlocked, onlyMissingFinalDate]);
 
   const filteredProductionRows = useMemo(() => {
     const allowed = new Set(filteredProjects.map((project) => String(project.id)));
@@ -692,7 +721,8 @@ export default function ProjectProductionBoard({ onSessionExpired }: ProjectProd
             </button>
           </div>
         </div>
-        <div className="mt-5 grid gap-2 border-t border-[#38342e] pt-4 md:grid-cols-[minmax(220px,1fr)_180px_auto]">
+        <div className="mt-5 border-t border-[#38342e] pt-4">
+          <div className="grid gap-2 lg:grid-cols-[minmax(220px,1fr)_170px_170px_170px]">
           <label className="relative block">
             <span className="sr-only">Search projects</span>
             <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#716a5f]" strokeWidth={1.8} />
@@ -707,8 +737,54 @@ export default function ProjectProductionBoard({ onSessionExpired }: ProjectProd
             </select>
             <ChevronRight className="pointer-events-none absolute right-2 top-1/2 h-3 w-3 -translate-y-1/2 rotate-90 text-[#716a5f]" />
           </label>
-          <div className="flex items-center justify-end border border-[#38342e] px-3 font-mono text-[9px] uppercase tracking-[0.13em] text-[#8a8070]" data-testid="text-project-count">
-            {filteredProjects.length} de {projects.length} expedientes · {filteredProductionRows.length} líneas
+          <select data-testid="select-project-city" value={cityFilter} onChange={(event) => setCityFilter(event.target.value)} className="h-9 w-full border border-[#4b463e] bg-[#1e1b18] px-3 text-[11px] text-[#f4ede3] outline-none focus:border-[#c9a66b]">
+            <option value="">All cities</option>
+            {cityOptions.map((city) => <option key={city} value={city}>{city}</option>)}
+          </select>
+          <select data-testid="select-project-welder" value={welderFilter} onChange={(event) => setWelderFilter(event.target.value)} className="h-9 w-full border border-[#4b463e] bg-[#1e1b18] px-3 text-[11px] text-[#f4ede3] outline-none focus:border-[#c9a66b]">
+            <option value="">All welders</option>
+            {welderOptions.map((welder) => <option key={welder} value={welder}>{welder}</option>)}
+          </select>
+          </div>
+          <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2">
+            <label className="inline-flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.1em] text-[#8a8070]">
+              <span>Received from</span>
+              <input type="date" value={startDateFilter} onChange={(event) => setStartDateFilter(event.target.value)} className="h-8 border border-[#4b463e] bg-[#1e1b18] px-2 text-[10px] text-[#f4ede3] outline-none focus:border-[#c9a66b]" data-testid="input-project-start-date" />
+            </label>
+            <label className="inline-flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.1em] text-[#8a8070]">
+              <span>to</span>
+              <input type="date" value={endDateFilter} onChange={(event) => setEndDateFilter(event.target.value)} className="h-8 border border-[#4b463e] bg-[#1e1b18] px-2 text-[10px] text-[#f4ede3] outline-none focus:border-[#c9a66b]" data-testid="input-project-end-date" />
+            </label>
+            <label className="inline-flex h-8 items-center gap-2 border border-[#4b463e] px-2 text-[10px] font-bold uppercase tracking-[0.1em] text-[#8a8070]">
+              <input type="checkbox" checked={onlyBlocked} onChange={(event) => setOnlyBlocked(event.target.checked)} />
+              With blocker
+            </label>
+            <label className="inline-flex h-8 items-center gap-2 border border-[#4b463e] px-2 text-[10px] font-bold uppercase tracking-[0.1em] text-[#8a8070]">
+              <input type="checkbox" checked={onlyMissingFinalDate} onChange={(event) => setOnlyMissingFinalDate(event.target.checked)} />
+              Missing final date
+            </label>
+            <div className="ml-auto flex items-center gap-2">
+              <div className="flex items-center justify-end border border-[#38342e] px-3 font-mono text-[9px] uppercase tracking-[0.13em] text-[#8a8070]" data-testid="text-project-count">
+                {filteredProjects.length} of {projects.length} projects · {filteredProductionRows.length} lines
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setSearch("");
+                  setStatusFilter("all");
+                  setCityFilter("");
+                  setWelderFilter("");
+                  setStartDateFilter("");
+                  setEndDateFilter("");
+                  setOnlyBlocked(false);
+                  setOnlyMissingFinalDate(false);
+                }}
+                className="inline-flex h-8 items-center gap-1.5 border border-[#5d574e] px-2.5 text-[9px] font-bold uppercase tracking-[0.1em] text-[#bdb4a6] hover:border-[#c9a66b] hover:text-[#c9a66b]"
+                data-testid="button-clear-project-filters"
+              >
+                <X className="h-3 w-3" /> Clear
+              </button>
+            </div>
           </div>
         </div>
       </section>
