@@ -5,6 +5,7 @@ import {
   Check,
   ChevronRight,
   FileText,
+  Filter,
   Hammer,
   LoaderCircle,
   Phone,
@@ -30,6 +31,7 @@ type ProjectDossier = {
   customerEmail?: ProjectValue;
   city?: ProjectValue;
   projectName?: ProjectValue;
+  projectTitle?: ProjectValue;
   welder?: ProjectValue;
   price?: ProjectValue;
   quantity?: ProjectValue;
@@ -108,7 +110,7 @@ const EDIT_FIELDS: FieldDefinition[] = [
   { key: "customerPhone", label: "Phone", placeholder: "+1 555 000 0000" },
   { key: "customerEmail", label: "Email", placeholder: "customer@example.com" },
   { key: "city", label: "City", placeholder: "City" },
-  { key: "projectName", label: "Project name", placeholder: "Project name" },
+  { key: "projectTitle", label: "Project name", placeholder: "Project name" },
   { key: "welder", label: "Welder", placeholder: "Assign welder" },
   { key: "price", label: "Price", type: "number", placeholder: "0.00" },
   { key: "quantity", label: "Quantity", type: "number", placeholder: "0" },
@@ -151,6 +153,10 @@ function getCustomer(project: ProjectDossier): string {
   return displayValue(project.customer ?? project.customerName);
 }
 
+function getProjectName(project: ProjectDossier): string {
+  return displayValue(project.projectTitle ?? project.projectName);
+}
+
 function getStatus(project: ProjectDossier): string {
   return displayValue(project.status ?? project.process, "Unassigned");
 }
@@ -172,6 +178,33 @@ function formatMoney(value: ProjectValue): string {
   const number = Number(value);
   if (!valueOf(value) || !Number.isFinite(number)) return "—";
   return new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 2 }).format(number);
+}
+
+function formatSheetDate(value: ProjectValue): string {
+  const text = valueOf(value);
+  if (!text) return "";
+  const parsed = new Date(text);
+  if (Number.isNaN(parsed.getTime())) return text;
+  return new Intl.DateTimeFormat("en-US", {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+  }).format(parsed);
+}
+
+function sheetWorkOrder(value: ProjectValue): string {
+  const text = displayValue(value, "");
+  return text.replace(/^WO[-\s]*/i, "").replace(/^0+(?=\d)/, "") || text;
+}
+
+function sheetMeasurement(value: ProjectValue): string {
+  const text = displayValue(value, "MEDIR");
+  return text.toLowerCase() === "pending" ? "MEDIR" : text.toUpperCase();
+}
+
+function sheetProcess(value: ProjectValue): string {
+  const text = displayValue(value, "PROCESO");
+  return ["new", "pending"].includes(text.toLowerCase()) ? "PROCESO" : text.toUpperCase();
 }
 
 function normalizeStatus(value: unknown): string {
@@ -349,7 +382,7 @@ export default function ProjectProductionBoard({ onSessionExpired }: ProjectProd
       const matchesStatus = statusFilter === "all" || getStatus(project).toLowerCase() === statusFilter.toLowerCase();
       const haystack = [
         getCustomer(project),
-        project.projectName,
+        project.projectTitle ?? project.projectName,
         project.workOrder,
         project.planNumber,
         project.productionOwner,
@@ -551,7 +584,7 @@ export default function ProjectProductionBoard({ onSessionExpired }: ProjectProd
         </div>
       )}
 
-      <section className="overflow-hidden border border-[#38342e] bg-[#242321]" aria-label="Production projects">
+      <section className="overflow-hidden border border-[#aab6af] bg-[#f6f8f7] shadow-[0_12px_30px_rgba(0,0,0,0.18)]" aria-label="Production projects">
         {loading ? <LoadingRows /> : filteredProjects.length === 0 ? (
           <div className="px-5 py-16 text-center" data-testid="project-board-empty">
             <FileText className="mx-auto h-6 w-6 text-[#716a5f]" strokeWidth={1.4} />
@@ -561,47 +594,42 @@ export default function ProjectProductionBoard({ onSessionExpired }: ProjectProd
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[1220px] border-collapse text-left">
+            <table className="w-full min-w-[1420px] border-collapse text-left font-mono">
               <thead>
-                <tr className="border-b border-[#38342e] bg-[#1e1b18]">
-                  {["Received", "Work order", "Final date", "Plan no.", "Customer / project", "Welder", "Price", "Qty", "Total", "Process / status", "Measurements", "Priority", "Install", "Progress", "Blocker", ""].map((heading) => (
-                    <th key={heading} scope="col" className="whitespace-nowrap px-3 py-3 font-mono text-[9px] font-bold uppercase tracking-[0.12em] text-[#716a5f]">{heading}</th>
+                <tr className="border-b border-[#29493d] bg-[#4c705f]">
+                  {["", "Fecha IN", "WO", "Fecha final", "Cliente", "No Plano", "Nombre", "Soldador", "Precio", "Cantidad", "Total", "Proceso", "Columna 2"].map((heading, headingIndex) => (
+                    <th key={`${heading}-${headingIndex}`} scope="col" className={`whitespace-nowrap border-r border-[#769486] px-2 py-2 text-[9px] font-bold uppercase tracking-[0.06em] text-[#f3f7f4] ${headingIndex === 0 ? "w-9 text-center" : ""}`}>
+                      <span className="inline-flex items-center gap-1">{heading || "#"}{headingIndex > 0 && <Filter className="h-2.5 w-2.5 opacity-80" strokeWidth={2.2} />}</span>
+                    </th>
                   ))}
                 </tr>
               </thead>
               <tbody>
-                {filteredProjects.map((project) => {
+                {filteredProjects.map((project, index) => {
                   const completion = Math.max(0, Math.min(100, Number(project.completionPercent) || 0));
                   return (
-                    <tr key={String(project.id)} className="group border-b border-[#38342e] transition-colors hover:bg-[#292722]" data-testid={`row-project-${project.id}`}>
-                      <td className="whitespace-nowrap px-3 py-3 font-mono text-[10px] text-[#bdb4a6]">{formatDate(project.receivedDate)}</td>
-                      <td className="whitespace-nowrap px-3 py-3 text-[11px] font-semibold text-[#c9a66b]">{displayValue(project.workOrder)}</td>
-                      <td className="whitespace-nowrap px-3 py-3 font-mono text-[10px] text-[#bdb4a6]">{formatDate(project.finalDate)}</td>
-                      <td className="whitespace-nowrap px-3 py-3 text-[10px] text-[#bdb4a6]">{displayValue(project.planNumber)}</td>
-                      <td className="max-w-[220px] px-3 py-3">
+                    <tr key={String(project.id)} className="group border-b border-[#cbd4cf] bg-[#f7f9f8] transition-colors hover:bg-[#e7efea]" data-testid={`row-project-${project.id}`}>
+                      <td className="border-r border-[#cbd4cf] px-2 py-2 text-center text-[10px] text-[#7c8982]">{index + 1}</td>
+                      <td className="whitespace-nowrap border-r border-[#cbd4cf] px-2 py-2 text-[10px] text-[#26332e]">{formatSheetDate(project.receivedDate)}</td>
+                      <td className="whitespace-nowrap border-r border-[#cbd4cf] px-2 py-2 text-[10px] font-semibold text-[#26332e]">{sheetWorkOrder(project.workOrder)}</td>
+                      <td className="whitespace-nowrap border-r border-[#cbd4cf] px-2 py-2 text-[10px] text-[#26332e]">{formatSheetDate(project.finalDate)}</td>
+                      <td className="max-w-[150px] border-r border-[#cbd4cf] px-2 py-2">
                         <button type="button" onClick={() => void openDetail(project)} className="block max-w-full text-left" data-testid={`button-open-project-${project.id}`}>
-                          <span className="block truncate text-[11px] font-semibold text-[#f4ede3] hover:text-[#c9a66b]">{getCustomer(project)}</span>
-                          <span className="mt-0.5 block truncate text-[10px] text-[#8a8070]">{displayValue(project.projectName)}</span>
+                          <span className="block truncate text-[10px] font-semibold text-[#26332e] hover:text-[#386951]">{getCustomer(project)}</span>
                         </button>
                       </td>
-                      <td className="whitespace-nowrap px-3 py-3 text-[10px] text-[#bdb4a6]">{displayValue(project.welder)}</td>
-                      <td className="whitespace-nowrap px-3 py-3 font-mono text-[10px] text-[#bdb4a6]">{formatMoney(project.price)}</td>
-                      <td className="whitespace-nowrap px-3 py-3 text-[10px] text-[#bdb4a6]">{displayValue(project.quantity)}</td>
-                      <td className="whitespace-nowrap px-3 py-3 font-mono text-[10px] text-[#f4ede3]">{formatMoney(project.total)}</td>
-                      <td className="px-3 py-3"><StatusPill status={getStatus(project)} /></td>
-                      <td className="whitespace-nowrap px-3 py-3 text-[10px] text-[#bdb4a6]">{displayValue(project.measurementStatus)}</td>
-                      <td className="whitespace-nowrap px-3 py-3 text-[10px] font-semibold text-[#d9b878]">{displayValue(project.priority)}</td>
-                      <td className="whitespace-nowrap px-3 py-3 text-[10px] text-[#bdb4a6]">{formatDate(project.plannedInstallDate)}</td>
-                      <td className="min-w-[100px] px-3 py-3">
-                        <div className="flex items-center gap-2">
-                          <div className="h-1.5 w-16 bg-[#38342e]"><div className="h-full bg-[#c9a66b]" style={{ width: `${completion}%` }} /></div>
-                          <span className="font-mono text-[9px] text-[#bdb4a6]">{completion}%</span>
-                        </div>
+                      <td className="whitespace-nowrap border-r border-[#cbd4cf] px-2 py-2 text-[10px] text-[#26332e]">{displayValue(project.planNumber)}</td>
+                      <td className="max-w-[190px] border-r border-[#cbd4cf] px-2 py-2">
+                        <button type="button" onClick={() => void openDetail(project)} className="block max-w-full text-left" data-testid={`button-open-project-name-${project.id}`}>
+                          <span className="block truncate text-[10px] font-semibold text-[#26332e] hover:text-[#386951]">{getProjectName(project)}</span>
+                        </button>
                       </td>
-                      <td className="max-w-[150px] px-3 py-3 text-[10px] text-[#c98276]"><span className="block truncate">{displayValue(project.blocker, "") || "—"}</span></td>
-                      <td className="px-3 py-3">
-                        <button type="button" onClick={() => openEdit(project)} className="border border-[#4b463e] px-2.5 py-1.5 text-[9px] font-bold uppercase tracking-[0.12em] text-[#c9a66b] opacity-70 hover:border-[#c9a66b] hover:opacity-100 group-hover:opacity-100" data-testid={`button-edit-project-${project.id}`}>Edit</button>
-                      </td>
+                      <td className="whitespace-nowrap border-r border-[#cbd4cf] px-2 py-2 text-[10px] text-[#26332e]">{displayValue(project.welder)}</td>
+                      <td className="whitespace-nowrap border-r border-[#cbd4cf] px-2 py-2 text-right text-[10px] text-[#26332e]">{formatMoney(project.price)}</td>
+                      <td className="whitespace-nowrap border-r border-[#cbd4cf] px-2 py-2 text-right text-[10px] text-[#26332e]">{displayValue(project.quantity)}</td>
+                      <td className="whitespace-nowrap border-r border-[#cbd4cf] px-2 py-2 text-right text-[10px] text-[#26332e]">{formatMoney(project.total)}</td>
+                      <td className="border-r border-[#cbd4cf] px-2 py-2"><span className="inline-flex rounded-[4px] bg-[#b62f2f] px-2 py-1 text-[9px] font-bold uppercase tracking-[0.04em] text-white">{sheetProcess(project.status ?? project.process)}</span></td>
+                      <td className="whitespace-nowrap px-2 py-2 text-[10px] font-semibold uppercase text-[#26332e]">{sheetMeasurement(project.measurementStatus)}</td>
                     </tr>
                   );
                 })}
