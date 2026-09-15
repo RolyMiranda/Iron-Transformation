@@ -3832,7 +3832,46 @@ components:
           enum: [call, site_visit, meeting, estimate, other]
         status:
           type: string
-          enum: [new, contacting, site_visit, estimating, approved, production, installation, complete, on_hold, lost]
+          enum: [pending, new, contacting, site_visit, estimating, approved, production, installation, complete, on_hold, lost, design, fabrication, welding, install, blocked]
+        receivedDate:
+          type: string
+          format: date-time
+        workOrder:
+          type: ["string", "null"]
+        finalDate:
+          type: ["string", "null"]
+          format: date-time
+        planNumber:
+          type: ["string", "null"]
+        welder:
+          type: ["string", "null"]
+        price:
+          type: ["number", "null"]
+        quantity:
+          type: ["number", "null"]
+        total:
+          type: ["number", "null"]
+        measurementStatus:
+          type: ["string", "null"]
+        priority:
+          type: ["string", "null"]
+        productionOwner:
+          type: ["string", "null"]
+        material:
+          type: ["string", "null"]
+        finish:
+          type: ["string", "null"]
+        plannedInstallDate:
+          type: ["string", "null"]
+          format: date-time
+        completionPercent:
+          type: number
+          minimum: 0
+          maximum: 100
+        blocker:
+          type: ["string", "null"]
+        productionNotes:
+          type: ["string", "null"]
         internalNotes:
           type: ["string", "null"]
         nextFollowUpAt:
@@ -3852,7 +3891,7 @@ components:
             - type: "null"
         orderNumber:
           type: ["string", "null"]
-      required: [id, projectNumber, quoteId, orderId, customerId, source, customerName, customerEmail, customerPhone, city, projectTitle, projectDescription, status, internalNotes, nextFollowUpAt, createdAt, updatedAt, customer, quote, orderNumber]
+      required: [id, projectNumber, quoteId, orderId, customerId, source, customerName, customerEmail, customerPhone, city, projectTitle, projectDescription, status, receivedDate, workOrder, finalDate, planNumber, welder, price, quantity, total, measurementStatus, priority, productionOwner, material, finish, plannedInstallDate, completionPercent, blocker, productionNotes, internalNotes, nextFollowUpAt, createdAt, updatedAt, customer, quote, orderNumber]
 
     ProjectDossierList:
       type: object
@@ -3917,8 +3956,50 @@ components:
           default: call
         status:
           type: string
-          enum: [new, contacting, site_visit, estimating, approved, production, installation, complete, on_hold, lost]
+          enum: [pending, new, contacting, site_visit, estimating, approved, production, installation, complete, on_hold, lost, design, fabrication, welding, install, blocked]
           default: new
+        receivedDate:
+          type: ["string", "null"]
+          format: date-time
+        workOrder:
+          type: ["string", "null"]
+        finalDate:
+          type: ["string", "null"]
+          format: date-time
+        planNumber:
+          type: ["string", "null"]
+        welder:
+          type: ["string", "null"]
+        price:
+          type: ["number", "null"]
+          minimum: 0
+        quantity:
+          type: ["number", "null"]
+          minimum: 0
+        total:
+          type: ["number", "null"]
+          minimum: 0
+        measurementStatus:
+          type: ["string", "null"]
+        priority:
+          type: ["string", "null"]
+        productionOwner:
+          type: ["string", "null"]
+        material:
+          type: ["string", "null"]
+        finish:
+          type: ["string", "null"]
+        plannedInstallDate:
+          type: ["string", "null"]
+          format: date-time
+        completionPercent:
+          type: ["number", "null"]
+          minimum: 0
+          maximum: 100
+        blocker:
+          type: ["string", "null"]
+        productionNotes:
+          type: ["string", "null"]
         nextFollowUpAt:
           type: ["string", "null"]
           format: date-time
@@ -3935,7 +4016,59 @@ components:
       properties:
         status:
           type: string
-          enum: [new, contacting, site_visit, estimating, approved, production, installation, complete, on_hold, lost]
+          enum: [pending, new, contacting, site_visit, estimating, approved, production, installation, complete, on_hold, lost, design, fabrication, welding, install, blocked]
+        customerName:
+          type: ["string", "null"]
+        customerPhone:
+          type: ["string", "null"]
+        customerEmail:
+          type: ["string", "null"]
+        city:
+          type: ["string", "null"]
+        projectTitle:
+          type: ["string", "null"]
+        receivedDate:
+          type: ["string", "null"]
+          format: date-time
+        workOrder:
+          type: ["string", "null"]
+        finalDate:
+          type: ["string", "null"]
+          format: date-time
+        planNumber:
+          type: ["string", "null"]
+        welder:
+          type: ["string", "null"]
+        price:
+          type: ["number", "null"]
+          minimum: 0
+        quantity:
+          type: ["number", "null"]
+          minimum: 0
+        total:
+          type: ["number", "null"]
+          minimum: 0
+        measurementStatus:
+          type: ["string", "null"]
+        priority:
+          type: ["string", "null"]
+        productionOwner:
+          type: ["string", "null"]
+        material:
+          type: ["string", "null"]
+        finish:
+          type: ["string", "null"]
+        plannedInstallDate:
+          type: ["string", "null"]
+          format: date-time
+        completionPercent:
+          type: ["number", "null"]
+          minimum: 0
+          maximum: 100
+        blocker:
+          type: ["string", "null"]
+        productionNotes:
+          type: ["string", "null"]
         internalNotes:
           type: ["string", "null"]
           maxLength: 12000

@@ -14,7 +14,10 @@ export type ProjectAuditActor = {
   name: string;
 };
 
-export const dossierEligibleQuoteStatuses = ["reviewed", "accepted"] as const;
+// Every submitted quote gets an operational dossier. Rejected quotes remain
+// visible as history, while the production status can still be advanced by an
+// administrator when a phone follow-up converts the opportunity.
+export const dossierEligibleQuoteStatuses = ["pending", "chat-lead", "reviewed", "accepted", "rejected"] as const;
 
 export async function reserveProjectNumber(): Promise<string> {
   const result = await db.execute(sql`SELECT nextval('project_dossier_number_seq') AS value`);
@@ -65,6 +68,16 @@ export async function ensureProjectDossierForQuote(
       id: quotesTable.id,
       orderId: quotesTable.orderId,
       status: quotesTable.status,
+      customerName: quotesTable.customerName,
+      customerEmail: quotesTable.customerEmail,
+      customerPhone: quotesTable.customerPhone,
+      city: quotesTable.city,
+      projectType: quotesTable.projectType,
+      notes: quotesTable.notes,
+      material: quotesTable.material,
+      finish: quotesTable.finish,
+      sections: quotesTable.sections,
+      createdAt: quotesTable.createdAt,
     })
     .from(quotesTable)
     .where(eq(quotesTable.id, quoteId))
@@ -88,7 +101,19 @@ export async function ensureProjectDossierForQuote(
         quoteId,
         orderId: resolvedOrderId,
         source: "quote",
+        customerName: quote.customerName,
+        customerEmail: quote.customerEmail,
+        customerPhone: quote.customerPhone,
+        city: quote.city,
+        projectTitle: quote.projectType,
+        projectDescription: quote.notes,
         status: initialStatus,
+        receivedDate: quote.createdAt,
+        workOrder: `WO-${String(quoteId).padStart(6, "0")}`,
+        quantity: quote.sections,
+        material: quote.material,
+        finish: quote.finish,
+        measurementStatus: "pending",
       })
       .onConflictDoNothing({ target: projectDossiersTable.quoteId })
       .returning();
@@ -104,7 +129,19 @@ export async function ensureProjectDossierForQuote(
         quoteId,
         orderId: resolvedOrderId,
         source: "quote",
+        customerName: quote.customerName,
+        customerEmail: quote.customerEmail,
+        customerPhone: quote.customerPhone,
+        city: quote.city,
+        projectTitle: quote.projectType,
+        projectDescription: quote.notes,
         status: initialStatus,
+        receivedDate: quote.createdAt,
+        workOrder: `WO-${String(quoteId).padStart(6, "0")}`,
+        quantity: quote.sections,
+        material: quote.material,
+        finish: quote.finish,
+        measurementStatus: "pending",
       })
       .onConflictDoNothing({ target: projectDossiersTable.quoteId })
       .returning();

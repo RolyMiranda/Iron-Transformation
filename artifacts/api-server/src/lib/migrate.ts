@@ -707,6 +707,39 @@ const MIGRATIONS: { name: string; sql: string }[] = [
     sql: `ALTER TABLE project_dossiers
             ADD COLUMN IF NOT EXISTS action_type TEXT NOT NULL DEFAULT 'call';`,
   },
+  {
+    name: "add_project_dossier_production_fields",
+    sql: `
+      ALTER TABLE project_dossiers
+        ADD COLUMN IF NOT EXISTS received_date TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        ADD COLUMN IF NOT EXISTS work_order TEXT,
+        ADD COLUMN IF NOT EXISTS final_date TIMESTAMPTZ,
+        ADD COLUMN IF NOT EXISTS plan_number TEXT,
+        ADD COLUMN IF NOT EXISTS welder TEXT,
+        ADD COLUMN IF NOT EXISTS price REAL,
+        ADD COLUMN IF NOT EXISTS quantity REAL,
+        ADD COLUMN IF NOT EXISTS total REAL,
+        ADD COLUMN IF NOT EXISTS measurement_status TEXT NOT NULL DEFAULT 'pending',
+        ADD COLUMN IF NOT EXISTS priority TEXT NOT NULL DEFAULT 'normal',
+        ADD COLUMN IF NOT EXISTS production_owner TEXT,
+        ADD COLUMN IF NOT EXISTS material TEXT,
+        ADD COLUMN IF NOT EXISTS finish TEXT,
+        ADD COLUMN IF NOT EXISTS planned_install_date TIMESTAMPTZ,
+        ADD COLUMN IF NOT EXISTS completion_percent INTEGER NOT NULL DEFAULT 0,
+        ADD COLUMN IF NOT EXISTS blocker TEXT,
+        ADD COLUMN IF NOT EXISTS production_notes TEXT;
+      UPDATE project_dossiers
+      SET received_date = COALESCE(received_date, created_at),
+          project_title = COALESCE(project_title, 'Project dossier'),
+          completion_percent = GREATEST(0, LEAST(100, COALESCE(completion_percent, 0))),
+          measurement_status = COALESCE(NULLIF(measurement_status, ''), 'pending'),
+          priority = COALESCE(NULLIF(priority, ''), 'normal')
+      WHERE received_date IS NULL
+         OR completion_percent IS NULL
+         OR measurement_status IS NULL
+         OR priority IS NULL;
+    `,
+  },
 ];
 
 export async function runStartupMigrations(): Promise<void> {

@@ -36,6 +36,42 @@ export interface ProjectDossier {
   projectDescription: string | null;
   actionType?: ProjectDossierActionType;
   status: ProjectDossierStatus;
+  receivedDate: Date;
+  /** @nullable */
+  workOrder: string | null;
+  /** @nullable */
+  finalDate: Date | null;
+  /** @nullable */
+  planNumber: string | null;
+  /** @nullable */
+  welder: string | null;
+  /** @nullable */
+  price: number | null;
+  /** @nullable */
+  quantity: number | null;
+  /** @nullable */
+  total: number | null;
+  /** @nullable */
+  measurementStatus: string | null;
+  /** @nullable */
+  priority: string | null;
+  /** @nullable */
+  productionOwner: string | null;
+  /** @nullable */
+  material: string | null;
+  /** @nullable */
+  finish: string | null;
+  /** @nullable */
+  plannedInstallDate: Date | null;
+  /**
+     * @minimum 0
+     * @maximum 100
+     */
+  completionPercent: number;
+  /** @nullable */
+  blocker: string | null;
+  /** @nullable */
+  productionNotes: string | null;
   /** @nullable */
   internalNotes: string | null;
   /** @nullable */

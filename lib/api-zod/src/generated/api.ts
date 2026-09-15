@@ -2298,6 +2298,9 @@ export const ListProjectDossiersQueryParams = zod.object({
 })
 
 export const listProjectDossiersResponseItemsItemProjectNumberRegExp = new RegExp('^PRJ-[0-9]+$');
+export const listProjectDossiersResponseItemsItemCompletionPercentMin = 0;
+export const listProjectDossiersResponseItemsItemCompletionPercentMax = 100;
+
 
 
 export const ListProjectDossiersResponse = zod.object({
@@ -2316,7 +2319,24 @@ export const ListProjectDossiersResponse = zod.object({
   "projectTitle": zod.string().nullable(),
   "projectDescription": zod.string().nullable(),
   "actionType": zod.enum(['call', 'site_visit', 'meeting', 'estimate', 'other']).optional(),
-  "status": zod.enum(['new', 'contacting', 'site_visit', 'estimating', 'approved', 'production', 'installation', 'complete', 'on_hold', 'lost']),
+  "status": zod.enum(['pending', 'new', 'contacting', 'site_visit', 'estimating', 'approved', 'production', 'installation', 'complete', 'on_hold', 'lost', 'design', 'fabrication', 'welding', 'install', 'blocked']),
+  "receivedDate": zod.coerce.date(),
+  "workOrder": zod.string().nullable(),
+  "finalDate": zod.coerce.date().nullable(),
+  "planNumber": zod.string().nullable(),
+  "welder": zod.string().nullable(),
+  "price": zod.number().nullable(),
+  "quantity": zod.number().nullable(),
+  "total": zod.number().nullable(),
+  "measurementStatus": zod.string().nullable(),
+  "priority": zod.string().nullable(),
+  "productionOwner": zod.string().nullable(),
+  "material": zod.string().nullable(),
+  "finish": zod.string().nullable(),
+  "plannedInstallDate": zod.coerce.date().nullable(),
+  "completionPercent": zod.number().min(listProjectDossiersResponseItemsItemCompletionPercentMin).max(listProjectDossiersResponseItemsItemCompletionPercentMax),
+  "blocker": zod.string().nullable(),
+  "productionNotes": zod.string().nullable(),
   "internalNotes": zod.string().nullable(),
   "nextFollowUpAt": zod.coerce.date().nullable(),
   "createdAt": zod.coerce.date(),
@@ -2383,6 +2403,15 @@ export const createManualProjectDossierBodyProjectDescriptionDefault = `call`;
 export const createManualProjectDossierBodyProjectDescriptionMax = 12000;
 
 export const createManualProjectDossierBodyStatusDefault = `new`;
+export const createManualProjectDossierBodyPriceMin = 0;
+
+export const createManualProjectDossierBodyQuantityMin = 0;
+
+export const createManualProjectDossierBodyTotalMin = 0;
+
+export const createManualProjectDossierBodyCompletionPercentMin = 0;
+export const createManualProjectDossierBodyCompletionPercentMax = 100;
+
 export const createManualProjectDossierBodyInternalNotesMax = 12000;
 
 
@@ -2395,13 +2424,33 @@ export const CreateManualProjectDossierBody = zod.object({
   "city": zod.string().max(createManualProjectDossierBodyCityMax).nullish(),
   "projectTitle": zod.string().max(createManualProjectDossierBodyProjectTitleMax).nullish(),
   "projectDescription": zod.string().max(createManualProjectDossierBodyProjectDescriptionMax).nullish().default(createManualProjectDossierBodyProjectDescriptionDefault),
-  "status": zod.enum(['new', 'contacting', 'site_visit', 'estimating', 'approved', 'production', 'installation', 'complete', 'on_hold', 'lost']).default(createManualProjectDossierBodyStatusDefault),
+  "status": zod.enum(['pending', 'new', 'contacting', 'site_visit', 'estimating', 'approved', 'production', 'installation', 'complete', 'on_hold', 'lost', 'design', 'fabrication', 'welding', 'install', 'blocked']).default(createManualProjectDossierBodyStatusDefault),
+  "receivedDate": zod.coerce.date().nullish(),
+  "workOrder": zod.string().nullish(),
+  "finalDate": zod.coerce.date().nullish(),
+  "planNumber": zod.string().nullish(),
+  "welder": zod.string().nullish(),
+  "price": zod.number().min(createManualProjectDossierBodyPriceMin).nullish(),
+  "quantity": zod.number().min(createManualProjectDossierBodyQuantityMin).nullish(),
+  "total": zod.number().min(createManualProjectDossierBodyTotalMin).nullish(),
+  "measurementStatus": zod.string().nullish(),
+  "priority": zod.string().nullish(),
+  "productionOwner": zod.string().nullish(),
+  "material": zod.string().nullish(),
+  "finish": zod.string().nullish(),
+  "plannedInstallDate": zod.coerce.date().nullish(),
+  "completionPercent": zod.number().min(createManualProjectDossierBodyCompletionPercentMin).max(createManualProjectDossierBodyCompletionPercentMax).nullish(),
+  "blocker": zod.string().nullish(),
+  "productionNotes": zod.string().nullish(),
   "nextFollowUpAt": zod.coerce.date().nullish(),
   "actionType": zod.enum(['call', 'site_visit', 'meeting', 'estimate', 'other']).optional(),
   "internalNotes": zod.string().max(createManualProjectDossierBodyInternalNotesMax).nullish()
 })
 
 export const createManualProjectDossierResponseOneProjectNumberRegExp = new RegExp('^PRJ-[0-9]+$');
+export const createManualProjectDossierResponseOneCompletionPercentMin = 0;
+export const createManualProjectDossierResponseOneCompletionPercentMax = 100;
+
 
 
 export const CreateManualProjectDossierResponse = zod.object({
@@ -2418,7 +2467,24 @@ export const CreateManualProjectDossierResponse = zod.object({
   "projectTitle": zod.string().nullable(),
   "projectDescription": zod.string().nullable(),
   "actionType": zod.enum(['call', 'site_visit', 'meeting', 'estimate', 'other']).optional(),
-  "status": zod.enum(['new', 'contacting', 'site_visit', 'estimating', 'approved', 'production', 'installation', 'complete', 'on_hold', 'lost']),
+  "status": zod.enum(['pending', 'new', 'contacting', 'site_visit', 'estimating', 'approved', 'production', 'installation', 'complete', 'on_hold', 'lost', 'design', 'fabrication', 'welding', 'install', 'blocked']),
+  "receivedDate": zod.coerce.date(),
+  "workOrder": zod.string().nullable(),
+  "finalDate": zod.coerce.date().nullable(),
+  "planNumber": zod.string().nullable(),
+  "welder": zod.string().nullable(),
+  "price": zod.number().nullable(),
+  "quantity": zod.number().nullable(),
+  "total": zod.number().nullable(),
+  "measurementStatus": zod.string().nullable(),
+  "priority": zod.string().nullable(),
+  "productionOwner": zod.string().nullable(),
+  "material": zod.string().nullable(),
+  "finish": zod.string().nullable(),
+  "plannedInstallDate": zod.coerce.date().nullable(),
+  "completionPercent": zod.number().min(createManualProjectDossierResponseOneCompletionPercentMin).max(createManualProjectDossierResponseOneCompletionPercentMax),
+  "blocker": zod.string().nullable(),
+  "productionNotes": zod.string().nullable(),
   "internalNotes": zod.string().nullable(),
   "nextFollowUpAt": zod.coerce.date().nullable(),
   "createdAt": zod.coerce.date(),
@@ -2494,6 +2560,9 @@ export const CreateProjectDossierFromQuoteParams = zod.object({
 })
 
 export const createProjectDossierFromQuoteResponseProjectNumberRegExp = new RegExp('^PRJ-[0-9]+$');
+export const createProjectDossierFromQuoteResponseCompletionPercentMin = 0;
+export const createProjectDossierFromQuoteResponseCompletionPercentMax = 100;
+
 
 
 export const CreateProjectDossierFromQuoteResponse = zod.object({
@@ -2510,7 +2579,24 @@ export const CreateProjectDossierFromQuoteResponse = zod.object({
   "projectTitle": zod.string().nullable(),
   "projectDescription": zod.string().nullable(),
   "actionType": zod.enum(['call', 'site_visit', 'meeting', 'estimate', 'other']).optional(),
-  "status": zod.enum(['new', 'contacting', 'site_visit', 'estimating', 'approved', 'production', 'installation', 'complete', 'on_hold', 'lost']),
+  "status": zod.enum(['pending', 'new', 'contacting', 'site_visit', 'estimating', 'approved', 'production', 'installation', 'complete', 'on_hold', 'lost', 'design', 'fabrication', 'welding', 'install', 'blocked']),
+  "receivedDate": zod.coerce.date(),
+  "workOrder": zod.string().nullable(),
+  "finalDate": zod.coerce.date().nullable(),
+  "planNumber": zod.string().nullable(),
+  "welder": zod.string().nullable(),
+  "price": zod.number().nullable(),
+  "quantity": zod.number().nullable(),
+  "total": zod.number().nullable(),
+  "measurementStatus": zod.string().nullable(),
+  "priority": zod.string().nullable(),
+  "productionOwner": zod.string().nullable(),
+  "material": zod.string().nullable(),
+  "finish": zod.string().nullable(),
+  "plannedInstallDate": zod.coerce.date().nullable(),
+  "completionPercent": zod.number().min(createProjectDossierFromQuoteResponseCompletionPercentMin).max(createProjectDossierFromQuoteResponseCompletionPercentMax),
+  "blocker": zod.string().nullable(),
+  "productionNotes": zod.string().nullable(),
   "internalNotes": zod.string().nullable(),
   "nextFollowUpAt": zod.coerce.date().nullable(),
   "createdAt": zod.coerce.date(),
@@ -2569,6 +2655,9 @@ export const GetProjectDossierParams = zod.object({
 })
 
 export const getProjectDossierResponseOneProjectNumberRegExp = new RegExp('^PRJ-[0-9]+$');
+export const getProjectDossierResponseOneCompletionPercentMin = 0;
+export const getProjectDossierResponseOneCompletionPercentMax = 100;
+
 
 
 export const GetProjectDossierResponse = zod.object({
@@ -2585,7 +2674,24 @@ export const GetProjectDossierResponse = zod.object({
   "projectTitle": zod.string().nullable(),
   "projectDescription": zod.string().nullable(),
   "actionType": zod.enum(['call', 'site_visit', 'meeting', 'estimate', 'other']).optional(),
-  "status": zod.enum(['new', 'contacting', 'site_visit', 'estimating', 'approved', 'production', 'installation', 'complete', 'on_hold', 'lost']),
+  "status": zod.enum(['pending', 'new', 'contacting', 'site_visit', 'estimating', 'approved', 'production', 'installation', 'complete', 'on_hold', 'lost', 'design', 'fabrication', 'welding', 'install', 'blocked']),
+  "receivedDate": zod.coerce.date(),
+  "workOrder": zod.string().nullable(),
+  "finalDate": zod.coerce.date().nullable(),
+  "planNumber": zod.string().nullable(),
+  "welder": zod.string().nullable(),
+  "price": zod.number().nullable(),
+  "quantity": zod.number().nullable(),
+  "total": zod.number().nullable(),
+  "measurementStatus": zod.string().nullable(),
+  "priority": zod.string().nullable(),
+  "productionOwner": zod.string().nullable(),
+  "material": zod.string().nullable(),
+  "finish": zod.string().nullable(),
+  "plannedInstallDate": zod.coerce.date().nullable(),
+  "completionPercent": zod.number().min(getProjectDossierResponseOneCompletionPercentMin).max(getProjectDossierResponseOneCompletionPercentMax),
+  "blocker": zod.string().nullable(),
+  "productionNotes": zod.string().nullable(),
   "internalNotes": zod.string().nullable(),
   "nextFollowUpAt": zod.coerce.date().nullable(),
   "createdAt": zod.coerce.date(),
@@ -2660,12 +2766,43 @@ export const UpdateProjectDossierParams = zod.object({
   "id": zod.coerce.number().int().min(1)
 })
 
+export const updateProjectDossierBodyPriceMin = 0;
+
+export const updateProjectDossierBodyQuantityMin = 0;
+
+export const updateProjectDossierBodyTotalMin = 0;
+
+export const updateProjectDossierBodyCompletionPercentMin = 0;
+export const updateProjectDossierBodyCompletionPercentMax = 100;
+
 export const updateProjectDossierBodyInternalNotesMax = 12000;
 
 
 
 export const UpdateProjectDossierBody = zod.object({
-  "status": zod.enum(['new', 'contacting', 'site_visit', 'estimating', 'approved', 'production', 'installation', 'complete', 'on_hold', 'lost']).optional(),
+  "status": zod.enum(['pending', 'new', 'contacting', 'site_visit', 'estimating', 'approved', 'production', 'installation', 'complete', 'on_hold', 'lost', 'design', 'fabrication', 'welding', 'install', 'blocked']).optional(),
+  "customerName": zod.string().nullish(),
+  "customerPhone": zod.string().nullish(),
+  "customerEmail": zod.string().nullish(),
+  "city": zod.string().nullish(),
+  "projectTitle": zod.string().nullish(),
+  "receivedDate": zod.coerce.date().nullish(),
+  "workOrder": zod.string().nullish(),
+  "finalDate": zod.coerce.date().nullish(),
+  "planNumber": zod.string().nullish(),
+  "welder": zod.string().nullish(),
+  "price": zod.number().min(updateProjectDossierBodyPriceMin).nullish(),
+  "quantity": zod.number().min(updateProjectDossierBodyQuantityMin).nullish(),
+  "total": zod.number().min(updateProjectDossierBodyTotalMin).nullish(),
+  "measurementStatus": zod.string().nullish(),
+  "priority": zod.string().nullish(),
+  "productionOwner": zod.string().nullish(),
+  "material": zod.string().nullish(),
+  "finish": zod.string().nullish(),
+  "plannedInstallDate": zod.coerce.date().nullish(),
+  "completionPercent": zod.number().min(updateProjectDossierBodyCompletionPercentMin).max(updateProjectDossierBodyCompletionPercentMax).nullish(),
+  "blocker": zod.string().nullish(),
+  "productionNotes": zod.string().nullish(),
   "internalNotes": zod.string().max(updateProjectDossierBodyInternalNotesMax).nullish(),
   "nextFollowUpAt": zod.coerce.date().nullish(),
   "actionType": zod.enum(['call', 'site_visit', 'meeting', 'estimate', 'other']).optional(),
@@ -2673,6 +2810,9 @@ export const UpdateProjectDossierBody = zod.object({
 })
 
 export const updateProjectDossierResponseProjectNumberRegExp = new RegExp('^PRJ-[0-9]+$');
+export const updateProjectDossierResponseCompletionPercentMin = 0;
+export const updateProjectDossierResponseCompletionPercentMax = 100;
+
 
 
 export const UpdateProjectDossierResponse = zod.object({
@@ -2689,7 +2829,24 @@ export const UpdateProjectDossierResponse = zod.object({
   "projectTitle": zod.string().nullable(),
   "projectDescription": zod.string().nullable(),
   "actionType": zod.enum(['call', 'site_visit', 'meeting', 'estimate', 'other']).optional(),
-  "status": zod.enum(['new', 'contacting', 'site_visit', 'estimating', 'approved', 'production', 'installation', 'complete', 'on_hold', 'lost']),
+  "status": zod.enum(['pending', 'new', 'contacting', 'site_visit', 'estimating', 'approved', 'production', 'installation', 'complete', 'on_hold', 'lost', 'design', 'fabrication', 'welding', 'install', 'blocked']),
+  "receivedDate": zod.coerce.date(),
+  "workOrder": zod.string().nullable(),
+  "finalDate": zod.coerce.date().nullable(),
+  "planNumber": zod.string().nullable(),
+  "welder": zod.string().nullable(),
+  "price": zod.number().nullable(),
+  "quantity": zod.number().nullable(),
+  "total": zod.number().nullable(),
+  "measurementStatus": zod.string().nullable(),
+  "priority": zod.string().nullable(),
+  "productionOwner": zod.string().nullable(),
+  "material": zod.string().nullable(),
+  "finish": zod.string().nullable(),
+  "plannedInstallDate": zod.coerce.date().nullable(),
+  "completionPercent": zod.number().min(updateProjectDossierResponseCompletionPercentMin).max(updateProjectDossierResponseCompletionPercentMax),
+  "blocker": zod.string().nullable(),
+  "productionNotes": zod.string().nullable(),
   "internalNotes": zod.string().nullable(),
   "nextFollowUpAt": zod.coerce.date().nullable(),
   "createdAt": zod.coerce.date(),

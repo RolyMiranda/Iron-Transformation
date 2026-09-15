@@ -35,6 +35,7 @@ import OperationsDashboard from "@/components/operations-dashboard";
 import QuoteAlertSound from "@/components/quote-alert-sound";
 import StoreManagement from "@/components/store-management";
 import DataBackups from "@/components/data-backups";
+import ProjectProductionBoard from "@/components/project-production-board";
 import { getAdminSession, logoutAdmin, type AdminAccount } from "@/lib/admin-api";
 import ConfettiCelebration from "@/components/confetti-celebration";
 
@@ -59,6 +60,7 @@ const destinations: Record<Section, Destination[]> = {
     { title: "Dashboard", description: "Resumen del estudio", icon: LayoutDashboard },
     { title: "Cotizaciones", description: "Responde y convierte", icon: ClipboardList },
     { title: "Órdenes", description: "Producción y entrega", icon: ShoppingCart },
+    { title: "Expedientes", description: "Tabla central de producción", icon: ClipboardList },
     { title: "Clientes", description: "Contactos y leads", icon: Users },
     { title: "Productos", description: "Catálogo activo", icon: Package },
     { title: "Portafolio", description: "Trabajos publicados", icon: Image },
@@ -437,6 +439,8 @@ function App() {
           <StoreManagement onSessionExpired={handleSessionExpired} />
         ) : currentPage === "Copias de seguridad" ? (
           <DataBackups onSessionExpired={handleSessionExpired} />
+        ) : currentPage === "Expedientes" ? (
+          <ProjectProductionBoard onSessionExpired={handleSessionExpired} />
         ) : (
           <div className={`grid gap-2.5 ${section === "Sistema" ? "grid-cols-1 sm:grid-cols-3" : "grid-cols-1 sm:grid-cols-2 md:grid-cols-3"}`} data-testid="grid-destinations">
             {visibleDestinations[section].map((destination, index) => {

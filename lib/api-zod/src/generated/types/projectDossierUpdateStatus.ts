@@ -10,6 +10,7 @@ export type ProjectDossierUpdateStatus = typeof ProjectDossierUpdateStatus[keyof
 
 
 export const ProjectDossierUpdateStatus = {
+  pending: 'pending',
   new: 'new',
   contacting: 'contacting',
   site_visit: 'site_visit',
@@ -20,4 +21,9 @@ export const ProjectDossierUpdateStatus = {
   complete: 'complete',
   on_hold: 'on_hold',
   lost: 'lost',
+  design: 'design',
+  fabrication: 'fabrication',
+  welding: 'welding',
+  install: 'install',
+  blocked: 'blocked',
 } as const;

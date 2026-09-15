@@ -1612,6 +1612,7 @@ export type ProjectDossierStatus = typeof ProjectDossierStatus[keyof typeof Proj
 
 
 export const ProjectDossierStatus = {
+  pending: 'pending',
   new: 'new',
   contacting: 'contacting',
   site_visit: 'site_visit',
@@ -1622,6 +1623,11 @@ export const ProjectDossierStatus = {
   complete: 'complete',
   on_hold: 'on_hold',
   lost: 'lost',
+  design: 'design',
+  fabrication: 'fabrication',
+  welding: 'welding',
+  install: 'install',
+  blocked: 'blocked',
 } as const;
 
 export interface ProjectDossier {
@@ -1649,6 +1655,42 @@ export interface ProjectDossier {
   projectDescription: string | null;
   actionType?: ProjectDossierActionType;
   status: ProjectDossierStatus;
+  receivedDate: string;
+  /** @nullable */
+  workOrder: string | null;
+  /** @nullable */
+  finalDate: string | null;
+  /** @nullable */
+  planNumber: string | null;
+  /** @nullable */
+  welder: string | null;
+  /** @nullable */
+  price: number | null;
+  /** @nullable */
+  quantity: number | null;
+  /** @nullable */
+  total: number | null;
+  /** @nullable */
+  measurementStatus: string | null;
+  /** @nullable */
+  priority: string | null;
+  /** @nullable */
+  productionOwner: string | null;
+  /** @nullable */
+  material: string | null;
+  /** @nullable */
+  finish: string | null;
+  /** @nullable */
+  plannedInstallDate: string | null;
+  /**
+     * @minimum 0
+     * @maximum 100
+     */
+  completionPercent: number;
+  /** @nullable */
+  blocker: string | null;
+  /** @nullable */
+  productionNotes: string | null;
   /** @nullable */
   internalNotes: string | null;
   /** @nullable */
@@ -1708,6 +1750,7 @@ export type ManualProjectDossierInputStatus = typeof ManualProjectDossierInputSt
 
 
 export const ManualProjectDossierInputStatus = {
+  pending: 'pending',
   new: 'new',
   contacting: 'contacting',
   site_visit: 'site_visit',
@@ -1718,6 +1761,11 @@ export const ManualProjectDossierInputStatus = {
   complete: 'complete',
   on_hold: 'on_hold',
   lost: 'lost',
+  design: 'design',
+  fabrication: 'fabrication',
+  welding: 'welding',
+  install: 'install',
+  blocked: 'blocked',
 } as const;
 
 export type ManualProjectDossierInputActionType = typeof ManualProjectDossierInputActionType[keyof typeof ManualProjectDossierInputActionType];
@@ -1763,6 +1811,53 @@ export interface ManualProjectDossierInput {
   projectDescription?: string | null;
   status?: ManualProjectDossierInputStatus;
   /** @nullable */
+  receivedDate?: string | null;
+  /** @nullable */
+  workOrder?: string | null;
+  /** @nullable */
+  finalDate?: string | null;
+  /** @nullable */
+  planNumber?: string | null;
+  /** @nullable */
+  welder?: string | null;
+  /**
+     * @minimum 0
+     * @nullable
+     */
+  price?: number | null;
+  /**
+     * @minimum 0
+     * @nullable
+     */
+  quantity?: number | null;
+  /**
+     * @minimum 0
+     * @nullable
+     */
+  total?: number | null;
+  /** @nullable */
+  measurementStatus?: string | null;
+  /** @nullable */
+  priority?: string | null;
+  /** @nullable */
+  productionOwner?: string | null;
+  /** @nullable */
+  material?: string | null;
+  /** @nullable */
+  finish?: string | null;
+  /** @nullable */
+  plannedInstallDate?: string | null;
+  /**
+     * @minimum 0
+     * @maximum 100
+     * @nullable
+     */
+  completionPercent?: number | null;
+  /** @nullable */
+  blocker?: string | null;
+  /** @nullable */
+  productionNotes?: string | null;
+  /** @nullable */
   nextFollowUpAt?: string | null;
   actionType?: ManualProjectDossierInputActionType;
   /**
@@ -1776,6 +1871,7 @@ export type ProjectDossierUpdateStatus = typeof ProjectDossierUpdateStatus[keyof
 
 
 export const ProjectDossierUpdateStatus = {
+  pending: 'pending',
   new: 'new',
   contacting: 'contacting',
   site_visit: 'site_visit',
@@ -1786,6 +1882,11 @@ export const ProjectDossierUpdateStatus = {
   complete: 'complete',
   on_hold: 'on_hold',
   lost: 'lost',
+  design: 'design',
+  fabrication: 'fabrication',
+  welding: 'welding',
+  install: 'install',
+  blocked: 'blocked',
 } as const;
 
 export type ProjectDossierUpdateActionType = typeof ProjectDossierUpdateActionType[keyof typeof ProjectDossierUpdateActionType];
@@ -1801,6 +1902,63 @@ export const ProjectDossierUpdateActionType = {
 
 export interface ProjectDossierUpdate {
   status?: ProjectDossierUpdateStatus;
+  /** @nullable */
+  customerName?: string | null;
+  /** @nullable */
+  customerPhone?: string | null;
+  /** @nullable */
+  customerEmail?: string | null;
+  /** @nullable */
+  city?: string | null;
+  /** @nullable */
+  projectTitle?: string | null;
+  /** @nullable */
+  receivedDate?: string | null;
+  /** @nullable */
+  workOrder?: string | null;
+  /** @nullable */
+  finalDate?: string | null;
+  /** @nullable */
+  planNumber?: string | null;
+  /** @nullable */
+  welder?: string | null;
+  /**
+     * @minimum 0
+     * @nullable
+     */
+  price?: number | null;
+  /**
+     * @minimum 0
+     * @nullable
+     */
+  quantity?: number | null;
+  /**
+     * @minimum 0
+     * @nullable
+     */
+  total?: number | null;
+  /** @nullable */
+  measurementStatus?: string | null;
+  /** @nullable */
+  priority?: string | null;
+  /** @nullable */
+  productionOwner?: string | null;
+  /** @nullable */
+  material?: string | null;
+  /** @nullable */
+  finish?: string | null;
+  /** @nullable */
+  plannedInstallDate?: string | null;
+  /**
+     * @minimum 0
+     * @maximum 100
+     * @nullable
+     */
+  completionPercent?: number | null;
+  /** @nullable */
+  blocker?: string | null;
+  /** @nullable */
+  productionNotes?: string | null;
   /**
      * @maxLength 12000
      * @nullable

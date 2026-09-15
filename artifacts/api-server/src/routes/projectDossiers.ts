@@ -35,6 +35,7 @@ const router: IRouter = Router();
 const objectStorageService = new ObjectStorageService();
 
 const statusValues = [
+  "pending",
   "new",
   "contacting",
   "site_visit",
@@ -45,11 +46,38 @@ const statusValues = [
   "complete",
   "on_hold",
   "lost",
+  "design",
+  "fabrication",
+  "welding",
+  "install",
+  "blocked",
 ] as const;
 
 const statusSchema = z.enum(statusValues);
 const updateDossierSchema = z.object({
   status: statusSchema.optional(),
+  customerName: z.string().trim().min(1).max(160).nullable().optional(),
+  customerPhone: z.string().trim().max(40).nullable().optional(),
+  customerEmail: z.string().trim().email().max(254).nullable().optional(),
+  city: z.string().trim().max(120).nullable().optional(),
+  projectTitle: z.string().trim().max(240).nullable().optional(),
+  receivedDate: z.string().datetime().nullable().optional(),
+  workOrder: z.string().trim().max(120).nullable().optional(),
+  finalDate: z.string().datetime().nullable().optional(),
+  planNumber: z.string().trim().max(160).nullable().optional(),
+  welder: z.string().trim().max(160).nullable().optional(),
+  price: z.coerce.number().min(0).nullable().optional(),
+  quantity: z.coerce.number().min(0).nullable().optional(),
+  total: z.coerce.number().min(0).nullable().optional(),
+  measurementStatus: z.string().trim().max(80).nullable().optional(),
+  priority: z.string().trim().max(40).nullable().optional(),
+  productionOwner: z.string().trim().max(160).nullable().optional(),
+  material: z.string().trim().max(160).nullable().optional(),
+  finish: z.string().trim().max(160).nullable().optional(),
+  plannedInstallDate: z.string().datetime().nullable().optional(),
+  completionPercent: z.coerce.number().int().min(0).max(100).nullable().optional(),
+  blocker: z.string().trim().max(2000).nullable().optional(),
+  productionNotes: z.string().max(12000).nullable().optional(),
   internalNotes: z.string().max(12000).nullable().optional(),
   nextFollowUpAt: z.string().datetime().nullable().optional(),
   actionType: projectDossierActionTypeSchema.optional(),
@@ -101,6 +129,9 @@ function serializeDossier(
     ...dossier,
     createdAt: dossier.createdAt.toISOString(),
     updatedAt: dossier.updatedAt.toISOString(),
+    receivedDate: dossier.receivedDate.toISOString(),
+    finalDate: iso(dossier.finalDate),
+    plannedInstallDate: iso(dossier.plannedInstallDate),
     nextFollowUpAt: iso(dossier.nextFollowUpAt),
     quote: quote ? {
       ...quote,
@@ -262,6 +293,23 @@ router.post("/project-dossiers/manual", adminAuth, async (req, res): Promise<voi
         projectDescription: input.projectDescription?.trim() || null,
         actionType: input.actionType,
         status: input.status,
+        receivedDate: input.receivedDate ? new Date(input.receivedDate) : new Date(),
+        workOrder: input.workOrder?.trim() || null,
+        finalDate: input.finalDate ? new Date(input.finalDate) : null,
+        planNumber: input.planNumber?.trim() || null,
+        welder: input.welder?.trim() || null,
+        price: input.price ?? null,
+        quantity: input.quantity ?? null,
+        total: input.total ?? null,
+        measurementStatus: input.measurementStatus?.trim() || "pending",
+        priority: input.priority?.trim() || "normal",
+        productionOwner: input.productionOwner?.trim() || null,
+        material: input.material?.trim() || null,
+        finish: input.finish?.trim() || null,
+        plannedInstallDate: input.plannedInstallDate ? new Date(input.plannedInstallDate) : null,
+        completionPercent: input.completionPercent ?? 0,
+        blocker: input.blocker?.trim() || null,
+        productionNotes: input.productionNotes ?? null,
         nextFollowUpAt: input.nextFollowUpAt ? new Date(input.nextFollowUpAt) : null,
         internalNotes: input.internalNotes ?? null,
       }).returning();
@@ -309,7 +357,7 @@ router.post("/project-dossiers/from-quote/:quoteId", adminAuth, async (req, res)
     return;
   }
   if (!canCreateProjectDossier(quote.status)) {
-    res.status(409).json({ error: "El expediente se puede crear cuando la cotización está en revisión o aceptada." });
+    res.status(409).json({ error: "Esta cotización no puede incorporarse al tablero." });
     return;
   }
 
@@ -393,6 +441,14 @@ router.patch("/project-dossiers/:id", adminAuth, async (req, res): Promise<void>
   const nextStatus = parsed.data.status ?? result.dossier.status;
   const nextActionType = parsed.data.actionType ?? result.dossier.actionType;
   const nextNotes = parsed.data.internalNotes === undefined ? result.dossier.internalNotes : parsed.data.internalNotes;
+  const nullableDate = <T extends "finalDate" | "plannedInstallDate">(key: T, current: Date | null) =>
+    parsed.data[key] === undefined ? current : parsed.data[key] ? new Date(parsed.data[key] as string) : null;
+  const nextReceivedDate = parsed.data.receivedDate === undefined || parsed.data.receivedDate === null
+    ? result.dossier.receivedDate
+    : new Date(parsed.data.receivedDate);
+  const nextCompletion = parsed.data.completionPercent === undefined
+    ? result.dossier.completionPercent
+    : parsed.data.completionPercent ?? 0;
   const nextFollowUpAt = parsed.data.nextFollowUpAt === undefined
     ? result.dossier.nextFollowUpAt
     : parsed.data.nextFollowUpAt
@@ -403,6 +459,32 @@ router.patch("/project-dossiers/:id", adminAuth, async (req, res): Promise<void>
     .update(projectDossiersTable)
     .set({
       status: nextStatus,
+      customerName: parsed.data.customerName === undefined ? result.dossier.customerName : parsed.data.customerName,
+      customerPhone: parsed.data.customerPhone === undefined ? result.dossier.customerPhone : normalizeCustomerPhone(parsed.data.customerPhone),
+      customerEmail: parsed.data.customerEmail === undefined ? result.dossier.customerEmail : normalizeCustomerEmail(parsed.data.customerEmail),
+      city: parsed.data.city === undefined ? result.dossier.city : parsed.data.city,
+      projectTitle: parsed.data.projectTitle === undefined ? result.dossier.projectTitle : parsed.data.projectTitle,
+      receivedDate: nextReceivedDate,
+      workOrder: parsed.data.workOrder === undefined ? result.dossier.workOrder : parsed.data.workOrder,
+      finalDate: nullableDate("finalDate", result.dossier.finalDate),
+      planNumber: parsed.data.planNumber === undefined ? result.dossier.planNumber : parsed.data.planNumber,
+      welder: parsed.data.welder === undefined ? result.dossier.welder : parsed.data.welder,
+      price: parsed.data.price === undefined ? result.dossier.price : parsed.data.price,
+      quantity: parsed.data.quantity === undefined ? result.dossier.quantity : parsed.data.quantity,
+      total: parsed.data.total === undefined ? result.dossier.total : parsed.data.total,
+      measurementStatus: parsed.data.measurementStatus === undefined || parsed.data.measurementStatus === null
+        ? result.dossier.measurementStatus
+        : parsed.data.measurementStatus,
+      priority: parsed.data.priority === undefined || parsed.data.priority === null
+        ? result.dossier.priority
+        : parsed.data.priority,
+      productionOwner: parsed.data.productionOwner === undefined ? result.dossier.productionOwner : parsed.data.productionOwner,
+      material: parsed.data.material === undefined ? result.dossier.material : parsed.data.material,
+      finish: parsed.data.finish === undefined ? result.dossier.finish : parsed.data.finish,
+      plannedInstallDate: nullableDate("plannedInstallDate", result.dossier.plannedInstallDate),
+      completionPercent: nextCompletion,
+      blocker: parsed.data.blocker === undefined ? result.dossier.blocker : parsed.data.blocker,
+      productionNotes: parsed.data.productionNotes === undefined ? result.dossier.productionNotes : parsed.data.productionNotes,
       actionType: nextActionType,
       internalNotes: nextNotes,
       nextFollowUpAt,

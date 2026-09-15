@@ -10,6 +10,63 @@ import type { ProjectDossierUpdateStatus } from './projectDossierUpdateStatus';
 
 export interface ProjectDossierUpdate {
   status?: ProjectDossierUpdateStatus;
+  /** @nullable */
+  customerName?: string | null;
+  /** @nullable */
+  customerPhone?: string | null;
+  /** @nullable */
+  customerEmail?: string | null;
+  /** @nullable */
+  city?: string | null;
+  /** @nullable */
+  projectTitle?: string | null;
+  /** @nullable */
+  receivedDate?: Date | null;
+  /** @nullable */
+  workOrder?: string | null;
+  /** @nullable */
+  finalDate?: Date | null;
+  /** @nullable */
+  planNumber?: string | null;
+  /** @nullable */
+  welder?: string | null;
+  /**
+     * @minimum 0
+     * @nullable
+     */
+  price?: number | null;
+  /**
+     * @minimum 0
+     * @nullable
+     */
+  quantity?: number | null;
+  /**
+     * @minimum 0
+     * @nullable
+     */
+  total?: number | null;
+  /** @nullable */
+  measurementStatus?: string | null;
+  /** @nullable */
+  priority?: string | null;
+  /** @nullable */
+  productionOwner?: string | null;
+  /** @nullable */
+  material?: string | null;
+  /** @nullable */
+  finish?: string | null;
+  /** @nullable */
+  plannedInstallDate?: Date | null;
+  /**
+     * @minimum 0
+     * @maximum 100
+     * @nullable
+     */
+  completionPercent?: number | null;
+  /** @nullable */
+  blocker?: string | null;
+  /** @nullable */
+  productionNotes?: string | null;
   /**
      * @maxLength 12000
      * @nullable

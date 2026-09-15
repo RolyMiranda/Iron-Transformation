@@ -41,6 +41,53 @@ export interface ManualProjectDossierInput {
   projectDescription?: string | null;
   status?: ManualProjectDossierInputStatus;
   /** @nullable */
+  receivedDate?: Date | null;
+  /** @nullable */
+  workOrder?: string | null;
+  /** @nullable */
+  finalDate?: Date | null;
+  /** @nullable */
+  planNumber?: string | null;
+  /** @nullable */
+  welder?: string | null;
+  /**
+     * @minimum 0
+     * @nullable
+     */
+  price?: number | null;
+  /**
+     * @minimum 0
+     * @nullable
+     */
+  quantity?: number | null;
+  /**
+     * @minimum 0
+     * @nullable
+     */
+  total?: number | null;
+  /** @nullable */
+  measurementStatus?: string | null;
+  /** @nullable */
+  priority?: string | null;
+  /** @nullable */
+  productionOwner?: string | null;
+  /** @nullable */
+  material?: string | null;
+  /** @nullable */
+  finish?: string | null;
+  /** @nullable */
+  plannedInstallDate?: Date | null;
+  /**
+     * @minimum 0
+     * @maximum 100
+     * @nullable
+     */
+  completionPercent?: number | null;
+  /** @nullable */
+  blocker?: string | null;
+  /** @nullable */
+  productionNotes?: string | null;
+  /** @nullable */
   nextFollowUpAt?: Date | null;
   actionType?: ManualProjectDossierInputActionType;
   /**

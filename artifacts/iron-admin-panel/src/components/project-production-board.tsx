@@ -1,0 +1,727 @@
+import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
+import {
+  AlertTriangle,
+  CalendarDays,
+  Check,
+  ChevronRight,
+  FileText,
+  Hammer,
+  LoaderCircle,
+  Phone,
+  Plus,
+  RefreshCw,
+  Search,
+  SlidersHorizontal,
+  X,
+} from "lucide-react";
+import { adminApiUrl } from "@/lib/admin-api";
+
+type ProjectValue = string | number | null | undefined;
+
+type ProjectDossier = {
+  id: number | string;
+  receivedDate?: ProjectValue;
+  workOrder?: ProjectValue;
+  finalDate?: ProjectValue;
+  planNumber?: ProjectValue;
+  customer?: ProjectValue;
+  customerName?: ProjectValue;
+  customerPhone?: ProjectValue;
+  customerEmail?: ProjectValue;
+  city?: ProjectValue;
+  projectName?: ProjectValue;
+  welder?: ProjectValue;
+  price?: ProjectValue;
+  quantity?: ProjectValue;
+  total?: ProjectValue;
+  status?: ProjectValue;
+  process?: ProjectValue;
+  measurementStatus?: ProjectValue;
+  priority?: ProjectValue;
+  productionOwner?: ProjectValue;
+  material?: ProjectValue;
+  finish?: ProjectValue;
+  plannedInstallDate?: ProjectValue;
+  completionPercent?: ProjectValue;
+  blocker?: ProjectValue;
+  productionNotes?: ProjectValue;
+  updatedAt?: ProjectValue;
+  createdAt?: ProjectValue;
+};
+
+type ProjectDetail = ProjectDossier & {
+  calls?: ProjectCall[];
+  files?: ProjectFile[];
+  activity?: ProjectActivity[];
+};
+
+type ProjectCall = {
+  id?: number | string;
+  note?: ProjectValue;
+  body?: ProjectValue;
+  summary?: ProjectValue;
+  calledAt?: ProjectValue;
+  createdAt?: ProjectValue;
+  createdBy?: ProjectValue;
+};
+
+type ProjectFile = {
+  id?: number | string;
+  name?: ProjectValue;
+  filename?: ProjectValue;
+  url?: ProjectValue;
+  createdAt?: ProjectValue;
+};
+
+type ProjectActivity = {
+  id?: number | string;
+  action?: ProjectValue;
+  description?: ProjectValue;
+  createdAt?: ProjectValue;
+  actor?: ProjectValue;
+};
+
+type BoardResponse = {
+  statuses?: unknown;
+  items?: unknown;
+};
+
+type ProjectProductionBoardProps = {
+  onSessionExpired: () => void;
+};
+
+type FormState = Record<string, string>;
+
+type FieldDefinition = {
+  key: string;
+  label: string;
+  type?: "date" | "number" | "textarea";
+  placeholder?: string;
+};
+
+const EDIT_FIELDS: FieldDefinition[] = [
+  { key: "receivedDate", label: "Received date", type: "date" },
+  { key: "workOrder", label: "Work order", placeholder: "WO-1048" },
+  { key: "finalDate", label: "Final date", type: "date" },
+  { key: "planNumber", label: "Plan number", placeholder: "PLAN-204" },
+  { key: "customerName", label: "Customer", placeholder: "Customer name" },
+  { key: "customerPhone", label: "Phone", placeholder: "+1 555 000 0000" },
+  { key: "customerEmail", label: "Email", placeholder: "customer@example.com" },
+  { key: "city", label: "City", placeholder: "City" },
+  { key: "projectName", label: "Project name", placeholder: "Project name" },
+  { key: "welder", label: "Welder", placeholder: "Assign welder" },
+  { key: "price", label: "Price", type: "number", placeholder: "0.00" },
+  { key: "quantity", label: "Quantity", type: "number", placeholder: "0" },
+  { key: "total", label: "Total", type: "number", placeholder: "0.00" },
+  { key: "status", label: "Process / status", placeholder: "Design" },
+  { key: "measurementStatus", label: "Measurement status", placeholder: "Pending" },
+  { key: "priority", label: "Priority", placeholder: "Normal" },
+  { key: "productionOwner", label: "Production owner", placeholder: "Assign owner" },
+  { key: "material", label: "Material", placeholder: "Steel, aluminum..." },
+  { key: "finish", label: "Finish", placeholder: "Powder coat..." },
+  { key: "plannedInstallDate", label: "Planned install date", type: "date" },
+  { key: "completionPercent", label: "Completion percent", type: "number", placeholder: "0" },
+  { key: "blocker", label: "Blocker", placeholder: "No blocker" },
+  { key: "productionNotes", label: "Production notes", type: "textarea", placeholder: "Notes for the shop floor" },
+];
+
+const EMPTY_FORM: FormState = Object.fromEntries(EDIT_FIELDS.map((field) => [field.key, ""]));
+
+const statusTone: Record<string, string> = {
+  pending: "border-[#806a45] bg-[#332b20] text-[#d9b878]",
+  design: "border-[#586f7d] bg-[#243038] text-[#a5c2d0]",
+  fabrication: "border-[#806a45] bg-[#332b20] text-[#d9b878]",
+  welding: "border-[#8a5d4c] bg-[#352520] text-[#d99b80]",
+  install: "border-[#55765d] bg-[#25332a] text-[#a9c7aa]",
+  complete: "border-[#55765d] bg-[#25332a] text-[#a9c7aa]",
+  blocked: "border-[#8a4743] bg-[#38201e] text-[#e49a91]",
+};
+
+function valueOf(value: ProjectValue): string {
+  if (value === null || value === undefined) return "";
+  return String(value);
+}
+
+function displayValue(value: ProjectValue, fallback = "—"): string {
+  const text = valueOf(value).trim();
+  return text || fallback;
+}
+
+function getCustomer(project: ProjectDossier): string {
+  return displayValue(project.customer ?? project.customerName);
+}
+
+function getStatus(project: ProjectDossier): string {
+  return displayValue(project.status ?? project.process, "Unassigned");
+}
+
+function getProjectField(project: ProjectDossier | null | undefined, key: string): ProjectValue {
+  if (!project) return "";
+  return (project as unknown as Record<string, ProjectValue>)[key];
+}
+
+function formatDate(value: ProjectValue): string {
+  const text = valueOf(value);
+  if (!text) return "—";
+  const parsed = new Date(text);
+  if (Number.isNaN(parsed.getTime())) return text;
+  return new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric" }).format(parsed);
+}
+
+function formatMoney(value: ProjectValue): string {
+  const number = Number(value);
+  if (!valueOf(value) || !Number.isFinite(number)) return "—";
+  return new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 2 }).format(number);
+}
+
+function normalizeStatus(value: unknown): string {
+  if (typeof value === "string") return value;
+  if (value && typeof value === "object") {
+    const record = value as Record<string, unknown>;
+    return String(record.label ?? record.name ?? record.status ?? record.value ?? "");
+  }
+  return "";
+}
+
+function normalizeProject(value: unknown): ProjectDossier | null {
+  if (!value || typeof value !== "object") return null;
+  const record = value as Record<string, unknown>;
+  const source = (
+    record.item && typeof record.item === "object"
+      ? record.item
+      : record.project && typeof record.project === "object"
+        ? record.project
+        : record
+  ) as Record<string, unknown>;
+  if (source.id === undefined || source.id === null) return null;
+  return source as ProjectDossier;
+}
+
+function formFromProject(project?: ProjectDossier | null): FormState {
+  return Object.fromEntries(
+    EDIT_FIELDS.map((field) => {
+      const sourceKey = field.key === "customerName" ? (project?.customer ?? project?.customerName) : getProjectField(project, field.key);
+      const value = valueOf(sourceKey);
+      return [field.key, field.type === "date" && value ? value.slice(0, 10) : value];
+    }),
+  );
+}
+
+async function readError(response: Response): Promise<string> {
+  const payload = (await response.json().catch(() => null)) as { error?: string; message?: string } | null;
+  return payload?.error ?? payload?.message ?? `Request failed (${response.status})`;
+}
+
+function StatusPill({ status }: { status: string }) {
+  const tone = statusTone[status.toLowerCase().replaceAll(" ", "-")] ?? "border-[#5d574e] bg-[#292722] text-[#bdb4a6]";
+  return (
+    <span className={`inline-flex max-w-[130px] items-center truncate border px-2 py-1 text-[9px] font-bold uppercase tracking-[0.12em] ${tone}`} data-testid={`status-project-${status}`}>
+      {status}
+    </span>
+  );
+}
+
+function FieldInput({
+  field,
+  value,
+  onChange,
+  compact = false,
+}: {
+  field: FieldDefinition;
+  value: string;
+  onChange: (value: string) => void;
+  compact?: boolean;
+}) {
+  const inputClass = `w-full border border-[#4b463e] bg-[#1e1b18] text-[#f4ede3] outline-none transition-colors placeholder:text-[#716a5f] focus:border-[#c9a66b] ${compact ? "h-8 px-2 text-[11px]" : "h-9 px-2.5 text-[12px]"}`;
+  return (
+    <label className={field.type === "textarea" ? "sm:col-span-2" : ""}>
+      <span className="mb-1.5 block text-[9px] font-bold uppercase tracking-[0.13em] text-[#8a8070]">{field.label}</span>
+      {field.type === "textarea" ? (
+        <textarea
+          data-testid={`input-project-${field.key}`}
+          value={value}
+          onChange={(event) => onChange(event.target.value)}
+          placeholder={field.placeholder}
+          rows={compact ? 2 : 3}
+          className={`w-full resize-y border border-[#4b463e] bg-[#1e1b18] px-2.5 py-2 text-[12px] text-[#f4ede3] outline-none transition-colors placeholder:text-[#716a5f] focus:border-[#c9a66b]`}
+        />
+      ) : (
+        <input
+          data-testid={`input-project-${field.key}`}
+          type={field.type ?? "text"}
+          min={field.type === "number" ? 0 : undefined}
+          max={field.key === "completionPercent" ? 100 : undefined}
+          value={value}
+          onChange={(event) => onChange(event.target.value)}
+          placeholder={field.placeholder}
+          className={inputClass}
+        />
+      )}
+    </label>
+  );
+}
+
+function LoadingRows() {
+  return (
+    <div className="space-y-2 p-3" data-testid="project-board-loading" aria-label="Loading projects">
+      {[0, 1, 2, 3, 4].map((row) => (
+        <div key={row} className="h-11 animate-pulse border border-[#38342e] bg-[#292722]" />
+      ))}
+    </div>
+  );
+}
+
+export default function ProjectProductionBoard({ onSessionExpired }: ProjectProductionBoardProps) {
+  const [projects, setProjects] = useState<ProjectDossier[]>([]);
+  const [statuses, setStatuses] = useState<string[]>([]);
+  const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState("all");
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState<{ kind: "success" | "error"; text: string } | null>(null);
+  const [selectedProject, setSelectedProject] = useState<ProjectDossier | null>(null);
+  const [detail, setDetail] = useState<ProjectDetail | null>(null);
+  const [detailLoading, setDetailLoading] = useState(false);
+  const [editorOpen, setEditorOpen] = useState(false);
+  const [quoteDialogOpen, setQuoteDialogOpen] = useState(false);
+  const [quoteId, setQuoteId] = useState("");
+  const [editorMode, setEditorMode] = useState<"create" | "edit">("edit");
+  const [editorProject, setEditorProject] = useState<ProjectDossier | null>(null);
+  const [form, setForm] = useState<FormState>(EMPTY_FORM);
+  const [saving, setSaving] = useState(false);
+  const [callNote, setCallNote] = useState("");
+  const [loggingCall, setLoggingCall] = useState(false);
+
+  const request = useCallback(
+    async <T,>(path: string, init?: RequestInit): Promise<T> => {
+      const response = await fetch(adminApiUrl(path), {
+        credentials: "include",
+        cache: "no-store",
+        headers: { "Content-Type": "application/json", ...(init?.headers ?? {}) },
+        ...init,
+      });
+      if (response.status === 401) {
+        onSessionExpired();
+        throw new Error("SESSION_EXPIRED");
+      }
+      if (!response.ok) {
+        const message = await readError(response);
+        const failure = new Error(message);
+        (failure as Error & { status?: number }).status = response.status;
+        throw failure;
+      }
+      if (response.status === 204) return undefined as T;
+      return (await response.json()) as T;
+    },
+    [onSessionExpired],
+  );
+
+  const loadBoard = useCallback(
+    async (background = false) => {
+      if (background) setRefreshing(true);
+      else setLoading(true);
+      setError("");
+      try {
+        const payload = await request<BoardResponse>("/project-dossiers");
+        const items = Array.isArray(payload.items) ? payload.items.map(normalizeProject).filter((item): item is ProjectDossier => Boolean(item)) : [];
+        const apiStatuses = Array.isArray(payload.statuses) ? payload.statuses.map(normalizeStatus).filter(Boolean) : [];
+        setProjects(items);
+        setStatuses(Array.from(new Set([...apiStatuses, ...items.map(getStatus).filter((status) => status !== "Unassigned")])));
+      } catch (loadError) {
+        if (loadError instanceof Error && loadError.message === "SESSION_EXPIRED") return;
+        setError("Could not load the production board. Check the connection and try again.");
+      } finally {
+        setLoading(false);
+        setRefreshing(false);
+      }
+    },
+    [request],
+  );
+
+  useEffect(() => {
+    void loadBoard();
+  }, [loadBoard]);
+
+  const filteredProjects = useMemo(() => {
+    const query = search.trim().toLowerCase();
+    return projects.filter((project) => {
+      const matchesStatus = statusFilter === "all" || getStatus(project).toLowerCase() === statusFilter.toLowerCase();
+      const haystack = [
+        getCustomer(project),
+        project.projectName,
+        project.workOrder,
+        project.planNumber,
+        project.productionOwner,
+        project.welder,
+        project.material,
+      ].map(valueOf).join(" ").toLowerCase();
+      return matchesStatus && (!query || haystack.includes(query));
+    });
+  }, [projects, search, statusFilter]);
+
+  const openDetail = async (project: ProjectDossier) => {
+    setSelectedProject(project);
+    setDetail(project);
+    setDetailLoading(true);
+    try {
+      const payload = await request<ProjectDetail | { item?: ProjectDetail }>("/project-dossiers/" + encodeURIComponent(String(project.id)));
+      const loaded = normalizeProject(payload) as ProjectDetail | null;
+      setDetail(loaded ? { ...loaded, calls: (payload as ProjectDetail).calls ?? [], files: (payload as ProjectDetail).files ?? [], activity: (payload as ProjectDetail).activity ?? [] } : project);
+    } catch (loadError) {
+      if (loadError instanceof Error && loadError.message === "SESSION_EXPIRED") return;
+      setNotice({ kind: "error", text: "Could not load the project detail." });
+    } finally {
+      setDetailLoading(false);
+    }
+  };
+
+  const openCreate = () => {
+    setEditorMode("create");
+    setEditorProject(null);
+    setForm({ ...EMPTY_FORM });
+    setEditorOpen(true);
+    setNotice(null);
+  };
+
+  const openEdit = (project: ProjectDossier) => {
+    setEditorMode("edit");
+    setEditorProject(project);
+    setForm(formFromProject(project));
+    setEditorOpen(true);
+    setNotice(null);
+  };
+
+  const createFromQuote = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const trimmedQuoteId = quoteId.trim();
+    if (!trimmedQuoteId) return;
+    setSaving(true);
+    setNotice(null);
+    try {
+      const result = await request<unknown>(`/project-dossiers/from-quote/${encodeURIComponent(trimmedQuoteId)}`, { method: "POST" });
+      const created = normalizeProject(result);
+      if (created) {
+        setProjects((current) => [created, ...current.filter((item) => String(item.id) !== String(created.id))]);
+        setStatuses((current) => Array.from(new Set([...current, getStatus(created)])));
+        setQuoteDialogOpen(false);
+        setQuoteId("");
+        setNotice({ kind: "success", text: "Project loaded from quote." });
+        void openDetail(created);
+      } else {
+        await loadBoard(true);
+        setQuoteDialogOpen(false);
+        setNotice({ kind: "success", text: "Quote project created. The board has been refreshed." });
+      }
+    } catch (quoteError) {
+      if (quoteError instanceof Error && quoteError.message === "SESSION_EXPIRED") return;
+      setNotice({ kind: "error", text: "Could not create a project from that quote." });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const updateForm = (key: string, value: string) => setForm((current) => ({ ...current, [key]: value }));
+
+  const submitProject = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setSaving(true);
+    setNotice(null);
+    const payload: Record<string, string | number | null> = { ...form };
+    for (const field of EDIT_FIELDS) {
+      if (field.type === "number") payload[field.key] = form[field.key] === "" ? null : Number(form[field.key]);
+      else if (field.type === "date") payload[field.key] = form[field.key] ? `${form[field.key]}T00:00:00.000Z` : null;
+      else payload[field.key] = form[field.key].trim() || null;
+    }
+
+    try {
+      if (editorMode === "create") {
+        const result = await request<unknown>("/project-dossiers/manual", { method: "POST", body: JSON.stringify({ ...payload, source: "phone" }) });
+        const created = normalizeProject(result);
+        if (created) {
+          setProjects((current) => [created, ...current.filter((item) => String(item.id) !== String(created.id))]);
+          setStatuses((current) => Array.from(new Set([...current, getStatus(created)])));
+        } else {
+          await loadBoard(true);
+        }
+        setEditorOpen(false);
+        setNotice({ kind: "success", text: "Manual project created." });
+      } else if (editorProject) {
+        const result = await request<unknown>("/project-dossiers/" + encodeURIComponent(String(editorProject.id)), {
+          method: "PATCH",
+          body: JSON.stringify({ ...payload, updatedAt: editorProject.updatedAt ?? null }),
+        });
+        const updated = normalizeProject(result) ?? { ...editorProject, ...payload };
+        setProjects((current) => current.map((item) => String(item.id) === String(updated.id) ? updated : item));
+        setSelectedProject((current) => current && String(current.id) === String(updated.id) ? updated : current);
+        setDetail((current) => current && String(current.id) === String(updated.id) ? { ...current, ...updated } : current);
+        setEditorOpen(false);
+        setNotice({ kind: "success", text: "Project changes saved." });
+      }
+    } catch (saveError) {
+      if (saveError instanceof Error && saveError.message === "SESSION_EXPIRED") return;
+      const status = (saveError as Error & { status?: number }).status;
+      setNotice({
+        kind: "error",
+        text: status === 409
+          ? "This project changed in another session. Close the editor, refresh, and review the latest values before saving."
+          : "Could not save the project. Your edits are still in the form.",
+      });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const submitCall = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!selectedProject || !callNote.trim()) return;
+    setLoggingCall(true);
+    try {
+      const call = await request<ProjectCall>("/project-dossiers/" + encodeURIComponent(String(selectedProject.id)) + "/calls", {
+        method: "POST",
+          body: JSON.stringify({ outcome: "answered", summary: callNote.trim() }),
+      });
+      setDetail((current) => current ? { ...current, calls: [call, ...(current.calls ?? [])] } : current);
+      setCallNote("");
+      setNotice({ kind: "success", text: "Call logged." });
+    } catch (callError) {
+      if (callError instanceof Error && callError.message === "SESSION_EXPIRED") return;
+      setNotice({ kind: "error", text: "Could not log the call." });
+    } finally {
+      setLoggingCall(false);
+    }
+  };
+
+  return (
+    <div className="space-y-4" data-testid="project-production-board">
+      <section className="border border-[#c9a66b]/45 bg-[#292722] p-4 sm:p-5">
+        <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
+          <div>
+            <div className="flex items-center gap-2 text-[#c9a66b]">
+              <Hammer className="h-4 w-4" strokeWidth={1.6} />
+              <p className="font-mono text-[9px] font-bold uppercase tracking-[0.24em]">Production control</p>
+            </div>
+            <h2 className="mt-2 text-2xl font-medium tracking-[-0.04em] text-[#f4ede3]">Project dossiers</h2>
+            <p className="mt-1 max-w-2xl text-[11px] leading-5 text-[#8a8070]">A working board for the shop floor. Search an order, open its history, and keep production fields current.</p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <button type="button" onClick={() => void loadBoard(true)} disabled={refreshing || loading} className="inline-flex h-9 items-center gap-2 border border-[#5d574e] px-3 text-[9px] font-bold uppercase tracking-[0.15em] text-[#c9a66b] hover:border-[#c9a66b] disabled:opacity-50" data-testid="button-refresh-projects">
+              <RefreshCw className={`h-3.5 w-3.5 ${refreshing ? "animate-spin" : ""}`} strokeWidth={1.7} /> Refresh
+            </button>
+            <button type="button" onClick={openCreate} className="inline-flex h-9 items-center gap-2 bg-[#c9a66b] px-3 text-[9px] font-bold uppercase tracking-[0.15em] text-[#1a1714] hover:bg-[#e0bf83]" data-testid="button-create-manual-project">
+              <Plus className="h-3.5 w-3.5" strokeWidth={2} /> New manual project
+            </button>
+            <button type="button" onClick={() => { setQuoteDialogOpen(true); setNotice(null); }} className="inline-flex h-9 items-center gap-2 border border-[#5d574e] px-3 text-[9px] font-bold uppercase tracking-[0.15em] text-[#bdb4a6] hover:border-[#c9a66b] hover:text-[#c9a66b]" data-testid="button-create-from-quote">
+              <FileText className="h-3.5 w-3.5" strokeWidth={1.7} /> From quote
+            </button>
+          </div>
+        </div>
+        <div className="mt-5 grid gap-2 border-t border-[#38342e] pt-4 md:grid-cols-[minmax(220px,1fr)_180px_auto]">
+          <label className="relative block">
+            <span className="sr-only">Search projects</span>
+            <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#716a5f]" strokeWidth={1.8} />
+            <input data-testid="input-search-projects" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search customer, work order, plan..." className="h-9 w-full border border-[#4b463e] bg-[#1e1b18] pl-8 pr-3 text-[11px] text-[#f4ede3] outline-none placeholder:text-[#716a5f] focus:border-[#c9a66b]" />
+          </label>
+          <label className="relative block">
+            <span className="sr-only">Filter by status</span>
+            <SlidersHorizontal className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#716a5f]" strokeWidth={1.8} />
+            <select data-testid="select-project-status" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)} className="h-9 w-full appearance-none border border-[#4b463e] bg-[#1e1b18] pl-8 pr-7 text-[11px] text-[#f4ede3] outline-none focus:border-[#c9a66b]">
+              <option value="all">All statuses</option>
+              {statuses.map((status) => <option key={status} value={status}>{status}</option>)}
+            </select>
+            <ChevronRight className="pointer-events-none absolute right-2 top-1/2 h-3 w-3 -translate-y-1/2 rotate-90 text-[#716a5f]" />
+          </label>
+          <div className="flex items-center justify-end border border-[#38342e] px-3 font-mono text-[9px] uppercase tracking-[0.13em] text-[#8a8070]" data-testid="text-project-count">
+            {filteredProjects.length} of {projects.length} projects
+          </div>
+        </div>
+      </section>
+
+      {notice && (
+        <div role="status" data-testid={`project-board-notice-${notice.kind}`} className={`flex items-start justify-between gap-3 border px-3 py-2.5 text-[11px] ${notice.kind === "success" ? "border-[#55765d]/70 bg-[#25332a] text-[#a9c7aa]" : "border-[#8a4743]/70 bg-[#38201e] text-[#e49a91]"}`}>
+          <span>{notice.text}</span>
+          <button type="button" onClick={() => setNotice(null)} className="shrink-0 text-current opacity-75 hover:opacity-100" aria-label="Dismiss message" data-testid="button-dismiss-project-notice"><X className="h-3.5 w-3.5" /></button>
+        </div>
+      )}
+
+      {error && (
+        <div role="alert" data-testid="project-board-error" className="flex flex-col justify-between gap-3 border border-[#8a4743]/70 bg-[#38201e] px-4 py-3 text-[11px] text-[#e49a91] sm:flex-row sm:items-center">
+          <span>{error}</span>
+          <button type="button" onClick={() => void loadBoard()} className="self-start font-bold uppercase tracking-[0.12em] text-[#f1a49c] hover:text-[#f4ede3] sm:self-auto" data-testid="button-retry-projects">Retry</button>
+        </div>
+      )}
+
+      <section className="overflow-hidden border border-[#38342e] bg-[#242321]" aria-label="Production projects">
+        {loading ? <LoadingRows /> : filteredProjects.length === 0 ? (
+          <div className="px-5 py-16 text-center" data-testid="project-board-empty">
+            <FileText className="mx-auto h-6 w-6 text-[#716a5f]" strokeWidth={1.4} />
+            <p className="mt-3 text-[12px] font-semibold text-[#f4ede3]">{projects.length === 0 ? "No project dossiers yet." : "No projects match this view."}</p>
+            <p className="mx-auto mt-1 max-w-sm text-[11px] leading-5 text-[#8a8070]">{projects.length === 0 ? "Create a manual project to start the production record." : "Clear the search or choose a different status."}</p>
+            {projects.length === 0 && <button type="button" onClick={openCreate} className="mt-5 inline-flex items-center gap-2 border border-[#c9a66b] px-3 py-2 text-[9px] font-bold uppercase tracking-[0.14em] text-[#c9a66b] hover:bg-[#332b20]" data-testid="button-empty-create-project"><Plus className="h-3.5 w-3.5" /> Create project</button>}
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[1220px] border-collapse text-left">
+              <thead>
+                <tr className="border-b border-[#38342e] bg-[#1e1b18]">
+                  {["Received", "Work order", "Final date", "Plan no.", "Customer / project", "Welder", "Price", "Qty", "Total", "Process / status", "Measurements", "Priority", "Install", "Progress", "Blocker", ""].map((heading) => (
+                    <th key={heading} scope="col" className="whitespace-nowrap px-3 py-3 font-mono text-[9px] font-bold uppercase tracking-[0.12em] text-[#716a5f]">{heading}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {filteredProjects.map((project) => {
+                  const completion = Math.max(0, Math.min(100, Number(project.completionPercent) || 0));
+                  return (
+                    <tr key={String(project.id)} className="group border-b border-[#38342e] transition-colors hover:bg-[#292722]" data-testid={`row-project-${project.id}`}>
+                      <td className="whitespace-nowrap px-3 py-3 font-mono text-[10px] text-[#bdb4a6]">{formatDate(project.receivedDate)}</td>
+                      <td className="whitespace-nowrap px-3 py-3 text-[11px] font-semibold text-[#c9a66b]">{displayValue(project.workOrder)}</td>
+                      <td className="whitespace-nowrap px-3 py-3 font-mono text-[10px] text-[#bdb4a6]">{formatDate(project.finalDate)}</td>
+                      <td className="whitespace-nowrap px-3 py-3 text-[10px] text-[#bdb4a6]">{displayValue(project.planNumber)}</td>
+                      <td className="max-w-[220px] px-3 py-3">
+                        <button type="button" onClick={() => void openDetail(project)} className="block max-w-full text-left" data-testid={`button-open-project-${project.id}`}>
+                          <span className="block truncate text-[11px] font-semibold text-[#f4ede3] hover:text-[#c9a66b]">{getCustomer(project)}</span>
+                          <span className="mt-0.5 block truncate text-[10px] text-[#8a8070]">{displayValue(project.projectName)}</span>
+                        </button>
+                      </td>
+                      <td className="whitespace-nowrap px-3 py-3 text-[10px] text-[#bdb4a6]">{displayValue(project.welder)}</td>
+                      <td className="whitespace-nowrap px-3 py-3 font-mono text-[10px] text-[#bdb4a6]">{formatMoney(project.price)}</td>
+                      <td className="whitespace-nowrap px-3 py-3 text-[10px] text-[#bdb4a6]">{displayValue(project.quantity)}</td>
+                      <td className="whitespace-nowrap px-3 py-3 font-mono text-[10px] text-[#f4ede3]">{formatMoney(project.total)}</td>
+                      <td className="px-3 py-3"><StatusPill status={getStatus(project)} /></td>
+                      <td className="whitespace-nowrap px-3 py-3 text-[10px] text-[#bdb4a6]">{displayValue(project.measurementStatus)}</td>
+                      <td className="whitespace-nowrap px-3 py-3 text-[10px] font-semibold text-[#d9b878]">{displayValue(project.priority)}</td>
+                      <td className="whitespace-nowrap px-3 py-3 text-[10px] text-[#bdb4a6]">{formatDate(project.plannedInstallDate)}</td>
+                      <td className="min-w-[100px] px-3 py-3">
+                        <div className="flex items-center gap-2">
+                          <div className="h-1.5 w-16 bg-[#38342e]"><div className="h-full bg-[#c9a66b]" style={{ width: `${completion}%` }} /></div>
+                          <span className="font-mono text-[9px] text-[#bdb4a6]">{completion}%</span>
+                        </div>
+                      </td>
+                      <td className="max-w-[150px] px-3 py-3 text-[10px] text-[#c98276]"><span className="block truncate">{displayValue(project.blocker, "") || "—"}</span></td>
+                      <td className="px-3 py-3">
+                        <button type="button" onClick={() => openEdit(project)} className="border border-[#4b463e] px-2.5 py-1.5 text-[9px] font-bold uppercase tracking-[0.12em] text-[#c9a66b] opacity-70 hover:border-[#c9a66b] hover:opacity-100 group-hover:opacity-100" data-testid={`button-edit-project-${project.id}`}>Edit</button>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+
+      {editorOpen && (
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-[#0f0d0b]/80 p-0 backdrop-blur-[2px] sm:items-center sm:p-5" role="dialog" aria-modal="true" aria-labelledby="project-editor-title" data-testid="project-editor-dialog">
+          <div className="max-h-[94dvh] w-full max-w-3xl overflow-y-auto border border-[#5d574e] bg-[#242321] shadow-2xl shadow-black/50">
+            <div className="sticky top-0 z-10 flex items-center justify-between border-b border-[#38342e] bg-[#242321] px-4 py-4 sm:px-5">
+              <div>
+                <p className="font-mono text-[9px] font-bold uppercase tracking-[0.2em] text-[#c9a66b]">{editorMode === "create" ? "Manual intake" : "Production edit"}</p>
+                <h2 id="project-editor-title" className="mt-1 text-lg font-medium text-[#f4ede3]">{editorMode === "create" ? "Create project dossier" : `Edit ${displayValue(editorProject?.workOrder, "project")}`}</h2>
+              </div>
+              <button type="button" onClick={() => setEditorOpen(false)} className="flex h-8 w-8 items-center justify-center text-[#8a8070] hover:text-[#f4ede3]" aria-label="Close project editor" data-testid="button-close-project-editor"><X className="h-4 w-4" /></button>
+            </div>
+            <form onSubmit={submitProject} className="p-4 sm:p-5">
+              <div className="grid gap-4 sm:grid-cols-2">
+                {EDIT_FIELDS.map((field) => <FieldInput key={field.key} field={field} value={form[field.key] ?? ""} onChange={(value) => updateForm(field.key, value)} />)}
+              </div>
+              <div className="mt-5 flex flex-col-reverse justify-end gap-2 border-t border-[#38342e] pt-4 sm:flex-row">
+                <button type="button" onClick={() => setEditorOpen(false)} className="h-9 border border-[#4b463e] px-4 text-[9px] font-bold uppercase tracking-[0.14em] text-[#bdb4a6] hover:border-[#8a8070] hover:text-[#f4ede3]" data-testid="button-cancel-project-edit">Cancel</button>
+                <button type="submit" disabled={saving} className="inline-flex h-9 items-center justify-center gap-2 bg-[#c9a66b] px-4 text-[9px] font-bold uppercase tracking-[0.14em] text-[#1a1714] hover:bg-[#e0bf83] disabled:cursor-wait disabled:opacity-60" data-testid="button-save-project">
+                  {saving && <LoaderCircle className="h-3.5 w-3.5 animate-spin" />} {saving ? "Saving..." : editorMode === "create" ? "Create project" : "Save changes"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {quoteDialogOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#0f0d0b]/80 p-4 backdrop-blur-[2px]" role="dialog" aria-modal="true" aria-labelledby="quote-project-title" data-testid="quote-project-dialog">
+          <form onSubmit={createFromQuote} className="w-full max-w-md border border-[#5d574e] bg-[#242321] p-5 shadow-2xl shadow-black/50">
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <p className="font-mono text-[9px] font-bold uppercase tracking-[0.2em] text-[#c9a66b]">Quote intake</p>
+                <h2 id="quote-project-title" className="mt-1 text-lg font-medium text-[#f4ede3]">Create from quote</h2>
+                <p className="mt-1 text-[11px] leading-5 text-[#8a8070]">Use the quote identifier to create or retrieve its production dossier.</p>
+              </div>
+              <button type="button" onClick={() => setQuoteDialogOpen(false)} className="flex h-8 w-8 shrink-0 items-center justify-center text-[#8a8070] hover:text-[#f4ede3]" aria-label="Close quote project dialog" data-testid="button-close-quote-project"><X className="h-4 w-4" /></button>
+            </div>
+            <label className="mt-5 block">
+              <span className="mb-1.5 block text-[9px] font-bold uppercase tracking-[0.13em] text-[#8a8070]">Quote ID</span>
+              <input autoFocus data-testid="input-quote-id" value={quoteId} onChange={(event) => setQuoteId(event.target.value)} placeholder="e.g. 1048" className="h-10 w-full border border-[#4b463e] bg-[#1e1b18] px-3 text-[12px] text-[#f4ede3] outline-none placeholder:text-[#716a5f] focus:border-[#c9a66b]" />
+            </label>
+            <div className="mt-5 flex justify-end gap-2 border-t border-[#38342e] pt-4">
+              <button type="button" onClick={() => setQuoteDialogOpen(false)} className="h-9 border border-[#4b463e] px-4 text-[9px] font-bold uppercase tracking-[0.14em] text-[#bdb4a6] hover:border-[#8a8070] hover:text-[#f4ede3]" data-testid="button-cancel-quote-project">Cancel</button>
+              <button type="submit" disabled={saving || !quoteId.trim()} className="inline-flex h-9 items-center gap-2 bg-[#c9a66b] px-4 text-[9px] font-bold uppercase tracking-[0.14em] text-[#1a1714] hover:bg-[#e0bf83] disabled:opacity-60" data-testid="button-submit-quote-project">{saving && <LoaderCircle className="h-3.5 w-3.5 animate-spin" />} Create dossier</button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {selectedProject && (
+        <div className="fixed inset-0 z-40 flex justify-end bg-[#0f0d0b]/70 backdrop-blur-[2px]" role="dialog" aria-modal="true" aria-labelledby="project-detail-title" data-testid="project-detail-dialog">
+          <aside className="h-full w-full max-w-xl overflow-y-auto border-l border-[#5d574e] bg-[#242321] shadow-2xl shadow-black/50">
+            <div className="sticky top-0 z-10 flex items-start justify-between border-b border-[#38342e] bg-[#242321] px-5 py-5">
+              <div>
+                <p className="font-mono text-[9px] font-bold uppercase tracking-[0.2em] text-[#c9a66b]">Project dossier</p>
+                <h2 id="project-detail-title" className="mt-1 text-xl font-medium tracking-[-0.03em] text-[#f4ede3]">{getCustomer(detail ?? selectedProject)}</h2>
+                <p className="mt-1 text-[11px] text-[#8a8070]">{displayValue((detail ?? selectedProject).projectName)} · {displayValue((detail ?? selectedProject).workOrder)}</p>
+              </div>
+              <button type="button" onClick={() => { setSelectedProject(null); setDetail(null); }} className="flex h-8 w-8 items-center justify-center text-[#8a8070] hover:text-[#f4ede3]" aria-label="Close project detail" data-testid="button-close-project-detail"><X className="h-4 w-4" /></button>
+            </div>
+            <div className="space-y-5 p-5">
+              {detailLoading ? <div className="space-y-2" data-testid="project-detail-loading">{[0, 1, 2].map((item) => <div key={item} className="h-16 animate-pulse border border-[#38342e] bg-[#292722]" />)}</div> : (
+                <>
+                  <div className="flex items-center justify-between border border-[#38342e] bg-[#1e1b18] px-3 py-3">
+                    <div><p className="font-mono text-[9px] uppercase tracking-[0.14em] text-[#716a5f]">Current status</p><div className="mt-2"><StatusPill status={getStatus(detail ?? selectedProject)} /></div></div>
+                    <button type="button" onClick={() => openEdit(detail ?? selectedProject)} className="border border-[#c9a66b] px-3 py-2 text-[9px] font-bold uppercase tracking-[0.13em] text-[#c9a66b] hover:bg-[#332b20]" data-testid="button-detail-edit-project">Edit production fields</button>
+                  </div>
+                  <section className="border border-[#38342e] bg-[#1e1b18] p-4">
+                    <div className="flex items-center gap-2"><CalendarDays className="h-3.5 w-3.5 text-[#c9a66b]" /><p className="font-mono text-[9px] font-bold uppercase tracking-[0.17em] text-[#c9a66b]">Production snapshot</p></div>
+                    <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-4">
+                      {[
+                        ["Received date", formatDate((detail ?? selectedProject).receivedDate)],
+                        ["Final date", formatDate((detail ?? selectedProject).finalDate)],
+                        ["Plan number", displayValue((detail ?? selectedProject).planNumber)],
+                        ["Welder", displayValue((detail ?? selectedProject).welder)],
+                        ["Owner", displayValue((detail ?? selectedProject).productionOwner)],
+                        ["Material", displayValue((detail ?? selectedProject).material)],
+                        ["Finish", displayValue((detail ?? selectedProject).finish)],
+                        ["Install date", formatDate((detail ?? selectedProject).plannedInstallDate)],
+                        ["Measurements", displayValue((detail ?? selectedProject).measurementStatus)],
+                        ["Priority", displayValue((detail ?? selectedProject).priority)],
+                      ].map(([label, value]) => <div key={label}><dt className="text-[9px] uppercase tracking-[0.12em] text-[#716a5f]">{label}</dt><dd className="mt-1 text-[11px] text-[#f4ede3]">{value}</dd></div>)}
+                    </dl>
+                    <div className="mt-5 border-t border-[#38342e] pt-4"><div className="flex justify-between text-[10px]"><span className="text-[#8a8070]">Completion</span><span className="font-mono text-[#c9a66b]">{Math.max(0, Math.min(100, Number((detail ?? selectedProject).completionPercent) || 0))}%</span></div><div className="mt-2 h-2 bg-[#38342e]"><div className="h-full bg-[#c9a66b]" style={{ width: `${Math.max(0, Math.min(100, Number((detail ?? selectedProject).completionPercent) || 0))}%` }} /></div></div>
+                    {displayValue((detail ?? selectedProject).blocker, "") && <div className="mt-4 flex gap-2 border-l-2 border-[#b84b43] bg-[#38201e] px-3 py-2.5 text-[11px] text-[#e49a91]"><AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" /><span>{displayValue((detail ?? selectedProject).blocker)}</span></div>}
+                    {displayValue((detail ?? selectedProject).productionNotes, "") && <div className="mt-4 border-t border-[#38342e] pt-4"><p className="text-[9px] uppercase tracking-[0.12em] text-[#716a5f]">Production notes</p><p className="mt-1 whitespace-pre-wrap text-[11px] leading-5 text-[#bdb4a6]">{displayValue((detail ?? selectedProject).productionNotes)}</p></div>}
+                  </section>
+                  <section className="border border-[#38342e] bg-[#1e1b18] p-4">
+                    <div className="flex items-center gap-2"><Phone className="h-3.5 w-3.5 text-[#c9a66b]" /><p className="font-mono text-[9px] font-bold uppercase tracking-[0.17em] text-[#c9a66b]">Call log</p></div>
+                    <form onSubmit={submitCall} className="mt-4 flex gap-2">
+                      <label className="sr-only" htmlFor="project-call-note">Call note</label>
+                      <input id="project-call-note" data-testid="input-project-call-note" value={callNote} onChange={(event) => setCallNote(event.target.value)} placeholder="Add a call note..." className="h-9 min-w-0 flex-1 border border-[#4b463e] bg-[#242321] px-2.5 text-[11px] text-[#f4ede3] outline-none placeholder:text-[#716a5f] focus:border-[#c9a66b]" />
+                      <button type="submit" disabled={loggingCall || !callNote.trim()} className="inline-flex h-9 items-center gap-1.5 border border-[#c9a66b] px-3 text-[9px] font-bold uppercase tracking-[0.12em] text-[#c9a66b] hover:bg-[#332b20] disabled:opacity-50" data-testid="button-log-project-call">{loggingCall ? <LoaderCircle className="h-3.5 w-3.5 animate-spin" /> : <Check className="h-3.5 w-3.5" />} Log call</button>
+                    </form>
+                    <div className="mt-4 space-y-2">
+                      {(detail?.calls ?? []).length === 0 ? <p className="border border-dashed border-[#4b463e] px-3 py-5 text-center text-[10px] text-[#716a5f]" data-testid="project-calls-empty">No calls logged for this project.</p> : (detail?.calls ?? []).map((call, index) => <div key={String(call.id ?? index)} className="border-l-2 border-[#5d574e] px-3 py-2"><p className="text-[11px] leading-5 text-[#bdb4a6]">{displayValue(call.note ?? call.body ?? call.summary)}</p><p className="mt-1 font-mono text-[9px] uppercase tracking-[0.1em] text-[#716a5f]">{formatDate(call.calledAt ?? call.createdAt)} · {displayValue(call.createdBy, "Admin")}</p></div>)}
+                    </div>
+                  </section>
+                  <section className="border border-[#38342e] bg-[#1e1b18] p-4">
+                    <p className="font-mono text-[9px] font-bold uppercase tracking-[0.17em] text-[#c9a66b]">Files and activity</p>
+                    <div className="mt-3 space-y-2">
+                      {(detail?.files ?? []).map((file, index) => <div key={String(file.id ?? index)} className="flex items-center gap-2 text-[10px] text-[#bdb4a6]"><FileText className="h-3.5 w-3.5 text-[#8a8070]" /><span>{displayValue(file.name ?? file.filename)}</span></div>)}
+                      {(detail?.activity ?? []).slice(0, 6).map((entry, index) => <div key={String(entry.id ?? index)} className="border-t border-[#38342e] pt-2 text-[10px] text-[#8a8070]"><span className="text-[#bdb4a6]">{displayValue(entry.action ?? entry.description)}</span><span className="ml-2 font-mono text-[9px]">{formatDate(entry.createdAt)}</span></div>)}
+                      {(detail?.files ?? []).length === 0 && (detail?.activity ?? []).length === 0 && <p className="text-[10px] text-[#716a5f]">No files or activity recorded.</p>}
+                    </div>
+                  </section>
+                </>
+              )}
+            </div>
+          </aside>
+        </div>
+      )}
+    </div>
+  );
+}
