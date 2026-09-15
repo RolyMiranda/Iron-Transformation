@@ -54,7 +54,12 @@ const STATUS_OPTIONS = [
 ] as const;
 
 const STATUS_LABELS = Object.fromEntries(STATUS_OPTIONS);
-const PRODUCTION_STATUSES = new Set([
+const TABLE_STATUSES = new Set([
+  "pending",
+  "new",
+  "contacting",
+  "site_visit",
+  "estimating",
   "approved",
   "design",
   "fabrication",
@@ -118,6 +123,12 @@ function formatDateTimeLocal(value: string | null | undefined) {
   if (Number.isNaN(date.getTime())) return "";
   const pad = (part: number) => String(part).padStart(2, "0");
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
+function formatDateInput(value: string | null | undefined) {
+  if (!value) return "";
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? "" : date.toISOString().slice(0, 10);
 }
 
 function sheetDate(value: string | null | undefined) {
@@ -203,6 +214,25 @@ export default function AdminProjects() {
   const [manualStatus, setManualStatus] = useState("new");
   const [manualFollowUp, setManualFollowUp] = useState("");
   const [manualNotes, setManualNotes] = useState("");
+  const [constructionForm, setConstructionForm] = useState({
+    receivedDate: "",
+    workOrder: "",
+    finalDate: "",
+    planNumber: "",
+    welder: "",
+    price: "",
+    quantity: "",
+    total: "",
+    measurementStatus: "pending",
+    priority: "normal",
+    productionOwner: "",
+    material: "",
+    finish: "",
+    plannedInstallDate: "",
+    completionPercent: "0",
+    blocker: "",
+    productionNotes: "",
+  });
 
   const { data: listData, isLoading: listLoading, refetch: refetchList } = useListProjectDossiers();
   const items = listData?.items || [];
@@ -222,6 +252,25 @@ export default function AdminProjects() {
       setNotes(detail.internalNotes ?? "");
       setStatus(detail.status);
       setNextFollowUpAt(formatDateTimeLocal(detail.nextFollowUpAt));
+      setConstructionForm({
+        receivedDate: formatDateInput(detail.receivedDate),
+        workOrder: detail.workOrder ?? "",
+        finalDate: formatDateInput(detail.finalDate),
+        planNumber: detail.planNumber ?? "",
+        welder: detail.welder ?? "",
+        price: detail.price === null || detail.price === undefined ? "" : String(detail.price),
+        quantity: detail.quantity === null || detail.quantity === undefined ? "" : String(detail.quantity),
+        total: detail.total === null || detail.total === undefined ? "" : String(detail.total),
+        measurementStatus: detail.measurementStatus ?? "pending",
+        priority: detail.priority ?? "normal",
+        productionOwner: detail.productionOwner ?? "",
+        material: detail.material ?? detail.quote?.material ?? "",
+        finish: detail.finish ?? detail.quote?.finish ?? "",
+        plannedInstallDate: formatDateInput(detail.plannedInstallDate),
+        completionPercent: String(detail.completionPercent ?? 0),
+        blocker: detail.blocker ?? "",
+        productionNotes: detail.productionNotes ?? "",
+      });
     }
   }, [detail]);
 
@@ -244,9 +293,13 @@ export default function AdminProjects() {
   }, [items, search, statusFilter]);
 
   const productionItems = useMemo(
-    () => items.filter((item) => PRODUCTION_STATUSES.has(item.status)),
+    () => items.filter((item) => TABLE_STATUSES.has(item.status)),
     [items],
   );
+
+  const updateConstructionField = (key: keyof typeof constructionForm, value: string) => {
+    setConstructionForm((current) => ({ ...current, [key]: value }));
+  };
 
   const saveDossier = () => {
     if (!detail) return;
@@ -258,6 +311,23 @@ export default function AdminProjects() {
         status: status as any,
         internalNotes: notes.trim() || null,
         nextFollowUpAt: parseDateTimeLocal(nextFollowUpAt),
+        receivedDate: constructionForm.receivedDate ? `${constructionForm.receivedDate}T00:00:00.000Z` : null,
+        workOrder: constructionForm.workOrder.trim() || null,
+        finalDate: constructionForm.finalDate ? `${constructionForm.finalDate}T00:00:00.000Z` : null,
+        planNumber: constructionForm.planNumber.trim() || null,
+        welder: constructionForm.welder.trim() || null,
+        price: constructionForm.price === "" ? null : Number(constructionForm.price),
+        quantity: constructionForm.quantity === "" ? null : Number(constructionForm.quantity),
+        total: constructionForm.total === "" ? null : Number(constructionForm.total),
+        measurementStatus: constructionForm.measurementStatus.trim() || "pending",
+        priority: constructionForm.priority.trim() || "normal",
+        productionOwner: constructionForm.productionOwner.trim() || null,
+        material: constructionForm.material.trim() || null,
+        finish: constructionForm.finish.trim() || null,
+        plannedInstallDate: constructionForm.plannedInstallDate ? `${constructionForm.plannedInstallDate}T00:00:00.000Z` : null,
+        completionPercent: constructionForm.completionPercent === "" ? 0 : Number(constructionForm.completionPercent),
+        blocker: constructionForm.blocker.trim() || null,
+        productionNotes: constructionForm.productionNotes.trim() || null,
         updatedAt: detail.updatedAt,
       }
     }, {
