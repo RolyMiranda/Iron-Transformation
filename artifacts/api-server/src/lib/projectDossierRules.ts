@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 export const projectDossierSourceSchema = z.enum(["phone", "manual"]);
+export const projectDossierActionTypeSchema = z.enum(["call", "site_visit", "meeting", "estimate", "other"]);
 
 export const manualProjectDossierInputSchema = z.object({
   source: projectDossierSourceSchema,
@@ -10,6 +11,7 @@ export const manualProjectDossierInputSchema = z.object({
   city: z.string().trim().max(120).nullable().optional(),
   projectTitle: z.string().trim().max(240).nullable().optional(),
   projectDescription: z.string().trim().max(12000).nullable().optional(),
+  actionType: projectDossierActionTypeSchema.default("call"),
   status: z.enum([
     "new",
     "contacting",

@@ -21,6 +21,8 @@ export interface ProjectCall {
   /** @nullable */
   nextContactAt: Date | null;
   /** @nullable */
+  googleCalendarEventId?: string | null;
+  /** @nullable */
   createdByAdminId: number | null;
   createdByName: string;
   createdAt: Date;

@@ -702,6 +702,14 @@ const MIGRATIONS: { name: string; sql: string }[] = [
       );
     `,
   },
+  {
+    name: "add_project_dossier_google_calendar_sync",
+    sql: `ALTER TABLE project_dossiers
+            ADD COLUMN IF NOT EXISTS action_type TEXT NOT NULL DEFAULT 'call',
+            ADD COLUMN IF NOT EXISTS google_calendar_event_id TEXT;
+          ALTER TABLE project_calls
+            ADD COLUMN IF NOT EXISTS google_calendar_event_id TEXT;`,
+  },
 ];
 
 export async function runStartupMigrations(): Promise<void> {

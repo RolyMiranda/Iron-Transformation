@@ -5,6 +5,7 @@
  * Iron Transformation API
  * OpenAPI spec version: 0.1.0
  */
+import type { ProjectDossierUpdateActionType } from './projectDossierUpdateActionType';
 import type { ProjectDossierUpdateStatus } from './projectDossierUpdateStatus';
 
 export interface ProjectDossierUpdate {
@@ -16,5 +17,6 @@ export interface ProjectDossierUpdate {
   internalNotes?: string | null;
   /** @nullable */
   nextFollowUpAt?: Date | null;
+  actionType?: ProjectDossierUpdateActionType;
   updatedAt?: Date;
 }

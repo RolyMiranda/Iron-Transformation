@@ -2315,9 +2315,15 @@ export const ListProjectDossiersResponse = zod.object({
   "city": zod.string().nullable(),
   "projectTitle": zod.string().nullable(),
   "projectDescription": zod.string().nullable(),
+  "actionType": zod.enum(['call', 'site_visit', 'meeting', 'estimate', 'other']).optional(),
   "status": zod.enum(['new', 'contacting', 'site_visit', 'estimating', 'approved', 'production', 'installation', 'complete', 'on_hold', 'lost']),
   "internalNotes": zod.string().nullable(),
   "nextFollowUpAt": zod.coerce.date().nullable(),
+  "googleCalendarEventId": zod.string().nullish(),
+  "calendarSync": zod.object({
+  "status": zod.enum(['synced', 'failed', 'not_requested']),
+  "message": zod.string().optional()
+}).optional(),
   "createdAt": zod.coerce.date(),
   "updatedAt": zod.coerce.date(),
   "customer": zod.object({
@@ -2378,6 +2384,7 @@ export const createManualProjectDossierBodyCityMax = 120;
 
 export const createManualProjectDossierBodyProjectTitleMax = 240;
 
+export const createManualProjectDossierBodyProjectDescriptionDefault = `call`;
 export const createManualProjectDossierBodyProjectDescriptionMax = 12000;
 
 export const createManualProjectDossierBodyStatusDefault = `new`;
@@ -2392,9 +2399,10 @@ export const CreateManualProjectDossierBody = zod.object({
   "customerEmail": zod.string().nullish(),
   "city": zod.string().max(createManualProjectDossierBodyCityMax).nullish(),
   "projectTitle": zod.string().max(createManualProjectDossierBodyProjectTitleMax).nullish(),
-  "projectDescription": zod.string().max(createManualProjectDossierBodyProjectDescriptionMax).nullish(),
+  "projectDescription": zod.string().max(createManualProjectDossierBodyProjectDescriptionMax).nullish().default(createManualProjectDossierBodyProjectDescriptionDefault),
   "status": zod.enum(['new', 'contacting', 'site_visit', 'estimating', 'approved', 'production', 'installation', 'complete', 'on_hold', 'lost']).default(createManualProjectDossierBodyStatusDefault),
   "nextFollowUpAt": zod.coerce.date().nullish(),
+  "actionType": zod.enum(['call', 'site_visit', 'meeting', 'estimate', 'other']).optional(),
   "internalNotes": zod.string().max(createManualProjectDossierBodyInternalNotesMax).nullish()
 })
 
@@ -2414,9 +2422,15 @@ export const CreateManualProjectDossierResponse = zod.object({
   "city": zod.string().nullable(),
   "projectTitle": zod.string().nullable(),
   "projectDescription": zod.string().nullable(),
+  "actionType": zod.enum(['call', 'site_visit', 'meeting', 'estimate', 'other']).optional(),
   "status": zod.enum(['new', 'contacting', 'site_visit', 'estimating', 'approved', 'production', 'installation', 'complete', 'on_hold', 'lost']),
   "internalNotes": zod.string().nullable(),
   "nextFollowUpAt": zod.coerce.date().nullable(),
+  "googleCalendarEventId": zod.string().nullish(),
+  "calendarSync": zod.object({
+  "status": zod.enum(['synced', 'failed', 'not_requested']),
+  "message": zod.string().optional()
+}).optional(),
   "createdAt": zod.coerce.date(),
   "updatedAt": zod.coerce.date(),
   "customer": zod.object({
@@ -2470,6 +2484,7 @@ export const CreateManualProjectDossierResponse = zod.object({
   "summary": zod.string().nullable(),
   "nextAction": zod.string().nullable(),
   "nextContactAt": zod.coerce.date().nullable(),
+  "googleCalendarEventId": zod.string().nullish(),
   "createdByAdminId": zod.number().nullable(),
   "createdByName": zod.string(),
   "createdAt": zod.coerce.date()
@@ -2477,6 +2492,16 @@ export const CreateManualProjectDossierResponse = zod.object({
   "files": zod.array(zod.record(zod.string(), zod.unknown())),
   "activity": zod.array(zod.record(zod.string(), zod.unknown()))
 }))
+
+
+/**
+ * @summary Get Google Calendar synchronization status
+ */
+export const GetProjectDossierCalendarStatusResponse = zod.object({
+  "configured": zod.boolean(),
+  "connector": zod.string(),
+  "latestSyncError": zod.string().nullable()
+})
 
 
 /**
@@ -2505,9 +2530,15 @@ export const CreateProjectDossierFromQuoteResponse = zod.object({
   "city": zod.string().nullable(),
   "projectTitle": zod.string().nullable(),
   "projectDescription": zod.string().nullable(),
+  "actionType": zod.enum(['call', 'site_visit', 'meeting', 'estimate', 'other']).optional(),
   "status": zod.enum(['new', 'contacting', 'site_visit', 'estimating', 'approved', 'production', 'installation', 'complete', 'on_hold', 'lost']),
   "internalNotes": zod.string().nullable(),
   "nextFollowUpAt": zod.coerce.date().nullable(),
+  "googleCalendarEventId": zod.string().nullish(),
+  "calendarSync": zod.object({
+  "status": zod.enum(['synced', 'failed', 'not_requested']),
+  "message": zod.string().optional()
+}).optional(),
   "createdAt": zod.coerce.date(),
   "updatedAt": zod.coerce.date(),
   "customer": zod.object({
@@ -2579,9 +2610,15 @@ export const GetProjectDossierResponse = zod.object({
   "city": zod.string().nullable(),
   "projectTitle": zod.string().nullable(),
   "projectDescription": zod.string().nullable(),
+  "actionType": zod.enum(['call', 'site_visit', 'meeting', 'estimate', 'other']).optional(),
   "status": zod.enum(['new', 'contacting', 'site_visit', 'estimating', 'approved', 'production', 'installation', 'complete', 'on_hold', 'lost']),
   "internalNotes": zod.string().nullable(),
   "nextFollowUpAt": zod.coerce.date().nullable(),
+  "googleCalendarEventId": zod.string().nullish(),
+  "calendarSync": zod.object({
+  "status": zod.enum(['synced', 'failed', 'not_requested']),
+  "message": zod.string().optional()
+}).optional(),
   "createdAt": zod.coerce.date(),
   "updatedAt": zod.coerce.date(),
   "customer": zod.object({
@@ -2635,6 +2672,7 @@ export const GetProjectDossierResponse = zod.object({
   "summary": zod.string().nullable(),
   "nextAction": zod.string().nullable(),
   "nextContactAt": zod.coerce.date().nullable(),
+  "googleCalendarEventId": zod.string().nullish(),
   "createdByAdminId": zod.number().nullable(),
   "createdByName": zod.string(),
   "createdAt": zod.coerce.date()
@@ -2662,6 +2700,7 @@ export const UpdateProjectDossierBody = zod.object({
   "status": zod.enum(['new', 'contacting', 'site_visit', 'estimating', 'approved', 'production', 'installation', 'complete', 'on_hold', 'lost']).optional(),
   "internalNotes": zod.string().max(updateProjectDossierBodyInternalNotesMax).nullish(),
   "nextFollowUpAt": zod.coerce.date().nullish(),
+  "actionType": zod.enum(['call', 'site_visit', 'meeting', 'estimate', 'other']).optional(),
   "updatedAt": zod.coerce.date().optional()
 })
 
@@ -2681,9 +2720,15 @@ export const UpdateProjectDossierResponse = zod.object({
   "city": zod.string().nullable(),
   "projectTitle": zod.string().nullable(),
   "projectDescription": zod.string().nullable(),
+  "actionType": zod.enum(['call', 'site_visit', 'meeting', 'estimate', 'other']).optional(),
   "status": zod.enum(['new', 'contacting', 'site_visit', 'estimating', 'approved', 'production', 'installation', 'complete', 'on_hold', 'lost']),
   "internalNotes": zod.string().nullable(),
   "nextFollowUpAt": zod.coerce.date().nullable(),
+  "googleCalendarEventId": zod.string().nullish(),
+  "calendarSync": zod.object({
+  "status": zod.enum(['synced', 'failed', 'not_requested']),
+  "message": zod.string().optional()
+}).optional(),
   "createdAt": zod.coerce.date(),
   "updatedAt": zod.coerce.date(),
   "customer": zod.object({
@@ -2769,6 +2814,7 @@ export const CreateProjectDossierCallResponse = zod.object({
   "summary": zod.string().nullable(),
   "nextAction": zod.string().nullable(),
   "nextContactAt": zod.coerce.date().nullable(),
+  "googleCalendarEventId": zod.string().nullish(),
   "createdByAdminId": zod.number().nullable(),
   "createdByName": zod.string(),
   "createdAt": zod.coerce.date()

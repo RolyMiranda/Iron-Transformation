@@ -88,6 +88,7 @@ import type {
   ProjectCall,
   ProjectCallInput,
   ProjectDossier,
+  ProjectDossierCalendarStatus,
   ProjectDossierDetail,
   ProjectDossierList,
   ProjectDossierUpdate,
@@ -4724,6 +4725,83 @@ export const useCreateManualProjectDossier = <TError = ErrorType<void>,
       > => {
       return useMutation(getCreateManualProjectDossierMutationOptions(options));
     }
+
+export const getGetProjectDossierCalendarStatusUrl = () => {
+
+
+
+
+  return `/api/project-dossiers/calendar/status`
+}
+
+/**
+ * @summary Get Google Calendar synchronization status
+ */
+export const getProjectDossierCalendarStatus = async ( options?: Parameters<typeof customFetch>[1]): Promise<ProjectDossierCalendarStatus> => {
+
+  return customFetch<ProjectDossierCalendarStatus>(getGetProjectDossierCalendarStatusUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetProjectDossierCalendarStatusQueryKey = () => {
+    return [
+    `/api/project-dossiers/calendar/status`
+    ] as const;
+    }
+
+
+export const getGetProjectDossierCalendarStatusQueryOptions = <TData = Awaited<ReturnType<typeof getProjectDossierCalendarStatus>>, TError = ErrorType<void>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getProjectDossierCalendarStatus>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetProjectDossierCalendarStatusQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getProjectDossierCalendarStatus>>> = ({ signal }) => getProjectDossierCalendarStatus({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getProjectDossierCalendarStatus>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetProjectDossierCalendarStatusQueryResult = NonNullable<Awaited<ReturnType<typeof getProjectDossierCalendarStatus>>>
+export type GetProjectDossierCalendarStatusQueryError = ErrorType<void>
+
+
+/**
+ * @summary Get Google Calendar synchronization status
+ */
+
+export function useGetProjectDossierCalendarStatus<TData = Awaited<ReturnType<typeof getProjectDossierCalendarStatus>>, TError = ErrorType<void>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getProjectDossierCalendarStatus>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetProjectDossierCalendarStatusQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
 
 export const getCreateProjectDossierFromQuoteUrl = (quoteId: number,) => {
 

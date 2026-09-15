@@ -24,14 +24,17 @@ import {
 } from "../lib/projectDossiers";
 import {
   manualProjectDossierInputSchema,
+  projectDossierActionTypeSchema,
   normalizeCustomerEmail,
   normalizeCustomerPhone,
 } from "../lib/projectDossierRules";
 import { ObjectNotFoundError, ObjectStorageService } from "../lib/objectStorage";
 import { createLocalUpload, isLocalStorage, serveLocalObject } from "../lib/localStorage";
+import { buildCalendarEvent, calendarStatus, createCalendarEvent, deleteCalendarEvent, updateCalendarEvent } from "../lib/googleCalendar";
 
 const router: IRouter = Router();
 const objectStorageService = new ObjectStorageService();
+type CalendarSync = { status: "synced" | "failed" | "not_requested"; message?: string };
 
 const statusValues = [
   "new",
@@ -51,6 +54,7 @@ const updateDossierSchema = z.object({
   status: statusSchema.optional(),
   internalNotes: z.string().max(12000).nullable().optional(),
   nextFollowUpAt: z.string().datetime().nullable().optional(),
+  actionType: projectDossierActionTypeSchema.optional(),
   updatedAt: z.string().datetime().optional(),
 });
 
@@ -200,6 +204,10 @@ router.get("/project-dossiers", adminAuth, async (req, res): Promise<void> => {
   });
 });
 
+router.get("/project-dossiers/calendar/status", adminAuth, async (_req, res): Promise<void> => {
+  res.json({ ...calendarStatus(), latestSyncError: null });
+});
+
 router.post("/project-dossiers/manual", adminAuth, async (req, res): Promise<void> => {
   const parsed = manualProjectDossierInputSchema.safeParse(req.body);
   if (!parsed.success) {
@@ -257,6 +265,7 @@ router.post("/project-dossiers/manual", adminAuth, async (req, res): Promise<voi
         city: input.city?.trim() || null,
         projectTitle: input.projectTitle?.trim() || null,
         projectDescription: input.projectDescription?.trim() || null,
+        actionType: input.actionType,
         status: input.status,
         nextFollowUpAt: input.nextFollowUpAt ? new Date(input.nextFollowUpAt) : null,
         internalNotes: input.internalNotes ?? null,
@@ -283,9 +292,24 @@ router.post("/project-dossiers/manual", adminAuth, async (req, res): Promise<voi
     },
   });
   const result = await findDossier(dossier.id);
+  let calendarSync: CalendarSync = { status: "not_requested" };
+  if (dossier.nextFollowUpAt) {
+    try {
+      const eventId = await createCalendarEvent(buildCalendarEvent({
+        date: dossier.nextFollowUpAt,
+        dossier: { projectNumber: dossier.projectNumber, customerName: dossier.customerName, projectTitle: dossier.projectTitle, actionType: dossier.actionType, adminPath: `/admin/project-dossiers/${dossier.id}` },
+      }));
+      await db.update(projectDossiersTable).set({ googleCalendarEventId: eventId }).where(eq(projectDossiersTable.id, dossier.id));
+      calendarSync = { status: "synced" };
+    } catch (error) {
+      req.log.error({ err: error, dossierId: dossier.id }, "Project dossier calendar sync failed");
+      calendarSync = { status: "failed", message: error instanceof Error ? error.message : "Google Calendar unavailable" };
+    }
+  }
   res.status(201).json({
     ...serializeDossier(result?.dossier ?? dossier, null, null),
     created: true,
+    calendarSync,
   });
 });
 
@@ -387,6 +411,7 @@ router.patch("/project-dossiers/:id", adminAuth, async (req, res): Promise<void>
   const session = await getAdminSession(req);
   const actor = auditActor(session);
   const nextStatus = parsed.data.status ?? result.dossier.status;
+  const nextActionType = parsed.data.actionType ?? result.dossier.actionType;
   const nextNotes = parsed.data.internalNotes === undefined ? result.dossier.internalNotes : parsed.data.internalNotes;
   const nextFollowUpAt = parsed.data.nextFollowUpAt === undefined
     ? result.dossier.nextFollowUpAt
@@ -398,6 +423,7 @@ router.patch("/project-dossiers/:id", adminAuth, async (req, res): Promise<void>
     .update(projectDossiersTable)
     .set({
       status: nextStatus,
+      actionType: nextActionType,
       internalNotes: nextNotes,
       nextFollowUpAt,
       updatedAt: new Date(),
@@ -407,6 +433,7 @@ router.patch("/project-dossiers/:id", adminAuth, async (req, res): Promise<void>
 
   const changed: string[] = [];
   if (result.dossier.status !== updated.status) changed.push(`etapa: ${result.dossier.status} → ${updated.status}`);
+  if (result.dossier.actionType !== updated.actionType) changed.push("tipo de acción");
   if (result.dossier.internalNotes !== updated.internalNotes) changed.push("notas internas");
   if (iso(result.dossier.nextFollowUpAt) !== iso(updated.nextFollowUpAt)) changed.push("próximo seguimiento");
   if (changed.length) {
@@ -419,9 +446,32 @@ router.patch("/project-dossiers/:id", adminAuth, async (req, res): Promise<void>
     });
   }
 
+  let calendarSync: CalendarSync = { status: "not_requested" };
+  if (iso(result.dossier.nextFollowUpAt) !== iso(updated.nextFollowUpAt) || result.dossier.actionType !== updated.actionType) {
+    try {
+      const event = updated.nextFollowUpAt ? buildCalendarEvent({
+        date: updated.nextFollowUpAt,
+        dossier: { projectNumber: updated.projectNumber, customerName: updated.customerName, projectTitle: updated.projectTitle, actionType: updated.actionType, adminPath: `/admin/project-dossiers/${updated.id}` },
+      }) : null;
+      if (event && result.dossier.googleCalendarEventId) {
+        await updateCalendarEvent(result.dossier.googleCalendarEventId, event);
+      } else if (event) {
+        const eventId = await createCalendarEvent(event);
+        await db.update(projectDossiersTable).set({ googleCalendarEventId: eventId }).where(eq(projectDossiersTable.id, id));
+      } else if (result.dossier.googleCalendarEventId) {
+        await deleteCalendarEvent(result.dossier.googleCalendarEventId);
+        await db.update(projectDossiersTable).set({ googleCalendarEventId: null }).where(eq(projectDossiersTable.id, id));
+      }
+      calendarSync = { status: "synced" };
+    } catch (error) {
+      req.log.error({ err: error, dossierId: id }, "Project dossier calendar sync failed");
+      calendarSync = { status: "failed", message: error instanceof Error ? error.message : "Google Calendar unavailable" };
+    }
+  }
   res.json({
     ...serializeDossier(updated, result.quote, result.orderNumber),
     changedBy: actor.name,
+    calendarSync,
   });
 });
 
@@ -468,7 +518,24 @@ router.post("/project-dossiers/:id/calls", adminAuth, async (req, res): Promise<
       nextContactAt: parsed.data.nextContactAt ?? null,
     },
   });
-  res.status(201).json(serializeCall(call));
+  let calendarSync: CalendarSync = { status: "not_requested" };
+  if (call.nextContactAt) {
+    try {
+      const [dossierDetails] = await db.select().from(projectDossiersTable).where(eq(projectDossiersTable.id, id)).limit(1);
+      if (!dossierDetails) throw new Error("Project dossier not found");
+      const eventId = await createCalendarEvent(buildCalendarEvent({
+        date: call.nextContactAt,
+        dossier: { projectNumber: dossierDetails.projectNumber, customerName: dossierDetails.customerName, projectTitle: dossierDetails.projectTitle, actionType: "call", adminPath: `/admin/project-dossiers/${id}` },
+        detail: call.nextAction,
+      }));
+      await db.update(projectCallsTable).set({ googleCalendarEventId: eventId }).where(eq(projectCallsTable.id, call.id));
+      calendarSync = { status: "synced" };
+    } catch (error) {
+      req.log.error({ err: error, dossierId: id, callId: call.id }, "Project call calendar sync failed");
+      calendarSync = { status: "failed", message: error instanceof Error ? error.message : "Google Calendar unavailable" };
+    }
+  }
+  res.status(201).json({ ...serializeCall(call), calendarSync });
 });
 
 router.post("/project-dossiers/:id/files/request-url", adminAuth, async (req, res): Promise<void> => {

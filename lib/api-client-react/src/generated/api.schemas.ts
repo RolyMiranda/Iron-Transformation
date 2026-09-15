@@ -1588,6 +1588,27 @@ export interface ProjectDossierCustomer {
   city: string | null;
 }
 
+export type CalendarSyncResultStatus = typeof CalendarSyncResultStatus[keyof typeof CalendarSyncResultStatus];
+
+
+export const CalendarSyncResultStatus = {
+  synced: 'synced',
+  failed: 'failed',
+  not_requested: 'not_requested',
+} as const;
+
+export interface CalendarSyncResult {
+  status: CalendarSyncResultStatus;
+  message?: string;
+}
+
+export interface ProjectDossierCalendarStatus {
+  configured: boolean;
+  connector: string;
+  /** @nullable */
+  latestSyncError: string | null;
+}
+
 export type ProjectDossierSource = typeof ProjectDossierSource[keyof typeof ProjectDossierSource];
 
 
@@ -1595,6 +1616,17 @@ export const ProjectDossierSource = {
   quote: 'quote',
   phone: 'phone',
   manual: 'manual',
+} as const;
+
+export type ProjectDossierActionType = typeof ProjectDossierActionType[keyof typeof ProjectDossierActionType];
+
+
+export const ProjectDossierActionType = {
+  call: 'call',
+  site_visit: 'site_visit',
+  meeting: 'meeting',
+  estimate: 'estimate',
+  other: 'other',
 } as const;
 
 export type ProjectDossierStatus = typeof ProjectDossierStatus[keyof typeof ProjectDossierStatus];
@@ -1636,11 +1668,15 @@ export interface ProjectDossier {
   projectTitle: string | null;
   /** @nullable */
   projectDescription: string | null;
+  actionType?: ProjectDossierActionType;
   status: ProjectDossierStatus;
   /** @nullable */
   internalNotes: string | null;
   /** @nullable */
   nextFollowUpAt: string | null;
+  /** @nullable */
+  googleCalendarEventId?: string | null;
+  calendarSync?: CalendarSyncResult;
   createdAt: string;
   updatedAt: string;
   customer: ProjectDossierCustomer;
@@ -1672,6 +1708,8 @@ export interface ProjectCall {
   nextAction: string | null;
   /** @nullable */
   nextContactAt: string | null;
+  /** @nullable */
+  googleCalendarEventId?: string | null;
   /** @nullable */
   createdByAdminId: number | null;
   createdByName: string;
@@ -1708,6 +1746,17 @@ export const ManualProjectDossierInputStatus = {
   lost: 'lost',
 } as const;
 
+export type ManualProjectDossierInputActionType = typeof ManualProjectDossierInputActionType[keyof typeof ManualProjectDossierInputActionType];
+
+
+export const ManualProjectDossierInputActionType = {
+  call: 'call',
+  site_visit: 'site_visit',
+  meeting: 'meeting',
+  estimate: 'estimate',
+  other: 'other',
+} as const;
+
 export interface ManualProjectDossierInput {
   source: ManualProjectDossierInputSource;
   /**
@@ -1741,6 +1790,7 @@ export interface ManualProjectDossierInput {
   status?: ManualProjectDossierInputStatus;
   /** @nullable */
   nextFollowUpAt?: string | null;
+  actionType?: ManualProjectDossierInputActionType;
   /**
      * @maxLength 12000
      * @nullable
@@ -1764,6 +1814,17 @@ export const ProjectDossierUpdateStatus = {
   lost: 'lost',
 } as const;
 
+export type ProjectDossierUpdateActionType = typeof ProjectDossierUpdateActionType[keyof typeof ProjectDossierUpdateActionType];
+
+
+export const ProjectDossierUpdateActionType = {
+  call: 'call',
+  site_visit: 'site_visit',
+  meeting: 'meeting',
+  estimate: 'estimate',
+  other: 'other',
+} as const;
+
 export interface ProjectDossierUpdate {
   status?: ProjectDossierUpdateStatus;
   /**
@@ -1773,6 +1834,7 @@ export interface ProjectDossierUpdate {
   internalNotes?: string | null;
   /** @nullable */
   nextFollowUpAt?: string | null;
+  actionType?: ProjectDossierUpdateActionType;
   updatedAt?: string;
 }
 

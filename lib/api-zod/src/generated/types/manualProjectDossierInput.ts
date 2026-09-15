@@ -5,6 +5,7 @@
  * Iron Transformation API
  * OpenAPI spec version: 0.1.0
  */
+import type { ManualProjectDossierInputActionType } from './manualProjectDossierInputActionType';
 import type { ManualProjectDossierInputSource } from './manualProjectDossierInputSource';
 import type { ManualProjectDossierInputStatus } from './manualProjectDossierInputStatus';
 
@@ -41,6 +42,7 @@ export interface ManualProjectDossierInput {
   status?: ManualProjectDossierInputStatus;
   /** @nullable */
   nextFollowUpAt?: Date | null;
+  actionType?: ManualProjectDossierInputActionType;
   /**
      * @maxLength 12000
      * @nullable

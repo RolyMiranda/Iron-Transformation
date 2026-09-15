@@ -1324,6 +1324,21 @@ paths:
         "401":
           description: Authentication required
 
+  /project-dossiers/calendar/status:
+    get:
+      operationId: getProjectDossierCalendarStatus
+      tags: [admin]
+      summary: Get Google Calendar synchronization status
+      responses:
+        "200":
+          description: Calendar connector status
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProjectDossierCalendarStatus"
+        "401":
+          description: Authentication required
+
   /project-dossiers/from-quote/{quoteId}:
     post:
       operationId: createProjectDossierFromQuote
@@ -3798,6 +3813,27 @@ components:
           type: ["string", "null"]
       required: [id, name, email, phone, city]
 
+    CalendarSyncResult:
+      type: object
+      properties:
+        status:
+          type: string
+          enum: [synced, failed, not_requested]
+        message:
+          type: string
+      required: [status]
+
+    ProjectDossierCalendarStatus:
+      type: object
+      properties:
+        configured:
+          type: boolean
+        connector:
+          type: string
+        latestSyncError:
+          type: ["string", "null"]
+      required: [configured, connector, latestSyncError]
+
     ProjectDossier:
       type: object
       properties:
@@ -3827,6 +3863,9 @@ components:
           type: ["string", "null"]
         projectDescription:
           type: ["string", "null"]
+        actionType:
+          type: string
+          enum: [call, site_visit, meeting, estimate, other]
         status:
           type: string
           enum: [new, contacting, site_visit, estimating, approved, production, installation, complete, on_hold, lost]
@@ -3835,6 +3874,10 @@ components:
         nextFollowUpAt:
           type: ["string", "null"]
           format: date-time
+        googleCalendarEventId:
+          type: ["string", "null"]
+        calendarSync:
+          $ref: "#/components/schemas/CalendarSyncResult"
         createdAt:
           type: string
           format: date-time
@@ -3911,6 +3954,7 @@ components:
         projectDescription:
           type: ["string", "null"]
           maxLength: 12000
+          default: call
         status:
           type: string
           enum: [new, contacting, site_visit, estimating, approved, production, installation, complete, on_hold, lost]
@@ -3918,6 +3962,9 @@ components:
         nextFollowUpAt:
           type: ["string", "null"]
           format: date-time
+        actionType:
+          type: string
+          enum: [call, site_visit, meeting, estimate, other]
         internalNotes:
           type: ["string", "null"]
           maxLength: 12000
@@ -3935,6 +3982,9 @@ components:
         nextFollowUpAt:
           type: ["string", "null"]
           format: date-time
+        actionType:
+          type: string
+          enum: [call, site_visit, meeting, estimate, other]
         updatedAt:
           type: string
           format: date-time
@@ -3990,6 +4040,8 @@ components:
         nextContactAt:
           type: ["string", "null"]
           format: date-time
+        googleCalendarEventId:
+          type: ["string", "null"]
         createdByAdminId:
           type: ["number", "null"]
         createdByName:
