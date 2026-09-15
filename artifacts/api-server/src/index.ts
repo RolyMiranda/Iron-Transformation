@@ -1,6 +1,5 @@
 import app from "./app";
 import { logger } from "./lib/logger";
-import { initializeStripeSync } from "./lib/stripeClient";
 import { startTrackingPoller } from "./lib/shipping";
 import { runStartupMigrations } from "./lib/migrate";
 import { startQuoteCleanupPoller } from "./lib/quoteCleanup";
@@ -22,6 +21,7 @@ function startBackgroundServices() {
     // service until the business explicitly enables payments.
     if (process.env.STRIPE_SYNC_ENABLED === "true") {
       try {
+        const { initializeStripeSync } = await import("./lib/stripeClient");
         await initializeStripeSync();
         logger.info("Stripe synchronization initialized");
       } catch (error) {
