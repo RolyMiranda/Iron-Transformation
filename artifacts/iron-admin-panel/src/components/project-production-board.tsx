@@ -57,6 +57,31 @@ type ProjectDetail = ProjectDossier & {
   activity?: ProjectActivity[];
 };
 
+type ProductionLine = {
+  id: number | string;
+  projectDossierId: number | string;
+  sourceRowNumber?: ProjectValue;
+  sourceKey?: ProjectValue;
+  nom?: ProjectValue;
+  startedDate?: ProjectValue;
+  workOrder?: ProjectValue;
+  finalDate?: ProjectValue;
+  customerName?: ProjectValue;
+  planNumber?: ProjectValue;
+  itemName?: ProjectValue;
+  welder?: ProjectValue;
+  price?: ProjectValue;
+  quantity?: ProjectValue;
+  total?: ProjectValue;
+  process?: ProjectValue;
+  updatedAt?: ProjectValue;
+};
+
+type ProductionBoardRow = {
+  dossier: ProjectDossier;
+  productionLine: ProductionLine | null;
+};
+
 type ProjectCall = {
   id?: number | string;
   note?: ProjectValue;
@@ -93,6 +118,7 @@ type ProjectProductionBoardProps = {
 };
 
 type FormState = Record<string, string>;
+type LineFormState = Record<string, string>;
 
 type FieldDefinition = {
   key: string;
@@ -128,6 +154,21 @@ const EDIT_FIELDS: FieldDefinition[] = [
 ];
 
 const EMPTY_FORM: FormState = Object.fromEntries(EDIT_FIELDS.map((field) => [field.key, ""]));
+
+const LINE_EDIT_FIELDS: FieldDefinition[] = [
+  { key: "nom", label: "Nom", placeholder: "Código o referencia" },
+  { key: "startedDate", label: "Fecha IN", type: "date" },
+  { key: "workOrder", label: "WO", placeholder: "106" },
+  { key: "finalDate", label: "Fecha final", type: "date" },
+  { key: "customerName", label: "Cliente", placeholder: "Cliente" },
+  { key: "planNumber", label: "No Plano", placeholder: "Plano" },
+  { key: "itemName", label: "Pieza", placeholder: "Nombre de la pieza" },
+  { key: "welder", label: "Soldador", placeholder: "Soldador" },
+  { key: "price", label: "Precio", type: "number", placeholder: "0.00" },
+  { key: "quantity", label: "Cantidad", type: "number", placeholder: "0" },
+  { key: "total", label: "Total", type: "number", placeholder: "0.00" },
+  { key: "process", label: "Proceso", placeholder: "PROCESO" },
+];
 
 const statusTone: Record<string, string> = {
   pending: "border-[#806a45] bg-[#332b20] text-[#d9b878]",
@@ -230,6 +271,33 @@ function normalizeProject(value: unknown): ProjectDossier | null {
   return source as ProjectDossier;
 }
 
+function normalizeProductionLine(value: unknown): ProductionLine | null {
+  if (!value || typeof value !== "object") return null;
+  const line = value as Record<string, unknown>;
+  if (line.id === undefined || line.id === null) return null;
+  return line as ProductionLine;
+}
+
+function normalizeProductionBoardRow(value: unknown): ProductionBoardRow | null {
+  if (!value || typeof value !== "object") return null;
+  const record = value as Record<string, unknown>;
+  const dossier = normalizeProject(record.dossier);
+  if (!dossier) return null;
+  return {
+    dossier,
+    productionLine: normalizeProductionLine(record.productionLine),
+  };
+}
+
+function lineFormFromProductionLine(line?: ProductionLine | null): LineFormState {
+  return Object.fromEntries(
+    LINE_EDIT_FIELDS.map((field) => {
+      const value = valueOf(line ? (line as unknown as Record<string, ProjectValue>)[field.key] : "");
+      return [field.key, field.type === "date" && value ? value.slice(0, 10) : value];
+    }),
+  );
+}
+
 function formFromProject(project?: ProjectDossier | null): FormState {
   return Object.fromEntries(
     EDIT_FIELDS.map((field) => {
@@ -306,11 +374,14 @@ function LoadingRows() {
 
 export default function ProjectProductionBoard({ onSessionExpired }: ProjectProductionBoardProps) {
   const [projects, setProjects] = useState<ProjectDossier[]>([]);
+  const [productionRows, setProductionRows] = useState<ProductionBoardRow[]>([]);
+  const [lineDrafts, setLineDrafts] = useState<Record<string, LineFormState>>({});
   const [statuses, setStatuses] = useState<string[]>([]);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [lineSavingId, setLineSavingId] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState<{ kind: "success" | "error"; text: string } | null>(null);
   const [selectedProject, setSelectedProject] = useState<ProjectDossier | null>(null);
@@ -356,10 +427,17 @@ export default function ProjectProductionBoard({ onSessionExpired }: ProjectProd
       else setLoading(true);
       setError("");
       try {
-        const payload = await request<BoardResponse>("/project-dossiers?productionOnly=true");
+        const [payload, productionPayload] = await Promise.all([
+          request<BoardResponse>("/project-dossiers?productionOnly=true"),
+          request<{ items?: unknown[] }>("/project-dossiers/production-board"),
+        ]);
         const items = Array.isArray(payload.items) ? payload.items.map(normalizeProject).filter((item): item is ProjectDossier => Boolean(item)) : [];
+        const boardRows = Array.isArray(productionPayload.items)
+          ? productionPayload.items.map(normalizeProductionBoardRow).filter((item): item is ProductionBoardRow => Boolean(item))
+          : [];
         const apiStatuses = Array.isArray(payload.statuses) ? payload.statuses.map(normalizeStatus).filter(Boolean) : [];
         setProjects(items);
+        setProductionRows(boardRows);
         setStatuses(Array.from(new Set([...apiStatuses, ...items.map(getStatus).filter((status) => status !== "Unassigned")])));
       } catch (loadError) {
         if (loadError instanceof Error && loadError.message === "SESSION_EXPIRED") return;
@@ -375,6 +453,18 @@ export default function ProjectProductionBoard({ onSessionExpired }: ProjectProd
   useEffect(() => {
     void loadBoard();
   }, [loadBoard]);
+
+  useEffect(() => {
+    setLineDrafts((current) => {
+      const next = { ...current };
+      for (const row of productionRows) {
+        if (!row.productionLine) continue;
+        const key = String(row.productionLine.id);
+        if (!next[key]) next[key] = lineFormFromProductionLine(row.productionLine);
+      }
+      return next;
+    });
+  }, [productionRows]);
 
   const filteredProjects = useMemo(() => {
     const query = search.trim().toLowerCase();
@@ -392,6 +482,11 @@ export default function ProjectProductionBoard({ onSessionExpired }: ProjectProd
       return matchesStatus && (!query || haystack.includes(query));
     });
   }, [projects, search, statusFilter]);
+
+  const filteredProductionRows = useMemo(() => {
+    const allowed = new Set(filteredProjects.map((project) => String(project.id)));
+    return productionRows.filter((row) => allowed.has(String(row.dossier.id)) && row.productionLine);
+  }, [filteredProjects, productionRows]);
 
   const openDetail = async (project: ProjectDossier) => {
     setSelectedProject(project);
@@ -456,6 +551,14 @@ export default function ProjectProductionBoard({ onSessionExpired }: ProjectProd
 
   const updateForm = (key: string, value: string) => setForm((current) => ({ ...current, [key]: value }));
 
+  const updateLineDraft = (lineId: number | string, key: string, value: string) => {
+    const draftKey = String(lineId);
+    setLineDrafts((current) => ({
+      ...current,
+      [draftKey]: { ...(current[draftKey] ?? lineFormFromProductionLine()), [key]: value },
+    }));
+  };
+
   const submitProject = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setSaving(true);
@@ -508,6 +611,43 @@ export default function ProjectProductionBoard({ onSessionExpired }: ProjectProd
     }
   };
 
+  const saveProductionLine = async (row: ProductionBoardRow) => {
+    const line = row.productionLine;
+    if (!line) return;
+    const draft = lineDrafts[String(line.id)] ?? lineFormFromProductionLine(line);
+    setLineSavingId(String(line.id));
+    setNotice(null);
+    const payload: Record<string, string | number | null> = {};
+    for (const field of LINE_EDIT_FIELDS) {
+      if (field.type === "number") payload[field.key] = draft[field.key] === "" ? null : Number(draft[field.key]);
+      else if (field.type === "date") payload[field.key] = draft[field.key] ? `${draft[field.key]}T00:00:00.000Z` : null;
+      else payload[field.key] = draft[field.key]?.trim() || null;
+    }
+    payload.updatedAt = valueOf(row.dossier.updatedAt) || null;
+    try {
+      await request(`/project-dossiers/production-lines/${encodeURIComponent(String(line.id))}`, {
+        method: "PATCH",
+        body: JSON.stringify(payload),
+      });
+      setNotice({ kind: "success", text: "Línea actualizada. El expediente y Google Sheets recibirán los cambios." });
+      await loadBoard(true);
+      if (selectedProject && String(selectedProject.id) === String(row.dossier.id)) {
+        await openDetail(row.dossier);
+      }
+    } catch (saveError) {
+      if (saveError instanceof Error && saveError.message === "SESSION_EXPIRED") return;
+      const status = (saveError as Error & { status?: number }).status;
+      setNotice({
+        kind: "error",
+        text: status === 409
+          ? "El expediente cambió en otra sesión. Actualiza la tabla antes de guardar."
+          : "No se pudo guardar la línea de producción.",
+      });
+    } finally {
+      setLineSavingId(null);
+    }
+  };
+
   const submitCall = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!selectedProject || !callNote.trim()) return;
@@ -538,7 +678,7 @@ export default function ProjectProductionBoard({ onSessionExpired }: ProjectProd
               <p className="font-mono text-[9px] font-bold uppercase tracking-[0.24em]">Production control</p>
             </div>
             <h2 className="mt-2 text-2xl font-medium tracking-[-0.04em] text-[#f4ede3]">Project dossiers</h2>
-            <p className="mt-1 max-w-2xl text-[11px] leading-5 text-[#8a8070]">A working board for the shop floor. Search an order, open its history, and keep production fields current.</p>
+            <p className="mt-1 max-w-2xl text-[11px] leading-5 text-[#8a8070]">La tabla resume los expedientes y el detalle importado de Google Sheets. Abre cualquier cliente para ver su expediente completo y guarda cambios desde cualquiera de las dos tablas.</p>
           </div>
           <div className="flex flex-wrap gap-2">
             <button type="button" onClick={() => void loadBoard(true)} disabled={refreshing || loading} className="inline-flex h-9 items-center gap-2 border border-[#5d574e] px-3 text-[9px] font-bold uppercase tracking-[0.15em] text-[#c9a66b] hover:border-[#c9a66b] disabled:opacity-50" data-testid="button-refresh-projects">
@@ -568,7 +708,7 @@ export default function ProjectProductionBoard({ onSessionExpired }: ProjectProd
             <ChevronRight className="pointer-events-none absolute right-2 top-1/2 h-3 w-3 -translate-y-1/2 rotate-90 text-[#716a5f]" />
           </label>
           <div className="flex items-center justify-end border border-[#38342e] px-3 font-mono text-[9px] uppercase tracking-[0.13em] text-[#8a8070]" data-testid="text-project-count">
-            {filteredProjects.length} of {projects.length} projects
+            {filteredProjects.length} de {projects.length} expedientes · {filteredProductionRows.length} líneas
           </div>
         </div>
       </section>
@@ -597,7 +737,7 @@ export default function ProjectProductionBoard({ onSessionExpired }: ProjectProd
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[1420px] border-collapse text-left font-mono">
+             <table className="w-full min-w-[1420px] border-collapse text-left font-mono">
               <thead>
                 <tr className="border-b border-[#29493d] bg-[#4c705f]">
                   {["", "Fecha IN", "WO", "Fecha final", "Cliente", "No Plano", "Nombre", "Soldador", "Precio", "Cantidad", "Total", "Proceso", "Columna 2", "Prioridad", "Responsable", "Material", "Acabado", "Instalación", "Avance", "Bloqueo", "Notas"].map((heading, headingIndex) => (
@@ -645,7 +785,63 @@ export default function ProjectProductionBoard({ onSessionExpired }: ProjectProd
                   );
                 })}
               </tbody>
-            </table>
+             </table>
+             {filteredProductionRows.length > 0 && (
+               <div className="border-t-4 border-[#29493d] bg-[#edf2ef]">
+                 <div className="flex items-center justify-between gap-3 border-b border-[#cbd4cf] px-3 py-3">
+                   <div>
+                     <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#386951]">Detalle de fabricación importado</p>
+                     <p className="mt-1 text-[10px] text-[#617069]">Cada fila corresponde a una línea real de la hoja. Guardar actualiza la línea, recalcula el expediente y devuelve el cambio a Google Sheets.</p>
+                   </div>
+                   <span className="shrink-0 font-mono text-[9px] uppercase tracking-[0.12em] text-[#617069]">{filteredProductionRows.length} líneas</span>
+                 </div>
+                 <table className="w-full min-w-[1760px] border-collapse text-left font-mono">
+                   <thead>
+                     <tr className="border-b border-[#29493d] bg-[#4c705f] text-white">
+                       {["#", "Expediente", "NOM", "Fecha IN", "WO", "Fecha final", "Cliente", "No Plano", "Pieza", "Soldador", "Precio", "Cantidad", "Total", "Proceso", "Guardar"].map((heading) => (
+                         <th key={heading} className="whitespace-nowrap border-r border-[#769486] px-2 py-2 text-[9px] font-bold uppercase tracking-[0.05em]">{heading}</th>
+                       ))}
+                     </tr>
+                   </thead>
+                   <tbody>
+                     {filteredProductionRows.map((row, index) => {
+                       const line = row.productionLine;
+                       if (!line) return null;
+                       const draft = lineDrafts[String(line.id)] ?? lineFormFromProductionLine(line);
+                       const inputClass = "h-8 min-w-[86px] border border-[#b7c4bc] bg-white px-1.5 text-[10px] text-[#26332e] outline-none focus:border-[#386951]";
+                       return (
+                         <tr key={String(line.id)} className="border-b border-[#cbd4cf] bg-white text-[#26332e] hover:bg-[#e7efea]">
+                           <td className="border-r border-[#cbd4cf] px-2 py-2 text-center text-[#7c8982]">{index + 1}</td>
+                           <td className="max-w-[150px] border-r border-[#cbd4cf] px-2 py-2">
+                             <button type="button" onClick={() => void openDetail(row.dossier)} className="block max-w-full text-left" data-testid={`button-open-line-dossier-${line.id}`}>
+                               <span className="block truncate text-[10px] font-semibold text-[#386951]">{getCustomer(row.dossier)}</span>
+                               <span className="mt-0.5 block truncate text-[9px] text-[#617069]">WO {sheetWorkOrder(row.dossier.workOrder)}</span>
+                             </button>
+                           </td>
+                           {LINE_EDIT_FIELDS.map((field) => (
+                             <td key={field.key} className="border-r border-[#cbd4cf] px-2 py-2">
+                               <input
+                                 type={field.type ?? "text"}
+                                 min={field.type === "number" ? 0 : undefined}
+                                 value={draft[field.key] ?? ""}
+                                 onChange={(event) => updateLineDraft(line.id, field.key, event.target.value)}
+                                 className={`${inputClass} ${field.key === "itemName" ? "min-w-[150px]" : ""} ${field.key === "customerName" ? "min-w-[140px]" : ""} ${field.key === "process" ? "min-w-[110px]" : ""}`}
+                                 placeholder={field.placeholder}
+                               />
+                             </td>
+                           ))}
+                           <td className="px-2 py-2">
+                             <button type="button" onClick={() => void saveProductionLine(row)} disabled={lineSavingId === String(line.id)} className="inline-flex h-8 items-center gap-1.5 bg-[#386951] px-2.5 text-[9px] font-bold uppercase tracking-[0.08em] text-white hover:bg-[#29493d] disabled:opacity-50" data-testid={`button-save-production-line-${line.id}`}>
+                               {lineSavingId === String(line.id) ? <LoaderCircle className="h-3 w-3 animate-spin" /> : <Check className="h-3 w-3" />} Guardar
+                             </button>
+                           </td>
+                         </tr>
+                       );
+                     })}
+                   </tbody>
+                 </table>
+               </div>
+             )}
           </div>
         )}
       </section>

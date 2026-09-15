@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, useRef, type ChangeEvent } from "react";
+import { useEffect, useMemo, useState, useRef, useCallback, type ChangeEvent } from "react";
 import {
   Archive,
   CalendarClock,
@@ -119,6 +119,44 @@ type TableDraft = {
   productionNotes: string;
 };
 
+type ProductionLine = {
+  id: number;
+  sourceRowNumber: number;
+  workOrder: string | null;
+  startedDate: string | null;
+  finalDate: string | null;
+  customerName: string | null;
+  planNumber: string | null;
+  itemName: string | null;
+  welder: string | null;
+  price: number | null;
+  quantity: number | null;
+  total: number | null;
+  process: string | null;
+  nom: string | null;
+  updatedAt: string;
+};
+
+type ProductionBoardRow = {
+  dossier: ProjectDossier;
+  productionLine: ProductionLine | null;
+};
+
+type ProductionLineDraft = {
+  nom: string;
+  startedDate: string;
+  workOrder: string;
+  finalDate: string;
+  customerName: string;
+  planNumber: string;
+  itemName: string;
+  welder: string;
+  price: string;
+  quantity: string;
+  total: string;
+  process: string;
+};
+
 type SheetSyncSummary = {
   spreadsheetId: string;
   spreadsheetUrl: string;
@@ -155,6 +193,23 @@ function tableDraftFromItem(item: ProjectDossier): TableDraft {
     completionPercent: String(item.completionPercent ?? 0),
     blocker: item.blocker ?? "",
     productionNotes: item.productionNotes ?? "",
+  };
+}
+
+function productionLineDraftFromItem(line: ProductionLine): ProductionLineDraft {
+  return {
+    nom: line.nom ?? "",
+    startedDate: formatDateInput(line.startedDate),
+    workOrder: line.workOrder ?? "",
+    finalDate: formatDateInput(line.finalDate),
+    customerName: line.customerName ?? "",
+    planNumber: line.planNumber ?? "",
+    itemName: line.itemName ?? "",
+    welder: line.welder ?? "",
+    price: line.price === null || line.price === undefined ? "" : String(line.price),
+    quantity: line.quantity === null || line.quantity === undefined ? "" : String(line.quantity),
+    total: line.total === null || line.total === undefined ? "" : String(line.total),
+    process: line.process ?? "",
   };
 }
 
@@ -289,6 +344,10 @@ export default function AdminProjects() {
   const [manualNotes, setManualNotes] = useState("");
   const [tableDrafts, setTableDrafts] = useState<Record<number, TableDraft>>({});
   const [tableSavingId, setTableSavingId] = useState<number | null>(null);
+  const [productionBoardRows, setProductionBoardRows] = useState<ProductionBoardRow[]>([]);
+  const [productionBoardLoading, setProductionBoardLoading] = useState(false);
+  const [productionLineDrafts, setProductionLineDrafts] = useState<Record<number, ProductionLineDraft>>({});
+  const [productionLineSavingId, setProductionLineSavingId] = useState<number | null>(null);
   const [constructionForm, setConstructionForm] = useState({
     receivedDate: "",
     workOrder: "",
@@ -384,6 +443,23 @@ export default function AdminProjects() {
     [items],
   );
 
+  const loadProductionBoard = useCallback(async () => {
+    setProductionBoardLoading(true);
+    try {
+      const response = await requestJson<{ items: ProductionBoardRow[] }>("/project-dossiers/production-board");
+      setProductionBoardRows(Array.isArray(response.items) ? response.items : []);
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "No se pudieron cargar las líneas de producción.");
+    } finally {
+      setProductionBoardLoading(false);
+    }
+  }, []);
+
+  const productionLines = useMemo(
+    () => productionBoardRows.filter((row) => row.productionLine).map((row) => ({ ...row, productionLine: row.productionLine as ProductionLine })),
+    [productionBoardRows],
+  );
+
   useEffect(() => {
     setTableDrafts((current) => {
       const next = { ...current };
@@ -393,6 +469,22 @@ export default function AdminProjects() {
       return next;
     });
   }, [items]);
+
+  useEffect(() => {
+    if (!productionTableOpen) return;
+    void loadProductionBoard();
+  }, [loadProductionBoard, productionTableOpen]);
+
+  useEffect(() => {
+    setProductionLineDrafts((current) => {
+      const next = { ...current };
+      for (const row of productionLines) {
+        const line = row.productionLine;
+        if (!next[line.id]) next[line.id] = productionLineDraftFromItem(line);
+      }
+      return next;
+    });
+  }, [productionLines]);
 
   useEffect(() => {
     if (!productionTableOpen) return;
@@ -413,6 +505,49 @@ export default function AdminProjects() {
       ...current,
       [id]: { ...(current[id] ?? {} as TableDraft), [key]: value },
     }));
+  };
+
+  const updateProductionLineDraft = (id: number, key: keyof ProductionLineDraft, value: string) => {
+    setProductionLineDrafts((current) => ({
+      ...current,
+      [id]: { ...(current[id] ?? {} as ProductionLineDraft), [key]: value },
+    }));
+  };
+
+  const saveProductionLine = async (row: ProductionBoardRow & { productionLine: ProductionLine }) => {
+    const line = row.productionLine;
+    const draft = productionLineDrafts[line.id] ?? productionLineDraftFromItem(line);
+    setProductionLineSavingId(line.id);
+    setError("");
+    setNotice("");
+    try {
+      const updated = await requestJson<{ dossier: ProjectDossier; productionLine: ProductionLine }>(`/project-dossiers/production-lines/${line.id}`, {
+        method: "PATCH",
+        body: JSON.stringify({
+          nom: draft.nom.trim() || null,
+          startedDate: draft.startedDate ? `${draft.startedDate}T00:00:00.000Z` : null,
+          workOrder: draft.workOrder.trim() || null,
+          finalDate: draft.finalDate ? `${draft.finalDate}T00:00:00.000Z` : null,
+          customerName: draft.customerName.trim() || null,
+          planNumber: draft.planNumber.trim() || null,
+          itemName: draft.itemName.trim() || null,
+          welder: draft.welder.trim() || null,
+          price: draft.price === "" ? null : Number(draft.price),
+          quantity: draft.quantity === "" ? null : Number(draft.quantity),
+          total: draft.total === "" ? null : Number(draft.total),
+          process: draft.process.trim() || null,
+          updatedAt: row.dossier.updatedAt,
+        }),
+      });
+      setNotice(`Línea ${line.sourceRowNumber} actualizada. El expediente y Google Sheets quedaron sincronizados.`);
+      queryClient.setQueryData(getGetProjectDossierQueryKey(row.dossier.id), updated.dossier);
+      queryClient.invalidateQueries({ queryKey: getListProjectDossiersQueryKey() });
+      await loadProductionBoard();
+    } catch (caught: any) {
+      setError(caught instanceof Error ? caught.message : "No se pudo guardar la línea de producción.");
+    } finally {
+      setProductionLineSavingId(null);
+    }
   };
 
   const saveTableRow = (item: ProjectDossier) => {
@@ -766,7 +901,7 @@ export default function AdminProjects() {
               </div>
               <div className="flex items-center gap-3">
                 <span className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.12em] text-[#617069]">
-                  <Filter className="h-3 w-3" /> {productionItems.length} expedientes
+                   <Filter className="h-3 w-3" /> {productionItems.length} expedientes · {productionLines.length} líneas
                 </span>
                 <button type="button" onClick={() => setProductionTableOpen(false)} className="inline-flex h-8 items-center gap-1.5 border border-[#8da298] px-2.5 text-[9px] font-bold uppercase tracking-[0.1em] text-[#386951] hover:bg-white" data-testid="button-close-production-table">
                   {productionTableOpen ? <Minimize2 className="h-3 w-3" /> : <X className="h-3 w-3" />} Cerrar
@@ -825,6 +960,60 @@ export default function AdminProjects() {
                     })}
                   </tbody>
                 </table>
+               <section className="border-t-4 border-[#29493d] bg-[#edf2ef]" data-testid="production-lines-table">
+                 <div className="flex flex-col justify-between gap-2 border-b border-[#cbd4cf] px-3 py-3 sm:flex-row sm:items-center">
+                   <div>
+                     <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#386951]">Líneas importadas de Google Sheets</p>
+                     <p className="mt-1 text-[10px] text-[#617069]">Edita una fila de fabricación; el servidor recalcula el expediente agrupado y devuelve el cambio a la hoja.</p>
+                   </div>
+                   {productionBoardLoading && <Loader2 className="h-4 w-4 animate-spin text-[#386951]" />}
+                 </div>
+                 {productionLines.length === 0 ? (
+                   <p className="px-4 py-8 text-center text-xs text-[#617069]">
+                     {productionBoardLoading ? "Cargando líneas importadas…" : "No hay líneas importadas para estos expedientes."}
+                   </p>
+                 ) : (
+                   <table className="w-full min-w-[1700px] border-collapse text-left font-mono text-[10px]">
+                     <thead>
+                       <tr className="border-b border-[#29493d] bg-[#4c705f] text-white">
+                         {["#", "Expediente", "NOM", "Fecha IN", "WO", "Fecha final", "Cliente", "No Plano", "Pieza", "Soldador", "Precio", "Cantidad", "Total", "Proceso", "Guardar"].map((heading) => (
+                           <th key={heading} className="whitespace-nowrap border-r border-[#769486] px-2 py-2 text-[9px] font-bold uppercase tracking-[0.05em]">{heading}</th>
+                         ))}
+                       </tr>
+                     </thead>
+                     <tbody>
+                       {productionLines.map((row, index) => {
+                         const line = row.productionLine;
+                         const draft = productionLineDrafts[line.id] ?? productionLineDraftFromItem(line);
+                         return (
+                           <tr key={line.id} className="border-b border-[#cbd4cf] bg-white text-[#26332e] hover:bg-[#e7efea]">
+                             <td className="border-r border-[#cbd4cf] px-2 py-2 text-center text-[#7c8982]">{line.sourceRowNumber || index + 1}</td>
+                             <td className="max-w-[150px] border-r border-[#cbd4cf] px-2 py-2">
+                               <button type="button" onClick={() => { setSelectedId(row.dossier.id); setViewMode("list"); setTab("summary"); }} className="block max-w-full text-left" data-testid={`button-production-line-dossier-${line.id}`}>
+                                 <span className="block truncate font-semibold text-[#386951]">{row.dossier.customerName || row.dossier.quote?.customerName || "Sin nombre"}</span>
+                                 <span className="mt-0.5 block truncate text-[9px] text-[#617069]">{row.dossier.workOrder || "Sin WO"}</span>
+                               </button>
+                             </td>
+                             <td className="border-r border-[#cbd4cf] px-2 py-2"><input value={draft.nom} onChange={(event) => updateProductionLineDraft(line.id, "nom", event.target.value)} className={`${tableInputClass} min-w-[86px]`} /></td>
+                             <td className="border-r border-[#cbd4cf] px-2 py-2"><input type="date" value={draft.startedDate} onChange={(event) => updateProductionLineDraft(line.id, "startedDate", event.target.value)} className={`${tableInputClass} min-w-[116px]`} /></td>
+                             <td className="border-r border-[#cbd4cf] px-2 py-2"><input value={draft.workOrder} onChange={(event) => updateProductionLineDraft(line.id, "workOrder", event.target.value)} className={`${tableInputClass} min-w-[72px]`} /></td>
+                             <td className="border-r border-[#cbd4cf] px-2 py-2"><input type="date" value={draft.finalDate} onChange={(event) => updateProductionLineDraft(line.id, "finalDate", event.target.value)} className={`${tableInputClass} min-w-[116px]`} /></td>
+                             <td className="border-r border-[#cbd4cf] px-2 py-2"><input value={draft.customerName} onChange={(event) => updateProductionLineDraft(line.id, "customerName", event.target.value)} className={`${tableInputClass} min-w-[140px]`} /></td>
+                             <td className="border-r border-[#cbd4cf] px-2 py-2"><input value={draft.planNumber} onChange={(event) => updateProductionLineDraft(line.id, "planNumber", event.target.value)} className={`${tableInputClass} min-w-[96px]`} /></td>
+                             <td className="border-r border-[#cbd4cf] px-2 py-2"><input value={draft.itemName} onChange={(event) => updateProductionLineDraft(line.id, "itemName", event.target.value)} className={`${tableInputClass} min-w-[150px]`} /></td>
+                             <td className="border-r border-[#cbd4cf] px-2 py-2"><input value={draft.welder} onChange={(event) => updateProductionLineDraft(line.id, "welder", event.target.value)} className={`${tableInputClass} min-w-[110px]`} /></td>
+                             <td className="border-r border-[#cbd4cf] px-2 py-2"><input type="number" min="0" step="0.01" value={draft.price} onChange={(event) => updateProductionLineDraft(line.id, "price", event.target.value)} className={`${tableInputClass} min-w-[92px] text-right`} /></td>
+                             <td className="border-r border-[#cbd4cf] px-2 py-2"><input type="number" min="0" step="1" value={draft.quantity} onChange={(event) => updateProductionLineDraft(line.id, "quantity", event.target.value)} className={`${tableInputClass} min-w-[78px] text-right`} /></td>
+                             <td className="border-r border-[#cbd4cf] px-2 py-2"><input type="number" min="0" step="0.01" value={draft.total} onChange={(event) => updateProductionLineDraft(line.id, "total", event.target.value)} className={`${tableInputClass} min-w-[92px] text-right`} /></td>
+                             <td className="border-r border-[#cbd4cf] px-2 py-2"><input value={draft.process} onChange={(event) => updateProductionLineDraft(line.id, "process", event.target.value)} className={`${tableInputClass} min-w-[110px]`} /></td>
+                             <td className="px-2 py-2"><button type="button" onClick={() => void saveProductionLine(row)} disabled={productionLineSavingId === line.id} className="inline-flex h-8 items-center gap-1.5 bg-[#386951] px-2.5 text-[9px] font-bold uppercase tracking-[0.08em] text-white hover:bg-[#29493d] disabled:opacity-50" data-testid={`button-save-production-line-${line.id}`}>{productionLineSavingId === line.id ? <Loader2 className="h-3 w-3 animate-spin" /> : <Save className="h-3 w-3" />} Guardar</button></td>
+                           </tr>
+                         );
+                       })}
+                     </tbody>
+                   </table>
+                 )}
+               </section>
               </div>
             )}
           </section>

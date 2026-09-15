@@ -1,5 +1,5 @@
 import { Readable } from "node:stream";
-import { and, desc, eq, inArray, isNull, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNull, or, sql } from "drizzle-orm";
 import { Router, type IRouter, type Request, type Response } from "express";
 import { z } from "zod";
 import {
@@ -85,9 +85,9 @@ const updateDossierSchema = z.object({
   finalDate: z.string().datetime().nullable().optional(),
   planNumber: z.string().trim().max(160).nullable().optional(),
   welder: z.string().trim().max(160).nullable().optional(),
-  price: z.coerce.number().min(0).nullable().optional(),
-  quantity: z.coerce.number().min(0).nullable().optional(),
-  total: z.coerce.number().min(0).nullable().optional(),
+  price: z.number().min(0).nullable().optional(),
+  quantity: z.number().min(0).nullable().optional(),
+  total: z.number().min(0).nullable().optional(),
   measurementStatus: z.string().trim().max(80).nullable().optional(),
   priority: z.string().trim().max(40).nullable().optional(),
   productionOwner: z.string().trim().max(160).nullable().optional(),
@@ -270,6 +270,53 @@ const googleSheetSyncInputSchema = z.object({
   sheetName: z.string().trim().min(1).max(200).optional(),
 });
 
+const productionLineUpdateSchema = z.object({
+  nom: z.string().trim().max(160).nullable().optional(),
+  startedDate: z.string().datetime().nullable().optional(),
+  workOrder: z.string().trim().max(120).nullable().optional(),
+  finalDate: z.string().datetime().nullable().optional(),
+  customerName: z.string().trim().max(160).nullable().optional(),
+  planNumber: z.string().trim().max(160).nullable().optional(),
+  itemName: z.string().trim().max(240).nullable().optional(),
+  welder: z.string().trim().max(160).nullable().optional(),
+  price: z.coerce.number().min(0).nullable().optional(),
+  quantity: z.coerce.number().min(0).nullable().optional(),
+  total: z.coerce.number().min(0).nullable().optional(),
+  process: z.string().trim().max(120).nullable().optional(),
+  updatedAt: z.string().datetime().optional(),
+});
+
+function normalizedProductionValue(value: string | null | undefined): string {
+  return String(value ?? "").trim().toUpperCase();
+}
+
+function productionStatusFromLines(processes: Array<string | null>): string {
+  const values = [...new Set(processes.map(normalizedProductionValue).filter(Boolean))];
+  if (values.length === 1 && (values[0] === "ENTREGADO" || values[0] === "TERMINADO")) return "complete";
+  if (values.length === 1 && values[0] === "SOLDADURA") return "welding";
+  if (values.length === 1 && values[0] === "PINTURA") return "fabrication";
+  return values.length ? "production" : "pending";
+}
+
+function firstProductionValue(values: Array<string | null | undefined>): string | null {
+  return values.map((value) => value?.trim() || "").find(Boolean) ?? null;
+}
+
+function minProductionDate(values: Array<Date | null | undefined>): Date | null {
+  const dates = values.filter((value): value is Date => Boolean(value));
+  return dates.length ? new Date(Math.min(...dates.map((value) => value.getTime()))) : null;
+}
+
+function maxProductionDate(values: Array<Date | null | undefined>): Date | null {
+  const dates = values.filter((value): value is Date => Boolean(value));
+  return dates.length ? new Date(Math.max(...dates.map((value) => value.getTime()))) : null;
+}
+
+function uniqueProductionValue(values: Array<string | null | undefined>): string | null {
+  const unique = [...new Set(values.map((value) => value?.trim() || "").filter(Boolean))];
+  return unique.length === 1 ? unique[0] : null;
+}
+
 router.get("/project-dossiers/google-sheet-sync", adminAuth, async (_req, res): Promise<void> => {
   res.json({ items: await getGoogleSheetSyncSettings() });
 });
@@ -301,6 +348,144 @@ router.post("/project-dossiers/google-sheet-sync/sync", adminAuth, async (req, r
     req.log.error({ err: error }, "Google Sheets sync failed");
     res.status(502).json({ error: error instanceof Error ? error.message : "No se pudo sincronizar Google Sheets." });
   }
+});
+
+router.get("/project-dossiers/production-board", adminAuth, async (_req, res): Promise<void> => {
+  const rows = await db
+    .select({
+      dossier: projectDossiersTable,
+      quote: quotesTable,
+      orderNumber: ordersTable.orderNumber,
+      line: projectDossierProductionLinesTable,
+    })
+    .from(projectDossiersTable)
+    .leftJoin(quotesTable, eq(quotesTable.id, projectDossiersTable.quoteId))
+    .leftJoin(ordersTable, eq(ordersTable.id, projectDossiersTable.orderId))
+    .leftJoin(projectDossierProductionLinesTable, eq(projectDossierProductionLinesTable.projectDossierId, projectDossiersTable.id))
+    .where(and(
+      or(
+        isNull(projectDossiersTable.quoteId),
+        inArray(quotesTable.status, [...dossierEligibleQuoteStatuses]),
+      ),
+      inArray(projectDossiersTable.status, [...productionDossierStatuses]),
+    ))
+    .orderBy(desc(projectDossiersTable.updatedAt), asc(projectDossierProductionLinesTable.sourceRowNumber));
+
+  res.json({
+    items: rows.map(({ dossier, quote, orderNumber, line }) => ({
+      dossier: serializeDossier(dossier, quote, orderNumber),
+      productionLine: line ? serializeProductionLine(line) : null,
+    })),
+  });
+});
+
+router.patch("/project-dossiers/production-lines/:lineId", adminAuth, async (req, res): Promise<void> => {
+  const lineId = Number(req.params.lineId);
+  const parsed = productionLineUpdateSchema.safeParse(req.body);
+  if (!Number.isInteger(lineId) || lineId <= 0 || !parsed.success) {
+    res.status(400).json({ error: parsed.success ? "Invalid production line id" : parsed.error.message });
+    return;
+  }
+
+  const [lineResult] = await db
+    .select({
+      line: projectDossierProductionLinesTable,
+      dossier: projectDossiersTable,
+      quote: quotesTable,
+      orderNumber: ordersTable.orderNumber,
+    })
+    .from(projectDossierProductionLinesTable)
+    .innerJoin(projectDossiersTable, eq(projectDossiersTable.id, projectDossierProductionLinesTable.projectDossierId))
+    .leftJoin(quotesTable, eq(quotesTable.id, projectDossiersTable.quoteId))
+    .leftJoin(ordersTable, eq(ordersTable.id, projectDossiersTable.orderId))
+    .where(eq(projectDossierProductionLinesTable.id, lineId))
+    .limit(1);
+  if (!lineResult) {
+    res.status(404).json({ error: "Production line not found" });
+    return;
+  }
+
+  if (parsed.data.updatedAt) {
+    const expected = new Date(parsed.data.updatedAt).getTime();
+    if (!Number.isFinite(expected) || Math.abs(lineResult.dossier.updatedAt.getTime() - expected) > 1000) {
+      res.status(409).json({ error: "Este expediente cambió en otra sesión. Recarga la tabla antes de guardar." });
+      return;
+    }
+  }
+
+  const currentLine = lineResult.line;
+  const [updatedLine] = await db
+    .update(projectDossierProductionLinesTable)
+    .set({
+      nom: parsed.data.nom === undefined ? currentLine.nom : parsed.data.nom,
+      startedDate: parsed.data.startedDate === undefined ? currentLine.startedDate : parsed.data.startedDate ? new Date(parsed.data.startedDate) : null,
+      workOrder: parsed.data.workOrder === undefined ? currentLine.workOrder : parsed.data.workOrder,
+      finalDate: parsed.data.finalDate === undefined ? currentLine.finalDate : parsed.data.finalDate ? new Date(parsed.data.finalDate) : null,
+      customerName: parsed.data.customerName === undefined ? currentLine.customerName : parsed.data.customerName,
+      planNumber: parsed.data.planNumber === undefined ? currentLine.planNumber : parsed.data.planNumber,
+      itemName: parsed.data.itemName === undefined ? currentLine.itemName : parsed.data.itemName,
+      welder: parsed.data.welder === undefined ? currentLine.welder : parsed.data.welder,
+      price: parsed.data.price === undefined ? currentLine.price : parsed.data.price,
+      quantity: parsed.data.quantity === undefined ? currentLine.quantity : parsed.data.quantity,
+      total: parsed.data.total === undefined ? currentLine.total : parsed.data.total,
+      process: parsed.data.process === undefined ? currentLine.process : parsed.data.process,
+      updatedAt: new Date(),
+    })
+    .where(eq(projectDossierProductionLinesTable.id, lineId))
+    .returning();
+  if (!updatedLine) {
+    res.status(500).json({ error: "No se pudo actualizar la línea de producción." });
+    return;
+  }
+
+  const allLines = await db
+    .select()
+    .from(projectDossierProductionLinesTable)
+    .where(eq(projectDossierProductionLinesTable.projectDossierId, lineResult.dossier.id));
+  const quantityValues = allLines.map((line) => line.quantity).filter((value): value is number => value !== null);
+  const totalValues = allLines.map((line) => line.total).filter((value): value is number => value !== null);
+  const nextStatus = productionStatusFromLines(allLines.map((line) => line.process));
+  const [updatedDossier] = await db
+    .update(projectDossiersTable)
+    .set({
+      receivedDate: minProductionDate(allLines.map((line) => line.startedDate)) ?? lineResult.dossier.receivedDate,
+      workOrder: firstProductionValue(allLines.map((line) => line.workOrder)) ?? lineResult.dossier.workOrder,
+      finalDate: maxProductionDate(allLines.map((line) => line.finalDate)),
+      customerName: firstProductionValue(allLines.map((line) => line.customerName)) ?? lineResult.dossier.customerName,
+      planNumber: uniqueProductionValue(allLines.map((line) => line.planNumber)) ?? lineResult.dossier.planNumber,
+      welder: uniqueProductionValue(allLines.map((line) => line.welder)) ?? lineResult.dossier.welder,
+      quantity: quantityValues.length ? quantityValues.reduce((sum, value) => sum + value, 0) : null,
+      total: totalValues.length ? totalValues.reduce((sum, value) => sum + value, 0) : null,
+      status: lineResult.dossier.status === "lost" ? "lost" : nextStatus,
+      completionPercent: nextStatus === "complete" ? 100 : lineResult.dossier.completionPercent,
+      updatedAt: new Date(),
+    })
+    .where(eq(projectDossiersTable.id, lineResult.dossier.id))
+    .returning();
+  if (!updatedDossier) {
+    res.status(500).json({ error: "La línea se guardó, pero no se pudo actualizar el expediente." });
+    return;
+  }
+
+  const actor = auditActor(await getAdminSession(req));
+  await recordProjectActivity({
+    projectDossierId: updatedDossier.id,
+    action: "production_line_updated",
+    description: `Actualizó la línea ${updatedLine.sourceRowNumber} de producción.`,
+    actor,
+    entityType: "production_line",
+    entityId: updatedLine.id,
+    metadata: { sourceKey: updatedLine.sourceKey, spreadsheetId: updatedLine.spreadsheetId, sheetName: updatedLine.sheetName },
+  });
+
+  const refreshed = await findDossier(updatedDossier.id);
+  res.json({
+    dossier: serializeDossier(refreshed?.dossier ?? updatedDossier, refreshed?.quote ?? lineResult.quote, refreshed?.orderNumber ?? lineResult.orderNumber),
+    productionLine: serializeProductionLine(updatedLine),
+  });
+  void pushDossierToGoogleSheet(updatedDossier.id).catch((error) => {
+    req.log.warn({ err: error, projectDossierId: updatedDossier.id, productionLineId: lineId }, "Google Sheets push after production line update failed");
+  });
 });
 
 
