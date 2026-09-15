@@ -229,6 +229,7 @@ export default function AdminProjects() {
 
   const [viewMode, setViewMode] = useState<"list" | "create_manual">("list");
   const [productionTableOpen, setProductionTableOpen] = useState(false);
+  const tableScrollRef = useRef<HTMLDivElement | null>(null);
   const [statusFilter, setStatusFilter] = useState("");
   const [search, setSearch] = useState("");
   const [tab, setTab] = useState<"summary" | "calls" | "files" | "activity">(() => {
@@ -357,6 +358,16 @@ export default function AdminProjects() {
       return next;
     });
   }, [items]);
+
+  useEffect(() => {
+    if (!productionTableOpen) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    if (tableScrollRef.current) tableScrollRef.current.scrollLeft = 0;
+    return () => {
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [productionTableOpen]);
 
   const updateConstructionField = (key: keyof typeof constructionForm, value: string) => {
     setConstructionForm((current) => ({ ...current, [key]: value }));
@@ -617,7 +628,7 @@ export default function AdminProjects() {
         {notice && <div className="border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-300">{notice}</div>}
 
         {productionTableOpen && (
-          <section className={`${productionTableOpen ? "fixed inset-0 z-50 m-0 flex h-[100dvh] flex-col border-0 shadow-2xl" : ""} overflow-hidden border border-[#b8c4bc] bg-[#f6f8f7] shadow-sm`} data-testid="production-table">
+          <section className={`${productionTableOpen ? "fixed inset-0 z-[70] m-0 flex h-[100dvh] w-screen max-w-none flex-col border-0 shadow-2xl" : ""} overflow-hidden border border-[#b8c4bc] bg-[#f6f8f7] shadow-sm`} data-testid="production-table">
             <div className="flex flex-col justify-between gap-3 border-b border-[#cbd4cf] bg-[#edf2ef] px-4 py-3 sm:flex-row sm:items-center">
               <div>
                 <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#386951]">Operación de construcción</p>
@@ -638,7 +649,7 @@ export default function AdminProjects() {
                 No hay expedientes cotizados o en revisión para mostrar en la tabla.
               </div>
             ) : (
-              <div className={productionTableOpen ? "min-h-0 flex-1 overflow-auto" : "overflow-x-auto"}>
+              <div ref={tableScrollRef} className={productionTableOpen ? "min-h-0 flex-1 overflow-auto" : "overflow-x-auto"}>
                 <table className="w-full min-w-[2320px] border-collapse text-left font-mono text-[10px]">
                   <thead>
                     <tr className="sticky top-0 z-10 border-b border-[#29493d] bg-[#4c705f] text-white">
