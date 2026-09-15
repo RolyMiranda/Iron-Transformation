@@ -644,8 +644,6 @@ export default function ServiceLandingPage({
         </div>
       </section>
 
-      {config.slug === "gates" && <GateSystemsSection context="service" />}
-
       <div className="grid grid-cols-1 border-b border-[#d7d0c4] sm:grid-cols-2 lg:grid-cols-4" data-testid="section-service-hero-benefits">
         {config.serviceFeatures.slice(0, 4).map((feature, index) => {
           const Icon = feature.icon ?? ICONS[index % ICONS.length];
@@ -764,6 +762,8 @@ export default function ServiceLandingPage({
           </div>
         </section>
       )}
+
+      {config.slug === "gates" && <GateSystemsSection context="service" />}
 
       {/* ── SERVICE CONTEXT ──────────────────────────────────────────────── */}
       <section
