@@ -3,14 +3,7 @@ import { Link, useLocation } from "wouter";
 import { useCart } from "@/context/CartContext";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { ArrowLeft, Check, Loader2, CreditCard, ShieldCheck, Lock, MapPin } from "lucide-react";
-import { loadStripe, type Stripe as StripeType } from "@stripe/stripe-js";
-import {
-  Elements,
-  CardElement,
-  useStripe,
-  useElements,
-} from "@stripe/react-stripe-js";
+import { ArrowLeft, Check, Loader2, MapPin, MessageCircle } from "lucide-react";
 import { useSEO } from "@/hooks/useSEO";
 import { useTranslation } from "react-i18next";
 import { trackEvent } from "@/lib/analytics";
@@ -25,13 +18,6 @@ async function readApiResponse(response: Response): Promise<Record<string, unkno
   } catch {
     return {};
   }
-}
-
-// ─── Inner payment form (must live inside <Elements>) ──────────────────────
-interface PaymentFormProps {
-  onSuccess: (paymentIntentId: string) => void;
-  total: number;
-  clientSecret: string;
 }
 
 type ShippingRate = {
@@ -74,86 +60,8 @@ function PickupDate({ value }: { value: string }) {
   }).format(new Date(value));
 }
 
-function StripePaymentForm({ onSuccess, total, clientSecret }: PaymentFormProps) {
-  const stripe = useStripe();
-  const elements = useElements();
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const { t } = useTranslation();
-
-  const handlePay = async () => {
-    if (!stripe || !elements) return;
-    setLoading(true);
-    setError(null);
-
-    const card = elements.getElement(CardElement);
-    if (!card) {
-      setError(t("checkout.err_payment"));
-      setLoading(false);
-      return;
-    }
-
-    const { error: confirmError, paymentIntent } = await stripe.confirmCardPayment(clientSecret, {
-      payment_method: {
-        card,
-      },
-    });
-
-    if (confirmError) {
-      setError(confirmError.message ?? t("checkout.err_payment"));
-      setLoading(false);
-    } else if (paymentIntent?.status === "succeeded") {
-      onSuccess(paymentIntent.id);
-    } else {
-      setError(t("checkout.err_unexpected"));
-      setLoading(false);
-    }
-  };
-
-  return (
-    <div className="space-y-6">
-      <div className="p-6 border border-border bg-background rounded-none">
-        <CardElement
-          options={{
-            hidePostalCode: false,
-            style: {
-              base: {
-                color: "#ffffff",
-                fontFamily: "Inter, sans-serif",
-                fontSize: "16px",
-                "::placeholder": { color: "#8b8b8b" },
-              },
-              invalid: { color: "#ef4444" },
-            },
-          }}
-        />
-      </div>
-
-      {error && (
-        <div className="p-4 border border-destructive/50 bg-destructive/10 text-destructive text-sm">{error}</div>
-      )}
-
-      <Button onClick={handlePay} disabled={loading || !stripe || !elements}
-        className="w-full h-14 rounded-none bg-primary hover:bg-primary/90 text-primary-foreground uppercase tracking-widest text-sm font-bold">
-        {loading ? (
-          <Loader2 className="w-5 h-5 animate-spin" />
-        ) : (
-          <span className="flex items-center gap-2">
-            <Lock className="w-4 h-4" /> {t("checkout.pay_secure", { amount: total.toFixed(2) })}
-          </span>
-        )}
-      </Button>
-
-      <div className="flex items-center justify-center gap-4 text-xs text-muted-foreground">
-        <ShieldCheck className="w-4 h-4 text-primary" />
-        <span>{t("checkout.ssl")}</span>
-      </div>
-    </div>
-  );
-}
-
 // ─── Main Checkout component ───────────────────────────────────────────────
-type Step = "info" | "payment" | "confirm";
+type Step = "info" | "confirm";
 
 export default function Checkout() {
   useSEO({ title: "Checkout", noindex: true });
@@ -164,15 +72,12 @@ export default function Checkout() {
   const hasUpcomingItems = purchasableItems.length !== items.length;
   const [, setLocation] = useLocation();
   const [step, setStep] = useState<Step>("info");
-  const [stripePromise, setStripePromise] = useState<Promise<StripeType | null> | null>(null);
-  const [clientSecret, setClientSecret] = useState<string | null>(null);
   const [orderId, setOrderId] = useState<number | null>(null);
   const [orderNumber, setOrderNumber] = useState<string | null>(null);
   const [pickupReadyAt, setPickupReadyAt] = useState<string | null>(null);
   const [pickupExpiresAt, setPickupExpiresAt] = useState<string | null>(null);
   const [apiError, setApiError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
-  const [stripeConfigured, setStripeConfigured] = useState<boolean | null>(null);
   const [serverTotal, setServerTotal] = useState<number | null>(null);
   const [shippingRates, setShippingRates] = useState<ShippingRate[]>([]);
   const [selectedShippingRate, setSelectedShippingRate] = useState<ShippingRate | null>(null);
@@ -209,17 +114,9 @@ export default function Checkout() {
     fetch("/api/payments/config")
       .then((r) => readApiResponse(r))
       .then((data) => {
-        const publishableKey = typeof data.publishableKey === "string" ? data.publishableKey : "";
-        if (publishableKey) {
-          setStripePromise(loadStripe(publishableKey));
-          setStripeConfigured(true);
-        } else {
-          setStripeConfigured(false);
-        }
         setShopEnabled(data.shopEnabled === true);
       })
       .catch(() => {
-        setStripeConfigured(false);
         setShopEnabled(false);
       });
   }, []);
@@ -232,8 +129,13 @@ export default function Checkout() {
       setLoading(false);
       return;
     }
-    if (isPickupOnly ? shopEnabled !== true : stripeConfigured !== true) {
-      setApiError(isPickupOnly ? "La tienda no está disponible en este momento." : t("checkout.stripe_unavailable_message"));
+    if (shopEnabled !== true) {
+      setApiError("La tienda no está disponible en este momento.");
+      setLoading(false);
+      return;
+    }
+    if (!isPickupOnly) {
+      setApiError(t("checkout.payment_unavailable"));
       setLoading(false);
       return;
     }
@@ -318,46 +220,13 @@ export default function Checkout() {
         setStep("confirm");
         return;
       }
-      if (typeof data.clientSecret !== "string") {
-        throw new Error(t("checkout.payment_unavailable"));
-      }
-      setClientSecret(data.clientSecret);
-      trackEvent("checkout_payment_started", {
-        item_count: purchasableItems.reduce((count, item) => count + item.quantity, 0),
-        order_value: typeof data.total === "number" ? data.total : total,
-      });
-      setStep("payment");
     } catch (err: unknown) {
       setApiError(err instanceof Error ? err.message : t("checkout.payment_unavailable"));
     } finally {
       setShippingLoading(false);
       setLoading(false);
     }
-  }, [checkoutReference, hasUpcomingItems, info, isPickupOnly, purchasableItems, selectedShippingRate, shippingRates.length, shopEnabled, stripeConfigured, t, clearCart, total]);
-
-  const handlePaymentSuccess = useCallback(
-    async (paymentIntentId: string) => {
-      if (orderId) {
-        const response = await fetch(`/api/payments/confirm/${orderId}`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ paymentIntentId }),
-        });
-        const data = await readApiResponse(response);
-        if (!response.ok) {
-          setApiError(typeof data.error === "string" ? data.error : t("checkout.err_unexpected"));
-          return;
-        }
-      }
-      trackEvent("checkout_completed", {
-        item_count: purchasableItems.reduce((count, item) => count + item.quantity, 0),
-        order_value: serverTotal ?? total,
-      });
-      clearCart();
-      setStep("confirm");
-    },
-    [orderId, clearCart, purchasableItems, serverTotal, total, t]
-  );
+  }, [checkoutReference, hasUpcomingItems, info, isPickupOnly, purchasableItems, selectedShippingRate, shippingRates.length, shopEnabled, t, clearCart, total]);
 
   // Redirect if cart empty
   if (purchasableItems.length === 0 && step !== "confirm") {
@@ -471,13 +340,12 @@ export default function Checkout() {
           <div className="lg:col-span-2 space-y-8">
             {/* Step tabs */}
             <div className="flex border-b border-border">
-              {(isPickupOnly ? (["info"] as const) : (["info", "payment"] as const)).map((s, i) => (
+              {(["info"] as const).map((s, i) => (
                 <button key={s}
-                  onClick={() => s === "info" && step === "payment" && setStep("info")}
                   className={`flex-1 py-4 text-xs uppercase tracking-widest font-bold border-b-2 transition-colors ${
                     step === s ? "border-primary text-primary" : "border-transparent text-muted-foreground"
-                  } ${s === "info" && step === "payment" ? "cursor-pointer" : "cursor-default"}`}>
-                  {i + 1}. {s === "info" ? t("checkout.step_info") : t("checkout.step_payment")}
+                  } cursor-default`}>
+                  {i + 1}. {t("checkout.step_info")}
                 </button>
               ))}
             </div>
@@ -566,59 +434,32 @@ export default function Checkout() {
                 )}
                 {shippingMessage && <p className="text-xs text-muted-foreground border border-border p-3">{shippingMessage}</p>}
 
+                {!isPickupOnly && (
+                  <div className="border border-border bg-card p-5 text-sm text-muted-foreground">
+                    <div className="flex items-start gap-3">
+                      <MessageCircle className="mt-0.5 h-5 w-5 shrink-0 text-primary" />
+                      <div>
+                        <p className="font-bold uppercase tracking-widest text-xs text-foreground">{t("checkout.payment_unavailable")}</p>
+                        <p className="mt-2">{t("checkout.payment_unavailable")}</p>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
                 <Button onClick={handleContinueToPayment}
-                  disabled={hasUpcomingItems || loading || (isPickupOnly ? shopEnabled !== true : stripeConfigured !== true) || !info.firstName || !info.lastName || !info.email || !info.phone || (!isPickupOnly && !info.address)}
+                  disabled={hasUpcomingItems || loading || shopEnabled !== true || !isPickupOnly || !info.firstName || !info.lastName || !info.email || !info.phone}
                   className="w-full h-14 rounded-none bg-primary hover:bg-primary/90 text-primary-foreground uppercase tracking-widest text-sm font-bold">
                   {loading ? (
                     <Loader2 className="w-5 h-5 animate-spin" />
                   ) : (
                     <span className="flex items-center gap-2">
-                      <CreditCard className="w-4 h-4" /> {isPickupOnly ? t("checkout.pickup_request") : t("checkout.continue_payment")}
+                      <MessageCircle className="w-4 h-4" /> {t("checkout.pickup_request")}
                     </span>
                   )}
                 </Button>
               </div>
             )}
 
-            {/* Step 2: Payment */}
-            {step === "payment" && (
-              <div className="space-y-6">
-                {stripeConfigured === false ? (
-                  <div className="p-6 border border-border bg-card text-muted-foreground text-sm space-y-2">
-                    <p className="font-bold uppercase tracking-widest text-xs text-foreground">{t("checkout.stripe_unavailable_title")}</p>
-                    <p>{t("checkout.stripe_unavailable_message")}</p>
-                  </div>
-                ) : stripeConfigured === null || !stripePromise || !clientSecret ? (
-                  <div className="flex items-center justify-center py-12">
-                    <Loader2 className="w-8 h-8 animate-spin text-primary" />
-                  </div>
-                ) : (
-                  <Elements
-                    stripe={stripePromise}
-                    options={{
-                      appearance: {
-                        theme: "night",
-                        variables: {
-                          colorPrimary: "#f97316",
-                          colorBackground: "#0a0a0a",
-                          colorText: "#ffffff",
-                          colorDanger: "#ef4444",
-                          fontFamily: "Inter, sans-serif",
-                          borderRadius: "0px",
-                          spacingUnit: "4px",
-                        },
-                      },
-                    }}
-                  >
-                    <StripePaymentForm
-                      onSuccess={handlePaymentSuccess}
-                      total={total}
-                      clientSecret={clientSecret}
-                    />
-                  </Elements>
-                )}
-              </div>
-            )}
           </div>
 
           {/* Order Summary */}

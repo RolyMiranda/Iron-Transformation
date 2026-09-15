@@ -1378,7 +1378,7 @@ paths:
     get:
       operationId: getPaymentConfig
       tags: [payments]
-      summary: Get public Stripe checkout configuration
+      summary: Get public checkout configuration
       responses:
         "200":
           description: Payment configuration
@@ -1389,9 +1389,9 @@ paths:
 
   /payments/create-intent:
     post:
-      operationId: createPaymentIntent
+      operationId: createPickupReservation
       tags: [payments]
-      summary: Create or reuse a Shop payment intent
+      summary: Create or reuse a pickup reservation
       requestBody:
         required: true
         content:
@@ -1404,37 +1404,13 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/PaymentIntentResponse"
+                $ref: "#/components/schemas/PickupReservationResponse"
         "400":
           description: Invalid checkout
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-
-  /payments/confirm/{orderId}:
-    post:
-      operationId: confirmPayment
-      tags: [payments]
-      summary: Verify a completed Stripe payment
-      parameters:
-        - name: orderId
-          in: path
-          required: true
-          schema: { type: integer }
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/PaymentConfirmationInput"
-      responses:
-        "200":
-          description: Payment confirmed
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/PaymentConfirmationResponse"
 
   # ── Shipping ────────────────────────────────────────────────────────────────
   /shipping/rates:
@@ -3275,7 +3251,7 @@ components:
           type: ["string", "null"]
       required: [checkoutReference, customerName, customerEmail, customerPhone, address, city, state, zip, items]
 
-    PaymentIntentResponse:
+    PickupReservationResponse:
       type: object
       properties:
         orderId:
@@ -3296,22 +3272,6 @@ components:
         reused:
           type: boolean
       required: [orderId, orderNumber, clientSecret, total, pickupOnly, requiresPayment]
-
-    PaymentConfirmationInput:
-      type: object
-      properties:
-        paymentIntentId:
-          type: string
-      required: [paymentIntentId]
-
-    PaymentConfirmationResponse:
-      type: object
-      properties:
-        ok:
-          type: boolean
-        order:
-          $ref: "#/components/schemas/Order"
-      required: [ok, order]
 
     ShippingAddress:
       type: object

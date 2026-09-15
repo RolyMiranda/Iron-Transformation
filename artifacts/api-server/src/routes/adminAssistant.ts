@@ -79,7 +79,7 @@ function inferDestination(message: string) {
     { terms: ["red social", "instagram", "facebook"], path: "/admin/social" },
     { terms: ["email marketing", "campaña de correo", "correo masivo"], path: "/admin/email-marketing" },
     { terms: ["google ads", "anuncio pagado", "publicidad"], path: "/admin/google-ads" },
-    { terms: ["api", "stripe", "resend", "google business"], path: "/admin/api-configuration" },
+    { terms: ["api", "resend", "google business"], path: "/admin/api-configuration" },
     { terms: ["conexión", "conexion", "integración", "integracion"], path: "/admin/connections" },
     { terms: ["mantenimiento", "sitio fuera", "pausa"], path: "/admin/maintenance" },
   ];

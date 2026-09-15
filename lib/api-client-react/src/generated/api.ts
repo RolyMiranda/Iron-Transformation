@@ -76,9 +76,7 @@ import type {
   OrnamentTechnicalSheetInput,
   OrnamentTechnicalSheetUpdate,
   PaymentConfig,
-  PaymentConfirmationInput,
-  PaymentConfirmationResponse,
-  PaymentIntentResponse,
+  PickupReservationResponse,
   PipelineStage,
   PortfolioMapUpdate,
   PortfolioProject,
@@ -4878,7 +4876,7 @@ export const getGetPaymentConfigUrl = () => {
 }
 
 /**
- * @summary Get public Stripe checkout configuration
+ * @summary Get public checkout configuration
  */
 export const getPaymentConfig = async ( options?: Parameters<typeof customFetch>[1]): Promise<PaymentConfig> => {
 
@@ -4925,7 +4923,7 @@ export type GetPaymentConfigQueryError = ErrorType<unknown>
 
 
 /**
- * @summary Get public Stripe checkout configuration
+ * @summary Get public checkout configuration
  */
 
 export function useGetPaymentConfig<TData = Awaited<ReturnType<typeof getPaymentConfig>>, TError = ErrorType<unknown>>(
@@ -4946,7 +4944,7 @@ export function useGetPaymentConfig<TData = Awaited<ReturnType<typeof getPayment
 
 
 
-export const getCreatePaymentIntentUrl = () => {
+export const getCreatePickupReservationUrl = () => {
 
 
 
@@ -4955,11 +4953,11 @@ export const getCreatePaymentIntentUrl = () => {
 }
 
 /**
- * @summary Create or reuse a Shop payment intent
+ * @summary Create or reuse a pickup reservation
  */
-export const createPaymentIntent = async (checkoutInput: CheckoutInput, options?: Parameters<typeof customFetch>[1]): Promise<PaymentIntentResponse> => {
+export const createPickupReservation = async (checkoutInput: CheckoutInput, options?: Parameters<typeof customFetch>[1]): Promise<PickupReservationResponse> => {
 
-  return customFetch<PaymentIntentResponse>(getCreatePaymentIntentUrl(),
+  return customFetch<PickupReservationResponse>(getCreatePickupReservationUrl(),
   {
     ...options,
     method: 'POST',
@@ -4972,11 +4970,11 @@ export const createPaymentIntent = async (checkoutInput: CheckoutInput, options?
 
 
 
-export const getCreatePaymentIntentMutationOptions = <TError = ErrorType<ErrorResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createPaymentIntent>>, TError,{data: BodyType<CheckoutInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
-): UseMutationOptions<Awaited<ReturnType<typeof createPaymentIntent>>, TError,{data: BodyType<CheckoutInput>}, TContext> => {
+export const getCreatePickupReservationMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createPickupReservation>>, TError,{data: BodyType<CheckoutInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createPickupReservation>>, TError,{data: BodyType<CheckoutInput>}, TContext> => {
 
-const mutationKey = ['createPaymentIntent'];
+const mutationKey = ['createPickupReservation'];
 const {mutation: mutationOptions, request: requestOptions} = options ?
       options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
       options
@@ -4986,10 +4984,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createPaymentIntent>>, {data: BodyType<CheckoutInput>}> = (props) => {
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createPickupReservation>>, {data: BodyType<CheckoutInput>}> = (props) => {
           const {data} = props ?? {};
 
-          return  createPaymentIntent(data,requestOptions)
+          return  createPickupReservation(data,requestOptions)
         }
 
 
@@ -4999,94 +4997,22 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
   return  { mutationFn, ...mutationOptions }}
 
-    export type CreatePaymentIntentMutationResult = NonNullable<Awaited<ReturnType<typeof createPaymentIntent>>>
-    export type CreatePaymentIntentMutationBody = BodyType<CheckoutInput>
-    export type CreatePaymentIntentMutationError = ErrorType<ErrorResponse>
+    export type CreatePickupReservationMutationResult = NonNullable<Awaited<ReturnType<typeof createPickupReservation>>>
+    export type CreatePickupReservationMutationBody = BodyType<CheckoutInput>
+    export type CreatePickupReservationMutationError = ErrorType<ErrorResponse>
 
     /**
- * @summary Create or reuse a Shop payment intent
+ * @summary Create or reuse a pickup reservation
  */
-export const useCreatePaymentIntent = <TError = ErrorType<ErrorResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createPaymentIntent>>, TError,{data: BodyType<CheckoutInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+export const useCreatePickupReservation = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createPickupReservation>>, TError,{data: BodyType<CheckoutInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
  ): UseMutationResult<
-        Awaited<ReturnType<typeof createPaymentIntent>>,
+        Awaited<ReturnType<typeof createPickupReservation>>,
         TError,
         {data: BodyType<CheckoutInput>},
         TContext
       > => {
-      return useMutation(getCreatePaymentIntentMutationOptions(options));
-    }
-
-export const getConfirmPaymentUrl = (orderId: number,) => {
-
-
-
-
-  return `/api/payments/confirm/${orderId}`
-}
-
-/**
- * @summary Verify a completed Stripe payment
- */
-export const confirmPayment = async (orderId: number,
-    paymentConfirmationInput: PaymentConfirmationInput, options?: Parameters<typeof customFetch>[1]): Promise<PaymentConfirmationResponse> => {
-
-  return customFetch<PaymentConfirmationResponse>(getConfirmPaymentUrl(orderId),
-  {
-    ...options,
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...options?.headers },
-    body: JSON.stringify(paymentConfirmationInput)
-  }
-);}
-
-
-
-
-
-export const getConfirmPaymentMutationOptions = <TError = ErrorType<unknown>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof confirmPayment>>, TError,{orderId: number;data: BodyType<PaymentConfirmationInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
-): UseMutationOptions<Awaited<ReturnType<typeof confirmPayment>>, TError,{orderId: number;data: BodyType<PaymentConfirmationInput>}, TContext> => {
-
-const mutationKey = ['confirmPayment'];
-const {mutation: mutationOptions, request: requestOptions} = options ?
-      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
-      options
-      : {...options, mutation: {...options.mutation, mutationKey}}
-      : {mutation: { mutationKey, }, request: undefined};
-
-
-
-
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof confirmPayment>>, {orderId: number;data: BodyType<PaymentConfirmationInput>}> = (props) => {
-          const {orderId,data} = props ?? {};
-
-          return  confirmPayment(orderId,data,requestOptions)
-        }
-
-
-
-
-
-
-  return  { mutationFn, ...mutationOptions }}
-
-    export type ConfirmPaymentMutationResult = NonNullable<Awaited<ReturnType<typeof confirmPayment>>>
-    export type ConfirmPaymentMutationBody = BodyType<PaymentConfirmationInput>
-    export type ConfirmPaymentMutationError = ErrorType<unknown>
-
-    /**
- * @summary Verify a completed Stripe payment
- */
-export const useConfirmPayment = <TError = ErrorType<unknown>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof confirmPayment>>, TError,{orderId: number;data: BodyType<PaymentConfirmationInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
- ): UseMutationResult<
-        Awaited<ReturnType<typeof confirmPayment>>,
-        TError,
-        {orderId: number;data: BodyType<PaymentConfirmationInput>},
-        TContext
-      > => {
-      return useMutation(getConfirmPaymentMutationOptions(options));
+      return useMutation(getCreatePickupReservationMutationOptions(options));
     }
 
 export const getGetShippingRatesUrl = () => {

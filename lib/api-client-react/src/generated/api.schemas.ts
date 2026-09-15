@@ -1279,7 +1279,7 @@ export interface CheckoutInput {
   shippingRateId?: string | null;
 }
 
-export interface PaymentIntentResponse {
+export interface PickupReservationResponse {
   orderId: number;
   orderNumber: string;
   /** @nullable */
@@ -1289,15 +1289,6 @@ export interface PaymentIntentResponse {
   pickupOnly: boolean;
   requiresPayment: boolean;
   reused?: boolean;
-}
-
-export interface PaymentConfirmationInput {
-  paymentIntentId: string;
-}
-
-export interface PaymentConfirmationResponse {
-  ok: boolean;
-  order: Order;
 }
 
 export type ShippingAddressCountry = typeof ShippingAddressCountry[keyof typeof ShippingAddressCountry];

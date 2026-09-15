@@ -7,7 +7,6 @@ import { eq } from "drizzle-orm";
 import { db, systemSettingsTable } from "@workspace/db";
 import { adminAuth } from "../middleware/adminAuth";
 import { invalidateSettingsCache } from "../lib/aiProvider";
-import { getStripeCredentialsForServer } from "../lib/stripeClient";
 import { getEmailConfig, getEmailConfigIssue } from "../lib/emailMarketing";
 
 const router: IRouter = Router();
@@ -30,7 +29,6 @@ const SETTING_DEFINITIONS = [
   ["instagram_business_id", "Instagram Business Account ID", "social", false],
   ["whatsapp_phone_number_id", "WhatsApp Phone Number ID", "social", false],
   ["whatsapp_access_token", "WhatsApp Access Token", "social", true],
-  ["stripe_enabled", "Enable Stripe checkout", "payments", false],
   ["communications_provider", "Communications provider", "communications", false],
   ["communications_api_enabled", "Enable communications API", "communications", false],
   ["shipping_mode", "Shipping fulfillment mode", "shipping", false],
@@ -128,60 +126,9 @@ router.patch("/connections/settings", adminAuth, async (req, res): Promise<void>
   res.json({ ok: true, updated: updates.map(({ key }) => key) });
 });
 
-router.post("/connections/stripe/test", adminAuth, async (_req, res): Promise<void> => {
-  try {
-    const credentials = await getStripeCredentialsForServer();
-    if (!credentials.secretKey || !credentials.publishableKey) {
-      res.status(400).json({ ok: false, error: "Stripe is connected but its payment keys are incomplete." });
-      return;
-    }
-    const stripe = await import("../lib/stripeClient").then((module) => module.getUncachableStripeClient());
-    const account = await stripe.accounts.retrieve(null);
-    res.json({
-      ok: true,
-      configured: true,
-      livemode: Boolean((account as unknown as { livemode?: boolean }).livemode),
-      message: "Stripe is connected and ready for card payments.",
-    });
-  } catch {
-    res.status(400).json({ ok: false, error: "Stripe could not be verified. Connect Stripe before activating checkout." });
-  }
-});
-
-router.get("/connections/stripe/account", adminAuth, async (_req, res): Promise<void> => {
-  try {
-    const stripe = await import("../lib/stripeClient").then((module) => module.getUncachableStripeClient());
-    const account = await stripe.accounts.retrieve(null) as unknown as StripeAccountSummary;
-    res.json({
-      ok: true,
-      accountId: account.id,
-      businessName: account.business_profile?.name ?? account.settings?.dashboard?.display_name ?? null,
-      email: account.email ?? null,
-      country: account.country ?? null,
-      defaultCurrency: account.default_currency ?? null,
-      livemode: Boolean(account.livemode),
-      chargesEnabled: Boolean(account.charges_enabled),
-      payoutsEnabled: Boolean(account.payouts_enabled),
-      detailsSubmitted: Boolean(account.details_submitted),
-      connectEnabled: false,
-      dashboardUrl: "https://dashboard.stripe.com/settings/payouts",
-      accountSettingsUrl: "https://dashboard.stripe.com/settings/user",
-    });
-  } catch {
-    res.status(400).json({ ok: false, error: "Stripe could not be verified. Connect Stripe before viewing the account." });
-  }
-});
-
 router.get("/connections/status", adminAuth, async (_req, res): Promise<void> => {
   const rows = await db.select().from(systemSettingsTable);
   const byKey = Object.fromEntries(rows.map((row) => [row.key, row.value]));
-  let stripeConfigured = false;
-  try {
-    const credentials = await getStripeCredentialsForServer();
-    stripeConfigured = Boolean(credentials.secretKey && credentials.publishableKey);
-  } catch {
-    stripeConfigured = false;
-  }
   res.json({
     activeAiProvider: byKey.ai_provider_active ?? "groq",
     providers: {
@@ -195,7 +142,6 @@ router.get("/connections/status", adminAuth, async (_req, res): Promise<void> =>
       instagram: { configured: Boolean(byKey.instagram_access_token) },
       whatsapp: { configured: Boolean(byKey.whatsapp_access_token) },
     },
-    stripe: { configured: stripeConfigured, enabled: byKey.stripe_enabled === "true" },
     communicationsProvider: "google_voice_manual",
     communicationsApiEnabled: false,
     futureCommunicationsProvider: byKey.communications_provider ?? null,
@@ -208,16 +154,3 @@ router.get("/connections/status", adminAuth, async (_req, res): Promise<void> =>
 });
 
 export default router;
-
-type StripeAccountSummary = {
-  id: string;
-  email?: string | null;
-  country?: string | null;
-  default_currency?: string | null;
-  livemode?: boolean;
-  charges_enabled?: boolean;
-  payouts_enabled?: boolean;
-  details_submitted?: boolean;
-  business_profile?: { name?: string | null };
-  settings?: { dashboard?: { display_name?: string | null } };
-};

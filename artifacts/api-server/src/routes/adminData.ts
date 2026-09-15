@@ -390,7 +390,7 @@ router.get("/admin/data-backup", adminAuth, async (req, res): Promise<void> => {
     excludedData: [
       "admin password hashes",
       "secret system settings and environment secrets",
-      "Stripe payment identifiers",
+      "legacy payment provider identifiers",
       "shipping provider identifiers and label URLs",
       "review bearer/provider identifiers",
       "OAuth/API credentials",

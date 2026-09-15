@@ -3,7 +3,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { build as esbuild } from "esbuild";
 import esbuildPluginPino from "esbuild-plugin-pino";
-import { cp, rm } from "node:fs/promises";
+import { rm } from "node:fs/promises";
 
 // Plugins (e.g. 'esbuild-plugin-pino') may use `require` to resolve dependencies
 globalThis.require = createRequire(import.meta.url);
@@ -116,16 +116,6 @@ globalThis.__dirname = __bannerPath.dirname(globalThis.__filename);
     },
   });
 
-  // stripe-replit-sync resolves migrations relative to the generated bundle.
-  // Keep those SQL files beside index.mjs so the published image does not
-  // depend on pruned workspace node_modules.
-  const stripeMigrations = path.resolve(
-    artifactDir,
-    "../../node_modules/stripe-replit-sync/dist/migrations",
-  );
-  await cp(stripeMigrations, path.resolve(distDir, "migrations"), {
-    recursive: true,
-  });
 }
 
 buildAll().catch((err) => {

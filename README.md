@@ -8,7 +8,7 @@ El proyecto incluye:
 - Frontend React/Vite con páginas públicas, landings locales y catálogo.
 - API Express con PostgreSQL, autenticación administrativa y panel de gestión.
 - Cotizaciones, portfolio, mapa público de trabajos reales y contenido SEO.
-- Integración preparada para Stripe, email y proveedores de IA.
+- Integración preparada para email y proveedores de IA.
 - Docker Compose para despliegue externo con PostgreSQL, API, Nginx y
   almacenamiento persistente.
 

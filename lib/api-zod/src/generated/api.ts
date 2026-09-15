@@ -2494,7 +2494,7 @@ export const UpdateOrderStatusResponse = zod.object({
 
 
 /**
- * @summary Get public Stripe checkout configuration
+ * @summary Get public checkout configuration
  */
 export const GetPaymentConfigResponse = zod.object({
   "publishableKey": zod.string().nullable(),
@@ -2504,16 +2504,16 @@ export const GetPaymentConfigResponse = zod.object({
 
 
 /**
- * @summary Create or reuse a Shop payment intent
+ * @summary Create or reuse a pickup reservation
  */
-export const createPaymentIntentBodyCheckoutReferenceMin = 16;
+export const createPickupReservationBodyCheckoutReferenceMin = 16;
 
-export const createPaymentIntentBodyItemsItemQuantityMax = 99;
+export const createPickupReservationBodyItemsItemQuantityMax = 99;
 
 
 
-export const CreatePaymentIntentBody = zod.object({
-  "checkoutReference": zod.string().min(createPaymentIntentBodyCheckoutReferenceMin),
+export const CreatePickupReservationBody = zod.object({
+  "checkoutReference": zod.string().min(createPickupReservationBodyCheckoutReferenceMin),
   "customerName": zod.string(),
   "customerEmail": zod.string(),
   "customerPhone": zod.string(),
@@ -2524,12 +2524,12 @@ export const CreatePaymentIntentBody = zod.object({
   "notes": zod.string().optional(),
   "items": zod.array(zod.object({
   "productId": zod.number(),
-  "quantity": zod.number().min(1).max(createPaymentIntentBodyItemsItemQuantityMax)
+  "quantity": zod.number().min(1).max(createPickupReservationBodyItemsItemQuantityMax)
 })),
   "shippingRateId": zod.string().nullish()
 })
 
-export const CreatePaymentIntentResponse = zod.object({
+export const CreatePickupReservationResponse = zod.object({
   "orderId": zod.number(),
   "orderNumber": zod.string(),
   "clientSecret": zod.string().nullable(),
@@ -2538,60 +2538,6 @@ export const CreatePaymentIntentResponse = zod.object({
   "pickupOnly": zod.boolean(),
   "requiresPayment": zod.boolean(),
   "reused": zod.boolean().optional()
-})
-
-
-/**
- * @summary Verify a completed Stripe payment
- */
-export const ConfirmPaymentParams = zod.object({
-  "orderId": zod.coerce.number().int()
-})
-
-export const ConfirmPaymentBody = zod.object({
-  "paymentIntentId": zod.string()
-})
-
-export const ConfirmPaymentResponse = zod.object({
-  "ok": zod.boolean(),
-  "order": zod.object({
-  "id": zod.number(),
-  "orderNumber": zod.string(),
-  "quoteId": zod.number().nullish(),
-  "customerName": zod.string(),
-  "customerEmail": zod.string().nullable(),
-  "customerPhone": zod.string().nullish(),
-  "address": zod.string().nullish(),
-  "city": zod.string().nullish(),
-  "state": zod.string().nullish(),
-  "zip": zod.string().nullish(),
-  "subtotal": zod.number().optional(),
-  "tax": zod.number().optional(),
-  "paymentStatus": zod.string().optional(),
-  "checkoutReference": zod.string().nullish(),
-  "shippingRateId": zod.string().nullish(),
-  "shippingService": zod.string().nullish(),
-  "shippingLabelUrl": zod.string().nullish(),
-  "total": zod.number(),
-  "balanceDue": zod.number(),
-  "status": zod.string(),
-  "orderType": zod.string(),
-  "fulfillmentMethod": zod.string(),
-  "items": zod.array(zod.record(zod.string(), zod.unknown())),
-  "shippingStatus": zod.string(),
-  "shippingCarrier": zod.string().nullish(),
-  "shippingTrackingNumber": zod.string().nullish(),
-  "shippingTrackingUrl": zod.string().nullish(),
-  "shippingPackageType": zod.string().nullish(),
-  "shippingWeightOz": zod.number().nullish(),
-  "shippingLengthIn": zod.number().nullish(),
-  "shippingWidthIn": zod.number().nullish(),
-  "shippingHeightIn": zod.number().nullish(),
-  "shippingNotes": zod.string().nullish(),
-  "shippedAt": zod.coerce.date().nullish(),
-  "deliveredAt": zod.coerce.date().nullish(),
-  "createdAt": zod.string()
-})
 })
 
 

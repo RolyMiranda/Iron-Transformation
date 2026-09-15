@@ -274,7 +274,7 @@ export default function AdminDataBackups() {
             <h3 className="text-xs font-bold uppercase tracking-[0.2em] text-primary">Protege</h3>
             <p className="mt-3 text-sm leading-6 text-muted-foreground">
               No incluye contraseñas, secretos, tokens, credenciales de APIs, sesiones, suscripciones push, analítica efímera,
-              identificadores privados de proveedores, datos de Stripe ni enlaces de grabaciones.
+               identificadores privados de proveedores, datos de pago ni enlaces de grabaciones.
             </p>
           </div>
         </div>

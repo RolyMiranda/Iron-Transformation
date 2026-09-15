@@ -105,27 +105,6 @@ app.use(
 );
 app.use(cors(corsOptions));
 
-// Stripe signs webhook payloads, so this route must receive the raw body
-// before express.json() is registered.
-app.post("/api/stripe/webhook", express.raw({ type: "application/json" }), async (req, res) => {
-  const signature = req.headers["stripe-signature"];
-  try {
-    if (!signature) {
-      res.status(400).json({ error: "Missing stripe-signature" });
-      return;
-    }
-    const { WebhookHandlers } = await import("./lib/webhookHandlers");
-    await WebhookHandlers.processWebhook(
-      req.body as Buffer,
-      Array.isArray(signature) ? signature[0] : signature,
-    );
-    res.status(200).json({ received: true });
-  } catch (error) {
-    logger.error({ err: error }, "Stripe webhook processing failed");
-    res.status(400).json({ error: "Webhook processing failed" });
-  }
-});
-
 // Ornament image analysis accepts an inline image. Parse only this endpoint
 // with a larger limit; keep the normal API body limit everywhere else.
 app.use("/api/ornament-technical-sheets/analyze-image", express.json({ limit: "12mb" }));

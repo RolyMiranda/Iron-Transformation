@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { CheckCircle2, ExternalLink, Eye, EyeOff, Mail, Map, MessageCircle, Save, ShieldCheck, Sparkles, CreditCard } from "lucide-react";
+import { CheckCircle2, ExternalLink, Eye, EyeOff, Mail, Map, MessageCircle, Save, ShieldCheck, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
@@ -10,7 +10,6 @@ type Status = {
   activeAiProvider: string;
   providers: Record<string, { configured: boolean }>;
   social: Record<string, { configured: boolean }>;
-  stripe: { configured: boolean; enabled: boolean };
   communicationsProvider: "google_voice_manual";
   communicationsApiEnabled: boolean;
   futureCommunicationsProvider: string | null;
@@ -96,7 +95,6 @@ export default function AdminConnections() {
       <section className="grid gap-4 md:grid-cols-3">
         {[
           { title: "IA", icon: Sparkles, ok: Boolean(status?.providers?.[status.activeAiProvider]?.configured), detail: status?.activeAiProvider ?? "—" },
-          { title: "Stripe", icon: CreditCard, ok: Boolean(status?.stripe.configured), detail: status?.stripe.enabled ? "Checkout activo" : "Conectado, checkout apagado" },
           { title: "Email", icon: Mail, ok: Boolean(byKey.email_from_address?.isSet), detail: byKey.email_from_address?.value || "No configurado" },
         ].map(({ title, icon: Icon, ok, detail }) => <div key={title} className="border border-border bg-card p-5"><Icon className="mb-3 h-5 w-5 text-primary" /><div className="flex items-center gap-2 font-semibold">{title}{ok && <CheckCircle2 className="h-4 w-4 text-green-600" />}</div><p className="mt-1 text-xs text-muted-foreground">{detail}</p></div>)}
       </section>
