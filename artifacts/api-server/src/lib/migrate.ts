@@ -668,6 +668,40 @@ const MIGRATIONS: { name: string; sql: string }[] = [
       CREATE INDEX IF NOT EXISTS welder_applications_created_at_idx ON welder_applications (created_at);
     `,
   },
+  {
+    name: "add_manual_project_dossiers",
+    sql: `
+      CREATE SEQUENCE IF NOT EXISTS project_dossier_number_seq START WITH 1;
+      ALTER TABLE project_dossiers
+        ALTER COLUMN quote_id DROP NOT NULL,
+        ADD COLUMN IF NOT EXISTS customer_id INTEGER REFERENCES customers(id) ON DELETE SET NULL,
+        ADD COLUMN IF NOT EXISTS source TEXT NOT NULL DEFAULT 'quote',
+        ADD COLUMN IF NOT EXISTS customer_name TEXT,
+        ADD COLUMN IF NOT EXISTS customer_email TEXT,
+        ADD COLUMN IF NOT EXISTS customer_phone TEXT,
+        ADD COLUMN IF NOT EXISTS city TEXT,
+        ADD COLUMN IF NOT EXISTS project_title TEXT,
+        ADD COLUMN IF NOT EXISTS project_description TEXT;
+      UPDATE project_dossiers
+        SET source = 'quote'
+        WHERE source IS NULL OR source = '';
+      CREATE INDEX IF NOT EXISTS project_dossiers_customer_id_idx
+        ON project_dossiers(customer_id);
+      SELECT setval(
+        'project_dossier_number_seq',
+        GREATEST(
+          1,
+          COALESCE((
+            SELECT MAX((regexp_match(project_number, '^PRJ-([0-9]+)$'))[1]::BIGINT)
+            FROM project_dossiers
+            WHERE project_number ~ '^PRJ-[0-9]+$'
+          ), 0),
+          COALESCE((SELECT MAX(id)::BIGINT FROM quotes), 0)
+        ),
+        true
+      );
+    `,
+  },
 ];
 
 export async function runStartupMigrations(): Promise<void> {

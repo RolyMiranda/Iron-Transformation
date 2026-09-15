@@ -1,4 +1,4 @@
-import { desc, eq, inArray } from "drizzle-orm";
+import { desc, eq, inArray, sql } from "drizzle-orm";
 import {
   db,
   ordersTable,
@@ -7,6 +7,7 @@ import {
   quotesTable,
 } from "@workspace/db";
 import type { AdminSession } from "../middleware/adminAuth";
+import { formatProjectNumber } from "./projectDossierRules";
 
 export type ProjectAuditActor = {
   id: number | null;
@@ -14,6 +15,15 @@ export type ProjectAuditActor = {
 };
 
 export const dossierEligibleQuoteStatuses = ["reviewed", "accepted"] as const;
+
+export async function reserveProjectNumber(): Promise<string> {
+  const result = await db.execute(sql`SELECT nextval('project_dossier_number_seq') AS value`);
+  const value = Number((result.rows[0] as { value?: string | number } | undefined)?.value);
+  if (!Number.isSafeInteger(value) || value <= 0) {
+    throw new Error("Project dossier number sequence returned an invalid value");
+  }
+  return formatProjectNumber(value);
+}
 
 export function canCreateProjectDossier(quoteStatus: string): boolean {
   return dossierEligibleQuoteStatuses.includes(quoteStatus as typeof dossierEligibleQuoteStatuses[number]);
@@ -68,16 +78,37 @@ export async function ensureProjectDossierForQuote(
     quote.status === "rejected" ? "lost" :
     quote.status === "reviewed" ? "contacting" :
     "new";
-  const [created] = await db
-    .insert(projectDossiersTable)
-    .values({
-      projectNumber: `PRJ-${String(quoteId).padStart(6, "0")}`,
-      quoteId,
-      orderId: resolvedOrderId,
-      status: initialStatus,
-    })
-    .onConflictDoNothing({ target: projectDossiersTable.quoteId })
-    .returning();
+  let created: typeof projectDossiersTable.$inferSelect | undefined;
+  try {
+    [created] = await db
+      .insert(projectDossiersTable)
+      .values({
+        // Preserve the historical quote-compatible number when it is free.
+        projectNumber: `PRJ-${String(quoteId).padStart(6, "0")}`,
+        quoteId,
+        orderId: resolvedOrderId,
+        source: "quote",
+        status: initialStatus,
+      })
+      .onConflictDoNothing({ target: projectDossiersTable.quoteId })
+      .returning();
+  } catch (error) {
+    // A manually created dossier may already have the quote-compatible
+    // number. Keep the quote dossier and its unique project number by
+    // allocating the next sequence value instead of losing either record.
+    if (!(error instanceof Error) || !/unique|duplicate/i.test(error.message)) throw error;
+    [created] = await db
+      .insert(projectDossiersTable)
+      .values({
+        projectNumber: await reserveProjectNumber(),
+        quoteId,
+        orderId: resolvedOrderId,
+        source: "quote",
+        status: initialStatus,
+      })
+      .onConflictDoNothing({ target: projectDossiersTable.quoteId })
+      .returning();
+  }
 
   if (created) return created;
   const [raceWinner] = await db

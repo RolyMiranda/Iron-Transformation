@@ -1,9 +1,10 @@
 import { Readable } from "node:stream";
-import { and, desc, eq, inArray } from "drizzle-orm";
+import { and, desc, eq, inArray, isNull, or, sql } from "drizzle-orm";
 import { Router, type IRouter, type Request, type Response } from "express";
 import { z } from "zod";
 import {
   db,
+  customersTable,
   ordersTable,
   projectActivityLogTable,
   projectCallsTable,
@@ -18,8 +19,14 @@ import {
   dossierEligibleQuoteStatuses,
   ensureAllProjectDossiers,
   ensureProjectDossierForQuote,
+  reserveProjectNumber,
   recordProjectActivity,
 } from "../lib/projectDossiers";
+import {
+  manualProjectDossierInputSchema,
+  normalizeCustomerEmail,
+  normalizeCustomerPhone,
+} from "../lib/projectDossierRules";
 import { ObjectNotFoundError, ObjectStorageService } from "../lib/objectStorage";
 import { createLocalUpload, isLocalStorage, serveLocalObject } from "../lib/localStorage";
 
@@ -78,20 +85,28 @@ function iso(value: Date | null | undefined): string | null {
 
 function serializeDossier(
   dossier: typeof projectDossiersTable.$inferSelect,
-  quote: typeof quotesTable.$inferSelect,
+  quote: typeof quotesTable.$inferSelect | null,
   orderNumber: string | null,
 ) {
+  const customer = {
+    id: dossier.customerId,
+    name: dossier.customerName ?? quote?.customerName ?? "",
+    email: dossier.customerEmail ?? quote?.customerEmail ?? null,
+    phone: dossier.customerPhone ?? quote?.customerPhone ?? null,
+    city: dossier.city ?? quote?.city ?? null,
+  };
   return {
     ...dossier,
     createdAt: dossier.createdAt.toISOString(),
     updatedAt: dossier.updatedAt.toISOString(),
     nextFollowUpAt: iso(dossier.nextFollowUpAt),
-    quote: {
+    quote: quote ? {
       ...quote,
       createdAt: quote.createdAt.toISOString(),
       updatedAt: quote.updatedAt.toISOString(),
       reviewedAt: iso(quote.reviewedAt),
-    },
+    } : null,
+    customer,
     orderNumber,
   };
 }
@@ -143,11 +158,14 @@ async function findDossier(id: number) {
       orderNumber: ordersTable.orderNumber,
     })
     .from(projectDossiersTable)
-    .innerJoin(quotesTable, eq(quotesTable.id, projectDossiersTable.quoteId))
+    .leftJoin(quotesTable, eq(quotesTable.id, projectDossiersTable.quoteId))
     .leftJoin(ordersTable, eq(ordersTable.id, projectDossiersTable.orderId))
     .where(and(
       eq(projectDossiersTable.id, id),
-      inArray(quotesTable.status, [...dossierEligibleQuoteStatuses]),
+      or(
+        isNull(projectDossiersTable.quoteId),
+        inArray(quotesTable.status, [...dossierEligibleQuoteStatuses]),
+      ),
     ))
     .limit(1);
   return result ?? null;
@@ -163,10 +181,13 @@ router.get("/project-dossiers", adminAuth, async (req, res): Promise<void> => {
       orderNumber: ordersTable.orderNumber,
     })
     .from(projectDossiersTable)
-    .innerJoin(quotesTable, eq(quotesTable.id, projectDossiersTable.quoteId))
+    .leftJoin(quotesTable, eq(quotesTable.id, projectDossiersTable.quoteId))
     .leftJoin(ordersTable, eq(ordersTable.id, projectDossiersTable.orderId))
     .where(and(
-      inArray(quotesTable.status, [...dossierEligibleQuoteStatuses]),
+      or(
+        isNull(projectDossiersTable.quoteId),
+        inArray(quotesTable.status, [...dossierEligibleQuoteStatuses]),
+      ),
       ...(status && statusValues.includes(status as typeof statusValues[number])
         ? [eq(projectDossiersTable.status, status)]
         : []),
@@ -176,6 +197,95 @@ router.get("/project-dossiers", adminAuth, async (req, res): Promise<void> => {
   res.json({
     statuses: statusValues,
     items: rows.map(({ dossier, quote, orderNumber }) => serializeDossier(dossier, quote, orderNumber)),
+  });
+});
+
+router.post("/project-dossiers/manual", adminAuth, async (req, res): Promise<void> => {
+  const parsed = manualProjectDossierInputSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.message });
+    return;
+  }
+
+  const input = parsed.data;
+  const email = normalizeCustomerEmail(input.customerEmail);
+  const phone = normalizeCustomerPhone(input.customerPhone);
+  const [emailMatches, phoneMatches] = await Promise.all([
+    email
+      ? db.select().from(customersTable).where(sql`lower(${customersTable.email}) = ${email}`).limit(1)
+      : Promise.resolve([]),
+    phone
+      ? db.select().from(customersTable).where(
+        sql`regexp_replace(COALESCE(${customersTable.phone}, ''), '[^0-9]', '', 'g') = ${phone}`,
+      ).limit(1)
+      : Promise.resolve([]),
+  ]);
+  const emailCustomer = emailMatches[0];
+  const phoneCustomer = phoneMatches[0];
+  // If contact identifiers point at different records, do not guess or merge
+  // them. The dossier keeps a snapshot and gets a new customer record instead.
+  const customerId = emailCustomer && phoneCustomer && emailCustomer.id !== phoneCustomer.id
+    ? null
+    : emailCustomer?.id ?? phoneCustomer?.id ?? null;
+
+  let createdCustomerId = customerId;
+  if (!createdCustomerId) {
+    const [customer] = await db.insert(customersTable).values({
+      name: input.customerName,
+      email,
+      phone: input.customerPhone.trim(),
+      city: input.city?.trim() || null,
+      isLead: true,
+      leadStatus: "new",
+      source: input.source,
+    }).returning({ id: customersTable.id });
+    createdCustomerId = customer?.id ?? null;
+  }
+
+  let dossier: typeof projectDossiersTable.$inferSelect | undefined;
+  for (let attempt = 0; attempt < 3 && !dossier; attempt += 1) {
+    try {
+      [dossier] = await db.insert(projectDossiersTable).values({
+        projectNumber: await reserveProjectNumber(),
+        quoteId: null,
+        orderId: null,
+        customerId: createdCustomerId,
+        source: input.source,
+        customerName: input.customerName,
+        customerEmail: email,
+        customerPhone: input.customerPhone.trim(),
+        city: input.city?.trim() || null,
+        projectTitle: input.projectTitle?.trim() || null,
+        projectDescription: input.projectDescription?.trim() || null,
+        status: input.status,
+        nextFollowUpAt: input.nextFollowUpAt ? new Date(input.nextFollowUpAt) : null,
+        internalNotes: input.internalNotes ?? null,
+      }).returning();
+    } catch (error) {
+      if (!(error instanceof Error) || !/unique|duplicate/i.test(error.message) || attempt === 2) throw error;
+    }
+  }
+  if (!dossier) {
+    res.status(500).json({ error: "No se pudo crear el expediente." });
+    return;
+  }
+
+  const actor = auditActor(await getAdminSession(req));
+  await recordProjectActivity({
+    projectDossierId: dossier.id,
+    action: "dossier_created",
+    description: "Creó manualmente el expediente de un proyecto recibido por teléfono.",
+    actor,
+    metadata: {
+      source: input.source,
+      customerId: createdCustomerId,
+      linkedExistingCustomer: Boolean(customerId),
+    },
+  });
+  const result = await findDossier(dossier.id);
+  res.status(201).json({
+    ...serializeDossier(result?.dossier ?? dossier, null, null),
+    created: true,
   });
 });
 
@@ -345,11 +455,6 @@ router.post("/project-dossiers/:id/calls", adminAuth, async (req, res): Promise<
     })
     .returning();
 
-  if (parsed.data.nextContactAt) {
-    await db.update(projectDossiersTable)
-      .set({ nextFollowUpAt: new Date(parsed.data.nextContactAt), updatedAt: new Date() })
-      .where(eq(projectDossiersTable.id, id));
-  }
   await recordProjectActivity({
     projectDossierId: id,
     action: "call_logged",
@@ -357,7 +462,11 @@ router.post("/project-dossiers/:id/calls", adminAuth, async (req, res): Promise<
     actor,
     entityType: "call",
     entityId: call.id,
-    metadata: { outcome: parsed.data.outcome, direction: parsed.data.direction },
+    metadata: {
+      outcome: parsed.data.outcome,
+      direction: parsed.data.direction,
+      nextContactAt: parsed.data.nextContactAt ?? null,
+    },
   });
   res.status(201).json(serializeCall(call));
 });

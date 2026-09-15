@@ -1576,6 +1576,249 @@ export interface AdminStats {
   completedProjects: number;
 }
 
+export interface ProjectDossierCustomer {
+  /** @nullable */
+  id: number | null;
+  name: string;
+  /** @nullable */
+  email: string | null;
+  /** @nullable */
+  phone: string | null;
+  /** @nullable */
+  city: string | null;
+}
+
+export type ProjectDossierSource = typeof ProjectDossierSource[keyof typeof ProjectDossierSource];
+
+
+export const ProjectDossierSource = {
+  quote: 'quote',
+  phone: 'phone',
+  manual: 'manual',
+} as const;
+
+export type ProjectDossierStatus = typeof ProjectDossierStatus[keyof typeof ProjectDossierStatus];
+
+
+export const ProjectDossierStatus = {
+  new: 'new',
+  contacting: 'contacting',
+  site_visit: 'site_visit',
+  estimating: 'estimating',
+  approved: 'approved',
+  production: 'production',
+  installation: 'installation',
+  complete: 'complete',
+  on_hold: 'on_hold',
+  lost: 'lost',
+} as const;
+
+export interface ProjectDossier {
+  id: number;
+  /** @pattern ^PRJ-[0-9]+$ */
+  projectNumber: string;
+  /** @nullable */
+  quoteId: number | null;
+  /** @nullable */
+  orderId: number | null;
+  /** @nullable */
+  customerId: number | null;
+  source: ProjectDossierSource;
+  /** @nullable */
+  customerName: string | null;
+  /** @nullable */
+  customerEmail: string | null;
+  /** @nullable */
+  customerPhone: string | null;
+  /** @nullable */
+  city: string | null;
+  /** @nullable */
+  projectTitle: string | null;
+  /** @nullable */
+  projectDescription: string | null;
+  status: ProjectDossierStatus;
+  /** @nullable */
+  internalNotes: string | null;
+  /** @nullable */
+  nextFollowUpAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+  customer: ProjectDossierCustomer;
+  quote: Quote | null;
+  /** @nullable */
+  orderNumber: string | null;
+}
+
+export interface ProjectDossierList {
+  statuses: string[];
+  items: ProjectDossier[];
+}
+
+export type ProjectDossierDetailFilesItem = { [key: string]: unknown };
+
+export type ProjectDossierDetailActivityItem = { [key: string]: unknown };
+
+export interface ProjectCall {
+  id: number;
+  projectDossierId: number;
+  contactedAt: string;
+  direction: string;
+  outcome: string;
+  /** @nullable */
+  durationSeconds: number | null;
+  /** @nullable */
+  summary: string | null;
+  /** @nullable */
+  nextAction: string | null;
+  /** @nullable */
+  nextContactAt: string | null;
+  /** @nullable */
+  createdByAdminId: number | null;
+  createdByName: string;
+  createdAt: string;
+}
+
+export type ProjectDossierDetail = ProjectDossier & {
+  calls: ProjectCall[];
+  files: ProjectDossierDetailFilesItem[];
+  activity: ProjectDossierDetailActivityItem[];
+};
+
+export type ManualProjectDossierInputSource = typeof ManualProjectDossierInputSource[keyof typeof ManualProjectDossierInputSource];
+
+
+export const ManualProjectDossierInputSource = {
+  phone: 'phone',
+  manual: 'manual',
+} as const;
+
+export type ManualProjectDossierInputStatus = typeof ManualProjectDossierInputStatus[keyof typeof ManualProjectDossierInputStatus];
+
+
+export const ManualProjectDossierInputStatus = {
+  new: 'new',
+  contacting: 'contacting',
+  site_visit: 'site_visit',
+  estimating: 'estimating',
+  approved: 'approved',
+  production: 'production',
+  installation: 'installation',
+  complete: 'complete',
+  on_hold: 'on_hold',
+  lost: 'lost',
+} as const;
+
+export interface ManualProjectDossierInput {
+  source: ManualProjectDossierInputSource;
+  /**
+     * @minLength 1
+     * @maxLength 160
+     */
+  customerName: string;
+  /**
+     * @minLength 7
+     * @maxLength 40
+     * @pattern ^\+?[0-9().\-\s]+$
+     */
+  customerPhone: string;
+  /** @nullable */
+  customerEmail?: string | null;
+  /**
+     * @maxLength 120
+     * @nullable
+     */
+  city?: string | null;
+  /**
+     * @maxLength 240
+     * @nullable
+     */
+  projectTitle?: string | null;
+  /**
+     * @maxLength 12000
+     * @nullable
+     */
+  projectDescription?: string | null;
+  status?: ManualProjectDossierInputStatus;
+  /** @nullable */
+  nextFollowUpAt?: string | null;
+  /**
+     * @maxLength 12000
+     * @nullable
+     */
+  internalNotes?: string | null;
+}
+
+export type ProjectDossierUpdateStatus = typeof ProjectDossierUpdateStatus[keyof typeof ProjectDossierUpdateStatus];
+
+
+export const ProjectDossierUpdateStatus = {
+  new: 'new',
+  contacting: 'contacting',
+  site_visit: 'site_visit',
+  estimating: 'estimating',
+  approved: 'approved',
+  production: 'production',
+  installation: 'installation',
+  complete: 'complete',
+  on_hold: 'on_hold',
+  lost: 'lost',
+} as const;
+
+export interface ProjectDossierUpdate {
+  status?: ProjectDossierUpdateStatus;
+  /**
+     * @maxLength 12000
+     * @nullable
+     */
+  internalNotes?: string | null;
+  /** @nullable */
+  nextFollowUpAt?: string | null;
+  updatedAt?: string;
+}
+
+export type ProjectCallInputDirection = typeof ProjectCallInputDirection[keyof typeof ProjectCallInputDirection];
+
+
+export const ProjectCallInputDirection = {
+  outbound: 'outbound',
+  inbound: 'inbound',
+} as const;
+
+export type ProjectCallInputOutcome = typeof ProjectCallInputOutcome[keyof typeof ProjectCallInputOutcome];
+
+
+export const ProjectCallInputOutcome = {
+  answered: 'answered',
+  'no-answer': 'no-answer',
+  voicemail: 'voicemail',
+  scheduled: 'scheduled',
+  'wrong-number': 'wrong-number',
+} as const;
+
+export interface ProjectCallInput {
+  contactedAt?: string;
+  direction?: ProjectCallInputDirection;
+  outcome: ProjectCallInputOutcome;
+  /**
+     * @minimum 0
+     * @maximum 86400
+     * @nullable
+     */
+  durationSeconds?: number | null;
+  /**
+     * @maxLength 6000
+     * @nullable
+     */
+  summary?: string | null;
+  /**
+     * @maxLength 2000
+     * @nullable
+     */
+  nextAction?: string | null;
+  /** @nullable */
+  nextContactAt?: string | null;
+}
+
 export interface PipelineStage {
   status: string;
   count: number;
@@ -1954,6 +2197,10 @@ status?: string;
 export type SendQuoteReviewEmail200 = {
   sent: boolean;
   messageId: string;
+};
+
+export type ListProjectDossiersParams = {
+status?: string;
 };
 
 export type TrackOrderParams = {

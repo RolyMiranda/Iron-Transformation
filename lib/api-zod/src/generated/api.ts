@@ -2291,6 +2291,491 @@ export const SendQuoteReviewEmailResponse = zod.object({
 
 
 /**
+ * @summary List quote-backed and manually created project dossiers
+ */
+export const ListProjectDossiersQueryParams = zod.object({
+  "status": zod.coerce.string().optional()
+})
+
+export const listProjectDossiersResponseItemsItemProjectNumberRegExp = new RegExp('^PRJ-[0-9]+$');
+
+
+export const ListProjectDossiersResponse = zod.object({
+  "statuses": zod.array(zod.string()),
+  "items": zod.array(zod.object({
+  "id": zod.number(),
+  "projectNumber": zod.string().regex(listProjectDossiersResponseItemsItemProjectNumberRegExp),
+  "quoteId": zod.number().nullable(),
+  "orderId": zod.number().nullable(),
+  "customerId": zod.number().nullable(),
+  "source": zod.enum(['quote', 'phone', 'manual']),
+  "customerName": zod.string().nullable(),
+  "customerEmail": zod.string().nullable(),
+  "customerPhone": zod.string().nullable(),
+  "city": zod.string().nullable(),
+  "projectTitle": zod.string().nullable(),
+  "projectDescription": zod.string().nullable(),
+  "status": zod.enum(['new', 'contacting', 'site_visit', 'estimating', 'approved', 'production', 'installation', 'complete', 'on_hold', 'lost']),
+  "internalNotes": zod.string().nullable(),
+  "nextFollowUpAt": zod.coerce.date().nullable(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date(),
+  "customer": zod.object({
+  "id": zod.number().nullable(),
+  "name": zod.string(),
+  "email": zod.string().nullable(),
+  "phone": zod.string().nullable(),
+  "city": zod.string().nullable()
+}),
+  "quote": zod.union([zod.object({
+  "id": zod.number(),
+  "orderId": zod.number().nullish(),
+  "orderNumber": zod.string().nullish(),
+  "customerName": zod.string(),
+  "customerEmail": zod.string().nullable(),
+  "customerPhone": zod.string().nullish(),
+  "city": zod.string().nullish(),
+  "zipCode": zod.string().nullish(),
+  "projectType": zod.string(),
+  "style": zod.string().nullable(),
+  "material": zod.string().nullable(),
+  "finish": zod.string().nullable(),
+  "width": zod.number().nullish(),
+  "height": zod.number().nullish(),
+  "sections": zod.number().nullish(),
+  "estimatedMin": zod.number().nullish(),
+  "estimatedMax": zod.number().nullish(),
+  "status": zod.string(),
+  "notes": zod.string().nullish(),
+  "contactPreference": zod.string(),
+  "pageSource": zod.string().nullish(),
+  "imageUrls": zod.array(zod.string()),
+  "chatHistory": zod.array(zod.object({
+  "role": zod.string(),
+  "content": zod.string()
+})).nullish(),
+  "adminNotes": zod.string().nullish(),
+  "reviewedAt": zod.coerce.date().nullish(),
+  "reviewedBy": zod.string().nullish(),
+  "createdAt": zod.string()
+}),zod.null()]),
+  "orderNumber": zod.string().nullable()
+}))
+})
+
+
+/**
+ * @summary Create a project dossier without a quote
+ */
+export const createManualProjectDossierBodyCustomerNameMax = 160;
+
+export const createManualProjectDossierBodyCustomerPhoneMin = 7;
+export const createManualProjectDossierBodyCustomerPhoneMax = 40;
+
+
+export const createManualProjectDossierBodyCustomerPhoneRegExp = new RegExp('^\\+?[0-9().\\-\\s]+$');
+export const createManualProjectDossierBodyCityMax = 120;
+
+export const createManualProjectDossierBodyProjectTitleMax = 240;
+
+export const createManualProjectDossierBodyProjectDescriptionMax = 12000;
+
+export const createManualProjectDossierBodyStatusDefault = `new`;
+export const createManualProjectDossierBodyInternalNotesMax = 12000;
+
+
+
+export const CreateManualProjectDossierBody = zod.object({
+  "source": zod.enum(['phone', 'manual']),
+  "customerName": zod.string().min(1).max(createManualProjectDossierBodyCustomerNameMax),
+  "customerPhone": zod.string().min(createManualProjectDossierBodyCustomerPhoneMin).max(createManualProjectDossierBodyCustomerPhoneMax).regex(createManualProjectDossierBodyCustomerPhoneRegExp),
+  "customerEmail": zod.string().nullish(),
+  "city": zod.string().max(createManualProjectDossierBodyCityMax).nullish(),
+  "projectTitle": zod.string().max(createManualProjectDossierBodyProjectTitleMax).nullish(),
+  "projectDescription": zod.string().max(createManualProjectDossierBodyProjectDescriptionMax).nullish(),
+  "status": zod.enum(['new', 'contacting', 'site_visit', 'estimating', 'approved', 'production', 'installation', 'complete', 'on_hold', 'lost']).default(createManualProjectDossierBodyStatusDefault),
+  "nextFollowUpAt": zod.coerce.date().nullish(),
+  "internalNotes": zod.string().max(createManualProjectDossierBodyInternalNotesMax).nullish()
+})
+
+export const createManualProjectDossierResponseOneProjectNumberRegExp = new RegExp('^PRJ-[0-9]+$');
+
+
+export const CreateManualProjectDossierResponse = zod.object({
+  "id": zod.number(),
+  "projectNumber": zod.string().regex(createManualProjectDossierResponseOneProjectNumberRegExp),
+  "quoteId": zod.number().nullable(),
+  "orderId": zod.number().nullable(),
+  "customerId": zod.number().nullable(),
+  "source": zod.enum(['quote', 'phone', 'manual']),
+  "customerName": zod.string().nullable(),
+  "customerEmail": zod.string().nullable(),
+  "customerPhone": zod.string().nullable(),
+  "city": zod.string().nullable(),
+  "projectTitle": zod.string().nullable(),
+  "projectDescription": zod.string().nullable(),
+  "status": zod.enum(['new', 'contacting', 'site_visit', 'estimating', 'approved', 'production', 'installation', 'complete', 'on_hold', 'lost']),
+  "internalNotes": zod.string().nullable(),
+  "nextFollowUpAt": zod.coerce.date().nullable(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date(),
+  "customer": zod.object({
+  "id": zod.number().nullable(),
+  "name": zod.string(),
+  "email": zod.string().nullable(),
+  "phone": zod.string().nullable(),
+  "city": zod.string().nullable()
+}),
+  "quote": zod.union([zod.object({
+  "id": zod.number(),
+  "orderId": zod.number().nullish(),
+  "orderNumber": zod.string().nullish(),
+  "customerName": zod.string(),
+  "customerEmail": zod.string().nullable(),
+  "customerPhone": zod.string().nullish(),
+  "city": zod.string().nullish(),
+  "zipCode": zod.string().nullish(),
+  "projectType": zod.string(),
+  "style": zod.string().nullable(),
+  "material": zod.string().nullable(),
+  "finish": zod.string().nullable(),
+  "width": zod.number().nullish(),
+  "height": zod.number().nullish(),
+  "sections": zod.number().nullish(),
+  "estimatedMin": zod.number().nullish(),
+  "estimatedMax": zod.number().nullish(),
+  "status": zod.string(),
+  "notes": zod.string().nullish(),
+  "contactPreference": zod.string(),
+  "pageSource": zod.string().nullish(),
+  "imageUrls": zod.array(zod.string()),
+  "chatHistory": zod.array(zod.object({
+  "role": zod.string(),
+  "content": zod.string()
+})).nullish(),
+  "adminNotes": zod.string().nullish(),
+  "reviewedAt": zod.coerce.date().nullish(),
+  "reviewedBy": zod.string().nullish(),
+  "createdAt": zod.string()
+}),zod.null()]),
+  "orderNumber": zod.string().nullable()
+}).and(zod.object({
+  "calls": zod.array(zod.object({
+  "id": zod.number(),
+  "projectDossierId": zod.number(),
+  "contactedAt": zod.coerce.date(),
+  "direction": zod.string(),
+  "outcome": zod.string(),
+  "durationSeconds": zod.number().nullable(),
+  "summary": zod.string().nullable(),
+  "nextAction": zod.string().nullable(),
+  "nextContactAt": zod.coerce.date().nullable(),
+  "createdByAdminId": zod.number().nullable(),
+  "createdByName": zod.string(),
+  "createdAt": zod.coerce.date()
+})),
+  "files": zod.array(zod.record(zod.string(), zod.unknown())),
+  "activity": zod.array(zod.record(zod.string(), zod.unknown()))
+}))
+
+
+/**
+ * @summary Create or retrieve a dossier for an eligible quote
+ */
+
+
+
+export const CreateProjectDossierFromQuoteParams = zod.object({
+  "quoteId": zod.coerce.number().int().min(1)
+})
+
+export const createProjectDossierFromQuoteResponseProjectNumberRegExp = new RegExp('^PRJ-[0-9]+$');
+
+
+export const CreateProjectDossierFromQuoteResponse = zod.object({
+  "id": zod.number(),
+  "projectNumber": zod.string().regex(createProjectDossierFromQuoteResponseProjectNumberRegExp),
+  "quoteId": zod.number().nullable(),
+  "orderId": zod.number().nullable(),
+  "customerId": zod.number().nullable(),
+  "source": zod.enum(['quote', 'phone', 'manual']),
+  "customerName": zod.string().nullable(),
+  "customerEmail": zod.string().nullable(),
+  "customerPhone": zod.string().nullable(),
+  "city": zod.string().nullable(),
+  "projectTitle": zod.string().nullable(),
+  "projectDescription": zod.string().nullable(),
+  "status": zod.enum(['new', 'contacting', 'site_visit', 'estimating', 'approved', 'production', 'installation', 'complete', 'on_hold', 'lost']),
+  "internalNotes": zod.string().nullable(),
+  "nextFollowUpAt": zod.coerce.date().nullable(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date(),
+  "customer": zod.object({
+  "id": zod.number().nullable(),
+  "name": zod.string(),
+  "email": zod.string().nullable(),
+  "phone": zod.string().nullable(),
+  "city": zod.string().nullable()
+}),
+  "quote": zod.union([zod.object({
+  "id": zod.number(),
+  "orderId": zod.number().nullish(),
+  "orderNumber": zod.string().nullish(),
+  "customerName": zod.string(),
+  "customerEmail": zod.string().nullable(),
+  "customerPhone": zod.string().nullish(),
+  "city": zod.string().nullish(),
+  "zipCode": zod.string().nullish(),
+  "projectType": zod.string(),
+  "style": zod.string().nullable(),
+  "material": zod.string().nullable(),
+  "finish": zod.string().nullable(),
+  "width": zod.number().nullish(),
+  "height": zod.number().nullish(),
+  "sections": zod.number().nullish(),
+  "estimatedMin": zod.number().nullish(),
+  "estimatedMax": zod.number().nullish(),
+  "status": zod.string(),
+  "notes": zod.string().nullish(),
+  "contactPreference": zod.string(),
+  "pageSource": zod.string().nullish(),
+  "imageUrls": zod.array(zod.string()),
+  "chatHistory": zod.array(zod.object({
+  "role": zod.string(),
+  "content": zod.string()
+})).nullish(),
+  "adminNotes": zod.string().nullish(),
+  "reviewedAt": zod.coerce.date().nullish(),
+  "reviewedBy": zod.string().nullish(),
+  "createdAt": zod.string()
+}),zod.null()]),
+  "orderNumber": zod.string().nullable()
+})
+
+
+/**
+ * @summary Get a project dossier with calls, files, and activity
+ */
+
+
+
+export const GetProjectDossierParams = zod.object({
+  "id": zod.coerce.number().int().min(1)
+})
+
+export const getProjectDossierResponseOneProjectNumberRegExp = new RegExp('^PRJ-[0-9]+$');
+
+
+export const GetProjectDossierResponse = zod.object({
+  "id": zod.number(),
+  "projectNumber": zod.string().regex(getProjectDossierResponseOneProjectNumberRegExp),
+  "quoteId": zod.number().nullable(),
+  "orderId": zod.number().nullable(),
+  "customerId": zod.number().nullable(),
+  "source": zod.enum(['quote', 'phone', 'manual']),
+  "customerName": zod.string().nullable(),
+  "customerEmail": zod.string().nullable(),
+  "customerPhone": zod.string().nullable(),
+  "city": zod.string().nullable(),
+  "projectTitle": zod.string().nullable(),
+  "projectDescription": zod.string().nullable(),
+  "status": zod.enum(['new', 'contacting', 'site_visit', 'estimating', 'approved', 'production', 'installation', 'complete', 'on_hold', 'lost']),
+  "internalNotes": zod.string().nullable(),
+  "nextFollowUpAt": zod.coerce.date().nullable(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date(),
+  "customer": zod.object({
+  "id": zod.number().nullable(),
+  "name": zod.string(),
+  "email": zod.string().nullable(),
+  "phone": zod.string().nullable(),
+  "city": zod.string().nullable()
+}),
+  "quote": zod.union([zod.object({
+  "id": zod.number(),
+  "orderId": zod.number().nullish(),
+  "orderNumber": zod.string().nullish(),
+  "customerName": zod.string(),
+  "customerEmail": zod.string().nullable(),
+  "customerPhone": zod.string().nullish(),
+  "city": zod.string().nullish(),
+  "zipCode": zod.string().nullish(),
+  "projectType": zod.string(),
+  "style": zod.string().nullable(),
+  "material": zod.string().nullable(),
+  "finish": zod.string().nullable(),
+  "width": zod.number().nullish(),
+  "height": zod.number().nullish(),
+  "sections": zod.number().nullish(),
+  "estimatedMin": zod.number().nullish(),
+  "estimatedMax": zod.number().nullish(),
+  "status": zod.string(),
+  "notes": zod.string().nullish(),
+  "contactPreference": zod.string(),
+  "pageSource": zod.string().nullish(),
+  "imageUrls": zod.array(zod.string()),
+  "chatHistory": zod.array(zod.object({
+  "role": zod.string(),
+  "content": zod.string()
+})).nullish(),
+  "adminNotes": zod.string().nullish(),
+  "reviewedAt": zod.coerce.date().nullish(),
+  "reviewedBy": zod.string().nullish(),
+  "createdAt": zod.string()
+}),zod.null()]),
+  "orderNumber": zod.string().nullable()
+}).and(zod.object({
+  "calls": zod.array(zod.object({
+  "id": zod.number(),
+  "projectDossierId": zod.number(),
+  "contactedAt": zod.coerce.date(),
+  "direction": zod.string(),
+  "outcome": zod.string(),
+  "durationSeconds": zod.number().nullable(),
+  "summary": zod.string().nullable(),
+  "nextAction": zod.string().nullable(),
+  "nextContactAt": zod.coerce.date().nullable(),
+  "createdByAdminId": zod.number().nullable(),
+  "createdByName": zod.string(),
+  "createdAt": zod.coerce.date()
+})),
+  "files": zod.array(zod.record(zod.string(), zod.unknown())),
+  "activity": zod.array(zod.record(zod.string(), zod.unknown()))
+}))
+
+
+/**
+ * @summary Update project stage, notes, or project-level follow-up
+ */
+
+
+
+export const UpdateProjectDossierParams = zod.object({
+  "id": zod.coerce.number().int().min(1)
+})
+
+export const updateProjectDossierBodyInternalNotesMax = 12000;
+
+
+
+export const UpdateProjectDossierBody = zod.object({
+  "status": zod.enum(['new', 'contacting', 'site_visit', 'estimating', 'approved', 'production', 'installation', 'complete', 'on_hold', 'lost']).optional(),
+  "internalNotes": zod.string().max(updateProjectDossierBodyInternalNotesMax).nullish(),
+  "nextFollowUpAt": zod.coerce.date().nullish(),
+  "updatedAt": zod.coerce.date().optional()
+})
+
+export const updateProjectDossierResponseProjectNumberRegExp = new RegExp('^PRJ-[0-9]+$');
+
+
+export const UpdateProjectDossierResponse = zod.object({
+  "id": zod.number(),
+  "projectNumber": zod.string().regex(updateProjectDossierResponseProjectNumberRegExp),
+  "quoteId": zod.number().nullable(),
+  "orderId": zod.number().nullable(),
+  "customerId": zod.number().nullable(),
+  "source": zod.enum(['quote', 'phone', 'manual']),
+  "customerName": zod.string().nullable(),
+  "customerEmail": zod.string().nullable(),
+  "customerPhone": zod.string().nullable(),
+  "city": zod.string().nullable(),
+  "projectTitle": zod.string().nullable(),
+  "projectDescription": zod.string().nullable(),
+  "status": zod.enum(['new', 'contacting', 'site_visit', 'estimating', 'approved', 'production', 'installation', 'complete', 'on_hold', 'lost']),
+  "internalNotes": zod.string().nullable(),
+  "nextFollowUpAt": zod.coerce.date().nullable(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date(),
+  "customer": zod.object({
+  "id": zod.number().nullable(),
+  "name": zod.string(),
+  "email": zod.string().nullable(),
+  "phone": zod.string().nullable(),
+  "city": zod.string().nullable()
+}),
+  "quote": zod.union([zod.object({
+  "id": zod.number(),
+  "orderId": zod.number().nullish(),
+  "orderNumber": zod.string().nullish(),
+  "customerName": zod.string(),
+  "customerEmail": zod.string().nullable(),
+  "customerPhone": zod.string().nullish(),
+  "city": zod.string().nullish(),
+  "zipCode": zod.string().nullish(),
+  "projectType": zod.string(),
+  "style": zod.string().nullable(),
+  "material": zod.string().nullable(),
+  "finish": zod.string().nullable(),
+  "width": zod.number().nullish(),
+  "height": zod.number().nullish(),
+  "sections": zod.number().nullish(),
+  "estimatedMin": zod.number().nullish(),
+  "estimatedMax": zod.number().nullish(),
+  "status": zod.string(),
+  "notes": zod.string().nullish(),
+  "contactPreference": zod.string(),
+  "pageSource": zod.string().nullish(),
+  "imageUrls": zod.array(zod.string()),
+  "chatHistory": zod.array(zod.object({
+  "role": zod.string(),
+  "content": zod.string()
+})).nullish(),
+  "adminNotes": zod.string().nullish(),
+  "reviewedAt": zod.coerce.date().nullish(),
+  "reviewedBy": zod.string().nullish(),
+  "createdAt": zod.string()
+}),zod.null()]),
+  "orderNumber": zod.string().nullable()
+})
+
+
+/**
+ * @summary Log a call without changing the project-level follow-up
+ */
+
+
+
+export const CreateProjectDossierCallParams = zod.object({
+  "id": zod.coerce.number().int().min(1)
+})
+
+export const createProjectDossierCallBodyDirectionDefault = `outbound`;
+export const createProjectDossierCallBodyDurationSecondsMin = 0;
+export const createProjectDossierCallBodyDurationSecondsMax = 86400;
+
+export const createProjectDossierCallBodySummaryMax = 6000;
+
+export const createProjectDossierCallBodyNextActionMax = 2000;
+
+
+
+export const CreateProjectDossierCallBody = zod.object({
+  "contactedAt": zod.coerce.date().optional(),
+  "direction": zod.enum(['outbound', 'inbound']).default(createProjectDossierCallBodyDirectionDefault),
+  "outcome": zod.enum(['answered', 'no-answer', 'voicemail', 'scheduled', 'wrong-number']),
+  "durationSeconds": zod.number().min(createProjectDossierCallBodyDurationSecondsMin).max(createProjectDossierCallBodyDurationSecondsMax).nullish(),
+  "summary": zod.string().max(createProjectDossierCallBodySummaryMax).nullish(),
+  "nextAction": zod.string().max(createProjectDossierCallBodyNextActionMax).nullish(),
+  "nextContactAt": zod.coerce.date().nullish()
+})
+
+export const CreateProjectDossierCallResponse = zod.object({
+  "id": zod.number(),
+  "projectDossierId": zod.number(),
+  "contactedAt": zod.coerce.date(),
+  "direction": zod.string(),
+  "outcome": zod.string(),
+  "durationSeconds": zod.number().nullable(),
+  "summary": zod.string().nullable(),
+  "nextAction": zod.string().nullable(),
+  "nextContactAt": zod.coerce.date().nullable(),
+  "createdByAdminId": zod.number().nullable(),
+  "createdByName": zod.string(),
+  "createdAt": zod.coerce.date()
+})
+
+
+/**
  * @summary List orders
  */
 export const ListOrdersResponseItem = zod.object({

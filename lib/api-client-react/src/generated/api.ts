@@ -63,7 +63,9 @@ import type {
   ListGoogleBusinessProfilePostsParams,
   ListPortfolioParams,
   ListProductsParams,
+  ListProjectDossiersParams,
   ListQuotesParams,
+  ManualProjectDossierInput,
   MarketingPost,
   MarketingPostInput,
   MarketingPostOrder,
@@ -83,6 +85,12 @@ import type {
   Product,
   ProductDescriptionInput,
   ProductDescriptionResponse,
+  ProjectCall,
+  ProjectCallInput,
+  ProjectDossier,
+  ProjectDossierDetail,
+  ProjectDossierList,
+  ProjectDossierUpdate,
   PublicMapSettings,
   Quote,
   QuoteBackup,
@@ -4560,6 +4568,453 @@ export const useSendQuoteReviewEmail = <TError = ErrorType<unknown>,
         TContext
       > => {
       return useMutation(getSendQuoteReviewEmailMutationOptions(options));
+    }
+
+export const getListProjectDossiersUrl = (params?: ListProjectDossiersParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/project-dossiers?${stringifiedParams}` : `/api/project-dossiers`
+}
+
+/**
+ * @summary List quote-backed and manually created project dossiers
+ */
+export const listProjectDossiers = async (params?: ListProjectDossiersParams, options?: Parameters<typeof customFetch>[1]): Promise<ProjectDossierList> => {
+
+  return customFetch<ProjectDossierList>(getListProjectDossiersUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListProjectDossiersQueryKey = (params?: ListProjectDossiersParams,) => {
+    return [
+    `/api/project-dossiers`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getListProjectDossiersQueryOptions = <TData = Awaited<ReturnType<typeof listProjectDossiers>>, TError = ErrorType<void>>(params?: ListProjectDossiersParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listProjectDossiers>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListProjectDossiersQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listProjectDossiers>>> = ({ signal }) => listProjectDossiers(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listProjectDossiers>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListProjectDossiersQueryResult = NonNullable<Awaited<ReturnType<typeof listProjectDossiers>>>
+export type ListProjectDossiersQueryError = ErrorType<void>
+
+
+/**
+ * @summary List quote-backed and manually created project dossiers
+ */
+
+export function useListProjectDossiers<TData = Awaited<ReturnType<typeof listProjectDossiers>>, TError = ErrorType<void>>(
+ params?: ListProjectDossiersParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listProjectDossiers>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListProjectDossiersQueryOptions(params,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getCreateManualProjectDossierUrl = () => {
+
+
+
+
+  return `/api/project-dossiers/manual`
+}
+
+/**
+ * @summary Create a project dossier without a quote
+ */
+export const createManualProjectDossier = async (manualProjectDossierInput: ManualProjectDossierInput, options?: Parameters<typeof customFetch>[1]): Promise<ProjectDossierDetail> => {
+
+  return customFetch<ProjectDossierDetail>(getCreateManualProjectDossierUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(manualProjectDossierInput)
+  }
+);}
+
+
+
+
+
+export const getCreateManualProjectDossierMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createManualProjectDossier>>, TError,{data: BodyType<ManualProjectDossierInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createManualProjectDossier>>, TError,{data: BodyType<ManualProjectDossierInput>}, TContext> => {
+
+const mutationKey = ['createManualProjectDossier'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createManualProjectDossier>>, {data: BodyType<ManualProjectDossierInput>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  createManualProjectDossier(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateManualProjectDossierMutationResult = NonNullable<Awaited<ReturnType<typeof createManualProjectDossier>>>
+    export type CreateManualProjectDossierMutationBody = BodyType<ManualProjectDossierInput>
+    export type CreateManualProjectDossierMutationError = ErrorType<void>
+
+    /**
+ * @summary Create a project dossier without a quote
+ */
+export const useCreateManualProjectDossier = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createManualProjectDossier>>, TError,{data: BodyType<ManualProjectDossierInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof createManualProjectDossier>>,
+        TError,
+        {data: BodyType<ManualProjectDossierInput>},
+        TContext
+      > => {
+      return useMutation(getCreateManualProjectDossierMutationOptions(options));
+    }
+
+export const getCreateProjectDossierFromQuoteUrl = (quoteId: number,) => {
+
+
+
+
+  return `/api/project-dossiers/from-quote/${quoteId}`
+}
+
+/**
+ * @summary Create or retrieve a dossier for an eligible quote
+ */
+export const createProjectDossierFromQuote = async (quoteId: number, options?: Parameters<typeof customFetch>[1]): Promise<ProjectDossier> => {
+
+  return customFetch<ProjectDossier>(getCreateProjectDossierFromQuoteUrl(quoteId),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getCreateProjectDossierFromQuoteMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createProjectDossierFromQuote>>, TError,{quoteId: number}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createProjectDossierFromQuote>>, TError,{quoteId: number}, TContext> => {
+
+const mutationKey = ['createProjectDossierFromQuote'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createProjectDossierFromQuote>>, {quoteId: number}> = (props) => {
+          const {quoteId} = props ?? {};
+
+          return  createProjectDossierFromQuote(quoteId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateProjectDossierFromQuoteMutationResult = NonNullable<Awaited<ReturnType<typeof createProjectDossierFromQuote>>>
+
+    export type CreateProjectDossierFromQuoteMutationError = ErrorType<void>
+
+    /**
+ * @summary Create or retrieve a dossier for an eligible quote
+ */
+export const useCreateProjectDossierFromQuote = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createProjectDossierFromQuote>>, TError,{quoteId: number}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof createProjectDossierFromQuote>>,
+        TError,
+        {quoteId: number},
+        TContext
+      > => {
+      return useMutation(getCreateProjectDossierFromQuoteMutationOptions(options));
+    }
+
+export const getGetProjectDossierUrl = (id: number,) => {
+
+
+
+
+  return `/api/project-dossiers/${id}`
+}
+
+/**
+ * @summary Get a project dossier with calls, files, and activity
+ */
+export const getProjectDossier = async (id: number, options?: Parameters<typeof customFetch>[1]): Promise<ProjectDossierDetail> => {
+
+  return customFetch<ProjectDossierDetail>(getGetProjectDossierUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetProjectDossierQueryKey = (id: number,) => {
+    return [
+    `/api/project-dossiers/${id}`
+    ] as const;
+    }
+
+
+export const getGetProjectDossierQueryOptions = <TData = Awaited<ReturnType<typeof getProjectDossier>>, TError = ErrorType<void>>(id: number, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getProjectDossier>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetProjectDossierQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getProjectDossier>>> = ({ signal }) => getProjectDossier(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getProjectDossier>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetProjectDossierQueryResult = NonNullable<Awaited<ReturnType<typeof getProjectDossier>>>
+export type GetProjectDossierQueryError = ErrorType<void>
+
+
+/**
+ * @summary Get a project dossier with calls, files, and activity
+ */
+
+export function useGetProjectDossier<TData = Awaited<ReturnType<typeof getProjectDossier>>, TError = ErrorType<void>>(
+ id: number, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getProjectDossier>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetProjectDossierQueryOptions(id,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getUpdateProjectDossierUrl = (id: number,) => {
+
+
+
+
+  return `/api/project-dossiers/${id}`
+}
+
+/**
+ * @summary Update project stage, notes, or project-level follow-up
+ */
+export const updateProjectDossier = async (id: number,
+    projectDossierUpdate: ProjectDossierUpdate, options?: Parameters<typeof customFetch>[1]): Promise<ProjectDossier> => {
+
+  return customFetch<ProjectDossier>(getUpdateProjectDossierUrl(id),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(projectDossierUpdate)
+  }
+);}
+
+
+
+
+
+export const getUpdateProjectDossierMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateProjectDossier>>, TError,{id: number;data: BodyType<ProjectDossierUpdate>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateProjectDossier>>, TError,{id: number;data: BodyType<ProjectDossierUpdate>}, TContext> => {
+
+const mutationKey = ['updateProjectDossier'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateProjectDossier>>, {id: number;data: BodyType<ProjectDossierUpdate>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  updateProjectDossier(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateProjectDossierMutationResult = NonNullable<Awaited<ReturnType<typeof updateProjectDossier>>>
+    export type UpdateProjectDossierMutationBody = BodyType<ProjectDossierUpdate>
+    export type UpdateProjectDossierMutationError = ErrorType<void>
+
+    /**
+ * @summary Update project stage, notes, or project-level follow-up
+ */
+export const useUpdateProjectDossier = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateProjectDossier>>, TError,{id: number;data: BodyType<ProjectDossierUpdate>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof updateProjectDossier>>,
+        TError,
+        {id: number;data: BodyType<ProjectDossierUpdate>},
+        TContext
+      > => {
+      return useMutation(getUpdateProjectDossierMutationOptions(options));
+    }
+
+export const getCreateProjectDossierCallUrl = (id: number,) => {
+
+
+
+
+  return `/api/project-dossiers/${id}/calls`
+}
+
+/**
+ * @summary Log a call without changing the project-level follow-up
+ */
+export const createProjectDossierCall = async (id: number,
+    projectCallInput: ProjectCallInput, options?: Parameters<typeof customFetch>[1]): Promise<ProjectCall> => {
+
+  return customFetch<ProjectCall>(getCreateProjectDossierCallUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(projectCallInput)
+  }
+);}
+
+
+
+
+
+export const getCreateProjectDossierCallMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createProjectDossierCall>>, TError,{id: number;data: BodyType<ProjectCallInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createProjectDossierCall>>, TError,{id: number;data: BodyType<ProjectCallInput>}, TContext> => {
+
+const mutationKey = ['createProjectDossierCall'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createProjectDossierCall>>, {id: number;data: BodyType<ProjectCallInput>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  createProjectDossierCall(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateProjectDossierCallMutationResult = NonNullable<Awaited<ReturnType<typeof createProjectDossierCall>>>
+    export type CreateProjectDossierCallMutationBody = BodyType<ProjectCallInput>
+    export type CreateProjectDossierCallMutationError = ErrorType<void>
+
+    /**
+ * @summary Log a call without changing the project-level follow-up
+ */
+export const useCreateProjectDossierCall = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createProjectDossierCall>>, TError,{id: number;data: BodyType<ProjectCallInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof createProjectDossierCall>>,
+        TError,
+        {id: number;data: BodyType<ProjectCallInput>},
+        TContext
+      > => {
+      return useMutation(getCreateProjectDossierCallMutationOptions(options));
     }
 
 export const getListOrdersUrl = () => {

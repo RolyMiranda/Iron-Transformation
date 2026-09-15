@@ -1281,6 +1281,157 @@ paths:
                     type: string
                 required: [sent, messageId]
 
+  # ── Project dossiers ───────────────────────────────────────────────────────
+  /project-dossiers:
+    get:
+      operationId: listProjectDossiers
+      tags: [admin]
+      summary: List quote-backed and manually created project dossiers
+      parameters:
+        - name: status
+          in: query
+          schema: { type: string }
+      responses:
+        "200":
+          description: Project dossiers
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProjectDossierList"
+        "401":
+          description: Authentication required
+
+  /project-dossiers/manual:
+    post:
+      operationId: createManualProjectDossier
+      tags: [admin]
+      summary: Create a project dossier without a quote
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ManualProjectDossierInput"
+      responses:
+        "201":
+          description: Project dossier created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProjectDossierDetail"
+        "400":
+          description: Invalid manual dossier
+        "401":
+          description: Authentication required
+
+  /project-dossiers/from-quote/{quoteId}:
+    post:
+      operationId: createProjectDossierFromQuote
+      tags: [admin]
+      summary: Create or retrieve a dossier for an eligible quote
+      parameters:
+        - name: quoteId
+          in: path
+          required: true
+          schema: { type: integer, minimum: 1 }
+      responses:
+        "200":
+          description: Existing project dossier
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProjectDossier"
+        "201":
+          description: Project dossier created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProjectDossier"
+        "401":
+          description: Authentication required
+        "404":
+          description: Quote not found
+
+  /project-dossiers/{id}:
+    get:
+      operationId: getProjectDossier
+      tags: [admin]
+      summary: Get a project dossier with calls, files, and activity
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer, minimum: 1 }
+      responses:
+        "200":
+          description: Project dossier detail
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProjectDossierDetail"
+        "401":
+          description: Authentication required
+        "404":
+          description: Project dossier not found
+    patch:
+      operationId: updateProjectDossier
+      tags: [admin]
+      summary: Update project stage, notes, or project-level follow-up
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer, minimum: 1 }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProjectDossierUpdate"
+      responses:
+        "200":
+          description: Updated project dossier
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProjectDossier"
+        "400":
+          description: Invalid update
+        "401":
+          description: Authentication required
+        "409":
+          description: Optimistic concurrency conflict
+
+  /project-dossiers/{id}/calls:
+    post:
+      operationId: createProjectDossierCall
+      tags: [admin]
+      summary: Log a call without changing the project-level follow-up
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer, minimum: 1 }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProjectCallInput"
+      responses:
+        "201":
+          description: Call logged
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProjectCall"
+        "400":
+          description: Invalid call
+        "401":
+          description: Authentication required
+        "404":
+          description: Project dossier not found
+
   # ── Orders ─────────────────────────────────────────────────────────────────
   /orders:
     get:
@@ -3631,6 +3782,222 @@ components:
         completedProjects:
           type: number
       required: [pendingQuotes, activeProjects, totalCustomers, chatLeads, completedProjects]
+
+    ProjectDossierCustomer:
+      type: object
+      properties:
+        id:
+          type: ["number", "null"]
+        name:
+          type: string
+        email:
+          type: ["string", "null"]
+        phone:
+          type: ["string", "null"]
+        city:
+          type: ["string", "null"]
+      required: [id, name, email, phone, city]
+
+    ProjectDossier:
+      type: object
+      properties:
+        id:
+          type: number
+        projectNumber:
+          type: string
+          pattern: '^PRJ-[0-9]+$'
+        quoteId:
+          type: ["number", "null"]
+        orderId:
+          type: ["number", "null"]
+        customerId:
+          type: ["number", "null"]
+        source:
+          type: string
+          enum: [quote, phone, manual]
+        customerName:
+          type: ["string", "null"]
+        customerEmail:
+          type: ["string", "null"]
+        customerPhone:
+          type: ["string", "null"]
+        city:
+          type: ["string", "null"]
+        projectTitle:
+          type: ["string", "null"]
+        projectDescription:
+          type: ["string", "null"]
+        status:
+          type: string
+          enum: [new, contacting, site_visit, estimating, approved, production, installation, complete, on_hold, lost]
+        internalNotes:
+          type: ["string", "null"]
+        nextFollowUpAt:
+          type: ["string", "null"]
+          format: date-time
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+        customer:
+          $ref: "#/components/schemas/ProjectDossierCustomer"
+        quote:
+          anyOf:
+            - $ref: "#/components/schemas/Quote"
+            - type: "null"
+        orderNumber:
+          type: ["string", "null"]
+      required: [id, projectNumber, quoteId, orderId, customerId, source, customerName, customerEmail, customerPhone, city, projectTitle, projectDescription, status, internalNotes, nextFollowUpAt, createdAt, updatedAt, customer, quote, orderNumber]
+
+    ProjectDossierList:
+      type: object
+      properties:
+        statuses:
+          type: array
+          items:
+            type: string
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/ProjectDossier"
+      required: [statuses, items]
+
+    ProjectDossierDetail:
+      allOf:
+        - $ref: "#/components/schemas/ProjectDossier"
+        - type: object
+          properties:
+            calls:
+              type: array
+              items:
+                $ref: "#/components/schemas/ProjectCall"
+            files:
+              type: array
+              items:
+                type: object
+                additionalProperties: true
+            activity:
+              type: array
+              items:
+                type: object
+                additionalProperties: true
+          required: [calls, files, activity]
+
+    ManualProjectDossierInput:
+      type: object
+      properties:
+        source:
+          type: string
+          enum: [phone, manual]
+        customerName:
+          type: string
+          minLength: 1
+          maxLength: 160
+        customerPhone:
+          type: string
+          minLength: 7
+          maxLength: 40
+          pattern: '^\+?[0-9().\-\s]+$'
+        customerEmail:
+          type: ["string", "null"]
+        city:
+          type: ["string", "null"]
+          maxLength: 120
+        projectTitle:
+          type: ["string", "null"]
+          maxLength: 240
+        projectDescription:
+          type: ["string", "null"]
+          maxLength: 12000
+        status:
+          type: string
+          enum: [new, contacting, site_visit, estimating, approved, production, installation, complete, on_hold, lost]
+          default: new
+        nextFollowUpAt:
+          type: ["string", "null"]
+          format: date-time
+        internalNotes:
+          type: ["string", "null"]
+          maxLength: 12000
+      required: [source, customerName, customerPhone]
+
+    ProjectDossierUpdate:
+      type: object
+      properties:
+        status:
+          type: string
+          enum: [new, contacting, site_visit, estimating, approved, production, installation, complete, on_hold, lost]
+        internalNotes:
+          type: ["string", "null"]
+          maxLength: 12000
+        nextFollowUpAt:
+          type: ["string", "null"]
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    ProjectCallInput:
+      type: object
+      properties:
+        contactedAt:
+          type: string
+          format: date-time
+        direction:
+          type: string
+          enum: [outbound, inbound]
+          default: outbound
+        outcome:
+          type: string
+          enum: [answered, no-answer, voicemail, scheduled, wrong-number]
+        durationSeconds:
+          type: ["number", "null"]
+          minimum: 0
+          maximum: 86400
+        summary:
+          type: ["string", "null"]
+          maxLength: 6000
+        nextAction:
+          type: ["string", "null"]
+          maxLength: 2000
+        nextContactAt:
+          type: ["string", "null"]
+          format: date-time
+      required: [outcome]
+
+    ProjectCall:
+      type: object
+      properties:
+        id:
+          type: number
+        projectDossierId:
+          type: number
+        contactedAt:
+          type: string
+          format: date-time
+        direction:
+          type: string
+        outcome:
+          type: string
+        durationSeconds:
+          type: ["number", "null"]
+        summary:
+          type: ["string", "null"]
+        nextAction:
+          type: ["string", "null"]
+        nextContactAt:
+          type: ["string", "null"]
+          format: date-time
+        createdByAdminId:
+          type: ["number", "null"]
+        createdByName:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+      required: [id, projectDossierId, contactedAt, direction, outcome, durationSeconds, summary, nextAction, nextContactAt, createdByAdminId, createdByName, createdAt]
 
     PipelineStage:
       type: object

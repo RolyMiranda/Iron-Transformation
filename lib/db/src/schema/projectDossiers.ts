@@ -14,16 +14,23 @@ import { z } from "zod/v4";
 import { quotesTable } from "./quotes";
 import { ordersTable } from "./orders";
 import { adminUsersTable } from "./adminUsers";
+import { customersTable } from "./customers";
 
 export const projectDossiersTable = pgTable(
   "project_dossiers",
   {
     id: serial("id").primaryKey(),
     projectNumber: text("project_number").notNull(),
-    quoteId: integer("quote_id")
-      .notNull()
-      .references(() => quotesTable.id, { onDelete: "cascade" }),
+    quoteId: integer("quote_id").references(() => quotesTable.id, { onDelete: "cascade" }),
     orderId: integer("order_id").references(() => ordersTable.id, { onDelete: "set null" }),
+    customerId: integer("customer_id").references(() => customersTable.id, { onDelete: "set null" }),
+    source: text("source").notNull().default("quote"),
+    customerName: text("customer_name"),
+    customerEmail: text("customer_email"),
+    customerPhone: text("customer_phone"),
+    city: text("city"),
+    projectTitle: text("project_title"),
+    projectDescription: text("project_description"),
     status: text("status").notNull().default("new"),
     internalNotes: text("internal_notes"),
     nextFollowUpAt: timestamp("next_follow_up_at", { withTimezone: true }),
@@ -33,6 +40,7 @@ export const projectDossiersTable = pgTable(
   (table) => ({
     projectNumberUnique: uniqueIndex("project_dossiers_project_number_unique").on(table.projectNumber),
     quoteUnique: uniqueIndex("project_dossiers_quote_id_unique").on(table.quoteId),
+    customerIdx: index("project_dossiers_customer_id_idx").on(table.customerId),
     statusIdx: index("project_dossiers_status_idx").on(table.status),
     updatedAtIdx: index("project_dossiers_updated_at_idx").on(table.updatedAt),
   }),
