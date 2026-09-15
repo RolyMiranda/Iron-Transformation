@@ -348,6 +348,14 @@ export default function AdminProjects() {
   const [productionBoardLoading, setProductionBoardLoading] = useState(false);
   const [productionLineDrafts, setProductionLineDrafts] = useState<Record<number, ProductionLineDraft>>({});
   const [productionLineSavingId, setProductionLineSavingId] = useState<number | null>(null);
+  const [productionTableSearch, setProductionTableSearch] = useState("");
+  const [productionTableStatus, setProductionTableStatus] = useState("");
+  const [productionTableCity, setProductionTableCity] = useState("");
+  const [productionTableWelder, setProductionTableWelder] = useState("");
+  const [productionTableStartDate, setProductionTableStartDate] = useState("");
+  const [productionTableEndDate, setProductionTableEndDate] = useState("");
+  const [productionTableOnlyBlocked, setProductionTableOnlyBlocked] = useState(false);
+  const [productionTableOnlyMissingFinal, setProductionTableOnlyMissingFinal] = useState(false);
   const [constructionForm, setConstructionForm] = useState({
     receivedDate: "",
     workOrder: "",
@@ -464,6 +472,65 @@ export default function AdminProjects() {
     () => productionBoardRows.filter((row) => row.productionLine).map((row) => ({ ...row, productionLine: row.productionLine as ProductionLine })),
     [productionBoardRows],
   );
+
+  const productionTableCities = useMemo(
+    () => Array.from(new Set(productionItems.map((item) => item.city || item.quote?.city).filter(Boolean).map(String))).sort((a, b) => a.localeCompare(b)),
+    [productionItems],
+  );
+
+  const productionTableWelders = useMemo(
+    () => Array.from(new Set(productionItems.map((item) => item.welder).filter(Boolean).map(String))).sort((a, b) => a.localeCompare(b)),
+    [productionItems],
+  );
+
+  const filteredProductionItems = useMemo(() => {
+    const normalized = productionTableSearch.trim().toLowerCase();
+    return productionItems.filter((item) => {
+      const customer = item.customerName || item.quote?.customerName || "";
+      const city = item.city || item.quote?.city || "";
+      const haystack = [
+        item.projectNumber,
+        item.workOrder,
+        customer,
+        item.customerPhone,
+        city,
+        item.planNumber,
+        item.projectTitle || item.quote?.projectType,
+        item.welder,
+        item.productionOwner,
+        item.material,
+        item.finish,
+        item.status,
+      ].filter(Boolean).join(" ").toLowerCase();
+      const receivedDate = formatDateInput(item.receivedDate);
+      const hasBlocker = Boolean(item.blocker?.trim());
+      return (
+        (!normalized || haystack.includes(normalized)) &&
+        (!productionTableStatus || item.status === productionTableStatus) &&
+        (!productionTableCity || city === productionTableCity) &&
+        (!productionTableWelder || item.welder === productionTableWelder) &&
+        (!productionTableStartDate || (receivedDate && receivedDate >= productionTableStartDate)) &&
+        (!productionTableEndDate || (receivedDate && receivedDate <= productionTableEndDate)) &&
+        (!productionTableOnlyBlocked || hasBlocker) &&
+        (!productionTableOnlyMissingFinal || !item.finalDate)
+      );
+    });
+  }, [
+    productionItems,
+    productionTableSearch,
+    productionTableStatus,
+    productionTableCity,
+    productionTableWelder,
+    productionTableStartDate,
+    productionTableEndDate,
+    productionTableOnlyBlocked,
+    productionTableOnlyMissingFinal,
+  ]);
+
+  const filteredProductionLines = useMemo(() => {
+    const allowed = new Set(filteredProductionItems.map((item) => item.id));
+    return productionLines.filter((row) => allowed.has(row.dossier.id));
+  }, [filteredProductionItems, productionLines]);
 
   useEffect(() => {
     setTableDrafts((current) => {
@@ -913,9 +980,74 @@ export default function AdminProjects() {
                 </button>
               </div>
             </div>
-            {productionItems.length === 0 ? (
+            <div className="border-b border-[#cbd4cf] bg-white px-4 py-3" data-testid="production-table-filters">
+              <div className="grid gap-2 lg:grid-cols-[minmax(220px,1fr)_170px_170px_170px]">
+                <label className="relative">
+                  <span className="sr-only">Buscar en la tabla de producción</span>
+                  <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#7c8982]" />
+                  <input
+                    value={productionTableSearch}
+                    onChange={(event) => setProductionTableSearch(event.target.value)}
+                    placeholder="Buscar cliente, WO, plano, ciudad..."
+                    className={`${tableInputClass} h-9 w-full pl-8 text-[11px]`}
+                    data-testid="input-production-table-search"
+                  />
+                </label>
+                <select value={productionTableStatus} onChange={(event) => setProductionTableStatus(event.target.value)} className={`${tableInputClass} h-9 text-[11px]`} data-testid="select-production-table-status">
+                  <option value="">Todos los estados</option>
+                  {Array.from(new Set(productionItems.map((item) => item.status).filter(Boolean))).sort().map((value) => <option key={value} value={value}>{value}</option>)}
+                </select>
+                <select value={productionTableCity} onChange={(event) => setProductionTableCity(event.target.value)} className={`${tableInputClass} h-9 text-[11px]`} data-testid="select-production-table-city">
+                  <option value="">Todas las ciudades</option>
+                  {productionTableCities.map((city) => <option key={city} value={city}>{city}</option>)}
+                </select>
+                <select value={productionTableWelder} onChange={(event) => setProductionTableWelder(event.target.value)} className={`${tableInputClass} h-9 text-[11px]`} data-testid="select-production-table-welder">
+                  <option value="">Todos los soldadores</option>
+                  {productionTableWelders.map((welder) => <option key={welder} value={welder}>{welder}</option>)}
+                </select>
+              </div>
+              <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2">
+                <label className="inline-flex items-center gap-2 text-[10px] font-semibold text-[#386951]">
+                  <span>Fecha IN desde</span>
+                  <input type="date" value={productionTableStartDate} onChange={(event) => setProductionTableStartDate(event.target.value)} className={`${tableInputClass} h-8 min-w-[130px]`} data-testid="input-production-table-start-date" />
+                </label>
+                <label className="inline-flex items-center gap-2 text-[10px] font-semibold text-[#386951]">
+                  <span>hasta</span>
+                  <input type="date" value={productionTableEndDate} onChange={(event) => setProductionTableEndDate(event.target.value)} className={`${tableInputClass} h-8 min-w-[130px]`} data-testid="input-production-table-end-date" />
+                </label>
+                <label className="inline-flex h-8 items-center gap-2 border border-[#b7c4bc] px-2 text-[10px] font-semibold text-[#386951]">
+                  <input type="checkbox" checked={productionTableOnlyBlocked} onChange={(event) => setProductionTableOnlyBlocked(event.target.checked)} />
+                  Solo con bloqueo
+                </label>
+                <label className="inline-flex h-8 items-center gap-2 border border-[#b7c4bc] px-2 text-[10px] font-semibold text-[#386951]">
+                  <input type="checkbox" checked={productionTableOnlyMissingFinal} onChange={(event) => setProductionTableOnlyMissingFinal(event.target.checked)} />
+                  Sin fecha final
+                </label>
+                <span className="ml-auto text-[10px] font-bold uppercase tracking-[0.1em] text-[#617069]">
+                  {filteredProductionItems.length} de {productionItems.length} expedientes · {filteredProductionLines.length} líneas
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setProductionTableSearch("");
+                    setProductionTableStatus("");
+                    setProductionTableCity("");
+                    setProductionTableWelder("");
+                    setProductionTableStartDate("");
+                    setProductionTableEndDate("");
+                    setProductionTableOnlyBlocked(false);
+                    setProductionTableOnlyMissingFinal(false);
+                  }}
+                  className="inline-flex h-8 items-center border border-[#8da298] px-2.5 text-[9px] font-bold uppercase tracking-[0.1em] text-[#386951] hover:bg-[#edf2ef]"
+                  data-testid="button-clear-production-table-filters"
+                >
+                  Limpiar filtros
+                </button>
+              </div>
+            </div>
+            {filteredProductionItems.length === 0 ? (
               <div className="px-5 py-12 text-center text-sm text-[#617069]">
-                No hay expedientes cotizados o en revisión para mostrar en la tabla.
+                {productionItems.length === 0 ? "No hay expedientes cotizados o en revisión para mostrar en la tabla." : "No hay expedientes que coincidan con los filtros actuales."}
               </div>
             ) : (
               <div ref={tableScrollRef} className={productionTableOpen ? "min-h-0 flex-1 overflow-auto" : "overflow-x-auto"}>
@@ -928,7 +1060,7 @@ export default function AdminProjects() {
                     </tr>
                   </thead>
                   <tbody>
-                    {productionItems.map((item, index) => {
+                    {filteredProductionItems.map((item, index) => {
                       const draft = tableDrafts[item.id] ?? tableDraftFromItem(item);
                       return (
                         <tr key={item.id} className="border-b border-[#cbd4cf] bg-[#f7f9f8] text-[#26332e] hover:bg-[#e7efea]">
@@ -965,7 +1097,7 @@ export default function AdminProjects() {
                     })}
                   </tbody>
                 </table>
-               <section className="border-t-4 border-[#29493d] bg-[#edf2ef]" data-testid="production-lines-table">
+                <section className="border-t-4 border-[#29493d] bg-[#edf2ef]" data-testid="production-lines-table">
                  <div className="flex flex-col justify-between gap-2 border-b border-[#cbd4cf] px-3 py-3 sm:flex-row sm:items-center">
                    <div>
                      <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#386951]">Líneas importadas de Google Sheets</p>
@@ -973,9 +1105,9 @@ export default function AdminProjects() {
                    </div>
                    {productionBoardLoading && <Loader2 className="h-4 w-4 animate-spin text-[#386951]" />}
                  </div>
-                 {productionLines.length === 0 ? (
+                  {filteredProductionLines.length === 0 ? (
                    <p className="px-4 py-8 text-center text-xs text-[#617069]">
-                     {productionBoardLoading ? "Cargando líneas importadas…" : "No hay líneas importadas para estos expedientes."}
+                      {productionBoardLoading ? "Cargando líneas importadas…" : "No hay líneas importadas para los expedientes filtrados."}
                    </p>
                  ) : (
                    <table className="w-full min-w-[1700px] border-collapse text-left font-mono text-[10px]">
@@ -987,7 +1119,7 @@ export default function AdminProjects() {
                        </tr>
                      </thead>
                      <tbody>
-                       {productionLines.map((row, index) => {
+                        {filteredProductionLines.map((row, index) => {
                          const line = row.productionLine;
                          const draft = productionLineDrafts[line.id] ?? productionLineDraftFromItem(line);
                          return (
