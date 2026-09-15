@@ -40,7 +40,7 @@ import {
 import { and, eq, sql } from "drizzle-orm";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
-import { adminAuth } from "../middleware/adminAuth";
+import { masterAdminAuth } from "../middleware/adminAuth";
 
 const router: IRouter = Router();
 
@@ -240,7 +240,7 @@ const BACKUP_GROUPS: Record<string, string[]> = {
   administration: ["adminUsers", "systemSettings"],
 };
 
-router.get("/admin/data-backup", adminAuth, async (req, res): Promise<void> => {
+router.get("/admin/data-backup", masterAdminAuth, async (req, res): Promise<void> => {
   const requestedGroup = typeof req.query.group === "string" ? req.query.group.trim().toLowerCase() : "";
   if (requestedGroup && !BACKUP_GROUPS[requestedGroup]) {
     res.status(400).json({ error: "La sección de respaldo solicitada no existe." });
@@ -407,7 +407,7 @@ router.get("/admin/data-backup", adminAuth, async (req, res): Promise<void> => {
   });
 });
 
-router.post("/admin/data-backup/import", adminAuth, async (req, res): Promise<void> => {
+router.post("/admin/data-backup/import", masterAdminAuth, async (req, res): Promise<void> => {
   const parsed = importPayloadSchema.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({

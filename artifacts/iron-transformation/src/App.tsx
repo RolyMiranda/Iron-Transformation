@@ -5,6 +5,7 @@ import { TooltipProvider } from '@/components/ui/tooltip';
 import { Redirect, Route, Switch, Router as WouterRouter, useLocation } from 'wouter';
 
 import { CartProvider } from '@/context/CartContext';
+import { useAdminAccess } from '@/context/AdminAccessContext';
 
 import PublicLayout from '@/components/layout/PublicLayout';
 import AdminLayout from '@/components/layout/AdminLayout';
@@ -55,6 +56,7 @@ import AdminSectionHub from '@/pages/admin/AdminSectionHub';
 import AdminSiteContent from '@/pages/admin/AdminSiteContent';
 import AdminDataBackups from '@/pages/admin/AdminDataBackups';
 import AdminClientUploads from '@/pages/admin/AdminClientUploads';
+import AdminAccessRestricted from '@/pages/admin/AdminAccessRestricted';
 import ReviewPage from '@/pages/ReviewPage';
 import ClientUploadPortal from '@/pages/ClientUploadPortal';
 import CityServicePage from '@/pages/CityServicePage';
@@ -76,6 +78,19 @@ import Search from '@/pages/Search';
 import BulkOrnamentOrder from '@/pages/BulkOrnamentOrder';
 
 const queryClient = new QueryClient();
+
+const MASTER_ONLY_ADMIN_ROUTES = new Set([
+  '/admin/api-configuration',
+  '/admin/connections',
+  '/admin/google-ads',
+  '/admin/maintenance',
+  '/admin/backups',
+]);
+
+function MasterAdminRoute({ path, children }: { path: string; children: React.ReactNode }) {
+  const { isMasterAdmin } = useAdminAccess();
+  return isMasterAdmin || !MASTER_ONLY_ADMIN_ROUTES.has(path) ? <>{children}</> : <AdminAccessRestricted />;
+}
 
 const LayoutWrapper = ({ children, path }: { children: React.ReactNode; path: string }) => {
   if (path.startsWith('/admin')) {
@@ -159,7 +174,7 @@ function Router() {
         {() => <LayoutWrapper path="/admin"><AdminSiteContent /></LayoutWrapper>}
       </Route>
       <Route path="/admin/connections">
-        {() => <LayoutWrapper path="/admin"><AdminConnections /></LayoutWrapper>}
+        {() => <LayoutWrapper path="/admin"><MasterAdminRoute path="/admin/connections"><AdminConnections /></MasterAdminRoute></LayoutWrapper>}
       </Route>
       <Route path="/admin/redirects">
         {() => <LayoutWrapper path="/admin"><AdminRedirects /></LayoutWrapper>}
@@ -171,19 +186,19 @@ function Router() {
         {() => <LayoutWrapper path="/admin"><AdminCompletedProjects /></LayoutWrapper>}
       </Route>
       <Route path="/admin/maintenance">
-        {() => <LayoutWrapper path="/admin"><AdminMaintenance /></LayoutWrapper>}
+        {() => <LayoutWrapper path="/admin"><MasterAdminRoute path="/admin/maintenance"><AdminMaintenance /></MasterAdminRoute></LayoutWrapper>}
       </Route>
       <Route path="/admin/google-ads">
-        {() => <LayoutWrapper path="/admin"><AdminGoogleAds /></LayoutWrapper>}
+        {() => <LayoutWrapper path="/admin"><MasterAdminRoute path="/admin/google-ads"><AdminGoogleAds /></MasterAdminRoute></LayoutWrapper>}
       </Route>
       <Route path="/admin/api-configuration">
-        {() => <LayoutWrapper path="/admin"><AdminApiConfiguration /></LayoutWrapper>}
+        {() => <LayoutWrapper path="/admin"><MasterAdminRoute path="/admin/api-configuration"><AdminApiConfiguration /></MasterAdminRoute></LayoutWrapper>}
       </Route>
       <Route path="/admin/install">
         {() => <LayoutWrapper path="/admin"><AdminInstallApp /></LayoutWrapper>}
       </Route>
       <Route path="/admin/backups">
-        {() => <LayoutWrapper path="/admin"><AdminDataBackups /></LayoutWrapper>}
+        {() => <LayoutWrapper path="/admin"><MasterAdminRoute path="/admin/backups"><AdminDataBackups /></MasterAdminRoute></LayoutWrapper>}
       </Route>
       <Route path="/admin/hiring">
         {() => <LayoutWrapper path="/admin"><AdminHiring /></LayoutWrapper>}

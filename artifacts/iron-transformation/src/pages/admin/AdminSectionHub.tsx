@@ -1,4 +1,5 @@
 import { Link, useLocation } from "wouter";
+import { useAdminAccess } from "@/context/AdminAccessContext";
 import {
   LayoutDashboard,
   Package,
@@ -116,6 +117,7 @@ function getGroupDescription(section: SectionId, group: string) {
 
 export default function AdminSectionHub() {
   const [location] = useLocation();
+  const { isMasterAdmin } = useAdminAccess();
 
   const section: SectionId =
     location === "/admin/contenido"
@@ -124,7 +126,9 @@ export default function AdminSectionHub() {
         ? "Sistema"
         : "Negocio";
 
-  const destinations = sectionDestinations[section];
+  const destinations = sectionDestinations[section].filter(
+    (destination) => isMasterAdmin || !["/admin/api-configuration", "/admin/connections", "/admin/google-ads", "/admin/maintenance", "/admin/backups"].includes(destination.href),
+  );
   const caption = sectionCaptions[section];
   const guidance = sectionGuidance[section];
   const groups = Array.from(new Set(destinations.map((destination) => destination.group)));

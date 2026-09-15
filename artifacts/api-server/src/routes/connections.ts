@@ -5,7 +5,7 @@
 import { Router, type IRouter } from "express";
 import { eq } from "drizzle-orm";
 import { db, systemSettingsTable } from "@workspace/db";
-import { adminAuth } from "../middleware/adminAuth";
+import { masterAdminAuth } from "../middleware/adminAuth";
 import { invalidateSettingsCache } from "../lib/aiProvider";
 import { getEmailConfig, getEmailConfigIssue } from "../lib/emailMarketing";
 
@@ -62,7 +62,7 @@ function maskSecret(value: string | null | undefined) {
   return value.length <= 8 ? "••••••••" : `${value.slice(0, 4)}••••••••${value.slice(-4)}`;
 }
 
-router.get("/connections/settings", adminAuth, async (_req, res): Promise<void> => {
+router.get("/connections/settings", masterAdminAuth, async (_req, res): Promise<void> => {
   const rows = await db.select().from(systemSettingsTable);
   const byKey = Object.fromEntries(rows.map((row) => [row.key, row]));
   res.json(SETTING_DEFINITIONS.map(([key, label, category, isSecret]) => {
@@ -79,7 +79,7 @@ router.get("/connections/settings", adminAuth, async (_req, res): Promise<void> 
   }));
 });
 
-router.patch("/connections/settings", adminAuth, async (req, res): Promise<void> => {
+router.patch("/connections/settings", masterAdminAuth, async (req, res): Promise<void> => {
   const body = req.body as Record<string, string | null | undefined>;
   const allowed = new Set(SETTING_DEFINITIONS.map(([key]) => key));
   const emailChanged = Object.keys(body).some((key) => [
@@ -126,7 +126,7 @@ router.patch("/connections/settings", adminAuth, async (req, res): Promise<void>
   res.json({ ok: true, updated: updates.map(({ key }) => key) });
 });
 
-router.get("/connections/status", adminAuth, async (_req, res): Promise<void> => {
+router.get("/connections/status", masterAdminAuth, async (_req, res): Promise<void> => {
   const rows = await db.select().from(systemSettingsTable);
   const byKey = Object.fromEntries(rows.map((row) => [row.key, row.value]));
   res.json({

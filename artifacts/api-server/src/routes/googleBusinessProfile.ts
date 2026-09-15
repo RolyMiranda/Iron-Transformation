@@ -3,7 +3,7 @@ import { Router, type IRouter } from "express";
 import { z } from "zod";
 import { eq } from "drizzle-orm";
 import { db, googleBusinessPostsTable, portfolioTable } from "@workspace/db";
-import { adminAuth } from "../middleware/adminAuth";
+import { masterAdminAuth } from "../middleware/adminAuth";
 import { logger } from "../lib/logger";
 import {
   completeGoogleBusinessProfileOAuth,
@@ -36,11 +36,11 @@ function frontendRedirect(query: string): string {
   return `${base}${query}`;
 }
 
-router.get("/google-business-profile/status", adminAuth, async (_req, res): Promise<void> => {
+router.get("/google-business-profile/status", masterAdminAuth, async (_req, res): Promise<void> => {
   res.json(await getGoogleBusinessProfileStatus());
 });
 
-router.get("/google-business-profile/oauth/start", adminAuth, async (_req, res): Promise<void> => {
+router.get("/google-business-profile/oauth/start", masterAdminAuth, async (_req, res): Promise<void> => {
   if (!await isGoogleBusinessProfileConfigured()) {
     res.redirect(frontendRedirect("?google_business_profile_error=missing_configuration"));
     return;
@@ -80,12 +80,12 @@ router.get("/google-business-profile/oauth/callback", async (req, res): Promise<
   }
 });
 
-router.post("/google-business-profile/disconnect", adminAuth, async (_req, res): Promise<void> => {
+router.post("/google-business-profile/disconnect", masterAdminAuth, async (_req, res): Promise<void> => {
   await disconnectGoogleBusinessProfile();
   res.json({ ok: true });
 });
 
-router.patch("/google-business-profile/credentials", adminAuth, async (req, res): Promise<void> => {
+router.patch("/google-business-profile/credentials", masterAdminAuth, async (req, res): Promise<void> => {
   const parsed = googleBusinessProfileCredentialsSchema.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: "Escribe al menos una credencial antes de guardar." });
@@ -99,7 +99,7 @@ router.patch("/google-business-profile/credentials", adminAuth, async (req, res)
   }
 });
 
-router.get("/google-business-profile/accounts", adminAuth, async (_req, res): Promise<void> => {
+router.get("/google-business-profile/accounts", masterAdminAuth, async (_req, res): Promise<void> => {
   try {
     res.json({ accounts: await listGoogleBusinessAccounts() });
   } catch (error) {
@@ -107,7 +107,7 @@ router.get("/google-business-profile/accounts", adminAuth, async (_req, res): Pr
   }
 });
 
-router.get("/google-business-profile/locations", adminAuth, async (req, res): Promise<void> => {
+router.get("/google-business-profile/locations", masterAdminAuth, async (req, res): Promise<void> => {
   const accountName = typeof req.query.accountName === "string" ? req.query.accountName.trim() : "";
   if (!/^accounts\/[^/]+$/.test(accountName)) {
     res.status(400).json({ error: "Selecciona una cuenta válida de Google Business Profile." });
@@ -120,7 +120,7 @@ router.get("/google-business-profile/locations", adminAuth, async (req, res): Pr
   }
 });
 
-router.patch("/google-business-profile/settings", adminAuth, async (req, res): Promise<void> => {
+router.patch("/google-business-profile/settings", masterAdminAuth, async (req, res): Promise<void> => {
   const accountName = req.body?.accountName;
   const locationName = req.body?.locationName;
   const autoPublish = req.body?.autoPublish;
@@ -149,12 +149,12 @@ router.patch("/google-business-profile/settings", adminAuth, async (req, res): P
   }
 });
 
-router.get("/google-business-profile/posts", adminAuth, async (req, res): Promise<void> => {
+router.get("/google-business-profile/posts", masterAdminAuth, async (req, res): Promise<void> => {
   const rawLimit = typeof req.query.limit === "string" ? Number(req.query.limit) : 50;
   res.json({ posts: await listGoogleBusinessPosts(Number.isFinite(rawLimit) ? rawLimit : 50) });
 });
 
-router.post("/google-business-profile/sync", adminAuth, async (_req, res): Promise<void> => {
+router.post("/google-business-profile/sync", masterAdminAuth, async (_req, res): Promise<void> => {
   const status = await getGoogleBusinessProfileStatus();
   if (!status.connected) {
     res.status(400).json({ error: "Conecta Google Business Profile antes de sincronizar." });
@@ -173,7 +173,7 @@ router.post("/google-business-profile/sync", adminAuth, async (_req, res): Promi
   });
 });
 
-router.post("/google-business-profile/projects/:projectId/publish", adminAuth, async (req, res): Promise<void> => {
+router.post("/google-business-profile/projects/:projectId/publish", masterAdminAuth, async (req, res): Promise<void> => {
   const projectId = Number(req.params.projectId);
   if (!Number.isInteger(projectId) || projectId <= 0) {
     res.status(400).json({ error: "Project ID is not valid." });
@@ -209,7 +209,7 @@ router.post("/google-business-profile/projects/:projectId/publish", adminAuth, a
   }
 });
 
-router.post("/google-business-profile/posts/:id/retry", adminAuth, async (req, res): Promise<void> => {
+router.post("/google-business-profile/posts/:id/retry", masterAdminAuth, async (req, res): Promise<void> => {
   const id = Number(req.params.id);
   if (!Number.isInteger(id) || id <= 0) {
     res.status(400).json({ error: "Post ID is not valid." });

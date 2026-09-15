@@ -1,7 +1,7 @@
 import { Router, type IRouter } from "express";
 import { eq } from "drizzle-orm";
 import { db, systemSettingsTable } from "@workspace/db";
-import { adminAuth } from "../middleware/adminAuth";
+import { masterAdminAuth } from "../middleware/adminAuth";
 import { z } from "zod";
 
 const router: IRouter = Router();
@@ -66,11 +66,11 @@ router.get("/maintenance/status", async (_req, res): Promise<void> => {
   }
 });
 
-router.get("/maintenance/settings", adminAuth, async (_req, res): Promise<void> => {
+router.get("/maintenance/settings", masterAdminAuth, async (_req, res): Promise<void> => {
   res.json(await getMaintenanceSettings());
 });
 
-router.patch("/maintenance/settings", adminAuth, async (req, res): Promise<void> => {
+router.patch("/maintenance/settings", masterAdminAuth, async (req, res): Promise<void> => {
   const parsed = z.object({
     enabled: z.boolean(),
     message: z.string().trim().min(1).max(1000),

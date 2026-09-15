@@ -56,6 +56,7 @@ type RouteConfig = {
   label: string;
   section: SectionId;
   icon: ComponentType<{ className?: string }>;
+  masterOnly?: boolean;
 };
 
 export const ADMIN_ROUTE_CONFIG: RouteConfig[] = [
@@ -85,13 +86,13 @@ export const ADMIN_ROUTE_CONFIG: RouteConfig[] = [
   { href: "/admin/social",            label: "Redes sociales",       section: "Contenido", icon: Share2 },
   { href: "/admin/redirects",         label: "Redirecciones",        section: "Contenido", icon: ArrowRightLeft },
   { href: "/admin/email-marketing",   label: "Marketing por correo", section: "Contenido", icon: Mail },
-  { href: "/admin/google-ads",        label: "Google Ads",           section: "Contenido", icon: Target },
+  { href: "/admin/google-ads",        label: "Google Ads",           section: "Contenido", icon: Target, masterOnly: true },
   { href: "/admin/sistema",           label: "Sistema",              section: "Sistema",   icon: Settings2 },
-  { href: "/admin/api-configuration", label: "Config. de APIs",      section: "Sistema",   icon: Settings2 },
+  { href: "/admin/api-configuration", label: "Config. de APIs",      section: "Sistema",   icon: Settings2, masterOnly: true },
   { href: "/admin/install",          label: "Instalar app",           section: "Sistema",   icon: Smartphone },
-  { href: "/admin/maintenance",       label: "Mantenimiento",        section: "Sistema",   icon: Wrench },
-  { href: "/admin/connections",       label: "Conexiones",           section: "Sistema",   icon: Plug },
-  { href: "/admin/backups",           label: "Copias de seguridad",  section: "Sistema",   icon: Download },
+  { href: "/admin/maintenance",       label: "Mantenimiento",        section: "Sistema",   icon: Wrench, masterOnly: true },
+  { href: "/admin/connections",       label: "Conexiones",           section: "Sistema",   icon: Plug, masterOnly: true },
+  { href: "/admin/backups",           label: "Copias de seguridad",  section: "Sistema",   icon: Download, masterOnly: true },
 ];
 
 const SECTION_HUBS: Record<SectionId, string> = {
@@ -179,6 +180,10 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
   );
 
   const activeSection = activeRoute.section;
+  const visibleRoutes = useMemo(
+    () => ADMIN_ROUTE_CONFIG.filter((route) => isMasterAdmin || !route.masterOnly),
+    [isMasterAdmin],
+  );
 
   const handleLogout = async () => {
     await fetch(`${BASE}/api/admin/logout`, { method: "POST", credentials: "include" });
@@ -224,7 +229,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
               {section === "Negocio" ? "Trabajo del estudio" : section === "Contenido" ? "Contenido y crecimiento" : "Capa administrativa"}
             </Link>
             <nav aria-label={section}>
-              {ADMIN_ROUTE_CONFIG.filter((route) => route.section === section).map((route) => {
+               {visibleRoutes.filter((route) => route.section === section).map((route) => {
                 const Icon = route.icon;
                 const isActive = location === route.href ||
                   (route.href !== "/admin" && location.startsWith(route.href));
@@ -366,7 +371,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
                     <ChevronRight className="h-3 w-3" />
                   </Link>
                   <div className="space-y-1">
-                    {ADMIN_ROUTE_CONFIG.filter((route) => route.section === section).map((route) => {
+                     {visibleRoutes.filter((route) => route.section === section).map((route) => {
                       const Icon = route.icon;
                       const isActive =
                         location === route.href ||

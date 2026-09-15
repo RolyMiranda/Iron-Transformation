@@ -4,7 +4,7 @@ import { adminUsersTable } from "@workspace/db";
 import { and, eq, count, ne, desc } from "drizzle-orm";
 import rateLimit from "express-rate-limit";
 import { z } from "zod";
-import { adminAuth, getAdminSession } from "../middleware/adminAuth";
+import { adminAuth, masterAdminAuth, getAdminSession } from "../middleware/adminAuth";
 import { hashAdminPassword, verifyAdminPassword } from "../lib/adminPasswords";
 
 const router: IRouter = Router();
@@ -117,7 +117,7 @@ router.get("/admin/me", (req, res): void => {
 });
 
 // ── Admin user management ───────────────────────────────────────────────────
-router.get("/admin/users", adminAuth, async (_req, res): Promise<void> => {
+router.get("/admin/users", masterAdminAuth, async (_req, res): Promise<void> => {
   const users = await db.select({
     id: adminUsersTable.id,
     name: adminUsersTable.name,
@@ -133,7 +133,7 @@ router.get("/admin/users", adminAuth, async (_req, res): Promise<void> => {
   })));
 });
 
-router.post("/admin/users", adminAuth, async (req, res): Promise<void> => {
+router.post("/admin/users", masterAdminAuth, async (req, res): Promise<void> => {
   const parsed = AdminUserBody.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: parsed.error.issues[0]?.message ?? "Invalid administrator data" });
@@ -159,7 +159,7 @@ router.post("/admin/users", adminAuth, async (req, res): Promise<void> => {
   res.status(201).json({ ...created, createdAt: created.createdAt.toISOString() });
 });
 
-router.patch("/admin/users/:id", adminAuth, async (req, res): Promise<void> => {
+router.patch("/admin/users/:id", masterAdminAuth, async (req, res): Promise<void> => {
   const id = Number(req.params.id);
   if (!Number.isInteger(id) || id <= 0) {
     res.status(400).json({ error: "Invalid administrator update" });
