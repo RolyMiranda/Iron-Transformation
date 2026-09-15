@@ -20,12 +20,21 @@ export type ProjectAuditActor = {
 export const dossierEligibleQuoteStatuses = ["pending", "chat-lead", "reviewed", "accepted", "rejected"] as const;
 
 export async function reserveProjectNumber(): Promise<string> {
-  const result = await db.execute(sql`SELECT nextval('project_dossier_number_seq') AS value`);
-  const value = Number((result.rows[0] as { value?: string | number } | undefined)?.value);
-  if (!Number.isSafeInteger(value) || value <= 0) {
-    throw new Error("Project dossier number sequence returned an invalid value");
+  for (let attempt = 0; attempt < 50; attempt += 1) {
+    const result = await db.execute(sql`SELECT nextval('project_dossier_number_seq') AS value`);
+    const value = Number((result.rows[0] as { value?: string | number } | undefined)?.value);
+    if (!Number.isSafeInteger(value) || value <= 0) {
+      throw new Error("Project dossier number sequence returned an invalid value");
+    }
+    const projectNumber = formatProjectNumber(value);
+    const [existing] = await db
+      .select({ id: projectDossiersTable.id })
+      .from(projectDossiersTable)
+      .where(eq(projectDossiersTable.projectNumber, projectNumber))
+      .limit(1);
+    if (!existing) return projectNumber;
   }
-  return formatProjectNumber(value);
+  throw new Error("Could not reserve a free project dossier number");
 }
 
 export function canCreateProjectDossier(quoteStatus: string): boolean {
@@ -234,12 +243,21 @@ export async function ensureAllProjectDossiers(): Promise<void> {
     .where(inArray(quotesTable.status, [...dossierEligibleQuoteStatuses]))
     .orderBy(desc(quotesTable.createdAt));
   for (const quote of quotes) {
-    await ensureProjectDossierForQuote(quote.id, quote.orderId);
-    const [current] = await db
-      .select({ status: quotesTable.status })
-      .from(quotesTable)
-      .where(eq(quotesTable.id, quote.id))
-      .limit(1);
-    if (current) await syncProjectDossierFromQuote(quote.id, current.status, quote.orderId);
+    try {
+      await ensureProjectDossierForQuote(quote.id, quote.orderId);
+      const [current] = await db
+        .select({ status: quotesTable.status })
+        .from(quotesTable)
+        .where(eq(quotesTable.id, quote.id))
+        .limit(1);
+      if (current) await syncProjectDossierFromQuote(quote.id, current.status, quote.orderId);
+    } catch (error) {
+      // One malformed or legacy quote must not hide every existing dossier
+      // from the administrative board. It can be retried on the next request.
+      console.warn("Could not ensure project dossier for quote", {
+        quoteId: quote.id,
+        error: error instanceof Error ? error.message : String(error),
+      });
+    }
   }
 }

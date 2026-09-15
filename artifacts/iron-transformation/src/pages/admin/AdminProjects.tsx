@@ -368,7 +368,12 @@ export default function AdminProjects() {
     productionNotes: "",
   });
 
-  const { data: listData, isLoading: listLoading, refetch: refetchList } = useListProjectDossiers();
+  const {
+    data: listData,
+    isLoading: listLoading,
+    error: listRequestError,
+    refetch: refetchList,
+  } = useListProjectDossiers();
   const items = listData?.items || [];
 
   useEffect(() => {
@@ -1045,6 +1050,11 @@ export default function AdminProjects() {
             <div className="overflow-y-auto flex-1">
               {listLoading ? (
                 <div className="flex items-center gap-2 p-5 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" /> Cargando expedientes…</div>
+              ) : listRequestError ? (
+                <div className="border-t border-red-500/20 bg-red-500/5 p-5 text-sm leading-6 text-red-700">
+                  No se pudieron cargar los expedientes. Pulsa “Actualizar” para intentarlo de nuevo.
+                  <span className="mt-1 block text-xs opacity-80">{listRequestError instanceof Error ? listRequestError.message : "Error del servidor"}</span>
+                </div>
               ) : filteredItems.length === 0 ? (
                 <div className="p-5 text-sm leading-6 text-muted-foreground">No hay expedientes para este filtro. Las cotizaciones pendientes aparecen aquí cuando entren en revisión o se aprueben.</div>
               ) : filteredItems.map((item) => (
