@@ -20,7 +20,9 @@ import {
   UserRound,
   Printer,
   FilePlus,
-  ArrowLeft
+  ArrowLeft,
+  Table2,
+  Filter
 } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import {
@@ -52,6 +54,18 @@ const STATUS_OPTIONS = [
 ] as const;
 
 const STATUS_LABELS = Object.fromEntries(STATUS_OPTIONS);
+const PRODUCTION_STATUSES = new Set([
+  "approved",
+  "design",
+  "fabrication",
+  "welding",
+  "production",
+  "installation",
+  "install",
+  "blocked",
+  "on_hold",
+  "complete",
+]);
 
 type ProjectFile = {
   id: number;
@@ -106,6 +120,26 @@ function formatDateTimeLocal(value: string | null | undefined) {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
 }
 
+function sheetDate(value: string | null | undefined) {
+  if (!value) return "—";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "—";
+  return new Intl.DateTimeFormat("en-US", {
+    month: "2-digit",
+    day: "2-digit",
+    year: "numeric",
+  }).format(date);
+}
+
+function sheetMoney(value: number | null | undefined) {
+  if (value === null || value === undefined || !Number.isFinite(Number(value))) return "—";
+  return new Intl.NumberFormat("en-US", {
+    style: "currency",
+    currency: "USD",
+    maximumFractionDigits: 2,
+  }).format(Number(value));
+}
+
 function parseDateTimeLocal(value: string) {
   return value ? new Date(value).toISOString() : null;
 }
@@ -134,6 +168,7 @@ export default function AdminProjects() {
   });
 
   const [viewMode, setViewMode] = useState<"list" | "create_manual">("list");
+  const [productionTableOpen, setProductionTableOpen] = useState(false);
   const [statusFilter, setStatusFilter] = useState("");
   const [search, setSearch] = useState("");
   const [tab, setTab] = useState<"summary" | "calls" | "files" | "activity">(() => {
@@ -207,6 +242,11 @@ export default function AdminProjects() {
         .some((value) => String(value).toLowerCase().includes(normalized));
     });
   }, [items, search, statusFilter]);
+
+  const productionItems = useMemo(
+    () => items.filter((item) => PRODUCTION_STATUSES.has(item.status)),
+    [items],
+  );
 
   const saveDossier = () => {
     if (!detail) return;
@@ -371,13 +411,91 @@ export default function AdminProjects() {
               Cuando una cotización entra en revisión o se aprueba, puedes abrir su expediente. El primer paso siempre es una llamada; después quedan registradas las decisiones, archivos y actividad por cuenta administrativa.
             </p>
           </div>
-          <button type="button" onClick={() => { setNotice(""); refetchList(); }} className="inline-flex h-10 items-center justify-center gap-2 border border-border px-4 text-[10px] font-bold uppercase tracking-widest text-muted-foreground hover:border-primary hover:text-primary transition-colors">
-            <RefreshCw className="h-3.5 w-3.5" /> Actualizar
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setProductionTableOpen((open) => !open)}
+              className={`inline-flex h-10 items-center justify-center gap-2 border px-4 text-[10px] font-bold uppercase tracking-widest transition-colors ${productionTableOpen ? "border-primary bg-primary/10 text-primary" : "border-primary text-primary hover:bg-primary/5"}`}
+              data-testid="button-open-production-table"
+              aria-expanded={productionTableOpen}
+            >
+              <Table2 className="h-3.5 w-3.5" />
+              {productionTableOpen ? "Ocultar tabla" : "Ver tabla de construcción"}
+              <span className="font-mono text-[9px] opacity-70">({productionItems.length})</span>
+            </button>
+            <button type="button" onClick={() => { setNotice(""); refetchList(); }} className="inline-flex h-10 items-center justify-center gap-2 border border-border px-4 text-[10px] font-bold uppercase tracking-widest text-muted-foreground hover:border-primary hover:text-primary transition-colors">
+              <RefreshCw className="h-3.5 w-3.5" /> Actualizar
+            </button>
+          </div>
         </header>
 
         {error && <div className="border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-300">{error}</div>}
         {notice && <div className="border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-300">{notice}</div>}
+
+        {productionTableOpen && (
+          <section className="overflow-hidden border border-[#b8c4bc] bg-[#f6f8f7] shadow-sm" data-testid="production-table">
+            <div className="flex flex-col justify-between gap-3 border-b border-[#cbd4cf] bg-[#edf2ef] px-4 py-3 sm:flex-row sm:items-center">
+              <div>
+                <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#386951]">Operación de construcción</p>
+                <h2 className="mt-1 text-lg font-semibold text-[#26332e]">Tabla de trabajos aprobados</h2>
+                <p className="mt-1 text-xs text-[#617069]">Todos los datos de construcción se guardan en la ficha del expediente.</p>
+              </div>
+              <span className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.12em] text-[#617069]">
+                <Filter className="h-3 w-3" /> {productionItems.length} trabajos activos
+              </span>
+            </div>
+            {productionItems.length === 0 ? (
+              <div className="px-5 py-12 text-center text-sm text-[#617069]">
+                No hay fichas aprobadas o activas para mostrar en la tabla.
+              </div>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[2050px] border-collapse text-left font-mono text-[10px]">
+                  <thead>
+                    <tr className="border-b border-[#29493d] bg-[#4c705f] text-white">
+                      {["#", "Fecha IN", "WO", "Fecha final", "Cliente", "Teléfono", "Ciudad", "No Plano", "Nombre", "Soldador", "Precio", "Cantidad", "Total", "Proceso", "Medir", "Prioridad", "Responsable", "Material", "Acabado", "Instalación", "Avance", "Bloqueo", "Notas"].map((heading) => (
+                        <th key={heading} className="whitespace-nowrap border-r border-[#769486] px-2 py-2 text-[9px] font-bold uppercase tracking-[0.05em]">{heading}</th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {productionItems.map((item, index) => (
+                      <tr key={item.id} className="border-b border-[#cbd4cf] bg-[#f7f9f8] text-[#26332e] hover:bg-[#e7efea]">
+                        <td className="border-r border-[#cbd4cf] px-2 py-2 text-center text-[#7c8982]">{index + 1}</td>
+                        <td className="whitespace-nowrap border-r border-[#cbd4cf] px-2 py-2">{sheetDate(item.receivedDate)}</td>
+                        <td className="whitespace-nowrap border-r border-[#cbd4cf] px-2 py-2 font-semibold">{item.workOrder || "—"}</td>
+                        <td className="whitespace-nowrap border-r border-[#cbd4cf] px-2 py-2">{sheetDate(item.finalDate)}</td>
+                        <td className="max-w-[150px] border-r border-[#cbd4cf] px-2 py-2">
+                          <button type="button" onClick={() => { setSelectedId(item.id); setViewMode("list"); setTab("summary"); }} className="block max-w-full truncate text-left font-semibold hover:text-[#386951]" data-testid={`button-table-project-${item.id}`}>
+                            {item.customerName || item.quote?.customerName || "Sin nombre"}
+                          </button>
+                        </td>
+                        <td className="whitespace-nowrap border-r border-[#cbd4cf] px-2 py-2">{item.customerPhone || "—"}</td>
+                        <td className="whitespace-nowrap border-r border-[#cbd4cf] px-2 py-2">{item.city || item.quote?.city || "—"}</td>
+                        <td className="whitespace-nowrap border-r border-[#cbd4cf] px-2 py-2">{item.planNumber || "—"}</td>
+                        <td className="max-w-[170px] border-r border-[#cbd4cf] px-2 py-2"><span className="block truncate">{item.projectTitle || item.quote?.projectType || "—"}</span></td>
+                        <td className="whitespace-nowrap border-r border-[#cbd4cf] px-2 py-2">{item.welder || "—"}</td>
+                        <td className="whitespace-nowrap border-r border-[#cbd4cf] px-2 py-2 text-right">{sheetMoney(item.price)}</td>
+                        <td className="whitespace-nowrap border-r border-[#cbd4cf] px-2 py-2 text-right">{item.quantity ?? "—"}</td>
+                        <td className="whitespace-nowrap border-r border-[#cbd4cf] px-2 py-2 text-right font-semibold">{sheetMoney(item.total)}</td>
+                        <td className="border-r border-[#cbd4cf] px-2 py-2"><span className="inline-flex rounded-[4px] bg-[#b62f2f] px-2 py-1 text-[9px] font-bold uppercase text-white">{STATUS_LABELS[item.status] || item.status}</span></td>
+                        <td className="whitespace-nowrap border-r border-[#cbd4cf] px-2 py-2 font-semibold uppercase">{item.measurementStatus === "pending" ? "MEDIR" : item.measurementStatus || "MEDIR"}</td>
+                        <td className="whitespace-nowrap border-r border-[#cbd4cf] px-2 py-2 uppercase">{item.priority || "—"}</td>
+                        <td className="whitespace-nowrap border-r border-[#cbd4cf] px-2 py-2">{item.productionOwner || "—"}</td>
+                        <td className="whitespace-nowrap border-r border-[#cbd4cf] px-2 py-2">{item.material || "—"}</td>
+                        <td className="whitespace-nowrap border-r border-[#cbd4cf] px-2 py-2">{item.finish || "—"}</td>
+                        <td className="whitespace-nowrap border-r border-[#cbd4cf] px-2 py-2">{sheetDate(item.plannedInstallDate)}</td>
+                        <td className="whitespace-nowrap border-r border-[#cbd4cf] px-2 py-2 text-right">{item.completionPercent}%</td>
+                        <td className="max-w-[160px] border-r border-[#cbd4cf] px-2 py-2 text-[#a52e2e]"><span className="block truncate">{item.blocker || "—"}</span></td>
+                        <td className="max-w-[220px] px-2 py-2"><span className="block truncate">{item.productionNotes || "—"}</span></td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </section>
+        )}
 
         <div className="grid gap-5 xl:grid-cols-[340px_minmax(0,1fr)]">
           <aside className="border border-border bg-card flex flex-col max-h-[780px]">
