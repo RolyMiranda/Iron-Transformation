@@ -170,7 +170,12 @@ export default function AdminProjects() {
   const [detail, setDetail] = useState<Detail | null>(null);
   const [statusFilter, setStatusFilter] = useState("");
   const [search, setSearch] = useState("");
-  const [tab, setTab] = useState<"summary" | "calls" | "files" | "activity">("summary");
+  const [tab, setTab] = useState<"summary" | "calls" | "files" | "activity">(() => {
+    const requested = new URLSearchParams(window.location.search).get("tab");
+    return requested === "calls" || requested === "files" || requested === "activity"
+      ? requested
+      : "summary";
+  });
   const [loading, setLoading] = useState(true);
   const [detailLoading, setDetailLoading] = useState(false);
   const [saving, setSaving] = useState(false);

@@ -10,7 +10,7 @@ type QuoteChatMessage = NonNullable<Quote["chatHistory"]>[number];
 const statusLabels: Record<string, string> = {
   "chat-lead": "Lead de Laura",
   pending: "Pendiente",
-  reviewed: "Revisada",
+  reviewed: "Recibida",
   accepted: "Aceptada",
   rejected: "Rechazada",
 };
@@ -387,16 +387,38 @@ export default function AdminQuotes() {
   const [creatingDossierId, setCreatingDossierId] = useState<number | null>(null);
   const [dossierMessage, setDossierMessage] = useState<string | null>(null);
 
-  const handleStatusChange = (id: number, newStatus: string) => {
-    updateQuote.mutate(
-      { id, data: { status: newStatus } },
-      {
-        onSuccess: () => {
-          queryClient.invalidateQueries({ queryKey: ["/api/quotes"] });
-          queryClient.invalidateQueries({ queryKey: ["/api/admin/stats"] });
-        },
+  async function handleCreateProjectDossier(quote: Quote) {
+    setCreatingDossierId(quote.id);
+    setDossierMessage(null);
+    try {
+      const response = await fetch(`${BASE}/api/project-dossiers/from-quote/${quote.id}`, {
+        method: "POST",
+        credentials: "include",
+      });
+      const payload = await response.json().catch(() => null) as { id?: number; error?: string };
+      if (!response.ok || !payload?.id) {
+        throw new Error(payload?.error ?? "No se pudo crear el expediente.");
       }
-    );
+      queryClient.invalidateQueries({ queryKey: ["/api/project-dossiers"] });
+      window.location.assign(`${BASE}/admin/projects?projectId=${payload.id}&tab=calls&firstCall=1`);
+    } catch (error) {
+      setDossierMessage(error instanceof Error ? error.message : "No se pudo crear el expediente.");
+    } finally {
+      setCreatingDossierId(null);
+    }
+  }
+
+  const handleStatusChange = async (quote: Quote, newStatus: string) => {
+    try {
+      await updateQuote.mutateAsync({ id: quote.id, data: { status: newStatus } });
+      queryClient.invalidateQueries({ queryKey: ["/api/quotes"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/stats"] });
+      if (newStatus === "reviewed") {
+        await handleCreateProjectDossier({ ...quote, status: newStatus });
+      }
+    } catch {
+      setDossierMessage("No se pudo actualizar la cotización.");
+    }
   };
 
   const handleSaveNotes = (id: number, adminNotes: string) => {
@@ -413,6 +435,10 @@ export default function AdminQuotes() {
       await sendReviewEmail.mutateAsync({ id, data: { templateId, language, subject, message } });
       queryClient.invalidateQueries({ queryKey: ["/api/quotes"] });
       queryClient.invalidateQueries({ queryKey: ["/api/admin/stats"] });
+      const quote = quotes?.find((item) => item.id === id);
+      if (quote && (quote.status === "pending" || quote.status === "chat-lead")) {
+        await handleCreateProjectDossier({ ...quote, status: "reviewed" });
+      }
       return true;
     } catch {
       return false;
@@ -442,27 +468,6 @@ export default function AdminQuotes() {
       setBackupStatus("error");
     } finally {
       setIsDownloadingBackup(false);
-    }
-  };
-
-  const handleCreateProjectDossier = async (quote: Quote) => {
-    setCreatingDossierId(quote.id);
-    setDossierMessage(null);
-    try {
-      const response = await fetch(`${BASE}/api/project-dossiers/from-quote/${quote.id}`, {
-        method: "POST",
-        credentials: "include",
-      });
-      const payload = await response.json().catch(() => null) as { id?: number; error?: string };
-      if (!response.ok || !payload?.id) {
-        throw new Error(payload?.error ?? "No se pudo crear el expediente.");
-      }
-      queryClient.invalidateQueries({ queryKey: ["/api/project-dossiers"] });
-      window.location.assign(`${BASE}/admin/projects?projectId=${payload.id}`);
-    } catch (error) {
-      setDossierMessage(error instanceof Error ? error.message : "No se pudo crear el expediente.");
-    } finally {
-      setCreatingDossierId(null);
     }
   };
 
@@ -541,7 +546,7 @@ export default function AdminQuotes() {
               <option value="">Todos los estados</option>
               <option value="chat-lead">Leads de Laura</option>
               <option value="pending">Pendiente</option>
-              <option value="reviewed">Revisada</option>
+              <option value="reviewed">Recibida</option>
               <option value="accepted">Aceptada</option>
               <option value="rejected">Rechazada</option>
             </select>
@@ -650,12 +655,12 @@ export default function AdminQuotes() {
                            </div>
                            <select
                              value={quote.status}
-                             onChange={(e) => handleStatusChange(quote.id, e.target.value)}
+                              onChange={(e) => void handleStatusChange(quote, e.target.value)}
                              className={`text-[10px] uppercase tracking-widest font-bold px-2 py-1 outline-none border-0 ${statusColor(quote.status)}`}
                            >
                              <option value="chat-lead">Lead de Laura</option>
                              <option value="pending">Pendiente</option>
-                             <option value="reviewed">Revisada</option>
+                              <option value="reviewed">Recibida</option>
                              <option value="accepted">Aceptada</option>
                              <option value="rejected">Rechazada</option>
                           </select>
@@ -755,7 +760,7 @@ export default function AdminQuotes() {
                 Estado de la cotización
                 <select
                   value={selectedMobileQuote.status}
-                  onChange={(event) => handleStatusChange(selectedMobileQuote.id, event.target.value)}
+                  onChange={(event) => void handleStatusChange(selectedMobileQuote, event.target.value)}
                   className={`mt-2 h-11 w-full border border-border px-3 text-xs font-bold uppercase tracking-widest outline-none ${statusColor(selectedMobileQuote.status)}`}
                   aria-label={`Estado de la cotización de ${selectedMobileQuote.customerName}`}
                   data-testid={`select-mobile-quote-status-${selectedMobileQuote.id}`}
