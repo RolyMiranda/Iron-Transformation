@@ -35,7 +35,7 @@ import OperationsDashboard from "@/components/operations-dashboard";
 import QuoteAlertSound from "@/components/quote-alert-sound";
 import StoreManagement from "@/components/store-management";
 import DataBackups from "@/components/data-backups";
-import { getAdminSession, logoutAdmin } from "@/lib/admin-api";
+import { getAdminSession, logoutAdmin, type AdminAccount } from "@/lib/admin-api";
 import ConfettiCelebration from "@/components/confetti-celebration";
 
 type Section = "Negocio" | "Contenido" | "Sistema";
@@ -83,6 +83,14 @@ const destinations: Record<Section, Destination[]> = {
   ],
 };
 
+const SUPER_ADMIN_ONLY_DESTINATIONS = new Set([
+  "Google Ads",
+  "Configuración de APIs",
+  "Mantenimiento",
+  "Conexiones",
+  "Copias de seguridad",
+]);
+
 const initialNotifications: Notification[] = [
   {
     severity: "success",
@@ -106,6 +114,7 @@ const severityStyles: Record<Severity, { border: string; icon: string; label: st
 
 function App() {
   const [authState, setAuthState] = useState<"loading" | "authenticated" | "unauthenticated">("loading");
+  const [adminAccount, setAdminAccount] = useState<AdminAccount | null>(null);
   const [authNotice, setAuthNotice] = useState("");
   const [loggingOut, setLoggingOut] = useState(false);
   const [section, setSection] = useState<Section>("Negocio");
@@ -121,24 +130,63 @@ function App() {
     void getAdminSession()
       .then((session) => {
         if (!active) return;
+        setAdminAccount(session?.account ?? null);
         setAuthState(session ? "authenticated" : "unauthenticated");
       })
       .catch(() => {
-        if (active) setAuthState("unauthenticated");
+        if (active) {
+          setAdminAccount(null);
+          setAuthState("unauthenticated");
+        }
       });
     return () => {
       active = false;
     };
   }, []);
 
+  const isSuperAdmin = adminAccount === "master";
+  const visibleDestinations = useMemo(() => {
+    if (isSuperAdmin) return destinations;
+
+    return {
+      ...destinations,
+      Contenido: destinations.Contenido.filter(
+        (destination) => !SUPER_ADMIN_ONLY_DESTINATIONS.has(destination.title),
+      ),
+      Sistema: [],
+    };
+  }, [isSuperAdmin]);
+
+  const visibleSections = useMemo(
+    () => (Object.keys(visibleDestinations) as Section[]).filter(
+      (item) => visibleDestinations[item].length > 0,
+    ),
+    [visibleDestinations],
+  );
+
+  useEffect(() => {
+    const sectionDestinations = visibleDestinations[section];
+    if (!sectionDestinations?.length) {
+      const fallbackSection = visibleSections[0];
+      if (!fallbackSection) return;
+      setSection(fallbackSection);
+      setCurrentPage(visibleDestinations[fallbackSection][0].title);
+      return;
+    }
+    if (!sectionDestinations.some((destination) => destination.title === currentPage)) {
+      setCurrentPage(sectionDestinations[0].title);
+    }
+  }, [currentPage, section, visibleDestinations, visibleSections]);
+
   const currentDestination = useMemo(
-    () => destinations[section].find((destination) => destination.title === currentPage),
-    [section, currentPage],
+    () => visibleDestinations[section]?.find((destination) => destination.title === currentPage),
+    [currentPage, section, visibleDestinations],
   );
 
   const chooseSection = (nextSection: Section) => {
+    if (!visibleDestinations[nextSection]?.length) return;
     setSection(nextSection);
-    setCurrentPage(destinations[nextSection][0].title);
+    setCurrentPage(visibleDestinations[nextSection][0].title);
     setFeedback(`Centro de ${nextSection.toLowerCase()} activo`);
   };
 
@@ -148,7 +196,7 @@ function App() {
   };
 
   const navigateFromDashboard = (destination: string) => {
-    const target = destinations.Negocio.find((item) => item.title === destination);
+    const target = visibleDestinations.Negocio.find((item) => item.title === destination);
     if (!target) return;
     setSection("Negocio");
     setCurrentPage(target.title);
@@ -188,9 +236,28 @@ function App() {
       <AdminAuthScreen
         notice={authNotice || undefined}
         onAuthenticated={() => {
-          setAuthNotice("");
-          setAuthState("authenticated");
-          setShowConfetti(true);
+          void getAdminSession()
+            .then((session) => {
+              if (!session) {
+                setAuthNotice("No se pudo comprobar la sesión administrativa.");
+                setAdminAccount(null);
+                setAuthState("unauthenticated");
+                return;
+              }
+              setAdminAccount(session.account);
+              if (session.account !== "master") {
+                setSection("Negocio");
+                setCurrentPage("Dashboard");
+              }
+              setAuthNotice("");
+              setAuthState("authenticated");
+              setShowConfetti(true);
+            })
+            .catch(() => {
+              setAuthNotice("No se pudo comprobar la sesión administrativa.");
+              setAdminAccount(null);
+              setAuthState("unauthenticated");
+            });
         }}
       />
     );
@@ -215,7 +282,7 @@ function App() {
           </div>
 
           <nav className="flex h-full items-center gap-0.5 sm:gap-1" aria-label="Secciones principales">
-            {(Object.keys(destinations) as Section[]).map((item) => (
+            {visibleSections.map((item) => (
               <button
                 key={item}
                 type="button"
@@ -372,7 +439,7 @@ function App() {
           <DataBackups onSessionExpired={handleSessionExpired} />
         ) : (
           <div className={`grid gap-2.5 ${section === "Sistema" ? "grid-cols-1 sm:grid-cols-3" : "grid-cols-1 sm:grid-cols-2 md:grid-cols-3"}`} data-testid="grid-destinations">
-            {destinations[section].map((destination, index) => {
+            {visibleDestinations[section].map((destination, index) => {
               const Icon = destination.icon;
               const active = currentDestination?.title === destination.title;
               return (
