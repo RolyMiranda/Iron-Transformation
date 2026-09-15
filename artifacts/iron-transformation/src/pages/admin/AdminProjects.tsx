@@ -507,16 +507,16 @@ export default function AdminProjects() {
             <div className="flex flex-col justify-between gap-3 border-b border-[#cbd4cf] bg-[#edf2ef] px-4 py-3 sm:flex-row sm:items-center">
               <div>
                 <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#386951]">Operación de construcción</p>
-                <h2 className="mt-1 text-lg font-semibold text-[#26332e]">Tabla de trabajos aprobados</h2>
-                <p className="mt-1 text-xs text-[#617069]">Todos los datos de construcción se guardan en la ficha del expediente.</p>
+                <h2 className="mt-1 text-lg font-semibold text-[#26332e]">Tabla de expedientes cotizados y en revisión</h2>
+                <p className="mt-1 text-xs text-[#617069]">Aquí aparecen las fichas desde cotización hasta construcción. Todos los datos se guardan en el mismo expediente.</p>
               </div>
               <span className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.12em] text-[#617069]">
-                <Filter className="h-3 w-3" /> {productionItems.length} trabajos activos
+                <Filter className="h-3 w-3" /> {productionItems.length} expedientes
               </span>
             </div>
             {productionItems.length === 0 ? (
               <div className="px-5 py-12 text-center text-sm text-[#617069]">
-                No hay fichas aprobadas o activas para mostrar en la tabla.
+                No hay expedientes cotizados o en revisión para mostrar en la tabla.
               </div>
             ) : (
               <div className="overflow-x-auto">
@@ -781,6 +781,40 @@ export default function AdminProjects() {
                         <button type="button" onClick={() => saveDossier()} disabled={updateDossier.isPending} className="mt-4 inline-flex h-11 items-center gap-2 bg-primary px-5 text-[10px] font-bold uppercase tracking-widest text-primary-foreground hover:bg-primary/90 disabled:opacity-50 transition-colors">
                           {updateDossier.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
                           {updateDossier.isPending ? "Guardando…" : "Guardar expediente"}
+                        </button>
+                      </section>
+
+                      <section className="border border-primary/30 bg-card p-5" data-testid="construction-data-form">
+                        <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-start">
+                          <div>
+                            <div className="flex items-center gap-2"><FolderKanban className="h-4 w-4 text-primary" /><h3 className="text-sm font-semibold">Datos de construcción y medición</h3></div>
+                            <p className="mt-2 text-xs leading-5 text-muted-foreground">Captura aquí los datos de la hoja: WO, plano, medidas, soldador, precio, cantidad, fechas y avance. Todo queda guardado en esta ficha.</p>
+                          </div>
+                          <span className="shrink-0 border border-primary/30 bg-primary/5 px-2 py-1 text-[9px] font-bold uppercase tracking-widest text-primary">Se sincroniza con la tabla</span>
+                        </div>
+                        <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                          <label className="block"><span className="mb-2 block text-[9px] font-bold uppercase tracking-widest text-muted-foreground">Fecha IN</span><input type="date" value={constructionForm.receivedDate} onChange={(event) => updateConstructionField("receivedDate", event.target.value)} className={fieldClass} /></label>
+                          <label className="block"><span className="mb-2 block text-[9px] font-bold uppercase tracking-widest text-muted-foreground">WO</span><input value={constructionForm.workOrder} onChange={(event) => updateConstructionField("workOrder", event.target.value)} className={fieldClass} placeholder="106" /></label>
+                          <label className="block"><span className="mb-2 block text-[9px] font-bold uppercase tracking-widest text-muted-foreground">Fecha final</span><input type="date" value={constructionForm.finalDate} onChange={(event) => updateConstructionField("finalDate", event.target.value)} className={fieldClass} /></label>
+                          <label className="block"><span className="mb-2 block text-[9px] font-bold uppercase tracking-widest text-muted-foreground">No Plano</span><input value={constructionForm.planNumber} onChange={(event) => updateConstructionField("planNumber", event.target.value)} className={fieldClass} placeholder="PL-001" /></label>
+                          <label className="block"><span className="mb-2 block text-[9px] font-bold uppercase tracking-widest text-muted-foreground">Soldador</span><input value={constructionForm.welder} onChange={(event) => updateConstructionField("welder", event.target.value)} className={fieldClass} placeholder="Nombre del soldador" /></label>
+                          <label className="block"><span className="mb-2 block text-[9px] font-bold uppercase tracking-widest text-muted-foreground">Proceso</span><select value={status} onChange={(event) => setStatus(event.target.value)} className={fieldClass}>{STATUS_OPTIONS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
+                          <label className="block"><span className="mb-2 block text-[9px] font-bold uppercase tracking-widest text-muted-foreground">Precio</span><input type="number" min="0" step="0.01" value={constructionForm.price} onChange={(event) => updateConstructionField("price", event.target.value)} className={fieldClass} placeholder="0.00" /></label>
+                          <label className="block"><span className="mb-2 block text-[9px] font-bold uppercase tracking-widest text-muted-foreground">Cantidad</span><input type="number" min="0" step="1" value={constructionForm.quantity} onChange={(event) => updateConstructionField("quantity", event.target.value)} className={fieldClass} placeholder="872" /></label>
+                          <label className="block"><span className="mb-2 block text-[9px] font-bold uppercase tracking-widest text-muted-foreground">Total</span><input type="number" min="0" step="0.01" value={constructionForm.total} onChange={(event) => updateConstructionField("total", event.target.value)} className={fieldClass} placeholder="0.00" /></label>
+                          <label className="block"><span className="mb-2 block text-[9px] font-bold uppercase tracking-widest text-muted-foreground">Columna 2 / Medir</span><select value={constructionForm.measurementStatus} onChange={(event) => updateConstructionField("measurementStatus", event.target.value)} className={fieldClass}><option value="pending">MEDIR</option><option value="measured">MEDIDO</option><option value="approved">APROBADO</option><option value="not_required">NO REQUERIDO</option></select></label>
+                          <label className="block"><span className="mb-2 block text-[9px] font-bold uppercase tracking-widest text-muted-foreground">Prioridad</span><select value={constructionForm.priority} onChange={(event) => updateConstructionField("priority", event.target.value)} className={fieldClass}><option value="normal">Normal</option><option value="high">Alta</option><option value="urgent">Urgente</option></select></label>
+                          <label className="block"><span className="mb-2 block text-[9px] font-bold uppercase tracking-widest text-muted-foreground">Responsable</span><input value={constructionForm.productionOwner} onChange={(event) => updateConstructionField("productionOwner", event.target.value)} className={fieldClass} placeholder="Responsable de producción" /></label>
+                          <label className="block"><span className="mb-2 block text-[9px] font-bold uppercase tracking-widest text-muted-foreground">Material</span><input value={constructionForm.material} onChange={(event) => updateConstructionField("material", event.target.value)} className={fieldClass} placeholder="Acero, aluminio…" /></label>
+                          <label className="block"><span className="mb-2 block text-[9px] font-bold uppercase tracking-widest text-muted-foreground">Acabado</span><input value={constructionForm.finish} onChange={(event) => updateConstructionField("finish", event.target.value)} className={fieldClass} placeholder="Powder coat…" /></label>
+                          <label className="block"><span className="mb-2 block text-[9px] font-bold uppercase tracking-widest text-muted-foreground">Instalación</span><input type="date" value={constructionForm.plannedInstallDate} onChange={(event) => updateConstructionField("plannedInstallDate", event.target.value)} className={fieldClass} /></label>
+                          <label className="block"><span className="mb-2 block text-[9px] font-bold uppercase tracking-widest text-muted-foreground">Avance (%)</span><input type="number" min="0" max="100" step="1" value={constructionForm.completionPercent} onChange={(event) => updateConstructionField("completionPercent", event.target.value)} className={fieldClass} /></label>
+                          <label className="block sm:col-span-2 lg:col-span-2"><span className="mb-2 block text-[9px] font-bold uppercase tracking-widest text-muted-foreground">Bloqueo</span><input value={constructionForm.blocker} onChange={(event) => updateConstructionField("blocker", event.target.value)} className={fieldClass} placeholder="Sin bloqueo" /></label>
+                          <label className="block sm:col-span-2 lg:col-span-3"><span className="mb-2 block text-[9px] font-bold uppercase tracking-widest text-muted-foreground">Notas de construcción</span><textarea rows={4} value={constructionForm.productionNotes} onChange={(event) => updateConstructionField("productionNotes", event.target.value)} className={textareaClass} placeholder="Medidas, decisiones del taller, instrucciones y pendientes…" /></label>
+                        </div>
+                        <button type="button" onClick={() => saveDossier()} disabled={updateDossier.isPending} className="mt-5 inline-flex h-11 items-center gap-2 bg-primary px-5 text-[10px] font-bold uppercase tracking-widest text-primary-foreground hover:bg-primary/90 disabled:opacity-50 transition-colors">
+                          {updateDossier.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
+                          {updateDossier.isPending ? "Guardando…" : "Guardar datos de construcción"}
                         </button>
                       </section>
 
