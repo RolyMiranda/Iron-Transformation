@@ -1,0 +1,19 @@
+kind = "design-system"
+previewPath = "/iron-transformation-design-system/"
+title = "Iron Transformation Design System"
+description = "A reusable design system extracted from Iron Transformation's warm editorial-industrial language for public marketing pages and operational admin surfaces."
+version = "1.0.0"
+id = "artifacts/iron-transformation-design-system"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/iron-transformation-design-system/" ]
+localPort = 20085
+
+[services.development]
+run = "pnpm --filter @workspace/iron-transformation-design-system run dev"
+
+[services.env]
+PORT = "20085"
+BASE_PATH = "/iron-transformation-design-system/"
