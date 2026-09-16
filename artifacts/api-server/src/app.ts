@@ -112,6 +112,10 @@ app.use("/api/ornament-technical-sheets/analyze-image", express.json({ limit: "1
 // This must be registered before the normal JSON parser, otherwise Express
 // rejects the base64 payload at its default limit before the OCR route runs.
 app.use("/api/hiring/direct-workers/analyze-document", express.json({ limit: "12mb" }));
+// Portable admin backups can contain SEO history, catalog content, and
+// communication records. Keep the larger parser scoped to the import route;
+// all other JSON endpoints retain the normal body limit.
+app.use("/api/admin/data-backup/import", express.json({ limit: "2mb" }));
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser(process.env.SESSION_SECRET));
