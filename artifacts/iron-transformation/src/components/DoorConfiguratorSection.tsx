@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { createPortal } from "react-dom";
 import { ArrowLeft, ArrowRight, Check, ChevronLeft, ChevronRight, Expand, Loader2, X } from "lucide-react";
 import { Link } from "wouter";
 import { useTranslation } from "react-i18next";
@@ -99,6 +100,20 @@ export default function DoorConfiguratorSection({ compact = false }: { compact?:
       .finally(() => { if (active) setQuoteLoading(false); });
     return () => { active = false; };
   }, [selectedDoorId, selectedGlassId]);
+
+  useEffect(() => {
+    if (!previewOpen) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setPreviewOpen(false);
+    };
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [previewOpen]);
 
   const glassByType = useMemo(() => {
     const groups = new Map<string, DoorOption[]>();
@@ -229,20 +244,31 @@ export default function DoorConfiguratorSection({ compact = false }: { compact?:
           </div>
         </div>
       </div>
-      {previewOpen && selectedDoor && selectedImage && (
-        <div className="fixed inset-0 z-[90] flex items-center justify-center bg-[#171815]/95 p-5 sm:p-10" role="dialog" aria-modal="true" aria-label={isSpanish ? "Vista previa de la puerta" : "Door image preview"}>
-          <button type="button" onClick={() => setPreviewOpen(false)} aria-label={isSpanish ? "Cerrar vista previa" : "Close preview"} className="absolute right-5 top-5 flex h-11 w-11 items-center justify-center border border-[#77786e] text-[#f2eee6] transition-colors hover:border-[#e5a05e] hover:text-[#e5a05e]">
+      {previewOpen && selectedDoor && selectedImage && typeof document !== "undefined" && createPortal(
+        <div
+          className="fixed inset-0 z-[9999] flex items-center justify-center bg-[#171815]/95 p-5 sm:p-10"
+          role="dialog"
+          aria-modal="true"
+          aria-label={isSpanish ? "Vista previa de la puerta" : "Door image preview"}
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) setPreviewOpen(false);
+          }}
+        >
+          <button type="button" onClick={() => setPreviewOpen(false)} aria-label={isSpanish ? "Cerrar vista previa" : "Close preview"} className="absolute right-5 top-5 z-20 flex h-11 w-11 items-center justify-center border border-[#77786e] bg-[#292a26] text-[#f2eee6] transition-colors hover:border-[#e5a05e] hover:text-[#e5a05e]">
             <X className="h-5 w-5" />
           </button>
-          <div className="flex max-h-full w-full max-w-5xl flex-col items-center gap-4">
-            <img src={imageUrl(selectedImage)} alt={`${selectedDoor.name}${selectedImageIndex > 0 ? " detail" : ""}`} className="max-h-[78vh] w-auto max-w-full object-contain" />
-            <div className="flex items-center gap-4 text-[#f2eee6]">
+          <div className="relative z-10 flex max-h-[calc(100dvh-2.5rem)] w-full max-w-6xl flex-col items-center gap-4">
+            <div className="flex min-h-0 w-full flex-1 items-center justify-center">
+              <img src={imageUrl(selectedImage)} alt={`${selectedDoor.name}${selectedImageIndex > 0 ? " detail" : ""}`} className="block max-h-[calc(100dvh-6rem)] max-w-full object-contain" />
+            </div>
+            <div className="flex shrink-0 items-center gap-4 text-[#f2eee6]">
               {selectedDoor.imageUrls.length > 1 && <button type="button" onClick={() => moveImage(-1)} aria-label={isSpanish ? "Imagen anterior" : "Previous image"} className="flex h-10 w-10 items-center justify-center border border-[#77786e] hover:border-[#e5a05e]"><ArrowLeft className="h-4 w-4" /></button>}
-              <span className="text-[10px] font-bold uppercase tracking-[0.18em]">{selectedDoor.name} · {selectedImageIndex + 1} / {selectedDoor.imageUrls.length}</span>
+              <span className="text-center text-[10px] font-bold uppercase tracking-[0.18em]">{selectedDoor.name} · {selectedImageIndex + 1} / {selectedDoor.imageUrls.length}</span>
               {selectedDoor.imageUrls.length > 1 && <button type="button" onClick={() => moveImage(1)} aria-label={isSpanish ? "Imagen siguiente" : "Next image"} className="flex h-10 w-10 items-center justify-center border border-[#77786e] hover:border-[#e5a05e]"><ChevronRight className="h-4 w-4" /></button>}
             </div>
           </div>
-        </div>
+        </div>,
+        document.body,
       )}
     </section>
   );
