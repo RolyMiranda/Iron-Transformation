@@ -30,6 +30,7 @@ import {
   HardHat,
   UserRound,
   Film,
+  Palette,
   type LucideIcon,
 } from "lucide-react";
 
@@ -79,6 +80,7 @@ const sectionDestinations: Record<SectionId, Destination[]> = {
     { href: "/admin/maintenance", title: "Mantenimiento", description: "Activa una pausa pública y revisa el estado visible del sitio.", icon: Wrench, group: "Operación técnica", action: "Ver estado del sitio" },
     { href: "/admin/install", title: "Instalar app", description: "Instala el panel en un teléfono para recibir avisos y entrar más rápido.", icon: Smartphone, group: "Operación técnica", action: "Instalar en el móvil" },
     { href: "/admin/backups", title: "Copias de seguridad", description: "Exporta administradores, clientes, cotizaciones, productos y configuraciones antes de migrar la base de datos.", icon: Download, group: "Operación técnica", action: "Descargar respaldo" },
+    { href: "/admin/brand-configurator", title: "Configurador de marca", description: "Actualiza el nombre visible, los logos del sitio y del panel, y el favicon.", icon: Palette, group: "Configuración", action: "Editar identidad" },
   ],
 };
 
@@ -129,7 +131,7 @@ export default function AdminSectionHub() {
         : "Negocio";
 
   const destinations = sectionDestinations[section].filter(
-    (destination) => isMasterAdmin || !["/admin/api-configuration", "/admin/connections", "/admin/google-ads", "/admin/maintenance", "/admin/backups"].includes(destination.href),
+    (destination) => isMasterAdmin || !["/admin/api-configuration", "/admin/connections", "/admin/google-ads", "/admin/maintenance", "/admin/backups", "/admin/brand-configurator"].includes(destination.href),
   );
   const caption = sectionCaptions[section];
   const guidance = sectionGuidance[section];

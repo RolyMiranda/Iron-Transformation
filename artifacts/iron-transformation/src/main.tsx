@@ -54,6 +54,9 @@ applyConfiguredFavicon();
 window.addEventListener("it-favicon-updated", (event) => {
   applyFaviconUrl((event as CustomEvent<{ faviconUrl?: string | null }>).detail?.faviconUrl);
 });
+window.addEventListener("it-brand-settings-updated", (event) => {
+  applyFaviconUrl((event as CustomEvent<{ faviconUrl?: string | null }>).detail?.faviconUrl);
+});
 
 createRoot(document.getElementById('root')!).render(<App />);
 

@@ -36,6 +36,7 @@ import {
   HardHat,
   UserRound,
   Film,
+  Palette,
 } from "lucide-react";
 import AdminNotifications from "@/components/admin/AdminNotifications";
 import AdminPushNotifications from "@/components/admin/AdminPushNotifications";
@@ -45,6 +46,7 @@ import PendingQuotesAlert from "@/components/admin/PendingQuotesAlert";
 import { AdminAccessProvider } from "@/context/AdminAccessContext";
 import AdminAssistant from "@/components/admin/AdminAssistant";
 import AdminConfettiCelebration from "@/components/admin/AdminConfettiCelebration";
+import { resolveBrandAssetUrl, useBrandSettings } from "@/context/BrandSettingsContext";
 
 const BASE = import.meta.env.BASE_URL?.replace(/\/$/, "") || "";
 
@@ -93,6 +95,7 @@ export const ADMIN_ROUTE_CONFIG: RouteConfig[] = [
   { href: "/admin/maintenance",       label: "Mantenimiento",        section: "Sistema",   icon: Wrench, masterOnly: true },
   { href: "/admin/connections",       label: "Conexiones",           section: "Sistema",   icon: Plug, masterOnly: true },
   { href: "/admin/backups",           label: "Copias de seguridad",  section: "Sistema",   icon: Download, masterOnly: true },
+  { href: "/admin/brand-configurator", label: "Configurador de marca", section: "Sistema", icon: Palette, masterOnly: true },
 ];
 
 const SECTION_HUBS: Record<SectionId, string> = {
@@ -109,6 +112,7 @@ const MOBILE_PRIMARY_ROUTES = [
 ] as const;
 
 export default function AdminLayout({ children }: { children: ReactNode }) {
+  const brand = useBrandSettings();
   const [location, setLocation] = useLocation();
   const [authState, setAuthState] = useState<AuthState>("loading");
   const [isMasterAdmin, setIsMasterAdmin] = useState(false);
@@ -217,9 +221,14 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
           while the compact mobile menu below keeps the same routes reachable. */}
       <aside className="admin-operations-rail" aria-label="Navegación de operaciones">
         <Link href="/" className="admin-operations-brand" data-testid="link-admin-logo-rail">
-          <span className="admin-operations-brand-mark" aria-hidden="true" />
+          <img
+            src={resolveBrandAssetUrl(brand.adminLogoUrl)}
+            alt=""
+            className="h-10 w-10 shrink-0 object-contain"
+            aria-hidden="true"
+          />
           <span>
-            <strong>Iron Transformation</strong>
+            <strong>{brand.siteName}</strong>
             <small>Centro de operaciones<br />Clearwater · Florida</small>
           </span>
         </Link>
@@ -260,8 +269,11 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
             className="shrink-0 text-[11px] font-semibold uppercase tracking-[0.2em] text-foreground transition-colors hover:text-primary sm:text-[12px] sm:tracking-[0.22em]"
             data-testid="link-admin-logo"
           >
-            <span className="sm:hidden">Iron</span>
-            <span className="hidden sm:block">Iron Transformation</span>
+            <img
+              src={resolveBrandAssetUrl(brand.adminLogoUrl)}
+              alt={brand.siteName}
+              className="h-7 w-auto max-w-[9rem] object-contain"
+            />
           </Link>
 
           <div className="min-w-0 flex-1 sm:hidden" aria-live="polite">

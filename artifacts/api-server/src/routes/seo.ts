@@ -655,6 +655,9 @@ router.get("/seo/page-metadata", async (req, res): Promise<void> => {
 // ── Public: lightweight presentation settings used by the document head/home ─
 router.get("/seo/public-settings", async (_req, res): Promise<void> => {
   const [settings] = await db.select({
+    siteName: seoSettingsTable.siteName,
+    publicLogoUrl: seoSettingsTable.publicLogoUrl,
+    adminLogoUrl: seoSettingsTable.adminLogoUrl,
     faviconUrl: seoSettingsTable.faviconUrl,
     showShopOnHome: seoSettingsTable.showShopOnHome,
     shopEnabled: seoSettingsTable.shopEnabled,
@@ -666,6 +669,9 @@ router.get("/seo/public-settings", async (_req, res): Promise<void> => {
     googleAdsLeadConversionLabel: seoSettingsTable.googleAdsLeadConversionLabel,
   }).from(seoSettingsTable);
   res.json({
+    siteName: settings?.siteName || "Iron Transformation",
+    publicLogoUrl: settings?.publicLogoUrl || "/logo.png",
+    adminLogoUrl: settings?.adminLogoUrl || "/logo.png",
     faviconUrl: settings?.faviconUrl || "/favicon.svg",
     showShopOnHome: settings?.showShopOnHome ?? true,
     shopEnabled: settings?.shopEnabled ?? true,

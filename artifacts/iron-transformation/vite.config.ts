@@ -62,6 +62,7 @@ const STATIC_FRONTEND_PATHS = new Set([
   "/admin/client-uploads",
   "/admin/hiring",
   "/admin/direct-workers",
+  "/admin/brand-configurator",
   "/login",
   "/register",
   "/shop",

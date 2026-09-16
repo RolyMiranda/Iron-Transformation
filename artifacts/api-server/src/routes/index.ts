@@ -37,6 +37,7 @@ import clientUploadsRouter from "./clientUploads";
 import hiringRouter from "./hiring";
 import searchRouter from "./search";
 import projectDossiersRouter from "./projectDossiers";
+import brandSettingsRouter from "./brandSettings";
 
 const router: IRouter = Router();
 
@@ -56,6 +57,7 @@ router.use(quotesRouter);
 router.use(ordersRouter);
 router.use(customersRouter);
 router.use(adminRouter);
+router.use(brandSettingsRouter);
 router.use(reviewsRouter);
 router.use(seoRouter);
 router.use(socialRouter);

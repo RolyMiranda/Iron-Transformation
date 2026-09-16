@@ -26,6 +26,8 @@ export const seoSettingsTable = pgTable("seo_settings", {
   siteDescription: text("site_description"),
   siteUrl: text("site_url"),
   defaultOgImage: text("default_og_image"),
+  publicLogoUrl: text("public_logo_url"),
+  adminLogoUrl: text("admin_logo_url"),
   faviconUrl: text("favicon_url"),
   showShopOnHome: boolean("show_shop_on_home").notNull().default(true),
   shopEnabled: boolean("shop_enabled").notNull().default(true),

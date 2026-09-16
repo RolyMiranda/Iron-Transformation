@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
-
-const logoPath = "/logo.png";
+import { resolveBrandAssetUrl, useBrandSettings } from "@/context/BrandSettingsContext";
 
 export default function BrandLoader() {
+  const brand = useBrandSettings();
   const [visible, setVisible] = useState(true);
   const [exiting, setExiting] = useState(false);
 
@@ -23,7 +23,7 @@ export default function BrandLoader() {
       className={`brand-loader pointer-events-none fixed inset-0 z-[100] flex items-center justify-center bg-[#faf7f2] ${
         exiting ? "brand-loader--exit" : ""
       }`}
-      aria-label="Loading Iron Transformation"
+      aria-label={`Loading ${brand.siteName}`}
       role="status"
     >
       <div className="brand-loader__grid absolute inset-0 opacity-30" aria-hidden="true" />
@@ -32,7 +32,7 @@ export default function BrandLoader() {
         <div className="brand-loader__bracket absolute -inset-5 border border-primary/25" aria-hidden="true" />
         <div className="brand-loader__bracket brand-loader__bracket--inner absolute -inset-2 border border-primary/45" aria-hidden="true" />
         <div className="relative px-5 py-3">
-          <img src={logoPath} alt="Iron Transformation" className="h-16 w-auto object-contain sm:h-20" />
+          <img src={resolveBrandAssetUrl(brand.publicLogoUrl)} alt={brand.siteName} className="h-16 w-auto object-contain sm:h-20" />
         </div>
         <div className="mt-9 w-full">
           <div className="mb-2 flex items-center justify-between text-[10px] font-bold uppercase tracking-[0.28em] text-primary">

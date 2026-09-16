@@ -9,8 +9,7 @@ import PageTransition from "@/components/PageTransition";
 import { hasAnalyticsConsent, requestCookiePreferences } from "@/lib/cookieConsent";
 import { useShopStatus } from "@/hooks/useShopStatus";
 import QuoteRecoveryPrompt from "@/components/QuoteRecoveryPrompt";
-
-const logoPath = "/logo.png";
+import { resolveBrandAssetUrl, useBrandSettings } from "@/context/BrandSettingsContext";
 const BASE = import.meta.env.BASE_URL?.replace(/\/$/, "") || "";
 
 const DAY_ABBR: Record<string, string> = {
@@ -82,6 +81,8 @@ function LangSwitcher() {
 }
 
 export default function PublicLayout({ children }: { children: React.ReactNode }) {
+  const brand = useBrandSettings();
+  const logoPath = resolveBrandAssetUrl(brand.publicLogoUrl);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [servicesOpen, setServicesOpen] = useState(false);
   const servicesMenuRef = useRef<HTMLDivElement>(null);
@@ -295,7 +296,7 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
         <div className="container mx-auto px-6 md:px-12 flex items-center justify-between">
           <Link href="/">
             <div className="px-3 py-1.5 cursor-pointer transition-transform hover:scale-105 inline-flex items-center">
-              <img src={logoPath} alt="Iron Transformation logo" width={1913} height={896} decoding="async" className="h-10 md:h-12 w-auto object-contain" />
+              <img src={logoPath} alt={`${brand.siteName} logo`} width={1913} height={896} decoding="async" className="h-10 md:h-12 w-auto object-contain" />
             </div>
           </Link>
 
@@ -517,7 +518,7 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
           <div className="grid grid-cols-1 gap-8 mb-8 md:grid-cols-4 md:gap-8">
             <div className="col-span-1 md:col-span-2">
               <div className="inline-flex px-2 py-1 mb-3">
-                <img src={logoPath} alt="Iron Transformation logo" width={1913} height={896} decoding="async" className="h-10 w-auto object-contain" />
+                <img src={logoPath} alt={`${brand.siteName} logo`} width={1913} height={896} decoding="async" className="h-10 w-auto object-contain" />
               </div>
               <p className="max-w-sm text-sm leading-6 text-muted-foreground font-sans">{t("footer.tagline")}</p>
               <p className="mt-3 border-l-2 border-primary pl-3 text-[10px] uppercase tracking-widest text-muted-foreground">

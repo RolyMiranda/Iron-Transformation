@@ -6,6 +6,7 @@ import { Redirect, Route, Switch, Router as WouterRouter, useLocation } from 'wo
 
 import { CartProvider } from '@/context/CartContext';
 import { useAdminAccess } from '@/context/AdminAccessContext';
+import { BrandSettingsProvider } from '@/context/BrandSettingsContext';
 
 import PublicLayout from '@/components/layout/PublicLayout';
 import AdminLayout from '@/components/layout/AdminLayout';
@@ -55,6 +56,7 @@ import AdminInstallApp from '@/pages/admin/AdminInstallApp';
 import AdminSectionHub from '@/pages/admin/AdminSectionHub';
 import AdminSiteContent from '@/pages/admin/AdminSiteContent';
 import AdminDataBackups from '@/pages/admin/AdminDataBackups';
+import AdminBrandConfigurator from '@/pages/admin/AdminBrandConfigurator';
 import AdminClientUploads from '@/pages/admin/AdminClientUploads';
 import AdminAccessRestricted from '@/pages/admin/AdminAccessRestricted';
 import ReviewPage from '@/pages/ReviewPage';
@@ -85,6 +87,7 @@ const MASTER_ONLY_ADMIN_ROUTES = new Set([
   '/admin/google-ads',
   '/admin/maintenance',
   '/admin/backups',
+  '/admin/brand-configurator',
 ]);
 
 function MasterAdminRoute({ path, children }: { path: string; children: React.ReactNode }) {
@@ -199,6 +202,9 @@ function Router() {
       </Route>
       <Route path="/admin/backups">
         {() => <LayoutWrapper path="/admin"><MasterAdminRoute path="/admin/backups"><AdminDataBackups /></MasterAdminRoute></LayoutWrapper>}
+      </Route>
+      <Route path="/admin/brand-configurator">
+        {() => <LayoutWrapper path="/admin"><MasterAdminRoute path="/admin/brand-configurator"><AdminBrandConfigurator /></MasterAdminRoute></LayoutWrapper>}
       </Route>
       <Route path="/admin/hiring">
         {() => <LayoutWrapper path="/admin"><AdminHiring /></LayoutWrapper>}
@@ -390,18 +396,20 @@ function GlobalOverlays() {
 function App() {
   return (
     <QueryClientProvider client={queryClient}>
-      <CartProvider>
-        <TooltipProvider>
-          <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, '')}>
-            <MaintenanceGate>
-              <Router />
-              <GlobalOverlays />
-            </MaintenanceGate>
-          </WouterRouter>
-          <Toaster />
-        </TooltipProvider>
-      </CartProvider>
-      <BrandLoader />
+      <BrandSettingsProvider>
+        <CartProvider>
+          <TooltipProvider>
+            <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, '')}>
+              <MaintenanceGate>
+                <Router />
+                <GlobalOverlays />
+              </MaintenanceGate>
+            </WouterRouter>
+            <Toaster />
+          </TooltipProvider>
+        </CartProvider>
+        <BrandLoader />
+      </BrandSettingsProvider>
     </QueryClientProvider>
   );
 }
