@@ -3,7 +3,6 @@ import { Link } from "wouter";
 import { useQuery } from "@tanstack/react-query";
 import {
   ArrowRight,
-  ArrowDown,
   ArrowUpRight,
   Check,
   ChevronLeft,
@@ -143,17 +142,6 @@ export default function Home() {
   const [quickQuoteError, setQuickQuoteError] = useState("");
   const [captchaToken, setCaptchaToken] = useState("");
   const [captchaAnswer, setCaptchaAnswer] = useState("");
-  const [quoteOpen, setQuoteOpen] = useState(false);
-
-  useEffect(() => {
-    const openQuoteFromHash = () => {
-      if (window.location.hash === "#quote") setQuoteOpen(true);
-    };
-    openQuoteFromHash();
-    window.addEventListener("hashchange", openQuoteFromHash);
-    return () => window.removeEventListener("hashchange", openQuoteFromHash);
-  }, []);
-  
   const createQuote = useCreateQuote();
   const [managedImageAlts, setManagedImageAlts] = useState<Record<string, string>>({});
 
@@ -417,7 +405,6 @@ export default function Home() {
   };
 
   const openQuote = () => {
-    setQuoteOpen(true);
     window.setTimeout(() => {
       document.getElementById("quote")?.scrollIntoView({ behavior: "smooth", block: "start" });
     }, 0);
@@ -462,20 +449,8 @@ export default function Home() {
                >
                  {isEs ? "Ver portones" : "View gate work"} <ArrowUpRight className="h-3.5 w-3.5 text-[#c87c3e]" />
                </Link>
-               <div id="quote" className="mt-6 max-w-[500px] scroll-mt-28">
-                 <button
-                   type="button"
-                    onClick={() => {
-                      if (quoteOpen) setQuoteOpen(false);
-                      else openQuote();
-                    }}
-                   className="flex min-h-12 w-full items-center justify-between gap-4 border border-[#c87c3e]/50 bg-[#e8e1d7] px-4 text-left text-[10px] font-bold uppercase tracking-[0.16em] text-[#8d5d3c] transition-colors hover:bg-[#ded5c8]"
-                 >
-                   <span>{isEs ? "Completar formulario de visita y cotización" : "Complete the site visit and quote form"}</span>
-                   <ArrowDown className={`h-4 w-4 transition-transform ${quoteOpen ? "rotate-180" : ""}`} />
-                 </button>
-                 {quoteOpen && <div className="mt-4">
-                <form onSubmit={handleQuickQuote} className="bg-[#e8e1d7] p-5 border border-[#c87c3e]/30 relative">
+                <div id="quote" className="mt-6 max-w-[500px] scroll-mt-28">
+                 <form onSubmit={handleQuickQuote} className="bg-[#e8e1d7] p-5 border border-[#c87c3e]/30 relative">
                   <div className="absolute -top-3 left-4 bg-[#c87c3e] text-[#211f1b] px-3 py-1 text-[9px] font-bold uppercase tracking-widest">
                     {isEs ? "Solicitar Visita / Cotización" : "Request Site Visit / Quote"}
                   </div>
@@ -554,7 +529,7 @@ export default function Home() {
                       </button>
                     </div>
                   )}
-                </form>
+                 </form>
 
                 <div className="mt-5 grid grid-cols-3 gap-4 border-t border-[#d7d0c4] pt-4">
                   <div>
@@ -570,7 +545,6 @@ export default function Home() {
                     <div className="text-[9px] font-bold uppercase tracking-widest text-[#292a26] mt-1">{isEs ? "Cotización Firme" : "Firm Quote"}</div>
                   </div>
                   </div>
-                </div>}
               </div>
 
               {publishedTestimonials?.[0] && (
