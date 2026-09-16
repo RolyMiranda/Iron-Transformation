@@ -75,6 +75,8 @@ const IMPORT_DATE_KEYS = new Set([
   "unsubscribedAt",
   "optedOutAt",
   "lastInboundAt",
+  "lastMessageAt",
+  "lastRunAt",
   "completedAt",
   "attemptedAt",
   "publishedAt",
@@ -89,6 +91,10 @@ const IMPORT_DATE_KEYS = new Set([
   "pickupExpiresAt",
   "failedAt",
   "sentAt",
+  "sendAfterAt",
+  "tokenExpiresAt",
+  "optOutAt",
+  "readAt",
 ]);
 
 const serialTableNames = [

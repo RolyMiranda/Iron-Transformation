@@ -14,3 +14,9 @@ La restauración debe aceptar únicamente el formato portable versionado, insert
 **Why:** Una importación de migración debe poder repetirse con seguridad y no debe permitir que un archivo antiguo o manipulado desactive, reemplace o bloquee la operación existente.
 
 **How to apply:** Validar versión y grupos permitidos en el API, confirmar la acción en el panel y reportar cuántos administradores requieren restablecimiento después de importar.
+
+Los respaldos completos pueden superar el límite JSON global del API y contienen campos timestamp menos comunes (`lastRunAt`, `readAt`, `lastMessageAt`, etc.); la ruta de importación necesita un límite mayor y normalización explícita de todos esos campos antes de pasar filas a Drizzle.
+
+**Why:** Un respaldo válido de unos cientos de KB falló antes de llegar a la transacción por `413`, y después falló al encontrar un timestamp no convertido; ambos errores son silenciosos desde el selector de archivos del panel.
+
+**How to apply:** Mantener el parser ampliado únicamente en `/api/admin/data-backup/import` y actualizar la lista de fechas cuando se agreguen columnas timestamp a cualquiera de los grupos exportables.
