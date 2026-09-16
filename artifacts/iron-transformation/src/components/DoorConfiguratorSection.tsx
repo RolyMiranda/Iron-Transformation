@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { ArrowRight, Check, Loader2 } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, ChevronLeft, ChevronRight, Expand, Loader2, X } from "lucide-react";
 import { Link } from "wouter";
 import { useTranslation } from "react-i18next";
 
@@ -49,6 +49,8 @@ export default function DoorConfiguratorSection({ compact = false }: { compact?:
   const [catalog, setCatalog] = useState<CatalogResponse | null>(null);
   const [selectedDoorId, setSelectedDoorId] = useState<number | null>(null);
   const [selectedGlassId, setSelectedGlassId] = useState<number | null>(null);
+  const [selectedImageIndex, setSelectedImageIndex] = useState(0);
+  const [previewOpen, setPreviewOpen] = useState(false);
   const [quote, setQuote] = useState<QuoteResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [quoteLoading, setQuoteLoading] = useState(false);
@@ -72,7 +74,12 @@ export default function DoorConfiguratorSection({ compact = false }: { compact?:
 
   const selectedDoor = catalog?.doors.find((door) => door.id === selectedDoorId) ?? null;
   const selectedGlass = catalog?.glassOptions.find((option) => option.id === selectedGlassId) ?? null;
-  const selectedImage = selectedDoor?.imageUrls[0];
+  const selectedImage = selectedDoor?.imageUrls[selectedImageIndex] ?? selectedDoor?.imageUrls[0];
+
+  useEffect(() => {
+    setSelectedImageIndex(0);
+    setPreviewOpen(false);
+  }, [selectedDoorId]);
 
   useEffect(() => {
     if (!selectedDoorId || !selectedGlassId) {
@@ -101,6 +108,12 @@ export default function DoorConfiguratorSection({ compact = false }: { compact?:
     }
     return [...groups.entries()];
   }, [catalog?.glassOptions]);
+
+  const imageUrl = (url: string) => (url.startsWith("/") ? `${BASE}${url}` : url);
+  const moveImage = (direction: -1 | 1) => {
+    if (!selectedDoor?.imageUrls.length) return;
+    setSelectedImageIndex((current) => (current + direction + selectedDoor.imageUrls.length) % selectedDoor.imageUrls.length);
+  };
 
   if (!loading && !catalog?.doors.length) return null;
 
@@ -139,11 +152,38 @@ export default function DoorConfiguratorSection({ compact = false }: { compact?:
             ) : (
               <>
                 <div className="grid gap-5 md:grid-cols-[0.92fr_1.08fr]">
-                  <div className="relative aspect-[4/5] overflow-hidden bg-[#c4bdb1]">
-                    {selectedImage && <img src={`${selectedImage.startsWith("/") ? BASE + selectedImage : selectedImage}`} alt={selectedDoor?.name ?? "Custom iron door"} className="h-full w-full object-cover" />}
+                  <div>
+                    <div className="group relative aspect-[4/5] overflow-hidden bg-[#c4bdb1]">
+                      {selectedImage && <img src={imageUrl(selectedImage)} alt={`${selectedDoor?.name ?? "Custom iron door"}${selectedImageIndex > 0 ? " detail" : ""}`} className="h-full w-full object-cover" />}
+                      {selectedDoor && selectedDoor.imageUrls.length > 1 && (
+                        <>
+                          <button type="button" onClick={() => moveImage(-1)} aria-label={isSpanish ? "Imagen anterior" : "Previous image"} className="absolute left-3 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center bg-[#292a26]/90 text-[#f2eee6] transition-opacity lg:opacity-0 lg:group-hover:opacity-100 focus:opacity-100">
+                            <ChevronLeft className="h-4 w-4" />
+                          </button>
+                          <button type="button" onClick={() => moveImage(1)} aria-label={isSpanish ? "Imagen siguiente" : "Next image"} className="absolute right-3 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center bg-[#292a26]/90 text-[#f2eee6] transition-opacity lg:opacity-0 lg:group-hover:opacity-100 focus:opacity-100">
+                            <ChevronRight className="h-4 w-4" />
+                          </button>
+                        </>
+                      )}
+                      {selectedImage && (
+                        <button type="button" onClick={() => setPreviewOpen(true)} className="absolute bottom-3 right-3 inline-flex items-center gap-2 bg-[#292a26]/90 px-3 py-2 text-[9px] font-bold uppercase tracking-[0.14em] text-[#f2eee6] transition-opacity lg:opacity-0 lg:group-hover:opacity-100 focus:opacity-100">
+                          <Expand className="h-3.5 w-3.5" /> {isSpanish ? "Ver imagen" : "View image"}
+                        </button>
+                      )}
                     <div className="absolute left-4 top-4 bg-[#292a26] px-3 py-2 text-[9px] font-bold uppercase tracking-[0.16em] text-[#f2eee6]">
                       {selectedDoor?.doorType === "single" ? (isSpanish ? "Puerta individual" : "Single door") : (isSpanish ? "Puerta doble" : "Double door")}
                     </div>
+                    </div>
+                    {selectedDoor && selectedDoor.imageUrls.length > 1 && (
+                      <div className="mt-3 grid grid-cols-4 gap-2">
+                        {selectedDoor.imageUrls.map((url, index) => (
+                          <button key={url} type="button" onClick={() => setSelectedImageIndex(index)} aria-label={`${isSpanish ? "Ver imagen" : "View image"} ${index + 1}`} className={`relative aspect-[4/3] overflow-hidden border-2 transition-colors ${index === selectedImageIndex ? "border-[#c87c3e]" : compact ? "border-[#5d5f56]" : "border-[#d0c7b9]"}`}>
+                            <img src={imageUrl(url)} alt="" className="h-full w-full object-cover" />
+                            {index > 0 && <span className="absolute bottom-1 left-1 bg-[#292a26]/85 px-1.5 py-1 text-[8px] font-bold uppercase tracking-[0.1em] text-[#f2eee6]">{isSpanish ? "Detalle" : "Detail"}</span>}
+                          </button>
+                        ))}
+                      </div>
+                    )}
                   </div>
                   <div className="flex flex-col">
                     <div className="text-[9px] font-bold uppercase tracking-[0.18em] text-[#c87c3e]">{isSpanish ? "01 / Diseño" : "01 / Door design"}</div>
@@ -162,9 +202,9 @@ export default function DoorConfiguratorSection({ compact = false }: { compact?:
                       {glassByType.map(([type, options]) => (
                         <div key={type} className={`grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 border px-3 py-2 ${compact ? "border-[#5d5f56]" : "border-[#d0c7b9]"}`}>
                           <span className={`text-xs font-bold uppercase tracking-[0.08em] ${compact ? "text-[#f2eee6]" : "text-[#292a26]"}`}>{type}</span>
-                          <select value={options.some((option) => option.id === selectedGlassId) ? selectedGlassId ?? "" : ""} onChange={(event) => setSelectedGlassId(Number(event.target.value))} className={`min-h-9 border bg-transparent px-2 text-[11px] font-bold ${compact ? "border-[#5d5f56] text-[#f2eee6]" : "border-[#d0c7b9] text-[#292a26]"}`}>
-                            <option value="" disabled>{isSpanish ? "Elegir" : "Choose"}</option>
-                            {options.map((option) => <option key={option.id} value={option.id}>{option.thickness ?? option.name}</option>)}
+                          <select value={options.some((option) => option.id === selectedGlassId) ? selectedGlassId ?? "" : ""} onChange={(event) => setSelectedGlassId(Number(event.target.value))} className={`min-h-9 border px-2 text-[11px] font-bold ${compact ? "border-[#77786e] bg-[#292a26] text-[#f2eee6]" : "border-[#d0c7b9] bg-[#f2eee6] text-[#292a26]"}`}>
+                            <option value="" disabled className="bg-[#292a26] text-[#f2eee6]">{isSpanish ? "Elegir" : "Choose"}</option>
+                            {options.map((option) => <option key={option.id} value={option.id} className="bg-[#292a26] text-[#f2eee6]">{option.thickness ?? option.name}</option>)}
                           </select>
                         </div>
                       ))}
@@ -177,7 +217,7 @@ export default function DoorConfiguratorSection({ compact = false }: { compact?:
                           {quoteLoading ? "…" : quote?.priceConfigured ? money(quote.price) : (isSpanish ? "Por configurar" : "To be configured")}
                         </div>
                       </div>
-                      <Link href="/quote" className={`inline-flex min-h-11 items-center gap-2 px-4 text-[9px] font-bold uppercase tracking-[0.14em] ${compact ? "bg-[#e5a05e] text-[#292a26]" : "bg-[#292a26] text-[#f2eee6]"}`}>
+                      <Link href={selectedDoor && selectedGlass ? `/quote?service=iron-doors&door_id=${selectedDoor.id}&glass_option_id=${selectedGlass.id}&page_source=door-configurator` : "/quote?service=iron-doors"} className={`inline-flex min-h-11 items-center gap-2 px-4 text-[9px] font-bold uppercase tracking-[0.14em] ${compact ? "bg-[#e5a05e] text-[#292a26]" : "bg-[#292a26] text-[#f2eee6]"}`}>
                         {isSpanish ? "Cotizar esta puerta" : "Quote this door"} <ArrowRight className="h-3.5 w-3.5" />
                       </Link>
                     </div>
@@ -189,6 +229,21 @@ export default function DoorConfiguratorSection({ compact = false }: { compact?:
           </div>
         </div>
       </div>
+      {previewOpen && selectedDoor && selectedImage && (
+        <div className="fixed inset-0 z-[90] flex items-center justify-center bg-[#171815]/95 p-5 sm:p-10" role="dialog" aria-modal="true" aria-label={isSpanish ? "Vista previa de la puerta" : "Door image preview"}>
+          <button type="button" onClick={() => setPreviewOpen(false)} aria-label={isSpanish ? "Cerrar vista previa" : "Close preview"} className="absolute right-5 top-5 flex h-11 w-11 items-center justify-center border border-[#77786e] text-[#f2eee6] transition-colors hover:border-[#e5a05e] hover:text-[#e5a05e]">
+            <X className="h-5 w-5" />
+          </button>
+          <div className="flex max-h-full w-full max-w-5xl flex-col items-center gap-4">
+            <img src={imageUrl(selectedImage)} alt={`${selectedDoor.name}${selectedImageIndex > 0 ? " detail" : ""}`} className="max-h-[78vh] w-auto max-w-full object-contain" />
+            <div className="flex items-center gap-4 text-[#f2eee6]">
+              {selectedDoor.imageUrls.length > 1 && <button type="button" onClick={() => moveImage(-1)} aria-label={isSpanish ? "Imagen anterior" : "Previous image"} className="flex h-10 w-10 items-center justify-center border border-[#77786e] hover:border-[#e5a05e]"><ArrowLeft className="h-4 w-4" /></button>}
+              <span className="text-[10px] font-bold uppercase tracking-[0.18em]">{selectedDoor.name} · {selectedImageIndex + 1} / {selectedDoor.imageUrls.length}</span>
+              {selectedDoor.imageUrls.length > 1 && <button type="button" onClick={() => moveImage(1)} aria-label={isSpanish ? "Imagen siguiente" : "Next image"} className="flex h-10 w-10 items-center justify-center border border-[#77786e] hover:border-[#e5a05e]"><ChevronRight className="h-4 w-4" /></button>}
+            </div>
+          </div>
+        </div>
+      )}
     </section>
   );
 }

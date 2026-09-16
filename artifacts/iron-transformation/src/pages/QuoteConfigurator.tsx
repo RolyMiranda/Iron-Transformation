@@ -40,6 +40,20 @@ const quoteProjectImages = {
   ornament: "/images/railing-ornamental-01.jpg",
 };
 
+type DoorCatalogSelection = {
+  door: {
+    id: number;
+    name: string;
+    doorType: string;
+    imageUrls: string[];
+  };
+  glassOption: {
+    id: number;
+    name: string;
+    thickness?: string | null;
+  };
+};
+
 type ContactPreference = "call" | "email";
 type BriefContext = "home" | "builder" | "commercial";
 
@@ -61,7 +75,10 @@ export default function QuoteConfigurator() {
   const referenceId = params.get("reference") || undefined;
   const referencedProject = params.get("project") || undefined;
   const quoteService = params.get("service") || "";
+  const directDoorId = Number(params.get("door_id"));
+  const directGlassOptionId = Number(params.get("glass_option_id"));
   const isIronDoorsQuote = quoteService === "iron-doors";
+  const isDirectDoorQuote = isIronDoorsQuote && Number.isInteger(directDoorId) && directDoorId > 0 && Number.isInteger(directGlassOptionId) && directGlassOptionId > 0;
   const isIronGatesQuote = quoteService === "gates";
   const initialProjectId =
     isIronDoorsQuote
@@ -98,7 +115,7 @@ export default function QuoteConfigurator() {
               ? t("quote.type_ornament")
               : t("quote.type_gate");
 
-  const [step, setStep] = useState(1);
+  const [step, setStep] = useState(isDirectDoorQuote ? 2 : 1);
   const [, setLocation] = useLocation();
   const createQuote = useCreateQuote();
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -131,6 +148,37 @@ export default function QuoteConfigurator() {
   const [captchaAnswer, setCaptchaAnswer] = useState("");
   const [draftReady, setDraftReady] = useState(false);
   const [submitError, setSubmitError] = useState("");
+  const [doorSelection, setDoorSelection] = useState<DoorCatalogSelection | null>(null);
+  const [doorSelectionLoading, setDoorSelectionLoading] = useState(isDirectDoorQuote);
+
+  useEffect(() => {
+    if (!isDirectDoorQuote) {
+      setDoorSelectionLoading(false);
+      return;
+    }
+    let active = true;
+    setDoorSelectionLoading(true);
+    fetch(`${import.meta.env.BASE_URL?.replace(/\/$/, "") || ""}/api/door-catalog`)
+      .then((response) => response.ok ? response.json() : Promise.reject(new Error("Door catalog unavailable")))
+      .then((catalog: { doors: DoorCatalogSelection["door"][]; glassOptions: DoorCatalogSelection["glassOption"][] }) => {
+        if (!active) return;
+        const door = catalog.doors.find((item) => item.id === directDoorId);
+        const glassOption = catalog.glassOptions.find((item) => item.id === directGlassOptionId);
+        if (door && glassOption) {
+          setDoorSelection({ door, glassOption });
+          setFormData((previous) => ({ ...previous, projectType: initialProjectType, style: door.name }));
+        }
+      })
+      .catch(() => {
+        if (active) setDoorSelection(null);
+      })
+      .finally(() => {
+        if (active) setDoorSelectionLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [directDoorId, directGlassOptionId, initialProjectType, isDirectDoorQuote]);
 
   useEffect(() => {
     const draft = shouldRecover ? readQuoteDraft() : null;
@@ -325,6 +373,9 @@ export default function QuoteConfigurator() {
           contactPreference: formData.contactPreference,
           notes: [
             formData.notes,
+            doorSelection
+              ? `Selected door: ${doorSelection.door.name}\nGlass: ${doorSelection.glassOption.name}`
+              : "",
             `Project context: ${contextLabel}`,
             `Preferred contact: ${contactLabel}`,
             referencedProject ? `Inspired by: ${referencedProject}` : "",
@@ -442,11 +493,12 @@ export default function QuoteConfigurator() {
           <h1 className="mt-5 max-w-[150px] font-display text-4xl font-bold leading-[0.92] tracking-[-0.06em]">{t("quote.brief_title")}</h1>
           <p className="mt-5 text-xs leading-5 text-muted-foreground">{t("quote.brief_sub")}</p>
           <div className="mt-14 space-y-7">
-            {[
-              ["01", t("quote.step_project")],
-              ["02", t("quote.step_contact_final")],
-            ].map(([number, label], index) => (
+            {(isDirectDoorQuote
+              ? [["01", isEs ? "Puerta seleccionada" : "Door selected"]]
+              : [["01", t("quote.step_project")], ["02", t("quote.step_contact_final")]]
+            ).map(([number, label], index) => (
               <button key={number} type="button" onClick={() => {
+                if (isDirectDoorQuote) return;
                 if (index === 1 && !formData.projectType) return;
                 setStep(index + 1);
               }} className={`group flex w-full items-start gap-3 text-left ${step === index + 1 ? "text-foreground" : "text-[#9c9588]"}`}>
@@ -465,9 +517,34 @@ export default function QuoteConfigurator() {
         <section className="min-w-0 px-5 py-8 sm:px-8 sm:py-10 lg:px-12 lg:py-14">
           <div className="flex items-center justify-between">
             <div className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#a07c5c]">{t("quote.quieter_way")}</div>
-            <div className="font-mono text-[11px] font-bold tracking-[0.14em] text-muted-foreground">{progress}</div>
+            <div className="font-mono text-[11px] font-bold tracking-[0.14em] text-muted-foreground">{isDirectDoorQuote ? "01 / 01" : progress}</div>
           </div>
           <div className="mt-3 h-[3px] w-full bg-[#d8d0c2]"><div className={`h-full bg-primary transition-all duration-500 ${step === 1 ? "w-1/2" : "w-full"}`} /></div>
+
+          {isDirectDoorQuote && (
+            <div className="mt-10 border border-[#d8d0c2] bg-[#e7e1d6] p-4 sm:p-5">
+              <div className="flex items-center gap-3 text-[10px] font-bold uppercase tracking-[0.18em] text-[#a07c5c]">
+                {doorSelectionLoading ? "Loading selected door…" : isEs ? "Puerta seleccionada" : "Selected door"}
+              </div>
+              {doorSelection ? (
+                <div className="mt-4 flex flex-col gap-4 sm:flex-row sm:items-center">
+                  <img src={`${import.meta.env.BASE_URL?.replace(/\/$/, "") || ""}${doorSelection.door.imageUrls[0]}`} alt={doorSelection.door.name} className="h-24 w-20 object-cover" />
+                  <div>
+                    <div className="font-display text-2xl font-bold leading-none tracking-[-0.04em]">{doorSelection.door.name}</div>
+                    <div className="mt-2 text-[10px] font-bold uppercase tracking-[0.15em] text-muted-foreground">
+                      {doorSelection.door.doorType === "single" ? (isEs ? "Puerta individual" : "Single door") : (isEs ? "Puerta doble" : "Double door")}
+                      <span className="mx-2 text-primary">/</span>
+                      {doorSelection.glassOption.name}
+                    </div>
+                  </div>
+                </div>
+              ) : !doorSelectionLoading ? (
+                <p className="mt-3 text-sm text-destructive">{isEs ? "No pudimos cargar esta selección. Regresa al catálogo y vuelve a intentarlo." : "We could not load this selection. Return to the catalog and try again."}</p>
+              ) : (
+                <div className="mt-4 h-24 animate-pulse bg-[#d8d0c2]" />
+              )}
+            </div>
+          )}
 
           {step === 1 && (
             <div className="mt-12 animate-[fadein_.35s_ease-out]">
@@ -663,7 +740,7 @@ export default function QuoteConfigurator() {
           )}
 
           <div className="mt-14 flex items-center justify-between border-t border-[#d8d0c2] pt-6">
-            <button type="button" onClick={() => setStep((current) => Math.max(1, current - 1))} disabled={step === 1} className={`flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.16em] ${step === 1 ? "invisible" : "text-muted-foreground hover:text-foreground"}`}><ArrowLeft className="h-4 w-4" /> {t("quote.btn_back")}</button>
+            <button type="button" onClick={() => isDirectDoorQuote ? setLocation("/iron-doors#door-configurator") : setStep((current) => Math.max(1, current - 1))} disabled={!isDirectDoorQuote && step === 1} className={`flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.16em] ${!isDirectDoorQuote && step === 1 ? "invisible" : "text-muted-foreground hover:text-foreground"}`}><ArrowLeft className="h-4 w-4" /> {isDirectDoorQuote ? (isEs ? "Cambiar puerta" : "Change door") : t("quote.btn_back")}</button>
           </div>
         </section>
 
