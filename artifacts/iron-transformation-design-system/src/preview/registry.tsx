@@ -2,7 +2,9 @@ import { lazy, type ComponentType } from 'react';
 import {
   ColorsPage,
   FontsPage,
+  GuidelinesPage,
   LayoutPage,
+  LogoPage,
   OverviewPage,
 } from './foundations';
 
@@ -190,9 +192,9 @@ export type NavGroup = {
 };
 
 export const DESIGN_SYSTEM = {
-  title: 'Design System',
+  title: 'Iron Transformation',
   description:
-    'A reusable system of foundations, components, and patterns for product surfaces.',
+    'A warm editorial-industrial system extracted from the Iron Transformation studio.',
 } as const;
 
 export const OVERVIEW_ENTRY: PreviewEntry = {
@@ -203,7 +205,23 @@ export const OVERVIEW_ENTRY: PreviewEntry = {
 };
 
 export const NAV_GROUPS: NavGroup[] = [
-  { name: 'Brand', entries: [] },
+  {
+    name: 'Brand',
+    entries: [
+      {
+        id: 'logo',
+        name: 'Logo',
+        description: 'The retained Iron Transformation mark and usage guidance.',
+        Page: LogoPage,
+      },
+      {
+        id: 'guidelines',
+        name: 'Visual guidelines',
+        description: 'Editorial hierarchy, contrast, composition, and voice.',
+        Page: GuidelinesPage,
+      },
+    ],
+  },
   {
     name: 'Colors',
     entries: [

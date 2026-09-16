@@ -40,6 +40,12 @@ on it and import its theme and components directly.
   `docs/consuming-slides.md` — platform-specific usage.
 - `docs/migrating-web.md` and `docs/migrating-expo.md` — replacing scaffolded or
   existing local design-system implementations.
+- `docs/SKILL.md` — extracted visual rules, typography guidance, source provenance,
+  and the public/admin mode distinction.
+- `docs/references/component-inventory.md` — the source-backed component catalog
+  and chunk plan.
+- `docs/references/components/` — one source reference per component family.
+- `docs/references/logos/logo.png` — the retained Iron Transformation logo asset.
 
 Every source file in this package is a `.tsx` file, including token, utility,
 and hook modules with no JSX, so every export below is a single `*.tsx` glob. Do

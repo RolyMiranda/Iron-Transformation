@@ -140,8 +140,18 @@ export function DesignSystemBrowser() {
     <div className="min-h-screen bg-background text-foreground md:grid md:grid-cols-[260px_minmax(0,1fr)]">
       <aside className="border-b bg-muted/20 md:sticky md:top-0 md:flex md:h-screen md:flex-col md:border-b-0 md:border-r">
         <div className="border-b px-5 py-5">
-          <p className="text-sm font-semibold">{DESIGN_SYSTEM.title}</p>
-          <p className="mt-1 text-xs text-muted-foreground">Browse the system</p>
+          <div className="flex items-center gap-3">
+            <img
+              src={`${import.meta.env.BASE_URL}logo.png`}
+              alt=""
+              aria-hidden="true"
+              className="h-8 w-auto max-w-28 object-contain"
+            />
+            <div>
+              <p className="text-sm font-semibold">{DESIGN_SYSTEM.title}</p>
+              <p className="mt-1 text-xs text-muted-foreground">Design system</p>
+            </div>
+          </div>
         </div>
         <div className="p-4 pb-2">
           <Input

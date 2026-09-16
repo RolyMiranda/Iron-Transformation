@@ -27,8 +27,8 @@ const SUPPORTING_SWATCHES = [
 ] as const;
 
 const TYPE_SCALE = [
-  { label: 'Display', className: 'text-4xl font-bold' },
-  { label: 'Heading', className: 'text-2xl font-semibold' },
+  { label: 'Display', className: 'font-serif text-5xl leading-none' },
+  { label: 'Heading', className: 'font-serif text-3xl' },
   { label: 'Body', className: 'text-base' },
   { label: 'Label', className: 'text-sm font-medium' },
   { label: 'Caption', className: 'text-sm text-muted-foreground' },
@@ -57,9 +57,32 @@ function Swatch({
   );
 }
 
+const LOGO_SRC = `${import.meta.env.BASE_URL}logo.png`;
+
 export function OverviewPage() {
   return (
     <div className="space-y-4">
+      <section className="border bg-card p-6 text-card-foreground">
+        <div className="flex flex-wrap items-center justify-between gap-6">
+          <div>
+            <p className="font-mono text-[10px] uppercase tracking-[0.24em] text-card-foreground/60">
+              Source-backed system
+            </p>
+            <h2 className="mt-3 font-serif text-4xl text-card-foreground">
+              Quiet strength.
+            </h2>
+              <p className="mt-2 max-w-lg text-sm text-card-foreground/70">
+              Cream, charcoal, champagne gold, and architectural edges carried
+              from the studio app into a reusable package.
+            </p>
+          </div>
+          <img
+            src={LOGO_SRC}
+            alt="Iron Transformation"
+            className="h-20 w-auto object-contain"
+          />
+        </div>
+      </section>
       <section className="rounded-xl border bg-card p-5 text-card-foreground">
         <h2 className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
           Core palette
@@ -174,9 +197,10 @@ export function FontsPage() {
         <h2 className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
           Font family
         </h2>
-        <p className="mt-4 text-4xl font-bold">The quick brown fox</p>
+        <p className="mt-4 font-serif text-5xl">The quick brown fox</p>
         <p className="mt-2 text-sm text-muted-foreground">
-          The token font family is applied across this entire preview.
+          Instrument Serif carries display moments; Plus Jakarta Sans carries
+          the interface; Space Mono marks technical data.
         </p>
       </section>
 
@@ -192,6 +216,65 @@ export function FontsPage() {
             <p className={entry.className}>Build products people understand.</p>
           </div>
         ))}
+      </section>
+    </div>
+  );
+}
+
+export function LogoPage() {
+  return (
+    <div className="space-y-6">
+      <section className="border bg-sidebar p-8 text-sidebar-foreground">
+        <div className="flex min-h-48 items-center justify-center">
+          <img
+            src={LOGO_SRC}
+            alt="Iron Transformation logo"
+            className="max-h-32 w-auto max-w-full object-contain"
+          />
+        </div>
+      </section>
+      <section className="border bg-card p-6 text-card-foreground">
+        <h2 className="font-semibold">Usage</h2>
+        <ul className="mt-4 space-y-3 text-sm text-muted-foreground">
+          <li>Use the retained mark on charcoal or warm cream surfaces.</li>
+          <li>Keep clear space around the mark and do not redraw the diamond geometry.</li>
+          <li>Do not apply gradients, bevels, or rounded containers to the mark.</li>
+        </ul>
+      </section>
+    </div>
+  );
+}
+
+export function GuidelinesPage() {
+  return (
+    <div className="space-y-6">
+      <section className="border bg-card p-6 text-card-foreground">
+        <h2 className="font-serif text-3xl">A studio system, not a generic theme.</h2>
+        <p className="mt-3 max-w-2xl text-sm leading-6 text-muted-foreground">
+          The public experience should feel considered and tactile. Operational
+          surfaces can be denser, but they keep the same materials, type roles,
+          and gold signal.
+        </p>
+      </section>
+      <section className="grid gap-6 border bg-card p-6 text-card-foreground md:grid-cols-2">
+        <div>
+          <h2 className="font-semibold text-primary">Do</h2>
+          <ul className="mt-3 space-y-3 text-sm text-muted-foreground">
+            <li>Use serif display type for large editorial statements.</li>
+            <li>Use thin borders and image crops to establish structure.</li>
+            <li>Make gates the strongest service signal and conversion path.</li>
+            <li>Use mono for measurements, counts, and work-order detail.</li>
+          </ul>
+        </div>
+        <div>
+          <h2 className="font-semibold text-destructive">Avoid</h2>
+          <ul className="mt-3 space-y-3 text-sm text-muted-foreground">
+            <li>Do not turn every label or paragraph into decorative serif type.</li>
+            <li>Do not use soft, rounded SaaS cards as the default composition.</li>
+            <li>Do not make rust or gold compete with the primary CTA.</li>
+            <li>Do not hide the quote form when it is the page's main goal.</li>
+          </ul>
+        </div>
       </section>
     </div>
   );
