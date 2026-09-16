@@ -3,6 +3,7 @@ import { Link, useLocation } from "wouter";
 import {
   LayoutDashboard,
   Package,
+  DoorOpen,
   Ruler,
   Image as ImageIcon,
   ClipboardList,
@@ -71,6 +72,7 @@ export const ADMIN_ROUTE_CONFIG: RouteConfig[] = [
   { href: "/admin/customers",         label: "Clientes",             section: "Negocio",   icon: Users },
   { href: "/admin/client-uploads",    label: "Recepción de archivos",section: "Negocio",   icon: UploadCloud },
   { href: "/admin/products",          label: "Productos",            section: "Negocio",   icon: Package },
+  { href: "/admin/door-catalog",      label: "Catálogo de puertas",   section: "Negocio",   icon: DoorOpen },
    { href: "/admin/technical-sheets", label: "Fichas de ornamentos", section: "Negocio", icon: Ruler },
   { href: "/admin/portfolio",         label: "Portafolio",           section: "Negocio",   icon: ImageIcon },
   { href: "/admin/completed-projects",label: "Mapa de trabajos",     section: "Negocio",   icon: Map },

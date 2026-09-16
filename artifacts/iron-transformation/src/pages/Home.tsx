@@ -31,6 +31,7 @@ import { siteText } from "@/lib/siteContent";
 import { portfolioCoverImage } from "@/lib/portfolioImages";
 import DesignLanguageExplorer from "@/components/DesignLanguageExplorer";
 import GateSystemsSection from "@/components/GateSystemsSection";
+import DoorConfiguratorSection from "@/components/DoorConfiguratorSection";
 
 const BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
 const FALLBACK_HERO = "/images/gate-entrance-01.jpg";
@@ -656,6 +657,8 @@ export default function Home() {
           </div>
         </div>
       </section>
+
+      <DoorConfiguratorSection compact />
 
       <div className="border-b border-[#d7d0c4] bg-[#e8e1d7] text-[#292a26]" data-testid="home-labor-day-announcement">
         <div className="mx-auto flex max-w-[1480px] flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-8 lg:px-12">

@@ -38,6 +38,7 @@ import hiringRouter from "./hiring";
 import searchRouter from "./search";
 import projectDossiersRouter from "./projectDossiers";
 import brandSettingsRouter from "./brandSettings";
+import doorCatalogRouter from "./doorCatalog";
 
 const router: IRouter = Router();
 
@@ -51,6 +52,7 @@ router.use(redirectsRouter);
 router.use(healthRouter);
 router.use(storageRouter);
 router.use(productsRouter);
+router.use(doorCatalogRouter);
 router.use(ornamentTechnicalSheetsRouter);
 router.use(portfolioRouter);
 router.use(quotesRouter);

@@ -25,6 +25,7 @@ import { formatPhoneForDisplay } from "@/lib/formatPhone";
 import { LocalCaptcha } from "@/components/LocalCaptcha";
 import DesignLanguageExplorer, { type DesignLanguageAssetUrls } from "@/components/DesignLanguageExplorer";
 import GateSystemsSection from "@/components/GateSystemsSection";
+import DoorConfiguratorSection from "@/components/DoorConfiguratorSection";
 
 export interface ServiceFeature {
   title: string;
@@ -764,6 +765,7 @@ export default function ServiceLandingPage({
       )}
 
       {config.slug === "gates" && <GateSystemsSection context="service" />}
+      {config.slug === "iron-doors" && <DoorConfiguratorSection />}
 
       {/* ── SERVICE CONTEXT ──────────────────────────────────────────────── */}
       <section

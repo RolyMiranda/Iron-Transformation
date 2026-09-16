@@ -811,6 +811,81 @@ const MIGRATIONS: { name: string; sql: string }[] = [
         ON google_sheet_sync_settings(spreadsheet_id, sheet_name);
     `,
   },
+  {
+    name: "add_door_catalog",
+    sql: `
+      CREATE TABLE IF NOT EXISTS door_models (
+        id SERIAL PRIMARY KEY,
+        name TEXT NOT NULL,
+        slug TEXT NOT NULL,
+        door_type TEXT NOT NULL DEFAULT 'double',
+        description_en TEXT,
+        description_es TEXT,
+        image_urls JSONB NOT NULL DEFAULT '[]'::jsonb,
+        base_price REAL,
+        is_active BOOLEAN NOT NULL DEFAULT TRUE,
+        is_featured BOOLEAN NOT NULL DEFAULT FALSE,
+        sort_order INTEGER NOT NULL DEFAULT 0,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      );
+      CREATE UNIQUE INDEX IF NOT EXISTS door_models_slug_unique ON door_models(slug);
+      CREATE TABLE IF NOT EXISTS door_options (
+        id SERIAL PRIMARY KEY,
+        option_type TEXT NOT NULL DEFAULT 'glass',
+        name TEXT NOT NULL,
+        slug TEXT NOT NULL,
+        description_en TEXT,
+        description_es TEXT,
+        thickness TEXT,
+        price_adjustment REAL,
+        image_url TEXT,
+        is_active BOOLEAN NOT NULL DEFAULT TRUE,
+        sort_order INTEGER NOT NULL DEFAULT 0,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      );
+      CREATE UNIQUE INDEX IF NOT EXISTS door_options_slug_unique ON door_options(slug);
+      INSERT INTO door_models
+        (name, slug, door_type, description_en, description_es, image_urls, base_price, is_active, is_featured, sort_order)
+      VALUES
+        ('Classic Ornamental Double', 'classic-ornamental-double', 'double',
+         'A double steel entry door with scrollwork, a strong frame, and a composed architectural presence.',
+         'Puerta doble de entrada en acero con volutas, marco reforzado y una presencia arquitectónica definida.',
+         '["/images/door-catalog/door-01.jpg", "/images/door-catalog/door-01-details.png"]'::jsonb,
+         NULL, TRUE, TRUE, 1),
+        ('Ornamental Double Entry', 'ornamental-double-entry', 'double',
+         'A traditional double entry composition with ornamental iron details and a matching closed-door view.',
+         'Composición tradicional doble con detalles ornamentales de hierro y una vista cerrada a juego.',
+         '["/images/door-catalog/door-02.jpg", "/images/door-catalog/door-02-closed.jpeg", "/images/door-catalog/door-02-details.png"]'::jsonb,
+         NULL, TRUE, TRUE, 2),
+        ('Arched Scrollwork Entry', 'arched-scrollwork-entry', 'double',
+         'An arched steel entry door with hand-finished scrollwork and a configurable glass package.',
+         'Puerta de entrada arqueada en acero con volutas terminadas a mano y paquete de vidrio configurable.',
+         '["/images/door-catalog/door-03.jpg", "/images/door-catalog/door-03-glass-options.png", "/images/door-catalog/door-03-details.png"]'::jsonb,
+         NULL, TRUE, TRUE, 3),
+        ('Modern Steel Single', 'modern-steel-single', 'single',
+         'A clean single steel door with a quiet frame, large glass openings, and a straightforward handle set.',
+         'Puerta individual de acero de líneas limpias, marco sobrio, grandes paños de vidrio y herraje funcional.',
+         '["/images/door-catalog/door-04.jpg"]'::jsonb,
+         NULL, TRUE, TRUE, 4)
+      ON CONFLICT (slug) DO NOTHING;
+
+      INSERT INTO door_options
+        (option_type, name, slug, description_en, description_es, thickness, price_adjustment, is_active, sort_order)
+      VALUES
+        ('glass', 'Clear — 5/16"', 'clear-5-16', 'Transparent glazing for maximum natural light.', 'Vidrio transparente para máxima entrada de luz natural.', '5/16"', 0, TRUE, 1),
+        ('glass', 'Clear — 7/16"', 'clear-7-16', 'A thicker clear glazing option for a more substantial specification.', 'Una opción clara de mayor espesor para una especificación más robusta.', '7/16"', 0, TRUE, 2),
+        ('glass', 'Clear — 9/16"', 'clear-9-16', 'The thickest clear glazing option in this starting catalog.', 'La opción de vidrio claro de mayor espesor de este catálogo inicial.', '9/16"', 0, TRUE, 3),
+        ('glass', 'Frosted — 5/16"', 'frosted-5-16', 'Softened light and more privacy while keeping the ironwork visible.', 'Luz tamizada y más privacidad sin ocultar la herrería.', '5/16"', 0, TRUE, 4),
+        ('glass', 'Frosted — 7/16"', 'frosted-7-16', 'A thicker frosted glazing option for privacy-focused entrances.', 'Una opción esmerilada de mayor espesor para entradas con más privacidad.', '7/16"', 0, TRUE, 5),
+        ('glass', 'Frosted — 9/16"', 'frosted-9-16', 'The thickest frosted glazing option in this starting catalog.', 'La opción esmerilada de mayor espesor de este catálogo inicial.', '9/16"', 0, TRUE, 6),
+        ('glass', 'Mirrow — 5/16"', 'mirrow-5-16', 'Reflective glass that changes the balance of light and privacy at the entrance.', 'Vidrio reflectivo que cambia el balance de luz y privacidad en la entrada.', '5/16"', 0, TRUE, 7),
+        ('glass', 'Mirrow — 7/16"', 'mirrow-7-16', 'A thicker reflective glazing option for a more substantial specification.', 'Una opción reflectiva de mayor espesor para una especificación más robusta.', '7/16"', 0, TRUE, 8),
+        ('glass', 'Mirrow — 9/16"', 'mirrow-9-16', 'The thickest reflective glazing option in this starting catalog.', 'La opción reflectiva de mayor espesor de este catálogo inicial.', '9/16"', 0, TRUE, 9)
+      ON CONFLICT (slug) DO NOTHING;
+    `,
+  },
 ];
 
 export async function runStartupMigrations(): Promise<void> {

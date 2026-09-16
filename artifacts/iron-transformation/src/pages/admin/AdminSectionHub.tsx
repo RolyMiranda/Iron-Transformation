@@ -3,6 +3,7 @@ import { useAdminAccess } from "@/context/AdminAccessContext";
 import {
   LayoutDashboard,
   Package,
+  DoorOpen,
   Image as ImageIcon,
   Megaphone,
   ClipboardList,
@@ -58,6 +59,7 @@ const sectionDestinations: Record<SectionId, Destination[]> = {
     { href: "/admin/orders", title: "Órdenes", description: "Sigue cada proyecto desde la venta hasta la fabricación y entrega.", icon: ShoppingCart, group: "Producción y entrega", action: "Ver producción" },
     { href: "/admin/projects", title: "Tabla de producción", description: "Abre los expedientes y las líneas importadas de Google Sheets para actualizar el taller.", icon: Table2, group: "Producción y entrega", action: "Abrir tablero" },
     { href: "/admin/products", title: "Productos y adornos", description: "Administra el catálogo, fichas técnicas, piezas de fabricación y publicación controlada en la tienda.", icon: Package, group: "Producción y entrega", action: "Abrir catálogo y fichas" },
+    { href: "/admin/door-catalog", title: "Catálogo comercial de puertas", description: "Configura modelos, imágenes, cristales, espesores y precios para el configurador público.", icon: DoorOpen, group: "Producción y entrega", action: "Abrir catálogo de puertas" },
     { href: "/admin/portfolio", title: "Portafolio", description: "Publica trabajos terminados para demostrar la calidad del estudio.", icon: ImageIcon, group: "Prueba y reputación", action: "Gestionar trabajos" },
     { href: "/admin/completed-projects", title: "Mapa de trabajos", description: "Coloca instalaciones reales y controla qué trabajos aparecen en el mapa.", icon: Map, group: "Prueba y reputación", action: "Ver instalaciones" },
     { href: "/admin/reviews", title: "Reseñas", description: "Solicita reseñas después de una entrega y revisa las campañas activas.", icon: Star, group: "Prueba y reputación", action: "Gestionar reseñas" },
