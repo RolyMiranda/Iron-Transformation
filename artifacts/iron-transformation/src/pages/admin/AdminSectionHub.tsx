@@ -32,6 +32,7 @@ import {
   UserRound,
   Film,
   Palette,
+  UserCog,
   type LucideIcon,
 } from "lucide-react";
 
@@ -77,6 +78,7 @@ const sectionDestinations: Record<SectionId, Destination[]> = {
     { href: "/admin/google-ads", title: "Google Ads", description: "Revisa la conexión y las herramientas de adquisición pagada.", icon: Target, group: "Visibilidad y campañas", action: "Abrir Google Ads" },
   ],
   Sistema: [
+    { href: "/admin/users", title: "Usuarios y acceso", description: "Agrega administradores y editores, cambia roles y desactiva cuentas.", icon: UserCog, group: "Administración", action: "Gestionar usuarios" },
     { href: "/admin/api-configuration", title: "Configuración de APIs", description: "Conecta correo, pagos, mapas y servicios externos.", icon: Settings2, group: "Configuración", action: "Configurar servicios" },
     { href: "/admin/connections", title: "Conexiones", description: "Consulta qué integraciones están activas y cuáles necesitan atención.", icon: Plug, group: "Configuración", action: "Revisar conexiones" },
     { href: "/admin/maintenance", title: "Mantenimiento", description: "Activa una pausa pública y revisa el estado visible del sitio.", icon: Wrench, group: "Operación técnica", action: "Ver estado del sitio" },
@@ -123,7 +125,7 @@ function getGroupDescription(section: SectionId, group: string) {
 
 export default function AdminSectionHub() {
   const [location] = useLocation();
-  const { isMasterAdmin } = useAdminAccess();
+  const { isFullAdmin } = useAdminAccess();
 
   const section: SectionId =
     location === "/admin/contenido"
@@ -133,7 +135,7 @@ export default function AdminSectionHub() {
         : "Negocio";
 
   const destinations = sectionDestinations[section].filter(
-    (destination) => isMasterAdmin || !["/admin/api-configuration", "/admin/connections", "/admin/google-ads", "/admin/maintenance", "/admin/backups", "/admin/brand-configurator"].includes(destination.href),
+    (destination) => isFullAdmin || !["/admin/users", "/admin/api-configuration", "/admin/connections", "/admin/google-ads", "/admin/maintenance", "/admin/backups", "/admin/brand-configurator"].includes(destination.href),
   );
   const caption = sectionCaptions[section];
   const guidance = sectionGuidance[section];

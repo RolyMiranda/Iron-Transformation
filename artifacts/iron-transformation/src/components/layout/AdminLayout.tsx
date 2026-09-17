@@ -38,6 +38,7 @@ import {
   UserRound,
   Film,
   Palette,
+  UserCog,
 } from "lucide-react";
 import AdminNotifications from "@/components/admin/AdminNotifications";
 import AdminPushNotifications from "@/components/admin/AdminPushNotifications";
@@ -92,6 +93,7 @@ export const ADMIN_ROUTE_CONFIG: RouteConfig[] = [
   { href: "/admin/email-marketing",   label: "Marketing por correo", section: "Contenido", icon: Mail },
   { href: "/admin/google-ads",        label: "Google Ads",           section: "Contenido", icon: Target, masterOnly: true },
   { href: "/admin/sistema",           label: "Sistema",              section: "Sistema",   icon: Settings2 },
+  { href: "/admin/users",             label: "Usuarios y acceso",    section: "Sistema",   icon: UserCog, masterOnly: true },
   { href: "/admin/api-configuration", label: "Config. de APIs",      section: "Sistema",   icon: Settings2, masterOnly: true },
   { href: "/admin/install",          label: "Instalar app",           section: "Sistema",   icon: Smartphone },
   { href: "/admin/maintenance",       label: "Mantenimiento",        section: "Sistema",   icon: Wrench, masterOnly: true },
@@ -118,6 +120,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
   const [location, setLocation] = useLocation();
   const [authState, setAuthState] = useState<AuthState>("loading");
   const [isMasterAdmin, setIsMasterAdmin] = useState(false);
+  const [isFullAdmin, setIsFullAdmin] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [showConfetti, setShowConfetti] = useState(false);
 
@@ -133,7 +136,10 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
           setLocation(`/admin/login${returnTo}`);
         } else {
           const payload = await res.json().catch(() => null) as { account?: unknown } | null;
-          setIsMasterAdmin(payload?.account === "master");
+          const account = payload?.account as "master" | { role?: string } | undefined;
+          const fullAdmin = account === "master" || account?.role === "admin";
+          setIsMasterAdmin(account === "master");
+          setIsFullAdmin(fullAdmin);
           setAuthState("authenticated");
         }
       })
@@ -187,8 +193,8 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
 
   const activeSection = activeRoute.section;
   const visibleRoutes = useMemo(
-    () => ADMIN_ROUTE_CONFIG.filter((route) => isMasterAdmin || !route.masterOnly),
-    [isMasterAdmin],
+    () => ADMIN_ROUTE_CONFIG.filter((route) => isFullAdmin || !route.masterOnly),
+    [isFullAdmin],
   );
 
   const handleLogout = async () => {
@@ -214,7 +220,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
   }
 
   return (
-    <AdminAccessProvider isMasterAdmin={isMasterAdmin}>
+    <AdminAccessProvider isMasterAdmin={isMasterAdmin} isFullAdmin={isFullAdmin}>
       <>
       <AdminQuoteAlertSound />
       {showConfetti && <AdminConfettiCelebration onDone={dismissConfetti} />}

@@ -60,6 +60,7 @@ import AdminBrandConfigurator from '@/pages/admin/AdminBrandConfigurator';
 import AdminDoorCatalog from '@/pages/admin/AdminDoorCatalog';
 import AdminClientUploads from '@/pages/admin/AdminClientUploads';
 import AdminAccessRestricted from '@/pages/admin/AdminAccessRestricted';
+import AdminUserManagement from '@/pages/admin/AdminUserManagement';
 import ReviewPage from '@/pages/ReviewPage';
 import ClientUploadPortal from '@/pages/ClientUploadPortal';
 import CityServicePage from '@/pages/CityServicePage';
@@ -91,9 +92,9 @@ const MASTER_ONLY_ADMIN_ROUTES = new Set([
   '/admin/brand-configurator',
 ]);
 
-function MasterAdminRoute({ path, children }: { path: string; children: React.ReactNode }) {
-  const { isMasterAdmin } = useAdminAccess();
-  return isMasterAdmin || !MASTER_ONLY_ADMIN_ROUTES.has(path) ? <>{children}</> : <AdminAccessRestricted />;
+function FullAdminRoute({ path, children }: { path: string; children: React.ReactNode }) {
+  const { isFullAdmin } = useAdminAccess();
+  return isFullAdmin || !MASTER_ONLY_ADMIN_ROUTES.has(path) ? <>{children}</> : <AdminAccessRestricted />;
 }
 
 const LayoutWrapper = ({ children, path }: { children: React.ReactNode; path: string }) => {
@@ -119,6 +120,9 @@ function Router() {
       </Route>
       <Route path="/admin/sistema">
         {() => <LayoutWrapper path="/admin"><AdminSectionHub /></LayoutWrapper>}
+      </Route>
+      <Route path="/admin/users">
+        {() => <LayoutWrapper path="/admin"><FullAdminRoute path="/admin/users"><AdminUserManagement /></FullAdminRoute></LayoutWrapper>}
       </Route>
       <Route path="/admin">
         {() => <LayoutWrapper path="/admin"><AdminDashboard /></LayoutWrapper>}
@@ -181,7 +185,7 @@ function Router() {
         {() => <LayoutWrapper path="/admin"><AdminSiteContent /></LayoutWrapper>}
       </Route>
       <Route path="/admin/connections">
-        {() => <LayoutWrapper path="/admin"><MasterAdminRoute path="/admin/connections"><AdminConnections /></MasterAdminRoute></LayoutWrapper>}
+        {() => <LayoutWrapper path="/admin"><FullAdminRoute path="/admin/connections"><AdminConnections /></FullAdminRoute></LayoutWrapper>}
       </Route>
       <Route path="/admin/redirects">
         {() => <LayoutWrapper path="/admin"><AdminRedirects /></LayoutWrapper>}
@@ -193,22 +197,22 @@ function Router() {
         {() => <LayoutWrapper path="/admin"><AdminCompletedProjects /></LayoutWrapper>}
       </Route>
       <Route path="/admin/maintenance">
-        {() => <LayoutWrapper path="/admin"><MasterAdminRoute path="/admin/maintenance"><AdminMaintenance /></MasterAdminRoute></LayoutWrapper>}
+        {() => <LayoutWrapper path="/admin"><FullAdminRoute path="/admin/maintenance"><AdminMaintenance /></FullAdminRoute></LayoutWrapper>}
       </Route>
       <Route path="/admin/google-ads">
-        {() => <LayoutWrapper path="/admin"><MasterAdminRoute path="/admin/google-ads"><AdminGoogleAds /></MasterAdminRoute></LayoutWrapper>}
+        {() => <LayoutWrapper path="/admin"><FullAdminRoute path="/admin/google-ads"><AdminGoogleAds /></FullAdminRoute></LayoutWrapper>}
       </Route>
       <Route path="/admin/api-configuration">
-        {() => <LayoutWrapper path="/admin"><MasterAdminRoute path="/admin/api-configuration"><AdminApiConfiguration /></MasterAdminRoute></LayoutWrapper>}
+        {() => <LayoutWrapper path="/admin"><FullAdminRoute path="/admin/api-configuration"><AdminApiConfiguration /></FullAdminRoute></LayoutWrapper>}
       </Route>
       <Route path="/admin/install">
         {() => <LayoutWrapper path="/admin"><AdminInstallApp /></LayoutWrapper>}
       </Route>
       <Route path="/admin/backups">
-        {() => <LayoutWrapper path="/admin"><MasterAdminRoute path="/admin/backups"><AdminDataBackups /></MasterAdminRoute></LayoutWrapper>}
+        {() => <LayoutWrapper path="/admin"><FullAdminRoute path="/admin/backups"><AdminDataBackups /></FullAdminRoute></LayoutWrapper>}
       </Route>
       <Route path="/admin/brand-configurator">
-        {() => <LayoutWrapper path="/admin"><MasterAdminRoute path="/admin/brand-configurator"><AdminBrandConfigurator /></MasterAdminRoute></LayoutWrapper>}
+        {() => <LayoutWrapper path="/admin"><FullAdminRoute path="/admin/brand-configurator"><AdminBrandConfigurator /></FullAdminRoute></LayoutWrapper>}
       </Route>
       <Route path="/admin/hiring">
         {() => <LayoutWrapper path="/admin"><AdminHiring /></LayoutWrapper>}
