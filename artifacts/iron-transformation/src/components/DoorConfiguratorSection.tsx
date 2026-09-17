@@ -215,12 +215,25 @@ export default function DoorConfiguratorSection({ compact = false }: { compact?:
                     <div className="mt-7 text-[9px] font-bold uppercase tracking-[0.18em] text-[#c87c3e]">{isSpanish ? "02 / Tipo y espesor del cristal" : "02 / Glass type and thickness"}</div>
                     <div className="mt-3 grid gap-2">
                       {glassByType.map(([type, options]) => (
-                        <div key={type} className={`grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 border px-3 py-2 ${compact ? "border-[#5d5f56]" : "border-[#d0c7b9]"}`}>
+                        <div key={type} className={`border px-3 py-3 ${compact ? "border-[#5d5f56]" : "border-[#d0c7b9]"}`}>
                           <span className={`text-xs font-bold uppercase tracking-[0.08em] ${compact ? "text-[#f2eee6]" : "text-[#292a26]"}`}>{type}</span>
-                          <select value={options.some((option) => option.id === selectedGlassId) ? selectedGlassId ?? "" : ""} onChange={(event) => setSelectedGlassId(Number(event.target.value))} className={`min-h-9 border px-2 text-[11px] font-bold ${compact ? "border-[#77786e] bg-[#292a26] text-[#f2eee6]" : "border-[#d0c7b9] bg-[#f2eee6] text-[#292a26]"}`}>
-                            <option value="" disabled className="bg-[#292a26] text-[#f2eee6]">{isSpanish ? "Elegir" : "Choose"}</option>
-                            {options.map((option) => <option key={option.id} value={option.id} className="bg-[#292a26] text-[#f2eee6]">{option.thickness ?? option.name}</option>)}
-                          </select>
+                          <div className="mt-2 grid gap-2 sm:grid-cols-2">
+                            {options.map((option) => {
+                              const selected = option.id === selectedGlassId;
+                              return (
+                                <button
+                                  key={option.id}
+                                  type="button"
+                                  onClick={() => setSelectedGlassId(option.id)}
+                                  aria-pressed={selected}
+                                  className={`flex min-h-10 items-center justify-between gap-3 border px-3 py-2 text-left text-[11px] font-bold transition-colors ${selected ? compact ? "border-[#e5a05e] bg-[#e5a05e] text-[#292a26]" : "border-[#c87c3e] bg-[#c87c3e] text-[#292a26]" : compact ? "border-[#77786e] text-[#f2eee6] hover:border-[#e5a05e]" : "border-[#d0c7b9] text-[#292a26] hover:border-[#c87c3e]"}`}
+                                >
+                                  <span>{option.thickness ?? option.name}</span>
+                                  {selected && <Check className="h-3.5 w-3.5 shrink-0" />}
+                                </button>
+                              );
+                            })}
+                          </div>
                         </div>
                       ))}
                     </div>

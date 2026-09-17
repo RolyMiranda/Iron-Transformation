@@ -482,15 +482,35 @@ export default function Home() {
                           <span className="mb-1.5 block text-[10px] font-bold uppercase tracking-widest text-[#68645d]">{isEs ? "Ciudad" : "City"} *</span>
                           <input required type="text" value={quickQuote.city} onFocus={handleFormInteraction} onChange={e => setQuickQuote({...quickQuote, city: e.target.value})} className="w-full h-10 bg-[#f2eee6] border border-[#d7d0c4] px-3 text-xs" />
                         </label>
-                        <label className="block">
+                        <div className="block">
                           <span className="mb-1.5 block text-[10px] font-bold uppercase tracking-widest text-[#68645d]">{isEs ? "Tipo de proyecto *" : "Project type *"}</span>
-                          <select value={quickQuote.project} onFocus={handleFormInteraction} onChange={e => setQuickQuote({...quickQuote, project: e.target.value as any})} className="w-full h-10 bg-[#f2eee6] border border-[#d7d0c4] px-3 text-xs">
-                            <option value="Gate">Gate / Portón</option>
-                            <option value="Railing">Railing / Barandal</option>
-                            <option value="Iron Door">Iron Door / Puerta</option>
-                            <option value="Custom project">Custom / A medida</option>
-                          </select>
-                        </label>
+                          <div className="grid grid-cols-2 gap-2">
+                            {[
+                              { value: "Gate", label: isEs ? "Portón" : "Gate" },
+                              { value: "Railing", label: isEs ? "Barandal" : "Railing" },
+                              { value: "Iron Door", label: isEs ? "Puerta de hierro" : "Iron door" },
+                              { value: "Custom project", label: isEs ? "A medida" : "Custom" },
+                            ].map((option) => {
+                              const selected = quickQuote.project === option.value;
+                              return (
+                                <button
+                                  key={option.value}
+                                  type="button"
+                                  onFocus={handleFormInteraction}
+                                  onClick={() => {
+                                    handleFormInteraction();
+                                    setQuickQuote({ ...quickQuote, project: option.value as any });
+                                  }}
+                                  aria-pressed={selected}
+                                  className={`flex min-h-10 items-center justify-between gap-2 border px-3 text-left text-[11px] font-bold transition-colors ${selected ? "border-[#c87c3e] bg-[#c87c3e] text-[#292a26]" : "border-[#d7d0c4] bg-[#f2eee6] text-[#68645d] hover:border-[#c87c3e] hover:text-[#292a26]"}`}
+                                >
+                                  <span>{option.label}</span>
+                                  {selected && <Check className="h-3.5 w-3.5 shrink-0" />}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
                       </div>
                       
                       <div className="pt-2">
