@@ -25,6 +25,7 @@ import { createOrderNumber } from "../lib/orderNumber";
 import { classifyQuoteSubmission } from "../lib/quoteSubmissionFilter";
 import { isValidQuoteEmail, isValidQuotePhone, normalizeQuoteEmail } from "../lib/quoteContact";
 import { auditActor, syncProjectDossierFromQuote } from "../lib/projectDossiers";
+import { callCompletion } from "../lib/aiProvider";
 
 const router: IRouter = Router();
 const reviewEmailSchema = z.object({
@@ -39,6 +40,13 @@ const publicQuoteLimiter = rateLimit({
   standardHeaders: true,
   legacyHeaders: false,
   message: { error: "Too many quote requests. Please try again shortly." },
+});
+const publicRecommendationLimiter = rateLimit({
+  windowMs: 10 * 60 * 1000,
+  limit: 60,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: "Too many recommendation requests. Please try again shortly." },
 });
 
 type BackupRecord = Record<string, unknown>;
@@ -158,6 +166,140 @@ const quoteContactBody = CreateQuoteBody.superRefine((data, context) => {
   if (contactPreference === "email" && !email) {
     context.addIssue({ code: z.ZodIssueCode.custom, path: ["customerEmail"], message: "Email is required when email contact is selected." });
   }
+});
+
+const recommendationBody = z.object({
+  projectId: z.enum(["gate", "rail", "door", "fence", "balcony", "ornament"]),
+  contextId: z.enum(["home", "builder", "commercial"]),
+  material: z.string().trim().max(120).optional(),
+  finish: z.string().trim().max(120).optional(),
+});
+
+const recommendationOptions = [
+  {
+    id: "Modern Minimalist",
+    names: { en: "Quiet geometry", es: "Geometría serena" },
+    descriptors: { en: "Modern Minimalist", es: "Minimalismo moderno" },
+    fit: ["door", "rail", "fence", "balcony"],
+  },
+  {
+    id: "Classic Ornamental",
+    names: { en: "Ornamental rhythm", es: "Ritmo ornamental" },
+    descriptors: { en: "Classic Ornamental", es: "Ornamental clásico" },
+    fit: ["gate", "door", "rail", "ornament"],
+  },
+  {
+    id: "Mediterranean",
+    names: { en: "Forged movement", es: "Movimiento forjado" },
+    descriptors: { en: "Mediterranean", es: "Mediterráneo" },
+    fit: ["gate", "fence", "balcony", "ornament"],
+  },
+  {
+    id: "Industrial",
+    names: { en: "Tactile structure", es: "Estructura táctil" },
+    descriptors: { en: "Industrial", es: "Industrial" },
+    fit: ["rail", "door", "fence", "balcony"],
+  },
+] as const;
+
+type RecommendationOption = (typeof recommendationOptions)[number];
+
+function deterministicRecommendations(projectId: string): RecommendationOption[] {
+  const matches = recommendationOptions.filter((option) => option.fit.includes(projectId as never));
+  const rest = recommendationOptions.filter((option) => !matches.includes(option));
+  return [...matches, ...rest].slice(0, 2);
+}
+
+function parseRecommendationIds(text: string): string[] {
+  try {
+    const normalized = text.replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "").trim();
+    const parsed: unknown = JSON.parse(normalized);
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter((value): value is string => typeof value === "string");
+  } catch {
+    return [];
+  }
+}
+
+function recommendationReason(
+  option: RecommendationOption,
+  projectId: string,
+  language: "en" | "es",
+): string {
+  const reasons = {
+    en: {
+      "Modern Minimalist": projectId === "door" ? "Keeps the entry calm and architectural." : "Keeps the lines clean and easy to live with.",
+      "Classic Ornamental": "Adds rhythm and a crafted focal point to the arrival.",
+      Mediterranean: "Brings a softer forged movement to the property.",
+      Industrial: "Makes the structure and hand-finished texture part of the design.",
+    },
+    es: {
+      "Modern Minimalist": projectId === "door" ? "Mantiene la entrada serena y arquitectónica." : "Mantiene líneas limpias y fáciles de vivir.",
+      "Classic Ornamental": "Añade ritmo y un punto focal trabajado a la llegada.",
+      Mediterranean: "Aporta un movimiento forjado más cálido a la propiedad.",
+      Industrial: "Hace de la estructura y la textura manual parte del diseño.",
+    },
+  } as const;
+  return reasons[language][option.id];
+}
+
+// ── Public: recommend catalogued design directions ───────────────────────────
+router.post("/quotes/recommendations", publicRecommendationLimiter, async (req, res): Promise<void> => {
+  const parsed = recommendationBody.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: "Invalid recommendation request." });
+    return;
+  }
+
+  const language = req.headers["accept-language"]?.toLowerCase().startsWith("es") ? "es" : "en";
+  const fallback = deterministicRecommendations(parsed.data.projectId);
+  let orderedIds: string[] = fallback.map((option) => option.id);
+  let source: "catalog" | "ai" = "catalog";
+
+  try {
+    const response = await callCompletion(
+      [
+        {
+          role: "system",
+          content: [
+            "You recommend design directions for a custom ironwork quote.",
+            "Only choose IDs from the supplied list. Do not invent products, materials, prices, or styles.",
+            "Return only a JSON array with exactly two IDs, in order of fit.",
+          ].join(" "),
+        },
+        {
+          role: "user",
+          content: JSON.stringify({
+            project: parsed.data.projectId,
+            context: parsed.data.contextId,
+            material: parsed.data.material ?? null,
+            finish: parsed.data.finish ?? null,
+            availableDirections: recommendationOptions.map(({ id, descriptors }) => ({ id, descriptor: descriptors[language] })),
+          }),
+        },
+      ],
+      { max_tokens: 120 },
+    );
+    const allowedIds = new Set(recommendationOptions.map((option) => option.id));
+    const aiIds = [...new Set(parseRecommendationIds(response).filter((id) => allowedIds.has(id as never)))];
+    if (aiIds.length >= 2) {
+      orderedIds = aiIds.slice(0, 2);
+      source = "ai";
+    }
+  } catch {
+    // Recommendations are an enhancement. The catalog-backed order is always safe.
+  }
+
+  const recommendations = orderedIds
+    .map((id) => recommendationOptions.find((option) => option.id === id))
+    .filter((option): option is RecommendationOption => Boolean(option))
+    .map((option) => ({
+      id: option.id,
+      name: option.names[language],
+      descriptor: option.descriptors[language],
+      reason: recommendationReason(option, parsed.data.projectId, language),
+    }));
+  res.json({ recommendations, source });
 });
 
 // ── Public: customer submits a quote ──────────────────────────────────────

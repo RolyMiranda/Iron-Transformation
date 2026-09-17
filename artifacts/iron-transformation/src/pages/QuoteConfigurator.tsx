@@ -57,6 +57,13 @@ type DoorCatalogSelection = {
 type ContactPreference = "call" | "email";
 type BriefContext = "home" | "builder" | "commercial";
 
+type DesignRecommendation = {
+  id: DesignLanguageId;
+  name: string;
+  descriptor: string;
+  reason: string;
+};
+
 interface ProjectOption {
   id: string;
   number: string;
@@ -142,7 +149,7 @@ export default function QuoteConfigurator() {
   });
   const [uploadedPhotos, setUploadedPhotos] = useState<{ name: string; url: string }[]>([]);
   const [showHelp, setShowHelp] = useState(false);
-  const [showOptional, setShowOptional] = useState(false);
+  const [showOptional, setShowOptional] = useState(true);
   const [contactValidation, setContactValidation] = useState(false);
   const [captchaToken, setCaptchaToken] = useState("");
   const [captchaAnswer, setCaptchaAnswer] = useState("");
@@ -150,6 +157,8 @@ export default function QuoteConfigurator() {
   const [submitError, setSubmitError] = useState("");
   const [doorSelection, setDoorSelection] = useState<DoorCatalogSelection | null>(null);
   const [doorSelectionLoading, setDoorSelectionLoading] = useState(isDirectDoorQuote);
+  const [recommendations, setRecommendations] = useState<DesignRecommendation[]>([]);
+  const [recommendationsLoading, setRecommendationsLoading] = useState(false);
 
   useEffect(() => {
     if (!isDirectDoorQuote) {
@@ -179,6 +188,34 @@ export default function QuoteConfigurator() {
       active = false;
     };
   }, [directDoorId, directGlassOptionId, initialProjectType, isDirectDoorQuote]);
+
+  useEffect(() => {
+    if (isDirectDoorQuote || !projectId) return;
+    const controller = new AbortController();
+    setRecommendationsLoading(true);
+    fetch(`${import.meta.env.BASE_URL?.replace(/\/$/, "") || ""}/api/quotes/recommendations`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "Accept-Language": i18n.language },
+      signal: controller.signal,
+      body: JSON.stringify({
+        projectId,
+        contextId,
+        material: formData.material,
+        finish: formData.finish,
+      }),
+    })
+      .then((response) => response.ok ? response.json() : Promise.reject(new Error("Recommendations unavailable")))
+      .then((payload: { recommendations?: DesignRecommendation[] }) => {
+        if (!controller.signal.aborted) setRecommendations(payload.recommendations ?? []);
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setRecommendations([]);
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setRecommendationsLoading(false);
+      });
+    return () => controller.abort();
+  }, [contextId, formData.finish, formData.material, i18n.language, isDirectDoorQuote, projectId]);
 
   useEffect(() => {
     const draft = shouldRecover ? readQuoteDraft() : null;
@@ -308,16 +345,17 @@ export default function QuoteConfigurator() {
     updateForm("projectType", project.title);
   };
 
-  const advanceQuoteStep = (nextStep: number) => {
+  const scrollToContact = () => {
     handleInteraction();
-    if (nextStep > step) {
-      trackEvent("quote_step_completed", {
-        step,
-        project_type: projectId,
-        context: contextId,
-      });
-    }
-    setStep(nextStep);
+    trackEvent("quote_step_completed", {
+      step: 1,
+      project_type: projectId,
+      context: contextId,
+    });
+    setStep(2);
+    requestAnimationFrame(() => {
+      document.getElementById("quote-contact-section")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
   };
 
   const handlePhotoUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -499,8 +537,12 @@ export default function QuoteConfigurator() {
             ).map(([number, label], index) => (
               <button key={number} type="button" onClick={() => {
                 if (isDirectDoorQuote) return;
-                if (index === 1 && !formData.projectType) return;
-                setStep(index + 1);
+                if (index === 1) {
+                  document.getElementById("quote-contact-section")?.scrollIntoView({ behavior: "smooth", block: "start" });
+                  return;
+                }
+                window.scrollTo({ top: 0, behavior: "smooth" });
+                setStep(1);
               }} className={`group flex w-full items-start gap-3 text-left ${step === index + 1 ? "text-foreground" : "text-[#9c9588]"}`}>
                 <span className={`flex h-7 w-7 shrink-0 items-center justify-center border text-[10px] font-bold ${step === index + 1 ? "border-primary bg-primary text-primary-foreground" : "border-[#cfc5b6]"}`}>{number}</span>
                 <span className="pt-1 text-[10px] font-bold uppercase tracking-[0.15em]">{label}</span>
@@ -546,7 +588,7 @@ export default function QuoteConfigurator() {
             </div>
           )}
 
-          {step === 1 && (
+          {(!isDirectDoorQuote || step === 1) && (
             <div className="mt-12 animate-[fadein_.35s_ease-out]">
               <div className="max-w-xl">
                 <div className="flex items-center gap-3 text-[10px] font-bold uppercase tracking-[0.18em] text-[#a07c5c]"><Compass className="h-4 w-4" /> {t("quote.project_eyebrow")}</div>
@@ -569,6 +611,44 @@ export default function QuoteConfigurator() {
                 ))}
               </div>
 
+              <div className="mt-8 border border-[#292a26] bg-[#292a26] p-5 text-[#f5f1e9] sm:p-6" aria-live="polite">
+                <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.18em] text-[#e5a05e]">
+                  <Sparkles className="h-3.5 w-3.5" />
+                  {t("quote.recommendation_eyebrow")}
+                </div>
+                <div className="mt-3 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+                  <div>
+                    <h3 className="font-display text-2xl font-bold leading-none tracking-[-0.04em]">{t("quote.recommendation_title")}</h3>
+                    <p className="mt-2 max-w-xl text-xs leading-5 text-[#c8c2b8]">{t("quote.recommendation_sub")}</p>
+                  </div>
+                  {recommendationsLoading && <span className="text-[9px] font-bold uppercase tracking-[0.16em] text-[#aaa69b]">{t("quote.recommendation_loading")}</span>}
+                </div>
+                {!recommendationsLoading && recommendations.length > 0 && (
+                  <div className="mt-5 grid gap-3 md:grid-cols-2">
+                    {recommendations.map((recommendation) => (
+                      <button
+                        key={recommendation.id}
+                        type="button"
+                        onClick={() => {
+                          updateForm("style", recommendation.id);
+                          trackEvent("quote_step_completed", { step: "design_recommendation", design: recommendation.id, project_type: projectId });
+                        }}
+                        className={`border p-4 text-left transition-colors ${formData.style === recommendation.id ? "border-[#e5a05e] bg-[#484a42]" : "border-[#484a42] hover:border-[#e5a05e]"}`}
+                      >
+                        <div className="flex items-start justify-between gap-3">
+                          <div>
+                            <div className="text-[9px] font-bold uppercase tracking-[0.15em] text-[#e5a05e]">{recommendation.descriptor}</div>
+                            <div className="mt-2 font-display text-xl font-bold">{recommendation.name}</div>
+                          </div>
+                          {formData.style === recommendation.id && <Check className="mt-1 h-4 w-4 shrink-0 text-[#e5a05e]" />}
+                        </div>
+                        <p className="mt-2 text-xs leading-5 text-[#c8c2b8]">{recommendation.reason}</p>
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+
               <div className="mt-12 flex flex-col items-center justify-between gap-4 border-t border-[#d8d0c2] pt-8 sm:flex-row">
                 <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.15em] text-muted-foreground">
                   <Clock3 className="h-4 w-4 text-primary" />
@@ -576,7 +656,7 @@ export default function QuoteConfigurator() {
                 </div>
                 <button
                   type="button"
-                  onClick={() => advanceQuoteStep(2)}
+                   onClick={scrollToContact}
                   disabled={!formData.projectType}
                   className="inline-flex h-14 w-full items-center justify-center bg-primary px-10 text-[11px] font-bold uppercase tracking-[0.15em] text-primary-foreground transition-all hover:bg-primary/90 disabled:opacity-50 sm:w-auto"
                 >
@@ -586,8 +666,8 @@ export default function QuoteConfigurator() {
             </div>
           )}
 
-          {step === 2 && (
-            <div className="mt-12 animate-[fadein_.35s_ease-out]">
+           {(!isDirectDoorQuote || step === 2) && (
+             <div id="quote-contact-section" className="mt-12 scroll-mt-24 animate-[fadein_.35s_ease-out]">
               <div className="flex items-center gap-3 text-[10px] font-bold uppercase tracking-[0.18em] text-[#a07c5c]"><Mail className="h-4 w-4" /> {t("quote.contact_eyebrow")}</div>
               <h2 className="mt-4 max-w-2xl font-display text-5xl font-bold leading-[0.95] tracking-[-0.065em] sm:text-6xl">{t("quote.contact_title_1")}<br /><em className="font-normal text-primary">{t("quote.contact_title_2")}</em></h2>
               <p className="mt-5 max-w-lg text-sm leading-6 text-muted-foreground">{t("quote.contact_sub")}</p>
@@ -633,7 +713,7 @@ export default function QuoteConfigurator() {
                   onClick={() => setShowOptional(!showOptional)}
                   className="group flex w-full items-center justify-between border border-[#d8d0c2] bg-[#f5f1e9] p-5 text-left transition-colors hover:border-primary"
                 >
-                  <span className="text-xs font-bold uppercase tracking-[0.15em] text-foreground">{t("quote.optional_details_toggle")}</span>
+                   <span className="text-xs font-bold uppercase tracking-[0.15em] text-foreground">{t("quote.optional_details_toggle")}</span>
                   <div className="flex h-8 w-8 items-center justify-center border border-[#d8d0c2] bg-[#e7e1d6] text-muted-foreground transition-colors group-hover:border-primary group-hover:text-primary">
                     {showOptional ? <Minus className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
                   </div>
