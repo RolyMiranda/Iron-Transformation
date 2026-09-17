@@ -306,6 +306,22 @@ function App() {
           </nav>
 
           <div className="relative flex shrink-0 items-center gap-1 sm:gap-3">
+            {hasFullAdminAccess && (
+              <button
+                type="button"
+                data-testid="button-users-access"
+                onClick={() => {
+                  setSection("Sistema");
+                  setCurrentPage("Usuarios y acceso");
+                  setFeedback("Gestión de usuarios activa");
+                }}
+                className="flex h-8 items-center gap-1.5 border border-[#c9a66b]/60 px-2.5 text-[9px] font-bold uppercase tracking-[0.12em] text-[#c9a66b] transition-colors hover:bg-[#292722] sm:px-3"
+                title="Agregar y editar usuarios"
+              >
+                <UserCog className="h-3.5 w-3.5" strokeWidth={1.8} />
+                <span className="hidden sm:inline">Usuarios</span>
+              </button>
+            )}
             <AdminLiveVisitorsWidget onSessionExpired={handleSessionExpired} />
             <button
               type="button"
