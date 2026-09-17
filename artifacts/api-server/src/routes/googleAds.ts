@@ -1,7 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { Router, type IRouter } from "express";
 import { z } from "zod";
-import { masterAdminAuth } from "../middleware/adminAuth";
+import { fullAdminAuth } from "../middleware/adminAuth";
 import { callCompletion } from "../lib/aiProvider";
 import {
   completeGoogleAdsOAuth,
@@ -132,11 +132,11 @@ async function getAiReview(campaigns: Awaited<ReturnType<typeof getCampaignPerfo
   }
 }
 
-router.get("/google-ads/status", masterAdminAuth, async (_req, res): Promise<void> => {
+router.get("/google-ads/status", fullAdminAuth, async (_req, res): Promise<void> => {
   res.json(await getGoogleAdsStatus());
 });
 
-router.get("/google-ads/oauth/start", masterAdminAuth, async (req, res): Promise<void> => {
+router.get("/google-ads/oauth/start", fullAdminAuth, async (req, res): Promise<void> => {
   if (!await isGoogleAdsConfigured()) {
     res.redirect(frontendRedirect(req, "?error=missing_configuration"));
     return;
@@ -176,12 +176,12 @@ router.get("/google-ads/oauth/callback", async (req, res): Promise<void> => {
   }
 });
 
-router.post("/google-ads/disconnect", masterAdminAuth, async (_req, res): Promise<void> => {
+router.post("/google-ads/disconnect", fullAdminAuth, async (_req, res): Promise<void> => {
   await disconnectGoogleAds();
   res.json({ ok: true });
 });
 
-router.get("/google-ads/accounts", masterAdminAuth, async (_req, res): Promise<void> => {
+router.get("/google-ads/accounts", fullAdminAuth, async (_req, res): Promise<void> => {
   try {
     res.json({ accounts: await listAccessibleGoogleAdsAccounts() });
   } catch (error) {
@@ -189,7 +189,7 @@ router.get("/google-ads/accounts", masterAdminAuth, async (_req, res): Promise<v
   }
 });
 
-router.patch("/google-ads/settings", masterAdminAuth, async (req, res): Promise<void> => {
+router.patch("/google-ads/settings", fullAdminAuth, async (req, res): Promise<void> => {
   await saveGoogleAdsSettings({
     customerId: typeof req.body?.customerId === "string" ? req.body.customerId : null,
     loginCustomerId: typeof req.body?.loginCustomerId === "string" ? req.body.loginCustomerId : null,
@@ -197,7 +197,7 @@ router.patch("/google-ads/settings", masterAdminAuth, async (req, res): Promise<
   res.json(await getGoogleAdsStatus());
 });
 
-router.patch("/google-ads/conversion-settings", masterAdminAuth, async (req, res): Promise<void> => {
+router.patch("/google-ads/conversion-settings", fullAdminAuth, async (req, res): Promise<void> => {
   await saveGoogleAdsConversionSettings({
     phoneConversionActionId: typeof req.body?.phoneConversionActionId === "string" ? req.body.phoneConversionActionId : null,
     offlineConversionActionId: typeof req.body?.offlineConversionActionId === "string" ? req.body.offlineConversionActionId : null,
@@ -205,7 +205,7 @@ router.patch("/google-ads/conversion-settings", masterAdminAuth, async (req, res
   res.json(await getGoogleAdsStatus());
 });
 
-router.patch("/google-ads/credentials", masterAdminAuth, async (req, res): Promise<void> => {
+router.patch("/google-ads/credentials", fullAdminAuth, async (req, res): Promise<void> => {
   const parsed = googleAdsCredentialsSchema.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: "Escribe al menos una credencial antes de guardar." });
@@ -215,7 +215,7 @@ router.patch("/google-ads/credentials", masterAdminAuth, async (req, res): Promi
   res.json(await getGoogleAdsStatus());
 });
 
-router.get("/google-ads/test", masterAdminAuth, async (_req, res): Promise<void> => {
+router.get("/google-ads/test", fullAdminAuth, async (_req, res): Promise<void> => {
   try {
     const accounts = await listAccessibleGoogleAdsAccounts();
     res.json({ ok: true, accounts, message: `Google Ads respondió correctamente con ${accounts.length} cuenta(s) accesible(s).` });
@@ -224,7 +224,7 @@ router.get("/google-ads/test", masterAdminAuth, async (_req, res): Promise<void>
   }
 });
 
-router.post("/google-ads/audit", masterAdminAuth, async (req, res): Promise<void> => {
+router.post("/google-ads/audit", fullAdminAuth, async (req, res): Promise<void> => {
   const customerId = typeof req.body?.customerId === "string" ? req.body.customerId.replace(/\D/g, "") : "";
   if (!customerId) {
     res.status(400).json({ error: "Selecciona una cuenta de Google Ads antes de auditar." });
@@ -248,7 +248,7 @@ router.post("/google-ads/audit", masterAdminAuth, async (req, res): Promise<void
   }
 });
 
-router.post("/google-ads/mutate", masterAdminAuth, async (req, res): Promise<void> => {
+router.post("/google-ads/mutate", fullAdminAuth, async (req, res): Promise<void> => {
   const customerId = typeof req.body?.customerId === "string" ? req.body.customerId.replace(/\D/g, "") : "";
   const action = req.body?.action;
   if (!customerId || !action || action.confirmed !== true) {

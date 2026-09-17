@@ -27,6 +27,7 @@ import {
   Star,
   Target,
   Users,
+  UserCog,
   Wrench,
 } from "lucide-react";
 import AdminLiveVisitorsWidget from "@/components/admin-live-visitors-widget";
@@ -36,6 +37,7 @@ import QuoteAlertSound from "@/components/quote-alert-sound";
 import StoreManagement from "@/components/store-management";
 import DataBackups from "@/components/data-backups";
 import ProjectProductionBoard from "@/components/project-production-board";
+import AdminUserManagement from "@/components/admin-user-management";
 import { getAdminSession, logoutAdmin, type AdminAccount } from "@/lib/admin-api";
 import ConfettiCelebration from "@/components/confetti-celebration";
 
@@ -78,6 +80,7 @@ const destinations: Record<Section, Destination[]> = {
     { title: "Google Ads", description: "Laboratorio de anuncios", icon: Target },
   ],
   Sistema: [
+    { title: "Usuarios y acceso", description: "Administradores y editores", icon: UserCog },
     { title: "Configuración de APIs", description: "Llaves y servicios", icon: Settings2 },
     { title: "Mantenimiento", description: "Estado del sitio", icon: Wrench },
     { title: "Conexiones", description: "Integraciones activas", icon: Plug },
@@ -146,9 +149,9 @@ function App() {
     };
   }, []);
 
-  const isSuperAdmin = adminAccount === "master";
+  const hasFullAdminAccess = adminAccount === "master" || adminAccount?.role === "admin";
   const visibleDestinations = useMemo(() => {
-    if (isSuperAdmin) return destinations;
+    if (hasFullAdminAccess) return destinations;
 
     return {
       ...destinations,
@@ -157,7 +160,7 @@ function App() {
       ),
       Sistema: [],
     };
-  }, [isSuperAdmin]);
+  }, [hasFullAdminAccess]);
 
   const visibleSections = useMemo(
     () => (Object.keys(visibleDestinations) as Section[]).filter(
@@ -441,6 +444,8 @@ function App() {
           <DataBackups onSessionExpired={handleSessionExpired} />
         ) : currentPage === "Expedientes" ? (
           <ProjectProductionBoard onSessionExpired={handleSessionExpired} />
+        ) : currentPage === "Usuarios y acceso" ? (
+          <AdminUserManagement onSessionExpired={handleSessionExpired} />
         ) : (
           <div className={`grid gap-2.5 ${section === "Sistema" ? "grid-cols-1 sm:grid-cols-3" : "grid-cols-1 sm:grid-cols-2 md:grid-cols-3"}`} data-testid="grid-destinations">
             {visibleDestinations[section].map((destination, index) => {

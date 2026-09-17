@@ -886,6 +886,11 @@ const MIGRATIONS: { name: string; sql: string }[] = [
       ON CONFLICT (slug) DO NOTHING;
     `,
   },
+  {
+    name: "add_admin_user_roles",
+    sql: `ALTER TABLE admin_users
+            ADD COLUMN IF NOT EXISTS role TEXT NOT NULL DEFAULT 'admin';`,
+  },
 ];
 
 export async function runStartupMigrations(): Promise<void> {

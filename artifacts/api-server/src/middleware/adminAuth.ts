@@ -4,6 +4,8 @@ import { adminUsersTable, db } from "@workspace/db";
 
 const COOKIE_NAME = "admin_session";
 
+export type AdminRole = "admin" | "editor";
+
 export type AdminSession =
   | { kind: "master"; account: "master" }
   | {
@@ -12,6 +14,7 @@ export type AdminSession =
         id: number;
         name: string;
         email: string;
+        role: AdminRole;
         isActive: boolean;
       };
     };
@@ -31,13 +34,20 @@ export async function getAdminSession(req: Request): Promise<AdminSession | null
       id: adminUsersTable.id,
       name: adminUsersTable.name,
       email: adminUsersTable.email,
+      role: adminUsersTable.role,
       isActive: adminUsersTable.isActive,
     })
       .from(adminUsersTable)
       .where(eq(adminUsersTable.id, adminId))
       .limit(1);
     if (!admin?.isActive) return null;
-    return { kind: "admin", account: admin };
+    return {
+      kind: "admin",
+      account: {
+        ...admin,
+        role: admin.role === "editor" ? "editor" : "admin",
+      },
+    };
   } catch {
     return null;
   }
@@ -50,6 +60,11 @@ export async function isAdminRequest(req: Request): Promise<boolean> {
 export async function isMasterAdminRequest(req: Request): Promise<boolean> {
   const session = await getAdminSession(req);
   return session?.kind === "master";
+}
+
+export async function isFullAdminRequest(req: Request): Promise<boolean> {
+  const session = await getAdminSession(req);
+  return session?.kind === "master" || (session?.kind === "admin" && session.account.role === "admin");
 }
 
 /**
@@ -72,6 +87,21 @@ export function masterAdminAuth(req: Request, res: Response, next: NextFunction)
   void isMasterAdminRequest(req).then((isMasterAdmin) => {
     if (!isMasterAdmin) {
       res.status(403).json({ error: "Super admin access required" });
+      return;
+    }
+    next();
+  });
+}
+
+/**
+ * Server-enforced authorization for administrators who can change system
+ * settings. The legacy master-password session and database accounts with
+ * role "admin" are both full administrators; editors are intentionally denied.
+ */
+export function fullAdminAuth(req: Request, res: Response, next: NextFunction): void {
+  void isFullAdminRequest(req).then((isFullAdmin) => {
+    if (!isFullAdmin) {
+      res.status(403).json({ error: "Full administrator access required" });
       return;
     }
     next();

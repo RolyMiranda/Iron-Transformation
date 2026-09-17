@@ -6,7 +6,7 @@ import { z } from "zod";
 
 import { createLocalUpload, isLocalStorage } from "../lib/localStorage";
 import { ObjectStorageService } from "../lib/objectStorage";
-import { masterAdminAuth } from "../middleware/adminAuth";
+import { fullAdminAuth } from "../middleware/adminAuth";
 
 const router: IRouter = Router();
 const objectStorageService = new ObjectStorageService();
@@ -54,7 +54,7 @@ function serializeBrandSettings(settings?: {
   };
 }
 
-router.get("/admin/brand-settings", masterAdminAuth, async (_req, res): Promise<void> => {
+router.get("/admin/brand-settings", fullAdminAuth, async (_req, res): Promise<void> => {
   const [settings] = await db.select({
     siteName: seoSettingsTable.siteName,
     publicLogoUrl: seoSettingsTable.publicLogoUrl,
@@ -66,7 +66,7 @@ router.get("/admin/brand-settings", masterAdminAuth, async (_req, res): Promise<
   res.json(serializeBrandSettings(settings));
 });
 
-router.patch("/admin/brand-settings", masterAdminAuth, async (req, res): Promise<void> => {
+router.patch("/admin/brand-settings", fullAdminAuth, async (req, res): Promise<void> => {
   const parsed = patchBrandSettingsSchema.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: "Invalid brand settings", issues: parsed.error.issues });
@@ -100,7 +100,7 @@ router.patch("/admin/brand-settings", masterAdminAuth, async (req, res): Promise
 
 router.post(
   "/admin/brand-settings/upload-url",
-  masterAdminAuth,
+  fullAdminAuth,
   async (req: Request, res: Response): Promise<void> => {
     const parsed = RequestUploadUrlBody.safeParse(req.body);
     if (!parsed.success) {

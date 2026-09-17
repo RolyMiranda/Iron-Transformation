@@ -4,7 +4,7 @@ import { adminUsersTable } from "@workspace/db";
 import { and, eq, count, ne, desc } from "drizzle-orm";
 import rateLimit from "express-rate-limit";
 import { z } from "zod";
-import { adminAuth, masterAdminAuth, getAdminSession } from "../middleware/adminAuth";
+import { adminAuth, fullAdminAuth, getAdminSession } from "../middleware/adminAuth";
 import { hashAdminPassword, verifyAdminPassword } from "../lib/adminPasswords";
 
 const router: IRouter = Router();
@@ -45,12 +45,14 @@ const AdminUserBody = z.object({
   name: z.string().trim().min(2).max(120),
   email: z.string().trim().email().max(254).transform((value) => value.toLowerCase()),
   password: z.string().min(12).max(200),
+  role: z.enum(["admin", "editor"]).default("admin"),
 });
 
 const AdminUserUpdateBody = z.object({
   name: z.string().trim().min(2).max(120).optional(),
   email: z.string().trim().email().max(254).transform((value) => value.toLowerCase()).optional(),
   password: z.string().min(12).max(200).optional(),
+  role: z.enum(["admin", "editor"]).optional(),
   isActive: z.boolean().optional(),
 }).refine((value) => Object.keys(value).length > 0, {
   message: "At least one administrator field is required.",
@@ -89,7 +91,15 @@ router.post("/admin/login", loginRateLimiter, (req, res): void => {
     }
     await db.update(adminUsersTable).set({ lastLoginAt: new Date() }).where(eq(adminUsersTable.id, admin.id));
     res.cookie(COOKIE_NAME, `admin:${admin.id}`, COOKIE_OPTS);
-    res.json({ ok: true, account: { id: admin.id, name: admin.name, email: admin.email } });
+    res.json({
+      ok: true,
+      account: {
+        id: admin.id,
+        name: admin.name,
+        email: admin.email,
+        role: admin.role === "editor" ? "editor" : "admin",
+      },
+    });
   })().catch(() => res.status(500).json({ error: "Unable to sign in right now." }));
 });
 
@@ -117,11 +127,12 @@ router.get("/admin/me", (req, res): void => {
 });
 
 // ── Admin user management ───────────────────────────────────────────────────
-router.get("/admin/users", masterAdminAuth, async (_req, res): Promise<void> => {
+router.get("/admin/users", fullAdminAuth, async (_req, res): Promise<void> => {
   const users = await db.select({
     id: adminUsersTable.id,
     name: adminUsersTable.name,
     email: adminUsersTable.email,
+    role: adminUsersTable.role,
     isActive: adminUsersTable.isActive,
     lastLoginAt: adminUsersTable.lastLoginAt,
     createdAt: adminUsersTable.createdAt,
@@ -133,7 +144,7 @@ router.get("/admin/users", masterAdminAuth, async (_req, res): Promise<void> => 
   })));
 });
 
-router.post("/admin/users", masterAdminAuth, async (req, res): Promise<void> => {
+router.post("/admin/users", fullAdminAuth, async (req, res): Promise<void> => {
   const parsed = AdminUserBody.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: parsed.error.issues[0]?.message ?? "Invalid administrator data" });
@@ -149,17 +160,19 @@ router.post("/admin/users", masterAdminAuth, async (req, res): Promise<void> => 
     name: parsed.data.name,
     email: parsed.data.email,
     passwordHash: await hashAdminPassword(parsed.data.password),
+    role: parsed.data.role,
   }).returning({
     id: adminUsersTable.id,
     name: adminUsersTable.name,
     email: adminUsersTable.email,
+    role: adminUsersTable.role,
     isActive: adminUsersTable.isActive,
     createdAt: adminUsersTable.createdAt,
   });
   res.status(201).json({ ...created, createdAt: created.createdAt.toISOString() });
 });
 
-router.patch("/admin/users/:id", masterAdminAuth, async (req, res): Promise<void> => {
+router.patch("/admin/users/:id", fullAdminAuth, async (req, res): Promise<void> => {
   const id = Number(req.params.id);
   if (!Number.isInteger(id) || id <= 0) {
     res.status(400).json({ error: "Invalid administrator update" });
@@ -194,6 +207,7 @@ router.patch("/admin/users/:id", masterAdminAuth, async (req, res): Promise<void
   if (update.name !== undefined) values.name = update.name;
   if (update.email !== undefined) values.email = update.email;
   if (update.password !== undefined) values.passwordHash = await hashAdminPassword(update.password);
+  if (update.role !== undefined) values.role = update.role;
   if (update.isActive !== undefined) values.isActive = update.isActive;
   const [updated] = await db.update(adminUsersTable)
     .set(values)
@@ -202,6 +216,7 @@ router.patch("/admin/users/:id", masterAdminAuth, async (req, res): Promise<void
       id: adminUsersTable.id,
       name: adminUsersTable.name,
       email: adminUsersTable.email,
+      role: adminUsersTable.role,
       isActive: adminUsersTable.isActive,
       lastLoginAt: adminUsersTable.lastLoginAt,
       createdAt: adminUsersTable.createdAt,

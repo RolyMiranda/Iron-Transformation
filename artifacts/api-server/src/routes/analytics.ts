@@ -1,7 +1,7 @@
 import { Router, type IRouter } from "express";
 import { and, gte, inArray, lt, sql } from "drizzle-orm";
 import { db, analyticsEventsTable, visitorPresenceTable } from "@workspace/db";
-import { masterAdminAuth, adminAuth } from "../middleware/adminAuth";
+import { adminAuth } from "../middleware/adminAuth";
 import { z } from "zod";
 import { aggregateQuoteFunnel, type QuoteFunnelEventName } from "../lib/analyticsFunnel";
 import rateLimit from "express-rate-limit";
@@ -134,7 +134,7 @@ router.get("/analytics/quote-funnel", adminAuth, async (_req, res): Promise<void
   });
 });
 
-router.get("/analytics/live", masterAdminAuth, async (_req, res): Promise<void> => {
+router.get("/analytics/live", adminAuth, async (_req, res): Promise<void> => {
   const now = Date.now();
   await removeExpiredPresence(now);
   const rows = await db

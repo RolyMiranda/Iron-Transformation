@@ -1,9 +1,12 @@
+export type AdminRole = "admin" | "editor";
+
 export type AdminAccount =
   | "master"
   | {
       id: number;
       name: string;
       email: string;
+      role: AdminRole;
       isActive: boolean;
     };
 
