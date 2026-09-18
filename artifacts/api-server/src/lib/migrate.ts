@@ -1151,6 +1151,46 @@ const MIGRATIONS: { name: string; sql: string }[] = [
             details_es = 'La lámina indica 91 pulgadas de ancho, 77.68 pulgadas de altura total y 54.94 pulgadas de altura del portón. Muestra un panel central ornamental, un resalte central forjado, detalles de barrotes torcidos, un cierre central decorativo, construcción de acero soldado, acabado de pintura en polvo, medidas personalizadas y motor lineal, controles remotos y fotocélulas de seguridad opcionales.'
           WHERE code = 'Gate 0012008';`,
   },
+  {
+    name: "normalize_gate_catalog_materials_to_aluminum",
+    sql: `UPDATE gate_catalog
+          SET material = 'Aluminum',
+              details_en = REPLACE(REPLACE(REPLACE(REPLACE(COALESCE(details_en, ''), 'steel', 'aluminum'), 'Steel', 'Aluminum'), 'ironwork', 'aluminum work'), 'iron', 'aluminum'),
+              details_es = REPLACE(REPLACE(REPLACE(REPLACE(COALESCE(details_es, ''), 'acero', 'aluminio'), 'Acero', 'Aluminio'), 'hierro', 'aluminio'), 'Hierro', 'Aluminio'),
+              updated_at = NOW()
+          WHERE code LIKE 'Gate %';`,
+  },
+  {
+    name: "rewrite_gate_catalog_details_as_product_descriptions",
+    sql: `UPDATE gate_catalog SET
+            details_en = 'A premium aluminum driveway gate with a symmetrical double-leaf design, solid ring ornaments, decorative spear tops, aluminum pickets, reinforced hinges, ground supports, powder-coat finish, and optional swing, underground, or slide automation with remotes, keypads, and access control.',
+            details_es = 'Portón vehicular de aluminio premium con diseño simétrico de dos hojas, aros sólidos ornamentales, remates decorativos en punta, barrotes de aluminio, bisagras reforzadas, soportes de suelo, acabado de pintura en polvo y automatización opcional abatible, subterránea o corrediza con controles, teclados y control de acceso.'
+          WHERE code = 'Gate 0012001';
+          UPDATE gate_catalog SET
+            details_en = 'A 12 ft wide by 6 ft high aluminum driveway gate with spear-top details, continuous ornamental scrolls, a clean lower section, durable powder-coat finish, reinforced hinges and supports, and optional remote, keypad, smartphone, or vehicle-sensor automation.',
+            details_es = 'Portón vehicular de aluminio de 12 pies de ancho por 6 pies de alto, con remates en punta, volutas ornamentales continuas, sección inferior limpia, acabado de pintura en polvo, bisagras y soportes reforzados y automatización opcional con control remoto, teclado, teléfono o sensores vehiculares.'
+          WHERE code = 'Gate 0012002';
+          UPDATE gate_catalog SET
+            details_en = 'An aluminum gate with a curved crest, continuous scrollwork, ornamental scroll panels, reinforced vertical bars, a solid lower privacy panel, heavy-duty hinges, powder-coat finish, and optional remote, keypad, smartphone, or vehicle-sensor automation.',
+            details_es = 'Portón de aluminio con cresta curva, volutas continuas, paneles ornamentales de volutas, barrotes verticales reforzados, panel inferior sólido para privacidad, bisagras reforzadas, acabado de pintura en polvo y automatización opcional con control remoto, teclado, teléfono o sensores vehiculares.'
+          WHERE code = 'Gate 0012003';
+          UPDATE gate_catalog SET
+            details_en = 'A hand-finished aluminum double gate with decorative post tops, twisted vertical pickets, an ornamental scroll crest, continuous scroll bands, custom ornamental frames, reinforced hinges, a center latch, reinforced double-leaf framing, and optional automatic opening.',
+            details_es = 'Portón doble de aluminio terminado a mano con remates decorativos en los postes, barrotes verticales torcidos, cresta ornamental de volutas, bandas continuas de volutas, marcos ornamentales a medida, bisagras reforzadas, cierre central, marco doble reforzado y apertura automática opcional.'
+          WHERE code = 'Gate 0012004';
+          UPDATE gate_catalog SET
+            details_en = 'A formal double aluminum gate measuring 94.50 in wide, 79.08 in high at the gate, and 87.50 in overall height. Its design combines a decorative top crest, vertical S-scroll ornaments, a circular rolled-scroll border, a central rosette, powder-coat finish, custom sizing, and optional motor, remote control, and safety accessories.',
+            details_es = 'Portón doble formal de aluminio de 94.50 pulgadas de ancho, 79.08 pulgadas de alto en el portón y 87.50 pulgadas de altura total. Su diseño combina una cresta decorativa, ornamentos verticales en forma de S, un borde circular de volutas enrolladas, una roseta central, acabado de pintura en polvo, medidas personalizadas y motor, controles y accesorios de seguridad opcionales.'
+          WHERE code = 'Gate 0012005';
+          UPDATE gate_catalog SET
+            details_en = 'An aluminum gate measuring 89 in wide by 72 in high, with upper and lower scroll bands, a central scroll motif, curled ornamental details, powder-coat finish, custom sizing, and an optional automatic opening system.',
+            details_es = 'Portón de aluminio de 89 pulgadas de ancho por 72 pulgadas de alto, con bandas superiores e inferiores de volutas, motivo central de volutas, detalles ornamentales curvos, acabado de pintura en polvo, medidas personalizadas y sistema de apertura automática opcional.'
+          WHERE code = 'Gate 0012007';
+          UPDATE gate_catalog SET
+            details_en = 'An aluminum gate measuring 91 in wide, 77.68 in overall height, and 54.94 in gate height. It has an ornamental center panel, a raised center boss, twisted picket details, a decorative center latch, powder-coat finish, custom sizing, and optional linear actuator motor, remote controls, and safety photocells.',
+            details_es = 'Portón de aluminio de 91 pulgadas de ancho, 77.68 pulgadas de altura total y 54.94 pulgadas de altura del portón. Tiene un panel central ornamental, un resalte central, detalles de barrotes torcidos, un cierre central decorativo, acabado de pintura en polvo, medidas personalizadas y motor lineal, controles remotos y fotocélulas de seguridad opcionales.'
+          WHERE code = 'Gate 0012008';`,
+  },
 ];
 
 export async function runStartupMigrations(): Promise<void> {

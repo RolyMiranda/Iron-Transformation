@@ -52,6 +52,7 @@ export default function GateCatalogSection() {
 
   if (!loading && gates.length === 0) return null;
   const gateName = (gate: GateCatalogItem) => isSpanish ? gate.nameEs ?? gate.nameEn ?? gate.name : gate.nameEn ?? gate.nameEs ?? gate.name;
+  const materialLabel = () => isSpanish ? "Aluminio" : "Aluminum";
 
   return (
     <>
@@ -97,7 +98,7 @@ export default function GateCatalogSection() {
                       <span className="absolute left-3 top-3 bg-[#f2eee6] px-2 py-1 font-mono text-[10px] font-bold tracking-[0.12em] text-[#292a26]">{gate.code}</span>
                     </div>
                     <div className="p-4">
-                      <div className="text-[9px] font-bold uppercase tracking-[0.16em] text-[#e5a05e]">{gate.material ?? (isSpanish ? "Diseño a medida" : "Custom design")}</div>
+                      <div className="text-[9px] font-bold uppercase tracking-[0.16em] text-[#e5a05e]">{materialLabel()}</div>
                       <h3 className="mt-2 min-h-12 text-xl leading-tight" style={{ fontFamily: "Georgia, 'Times New Roman', serif" }}>{gateName(gate)}</h3>
                       <p className="mt-3 line-clamp-3 text-xs leading-5 text-[#c8c2b8]">{isSpanish ? gate.descriptionEs ?? gate.descriptionEn : gate.descriptionEn ?? gate.descriptionEs}</p>
                       <div className="mt-4 inline-flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.15em] text-[#e5a05e]">

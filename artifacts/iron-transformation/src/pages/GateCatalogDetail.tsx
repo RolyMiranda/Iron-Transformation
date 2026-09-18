@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { ArrowLeft, ArrowRight, Check, ChevronLeft, ChevronRight, Ruler } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, ChevronLeft, ChevronRight, Maximize2, Ruler, X } from "lucide-react";
 import { Link, useLocation, useParams } from "wouter";
 import { useTranslation } from "react-i18next";
 import { useSEO } from "@/hooks/useSEO";
@@ -35,12 +35,14 @@ export default function GateCatalogDetail() {
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
   const [activeImage, setActiveImage] = useState(0);
+  const [previewOpen, setPreviewOpen] = useState(false);
 
   useEffect(() => {
     let active = true;
     setLoading(true);
     setNotFound(false);
     setActiveImage(0);
+    setPreviewOpen(false);
     fetch(`${BASE}/api/gate-catalog/${encodeURIComponent(slug)}`)
       .then((response) => {
         if (response.status === 404) {
@@ -71,6 +73,21 @@ export default function GateCatalogDetail() {
   }, [slug]);
 
   const images = useMemo(() => gate ? [gate.imageUrl, ...gate.detailImageUrls] : [], [gate]);
+
+  useEffect(() => {
+    if (!previewOpen) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setPreviewOpen(false);
+      if (event.key === "ArrowLeft") {
+        setActiveImage((current) => (current - 1 + images.length) % images.length);
+      }
+      if (event.key === "ArrowRight") {
+        setActiveImage((current) => (current + 1) % images.length);
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [previewOpen, images.length]);
   const gateName = gate
     ? (isSpanish ? gate.nameEs ?? gate.nameEn ?? gate.name : gate.nameEn ?? gate.nameEs ?? gate.name)
     : "";
@@ -109,6 +126,7 @@ export default function GateCatalogDetail() {
   const goToImage = (direction: number) => {
     setActiveImage((current) => (current + direction + images.length) % images.length);
   };
+  const materialLabel = isSpanish ? "Aluminio" : "Aluminum";
 
   return (
     <main className="bg-[#f2eee6] text-[#292a26]">
@@ -120,9 +138,17 @@ export default function GateCatalogDetail() {
           <div className="mt-10 grid gap-10 lg:grid-cols-[1.1fr_0.9fr] lg:items-start lg:gap-16">
             <div>
               <div className="relative overflow-hidden border border-[#d7d0c4] bg-white">
-                <div className="flex aspect-[4/3] items-center justify-center p-3 sm:p-8">
+                <button
+                  type="button"
+                  onClick={() => setPreviewOpen(true)}
+                  className="group flex aspect-[4/3] w-full cursor-zoom-in items-center justify-center p-3 sm:p-8"
+                  aria-label={isSpanish ? "Abrir vista previa de todas las imágenes" : "Open preview of all images"}
+                >
                   <img src={imageUrl(images[activeImage])} alt={`${gate.name} — ${gate.code}`} className="h-full w-full object-contain" />
-                </div>
+                  <span className="pointer-events-none absolute bottom-3 right-3 inline-flex items-center gap-2 bg-[#292a26]/85 px-3 py-2 text-[9px] font-bold uppercase tracking-[0.13em] text-[#f2eee6] opacity-0 transition-opacity group-hover:opacity-100">
+                    <Maximize2 className="h-3.5 w-3.5" /> {isSpanish ? "Ver todas" : "View all"}
+                  </span>
+                </button>
                 {images.length > 1 && (
                   <>
                     <button type="button" onClick={() => goToImage(-1)} className="absolute left-3 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center border border-[#d7d0c4] bg-[#f2eee6]/90 hover:border-[#c87c3e]" aria-label={isSpanish ? "Imagen anterior" : "Previous image"}><ChevronLeft className="h-4 w-4" /></button>
@@ -133,7 +159,7 @@ export default function GateCatalogDetail() {
               {images.length > 1 && (
                 <div className="mt-3 grid grid-cols-4 gap-3 sm:grid-cols-5">
                   {images.map((image, index) => (
-                    <button type="button" key={image} onClick={() => setActiveImage(index)} className={`aspect-[4/3] overflow-hidden border bg-white p-1 ${index === activeImage ? "border-[#c87c3e]" : "border-[#d7d0c4]"}`} aria-label={`${isSpanish ? "Ver imagen" : "View image"} ${index + 1}`}>
+                     <button type="button" key={image} onClick={() => { setActiveImage(index); setPreviewOpen(true); }} className={`aspect-[4/3] overflow-hidden border bg-white p-1 ${index === activeImage ? "border-[#c87c3e]" : "border-[#d7d0c4]"}`} aria-label={`${isSpanish ? "Abrir imagen" : "Open image"} ${index + 1}`}>
                       <img src={imageUrl(image)} alt="" className="h-full w-full object-contain" loading="lazy" />
                     </button>
                   ))}
@@ -151,7 +177,7 @@ export default function GateCatalogDetail() {
               <div className="mt-9 grid gap-5 border-y border-[#d7d0c4] py-6 sm:grid-cols-2">
                 <div>
                   <div className="text-[9px] font-bold uppercase tracking-[0.17em] text-[#a27250]">{isSpanish ? "Material" : "Material"}</div>
-                  <div className="mt-2 text-sm font-semibold">{gate.material ?? (isSpanish ? "Hierro a medida" : "Custom ironwork")}</div>
+                  <div className="mt-2 text-sm font-semibold">{materialLabel}</div>
                 </div>
                 <div>
                   <div className="text-[9px] font-bold uppercase tracking-[0.17em] text-[#a27250]">{isSpanish ? "Referencia" : "Reference"}</div>
@@ -174,6 +200,44 @@ export default function GateCatalogDetail() {
           </div>
         </div>
       </section>
+      {previewOpen && images.length > 0 && (
+        <div
+          className="fixed inset-0 z-[80] flex items-center justify-center bg-[#171815]/95 p-4 sm:p-8"
+          role="dialog"
+          aria-modal="true"
+          aria-label={isSpanish ? "Vista previa de imágenes" : "Image preview"}
+          onClick={() => setPreviewOpen(false)}
+        >
+          <div className="flex max-h-full w-full max-w-6xl flex-col" onClick={(event) => event.stopPropagation()}>
+            <div className="mb-4 flex items-center justify-between gap-4 text-[#f2eee6]">
+              <div>
+                <p className="font-mono text-[10px] font-bold tracking-[0.2em] text-[#e5a05e]">{gate.code}</p>
+                <p className="mt-1 text-sm">{gateName}</p>
+              </div>
+              <button type="button" onClick={() => setPreviewOpen(false)} className="inline-flex h-10 w-10 items-center justify-center border border-[#6b6b62] hover:border-[#e5a05e]" aria-label={isSpanish ? "Cerrar vista previa" : "Close preview"}>
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+            <div className="relative flex min-h-0 flex-1 items-center justify-center border border-[#4c4d46] bg-[#f2eee6] p-3 sm:p-8">
+              <img src={imageUrl(images[activeImage])} alt={`${gateName} — ${activeImage + 1}`} className="max-h-[68vh] w-full object-contain" />
+              {images.length > 1 && (
+                <>
+                  <button type="button" onClick={() => goToImage(-1)} className="absolute left-3 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center border border-[#d7d0c4] bg-[#f2eee6]/90 text-[#292a26] hover:border-[#c87c3e]" aria-label={isSpanish ? "Imagen anterior" : "Previous image"}><ChevronLeft className="h-5 w-5" /></button>
+                  <button type="button" onClick={() => goToImage(1)} className="absolute right-3 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center border border-[#d7d0c4] bg-[#f2eee6]/90 text-[#292a26] hover:border-[#c87c3e]" aria-label={isSpanish ? "Imagen siguiente" : "Next image"}><ChevronRight className="h-5 w-5" /></button>
+                </>
+              )}
+            </div>
+            <div className="mt-4 grid grid-cols-4 gap-2 sm:grid-cols-6 lg:grid-cols-8">
+              {images.map((image, index) => (
+                <button type="button" key={`preview-${image}`} onClick={() => setActiveImage(index)} className={`aspect-[4/3] overflow-hidden border bg-[#f2eee6] p-1 ${index === activeImage ? "border-[#e5a05e]" : "border-[#4c4d46]"}`} aria-label={`${isSpanish ? "Ver imagen" : "View image"} ${index + 1}`}>
+                  <img src={imageUrl(image)} alt="" className="h-full w-full object-contain" />
+                </button>
+              ))}
+            </div>
+            <p className="mt-3 text-center text-[10px] uppercase tracking-[0.15em] text-[#a8a398]">{activeImage + 1} / {images.length} · {isSpanish ? "Todas las imágenes del diseño" : "All design images"}</p>
+          </div>
+        </div>
+      )}
     </main>
   );
 }

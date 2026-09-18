@@ -29,6 +29,29 @@ const GateDetailAnalysisBody = z.object({
   mimeType: z.enum(["image/jpeg", "image/png", "image/webp", "image/heic", "image/heif"]),
 });
 
+function aluminumizeText(value: string, language: "en" | "es"): string {
+  if (language === "es") {
+    return value
+      .replace(/\bacero\b/gi, "aluminio")
+      .replace(/\bhierro\b/gi, "aluminio")
+      .replace(/\bherrería\b/gi, "trabajo de aluminio");
+  }
+  return value
+    .replace(/\bsteel\b/gi, "aluminum")
+    .replace(/\bironwork\b/gi, "aluminum work")
+    .replace(/\biron\b/gi, "aluminum");
+}
+
+function normalizeAluminumGateData<T extends Record<string, unknown>>(data: T): T {
+  const normalized = { ...data } as Record<string, unknown>;
+  if ("material" in normalized) normalized.material = "Aluminum";
+  if (typeof normalized.detailsEn === "string") normalized.detailsEn = aluminumizeText(normalized.detailsEn, "en");
+  if (typeof normalized.detailsEs === "string") normalized.detailsEs = aluminumizeText(normalized.detailsEs, "es");
+  if (typeof normalized.descriptionEn === "string") normalized.descriptionEn = aluminumizeText(normalized.descriptionEn, "en");
+  if (typeof normalized.descriptionEs === "string") normalized.descriptionEs = aluminumizeText(normalized.descriptionEs, "es");
+  return normalized as T;
+}
+
 function publicGate(gate: typeof gateCatalogTable.$inferSelect) {
   return gate;
 }
@@ -120,8 +143,11 @@ router.post("/admin/gate-catalog/:id/analyze-details", adminAuth, async (req, re
     const model = new GoogleGenerativeAI(apiKey).getGenerativeModel({ model: "gemini-3.6-flash" });
     const result = await Promise.race([
       model.generateContent([
-        `Analiza esta lámina de detalle del diseño de herrería "${gate.nameEn || gate.name}".
-Extrae únicamente información visible o escrita en la imagen. No inventes dimensiones, materiales,
+        `Analiza esta lámina de detalle del portón "${gate.nameEn || gate.name}".
+Describe el portón como producto terminado, no la imagen, la lámina, el fondo ni la composición gráfica.
+No escribas frases como "la imagen muestra", "la lámina indica", "the image shows" o "the sheet identifies".
+Empieza describiendo la forma, composición, ornamentos, construcción, acabado, herrajes y automatización
+del portón. Extrae únicamente información visible o escrita. No inventes dimensiones, materiales,
 acabados, herrajes, automatización ni procesos que no aparezcan claramente. Si una medida aparece,
 conserva exactamente su valor y unidad.
 Devuelve únicamente JSON válido, sin markdown, con esta estructura:
@@ -150,7 +176,12 @@ Devuelve únicamente JSON válido, sin markdown, con esta estructura:
       features: z.array(z.string()).default([]),
       hardware: z.array(z.string()).default([]),
     }).parse(parsed);
-    res.json(safeData);
+    res.json({
+      ...safeData,
+      material: "Aluminum",
+      detailsEn: aluminumizeText(safeData.detailsEn, "en"),
+      detailsEs: aluminumizeText(safeData.detailsEs, "es"),
+    });
   } catch (error) {
     console.error("Gate detail analysis error:", error);
     res.status(502).json({
@@ -172,7 +203,7 @@ router.post("/admin/gate-catalog", adminAuth, async (req, res): Promise<void> =>
     return;
   }
   const [gate] = await db.insert(gateCatalogTable).values({
-    ...parsed.data,
+    ...normalizeAluminumGateData(parsed.data),
     slug: await uniqueSlug(parsed.data.name),
   }).returning();
   res.status(201).json(publicGate(gate));
@@ -198,7 +229,7 @@ router.patch("/admin/gate-catalog/:id", adminAuth, async (req, res): Promise<voi
     }
   }
   const [gate] = await db.update(gateCatalogTable).set({
-    ...parsed.data,
+    ...normalizeAluminumGateData({ ...parsed.data, material: "Aluminum" }),
     ...(parsed.data.name ? { slug: await uniqueSlug(parsed.data.name, existing.id) } : {}),
     updatedAt: new Date(),
   }).where(eq(gateCatalogTable.id, existing.id)).returning();

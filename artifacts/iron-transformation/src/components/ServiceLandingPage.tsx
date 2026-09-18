@@ -27,6 +27,7 @@ import DesignLanguageExplorer, { type DesignLanguageAssetUrls } from "@/componen
 import GateSystemsSection from "@/components/GateSystemsSection";
 import DoorConfiguratorSection from "@/components/DoorConfiguratorSection";
 import GateCatalogSection from "@/components/GateCatalogSection";
+import GatesFocusedLanding from "@/components/GatesFocusedLanding";
 
 export interface ServiceFeature {
   title: string;
@@ -407,6 +408,17 @@ export default function ServiceLandingPage({
     { title: labels.materialSteel, detail: labels.materialSteelDetail },
   ];
   const ICONS = [Hammer, Ruler, ShieldCheck, Sparkles];
+
+  if (config.slug === "gates") {
+    return (
+      <GatesFocusedLanding
+        projects={projects}
+        businessProfile={businessProfile}
+        sourceSlug={sourceSlug}
+        onPhoneClick={onPhoneClick}
+      />
+    );
+  }
 
   return (
     <div
