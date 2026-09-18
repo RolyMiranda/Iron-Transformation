@@ -1,0 +1,91 @@
+import { useEffect, useState } from "react";
+import { ArrowRight, ArrowUpRight } from "lucide-react";
+import { Link } from "wouter";
+import { useTranslation } from "react-i18next";
+
+const BASE = import.meta.env.BASE_URL?.replace(/\/$/, "") || "";
+
+type GateCatalogItem = {
+  id: number;
+  code: string;
+  name: string;
+  imageUrl: string;
+  material?: string | null;
+};
+
+function imageUrl(path: string) {
+  return path.startsWith("http") ? path : `${BASE}${path}`;
+}
+
+export default function GateCatalogPromoSection() {
+  const { i18n } = useTranslation();
+  const isSpanish = i18n.language?.startsWith("es");
+  const [gates, setGates] = useState<GateCatalogItem[]>([]);
+
+  useEffect(() => {
+    let active = true;
+    fetch(`${BASE}/api/gate-catalog`)
+      .then((response) => response.ok ? response.json() : Promise.reject(new Error("Catalog unavailable")))
+      .then((payload: { gates?: GateCatalogItem[] }) => {
+        if (active) setGates((payload.gates ?? []).slice(0, 3));
+      })
+      .catch(() => {
+        if (active) setGates([]);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  if (gates.length === 0) return null;
+
+  return (
+    <section
+      id="gate-design-catalog"
+      className="border-t border-[#4f5149] bg-[#34352f] px-5 py-16 text-[#f2eee6] sm:px-8 lg:px-12 lg:py-24"
+      data-testid="section-home-gate-catalog"
+    >
+      <div className="mx-auto max-w-[1480px]">
+        <div className="grid gap-10 lg:grid-cols-[0.8fr_1.2fr] lg:items-end">
+          <div>
+            <div className="flex items-center gap-3 text-[10px] font-bold uppercase tracking-[0.22em] text-[#e5a05e]">
+              <span className="h-px w-8 bg-[#c87c3e]" />
+              {isSpanish ? "02 / Diseños de portones" : "02 / Gate designs"}
+            </div>
+            <h2 className="mt-5 max-w-xl text-[42px] font-semibold leading-[0.93] tracking-[-0.06em] sm:text-[58px]" style={{ fontFamily: "Georgia, serif" }}>
+              {isSpanish ? <>Empieza con un diseño. <em className="font-normal text-[#e5a05e]">Cotiza con claridad.</em></> : <>Start with a design. <em className="font-normal text-[#e5a05e]">Quote with clarity.</em></>}
+            </h2>
+            <p className="mt-6 max-w-md text-[13px] leading-6 text-[#c8c2b8]">
+              {isSpanish
+                ? "Explora una colección de diseños de portones con códigos únicos. Elige el modelo que te interesa y envíanos sus medidas, acabado y automatización."
+                : "Browse a collection of gate designs with unique catalog codes. Choose the model you like, then send us its dimensions, finish, and automation needs."}
+            </p>
+            <Link href="/gates#gate-catalog" className="mt-7 inline-flex items-center gap-2 border-b border-[#e5a05e] pb-2 text-[10px] font-bold uppercase tracking-[0.17em] text-[#e5a05e] hover:text-white">
+              {isSpanish ? "Ver los 8 diseños" : "View all 8 designs"} <ArrowUpRight className="h-3.5 w-3.5" />
+            </Link>
+          </div>
+
+          <div className="grid gap-3 sm:grid-cols-3">
+            {gates.map((gate) => (
+              <article key={gate.id} className="group overflow-hidden border border-[#5a5b53] bg-[#292a26]" data-testid={`card-home-gate-catalog-${gate.id}`}>
+                <Link href={`/quote?service=gates&gate_code=${encodeURIComponent(gate.code)}&gate_name=${encodeURIComponent(gate.name)}&page_source=home-gate-catalog`} className="block">
+                  <div className="relative aspect-[4/5] overflow-hidden bg-[#e8e1d7]">
+                    <img src={imageUrl(gate.imageUrl)} alt={gate.name} className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.04]" loading="lazy" decoding="async" />
+                    <span className="absolute left-3 top-3 bg-[#f2eee6] px-2 py-1 font-mono text-[9px] font-bold tracking-[0.12em] text-[#292a26]">{gate.code}</span>
+                  </div>
+                  <div className="p-4">
+                    <div className="text-[9px] font-bold uppercase tracking-[0.15em] text-[#e5a05e]">{gate.material ?? (isSpanish ? "Diseño a medida" : "Custom design")}</div>
+                    <h3 className="mt-2 min-h-12 text-xl leading-tight" style={{ fontFamily: "Georgia, serif" }}>{gate.name}</h3>
+                    <div className="mt-4 inline-flex items-center gap-2 text-[9px] font-bold uppercase tracking-[0.15em] text-[#c8c2b8] group-hover:text-[#e5a05e]">
+                      {isSpanish ? "Cotizar este diseño" : "Quote this design"} <ArrowRight className="h-3.5 w-3.5" />
+                    </div>
+                  </div>
+                </Link>
+              </article>
+            ))}
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}

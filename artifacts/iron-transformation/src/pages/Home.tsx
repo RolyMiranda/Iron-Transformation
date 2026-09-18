@@ -31,6 +31,7 @@ import { siteText } from "@/lib/siteContent";
 import { portfolioCoverImage } from "@/lib/portfolioImages";
 import DesignLanguageExplorer from "@/components/DesignLanguageExplorer";
 import GateSystemsSection from "@/components/GateSystemsSection";
+import GateCatalogPromoSection from "@/components/GateCatalogPromoSection";
 import DoorConfiguratorSection from "@/components/DoorConfiguratorSection";
 
 const BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
@@ -643,6 +644,7 @@ export default function Home() {
         </section>
 
       <GateSystemsSection />
+      <GateCatalogPromoSection />
 
       <section id="services" className="scroll-mt-20 border-b border-[#d7d0c4] bg-[#f2eee6]">
         <div className="mx-auto max-w-[1480px] px-5 py-14 sm:px-8 lg:px-12 lg:py-20">
