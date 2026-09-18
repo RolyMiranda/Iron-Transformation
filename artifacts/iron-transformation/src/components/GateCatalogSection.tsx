@@ -10,6 +10,8 @@ type GateCatalogItem = {
   code: string;
   slug: string;
   name: string;
+  nameEn?: string | null;
+  nameEs?: string | null;
   descriptionEn?: string | null;
   descriptionEs?: string | null;
   detailsEn?: string | null;
@@ -49,6 +51,7 @@ export default function GateCatalogSection() {
   }, []);
 
   if (!loading && gates.length === 0) return null;
+  const gateName = (gate: GateCatalogItem) => isSpanish ? gate.nameEs ?? gate.nameEn ?? gate.name : gate.nameEn ?? gate.nameEs ?? gate.name;
 
   return (
     <>
@@ -90,12 +93,12 @@ export default function GateCatalogSection() {
                 <article key={gate.id} className="group overflow-hidden border border-[#4c4d46] bg-[#34352f]" data-testid={`card-gate-catalog-${gate.code.replace(/\s+/g, "-")}`}>
                   <Link href={`/gates/catalog/${gate.slug}`} className="block text-left">
                     <div className="relative aspect-[4/3] overflow-hidden bg-[#f2eee6] p-2">
-                      <img src={imageUrl(gate.imageUrl)} alt={`${gate.name} — ${gate.code}`} className="h-full w-full object-contain transition-transform duration-500 group-hover:scale-[1.03]" loading="lazy" decoding="async" />
+                      <img src={imageUrl(gate.imageUrl)} alt={`${gateName(gate)} — ${gate.code}`} className="h-full w-full object-contain transition-transform duration-500 group-hover:scale-[1.03]" loading="lazy" decoding="async" />
                       <span className="absolute left-3 top-3 bg-[#f2eee6] px-2 py-1 font-mono text-[10px] font-bold tracking-[0.12em] text-[#292a26]">{gate.code}</span>
                     </div>
                     <div className="p-4">
                       <div className="text-[9px] font-bold uppercase tracking-[0.16em] text-[#e5a05e]">{gate.material ?? (isSpanish ? "Diseño a medida" : "Custom design")}</div>
-                      <h3 className="mt-2 min-h-12 text-xl leading-tight" style={{ fontFamily: "Georgia, 'Times New Roman', serif" }}>{gate.name}</h3>
+                      <h3 className="mt-2 min-h-12 text-xl leading-tight" style={{ fontFamily: "Georgia, 'Times New Roman', serif" }}>{gateName(gate)}</h3>
                       <p className="mt-3 line-clamp-3 text-xs leading-5 text-[#c8c2b8]">{isSpanish ? gate.descriptionEs ?? gate.descriptionEn : gate.descriptionEn ?? gate.descriptionEs}</p>
                       <div className="mt-4 inline-flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.15em] text-[#e5a05e]">
                         {isSpanish ? "Ver ficha y detalles" : "View design sheet"} <ArrowUpRight className="h-3.5 w-3.5" />
@@ -103,7 +106,7 @@ export default function GateCatalogSection() {
                     </div>
                   </Link>
                   <div className="border-t border-[#4c4d46] px-4 py-3">
-                    <Link href={`/quote?service=gates&gate_code=${encodeURIComponent(gate.code)}&gate_name=${encodeURIComponent(gate.name)}&page_source=gate-catalog`} className="inline-flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.15em] text-[#e5a05e] hover:text-white">
+                    <Link href={`/quote?service=gates&gate_code=${encodeURIComponent(gate.code)}&gate_name=${encodeURIComponent(gateName(gate))}&page_source=gate-catalog`} className="inline-flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.15em] text-[#e5a05e] hover:text-white">
                       {isSpanish ? "Cotizar este diseño" : "Quote this design"} <ArrowRight className="h-3.5 w-3.5" />
                     </Link>
                   </div>

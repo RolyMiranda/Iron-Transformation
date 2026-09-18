@@ -6,6 +6,8 @@ export const gateCatalogTable = pgTable("gate_catalog", {
   id: serial("id").primaryKey(),
   code: text("code").notNull(),
   name: text("name").notNull(),
+  nameEn: text("name_en"),
+  nameEs: text("name_es"),
   slug: text("slug").notNull(),
   descriptionEn: text("description_en"),
   descriptionEs: text("description_es"),

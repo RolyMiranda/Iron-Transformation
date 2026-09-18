@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { ArrowLeft, ArrowRight, Check, ChevronLeft, ChevronRight, Ruler } from "lucide-react";
-import { Link, useParams } from "wouter";
+import { Link, useLocation, useParams } from "wouter";
 import { useTranslation } from "react-i18next";
 import { useSEO } from "@/hooks/useSEO";
 
@@ -11,6 +11,8 @@ type GateCatalogItem = {
   code: string;
   slug: string;
   name: string;
+  nameEn?: string | null;
+  nameEs?: string | null;
   descriptionEn?: string | null;
   descriptionEs?: string | null;
   detailsEn?: string | null;
@@ -26,6 +28,7 @@ function imageUrl(path: string) {
 
 export default function GateCatalogDetail() {
   const { slug = "" } = useParams<{ slug: string }>();
+  const [, setLocation] = useLocation();
   const { i18n } = useTranslation();
   const isSpanish = i18n.language?.startsWith("es");
   const [gate, setGate] = useState<GateCatalogItem | null>(null);
@@ -48,7 +51,13 @@ export default function GateCatalogDetail() {
         return response.json() as Promise<GateCatalogItem>;
       })
       .then((payload) => {
-        if (active && payload) setGate(payload);
+        if (active && payload) {
+          if (payload.slug !== slug) {
+            setLocation(`/gates/catalog/${payload.slug}`);
+            return;
+          }
+          setGate(payload);
+        }
       })
       .catch(() => {
         if (active) setNotFound(true);
@@ -62,8 +71,11 @@ export default function GateCatalogDetail() {
   }, [slug]);
 
   const images = useMemo(() => gate ? [gate.imageUrl, ...gate.detailImageUrls] : [], [gate]);
+  const gateName = gate
+    ? (isSpanish ? gate.nameEs ?? gate.nameEn ?? gate.name : gate.nameEn ?? gate.nameEs ?? gate.name)
+    : "";
   const title = gate
-    ? `${gate.name} | ${gate.code} | Iron Transformation`
+    ? `${gateName} | ${gate.code} | Iron Transformation`
     : (isSpanish ? "Diseño de portón | Iron Transformation" : "Gate design | Iron Transformation");
 
   useSEO({
@@ -132,7 +144,7 @@ export default function GateCatalogDetail() {
 
             <div>
               <div className="font-mono text-[11px] font-bold tracking-[0.2em] text-[#c87c3e]">{gate.code}</div>
-              <h1 className="mt-5 max-w-xl text-5xl leading-[0.92] tracking-[-0.06em] sm:text-7xl" style={{ fontFamily: "Georgia, serif" }}>{gate.name}</h1>
+              <h1 className="mt-5 max-w-xl text-5xl leading-[0.92] tracking-[-0.06em] sm:text-7xl" style={{ fontFamily: "Georgia, serif" }}>{gateName}</h1>
               <div className="mt-7 h-px w-16 bg-[#c87c3e]" />
               <p className="mt-7 max-w-xl text-[16px] leading-7 text-[#68645d]">{description}</p>
 
@@ -155,7 +167,7 @@ export default function GateCatalogDetail() {
                 <li className="flex items-start gap-3"><Check className="mt-0.5 h-4 w-4 shrink-0 text-[#c87c3e]" />{isSpanish ? "No hay precios inventados: la cotización depende de medidas y configuración." : "No invented pricing: the quote depends on dimensions and configuration."}</li>
               </ul>
 
-              <Link href={`/quote?service=gates&gate_code=${encodeURIComponent(gate.code)}&gate_name=${encodeURIComponent(gate.name)}&page_source=gate-design-sheet`} className="mt-9 inline-flex min-h-14 items-center justify-center gap-3 bg-[#292a26] px-7 text-[10px] font-bold uppercase tracking-[0.17em] text-[#f2eee6] hover:bg-[#41423c]">
+              <Link href={`/quote?service=gates&gate_code=${encodeURIComponent(gate.code)}&gate_name=${encodeURIComponent(gateName)}&page_source=gate-design-sheet`} className="mt-9 inline-flex min-h-14 items-center justify-center gap-3 bg-[#292a26] px-7 text-[10px] font-bold uppercase tracking-[0.17em] text-[#f2eee6] hover:bg-[#41423c]">
                 {isSpanish ? "Cotizar este portón" : "Quote this gate"} <ArrowRight className="h-4 w-4 text-[#e5a05e]" />
               </Link>
             </div>

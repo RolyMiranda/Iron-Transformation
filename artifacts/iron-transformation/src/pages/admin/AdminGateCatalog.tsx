@@ -13,6 +13,8 @@ type Gate = {
   id: number;
   code: string;
   name: string;
+  nameEn?: string | null;
+  nameEs?: string | null;
   descriptionEn?: string | null;
   descriptionEs?: string | null;
   detailsEn?: string | null;
@@ -29,6 +31,8 @@ type Catalog = { gates: Gate[] };
 const EMPTY_GATE: GateForm = {
   code: "Gate 0012009",
   name: "",
+  nameEn: "",
+  nameEs: "",
   descriptionEn: "",
   descriptionEs: "",
   detailsEn: "",
@@ -61,11 +65,13 @@ export default function AdminGateCatalog() {
   useEffect(() => { void load(); }, []);
 
   const save = async () => {
-    if (!form?.name.trim() || !form.imageUrl.trim()) return;
+    if (!form) return;
+    const primaryName = form.nameEn?.trim() || form.name.trim();
+    if (!primaryName || !form.imageUrl.trim()) return;
     try {
       await api(editingId ? `/api/admin/gate-catalog/${editingId}` : "/api/admin/gate-catalog", {
         method: editingId ? "PATCH" : "POST",
-        body: JSON.stringify({ ...form, detailImageUrls: form.detailImageUrls.filter(Boolean) }),
+         body: JSON.stringify({ ...form, name: primaryName, detailImageUrls: form.detailImageUrls.filter(Boolean) }),
       });
       toast({ title: editingId ? "Portón actualizado" : "Portón creado" });
       setForm(null);
@@ -113,7 +119,7 @@ export default function AdminGateCatalog() {
                 <span className="absolute left-3 top-3 bg-background px-2 py-1 font-mono text-[10px] font-bold tracking-wider">{gate.code}</span>
               </div>
               <div className="p-4">
-                <h2 className="font-semibold">{gate.name}</h2>
+                <h2 className="font-semibold">{gate.nameEs ?? gate.nameEn ?? gate.name}</h2>
                 <p className="mt-1 text-xs text-muted-foreground">{gate.material || "Material no especificado"} · {gate.detailImageUrls.length} detalle(s)</p>
                 <div className="mt-4 flex items-center gap-3">
                   <button type="button" onClick={() => { setEditingId(gate.id); setForm({ ...gate }); }} className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-primary"><Edit className="h-3.5 w-3.5" /> Editar</button>
@@ -134,7 +140,8 @@ export default function AdminGateCatalog() {
             </div>
             <div className="mt-6 grid gap-4 sm:grid-cols-2">
               <Field label="Código de catálogo"><Input value={form.code} onChange={(event) => setForm({ ...form, code: event.target.value })} placeholder="Gate 0012009" /></Field>
-              <Field label="Nombre"><Input value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })} /></Field>
+              <Field label="Nombre en inglés"><Input value={form.nameEn ?? ""} onChange={(event) => setForm({ ...form, nameEn: event.target.value, name: event.target.value })} placeholder="Classic Scrollwork Estate Gate" /></Field>
+              <Field label="Nombre en español"><Input value={form.nameEs ?? ""} onChange={(event) => setForm({ ...form, nameEs: event.target.value })} placeholder="Portón Señorial de Volutas Clásicas" /></Field>
               <Field label="Material"><Input value={form.material ?? ""} onChange={(event) => setForm({ ...form, material: event.target.value })} placeholder="Steel / Aluminum" /></Field>
               <Field label="Orden"><Input type="number" value={form.sortOrder} onChange={(event) => setForm({ ...form, sortOrder: Number(event.target.value) })} /></Field>
               <Field label="Descripción en inglés" className="sm:col-span-2"><Textarea value={form.descriptionEn ?? ""} onChange={(event) => setForm({ ...form, descriptionEn: event.target.value })} /></Field>

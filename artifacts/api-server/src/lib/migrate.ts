@@ -1053,6 +1053,60 @@ const MIGRATIONS: { name: string; sql: string }[] = [
             detail_image_urls = '["/images/gate-catalog/real/porton-8-detail-1.png"]'::jsonb
           WHERE code = 'Gate 0012008' AND image_url = '/images/gate-catalog/gate-0012008.png';`,
   },
+  {
+    name: "name_gate_catalog_designs_for_seo",
+    sql: `ALTER TABLE gate_catalog
+            ADD COLUMN IF NOT EXISTS name_en TEXT,
+            ADD COLUMN IF NOT EXISTS name_es TEXT;
+          UPDATE gate_catalog SET
+            name = 'Spear & Ring Arched Driveway Gate',
+            name_en = 'Spear & Ring Arched Driveway Gate',
+            name_es = 'Portón de Entrada con Arco, Lanzas y Aros',
+            slug = 'spear-ring-arched-driveway-gate'
+          WHERE slug = 'porton-1';
+          UPDATE gate_catalog SET
+            name = 'Classic Scrollwork Estate Gate',
+            name_en = 'Classic Scrollwork Estate Gate',
+            name_es = 'Portón Señorial de Volutas Clásicas',
+            slug = 'classic-scrollwork-estate-gate'
+          WHERE slug = 'porton-2';
+          UPDATE gate_catalog SET
+            name = 'Arched Scroll Panel Gate',
+            name_en = 'Arched Scroll Panel Gate',
+            name_es = 'Portón Arqueado de Volutas y Panel',
+            slug = 'arched-scroll-panel-gate'
+          WHERE slug = 'porton-3';
+          UPDATE gate_catalog SET
+            name = 'Forged Crest Estate Gate',
+            name_en = 'Forged Crest Estate Gate',
+            name_es = 'Portón Señorial de Forja con Cresta',
+            slug = 'forged-crest-estate-gate'
+          WHERE slug = 'porton-4';
+          UPDATE gate_catalog SET
+            name = 'Circular Rosette Scrollwork Gate',
+            name_en = 'Circular Rosette Scrollwork Gate',
+            name_es = 'Portón de Volutas con Roseta Circular',
+            slug = 'circular-rosette-scrollwork-gate'
+          WHERE slug = 'porton-5';
+          UPDATE gate_catalog SET
+            name = 'Hand-Forged Scrollwork Gate',
+            name_en = 'Hand-Forged Scrollwork Gate',
+            name_es = 'Portón de Volutas de Hierro Forjado',
+            slug = 'hand-forged-scrollwork-gate'
+          WHERE slug = 'porton-6';
+          UPDATE gate_catalog SET
+            name = 'Twisted Picket Estate Gate',
+            name_en = 'Twisted Picket Estate Gate',
+            name_es = 'Portón Señorial de Barrotes Torcidos',
+            slug = 'twisted-picket-estate-gate'
+          WHERE slug = 'porton-7';
+          UPDATE gate_catalog SET
+            name = 'Classic Residential Scrollwork Gate',
+            name_en = 'Classic Residential Scrollwork Gate',
+            name_es = 'Portón Residencial de Volutas Clásicas',
+            slug = 'classic-residential-scrollwork-gate'
+          WHERE slug = 'porton-8';`,
+  },
 ];
 
 export async function runStartupMigrations(): Promise<void> {

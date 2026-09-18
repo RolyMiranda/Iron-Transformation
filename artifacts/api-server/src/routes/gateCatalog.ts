@@ -10,6 +10,8 @@ const IdParams = z.object({ id: z.coerce.number().int().positive() });
 const GateBody = z.object({
   code: z.string().trim().regex(/^Gate\s+\d{7}$/i),
   name: z.string().trim().min(1),
+  nameEn: z.string().trim().nullable().optional(),
+  nameEs: z.string().trim().nullable().optional(),
   descriptionEn: z.string().trim().nullable().optional(),
   descriptionEs: z.string().trim().nullable().optional(),
   detailsEn: z.string().trim().nullable().optional(),

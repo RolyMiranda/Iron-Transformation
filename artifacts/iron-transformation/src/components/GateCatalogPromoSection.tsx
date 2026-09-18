@@ -10,6 +10,8 @@ type GateCatalogItem = {
   code: string;
   slug: string;
   name: string;
+  nameEn?: string | null;
+  nameEs?: string | null;
   imageUrl: string;
   material?: string | null;
 };
@@ -39,6 +41,7 @@ export default function GateCatalogPromoSection() {
   }, []);
 
   if (gates.length === 0) return null;
+  const gateName = (gate: GateCatalogItem) => isSpanish ? gate.nameEs ?? gate.nameEn ?? gate.name : gate.nameEn ?? gate.nameEs ?? gate.name;
 
   return (
     <section
@@ -71,12 +74,12 @@ export default function GateCatalogPromoSection() {
               <article key={gate.id} className="group overflow-hidden border border-[#5a5b53] bg-[#292a26]" data-testid={`card-home-gate-catalog-${gate.id}`}>
                 <Link href={`/gates/catalog/${gate.slug}`} className="block">
                   <div className="relative aspect-[4/3] overflow-hidden bg-[#f2eee6] p-2">
-                    <img src={imageUrl(gate.imageUrl)} alt={`${gate.name} — ${gate.code}`} className="h-full w-full object-contain transition-transform duration-500 group-hover:scale-[1.04]" loading="lazy" decoding="async" />
+                    <img src={imageUrl(gate.imageUrl)} alt={`${gateName(gate)} — ${gate.code}`} className="h-full w-full object-contain transition-transform duration-500 group-hover:scale-[1.04]" loading="lazy" decoding="async" />
                     <span className="absolute left-3 top-3 bg-[#f2eee6] px-2 py-1 font-mono text-[9px] font-bold tracking-[0.12em] text-[#292a26]">{gate.code}</span>
                   </div>
                   <div className="p-4">
                     <div className="text-[9px] font-bold uppercase tracking-[0.15em] text-[#e5a05e]">{gate.material ?? (isSpanish ? "Diseño a medida" : "Custom design")}</div>
-                    <h3 className="mt-2 min-h-12 text-xl leading-tight" style={{ fontFamily: "Georgia, serif" }}>{gate.name}</h3>
+                    <h3 className="mt-2 min-h-12 text-xl leading-tight" style={{ fontFamily: "Georgia, serif" }}>{gateName(gate)}</h3>
                     <div className="mt-4 inline-flex items-center gap-2 text-[9px] font-bold uppercase tracking-[0.15em] text-[#c8c2b8] group-hover:text-[#e5a05e]">
                       {isSpanish ? "Cotizar este diseño" : "Quote this design"} <ArrowRight className="h-3.5 w-3.5" />
                     </div>
