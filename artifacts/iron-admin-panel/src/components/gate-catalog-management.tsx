@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Check, FileImage, LoaderCircle, Sparkles, Upload } from "lucide-react";
+import { Check, FileImage, LoaderCircle, RotateCcw, Sparkles, Trash2, Upload } from "lucide-react";
 import { adminApiUrl } from "@/lib/admin-api";
 
 type Gate = {
@@ -99,6 +99,8 @@ export default function GateCatalogManagement({ onSessionExpired }: { onSessionE
       if (!response.ok) throw new Error(await readError(response));
       const result = (await response.json()) as Analysis;
       setAnalysisById((current) => ({ ...current, [gate.id]: result }));
+      const saved = await saveAnalysis(gate, result);
+      if (!saved) return;
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "No se pudo analizar la imagen.");
     } finally {
@@ -106,11 +108,9 @@ export default function GateCatalogManagement({ onSessionExpired }: { onSessionE
     }
   };
 
-  const saveAnalysis = async (gate: Gate) => {
-    const analysis = analysisById[gate.id];
+  const saveAnalysis = async (gate: Gate, analysisOverride?: Analysis) => {
+    const analysis = analysisOverride ?? analysisById[gate.id];
     if (!analysis) return;
-    setWorkingId(gate.id);
-    setError("");
     try {
       const response = await fetch(adminApiUrl(`/admin/gate-catalog/${gate.id}`), {
         method: "PATCH",
@@ -130,13 +130,55 @@ export default function GateCatalogManagement({ onSessionExpired }: { onSessionE
       const updated = (await response.json()) as Gate;
       setGates((current) => current.map((item) => (item.id === updated.id ? updated : item)));
       setSavedId(gate.id);
-      setAnalysisById((current) => {
-        const next = { ...current };
-        delete next[gate.id];
-        return next;
-      });
+      return true;
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "No se pudieron guardar los detalles.");
+      return false;
+    }
+  };
+
+  const removeFromCatalog = async (gate: Gate) => {
+    if (!window.confirm(`¿Eliminar "${gate.nameEn || gate.name}" del catálogo público?`)) return;
+    setWorkingId(gate.id);
+    setError("");
+    try {
+      const response = await fetch(adminApiUrl(`/admin/gate-catalog/${gate.id}`), {
+        method: "DELETE",
+        credentials: "include",
+      });
+      if (response.status === 401) {
+        onSessionExpired();
+        return;
+      }
+      if (!response.ok) throw new Error(await readError(response));
+      setGates((current) => current.map((item) => item.id === gate.id ? { ...item, isActive: false } : item));
+      setSavedId(null);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "No se pudo eliminar el portón del catálogo.");
+    } finally {
+      setWorkingId(null);
+    }
+  };
+
+  const restoreToCatalog = async (gate: Gate) => {
+    setWorkingId(gate.id);
+    setError("");
+    try {
+      const response = await fetch(adminApiUrl(`/admin/gate-catalog/${gate.id}`), {
+        method: "PATCH",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ isActive: true }),
+      });
+      if (response.status === 401) {
+        onSessionExpired();
+        return;
+      }
+      if (!response.ok) throw new Error(await readError(response));
+      const updated = (await response.json()) as Gate;
+      setGates((current) => current.map((item) => item.id === updated.id ? updated : item));
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "No se pudo restaurar el portón.");
     } finally {
       setWorkingId(null);
     }
@@ -151,7 +193,7 @@ export default function GateCatalogManagement({ onSessionExpired }: { onSessionE
             <h2 className="text-base font-semibold text-[#f4ede3]">Fichas de portones y análisis de detalles</h2>
             <p className="mt-2 max-w-2xl text-xs leading-5 text-[#8a8070]">
               Sube la lámina de detalle del mismo diseño. La IA describirá el portón, no el fondo ni la composición
-              de la imagen: medidas, material, ornamentos, herrajes y automatización. Revisa el resultado antes de guardarlo.
+              de la imagen: medidas, material, ornamentos, herrajes y automatización. Al terminar el análisis, el resultado se guarda automáticamente en la ficha.
             </p>
           </div>
         </div>
@@ -196,34 +238,55 @@ export default function GateCatalogManagement({ onSessionExpired }: { onSessionE
                   <p className="mt-2 text-xs leading-5 text-[#c6bcad]">{gate.detailsEs || "Todavía no hay una lectura detallada guardada."}</p>
                 </div>
 
-                {gate.isActive && (
-                  <div className="mt-5 flex flex-col gap-3 border-t border-[#38342e] pt-4 sm:flex-row sm:items-center sm:justify-between">
-                    <label className="inline-flex cursor-pointer items-center gap-2 border border-[#c9a66b]/70 px-3 py-2 text-[10px] font-bold uppercase tracking-[0.12em] text-[#c9a66b] hover:bg-[#c9a66b]/10">
-                      <Upload className="h-3.5 w-3.5" />
-                      {isWorking ? "Analizando…" : "Analizar imagen de detalle"}
-                      <input
-                        type="file"
-                        accept="image/png,image/jpeg,image/webp"
-                        className="sr-only"
+                <div className="mt-5 flex flex-col gap-3 border-t border-[#38342e] pt-4 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="flex flex-wrap gap-2">
+                    {gate.isActive ? (
+                      <label className="inline-flex cursor-pointer items-center gap-2 border border-[#c9a66b]/70 px-3 py-2 text-[10px] font-bold uppercase tracking-[0.12em] text-[#c9a66b] hover:bg-[#c9a66b]/10">
+                        <Upload className="h-3.5 w-3.5" />
+                        {isWorking ? "Analizando…" : "Analizar imagen de detalle"}
+                        <input
+                          type="file"
+                          accept="image/png,image/jpeg,image/webp"
+                          className="sr-only"
+                          disabled={isWorking}
+                          onChange={(event) => {
+                            const file = event.target.files?.[0];
+                            event.target.value = "";
+                            if (file) void analyzeFile(gate, file);
+                          }}
+                        />
+                      </label>
+                    ) : (
+                      <button
+                        type="button"
+                        className="inline-flex items-center gap-2 border border-[#8fba93]/70 px-3 py-2 text-[10px] font-bold uppercase tracking-[0.12em] text-[#8fba93] hover:bg-[#8fba93]/10 disabled:opacity-50"
                         disabled={isWorking}
-                        onChange={(event) => {
-                          const file = event.target.files?.[0];
-                          event.target.value = "";
-                          if (file) void analyzeFile(gate, file);
-                        }}
-                      />
-                    </label>
-                    {savedId === gate.id && (
-                      <span className="flex items-center gap-1.5 text-xs text-[#8fba93]">
-                        <Check className="h-4 w-4" /> Detalles guardados
-                      </span>
+                        onClick={() => void restoreToCatalog(gate)}
+                      >
+                        <RotateCcw className="h-3.5 w-3.5" /> Restaurar al catálogo
+                      </button>
+                    )}
+                    {gate.isActive && (
+                      <button
+                        type="button"
+                        className="inline-flex items-center gap-2 border border-[#b84b43]/70 px-3 py-2 text-[10px] font-bold uppercase tracking-[0.12em] text-[#d4776f] hover:bg-[#b84b43]/10 disabled:opacity-50"
+                        disabled={isWorking}
+                        onClick={() => void removeFromCatalog(gate)}
+                      >
+                        <Trash2 className="h-3.5 w-3.5" /> Eliminar del catálogo
+                      </button>
                     )}
                   </div>
-                )}
+                  {savedId === gate.id && (
+                    <span className="flex items-center gap-1.5 text-xs text-[#8fba93]">
+                      <Check className="h-4 w-4" /> Detalles guardados automáticamente
+                    </span>
+                  )}
+                </div>
 
                 {analysis && (
                   <div className="mt-4 border border-[#c9a66b]/50 bg-[#2b2823] p-4">
-                    <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#c9a66b]">Resultado para revisar</p>
+                    <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#c9a66b]">Resultado guardado</p>
                     <p className="mt-3 text-xs leading-5 text-[#f4ede3]">{analysis.detailsEs}</p>
                     <div className="mt-3 grid gap-2 text-[11px] text-[#b7ad9d] sm:grid-cols-3">
                       <span><strong className="text-[#8a8070]">Material:</strong> {analysis.material || "No indicado"}</span>
@@ -235,9 +298,12 @@ export default function GateCatalogManagement({ onSessionExpired }: { onSessionE
                         type="button"
                         className="border border-[#c9a66b] bg-[#c9a66b] px-3 py-2 text-[10px] font-bold uppercase tracking-[0.12em] text-[#1a1714] disabled:opacity-50"
                         disabled={isWorking}
-                        onClick={() => void saveAnalysis(gate)}
+                        onClick={() => {
+                          setWorkingId(gate.id);
+                          void saveAnalysis(gate).finally(() => setWorkingId(null));
+                        }}
                       >
-                        {isWorking ? "Guardando…" : "Guardar en la ficha"}
+                        {isWorking ? "Guardando…" : "Guardar de nuevo en la ficha"}
                       </button>
                       <button
                         type="button"
