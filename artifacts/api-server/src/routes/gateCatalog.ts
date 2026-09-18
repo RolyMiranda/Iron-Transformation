@@ -53,10 +53,20 @@ router.get("/gate-catalog", async (_req, res): Promise<void> => {
 
 router.get("/gate-catalog/:code", async (req, res): Promise<void> => {
   const code = decodeURIComponent(req.params.code).trim();
+  const legacySlugMatch = code.toLowerCase().match(/^porton-(\d+)$/);
+  const legacyNumber = legacySlugMatch ? Number(legacySlugMatch[1]) : NaN;
+  const legacyCode = Number.isInteger(legacyNumber) && legacyNumber > 0
+    ? `Gate ${String(12000 + legacyNumber).padStart(7, "0")}`
+    : null;
+  const lookupConditions = [
+    eq(gateCatalogTable.code, code),
+    eq(gateCatalogTable.slug, code),
+  ];
+  if (legacyCode) lookupConditions.push(eq(gateCatalogTable.code, legacyCode));
   const [gate] = await db
     .select()
     .from(gateCatalogTable)
-    .where(or(eq(gateCatalogTable.code, code), eq(gateCatalogTable.slug, code)))
+    .where(or(...lookupConditions))
     .limit(1);
   if (!gate?.isActive) {
     res.status(404).json({ error: "Gate catalog design not found" });

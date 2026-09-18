@@ -14,6 +14,7 @@ import {
   seoChangeLogTable,
   seoKeywordTargetsTable,
   sitePagesTable,
+  gateCatalogTable,
   type SeoSettings,
   type SeoKeywordTarget,
 } from "@workspace/db";
@@ -258,10 +259,11 @@ function productDescription(
 }
 
 async function buildSeoCatalog() {
-  const [rows, products, projects] = await Promise.all([
+  const [rows, products, projects, gates] = await Promise.all([
     db.select().from(seoPagesTable),
     db.select().from(productsTable),
     db.select().from(portfolioTable),
+    db.select().from(gateCatalogTable),
   ]);
   const bySlug = new Map(rows.map((row) => [row.slug, row]));
   const entries: SeoCatalogEntry[] = [
@@ -296,6 +298,20 @@ async function buildSeoCatalog() {
         `See ${project.title}, a custom ${project.type.toLowerCase()} project in ${project.city}, Florida.`,
       ),
       defaultOgImage: portfolioCoverImage(project),
+    })),
+    ...gates.map((gate): SeoCatalogEntry => ({
+      slug: `gates/catalog/${gate.slug}`,
+      path: `/gates/catalog/${gate.slug}`,
+      pageTitle: gate.nameEn || gate.name,
+      category: "Gate designs",
+      h1: gate.nameEn || gate.name,
+      isDynamic: true,
+      source: "gate-catalog",
+      entityId: gate.id,
+      robotsDirective: gate.isActive ? "index, follow" : "noindex, nofollow",
+      defaultMetaTitle: `${gate.nameEn || gate.name} | Custom Iron Gate | Iron Transformation`,
+      defaultMetaDescription: gate.descriptionEn || "Custom iron gate design by Iron Transformation.",
+      defaultOgImage: gate.imageUrl,
     })),
   ];
 
@@ -525,6 +541,59 @@ function normalizeSharedImage(value: string): string {
 }
 
 async function getPublicSeoMetadata(rawSlug: string, sharedImage?: string, language?: KeywordLanguage) {
+  const gateCatalogSlug = rawSlug.startsWith("gates/catalog/")
+    ? rawSlug.slice("gates/catalog/".length)
+    : "";
+  if (gateCatalogSlug) {
+    const [[gate], [settings]] = await Promise.all([
+      db.select().from(gateCatalogTable).where(eq(gateCatalogTable.slug, gateCatalogSlug)).limit(1),
+      db.select().from(seoSettingsTable),
+    ]);
+    if (!gate?.isActive) throw new Error("SEO gate page not found");
+
+    const siteUrl = normalizeSiteUrl(settings?.siteUrl || DEFAULT_BUSINESS_PROFILE.siteUrl);
+    const isSpanish = language === "es";
+    const gateName = isSpanish
+      ? gate.nameEs || gate.nameEn || gate.name
+      : gate.nameEn || gate.nameEs || gate.name;
+    const description = isSpanish
+      ? gate.descriptionEs || gate.descriptionEn || "Diseño de portón de hierro hecho a medida por Iron Transformation."
+      : gate.descriptionEn || gate.descriptionEs || "Custom iron gate design by Iron Transformation.";
+    const canonical = `${siteUrl}/gates/catalog/${gate.slug}`;
+    const image = gate.imageUrl.startsWith("http")
+      ? gate.imageUrl
+      : `${siteUrl}/${gate.imageUrl.replace(/^\/+/, "")}`;
+
+    return {
+      slug: rawSlug,
+      path: `/gates/catalog/${gate.slug}`,
+      pageTitle: gateName,
+      metaTitle: `${gateName} | Custom Iron Gate | Iron Transformation`,
+      metaDescription: description,
+      ogTitle: `${gateName} | Iron Transformation`,
+      ogDescription: description,
+      ogImage: image,
+      ogUrl: canonical,
+      canonical,
+      keywords: isSpanish
+        ? "portón de hierro a medida, portón ornamental, herrería en Florida"
+        : "custom iron gate, ornamental iron gate, wrought iron gate Florida",
+      robotsDirective: "index, follow",
+      schemaMarkup: JSON.stringify({
+        "@context": "https://schema.org",
+        "@type": "WebPage",
+        name: gateName,
+        description,
+        url: canonical,
+        image,
+        about: {
+          "@type": "Thing",
+          name: isSpanish ? "Portón de hierro a medida" : "Custom iron gate",
+        },
+      }),
+    };
+  }
+
   const [{ entries, bySlug }, [settings]] = await Promise.all([
     buildSeoCatalog(),
     db.select().from(seoSettingsTable),

@@ -179,6 +179,26 @@ function legacyRedirectPlugin() {
       : requestUrl.pathname;
 
     try {
+      const legacyGateMatch = pathname.match(/^\/gates\/catalog\/porton-(\d+)$/i);
+      if (legacyGateMatch) {
+        const legacyResponse = await fetch(
+          `${apiOrigin}/api/gate-catalog/porton-${legacyGateMatch[1]}`,
+          { signal: AbortSignal.timeout(750) },
+        );
+        if (legacyResponse.ok) {
+          const legacyGate = await legacyResponse.json() as { slug?: string };
+          if (legacyGate.slug) {
+            const publicBase = base && base !== "/" ? base : "";
+            const location = `${publicBase}/gates/catalog/${legacyGate.slug}${requestUrl.search}`;
+            res.statusCode = 301;
+            res.setHeader("Location", location);
+            res.setHeader("Cache-Control", "public, max-age=31536000");
+            res.end();
+            return;
+          }
+        }
+      }
+
       const response = await fetch(
         `${apiOrigin}/api/redirects/resolve?path=${encodeURIComponent(pathname)}`,
         { signal: AbortSignal.timeout(750) },
