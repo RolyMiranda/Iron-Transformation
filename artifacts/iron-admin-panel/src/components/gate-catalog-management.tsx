@@ -150,8 +150,8 @@ export default function GateCatalogManagement({ onSessionExpired }: { onSessionE
           <div>
             <h2 className="text-base font-semibold text-[#f4ede3]">Fichas de portones y análisis de detalles</h2>
             <p className="mt-2 max-w-2xl text-xs leading-5 text-[#8a8070]">
-              Sube la lámina de detalle del mismo diseño. La IA extraerá solo lo que aparece en la imagen:
-              medidas, material, ornamentos, herrajes y automatización. Revisa el resultado antes de guardarlo.
+              Sube la lámina de detalle del mismo diseño. La IA describirá el portón, no el fondo ni la composición
+              de la imagen: medidas, material, ornamentos, herrajes y automatización. Revisa el resultado antes de guardarlo.
             </p>
           </div>
         </div>
