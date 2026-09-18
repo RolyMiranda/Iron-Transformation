@@ -1205,6 +1205,32 @@ const MIGRATIONS: { name: string; sql: string }[] = [
           WHERE code = 'Gate 0012005'
             AND EXISTS (SELECT 1 FROM inserted);`,
   },
+  {
+    name: "replace_gate_details_with_specification_sheets",
+    sql: `WITH inserted AS (
+            INSERT INTO startup_migration_markers (name)
+              VALUES ('replace_gate_details_with_specification_sheets')
+              ON CONFLICT (name) DO NOTHING
+              RETURNING name
+          )
+          UPDATE gate_catalog
+          SET detail_image_urls = CASE code
+            WHEN 'Gate 0012001' THEN '["/images/gate-catalog/real/porton-1-spec-sheet.png"]'::jsonb
+            WHEN 'Gate 0012002' THEN '["/images/gate-catalog/real/porton-2-spec-sheet.png"]'::jsonb
+            WHEN 'Gate 0012003' THEN '["/images/gate-catalog/real/porton-3-spec-sheet.png"]'::jsonb
+            WHEN 'Gate 0012004' THEN '["/images/gate-catalog/real/porton-4-spec-sheet.png"]'::jsonb
+            WHEN 'Gate 0012005' THEN '["/images/gate-catalog/real/porton-5-spec-sheet.png"]'::jsonb
+            WHEN 'Gate 0012007' THEN '["/images/gate-catalog/real/porton-7-spec-sheet.png"]'::jsonb
+            WHEN 'Gate 0012008' THEN '["/images/gate-catalog/real/porton-8-spec-sheet.png"]'::jsonb
+            ELSE detail_image_urls
+          END,
+          updated_at = NOW()
+          WHERE code IN (
+            'Gate 0012001', 'Gate 0012002', 'Gate 0012003', 'Gate 0012004',
+            'Gate 0012005', 'Gate 0012007', 'Gate 0012008'
+          )
+            AND EXISTS (SELECT 1 FROM inserted);`,
+  },
 ];
 
 export async function runStartupMigrations(): Promise<void> {

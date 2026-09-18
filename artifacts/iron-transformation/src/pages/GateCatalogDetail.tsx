@@ -190,7 +190,6 @@ export default function GateCatalogDetail() {
               <ul className="mt-5 space-y-3 text-sm text-[#292a26]">
                 <li className="flex items-start gap-3"><Check className="mt-0.5 h-4 w-4 shrink-0 text-[#c87c3e]" />{isSpanish ? "Las proporciones se adaptan a la abertura sin perder el lenguaje de este diseño." : "The proportions can adapt to the opening without losing this design's character."}</li>
                 <li className="flex items-start gap-3"><Check className="mt-0.5 h-4 w-4 shrink-0 text-[#c87c3e]" />{isSpanish ? "El acabado de aluminio y el sistema de apertura se definen para cada propiedad." : "The aluminum finish and opening system are specified for each property."}</li>
-                <li className="flex items-start gap-3"><Check className="mt-0.5 h-4 w-4 shrink-0 text-[#c87c3e]" />{isSpanish ? "El código identifica este diseño al preparar tu cotización." : "The code identifies this design when preparing your quote."}</li>
               </ul>
 
               <Link href={`/quote?service=gates&gate_code=${encodeURIComponent(gate.code)}&gate_name=${encodeURIComponent(gateName)}&page_source=gate-design-sheet`} className="mt-9 inline-flex min-h-14 items-center justify-center gap-3 bg-[#292a26] px-7 text-[10px] font-bold uppercase tracking-[0.17em] text-[#f2eee6] hover:bg-[#41423c]">

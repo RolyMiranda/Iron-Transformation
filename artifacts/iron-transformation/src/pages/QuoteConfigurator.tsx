@@ -652,7 +652,9 @@ export default function QuoteConfigurator() {
                         key={`${image}-${index}`}
                         src={`${import.meta.env.BASE_URL?.replace(/\/$/, "") || ""}${image}`}
                         alt={`${gateSelection.name} — ${isEs ? "imagen" : "image"} ${index + 1}`}
-                        className={`h-40 w-full border border-[#d0c5b5] bg-[#f5f1e9] object-contain p-1 ${index === 0 ? "col-span-2 sm:col-span-2" : ""}`}
+                        className={index === 0
+                          ? "col-span-2 h-52 w-full border border-[#d0c5b5] bg-[#f5f1e9] object-contain p-1 sm:col-span-3 sm:h-64"
+                          : "col-span-2 h-auto max-h-[720px] w-full border border-[#d0c5b5] bg-[#f5f1e9] object-contain p-1 sm:col-span-3"}
                       />
                     ))}
                     </div>
