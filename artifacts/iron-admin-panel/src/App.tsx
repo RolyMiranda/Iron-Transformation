@@ -38,6 +38,7 @@ import StoreManagement from "@/components/store-management";
 import DataBackups from "@/components/data-backups";
 import ProjectProductionBoard from "@/components/project-production-board";
 import AdminUserManagement from "@/components/admin-user-management";
+import GateCatalogManagement from "@/components/gate-catalog-management";
 import { getAdminSession, logoutAdmin, type AdminAccount } from "@/lib/admin-api";
 import ConfettiCelebration from "@/components/confetti-celebration";
 
@@ -65,6 +66,7 @@ const destinations: Record<Section, Destination[]> = {
     { title: "Expedientes", description: "Tabla central de producción", icon: ClipboardList },
     { title: "Clientes", description: "Contactos y leads", icon: Users },
     { title: "Productos", description: "Catálogo activo", icon: Package },
+    { title: "Catálogo de portones", description: "Diseños y detalles técnicos", icon: Wrench },
     { title: "Portafolio", description: "Trabajos publicados", icon: Image },
     { title: "Mapa de trabajos", description: "Instalaciones reales", icon: Map },
     { title: "Reseñas", description: "Solicitudes y campañas", icon: Star },
@@ -462,6 +464,8 @@ function App() {
           <ProjectProductionBoard onSessionExpired={handleSessionExpired} />
         ) : currentPage === "Usuarios y acceso" ? (
           <AdminUserManagement onSessionExpired={handleSessionExpired} />
+        ) : currentPage === "Catálogo de portones" ? (
+          <GateCatalogManagement onSessionExpired={handleSessionExpired} />
         ) : (
           <div className={`grid gap-2.5 ${section === "Sistema" ? "grid-cols-1 sm:grid-cols-3" : "grid-cols-1 sm:grid-cols-2 md:grid-cols-3"}`} data-testid="grid-destinations">
             {visibleDestinations[section].map((destination, index) => {

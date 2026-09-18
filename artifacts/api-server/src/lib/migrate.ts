@@ -1107,6 +1107,50 @@ const MIGRATIONS: { name: string; sql: string }[] = [
             slug = 'classic-residential-scrollwork-gate'
           WHERE slug = 'porton-8';`,
   },
+  {
+    name: "merge_gate_0012006_detail_into_0012005",
+    sql: `UPDATE gate_catalog
+          SET detail_image_urls = detail_image_urls || '["/images/gate-catalog/real/porton-6-main.png"]'::jsonb,
+              updated_at = NOW()
+          WHERE code = 'Gate 0012005'
+            AND NOT (detail_image_urls @> '["/images/gate-catalog/real/porton-6-main.png"]'::jsonb);
+          UPDATE gate_catalog
+          SET is_active = FALSE,
+              is_featured = FALSE,
+              updated_at = NOW()
+          WHERE code = 'Gate 0012006';`,
+  },
+  {
+    name: "add_gate_catalog_detail_facts",
+    sql: `UPDATE gate_catalog SET
+            details_en = 'Premium aluminum construction with corrosion-resistant powder-coat finish, solid aluminum rings, decorative spear tops, aluminum pickets, heavy-duty hinges, reinforced ground supports, and optional swing, underground, or slide operators with remotes, keypads, and access control.',
+            details_es = 'Construcción de aluminio premium con acabado de pintura en polvo resistente a la corrosión, aros sólidos de aluminio, remates decorativos en punta, barrotes de aluminio, bisagras reforzadas, soportes de suelo y operadores opcionales abatibles, subterráneos o corredizos con controles, teclados y control de acceso.'
+          WHERE code = 'Gate 0012001';
+          UPDATE gate_catalog SET
+            details_en = 'The reference sheet identifies a 12 ft gate width and 6 ft gate height. It shows premium aluminum construction, durable powder-coat finish, spear-top details, continuous ornamental scrolls, a clean lower section, heavy-duty hinges, reinforced ground supports, and optional remote, keypad, smartphone, or vehicle-sensor automation.',
+            details_es = 'La lámina de referencia indica 12 pies de ancho y 6 pies de alto para el portón. Muestra construcción de aluminio premium, acabado de pintura en polvo, remates en punta, volutas ornamentales continuas, sección inferior limpia, bisagras reforzadas, soportes de suelo y automatización opcional con control remoto, teclado, teléfono o sensores vehiculares.'
+          WHERE code = 'Gate 0012002';
+          UPDATE gate_catalog SET
+            details_en = 'The detail sheet shows a curved aluminum crest with continuous scrolls, ornamental scroll panels, reinforced vertical bars, a solid lower privacy panel, heavy-duty hinges, and optional remote, keypad, smartphone, or vehicle-sensor automation.',
+            details_es = 'La lámina de detalle muestra una cresta curva de aluminio con volutas continuas, paneles ornamentales de volutas, barrotes verticales reforzados, un panel inferior sólido para privacidad, bisagras reforzadas y automatización opcional con control remoto, teclado, teléfono o sensores vehiculares.'
+          WHERE code = 'Gate 0012003';
+          UPDATE gate_catalog SET
+            details_en = 'Hand-forged steel double-gate construction with forged post tops, twisted vertical-picket details, an ornamental scroll crest, continuous decorative scroll bands, custom ornamental frames, heavy-duty hinges, a center latch, reinforced double-leaf framing, and optional automatic opening.',
+            details_es = 'Construcción de portón doble de acero forjado a mano con remates forjados en los postes, detalles torcidos en los barrotes verticales, cresta ornamental de volutas, bandas decorativas continuas, marcos ornamentales a medida, bisagras reforzadas, cierre central, marco doble reforzado y apertura automática opcional.'
+          WHERE code = 'Gate 0012004';
+          UPDATE gate_catalog SET
+            details_en = 'The companion technical sheet identifies a 94.50 in gate width, 79.08 in gate height, and 87.50 in overall height. It shows a forged top crest, vertical S-scroll ornaments, a circular rolled-scroll border, a central rosette, welded steel construction, powder-coated finish, custom sizing, and optional motor, remote control, and safety accessories.',
+            details_es = 'La lámina técnica del mismo diseño indica 94.50 pulgadas de ancho, 79.08 pulgadas de alto de portón y 87.50 pulgadas de altura total. Muestra una cresta forjada, ornamentos verticales en forma de S, un borde circular de volutas enrolladas, una roseta central, construcción de acero soldado, acabado de pintura en polvo, medidas personalizadas y motor, controles y accesorios de seguridad opcionales.'
+          WHERE code = 'Gate 0012005';
+          UPDATE gate_catalog SET
+            details_en = 'The sheet identifies an 89 in gate width and 72 in gate height. It shows upper and lower scroll bands, a center scroll motif, forged curl details, welded steel construction, powder-coated finish, custom sizing, and an optional automatic opening system.',
+            details_es = 'La lámina indica 89 pulgadas de ancho y 72 pulgadas de alto para el portón. Muestra bandas superiores e inferiores de volutas, un motivo central de volutas, detalles de rizos forjados, construcción de acero soldado, acabado de pintura en polvo, medidas personalizadas y sistema de apertura automática opcional.'
+          WHERE code = 'Gate 0012007';
+          UPDATE gate_catalog SET
+            details_en = 'The sheet identifies a 91 in gate width, 77.68 in overall height, and 54.94 in gate height. It shows an ornamental center panel, forged center boss, twisted picket details, a decorative center latch, welded steel construction, powder-coated finish, custom sizing, and optional linear actuator motor, remote controls, and safety photocells.',
+            details_es = 'La lámina indica 91 pulgadas de ancho, 77.68 pulgadas de altura total y 54.94 pulgadas de altura del portón. Muestra un panel central ornamental, un resalte central forjado, detalles de barrotes torcidos, un cierre central decorativo, construcción de acero soldado, acabado de pintura en polvo, medidas personalizadas y motor lineal, controles remotos y fotocélulas de seguridad opcionales.'
+          WHERE code = 'Gate 0012008';`,
+  },
 ];
 
 export async function runStartupMigrations(): Promise<void> {

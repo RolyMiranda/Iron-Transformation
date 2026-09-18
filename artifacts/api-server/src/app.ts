@@ -108,6 +108,8 @@ app.use(cors(corsOptions));
 // Ornament image analysis accepts an inline image. Parse only this endpoint
 // with a larger limit; keep the normal API body limit everywhere else.
 app.use("/api/ornament-technical-sheets/analyze-image", express.json({ limit: "12mb" }));
+// Gate detail analysis also accepts a bounded inline image from the admin panel.
+app.use("/api/admin/gate-catalog", express.json({ limit: "12mb" }));
 // Direct worker identity documents use the same bounded inline-image flow.
 // This must be registered before the normal JSON parser, otherwise Express
 // rejects the base64 payload at its default limit before the OCR route runs.

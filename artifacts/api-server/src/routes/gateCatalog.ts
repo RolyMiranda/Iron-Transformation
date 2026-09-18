@@ -4,6 +4,7 @@ import { db, gateCatalogTable } from "@workspace/db";
 import { z } from "zod";
 import { adminAuth } from "../middleware/adminAuth";
 import { slugify } from "../lib/seoSlug";
+import { GoogleGenerativeAI } from "@google/generative-ai";
 
 const router: IRouter = Router();
 const IdParams = z.object({ id: z.coerce.number().int().positive() });
@@ -22,6 +23,10 @@ const GateBody = z.object({
   isActive: z.boolean().default(true),
   isFeatured: z.boolean().default(false),
   sortOrder: z.number().int().default(0),
+});
+const GateDetailAnalysisBody = z.object({
+  imageData: z.string().min(1).max(10_700_000),
+  mimeType: z.enum(["image/jpeg", "image/png", "image/webp", "image/heic", "image/heif"]),
 });
 
 function publicGate(gate: typeof gateCatalogTable.$inferSelect) {
@@ -81,6 +86,78 @@ router.get("/admin/gate-catalog", adminAuth, async (_req, res): Promise<void> =>
     .from(gateCatalogTable)
     .orderBy(asc(gateCatalogTable.sortOrder), asc(gateCatalogTable.id));
   res.json({ gates: gates.map(publicGate) });
+});
+
+router.post("/admin/gate-catalog/:id/analyze-details", adminAuth, async (req, res): Promise<void> => {
+  const params = IdParams.safeParse(req.params);
+  const body = GateDetailAnalysisBody.safeParse(req.body);
+  if (!params.success) {
+    res.status(400).json({ error: params.error.message });
+    return;
+  }
+  if (!body.success) {
+    res.status(400).json({ error: body.error.message });
+    return;
+  }
+
+  const [gate] = await db
+    .select()
+    .from(gateCatalogTable)
+    .where(eq(gateCatalogTable.id, params.data.id))
+    .limit(1);
+  if (!gate) {
+    res.status(404).json({ error: "Gate catalog design not found" });
+    return;
+  }
+
+  const apiKey = process.env.GEMINI_API_KEY;
+  if (!apiKey) {
+    res.status(503).json({ error: "Servicio de análisis no disponible (Falta GEMINI_API_KEY)" });
+    return;
+  }
+
+  try {
+    const model = new GoogleGenerativeAI(apiKey).getGenerativeModel({ model: "gemini-3.6-flash" });
+    const result = await Promise.race([
+      model.generateContent([
+        `Analiza esta lámina de detalle del diseño de herrería "${gate.nameEn || gate.name}".
+Extrae únicamente información visible o escrita en la imagen. No inventes dimensiones, materiales,
+acabados, herrajes, automatización ni procesos que no aparezcan claramente. Si una medida aparece,
+conserva exactamente su valor y unidad.
+Devuelve únicamente JSON válido, sin markdown, con esta estructura:
+{
+  "detailsEn": "Technical detail summary in English, concise but complete.",
+  "detailsEs": "Resumen técnico de detalles en español, conciso pero completo.",
+  "material": "Material only when explicitly visible, otherwise null.",
+  "dimensions": ["only explicitly labeled dimensions"],
+  "features": ["visible or labeled construction and ornamental features"],
+  "hardware": ["visible or labeled hinges, latch, motor, remotes, sensors, or other hardware"]
+}`,
+        { inlineData: { data: body.data.imageData, mimeType: body.data.mimeType } },
+      ]),
+      new Promise<never>((_, reject) =>
+        setTimeout(() => reject(new Error("El análisis superó el límite de 45 segundos")), 45_000),
+      ),
+    ]);
+    const text = result.response.text();
+    const match = text.match(/```(?:json)?\s*([\s\S]*?)\s*```/);
+    const parsed = JSON.parse(match ? match[1] : text);
+    const safeData = z.object({
+      detailsEn: z.string().min(1),
+      detailsEs: z.string().min(1),
+      material: z.string().nullable().optional().default(null),
+      dimensions: z.array(z.string()).default([]),
+      features: z.array(z.string()).default([]),
+      hardware: z.array(z.string()).default([]),
+    }).parse(parsed);
+    res.json(safeData);
+  } catch (error) {
+    console.error("Gate detail analysis error:", error);
+    res.status(502).json({
+      error: "No se pudo analizar la imagen de detalle.",
+      details: error instanceof Error ? error.message : String(error),
+    });
+  }
 });
 
 router.post("/admin/gate-catalog", adminAuth, async (req, res): Promise<void> => {

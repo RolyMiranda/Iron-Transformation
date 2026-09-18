@@ -199,6 +199,15 @@ function legacyRedirectPlugin() {
         }
       }
 
+      if (pathname === "/gates/catalog/hand-forged-scrollwork-gate") {
+        const publicBase = base && base !== "/" ? base : "";
+        res.statusCode = 301;
+        res.setHeader("Location", `${publicBase}/gates/catalog/circular-rosette-scrollwork-gate${requestUrl.search}`);
+        res.setHeader("Cache-Control", "public, max-age=31536000");
+        res.end();
+        return;
+      }
+
       const response = await fetch(
         `${apiOrigin}/api/redirects/resolve?path=${encodeURIComponent(pathname)}`,
         { signal: AbortSignal.timeout(750) },
