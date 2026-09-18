@@ -190,13 +190,9 @@ export default function GateCatalogDetail() {
               <p className="mt-3 max-w-xl text-sm leading-6 text-[#68645d]">{details}</p>
               {gate.developmentImageUrls.length > 0 && (
                 <section className="mt-8 border-y border-[#d7d0c4] py-6">
-                  <h3 className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#a27250]">{isSpanish ? "Desarrollo y nuevos ornamentos" : "Development and new ornaments"}</h3>
-                  <p className="mt-2 max-w-xl text-xs leading-5 text-[#68645d]">
-                    {isSpanish ? "Avances, variantes y detalles adicionales de este diseño." : "Progress, variants, and additional details for this design."}
-                  </p>
-                  <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                  <div className="space-y-4">
                     {gate.developmentImageUrls.map((image, index) => (
-                      <img key={`${image}-${index}`} src={imageUrl(image)} alt={`${gateName} — ${isSpanish ? "desarrollo" : "development"} ${index + 1}`} className="w-full border border-[#d7d0c4] bg-white object-contain" loading="lazy" />
+                      <img key={`${image}-${index}`} src={imageUrl(image)} alt={`${gateName} — ${isSpanish ? "desarrollo" : "development"} ${index + 1}`} className="block h-auto w-full max-w-none border border-[#d7d0c4] bg-white object-contain" loading="lazy" />
                     ))}
                   </div>
                 </section>
