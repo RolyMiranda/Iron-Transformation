@@ -1191,6 +1191,20 @@ const MIGRATIONS: { name: string; sql: string }[] = [
             details_es = 'Portón de aluminio de 91 pulgadas de ancho, 77.68 pulgadas de altura total y 54.94 pulgadas de altura del portón. Tiene un panel central ornamental, un resalte central, detalles de barrotes torcidos, un cierre central decorativo, acabado de pintura en polvo, medidas personalizadas y motor lineal, controles remotos y fotocélulas de seguridad opcionales.'
           WHERE code = 'Gate 0012008';`,
   },
+  {
+    name: "add_porton_5_detail_asset",
+    sql: `WITH inserted AS (
+            INSERT INTO startup_migration_markers (name)
+              VALUES ('add_porton_5_detail_asset')
+              ON CONFLICT (name) DO NOTHING
+              RETURNING name
+          )
+          UPDATE gate_catalog
+          SET detail_image_urls = '["/images/gate-catalog/real/porton-5-detail-1.png"]'::jsonb,
+              updated_at = NOW()
+          WHERE code = 'Gate 0012005'
+            AND EXISTS (SELECT 1 FROM inserted);`,
+  },
 ];
 
 export async function runStartupMigrations(): Promise<void> {

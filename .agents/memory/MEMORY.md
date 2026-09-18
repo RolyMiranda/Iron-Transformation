@@ -88,3 +88,4 @@
 - [Colisiones de números de expedientes](project-dossier-number-collisions.md) — los números importados pueden ocupar el rango de cotizaciones; reservar un número libre y aislar fallos por cotización.
 - [Aprobación del sistema visual](iron-design-system-approval.md) — el sistema extraído de Iron Transformation se presenta primero y solo se aplica a pantallas tras aprobación explícita.
 - [Catálogo comercial de puertas](door-catalog-pricing.md) — los totales vienen de modelos y opciones persistidos; sin precios reales se muestra configuración pendiente, no importes inventados.
+- [Paquetes numerados de portones](numbered-gate-asset-bundles.md) — cada ZIP alimenta solo al portón con el mismo número; no mezclar imágenes entre fichas.
