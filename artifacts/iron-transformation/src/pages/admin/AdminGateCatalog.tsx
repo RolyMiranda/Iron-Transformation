@@ -23,6 +23,7 @@ type Gate = {
   material?: string | null;
   imageUrl: string;
   detailImageUrls: string[];
+  developmentImageUrls: string[];
   isActive: boolean;
   isFeatured: boolean;
   sortOrder: number;
@@ -49,6 +50,7 @@ const EMPTY_GATE: GateForm = {
   material: "Steel",
   imageUrl: "",
   detailImageUrls: [],
+  developmentImageUrls: [],
   isActive: true,
   isFeatured: false,
   sortOrder: 0,
@@ -82,7 +84,12 @@ export default function AdminGateCatalog() {
     try {
       await api(editingId ? `/api/admin/gate-catalog/${editingId}` : "/api/admin/gate-catalog", {
         method: editingId ? "PATCH" : "POST",
-         body: JSON.stringify({ ...form, name: primaryName, detailImageUrls: form.detailImageUrls.filter(Boolean) }),
+         body: JSON.stringify({
+          ...form,
+          name: primaryName,
+          detailImageUrls: form.detailImageUrls.filter(Boolean),
+          developmentImageUrls: form.developmentImageUrls.filter(Boolean),
+        }),
       });
       toast({ title: editingId ? "Portón actualizado" : "Portón creado" });
       setForm(null);
@@ -240,11 +247,24 @@ export default function AdminGateCatalog() {
                   <ImageUploadButton onUploaded={(url) => setForm({ ...form, imageUrl: url })} />
                 </div>
               </Field>
-              <Field label="Imágenes secundarias" className="sm:col-span-2">
+              <Field label="Láminas técnicas e imágenes de detalle" className="sm:col-span-2">
                 <div className="flex flex-wrap gap-3">
                   {form.detailImageUrls.map((url, index) => <div key={`${url}-${index}`} className="relative"><img src={imageUrl(url)} alt="" className="h-20 w-24 object-cover" /><button type="button" onClick={() => setForm({ ...form, detailImageUrls: form.detailImageUrls.filter((_, itemIndex) => itemIndex !== index) })} className="absolute right-1 top-1 bg-background p-1" aria-label="Eliminar imagen"><X className="h-3 w-3" /></button></div>)}
                   <ImageUploadButton onUploaded={(url) => setForm({ ...form, detailImageUrls: [...form.detailImageUrls, url] })} />
-                  <span className="flex items-center gap-1 text-xs text-muted-foreground"><ImagePlus className="h-3.5 w-3.5" /> Agrega fotos de detalle</span>
+                  <span className="flex items-center gap-1 text-xs text-muted-foreground"><ImagePlus className="h-3.5 w-3.5" /> Láminas oficiales del diseño</span>
+                </div>
+              </Field>
+              <Field label="Desarrollo y nuevos ornamentos" className="sm:col-span-2">
+                <p className="mb-3 text-xs leading-5 text-muted-foreground">Agrega avances, variantes, nuevos ornamentos, herrajes o detalles de fabricación. Estas imágenes se muestran debajo de la descripción del portón.</p>
+                <div className="flex flex-wrap gap-3">
+                  {form.developmentImageUrls.map((url, index) => (
+                    <div key={`${url}-${index}`} className="relative">
+                      <img src={imageUrl(url)} alt="" className="h-28 w-36 object-cover" />
+                      <button type="button" onClick={() => setForm({ ...form, developmentImageUrls: form.developmentImageUrls.filter((_, itemIndex) => itemIndex !== index) })} className="absolute right-1 top-1 bg-background p-1" aria-label="Eliminar imagen de desarrollo"><X className="h-3 w-3" /></button>
+                    </div>
+                  ))}
+                  <ImageUploadButton onUploaded={(url) => setForm({ ...form, developmentImageUrls: [...form.developmentImageUrls, url] })} />
+                  <span className="flex items-center gap-1 text-xs text-muted-foreground"><ImagePlus className="h-3.5 w-3.5" /> Agregar imagen</span>
                 </div>
               </Field>
               {editingId && (

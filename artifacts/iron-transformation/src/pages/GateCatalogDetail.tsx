@@ -20,6 +20,7 @@ type GateCatalogItem = {
   material?: string | null;
   imageUrl: string;
   detailImageUrls: string[];
+  developmentImageUrls: string[];
 };
 
 function imageUrl(path: string) {
@@ -187,6 +188,19 @@ export default function GateCatalogDetail() {
 
               <h2 className="mt-9 text-[11px] font-bold uppercase tracking-[0.18em] text-[#a27250]">{isSpanish ? "Detalles ornamentales" : "Ornamental details"}</h2>
               <p className="mt-3 max-w-xl text-sm leading-6 text-[#68645d]">{details}</p>
+              {gate.developmentImageUrls.length > 0 && (
+                <section className="mt-8 border-y border-[#d7d0c4] py-6">
+                  <h3 className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#a27250]">{isSpanish ? "Desarrollo y nuevos ornamentos" : "Development and new ornaments"}</h3>
+                  <p className="mt-2 max-w-xl text-xs leading-5 text-[#68645d]">
+                    {isSpanish ? "Avances, variantes y detalles adicionales de este diseño." : "Progress, variants, and additional details for this design."}
+                  </p>
+                  <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                    {gate.developmentImageUrls.map((image, index) => (
+                      <img key={`${image}-${index}`} src={imageUrl(image)} alt={`${gateName} — ${isSpanish ? "desarrollo" : "development"} ${index + 1}`} className="w-full border border-[#d7d0c4] bg-white object-contain" loading="lazy" />
+                    ))}
+                  </div>
+                </section>
+              )}
               <ul className="mt-5 space-y-3 text-sm text-[#292a26]">
                 <li className="flex items-start gap-3"><Check className="mt-0.5 h-4 w-4 shrink-0 text-[#c87c3e]" />{isSpanish ? "Las proporciones se adaptan a la abertura sin perder el lenguaje de este diseño." : "The proportions can adapt to the opening without losing this design's character."}</li>
                 <li className="flex items-start gap-3"><Check className="mt-0.5 h-4 w-4 shrink-0 text-[#c87c3e]" />{isSpanish ? "El acabado de aluminio y el sistema de apertura se definen para cada propiedad." : "The aluminum finish and opening system are specified for each property."}</li>

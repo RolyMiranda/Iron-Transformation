@@ -61,6 +61,7 @@ type GateCatalogSelection = {
   material?: string | null;
   imageUrl: string;
   detailImageUrls: string[];
+  developmentImageUrls?: string[];
   descriptionEn?: string | null;
   descriptionEs?: string | null;
 };
@@ -647,7 +648,7 @@ export default function QuoteConfigurator() {
                       {isEs ? "Imágenes del portón que estás cotizando" : "Images of the gate you are quoting"}
                     </p>
                     <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-                    {[gateSelection.imageUrl, ...gateSelection.detailImageUrls].filter(Boolean).map((image, index) => (
+                    {[gateSelection.imageUrl, ...gateSelection.detailImageUrls, ...(gateSelection.developmentImageUrls ?? [])].filter(Boolean).map((image, index) => (
                       <img
                         key={`${image}-${index}`}
                         src={`${import.meta.env.BASE_URL?.replace(/\/$/, "") || ""}${image}`}

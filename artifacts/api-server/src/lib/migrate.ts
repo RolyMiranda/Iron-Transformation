@@ -1231,6 +1231,11 @@ const MIGRATIONS: { name: string; sql: string }[] = [
           )
             AND EXISTS (SELECT 1 FROM inserted);`,
   },
+  {
+    name: "add_gate_development_image_urls",
+    sql: `ALTER TABLE gate_catalog
+            ADD COLUMN IF NOT EXISTS development_image_urls JSONB NOT NULL DEFAULT '[]'::jsonb;`,
+  },
 ];
 
 export async function runStartupMigrations(): Promise<void> {

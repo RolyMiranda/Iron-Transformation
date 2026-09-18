@@ -16,6 +16,7 @@ export const gateCatalogTable = pgTable("gate_catalog", {
   material: text("material"),
   imageUrl: text("image_url").notNull(),
   detailImageUrls: jsonb("detail_image_urls").$type<string[]>().notNull().default([]),
+  developmentImageUrls: jsonb("development_image_urls").$type<string[]>().notNull().default([]),
   isActive: boolean("is_active").notNull().default(true),
   isFeatured: boolean("is_featured").notNull().default(false),
   sortOrder: integer("sort_order").notNull().default(0),

@@ -20,6 +20,7 @@ const GateBody = z.object({
   material: z.string().trim().nullable().optional(),
   imageUrl: z.string().trim().min(1),
   detailImageUrls: z.array(z.string().trim().min(1)).default([]),
+  developmentImageUrls: z.array(z.string().trim().min(1)).default([]),
   isActive: z.boolean().default(true),
   isFeatured: z.boolean().default(false),
   sortOrder: z.number().int().default(0),
