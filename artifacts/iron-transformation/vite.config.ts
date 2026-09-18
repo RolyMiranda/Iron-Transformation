@@ -90,7 +90,7 @@ function isKnownFrontendPath(requestPath: string): boolean {
     : rawPath;
   return (
     STATIC_FRONTEND_PATHS.has(pathname) ||
-    /^\/(?:services|portfolio|catalog|review|project-upload)\/[^/]+$/.test(pathname)
+    /^\/(?:services|portfolio|catalog|review|project-upload|gates\/catalog)\/[^/]+$/.test(pathname)
   );
 }
 
@@ -104,6 +104,8 @@ function dynamicContentApiPath(requestPath: string): string | null {
   if (portfolioMatch) return `/api/portfolio/${encodeURIComponent(portfolioMatch[1])}`;
   const catalogMatch = pathname.match(/^\/catalog\/([^/]+)$/);
   if (catalogMatch) return `/api/products/${encodeURIComponent(catalogMatch[1])}`;
+  const gateCatalogMatch = pathname.match(/^\/gates\/catalog\/([^/]+)$/);
+  if (gateCatalogMatch) return `/api/gate-catalog/${encodeURIComponent(gateCatalogMatch[1])}`;
   return null;
 }
 

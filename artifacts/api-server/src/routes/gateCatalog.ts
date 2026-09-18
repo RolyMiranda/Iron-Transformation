@@ -1,5 +1,5 @@
 import { Router, type IRouter } from "express";
-import { asc, eq } from "drizzle-orm";
+import { asc, eq, or } from "drizzle-orm";
 import { db, gateCatalogTable } from "@workspace/db";
 import { z } from "zod";
 import { adminAuth } from "../middleware/adminAuth";
@@ -12,6 +12,8 @@ const GateBody = z.object({
   name: z.string().trim().min(1),
   descriptionEn: z.string().trim().nullable().optional(),
   descriptionEs: z.string().trim().nullable().optional(),
+  detailsEn: z.string().trim().nullable().optional(),
+  detailsEs: z.string().trim().nullable().optional(),
   material: z.string().trim().nullable().optional(),
   imageUrl: z.string().trim().min(1),
   detailImageUrls: z.array(z.string().trim().min(1)).default([]),
@@ -52,7 +54,7 @@ router.get("/gate-catalog/:code", async (req, res): Promise<void> => {
   const [gate] = await db
     .select()
     .from(gateCatalogTable)
-    .where(eq(gateCatalogTable.code, code))
+    .where(or(eq(gateCatalogTable.code, code), eq(gateCatalogTable.slug, code)))
     .limit(1);
   if (!gate?.isActive) {
     res.status(404).json({ error: "Gate catalog design not found" });

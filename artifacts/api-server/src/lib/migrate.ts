@@ -959,6 +959,100 @@ const MIGRATIONS: { name: string; sql: string }[] = [
              '["/images/gate-catalog/gate-0012008-detail-1.png"]'::jsonb, TRUE, FALSE, 8)
           ON CONFLICT (code) DO NOTHING;`,
   },
+  {
+    name: "repair_gate_catalog_from_numbered_assets",
+    sql: `ALTER TABLE gate_catalog
+            ADD COLUMN IF NOT EXISTS details_en TEXT,
+            ADD COLUMN IF NOT EXISTS details_es TEXT;
+          UPDATE gate_catalog SET
+            slug = 'porton-1',
+            name = 'Portón 1 · Remates y círculos',
+            description_en = 'A custom double driveway gate with spear finials, circular rings, and a measured vertical rhythm.',
+            description_es = 'Portón doble para entrada con remates en punta, círculos ornamentales y un ritmo vertical proporcionado.',
+            details_en = 'The images show the spear finials, repeated circular rings, vertical pickets, and the hand-finished ornamental composition.',
+            details_es = 'Las imágenes muestran los remates en punta, los círculos repetidos, los barrotes verticales y la composición ornamental terminada a mano.',
+            material = 'Steel / ironwork',
+            image_url = '/images/gate-catalog/real/porton-1-main.png',
+            detail_image_urls = '["/images/gate-catalog/real/porton-1-detail-1.png", "/images/gate-catalog/real/porton-1-detail-2.png", "/images/gate-catalog/real/porton-1-white-variant.jpg"]'::jsonb
+          WHERE code = 'Gate 0012001' AND image_url = '/images/gate-catalog/gate-0012001.png';
+          UPDATE gate_catalog SET
+            slug = 'porton-2',
+            name = 'Portón 2 · Volutas clásicas',
+            description_en = 'A classic double gate with a curved crest, scrollwork panels, and a strong ornamental frame.',
+            description_es = 'Portón doble clásico con cresta curva, paneles de volutas y un marco ornamental de presencia fuerte.',
+            details_en = 'The detail views show the curved crest, scrollwork in each panel, vertical bars, and the same design presented on a white background.',
+            details_es = 'Las vistas de detalle muestran la cresta curva, las volutas de cada panel, los barrotes verticales y el mismo diseño sobre fondo blanco.',
+            material = 'Steel / ironwork',
+            image_url = '/images/gate-catalog/real/porton-2-main.png',
+            detail_image_urls = '["/images/gate-catalog/real/porton-2-white-variant.png", "/images/gate-catalog/real/porton-2-detail-1.png"]'::jsonb
+          WHERE code = 'Gate 0012002' AND image_url = '/images/gate-catalog/gate-0012002.png';
+          UPDATE gate_catalog SET
+            slug = 'porton-3',
+            name = 'Portón 3 · Arco ornamental',
+            description_en = 'An arched gate with scroll accents, vertical pickets, and a solid lower panel.',
+            description_es = 'Portón arqueado con acentos de volutas, barrotes verticales y un panel inferior sólido.',
+            details_en = 'The gallery shows the arched upper line, scroll details, the lower privacy panel, and a white-background presentation of the same numbered design.',
+            details_es = 'La galería muestra la línea superior arqueada, los detalles de volutas, el panel inferior para privacidad y una presentación sobre fondo blanco del mismo diseño numerado.',
+            material = 'Steel / ironwork',
+            image_url = '/images/gate-catalog/real/porton-3-main.png',
+            detail_image_urls = '["/images/gate-catalog/real/porton-3-detail-1.png", "/images/gate-catalog/real/porton-3-white-variant.jpg"]'::jsonb
+          WHERE code = 'Gate 0012003' AND image_url = '/images/gate-catalog/gate-0012003.png';
+          UPDATE gate_catalog SET
+            slug = 'porton-4',
+            name = 'Portón 4 · Forja señorial',
+            description_en = 'A formal double gate with a scroll crest, twisted details, strong rails, and decorative bands.',
+            description_es = 'Portón doble señorial con cresta de volutas, detalles torcidos, travesaños fuertes y bandas decorativas.',
+            details_en = 'The images make the crest, twisted pickets, scroll panels, horizontal rails, and the white-background design view easy to inspect.',
+            details_es = 'Las imágenes permiten revisar la cresta, los barrotes torcidos, los paneles de volutas, los travesaños horizontales y la vista del diseño sobre fondo blanco.',
+            material = 'Steel / ironwork',
+            image_url = '/images/gate-catalog/real/porton-4-main.png',
+            detail_image_urls = '["/images/gate-catalog/real/porton-4-detail-1.png", "/images/gate-catalog/real/porton-4-white-variant.png"]'::jsonb
+          WHERE code = 'Gate 0012004' AND image_url = '/images/gate-catalog/gate-0012004.png';
+          UPDATE gate_catalog SET
+            slug = 'porton-5',
+            name = 'Portón 5 · Roseta central',
+            description_en = 'A formal ornamental gate centered on a rosette, curved scroll panels, and a rolled circular border.',
+            description_es = 'Portón ornamental formal centrado en una roseta, paneles curvos de volutas y un borde circular enrollado.',
+            details_en = 'The primary view highlights the rosette, scrollwork, curved border, and the balance of the ornamental frame. Final dimensions and finish are confirmed for the property.',
+            details_es = 'La vista principal destaca la roseta, las volutas, el borde curvo y el equilibrio del marco ornamental. Las medidas y el acabado final se confirman para la propiedad.',
+            material = 'Steel / ironwork',
+            image_url = '/images/gate-catalog/real/porton-5-main.png',
+            detail_image_urls = '[]'::jsonb
+          WHERE code = 'Gate 0012005' AND image_url = '/images/gate-catalog/gate-0012005.png';
+          UPDATE gate_catalog SET
+            slug = 'porton-6',
+            name = 'Portón 6 · Forja medida',
+            description_en = 'A measured ornamental gate with scrollwork, rosette details, and a strong hand-forged profile.',
+            description_es = 'Portón ornamental de medidas personalizadas con volutas, detalles de roseta y un perfil de forja marcado.',
+            details_en = 'The primary view is the design reference for its scrollwork, rosette, vertical bars, and overall proportions. Site measurements determine the final build.',
+            details_es = 'La vista principal funciona como referencia de sus volutas, roseta, barrotes verticales y proporciones. Las medidas del sitio determinan la fabricación final.',
+            material = 'Steel / ironwork',
+            image_url = '/images/gate-catalog/real/porton-6-main.png',
+            detail_image_urls = '[]'::jsonb
+          WHERE code = 'Gate 0012006' AND image_url = '/images/gate-catalog/gate-0012006.png';
+          UPDATE gate_catalog SET
+            slug = 'porton-7',
+            name = 'Portón 7 · Entrada decorativa',
+            description_en = 'A decorative estate gate with a sculptural crest, twisted pickets, and a ceremonial presence.',
+            description_es = 'Portón decorativo señorial con cresta escultórica, barrotes torcidos y una presencia de entrada ceremonial.',
+            details_en = 'The gallery shows the sculptural crest, twisted pickets, ornamental center, and the strong lower rail that anchors the composition.',
+            details_es = 'La galería muestra la cresta escultórica, los barrotes torcidos, el centro ornamental y el travesaño inferior que sostiene la composición.',
+            material = 'Steel / ironwork',
+            image_url = '/images/gate-catalog/real/porton-7-main.png',
+            detail_image_urls = '["/images/gate-catalog/real/porton-7-detail-1.png"]'::jsonb
+          WHERE code = 'Gate 0012007' AND image_url = '/images/gate-catalog/gate-0012007.png';
+          UPDATE gate_catalog SET
+            slug = 'porton-8',
+            name = 'Portón 8 · Voluta residencial',
+            description_en = 'A balanced residential driveway gate with curved scrollwork, strong rails, and a classic profile.',
+            description_es = 'Portón residencial para entrada con volutas curvas, travesaños fuertes y un perfil clásico equilibrado.',
+            details_en = 'The design view shows the curved scrollwork, repeated vertical pickets, horizontal rails, and the proportions that define the gate.',
+            details_es = 'La vista del diseño muestra las volutas curvas, los barrotes verticales repetidos, los travesaños horizontales y las proporciones del portón.',
+            material = 'Steel / ironwork',
+            image_url = '/images/gate-catalog/real/porton-8-main.png',
+            detail_image_urls = '["/images/gate-catalog/real/porton-8-detail-1.png"]'::jsonb
+          WHERE code = 'Gate 0012008' AND image_url = '/images/gate-catalog/gate-0012008.png';`,
+  },
 ];
 
 export async function runStartupMigrations(): Promise<void> {

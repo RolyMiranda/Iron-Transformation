@@ -9,6 +9,8 @@ export const gateCatalogTable = pgTable("gate_catalog", {
   slug: text("slug").notNull(),
   descriptionEn: text("description_en"),
   descriptionEs: text("description_es"),
+  detailsEn: text("details_en"),
+  detailsEs: text("details_es"),
   material: text("material"),
   imageUrl: text("image_url").notNull(),
   detailImageUrls: jsonb("detail_image_urls").$type<string[]>().notNull().default([]),

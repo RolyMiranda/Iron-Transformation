@@ -15,6 +15,8 @@ type Gate = {
   name: string;
   descriptionEn?: string | null;
   descriptionEs?: string | null;
+  detailsEn?: string | null;
+  detailsEs?: string | null;
   material?: string | null;
   imageUrl: string;
   detailImageUrls: string[];
@@ -29,6 +31,8 @@ const EMPTY_GATE: GateForm = {
   name: "",
   descriptionEn: "",
   descriptionEs: "",
+  detailsEn: "",
+  detailsEs: "",
   material: "Steel",
   imageUrl: "",
   detailImageUrls: [],
@@ -135,6 +139,8 @@ export default function AdminGateCatalog() {
               <Field label="Orden"><Input type="number" value={form.sortOrder} onChange={(event) => setForm({ ...form, sortOrder: Number(event.target.value) })} /></Field>
               <Field label="Descripción en inglés" className="sm:col-span-2"><Textarea value={form.descriptionEn ?? ""} onChange={(event) => setForm({ ...form, descriptionEn: event.target.value })} /></Field>
               <Field label="Descripción en español" className="sm:col-span-2"><Textarea value={form.descriptionEs ?? ""} onChange={(event) => setForm({ ...form, descriptionEs: event.target.value })} /></Field>
+              <Field label="Detalles ornamentales en inglés" className="sm:col-span-2"><Textarea value={form.detailsEn ?? ""} onChange={(event) => setForm({ ...form, detailsEn: event.target.value })} placeholder="Describe what the customer can inspect in the images." /></Field>
+              <Field label="Detalles ornamentales en español" className="sm:col-span-2"><Textarea value={form.detailsEs ?? ""} onChange={(event) => setForm({ ...form, detailsEs: event.target.value })} placeholder="Describe los ornamentos visibles en las imágenes." /></Field>
               <Field label="Imagen principal" className="sm:col-span-2">
                 <div className="flex flex-wrap items-center gap-3">
                   {form.imageUrl && <img src={imageUrl(form.imageUrl)} alt="" className="h-20 w-24 object-cover" />}

@@ -59,6 +59,7 @@ import AdminDataBackups from '@/pages/admin/AdminDataBackups';
 import AdminBrandConfigurator from '@/pages/admin/AdminBrandConfigurator';
 import AdminDoorCatalog from '@/pages/admin/AdminDoorCatalog';
 import AdminGateCatalog from '@/pages/admin/AdminGateCatalog';
+import GateCatalogDetail from '@/pages/GateCatalogDetail';
 import AdminClientUploads from '@/pages/admin/AdminClientUploads';
 import AdminAccessRestricted from '@/pages/admin/AdminAccessRestricted';
 import AdminUserManagement from '@/pages/admin/AdminUserManagement';
@@ -264,6 +265,9 @@ function Router() {
       </Route>
       <Route path="/gates/portfolio">
         {() => <LayoutWrapper path="/gates/portfolio"><GatePortfolio /></LayoutWrapper>}
+      </Route>
+      <Route path="/gates/catalog/:slug">
+        {() => <LayoutWrapper path="/gates/catalog"><GateCatalogDetail /></LayoutWrapper>}
       </Route>
       <Route path="/railings/portfolio">
         {() => <LayoutWrapper path="/railings/portfolio"><CategoryPortfolio category="railings" /></LayoutWrapper>}

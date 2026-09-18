@@ -8,6 +8,7 @@ const BASE = import.meta.env.BASE_URL?.replace(/\/$/, "") || "";
 type GateCatalogItem = {
   id: number;
   code: string;
+  slug: string;
   name: string;
   imageUrl: string;
   material?: string | null;
@@ -68,9 +69,9 @@ export default function GateCatalogPromoSection() {
           <div className="grid gap-3 sm:grid-cols-3">
             {gates.map((gate) => (
               <article key={gate.id} className="group overflow-hidden border border-[#5a5b53] bg-[#292a26]" data-testid={`card-home-gate-catalog-${gate.id}`}>
-                <Link href={`/quote?service=gates&gate_code=${encodeURIComponent(gate.code)}&gate_name=${encodeURIComponent(gate.name)}&page_source=home-gate-catalog`} className="block">
-                  <div className="relative aspect-[4/5] overflow-hidden bg-[#e8e1d7]">
-                    <img src={imageUrl(gate.imageUrl)} alt={gate.name} className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.04]" loading="lazy" decoding="async" />
+                <Link href={`/gates/catalog/${gate.slug}`} className="block">
+                  <div className="relative aspect-[4/3] overflow-hidden bg-[#f2eee6] p-2">
+                    <img src={imageUrl(gate.imageUrl)} alt={`${gate.name} — ${gate.code}`} className="h-full w-full object-contain transition-transform duration-500 group-hover:scale-[1.04]" loading="lazy" decoding="async" />
                     <span className="absolute left-3 top-3 bg-[#f2eee6] px-2 py-1 font-mono text-[9px] font-bold tracking-[0.12em] text-[#292a26]">{gate.code}</span>
                   </div>
                   <div className="p-4">
