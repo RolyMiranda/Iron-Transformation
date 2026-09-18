@@ -183,7 +183,6 @@ export default function AdminGateCatalog() {
         <div>
           <div className="text-[10px] font-bold uppercase tracking-[0.24em] text-primary">Catálogo de portones</div>
           <h1 className="mt-3 text-4xl font-bold uppercase tracking-tight sm:text-6xl">Diseños cotizables</h1>
-          <p className="mt-3 max-w-2xl text-sm leading-6 text-muted-foreground">Cada ZIP corresponde a un número de diseño: Portón 1, Portón 2, Portón 3, Portón 4, Portón 5, Portón 7 y Portón 8. La imagen de detalle se analiza con IA y el resultado queda visible y guardado en la ficha.</p>
           <p className="mt-3 max-w-2xl border-l-2 border-destructive/60 pl-3 text-xs font-semibold text-destructive">Para eliminar: abre la ficha o usa <strong>Eliminar portón</strong> debajo de cada tarjeta. El borrado elimina la ficha del catálogo permanentemente.</p>
         </div>
         <Button onClick={() => { setEditingId(null); setForm({ ...EMPTY_GATE, sortOrder: (catalog?.gates.length ?? 0) + 1 }); }} className="gap-2"><Plus className="h-4 w-4" /> Nuevo portón</Button>
