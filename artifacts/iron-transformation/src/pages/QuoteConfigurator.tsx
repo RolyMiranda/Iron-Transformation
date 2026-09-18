@@ -641,16 +641,21 @@ export default function QuoteConfigurator() {
                 {gateSelectionLoading ? "Loading selected gate…" : isEs ? "Portón seleccionado" : "Selected gate"}
               </div>
               {gateSelection ? (
-                <div className="mt-4 grid gap-5 lg:grid-cols-[minmax(0,1.15fr)_minmax(220px,.85fr)]">
-                  <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                <div className="mt-4 grid gap-5 lg:grid-cols-[minmax(0,1.25fr)_minmax(240px,.75fr)]">
+                  <div>
+                    <p className="mb-2 text-[9px] font-bold uppercase tracking-[0.18em] text-[#8f765f]">
+                      {isEs ? "Imágenes del portón que estás cotizando" : "Images of the gate you are quoting"}
+                    </p>
+                    <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
                     {[gateSelection.imageUrl, ...gateSelection.detailImageUrls].filter(Boolean).map((image, index) => (
                       <img
                         key={`${image}-${index}`}
                         src={`${import.meta.env.BASE_URL?.replace(/\/$/, "") || ""}${image}`}
                         alt={`${gateSelection.name} — ${isEs ? "imagen" : "image"} ${index + 1}`}
-                        className={`h-32 w-full object-cover ${index === 0 ? "col-span-2 sm:col-span-2" : ""}`}
+                        className={`h-40 w-full border border-[#d0c5b5] bg-[#f5f1e9] object-contain p-1 ${index === 0 ? "col-span-2 sm:col-span-2" : ""}`}
                       />
                     ))}
+                    </div>
                   </div>
                   <div className="self-center">
                     <div className="font-display text-2xl font-bold leading-none tracking-[-0.04em]">{gateSelection.name}</div>
