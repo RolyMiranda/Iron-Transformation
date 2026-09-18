@@ -60,6 +60,7 @@ type GateCatalogSelection = {
   name: string;
   material?: string | null;
   imageUrl: string;
+  detailImageUrls: string[];
   descriptionEn?: string | null;
   descriptionEs?: string | null;
 };
@@ -640,12 +641,24 @@ export default function QuoteConfigurator() {
                 {gateSelectionLoading ? "Loading selected gate…" : isEs ? "Portón seleccionado" : "Selected gate"}
               </div>
               {gateSelection ? (
-                <div className="mt-4 flex flex-col gap-4 sm:flex-row sm:items-center">
-                  <img src={`${import.meta.env.BASE_URL?.replace(/\/$/, "") || ""}${gateSelection.imageUrl}`} alt={gateSelection.name} className="h-24 w-20 object-cover" />
-                  <div>
+                <div className="mt-4 grid gap-5 lg:grid-cols-[minmax(0,1.15fr)_minmax(220px,.85fr)]">
+                  <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                    {[gateSelection.imageUrl, ...gateSelection.detailImageUrls].filter(Boolean).map((image, index) => (
+                      <img
+                        key={`${image}-${index}`}
+                        src={`${import.meta.env.BASE_URL?.replace(/\/$/, "") || ""}${image}`}
+                        alt={`${gateSelection.name} — ${isEs ? "imagen" : "image"} ${index + 1}`}
+                        className={`h-32 w-full object-cover ${index === 0 ? "col-span-2 sm:col-span-2" : ""}`}
+                      />
+                    ))}
+                  </div>
+                  <div className="self-center">
                     <div className="font-display text-2xl font-bold leading-none tracking-[-0.04em]">{gateSelection.name}</div>
                     <div className="mt-2 font-mono text-[10px] font-bold uppercase tracking-[0.15em] text-primary">{gateSelection.code}</div>
                     <div className="mt-1 text-[10px] font-bold uppercase tracking-[0.15em] text-muted-foreground">{gateSelection.material || (isEs ? "Diseño a medida" : "Custom design")}</div>
+                    <p className="mt-4 text-xs leading-5 text-muted-foreground">
+                      {isEs ? "Estas son las imágenes del portón seleccionado para esta cotización." : "These are the images for the gate selected for this quote."}
+                    </p>
                   </div>
                 </div>
               ) : !gateSelectionLoading ? (

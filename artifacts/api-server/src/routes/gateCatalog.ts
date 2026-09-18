@@ -242,7 +242,16 @@ router.delete("/admin/gate-catalog/:id", adminAuth, async (req, res): Promise<vo
     res.status(400).json({ error: params.error.message });
     return;
   }
-  await db.update(gateCatalogTable).set({ isActive: false, updatedAt: new Date() }).where(eq(gateCatalogTable.id, params.data.id));
+  const [existing] = await db
+    .select({ id: gateCatalogTable.id })
+    .from(gateCatalogTable)
+    .where(eq(gateCatalogTable.id, params.data.id))
+    .limit(1);
+  if (!existing) {
+    res.status(404).json({ error: "Gate catalog design not found" });
+    return;
+  }
+  await db.delete(gateCatalogTable).where(eq(gateCatalogTable.id, params.data.id));
   res.sendStatus(204);
 });
 
