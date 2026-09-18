@@ -1,0 +1,164 @@
+import { useEffect, useState, type ReactNode } from "react";
+import { Edit, ImagePlus, Plus, Save, Trash2, X } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Label } from "@/components/ui/label";
+import { Checkbox } from "@/components/ui/checkbox";
+import { useToast } from "@/hooks/use-toast";
+import { ImageUploadButton } from "@/components/admin/ImageUploadButton";
+
+const BASE = import.meta.env.BASE_URL?.replace(/\/$/, "") || "";
+type Gate = {
+  id: number;
+  code: string;
+  name: string;
+  descriptionEn?: string | null;
+  descriptionEs?: string | null;
+  material?: string | null;
+  imageUrl: string;
+  detailImageUrls: string[];
+  isActive: boolean;
+  isFeatured: boolean;
+  sortOrder: number;
+};
+type GateForm = Omit<Gate, "id">;
+type Catalog = { gates: Gate[] };
+const EMPTY_GATE: GateForm = {
+  code: "Gate 0012009",
+  name: "",
+  descriptionEn: "",
+  descriptionEs: "",
+  material: "Steel",
+  imageUrl: "",
+  detailImageUrls: [],
+  isActive: true,
+  isFeatured: false,
+  sortOrder: 0,
+};
+
+async function api(path: string, init?: RequestInit) {
+  const response = await fetch(`${BASE}${path}`, {
+    credentials: "include",
+    headers: { "Content-Type": "application/json", ...(init?.headers ?? {}) },
+    ...init,
+  });
+  if (!response.ok) throw new Error((await response.json().catch(() => null))?.error ?? `Error ${response.status}`);
+  return response.status === 204 ? null : response.json();
+}
+
+export default function AdminGateCatalog() {
+  const { toast } = useToast();
+  const [catalog, setCatalog] = useState<Catalog | null>(null);
+  const [form, setForm] = useState<GateForm | null>(null);
+  const [editingId, setEditingId] = useState<number | null>(null);
+
+  const load = () => api("/api/admin/gate-catalog").then(setCatalog).catch((error) => toast({ title: "No se pudo cargar el catálogo", description: error.message, variant: "destructive" }));
+  useEffect(() => { void load(); }, []);
+
+  const save = async () => {
+    if (!form?.name.trim() || !form.imageUrl.trim()) return;
+    try {
+      await api(editingId ? `/api/admin/gate-catalog/${editingId}` : "/api/admin/gate-catalog", {
+        method: editingId ? "PATCH" : "POST",
+        body: JSON.stringify({ ...form, detailImageUrls: form.detailImageUrls.filter(Boolean) }),
+      });
+      toast({ title: editingId ? "Portón actualizado" : "Portón creado" });
+      setForm(null);
+      setEditingId(null);
+      await load();
+    } catch (error) {
+      toast({ title: "No se pudo guardar", description: error instanceof Error ? error.message : "Error", variant: "destructive" });
+    }
+  };
+
+  const deactivate = async (gate: Gate) => {
+    if (!window.confirm(`¿Desactivar ${gate.code}?`)) return;
+    try {
+      await api(`/api/admin/gate-catalog/${gate.id}`, { method: "DELETE" });
+      await load();
+      toast({ title: "Portón desactivado" });
+    } catch (error) {
+      toast({ title: "No se pudo desactivar", description: error instanceof Error ? error.message : "Error", variant: "destructive" });
+    }
+  };
+
+  const imageUrl = (path: string) => path.startsWith("http") ? path : `${BASE}${path}`;
+
+  return (
+    <div className="space-y-8">
+      <header className="flex flex-col justify-between gap-5 border-b border-border pb-6 sm:flex-row sm:items-end">
+        <div>
+          <div className="text-[10px] font-bold uppercase tracking-[0.24em] text-primary">Catálogo de portones</div>
+          <h1 className="mt-3 text-4xl font-bold uppercase tracking-tight sm:text-6xl">Diseños cotizables</h1>
+          <p className="mt-3 max-w-2xl text-sm leading-6 text-muted-foreground">Cada ficha tiene un código único, una imagen principal y detalles que el cliente puede revisar antes de solicitar una cotización.</p>
+        </div>
+        <Button onClick={() => { setEditingId(null); setForm({ ...EMPTY_GATE, sortOrder: (catalog?.gates.length ?? 0) + 1 }); }} className="gap-2"><Plus className="h-4 w-4" /> Nuevo portón</Button>
+      </header>
+
+      {!catalog ? (
+        <div className="h-48 animate-pulse bg-secondary" />
+      ) : catalog.gates.length === 0 ? (
+        <div className="border border-dashed border-border p-10 text-center text-sm text-muted-foreground">No hay diseños activos.</div>
+      ) : (
+        <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
+          {catalog.gates.map((gate) => (
+            <article key={gate.id} className="overflow-hidden border border-border bg-card" data-testid={`admin-gate-card-${gate.id}`}>
+              <div className="relative aspect-[4/5] bg-secondary">
+                <img src={imageUrl(gate.imageUrl)} alt={gate.name} className="h-full w-full object-cover" />
+                <span className="absolute left-3 top-3 bg-background px-2 py-1 font-mono text-[10px] font-bold tracking-wider">{gate.code}</span>
+              </div>
+              <div className="p-4">
+                <h2 className="font-semibold">{gate.name}</h2>
+                <p className="mt-1 text-xs text-muted-foreground">{gate.material || "Material no especificado"} · {gate.detailImageUrls.length} detalle(s)</p>
+                <div className="mt-4 flex items-center gap-3">
+                  <button type="button" onClick={() => { setEditingId(gate.id); setForm({ ...gate }); }} className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-primary"><Edit className="h-3.5 w-3.5" /> Editar</button>
+                  <button type="button" onClick={() => void deactivate(gate)} className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-destructive"><Trash2 className="h-3.5 w-3.5" /> Desactivar</button>
+                </div>
+              </div>
+            </article>
+          ))}
+        </div>
+      )}
+
+      {form && (
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-4 sm:items-center">
+          <div className="max-h-[92vh] w-full max-w-3xl overflow-y-auto border border-border bg-background p-6 shadow-xl">
+            <div className="flex items-center justify-between gap-4">
+              <div><div className="text-[10px] font-bold uppercase tracking-widest text-primary">{editingId ? "Editar ficha" : "Nueva ficha"}</div><h2 className="mt-1 text-2xl font-bold uppercase">{editingId ? form.code : "Diseño de portón"}</h2></div>
+              <button type="button" onClick={() => setForm(null)} aria-label="Cerrar"><X className="h-5 w-5" /></button>
+            </div>
+            <div className="mt-6 grid gap-4 sm:grid-cols-2">
+              <Field label="Código de catálogo"><Input value={form.code} onChange={(event) => setForm({ ...form, code: event.target.value })} placeholder="Gate 0012009" /></Field>
+              <Field label="Nombre"><Input value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })} /></Field>
+              <Field label="Material"><Input value={form.material ?? ""} onChange={(event) => setForm({ ...form, material: event.target.value })} placeholder="Steel / Aluminum" /></Field>
+              <Field label="Orden"><Input type="number" value={form.sortOrder} onChange={(event) => setForm({ ...form, sortOrder: Number(event.target.value) })} /></Field>
+              <Field label="Descripción en inglés" className="sm:col-span-2"><Textarea value={form.descriptionEn ?? ""} onChange={(event) => setForm({ ...form, descriptionEn: event.target.value })} /></Field>
+              <Field label="Descripción en español" className="sm:col-span-2"><Textarea value={form.descriptionEs ?? ""} onChange={(event) => setForm({ ...form, descriptionEs: event.target.value })} /></Field>
+              <Field label="Imagen principal" className="sm:col-span-2">
+                <div className="flex flex-wrap items-center gap-3">
+                  {form.imageUrl && <img src={imageUrl(form.imageUrl)} alt="" className="h-20 w-24 object-cover" />}
+                  <ImageUploadButton onUploaded={(url) => setForm({ ...form, imageUrl: url })} />
+                </div>
+              </Field>
+              <Field label="Imágenes secundarias" className="sm:col-span-2">
+                <div className="flex flex-wrap gap-3">
+                  {form.detailImageUrls.map((url, index) => <div key={`${url}-${index}`} className="relative"><img src={imageUrl(url)} alt="" className="h-20 w-24 object-cover" /><button type="button" onClick={() => setForm({ ...form, detailImageUrls: form.detailImageUrls.filter((_, itemIndex) => itemIndex !== index) })} className="absolute right-1 top-1 bg-background p-1" aria-label="Eliminar imagen"><X className="h-3 w-3" /></button></div>)}
+                  <ImageUploadButton onUploaded={(url) => setForm({ ...form, detailImageUrls: [...form.detailImageUrls, url] })} />
+                  <span className="flex items-center gap-1 text-xs text-muted-foreground"><ImagePlus className="h-3.5 w-3.5" /> Agrega fotos de detalle</span>
+                </div>
+              </Field>
+              <label className="flex items-center gap-2 text-sm"><Checkbox checked={form.isActive} onCheckedChange={(checked) => setForm({ ...form, isActive: Boolean(checked) })} /> Visible públicamente</label>
+              <label className="flex items-center gap-2 text-sm"><Checkbox checked={form.isFeatured} onCheckedChange={(checked) => setForm({ ...form, isFeatured: Boolean(checked) })} /> Destacado</label>
+            </div>
+            <div className="mt-6 flex justify-end gap-2"><Button variant="outline" onClick={() => setForm(null)}>Cancelar</Button><Button onClick={() => void save()} className="gap-2"><Save className="h-4 w-4" /> Guardar portón</Button></div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function Field({ label, children, className = "" }: { label: string; children: ReactNode; className?: string }) {
+  return <div className={className}><Label className="mb-2 block text-xs uppercase tracking-widest">{label}</Label>{children}</div>;
+}

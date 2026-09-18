@@ -58,6 +58,7 @@ import AdminSiteContent from '@/pages/admin/AdminSiteContent';
 import AdminDataBackups from '@/pages/admin/AdminDataBackups';
 import AdminBrandConfigurator from '@/pages/admin/AdminBrandConfigurator';
 import AdminDoorCatalog from '@/pages/admin/AdminDoorCatalog';
+import AdminGateCatalog from '@/pages/admin/AdminGateCatalog';
 import AdminClientUploads from '@/pages/admin/AdminClientUploads';
 import AdminAccessRestricted from '@/pages/admin/AdminAccessRestricted';
 import AdminUserManagement from '@/pages/admin/AdminUserManagement';
@@ -132,6 +133,9 @@ function Router() {
       </Route>
       <Route path="/admin/door-catalog">
         {() => <LayoutWrapper path="/admin"><AdminDoorCatalog /></LayoutWrapper>}
+      </Route>
+      <Route path="/admin/gate-catalog">
+        {() => <LayoutWrapper path="/admin"><AdminGateCatalog /></LayoutWrapper>}
       </Route>
       <Route path="/admin/technical-sheets">
         {() => <LayoutWrapper path="/admin"><AdminTechnicalSheets /></LayoutWrapper>}

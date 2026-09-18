@@ -11,6 +11,8 @@ export const quotesTable = pgTable("quotes", {
   city: text("city"),
   zipCode: text("zip_code"),
   projectType: text("project_type").notNull(),
+  gateCatalogCode: text("gate_catalog_code"),
+  gateCatalogName: text("gate_catalog_name"),
   style: text("style"),
   material: text("material"),
   finish: text("finish"),

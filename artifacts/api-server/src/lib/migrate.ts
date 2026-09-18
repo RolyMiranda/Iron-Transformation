@@ -891,6 +891,74 @@ const MIGRATIONS: { name: string; sql: string }[] = [
     sql: `ALTER TABLE admin_users
             ADD COLUMN IF NOT EXISTS role TEXT NOT NULL DEFAULT 'admin';`,
   },
+  {
+    name: "add_gate_catalog",
+    sql: `CREATE TABLE IF NOT EXISTS gate_catalog (
+            id SERIAL PRIMARY KEY,
+            code TEXT NOT NULL,
+            name TEXT NOT NULL,
+            slug TEXT NOT NULL,
+            description_en TEXT,
+            description_es TEXT,
+            material TEXT,
+            image_url TEXT NOT NULL,
+            detail_image_urls JSONB NOT NULL DEFAULT '[]'::jsonb,
+            is_active BOOLEAN NOT NULL DEFAULT TRUE,
+            is_featured BOOLEAN NOT NULL DEFAULT FALSE,
+            sort_order INTEGER NOT NULL DEFAULT 0,
+            created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+            updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+          );
+          CREATE UNIQUE INDEX IF NOT EXISTS gate_catalog_code_unique ON gate_catalog (code);
+          CREATE UNIQUE INDEX IF NOT EXISTS gate_catalog_slug_unique ON gate_catalog (slug);
+          ALTER TABLE quotes
+            ADD COLUMN IF NOT EXISTS gate_catalog_code TEXT,
+            ADD COLUMN IF NOT EXISTS gate_catalog_name TEXT;
+          INSERT INTO gate_catalog
+            (code, name, slug, description_en, description_es, material, image_url, detail_image_urls, is_active, is_featured, sort_order)
+          VALUES
+            ('Gate 0012001', 'Driveway Gate · Spear & Rings', 'gate-0012001',
+             'A refined double driveway gate with spear tops, circular rings, and a clean aluminum rhythm.',
+             'Portón doble para driveway con remates en punta, círculos de aluminio y un ritmo limpio.',
+             'Aluminum', '/images/gate-catalog/gate-0012001.png',
+             '["/images/gate-catalog/gate-0012001-detail-1.png", "/images/gate-catalog/gate-0012001-detail-2.png"]'::jsonb, TRUE, TRUE, 1),
+            ('Gate 0012002', 'Classic Scroll Driveway Gate', 'gate-0012002',
+             'A classic double gate with hand-shaped scrollwork and a balanced ornamental frame.',
+             'Portón doble clásico con volutas ornamentales y un marco equilibrado.',
+             'Aluminum', '/images/gate-catalog/gate-0012002.png',
+             '["/images/gate-catalog/gate-0012002-detail-1.png", "/images/gate-catalog/gate-0012002-detail-2.png"]'::jsonb, TRUE, TRUE, 2),
+            ('Gate 0012003', 'Arched Scroll & Panel Gate', 'gate-0012003',
+             'An arched ornamental gate with scroll accents, vertical rhythm, and a solid lower panel.',
+             'Portón ornamental arqueado con volutas, ritmo vertical y panel inferior sólido.',
+             'Aluminum', '/images/gate-catalog/gate-0012003.png',
+             '["/images/gate-catalog/gate-0012003-detail-1.png"]'::jsonb, TRUE, TRUE, 3),
+            ('Gate 0012004', 'Hand-Forged Estate Gate', 'gate-0012004',
+             'A hand-forged double driveway gate with scroll crest, twisted details, and decorative bands.',
+             'Portón doble forjado a mano con cresta de volutas, detalles torcidos y bandas decorativas.',
+             'Steel', '/images/gate-catalog/gate-0012004.png',
+             '["/images/gate-catalog/gate-0012004-detail-1.png", "/images/gate-catalog/gate-0012004-detail-2.png"]'::jsonb, TRUE, TRUE, 4),
+            ('Gate 0012005', 'Ornamental Rosette Gate', 'gate-0012005',
+             'A formal gate with rosette center detail, scroll panels, and a circular rolled border.',
+             'Portón formal con roseta central, paneles de volutas y borde circular.',
+             'Steel', '/images/gate-catalog/gate-0012005.png',
+             '[]'::jsonb, TRUE, FALSE, 5),
+            ('Gate 0012006', 'Measured Hand-Forged Gate', 'gate-0012006',
+             'A measured ornamental design showing custom sizing, scrollwork, rosette details, and automation readiness.',
+             'Diseño ornamental con medidas personalizadas, volutas, roseta y preparación para automatización.',
+             'Steel', '/images/gate-catalog/gate-0012006.png',
+             '[]'::jsonb, TRUE, FALSE, 6),
+            ('Gate 0012007', 'Decorative Estate Entry Gate', 'gate-0012007',
+             'A decorative estate gate with a sculptural crest, twisted pickets, and a strong ceremonial presence.',
+             'Portón decorativo de entrada con cresta escultórica, barrotes torcidos y presencia señorial.',
+             'Steel', '/images/gate-catalog/gate-0012007.png',
+             '["/images/gate-catalog/gate-0012007-detail-1.png"]'::jsonb, TRUE, FALSE, 7),
+            ('Gate 0012008', 'Classic Scrollwork Driveway Gate', 'gate-0012008',
+             'A balanced driveway gate with curved scrollwork, strong rails, and an elegant residential profile.',
+             'Portón para driveway con volutas curvas, travesaños fuertes y un perfil residencial elegante.',
+             'Steel', '/images/gate-catalog/gate-0012008.png',
+             '["/images/gate-catalog/gate-0012008-detail-1.png"]'::jsonb, TRUE, FALSE, 8)
+          ON CONFLICT (code) DO NOTHING;`,
+  },
 ];
 
 export async function runStartupMigrations(): Promise<void> {

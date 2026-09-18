@@ -3091,6 +3091,12 @@ components:
           type: ["string", "null"]
         projectType:
           type: string
+        gateCatalogCode:
+          type: string
+          maxLength: 40
+        gateCatalogName:
+          type: string
+          maxLength: 160
         style:
           type: ["string", "null"]
         material:
@@ -3170,6 +3176,12 @@ components:
         projectType:
           type: string
           minLength: 2
+          maxLength: 160
+        gateCatalogCode:
+          type: string
+          maxLength: 40
+        gateCatalogName:
+          type: string
           maxLength: 160
         style:
           type: string

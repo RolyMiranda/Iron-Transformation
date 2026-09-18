@@ -54,6 +54,16 @@ type DoorCatalogSelection = {
   };
 };
 
+type GateCatalogSelection = {
+  id: number;
+  code: string;
+  name: string;
+  material?: string | null;
+  imageUrl: string;
+  descriptionEn?: string | null;
+  descriptionEs?: string | null;
+};
+
 type ContactPreference = "call" | "email";
 type BriefContext = "home" | "builder" | "commercial";
 
@@ -84,9 +94,12 @@ export default function QuoteConfigurator() {
   const quoteService = params.get("service") || "";
   const directDoorId = Number(params.get("door_id"));
   const directGlassOptionId = Number(params.get("glass_option_id"));
+  const directGateCode = params.get("gate_code") || "";
+  const directGateName = params.get("gate_name") || "";
   const isIronDoorsQuote = quoteService === "iron-doors";
   const isDirectDoorQuote = isIronDoorsQuote && Number.isInteger(directDoorId) && directDoorId > 0 && Number.isInteger(directGlassOptionId) && directGlassOptionId > 0;
   const isIronGatesQuote = quoteService === "gates";
+  const isDirectGateQuote = isIronGatesQuote && /^Gate\s+\d{7}$/i.test(directGateCode);
   const initialProjectId =
     isIronDoorsQuote
       ? "door"
@@ -122,7 +135,7 @@ export default function QuoteConfigurator() {
               ? t("quote.type_ornament")
               : t("quote.type_gate");
 
-  const [step, setStep] = useState(isDirectDoorQuote ? 2 : 1);
+  const [step, setStep] = useState(isDirectDoorQuote || isDirectGateQuote ? 2 : 1);
   const [, setLocation] = useLocation();
   const createQuote = useCreateQuote();
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -157,6 +170,8 @@ export default function QuoteConfigurator() {
   const [submitError, setSubmitError] = useState("");
   const [doorSelection, setDoorSelection] = useState<DoorCatalogSelection | null>(null);
   const [doorSelectionLoading, setDoorSelectionLoading] = useState(isDirectDoorQuote);
+  const [gateSelection, setGateSelection] = useState<GateCatalogSelection | null>(null);
+  const [gateSelectionLoading, setGateSelectionLoading] = useState(isDirectGateQuote);
   const [recommendations, setRecommendations] = useState<DesignRecommendation[]>([]);
   const [recommendationsLoading, setRecommendationsLoading] = useState(false);
 
@@ -190,7 +205,33 @@ export default function QuoteConfigurator() {
   }, [directDoorId, directGlassOptionId, initialProjectType, isDirectDoorQuote]);
 
   useEffect(() => {
-    if (isDirectDoorQuote || !projectId) return;
+    if (!isDirectGateQuote) {
+      setGateSelectionLoading(false);
+      return;
+    }
+    let active = true;
+    setGateSelectionLoading(true);
+    const base = import.meta.env.BASE_URL?.replace(/\/$/, "") || "";
+    fetch(`${base}/api/gate-catalog/${encodeURIComponent(directGateCode)}`)
+      .then((response) => response.ok ? response.json() : Promise.reject(new Error("Gate catalog unavailable")))
+      .then((gate: GateCatalogSelection) => {
+        if (!active) return;
+        setGateSelection(gate);
+        setFormData((previous) => ({ ...previous, projectType: initialProjectType, style: gate.name }));
+      })
+      .catch(() => {
+        if (active) setGateSelection(null);
+      })
+      .finally(() => {
+        if (active) setGateSelectionLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [directGateCode, initialProjectType, isDirectGateQuote]);
+
+  useEffect(() => {
+    if (isDirectDoorQuote || isDirectGateQuote || !projectId) return;
     const controller = new AbortController();
     setRecommendationsLoading(true);
     fetch(`${import.meta.env.BASE_URL?.replace(/\/$/, "") || ""}/api/quotes/recommendations`, {
@@ -215,7 +256,7 @@ export default function QuoteConfigurator() {
         if (!controller.signal.aborted) setRecommendationsLoading(false);
       });
     return () => controller.abort();
-  }, [contextId, formData.finish, formData.material, i18n.language, isDirectDoorQuote, projectId]);
+  }, [contextId, formData.finish, formData.material, i18n.language, isDirectDoorQuote, isDirectGateQuote, projectId]);
 
   useEffect(() => {
     const draft = shouldRecover ? readQuoteDraft() : null;
@@ -393,6 +434,8 @@ export default function QuoteConfigurator() {
       {
         data: {
           projectType: formData.projectType,
+          gateCatalogCode: gateSelection?.code,
+          gateCatalogName: gateSelection?.name,
           style: finalStyle,
           material: formData.material,
           finish: formData.finish,
@@ -413,6 +456,9 @@ export default function QuoteConfigurator() {
             formData.notes,
             doorSelection
               ? `Selected door: ${doorSelection.door.name}\nGlass: ${doorSelection.glassOption.name}`
+              : "",
+            gateSelection
+              ? `Selected gate design: ${gateSelection.name}\nCatalog code: ${gateSelection.code}`
               : "",
             `Project context: ${contextLabel}`,
             `Preferred contact: ${contactLabel}`,
@@ -531,12 +577,12 @@ export default function QuoteConfigurator() {
           <h1 className="mt-5 max-w-[150px] font-display text-4xl font-bold leading-[0.92] tracking-[-0.06em]">{t("quote.brief_title")}</h1>
           <p className="mt-5 text-xs leading-5 text-muted-foreground">{t("quote.brief_sub")}</p>
           <div className="mt-14 space-y-7">
-            {(isDirectDoorQuote
-              ? [["01", isEs ? "Puerta seleccionada" : "Door selected"]]
+            {(isDirectDoorQuote || isDirectGateQuote
+              ? [["01", isDirectDoorQuote ? (isEs ? "Puerta seleccionada" : "Door selected") : (isEs ? "Portón seleccionado" : "Gate selected")]]
               : [["01", t("quote.step_project")], ["02", t("quote.step_contact_final")]]
             ).map(([number, label], index) => (
               <button key={number} type="button" onClick={() => {
-                if (isDirectDoorQuote) return;
+                if (isDirectDoorQuote || isDirectGateQuote) return;
                 if (index === 1) {
                   document.getElementById("quote-contact-section")?.scrollIntoView({ behavior: "smooth", block: "start" });
                   return;
@@ -559,7 +605,7 @@ export default function QuoteConfigurator() {
         <section className="min-w-0 px-5 py-8 sm:px-8 sm:py-10 lg:px-12 lg:py-14">
           <div className="flex items-center justify-between">
             <div className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#a07c5c]">{t("quote.quieter_way")}</div>
-            <div className="font-mono text-[11px] font-bold tracking-[0.14em] text-muted-foreground">{isDirectDoorQuote ? "01 / 01" : progress}</div>
+            <div className="font-mono text-[11px] font-bold tracking-[0.14em] text-muted-foreground">{isDirectDoorQuote || isDirectGateQuote ? "01 / 01" : progress}</div>
           </div>
           <div className="mt-3 h-[3px] w-full bg-[#d8d0c2]"><div className={`h-full bg-primary transition-all duration-500 ${step === 1 ? "w-1/2" : "w-full"}`} /></div>
 
@@ -588,7 +634,27 @@ export default function QuoteConfigurator() {
             </div>
           )}
 
-          {(!isDirectDoorQuote || step === 1) && (
+          {isDirectGateQuote && (
+            <div className="mt-10 border border-[#d8d0c2] bg-[#e7e1d6] p-4 sm:p-5">
+              <div className="flex items-center gap-3 text-[10px] font-bold uppercase tracking-[0.18em] text-[#a07c5c]">
+                {gateSelectionLoading ? "Loading selected gate…" : isEs ? "Portón seleccionado" : "Selected gate"}
+              </div>
+              {gateSelection ? (
+                <div className="mt-4 flex flex-col gap-4 sm:flex-row sm:items-center">
+                  <img src={`${import.meta.env.BASE_URL?.replace(/\/$/, "") || ""}${gateSelection.imageUrl}`} alt={gateSelection.name} className="h-24 w-20 object-cover" />
+                  <div>
+                    <div className="font-display text-2xl font-bold leading-none tracking-[-0.04em]">{gateSelection.name}</div>
+                    <div className="mt-2 font-mono text-[10px] font-bold uppercase tracking-[0.15em] text-primary">{gateSelection.code}</div>
+                    <div className="mt-1 text-[10px] font-bold uppercase tracking-[0.15em] text-muted-foreground">{gateSelection.material || (isEs ? "Diseño a medida" : "Custom design")}</div>
+                  </div>
+                </div>
+              ) : !gateSelectionLoading ? (
+                <p className="mt-3 text-sm text-destructive">{isEs ? "No encontramos este diseño. Vuelve al catálogo para elegir otro." : "We could not find this design. Return to the catalog to choose another."}</p>
+              ) : null}
+            </div>
+          )}
+
+          {(!isDirectDoorQuote && !isDirectGateQuote || step === 1) && (
             <div className="mt-12 animate-[fadein_.35s_ease-out]">
               <div className="max-w-xl">
                 <div className="flex items-center gap-3 text-[10px] font-bold uppercase tracking-[0.18em] text-[#a07c5c]"><Compass className="h-4 w-4" /> {t("quote.project_eyebrow")}</div>
@@ -666,7 +732,7 @@ export default function QuoteConfigurator() {
             </div>
           )}
 
-           {(!isDirectDoorQuote || step === 2) && (
+           {(!isDirectDoorQuote && !isDirectGateQuote || step === 2) && (
              <div id="quote-contact-section" className="mt-12 scroll-mt-24 animate-[fadein_.35s_ease-out]">
               <div className="flex items-center gap-3 text-[10px] font-bold uppercase tracking-[0.18em] text-[#a07c5c]"><Mail className="h-4 w-4" /> {t("quote.contact_eyebrow")}</div>
               <h2 className="mt-4 max-w-2xl font-display text-5xl font-bold leading-[0.95] tracking-[-0.065em] sm:text-6xl">{t("quote.contact_title_1")}<br /><em className="font-normal text-primary">{t("quote.contact_title_2")}</em></h2>
@@ -820,7 +886,7 @@ export default function QuoteConfigurator() {
           )}
 
           <div className="mt-14 flex items-center justify-between border-t border-[#d8d0c2] pt-6">
-            <button type="button" onClick={() => isDirectDoorQuote ? setLocation("/iron-doors#door-configurator") : setStep((current) => Math.max(1, current - 1))} disabled={!isDirectDoorQuote && step === 1} className={`flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.16em] ${!isDirectDoorQuote && step === 1 ? "invisible" : "text-muted-foreground hover:text-foreground"}`}><ArrowLeft className="h-4 w-4" /> {isDirectDoorQuote ? (isEs ? "Cambiar puerta" : "Change door") : t("quote.btn_back")}</button>
+            <button type="button" onClick={() => isDirectDoorQuote ? setLocation("/iron-doors#door-configurator") : isDirectGateQuote ? setLocation("/gates#gate-catalog") : setStep((current) => Math.max(1, current - 1))} disabled={!isDirectDoorQuote && !isDirectGateQuote && step === 1} className={`flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.16em] ${!isDirectDoorQuote && !isDirectGateQuote && step === 1 ? "invisible" : "text-muted-foreground hover:text-foreground"}`}><ArrowLeft className="h-4 w-4" /> {isDirectDoorQuote ? (isEs ? "Cambiar puerta" : "Change door") : isDirectGateQuote ? (isEs ? "Cambiar portón" : "Change gate") : t("quote.btn_back")}</button>
           </div>
         </section>
 

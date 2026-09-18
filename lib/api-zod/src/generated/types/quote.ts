@@ -23,6 +23,10 @@ export interface Quote {
   /** @nullable */
   zipCode?: string | null;
   projectType: string;
+  /** @maxLength 40 */
+  gateCatalogCode?: string;
+  /** @maxLength 160 */
+  gateCatalogName?: string;
   /** @nullable */
   style: string | null;
   /** @nullable */

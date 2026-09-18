@@ -39,6 +39,10 @@ export interface QuoteInput {
      * @maxLength 160
      */
   projectType: string;
+  /** @maxLength 40 */
+  gateCatalogCode?: string;
+  /** @maxLength 160 */
+  gateCatalogName?: string;
   /**
      * @minLength 1
      * @maxLength 160

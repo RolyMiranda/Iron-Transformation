@@ -347,6 +347,8 @@ router.post("/quotes", publicQuoteLimiter, async (req, res): Promise<void> => {
     style: input.style?.trim() || null,
     material: input.material?.trim() || null,
     finish: input.finish?.trim() || null,
+    gateCatalogCode: input.gateCatalogCode?.trim() || null,
+    gateCatalogName: input.gateCatalogName?.trim() || null,
     notes: input.notes?.trim() || null,
     contactPreference,
     pageSource: input.pageSource?.trim() || null,

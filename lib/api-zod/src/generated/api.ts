@@ -2020,6 +2020,12 @@ export const ListQuotesQueryParams = zod.object({
   "status": zod.coerce.string().optional()
 })
 
+export const listQuotesResponseGateCatalogCodeMax = 40;
+
+export const listQuotesResponseGateCatalogNameMax = 160;
+
+
+
 export const ListQuotesResponseItem = zod.object({
   "id": zod.number(),
   "orderId": zod.number().nullish(),
@@ -2030,6 +2036,8 @@ export const ListQuotesResponseItem = zod.object({
   "city": zod.string().nullish(),
   "zipCode": zod.string().nullish(),
   "projectType": zod.string(),
+  "gateCatalogCode": zod.string().max(listQuotesResponseGateCatalogCodeMax).optional(),
+  "gateCatalogName": zod.string().max(listQuotesResponseGateCatalogNameMax).optional(),
   "style": zod.string().nullable(),
   "material": zod.string().nullable(),
   "finish": zod.string().nullable(),
@@ -2073,6 +2081,10 @@ export const createQuoteBodyCityMax = 120;
 export const createQuoteBodyProjectTypeMin = 2;
 export const createQuoteBodyProjectTypeMax = 160;
 
+export const createQuoteBodyGateCatalogCodeMax = 40;
+
+export const createQuoteBodyGateCatalogNameMax = 160;
+
 export const createQuoteBodyStyleMax = 160;
 
 export const createQuoteBodyMaterialMax = 160;
@@ -2088,6 +2100,8 @@ export const CreateQuoteBody = zod.object({
   "city": zod.string().min(1).max(createQuoteBodyCityMax).nullish(),
   "zipCode": zod.string().optional(),
   "projectType": zod.string().min(createQuoteBodyProjectTypeMin).max(createQuoteBodyProjectTypeMax),
+  "gateCatalogCode": zod.string().max(createQuoteBodyGateCatalogCodeMax).optional(),
+  "gateCatalogName": zod.string().max(createQuoteBodyGateCatalogNameMax).optional(),
   "style": zod.string().min(1).max(createQuoteBodyStyleMax).optional(),
   "material": zod.string().min(1).max(createQuoteBodyMaterialMax).optional(),
   "finish": zod.string().min(1).max(createQuoteBodyFinishMax).optional(),
@@ -2102,6 +2116,12 @@ export const CreateQuoteBody = zod.object({
   "captchaAnswer": zod.string().optional()
 }).describe('A short quote contact requires customerName, customerPhone, city, and projectType. city remains optional only for legacy full quote producers that provide style, material, and finish. customerEmail is optional for phone or call contact and required for email contact. Captcha fields remain supported for spam protection.')
 
+export const createQuoteResponseGateCatalogCodeMax = 40;
+
+export const createQuoteResponseGateCatalogNameMax = 160;
+
+
+
 export const CreateQuoteResponse = zod.object({
   "id": zod.number(),
   "orderId": zod.number().nullish(),
@@ -2112,6 +2132,8 @@ export const CreateQuoteResponse = zod.object({
   "city": zod.string().nullish(),
   "zipCode": zod.string().nullish(),
   "projectType": zod.string(),
+  "gateCatalogCode": zod.string().max(createQuoteResponseGateCatalogCodeMax).optional(),
+  "gateCatalogName": zod.string().max(createQuoteResponseGateCatalogNameMax).optional(),
   "style": zod.string().nullable(),
   "material": zod.string().nullable(),
   "finish": zod.string().nullable(),
@@ -2139,6 +2161,12 @@ export const CreateQuoteResponse = zod.object({
 /**
  * @summary Download a complete quotes backup
  */
+export const downloadQuotesBackupResponseQuotesItemGateCatalogCodeMax = 40;
+
+export const downloadQuotesBackupResponseQuotesItemGateCatalogNameMax = 160;
+
+
+
 export const DownloadQuotesBackupResponse = zod.object({
   "backupVersion": zod.number(),
   "generatedAt": zod.coerce.date(),
@@ -2152,6 +2180,8 @@ export const DownloadQuotesBackupResponse = zod.object({
   "city": zod.string().nullish(),
   "zipCode": zod.string().nullish(),
   "projectType": zod.string(),
+  "gateCatalogCode": zod.string().max(downloadQuotesBackupResponseQuotesItemGateCatalogCodeMax).optional(),
+  "gateCatalogName": zod.string().max(downloadQuotesBackupResponseQuotesItemGateCatalogNameMax).optional(),
   "style": zod.string().nullable(),
   "material": zod.string().nullable(),
   "finish": zod.string().nullable(),
@@ -2230,6 +2260,12 @@ export const UpdateQuoteBody = zod.object({
   "adminNotes": zod.string().optional()
 })
 
+export const updateQuoteResponseGateCatalogCodeMax = 40;
+
+export const updateQuoteResponseGateCatalogNameMax = 160;
+
+
+
 export const UpdateQuoteResponse = zod.object({
   "id": zod.number(),
   "orderId": zod.number().nullish(),
@@ -2240,6 +2276,8 @@ export const UpdateQuoteResponse = zod.object({
   "city": zod.string().nullish(),
   "zipCode": zod.string().nullish(),
   "projectType": zod.string(),
+  "gateCatalogCode": zod.string().max(updateQuoteResponseGateCatalogCodeMax).optional(),
+  "gateCatalogName": zod.string().max(updateQuoteResponseGateCatalogNameMax).optional(),
   "style": zod.string().nullable(),
   "material": zod.string().nullable(),
   "finish": zod.string().nullable(),
@@ -2304,6 +2342,10 @@ export const listProjectDossiersResponseItemsItemProjectNumberRegExp = new RegEx
 export const listProjectDossiersResponseItemsItemCompletionPercentMin = 0;
 export const listProjectDossiersResponseItemsItemCompletionPercentMax = 100;
 
+export const listProjectDossiersResponseItemsItemQuoteOneGateCatalogCodeMax = 40;
+
+export const listProjectDossiersResponseItemsItemQuoteOneGateCatalogNameMax = 160;
+
 
 
 export const ListProjectDossiersResponse = zod.object({
@@ -2361,6 +2403,8 @@ export const ListProjectDossiersResponse = zod.object({
   "city": zod.string().nullish(),
   "zipCode": zod.string().nullish(),
   "projectType": zod.string(),
+  "gateCatalogCode": zod.string().max(listProjectDossiersResponseItemsItemQuoteOneGateCatalogCodeMax).optional(),
+  "gateCatalogName": zod.string().max(listProjectDossiersResponseItemsItemQuoteOneGateCatalogNameMax).optional(),
   "style": zod.string().nullable(),
   "material": zod.string().nullable(),
   "finish": zod.string().nullable(),
@@ -2454,6 +2498,10 @@ export const createManualProjectDossierResponseOneProjectNumberRegExp = new RegE
 export const createManualProjectDossierResponseOneCompletionPercentMin = 0;
 export const createManualProjectDossierResponseOneCompletionPercentMax = 100;
 
+export const createManualProjectDossierResponseOneQuoteOneGateCatalogCodeMax = 40;
+
+export const createManualProjectDossierResponseOneQuoteOneGateCatalogNameMax = 160;
+
 
 
 export const CreateManualProjectDossierResponse = zod.object({
@@ -2509,6 +2557,8 @@ export const CreateManualProjectDossierResponse = zod.object({
   "city": zod.string().nullish(),
   "zipCode": zod.string().nullish(),
   "projectType": zod.string(),
+  "gateCatalogCode": zod.string().max(createManualProjectDossierResponseOneQuoteOneGateCatalogCodeMax).optional(),
+  "gateCatalogName": zod.string().max(createManualProjectDossierResponseOneQuoteOneGateCatalogNameMax).optional(),
   "style": zod.string().nullable(),
   "material": zod.string().nullable(),
   "finish": zod.string().nullable(),
@@ -2566,6 +2616,10 @@ export const createProjectDossierFromQuoteResponseProjectNumberRegExp = new RegE
 export const createProjectDossierFromQuoteResponseCompletionPercentMin = 0;
 export const createProjectDossierFromQuoteResponseCompletionPercentMax = 100;
 
+export const createProjectDossierFromQuoteResponseQuoteOneGateCatalogCodeMax = 40;
+
+export const createProjectDossierFromQuoteResponseQuoteOneGateCatalogNameMax = 160;
+
 
 
 export const CreateProjectDossierFromQuoteResponse = zod.object({
@@ -2621,6 +2675,8 @@ export const CreateProjectDossierFromQuoteResponse = zod.object({
   "city": zod.string().nullish(),
   "zipCode": zod.string().nullish(),
   "projectType": zod.string(),
+  "gateCatalogCode": zod.string().max(createProjectDossierFromQuoteResponseQuoteOneGateCatalogCodeMax).optional(),
+  "gateCatalogName": zod.string().max(createProjectDossierFromQuoteResponseQuoteOneGateCatalogNameMax).optional(),
   "style": zod.string().nullable(),
   "material": zod.string().nullable(),
   "finish": zod.string().nullable(),
@@ -2660,6 +2716,10 @@ export const GetProjectDossierParams = zod.object({
 export const getProjectDossierResponseOneProjectNumberRegExp = new RegExp('^PRJ-[0-9]+$');
 export const getProjectDossierResponseOneCompletionPercentMin = 0;
 export const getProjectDossierResponseOneCompletionPercentMax = 100;
+
+export const getProjectDossierResponseOneQuoteOneGateCatalogCodeMax = 40;
+
+export const getProjectDossierResponseOneQuoteOneGateCatalogNameMax = 160;
 
 
 
@@ -2716,6 +2776,8 @@ export const GetProjectDossierResponse = zod.object({
   "city": zod.string().nullish(),
   "zipCode": zod.string().nullish(),
   "projectType": zod.string(),
+  "gateCatalogCode": zod.string().max(getProjectDossierResponseOneQuoteOneGateCatalogCodeMax).optional(),
+  "gateCatalogName": zod.string().max(getProjectDossierResponseOneQuoteOneGateCatalogNameMax).optional(),
   "style": zod.string().nullable(),
   "material": zod.string().nullable(),
   "finish": zod.string().nullable(),
@@ -2816,6 +2878,10 @@ export const updateProjectDossierResponseProjectNumberRegExp = new RegExp('^PRJ-
 export const updateProjectDossierResponseCompletionPercentMin = 0;
 export const updateProjectDossierResponseCompletionPercentMax = 100;
 
+export const updateProjectDossierResponseQuoteOneGateCatalogCodeMax = 40;
+
+export const updateProjectDossierResponseQuoteOneGateCatalogNameMax = 160;
+
 
 
 export const UpdateProjectDossierResponse = zod.object({
@@ -2871,6 +2937,8 @@ export const UpdateProjectDossierResponse = zod.object({
   "city": zod.string().nullish(),
   "zipCode": zod.string().nullish(),
   "projectType": zod.string(),
+  "gateCatalogCode": zod.string().max(updateProjectDossierResponseQuoteOneGateCatalogCodeMax).optional(),
+  "gateCatalogName": zod.string().max(updateProjectDossierResponseQuoteOneGateCatalogNameMax).optional(),
   "style": zod.string().nullable(),
   "material": zod.string().nullable(),
   "finish": zod.string().nullable(),

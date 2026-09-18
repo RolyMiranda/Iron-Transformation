@@ -26,6 +26,7 @@ import { LocalCaptcha } from "@/components/LocalCaptcha";
 import DesignLanguageExplorer, { type DesignLanguageAssetUrls } from "@/components/DesignLanguageExplorer";
 import GateSystemsSection from "@/components/GateSystemsSection";
 import DoorConfiguratorSection from "@/components/DoorConfiguratorSection";
+import GateCatalogSection from "@/components/GateCatalogSection";
 
 export interface ServiceFeature {
   title: string;
@@ -689,6 +690,8 @@ export default function ServiceLandingPage({
           </div>
         ))}
       </div>
+
+      {config.slug === "gates" && <GateCatalogSection />}
 
       {config.slug === "gates" && gateProjects.length > 0 && (
         <section id="gate-projects" className="border-t px-5 py-20 sm:px-8 md:px-12 lg:px-20" style={{ borderColor: "#d7d0c4", background: "#e8e1d7" }} data-testid="section-gate-gallery">
