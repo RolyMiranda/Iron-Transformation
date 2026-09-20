@@ -1,0 +1,19 @@
+Listo, ya revisé tu sitio completo. Te digo lo que veo y lo que cambiaría para conseguir más cotizaciones y llamadas.
+
+**Lo que veo hoy**
+
+Tu sitio se ve profesional de verdad: diseño oscuro elegante con dorado, fotos reales de trabajos, chat de "Laura", cotizador de puertas y versión completa en español. Hay botones de acción por todas partes ("Get a quote", "Request a free site visit", "Call now", teléfono clicable +1 813 797 2316), y el formulario de cotización es muy completo. También tienes señales de confianza fuertes: testimonios con nombre y ciudad, premios Best of Pinellas 2018/2023/2024, 10+ años, 1.5k clientes, "Licensed & Insured".
+
+**Lo que frena los contactos**
+
+- **Demasiados mensajes distintos.** "Get a quote", "Free site visit", "Free on-site estimate", "Claim your design consultation"... el visitante se confunde. Un solo mensaje convierte más: "Get My Free Quote" en todos lados.
+- **El formulario es largo y tiene trampa.** Pide 10+ campos, el botón de enviar sale desactivado sin explicar por qué y tiene un captcha de matemáticas ("4+4=?"). Cada campo extra te cuesta clientes. Lo ideal: paso 1 solo nombre + teléfono + tipo de proyecto; medidas y fotos en el paso 2.
+- **Sin prueba externa.** Hay testimonios en tu sitio pero ningún widget de Google o Facebook con estrellitas. La gente confía más en reseñas de terceros que en las que tú publicas.
+- **"Licensed & Insured" sin número de licencia.** Para un cliente que va a gastar miles en una puerta, el número de licencia de Florida es lo que lo tranquiliza.
+- **Falta página de Contacto.** Mucha gente busca "Contact" en el menú y no la encuentra. El footer tiene la info, pero no es lo mismo.
+- **En móvil no se pudo verificar** que el botón de llamar quede visible al hacer scroll. Para un negocio de servicios, una barra fija abajo en el teléfono con "Llamar" y "Cotizar gratis" es lo que más llamadas genera.
+- **Detalles que restan:** la promo de Labor Day sigue activa (fue el 7 de septiembre), el banner "Now Hiring" compite con tu botón principal, las puertas no muestran ni un rango de precios ("most driveway gates X– Y installed" evita que se vayan pensando que es carísimo), y algunas páginas (/projects, /shop) dieron errores de carga.
+
+**Mi opinión honesta:** el sitio ya está en un 80%. No necesitas rediseñarlo, necesitas afinar la conversión. Si haces solo tres cosas — unificar el mensaje de CTA, acortar el formulario y poner las reseñas de Google visibles — vas a notar más llamadas sin cambiar nada más.
+
+¿Quieres que te prepare la lista priorizada como tareas concretas para tu desarrollador, o prefieres que revise primero cómo se ve en móvil para confirmar lo de la barra de llamada?
