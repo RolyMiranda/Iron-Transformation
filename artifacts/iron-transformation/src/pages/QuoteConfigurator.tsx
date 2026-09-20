@@ -164,7 +164,7 @@ export default function QuoteConfigurator() {
   });
   const [uploadedPhotos, setUploadedPhotos] = useState<{ name: string; url: string }[]>([]);
   const [showHelp, setShowHelp] = useState(false);
-  const [showOptional, setShowOptional] = useState(true);
+  const [showOptional, setShowOptional] = useState(false);
   const [contactValidation, setContactValidation] = useState(false);
   const [captchaToken, setCaptchaToken] = useState("");
   const [captchaAnswer, setCaptchaAnswer] = useState("");
@@ -376,7 +376,6 @@ export default function QuoteConfigurator() {
   const contactReady =
     Boolean(formData.customerName.trim()) &&
     Boolean(formData.customerPhone.trim()) &&
-    Boolean(formData.city.trim()) &&
     (formData.contactPreference === "call" || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.customerEmail.trim()));
   const updateForm = (field: keyof typeof formData, value: string) => {
     setFormData((previous) => ({ ...previous, [field]: value }));
@@ -775,8 +774,8 @@ export default function QuoteConfigurator() {
                   <Input required type="tel" value={formData.customerPhone} onChange={(event) => updateForm("customerPhone", event.target.value)} placeholder="(813) 000-0000" className={`h-12 rounded-none bg-[#f5f1e9] ${contactValidation && !formData.customerPhone.trim() ? "border-destructive" : "border-[#d8d0c2]"}`} />
                 </label>
                 <label className="block sm:col-span-1 lg:col-span-1">
-                  <span className="mb-2 block text-[10px] font-bold uppercase tracking-[0.15em] text-muted-foreground">{isEs ? "Ciudad" : "City"} *</span>
-                  <Input required value={formData.city} onChange={(event) => updateForm("city", event.target.value)} placeholder={t("quote.contact_city_ph")} className={`h-12 rounded-none bg-[#f5f1e9] ${contactValidation && !formData.city.trim() ? "border-destructive" : "border-[#d8d0c2]"}`} />
+                  <span className="mb-2 block text-[10px] font-bold uppercase tracking-[0.15em] text-muted-foreground">{isEs ? "Ciudad (opcional)" : "City (optional)"}</span>
+                  <Input value={formData.city} onChange={(event) => updateForm("city", event.target.value)} placeholder={t("quote.contact_city_ph")} className="h-12 rounded-none border-[#d8d0c2] bg-[#f5f1e9]" />
                 </label>
                 <label className="block sm:col-span-1 lg:col-span-2">
                   <span className="mb-2 block text-[10px] font-bold uppercase tracking-[0.15em] text-muted-foreground">{t("quote.contact_opt_zip")}</span>

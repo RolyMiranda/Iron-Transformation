@@ -54,6 +54,22 @@ interface SeoSettings {
   businessAddress?: string | null;
   businessHours?: string | null;
   targetAudience?: string | null;
+  licenseNumber?: string | null;
+  googleReviewsUrl?: string | null;
+  googleReviewsRating?: string | null;
+  googleReviewsCount?: string | null;
+  gatePriceRangeEn?: string | null;
+  gatePriceRangeEs?: string | null;
+  doorPriceRangeEn?: string | null;
+  doorPriceRangeEs?: string | null;
+  hiringBannerEnabled?: boolean;
+  seasonalPromoEnabled?: boolean;
+  seasonalPromoLabelEn?: string | null;
+  seasonalPromoLabelEs?: string | null;
+  seasonalPromoTextEn?: string | null;
+  seasonalPromoTextEs?: string | null;
+  seasonalPromoCtaEn?: string | null;
+  seasonalPromoCtaEs?: string | null;
 }
 
 interface ImageAlt {
@@ -1195,6 +1211,7 @@ function SettingsTab({ settings, onSaved }: { settings: SeoSettings; onSaved: (s
          <Field label="Teléfono" value={form.businessPhone ?? ""} onChange={f("businessPhone")} placeholder="+1 813 797 2316" />
         <Field label="Dirección" value={form.businessAddress ?? ""} onChange={f("businessAddress")} placeholder="123 Main St, Clearwater, FL 33755" />
          <Field label="Horario de atención" value={form.businessHours ?? ""} onChange={f("businessHours")} placeholder="Lun–Vie 8AM–5PM · Sáb 9AM–2PM" />
+        <Field label="Licencia de Florida" value={form.licenseNumber ?? ""} onChange={f("licenseNumber")} placeholder="Número de licencia (cuando esté confirmado)" />
         <Field label="Imagen OG por defecto" value={form.defaultOgImage ?? ""} onChange={f("defaultOgImage")} placeholder="https://...og-default.jpg" />
         <FaviconUploader value={form.faviconUrl ?? ""} onChange={f("faviconUrl")} />
       </div>
@@ -1254,6 +1271,62 @@ function SettingsTab({ settings, onSaved }: { settings: SeoSettings; onSaved: (s
         placeholder="Homeowners and commercial property owners across Florida looking for custom iron fabrication..."
         multiline
       />
+
+      <div className="space-y-5 border-t border-border pt-5">
+        <div>
+          <h3 className="text-sm font-bold uppercase tracking-wider text-foreground">Conversión y confianza</h3>
+          <p className="mt-1 text-xs text-muted-foreground">
+            Estos valores son opcionales. El sitio no mostrará números, reseñas ni rangos hasta que los confirmes aquí.
+          </p>
+        </div>
+        <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+          <Field label="URL de reseñas de Google" value={form.googleReviewsUrl ?? ""} onChange={f("googleReviewsUrl")} placeholder="https://g.page/r/..." />
+          <Field label="Calificación de Google" value={form.googleReviewsRating ?? ""} onChange={f("googleReviewsRating")} placeholder="4.9" />
+          <Field label="Cantidad de reseñas" value={form.googleReviewsCount ?? ""} onChange={f("googleReviewsCount")} placeholder="120" />
+          <Field label="Rango de precio de portones (EN)" value={form.gatePriceRangeEn ?? ""} onChange={f("gatePriceRangeEn")} placeholder="Typical driveway gates: $X–$Y installed" />
+          <Field label="Rango de precio de portones (ES)" value={form.gatePriceRangeEs ?? ""} onChange={f("gatePriceRangeEs")} placeholder="Portones típicos: $X–$Y instalados" />
+          <Field label="Rango de precio de puertas (EN)" value={form.doorPriceRangeEn ?? ""} onChange={f("doorPriceRangeEn")} placeholder="Typical iron doors: $X–$Y installed" />
+          <Field label="Rango de precio de puertas (ES)" value={form.doorPriceRangeEs ?? ""} onChange={f("doorPriceRangeEs")} placeholder="Puertas de hierro típicas: $X–$Y instaladas" />
+        </div>
+        <div className="border border-border bg-card p-4">
+          <label className="flex items-start gap-3">
+            <input
+              type="checkbox"
+              checked={form.hiringBannerEnabled ?? false}
+              onChange={(e) => setForm((p) => ({ ...p, hiringBannerEnabled: e.target.checked }))}
+              className="mt-1 h-4 w-4 accent-primary"
+            />
+            <span>
+              <span className="block text-sm font-semibold text-foreground">Mostrar aviso de contratación</span>
+              <span className="mt-1 block text-xs text-muted-foreground">Desactivado por defecto para que no compita con la cotización.</span>
+            </span>
+          </label>
+        </div>
+      </div>
+
+      <div className="space-y-5 border-t border-border pt-5">
+        <div>
+          <h3 className="text-sm font-bold uppercase tracking-wider text-foreground">Promoción temporal</h3>
+          <p className="mt-1 text-xs text-muted-foreground">Actívala solo con una promoción vigente y desactívala cuando termine.</p>
+        </div>
+        <label className="flex items-start gap-3 border border-border bg-card p-4">
+          <input
+            type="checkbox"
+            checked={form.seasonalPromoEnabled ?? false}
+            onChange={(e) => setForm((p) => ({ ...p, seasonalPromoEnabled: e.target.checked }))}
+            className="mt-1 h-4 w-4 accent-primary"
+          />
+          <span className="text-sm font-semibold text-foreground">Mostrar promoción en Home</span>
+        </label>
+        <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+          <Field label="Etiqueta de promoción (EN)" value={form.seasonalPromoLabelEn ?? ""} onChange={f("seasonalPromoLabelEn")} placeholder="Seasonal offer" />
+          <Field label="Etiqueta de promoción (ES)" value={form.seasonalPromoLabelEs ?? ""} onChange={f("seasonalPromoLabelEs")} placeholder="Promoción de temporada" />
+          <Field label="Texto de promoción (EN)" value={form.seasonalPromoTextEn ?? ""} onChange={f("seasonalPromoTextEn")} placeholder="Describe the active offer." multiline />
+          <Field label="Texto de promoción (ES)" value={form.seasonalPromoTextEs ?? ""} onChange={f("seasonalPromoTextEs")} placeholder="Describe la oferta vigente." multiline />
+          <Field label="CTA de promoción (EN)" value={form.seasonalPromoCtaEn ?? ""} onChange={f("seasonalPromoCtaEn")} placeholder="See the offer" />
+          <Field label="CTA de promoción (ES)" value={form.seasonalPromoCtaEs ?? ""} onChange={f("seasonalPromoCtaEs")} placeholder="Ver la promoción" />
+        </div>
+      </div>
 
       <div className="border-t border-border pt-5 space-y-5">
         <h3 className="text-sm font-bold text-foreground uppercase tracking-wider">Verificación de motores de búsqueda</h3>

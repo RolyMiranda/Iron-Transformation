@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { ArrowRight, ArrowUpRight, Check, MapPin, Phone, Ruler, ShieldCheck } from "lucide-react";
 import { Link } from "wouter";
 import { useTranslation } from "react-i18next";
@@ -23,6 +24,18 @@ export default function GatesFocusedLanding({
   const isSpanish = i18n.language?.startsWith("es");
   const phoneHref = `tel:${businessProfile.businessPhone.replace(/[^\d+]/g, "")}`;
   const displayPhone = formatPhoneForDisplay(businessProfile.businessPhone);
+  const [gatePriceRange, setGatePriceRange] = useState<string | null>(null);
+
+  useEffect(() => {
+    const base = import.meta.env.BASE_URL?.replace(/\/$/, "") || "";
+    fetch(`${base}/api/seo/public-settings`)
+      .then((response) => (response.ok ? response.json() : null))
+      .then((settings) => {
+        const value = isSpanish ? settings?.gatePriceRangeEs : settings?.gatePriceRangeEn;
+        if (typeof value === "string" && value.trim()) setGatePriceRange(value.trim());
+      })
+      .catch(() => undefined);
+  }, [isSpanish]);
   const completedProjects = Array.from(
     new Map(
       projects
@@ -63,6 +76,11 @@ export default function GatesFocusedLanding({
                 ? "Portones de aluminio medidos para tu propiedad, fabricados a medida e instalados en Florida."
                 : "Aluminum gates measured for your property, made to order, and installed across Florida."}
             </p>
+            {gatePriceRange && (
+              <p className="mt-4 max-w-xl border-l-2 border-[#c87c3e] pl-3 text-xs font-semibold leading-5 text-[#68645d]" data-testid="text-gate-price-range">
+                {gatePriceRange}
+              </p>
+            )}
             <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
               <Link
                 href="/quote?service=gates&page_source=gates-landing-hero"
@@ -70,7 +88,7 @@ export default function GatesFocusedLanding({
                 className="inline-flex min-h-13 items-center justify-center gap-3 bg-[#292a26] px-6 text-[10px] font-bold uppercase tracking-[0.17em] text-[#f2eee6] transition-colors hover:bg-[#c87c3e]"
                 data-testid="link-gates-focused-quote"
               >
-                {isSpanish ? "Solicitar una visita" : "Request a site visit"} <ArrowRight className="h-4 w-4 text-[#e5a05e]" />
+                {isSpanish ? "Obtén mi cotización gratis" : "Get My Free Quote"} <ArrowRight className="h-4 w-4 text-[#e5a05e]" />
               </Link>
               <a
                 href={phoneHref}
@@ -170,7 +188,7 @@ export default function GatesFocusedLanding({
               <Phone className="h-4 w-4" /> {isSpanish ? "Llamar al estudio" : "Call the studio"}
             </a>
             <Link href="/quote?service=gates&page_source=gates-landing-final" className="inline-flex min-h-12 items-center justify-center gap-2 border border-[#686a61] px-5 text-[10px] font-bold uppercase tracking-[0.16em] hover:border-[#e5a05e]">
-              {isSpanish ? "Solicitar cotización" : "Request a quote"} <ArrowRight className="h-4 w-4 text-[#e5a05e]" />
+              {isSpanish ? "Obtén mi cotización gratis" : "Get My Free Quote"} <ArrowRight className="h-4 w-4 text-[#e5a05e]" />
             </Link>
           </div>
         </div>

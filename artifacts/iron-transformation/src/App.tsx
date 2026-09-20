@@ -67,6 +67,7 @@ import ReviewPage from '@/pages/ReviewPage';
 import ClientUploadPortal from '@/pages/ClientUploadPortal';
 import CityServicePage from '@/pages/CityServicePage';
 import About from '@/pages/About';
+import Contact from '@/pages/Contact';
 import Help from '@/pages/Help';
 import TrackOrder from '@/pages/TrackOrder';
 import LegalPage from '@/pages/LegalPage';
@@ -304,6 +305,9 @@ function Router() {
       </Route>
       <Route path="/about">
         {() => <LayoutWrapper path="/about"><About /></LayoutWrapper>}
+      </Route>
+      <Route path="/contact">
+        {() => <LayoutWrapper path="/contact"><Contact /></LayoutWrapper>}
       </Route>
       <Route path="/help">
         {() => <LayoutWrapper path="/help"><Help /></LayoutWrapper>}

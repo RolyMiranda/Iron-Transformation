@@ -14,7 +14,7 @@ export default function Catalog() {
   useSEO({
     title: "Custom Iron Railings, Gates & Doors – Project Catalog",
     description:
-      "Browse our full range of custom iron railings, security gates, iron entry doors and fences — serving all of Florida from our Clearwater workshop. Every project starts with a free on-site visit.",
+      "Browse our full range of custom iron railings, security gates, iron entry doors and fences — serving all of Florida from our Clearwater workshop. Every project starts with a free quote.",
     canonical: "https://irontransformation.com/catalog",
   });
 

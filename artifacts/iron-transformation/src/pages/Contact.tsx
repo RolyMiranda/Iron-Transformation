@@ -1,0 +1,110 @@
+import { useEffect, useState } from "react";
+import { Link } from "wouter";
+import { ArrowRight, Clock3, Mail, MapPin, Phone } from "lucide-react";
+import { useTranslation } from "react-i18next";
+import { useSEO } from "@/hooks/useSEO";
+import { trackEvent } from "@/lib/analytics";
+
+const BASE = import.meta.env.BASE_URL?.replace(/\/$/, "") || "";
+
+type BusinessProfile = {
+  siteName: string;
+  businessPhone: string;
+  businessAddress: string;
+  serviceArea: string;
+  businessHours: string;
+  email: string;
+};
+
+const FALLBACK: BusinessProfile = {
+  siteName: "Iron Transformation",
+  businessPhone: "+1 813 797 2316",
+  businessAddress: "Clearwater, FL",
+  serviceArea: "All of Florida",
+  businessHours: "Mon–Fri 8AM–5PM · Sat 9AM–2PM",
+  email: "sales@irontransformation.com",
+};
+
+export default function Contact() {
+  const { i18n } = useTranslation();
+  const isEs = i18n.language.startsWith("es");
+  const [profile, setProfile] = useState(FALLBACK);
+
+  useSEO({
+    title: isEs ? "Contacto | Iron Transformation" : "Contact | Iron Transformation",
+    description: isEs
+      ? "Habla con Iron Transformation sobre tu portón, puerta, barandal o proyecto de hierro personalizado."
+      : "Talk with Iron Transformation about your custom gate, door, railing, or architectural ironwork project.",
+    canonical: "https://irontransformation.com/contact",
+  });
+
+  useEffect(() => {
+    fetch(`${BASE}/api/seo/business-profile`)
+      .then((response) => (response.ok ? response.json() : null))
+      .then((data) => data && setProfile((current) => ({ ...current, ...data })))
+      .catch(() => undefined);
+  }, []);
+
+  const phone = profile.businessPhone.replace(/[^\d+]/g, "");
+
+  return (
+    <div className="bg-background text-foreground">
+      <section className="border-b border-border bg-card px-6 pb-16 pt-36 md:px-12 md:pb-24">
+        <div className="mx-auto grid max-w-6xl gap-12 lg:grid-cols-[1.1fr_0.9fr] lg:items-end">
+          <div>
+            <p className="text-[10px] font-bold uppercase tracking-[0.24em] text-primary">
+              {isEs ? "Contacto" : "Contact"}
+            </p>
+            <h1 className="mt-5 max-w-3xl font-display text-5xl font-bold uppercase leading-[0.92] tracking-tight md:text-7xl">
+              {isEs ? "Hablemos de tu proyecto." : "Let's talk about your project."}
+            </h1>
+            <p className="mt-7 max-w-xl text-base leading-7 text-muted-foreground">
+              {isEs
+                ? "Llámanos o envíanos una idea. Te ayudamos a definir el siguiente paso sin compromiso."
+                : "Call the studio or send an idea. We will help you define the next step without pressure."}
+            </p>
+            <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+              <a
+                href={`tel:${phone}`}
+                onClick={() => trackEvent("phone_click", { page_source: "contact", placement: "hero" })}
+                className="inline-flex min-h-12 items-center justify-center gap-2 bg-primary px-6 text-xs font-bold uppercase tracking-widest text-primary-foreground"
+              >
+                <Phone className="h-4 w-4" /> {isEs ? "Llamar al estudio" : "Call the studio"}
+              </a>
+              <Link href="/quote" className="inline-flex min-h-12 items-center justify-center gap-2 border border-primary px-6 text-xs font-bold uppercase tracking-widest text-primary">
+                {isEs ? "Obtén una cotización gratis" : "Get my free quote"} <ArrowRight className="h-4 w-4" />
+              </Link>
+            </div>
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1">
+            <a href={`tel:${phone}`} className="border border-border bg-background p-5 transition-colors hover:border-primary">
+              <Phone className="h-5 w-5 text-primary" />
+              <p className="mt-4 text-[10px] font-bold uppercase tracking-widest text-muted-foreground">{isEs ? "Teléfono" : "Phone"}</p>
+              <p className="mt-1 text-lg font-semibold">{profile.businessPhone}</p>
+            </a>
+            <a href={`mailto:${profile.email}`} className="border border-border bg-background p-5 transition-colors hover:border-primary">
+              <Mail className="h-5 w-5 text-primary" />
+              <p className="mt-4 text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Email</p>
+              <p className="mt-1 break-all text-lg font-semibold">{profile.email}</p>
+            </a>
+          </div>
+        </div>
+      </section>
+      <section className="px-6 py-16 md:px-12 md:py-24">
+        <div className="mx-auto grid max-w-6xl gap-5 md:grid-cols-3">
+          {[
+            { icon: MapPin, label: isEs ? "Taller y cobertura" : "Studio and coverage", value: `${profile.businessAddress} · ${profile.serviceArea}` },
+            { icon: Clock3, label: isEs ? "Horario de atención" : "Hours", value: profile.businessHours },
+            { icon: ArrowRight, label: isEs ? "¿Listo para avanzar?" : "Ready to move forward?", value: isEs ? "Comienza con una cotización guiada." : "Start with a guided quote." },
+          ].map(({ icon: Icon, label, value }) => (
+            <div key={label} className="border-t border-primary pt-5">
+              <Icon className="h-5 w-5 text-primary" />
+              <p className="mt-4 text-[10px] font-bold uppercase tracking-widest text-muted-foreground">{label}</p>
+              <p className="mt-2 text-sm leading-6">{value}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+    </div>
+  );
+}

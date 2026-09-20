@@ -577,7 +577,7 @@ function CityServicePage() {
             </div>
             <div className="mt-10 flex flex-wrap items-center justify-between gap-4 border-t pt-5 text-[10px] font-bold uppercase tracking-[0.18em]" style={{ borderColor: styles.line, color: styles.muted }}>
               <span>{isSpanish ? "Diseño · Fabricación · Instalación" : "Design · Fabrication · Installation"}</span>
-              <span className="flex items-center gap-2"><Check className="h-4 w-4" style={{ color: styles.accent }} /> {isSpanish ? "Visita gratis al sitio" : "Free on-site visit"}</span>
+              <span className="flex items-center gap-2"><Check className="h-4 w-4" style={{ color: styles.accent }} /> {isSpanish ? "Cotización gratis" : "Free quote"}</span>
             </div>
           </div>
         </section>

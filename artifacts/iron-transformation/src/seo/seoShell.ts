@@ -163,6 +163,17 @@ const STATIC_PAGES: Record<string, SeoPage> = {
       { heading: "Built around the property", text: "We listen to the brief, study the opening and architecture, and create work that supports the way the property is actually used." },
     ],
   },
+  "/contact": {
+    title: "Contact Iron Transformation | Florida Ironwork",
+    description: "Contact Iron Transformation about custom gates, doors, railings, fencing, staircases, and architectural ironwork across Florida.",
+    h1: "Let's talk about your project.",
+    eyebrow: "Contact Iron Transformation",
+    lead: "Call the studio or request a quote for a clear next step on your custom ironwork project.",
+    sections: [
+      { heading: "A direct conversation", text: "Share the property, the opening, the style you have in mind, and the practical needs the work must solve." },
+      { heading: "Serving Florida", text: "Iron Transformation works with residential and commercial properties across Florida from its Clearwater-area studio." },
+    ],
+  },
   "/portfolio": {
     title: "Custom Ironwork Portfolio | Iron Transformation Florida",
     description: "Explore Iron Transformation projects including custom iron gates, doors, railings, fencing, staircases, and architectural metalwork.",

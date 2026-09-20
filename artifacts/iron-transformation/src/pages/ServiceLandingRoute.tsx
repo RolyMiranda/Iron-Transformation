@@ -55,7 +55,7 @@ const SERVICE_CONFIGS: Record<string, ServiceLandingConfig> = {
       { title: "One studio", description: "Design, fabrication, finishing, and installation stay with one accountable team.", icon: Hammer },
     ],
     faqs: [
-      { question: "How much does a custom iron gate cost?", answer: "The final price depends on the opening, automation, finish, design detail, and site conditions. We provide a clear estimate after a free on-site visit." },
+      { question: "How much does a custom iron gate cost?", answer: "The final price depends on the opening, automation, finish, design detail, and site conditions. We provide a clear estimate after reviewing your project." },
       { question: "Can you automate an iron driveway gate?", answer: "Yes. We can coordinate gate leaves, posts, hinges, latches, motors, controls, and automation requirements so the finished entrance works as one system." },
       { question: "Can the gate use keys, sensors, or a keypad?", answer: "Yes. The access plan can include keyed locks, remotes, keypads, intercoms, vehicle detection, and other compatible controls selected for the property." },
       { question: "Can you create custom or CNC-cut patterns?", answer: "Yes. Automated CNC cutting can produce panels, screens, logos, and detailed geometry, while the rest of the gate is finished and assembled by hand." },
@@ -118,7 +118,7 @@ const SERVICE_CONFIGS: Record<string, ServiceLandingConfig> = {
       { question: "Can you replace an existing railing?", answer: "Yes. We can remove or work around existing conditions and design a new railing that fits the stair, balcony, or porch." },
       { question: "Do you build interior railings?", answer: "Yes. Interior stair and balcony railings can be finished to complement wood, stone, tile, or painted architectural details." },
       { question: "Can you match a photo or existing style?", answer: "Absolutely. Bring a reference, sketch, or existing detail and we will translate the character into a measured design." },
-      { question: "How do you quote a railing?", answer: "We review the location, length, height, access, material, finish, and detail level during a free site visit." },
+      { question: "How do you quote a railing?", answer: "We review the location, length, height, access, material, finish, and detail level to prepare a clear quote." },
     ],
     proofStats: [
       { value: "10+", label: "Years of ironwork" },
@@ -147,7 +147,7 @@ const SERVICE_CONFIGS: Record<string, ServiceLandingConfig> = {
       { question: "Do you build railings for existing stairs?", answer: "Yes. We measure existing staircases and design a railing that fits the structure, finishes, and daily use of the home." },
       { question: "Can you build modern or ornamental stair railings?", answer: "Yes. We fabricate clean modern lines, traditional ornamental work, curved details, spiral railings, and custom combinations." },
       { question: "Do you work with wood or tile stairs?", answer: "Yes. We coordinate the ironwork with wood treads, tile, stone, painted walls, and existing architectural details." },
-      { question: "How do you quote a staircase project?", answer: "We review the staircase, landing, access, height, material, finish, and design detail during a free site visit." },
+      { question: "How do you quote a staircase project?", answer: "We review the staircase, landing, access, height, material, finish, and design detail to prepare a clear quote." },
     ],
     proofStats: [
       { value: "10+", label: "Years of ironwork" },

@@ -205,7 +205,21 @@ export default function Home() {
     }, 350);
   };
 
-  const { data: publicSettings } = useQuery<{ showShopOnHome?: boolean; shopEnabled?: boolean }>({
+  const { data: publicSettings } = useQuery<{
+    showShopOnHome?: boolean;
+    shopEnabled?: boolean;
+    googleReviewsUrl?: string | null;
+    googleReviewsRating?: string | null;
+    googleReviewsCount?: string | null;
+    seasonalPromoEnabled?: boolean;
+    seasonalPromoLabelEn?: string | null;
+    seasonalPromoLabelEs?: string | null;
+    seasonalPromoTextEn?: string | null;
+    seasonalPromoTextEs?: string | null;
+    seasonalPromoCtaEn?: string | null;
+    seasonalPromoCtaEs?: string | null;
+    hiringBannerEnabled?: boolean;
+  }>({
     queryKey: ["/api/seo/public-settings"],
     queryFn: async () => {
       const response = await fetch(`${BASE}/api/seo/public-settings`);
@@ -441,7 +455,7 @@ export default function Home() {
                  className="mt-7 inline-flex min-h-12 items-center justify-center gap-3 bg-[#292a26] px-5 text-[10px] font-bold uppercase tracking-[0.16em] text-[#f2eee6] transition-colors hover:bg-[#41423c]"
                  data-testid="link-home-hero-quote"
                >
-                 {isEs ? "Solicitar visita gratuita" : "Request a free site visit"}
+                 {isEs ? "Obtén mi cotización gratis" : "Get My Free Quote"}
                  <ArrowRight className="h-4 w-4 text-[#e5a05e]" />
                </a>
                <Link
@@ -454,7 +468,7 @@ export default function Home() {
                 <div id="quote" className="mt-6 max-w-[500px] scroll-mt-28">
                  <form onSubmit={handleQuickQuote} className="bg-[#e8e1d7] p-5 border border-[#c87c3e]/30 relative">
                   <div className="absolute -top-3 left-4 bg-[#c87c3e] text-[#211f1b] px-3 py-1 text-[9px] font-bold uppercase tracking-widest">
-                    {isEs ? "Solicitar Visita / Cotización" : "Request Site Visit / Quote"}
+                    {isEs ? "Obtén mi cotización gratis" : "Get My Free Quote"}
                   </div>
                   {quickQuoteSent ? (
                     <div className="text-center py-6">
@@ -480,8 +494,8 @@ export default function Home() {
                       </div>
                       <div className="grid grid-cols-2 gap-4">
                         <label className="block">
-                          <span className="mb-1.5 block text-[10px] font-bold uppercase tracking-widest text-[#68645d]">{isEs ? "Ciudad" : "City"} *</span>
-                          <input required type="text" value={quickQuote.city} onFocus={handleFormInteraction} onChange={e => setQuickQuote({...quickQuote, city: e.target.value})} className="w-full h-10 bg-[#f2eee6] border border-[#d7d0c4] px-3 text-xs" />
+                          <span className="mb-1.5 block text-[10px] font-bold uppercase tracking-widest text-[#68645d]">{isEs ? "Ciudad (opcional)" : "City (optional)"}</span>
+                          <input type="text" value={quickQuote.city} onFocus={handleFormInteraction} onChange={e => setQuickQuote({...quickQuote, city: e.target.value})} className="w-full h-10 bg-[#f2eee6] border border-[#d7d0c4] px-3 text-xs" />
                         </label>
                         <div className="block">
                           <span className="mb-1.5 block text-[10px] font-bold uppercase tracking-widest text-[#68645d]">{isEs ? "Tipo de proyecto *" : "Project type *"}</span>
@@ -546,7 +560,7 @@ export default function Home() {
                       {quickQuoteError && <p className="text-[11px] text-red-600 font-bold">{quickQuoteError}</p>}
                       
                       <button type="submit" disabled={createQuote.isPending} className="mt-2 w-full h-12 bg-[#292a26] text-[#f2eee6] text-[11px] font-bold uppercase tracking-widest hover:bg-[#41423c] transition-colors disabled:opacity-50 flex items-center justify-center gap-2">
-                        {createQuote.isPending ? (isEs ? "Enviando..." : "Sending...") : (isEs ? "Solicitar Visita y Cotización" : "Request Visit & Quote")}
+                        {createQuote.isPending ? (isEs ? "Enviando..." : "Sending...") : (isEs ? "Obtén mi cotización gratis" : "Get My Free Quote")}
                         {!createQuote.isPending && <ArrowRight className="h-4 w-4 text-[#e5a05e]" />}
                       </button>
                     </div>
@@ -560,7 +574,7 @@ export default function Home() {
                   </div>
                   <div>
                     <div className="text-[10px] font-bold text-[#c87c3e]">02</div>
-                    <div className="text-[9px] font-bold uppercase tracking-widest text-[#292a26] mt-1">{isEs ? "Visita Real" : "Site Visit"}</div>
+                    <div className="text-[9px] font-bold uppercase tracking-widest text-[#292a26] mt-1">{isEs ? "Trabajo real" : "Completed work"}</div>
                   </div>
                   <div>
                     <div className="text-[10px] font-bold text-[#c87c3e]">03</div>
@@ -682,78 +696,45 @@ export default function Home() {
 
       <DoorConfiguratorSection compact />
 
-      <div className="border-b border-[#d7d0c4] bg-[#e8e1d7] text-[#292a26]" data-testid="home-labor-day-announcement">
-        <div className="mx-auto flex max-w-[1480px] flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-8 lg:px-12">
-          <div>
-            <p className="text-[9px] font-bold uppercase tracking-[0.24em] text-[#a27250]">LABOR DAY / PROMOCIÓN ESPECIAL</p>
-            <p className="mt-1 text-sm font-semibold leading-5 sm:text-base">
-              {isEs ? "Invierte en la seguridad y la belleza de tu hogar." : "Invest in the security and beauty of your home."}
-            </p>
-          </div>
-          <a
-            href="#labor-day"
-            className="inline-flex min-h-10 shrink-0 items-center justify-center gap-2 text-[10px] font-bold uppercase tracking-[0.16em] text-[#a27250] transition-colors hover:text-[#c87c3e]"
-            data-testid="link-home-labor-day-announcement"
-          >
-            {isEs ? "Ver la promoción" : "See the offer"} <ArrowRight className="h-4 w-4" />
-          </a>
-        </div>
-      </div>
-      <div className="border-b border-[#d7d0c4] bg-[#f2eee6] text-[#68645d]" data-testid="home-hiring-announcement">
-        <div className="mx-auto flex max-w-[1480px] flex-col gap-4 px-5 py-5 sm:flex-row sm:items-center sm:justify-between sm:px-8 lg:px-12">
-          <div className="flex items-center gap-3">
-            <HardHat className="h-4 w-4 shrink-0 text-[#a27250]" />
-            <p className="text-xs leading-5">
-              <span className="font-bold uppercase tracking-[0.16em] text-[#a27250]">{isEs ? "Estamos contratando · Tampa Bay" : "Now hiring · Tampa Bay"}</span>
-              <span className="mx-2 text-[#b7aea1]">/</span>
-              {isEs ? "Buscamos soldadores con experiencia." : "Experienced welders: join our workshop."}
-            </p>
-          </div>
-          <Link
-            href="/careers/welders"
-            className="inline-flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.16em] text-[#a27250] transition-colors hover:text-[#c87c3e]"
-            data-testid="link-home-hiring-announcement"
-          >
-            {isEs ? "Ver vacante" : "View opening"} <ArrowRight className="h-3.5 w-3.5" />
-          </Link>
-        </div>
-      </div>
-
-      <section id="labor-day" className="border-b border-[#b7783e] bg-[#e5a05e] text-[#292a26]" data-testid="section-home-labor-day">
-        <div className="mx-auto flex max-w-[1480px] flex-col gap-7 px-5 py-9 sm:px-8 lg:flex-row lg:items-center lg:justify-between lg:px-12 lg:py-11">
-          <div className="max-w-3xl">
-            <div className="flex items-center gap-3 text-[10px] font-bold uppercase tracking-[0.2em] opacity-70">
-              <span className="h-px w-7 bg-[#292a26]" />
-              {t("studio_home.labor_day_label")}
+      {publicSettings?.hiringBannerEnabled ? (
+        <div className="border-b border-[#d7d0c4] bg-[#f2eee6] text-[#68645d]" data-testid="home-hiring-announcement">
+          <div className="mx-auto flex max-w-[1480px] flex-col gap-4 px-5 py-5 sm:flex-row sm:items-center sm:justify-between sm:px-8 lg:px-12">
+            <div className="flex items-center gap-3">
+              <HardHat className="h-4 w-4 shrink-0 text-[#a27250]" />
+              <p className="text-xs leading-5">
+                <span className="font-bold uppercase tracking-[0.16em] text-[#a27250]">{isEs ? "Estamos contratando · Tampa Bay" : "Now hiring · Tampa Bay"}</span>
+                <span className="mx-2 text-[#b7aea1]">/</span>
+                {isEs ? "Buscamos soldadores con experiencia." : "Experienced welders: join our workshop."}
+              </p>
             </div>
-            <h2 className="mt-3 max-w-2xl text-[30px] font-semibold leading-[0.96] tracking-[-0.05em] sm:text-[42px]" style={{ fontFamily: "Georgia, serif" }}>
-              {t("studio_home.labor_day_title")}
-            </h2>
-            <p className="mt-3 max-w-2xl text-sm leading-6 text-[#5e432d]">
-              {t("studio_home.labor_day_body")}
-            </p>
-          </div>
-          <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center lg:max-w-[520px] lg:justify-end">
-            <a
-              href="#quote"
-              onClick={() => trackEvent("quote_started", { page_source: "home-studio", placement: "labor-day" })}
-              className="inline-flex min-h-12 items-center justify-center gap-3 bg-[#292a26] px-5 text-[10px] font-bold uppercase tracking-[0.16em] text-[#f2eee6] transition-colors hover:bg-[#41423c]"
-            >
-              {t("studio_home.labor_day_quote")} <ArrowRight className="h-4 w-4 text-[#e5a05e]" />
-            </a>
-            <a
-              href={phoneHref}
-              onClick={() => trackEvent("phone_click", { page_source: "home-studio", placement: "labor-day" })}
-              className="inline-flex min-h-12 items-center justify-center gap-2 px-5 text-[10px] font-bold uppercase tracking-[0.16em] text-[#5e432d] transition-colors hover:text-[#292a26]"
-            >
-              <Phone className="h-3.5 w-3.5" /> {t("studio_home.labor_day_call")}
-            </a>
-            <Link href="/portfolio" onClick={() => trackEvent("portfolio_view", { page_source: "home-studio", placement: "labor-day" })} className="inline-flex min-h-12 items-center justify-center gap-2 border border-[#292a26]/40 px-5 text-[10px] font-bold uppercase tracking-[0.16em] transition-colors hover:bg-[#f1b477]">
-              {t("studio_home.labor_day_portfolio")} <ArrowUpRight className="h-3.5 w-3.5" />
+            <Link href="/careers/welders" className="inline-flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.16em] text-[#a27250] transition-colors hover:text-[#c87c3e]" data-testid="link-home-hiring-announcement">
+              {isEs ? "Ver vacante" : "View opening"} <ArrowRight className="h-3.5 w-3.5" />
             </Link>
           </div>
         </div>
-      </section>
+      ) : null}
+      {publicSettings?.seasonalPromoEnabled && (
+        <section id="seasonal-promo" className="border-b border-[#b7783e] bg-[#e5a05e] text-[#292a26]" data-testid="section-home-seasonal-promo">
+          <div className="mx-auto flex max-w-[1480px] flex-col gap-7 px-5 py-9 sm:px-8 lg:flex-row lg:items-center lg:justify-between lg:px-12 lg:py-11">
+            <div className="max-w-3xl">
+              <div className="flex items-center gap-3 text-[10px] font-bold uppercase tracking-[0.2em] opacity-70">
+                <span className="h-px w-7 bg-[#292a26]" />{isEs ? publicSettings.seasonalPromoLabelEs : publicSettings.seasonalPromoLabelEn}
+              </div>
+              <p className="mt-3 max-w-2xl text-[30px] font-semibold leading-[0.96] tracking-[-0.05em] sm:text-[42px]" style={{ fontFamily: "Georgia, serif" }}>
+                {isEs ? publicSettings.seasonalPromoTextEs : publicSettings.seasonalPromoTextEn}
+              </p>
+            </div>
+            <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
+              <Link href="/quote" onClick={() => trackEvent("quote_started", { page_source: "home-studio", placement: "seasonal-promo" })} className="inline-flex min-h-12 items-center justify-center gap-3 bg-[#292a26] px-5 text-[10px] font-bold uppercase tracking-[0.16em] text-[#f2eee6]">
+                {isEs ? publicSettings.seasonalPromoCtaEs : publicSettings.seasonalPromoCtaEn} <ArrowRight className="h-4 w-4 text-[#e5a05e]" />
+              </Link>
+              <a href={phoneHref} onClick={() => trackEvent("phone_click", { page_source: "home-studio", placement: "seasonal-promo" })} className="inline-flex min-h-12 items-center justify-center gap-2 px-5 text-[10px] font-bold uppercase tracking-[0.16em] text-[#5e432d]">
+                <Phone className="h-3.5 w-3.5" /> {isEs ? "Llamar" : "Call"}
+              </a>
+            </div>
+          </div>
+        </section>
+      )}
 
       <section id="approach" className="scroll-mt-20 border-b border-[#d7d0c4] bg-[#e8e1d7]">
         <div className="mx-auto grid max-w-[1480px] grid-cols-1 lg:grid-cols-[0.9fr_1.1fr]">
@@ -1130,7 +1111,7 @@ export default function Home() {
 
         <section className="border-b border-[#d7d0c4] bg-[#f2eee6]"><div className="mx-auto max-w-[1480px] px-5 py-14 sm:px-8 lg:px-12 lg:py-20"><div className="flex flex-col justify-between gap-5 border-b border-[#d7d0c4] pb-8 sm:flex-row sm:items-end"><div><div className="text-[10px] font-bold uppercase tracking-[0.22em] text-[#a27250]">{t("studio_home.gallery_label")}</div><h2 className="mt-4 text-4xl font-semibold tracking-[-0.06em]" style={{ fontFamily: "Georgia, serif" }}>{t("studio_home.gallery_title_1")} <em className="font-normal text-[#c87c3e]">{t("studio_home.gallery_title_2")}</em></h2></div><Link href="/portfolio" className="inline-flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.16em] text-[#c87c3e]">{t("studio_home.gallery_view")} <ArrowUpRight className="h-4 w-4" /></Link></div><div className="mt-8 grid grid-cols-2 gap-3 md:grid-cols-4">{galleryImages.map((image) => <div key={`${image.id}-${image.imageUrl}`} className="group relative aspect-[4/3] overflow-hidden bg-[#d7d0c4]" data-testid={`card-home-gallery-${image.id}`}><ImagePreview src={image.imageUrl} alt={image.altText} className="absolute inset-0 z-0 h-full w-full" imageClassName="h-full w-full object-cover grayscale-[15%] transition-transform duration-700 group-hover:scale-105" share={{ title: image.altText, description: isEs ? "Trabajo personalizado de Iron Transformation en Florida." : "Custom ironwork by Iron Transformation in Florida.", url: "/portfolio" }} quoteCta={{ service: "ironwork", project: image.altText, pageSource: "home-gallery" }} /><div className="pointer-events-none absolute inset-0 z-10 bg-gradient-to-t from-[#292a26]/70 via-transparent to-transparent" /><span className="pointer-events-none absolute inset-x-3 bottom-3 z-20 line-clamp-2 text-[10px] font-bold uppercase leading-4 tracking-[0.12em] text-[#f2eee6]">{image.altText}</span></div>)}</div></div></section>
 
-      <section className="border-b border-[#d7d0c4] bg-[#e8e1d7] py-16"><div className="mx-auto max-w-[1480px] px-5 sm:px-8 lg:px-12"><div className="grid grid-cols-1 gap-10 lg:grid-cols-[0.8fr_1.2fr]"><div><div className="text-[10px] font-bold uppercase tracking-[0.22em] text-[#a27250]">{t("studio_home.reviews_label")}</div><h2 className="mt-4 max-w-[460px] text-4xl font-semibold tracking-[-0.06em]" style={{ fontFamily: "Georgia, serif" }}>{t("studio_home.reviews_title")}</h2></div><div className="grid grid-cols-1 gap-4 md:grid-cols-3">{displayTestimonials.map((review) => <div key={review.name} className="border border-[#d0c7b9] bg-[#f2eee6] p-5"><div className="flex gap-1">{Array.from({ length: review.rating }).map((_, index) => <Star key={index} className="h-3.5 w-3.5 fill-[#c87c3e] text-[#c87c3e]" />)}</div><blockquote className="mt-5 text-sm leading-6 text-[#68645d]">“{review.text}”</blockquote><div className="mt-5 border-t border-[#d7d0c4] pt-4"><div className="text-sm font-semibold" style={{ fontFamily: "Georgia, serif" }}>{review.name}</div><div className="mt-1 text-[9px] uppercase tracking-[0.14em] text-[#8a857b]">{review.location} · {review.project}</div></div></div>)}</div></div></div></section>
+      <section className="border-b border-[#d7d0c4] bg-[#e8e1d7] py-16"><div className="mx-auto max-w-[1480px] px-5 sm:px-8 lg:px-12"><div className="grid grid-cols-1 gap-10 lg:grid-cols-[0.8fr_1.2fr]"><div><div className="text-[10px] font-bold uppercase tracking-[0.22em] text-[#a27250]">{t("studio_home.reviews_label")}</div><h2 className="mt-4 max-w-[460px] text-4xl font-semibold tracking-[-0.06em]" style={{ fontFamily: "Georgia, serif" }}>{t("studio_home.reviews_title")}</h2>{publicSettings?.googleReviewsUrl && publicSettings.googleReviewsRating && publicSettings.googleReviewsCount && <a href={publicSettings.googleReviewsUrl} target="_blank" rel="noopener noreferrer" className="mt-6 inline-flex items-center gap-3 border border-[#c87c3e] bg-[#f2eee6] px-4 py-3 text-[10px] font-bold uppercase tracking-[0.14em] text-[#292a26]"><span className="flex gap-0.5">{Array.from({ length: 5 }).map((_, index) => <Star key={index} className="h-3.5 w-3.5 fill-[#c87c3e] text-[#c87c3e]" />)}</span><span>Google · {publicSettings.googleReviewsRating}/5 · {publicSettings.googleReviewsCount} reviews</span></a>}</div><div className="grid grid-cols-1 gap-4 md:grid-cols-3">{displayTestimonials.map((review) => <div key={review.name} className="border border-[#d0c7b9] bg-[#f2eee6] p-5"><div className="flex gap-1">{Array.from({ length: review.rating }).map((_, index) => <Star key={index} className="h-3.5 w-3.5 fill-[#c87c3e] text-[#c87c3e]" />)}</div><blockquote className="mt-5 text-sm leading-6 text-[#68645d]">“{review.text}”</blockquote><div className="mt-5 border-t border-[#d7d0c4] pt-4"><div className="text-sm font-semibold" style={{ fontFamily: "Georgia, serif" }}>{review.name}</div><div className="mt-1 text-[9px] uppercase tracking-[0.14em] text-[#8a857b]">{review.location} · {review.project}</div></div></div>)}</div></div></div></section>
 
        <section className="border-b border-[#d7d0c4] bg-[#f2eee6] py-16"><div className="mx-auto grid max-w-[1480px] grid-cols-1 items-center gap-10 px-5 sm:px-8 md:grid-cols-2 lg:px-12"><div><div className="text-[10px] font-bold uppercase tracking-[0.22em] text-[#a27250]">{t("studio_home.areas_label")}</div><h2 className="mt-4 text-4xl font-semibold tracking-[-0.06em]" style={{ fontFamily: "Georgia, serif" }}>{t("studio_home.areas_title")}</h2><p className="mt-5 max-w-lg text-sm leading-6 text-[#68645d]">{t("studio_home.areas_sub")}</p><div className="mt-6 flex flex-wrap gap-4 text-xs text-[#68645d]"><a href={phoneHref} onClick={() => trackEvent("phone_click", { page_source: "home-studio", placement: "areas_phone" })} className="flex items-center gap-2 hover:text-[#c87c3e]"><Phone className="h-4 w-4 text-[#c87c3e]" />{businessPhone}</a><span className="flex items-center gap-2"><Clock className="h-4 w-4 text-[#c87c3e]" />{t("home.areas_hours")}</span></div><div className="mt-6 flex flex-wrap gap-3"><a href={phoneHref} onClick={() => trackEvent("phone_click", { page_source: "home-studio", placement: "areas_cta" })} className="inline-flex items-center gap-2 bg-[#c87c3e] px-4 py-3 text-[10px] font-bold uppercase tracking-[0.16em] text-[#f2eee6]"><Phone className="h-3.5 w-3.5" />{isEs ? "Llamar" : "Call"}</a><Link href="/quote" className="inline-flex items-center gap-2 border border-[#c87c3e] px-4 py-3 text-[10px] font-bold uppercase tracking-[0.16em] text-[#c87c3e]">{isEs ? "Cotizar" : "Get a quote"}<ArrowRight className="h-3.5 w-3.5" /></Link></div></div><div className="grid grid-cols-2 gap-2 sm:grid-cols-3">{SERVICE_AREAS.slice(0, 12).map((city) => <Link key={city} href={`/services/${city.toLowerCase().replace(/\./g, "").replace(/\s+/g, "-")}`} className="flex items-center gap-2 border border-[#d7d0c4] bg-[#e8e1d7] px-3 py-3 text-xs text-[#68645d] transition-colors hover:border-[#c87c3e] hover:text-[#c87c3e]"><MapPin className="h-3.5 w-3.5 shrink-0 text-[#c87c3e]" />{city}</Link>)}</div></div></section>
 

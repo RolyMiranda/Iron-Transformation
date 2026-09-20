@@ -41,6 +41,10 @@ interface PublicSeoSettings {
   googleAdsConversionId?: string | null;
   googleAdsPhoneConversionLabel?: string | null;
   googleAdsLeadConversionLabel?: string | null;
+  licenseNumber?: string | null;
+  googleReviewsUrl?: string | null;
+  googleReviewsRating?: string | null;
+  googleReviewsCount?: string | null;
 }
 
 const FALLBACK_PROFILE: BusinessProfile = {
@@ -267,6 +271,7 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
   const navLinks = [
     { href: "/", label: t("nav.home") },
     { href: "/about", label: t("nav.about") },
+    { href: "/contact", label: t("nav.contact") },
     ...(shopEnabled ? [{ href: "/shop", label: t("nav.shop") }] : []),
     { href: "/help", label: t("nav.help") },
   ];
@@ -504,6 +509,9 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
                 {t("nav.getQuote")}
               </div>
             </Link>
+            <Link href="/contact" onClick={() => setMobileMenuOpen(false)} className="text-base font-bold uppercase tracking-[0.14em] text-foreground/80 hover:text-primary">
+              {t("nav.contact")}
+            </Link>
           </div>
         </div>
       </header>
@@ -581,6 +589,7 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
               <ul className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm text-muted-foreground">
                 <li><Link href="/" className="hover:text-primary transition-colors">{t("nav.home")}</Link></li>
                 <li><Link href="/about" className="hover:text-primary transition-colors">{t("nav.about")}</Link></li>
+                <li><Link href="/contact" className="hover:text-primary transition-colors">{t("nav.contact")}</Link></li>
                  <li><Link href="/gates" className="font-bold text-foreground hover:text-primary transition-colors">{t("nav.services_gates")}</Link></li>
                  <li><Link href="/portfolio" className="hover:text-primary transition-colors">{t("nav.projects")}</Link></li>
                 <li><Link href="/services" className="hover:text-primary transition-colors">{t("nav.serviceAreas")}</Link></li>
@@ -640,6 +649,21 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
                   </li>
                 </ul>
               </address>
+              {publicSeoSettings.licenseNumber?.trim() && (
+                <p className="mt-3 text-xs text-muted-foreground">
+                  {t("footer.license")}: <span className="font-semibold text-foreground">{publicSeoSettings.licenseNumber}</span>
+                </p>
+              )}
+              {publicSeoSettings.googleReviewsUrl && publicSeoSettings.googleReviewsRating && publicSeoSettings.googleReviewsCount && (
+                <a
+                  href={publicSeoSettings.googleReviewsUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="mt-3 inline-flex text-xs font-bold uppercase tracking-widest text-primary hover:underline"
+                >
+                  Google · {publicSeoSettings.googleReviewsRating}/5 · {publicSeoSettings.googleReviewsCount} {t("footer.reviews")}
+                </a>
+              )}
             </div>
           </div>
            <div className="border-t border-border pt-5">

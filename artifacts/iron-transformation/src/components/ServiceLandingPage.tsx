@@ -1,4 +1,4 @@
-import { useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { Link } from "wouter";
 import { useTranslation } from "react-i18next";
 import { CITY_DATA } from "@/lib/cityLandingData";
@@ -125,7 +125,7 @@ export interface ServiceLandingPageProps {
 const FALLBACK_PROCESS: ServiceProcessStep[] = [
   {
     number: "01",
-    title: "Free site visit",
+    title: "Free quote",
     description:
       "We review the opening, sight lines, structure, and the way your property is actually used.",
   },
@@ -161,6 +161,20 @@ export default function ServiceLandingPage({
 }: ServiceLandingPageProps) {
   const { t, i18n } = useTranslation();
   const isSpanish = i18n.language?.startsWith("es");
+  const [publicSettings, setPublicSettings] = useState<{
+    gatePriceRangeEn?: string | null;
+    gatePriceRangeEs?: string | null;
+    doorPriceRangeEn?: string | null;
+    doorPriceRangeEs?: string | null;
+  }>({});
+
+  useEffect(() => {
+    const base = import.meta.env.BASE_URL?.replace(/\/$/, "") || "";
+    fetch(`${base}/api/seo/public-settings`)
+      .then((response) => (response.ok ? response.json() : null))
+      .then((data) => data && setPublicSettings(data))
+      .catch(() => undefined);
+  }, []);
 
   const labels = {
     licensed: isSpanish ? "Licenciado y asegurado" : "Licensed & insured",
@@ -173,8 +187,8 @@ export default function ServiceLandingPage({
     processMarker: isSpanish ? "Cómo toma forma" : "How it takes shape",
     territoryMarker: isSpanish ? "Hecho para Florida" : "Made for Florida",
     formMarker: isSpanish ? "Comencemos la conversación" : "Start a conversation",
-    callEstimate: isSpanish ? "Llamar para cotización gratis" : "Call for a free estimate",
-    quoteCta: isSpanish ? "Solicitar cotización" : "Request an estimate",
+    callEstimate: isSpanish ? "Llamar para cotización gratis" : "Call for a free quote",
+    quoteCta: isSpanish ? "Obtén mi cotización gratis" : "Get My Free Quote",
     workCta: isSpanish ? "Ver proyectos reales" : "See real projects",
     viewProject: isSpanish ? "Ver el proyecto" : "View project",
     overviewMarker: isSpanish ? "Lo que resolvemos" : "What we solve",
@@ -229,8 +243,8 @@ export default function ServiceLandingPage({
         ? "Diseño, corte CNC, acabado manual e instalación en un solo estudio."
         : "Design, CNC cutting, hand finishing, and installation from one accountable studio."),
     heroNote: isSpanish
-      ? "Visita al sitio gratis · Cotización clara · Sin compromiso"
-      : "Free site visit · Clear estimate · No commitment",
+      ? "Cotización gratis · Alcance claro · Sin compromiso"
+      : "Free quote · Clear scope · No commitment",
     bbb: isSpanish ? "Perfil BBB" : "BBB Profile",
     mobileCall: isSpanish ? "Llamar" : "Call",
     mobileQuote: isSpanish ? "Cotizar" : "Quote",
@@ -261,13 +275,18 @@ export default function ServiceLandingPage({
     gateGalleryCta: isSpanish ? "Preguntar por un portón similar" : "Ask about a similar gate",
     gateSpecialty: isSpanish ? "Servicio insignia del estudio" : "The studio signature service",
     gatePortfolio: isSpanish ? "Explorar portfolio de portones" : "Explore the gate portfolio",
-    requestVisit: isSpanish ? "Solicitar una visita gratis" : "Request a free site visit",
-    freeVisit: isSpanish ? "Visita gratis al sitio" : "Free on-site visit",
+    requestVisit: isSpanish ? "Obtén mi cotización gratis" : "Get My Free Quote",
+    freeVisit: isSpanish ? "Cotización gratis" : "Free quote",
     floridaBased: isSpanish ? "Estudio basado en Florida" : "Florida-based studio",
     completedInstallation: isSpanish ? "Instalación completada" : "Completed installation",
     beforeLabel: isSpanish ? "Antes" : "Before",
     afterLabel: isSpanish ? "Después" : "After",
   };
+  const priceRange = config.slug === "gates"
+    ? (isSpanish ? publicSettings.gatePriceRangeEs : publicSettings.gatePriceRangeEn)
+    : config.slug === "iron-doors"
+      ? (isSpanish ? publicSettings.doorPriceRangeEs : publicSettings.doorPriceRangeEn)
+      : null;
 
   const [openFaq, setOpenFaq] = useState<number | null>(null);
   const [formState, setFormState] = useState({
@@ -325,7 +344,7 @@ export default function ServiceLandingPage({
       ? [
           {
             number: "01",
-            title: "Visita gratis al sitio",
+            title: "Cotización gratis",
             description:
               "Revisamos la abertura, las líneas de vista, la estructura y la forma real en que usas tu propiedad.",
           },
@@ -490,6 +509,11 @@ export default function ServiceLandingPage({
             <Check className="h-4 w-4" style={{ color: "#c87c3e" }} />
             {labels.servicePromise}
           </p>
+          {priceRange?.trim() && (
+            <p className="mb-6 max-w-xl border-l-2 border-[#c87c3e] pl-3 text-xs font-semibold leading-5 text-[#68645d]" data-testid="text-service-price-range">
+              {priceRange}
+            </p>
+          )}
 
           {config.slug === "gates" ? (
             <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-center">

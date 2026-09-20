@@ -142,6 +142,7 @@ const STATIC_SEO_PAGES = [
   },
   { slug: "portfolio", path: "/portfolio", pageTitle: "Portfolio", category: "Páginas principales", h1: "Our Work Across Tampa Bay" },
   { slug: "about", path: "/about", pageTitle: "About Us", category: "Páginas principales", h1: "Tampa Bay's Premier Iron Fabricators" },
+  { slug: "contact", path: "/contact", pageTitle: "Contact", category: "Páginas principales", h1: "Let's Talk About Your Project" },
   { slug: "help", path: "/help", pageTitle: "Help & FAQ", category: "Páginas principales", h1: "How Can We Help?" },
   { slug: "track-order", path: "/track-order", pageTitle: "Track Order", category: "Páginas principales", h1: "Track Your Order" },
   { slug: "ornament-bulk-order", path: "/ornament-bulk-order", pageTitle: "Bulk Iron Ornament Orders", category: "Conversiones", h1: "Repeat the Detail" },
@@ -736,6 +737,22 @@ router.get("/seo/public-settings", async (_req, res): Promise<void> => {
     googleAdsConversionId: seoSettingsTable.googleAdsConversionId,
     googleAdsPhoneConversionLabel: seoSettingsTable.googleAdsPhoneConversionLabel,
     googleAdsLeadConversionLabel: seoSettingsTable.googleAdsLeadConversionLabel,
+    licenseNumber: seoSettingsTable.licenseNumber,
+    googleReviewsUrl: seoSettingsTable.googleReviewsUrl,
+    googleReviewsRating: seoSettingsTable.googleReviewsRating,
+    googleReviewsCount: seoSettingsTable.googleReviewsCount,
+    gatePriceRangeEn: seoSettingsTable.gatePriceRangeEn,
+    gatePriceRangeEs: seoSettingsTable.gatePriceRangeEs,
+    doorPriceRangeEn: seoSettingsTable.doorPriceRangeEn,
+    doorPriceRangeEs: seoSettingsTable.doorPriceRangeEs,
+    hiringBannerEnabled: seoSettingsTable.hiringBannerEnabled,
+    seasonalPromoEnabled: seoSettingsTable.seasonalPromoEnabled,
+    seasonalPromoLabelEn: seoSettingsTable.seasonalPromoLabelEn,
+    seasonalPromoLabelEs: seoSettingsTable.seasonalPromoLabelEs,
+    seasonalPromoTextEn: seoSettingsTable.seasonalPromoTextEn,
+    seasonalPromoTextEs: seoSettingsTable.seasonalPromoTextEs,
+    seasonalPromoCtaEn: seoSettingsTable.seasonalPromoCtaEn,
+    seasonalPromoCtaEs: seoSettingsTable.seasonalPromoCtaEs,
   }).from(seoSettingsTable);
   res.json({
     siteName: settings?.siteName || "Iron Transformation",
@@ -750,6 +767,22 @@ router.get("/seo/public-settings", async (_req, res): Promise<void> => {
     googleAdsConversionId: settings?.googleAdsConversionId ?? null,
     googleAdsPhoneConversionLabel: settings?.googleAdsPhoneConversionLabel ?? null,
     googleAdsLeadConversionLabel: settings?.googleAdsLeadConversionLabel ?? null,
+    licenseNumber: settings?.licenseNumber ?? null,
+    googleReviewsUrl: settings?.googleReviewsUrl ?? null,
+    googleReviewsRating: settings?.googleReviewsRating ?? null,
+    googleReviewsCount: settings?.googleReviewsCount ?? null,
+    gatePriceRangeEn: settings?.gatePriceRangeEn ?? null,
+    gatePriceRangeEs: settings?.gatePriceRangeEs ?? null,
+    doorPriceRangeEn: settings?.doorPriceRangeEn ?? null,
+    doorPriceRangeEs: settings?.doorPriceRangeEs ?? null,
+    hiringBannerEnabled: settings?.hiringBannerEnabled ?? false,
+    seasonalPromoEnabled: settings?.seasonalPromoEnabled ?? false,
+    seasonalPromoLabelEn: settings?.seasonalPromoLabelEn ?? null,
+    seasonalPromoLabelEs: settings?.seasonalPromoLabelEs ?? null,
+    seasonalPromoTextEn: settings?.seasonalPromoTextEn ?? null,
+    seasonalPromoTextEs: settings?.seasonalPromoTextEs ?? null,
+    seasonalPromoCtaEn: settings?.seasonalPromoCtaEn ?? null,
+    seasonalPromoCtaEs: settings?.seasonalPromoCtaEs ?? null,
   });
 });
 
@@ -916,7 +949,13 @@ router.get("/seo/settings", adminAuth, async (_req, res): Promise<void> => {
     primaryKeywords: null,
      serviceArea: "All of Florida", businessPhone: "+1 813 797 2316", businessAddress: "Clearwater, FL",
      businessHours: "Lun–Vie 8AM–5PM · Sáb 9AM–2PM",
-    targetAudience: null, updatedAt: null,
+    targetAudience: null, licenseNumber: null, googleReviewsUrl: null,
+    googleReviewsRating: null, googleReviewsCount: null, gatePriceRangeEn: null,
+    gatePriceRangeEs: null, doorPriceRangeEn: null, doorPriceRangeEs: null,
+    hiringBannerEnabled: false, seasonalPromoEnabled: false,
+    seasonalPromoLabelEn: null, seasonalPromoLabelEs: null,
+    seasonalPromoTextEn: null, seasonalPromoTextEs: null,
+    seasonalPromoCtaEn: null, seasonalPromoCtaEs: null, updatedAt: null,
   });
 });
 
@@ -927,12 +966,23 @@ router.patch("/seo/settings", adminAuth, async (req, res): Promise<void> => {
      "showShopOnHome", "shopEnabled", "googleSearchConsoleCode", "bingWebmasterCode",
      "googleAnalyticsId", "googleAdsConversionId", "googleAdsPhoneConversionLabel",
      "googleAdsLeadConversionLabel", "primaryKeywords", "serviceArea", "businessPhone",
-    "businessAddress", "businessHours", "targetAudience",
+    "businessAddress", "businessHours", "targetAudience", "licenseNumber",
+    "googleReviewsUrl", "googleReviewsRating", "googleReviewsCount",
+    "gatePriceRangeEn", "gatePriceRangeEs", "doorPriceRangeEn", "doorPriceRangeEs",
+    "hiringBannerEnabled", "seasonalPromoEnabled", "seasonalPromoLabelEn",
+    "seasonalPromoLabelEs", "seasonalPromoTextEn", "seasonalPromoTextEs",
+    "seasonalPromoCtaEn", "seasonalPromoCtaEs",
   ] as const;
   const values = Object.fromEntries(
     editableFields
       .filter((field) => Object.prototype.hasOwnProperty.call(req.body ?? {}, field))
-       .map((field) => [field, req.body[field] ?? (field === "showShopOnHome" || field === "shopEnabled" ? true : null)]),
+       .map((field) => [field, req.body[field] ?? (
+         field === "showShopOnHome" || field === "shopEnabled"
+           ? true
+           : field === "hiringBannerEnabled" || field === "seasonalPromoEnabled"
+             ? false
+             : null
+       )]),
   );
   if (existing) {
     const [updated] = await db
