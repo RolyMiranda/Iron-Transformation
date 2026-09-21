@@ -156,30 +156,39 @@ async function generateAnthropicVisionText(
   images: Array<{ imageData: string; mimeType: string }>,
 ): Promise<string> {
   const client = new Anthropic({ apiKey, timeout: 90_000 });
-  const response = await client.messages.create({
-    model: "claude-3-5-haiku-20241022",
-    max_tokens: 2048,
-    messages: [{
-      role: "user",
-      content: [
-        { type: "text", text: prompt },
-        ...images.map((image) => ({
-          type: "image" as const,
-          source: {
-            type: "base64" as const,
-            media_type: image.mimeType as "image/jpeg" | "image/png" | "image/webp" | "image/gif",
-            data: image.imageData,
-          },
-        })),
-      ],
-    }],
-  });
-  const text = response.content
-    .filter((block): block is Anthropic.TextBlock => block.type === "text")
-    .map((block) => block.text)
-    .join("");
-  if (!text.trim()) throw new Error("Anthropic devolvió una respuesta vacía.");
-  return text;
+  let lastError: unknown = null;
+  for (const model of ["claude-haiku-4-5", "claude-3-5-haiku-20241022"]) {
+    try {
+      const response = await client.messages.create({
+        model,
+        max_tokens: 2048,
+        messages: [{
+          role: "user",
+          content: [
+            { type: "text", text: prompt },
+            ...images.map((image) => ({
+              type: "image" as const,
+              source: {
+                type: "base64" as const,
+                media_type: image.mimeType as "image/jpeg" | "image/png" | "image/webp" | "image/gif",
+                data: image.imageData,
+              },
+            })),
+          ],
+        }],
+      });
+      const text = response.content
+        .filter((block): block is Anthropic.TextBlock => block.type === "text")
+        .map((block) => block.text)
+        .join("");
+      if (!text.trim()) throw new Error(`Anthropic ${model} devolvió una respuesta vacía.`);
+      return text;
+    } catch (error) {
+      lastError = error;
+      console.warn(`Anthropic gate design analysis model failed: ${model}`, error);
+    }
+  }
+  throw lastError instanceof Error ? lastError : new Error("Los modelos de respaldo no devolvieron contenido.");
 }
 
 function publicGate(gate: typeof gateCatalogTable.$inferSelect) {
