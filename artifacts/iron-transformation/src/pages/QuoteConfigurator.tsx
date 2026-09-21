@@ -165,6 +165,8 @@ export default function QuoteConfigurator() {
   const [contextId, setContextId] = useState<BriefContext>("home");
   const [formData, setFormData] = useState({
     projectType: initialProjectType,
+    gateCatalogCode: "",
+    gateCatalogName: "",
     style: "",
     material: t("quote.mat_iron"),
     finish: t("quote.fin_black"),
@@ -241,7 +243,13 @@ export default function QuoteConfigurator() {
       .then((gate: GateCatalogSelection) => {
         if (!active) return;
         setGateSelection(gate);
-        setFormData((previous) => ({ ...previous, projectType: initialProjectType, style: gate.name }));
+        setFormData((previous) => ({
+          ...previous,
+          projectType: initialProjectType,
+          gateCatalogCode: gate.code,
+          gateCatalogName: gate.name,
+          style: gate.name,
+        }));
       })
       .catch(() => {
         if (active) setGateSelection(null);
@@ -274,6 +282,9 @@ export default function QuoteConfigurator() {
         if (!controller.signal.aborted) {
           setRecommendations(payload.recommendations ?? []);
           setGateModelRecommendations(payload.gateModels ?? []);
+          const savedGateCode = formData.gateCatalogCode;
+          const savedGateModel = (payload.gateModels ?? []).find((model) => model.code === savedGateCode);
+          setSelectedGateModel(savedGateModel ?? null);
         }
       })
       .catch(() => {
@@ -286,7 +297,7 @@ export default function QuoteConfigurator() {
         if (!controller.signal.aborted) setRecommendationsLoading(false);
       });
     return () => controller.abort();
-  }, [contextId, formData.finish, formData.material, i18n.language, isDirectDoorQuote, isDirectGateQuote, projectId]);
+  }, [contextId, formData.finish, formData.gateCatalogCode, formData.material, i18n.language, isDirectDoorQuote, isDirectGateQuote, projectId]);
 
   useEffect(() => {
     const draft = shouldRecover ? readQuoteDraft() : null;
@@ -412,7 +423,10 @@ export default function QuoteConfigurator() {
   const chooseProject = (project: ProjectOption) => {
     handleInteraction();
     setProjectId(project.id);
-    if (project.id !== "gate") setSelectedGateModel(null);
+    if (project.id !== "gate") {
+      setSelectedGateModel(null);
+      setFormData((previous) => ({ ...previous, gateCatalogCode: "", gateCatalogName: "" }));
+    }
     updateForm("projectType", project.title);
   };
 
@@ -461,8 +475,8 @@ export default function QuoteConfigurator() {
       {
         data: {
           projectType: formData.projectType,
-          gateCatalogCode: gateSelection?.code ?? selectedGateModel?.code,
-          gateCatalogName: gateSelection?.name ?? selectedGateModel?.name,
+          gateCatalogCode: gateSelection?.code ?? selectedGateModel?.code ?? (formData.gateCatalogCode || undefined),
+          gateCatalogName: gateSelection?.name ?? selectedGateModel?.name ?? (formData.gateCatalogName || undefined),
           style: finalStyle,
           material: formData.material,
           finish: formData.finish,
@@ -493,6 +507,8 @@ export default function QuoteConfigurator() {
               : "",
             selectedGateModel
               ? `Suggested gate model selected: ${selectedGateModel.name}\nCatalog code: ${selectedGateModel.code}`
+              : formData.gateCatalogName
+                ? `Suggested gate model selected: ${formData.gateCatalogName}\nCatalog code: ${formData.gateCatalogCode}`
               : "",
             `Project context: ${contextLabel}`,
             `Preferred contact: ${contactLabel}`,
@@ -768,7 +784,12 @@ export default function QuoteConfigurator() {
                           type="button"
                           onClick={() => {
                             setSelectedGateModel(model);
-                            updateForm("style", model.name);
+                            setFormData((previous) => ({
+                              ...previous,
+                              style: model.name,
+                              gateCatalogCode: model.code,
+                              gateCatalogName: model.name,
+                            }));
                             trackEvent("quote_step_completed", { step: "gate_model_recommendation", gate_code: model.code, project_type: projectId });
                           }}
                           className={`overflow-hidden border text-left transition-colors ${isSelected ? "border-[#e5a05e] bg-[#484a42]" : "border-[#484a42] hover:border-[#e5a05e]"}`}
