@@ -132,14 +132,6 @@ router.post("/admin/gate-catalog/analyze-design", adminAuth, async (req, res): P
   }
 
   try {
-    const model = new GoogleGenerativeAI(apiKey).getGenerativeModel({
-      model: "gemini-3.6-flash",
-      generationConfig: {
-        responseMimeType: "application/json",
-        temperature: 0.2,
-        maxOutputTokens: 2048,
-      },
-    });
     const prompt = `Analiza todas las imágenes adjuntas como referencias del MISMO diseño de un portón.
 Pueden ser una vista principal, una lámina técnica, un detalle ornamental, una variante o una imagen de desarrollo.
 Completa una ficha de catálogo para clientes basándote únicamente en lo visible o escrito en esas imágenes.
@@ -167,29 +159,52 @@ Devuelve únicamente JSON válido, sin markdown, con esta estructura exacta:
   "features": ["visible or labeled design and construction features"],
   "hardware": ["visible or labeled hinges, latch, motor, remotes, sensors, or other hardware"]
 }`;
-    const streamPromise = (async () => {
-      const result = await model.generateContentStream([
-        prompt,
-        ...body.data.images.map((image) => ({
-          inlineData: { data: image.imageData, mimeType: image.mimeType },
-        })),
-      ]);
-      let text = "";
-      for await (const chunk of result.stream) {
-        text += chunk.text();
+    const generateModelText = async (modelName: string): Promise<string> => {
+      const model = new GoogleGenerativeAI(apiKey).getGenerativeModel({
+        model: modelName,
+        generationConfig: {
+          responseMimeType: "application/json",
+          temperature: 0.2,
+          maxOutputTokens: 2048,
+        },
+      });
+      const streamPromise = (async () => {
+        const result = await model.generateContentStream([
+          prompt,
+          ...body.data.images.map((image) => ({
+            inlineData: { data: image.imageData, mimeType: image.mimeType },
+          })),
+        ]);
+        let text = "";
+        for await (const chunk of result.stream) {
+          text += chunk.text();
+        }
+        return text;
+      })();
+      let timeoutId: ReturnType<typeof setTimeout> | undefined;
+      const timeoutPromise = new Promise<never>((_, reject) => {
+        timeoutId = setTimeout(() => reject(new Error(`El análisis superó el límite de 30 segundos con ${modelName}`)), 30_000);
+      });
+      return Promise.race([streamPromise, timeoutPromise]).finally(() => {
+        if (timeoutId) clearTimeout(timeoutId);
+      });
+    };
+
+    const modelNames = ["gemini-3.6-flash", "gemini-3-flash-preview", "gemini-2.5-flash"];
+    let text = "";
+    let lastError: unknown = null;
+    for (const modelName of modelNames) {
+      try {
+        text = await generateModelText(modelName);
+        if (text.trim()) break;
+      } catch (error) {
+        lastError = error;
+        console.warn(`Gate design analysis model failed: ${modelName}`, error);
       }
-      return text;
-    })();
-    let timeoutId: ReturnType<typeof setTimeout> | undefined;
-    const timeoutPromise = new Promise<never>((_, reject) => {
-      timeoutId = setTimeout(() => reject(new Error("El análisis superó el límite de 90 segundos")), 90_000);
-    });
-    const text = await Promise.race([
-      streamPromise,
-      timeoutPromise,
-    ]).finally(() => {
-      if (timeoutId) clearTimeout(timeoutId);
-    });
+    }
+    if (!text.trim()) {
+      throw lastError instanceof Error ? lastError : new Error("Los modelos de análisis no devolvieron contenido.");
+    }
     const match = text.match(/```(?:json)?\s*([\s\S]*?)\s*```/);
     const parsed = JSON.parse(match ? match[1] : text);
     const safeData = z.object({
@@ -209,11 +224,14 @@ Devuelve únicamente JSON válido, sin markdown, con esta estructura exacta:
   } catch (error) {
     console.error("Gate design analysis error:", error);
     const details = error instanceof Error ? error.message : String(error);
-    const timedOut = details.includes("90 segundos");
-    res.status(timedOut ? 504 : 502).json({
+    const timedOut = details.includes("30 segundos");
+    const highDemand = /503|high demand|Service Unavailable|429/i.test(details);
+    res.status(timedOut ? 504 : highDemand ? 503 : 502).json({
       error: timedOut
         ? "El proveedor de IA está tardando demasiado. Puedes reintentar sin volver a subir la imagen."
-        : "No se pudo completar el autocompletado del portón.",
+        : highDemand
+          ? "El proveedor de IA está temporalmente saturado. Se intentaron modelos de respaldo; puedes reintentar sin volver a subir la imagen."
+          : "No se pudo completar el autocompletado del portón.",
       details,
     });
   }
