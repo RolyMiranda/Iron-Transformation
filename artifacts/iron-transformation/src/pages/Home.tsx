@@ -446,29 +446,29 @@ export default function Home() {
                 {homeText("heroTitle2", t("studio_home.hero_title_2"))}
               </h1>
               <p className="mt-8 max-w-[410px] text-[15px] leading-7 text-[#68645d]">{homeText("heroSub", t("studio_home.hero_sub"))}</p>
-               <a
-                 href="#quote"
-                 onClick={(event) => {
-                   event.preventDefault();
-                   openQuote();
-                 }}
-                 className="mt-7 inline-flex min-h-12 items-center justify-center gap-3 bg-[#292a26] px-5 text-[10px] font-bold uppercase tracking-[0.16em] text-[#f2eee6] transition-colors hover:bg-[#41423c]"
-                 data-testid="link-home-hero-quote"
-               >
-                 {isEs ? "Obtén mi cotización gratis" : "Get My Free Quote"}
-                 <ArrowRight className="h-4 w-4 text-[#e5a05e]" />
-               </a>
                <Link
                  href="/gates"
-                 className="ml-4 inline-flex min-h-12 items-center gap-2 text-[10px] font-bold uppercase tracking-[0.16em] text-[#292a26] transition-colors hover:text-[#c87c3e]"
+                  className="mt-7 inline-flex min-h-12 items-center justify-center gap-3 bg-[#292a26] px-5 text-[10px] font-bold uppercase tracking-[0.16em] text-[#f2eee6] transition-colors hover:bg-[#41423c]"
                  data-testid="link-home-hero-gates"
                >
-                 {isEs ? "Ver portones" : "View gate work"} <ArrowUpRight className="h-3.5 w-3.5 text-[#c87c3e]" />
+                  {isEs ? "Explorar nuestros portones" : "Explore our gates"} <ArrowUpRight className="h-3.5 w-3.5 text-[#e5a05e]" />
                </Link>
-                 <div id="quote" className="order-first mt-0 max-w-[500px] scroll-mt-28">
+                <a
+                  href="#quote"
+                  onClick={(event) => {
+                    event.preventDefault();
+                    openQuote();
+                  }}
+                  className="ml-4 inline-flex min-h-12 items-center gap-2 text-[10px] font-bold uppercase tracking-[0.16em] text-[#292a26] transition-colors hover:text-[#c87c3e]"
+                  data-testid="link-home-hero-quote"
+                >
+                  {isEs ? "Cuéntanos tu proyecto" : "Tell us about your project"}
+                  <ArrowRight className="h-3.5 w-3.5 text-[#c87c3e]" />
+                </a>
+                 <div id="quote" className="order-last mt-8 max-w-[500px] scroll-mt-28">
                   <form onSubmit={handleQuickQuote} className="relative border border-[#c87c3e]/30 bg-[#e8e1d7] p-5 sm:p-6">
                   <div className="absolute -top-3 left-4 bg-[#c87c3e] text-[#211f1b] px-3 py-1 text-[9px] font-bold uppercase tracking-widest">
-                    {isEs ? "Obtén mi cotización gratis" : "Get My Free Quote"}
+                    {isEs ? "Cuéntanos tu proyecto" : "Tell us about your project"}
                   </div>
                   {quickQuoteSent ? (
                     <div className="text-center py-6">
@@ -558,7 +558,7 @@ export default function Home() {
                           }}
                         />
                         <button type="submit" disabled={createQuote.isPending} className="flex min-h-10 h-full w-full items-center justify-center gap-2 bg-[#292a26] px-3 text-[10px] font-bold uppercase tracking-[0.12em] text-[#f2eee6] transition-colors hover:bg-[#41423c] disabled:opacity-50">
-                          {createQuote.isPending ? (isEs ? "Enviando..." : "Sending...") : (isEs ? "Obtén mi cotización gratis" : "Get My Free Quote")}
+                          {createQuote.isPending ? (isEs ? "Enviando..." : "Sending...") : (isEs ? "Enviar detalles" : "Send project details")}
                           {!createQuote.isPending && <ArrowRight className="h-4 w-4 shrink-0 text-[#e5a05e]" />}
                         </button>
                       </div>

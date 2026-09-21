@@ -3,8 +3,8 @@ name: Formulario rápido primero
 description: Prioridad de composición para la cotización rápida de la Home.
 ---
 
-La tarjeta de cotización rápida es el elemento principal de conversión de la Home y debe aparecer completa en el primer viewport, antes del titular, los CTAs editoriales y cualquier imagen secundaria. El captcha y el botón de envío deben quedar dentro de la misma tarjeta visible.
+La Home debe explicar primero el producto y mostrar trabajo real —portones y herrería arquitectónica a medida— antes de pedir datos. La cotización rápida es un siguiente paso opcional, no el mensaje dominante del primer viewport.
 
-**Why:** Si el formulario queda después del titular, la barra fija de contacto o el final del viewport pueden ocultar el captcha y el envío; la visita no puede iniciar una cotización sin desplazarse.
+**Why:** Pedir una cotización antes de mostrar qué se vende obliga al visitante a entregar datos sin contexto y hace que la conversión se sienta como una barrera.
 
-**How to apply:** Mantener el formulario como primer elemento del bloque hero y comprobar al menos 768px y 1024px de ancho con el aviso de cookies y la barra fija activos.
+**How to apply:** Mantener el producto, una instalación real y un CTA de exploración en el primer impacto; presentar el formulario después como “Cuéntanos tu proyecto” y evitar “free quote” como CTA fijo dominante.
