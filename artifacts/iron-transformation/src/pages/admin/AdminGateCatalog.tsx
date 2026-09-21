@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Bot, Edit, ImagePlus, Loader2, Plus, RotateCcw, Save, Trash2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -38,6 +38,18 @@ type Analysis = {
   features: string[];
   hardware: string[];
 };
+type DesignAnalysis = {
+  nameEn: string;
+  nameEs: string;
+  descriptionEn: string;
+  descriptionEs: string;
+  detailsEn: string;
+  detailsEs: string;
+  material: string | null;
+  dimensions: string[];
+  features: string[];
+  hardware: string[];
+};
 const EMPTY_GATE: GateForm = {
   code: "Gate 0012009",
   name: "",
@@ -66,6 +78,38 @@ async function api(path: string, init?: RequestInit) {
   return response.status === 204 ? null : response.json();
 }
 
+async function readDataUrl(blob: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error("No se pudo leer la imagen."));
+    reader.onload = () => {
+      const value = String(reader.result);
+      resolve(value.includes(",") ? value.slice(value.indexOf(",") + 1) : value);
+    };
+    reader.readAsDataURL(blob);
+  });
+}
+
+async function compressForAnalysis(file: File): Promise<{ imageData: string; mimeType: string }> {
+  try {
+    const bitmap = await createImageBitmap(file);
+    const maxSide = 1600;
+    const scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+    canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+    const context = canvas.getContext("2d");
+    if (!context) throw new Error("Canvas unavailable");
+    context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    bitmap.close();
+    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.82));
+    if (!blob) throw new Error("Image compression failed");
+    return { imageData: await readDataUrl(blob), mimeType: "image/jpeg" };
+  } catch {
+    return { imageData: await readDataUrl(file), mimeType: file.type };
+  }
+}
+
 export default function AdminGateCatalog() {
   const { toast } = useToast();
   const [catalog, setCatalog] = useState<Catalog | null>(null);
@@ -73,9 +117,94 @@ export default function AdminGateCatalog() {
   const [editingId, setEditingId] = useState<number | null>(null);
   const [analysisById, setAnalysisById] = useState<Record<number, Analysis>>({});
   const [analysisWorkingId, setAnalysisWorkingId] = useState<number | null>(null);
+  const [designAnalysis, setDesignAnalysis] = useState<DesignAnalysis | null>(null);
+  const [designAnalysisWorking, setDesignAnalysisWorking] = useState(false);
+  const [designAnalysisError, setDesignAnalysisError] = useState("");
+  const designFilesRef = useRef<File[]>([]);
+  const designAnalysisTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const designAnalysisRequestRef = useRef(0);
 
   const load = () => api("/api/admin/gate-catalog").then(setCatalog).catch((error) => toast({ title: "No se pudo cargar el catálogo", description: error.message, variant: "destructive" }));
   useEffect(() => { void load(); }, []);
+  useEffect(() => () => {
+    if (designAnalysisTimerRef.current) clearTimeout(designAnalysisTimerRef.current);
+  }, []);
+
+  const resetDesignAnalysis = () => {
+    designAnalysisRequestRef.current += 1;
+    designFilesRef.current = [];
+    if (designAnalysisTimerRef.current) {
+      clearTimeout(designAnalysisTimerRef.current);
+      designAnalysisTimerRef.current = null;
+    }
+    setDesignAnalysis(null);
+    setDesignAnalysisError("");
+    setDesignAnalysisWorking(false);
+  };
+
+  const analyzeDesignFiles = async (files: File[]) => {
+    if (!files.length) return;
+    const requestId = ++designAnalysisRequestRef.current;
+    setDesignAnalysisWorking(true);
+    setDesignAnalysisError("");
+    try {
+      const images = await Promise.all(files.map(compressForAnalysis));
+      const result = await api("/api/admin/gate-catalog/analyze-design", {
+        method: "POST",
+        body: JSON.stringify({ images }),
+      }) as DesignAnalysis;
+      if (requestId !== designAnalysisRequestRef.current) return;
+      setDesignAnalysis(result);
+      setForm((current) => {
+        if (!current) return current;
+        const fill = (existing: string | null | undefined, generated: string) =>
+          existing?.trim() ? existing : generated;
+        return {
+          ...current,
+          name: fill(current.name, result.nameEn),
+          nameEn: fill(current.nameEn, result.nameEn),
+          nameEs: fill(current.nameEs, result.nameEs),
+          descriptionEn: fill(current.descriptionEn, result.descriptionEn),
+          descriptionEs: fill(current.descriptionEs, result.descriptionEs),
+          detailsEn: fill(current.detailsEn, result.detailsEn),
+          detailsEs: fill(current.detailsEs, result.detailsEs),
+          material: fill(current.material, result.material ?? ""),
+        };
+      });
+      toast({
+        title: "La IA completó los datos del diseño",
+        description: "Revisa y ajusta los textos antes de guardar el portón.",
+      });
+    } catch (error) {
+      if (requestId === designAnalysisRequestRef.current) {
+        setDesignAnalysisError(error instanceof Error ? error.message : "No se pudo analizar el diseño.");
+      }
+    } finally {
+      if (requestId === designAnalysisRequestRef.current) setDesignAnalysisWorking(false);
+    }
+  };
+
+  const queueDesignAnalysis = (file: File) => {
+    if (!form) return;
+    if (!file.type.startsWith("image/")) {
+      setDesignAnalysisError("Selecciona una imagen PNG, JPG o WebP.");
+      return;
+    }
+    if (file.size > 8 * 1024 * 1024) {
+      setDesignAnalysisError("La imagen debe pesar menos de 8 MB.");
+      return;
+    }
+    const fileKey = `${file.name}:${file.size}:${file.lastModified}`;
+    if (!designFilesRef.current.some((item) => `${item.name}:${item.size}:${item.lastModified}` === fileKey)) {
+      designFilesRef.current = [...designFilesRef.current, file].slice(-6);
+    }
+    if (designAnalysisTimerRef.current) clearTimeout(designAnalysisTimerRef.current);
+    const filesToAnalyze = [...designFilesRef.current];
+    designAnalysisTimerRef.current = setTimeout(() => {
+      designAnalysisTimerRef.current = null;
+      void analyzeDesignFiles(filesToAnalyze);
+    }, 500);
+  };
 
   const save = async () => {
     if (!form) return;
@@ -185,7 +314,7 @@ export default function AdminGateCatalog() {
           <h1 className="mt-3 text-4xl font-bold uppercase tracking-tight sm:text-6xl">Diseños cotizables</h1>
           <p className="mt-3 max-w-2xl border-l-2 border-destructive/60 pl-3 text-xs font-semibold text-destructive">Para eliminar: abre la ficha o usa <strong>Eliminar portón</strong> debajo de cada tarjeta. El borrado elimina la ficha del catálogo permanentemente.</p>
         </div>
-        <Button onClick={() => { setEditingId(null); setForm({ ...EMPTY_GATE, sortOrder: (catalog?.gates.length ?? 0) + 1 }); }} className="gap-2"><Plus className="h-4 w-4" /> Nuevo portón</Button>
+        <Button onClick={() => { resetDesignAnalysis(); setEditingId(null); setForm({ ...EMPTY_GATE, sortOrder: (catalog?.gates.length ?? 0) + 1 }); }} className="gap-2"><Plus className="h-4 w-4" /> Nuevo portón</Button>
       </header>
 
       {!catalog ? (
@@ -211,7 +340,7 @@ export default function AdminGateCatalog() {
                     <Bot className="h-3 w-3" /> {gate.detailsEs ? "Detalles IA guardados" : "Falta análisis IA"}
                   </p>
                   <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
-                    <button type="button" onClick={() => { setEditingId(gate.id); setForm({ ...gate }); }} className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-primary"><Edit className="h-3.5 w-3.5" /> Editar / analizar</button>
+                    <button type="button" onClick={() => { resetDesignAnalysis(); setEditingId(gate.id); setForm({ ...gate }); }} className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-primary"><Edit className="h-3.5 w-3.5" /> Editar / analizar</button>
                     <button type="button" onClick={() => void toggleActive(gate)} className={`inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider ${gate.isActive ? "text-destructive" : "text-green-600"}`}>
                       {gate.isActive ? <Trash2 className="h-3.5 w-3.5" /> : <RotateCcw className="h-3.5 w-3.5" />}
                       {gate.isActive ? "Eliminar portón" : "Restaurar portón anterior"}
@@ -240,16 +369,57 @@ export default function AdminGateCatalog() {
               <Field label="Descripción en español" className="sm:col-span-2"><Textarea value={form.descriptionEs ?? ""} onChange={(event) => setForm({ ...form, descriptionEs: event.target.value })} /></Field>
               <Field label="Detalles ornamentales en inglés" className="sm:col-span-2"><Textarea value={form.detailsEn ?? ""} onChange={(event) => setForm({ ...form, detailsEn: event.target.value })} placeholder="Describe what the customer can inspect in the images." /></Field>
               <Field label="Detalles ornamentales en español" className="sm:col-span-2"><Textarea value={form.detailsEs ?? ""} onChange={(event) => setForm({ ...form, detailsEs: event.target.value })} placeholder="Describe los ornamentos visibles en las imágenes." /></Field>
+               <Field label="Autocompletar ficha con imágenes" className="sm:col-span-2">
+                 <div className="border border-primary/40 bg-primary/5 p-4">
+                   <div className="flex items-start gap-3">
+                     <Bot className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+                     <div className="text-xs leading-5 text-muted-foreground">
+                       <p>Al subir la imagen principal, una lámina técnica o una imagen de desarrollo, la IA analizará el mismo diseño y rellenará los campos vacíos: nombres, descripciones en inglés y español, detalles ornamentales y material.</p>
+                       <p className="mt-2">Puedes subir varias imágenes. El código, el orden, la publicación y el destacado siguen siendo manuales. Revisa el resultado antes de guardar.</p>
+                     </div>
+                   </div>
+                   {designAnalysisWorking && (
+                     <p className="mt-3 flex items-center gap-2 text-xs font-semibold text-primary">
+                       <Loader2 className="h-3.5 w-3.5 animate-spin" /> Analizando las imágenes del diseño…
+                     </p>
+                   )}
+                   {designAnalysisError && (
+                     <div className="mt-3 flex flex-wrap items-center gap-3">
+                       <p className="text-xs text-destructive">{designAnalysisError}</p>
+                       <Button
+                         type="button"
+                         variant="outline"
+                         size="sm"
+                         disabled={designAnalysisWorking || designFilesRef.current.length === 0}
+                         onClick={() => void analyzeDesignFiles([...designFilesRef.current])}
+                       >
+                         Reintentar análisis
+                       </Button>
+                     </div>
+                   )}
+                   {designAnalysis && !designAnalysisWorking && (
+                     <div className="mt-4 border-t border-primary/20 pt-4 text-xs">
+                       <p className="font-semibold text-primary">Datos sugeridos por la IA</p>
+                       <div className="mt-2 grid gap-2 text-muted-foreground sm:grid-cols-2">
+                         <span><strong className="text-foreground">English:</strong> {designAnalysis.nameEn}</span>
+                         <span><strong className="text-foreground">Español:</strong> {designAnalysis.nameEs}</span>
+                         <span><strong className="text-foreground">Material:</strong> {designAnalysis.material || "No confirmado"}</span>
+                         <span><strong className="text-foreground">Medidas:</strong> {designAnalysis.dimensions.join(", ") || "No indicadas"}</span>
+                       </div>
+                     </div>
+                   )}
+                 </div>
+               </Field>
               <Field label="Imagen principal" className="sm:col-span-2">
                 <div className="flex flex-wrap items-center gap-3">
                   {form.imageUrl && <img src={imageUrl(form.imageUrl)} alt="" className="h-20 w-24 object-cover" />}
-                  <ImageUploadButton onUploaded={(url) => setForm({ ...form, imageUrl: url })} />
+                   <ImageUploadButton onFileSelected={queueDesignAnalysis} onUploaded={(url) => setForm((current) => current ? { ...current, imageUrl: url } : current)} />
                 </div>
               </Field>
               <Field label="Láminas técnicas e imágenes de detalle" className="sm:col-span-2">
                 <div className="flex flex-wrap gap-3">
                   {form.detailImageUrls.map((url, index) => <div key={`${url}-${index}`} className="relative"><img src={imageUrl(url)} alt="" className="h-20 w-24 object-cover" /><button type="button" onClick={() => setForm({ ...form, detailImageUrls: form.detailImageUrls.filter((_, itemIndex) => itemIndex !== index) })} className="absolute right-1 top-1 bg-background p-1" aria-label="Eliminar imagen"><X className="h-3 w-3" /></button></div>)}
-                  <ImageUploadButton onUploaded={(url) => setForm({ ...form, detailImageUrls: [...form.detailImageUrls, url] })} />
+                   <ImageUploadButton onFileSelected={queueDesignAnalysis} onUploaded={(url) => setForm((current) => current ? { ...current, detailImageUrls: [...current.detailImageUrls, url] } : current)} />
                   <span className="flex items-center gap-1 text-xs text-muted-foreground"><ImagePlus className="h-3.5 w-3.5" /> Láminas oficiales del diseño</span>
                 </div>
               </Field>
@@ -262,7 +432,7 @@ export default function AdminGateCatalog() {
                       <button type="button" onClick={() => setForm({ ...form, developmentImageUrls: form.developmentImageUrls.filter((_, itemIndex) => itemIndex !== index) })} className="absolute right-1 top-1 bg-background p-1" aria-label="Eliminar imagen de desarrollo"><X className="h-3 w-3" /></button>
                     </div>
                   ))}
-                  <ImageUploadButton onUploaded={(url) => setForm({ ...form, developmentImageUrls: [...form.developmentImageUrls, url] })} />
+                   <ImageUploadButton onFileSelected={queueDesignAnalysis} onUploaded={(url) => setForm((current) => current ? { ...current, developmentImageUrls: [...current.developmentImageUrls, url] } : current)} />
                   <span className="flex items-center gap-1 text-xs text-muted-foreground"><ImagePlus className="h-3.5 w-3.5" /> Agregar imagen</span>
                 </div>
               </Field>

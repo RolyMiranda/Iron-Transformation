@@ -5,9 +5,10 @@ import { useToast } from "@/hooks/use-toast";
 
 interface ImageUploadButtonProps {
   onUploaded: (url: string) => void;
+  onFileSelected?: (file: File) => void;
 }
 
-export function ImageUploadButton({ onUploaded }: ImageUploadButtonProps) {
+export function ImageUploadButton({ onUploaded, onFileSelected }: ImageUploadButtonProps) {
   const { toast } = useToast();
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -29,6 +30,7 @@ export function ImageUploadButton({ onUploaded }: ImageUploadButtonProps) {
   const handleChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    onFileSelected?.(file);
     await uploadFile(file);
     // Reset so the same file can be re-uploaded if needed
     if (inputRef.current) inputRef.current.value = "";

@@ -29,6 +29,12 @@ const GateDetailAnalysisBody = z.object({
   imageData: z.string().min(1).max(10_700_000),
   mimeType: z.enum(["image/jpeg", "image/png", "image/webp", "image/heic", "image/heif"]),
 });
+const GateDesignAnalysisBody = z.object({
+  images: z.array(z.object({
+    imageData: z.string().min(1).max(7_000_000),
+    mimeType: z.enum(["image/jpeg", "image/png", "image/webp", "image/heic", "image/heif"]),
+  })).min(1).max(6),
+});
 
 function aluminumizeText(value: string, language: "en" | "es"): string {
   if (language === "es") {
@@ -110,6 +116,85 @@ router.get("/admin/gate-catalog", adminAuth, async (_req, res): Promise<void> =>
     .from(gateCatalogTable)
     .orderBy(asc(gateCatalogTable.sortOrder), asc(gateCatalogTable.id));
   res.json({ gates: gates.map(publicGate) });
+});
+
+router.post("/admin/gate-catalog/analyze-design", adminAuth, async (req, res): Promise<void> => {
+  const body = GateDesignAnalysisBody.safeParse(req.body);
+  if (!body.success) {
+    res.status(400).json({ error: body.error.message });
+    return;
+  }
+
+  const apiKey = process.env.GEMINI_API_KEY;
+  if (!apiKey) {
+    res.status(503).json({ error: "Servicio de análisis no disponible (Falta GEMINI_API_KEY)" });
+    return;
+  }
+
+  try {
+    const model = new GoogleGenerativeAI(apiKey).getGenerativeModel({ model: "gemini-3.6-flash" });
+    const prompt = `Analiza todas las imágenes adjuntas como referencias del MISMO diseño de un portón.
+Pueden ser una vista principal, una lámina técnica, un detalle ornamental, una variante o una imagen de desarrollo.
+Completa una ficha de catálogo para clientes basándote únicamente en lo visible o escrito en esas imágenes.
+
+Reglas:
+- Describe el diseño del portón, no la pantalla, el fondo, la lámina ni la composición gráfica.
+- El nombre debe identificar el estilo y la composición visibles, sin inventar una marca, ciudad, código o material.
+- Escribe nombres equivalentes y naturales en inglés y español.
+- Las descripciones deben ser comerciales pero honestas, sin inventar medidas, precio, automatización, herrajes, acabado o proceso.
+- Conserva exactamente cualquier medida escrita en las imágenes.
+- Si un dato no aparece o no puede confirmarse, usa una lista vacía o null.
+- No menciones "la imagen muestra", "la lámina indica", "the image shows" ni expresiones similares.
+- Los detalles deben resumir forma, composición, ornamentos, construcción, acabado, herrajes y automatización solo cuando sean visibles o estén rotulados.
+
+Devuelve únicamente JSON válido, sin markdown, con esta estructura exacta:
+{
+  "nameEn": "Short catalog name in English",
+  "nameEs": "Nombre corto de catálogo en español",
+  "descriptionEn": "Concise customer-facing description in English.",
+  "descriptionEs": "Descripción breve para clientes en español.",
+  "detailsEn": "Technical and ornamental detail summary in English.",
+  "detailsEs": "Resumen técnico y ornamental en español.",
+  "material": "Material only when explicit, otherwise null",
+  "dimensions": ["only explicitly labeled dimensions"],
+  "features": ["visible or labeled design and construction features"],
+  "hardware": ["visible or labeled hinges, latch, motor, remotes, sensors, or other hardware"]
+}`;
+    const result = await Promise.race([
+      model.generateContent([
+        prompt,
+        ...body.data.images.map((image) => ({
+          inlineData: { data: image.imageData, mimeType: image.mimeType },
+        })),
+      ]),
+      new Promise<never>((_, reject) =>
+        setTimeout(() => reject(new Error("El análisis superó el límite de 45 segundos")), 45_000),
+      ),
+    ]);
+    const text = result.response.text();
+    const match = text.match(/```(?:json)?\s*([\s\S]*?)\s*```/);
+    const parsed = JSON.parse(match ? match[1] : text);
+    const safeData = z.object({
+      nameEn: z.string().trim().min(1),
+      nameEs: z.string().trim().min(1),
+      descriptionEn: z.string().trim().min(1),
+      descriptionEs: z.string().trim().min(1),
+      detailsEn: z.string().trim().min(1),
+      detailsEs: z.string().trim().min(1),
+      material: z.string().trim().nullable().optional().default(null),
+      dimensions: z.array(z.string()).default([]),
+      features: z.array(z.string()).default([]),
+      hardware: z.array(z.string()).default([]),
+    }).parse(parsed);
+
+    res.json(safeData);
+  } catch (error) {
+    console.error("Gate design analysis error:", error);
+    res.status(502).json({
+      error: "No se pudo completar el autocompletado del portón.",
+      details: error instanceof Error ? error.message : String(error),
+    });
+  }
 });
 
 router.post("/admin/gate-catalog/:id/analyze-details", adminAuth, async (req, res): Promise<void> => {
