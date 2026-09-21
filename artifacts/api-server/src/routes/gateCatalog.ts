@@ -59,6 +59,96 @@ function normalizeAluminumGateData<T extends Record<string, unknown>>(data: T): 
   return normalized as T;
 }
 
+function extractInteractionText(value: unknown): string {
+  if (typeof value === "string") return value;
+  if (Array.isArray(value)) return value.map(extractInteractionText).filter(Boolean).join("");
+  if (!value || typeof value !== "object") return "";
+  const record = value as Record<string, unknown>;
+  if (typeof record.text === "string") return record.text;
+  if (typeof record.output_text === "string") return record.output_text;
+  return extractInteractionText(record.content ?? record.output ?? record.steps);
+}
+
+async function generateGeminiInteractionText(
+  apiKey: string,
+  prompt: string,
+  images: Array<{ imageData: string; mimeType: string }>,
+): Promise<string> {
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), 90_000);
+  try {
+    const response = await fetch("https://generativelanguage.googleapis.com/v1beta/interactions", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "x-goog-api-key": apiKey,
+      },
+      body: JSON.stringify({
+        model: "gemini-3.6-flash",
+        input: [
+          { type: "text", text: prompt },
+          ...images.map((image) => ({
+            type: "image",
+            data: image.imageData,
+            mime_type: image.mimeType,
+          })),
+        ],
+        response_format: {
+          type: "text",
+          mime_type: "application/json",
+          schema: {
+            type: "object",
+            properties: {
+              nameEn: { type: "string" },
+              nameEs: { type: "string" },
+              descriptionEn: { type: "string" },
+              descriptionEs: { type: "string" },
+              detailsEn: { type: "string" },
+              detailsEs: { type: "string" },
+              material: { type: ["string", "null"] },
+              dimensions: { type: "array", items: { type: "string" } },
+              features: { type: "array", items: { type: "string" } },
+              hardware: { type: "array", items: { type: "string" } },
+            },
+            required: [
+              "nameEn",
+              "nameEs",
+              "descriptionEn",
+              "descriptionEs",
+              "detailsEn",
+              "detailsEs",
+              "material",
+              "dimensions",
+              "features",
+              "hardware",
+            ],
+            additionalProperties: false,
+          },
+        },
+        generation_config: {
+          max_output_tokens: 2048,
+        },
+      }),
+      signal: controller.signal,
+    });
+    const responseText = await response.text();
+    if (!response.ok) {
+      throw new Error(`Gemini Interactions API ${response.status}: ${responseText.slice(0, 500)}`);
+    }
+    const payload = JSON.parse(responseText) as Record<string, unknown>;
+    const text = extractInteractionText(payload.output_text ?? payload.output ?? payload.steps);
+    if (!text.trim()) throw new Error("Gemini Interactions API devolvió una respuesta vacía.");
+    return text;
+  } catch (error) {
+    if (error instanceof DOMException && error.name === "AbortError") {
+      throw new Error("El análisis superó el límite de 90 segundos con Gemini Interactions API");
+    }
+    throw error;
+  } finally {
+    clearTimeout(timeoutId);
+  }
+}
+
 function publicGate(gate: typeof gateCatalogTable.$inferSelect) {
   return gate;
 }
@@ -159,52 +249,7 @@ Devuelve únicamente JSON válido, sin markdown, con esta estructura exacta:
   "features": ["visible or labeled design and construction features"],
   "hardware": ["visible or labeled hinges, latch, motor, remotes, sensors, or other hardware"]
 }`;
-    const generateModelText = async (modelName: string): Promise<string> => {
-      const model = new GoogleGenerativeAI(apiKey).getGenerativeModel({
-        model: modelName,
-        generationConfig: {
-          responseMimeType: "application/json",
-          temperature: 0.2,
-          maxOutputTokens: 2048,
-        },
-      });
-      const streamPromise = (async () => {
-        const result = await model.generateContentStream([
-          prompt,
-          ...body.data.images.map((image) => ({
-            inlineData: { data: image.imageData, mimeType: image.mimeType },
-          })),
-        ]);
-        let text = "";
-        for await (const chunk of result.stream) {
-          text += chunk.text();
-        }
-        return text;
-      })();
-      let timeoutId: ReturnType<typeof setTimeout> | undefined;
-      const timeoutPromise = new Promise<never>((_, reject) => {
-        timeoutId = setTimeout(() => reject(new Error(`El análisis superó el límite de 30 segundos con ${modelName}`)), 30_000);
-      });
-      return Promise.race([streamPromise, timeoutPromise]).finally(() => {
-        if (timeoutId) clearTimeout(timeoutId);
-      });
-    };
-
-    const modelNames = ["gemini-3.6-flash", "gemini-3-flash-preview", "gemini-2.5-flash"];
-    let text = "";
-    let lastError: unknown = null;
-    for (const modelName of modelNames) {
-      try {
-        text = await generateModelText(modelName);
-        if (text.trim()) break;
-      } catch (error) {
-        lastError = error;
-        console.warn(`Gate design analysis model failed: ${modelName}`, error);
-      }
-    }
-    if (!text.trim()) {
-      throw lastError instanceof Error ? lastError : new Error("Los modelos de análisis no devolvieron contenido.");
-    }
+    const text = await generateGeminiInteractionText(apiKey, prompt, body.data.images);
     const match = text.match(/```(?:json)?\s*([\s\S]*?)\s*```/);
     const parsed = JSON.parse(match ? match[1] : text);
     const safeData = z.object({
@@ -224,7 +269,7 @@ Devuelve únicamente JSON válido, sin markdown, con esta estructura exacta:
   } catch (error) {
     console.error("Gate design analysis error:", error);
     const details = error instanceof Error ? error.message : String(error);
-    const timedOut = details.includes("30 segundos");
+    const timedOut = details.includes("90 segundos");
     const highDemand = /503|high demand|Service Unavailable|429/i.test(details);
     res.status(timedOut ? 504 : highDemand ? 503 : 502).json({
       error: timedOut
