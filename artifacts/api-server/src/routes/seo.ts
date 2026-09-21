@@ -510,6 +510,10 @@ router.get("/seo/business-profile", async (_req, res): Promise<void> => {
     businessAddress: settings?.businessAddress || DEFAULT_BUSINESS_PROFILE.businessAddress,
     serviceArea: settings?.serviceArea || DEFAULT_BUSINESS_PROFILE.serviceArea,
     businessHours: settings?.businessHours || DEFAULT_BUSINESS_PROFILE.businessHours,
+    licenseNumber: settings?.licenseNumber ?? null,
+    googleReviewsUrl: settings?.googleReviewsUrl ?? null,
+    googleReviewsRating: settings?.googleReviewsRating ?? null,
+    googleReviewsCount: settings?.googleReviewsCount ?? null,
   });
 });
 

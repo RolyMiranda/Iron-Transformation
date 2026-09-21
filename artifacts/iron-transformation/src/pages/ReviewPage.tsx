@@ -2,7 +2,6 @@ import { useEffect, useState } from "react";
 import { useParams, useLocation } from "wouter";
 import { Star, ArrowRight, Loader2, CheckCircle2, ExternalLink, MessageSquare } from "lucide-react";
 import { useSEO } from "@/hooks/useSEO";
-import { LocalCaptcha } from "@/components/LocalCaptcha";
 
 const BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
 
@@ -19,9 +18,6 @@ export default function ReviewPage() {
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [submitError, setSubmitError] = useState("");
-  const [captchaToken, setCaptchaToken] = useState("");
-  const [captchaAnswer, setCaptchaAnswer] = useState("");
-  const [captchaVisible, setCaptchaVisible] = useState(false);
 
   useEffect(() => {
     if (!token) return;
@@ -90,17 +86,13 @@ export default function ReviewPage() {
   const submitReview = async (event: React.FormEvent) => {
     event.preventDefault();
     if (!token || rating < 1 || !reviewText.trim()) return;
-    if (!captchaVisible) {
-      setCaptchaVisible(true);
-      return;
-    }
     setSubmitting(true);
     setSubmitError("");
     try {
       const response = await fetch(`${BASE}/api/review-requests/token/${token}/submit`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-         body: JSON.stringify({ rating, reviewText: reviewText.trim(), captchaToken, captchaAnswer }),
+          body: JSON.stringify({ rating, reviewText: reviewText.trim() }),
       });
       const payload = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(payload.error || "Unable to submit review");
@@ -233,7 +225,6 @@ export default function ReviewPage() {
                 placeholder="Share anything you would like our team to know…"
                 className="w-full bg-background border border-border p-4 text-sm outline-none focus:border-primary resize-y"
               />
-            {captchaVisible ? <LocalCaptcha onChange={({ token, answer }) => { setCaptchaToken(token); setCaptchaAnswer(answer); }} label="Security check" /> : null}
               {submitError && <p className="text-sm text-destructive">{submitError}</p>}
               <button
                 type="submit"

@@ -449,8 +449,6 @@ function ServiceLandingRoute() {
         notes: `${lead.projectDetails}\n\nLanding page: ${lead.source}`,
         contactPreference: "call",
         pageSource: lead.source,
-        captchaToken: lead.captchaToken,
-        captchaAnswer: lead.captchaAnswer,
       },
     });
   };

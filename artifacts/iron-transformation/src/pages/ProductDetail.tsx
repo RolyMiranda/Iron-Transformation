@@ -5,7 +5,7 @@ import { useCart } from "@/context/CartContext";
 import { useToast } from "@/hooks/use-toast";
 import {
   ArrowLeft, Check, ChevronRight, ShoppingCart, ArrowRight,
-  Phone, Mail, CalendarCheck, Loader2, MessageSquare, Truck
+  Phone, Mail, CalendarCheck, Loader2, MessageSquare, Truck, Star
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -15,7 +15,6 @@ import { getManagedImageAlts } from "@/lib/imageAlt";
 import { ImagePreview } from "@/components/ImagePreview";
 import { trackEvent } from "@/lib/analytics";
 import { wasQuoteSubmissionFiltered } from "@/lib/quoteSubmission";
-import { LocalCaptcha } from "@/components/LocalCaptcha";
 import ProductPromotionTools from "@/components/ProductPromotionTools";
 
 function englishProductSpecs(specs: string | null | undefined) {
@@ -32,6 +31,23 @@ function englishProductSpecs(specs: string | null | undefined) {
     .replace(/\bpulgada\b/gi, "in");
 }
 
+type ProductReview = {
+  id: number;
+  customerName: string;
+  rating: number;
+  reviewText: string;
+  createdAt: string;
+};
+
+type RelatedShopProduct = {
+  id: number;
+  name: string;
+  slug: string;
+  price: number | null;
+  imageUrls: string[];
+  pickupOnly: boolean;
+};
+
 export default function ProductDetail() {
   const { slug } = useParams<{ slug: string }>();
   const { data: product, isLoading } = useGetProduct(slug ?? "", {
@@ -44,6 +60,8 @@ export default function ProductDetail() {
   const [activeImg, setActiveImg] = useState(0);
   const [added, setAdded] = useState(false);
   const [managedImageAlts, setManagedImageAlts] = useState<Record<string, string>>({});
+  const [productReviews, setProductReviews] = useState<ProductReview[]>([]);
+  const [relatedShopProducts, setRelatedShopProducts] = useState<RelatedShopProduct[]>([]);
 
   const [qName, setQName]     = useState("");
   const [qEmail, setQEmail]   = useState("");
@@ -51,9 +69,6 @@ export default function ProductDetail() {
   const [qContact, setQContact] = useState<"call" | "email">("call");
   const [qNote, setQNote]     = useState("");
   const [quoteSubmitted, setQuoteSubmitted] = useState(false);
-  const [captchaToken, setCaptchaToken] = useState("");
-  const [captchaAnswer, setCaptchaAnswer] = useState("");
-  const [captchaVisible, setCaptchaVisible] = useState(false);
   const createQuote = useCreateQuote();
 
   useEffect(() => {
@@ -77,6 +92,47 @@ export default function ProductDetail() {
       channel: product.isShopItem ? "shop" : "catalog",
     });
   }, [product]);
+
+  useEffect(() => {
+    if (!product?.slug || !product.isShopItem) {
+      setProductReviews([]);
+      return;
+    }
+    let active = true;
+    fetch(`${import.meta.env.BASE_URL?.replace(/\/$/, "") || ""}/api/products/${encodeURIComponent(product.slug)}/reviews`)
+      .then((response) => response.ok ? response.json() as Promise<ProductReview[]> : Promise.reject(new Error("Product reviews unavailable")))
+      .then((reviews) => {
+        if (active) setProductReviews(reviews);
+      })
+      .catch(() => {
+        if (active) setProductReviews([]);
+      });
+    return () => {
+      active = false;
+    };
+  }, [product?.isShopItem, product?.slug]);
+
+  useEffect(() => {
+    const isDoorProject = !!product && !product.isShopItem && product.category.toLowerCase().includes("door");
+    if (!isDoorProject) {
+      setRelatedShopProducts([]);
+      return;
+    }
+    let active = true;
+    fetch(`${import.meta.env.BASE_URL?.replace(/\/$/, "") || ""}/api/products?channel=shop&category=Decorative`)
+      .then((response) => response.ok ? response.json() as Promise<RelatedShopProduct[]> : Promise.reject(new Error("Related products unavailable")))
+      .then((products) => {
+        if (active) {
+          setRelatedShopProducts(products.filter((item) => item.slug && item.price != null && item.price > 0).slice(0, 3));
+        }
+      })
+      .catch(() => {
+        if (active) setRelatedShopProducts([]);
+      });
+    return () => {
+      active = false;
+    };
+  }, [product?.category, product?.isShopItem]);
 
   const isShopItem = !!product?.isShopItem;
   const isUpcoming = product?.isUpcoming === true;
@@ -118,10 +174,6 @@ export default function ProductDetail() {
 
   const handleQuickQuote = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!captchaVisible) {
-      setCaptchaVisible(true);
-      return;
-    }
     createQuote.mutate({
       data: {
         projectType: product.category,
@@ -131,8 +183,6 @@ export default function ProductDetail() {
         customerName: qName,
         customerEmail: qEmail,
         customerPhone: qPhone,
-         captchaToken,
-         captchaAnswer,
         notes: `Product reference: ${product.name}${qNote ? `\n${qNote}` : ""}\nPreferred contact: ${qContact}`,
         contactPreference: qContact,
       }
@@ -292,6 +342,47 @@ export default function ProductDetail() {
             )}
 
              {isShopItem && !isUpcoming && (
+               productReviews.length > 0 && (
+               <section className="border-t border-border pt-6 mb-8" data-testid="product-reviews">
+                 <div className="flex items-center justify-between gap-4">
+                   <div>
+                     <div className="text-primary text-xs uppercase tracking-widest font-bold">
+                       {isSpanish ? "Reseñas del producto" : "Product reviews"}
+                     </div>
+                     <h2 className="mt-2 font-display text-2xl font-bold tracking-tight">
+                       {isSpanish ? "Lo que dicen los clientes" : "What customers say"}
+                     </h2>
+                   </div>
+                   <div className="flex items-center gap-1 text-primary" aria-label={isSpanish ? "Reseñas verificadas" : "Verified reviews"}>
+                     <Star className="h-4 w-4 fill-current" />
+                     <span className="text-xs font-bold uppercase tracking-widest">
+                       {isSpanish ? "Verificadas" : "Verified"}
+                     </span>
+                   </div>
+                 </div>
+                 <div className="mt-5 grid gap-4 md:grid-cols-2">
+                   {productReviews.map((review) => (
+                     <article key={review.id} className="border border-border bg-card p-5">
+                       <div className="flex items-center gap-1 text-primary">
+                         {Array.from({ length: Math.min(5, Math.max(0, review.rating)) }).map((_, index) => (
+                           <Star key={index} className="h-3.5 w-3.5 fill-current" />
+                         ))}
+                       </div>
+                       <blockquote className="mt-4 text-sm leading-6 text-muted-foreground">“{review.reviewText}”</blockquote>
+                       <div className="mt-5 flex items-center justify-between gap-3 border-t border-border pt-3 text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
+                         <span>{review.customerName}</span>
+                         <time dateTime={review.createdAt}>
+                           {new Date(review.createdAt).toLocaleDateString(isSpanish ? "es-US" : "en-US", { month: "short", year: "numeric" })}
+                         </time>
+                       </div>
+                     </article>
+                   ))}
+                 </div>
+               </section>
+               )
+             )}
+
+             {isShopItem && !isUpcoming && (
               <div className="border-t border-border pt-6 mb-8">
                   <div className="flex items-center gap-2 text-primary text-xs uppercase tracking-widest font-bold mb-4">
                     <Truck className="w-4 h-4" /> {product.pickupOnly ? "Workshop pickup" : "Shipping information"}
@@ -361,6 +452,38 @@ export default function ProductDetail() {
               </div>
             )}
 
+             {!isShopItem && relatedShopProducts.length > 0 && (
+               <section className="mt-8 border-t border-border pt-6" data-testid="door-cross-sell">
+                 <div className="text-primary text-xs uppercase tracking-widest font-bold">
+                   {isSpanish ? "Completa la entrada" : "Complete the entry"}
+                 </div>
+                 <h2 className="mt-2 font-display text-2xl font-bold tracking-tight">
+                   {isSpanish ? "Detalles ornamentales del taller" : "Hand-forged details from the shop"}
+                 </h2>
+                 <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+                   {isSpanish
+                     ? "Explora piezas reales del catálogo que pueden acompañar tu puerta. La disponibilidad y el precio se muestran desde la tienda."
+                     : "Explore real catalog pieces that can complement your door. Availability and pricing come directly from the shop."}
+                 </p>
+                 <div className="mt-5 grid gap-3 sm:grid-cols-3">
+                   {relatedShopProducts.map((item) => (
+                     <Link key={item.id} href={`/catalog/${item.slug}`} className="group border border-border bg-card transition-colors hover:border-primary/60">
+                       {item.imageUrls[0] && (
+                         <img src={item.imageUrls[0]} alt={item.name} className="aspect-square w-full object-cover transition-transform duration-300 group-hover:scale-[1.02]" />
+                       )}
+                       <div className="p-3">
+                         <div className="text-sm font-bold leading-tight">{item.name}</div>
+                         <div className="mt-2 flex items-center justify-between gap-2 text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
+                           <span>${item.price?.toLocaleString()}</span>
+                           <span className="text-primary">{isSpanish ? "Ver" : "View"} <ChevronRight className="inline h-3 w-3" /></span>
+                         </div>
+                       </div>
+                     </Link>
+                   ))}
+                 </div>
+               </section>
+             )}
+
              {isUpcoming && (
                <div className="mt-auto border border-primary/30 bg-primary/5 p-6" data-testid="product-coming-soon-explanation">
                  <div className="text-xs uppercase tracking-widest font-bold text-primary">{t("product.coming_soon")}</div>
@@ -411,7 +534,6 @@ export default function ProductDetail() {
                         </button>
                       ))}
                     </div>
-                     {captchaVisible ? <LocalCaptcha onChange={({ token, answer }) => { setCaptchaToken(token); setCaptchaAnswer(answer); }} label={t("captcha.security_check")} /> : null}
                      <Button type="submit" disabled={createQuote.isPending}
                       className="w-full h-12 rounded-none bg-primary hover:bg-primary/90 text-primary-foreground uppercase tracking-widest font-bold text-sm">
                       {createQuote.isPending

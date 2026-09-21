@@ -6,7 +6,6 @@ import { useState, useRef, useEffect, useCallback } from "react";
 import { MessageSquare, X, Send, Phone, Minimize2, ClipboardList, CheckCircle2, Bell, BellRing, Loader2 } from "lucide-react";
 import { useLocation } from "wouter";
 import { useTranslation } from "react-i18next";
-import { LocalCaptcha } from "@/components/LocalCaptcha";
 import { trackEvent } from "@/lib/analytics";
 import { registerPushSubscription, requestAndRegisterPushSubscription, revokePushSubscription } from "@/lib/pushNotifications";
 import {
@@ -87,9 +86,6 @@ export default function AISecretary() {
   });
   const [leadSaving, setLeadSaving] = useState(false);
   const [leadSaved, setLeadSaved] = useState(false);
-  const [captchaToken, setCaptchaToken] = useState("");
-  const [captchaAnswer, setCaptchaAnswer] = useState("");
-  const [captchaVisible, setCaptchaVisible] = useState(false);
   const [pushStatus, setPushStatus] = useState<"idle" | "working" | "enabled" | "denied" | "error">("idle");
   const [proactiveVisible, setProactiveVisible] = useState(false);
   const [pageContext, setPageContext] = useState<LauraPageContext | null>(null);
@@ -462,10 +458,6 @@ export default function AISecretary() {
 
   const submitLead = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!captchaVisible) {
-      setCaptchaVisible(true);
-      return;
-    }
     setLeadSaving(true);
     try {
       // Send the full chat history alongside the lead data so it's stored in the quote record
@@ -476,7 +468,7 @@ export default function AISecretary() {
       const response = await fetch(`${BASE}/api/chat/lead`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ ...lead, chatHistory, captchaToken, captchaAnswer, conversationId }),
+          body: JSON.stringify({ ...lead, chatHistory, conversationId }),
       });
       if (!response.ok) throw new Error("Unable to save lead");
       setLeadSaved(true);
@@ -673,7 +665,6 @@ export default function AISecretary() {
                   rows={2}
                   className="w-full bg-background border border-border px-2.5 py-2 text-xs focus:outline-none focus:border-primary resize-none"
                 />
-                  {captchaVisible ? <LocalCaptcha onChange={({ token, answer }) => { setCaptchaToken(token); setCaptchaAnswer(answer); }} label={t("assistant.security")} /> : null}
                 <button
                   type="submit"
                   disabled={leadSaving}

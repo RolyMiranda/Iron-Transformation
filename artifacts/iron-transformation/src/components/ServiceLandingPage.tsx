@@ -22,12 +22,10 @@ import type { LucideIcon } from "lucide-react";
 import { useSEO } from "@/hooks/useSEO";
 import { trackEvent } from "@/lib/analytics";
 import { formatPhoneForDisplay } from "@/lib/formatPhone";
-import { LocalCaptcha } from "@/components/LocalCaptcha";
 import DesignLanguageExplorer, { type DesignLanguageAssetUrls } from "@/components/DesignLanguageExplorer";
 import GateSystemsSection from "@/components/GateSystemsSection";
 import DoorConfiguratorSection from "@/components/DoorConfiguratorSection";
 import GateCatalogSection from "@/components/GateCatalogSection";
-import GatesFocusedLanding from "@/components/GatesFocusedLanding";
 
 export interface ServiceFeature {
   title: string;
@@ -99,6 +97,7 @@ export interface ServiceBusinessProfile {
   email: string;
   responseTime?: string;
   licensedLabel?: string;
+  licenseNumber?: string | null;
 }
 
 export interface ServiceQuoteLead {
@@ -109,8 +108,6 @@ export interface ServiceQuoteLead {
   projectDetails: string;
   serviceSlug: string;
   source: string;
-  captchaToken: string;
-  captchaAnswer: string;
 }
 
 export interface ServiceLandingPageProps {
@@ -125,7 +122,7 @@ export interface ServiceLandingPageProps {
 const FALLBACK_PROCESS: ServiceProcessStep[] = [
   {
     number: "01",
-    title: "Free quote",
+    title: "Project review",
     description:
       "We review the opening, sight lines, structure, and the way your property is actually used.",
   },
@@ -177,7 +174,7 @@ export default function ServiceLandingPage({
   }, []);
 
   const labels = {
-    licensed: isSpanish ? "Licenciado y asegurado" : "Licensed & insured",
+    licensed: isSpanish ? "Licencia verificada" : "License verified",
     response: isSpanish ? "Respondemos en 24 horas" : "Replies within 24 hours",
     measured: isSpanish ? "Medido en Florida" : "Measured in Florida",
     selectedWork: isSpanish ? "Proyectos seleccionados" : "Selected work",
@@ -187,8 +184,8 @@ export default function ServiceLandingPage({
     processMarker: isSpanish ? "Cómo toma forma" : "How it takes shape",
     territoryMarker: isSpanish ? "Hecho para Florida" : "Made for Florida",
     formMarker: isSpanish ? "Comencemos la conversación" : "Start a conversation",
-    callEstimate: isSpanish ? "Llamar para cotización gratis" : "Call for a free quote",
-    quoteCta: isSpanish ? "Obtén mi cotización gratis" : "Get My Free Quote",
+    callEstimate: isSpanish ? "Llamar para hablar del proyecto" : "Call to discuss your project",
+    quoteCta: isSpanish ? "Iniciar tu proyecto" : "Start your project",
     workCta: isSpanish ? "Ver proyectos reales" : "See real projects",
     viewProject: isSpanish ? "Ver el proyecto" : "View project",
     overviewMarker: isSpanish ? "Lo que resolvemos" : "What we solve",
@@ -243,11 +240,11 @@ export default function ServiceLandingPage({
         ? "Diseño, corte CNC, acabado manual e instalación en un solo estudio."
         : "Design, CNC cutting, hand finishing, and installation from one accountable studio."),
     heroNote: isSpanish
-      ? "Cotización gratis · Alcance claro · Sin compromiso"
-      : "Free quote · Clear scope · No commitment",
+      ? "Alcance claro · Sin compromiso · Equipo responsable"
+      : "Clear scope · No commitment · One accountable team",
     bbb: isSpanish ? "Perfil BBB" : "BBB Profile",
     mobileCall: isSpanish ? "Llamar" : "Call",
-    mobileQuote: isSpanish ? "Cotizar" : "Quote",
+    mobileQuote: isSpanish ? "Empezar" : "Start",
     requestConsultation: isSpanish ? "Solicitar consulta" : "Request a Consultation",
     detailsPlaceholder: isSpanish
       ? `Cuéntanos sobre tu proyecto de ${config.title.toLowerCase()}...`
@@ -275,8 +272,8 @@ export default function ServiceLandingPage({
     gateGalleryCta: isSpanish ? "Preguntar por un portón similar" : "Ask about a similar gate",
     gateSpecialty: isSpanish ? "Servicio insignia del estudio" : "The studio signature service",
     gatePortfolio: isSpanish ? "Explorar portfolio de portones" : "Explore the gate portfolio",
-    requestVisit: isSpanish ? "Obtén mi cotización gratis" : "Get My Free Quote",
-    freeVisit: isSpanish ? "Cotización gratis" : "Free quote",
+    requestVisit: isSpanish ? "Iniciar tu proyecto" : "Start your project",
+    freeVisit: isSpanish ? "Revisión del proyecto" : "Project review",
     floridaBased: isSpanish ? "Estudio basado en Florida" : "Florida-based studio",
     completedInstallation: isSpanish ? "Instalación completada" : "Completed installation",
     beforeLabel: isSpanish ? "Antes" : "Before",
@@ -297,9 +294,6 @@ export default function ServiceLandingPage({
     projectDetails: "",
   });
   const [formStatus, setFormStatus] = useState<"idle" | "sending" | "success" | "error">("idle");
-  const [captchaToken, setCaptchaToken] = useState("");
-  const [captchaAnswer, setCaptchaAnswer] = useState("");
-  const [captchaVisible, setCaptchaVisible] = useState(false);
 
   // Gate projects have their own dedicated gallery farther down the page.
   // Keep those records out of the generic proof sections so a newly added
@@ -344,7 +338,7 @@ export default function ServiceLandingPage({
       ? [
           {
             number: "01",
-            title: "Cotización gratis",
+      title: "Revisión del proyecto",
             description:
               "Revisamos la abertura, las líneas de vista, la estructura y la forma real en que usas tu propiedad.",
           },
@@ -373,6 +367,10 @@ export default function ServiceLandingPage({
   const phoneHref = `tel:${businessProfile.businessPhone.replace(/[^\d+]/g, "")}`;
   const displayPhone = formatPhoneForDisplay(businessProfile.businessPhone);
   const pageCanonical = `${businessProfile.siteUrl.replace(/\/$/, "")}/${sourceSlug.replace(/^\/+/, "")}`;
+  const licenseLabel = businessProfile.licensedLabel
+    ?? (businessProfile.licenseNumber
+      ? `${labels.licensed} · ${businessProfile.licenseNumber}`
+      : null);
 
   useSEO({
     title: config.seoTitle ?? `${config.title} | Custom Ironwork`,
@@ -388,17 +386,11 @@ export default function ServiceLandingPage({
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!captchaVisible) {
-      setCaptchaVisible(true);
-      return;
-    }
     setFormStatus("sending");
     const lead: ServiceQuoteLead = {
       ...formState,
       serviceSlug: config.slug,
       source: sourceSlug,
-      captchaToken,
-      captchaAnswer,
     };
     try {
       await onSubmit?.(lead);
@@ -427,17 +419,6 @@ export default function ServiceLandingPage({
     { title: labels.materialSteel, detail: labels.materialSteelDetail },
   ];
   const ICONS = [Hammer, Ruler, ShieldCheck, Sparkles];
-
-  if (config.slug === "gates") {
-    return (
-      <GatesFocusedLanding
-        projects={projects}
-        businessProfile={businessProfile}
-        sourceSlug={sourceSlug}
-        onPhoneClick={onPhoneClick}
-      />
-    );
-  }
 
   return (
     <div
@@ -575,10 +556,10 @@ export default function ServiceLandingPage({
 
           {config.slug === "gates" ? (
             <div className="mt-8 grid max-w-xl grid-cols-3 border-y border-[#d7d0c4] py-4 text-[9px] font-bold uppercase tracking-[0.14em] text-[#68645d]">
-              <span className="flex items-center gap-2 pr-3">
+              {licenseLabel ? <span className="flex items-center gap-2 pr-3">
                 <Check className="h-3.5 w-3.5 shrink-0 text-[#c87c3e]" />
-                {businessProfile.licensedLabel ?? labels.licensed}
-              </span>
+                {licenseLabel}
+              </span> : <span className="pr-3" />}
               <span className="flex items-center gap-2 border-l border-[#d7d0c4] px-3">
                 <Check className="h-3.5 w-3.5 shrink-0 text-[#c87c3e]" />
                 {labels.freeVisit}
@@ -593,10 +574,12 @@ export default function ServiceLandingPage({
               className="mt-6 flex flex-wrap gap-x-5 gap-y-3 text-[10px] font-bold uppercase tracking-[0.14em]"
               style={{ color: "#68645d" }}
             >
-              <span className="inline-flex items-center gap-2" data-testid="text-service-licensed">
-                <ShieldCheck className="h-4 w-4" style={{ color: "#c87c3e" }} />
-                {businessProfile.licensedLabel ?? labels.licensed}
-              </span>
+              {licenseLabel ? (
+                <span className="inline-flex items-center gap-2" data-testid="text-service-licensed">
+                  <ShieldCheck className="h-4 w-4" style={{ color: "#c87c3e" }} />
+                  {licenseLabel}
+                </span>
+              ) : null}
               <span className="inline-flex items-center gap-2" data-testid="text-service-response">
                 <Clock3 className="h-4 w-4" style={{ color: "#c87c3e" }} />
                 {businessProfile.responseTime ?? labels.response}
@@ -1171,13 +1154,15 @@ export default function ServiceLandingPage({
             <div className="border-t" style={{ borderColor: "#292a26" }} />
           </div>
 
-          <div
-            className="mt-8 inline-flex items-center gap-3 border px-4 py-3 text-[10px] font-bold uppercase tracking-[0.16em]"
-            style={{ borderColor: "rgba(200,124,62,0.4)", color: "#c87c3e" }}
-          >
-            <ShieldCheck className="h-4 w-4" />
-            {businessProfile.licensedLabel ?? labels.licensed}
-          </div>
+          {licenseLabel ? (
+            <div
+              className="mt-8 inline-flex items-center gap-3 border px-4 py-3 text-[10px] font-bold uppercase tracking-[0.16em]"
+              style={{ borderColor: "rgba(200,124,62,0.4)", color: "#c87c3e" }}
+            >
+              <ShieldCheck className="h-4 w-4" />
+              {licenseLabel}
+            </div>
+          ) : null}
         </div>
       </section>
 
@@ -1361,9 +1346,6 @@ export default function ServiceLandingPage({
                   onClick={() => {
                     setFormStatus("idle");
                     setFormState({ name: "", email: "", phone: "", city: "", projectDetails: "" });
-                    setCaptchaToken("");
-                     setCaptchaAnswer("");
-                     setCaptchaVisible(false);
                   }}
                 >
                   {labels.sendAnother}
@@ -1477,7 +1459,6 @@ export default function ServiceLandingPage({
                     </p>
                   )}
 
-                   {captchaVisible ? <LocalCaptcha onChange={({ token, answer }) => { setCaptchaToken(token); setCaptchaAnswer(answer); }} label={labels.securityCheck} /> : null}
                   <button
                     type="submit"
                     disabled={formStatus === "sending"}

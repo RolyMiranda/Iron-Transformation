@@ -20,12 +20,12 @@ import { adminAuth, getAdminSession } from "../middleware/adminAuth";
 import { sendQuoteConfirmationEmail, sendQuoteNotificationEmail, sendQuoteReviewEmail } from "../lib/emailMarketing";
 import { notifyAdmin } from "../lib/adminNotifications";
 import rateLimit from "express-rate-limit";
-import { captchaErrorStatus, verifyLocalCaptcha } from "../lib/localCaptcha";
 import { createOrderNumber } from "../lib/orderNumber";
 import { classifyQuoteSubmission } from "../lib/quoteSubmissionFilter";
 import { isValidQuoteEmail, isValidQuotePhone, normalizeQuoteEmail } from "../lib/quoteContact";
 import { auditActor, syncProjectDossierFromQuote } from "../lib/projectDossiers";
 import { callCompletion } from "../lib/aiProvider";
+import { sendLeadAlertSms } from "../lib/smsAlerts";
 
 const router: IRouter = Router();
 const reviewEmailSchema = z.object({
@@ -310,16 +310,6 @@ router.post("/quotes", publicQuoteLimiter, async (req, res): Promise<void> => {
     res.status(400).json({ error: parsed.error.message });
     return;
   }
-  const captcha = verifyLocalCaptcha(parsed.data.captchaToken, parsed.data.captchaAnswer);
-  if (!captcha.ok) {
-    res.status(captchaErrorStatus(captcha.code)).json({
-      error: captcha.code === "CAPTCHA_NOT_CONFIGURED"
-        ? "Spam protection is not configured yet."
-        : "Please complete the security check and try again.",
-      code: captcha.code,
-    });
-    return;
-  }
   const screening = classifyQuoteSubmission(parsed.data);
   if (screening.isVendorSolicitation) {
     req.log.info(
@@ -437,6 +427,17 @@ router.post("/quotes", publicQuoteLimiter, async (req, res): Promise<void> => {
     metadata: { customerEmail: quote.customerEmail, projectType: quote.projectType },
     dedupeKey: `quote:${quote.id}:created`,
   });
+  if (quote.customerPhone) {
+    void sendLeadAlertSms({
+      name: quote.customerName,
+      phone: quote.customerPhone,
+      projectType: quote.projectType,
+      city: quote.city,
+      source: "quote form",
+    }).catch((error) => {
+      req.log.error({ err: error, quoteId: quote.id }, "Lead SMS alert failed");
+    });
+  }
 
   let emailNotification: { sent: boolean; messageId?: string } = { sent: false };
   try {

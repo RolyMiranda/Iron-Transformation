@@ -26,7 +26,6 @@ import { wasQuoteSubmissionFiltered } from "@/lib/quoteSubmission";
 import { getManagedImageAlts } from "@/lib/imageAlt";
 import { ImagePreview } from "@/components/ImagePreview";
 import CompletedProjectsMap from "@/components/CompletedProjectsMap";
-import { LocalCaptcha } from "@/components/LocalCaptcha";
 import { siteText } from "@/lib/siteContent";
 import { portfolioCoverImage } from "@/lib/portfolioImages";
 import DesignLanguageExplorer from "@/components/DesignLanguageExplorer";
@@ -142,8 +141,6 @@ export default function Home() {
   const [quickQuote, setQuickQuote] = useState<QuickQuoteForm>({ name: "", email: "", phone: "", city: "", contactPreference: "call", project: "Gate" });
   const [quickQuoteSent, setQuickQuoteSent] = useState(false);
   const [quickQuoteError, setQuickQuoteError] = useState("");
-  const [captchaToken, setCaptchaToken] = useState("");
-  const [captchaAnswer, setCaptchaAnswer] = useState("");
   const createQuote = useCreateQuote();
   const [managedImageAlts, setManagedImageAlts] = useState<Record<string, string>>({});
 
@@ -388,11 +385,6 @@ export default function Home() {
       setQuickQuoteError(isEs ? "Un correo electrónico válido es requerido." : "A valid email is required.");
       return;
     }
-    if (!captchaToken || !captchaAnswer) {
-      setQuickQuoteError(isEs ? "Por favor completa el captcha." : "Please complete the captcha.");
-      return;
-    }
-
     createQuote.mutate(
       {
         data: {
@@ -404,8 +396,6 @@ export default function Home() {
           notes: t("studio_home.quick_quote_note"),
           contactPreference: quickQuote.contactPreference,
           pageSource: "home-studio",
-          captchaToken,
-          captchaAnswer,
         },
       },
       {
@@ -551,12 +541,6 @@ export default function Home() {
                       {quickQuoteError && <p className="text-[11px] text-red-600 font-bold">{quickQuoteError}</p>}
                       
                       <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(150px,0.82fr)] sm:items-stretch">
-                        <LocalCaptcha
-                          onChange={({token, answer}) => {
-                            setCaptchaToken(token);
-                            setCaptchaAnswer(answer);
-                          }}
-                        />
                         <button type="submit" disabled={createQuote.isPending} className="flex min-h-10 h-full w-full items-center justify-center gap-2 bg-[#292a26] px-3 text-[10px] font-bold uppercase tracking-[0.12em] text-[#f2eee6] transition-colors hover:bg-[#41423c] disabled:opacity-50">
                           {createQuote.isPending ? (isEs ? "Enviando..." : "Sending...") : (isEs ? "Enviar detalles" : "Send project details")}
                           {!createQuote.isPending && <ArrowRight className="h-4 w-4 shrink-0 text-[#e5a05e]" />}

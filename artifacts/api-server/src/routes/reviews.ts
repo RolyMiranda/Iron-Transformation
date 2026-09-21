@@ -4,7 +4,6 @@ import { db, ordersTable, reviewRequestsTable, reviewSettingsTable } from "@work
 import { randomBytes } from "crypto";
 import rateLimit from "express-rate-limit";
 import { adminAuth } from "../middleware/adminAuth";
-import { captchaErrorStatus, verifyLocalCaptcha } from "../lib/localCaptcha";
 
 const router: IRouter = Router();
 const publicReviewLimiter = rateLimit({
@@ -195,12 +194,7 @@ router.post("/review-requests/token/:token/submit", publicReviewLimiter, async (
   if (!request) { res.status(404).json({ error: "Review request not found" }); return; }
   if (request.status === "submitted") { res.status(409).json({ error: "Review already submitted" }); return; }
   if (request.status === "opted_out") { res.status(403).json({ error: "This review request has been opted out" }); return; }
-  const { rating, reviewText, captchaToken, captchaAnswer } = req.body as Record<string, unknown>;
-  const captcha = verifyLocalCaptcha(captchaToken, captchaAnswer);
-  if (!captcha.ok) {
-    res.status(captchaErrorStatus(captcha.code)).json({ error: "Please complete the security check and try again.", code: captcha.code });
-    return;
-  }
+  const { rating, reviewText } = req.body as Record<string, unknown>;
   const ratingNum = Number(rating);
   if (!Number.isInteger(ratingNum) || ratingNum < 1 || ratingNum > 5) { res.status(400).json({ error: "rating must be an integer between 1 and 5" }); return; }
   if (typeof reviewText !== "string" || reviewText.trim().length === 0) { res.status(400).json({ error: "reviewText is required" }); return; }

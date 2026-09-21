@@ -1,6 +1,6 @@
 import { Router, type IRouter } from "express";
 import { eq, ilike, and, asc, desc, gte, lte, type SQL } from "drizzle-orm";
-import { db, productsTable } from "@workspace/db";
+import { db, productsTable, reviewRequestsTable } from "@workspace/db";
 import { ListProductsQueryParams, GetProductParams } from "@workspace/api-zod";
 import { z } from "zod";
 import { adminAuth, isAdminRequest } from "../middleware/adminAuth";
@@ -180,6 +180,51 @@ router.get("/products/featured", async (req, res): Promise<void> => {
     .where(and(eq(productsTable.isFeatured, true), eq(productsTable.isActive, true)))
     .orderBy(productsTable.createdAt);
   res.json(products.map((product) => productResponse(product, isAdmin)));
+});
+
+router.get("/products/:slug/reviews", async (req, res): Promise<void> => {
+  if (!(await isShopEnabled())) {
+    res.status(404).json({ error: "Shop is not available" });
+    return;
+  }
+
+  const requestedSlug = String(req.params.slug);
+  let product: typeof productsTable.$inferSelect | undefined;
+  [product] = isLegacyNumericSlug(requestedSlug)
+    ? await db.select().from(productsTable).where(eq(productsTable.id, Number(requestedSlug)))
+    : await db.select().from(productsTable).where(eq(productsTable.slug, requestedSlug));
+  if (!product && !isLegacyNumericSlug(requestedSlug)) {
+    const candidates = await db.select().from(productsTable);
+    product = candidates.find((candidate) => publicProductSlug(candidate) === requestedSlug);
+  }
+  if (!product || !product.isActive || !product.isShopItem) {
+    res.status(404).json({ error: "Product not found" });
+    return;
+  }
+
+  const reviews = await db
+    .select({
+      id: reviewRequestsTable.id,
+      customerName: reviewRequestsTable.customerName,
+      rating: reviewRequestsTable.rating,
+      reviewText: reviewRequestsTable.reviewText,
+      createdAt: reviewRequestsTable.createdAt,
+    })
+    .from(reviewRequestsTable)
+    .where(and(
+      eq(reviewRequestsTable.orderType, "shop"),
+      eq(reviewRequestsTable.projectType, product.name),
+      eq(reviewRequestsTable.status, "submitted"),
+      eq(reviewRequestsTable.isPublished, true),
+    ))
+    .orderBy(desc(reviewRequestsTable.createdAt));
+
+  res.json(reviews
+    .filter((review) => review.rating != null && review.reviewText?.trim())
+    .map((review) => ({
+      ...review,
+      createdAt: review.createdAt.toISOString(),
+    })));
 });
 
 // Public homepage sample: active products that also exist in /shop, including

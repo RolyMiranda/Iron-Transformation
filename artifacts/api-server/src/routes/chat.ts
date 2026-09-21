@@ -11,7 +11,6 @@ import { notifyAdmin } from "../lib/adminNotifications";
 import { createHash } from "node:crypto";
 import { createOrderNumber } from "../lib/orderNumber";
 import rateLimit from "express-rate-limit";
-import { captchaErrorStatus, verifyLocalCaptcha } from "../lib/localCaptcha";
 import { adminAuth } from "../middleware/adminAuth";
 import { z } from "zod";
 import {
@@ -32,6 +31,7 @@ import {
 } from "../lib/chatConversations";
 import { sendVisitorReplyPush } from "../lib/pushNotifications";
 import { isValidQuoteEmail, isValidQuotePhone, normalizeQuoteEmail } from "../lib/quoteContact";
+import { sendLeadAlertSms } from "../lib/smsAlerts";
 
 const router: IRouter = Router();
 const publicLeadLimiter = rateLimit({
@@ -382,21 +382,8 @@ router.post("/chat/lead", publicLeadLimiter, async (req, res): Promise<void> => 
     city,
     notes,
     chatHistory,
-    captchaToken,
-    captchaAnswer,
     conversationId,
   } = req.body as Record<string, unknown>;
-
-  const captcha = verifyLocalCaptcha(captchaToken, captchaAnswer);
-  if (!captcha.ok) {
-    res.status(captchaErrorStatus(captcha.code)).json({
-      error: captcha.code === "CAPTCHA_NOT_CONFIGURED"
-        ? "Spam protection is not configured yet."
-        : "Please complete the security check and try again.",
-      code: captcha.code,
-    });
-    return;
-  }
 
   if (
     typeof customerName !== "string" ||
@@ -542,6 +529,15 @@ router.post("/chat/lead", publicLeadLimiter, async (req, res): Promise<void> => 
       entityId: quote.id,
       metadata: { source: "sofia-chat", ...(email ? { customerEmail: email } : {}), ...(typeof conversationId === "string" ? { conversationId } : {}) },
       dedupeKey: `quote:${quote.id}:chat-lead`,
+    });
+    void sendLeadAlertSms({
+      name: cleanName,
+      phone: cleanPhone,
+      projectType: cleanProjectType,
+      city: cleanCity,
+      source: "Laura",
+    }).catch((error) => {
+      console.error("[sms] Laura lead alert failed", error);
     });
 
     res.status(201).json({

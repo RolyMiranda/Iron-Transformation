@@ -27,7 +27,6 @@ import { useTranslation } from "react-i18next";
 import { useUpload } from "@workspace/object-storage-web";
 import { trackEvent } from "@/lib/analytics";
 import { wasQuoteSubmissionFiltered } from "@/lib/quoteSubmission";
-import { LocalCaptcha } from "@/components/LocalCaptcha";
 import { clearQuoteDraft, QUOTE_DRAFT_STORAGE_KEY, readQuoteDraft, type QuoteDraft } from "@/components/QuoteRecoveryPrompt";
 import DesignLanguageExplorer, { type DesignLanguageId } from "@/components/DesignLanguageExplorer";
 
@@ -52,6 +51,11 @@ type DoorCatalogSelection = {
     name: string;
     thickness?: string | null;
   };
+  ornaments: Array<{
+    id: number;
+    name: string;
+    priceAdjustment?: number | null;
+  }>;
 };
 
 type GateCatalogSelection = {
@@ -96,6 +100,10 @@ export default function QuoteConfigurator() {
   const quoteService = params.get("service") || "";
   const directDoorId = Number(params.get("door_id"));
   const directGlassOptionId = Number(params.get("glass_option_id"));
+  const directOrnamentOptionIdsKey = params.getAll("ornament_option_id").join(",");
+  const directOrnamentOptionIds = params.getAll("ornament_option_id")
+    .map((value) => Number(value))
+    .filter((value) => Number.isInteger(value) && value > 0);
   const directGateCode = params.get("gate_code") || "";
   const directGateName = params.get("gate_name") || "";
   const isIronDoorsQuote = quoteService === "iron-doors";
@@ -166,8 +174,6 @@ export default function QuoteConfigurator() {
   const [showHelp, setShowHelp] = useState(false);
   const [showOptional, setShowOptional] = useState(false);
   const [contactValidation, setContactValidation] = useState(false);
-  const [captchaToken, setCaptchaToken] = useState("");
-  const [captchaAnswer, setCaptchaAnswer] = useState("");
   const [draftReady, setDraftReady] = useState(false);
   const [submitError, setSubmitError] = useState("");
   const [doorSelection, setDoorSelection] = useState<DoorCatalogSelection | null>(null);
@@ -186,12 +192,17 @@ export default function QuoteConfigurator() {
     setDoorSelectionLoading(true);
     fetch(`${import.meta.env.BASE_URL?.replace(/\/$/, "") || ""}/api/door-catalog`)
       .then((response) => response.ok ? response.json() : Promise.reject(new Error("Door catalog unavailable")))
-      .then((catalog: { doors: DoorCatalogSelection["door"][]; glassOptions: DoorCatalogSelection["glassOption"][] }) => {
+      .then((catalog: {
+        doors: DoorCatalogSelection["door"][];
+        glassOptions: DoorCatalogSelection["glassOption"][];
+        ornaments: DoorCatalogSelection["ornaments"];
+      }) => {
         if (!active) return;
         const door = catalog.doors.find((item) => item.id === directDoorId);
         const glassOption = catalog.glassOptions.find((item) => item.id === directGlassOptionId);
+        const ornaments = (catalog.ornaments ?? []).filter((item) => directOrnamentOptionIds.includes(item.id));
         if (door && glassOption) {
-          setDoorSelection({ door, glassOption });
+          setDoorSelection({ door, glassOption, ornaments });
           setFormData((previous) => ({ ...previous, projectType: initialProjectType, style: door.name }));
         }
       })
@@ -204,7 +215,7 @@ export default function QuoteConfigurator() {
     return () => {
       active = false;
     };
-  }, [directDoorId, directGlassOptionId, initialProjectType, isDirectDoorQuote]);
+  }, [directDoorId, directGlassOptionId, directOrnamentOptionIdsKey, initialProjectType, isDirectDoorQuote]);
 
   useEffect(() => {
     if (!isDirectGateQuote) {
@@ -422,9 +433,6 @@ export default function QuoteConfigurator() {
       setStep(2);
       return;
     }
-    if (!captchaToken || !captchaAnswer) {
-      return;
-    }
     const contactLabel =
       formData.contactPreference === "call" ? t("quote.contact_call") : t("quote.contact_email_opt");
     const contextLabel = selectedContext.title;
@@ -446,8 +454,6 @@ export default function QuoteConfigurator() {
           customerName: formData.customerName,
           customerEmail: formData.contactPreference === "email" ? formData.customerEmail : (formData.customerEmail || undefined),
           customerPhone: formData.customerPhone,
-          captchaToken,
-          captchaAnswer,
           imageUrls: uploadedPhotos.map((photo) => photo.url),
           pageSource,
           city: formData.city || undefined,
@@ -456,7 +462,13 @@ export default function QuoteConfigurator() {
           notes: [
             formData.notes,
             doorSelection
-              ? `Selected door: ${doorSelection.door.name}\nGlass: ${doorSelection.glassOption.name}`
+              ? [
+                  `Selected door: ${doorSelection.door.name}`,
+                  `Glass: ${doorSelection.glassOption.name}`,
+                  doorSelection.ornaments.length
+                    ? `Ornamental details: ${doorSelection.ornaments.map((option) => option.name).join(", ")}`
+                    : "",
+                ].filter(Boolean).join("\n")
               : "",
             gateSelection
               ? `Selected gate design: ${gateSelection.name}\nCatalog code: ${gateSelection.code}`
@@ -624,6 +636,12 @@ export default function QuoteConfigurator() {
                       {doorSelection.door.doorType === "single" ? (isEs ? "Puerta individual" : "Single door") : (isEs ? "Puerta doble" : "Double door")}
                       <span className="mx-2 text-primary">/</span>
                       {doorSelection.glassOption.name}
+                      {doorSelection.ornaments.length > 0 && (
+                        <>
+                          <span className="mx-2 text-primary">/</span>
+                          {doorSelection.ornaments.map((option) => option.name).join(", ")}
+                        </>
+                      )}
                     </div>
                   </div>
                 </div>
@@ -881,11 +899,7 @@ export default function QuoteConfigurator() {
                 )}
               </div>
 
-              <div className="mt-12 border-t border-[#d8d0c2] pt-8">
-                <div className="mb-8 animate-[fadein_.3s_ease-out]">
-                  <LocalCaptcha onChange={({ token, answer }) => { setCaptchaToken(token); setCaptchaAnswer(answer); }} />
-                </div>
-
+                <div className="mt-12 border-t border-[#d8d0c2] pt-8">
                 <div className="flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
                   <div className="flex items-center gap-3 text-[10px] font-bold uppercase tracking-[0.15em] text-muted-foreground">
                     <CheckCircle2 className="h-4 w-4 text-emerald-600" />
@@ -893,7 +907,7 @@ export default function QuoteConfigurator() {
                   </div>
                   <button
                     type="submit"
-                    disabled={createQuote.isPending || isUploading || !captchaToken || !captchaAnswer}
+                    disabled={createQuote.isPending || isUploading}
                     className="inline-flex h-14 w-full items-center justify-center bg-primary px-10 text-[11px] font-bold uppercase tracking-[0.15em] text-primary-foreground transition-all hover:bg-primary/90 disabled:opacity-50 sm:w-auto"
                   >
                     {createQuote.isPending ? t("quote.submitting") : t("quote.submit_btn")}

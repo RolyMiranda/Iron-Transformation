@@ -50,6 +50,7 @@ export default function DoorConfiguratorSection({ compact = false }: { compact?:
   const [catalog, setCatalog] = useState<CatalogResponse | null>(null);
   const [selectedDoorId, setSelectedDoorId] = useState<number | null>(null);
   const [selectedGlassId, setSelectedGlassId] = useState<number | null>(null);
+  const [selectedOrnamentIds, setSelectedOrnamentIds] = useState<number[]>([]);
   const [selectedImageIndex, setSelectedImageIndex] = useState(0);
   const [previewOpen, setPreviewOpen] = useState(false);
   const [quote, setQuote] = useState<QuoteResponse | null>(null);
@@ -92,14 +93,14 @@ export default function DoorConfiguratorSection({ compact = false }: { compact?:
     fetch(`${BASE}/api/door-catalog/quote`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ doorId: selectedDoorId, glassOptionId: selectedGlassId, ornamentOptionIds: [] }),
+      body: JSON.stringify({ doorId: selectedDoorId, glassOptionId: selectedGlassId, ornamentOptionIds: selectedOrnamentIds }),
     })
       .then((response) => response.ok ? response.json() as Promise<QuoteResponse> : Promise.reject(new Error("Quote unavailable")))
       .then((data) => { if (active) setQuote(data); })
       .catch(() => { if (active) setQuote(null); })
       .finally(() => { if (active) setQuoteLoading(false); });
     return () => { active = false; };
-  }, [selectedDoorId, selectedGlassId]);
+  }, [selectedDoorId, selectedGlassId, selectedOrnamentIds]);
 
   useEffect(() => {
     if (!previewOpen) return;
@@ -238,6 +239,36 @@ export default function DoorConfiguratorSection({ compact = false }: { compact?:
                       ))}
                     </div>
 
+                    {catalog?.ornaments.length ? (
+                      <>
+                        <div className="mt-7 text-[9px] font-bold uppercase tracking-[0.18em] text-[#c87c3e]">
+                          {isSpanish ? "03 / Detalles ornamentales" : "03 / Ornamental details"}
+                        </div>
+                        <div className="mt-3 grid gap-2">
+                          {catalog.ornaments.map((option) => {
+                            const selected = selectedOrnamentIds.includes(option.id);
+                            return (
+                              <button
+                                key={option.id}
+                                type="button"
+                                aria-pressed={selected}
+                                onClick={() => setSelectedOrnamentIds((current) => selected
+                                  ? current.filter((id) => id !== option.id)
+                                  : [...current, option.id])}
+                                className={`flex min-h-10 items-center justify-between gap-3 border px-3 py-2 text-left text-[11px] font-bold transition-colors ${selected ? compact ? "border-[#e5a05e] bg-[#e5a05e] text-[#292a26]" : "border-[#c87c3e] bg-[#c87c3e] text-[#292a26]" : compact ? "border-[#77786e] text-[#f2eee6] hover:border-[#e5a05e]" : "border-[#d0c7b9] text-[#292a26] hover:border-[#c87c3e]"}`}
+                              >
+                                <span>
+                                  {isSpanish ? option.name : option.name}
+                                  {option.priceAdjustment != null ? ` · ${money(option.priceAdjustment)}` : ""}
+                                </span>
+                                {selected && <Check className="h-3.5 w-3.5 shrink-0" />}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </>
+                    ) : null}
+
                     <div className={`mt-7 flex items-end justify-between gap-4 border-t pt-5 ${compact ? "border-[#5d5f56]" : "border-[#d0c7b9]"}`}>
                       <div>
                         <div className={`text-[9px] font-bold uppercase tracking-[0.16em] ${compact ? "text-[#aaa69b]" : "text-[#777067]"}`}>{isSpanish ? "Precio estimado" : "Estimated price"}</div>
@@ -245,7 +276,7 @@ export default function DoorConfiguratorSection({ compact = false }: { compact?:
                           {quoteLoading ? "…" : quote?.priceConfigured ? money(quote.price) : (isSpanish ? "Por configurar" : "To be configured")}
                         </div>
                       </div>
-                      <Link href={selectedDoor && selectedGlass ? `/quote?service=iron-doors&door_id=${selectedDoor.id}&glass_option_id=${selectedGlass.id}&page_source=door-configurator` : "/quote?service=iron-doors"} className={`inline-flex min-h-11 items-center gap-2 px-4 text-[9px] font-bold uppercase tracking-[0.14em] ${compact ? "bg-[#e5a05e] text-[#292a26]" : "bg-[#292a26] text-[#f2eee6]"}`}>
+                      <Link href={selectedDoor && selectedGlass ? `/quote?service=iron-doors&door_id=${selectedDoor.id}&glass_option_id=${selectedGlass.id}${selectedOrnamentIds.map((id) => `&ornament_option_id=${id}`).join("")}&page_source=door-configurator` : "/quote?service=iron-doors"} className={`inline-flex min-h-11 items-center gap-2 px-4 text-[9px] font-bold uppercase tracking-[0.14em] ${compact ? "bg-[#e5a05e] text-[#292a26]" : "bg-[#292a26] text-[#f2eee6]"}`}>
                         {isSpanish ? "Cotizar esta puerta" : "Quote this door"} <ArrowRight className="h-3.5 w-3.5" />
                       </Link>
                     </div>

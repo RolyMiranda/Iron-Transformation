@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "wouter";
-import { ArrowRight, Clock3, Mail, MapPin, Phone } from "lucide-react";
+import { ArrowRight, Clock3, ExternalLink, Mail, MapPin, Phone, ShieldCheck, Star } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useSEO } from "@/hooks/useSEO";
 import { trackEvent } from "@/lib/analytics";
@@ -14,6 +14,10 @@ type BusinessProfile = {
   serviceArea: string;
   businessHours: string;
   email: string;
+  licenseNumber?: string | null;
+  googleReviewsUrl?: string | null;
+  googleReviewsRating?: string | null;
+  googleReviewsCount?: string | null;
 };
 
 const FALLBACK: BusinessProfile = {
@@ -87,6 +91,34 @@ export default function Contact() {
               <p className="mt-4 text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Email</p>
               <p className="mt-1 break-all text-lg font-semibold">{profile.email}</p>
             </a>
+            {profile.licenseNumber ? (
+              <div className="border border-border bg-background p-5">
+                <ShieldCheck className="h-5 w-5 text-primary" />
+                <p className="mt-4 text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
+                  {isEs ? "Licencia" : "License"}
+                </p>
+                <p className="mt-1 text-lg font-semibold">{profile.licenseNumber}</p>
+              </div>
+            ) : null}
+            {profile.googleReviewsUrl && profile.googleReviewsRating && profile.googleReviewsCount ? (
+              <a
+                href={profile.googleReviewsUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="border border-border bg-background p-5 transition-colors hover:border-primary"
+              >
+                <Star className="h-5 w-5 fill-primary text-primary" />
+                <p className="mt-4 text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
+                  {isEs ? "Reseñas verificadas" : "Verified reviews"}
+                </p>
+                <p className="mt-1 text-lg font-semibold">
+                  {profile.googleReviewsRating}/5 · {profile.googleReviewsCount}
+                </p>
+                <span className="mt-2 inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-widest text-primary">
+                  Google <ExternalLink className="h-3 w-3" />
+                </span>
+              </a>
+            ) : null}
           </div>
         </div>
       </section>
