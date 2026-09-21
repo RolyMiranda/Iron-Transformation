@@ -427,16 +427,16 @@ export default function Home() {
   };
 
   return (
-    <div className="w-full bg-[#f2eee6] text-[#292a26]">
+    <div className="w-full bg-[#f2eee6] pb-[calc(4.5rem+env(safe-area-inset-bottom))] text-[#292a26] xl:pb-0">
       <section id="top" className="scroll-mt-20 border-b border-[#d7d0c4] pt-20">
-        <div className="mx-auto grid max-w-[1480px] grid-cols-1 lg:grid-cols-[0.86fr_1.14fr]">
-           <div className="flex min-h-0 flex-col justify-start px-6 py-6 lg:min-h-0 lg:p-6">
+        <div className="mx-auto grid max-w-[1480px] grid-cols-1 xl:grid-cols-[0.86fr_1.14fr]">
+           <div className="flex min-h-0 flex-col justify-start px-6 py-6 sm:px-8 lg:px-12 xl:min-h-0 xl:p-6">
             <div>
               <div className="flex items-center gap-3 text-[10px] font-bold uppercase tracking-[0.23em] text-[#a27250]">
                 <span className="h-px w-8 bg-[#c87c3e]" />
                 {homeText("heroEyebrow", t("studio_home.hero_eyebrow"))}
               </div>
-              <h1 className="mt-4 max-w-[700px] text-[36px] font-semibold leading-[0.91] tracking-[-0.075em] text-[#292a26] lg:text-[48px]" style={{ fontFamily: "Georgia, 'Times New Roman', serif" }}>
+              <h1 className="mt-4 max-w-[700px] text-[36px] font-semibold leading-[0.94] tracking-[-0.065em] text-[#292a26] sm:text-[44px] xl:text-[48px]" style={{ fontFamily: "Georgia, 'Times New Roman', serif" }}>
                 {homeText("heroTitle1", t("studio_home.hero_title_1"))}
                 {" "}
                 
@@ -466,7 +466,7 @@ export default function Home() {
                  {isEs ? "Ver portones" : "View gate work"} <ArrowUpRight className="h-3.5 w-3.5 text-[#c87c3e]" />
                </Link>
                 <div id="quote" className="mt-6 max-w-[500px] scroll-mt-28">
-                 <form onSubmit={handleQuickQuote} className="bg-[#e8e1d7] p-5 border border-[#c87c3e]/30 relative">
+                  <form onSubmit={handleQuickQuote} className="relative border border-[#c87c3e]/30 bg-[#e8e1d7] p-5 sm:p-6">
                   <div className="absolute -top-3 left-4 bg-[#c87c3e] text-[#211f1b] px-3 py-1 text-[9px] font-bold uppercase tracking-widest">
                     {isEs ? "Obtén mi cotización gratis" : "Get My Free Quote"}
                   </div>
@@ -482,7 +482,7 @@ export default function Home() {
                     </div>
                   ) : (
                     <div className="space-y-4">
-                      <div className="grid grid-cols-2 gap-4">
+                      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                         <label className="block">
                           <span className="mb-1.5 block text-[10px] font-bold uppercase tracking-widest text-[#68645d]">{isEs ? "Nombre *" : "Full name *"}</span>
                           <input required type="text" value={quickQuote.name} onFocus={handleFormInteraction} onChange={e => setQuickQuote({...quickQuote, name: e.target.value})} className="w-full h-10 bg-[#f2eee6] border border-[#d7d0c4] px-3 text-xs" />
@@ -492,7 +492,7 @@ export default function Home() {
                           <input required type="tel" value={quickQuote.phone} onFocus={handleFormInteraction} onChange={e => setQuickQuote({...quickQuote, phone: e.target.value})} className="w-full h-10 bg-[#f2eee6] border border-[#d7d0c4] px-3 text-xs" />
                         </label>
                       </div>
-                      <div className="grid grid-cols-2 gap-4">
+                      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                         <label className="block">
                           <span className="mb-1.5 block text-[10px] font-bold uppercase tracking-widest text-[#68645d]">{isEs ? "Ciudad (opcional)" : "City (optional)"}</span>
                           <input type="text" value={quickQuote.city} onFocus={handleFormInteraction} onChange={e => setQuickQuote({...quickQuote, city: e.target.value})} className="w-full h-10 bg-[#f2eee6] border border-[#d7d0c4] px-3 text-xs" />
@@ -519,7 +519,7 @@ export default function Home() {
                                   aria-pressed={selected}
                                   className={`flex min-h-10 items-center justify-between gap-2 border px-3 text-left text-[11px] font-bold transition-colors ${selected ? "border-[#c87c3e] bg-[#c87c3e] text-[#292a26]" : "border-[#d7d0c4] bg-[#f2eee6] text-[#68645d] hover:border-[#c87c3e] hover:text-[#292a26]"}`}
                                 >
-                                  <span>{option.label}</span>
+                                  <span className="min-w-0 break-words leading-tight">{option.label}</span>
                                   {selected && <Check className="h-3.5 w-3.5 shrink-0" />}
                                 </button>
                               );
@@ -628,7 +628,7 @@ export default function Home() {
               )}
             </div>
           </div>
-            <div className="relative min-h-[390px] overflow-hidden border-t border-[#d7d0c4] bg-[#4c4d46] sm:min-h-[480px] lg:min-h-0 lg:border-l lg:border-t-0">
+             <div className="relative min-h-[390px] overflow-hidden border-t border-[#d7d0c4] bg-[#4c4d46] sm:min-h-[480px] xl:min-h-0 xl:border-l xl:border-t-0">
              {isVideoSlide ? (
                <video
                  key={currentSlide.id}

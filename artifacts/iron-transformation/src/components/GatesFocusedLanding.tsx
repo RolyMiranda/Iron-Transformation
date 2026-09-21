@@ -56,15 +56,15 @@ export default function GatesFocusedLanding({
       dir={i18n.dir()}
       data-testid="service-page-gates"
     >
-      <section className="border-b border-[#d7d0c4] px-6 pb-16 pt-28 sm:px-10 lg:px-20 lg:pb-20">
-        <div className="mx-auto grid max-w-7xl gap-10 lg:grid-cols-[1.15fr_0.85fr] lg:items-end">
+      <section className="border-b border-[#d7d0c4] px-6 pb-16 pt-28 sm:px-10 lg:px-16 lg:pb-20 xl:px-20">
+        <div className="mx-auto grid max-w-7xl gap-10 xl:grid-cols-[1.15fr_0.85fr] xl:items-end">
           <div>
             <div className="mb-6 flex items-center gap-3 text-[10px] font-bold uppercase tracking-[0.22em] text-[#a27250]">
               <span className="h-px w-9 bg-[#c87c3e]" />
               {isSpanish ? "Portones de aluminio a medida" : "Custom aluminum gates"}
             </div>
             <h1
-              className="max-w-4xl text-5xl leading-[0.9] tracking-[-0.065em] sm:text-7xl lg:text-8xl"
+              className="max-w-4xl text-5xl leading-[0.94] tracking-[-0.06em] sm:text-7xl lg:text-7xl xl:text-8xl"
               style={{ fontFamily: "Georgia, 'Times New Roman', serif" }}
             >
               {isSpanish ? "Elige un diseño." : "Choose a design."}
@@ -103,7 +103,7 @@ export default function GatesFocusedLanding({
               </a>
             </div>
           </div>
-          <div className="border-l border-[#d7d0c4] pl-6 lg:pl-10">
+          <div className="border-t border-[#d7d0c4] pt-8 xl:border-l xl:border-t-0 xl:pl-10 xl:pt-0">
             <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#a27250]">
               {isSpanish ? "Lo que puedes esperar" : "What to expect"}
             </p>

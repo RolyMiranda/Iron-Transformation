@@ -560,7 +560,7 @@ export default function QuoteConfigurator() {
   }
 
   return (
-    <div className="min-h-screen overflow-hidden bg-[#eee9df] pt-24 text-foreground md:pt-28">
+    <div className="min-h-screen overflow-hidden bg-[#eee9df] pb-[calc(5.5rem+env(safe-area-inset-bottom))] pt-24 text-foreground md:pb-0 md:pt-28">
       <div className="border-y border-[#d8d0c2] bg-[#f5f1e9] px-6 py-3 sm:px-10 lg:px-14">
         <div className="mx-auto flex max-w-[1640px] items-center justify-between gap-4 text-[10px] font-bold uppercase tracking-[0.16em] text-muted-foreground">
           <span className="flex items-center gap-2 text-foreground"><span className="h-1.5 w-1.5 rounded-full bg-emerald-600" /> {t("quote.concierge_label")}</span>
@@ -572,8 +572,8 @@ export default function QuoteConfigurator() {
         </div>
       </div>
 
-      <form onSubmit={handleSubmit} noValidate className="mx-auto grid min-h-[calc(100vh-9rem)] max-w-[1640px] grid-cols-1 lg:grid-cols-[220px_minmax(0,1fr)_330px]">
-        <aside className="hidden border-r border-[#d8d0c2] bg-[#e9e3d8] px-8 py-12 lg:block">
+      <form onSubmit={handleSubmit} noValidate className="mx-auto grid min-h-[calc(100vh-9rem)] max-w-[1640px] grid-cols-1 xl:grid-cols-[220px_minmax(0,1fr)_330px]">
+        <aside className="hidden border-r border-[#d8d0c2] bg-[#e9e3d8] px-8 py-12 xl:block">
           <div className="text-[9px] font-bold uppercase tracking-[0.24em] text-[#a07c5c]">{t("quote.brief_label")}</div>
           <h1 className="mt-5 max-w-[150px] font-display text-4xl font-bold leading-[0.92] tracking-[-0.06em]">{t("quote.brief_title")}</h1>
           <p className="mt-5 text-xs leading-5 text-muted-foreground">{t("quote.brief_sub")}</p>

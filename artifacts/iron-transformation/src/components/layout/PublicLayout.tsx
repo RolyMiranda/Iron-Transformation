@@ -697,7 +697,7 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
        <a
          href={`tel:${profile.businessPhone.replace(/[^\d+]/g, "")}`}
          onClick={() => trackEvent("phone_click", { page_source: location, placement: "floating_desktop" })}
-          className="group fixed bottom-6 left-6 z-50 hidden min-h-14 min-w-14 items-center justify-center gap-2 bg-primary px-4 text-primary-foreground shadow-2xl transition-all hover:scale-105 md:flex xl:min-w-[180px] xl:justify-start"
+          className="group fixed bottom-6 left-6 z-50 hidden min-h-14 min-w-14 items-center justify-center gap-2 bg-primary px-4 text-primary-foreground shadow-2xl transition-all hover:scale-105 xl:flex xl:min-w-[180px] xl:justify-start"
          title={t("footer.call")}
          aria-label={t("footer.call")}
          data-testid="button-floating-call"
@@ -708,7 +708,7 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
 
         {/* Mobile conversion bar — shared across public pages. */}
         <div
-          className="fixed bottom-0 left-0 right-0 z-50 grid min-h-16 grid-cols-2 border-t border-[#3a3b36] bg-[#292a26] pb-[env(safe-area-inset-bottom)] text-[#f2eee6] shadow-2xl md:hidden"
+          className="fixed bottom-0 left-0 right-0 z-50 grid min-h-16 grid-cols-2 border-t border-[#3a3b36] bg-[#292a26] pb-[env(safe-area-inset-bottom)] text-[#f2eee6] shadow-2xl xl:hidden"
           data-testid="mobile-conversion-bar"
         >
           <a
