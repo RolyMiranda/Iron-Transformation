@@ -431,7 +431,7 @@ export default function Home() {
       <section id="top" className="scroll-mt-20 border-b border-[#d7d0c4] pt-20">
         <div className="mx-auto grid max-w-[1480px] grid-cols-1 xl:grid-cols-[0.86fr_1.14fr]">
            <div className="flex min-h-0 flex-col justify-start px-6 py-6 sm:px-8 lg:px-12 xl:min-h-0 xl:p-6">
-            <div>
+            <div className="flex flex-col">
               <div className="flex items-center gap-3 text-[10px] font-bold uppercase tracking-[0.23em] text-[#a27250]">
                 <span className="h-px w-8 bg-[#c87c3e]" />
                 {homeText("heroEyebrow", t("studio_home.hero_eyebrow"))}
@@ -465,7 +465,7 @@ export default function Home() {
                >
                  {isEs ? "Ver portones" : "View gate work"} <ArrowUpRight className="h-3.5 w-3.5 text-[#c87c3e]" />
                </Link>
-                <div id="quote" className="mt-6 max-w-[500px] scroll-mt-28">
+                 <div id="quote" className="order-first mt-0 max-w-[500px] scroll-mt-28">
                   <form onSubmit={handleQuickQuote} className="relative border border-[#c87c3e]/30 bg-[#e8e1d7] p-5 sm:p-6">
                   <div className="absolute -top-3 left-4 bg-[#c87c3e] text-[#211f1b] px-3 py-1 text-[9px] font-bold uppercase tracking-widest">
                     {isEs ? "Obtén mi cotización gratis" : "Get My Free Quote"}
