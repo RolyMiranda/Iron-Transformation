@@ -249,6 +249,38 @@ export default function AdminGateCatalog() {
   };
 
   const imageUrl = (path: string) => path.startsWith("http") ? path : `${BASE}${path}`;
+  const retryDesignAnalysis = async () => {
+    let files = [...designFilesRef.current];
+    if (!files.length && form) {
+      const storedImagePaths = [
+        form.imageUrl,
+        ...form.detailImageUrls,
+        ...form.developmentImageUrls,
+      ].filter(Boolean).slice(0, 6);
+      if (!storedImagePaths.length) {
+        setDesignAnalysisError("Sube al menos una imagen para iniciar el análisis.");
+        return;
+      }
+      try {
+        files = await Promise.all(storedImagePaths.map(async (path, index) => {
+          const response = await fetch(imageUrl(path), {
+            credentials: "include",
+            cache: "no-store",
+          });
+          if (!response.ok) throw new Error("No se pudo recuperar una imagen ya subida.");
+          const blob = await response.blob();
+          const mimeType = blob.type.startsWith("image/") ? blob.type : "image/jpeg";
+          return new File([blob], `gate-design-${index + 1}.jpg`, { type: mimeType });
+        }));
+        designFilesRef.current = files;
+      } catch (error) {
+        setDesignAnalysisError(error instanceof Error ? error.message : "No se pudo recuperar la imagen subida.");
+        return;
+      }
+    }
+    if (files.length) void analyzeDesignFiles(files);
+  };
+
   const analyzeDetails = async (file: File) => {
     if (!editingId || !form) return;
     if (!file.type.startsWith("image/")) {
@@ -390,8 +422,8 @@ export default function AdminGateCatalog() {
                          type="button"
                          variant="outline"
                          size="sm"
-                         disabled={designAnalysisWorking || designFilesRef.current.length === 0}
-                         onClick={() => void analyzeDesignFiles([...designFilesRef.current])}
+                          disabled={designAnalysisWorking}
+                          onClick={() => void retryDesignAnalysis()}
                        >
                          Reintentar análisis
                        </Button>

@@ -6,6 +6,7 @@ import { adminAuth } from "../middleware/adminAuth";
 import { slugify } from "../lib/seoSlug";
 import { GoogleGenerativeAI } from "@google/generative-ai";
 import Anthropic from "@anthropic-ai/sdk";
+import Groq from "groq-sdk";
 
 const router: IRouter = Router();
 const IdParams = z.object({ id: z.coerce.number().int().positive() });
@@ -148,6 +149,35 @@ async function generateGeminiInteractionText(
   } finally {
     clearTimeout(timeoutId);
   }
+}
+
+async function generateGroqVisionText(
+  apiKey: string,
+  prompt: string,
+  images: Array<{ imageData: string; mimeType: string }>,
+): Promise<string> {
+  const client = new Groq({ apiKey, timeout: 90_000 });
+  const response = await client.chat.completions.create({
+    model: "qwen/qwen3.8-27b",
+    max_tokens: 2048,
+    messages: [{
+      role: "user",
+      content: [
+        { type: "text", text: prompt },
+        ...images.map((image) => ({
+          type: "image_url" as const,
+          image_url: {
+            url: `data:${image.mimeType};base64,${image.imageData}`,
+          },
+        })),
+      ],
+    }],
+  });
+  const text = response.choices[0]?.message?.content;
+  if (typeof text !== "string" || !text.trim()) {
+    throw new Error("Groq devolvió una respuesta vacía.");
+  }
+  return text;
 }
 
 async function generateAnthropicVisionText(
@@ -295,10 +325,22 @@ Devuelve únicamente JSON válido, sin markdown, con esta estructura exacta:
     try {
       text = await generateGeminiInteractionText(apiKey, prompt, body.data.images);
     } catch (geminiError) {
-      console.warn("Gemini gate design analysis failed; trying Anthropic fallback", geminiError);
-      const anthropicKey = process.env.ANTHROPIC_API_KEY;
-      if (!anthropicKey) throw geminiError;
-      text = await generateAnthropicVisionText(anthropicKey, prompt, body.data.images);
+      console.warn("Gemini gate design analysis failed; trying Groq fallback", geminiError);
+      const groqKey = process.env.GROQ_API_KEY;
+      if (groqKey) {
+        try {
+          text = await generateGroqVisionText(groqKey, prompt, body.data.images);
+        } catch (groqError) {
+          console.warn("Groq gate design analysis failed; trying Anthropic fallback", groqError);
+          const anthropicKey = process.env.ANTHROPIC_API_KEY;
+          if (!anthropicKey) throw groqError;
+          text = await generateAnthropicVisionText(anthropicKey, prompt, body.data.images);
+        }
+      } else {
+        const anthropicKey = process.env.ANTHROPIC_API_KEY;
+        if (!anthropicKey) throw geminiError;
+        text = await generateAnthropicVisionText(anthropicKey, prompt, body.data.images);
+      }
     }
     const match = text.match(/```(?:json)?\s*([\s\S]*?)\s*```/);
     const parsed = JSON.parse(match ? match[1] : text);
