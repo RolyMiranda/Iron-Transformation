@@ -429,13 +429,13 @@ export default function ServiceLandingPage({
     >
       {/* ── HERO ─────────────────────────────────────────────────────────── */}
       <section
-        className={`relative grid min-h-[90vh] grid-cols-1 overflow-hidden md:grid-cols-[0.86fr_1.14fr] ${config.slug === "gates" ? "gate-signature" : ""}`}
+        className={`relative grid min-h-[90vh] grid-cols-1 overflow-hidden ${config.slug === "gates" ? "gate-signature md:block md:min-h-[calc(100svh-92px)]" : "md:grid-cols-[0.86fr_1.14fr]"}`}
         data-testid="section-service-hero"
       >
         {/* Left: typography */}
-        <div className={`z-10 flex w-full flex-col border-b md:border-b-0 md:border-r ${
+         <div className={`z-10 flex w-full flex-col border-b md:border-b-0 md:border-r ${
           config.slug === "gates"
-            ? "justify-start px-8 pb-12 pt-24 md:px-12 md:pt-24 lg:px-16 lg:pb-16 lg:pt-24"
+             ? "relative justify-start bg-[#f2eee6] px-8 pb-12 pt-16 shadow-none md:absolute md:bottom-auto md:left-8 md:top-12 md:flex md:max-h-[calc(100svh-128px)] md:w-[min(43vw,560px)] md:max-w-none md:justify-center md:overflow-y-auto md:border md:border-[#d0c7b9] md:bg-[#f2eee6] md:px-12 md:pb-14 md:pt-14 md:shadow-[18px_18px_0_rgba(41,42,38,0.16)] lg:left-12 lg:px-16"
             : "justify-center px-8 py-16 md:px-12 lg:px-20 lg:py-20"
         }`}>
           {config.slug === "gates" && (
@@ -601,8 +601,8 @@ export default function ServiceLandingPage({
         </div>
 
         {/* Right: one real installation */}
-        <div
-          className="relative h-[62vh] min-h-[460px] w-full md:h-[90vh] lg:min-h-[700px]"
+         <div
+           className={`relative w-full ${config.slug === "gates" ? "h-[62vh] min-h-[460px] md:h-[calc(100svh-92px)] md:min-h-[700px]" : "h-[62vh] min-h-[460px] md:h-[90vh] lg:min-h-[700px]"}`}
           data-testid="media-service-hero"
         >
           <Link

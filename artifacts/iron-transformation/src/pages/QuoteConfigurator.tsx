@@ -699,10 +699,10 @@ export default function QuoteConfigurator() {
                 <h2 className="mt-4 max-w-2xl font-display text-5xl font-bold leading-[0.95] tracking-[-0.065em] sm:text-6xl">{t("quote.project_title_1")}<br /><em className="font-normal text-primary">{t("quote.project_title_2")}</em></h2>
                 <p className="mt-5 max-w-md text-sm leading-6 text-muted-foreground">{t("quote.project_sub")}</p>
               </div>
-              <div className="mt-10 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+              <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-2">
                 {PROJECTS.map((project) => (
                   <button key={project.id} type="button" onClick={() => chooseProject(project)} className={`group relative overflow-hidden border text-left transition-all duration-300 hover:-translate-y-1 ${projectId === project.id ? "border-primary bg-[#f5f1e9] shadow-[6px_6px_0_#dca56f]" : "border-[#d5ccbe] bg-[#e7e1d6]"}`}>
-                    <div className="relative h-36 overflow-hidden bg-secondary">
+                    <div className="relative h-44 overflow-hidden bg-secondary">
                       <img src={project.image} alt={project.title} width={900} height={700} loading="lazy" decoding="async" className={`h-full w-full object-cover transition-all duration-500 ${projectId === project.id ? "scale-105 saturate-[.9]" : "grayscale-[35%] opacity-80 group-hover:grayscale-0 group-hover:opacity-100"}`} />
                       <div className="absolute left-3 top-3 flex h-7 w-7 items-center justify-center bg-[#f5f1e9] text-[10px] font-bold text-primary">{project.number}</div>
                       {projectId === project.id && <div className="absolute right-3 top-3 flex h-7 w-7 items-center justify-center rounded-full bg-primary text-primary-foreground"><Check className="h-4 w-4" /></div>}
@@ -924,7 +924,64 @@ export default function QuoteConfigurator() {
           </div>
         </section>
 
-        <aside className="hidden bg-white/40 xl:block" />
+         <aside className="hidden border-l border-[#d8d0c2] bg-[#e7e1d6] px-7 py-10 xl:block">
+           <div className="sticky top-28">
+             <div className="text-[9px] font-bold uppercase tracking-[0.24em] text-[#a07c5c]">
+               {isEs ? "Tu resumen" : "Your brief"}
+             </div>
+             <div className="mt-4 overflow-hidden border border-[#d0c7b9] bg-[#f5f1e9]">
+               <div className="relative aspect-[4/3] overflow-hidden bg-[#d8d0c2]">
+                 <img
+                   src={quoteProjectImages[projectId as keyof typeof quoteProjectImages] ?? quoteProjectImages.gate}
+                   alt=""
+                   className="h-full w-full object-cover transition-transform duration-500"
+                 />
+                 <div className="absolute inset-0 bg-gradient-to-t from-[#292a26]/45 to-transparent" />
+                 <span className="absolute bottom-3 left-4 text-[9px] font-bold uppercase tracking-[0.18em] text-[#f5f1e9]">
+                   {isEs ? "Dirección inicial" : "Starting direction"}
+                 </span>
+               </div>
+               <div className="p-4">
+                 <div className="font-display text-2xl font-bold leading-none tracking-[-0.04em]">
+                   {formData.projectType}
+                 </div>
+                 <div className="mt-4 space-y-3 border-t border-[#d8d0c2] pt-4">
+                   {[
+                     [t("quote.summary_style"), formData.style || t("quote.style_not_sure")],
+                     [t("quote.summary_material"), formData.material],
+                     [t("quote.summary_finish"), formData.finish],
+                   ].map(([label, value]) => (
+                     <div key={label}>
+                       <div className="text-[9px] font-bold uppercase tracking-[0.15em] text-[#8f765f]">{label}</div>
+                       <div className="mt-1 text-xs font-semibold text-foreground">{value}</div>
+                     </div>
+                   ))}
+                 </div>
+               </div>
+             </div>
+             <div className="mt-5 border-t border-[#d0c7b9] pt-5">
+               <div className="flex items-start gap-3">
+                 <Clock3 className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+                 <div>
+                   <div className="text-[10px] font-bold uppercase tracking-[0.15em]">{isEs ? "Después de enviar" : "After you send"}</div>
+                   <p className="mt-2 text-xs leading-5 text-muted-foreground">
+                     {isEs ? "Revisamos los detalles y respondemos en 24 horas para confirmar el siguiente paso." : "We review the details and reply within 24 hours to confirm the next step."}
+                   </p>
+                 </div>
+               </div>
+             </div>
+             <div className="mt-6 border-t border-[#d0c7b9] pt-5 text-[10px] font-bold uppercase tracking-[0.14em] text-muted-foreground">
+               <div className="flex items-center gap-2">
+                 <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+                 {isEs ? "Sin compromiso" : "No commitment"}
+               </div>
+               <div className="mt-3 flex items-center gap-2">
+                 <Phone className="h-4 w-4 text-primary" />
+                 {isEs ? "También puedes llamarnos" : "You can also call us"}
+               </div>
+             </div>
+           </div>
+         </aside>
       </form>
     </div>
   );
