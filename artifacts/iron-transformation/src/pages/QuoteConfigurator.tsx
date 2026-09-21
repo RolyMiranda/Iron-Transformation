@@ -80,6 +80,15 @@ type DesignRecommendation = {
   reason: string;
 };
 
+type GateModelRecommendation = {
+  id: number;
+  code: string;
+  name: string;
+  material?: string | null;
+  imageUrl: string;
+  description?: string | null;
+};
+
 interface ProjectOption {
   id: string;
   number: string;
@@ -181,6 +190,8 @@ export default function QuoteConfigurator() {
   const [gateSelection, setGateSelection] = useState<GateCatalogSelection | null>(null);
   const [gateSelectionLoading, setGateSelectionLoading] = useState(isDirectGateQuote);
   const [recommendations, setRecommendations] = useState<DesignRecommendation[]>([]);
+  const [gateModelRecommendations, setGateModelRecommendations] = useState<GateModelRecommendation[]>([]);
+  const [selectedGateModel, setSelectedGateModel] = useState<GateModelRecommendation | null>(null);
   const [recommendationsLoading, setRecommendationsLoading] = useState(false);
 
   useEffect(() => {
@@ -259,11 +270,17 @@ export default function QuoteConfigurator() {
       }),
     })
       .then((response) => response.ok ? response.json() : Promise.reject(new Error("Recommendations unavailable")))
-      .then((payload: { recommendations?: DesignRecommendation[] }) => {
-        if (!controller.signal.aborted) setRecommendations(payload.recommendations ?? []);
+      .then((payload: { recommendations?: DesignRecommendation[]; gateModels?: GateModelRecommendation[] }) => {
+        if (!controller.signal.aborted) {
+          setRecommendations(payload.recommendations ?? []);
+          setGateModelRecommendations(payload.gateModels ?? []);
+        }
       })
       .catch(() => {
-        if (!controller.signal.aborted) setRecommendations([]);
+        if (!controller.signal.aborted) {
+          setRecommendations([]);
+          setGateModelRecommendations([]);
+        }
       })
       .finally(() => {
         if (!controller.signal.aborted) setRecommendationsLoading(false);
@@ -395,6 +412,7 @@ export default function QuoteConfigurator() {
   const chooseProject = (project: ProjectOption) => {
     handleInteraction();
     setProjectId(project.id);
+    if (project.id !== "gate") setSelectedGateModel(null);
     updateForm("projectType", project.title);
   };
 
@@ -443,8 +461,8 @@ export default function QuoteConfigurator() {
       {
         data: {
           projectType: formData.projectType,
-          gateCatalogCode: gateSelection?.code,
-          gateCatalogName: gateSelection?.name,
+          gateCatalogCode: gateSelection?.code ?? selectedGateModel?.code,
+          gateCatalogName: gateSelection?.name ?? selectedGateModel?.name,
           style: finalStyle,
           material: formData.material,
           finish: formData.finish,
@@ -472,6 +490,9 @@ export default function QuoteConfigurator() {
               : "",
             gateSelection
               ? `Selected gate design: ${gateSelection.name}\nCatalog code: ${gateSelection.code}`
+              : "",
+            selectedGateModel
+              ? `Suggested gate model selected: ${selectedGateModel.name}\nCatalog code: ${selectedGateModel.code}`
               : "",
             `Project context: ${contextLabel}`,
             `Preferred contact: ${contactLabel}`,
@@ -716,18 +737,58 @@ export default function QuoteConfigurator() {
               </div>
 
               <div className="mt-8 border border-[#292a26] bg-[#292a26] p-5 text-[#f5f1e9] sm:p-6" aria-live="polite">
-                <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.18em] text-[#e5a05e]">
+                  <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.18em] text-[#e5a05e]">
                   <Sparkles className="h-3.5 w-3.5" />
-                  {t("quote.recommendation_eyebrow")}
+                    {projectId === "gate" && gateModelRecommendations.length > 0
+                      ? (isEs ? "Modelos del catálogo" : "Catalog models")
+                      : t("quote.recommendation_eyebrow")}
                 </div>
                 <div className="mt-3 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
                   <div>
-                    <h3 className="font-display text-2xl font-bold leading-none tracking-[-0.04em]">{t("quote.recommendation_title")}</h3>
-                    <p className="mt-2 max-w-xl text-xs leading-5 text-[#c8c2b8]">{t("quote.recommendation_sub")}</p>
+                    <h3 className="font-display text-2xl font-bold leading-none tracking-[-0.04em]">
+                      {projectId === "gate" && gateModelRecommendations.length > 0
+                        ? (isEs ? "Elige un modelo para cotizarlo" : "Choose a model to quote")
+                        : t("quote.recommendation_title")}
+                    </h3>
+                    <p className="mt-2 max-w-xl text-xs leading-5 text-[#c8c2b8]">
+                      {projectId === "gate" && gateModelRecommendations.length > 0
+                        ? (isEs ? "Puedes seleccionar uno ahora o dejar el diseño abierto para revisarlo contigo." : "Select one now or leave the design open to review together.")
+                        : t("quote.recommendation_sub")}
+                    </p>
                   </div>
                   {recommendationsLoading && <span className="text-[9px] font-bold uppercase tracking-[0.16em] text-[#aaa69b]">{t("quote.recommendation_loading")}</span>}
                 </div>
-                {!recommendationsLoading && recommendations.length > 0 && (
+                {!recommendationsLoading && projectId === "gate" && gateModelRecommendations.length > 0 && (
+                  <div className="mt-5 grid gap-3 md:grid-cols-3">
+                    {gateModelRecommendations.map((model) => {
+                      const isSelected = selectedGateModel?.code === model.code;
+                      return (
+                        <button
+                          key={model.code}
+                          type="button"
+                          onClick={() => {
+                            setSelectedGateModel(model);
+                            updateForm("style", model.name);
+                            trackEvent("quote_step_completed", { step: "gate_model_recommendation", gate_code: model.code, project_type: projectId });
+                          }}
+                          className={`overflow-hidden border text-left transition-colors ${isSelected ? "border-[#e5a05e] bg-[#484a42]" : "border-[#484a42] hover:border-[#e5a05e]"}`}
+                        >
+                          <div className="relative h-32 bg-[#1f211e]">
+                            <img src={model.imageUrl} alt={model.name} loading="lazy" decoding="async" className="h-full w-full object-cover opacity-90" />
+                            {isSelected && <div className="absolute right-3 top-3 flex h-7 w-7 items-center justify-center rounded-full bg-[#e5a05e] text-[#292a26]"><Check className="h-4 w-4" /></div>}
+                          </div>
+                          <div className="p-4">
+                            <div className="text-[9px] font-bold uppercase tracking-[0.15em] text-[#e5a05e]">{model.code}</div>
+                            <div className="mt-2 font-display text-lg font-bold leading-tight">{model.name}</div>
+                            <div className="mt-2 text-[10px] font-bold uppercase tracking-[0.12em] text-[#aaa69b]">{model.material || (isEs ? "Material por confirmar" : "Material to confirm")}</div>
+                            {model.description && <p className="mt-2 text-xs leading-5 text-[#c8c2b8]">{model.description}</p>}
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+                {!recommendationsLoading && projectId !== "gate" && recommendations.length > 0 && (
                   <div className="mt-5 grid gap-3 md:grid-cols-2">
                     {recommendations.map((recommendation) => (
                       <button

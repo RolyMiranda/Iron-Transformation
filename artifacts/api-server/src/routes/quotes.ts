@@ -1,5 +1,5 @@
 import { Router, type IRouter } from "express";
-import { eq, inArray, sql, type SQL } from "drizzle-orm";
+import { asc, desc, eq, inArray, sql, type SQL } from "drizzle-orm";
 import { z } from "zod";
 import {
   db,
@@ -9,6 +9,7 @@ import {
   ordersTable,
   quotesTable,
   reviewSettingsTable,
+  gateCatalogTable,
 } from "@workspace/db";
 import {
   ListQuotesQueryParams,
@@ -244,6 +245,40 @@ router.post("/quotes/recommendations", publicRecommendationLimiter, async (req, 
   }
 
   const language = req.headers["accept-language"]?.toLowerCase().startsWith("es") ? "es" : "en";
+  if (parsed.data.projectId === "gate") {
+    const gates = await db
+      .select({
+        id: gateCatalogTable.id,
+        code: gateCatalogTable.code,
+        name: gateCatalogTable.name,
+        nameEn: gateCatalogTable.nameEn,
+        nameEs: gateCatalogTable.nameEs,
+        material: gateCatalogTable.material,
+        imageUrl: gateCatalogTable.imageUrl,
+        descriptionEn: gateCatalogTable.descriptionEn,
+        descriptionEs: gateCatalogTable.descriptionEs,
+      })
+      .from(gateCatalogTable)
+      .where(eq(gateCatalogTable.isActive, true))
+      .orderBy(desc(gateCatalogTable.isFeatured), asc(gateCatalogTable.sortOrder), asc(gateCatalogTable.id))
+      .limit(3);
+
+    res.json({
+      recommendations: [],
+      gateModels: gates.map((gate) => ({
+        ...gate,
+        name: language === "es"
+          ? (gate.nameEs || gate.name)
+          : (gate.nameEn || gate.name),
+        description: language === "es"
+          ? (gate.descriptionEs || gate.descriptionEn)
+          : (gate.descriptionEn || gate.descriptionEs),
+      })),
+      source: "catalog",
+    });
+    return;
+  }
+
   const fallback = deterministicRecommendations(parsed.data.projectId);
   let orderedIds: string[] = fallback.map((option) => option.id);
   let source: "catalog" | "ai" = "catalog";
@@ -549,6 +584,8 @@ router.post("/quotes/backup/import", adminAuth, async (req, res): Promise<void> 
           city: backupNullableString(record, "city"),
           zipCode: backupNullableString(record, "zipCode"),
           projectType: backupString(record, "projectType", "Custom project"),
+          gateCatalogCode: backupNullableString(record, "gateCatalogCode"),
+          gateCatalogName: backupNullableString(record, "gateCatalogName"),
           style: backupNullableString(record, "style"),
           material: backupNullableString(record, "material"),
           finish: backupNullableString(record, "finish"),
