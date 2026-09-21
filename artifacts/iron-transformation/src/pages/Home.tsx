@@ -548,15 +548,6 @@ export default function Home() {
                         )}
                       </div>
 
-                      <div className="pt-0">
-                        <LocalCaptcha
-                          onChange={({token, answer}) => {
-                            setCaptchaToken(token);
-                            setCaptchaAnswer(answer);
-                          }}
-                        />
-                      </div>
-
                       {quickQuoteError && <p className="text-[11px] text-red-600 font-bold">{quickQuoteError}</p>}
                       
                       <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(150px,0.82fr)] sm:items-stretch">
