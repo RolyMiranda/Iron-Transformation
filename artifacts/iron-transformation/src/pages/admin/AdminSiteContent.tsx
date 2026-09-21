@@ -199,13 +199,10 @@ function readList(content: ContentRecord, key: string) {
 
 const DESIGN_IMAGE_FIELDS = [
   ["modernMinimalist", "01 · Geometría / minimalismo moderno"],
-  ["classicOrnamental", "02 · Ornamental clásico"],
-  ["mediterranean", "03 · Forja curva / mediterránea"],
-  ["industrial", "04 · Estructura industrial"],
-  ["staircase", "05 · Referencia de escalera"],
-  ["doubleGate", "06 · Referencia de portón doble"],
-  ["gateFence", "07 · Referencia de portón y cerca"],
-  ["pedestrianGate", "08 · Referencia de portón peatonal"],
+  ["mediterranean", "02 · Forja curva / mediterránea"],
+  ["industrial", "03 · Estructura industrial"],
+  ["staircase", "04 · Referencia de escalera"],
+  ["gateFence", "05 · Referencia de portón y cerca"],
 ] as const;
 
 function DesignReferenceFields({

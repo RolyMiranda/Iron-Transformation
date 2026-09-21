@@ -5,7 +5,6 @@ import { ImagePreview } from "@/components/ImagePreview";
 
 export type DesignLanguageId =
   | "Modern Minimalist"
-  | "Classic Ornamental"
   | "Mediterranean"
   | "Industrial";
 
@@ -22,13 +21,10 @@ interface DesignLanguageOption {
 
 export interface DesignLanguageAssetUrls {
   modernMinimalist?: string;
-  classicOrnamental?: string;
   mediterranean?: string;
   industrial?: string;
   staircase?: string;
-  doubleGate?: string;
   gateFence?: string;
-  pedestrianGate?: string;
 }
 
 const DESIGN_LANGUAGE_OPTIONS: DesignLanguageOption[] = [
@@ -45,21 +41,6 @@ const DESIGN_LANGUAGE_OPTIONS: DesignLanguageOption[] = [
       name: "Geometría serena",
       descriptor: "Minimalismo moderno",
       detail: "Líneas largas, proporciones controladas y un solo gesto en lugar de ruido visual.",
-    },
-  },
-  {
-    id: "Classic Ornamental",
-    assetKey: "classicOrnamental",
-    image: designAsset("ornamental-vertical.jpg"),
-    en: {
-      name: "Ornamental rhythm",
-      descriptor: "Classic Ornamental",
-      detail: "Relief, repetition, and a centered motif that gives an entrance its memory.",
-    },
-    es: {
-      name: "Ritmo ornamental",
-      descriptor: "Ornamental clásico",
-      detail: "Relieve, repetición y un motivo central que le da memoria a la entrada.",
     },
   },
   {
@@ -107,22 +88,10 @@ const INSTALLATION_REFERENCES: Array<{
     es: "Escalera instalada",
   },
   {
-    assetKey: "doubleGate",
-    image: designAsset("ornamental-double-gate.jpg"),
-    en: "Double gate reference",
-    es: "Referencia de portón doble",
-  },
-  {
     assetKey: "gateFence",
     image: designAsset("gate-and-fence-study.jpg"),
     en: "Gate and fence study",
     es: "Estudio de portón y cerca",
-  },
-  {
-    assetKey: "pedestrianGate",
-    image: designAsset("ornamental-pedestrian-gate.jpg"),
-    en: "Pedestrian gate reference",
-    es: "Referencia de portón peatonal",
   },
 ];
 

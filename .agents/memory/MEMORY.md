@@ -21,6 +21,7 @@
 - [Jerarquía gate-first](gate-first-hierarchy.md) — los portones son la especialidad visual y el camino de conversión principal; los demás servicios siguen visibles como opciones secundarias.
 - [Galería Home administrable](home-gallery.md) — Recent Work usa una colección persistente y separada de la tienda para seguir mostrando trabajo cuando Shop está desactivado.
 - [Biblioteca de referencias de diseño](design-reference-library.md) — los dibujos y ejemplos deben ser reemplazables desde contenido administrable y etiquetarse como referencias, no instalaciones reales.
+- [Referencias ornamentales retiradas](retired-ornamental-references.md) — no volver a publicar la dirección Classic Ornamental ni sus referencias de portón doble/peatonal.
 - [Publicaciones visuales del Home](home-marketing-posts.md) — los gráficos comerciales viven en una colección propia, activa solo tras aprobación y separada del portafolio.
 - [Reels de trabajos](home-reels.md) — colección independiente de videos del taller, con etiqueta fija Trabajo / Reel y sin títulos por video.
 - [Catálogo SEO dinámico](dynamic-seo-catalog.md) — el panel SEO descubre rutas estáticas, ciudades, productos y proyectos automáticamente desde el catálogo del sitio.

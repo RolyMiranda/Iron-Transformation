@@ -183,12 +183,6 @@ const recommendationOptions = [
     fit: ["door", "rail", "fence", "balcony"],
   },
   {
-    id: "Classic Ornamental",
-    names: { en: "Ornamental rhythm", es: "Ritmo ornamental" },
-    descriptors: { en: "Classic Ornamental", es: "Ornamental clásico" },
-    fit: ["gate", "door", "rail", "ornament"],
-  },
-  {
     id: "Mediterranean",
     names: { en: "Forged movement", es: "Movimiento forjado" },
     descriptors: { en: "Mediterranean", es: "Mediterráneo" },
@@ -229,13 +223,11 @@ function recommendationReason(
   const reasons = {
     en: {
       "Modern Minimalist": projectId === "door" ? "Keeps the entry calm and architectural." : "Keeps the lines clean and easy to live with.",
-      "Classic Ornamental": "Adds rhythm and a crafted focal point to the arrival.",
       Mediterranean: "Brings a softer forged movement to the property.",
       Industrial: "Makes the structure and hand-finished texture part of the design.",
     },
     es: {
       "Modern Minimalist": projectId === "door" ? "Mantiene la entrada serena y arquitectónica." : "Mantiene líneas limpias y fáciles de vivir.",
-      "Classic Ornamental": "Añade ritmo y un punto focal trabajado a la llegada.",
       Mediterranean: "Aporta un movimiento forjado más cálido a la propiedad.",
       Industrial: "Hace de la estructura y la textura manual parte del diseño.",
     },
