@@ -5,6 +5,7 @@ import { z } from "zod";
 import { adminAuth } from "../middleware/adminAuth";
 import { slugify } from "../lib/seoSlug";
 import { GoogleGenerativeAI } from "@google/generative-ai";
+import Anthropic from "@anthropic-ai/sdk";
 
 const router: IRouter = Router();
 const IdParams = z.object({ id: z.coerce.number().int().positive() });
@@ -149,6 +150,38 @@ async function generateGeminiInteractionText(
   }
 }
 
+async function generateAnthropicVisionText(
+  apiKey: string,
+  prompt: string,
+  images: Array<{ imageData: string; mimeType: string }>,
+): Promise<string> {
+  const client = new Anthropic({ apiKey, timeout: 90_000 });
+  const response = await client.messages.create({
+    model: "claude-3-5-haiku-20241022",
+    max_tokens: 2048,
+    messages: [{
+      role: "user",
+      content: [
+        { type: "text", text: prompt },
+        ...images.map((image) => ({
+          type: "image" as const,
+          source: {
+            type: "base64" as const,
+            media_type: image.mimeType as "image/jpeg" | "image/png" | "image/webp" | "image/gif",
+            data: image.imageData,
+          },
+        })),
+      ],
+    }],
+  });
+  const text = response.content
+    .filter((block): block is Anthropic.TextBlock => block.type === "text")
+    .map((block) => block.text)
+    .join("");
+  if (!text.trim()) throw new Error("Anthropic devolvió una respuesta vacía.");
+  return text;
+}
+
 function publicGate(gate: typeof gateCatalogTable.$inferSelect) {
   return gate;
 }
@@ -249,7 +282,15 @@ Devuelve únicamente JSON válido, sin markdown, con esta estructura exacta:
   "features": ["visible or labeled design and construction features"],
   "hardware": ["visible or labeled hinges, latch, motor, remotes, sensors, or other hardware"]
 }`;
-    const text = await generateGeminiInteractionText(apiKey, prompt, body.data.images);
+    let text: string;
+    try {
+      text = await generateGeminiInteractionText(apiKey, prompt, body.data.images);
+    } catch (geminiError) {
+      console.warn("Gemini gate design analysis failed; trying Anthropic fallback", geminiError);
+      const anthropicKey = process.env.ANTHROPIC_API_KEY;
+      if (!anthropicKey) throw geminiError;
+      text = await generateAnthropicVisionText(anthropicKey, prompt, body.data.images);
+    }
     const match = text.match(/```(?:json)?\s*([\s\S]*?)\s*```/);
     const parsed = JSON.parse(match ? match[1] : text);
     const safeData = z.object({

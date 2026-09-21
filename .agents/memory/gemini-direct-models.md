@@ -14,3 +14,9 @@ Las llamadas multimodales de catálogo no deben depender de `generateContent` ni
 **Why:** El endpoint antiguo agotó el tiempo y sus modelos de respaldo respondieron 503 o 404, aunque la carga de la imagen y la autenticación fueron correctas.
 
 **How to apply:** Usar la Interactions API con entrada de imagen base64 y respuesta JSON estructurada; conservar un reintento visible que no obligue a volver a subir las imágenes.
+
+La clave actual de Gemini puede alcanzar un límite diario de 20 solicitudes para `gemini-3.6-flash` mediante Interactions API.
+
+**Why:** El proveedor respondió 429 al análisis visual después de varios intentos, indicando explícitamente el límite diario.
+
+**How to apply:** Mantener un proveedor de visión alternativo para el mismo endpoint y evitar reintentos automáticos repetidos contra Gemini cuando la respuesta sea 429.
