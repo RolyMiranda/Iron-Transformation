@@ -481,24 +481,24 @@ export default function Home() {
                       </p>
                     </div>
                   ) : (
-                    <div className="space-y-4">
-                      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <div className="space-y-3">
+                      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                         <label className="block">
-                          <span className="mb-1.5 block text-[10px] font-bold uppercase tracking-widest text-[#68645d]">{isEs ? "Nombre *" : "Full name *"}</span>
-                          <input required type="text" value={quickQuote.name} onFocus={handleFormInteraction} onChange={e => setQuickQuote({...quickQuote, name: e.target.value})} className="w-full h-10 bg-[#f2eee6] border border-[#d7d0c4] px-3 text-xs" />
+                          <span className="mb-1 block text-[10px] font-bold uppercase tracking-widest text-[#68645d]">{isEs ? "Nombre *" : "Full name *"}</span>
+                          <input required type="text" value={quickQuote.name} onFocus={handleFormInteraction} onChange={e => setQuickQuote({...quickQuote, name: e.target.value})} className="h-9 w-full border border-[#d7d0c4] bg-[#f2eee6] px-3 text-xs" />
                         </label>
                         <label className="block">
-                          <span className="mb-1.5 block text-[10px] font-bold uppercase tracking-widest text-[#68645d]">{isEs ? "Teléfono *" : "Phone number *"}</span>
-                          <input required type="tel" value={quickQuote.phone} onFocus={handleFormInteraction} onChange={e => setQuickQuote({...quickQuote, phone: e.target.value})} className="w-full h-10 bg-[#f2eee6] border border-[#d7d0c4] px-3 text-xs" />
+                          <span className="mb-1 block text-[10px] font-bold uppercase tracking-widest text-[#68645d]">{isEs ? "Teléfono *" : "Phone number *"}</span>
+                          <input required type="tel" value={quickQuote.phone} onFocus={handleFormInteraction} onChange={e => setQuickQuote({...quickQuote, phone: e.target.value})} className="h-9 w-full border border-[#d7d0c4] bg-[#f2eee6] px-3 text-xs" />
                         </label>
                       </div>
-                      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                         <label className="block">
-                          <span className="mb-1.5 block text-[10px] font-bold uppercase tracking-widest text-[#68645d]">{isEs ? "Ciudad (opcional)" : "City (optional)"}</span>
-                          <input type="text" value={quickQuote.city} onFocus={handleFormInteraction} onChange={e => setQuickQuote({...quickQuote, city: e.target.value})} className="w-full h-10 bg-[#f2eee6] border border-[#d7d0c4] px-3 text-xs" />
+                          <span className="mb-1 block text-[10px] font-bold uppercase tracking-widest text-[#68645d]">{isEs ? "Ciudad (opcional)" : "City (optional)"}</span>
+                          <input type="text" value={quickQuote.city} onFocus={handleFormInteraction} onChange={e => setQuickQuote({...quickQuote, city: e.target.value})} className="h-9 w-full border border-[#d7d0c4] bg-[#f2eee6] px-3 text-xs" />
                         </label>
                         <div className="block">
-                          <span className="mb-1.5 block text-[10px] font-bold uppercase tracking-widest text-[#68645d]">{isEs ? "Tipo de proyecto *" : "Project type *"}</span>
+                          <span className="mb-1 block text-[10px] font-bold uppercase tracking-widest text-[#68645d]">{isEs ? "Tipo de proyecto *" : "Project type *"}</span>
                           <div className="grid grid-cols-2 gap-2">
                             {[
                               { value: "Gate", label: isEs ? "Portón" : "Gate" },
@@ -517,7 +517,7 @@ export default function Home() {
                                     setQuickQuote({ ...quickQuote, project: option.value as any });
                                   }}
                                   aria-pressed={selected}
-                                  className={`flex min-h-10 items-center justify-between gap-2 border px-3 text-left text-[11px] font-bold transition-colors ${selected ? "border-[#c87c3e] bg-[#c87c3e] text-[#292a26]" : "border-[#d7d0c4] bg-[#f2eee6] text-[#68645d] hover:border-[#c87c3e] hover:text-[#292a26]"}`}
+                                  className={`flex min-h-9 items-center justify-between gap-2 border px-3 text-left text-[11px] font-bold transition-colors ${selected ? "border-[#c87c3e] bg-[#c87c3e] text-[#292a26]" : "border-[#d7d0c4] bg-[#f2eee6] text-[#68645d] hover:border-[#c87c3e] hover:text-[#292a26]"}`}
                                 >
                                   <span className="min-w-0 break-words leading-tight">{option.label}</span>
                                   {selected && <Check className="h-3.5 w-3.5 shrink-0" />}
@@ -528,8 +528,8 @@ export default function Home() {
                         </div>
                       </div>
                       
-                      <div className="pt-2">
-                        <div className="flex items-center gap-4 mb-3">
+                      <div className="pt-0">
+                        <div className="mb-2 flex items-center gap-3">
                           <span className="text-[10px] font-bold uppercase tracking-widest text-[#68645d]">{isEs ? "Preferencia:" : "Preference:"}</span>
                           <label className="flex items-center gap-2 text-xs text-[#292a26]">
                             <input type="radio" checked={quickQuote.contactPreference === 'call'} onChange={() => setQuickQuote({...quickQuote, contactPreference: 'call'})} />
@@ -548,7 +548,7 @@ export default function Home() {
                         )}
                       </div>
 
-                      <div className="pt-2">
+                      <div className="pt-0">
                         <LocalCaptcha
                           onChange={({token, answer}) => {
                             setCaptchaToken(token);
@@ -559,10 +559,18 @@ export default function Home() {
 
                       {quickQuoteError && <p className="text-[11px] text-red-600 font-bold">{quickQuoteError}</p>}
                       
-                      <button type="submit" disabled={createQuote.isPending} className="mt-2 w-full h-12 bg-[#292a26] text-[#f2eee6] text-[11px] font-bold uppercase tracking-widest hover:bg-[#41423c] transition-colors disabled:opacity-50 flex items-center justify-center gap-2">
-                        {createQuote.isPending ? (isEs ? "Enviando..." : "Sending...") : (isEs ? "Obtén mi cotización gratis" : "Get My Free Quote")}
-                        {!createQuote.isPending && <ArrowRight className="h-4 w-4 text-[#e5a05e]" />}
-                      </button>
+                      <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(150px,0.82fr)] sm:items-stretch">
+                        <LocalCaptcha
+                          onChange={({token, answer}) => {
+                            setCaptchaToken(token);
+                            setCaptchaAnswer(answer);
+                          }}
+                        />
+                        <button type="submit" disabled={createQuote.isPending} className="flex min-h-10 h-full w-full items-center justify-center gap-2 bg-[#292a26] px-3 text-[10px] font-bold uppercase tracking-[0.12em] text-[#f2eee6] transition-colors hover:bg-[#41423c] disabled:opacity-50">
+                          {createQuote.isPending ? (isEs ? "Enviando..." : "Sending...") : (isEs ? "Obtén mi cotización gratis" : "Get My Free Quote")}
+                          {!createQuote.isPending && <ArrowRight className="h-4 w-4 shrink-0 text-[#e5a05e]" />}
+                        </button>
+                      </div>
                     </div>
                   )}
                  </form>
