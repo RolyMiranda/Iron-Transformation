@@ -789,31 +789,19 @@ export default function Home() {
               <span className="text-[#e5a05e]">03</span> {isEs ? "oficio" : "craft"}
             </div>
           </div>
-          <div className="grid grid-cols-1 gap-2 bg-[#e8e1d7] p-2 sm:grid-cols-[0.86fr_1.14fr]">
+          <div className="bg-[#e8e1d7] p-2">
             <figure className="relative min-h-[350px] overflow-hidden bg-[#c4bdb1]" data-testid="figure-home-design-study">
               <img src={homeDesignAsset("modernMinimalist", `${BASE}/design-library/geometric-insert.jpg`)} alt={isEs ? "Estudio de inserto geométrico de herrería" : "Geometric ironwork insert design study"} width={640} height={900} loading="lazy" decoding="async" className="h-full w-full object-cover grayscale-[12%]" />
               <figcaption className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-[#292a26]/90 to-transparent px-5 pb-5 pt-16 text-[9px] font-bold uppercase tracking-[0.16em] text-[#f2eee6]">
                 <span className="text-[#e5a05e]">01 /</span> {isEs ? "Estudio de lenguaje · concepto" : "Language study · concept"}
               </figcaption>
             </figure>
-            <div className="grid grid-rows-[1.18fr_0.82fr] gap-2">
-              <figure className="relative min-h-[250px] overflow-hidden bg-[#c4bdb1]" data-testid="figure-home-installation-reference">
-                <img src={homeDesignAsset("staircase", `${BASE}/design-library/staircase-installation.jpg`)} alt={isEs ? "Referencia visual de instalación de baranda en escalera" : "Visual reference of an installed staircase railing"} width={1024} height={768} loading="lazy" decoding="async" className="h-full w-full object-cover" />
-                <figcaption className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-[#292a26]/90 to-transparent px-5 pb-5 pt-16 text-[9px] font-bold uppercase tracking-[0.16em] text-[#f2eee6]">
-                  <span className="text-[#e5a05e]">02 /</span> {isEs ? "En contexto · referencia visual" : "In context · visual reference"}
-                </figcaption>
-              </figure>
-              <div className="grid grid-cols-2 gap-2">
-                <figure className="relative overflow-hidden bg-[#c4bdb1]" data-testid="figure-home-ornamental-detail">
-                  <img src={homeDesignAsset("classicOrnamental", `${BASE}/design-library/ornamental-vertical.jpg`)} alt={isEs ? "Detalle ornamental de herrería" : "Ornamental ironwork detail"} width={610} height={900} loading="lazy" decoding="async" className="h-full w-full object-cover" />
-                  <figcaption className="absolute inset-x-3 bottom-3 text-[8px] font-bold uppercase tracking-[0.14em] text-[#f2eee6]">Detail / {isEs ? "detalle" : "detail"}</figcaption>
-                </figure>
-                <figure className="relative overflow-hidden bg-[#c4bdb1]" data-testid="figure-home-gate-reference">
-                  <img src={homeDesignAsset("doubleGate", `${BASE}/design-library/ornamental-double-gate.jpg`)} alt={isEs ? "Referencia visual de portón ornamental doble" : "Visual reference of an ornamental double gate"} width={610} height={900} loading="lazy" decoding="async" className="h-full w-full object-cover" />
-                  <figcaption className="absolute inset-x-3 bottom-3 text-[8px] font-bold uppercase tracking-[0.14em] text-[#f2eee6]">Context / {isEs ? "contexto" : "context"}</figcaption>
-                </figure>
-              </div>
-            </div>
+            <figure className="relative mt-2 min-h-[250px] overflow-hidden bg-[#c4bdb1]" data-testid="figure-home-installation-reference">
+              <img src={homeDesignAsset("staircase", `${BASE}/design-library/staircase-installation.jpg`)} alt={isEs ? "Referencia visual de instalación de baranda en escalera" : "Visual reference of an installed staircase railing"} width={1024} height={768} loading="lazy" decoding="async" className="h-full w-full object-cover" />
+              <figcaption className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-[#292a26]/90 to-transparent px-5 pb-5 pt-16 text-[9px] font-bold uppercase tracking-[0.16em] text-[#f2eee6]">
+                <span className="text-[#e5a05e]">02 /</span> {isEs ? "En contexto · referencia visual" : "In context · visual reference"}
+              </figcaption>
+            </figure>
           </div>
         </div>
       </section>

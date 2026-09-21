@@ -306,10 +306,10 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
           </Link>
 
           {/* Desktop Nav */}
-          <nav className="hidden 2xl:flex items-center gap-5 2xl:gap-7">
+          <nav className="hidden 2xl:flex shrink-0 items-center gap-3 2xl:gap-4">
             {navLinks.map((link) => (
               <Link key={link.href} href={link.href}
-                className={`text-sm uppercase tracking-widest font-medium transition-colors hover:text-primary ${
+                 className={`whitespace-nowrap text-xs uppercase tracking-widest font-medium transition-colors hover:text-primary ${
                   location === link.href ? "text-primary" : "text-foreground/80"
                 }`}>
                 {link.label}
@@ -318,7 +318,7 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
              <Link
                href="/gates"
                onClick={() => trackEvent("portfolio_view", { service: "gates", placement: "desktop_header" })}
-               className={`public-nav-gate inline-flex items-center gap-2 pb-1 text-sm font-bold uppercase tracking-widest transition-colors hover:text-primary ${
+                className={`public-nav-gate inline-flex items-center gap-2 whitespace-nowrap pb-1 text-xs font-bold uppercase tracking-widest transition-colors hover:text-primary ${
                  location === "/gates" || location.startsWith("/gates/") ? "text-primary" : "text-foreground"
                }`}
              >
@@ -332,7 +332,7 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
               <button
                 type="button"
                 onClick={() => setServicesOpen((open) => !open)}
-                className={`inline-flex items-center gap-1 text-sm uppercase tracking-widest font-medium transition-colors hover:text-primary ${
+                 className={`inline-flex items-center gap-1 whitespace-nowrap text-xs uppercase tracking-widest font-medium transition-colors hover:text-primary ${
                    workLinks.some((link) => location === link.href || location.startsWith(`${link.href}/`)) ? "text-primary" : "text-foreground/80"
                 }`}
                 aria-expanded={servicesOpen}
@@ -388,7 +388,7 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
             <a
               href={`tel:${profile.businessPhone.replace(/[^\d+]/g, "")}`}
               onClick={() => trackEvent("phone_click", { page_source: location, placement: "desktop_header" })}
-              className="inline-flex h-10 items-center gap-2 border border-primary/50 px-3 text-xs font-bold uppercase tracking-widest text-foreground transition-colors hover:border-primary hover:text-primary"
+               className="inline-flex h-10 items-center gap-2 whitespace-nowrap border border-primary/50 px-3 text-xs font-bold uppercase tracking-widest text-foreground transition-colors hover:border-primary hover:text-primary"
               data-testid="link-header-phone"
             >
               <Phone className="h-3.5 w-3.5 text-primary" />
@@ -397,7 +397,7 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
             </a>
 
              <Link href="/quote" onClick={() => trackEvent("quote_started", { page_source: location, placement: "desktop_header" })} className="inline-flex">
-              <div className="flex items-center gap-2 bg-primary hover:bg-primary/90 text-primary-foreground h-10 px-5 rounded-none uppercase tracking-widest text-xs font-bold transition-colors">
+               <div className="flex items-center gap-2 whitespace-nowrap bg-primary hover:bg-primary/90 text-primary-foreground h-10 px-5 rounded-none uppercase tracking-widest text-xs font-bold transition-colors">
                 {t("nav.getQuote")} <ArrowRight className="w-3.5 h-3.5" />
               </div>
             </Link>
