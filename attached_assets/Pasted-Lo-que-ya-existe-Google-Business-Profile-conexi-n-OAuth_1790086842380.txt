@@ -1,0 +1,62 @@
+Lo que ya existe
+Google Business Profile: conexión OAuth iniciada, selección de cuenta y ubicación, publicaciones de trabajos y sincronización de publicaciones.
+Reseñas: el admin actual gestiona solicitudes de reseña y reseñas internas, pero todavía no importa las reseñas reales de Google.
+Google Ads: ya existe una integración parcial para cuentas, campañas, conversiones y acciones de conversión.
+Analítica propia: ya registra eventos como formularios, llamadas iniciadas y conversiones del sitio.
+Mapa propio: ya contiene los proyectos terminados y sus ubicaciones públicas aproximadas.
+Lo que agregaré al centro de administración
+1. Reseñas reales de Google Business Profile
+El admin podrá:
+
+Importar reseñas desde la ficha conectada.
+Ver nombre, calificación, comentario, fecha y estado.
+Aprobar u ocultar reseñas antes de mostrarlas públicamente.
+Marcar cuáles aparecen en la Home y páginas de servicio.
+Detectar nuevas reseñas al sincronizar.
+Mantener las reseñas internas separadas de las reseñas verificadas de Google.
+2. Panel de Google Ads
+El panel podrá reunir:
+
+Campañas, grupos y anuncios.
+Impresiones, clics, costo, CTR y conversiones.
+Tipo de conversión.
+Costo por conversión.
+Llamadas reportadas por Google Ads.
+Campaña, grupo, anuncio, keyword y término de búsqueda cuando Google lo entregue.
+Comparación por periodo.
+Estado de cada acción de conversión.
+Diferencia entre conversiones importadas, conversiones web y llamadas.
+La conexión de Google Ads es independiente de Google Business Profile y necesita su propio OAuth, developer token, customer ID y, si aplica, MCC.
+
+3. GA4 y Search Console
+Para saber de dónde viene cada contacto:
+
+Google Ads: campañas pagadas.
+GA4: sesiones, landing page, fuente, medio, campaña y eventos.
+Search Console: consultas orgánicas, páginas, clics e impresiones.
+Sitio propio: formulario, chat, clic telefónico y solicitud de cotización.
+Esto se mostrará en una misma vista, pero cada dato conservará su fuente original.
+
+4. Registro real de llamadas
+Un clic en el teléfono no demuestra que la llamada ocurrió. Para registrar llamadas reales necesitamos:
+
+Número de tracking de llamadas.
+Webhook firmado del proveedor telefónico.
+Duración, estado contestada/perdida y número enmascarado.
+Asociación con campaña, GCLID o fuente cuando exista.
+Revisión manual antes de importar una llamada como conversión de Google Ads.
+El proyecto ya tiene configuración de Twilio disponible, pero todavía no equivale a un registro completo de llamadas reales.
+
+Sobre los pines de mapas
+Aquí hay una limitación importante: Google Business Profile no funciona como un mapa de proyectos o clientes.
+
+No permite enviar los pines de cada instalación terminada a la ficha del negocio ni importar desde Google Business Profile pines arbitrarios de proyectos. Google solo administra la ubicación o ubicaciones oficiales del negocio.
+
+La solución correcta será:
+
+Mantener los pines de trabajos en el mapa propio.
+Vincular cada pin con su proyecto, galería y URL pública de Google Maps.
+Mostrar la ubicación del negocio desde Google Business Profile.
+Mantener separadas la ubicación oficial del negocio y las ubicaciones aproximadas de instalaciones.
+No publicar direcciones privadas de clientes.
+Así evitamos mezclar instalaciones reales con la ficha oficial del negocio o exponer ubicaciones residenciales.

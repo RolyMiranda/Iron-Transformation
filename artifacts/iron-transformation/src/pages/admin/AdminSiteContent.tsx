@@ -344,6 +344,38 @@ function ContentFields({
         <LocalizedField label="Introducción" value={contentValue(content, "intro")} onChange={(value) => setLocalized("intro", value)} multiline />
         <LocalizedField label="Descripción / promesa" value={contentValue(content, "description")} onChange={(value) => setLocalized("description", value)} multiline />
         <ImageField label="Imagen destacada" value={typeof content.heroImageUrl === "string" ? content.heroImageUrl : ""} onChange={(value) => setString("heroImageUrl", value)} />
+        {isGatesPage && (
+          <section className="space-y-4 border-t border-border pt-6" data-testid="gates-gallery-admin-fields">
+            <div>
+              <h3 className="text-[10px] font-bold uppercase tracking-[0.16em] text-primary">Bloque de trabajos de portones</h3>
+              <p className="mt-2 max-w-2xl text-xs leading-5 text-muted-foreground">
+                Reemplaza la imagen principal cuando quieras. El primer proyecto activo asignado abajo abre el portafolio relacionado; puedes cambiarlo reordenando las asignaciones.
+              </p>
+            </div>
+            <ImageField
+              label="Imagen principal de la galería de Gates"
+              value={typeof content.gateGalleryImageUrl === "string" ? content.gateGalleryImageUrl : ""}
+              onChange={(value) => setString("gateGalleryImageUrl", value)}
+            />
+            <LocalizedField
+              label="Texto alternativo de la imagen"
+              value={contentValue(content, "gateGalleryImageAlt")}
+              onChange={(value) => setLocalized("gateGalleryImageAlt", value)}
+            />
+            <label className="block space-y-2">
+              <span className="block text-[10px] font-bold uppercase tracking-[0.16em] text-muted-foreground">Diseño de catálogo para “algo similar”</span>
+              <Input
+                value={typeof content.gateGalleryCatalogCode === "string" ? content.gateGalleryCatalogCode : "Gate 0012001"}
+                onChange={(event) => setString("gateGalleryCatalogCode", event.target.value)}
+                placeholder="Gate 0012001"
+                className="rounded-none font-mono"
+              />
+              <span className="block text-xs leading-5 text-muted-foreground">
+                Usa el código exacto de un diseño activo del catálogo. El botón abrirá ese diseño y su cotización, no el hero genérico de Gates.
+              </span>
+            </label>
+          </section>
+        )}
         <DesignReferenceFields content={content} setContent={setContent} />
         <ListTextEditor label="Beneficios del servicio" items={features} onChange={(items) => setContent({ ...content, serviceFeatures: items })} />
         <ListTextEditor label="Proceso" items={process} onChange={(items) => setContent({ ...content, process: items })} />

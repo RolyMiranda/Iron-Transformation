@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { CheckCircle2, Eye, Link as LinkIcon, Plus, Save, Star, XCircle } from "lucide-react";
+import { CheckCircle2, Eye, Link as LinkIcon, Loader2, Plus, RefreshCw, Save, Star, XCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
@@ -25,6 +25,14 @@ function statusLabel(status: string) {
   } as Record<string, string>)[status] ?? status;
 }
 
+function moderationLabel(status: string) {
+  return ({
+    pending: "Pendiente de aprobación",
+    approved: "Visible en el sitio",
+    hidden: "Oculta",
+  } as Record<string, string>)[status] ?? status;
+}
+
 export default function AdminReviews() {
   const queryClient = useQueryClient();
   const [manual, setManual] = useState({ customerName: "", customerPhone: "", customerEmail: "", completedAt: new Date().toISOString().slice(0, 16) });
@@ -37,6 +45,10 @@ export default function AdminReviews() {
   const reviewSettings = useQuery({
     queryKey: ["/api/review-settings"],
     queryFn: () => requestJSON("/api/review-settings"),
+  });
+  const googleReviews = useQuery({
+    queryKey: ["/api/google-business-profile/reviews"],
+    queryFn: () => requestJSON("/api/google-business-profile/reviews"),
   });
   useEffect(() => {
     const data = reviewSettings.data as { googleReviewUrl?: string | null } | undefined;
@@ -70,8 +82,25 @@ export default function AdminReviews() {
     }),
     onSuccess: () => setNotice("Enlace de reseñas guardado."),
   });
+  const syncGoogleReviews = useMutation({
+    mutationFn: () => requestJSON("/api/google-business-profile/reviews/sync", { method: "POST" }),
+    onSuccess: (result: { fetched: number; created: number; updated: number }) => {
+      setNotice(`Google devolvió ${result.fetched} reseña(s); ${result.created} nueva(s) y ${result.updated} actualizada(s). Todas las nuevas quedan pendientes.`);
+      void queryClient.invalidateQueries({ queryKey: ["/api/google-business-profile/reviews"] });
+    },
+  });
+  const moderateGoogleReview = useMutation({
+    mutationFn: ({ id, moderationStatus }: { id: number; moderationStatus: "pending" | "approved" | "hidden" }) =>
+      requestJSON(`/api/google-business-profile/reviews/${id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ moderationStatus }),
+      }),
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: ["/api/google-business-profile/reviews"] }),
+  });
 
   const rows = Array.isArray(requests.data) ? requests.data : [];
+  const googleRows = Array.isArray(googleReviews.data?.reviews) ? googleReviews.data.reviews : [];
   return (
     <div className="space-y-8">
       <header>
@@ -101,6 +130,60 @@ export default function AdminReviews() {
       </section>
 
       {notice && <p className="border border-primary/30 bg-primary/5 px-4 py-3 text-sm">{notice}</p>}
+      <section className="space-y-5 border border-primary/30 bg-card p-6" data-testid="section-google-business-reviews">
+        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
+          <div>
+            <div className="flex items-center gap-2">
+              <Star className="h-4 w-4 text-primary" />
+              <h2 className="text-sm font-bold uppercase tracking-widest">Reseñas de Google Business Profile</h2>
+            </div>
+            <p className="mt-2 max-w-2xl text-xs leading-5 text-muted-foreground">
+              Sincroniza la ficha seleccionada en Configuración de APIs. Las reseñas nuevas nunca se publican automáticamente: primero debes aprobarlas.
+            </p>
+          </div>
+          <Button type="button" onClick={() => syncGoogleReviews.mutate()} disabled={syncGoogleReviews.isPending} className="rounded-none uppercase tracking-widest">
+            {syncGoogleReviews.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <RefreshCw className="mr-2 h-4 w-4" />}
+            {syncGoogleReviews.isPending ? "Sincronizando…" : "Sincronizar Google"}
+          </Button>
+        </div>
+        {syncGoogleReviews.error && <p className="text-xs text-destructive">{(syncGoogleReviews.error as Error).message}</p>}
+        {googleReviews.error && <p className="text-xs text-muted-foreground">Conecta Google Business Profile para cargar sus reseñas.</p>}
+        {googleReviews.isLoading ? (
+          <p className="text-sm text-muted-foreground">Cargando reseñas sincronizadas…</p>
+        ) : googleRows.length === 0 ? (
+          <p className="border border-dashed border-border p-5 text-sm text-muted-foreground">Todavía no hay reseñas sincronizadas desde Google.</p>
+        ) : (
+          <div className="divide-y divide-border border border-border">
+            {googleRows.map((review: {
+              id: number;
+              reviewerName?: string | null;
+              starRating: number;
+              comment?: string | null;
+              moderationStatus: string;
+              reviewUpdatedAt?: string | null;
+            }) => (
+              <article key={review.id} className="flex flex-col gap-4 p-4 lg:flex-row lg:items-start lg:justify-between">
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-3">
+                    <strong className="text-sm">{review.reviewerName || "Google customer"}</strong>
+                    <span className="flex items-center gap-0.5 text-primary" aria-label={`${review.starRating} de 5 estrellas`}>
+                      {Array.from({ length: review.starRating }).map((_, index) => <Star key={index} className="h-3.5 w-3.5 fill-current" />)}
+                    </span>
+                    <span className="border border-border px-2 py-1 text-[10px] uppercase tracking-wider">{moderationLabel(review.moderationStatus)}</span>
+                  </div>
+                  <p className="mt-3 text-sm leading-6 text-muted-foreground">{review.comment || "Sin comentario escrito."}</p>
+                  {review.reviewUpdatedAt && <p className="mt-2 text-[11px] text-muted-foreground">Actualizada: {new Date(review.reviewUpdatedAt).toLocaleDateString("es-US")}</p>}
+                </div>
+                <div className="flex shrink-0 gap-2">
+                  <button type="button" onClick={() => moderateGoogleReview.mutate({ id: review.id, moderationStatus: "approved" })} className="border border-border p-2 text-green-600 hover:bg-green-500/10" title="Aprobar y mostrar en el sitio"><CheckCircle2 className="h-4 w-4" /></button>
+                  <button type="button" onClick={() => moderateGoogleReview.mutate({ id: review.id, moderationStatus: "pending" })} className="border border-border p-2 text-primary hover:bg-primary/10" title="Dejar pendiente"><Eye className="h-4 w-4" /></button>
+                  <button type="button" onClick={() => moderateGoogleReview.mutate({ id: review.id, moderationStatus: "hidden" })} className="border border-border p-2 text-muted-foreground hover:text-destructive" title="Ocultar"><XCircle className="h-4 w-4" /></button>
+                </div>
+              </article>
+            ))}
+          </div>
+        )}
+      </section>
       <section className="overflow-x-auto border border-border bg-card">
         <table className="w-full min-w-[760px] text-left text-sm">
           <thead className="border-b border-border bg-background/50 text-[10px] uppercase tracking-widest text-muted-foreground"><tr><th className="px-5 py-3">Cliente</th><th className="px-5 py-3">Estado</th><th className="px-5 py-3">Creada</th><th className="px-5 py-3 text-right">Acciones</th></tr></thead>

@@ -45,6 +45,23 @@ export const reviewSettingsTable = pgTable("review_settings", {
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow().$onUpdate(() => new Date()),
 });
 
+export const googleBusinessReviewsTable = pgTable("google_business_reviews", {
+  id: serial("id").primaryKey(),
+  remoteName: text("remote_name").notNull().unique(),
+  locationName: text("location_name").notNull(),
+  reviewerName: text("reviewer_name"),
+  reviewerProfilePhotoUrl: text("reviewer_profile_photo_url"),
+  starRating: integer("star_rating").notNull(),
+  comment: text("comment"),
+  reviewCreatedAt: timestamp("review_created_at", { withTimezone: true }),
+  reviewUpdatedAt: timestamp("review_updated_at", { withTimezone: true }),
+  moderationStatus: text("moderation_status").notNull().default("pending"), // pending | approved | hidden
+  approvedAt: timestamp("approved_at", { withTimezone: true }),
+  syncedAt: timestamp("synced_at", { withTimezone: true }).notNull().defaultNow(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
 export const insertReviewRequestSchema = createInsertSchema(reviewRequestsTable).omit({ id: true, createdAt: true });
 export type InsertReviewRequest = z.infer<typeof insertReviewRequestSchema>;
 export type ReviewRequest = typeof reviewRequestsTable.$inferSelect;
+export type GoogleBusinessReview = typeof googleBusinessReviewsTable.$inferSelect;

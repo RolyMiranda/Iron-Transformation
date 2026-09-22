@@ -13,10 +13,13 @@ import {
   isGoogleBusinessProfileConfigured,
   listGoogleBusinessAccounts,
   listGoogleBusinessLocations,
+  listGoogleBusinessReviews,
   listGoogleBusinessPosts,
+  moderateGoogleBusinessReview,
   publishPortfolioProjectToGoogleBusinessProfile,
   saveGoogleBusinessProfileSettings,
   saveGoogleBusinessProfileCredentials,
+  syncGoogleBusinessProfileReviews,
   syncPendingGoogleBusinessPosts,
   syncPublishedMapProjects,
 } from "../lib/googleBusinessProfile";
@@ -118,6 +121,47 @@ router.get("/google-business-profile/locations", fullAdminAuth, async (req, res)
   } catch (error) {
     res.status(502).json({ error: error instanceof Error ? error.message : "No se pudieron consultar las ubicaciones de Google Business Profile." });
   }
+});
+
+router.get("/google-business-profile/reviews", fullAdminAuth, async (_req, res): Promise<void> => {
+  res.json({ reviews: await listGoogleBusinessReviews() });
+});
+
+router.post("/google-business-profile/reviews/sync", fullAdminAuth, async (_req, res): Promise<void> => {
+  try {
+    res.json(await syncGoogleBusinessProfileReviews());
+  } catch (error) {
+    res.status(502).json({ error: error instanceof Error ? error.message : "No se pudieron sincronizar las reseñas de Google." });
+  }
+});
+
+router.patch("/google-business-profile/reviews/:id", fullAdminAuth, async (req, res): Promise<void> => {
+  const id = Number(req.params.id);
+  const moderationStatus = req.body?.moderationStatus;
+  if (!Number.isInteger(id) || id <= 0 || !["pending", "approved", "hidden"].includes(moderationStatus)) {
+    res.status(400).json({ error: "Estado de moderación no válido." });
+    return;
+  }
+  const review = await moderateGoogleBusinessReview(id, moderationStatus as "pending" | "approved" | "hidden");
+  if (!review) {
+    res.status(404).json({ error: "Reseña de Google no encontrada." });
+    return;
+  }
+  res.json(review);
+});
+
+router.get("/google-business-profile/reviews/public", async (_req, res): Promise<void> => {
+  const reviews = await listGoogleBusinessReviews("approved");
+  res.json({
+    reviews: reviews.map((review) => ({
+      id: review.id,
+      customerName: review.reviewerName || "Google customer",
+      rating: review.starRating,
+      reviewText: review.comment,
+      source: "google",
+      reviewUpdatedAt: review.reviewUpdatedAt,
+    })),
+  });
 });
 
 router.patch("/google-business-profile/settings", fullAdminAuth, async (req, res): Promise<void> => {

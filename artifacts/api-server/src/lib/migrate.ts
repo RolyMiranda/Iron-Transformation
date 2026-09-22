@@ -1236,6 +1236,26 @@ const MIGRATIONS: { name: string; sql: string }[] = [
     sql: `ALTER TABLE gate_catalog
             ADD COLUMN IF NOT EXISTS development_image_urls JSONB NOT NULL DEFAULT '[]'::jsonb;`,
   },
+  {
+    name: "add_google_business_reviews",
+    sql: `CREATE TABLE IF NOT EXISTS google_business_reviews (
+            id SERIAL PRIMARY KEY,
+            remote_name TEXT NOT NULL UNIQUE,
+            location_name TEXT NOT NULL,
+            reviewer_name TEXT,
+            reviewer_profile_photo_url TEXT,
+            star_rating INTEGER NOT NULL,
+            comment TEXT,
+            review_created_at TIMESTAMPTZ,
+            review_updated_at TIMESTAMPTZ,
+            moderation_status TEXT NOT NULL DEFAULT 'pending',
+            approved_at TIMESTAMPTZ,
+            synced_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+            created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+          );
+          CREATE INDEX IF NOT EXISTS google_business_reviews_location_status_idx
+            ON google_business_reviews (location_name, moderation_status, review_updated_at DESC);`,
+  },
 ];
 
 export async function runStartupMigrations(): Promise<void> {

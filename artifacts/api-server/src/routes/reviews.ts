@@ -1,6 +1,6 @@
 import { Router, type IRouter } from "express";
 import { eq } from "drizzle-orm";
-import { db, ordersTable, reviewRequestsTable, reviewSettingsTable } from "@workspace/db";
+import { db, googleBusinessReviewsTable, ordersTable, reviewRequestsTable, reviewSettingsTable } from "@workspace/db";
 import { randomBytes } from "crypto";
 import rateLimit from "express-rate-limit";
 import { adminAuth } from "../middleware/adminAuth";
@@ -222,7 +222,25 @@ router.get("/review-settings", async (_req, res): Promise<void> => {
 
 router.get("/testimonials", async (_req, res): Promise<void> => {
   const reviews = await db.select().from(reviewRequestsTable).where(eq(reviewRequestsTable.isPublished, true)).orderBy(reviewRequestsTable.createdAt);
-  res.json(reviews.filter((review) => review.status === "submitted" && review.rating && review.reviewText));
+  const internal = reviews
+    .filter((review) => review.status === "submitted" && review.rating && review.reviewText)
+    .map((review) => ({ ...review, source: "site" }));
+  const googleReviews = await db
+    .select()
+    .from(googleBusinessReviewsTable)
+    .where(eq(googleBusinessReviewsTable.moderationStatus, "approved"))
+    .orderBy(googleBusinessReviewsTable.reviewUpdatedAt);
+  res.json([
+    ...internal,
+    ...googleReviews.map((review) => ({
+      id: -review.id,
+      customerName: review.reviewerName || "Google customer",
+      rating: review.starRating,
+      reviewText: review.comment,
+      isPublished: true,
+      source: "google",
+    })),
+  ]);
 });
 
 router.patch("/review-settings", adminAuth, async (req, res): Promise<void> => {

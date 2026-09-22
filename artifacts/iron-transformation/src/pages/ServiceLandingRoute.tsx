@@ -356,6 +356,11 @@ function ServiceLandingRoute() {
         : localizedBase.serviceAreas,
       heroImageUrl: typeof savedContent.heroImageUrl === "string" ? savedContent.heroImageUrl : undefined,
       heroImageAlt: siteText(savedContent, "heroImageAlt", language, ""),
+      gateGalleryImageUrl: typeof savedContent.gateGalleryImageUrl === "string" ? savedContent.gateGalleryImageUrl : undefined,
+      gateGalleryImageAlt: siteText(savedContent, "gateGalleryImageAlt", language, ""),
+      gateGalleryCatalogCode: typeof savedContent.gateGalleryCatalogCode === "string" && savedContent.gateGalleryCatalogCode.trim()
+        ? savedContent.gateGalleryCatalogCode.trim()
+        : "Gate 0012001",
       designAssetUrls: {
         modernMinimalist: typeof savedContent["design:modernMinimalist"] === "string" ? savedContent["design:modernMinimalist"] : undefined,
         mediterranean: typeof savedContent["design:mediterranean"] === "string" ? savedContent["design:mediterranean"] : undefined,

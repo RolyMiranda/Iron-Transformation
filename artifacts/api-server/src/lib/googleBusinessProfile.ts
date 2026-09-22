@@ -1,6 +1,13 @@
 import { createCipheriv, createDecipheriv, createHash, randomBytes } from "node:crypto";
 import { and, desc, eq } from "drizzle-orm";
-import { db, googleBusinessPostsTable, portfolioTable, systemSettingsTable, type PortfolioProject } from "@workspace/db";
+import {
+  db,
+  googleBusinessPostsTable,
+  googleBusinessReviewsTable,
+  portfolioTable,
+  systemSettingsTable,
+  type PortfolioProject,
+} from "@workspace/db";
 import { publicProjectSlug } from "./seoSlug";
 
 const GOOGLE_SCOPE = "https://www.googleapis.com/auth/business.manage";
@@ -39,6 +46,21 @@ export type GoogleBusinessLocation = {
   title: string;
   storeCode: string | null;
   websiteUri: string | null;
+};
+
+export type GoogleBusinessReview = {
+  id: number;
+  remoteName: string;
+  locationName: string;
+  reviewerName: string | null;
+  reviewerProfilePhotoUrl: string | null;
+  starRating: number;
+  comment: string | null;
+  reviewCreatedAt: Date | null;
+  reviewUpdatedAt: Date | null;
+  moderationStatus: string;
+  approvedAt: Date | null;
+  syncedAt: Date;
 };
 
 function getSetting(key: string): Promise<string | null> {
@@ -338,6 +360,90 @@ export async function listGoogleBusinessLocations(accountName: string): Promise<
       websiteUri: row.websiteUri ? String(row.websiteUri) : null,
     };
   }).filter((location) => location.name);
+}
+
+function parseGoogleDate(value: unknown): Date | null {
+  if (typeof value !== "string" || !value.trim()) return null;
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? null : date;
+}
+
+function googleStarRating(value: unknown): number {
+  if (typeof value === "number" && Number.isInteger(value)) return Math.min(Math.max(value, 1), 5);
+  const match = String(value || "").match(/(ONE|TWO|THREE|FOUR|FIVE)/i);
+  return match ? ({ one: 1, two: 2, three: 3, four: 4, five: 5 }[match[1].toLowerCase()] ?? 5) : 5;
+}
+
+export async function syncGoogleBusinessProfileReviews(): Promise<{ fetched: number; created: number; updated: number }> {
+  const [accountName, locationName] = await Promise.all([
+    getSetting(SETTING_KEYS.accountName),
+    getSetting(SETTING_KEYS.locationName),
+  ]);
+  if (!accountName || !locationName) {
+    throw new Error("Selecciona una cuenta y una ubicación de Google Business Profile antes de sincronizar reseñas.");
+  }
+  const locationResourceName = locationName.startsWith("accounts/")
+    ? locationName
+    : `${accountName}/${locationName}`;
+  const url = new URL(`${POSTS_API_ROOT}/${locationResourceName}/reviews`);
+  url.searchParams.set("pageSize", "50");
+  url.searchParams.set("orderBy", "updateTime desc");
+  const body = await googleRequest(url.toString());
+  const reviews = Array.isArray(body.reviews) ? body.reviews : [];
+  let created = 0;
+  let updated = 0;
+
+  for (const value of reviews) {
+    const row = value as Record<string, unknown>;
+    const remoteName = typeof row.name === "string" ? row.name : "";
+    if (!remoteName) continue;
+    const reviewer = row.reviewer && typeof row.reviewer === "object"
+      ? row.reviewer as Record<string, unknown>
+      : {};
+    const reviewValues = {
+      remoteName,
+      locationName: locationResourceName,
+      reviewerName: typeof reviewer.displayName === "string" ? reviewer.displayName : null,
+      reviewerProfilePhotoUrl: typeof reviewer.profilePhotoUrl === "string" ? reviewer.profilePhotoUrl : null,
+      starRating: googleStarRating(row.starRating),
+      comment: typeof row.comment === "string" ? row.comment.trim() || null : null,
+      reviewCreatedAt: parseGoogleDate(row.createTime),
+      reviewUpdatedAt: parseGoogleDate(row.updateTime),
+      syncedAt: new Date(),
+    };
+    const [existing] = await db
+      .select({ id: googleBusinessReviewsTable.id })
+      .from(googleBusinessReviewsTable)
+      .where(eq(googleBusinessReviewsTable.remoteName, remoteName))
+      .limit(1);
+    if (existing) {
+      await db.update(googleBusinessReviewsTable).set(reviewValues).where(eq(googleBusinessReviewsTable.id, existing.id));
+      updated += 1;
+    } else {
+      await db.insert(googleBusinessReviewsTable).values(reviewValues);
+      created += 1;
+    }
+  }
+  return { fetched: reviews.length, created, updated };
+}
+
+export async function listGoogleBusinessReviews(moderationStatus?: string): Promise<GoogleBusinessReview[]> {
+  const rows = await db
+    .select()
+    .from(googleBusinessReviewsTable)
+    .orderBy(desc(googleBusinessReviewsTable.reviewUpdatedAt), desc(googleBusinessReviewsTable.createdAt));
+  return (moderationStatus ? rows.filter((row) => row.moderationStatus === moderationStatus) : rows) as GoogleBusinessReview[];
+}
+
+export async function moderateGoogleBusinessReview(id: number, moderationStatus: "pending" | "approved" | "hidden") {
+  const [review] = await db.update(googleBusinessReviewsTable)
+    .set({
+      moderationStatus,
+      approvedAt: moderationStatus === "approved" ? new Date() : null,
+    })
+    .where(eq(googleBusinessReviewsTable.id, id))
+    .returning();
+  return review ?? null;
 }
 
 function publicSiteUrl(): string {
