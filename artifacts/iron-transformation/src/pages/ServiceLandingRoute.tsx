@@ -26,6 +26,22 @@ import { portfolioCoverImage } from "@/lib/portfolioImages";
 
 const BASE = import.meta.env.BASE_URL?.replace(/\/$/, "") || "";
 
+function servicePortfolioCover(project: {
+  galleryImages?: readonly string[] | null;
+  afterImages?: readonly string[] | null;
+}, serviceSlug: string) {
+  const defaultCover = portfolioCoverImage(project);
+  if (serviceSlug !== "gates") return defaultCover;
+
+  const gateGallery = project.galleryImages ?? [];
+  const photographicGateCover = gateGallery.find(
+    (image, index) => index > 0 && Boolean(image) && !/(detail|marketing|\.png(?:$|\?))/i.test(image),
+  );
+  return photographicGateCover
+    ?? gateGallery.find((image) => Boolean(image) && !/(detail|marketing|\.png(?:$|\?))/i.test(image))
+    ?? defaultCover;
+}
+
 const SERVICE_SLUG_BY_PATH: Record<string, string> = {
   "/gates": "gates",
   "/fencing": "fencing",
@@ -393,7 +409,7 @@ function ServiceLandingRoute() {
       .map(({ project, assignment }, index) => {
         const imageUrl = index === 0 && config.heroImageUrl
           ? config.heroImageUrl
-          : portfolioCoverImage(project) ?? "";
+          : servicePortfolioCover(project, config.slug) ?? "";
         return {
           id: project.id,
           slug: project.slug ?? undefined,

@@ -20,34 +20,26 @@ const palette = {
   soft: "#756f67",
 };
 
-const services = [
+const systemCards = [
   {
     number: "01",
-    title: "Gates",
-    copy: "A considered first line for the home.",
-    image: "/__mockup/images/gate-entrance-01.jpg",
-    accent: palette.gold,
+    title: "Movement",
+    copy: "Swing, slide, hinges, posts, latches, and motor requirements planned as one entrance.",
   },
   {
     number: "02",
-    title: "Railings",
-    copy: "Handrails that make movement feel easy.",
-    image: "/__mockup/images/railing-exterior-aluminum.jpg",
-    accent: palette.rust,
+    title: "Access",
+    copy: "Keys, remotes, keypads, intercoms, and everyday arrival considered from the beginning.",
   },
   {
     number: "03",
-    title: "Iron doors",
-    copy: "Weight, light, and an exact arrival.",
-    image: "/__mockup/images/residential-driveway-gate-bronze.jpg",
-    accent: palette.gold,
+    title: "Safety",
+    copy: "Clearances, vehicle detection, people sensors, and safety edges planned around the site.",
   },
   {
     number: "04",
-    title: "Fencing",
-    copy: "A quiet perimeter with a long life.",
-    image: "/__mockup/images/residential-backyard-gate-cream.jpg",
-    accent: palette.rust,
+    title: "Precision",
+    copy: "CNC cutting gives panels, logos, screens, and repeatable geometry a precise starting point.",
   },
 ];
 
@@ -66,11 +58,8 @@ const projects = [
 
 function StudioIndex() {
   const [menuOpen, setMenuOpen] = useState(false);
-  const [activeService, setActiveService] = useState("Gates");
   const [submitted, setSubmitted] = useState(false);
   const [form, setForm] = useState({ name: "", email: "", project: "Gate" });
-
-  const selectedService = services.find((service) => service.title === activeService) ?? services[0];
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -224,65 +213,42 @@ function StudioIndex() {
             </div>
           </section>
 
-          <section id="services" className="border-b px-5 py-12 sm:px-8 sm:py-16 lg:px-12 lg:py-20" style={{ borderColor: palette.line, backgroundColor: palette.sand }}>
-            <div className="flex flex-col justify-between gap-8 border-b pb-8 sm:flex-row sm:items-end" style={{ borderColor: "#cfc6b9" }}>
-              <div>
-                <div className="text-[10px] font-bold uppercase tracking-[0.22em]" style={{ color: palette.rust }}>What we make</div>
-                <h2 className="mt-4 text-4xl tracking-[-0.06em] sm:text-5xl" style={{ fontFamily: "'Instrument Serif', Georgia, serif", fontWeight: 400 }}>
-                  One studio.
-                  <br />
-                  <em style={{ color: palette.rust }}>Many thresholds.</em>
-                </h2>
-              </div>
-              <p className="max-w-[280px] text-sm leading-6" style={{ color: palette.soft }}>
-                Start with the piece that brings you here. We will help shape the rest.
-              </p>
-            </div>
+           <section id="services" className="border-b px-5 py-12 sm:px-8 sm:py-16 lg:px-12 lg:py-20" style={{ borderColor: palette.line, backgroundColor: palette.sand }}>
+             <div className="flex flex-col justify-between gap-8 border-b pb-8 sm:flex-row sm:items-end" style={{ borderColor: "#cfc6b9" }}>
+               <div>
+                 <div className="text-[10px] font-bold uppercase tracking-[0.22em]" style={{ color: palette.rust }}>Gate systems</div>
+                 <h2 className="mt-4 text-4xl tracking-[-0.06em] sm:text-5xl" style={{ fontFamily: "'Instrument Serif', Georgia, serif", fontWeight: 400 }}>
+                   More than a gate.
+                   <br />
+                   <em style={{ color: palette.rust }}>A complete system.</em>
+                 </h2>
+               </div>
+               <p className="max-w-[280px] text-sm leading-6" style={{ color: palette.soft }}>
+                 The opening, movement, access, and finish are resolved together so the entrance works as well as it looks.
+               </p>
+             </div>
 
-            <div className="mt-8 grid gap-8 lg:grid-cols-[0.68fr_1fr]">
-              <div className="flex flex-col">
-                {services.map((service) => (
-                  <button
-                    key={service.title}
-                    type="button"
-                    onClick={() => setActiveService(service.title)}
-                    className="group flex items-start gap-4 border-b py-5 text-left transition-colors"
-                    style={{
-                      borderColor: "#cfc6b9",
-                      color: activeService === service.title ? palette.ink : palette.soft,
-                    }}
-                  >
-                    <span className="pt-1 text-[10px] font-bold tracking-[0.14em]" style={{ color: activeService === service.title ? service.accent : "#9b9287" }}>{service.number}</span>
-                    <span className="flex-1">
-                      <span className="block text-2xl tracking-[-0.04em]" style={{ fontFamily: "'Instrument Serif', Georgia, serif" }}>{service.title}</span>
-                      <span className="mt-1 block text-[11px] leading-5">{service.copy}</span>
-                    </span>
-                    <ArrowUpRight className={`mt-2 h-4 w-4 transition-transform ${activeService === service.title ? "translate-x-1 -translate-y-1" : "opacity-40"}`} style={{ color: service.accent }} />
-                  </button>
-                ))}
-              </div>
-
-              <div className="grid min-h-[340px] grid-cols-[1.25fr_0.75fr] gap-2">
-                <div className="relative min-h-[300px] overflow-hidden">
-                  <img src={selectedService.image} alt={`${selectedService.title} by Iron Transformation`} className="h-full w-full object-cover transition-opacity duration-300" />
-                  <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 to-transparent p-5 pt-16 text-white">
-                    <div className="text-[9px] font-bold uppercase tracking-[0.18em]" style={{ color: "#e5a05e" }}>Selected service</div>
-                    <div className="mt-2 text-3xl" style={{ fontFamily: "'Instrument Serif', Georgia, serif" }}>{selectedService.title}</div>
-                  </div>
-                </div>
-                <div className="flex flex-col justify-between p-5" style={{ backgroundColor: palette.ink, color: palette.paper }}>
-                  <div className="text-[9px] font-bold uppercase tracking-[0.18em]" style={{ color: palette.gold }}>The detail</div>
-                  <div>
-                    <div className="mb-4 h-px w-10" style={{ backgroundColor: selectedService.accent }} />
-                    <p className="text-sm leading-6" style={{ color: "#c9c1b5" }}>{selectedService.copy} Every proportion is measured for the architecture around it.</p>
-                    <a href="#contact" className="mt-7 inline-flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.16em]" style={{ color: palette.gold }}>
-                      Discuss this <ArrowRight className="h-3.5 w-3.5" />
-                    </a>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </section>
+             <div className="mt-8 grid gap-px bg-[#cfc6b9] sm:grid-cols-2">
+               {systemCards.map((card) => (
+                 <article key={card.title} className="min-h-[190px] bg-[#f2eee6] p-6 sm:min-h-[220px] sm:p-8">
+                   <div className="flex items-start justify-between">
+                     <span className="text-[10px] font-bold tracking-[0.14em]" style={{ color: palette.rust }}>{card.number}</span>
+                     <span className="h-2 w-2 rounded-full" style={{ backgroundColor: palette.gold }} />
+                   </div>
+                   <h3 className="mt-12 text-2xl tracking-[-0.04em]" style={{ fontFamily: "'Instrument Serif', Georgia, serif" }}>{card.title}</h3>
+                   <p className="mt-3 max-w-sm text-[12px] leading-5" style={{ color: palette.soft }}>{card.copy}</p>
+                 </article>
+               ))}
+             </div>
+             <div className="mt-7 flex flex-col gap-4 border-t pt-6 sm:flex-row sm:items-center sm:justify-between" style={{ borderColor: "#cfc6b9" }}>
+               <p className="max-w-md text-[11px] leading-5" style={{ color: palette.soft }}>
+                 Final configuration depends on the opening, weight, power, clearances, and conditions at the property.
+               </p>
+               <a href="#contact" className="inline-flex shrink-0 items-center gap-2 text-[10px] font-bold uppercase tracking-[0.16em]" style={{ color: palette.rust }}>
+                 Discuss your entrance <ArrowRight className="h-3.5 w-3.5" />
+               </a>
+             </div>
+           </section>
 
           <section id="work" className="border-b px-5 py-12 sm:px-8 sm:py-16 lg:px-12 lg:py-20" style={{ borderColor: "#4b4942", backgroundColor: palette.ink, color: palette.paper }}>
             <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-end">

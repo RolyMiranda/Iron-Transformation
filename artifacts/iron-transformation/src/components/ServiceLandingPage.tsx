@@ -25,7 +25,6 @@ import { formatPhoneForDisplay } from "@/lib/formatPhone";
 import DesignLanguageExplorer, { type DesignLanguageAssetUrls } from "@/components/DesignLanguageExplorer";
 import GateSystemsSection from "@/components/GateSystemsSection";
 import DoorConfiguratorSection from "@/components/DoorConfiguratorSection";
-import GateCatalogSection from "@/components/GateCatalogSection";
 
 export interface ServiceFeature {
   title: string;
@@ -313,12 +312,14 @@ export default function ServiceLandingPage({
   const gateProjects = config.slug === "gates"
     ? uniqueProjects
       .filter((project) => project.id !== gateHeroProject?.id)
+      .filter((project) => project.imageUrl !== config.marketingImageUrl)
       .slice(0, 4)
     : [];
   const genericProjects = config.slug === "gates"
     ? uniqueProjects.filter(
       (project) =>
         project.id !== gateHeroProject?.id &&
+        project.imageUrl !== config.marketingImageUrl &&
         !gateProjects.some((gateProject) => gateProject.id === project.id),
     )
     : uniqueProjects;
@@ -837,77 +838,88 @@ export default function ServiceLandingPage({
         ))}
       </div>
 
-      {config.slug === "gates" && <GateCatalogSection />}
-
       {config.slug === "gates" && gateProjects.length > 0 && (
-        <section id="gate-projects" className="border-t px-5 py-20 sm:px-8 md:px-12 lg:px-20" style={{ borderColor: "#d7d0c4", background: "#e8e1d7" }} data-testid="section-gate-gallery">
+        <section
+          id="gate-projects"
+          className="border-t px-5 py-20 sm:px-8 md:px-12 lg:px-20"
+          style={{ borderColor: "#d7d0c4", background: "#e8e1d7" }}
+          data-testid="section-gate-gallery"
+        >
           <div className="mx-auto max-w-7xl">
-            <div className="flex flex-col justify-between gap-5 border-b pb-8 sm:flex-row sm:items-end" style={{ borderColor: "#d0c7b9" }}>
+            <div className="flex flex-col justify-between gap-6 border-b pb-8 sm:flex-row sm:items-end" style={{ borderColor: "#d0c7b9" }}>
               <div>
-                <div className="text-[10px] font-bold uppercase tracking-[0.24em]" style={{ color: "#a27250" }}>{labels.gateGalleryMarker}</div>
-                <h2 className="mt-4 max-w-2xl text-4xl leading-[0.95] tracking-[-0.06em] sm:text-6xl" style={{ fontFamily: "Georgia, 'Times New Roman', serif" }}>{labels.gateGalleryTitle}</h2>
+                <div className="flex items-center gap-3 text-[10px] font-bold uppercase tracking-[0.24em]" style={{ color: "#a27250" }}>
+                  <span className="h-px w-8 bg-[#c87c3e]" />
+                  {labels.gateGalleryMarker}
+                </div>
+                <h2 className="mt-4 max-w-3xl text-4xl leading-[0.95] tracking-[-0.06em] sm:text-6xl" style={{ fontFamily: "Georgia, 'Times New Roman', serif" }}>
+                  {labels.gateGalleryTitle}
+                </h2>
               </div>
               <p className="max-w-xs text-sm leading-6" style={{ color: "#68645d" }}>
-                {isSpanish ? "Cada ficha muestra únicamente información guardada con el proyecto." : "Each card shows only information saved with the project."}
+                {isSpanish
+                  ? "Una muestra de trabajos terminados para hablar de proporción, apertura, acabado y sitio."
+                  : "A focused selection of completed work to discuss proportion, movement, finish, and site."}
               </p>
             </div>
-            <div className="mt-8 grid gap-4 md:grid-cols-2">
-              {gateProjects.map((project) => (
-                <article key={project.id} className="border border-[#d0c7b9] bg-[#f2eee6]">
-                  <div className="relative aspect-[4/3] overflow-hidden">
-                    <img src={project.imageUrl} alt={project.alt ?? project.title} className="image-lift h-full w-full object-cover" loading="lazy" />
-                  </div>
-                  <div className="p-5">
-                    <div className="flex flex-wrap gap-x-4 gap-y-2 text-[9px] font-bold uppercase tracking-[0.16em]" style={{ color: "#a27250" }}>
-                      <span>{project.type ?? labels.selectedWork}</span>
-                      {project.location && <span>{project.location}</span>}
+
+            <div className="mt-8 grid gap-4 lg:grid-cols-[1.45fr_0.55fr]">
+              {gateProjects.slice(0, 1).map((project) => (
+                <article key={project.id} className="group overflow-hidden border border-[#292a26] bg-[#292a26] text-[#f2eee6]">
+                  <div className="relative aspect-[16/10] overflow-hidden bg-[#d7d0c4]">
+                    <img
+                      src={project.imageUrl}
+                      alt={project.alt ?? project.title}
+                      className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.03]"
+                      loading="lazy"
+                      decoding="async"
+                    />
+                    <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#292a26] via-[#292a26]/55 to-transparent px-5 pb-5 pt-20 sm:px-7 sm:pb-7">
+                      <div className="text-[9px] font-bold uppercase tracking-[0.18em] text-[#e5a05e]">
+                        {labels.completedInstallation}
+                      </div>
+                      <h3 className="mt-2 max-w-2xl text-2xl leading-tight tracking-[-0.04em] sm:text-4xl" style={{ fontFamily: "Georgia, 'Times New Roman', serif" }}>
+                        {project.title}
+                      </h3>
                     </div>
-                    <h3 className="mt-3 text-2xl font-semibold tracking-[-0.04em]" style={{ fontFamily: "Georgia, 'Times New Roman', serif" }}>{project.title}</h3>
-                    {project.material && <p className="mt-2 text-xs leading-5" style={{ color: "#68645d" }}>{project.material}</p>}
-                    <a href="#gate-hero-quote" onClick={() => trackEvent("quote_started", { page_source: sourceSlug, service: config.slug, placement: "gate_gallery" })} className="mt-5 inline-flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.16em] text-[#c87c3e] hover:text-[#a86530]">
+                  </div>
+                  <div className="flex flex-col gap-5 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-7">
+                    <div className="flex flex-wrap gap-x-5 gap-y-2 text-[9px] font-bold uppercase tracking-[0.16em] text-[#b9b5aa]">
+                      {project.type && <span>{project.type}</span>}
+                      {project.location && <span>{project.location}</span>}
+                      {project.material && <span>{project.material}</span>}
+                    </div>
+                    <a href="#gate-hero-quote" onClick={() => trackEvent("quote_started", { page_source: sourceSlug, service: config.slug, placement: "gate_gallery" })} className="inline-flex shrink-0 items-center gap-2 text-[10px] font-bold uppercase tracking-[0.16em] text-[#e5a05e] hover:text-white">
                       {labels.gateGalleryCta}<ArrowRight className="h-3.5 w-3.5" />
                     </a>
                   </div>
                 </article>
               ))}
-            </div>
-          </div>
-        </section>
-      )}
 
-      {config.slug === "gates" && config.marketingImageUrl && (
-        <section
-          className="border-t px-5 py-20 sm:px-8 md:px-12 lg:px-20"
-          style={{ borderColor: "#d7d0c4", background: "#f2eee6" }}
-          data-testid="section-gate-detail-marketing"
-        >
-          <div className="mx-auto max-w-6xl">
-            <div className="grid gap-8 lg:grid-cols-[0.72fr_1.28fr] lg:items-end">
-              <div>
-                <div className="text-[10px] font-bold uppercase tracking-[0.24em]" style={{ color: "#a27250" }}>
-                  {isSpanish ? "Detalle que se nota" : "Details that matter"}
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-1">
+                {gateProjects.slice(1, 3).map((project) => (
+                  <article key={project.id} className="group overflow-hidden border border-[#d0c7b9] bg-[#f2eee6]">
+                    <div className="relative aspect-[16/8] overflow-hidden bg-[#d7d0c4]">
+                      <img src={project.imageUrl} alt={project.alt ?? project.title} className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.04]" loading="lazy" decoding="async" />
+                    </div>
+                    <div className="p-4">
+                      <div className="text-[9px] font-bold uppercase tracking-[0.16em] text-[#a27250]">{project.location ?? labels.selectedWork}</div>
+                      <h3 className="mt-2 text-xl leading-tight tracking-[-0.03em]" style={{ fontFamily: "Georgia, 'Times New Roman', serif" }}>{project.title}</h3>
+                    </div>
+                  </article>
+                ))}
+                <div className="flex min-h-[170px] flex-col justify-between border border-[#c87c3e] bg-[#c87c3e] p-5 text-[#292a26]">
+                  <div>
+                    <div className="text-[9px] font-bold uppercase tracking-[0.18em]">{isSpanish ? "Tu propiedad" : "Your property"}</div>
+                    <p className="mt-3 max-w-xs text-2xl leading-[1.02] tracking-[-0.04em]" style={{ fontFamily: "Georgia, 'Times New Roman', serif" }}>
+                      {isSpanish ? "La siguiente entrada puede empezar con una medida." : "The next entrance can start with one measurement."}
+                    </p>
+                  </div>
+                  <a href="#gate-hero-quote" onClick={() => trackEvent("quote_started", { page_source: sourceSlug, service: config.slug, placement: "gate_gallery_cta" })} className="mt-6 inline-flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.16em]">
+                    {labels.requestVisit}<ArrowRight className="h-3.5 w-3.5" />
+                  </a>
                 </div>
-                <h2 className="mt-4 max-w-md text-4xl leading-[0.96] tracking-[-0.06em] sm:text-5xl" style={{ fontFamily: "Georgia, 'Times New Roman', serif" }}>
-                  {isSpanish ? "Mira de cerca cómo construimos cada portón." : "See the details behind every gate."}
-                </h2>
-                <p className="mt-5 max-w-sm text-sm leading-7" style={{ color: "#68645d" }}>
-                  {isSpanish
-                    ? "Materiales resistentes, soldadura precisa y acabados pensados para que la entrada se vea bien y funcione por años."
-                    : "Weather-ready materials, precise welding, and considered finishes make the entrance look right and work for years."}
-                </p>
               </div>
-              <figure className="border border-[#d0c7b9] bg-[#e8e1d7] p-2 shadow-[0_18px_45px_rgba(41,42,38,0.08)]">
-                <img
-                  src={config.marketingImageUrl}
-                  alt={config.marketingImageAlt ?? (isSpanish ? "Detalles de fabricación y acabado de un portón de hierro personalizado" : "Custom iron gate fabrication and finish details")}
-                  className="h-auto w-full"
-                  loading="lazy"
-                  decoding="async"
-                />
-                <figcaption className="px-3 py-3 text-[10px] font-bold uppercase tracking-[0.16em]" style={{ color: "#68645d" }}>
-                  {isSpanish ? "Fabricado a medida · Instalado en Florida" : "Made to measure · Installed in Florida"}
-                </figcaption>
-              </figure>
             </div>
           </div>
         </section>
@@ -956,11 +968,13 @@ export default function ServiceLandingPage({
         </div>
        </section>}
 
-      <DesignLanguageExplorer
-        serviceSlug={config.slug}
-        showInstallations={config.slug === "gates"}
-        assetUrls={config.designAssetUrls}
-      />
+      {config.slug !== "gates" && (
+        <DesignLanguageExplorer
+          serviceSlug={config.slug}
+          showInstallations={false}
+          assetUrls={config.designAssetUrls}
+        />
+      )}
 
       {/* ── VISUAL PROOF STRIP ───────────────────────────────────────────── */}
       {projects.length >= 3 && (
