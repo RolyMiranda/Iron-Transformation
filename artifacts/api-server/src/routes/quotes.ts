@@ -470,6 +470,8 @@ router.post("/quotes", publicQuoteLimiter, async (req, res): Promise<void> => {
   try {
     const result = await sendQuoteNotificationEmail({
       ...quote,
+      quoteId: quote.id,
+      orderNumber: order.orderNumber,
       createdAt: quote.createdAt,
     });
     emailNotification = { sent: true, messageId: result.messageId };
@@ -498,6 +500,8 @@ router.post("/quotes", publicQuoteLimiter, async (req, res): Promise<void> => {
     try {
       const result = await sendQuoteConfirmationEmail({
         ...quote,
+        quoteId: quote.id,
+        orderNumber: order.orderNumber,
         customerEmail: quote.customerEmail,
         createdAt: quote.createdAt,
         idempotencyKey: `quote:${quote.id}:customer-confirmation`,
