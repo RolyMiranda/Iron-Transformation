@@ -429,13 +429,13 @@ export default function ServiceLandingPage({
     >
       {/* ── HERO ─────────────────────────────────────────────────────────── */}
       <section
-        className={`relative grid min-h-[90vh] grid-cols-1 overflow-hidden ${config.slug === "gates" ? "gate-signature md:block md:min-h-[calc(100svh-92px)]" : "md:grid-cols-[0.86fr_1.14fr]"}`}
+        className={`relative grid min-h-[90vh] grid-cols-1 overflow-hidden ${config.slug === "gates" ? "gate-signature md:grid-cols-[0.88fr_1.12fr] md:min-h-[calc(100svh-92px)]" : "md:grid-cols-[0.86fr_1.14fr]"}`}
         data-testid="section-service-hero"
       >
         {/* Left: typography */}
          <div className={`z-10 flex w-full flex-col border-b md:border-b-0 md:border-r ${
           config.slug === "gates"
-             ? "relative justify-start bg-[#f2eee6] px-8 pb-12 pt-16 shadow-none md:absolute md:bottom-auto md:left-8 md:top-12 md:flex md:max-h-[calc(100svh-128px)] md:w-[min(43vw,560px)] md:max-w-none md:justify-center md:overflow-y-auto md:border md:border-[#d0c7b9] md:bg-[#f2eee6] md:px-12 md:pb-14 md:pt-14 md:shadow-[18px_18px_0_rgba(41,42,38,0.16)] lg:left-12 lg:px-16"
+              ? "relative justify-start bg-[#f2eee6] px-6 pb-10 pt-12 shadow-none md:min-h-full md:border-[#d0c7b9] md:px-10 md:pb-12 md:pt-14 lg:px-14"
             : "justify-center px-8 py-16 md:px-12 lg:px-20 lg:py-20"
         }`}>
           {config.slug === "gates" && (
@@ -499,7 +499,7 @@ export default function ServiceLandingPage({
           {config.slug === "gates" ? (
             <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-center">
               <a
-                href="#request-estimate"
+                href="#gate-hero-quote"
                 onClick={() =>
                   trackEvent("quote_started", { page_source: sourceSlug, service: config.slug, placement: "hero" })
                 }
@@ -596,6 +596,123 @@ export default function ServiceLandingPage({
                 {labels.bbb}
                 <ArrowUpRight className="h-3.5 w-3.5" />
               </a>
+            </div>
+          )}
+
+          {config.slug === "gates" && (
+            <div
+              id="gate-hero-quote"
+              className="mt-8 scroll-mt-24 border border-[#d0c7b9] bg-white p-5 shadow-[8px_8px_0_rgba(41,42,38,0.12)] sm:p-6"
+              data-testid="gate-hero-quote"
+            >
+              {formStatus === "success" ? (
+                <div className="py-4 text-center">
+                  <Check className="mx-auto h-8 w-8 text-[#c87c3e]" />
+                  <h2 className="mt-4 text-xl font-bold tracking-[-0.03em] text-[#292a26]" style={{ fontFamily: "Georgia, 'Times New Roman', serif" }}>
+                    {labels.successTitle}
+                  </h2>
+                  <p className="mx-auto mt-2 max-w-sm text-xs leading-5 text-[#68645d]">{labels.successBody}</p>
+                  <div className="mt-5 flex flex-col gap-2 sm:flex-row sm:justify-center">
+                    <a href={phoneHref} onClick={handlePhoneClick} className="inline-flex min-h-10 items-center justify-center gap-2 bg-[#c87c3e] px-4 text-[10px] font-bold uppercase tracking-[0.14em] text-[#f2eee6]">
+                      <Phone className="h-3.5 w-3.5" /> {labels.successCall}
+                    </a>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setFormStatus("idle");
+                        setFormState({ name: "", email: "", phone: "", city: "", projectDetails: "" });
+                      }}
+                      className="min-h-10 border border-[#d0c7b9] px-4 text-[10px] font-bold uppercase tracking-[0.14em] text-[#292a26]"
+                    >
+                      {labels.sendAnother}
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <>
+                  <div className="flex items-start justify-between gap-4">
+                    <div>
+                      <p className="text-[9px] font-bold uppercase tracking-[0.2em] text-[#c87c3e]">{labels.formMarker}</p>
+                      <h2 className="mt-2 text-2xl font-bold leading-none tracking-[-0.04em] text-[#292a26] sm:text-3xl" style={{ fontFamily: "Georgia, 'Times New Roman', serif" }}>
+                        {labels.requestConsultation}
+                      </h2>
+                    </div>
+                    <span className="hidden border-l border-[#d0c7b9] pl-3 text-[9px] font-bold uppercase leading-4 tracking-[0.14em] text-[#68645d] sm:block">
+                      {labels.noCommitment}
+                    </span>
+                  </div>
+                  <p className="mt-3 max-w-md text-xs leading-5 text-[#68645d]">{labels.formIntro}</p>
+                  <form className="mt-5 grid gap-4 sm:grid-cols-2" onSubmit={handleSubmit}>
+                    <label className="block">
+                      <span className="mb-1.5 block text-[9px] font-bold uppercase tracking-[0.16em] text-[#292a26]">{labels.name} *</span>
+                      <input
+                        type="text"
+                        required
+                        value={formState.name}
+                        onChange={(event) => updateForm("name", event.target.value)}
+                        className="h-11 w-full rounded-none border border-[#d7d0c4] bg-[#f8f5ef] px-3 text-sm text-[#292a26] outline-none transition-colors focus:border-[#c87c3e]"
+                        data-testid="input-gate-hero-name"
+                      />
+                    </label>
+                    <label className="block">
+                      <span className="mb-1.5 block text-[9px] font-bold uppercase tracking-[0.16em] text-[#292a26]">{labels.phone} *</span>
+                      <input
+                        type="tel"
+                        required
+                        value={formState.phone}
+                        onChange={(event) => updateForm("phone", event.target.value)}
+                        className="h-11 w-full rounded-none border border-[#d7d0c4] bg-[#f8f5ef] px-3 text-sm text-[#292a26] outline-none transition-colors focus:border-[#c87c3e]"
+                        data-testid="input-gate-hero-phone"
+                      />
+                    </label>
+                    <label className="block">
+                      <span className="mb-1.5 block text-[9px] font-bold uppercase tracking-[0.16em] text-[#292a26]">{labels.email} *</span>
+                      <input
+                        type="email"
+                        required
+                        value={formState.email}
+                        onChange={(event) => updateForm("email", event.target.value)}
+                        className="h-11 w-full rounded-none border border-[#d7d0c4] bg-[#f8f5ef] px-3 text-sm text-[#292a26] outline-none transition-colors focus:border-[#c87c3e]"
+                        data-testid="input-gate-hero-email"
+                      />
+                    </label>
+                    <label className="block">
+                      <span className="mb-1.5 block text-[9px] font-bold uppercase tracking-[0.16em] text-[#292a26]">{labels.city}</span>
+                      <input
+                        type="text"
+                        value={formState.city}
+                        onChange={(event) => updateForm("city", event.target.value)}
+                        placeholder={labels.cityPlaceholder}
+                        className="h-11 w-full rounded-none border border-[#d7d0c4] bg-[#f8f5ef] px-3 text-sm text-[#292a26] outline-none transition-colors placeholder:text-[#aaa39a] focus:border-[#c87c3e]"
+                        data-testid="input-gate-hero-city"
+                      />
+                    </label>
+                    <label className="block sm:col-span-2">
+                      <span className="mb-1.5 block text-[9px] font-bold uppercase tracking-[0.16em] text-[#292a26]">{labels.building}</span>
+                      <textarea
+                        rows={2}
+                        value={formState.projectDetails}
+                        onChange={(event) => updateForm("projectDetails", event.target.value)}
+                        placeholder={labels.detailsPlaceholder}
+                        className="w-full resize-none rounded-none border border-[#d7d0c4] bg-[#f8f5ef] px-3 py-2.5 text-sm text-[#292a26] outline-none transition-colors placeholder:text-[#aaa39a] focus:border-[#c87c3e]"
+                        data-testid="input-gate-hero-details"
+                      />
+                    </label>
+                    {formStatus === "error" && (
+                      <p className="text-xs leading-5 text-[#b84b43] sm:col-span-2">{labels.error}</p>
+                    )}
+                    <button
+                      type="submit"
+                      disabled={formStatus === "sending"}
+                      className="inline-flex min-h-12 items-center justify-center gap-3 bg-[#292a26] px-5 text-[10px] font-bold uppercase tracking-[0.16em] text-[#f2eee6] transition-colors hover:bg-[#c87c3e] disabled:cursor-wait disabled:opacity-60 sm:col-span-2"
+                      data-testid="btn-gate-hero-submit"
+                    >
+                      {formStatus === "sending" ? labels.sending : labels.submit}
+                      <ArrowRight className="h-4 w-4" />
+                    </button>
+                  </form>
+                </>
+              )}
             </div>
           )}
         </div>
@@ -737,7 +854,7 @@ export default function ServiceLandingPage({
                     </div>
                     <h3 className="mt-3 text-2xl font-semibold tracking-[-0.04em]" style={{ fontFamily: "Georgia, 'Times New Roman', serif" }}>{project.title}</h3>
                     {project.material && <p className="mt-2 text-xs leading-5" style={{ color: "#68645d" }}>{project.material}</p>}
-                    <a href="#request-estimate" onClick={() => trackEvent("quote_started", { page_source: sourceSlug, service: config.slug, placement: "gate_gallery" })} className="mt-5 inline-flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.16em] text-[#c87c3e] hover:text-[#a86530]">
+                    <a href="#gate-hero-quote" onClick={() => trackEvent("quote_started", { page_source: sourceSlug, service: config.slug, placement: "gate_gallery" })} className="mt-5 inline-flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.16em] text-[#c87c3e] hover:text-[#a86530]">
                       {labels.gateGalleryCta}<ArrowRight className="h-3.5 w-3.5" />
                     </a>
                   </div>
@@ -790,7 +907,7 @@ export default function ServiceLandingPage({
       {config.slug === "iron-doors" && <DoorConfiguratorSection />}
 
       {/* ── SERVICE CONTEXT ──────────────────────────────────────────────── */}
-      <section
+       {config.slug !== "gates" && <section
         className="border-t px-8 py-20 md:px-12 lg:px-20"
         style={{ borderColor: "#d7d0c4", background: "#292a26", color: "#f2eee6" }}
         data-testid="section-service-context"
@@ -827,7 +944,7 @@ export default function ServiceLandingPage({
             </div>
           </div>
         </div>
-      </section>
+       </section>}
 
       <DesignLanguageExplorer
         serviceSlug={config.slug}
