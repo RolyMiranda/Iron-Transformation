@@ -50,6 +50,7 @@ type Destination = {
   title: string;
   description: string;
   icon: typeof LayoutDashboard;
+  path?: string;
 };
 
 type Notification = {
@@ -69,8 +70,8 @@ const destinations: Record<Section, Destination[]> = {
     { title: "Productos", description: "Catálogo activo", icon: Package },
     { title: "Catálogo de portones", description: "Diseños y detalles técnicos", icon: Wrench },
     { title: "Portafolio", description: "Trabajos publicados", icon: Image },
-    { title: "Mapa de trabajos", description: "Instalaciones reales", icon: Map },
-    { title: "Reseñas", description: "Solicitudes y campañas", icon: Star },
+    { title: "Publicaciones de trabajos", description: "Instalaciones reales y publicaciones en Google Business", icon: Map, path: "/admin/completed-projects" },
+    { title: "Reseñas", description: "Solicitudes, sincronización y aprobación de reseñas de Google", icon: Star, path: "/admin/reviews" },
     { title: "Analítica", description: "Métricas de adquisición", icon: BarChart3 },
   ],
   Contenido: [
@@ -81,11 +82,11 @@ const destinations: Record<Section, Destination[]> = {
     { title: "Redes sociales", description: "Links y perfiles", icon: Share2 },
     { title: "Redirecciones", description: "301 y canónicas", icon: ArrowRightLeft },
     { title: "Marketing por correo", description: "Campañas", icon: Mail },
-    { title: "Google Ads", description: "Laboratorio de anuncios", icon: Target },
+    { title: "Google Ads", description: "Laboratorio de anuncios y llamadas registradas", icon: Target, path: "/admin/google-ads" },
   ],
   Sistema: [
     { title: "Usuarios y acceso", description: "Administradores y editores", icon: UserCog },
-    { title: "Configuración de APIs", description: "Llaves y servicios", icon: Settings2 },
+    { title: "Configuración de APIs", description: "Credenciales y conexión de Google Business Profile", icon: Settings2, path: "/admin/api-configuration#google-business-profile" },
     { title: "Mantenimiento", description: "Estado del sitio", icon: Wrench },
     { title: "Conexiones", description: "Integraciones activas", icon: Plug },
     { title: "Copias de seguridad", description: "Exporta y restaura datos", icon: Download },
@@ -200,6 +201,10 @@ function App() {
   };
 
   const chooseDestination = (destination: Destination) => {
+    if (destination.path) {
+      window.location.assign(destination.path);
+      return;
+    }
     setCurrentPage(destination.title);
     setFeedback(`${destination.title} seleccionado`);
   };
