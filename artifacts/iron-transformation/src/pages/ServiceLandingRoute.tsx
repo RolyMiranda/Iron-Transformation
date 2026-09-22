@@ -413,12 +413,13 @@ function ServiceLandingRoute() {
         };
       })
       .filter((project) => project.imageUrl);
-    if (!mapped.length && isConfigured && config.heroImageUrl) {
+    if (!mapped.length && config.slug === "gates") {
+      const fallbackImageUrl = config.heroImageUrl || `${BASE}/images/gates-red-steel-driveway.jpg`;
       return [{
         id: `content-${config.slug}`,
         title: config.title,
         href: config.portfolioHref,
-        imageUrl: config.heroImageUrl,
+        imageUrl: fallbackImageUrl,
         alt: config.heroImageAlt || config.title,
         type: config.slug,
         description: config.description,
