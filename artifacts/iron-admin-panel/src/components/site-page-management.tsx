@@ -56,6 +56,8 @@ function imageAltFromContent(content: Record<string, unknown>): string {
   return typeof record.es === "string" ? record.es : typeof record.en === "string" ? record.en : "";
 }
 
+const GATES_FALLBACK_IMAGE = "/images/gates-red-steel-driveway.jpg";
+
 export default function SitePageManagement({ onSessionExpired }: { onSessionExpired: () => void }) {
   const [form, setForm] = useState<PageForm | null>(null);
   const [loading, setLoading] = useState(true);
@@ -186,7 +188,7 @@ export default function SitePageManagement({ onSessionExpired }: { onSessionExpi
         return;
       }
       if (!response.ok) throw new Error(await readError(response));
-      setNotice("Portada de Gates guardada. La imagen se actualizará al recargar la página pública.");
+      setNotice("Hero de Gates guardado. La foto y el formulario se actualizarán al recargar la página pública.");
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "No se pudo guardar la portada.");
     } finally {
@@ -214,10 +216,24 @@ export default function SitePageManagement({ onSessionExpired }: { onSessionExpi
             <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#c9a66b]">Contenido público · /gates</p>
             <h2 className="mt-2 text-base font-semibold text-[#f4ede3]">Portada de Gates</h2>
             <p className="mt-2 max-w-2xl text-xs leading-5 text-[#8a8070]">
-              Cambia la imagen grande que aparece junto al título “A gate worth remembering”. Si quitas la imagen, la página vuelve a usar automáticamente la portada del proyecto destacado.
+              Administra la fotografía del hero de Gates. La composición pública ya incluye la cotización dentro del hero, alineada con la fotografía y con envío real al flujo de consultas.
             </p>
           </div>
         </div>
+      </div>
+
+      <div className="grid gap-3 sm:grid-cols-3" aria-label="Estado del hero de Gates">
+        {[
+          ["01", "Foto real", "Siempre visible; usa respaldo si no hay URL personalizada."],
+          ["02", "Cotización integrada", "El formulario vive dentro del hero, no en un bloque separado."],
+          ["03", "Composición alineada", "La imagen se estira junto a toda la columna de contenido."],
+        ].map(([number, title, description]) => (
+          <div key={title} className="border border-[#38342e] bg-[#242321] p-4">
+            <div className="font-mono text-[10px] tracking-[0.16em] text-[#c9a66b]">{number}</div>
+            <div className="mt-2 text-xs font-semibold text-[#f4ede3]">{title}</div>
+            <p className="mt-1 text-[11px] leading-5 text-[#8a8070]">{description}</p>
+          </div>
+        ))}
       </div>
 
       {error && (
@@ -236,7 +252,7 @@ export default function SitePageManagement({ onSessionExpired }: { onSessionExpi
           <div className="space-y-5">
             <div>
               <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#8a8070]">Imagen principal</p>
-              <p className="mt-2 text-xs leading-5 text-[#8a8070]">Sube una nueva imagen o pega una URL pública. Se recomienda una fotografía horizontal o vertical de alta resolución.</p>
+               <p className="mt-2 text-xs leading-5 text-[#8a8070]">Sube una nueva imagen o pega una URL pública. Si la dejas vacía, Gates conserva una fotografía real de respaldo: <span className="font-mono text-[#c6bcad]">{GATES_FALLBACK_IMAGE}</span>.</p>
             </div>
 
             <label className={`flex cursor-pointer items-center justify-center gap-2 border border-dashed border-[#c9a66b] px-4 py-4 text-center text-[10px] font-bold uppercase tracking-[0.14em] text-[#c9a66b] hover:bg-[#c9a66b]/10 ${uploading ? "cursor-wait opacity-50" : ""}`}>
@@ -261,7 +277,7 @@ export default function SitePageManagement({ onSessionExpired }: { onSessionExpi
                 onClick={() => updateContent("heroImageUrl", "")}
                 className="inline-flex items-center gap-2 border border-[#b84b43]/70 px-3 py-2 text-[10px] font-bold uppercase tracking-[0.12em] text-[#d4776f] hover:bg-[#b84b43]/10"
               >
-                <X className="h-3.5 w-3.5" /> Usar portada del proyecto destacado
+                 <X className="h-3.5 w-3.5" /> Usar fotografía de respaldo
               </button>
             )}
 
@@ -283,7 +299,7 @@ export default function SitePageManagement({ onSessionExpired }: { onSessionExpi
               ) : (
                 <div className="px-5 text-center text-xs leading-5 text-[#716a5f]">
                   <ImageIcon className="mx-auto mb-3 h-7 w-7" />
-                  Se usará la imagen del proyecto destacado.
+                   Se usará la fotografía real de respaldo de Gates.
                 </div>
               )}
             </div>

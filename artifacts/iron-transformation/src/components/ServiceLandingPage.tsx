@@ -439,7 +439,7 @@ export default function ServiceLandingPage({
     >
       {/* ── HERO ─────────────────────────────────────────────────────────── */}
       <section
-        className={`relative grid min-h-[90vh] grid-cols-1 overflow-hidden ${config.slug === "gates" ? "gate-signature md:grid-cols-[0.88fr_1.12fr] md:min-h-[calc(100svh-92px)]" : "md:grid-cols-[0.86fr_1.14fr]"}`}
+        className={`relative grid min-h-[90vh] grid-cols-1 items-stretch overflow-hidden ${config.slug === "gates" ? "gate-signature md:grid-cols-[0.88fr_1.12fr] md:min-h-0" : "md:grid-cols-[0.86fr_1.14fr]"}`}
         data-testid="section-service-hero"
       >
         {/* Left: typography */}
@@ -729,7 +729,7 @@ export default function ServiceLandingPage({
 
         {/* Right: one real installation */}
          <div
-           className={`relative w-full ${config.slug === "gates" ? "h-[62vh] min-h-[460px] md:h-[calc(100svh-92px)] md:min-h-[700px]" : "h-[62vh] min-h-[460px] md:h-[90vh] lg:min-h-[700px]"}`}
+           className={`relative w-full ${config.slug === "gates" ? "h-[62vh] min-h-[460px] md:h-full md:min-h-[680px]" : "h-[62vh] min-h-[460px] md:h-[90vh] lg:min-h-[700px]"}`}
           data-testid="media-service-hero"
         >
           <Link

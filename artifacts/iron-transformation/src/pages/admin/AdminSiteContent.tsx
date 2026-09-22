@@ -236,10 +236,12 @@ function DesignReferenceFields({
 
 function ContentFields({
   pageType,
+  serviceSlug,
   content,
   setContent,
 }: {
   pageType: PageType;
+  serviceSlug?: string;
   content: ContentRecord;
   setContent: (content: ContentRecord) => void;
 }) {
@@ -301,12 +303,41 @@ function ContentFields({
     const features = readList(content, "serviceFeatures");
     const process = readList(content, "process");
     const faqs = readList(content, "faqs");
+    const isGatesPage = serviceSlug === "gates";
     return (
       <div className="space-y-7">
         <div className="border-b border-border pb-3">
           <h2 className="font-display text-xl font-bold uppercase">Landing de servicio</h2>
           <p className="mt-1 text-sm text-muted-foreground">Todos los campos aceptan una versión en inglés y otra en español.</p>
         </div>
+        {isGatesPage && (
+          <section className="border border-primary/30 bg-primary/5 p-4 sm:p-5" data-testid="gates-hero-admin-status">
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+              <div>
+                <div className="text-[10px] font-bold uppercase tracking-[0.16em] text-primary">Hero especial de Gates</div>
+                <h3 className="mt-2 text-lg font-semibold">Fotografía y cotización en una sola composición</h3>
+                <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">
+                  La página pública muestra una fotografía real a la derecha y la cotización funcional dentro de la columna izquierda. En escritorio ambas columnas comparten la altura completa del hero; en móvil se apilan sin dejar un espacio vacío entre ellas.
+                </p>
+              </div>
+              <span className="shrink-0 border border-primary/40 px-3 py-2 text-[10px] font-bold uppercase tracking-[0.14em] text-primary">Publicado en /gates</span>
+            </div>
+            <div className="mt-4 grid gap-3 sm:grid-cols-3">
+              <div className="border border-border bg-background p-3">
+                <div className="text-[10px] font-bold uppercase tracking-[0.14em] text-muted-foreground">Fallback real</div>
+                <div className="mt-2 break-all font-mono text-[11px] leading-5">/images/gates-red-steel-driveway.jpg</div>
+              </div>
+              <div className="border border-border bg-background p-3">
+                <div className="text-[10px] font-bold uppercase tracking-[0.14em] text-muted-foreground">Formulario</div>
+                <div className="mt-2 text-sm font-semibold">Integrado en el hero</div>
+              </div>
+              <div className="border border-border bg-background p-3">
+                <div className="text-[10px] font-bold uppercase tracking-[0.14em] text-muted-foreground">Envío</div>
+                <div className="mt-2 text-sm font-semibold">Consulta real existente</div>
+              </div>
+            </div>
+          </section>
+        )}
         <LocalizedField label="Eyebrow" value={contentValue(content, "eyebrow")} onChange={(value) => setLocalized("eyebrow", value)} />
         <LocalizedField label="Título" value={contentValue(content, "title")} onChange={(value) => setLocalized("title", value)} />
         <LocalizedField label="Acento del título" value={contentValue(content, "titleAccent")} onChange={(value) => setLocalized("titleAccent", value)} />
@@ -666,7 +697,7 @@ export default function AdminSiteContent() {
                 <LocalizedField label="Descripción SEO" value={{ en: form.seoDescriptionEn, es: form.seoDescriptionEs }} onChange={(value) => setForm({ ...form, seoDescriptionEn: value.en, seoDescriptionEs: value.es })} multiline />
               </section>
 
-              <ContentFields pageType={form.pageType} content={form.content} setContent={(content) => setForm({ ...form, content })} />
+               <ContentFields pageType={form.pageType} serviceSlug={selectedSlug} content={form.content} setContent={(content) => setForm({ ...form, content })} />
               <ProjectsEditor assignments={form.projects} setAssignments={(projects) => setForm({ ...form, projects })} />
 
               <div className="sticky bottom-4 flex flex-col gap-3 border-t border-border bg-card pt-5 sm:flex-row sm:items-center sm:justify-between">
