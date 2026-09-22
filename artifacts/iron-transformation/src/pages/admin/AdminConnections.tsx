@@ -157,10 +157,10 @@ export default function AdminConnections() {
         <div className="mb-5 flex items-center gap-3"><Map className="h-5 w-5 text-primary" /><div><h2 className="font-bold uppercase tracking-widest">Dirección del taller</h2><p className="text-xs text-muted-foreground">Se usa como origen para el radio local y para calcular el recorrido por carretera. Completa el ZIP antes de publicar el flujo.</p></div></div>
         <div className="grid gap-4 md:grid-cols-2">
           {field("shipping_origin_name", "Iron Transformation")}
-          {field("shipping_origin_address", "Calle y número")}
+          {field("shipping_origin_address", "4477 122nd Ave N")}
           {field("shipping_origin_city", "Clearwater")}
           {field("shipping_origin_state", "FL")}
-          {field("shipping_origin_zip", "33755")}
+          {field("shipping_origin_zip", "33762")}
         </div>
         <Button onClick={() => save(["shipping_origin_name", "shipping_origin_address", "shipping_origin_city", "shipping_origin_state", "shipping_origin_zip"])} disabled={saving} className="mt-5 rounded-none uppercase tracking-widest"><Save className="mr-2 h-4 w-4" />Guardar taller</Button>
       </section>

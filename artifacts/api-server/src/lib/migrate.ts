@@ -26,6 +26,22 @@ const MIGRATIONS: { name: string; sql: string }[] = [
             ADD COLUMN IF NOT EXISTS customer_name TEXT;`,
   },
   {
+    name: "seed_quote_workshop_origin_from_public_footer",
+    sql: `INSERT INTO system_settings (key, value, label, category, is_secret)
+          VALUES
+            ('shipping_origin_name', 'Iron Transformation', 'Shipping origin name', 'shipping', false),
+            ('shipping_origin_address', '4477 122nd Ave N', 'Shipping origin street', 'shipping', false),
+            ('shipping_origin_city', 'Clearwater', 'Shipping origin city', 'shipping', false),
+            ('shipping_origin_state', 'FL', 'Shipping origin state', 'shipping', false),
+            ('shipping_origin_zip', '33762', 'Shipping origin ZIP', 'shipping', false)
+          ON CONFLICT (key) DO UPDATE
+            SET value = EXCLUDED.value,
+                label = EXCLUDED.label,
+                category = EXCLUDED.category,
+                is_secret = EXCLUDED.is_secret
+            WHERE system_settings.value IS NULL OR system_settings.value = '';`,
+  },
+  {
     name: "add_marketing_contact_phone",
     sql: `ALTER TABLE marketing_contacts
             ADD COLUMN IF NOT EXISTS phone TEXT;`,

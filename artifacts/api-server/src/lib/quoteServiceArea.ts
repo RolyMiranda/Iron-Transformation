@@ -4,6 +4,15 @@ import { db, systemSettingsTable } from "@workspace/db";
 const LOCAL_RADIUS_MILES = 40;
 const ROUTE_ENDPOINT = "https://router.project-osrm.org/route/v1/driving";
 const ZIP_ENDPOINT = "https://api.zippopotam.us/us";
+// This is the public workshop address already used by the site's pickup copy.
+// Admin settings still take precedence when the business changes locations.
+const DEFAULT_WORKSHOP_ORIGIN = {
+  name: "Iron Transformation",
+  address: "4477 122nd Ave N",
+  city: "Clearwater",
+  state: "FL",
+  zip: "33762",
+} as const;
 
 type Coordinates = { latitude: number; longitude: number };
 type ServiceAreaOptions = { fulfillmentOption: "installation" | "fabrication_delivery" };
@@ -82,11 +91,12 @@ export async function evaluateQuoteServiceArea(
   zipCode: string,
   options: ServiceAreaOptions,
 ): Promise<QuoteServiceArea> {
-  const [originZip, localZipSetting, rateSetting] = await Promise.all([
+  const [configuredOriginZip, localZipSetting, rateSetting] = await Promise.all([
     setting("shipping_origin_zip"),
     setting("quote_local_zip_codes"),
     setting("quote_travel_charge_per_mile"),
   ]);
+  const originZip = configuredOriginZip || DEFAULT_WORKSHOP_ORIGIN.zip;
   const customerZip = zipCode.trim().slice(0, 5);
   const explicitLocal = parseZipList(localZipSetting).has(customerZip);
   const [originCoordinates, customerCoordinates] = await Promise.all([
