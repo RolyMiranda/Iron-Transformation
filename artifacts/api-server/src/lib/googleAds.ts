@@ -56,6 +56,27 @@ export type GoogleAdsCampaign = {
   searchImpressionShare: number | null;
 };
 
+export type GoogleAdsCall = {
+  resourceName: string;
+  date: string | null;
+  startAt: string | null;
+  endAt: string | null;
+  durationSeconds: number;
+  status: string;
+  type: string;
+  trackingDisplayLocation: string;
+  callerCountryCode: string | null;
+  callerAreaCode: string | null;
+  campaignId: string | null;
+  campaignName: string | null;
+  adGroupId: string | null;
+  adGroupName: string | null;
+  adId: string | null;
+  adName: string | null;
+  conversions: number;
+  allConversions: number;
+};
+
 function settingKey(key: string) {
   return db.select({ value: systemSettingsTable.value })
     .from(systemSettingsTable)
@@ -419,6 +440,80 @@ export async function getCampaignPerformance(customerId: string): Promise<Google
       searchImpressionShare: metrics.searchImpressionShare == null ? null : numberValue(metrics.searchImpressionShare),
     };
   });
+}
+
+function validAdsDate(value: string | undefined, fallback: string): string {
+  return value && /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : fallback;
+}
+
+function isoDateDaysAgo(days: number): string {
+  const date = new Date();
+  date.setUTCDate(date.getUTCDate() - days);
+  return date.toISOString().slice(0, 10);
+}
+
+export async function getGoogleAdsCalls(
+  customerId: string,
+  range: { startDate?: string; endDate?: string } = {},
+): Promise<GoogleAdsCall[]> {
+  const startDate = validAdsDate(range.startDate, isoDateDaysAgo(30));
+  const endDate = validAdsDate(range.endDate, new Date().toISOString().slice(0, 10));
+  if (startDate > endDate) throw new Error("El rango de fechas de llamadas no es válido.");
+
+  const loginCustomerId = await getSetting(SETTING_KEYS.loginCustomerId);
+  const rows = await searchStream(customerId, `
+    SELECT
+      call_view.resource_name,
+      call_view.call_duration_seconds,
+      call_view.call_status,
+      call_view.call_tracking_display_location,
+      call_view.caller_area_code,
+      call_view.caller_country_code,
+      call_view.end_call_date_time,
+      call_view.start_call_date_time,
+      call_view.type,
+      campaign.id,
+      campaign.name,
+      ad_group.id,
+      ad_group.name,
+      ad_group_ad.ad.id,
+      ad_group_ad.ad.name,
+      segments.date,
+      metrics.conversions,
+      metrics.all_conversions
+    FROM call_view
+    WHERE segments.date BETWEEN '${startDate}' AND '${endDate}'
+    ORDER BY call_view.start_call_date_time DESC
+    LIMIT 500
+  `, loginCustomerId);
+
+  return rows.map((row) => {
+    const call = row.callView || {};
+    const campaign = row.campaign || {};
+    const adGroup = row.adGroup || {};
+    const ad = row.adGroupAd?.ad || {};
+    const metrics = row.metrics || {};
+    return {
+      resourceName: String(call.resourceName || ""),
+      date: row.segments?.date ? String(row.segments.date) : null,
+      startAt: call.startCallDateTime ? String(call.startCallDateTime) : null,
+      endAt: call.endCallDateTime ? String(call.endCallDateTime) : null,
+      durationSeconds: numberValue(call.callDurationSeconds),
+      status: String(call.callStatus || "UNKNOWN"),
+      type: String(call.type || "UNKNOWN"),
+      trackingDisplayLocation: String(call.callTrackingDisplayLocation || "UNKNOWN"),
+      callerCountryCode: call.callerCountryCode ? String(call.callerCountryCode) : null,
+      callerAreaCode: call.callerAreaCode ? String(call.callerAreaCode) : null,
+      campaignId: campaign.id ? String(campaign.id) : null,
+      campaignName: campaign.name ? String(campaign.name) : null,
+      adGroupId: adGroup.id ? String(adGroup.id) : null,
+      adGroupName: adGroup.name ? String(adGroup.name) : null,
+      adId: ad.id ? String(ad.id) : null,
+      adName: ad.name ? String(ad.name) : null,
+      conversions: numberValue(metrics.conversions),
+      allConversions: numberValue(metrics.allConversions),
+    };
+  }).filter((call) => call.resourceName);
 }
 
 export async function mutateGoogleAds(customerId: string, operations: Array<Record<string, unknown>>) {

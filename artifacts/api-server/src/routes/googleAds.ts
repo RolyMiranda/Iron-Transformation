@@ -8,6 +8,7 @@ import {
   createGoogleAdsAuthorizationUrl,
   disconnectGoogleAds,
   getCampaignPerformance,
+  getGoogleAdsCalls,
   getGoogleAdsStatus,
   isGoogleAdsConfigured,
   listAccessibleGoogleAdsAccounts,
@@ -245,6 +246,28 @@ router.post("/google-ads/audit", fullAdminAuth, async (req, res): Promise<void> 
     });
   } catch (error) {
     res.status(502).json({ error: error instanceof Error ? error.message : "La auditoría de Google Ads falló." });
+  }
+});
+
+router.get("/google-ads/calls", fullAdminAuth, async (req, res): Promise<void> => {
+  const customerId = typeof req.query.customerId === "string" ? req.query.customerId.replace(/\D/g, "") : "";
+  const startDate = typeof req.query.startDate === "string" ? req.query.startDate : undefined;
+  const endDate = typeof req.query.endDate === "string" ? req.query.endDate : undefined;
+  if (!customerId) {
+    res.status(400).json({ error: "Selecciona una cuenta de Google Ads antes de consultar llamadas." });
+    return;
+  }
+  try {
+    res.json({
+      customerId,
+      startDate: startDate || null,
+      endDate: endDate || null,
+      calls: await getGoogleAdsCalls(customerId, { startDate, endDate }),
+      recordingAvailableViaApi: false,
+      fullCallerNumberAvailableViaApi: false,
+    });
+  } catch (error) {
+    res.status(502).json({ error: error instanceof Error ? error.message : "Google Ads no pudo devolver las llamadas." });
   }
 });
 

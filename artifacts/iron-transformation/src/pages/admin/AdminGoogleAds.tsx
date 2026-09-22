@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { AlertTriangle, CheckCircle2, ExternalLink, KeyRound, Link2, Loader2, LogOut, PlayCircle, RefreshCw, ShieldCheck, Sparkles, Target, TestTube2 } from "lucide-react";
+import { AlertTriangle, CheckCircle2, ExternalLink, KeyRound, Link2, Loader2, LogOut, PhoneCall, PlayCircle, RefreshCw, ShieldCheck, Sparkles, Target, TestTube2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 
@@ -53,6 +53,27 @@ type Finding = {
   recommendation: string;
 };
 
+type GoogleAdsCall = {
+  resourceName: string;
+  date: string | null;
+  startAt: string | null;
+  endAt: string | null;
+  durationSeconds: number;
+  status: string;
+  type: string;
+  trackingDisplayLocation: string;
+  callerCountryCode: string | null;
+  callerAreaCode: string | null;
+  campaignId: string | null;
+  campaignName: string | null;
+  adGroupId: string | null;
+  adGroupName: string | null;
+  adId: string | null;
+  adName: string | null;
+  conversions: number;
+  allConversions: number;
+};
+
 type Audit = {
   auditedAt: string;
   period: string;
@@ -72,6 +93,18 @@ function formatPercent(value: number | null) {
   return value == null ? "—" : `${(value * 100).toFixed(2)}%`;
 }
 
+function formatCallDuration(seconds: number) {
+  const minutes = Math.floor(seconds / 60);
+  const remainder = seconds % 60;
+  return `${minutes}:${String(remainder).padStart(2, "0")}`;
+}
+
+function callerAreaLabel(call: GoogleAdsCall) {
+  const country = call.callerCountryCode ? `+${call.callerCountryCode}` : "";
+  const area = call.callerAreaCode ? ` (${call.callerAreaCode})` : "";
+  return country || area ? `${country}${area}` : "No disponible vía API";
+}
+
 export default function AdminGoogleAds() {
   const { toast } = useToast();
   const [status, setStatus] = useState<Status | null>(null);
@@ -81,10 +114,13 @@ export default function AdminGoogleAds() {
   const [phoneConversionActionId, setPhoneConversionActionId] = useState("");
   const [offlineConversionActionId, setOfflineConversionActionId] = useState("");
   const [audit, setAudit] = useState<Audit | null>(null);
+  const [calls, setCalls] = useState<GoogleAdsCall[]>([]);
+  const [callsPeriod, setCallsPeriod] = useState("30");
   const [loading, setLoading] = useState(true);
   const [accountsLoading, setAccountsLoading] = useState(false);
   const [testLoading, setTestLoading] = useState(false);
   const [auditLoading, setAuditLoading] = useState(false);
+  const [callsLoading, setCallsLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [mutatingId, setMutatingId] = useState<string | null>(null);
 
@@ -191,6 +227,33 @@ export default function AdminGoogleAds() {
     }
   };
 
+  const loadCalls = async () => {
+    if (!customerId) {
+      toast({ title: "Selecciona una cuenta", description: "Primero consulta y selecciona una cuenta de Google Ads.", variant: "destructive" });
+      return;
+    }
+    setCallsLoading(true);
+    try {
+      const endDate = new Date();
+      const startDate = new Date();
+      startDate.setUTCDate(startDate.getUTCDate() - Number(callsPeriod));
+      const params = new URLSearchParams({
+        customerId,
+        startDate: startDate.toISOString().slice(0, 10),
+        endDate: endDate.toISOString().slice(0, 10),
+      });
+      const response = await fetch(`${BASE}/api/google-ads/calls?${params.toString()}`, { credentials: "include" });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "No se pudieron consultar las llamadas.");
+      setCalls(data.calls || []);
+      toast({ title: "Llamadas actualizadas", description: `${data.calls?.length || 0} llamada(s) devuelta(s) por Google Ads.` });
+    } catch (error) {
+      toast({ title: "No se pudieron cargar las llamadas", description: error instanceof Error ? error.message : "Google Ads no respondió.", variant: "destructive" });
+    } finally {
+      setCallsLoading(false);
+    }
+  };
+
   const runAudit = async () => {
     if (!customerId) {
       toast({ title: "Selecciona una cuenta", description: "Primero consulta y selecciona una cuenta de Google Ads.", variant: "destructive" });
@@ -220,6 +283,7 @@ export default function AdminGoogleAds() {
     await fetch(`${BASE}/api/google-ads/disconnect`, { method: "POST", credentials: "include" });
     setAccounts([]);
     setAudit(null);
+    setCalls([]);
     await loadStatus();
     toast({ title: "Google Ads desconectado" });
   };
@@ -395,6 +459,72 @@ export default function AdminGoogleAds() {
           </label>
         </div>
         <p className="mt-4 text-xs text-muted-foreground">Requiere que la acción exista en la cuenta elegida. La subida debe seguir siendo una decisión administrativa explícita.</p>
+      </section>
+
+      <section className="space-y-5 border border-border bg-card p-6" data-testid="section-google-ads-calls">
+        <div className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
+          <div className="flex gap-3">
+            <PhoneCall className="mt-0.5 h-5 w-5 shrink-0 text-primary" />
+            <div>
+              <h2 className="font-bold uppercase tracking-widest">Llamadas registradas por Google Ads</h2>
+              <p className="mt-2 max-w-3xl text-sm leading-6 text-muted-foreground">
+                Este reporte consulta directamente el recurso <code className="text-xs">call_view</code> de la cuenta seleccionada. No usa Twilio ni convierte clics telefónicos del sitio en llamadas.
+              </p>
+            </div>
+          </div>
+          <div className="flex shrink-0 flex-wrap items-center gap-2">
+            <select value={callsPeriod} onChange={(event) => setCallsPeriod(event.target.value)} className="h-10 border border-input bg-background px-3 text-xs font-bold uppercase tracking-widest">
+              <option value="30">Últimos 30 días</option>
+              <option value="90">Últimos 90 días</option>
+            </select>
+            <Button type="button" onClick={() => void loadCalls()} disabled={!status?.connected || !customerId || callsLoading} className="rounded-none uppercase tracking-widest text-xs font-bold">
+              {callsLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <RefreshCw className="mr-2 h-4 w-4" />}
+              Consultar llamadas
+            </Button>
+            <a href="https://ads.google.com/aw/overview" target="_blank" rel="noopener noreferrer" className="inline-flex h-10 items-center gap-2 border border-border px-3 text-xs font-bold uppercase tracking-widest text-primary hover:bg-primary/5">
+              Abrir Google Ads <ExternalLink className="h-3.5 w-3.5" />
+            </a>
+          </div>
+        </div>
+        <div className="border-l-2 border-amber-500 bg-amber-500/5 px-4 py-3 text-xs leading-5 text-muted-foreground">
+          La API oficial de Google Ads devuelve duración, estado, fecha, país/área, tracking y atribución. No devuelve el número completo del llamante ni el audio de la grabación; por eso este panel no muestra un reproductor falso ni expone datos que Google no entrega por API.
+        </div>
+        {calls.length > 0 ? (
+          <div className="overflow-x-auto border border-border">
+            <table className="w-full min-w-[1180px] text-left text-sm">
+              <thead className="bg-secondary text-xs uppercase tracking-widest text-muted-foreground">
+                <tr>
+                  <th className="px-4 py-3">Fecha</th>
+                  <th className="px-4 py-3">Número disponible</th>
+                  <th className="px-4 py-3">Estado</th>
+                  <th className="px-4 py-3">Duración</th>
+                  <th className="px-4 py-3">Campaña / grupo</th>
+                  <th className="px-4 py-3">Anuncio</th>
+                  <th className="px-4 py-3">Conv.</th>
+                  <th className="px-4 py-3">Tracking</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border">
+                {calls.map((call) => (
+                  <tr key={call.resourceName}>
+                    <td className="px-4 py-3 align-top text-xs text-muted-foreground">{call.startAt ? new Date(call.startAt).toLocaleString("es-US") : call.date || "—"}</td>
+                    <td className="px-4 py-3 align-top font-medium">{callerAreaLabel(call)}</td>
+                    <td className="px-4 py-3 align-top text-xs">{call.status}</td>
+                    <td className="px-4 py-3 align-top font-mono text-xs">{formatCallDuration(call.durationSeconds)}</td>
+                    <td className="px-4 py-3 align-top"><div className="font-medium">{call.campaignName || "Sin campaña"}</div><div className="mt-1 text-xs text-muted-foreground">{call.adGroupName || "Sin grupo"}</div></td>
+                    <td className="px-4 py-3 align-top text-xs text-muted-foreground">{call.adName || "Sin anuncio"}</td>
+                    <td className="px-4 py-3 align-top">{call.conversions.toFixed(1)}<div className="text-xs text-muted-foreground">all: {call.allConversions.toFixed(1)}</div></td>
+                    <td className="px-4 py-3 align-top text-xs">{call.trackingDisplayLocation}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <p className="border border-dashed border-border p-5 text-sm text-muted-foreground">
+            Consulta una cuenta seleccionada para cargar las llamadas registradas por Google Ads.
+          </p>
+        )}
       </section>
 
       <section className="border border-primary/30 bg-primary/5 p-6">
