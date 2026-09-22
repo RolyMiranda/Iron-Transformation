@@ -380,7 +380,7 @@ export default function AdminCompletedProjects() {
           <div className="border border-border bg-card p-4">
             <div className="mb-4 flex items-center justify-between">
               <div>
-                <p className="text-xs font-bold uppercase tracking-widest text-primary">Mapa de trabajos</p>
+                <p className="text-xs font-bold uppercase tracking-widest text-primary">Publicaciones de trabajos</p>
                 <p className="mt-1 text-sm text-muted-foreground">{publishedCount} publicados · {completedCount} completados · {locatedCount} ubicados</p>
               </div>
                <span className={`border px-3 py-1 text-[10px] font-bold uppercase tracking-wider ${mapSettings?.enabled ? "border-green-500/30 text-green-400" : "border-border text-muted-foreground"}`}>

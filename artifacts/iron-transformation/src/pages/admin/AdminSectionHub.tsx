@@ -63,7 +63,7 @@ const sectionDestinations: Record<SectionId, Destination[]> = {
     { href: "/admin/door-catalog", title: "Catálogo comercial de puertas", description: "Configura modelos, imágenes, cristales, espesores y precios para el configurador público.", icon: DoorOpen, group: "Producción y entrega", action: "Abrir catálogo de puertas" },
     { href: "/admin/gate-catalog", title: "Catálogo de portones", description: "Administra códigos, nombres, imagen principal y detalles de los diseños de portones que los clientes pueden cotizar.", icon: DoorOpen, group: "Producción y entrega", action: "Abrir catálogo de portones" },
     { href: "/admin/portfolio", title: "Portafolio", description: "Publica trabajos terminados para demostrar la calidad del estudio.", icon: ImageIcon, group: "Prueba y reputación", action: "Gestionar trabajos" },
-    { href: "/admin/completed-projects", title: "Mapa de trabajos", description: "Coloca instalaciones reales y controla qué trabajos aparecen en el mapa.", icon: Map, group: "Prueba y reputación", action: "Ver instalaciones" },
+    { href: "/admin/completed-projects", title: "Publicaciones de trabajos", description: "Publica instalaciones reales en Google Business y controla qué trabajos aparecen en el mapa.", icon: Map, group: "Prueba y reputación", action: "Gestionar publicaciones" },
     { href: "/admin/reviews", title: "Reseñas", description: "Solicita reseñas después de una entrega y revisa las campañas activas.", icon: Star, group: "Prueba y reputación", action: "Gestionar reseñas" },
   ],
   Contenido: [
