@@ -37,3 +37,9 @@ externalPort = 80
 [[ports]]
 localPort = 24603
 externalPort = 3000
+
+[userenv]
+
+[userenv.production]
+GOOGLE_BUSINESS_PROFILE_REDIRECT_URI = "https://irontransformation.com/api/google-business-profile/oauth/callback"
+PUBLIC_SITE_URL = "https://irontransformation.com"
