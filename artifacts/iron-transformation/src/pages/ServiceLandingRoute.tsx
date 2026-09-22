@@ -391,14 +391,18 @@ function ServiceLandingRoute() {
           .map((project) => ({ project, assignment: undefined })));
     const mapped = matches
       .map(({ project, assignment }, index) => {
-        const imageUrl = portfolioCoverImage(project) ?? "";
+        const imageUrl = index === 0 && config.heroImageUrl
+          ? config.heroImageUrl
+          : portfolioCoverImage(project) ?? "";
         return {
           id: project.id,
           slug: project.slug ?? undefined,
           title: project.title,
           href: projectPath(project),
           imageUrl,
-          alt: managedImageAlts[imageUrl] ?? `${project.title} custom ${config.slug.replace("-", " ")}`,
+          alt: index === 0 && config.heroImageAlt
+            ? config.heroImageAlt
+            : managedImageAlts[imageUrl] ?? `${project.title} custom ${config.slug.replace("-", " ")}`,
           location: project.city === "Multiple Florida locations" ? undefined : project.city,
           type: project.type,
           material: project.material,
