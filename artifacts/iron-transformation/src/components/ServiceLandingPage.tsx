@@ -24,6 +24,7 @@ import { trackEvent } from "@/lib/analytics";
 import { formatPhoneForDisplay } from "@/lib/formatPhone";
 import DesignLanguageExplorer, { type DesignLanguageAssetUrls } from "@/components/DesignLanguageExplorer";
 import GateSystemsSection from "@/components/GateSystemsSection";
+import GateCatalogSection from "@/components/GateCatalogSection";
 import DoorConfiguratorSection from "@/components/DoorConfiguratorSection";
 
 export interface ServiceFeature {
@@ -926,6 +927,7 @@ export default function ServiceLandingPage({
       )}
 
       {config.slug === "gates" && <GateSystemsSection context="service" />}
+      {config.slug === "gates" && <GateCatalogSection />}
       {config.slug === "iron-doors" && <DoorConfiguratorSection />}
 
       {/* ── SERVICE CONTEXT ──────────────────────────────────────────────── */}
