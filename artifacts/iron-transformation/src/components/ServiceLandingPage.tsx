@@ -326,6 +326,16 @@ export default function ServiceLandingPage({
     () => gateHeroProject ?? genericProjects.find((p) => p.featured) ?? genericProjects[0],
     [gateHeroProject, genericProjects],
   );
+  const heroMediaProject = heroProject ?? (config.slug === "gates"
+    ? {
+        id: "gates-fallback",
+        title: config.title,
+        href: "#gate-hero-quote",
+        imageUrl: `${import.meta.env.BASE_URL?.replace(/\/$/, "") || ""}/images/gates-red-steel-driveway.jpg`,
+        alt: config.heroImageAlt ?? (isSpanish ? "Portón de hierro personalizado" : "Custom iron gate"),
+        isReference: true,
+      }
+    : undefined);
   const galleryProjects = useMemo(
     () => genericProjects.filter((p) => p.id !== heroProject?.id).slice(0, 4),
     [genericProjects, heroProject],
@@ -439,13 +449,13 @@ export default function ServiceLandingPage({
             : "justify-center px-8 py-16 md:px-12 lg:px-20 lg:py-20"
         }`}>
           {config.slug === "gates" && (
-            <div className="mb-4 inline-flex w-fit items-center gap-2 border border-[#c87c3e]/50 bg-[#e8e1d7] px-3 py-2 text-[9px] font-bold uppercase tracking-[0.18em] text-[#8d5d3c]">
+            <div className="order-1 mb-4 inline-flex w-fit items-center gap-2 border border-[#c87c3e]/50 bg-[#e8e1d7] px-3 py-2 text-[9px] font-bold uppercase tracking-[0.18em] text-[#8d5d3c]">
               <span className="h-1.5 w-1.5 rounded-full bg-[#c87c3e]" />
               {labels.gateSpecialty}
             </div>
           )}
           <div
-            className={`text-[10px] font-bold uppercase tracking-[0.2em] ${config.slug === "gates" ? "mb-8 flex items-center gap-3" : "mb-12"}`}
+            className={`text-[10px] font-bold uppercase tracking-[0.2em] ${config.slug === "gates" ? "order-2 mb-6 flex items-center gap-3" : "mb-12"}`}
             style={{ color: "#68645d" }}
             data-testid="text-service-eyebrow"
           >
@@ -453,7 +463,7 @@ export default function ServiceLandingPage({
             <span className="min-w-0">{config.eyebrow}{businessProfile.serviceArea ? ` · ${businessProfile.serviceArea}` : " · Florida"}</span>
           </div>
 
-          <div className="relative">
+          <div className={`relative ${config.slug === "gates" ? "order-3" : ""}`}>
             <h1
               className={`leading-[0.88] tracking-[-0.065em] ${config.slug === "gates" ? "max-w-[620px]" : "uppercase"}`}
               style={{
@@ -476,7 +486,7 @@ export default function ServiceLandingPage({
           </div>
 
           <p
-            className={`max-w-sm text-lg leading-relaxed ${config.slug === "gates" ? "mb-7 max-w-md" : "mb-10"}`}
+            className={`max-w-sm text-lg leading-relaxed ${config.slug === "gates" ? "order-4 mb-5 max-w-md" : "mb-10"}`}
             style={{ color: "#68645d" }}
             data-testid="text-service-intro"
           >
@@ -484,20 +494,20 @@ export default function ServiceLandingPage({
           </p>
 
           <p
-            className={`flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.16em] ${config.slug === "gates" ? "mb-6" : "mb-8"}`}
+            className={`flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.16em] ${config.slug === "gates" ? "order-5 mb-4" : "mb-8"}`}
             style={{ color: "#68645d" }}
           >
             <Check className="h-4 w-4" style={{ color: "#c87c3e" }} />
             {labels.servicePromise}
           </p>
           {priceRange?.trim() && (
-            <p className="mb-6 max-w-xl border-l-2 border-[#c87c3e] pl-3 text-xs font-semibold leading-5 text-[#68645d]" data-testid="text-service-price-range">
+            <p className="order-6 mb-6 max-w-xl border-l-2 border-[#c87c3e] pl-3 text-xs font-semibold leading-5 text-[#68645d]" data-testid="text-service-price-range">
               {priceRange}
             </p>
           )}
 
           {config.slug === "gates" ? (
-            <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-center">
+            <div className="order-8 flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-center">
               <a
                 href="#gate-hero-quote"
                 onClick={() =>
@@ -555,7 +565,7 @@ export default function ServiceLandingPage({
           )}
 
           {config.slug === "gates" ? (
-            <div className="mt-8 grid max-w-xl grid-cols-3 border-y border-[#d7d0c4] py-4 text-[9px] font-bold uppercase tracking-[0.14em] text-[#68645d]">
+            <div className="order-9 mt-6 grid max-w-xl grid-cols-3 border-y border-[#d7d0c4] py-4 text-[9px] font-bold uppercase tracking-[0.14em] text-[#68645d]">
               {licenseLabel ? <span className="flex items-center gap-2 pr-3">
                 <Check className="h-3.5 w-3.5 shrink-0 text-[#c87c3e]" />
                 {licenseLabel}
@@ -602,7 +612,7 @@ export default function ServiceLandingPage({
           {config.slug === "gates" && (
             <div
               id="gate-hero-quote"
-              className="mt-8 scroll-mt-24 border border-[#d0c7b9] bg-white p-5 shadow-[8px_8px_0_rgba(41,42,38,0.12)] sm:p-6"
+              className="order-7 mt-4 scroll-mt-24 border border-[#d0c7b9] bg-white p-5 shadow-[8px_8px_0_rgba(41,42,38,0.12)] sm:p-6"
               data-testid="gate-hero-quote"
             >
               {formStatus === "success" ? (
@@ -723,23 +733,23 @@ export default function ServiceLandingPage({
           data-testid="media-service-hero"
         >
           <Link
-            href={heroProject?.href ?? config.portfolioHref ?? "/portfolio"}
+            href={heroMediaProject?.href ?? config.portfolioHref ?? "/portfolio"}
             className="group relative block h-full overflow-hidden"
             style={{ background: "#e8e1d7" }}
             data-testid="link-service-featured-project"
           >
-            {heroProject ? (
+            {heroMediaProject ? (
               <>
                 <img
-                  src={heroProject.imageUrl}
-                  alt={heroProject.alt ?? heroProject.title}
+                  src={heroMediaProject.imageUrl}
+                  alt={heroMediaProject.alt ?? heroMediaProject.title}
                   className="image-lift h-full w-full bg-[#e8e1d7] object-cover"
                   width={1122}
                   height={1402}
                   loading="eager"
                   fetchPriority="high"
                   decoding="async"
-                  data-testid={`img-service-hero-${heroProject.id}`}
+                  data-testid={`img-service-hero-${heroMediaProject.id}`}
                 />
                 {/* caption overlay */}
                 <div
@@ -751,14 +761,14 @@ export default function ServiceLandingPage({
                       {config.slug === "gates" ? labels.completedInstallation : (isSpanish ? "Proyecto destacado" : "Featured installation")}
                     </div>
                     <span className="block max-w-[42rem] text-sm font-bold uppercase tracking-[0.12em] text-white" data-testid="text-service-hero-project">
-                      {heroProject.title}
+                       {heroMediaProject.title}
                     </span>
                   </div>
                   <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2 text-[9px] font-bold uppercase tracking-[0.16em] text-white/80">
-                    {heroProject.location && (
+                    {heroMediaProject.location && (
                       <span className="inline-flex items-center gap-2">
                         <MapPin className="h-3 w-3 text-[#e5a05e]" />
-                        {heroProject.location}
+                        {heroMediaProject.location}
                       </span>
                     )}
                     <span className="inline-flex items-center gap-2 text-white">
