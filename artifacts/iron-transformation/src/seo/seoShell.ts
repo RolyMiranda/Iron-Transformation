@@ -1,4 +1,5 @@
 import { CITY_DATA } from "../lib/cityLandingData";
+import { REGIONAL_LANDING_DATA, REGIONAL_LANDING_SLUGS } from "../lib/regionalLandingData";
 
 const SITE_URL = "https://irontransformation.com";
 const DEFAULT_OG_IMAGE = `${SITE_URL}/og-image.jpg`;
@@ -504,6 +505,7 @@ export const PRERENDER_ROUTES = [
   ...Object.keys(STATIC_PAGES),
   ...Object.keys(PRIVATE_PAGES),
   ...Object.keys(CITY_DATA).map((slug) => `/services/${slug}`),
+  ...REGIONAL_LANDING_SLUGS.map((slug) => `/services/${slug}`),
   ...Object.keys(PORTFOLIO_SEO_PAGES).map((slug) => `/portfolio/${slug}`),
 ];
 
@@ -540,6 +542,27 @@ function titleFromSlug(slug: string): string {
 }
 
 function dynamicPage(pathname: string): SeoPage | null {
+  const regionalMatch = pathname.match(/^\/services\/([^/]+)$/i);
+  if (regionalMatch) {
+    const landing = REGIONAL_LANDING_DATA[regionalMatch[1].toLowerCase()];
+    if (landing) {
+      return {
+        title: landing.seoTitle,
+        description: landing.seoDescription,
+        h1: `${landing.title} ${landing.titleAccent}`,
+        eyebrow: landing.eyebrow,
+        lead: landing.description,
+        image: landing.heroFallback,
+        sections: [
+          { heading: "Measured for the property", text: "Iron Transformation handles consultation, measurement, design, fabrication, finish, and installation as one connected process." },
+          { heading: "Real local proof", text: `The page shows completed, map-published work for ${landing.cities.join(", ")} when that evidence exists. Studio references are labeled separately.` },
+          { heading: "Service areas", text: landing.serviceAreas.join(", ") },
+        ],
+        faqs: landing.faqs,
+        relatedServices: [landing.kind === "gates" ? "/gates" : "/railings", "/quote"],
+      };
+    }
+  }
   const cityMatch = pathname.match(/^\/services\/([^/]+)$/i);
   if (cityMatch) {
     const slug = cityMatch[1].toLowerCase();

@@ -7,4 +7,4 @@ El SEO Manager debe construir su inventario combinando rutas estáticas con las 
 
 **Why:** una página administrable nueva puede quedar publicada sin title, description, canonical o schema si el contenido y el SEO se mantienen en listas independientes.
 
-**How to apply:** cuando se agregue un nuevo tipo de contenido con una URL pública, incluirlo en el catálogo dinámico y hacer que su página consuma los metadatos guardados mediante el endpoint público de SEO. Los productos y proyectos usan slugs persistentes derivados de su nombre/título; los IDs quedan solo para relaciones internas y compatibilidad con URLs antiguas.
+**How to apply:** cuando se agregue un nuevo tipo de contenido con una URL pública, incluirlo en el catálogo dinámico, sitemap y endpoint público de SEO. Las páginas frontend deben recibir el slug explícitamente cuando la ruta es literal, en lugar de depender de un parámetro ausente. Los productos y proyectos usan slugs persistentes derivados de su nombre/título; los IDs quedan solo para relaciones internas y compatibilidad con URLs antiguas.

@@ -1,8 +1,7 @@
-import { ArrowUpRight, MapPin, Phone, Ruler, ShieldCheck, Sparkles } from "lucide-react";
+import { ArrowUpRight, Phone, Ruler, ShieldCheck, Sparkles } from "lucide-react";
 import { Link } from "wouter";
 import { useTranslation } from "react-i18next";
 import { useSEO } from "@/hooks/useSEO";
-import { CITY_DATA } from "@/lib/cityLandingData";
 import { trackEvent } from "@/lib/analytics";
 
 const serviceCards = [
@@ -44,6 +43,37 @@ const serviceCards = [
   },
 ];
 
+const regionalLandingCards = [
+  {
+    href: "/services/custom-iron-gates-clearwater-belleair",
+    label: "Custom iron gates · Clearwater & Belleair",
+    labelEs: "Portones de hierro · Clearwater y Belleair",
+    copy: "Driveway, pedestrian, and garden entrances measured around the home.",
+    copyEs: "Entradas vehiculares, peatonales y de jardín medidas alrededor de la casa.",
+  },
+  {
+    href: "/services/coastal-iron-gates-clearwater-beach-sand-key",
+    label: "Coastal iron gates · Clearwater Beach & Sand Key",
+    labelEs: "Portones costeros · Clearwater Beach y Sand Key",
+    copy: "Gate systems that account for coastal exposure, movement, hardware, and care.",
+    copyEs: "Sistemas que consideran exposición costera, movimiento, herrajes y mantenimiento.",
+  },
+  {
+    href: "/services/custom-gates-palm-harbor-dunedin-safety-harbor",
+    label: "Custom gates · Palm Harbor, Dunedin & Safety Harbor",
+    labelEs: "Portones a medida · Palm Harbor, Dunedin y Safety Harbor",
+    copy: "A complete entrance designed for the street view, driveway, landscape, and daily arrival.",
+    copyEs: "Una entrada completa diseñada para la fachada, el driveway, el jardín y la llegada diaria.",
+  },
+  {
+    href: "/services/iron-railings-coastal-pinellas",
+    label: "Iron railings · Coastal Pinellas",
+    labelEs: "Barandas de hierro · Pinellas costero",
+    copy: "Measured railings for porches, stairs, balconies, terraces, and interior runs.",
+    copyEs: "Barandas medidas para porches, escaleras, balcones, terrazas y recorridos interiores.",
+  },
+];
+
 export default function ServicesHub() {
   const { i18n } = useTranslation();
   const isSpanish = i18n.language?.startsWith("es");
@@ -63,8 +93,8 @@ export default function ServicesHub() {
         accent: "la firma del estudio.",
         intro: "Diseñamos, fabricamos e instalamos portones vehiculares, peatonales y de jardín que convierten la llegada en arquitectura. También construimos cercas, barandas, escaleras y puertas para completar la propiedad.",
         services: "Servicios de herrería",
-        cities: "Ciudades que atendemos",
-        cityIntro: "Cada ciudad tiene una arquitectura, clima y forma de vivir distinta. Explora la página local de tu zona para ver el enfoque de diseño y el proceso de Iron Transformation.",
+        cities: "Páginas regionales",
+        cityIntro: "Cuatro páginas agrupadas reúnen las zonas y los tipos de trabajo con una escala útil para comparar el enfoque, el proceso y la prueba disponible.",
         call: "Hablar con el estudio",
         quote: "Solicitar cotización",
         process: "La entrada primero. El resto, cuando hace falta.",
@@ -75,8 +105,8 @@ export default function ServicesHub() {
         accent: "the studio specialty.",
         intro: "We design, fabricate, and install driveway, pedestrian, and garden gates that turn arrival into architecture. Fencing, railings, staircases, and entry doors remain available when the property calls for the full picture.",
         services: "Ironwork services",
-        cities: "Cities we serve",
-        cityIntro: "Every city has its own architecture, climate, and way of living. Explore your local page for a more specific design point of view and process.",
+        cities: "Regional pages",
+        cityIntro: "Four focused pages group the service areas and work types into a useful starting point for comparing the approach, process, and available proof.",
         call: "Talk to the studio",
         quote: "Request a quote",
         process: "Start with the entrance. Add only what belongs.",
@@ -166,14 +196,17 @@ export default function ServicesHub() {
             <h2 className="font-serif text-4xl leading-tight md:text-6xl">{isSpanish ? "Herrería local con alcance estatal." : "Local craftsmanship with a statewide reach."}</h2>
             <p className="mt-6 text-base leading-relaxed text-[#68645d]">{copy.cityIntro}</p>
           </div>
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            {Object.entries(CITY_DATA).map(([slug, city]) => (
-              <Link key={slug} href={`/services/${slug}`} className="group flex items-center justify-between border border-[#d7d0c4] px-5 py-4 transition-colors hover:border-[#c87c3e] hover:bg-white">
-                <span>
-                  <span className="block text-sm font-bold">{city.name}</span>
-                  <span className="mt-1 block text-[10px] uppercase tracking-[0.13em] text-[#68645d]">{city.county}</span>
+          <div className="grid gap-3 sm:grid-cols-2">
+            {regionalLandingCards.map((landing, index) => (
+              <Link key={landing.href} href={landing.href} className="group flex min-h-[180px] flex-col justify-between border border-[#d7d0c4] p-6 transition-colors hover:border-[#c87c3e] hover:bg-white md:p-7">
+                <div>
+                  <div className="text-[10px] font-bold tracking-[0.16em] text-[#c87c3e]">0{index + 1}</div>
+                  <h3 className="mt-7 max-w-md font-serif text-2xl leading-tight group-hover:text-[#c87c3e]">{isSpanish ? landing.labelEs : landing.label}</h3>
+                  <p className="mt-3 max-w-md text-sm leading-relaxed text-[#68645d]">{isSpanish ? landing.copyEs : landing.copy}</p>
+                </div>
+                <span className="mt-6 inline-flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.16em] text-[#68645d] group-hover:text-[#c87c3e]">
+                  {isSpanish ? "Explorar página" : "Explore page"} <ArrowUpRight className="h-3.5 w-3.5" />
                 </span>
-                <MapPin className="h-4 w-4 text-[#c87c3e] transition-transform group-hover:-translate-y-0.5" aria-hidden="true" />
               </Link>
             ))}
           </div>

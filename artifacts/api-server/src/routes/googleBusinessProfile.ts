@@ -198,6 +198,22 @@ router.get("/google-business-profile/posts", fullAdminAuth, async (req, res): Pr
   res.json({ posts: await listGoogleBusinessPosts(Number.isFinite(rawLimit) ? rawLimit : 50) });
 });
 
+router.get("/google-business-profile/posts/public", async (req, res): Promise<void> => {
+  const rawLimit = typeof req.query.limit === "string" ? Number(req.query.limit) : 20;
+  const posts = await listGoogleBusinessPosts(Number.isFinite(rawLimit) ? rawLimit : 20);
+  res.json({
+    posts: posts
+      .filter((post) => post.status === "published")
+      .map((post) => ({
+        id: post.id,
+        projectId: post.projectId,
+        projectTitle: post.projectTitle,
+        publishedAt: post.publishedAt,
+        status: post.status,
+      })),
+  });
+});
+
 router.post("/google-business-profile/sync", fullAdminAuth, async (_req, res): Promise<void> => {
   const status = await getGoogleBusinessProfileStatus();
   if (!status.connected) {

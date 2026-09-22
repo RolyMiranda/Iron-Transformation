@@ -197,6 +197,13 @@ const CITY_SEO_PAGES = [
   ["sun-city-center", "Sun City Center", "Hillsborough County"],
 ] as const;
 
+const REGIONAL_SEO_PAGES = [
+  ["custom-iron-gates-clearwater-belleair", "Custom Iron Gates in Clearwater & Belleair", "Custom driveway, pedestrian, and garden gates for Clearwater and Belleair homes."],
+  ["coastal-iron-gates-clearwater-beach-sand-key", "Coastal Iron Gates in Clearwater Beach & Sand Key", "Custom coastal iron gates for Clearwater Beach and Sand Key homes."],
+  ["custom-gates-palm-harbor-dunedin-safety-harbor", "Custom Gates in Palm Harbor, Dunedin & Safety Harbor", "Custom iron gates for Palm Harbor, Dunedin, and Safety Harbor homes."],
+  ["iron-railings-coastal-pinellas", "Iron Railings for Coastal Pinellas Homes", "Custom iron railings for porches, stairs, balconies, and terraces across coastal Pinellas."],
+] as const;
+
 type SeoCatalogEntry = {
   slug: string;
   path: string;
@@ -223,6 +230,20 @@ function cityCatalogEntries(): SeoCatalogEntry[] {
     source: "city",
     defaultMetaTitle: `Custom Ironwork in ${name}, FL | Iron Transformation`,
     defaultMetaDescription: `Custom iron gates, railings, doors, fences, and architectural metalwork for ${name}, Florida. Serving ${county} with free estimates.`,
+  }));
+}
+
+function regionalCatalogEntries(): SeoCatalogEntry[] {
+  return REGIONAL_SEO_PAGES.map(([slug, pageTitle, description]) => ({
+    slug: `services/${slug}`,
+    path: `/services/${slug}`,
+    pageTitle,
+    category: "Páginas locales agrupadas",
+    h1: pageTitle,
+    isDynamic: true,
+    source: "regional-landing",
+    defaultMetaTitle: `${pageTitle} | Iron Transformation`,
+    defaultMetaDescription: description,
   }));
 }
 
@@ -281,6 +302,7 @@ async function buildSeoCatalog() {
   const entries: SeoCatalogEntry[] = [
     ...staticCatalogEntries(),
     ...cityCatalogEntries(),
+    ...regionalCatalogEntries(),
     ...products.map((product): SeoCatalogEntry => ({
       slug: `catalog/${product.slug || slugify(product.name)}`,
       path: `/catalog/${product.slug || slugify(product.name)}`,
@@ -474,11 +496,16 @@ const sitemapHandler = async (req: any, res: any): Promise<void> => {
     priority: "0.7",
     changefreq: "monthly",
   }));
+  const regionalUrls = regionalCatalogEntries().map((landing) => ({
+    loc: `${siteUrl}${landing.path}`,
+    priority: "0.85",
+    changefreq: "monthly",
+  }));
 
   const groups: SitemapGroup[] = [
     { key: "pages", label: "Páginas", urls: staticUrls },
     { key: "services", label: "Servicios y landings", urls: serviceUrls },
-    { key: "locations", label: "Landings locales", urls: cityUrls },
+    { key: "locations", label: "Landings locales", urls: [...regionalUrls, ...cityUrls] },
     { key: "portfolio", label: "Portafolio", urls: portfolioUrls },
     ...(productUrls.length > 0 ? [{ key: "products", label: "Productos", urls: productUrls }] : []),
     { key: "legal", label: "Legales", urls: legalUrls },

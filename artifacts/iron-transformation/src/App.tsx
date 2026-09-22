@@ -83,6 +83,7 @@ import CallIntentModal from '@/components/CallIntentModal';
 import MaintenancePage from '@/pages/MaintenancePage';
 import Search from '@/pages/Search';
 import BulkOrnamentOrder from '@/pages/BulkOrnamentOrder';
+import RegionalLandingPage from '@/pages/RegionalLandingPage';
 
 const queryClient = new QueryClient();
 
@@ -300,6 +301,18 @@ function Router() {
       <Route path="/services">
         {() => <LayoutWrapper path="/services"><ServicesHub /></LayoutWrapper>}
       </Route>
+      <Route path="/services/custom-iron-gates-clearwater-belleair">
+        {() => <LayoutWrapper path="/services"><RegionalLandingPage slug="custom-iron-gates-clearwater-belleair" /></LayoutWrapper>}
+      </Route>
+      <Route path="/services/coastal-iron-gates-clearwater-beach-sand-key">
+        {() => <LayoutWrapper path="/services"><RegionalLandingPage slug="coastal-iron-gates-clearwater-beach-sand-key" /></LayoutWrapper>}
+      </Route>
+      <Route path="/services/custom-gates-palm-harbor-dunedin-safety-harbor">
+        {() => <LayoutWrapper path="/services"><RegionalLandingPage slug="custom-gates-palm-harbor-dunedin-safety-harbor" /></LayoutWrapper>}
+      </Route>
+      <Route path="/services/iron-railings-coastal-pinellas">
+        {() => <LayoutWrapper path="/services"><RegionalLandingPage slug="iron-railings-coastal-pinellas" /></LayoutWrapper>}
+      </Route>
       <Route path="/portfolio">
         {() => <LayoutWrapper path="/portfolio"><Portfolio /></LayoutWrapper>}
       </Route>
@@ -338,6 +351,9 @@ function Router() {
       </Route>
       <Route path="/services/:city">
         {() => <LayoutWrapper path="/services"><CityServicePage /></LayoutWrapper>}
+      </Route>
+      <Route path="/services/:landing">
+        {() => <LayoutWrapper path="/services"><RegionalLandingPage /></LayoutWrapper>}
       </Route>
       <Route path="/quote">
         {() => <LayoutWrapper path="/quote"><QuoteConfigurator /></LayoutWrapper>}
