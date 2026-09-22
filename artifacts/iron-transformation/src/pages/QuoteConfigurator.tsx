@@ -89,6 +89,16 @@ type GateModelRecommendation = {
   description?: string | null;
 };
 
+type QuoteServiceArea = {
+  serviceZone: "local" | "extended";
+  straightLineMiles: number | null;
+  travelMiles: number | null;
+  travelMinutes: number | null;
+  plannedVisits: number;
+  travelCharge: number | null;
+  routeSource: string;
+};
+
 interface ProjectOption {
   id: string;
   number: string;
@@ -176,14 +186,17 @@ export default function QuoteConfigurator() {
     customerName: "",
     customerEmail: "",
     customerPhone: "",
+    siteAddress: "",
     city: "",
+    siteState: "FL",
     zipCode: "",
+    fulfillmentOption: "installation" as "installation" | "fabrication_delivery",
     notes: "",
     contactPreference: "call" as ContactPreference,
   });
   const [uploadedPhotos, setUploadedPhotos] = useState<{ name: string; url: string }[]>([]);
   const [showHelp, setShowHelp] = useState(false);
-  const [showOptional, setShowOptional] = useState(false);
+  const [showOptional, setShowOptional] = useState(true);
   const [contactValidation, setContactValidation] = useState(false);
   const [draftReady, setDraftReady] = useState(false);
   const [submitError, setSubmitError] = useState("");
@@ -195,6 +208,25 @@ export default function QuoteConfigurator() {
   const [gateModelRecommendations, setGateModelRecommendations] = useState<GateModelRecommendation[]>([]);
   const [selectedGateModel, setSelectedGateModel] = useState<GateModelRecommendation | null>(null);
   const [recommendationsLoading, setRecommendationsLoading] = useState(false);
+  const [serviceArea, setServiceArea] = useState<QuoteServiceArea | null>(null);
+  const [serviceAreaLoading, setServiceAreaLoading] = useState(false);
+
+  useEffect(() => {
+    const zipCode = formData.zipCode.trim();
+    if (!/^\d{5}(?:-\d{4})?$/.test(zipCode)) {
+      setServiceArea(null);
+      return;
+    }
+    let active = true;
+    setServiceAreaLoading(true);
+    const base = import.meta.env.BASE_URL?.replace(/\/$/, "") || "";
+    fetch(`${base}/api/quotes/service-area?zipCode=${encodeURIComponent(zipCode)}&fulfillmentOption=${formData.fulfillmentOption}`)
+      .then((response) => response.ok ? response.json() as Promise<QuoteServiceArea> : Promise.reject(new Error("service area unavailable")))
+      .then((result) => { if (active) setServiceArea(result); })
+      .catch(() => { if (active) setServiceArea(null); })
+      .finally(() => { if (active) setServiceAreaLoading(false); });
+    return () => { active = false; };
+  }, [formData.zipCode, formData.fulfillmentOption]);
 
   useEffect(() => {
     if (!isDirectDoorQuote) {
@@ -415,6 +447,10 @@ export default function QuoteConfigurator() {
   const contactReady =
     Boolean(formData.customerName.trim()) &&
     Boolean(formData.customerPhone.trim()) &&
+    Boolean(formData.siteAddress.trim()) &&
+    Boolean(formData.city.trim()) &&
+    Boolean(formData.siteState.trim()) &&
+    /^\d{5}(?:-\d{4})?$/.test(formData.zipCode.trim()) &&
     (formData.contactPreference === "call" || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.customerEmail.trim()));
   const updateForm = (field: keyof typeof formData, value: string) => {
     setFormData((previous) => ({ ...previous, [field]: value }));
@@ -486,10 +522,13 @@ export default function QuoteConfigurator() {
           customerName: formData.customerName,
           customerEmail: formData.contactPreference === "email" ? formData.customerEmail : (formData.customerEmail || undefined),
           customerPhone: formData.customerPhone,
+          siteAddress: formData.siteAddress,
           imageUrls: uploadedPhotos.map((photo) => photo.url),
           pageSource,
           city: formData.city || undefined,
+          siteState: formData.siteState,
           zipCode: formData.zipCode || undefined,
+          fulfillmentOption: formData.fulfillmentOption,
           contactPreference: formData.contactPreference,
           notes: [
             formData.notes,
@@ -590,7 +629,7 @@ export default function QuoteConfigurator() {
                 { label: t("quote.summary_finish"), value: formData.finish },
                 { label: t("quote.summary_dimensions"), value: formData.width ? `${formData.width}ft × ${formData.height}ft` : t("quote.summary_to_confirm") },
                 { label: t("quote.summary_sections"), value: formData.sections },
-                { label: t("quote.summary_location"), value: [formData.city, formData.zipCode].filter(Boolean).join(", ") || t("quote.summary_to_confirm") },
+                { label: t("quote.summary_location"), value: [formData.siteAddress, formData.city, formData.siteState, formData.zipCode].filter(Boolean).join(", ") || t("quote.summary_to_confirm") },
               ].map(({ label, value }) => (
                 <div key={label}>
                   <div className="text-[10px] uppercase tracking-widest text-muted-foreground">{label}</div>
@@ -873,15 +912,45 @@ export default function QuoteConfigurator() {
                   <span className="mb-2 block text-[10px] font-bold uppercase tracking-[0.15em] text-muted-foreground">{t("quote.contact_req_phone")} *</span>
                   <Input required type="tel" value={formData.customerPhone} onChange={(event) => updateForm("customerPhone", event.target.value)} placeholder="(813) 000-0000" className={`h-12 rounded-none bg-[#f5f1e9] ${contactValidation && !formData.customerPhone.trim() ? "border-destructive" : "border-[#d8d0c2]"}`} />
                 </label>
-                <label className="block sm:col-span-1 lg:col-span-1">
-                  <span className="mb-2 block text-[10px] font-bold uppercase tracking-[0.15em] text-muted-foreground">{isEs ? "Ciudad (opcional)" : "City (optional)"}</span>
+                 <label className="block sm:col-span-2 lg:col-span-2">
+                   <span className="mb-2 block text-[10px] font-bold uppercase tracking-[0.15em] text-muted-foreground">{isEs ? "Dirección de la obra" : "Project address"} *</span>
+                   <Input required value={formData.siteAddress} onChange={(event) => updateForm("siteAddress", event.target.value)} placeholder={isEs ? "Calle y número" : "Street address"} className={`h-12 rounded-none bg-[#f5f1e9] ${contactValidation && !formData.siteAddress.trim() ? "border-destructive" : "border-[#d8d0c2]"}`} />
+                 </label>
+                 <label className="block sm:col-span-1 lg:col-span-1">
+                   <span className="mb-2 block text-[10px] font-bold uppercase tracking-[0.15em] text-muted-foreground">{isEs ? "Ciudad" : "City"} *</span>
                   <Input value={formData.city} onChange={(event) => updateForm("city", event.target.value)} placeholder={t("quote.contact_city_ph")} className="h-12 rounded-none border-[#d8d0c2] bg-[#f5f1e9]" />
                 </label>
-                <label className="block sm:col-span-1 lg:col-span-2">
-                  <span className="mb-2 block text-[10px] font-bold uppercase tracking-[0.15em] text-muted-foreground">{t("quote.contact_opt_zip")}</span>
-                  <Input value={formData.zipCode} onChange={(event) => updateForm("zipCode", event.target.value)} placeholder="33755" className="h-12 rounded-none border-[#d8d0c2] bg-[#f5f1e9]" />
+                 <label className="block">
+                   <span className="mb-2 block text-[10px] font-bold uppercase tracking-[0.15em] text-muted-foreground">{isEs ? "Estado" : "State"} *</span>
+                   <Input value={formData.siteState} onChange={(event) => updateForm("siteState", event.target.value)} placeholder="FL" className="h-12 rounded-none border-[#d8d0c2] bg-[#f5f1e9]" />
+                 </label>
+                 <label className="block">
+                   <span className="mb-2 block text-[10px] font-bold uppercase tracking-[0.15em] text-muted-foreground">{isEs ? "ZIP de la obra" : "Project ZIP"} *</span>
+                   <Input required inputMode="numeric" value={formData.zipCode} onChange={(event) => updateForm("zipCode", event.target.value)} placeholder="33755" className={`h-12 rounded-none bg-[#f5f1e9] ${contactValidation && !/^\d{5}(?:-\d{4})?$/.test(formData.zipCode.trim()) ? "border-destructive" : "border-[#d8d0c2]"}`} />
                 </label>
               </div>
+
+               <div className="mt-6 border border-[#d8d0c2] bg-[#f5f1e9] p-5">
+                 <p className="text-[10px] font-bold uppercase tracking-[0.15em] text-muted-foreground">{isEs ? "¿Necesitas instalación?" : "Do you need installation?"}</p>
+                 <div className="mt-3 flex flex-col gap-3 sm:flex-row">
+                   {[
+                     ["installation", isEs ? "Sí, medición e instalación" : "Yes, measurement and installation"],
+                     ["fabrication_delivery", isEs ? "Solo fabricación y entrega" : "Fabrication and delivery only"],
+                   ].map(([value, label]) => (
+                     <button key={value} type="button" onClick={() => updateForm("fulfillmentOption", value)} className={`border px-4 py-3 text-left text-xs font-bold uppercase tracking-wider transition-colors ${formData.fulfillmentOption === value ? "border-primary bg-[#e7e1d6] text-primary" : "border-[#d8d0c2] text-muted-foreground hover:border-primary"}`}>{label}</button>
+                   ))}
+                 </div>
+                 <p className="mt-3 text-xs leading-5 text-muted-foreground">
+                   {serviceAreaLoading
+                     ? (isEs ? "Calculando el área de servicio…" : "Checking the service area…")
+                     : serviceArea?.serviceZone === "local"
+                       ? (isEs ? "Estás dentro del área local. La visita al sitio es gratis." : "You are inside the local area. The site visit is free.")
+                       : serviceArea?.serviceZone === "extended"
+                         ? (isEs ? "Está fuera del área local, pero sí atendemos el proyecto. Fabricación, entrega e instalación se desglosarán en la propuesta." : "This is outside the local area, but we still quote the project. Fabrication, delivery, and installation will be itemized in the proposal.")
+                         : (isEs ? "Usaremos esta ubicación para confirmar el alcance y el desplazamiento." : "We will use this location to confirm scope and travel.")
+                   }
+                 </p>
+               </div>
 
               {contactValidation && !contactReady && <p className="mt-4 text-xs font-semibold text-destructive">{t("quote.contact_required")}</p>}
 

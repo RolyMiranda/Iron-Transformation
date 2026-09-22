@@ -1256,6 +1256,18 @@ const MIGRATIONS: { name: string; sql: string }[] = [
           CREATE INDEX IF NOT EXISTS google_business_reviews_location_status_idx
             ON google_business_reviews (location_name, moderation_status, review_updated_at DESC);`,
   },
+  {
+    name: "add_quote_service_area_details",
+    sql: `ALTER TABLE quotes
+            ADD COLUMN IF NOT EXISTS site_address TEXT,
+            ADD COLUMN IF NOT EXISTS site_state TEXT,
+            ADD COLUMN IF NOT EXISTS fulfillment_option TEXT NOT NULL DEFAULT 'installation',
+            ADD COLUMN IF NOT EXISTS service_zone TEXT,
+            ADD COLUMN IF NOT EXISTS travel_miles REAL,
+            ADD COLUMN IF NOT EXISTS travel_minutes INTEGER,
+            ADD COLUMN IF NOT EXISTS planned_visits INTEGER,
+            ADD COLUMN IF NOT EXISTS travel_charge REAL;`,
+  },
 ];
 
 export async function runStartupMigrations(): Promise<void> {

@@ -19,7 +19,11 @@ export interface Quote {
   /** @nullable */
   customerPhone?: string | null;
   /** @nullable */
+  siteAddress?: string | null;
+  /** @nullable */
   city?: string | null;
+  /** @nullable */
+  siteState?: string | null;
   /** @nullable */
   zipCode?: string | null;
   projectType: string;
@@ -39,6 +43,17 @@ export interface Quote {
   height?: number | null;
   /** @nullable */
   sections?: number | null;
+  fulfillmentOption?: string;
+  /** @nullable */
+  serviceZone?: string | null;
+  /** @nullable */
+  travelMiles?: number | null;
+  /** @nullable */
+  travelMinutes?: number | null;
+  /** @nullable */
+  plannedVisits?: number | null;
+  /** @nullable */
+  travelCharge?: number | null;
   /** @nullable */
   estimatedMin?: number | null;
   /** @nullable */

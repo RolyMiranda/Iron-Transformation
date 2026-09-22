@@ -6,6 +6,7 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { QuoteInputContactPreference } from './quoteInputContactPreference';
+import type { QuoteInputFulfillmentOption } from './quoteInputFulfillmentOption';
 
 /**
  * A short quote contact requires customerName, customerPhone, city, and projectType. city remains optional only for legacy full quote producers that provide style, material, and finish. customerEmail is optional for phone or call contact and required for email contact. Captcha fields remain supported for spam protection.
@@ -28,11 +29,25 @@ export interface QuoteInput {
      */
   customerPhone: string;
   /**
+     * @minLength 3
+     * @maxLength 240
+     */
+  siteAddress?: string;
+  /**
      * @minLength 1
      * @maxLength 120
      * @nullable
      */
   city?: string | null;
+  /**
+     * @minLength 2
+     * @maxLength 40
+     */
+  siteState?: string;
+  /**
+     * @minLength 5
+     * @maxLength 10
+     */
   zipCode?: string;
   /**
      * @minLength 2
@@ -61,6 +76,7 @@ export interface QuoteInput {
   width?: number;
   height?: number;
   sections?: number;
+  fulfillmentOption?: QuoteInputFulfillmentOption;
   notes?: string;
   contactPreference?: QuoteInputContactPreference;
   pageSource?: string;

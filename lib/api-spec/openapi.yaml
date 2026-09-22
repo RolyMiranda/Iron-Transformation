@@ -3085,7 +3085,11 @@ components:
           type: ["string", "null"]
         customerPhone:
           type: ["string", "null"]
+        siteAddress:
+          type: ["string", "null"]
         city:
+          type: ["string", "null"]
+        siteState:
           type: ["string", "null"]
         zipCode:
           type: ["string", "null"]
@@ -3108,6 +3112,18 @@ components:
         height:
           type: ["number", "null"]
         sections:
+          type: ["number", "null"]
+        fulfillmentOption:
+          type: string
+        serviceZone:
+          type: ["string", "null"]
+        travelMiles:
+          type: ["number", "null"]
+        travelMinutes:
+          type: ["number", "null"]
+        plannedVisits:
+          type: ["number", "null"]
+        travelCharge:
           type: ["number", "null"]
         estimatedMin:
           type: ["number", "null"]
@@ -3167,12 +3183,22 @@ components:
           minLength: 7
           maxLength: 40
           pattern: '^\+?[0-9().\-\s]+$'
+        siteAddress:
+          type: string
+          minLength: 3
+          maxLength: 240
         city:
           type: ["string", "null"]
           minLength: 1
           maxLength: 120
+        siteState:
+          type: string
+          minLength: 2
+          maxLength: 40
         zipCode:
           type: string
+          minLength: 5
+          maxLength: 10
         projectType:
           type: string
           minLength: 2
@@ -3201,6 +3227,9 @@ components:
           type: number
         sections:
           type: number
+        fulfillmentOption:
+          type: string
+          enum: [installation, fabrication_delivery]
         notes:
           type: string
         contactPreference:

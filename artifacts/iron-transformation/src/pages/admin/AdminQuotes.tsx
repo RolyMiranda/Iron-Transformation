@@ -236,7 +236,8 @@ function QuoteDetails({
               ["Ancho", quote.width != null ? `${quote.width} pies` : "Por confirmar"],
               ["Alto", quote.height != null ? `${quote.height} pies` : "Por confirmar"],
               [isBulkOrnamentQuote ? "Cantidad" : "Secciones", quote.sections ?? "Por confirmar"],
-              ["Ubicación", [quote.city, quote.zipCode].filter(Boolean).join(", ") || "Por confirmar"],
+              ["Ubicación", [quote.siteAddress, quote.city, quote.siteState, quote.zipCode].filter(Boolean).join(", ") || "Por confirmar"],
+              ["Modalidad", quote.fulfillmentOption === "fabrication_delivery" ? "Fabricación y entrega" : "Medición e instalación"],
             ].map(([label, value]) => (
               <div key={label} className="bg-background px-3 py-3">
                 <dt className="text-[9px] font-bold uppercase tracking-wider text-muted-foreground">{label}</dt>
@@ -304,7 +305,7 @@ function QuoteDetails({
               </div>
               <div className="flex items-start gap-3">
                 <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
-                <div><dt className="text-[9px] font-bold uppercase tracking-wider text-muted-foreground">Ubicación</dt><dd className="mt-1">{[quote.city, quote.zipCode].filter(Boolean).join(", ") || "No indicada"}</dd></div>
+                 <div><dt className="text-[9px] font-bold uppercase tracking-wider text-muted-foreground">Ubicación</dt><dd className="mt-1">{[quote.siteAddress, quote.city, quote.siteState, quote.zipCode].filter(Boolean).join(", ") || "No indicada"}</dd></div>
               </div>
               <div className="flex items-start gap-3">
                 <Mail className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
@@ -313,6 +314,18 @@ function QuoteDetails({
             </dl>
             <GoogleVoiceActions phone={quote.customerPhone} />
           </div>
+           {(quote.serviceZone || quote.travelMiles != null || quote.travelMinutes != null || quote.plannedVisits != null) && (
+             <div className="mt-4 border border-primary/25 bg-primary/5 p-4">
+               <p className="text-[10px] font-bold uppercase tracking-widest text-primary">Desplazamiento interno</p>
+               <dl className="mt-3 grid grid-cols-2 gap-3 text-sm">
+                 <div><dt className="text-[9px] uppercase tracking-wider text-muted-foreground">Zona</dt><dd className="mt-1 font-semibold">{quote.serviceZone === "local" ? "Local · visita gratis" : quote.serviceZone === "extended" ? "Fuera del área local" : "Por confirmar"}</dd></div>
+                 <div><dt className="text-[9px] uppercase tracking-wider text-muted-foreground">Viaje por carretera</dt><dd className="mt-1 font-semibold">{quote.travelMiles != null ? `${quote.travelMiles} mi` : "Por confirmar"}</dd></div>
+                 <div><dt className="text-[9px] uppercase tracking-wider text-muted-foreground">Tiempo estimado</dt><dd className="mt-1 font-semibold">{quote.travelMinutes != null ? `${quote.travelMinutes} min` : "Por confirmar"}</dd></div>
+                 <div><dt className="text-[9px] uppercase tracking-wider text-muted-foreground">Visitas previstas</dt><dd className="mt-1 font-semibold">{quote.plannedVisits ?? "Por confirmar"}</dd></div>
+                 <div className="col-span-2"><dt className="text-[9px] uppercase tracking-wider text-muted-foreground">Cargo de desplazamiento</dt><dd className="mt-1 font-semibold">{quote.travelCharge != null ? `$${quote.travelCharge.toFixed(2)}` : "Sin tarifa configurada"}</dd></div>
+               </dl>
+             </div>
+           )}
           <div className={`mt-4 flex items-start gap-3 border p-4 ${hasBeenReviewed ? "border-emerald-500/30 bg-emerald-500/5" : "border-amber-500/30 bg-amber-500/5"}`}>
             {hasBeenReviewed ? <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-500" /> : <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-500" />}
             <div>
@@ -596,15 +609,15 @@ export default function AdminQuotes() {
                           <div className="text-xs text-muted-foreground">{quote.customerEmail || "Sin correo electrónico"}</div>
                           {quote.customerPhone && <div className="text-xs text-muted-foreground">{quote.customerPhone}</div>}
                            {!quote.customerPhone && <div className="mt-2 text-[10px] font-bold uppercase tracking-wider text-destructive">Ficha incompleta · falta teléfono</div>}
-                          {(quote.city || quote.zipCode) && (
+                           {(quote.siteAddress || quote.city || quote.zipCode) && (
                             <a
-                              href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([quote.city, quote.zipCode].filter(Boolean).join(", "))}`}
+                               href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([quote.siteAddress, quote.city, quote.siteState, quote.zipCode].filter(Boolean).join(", "))}`}
                               target="_blank"
                               rel="noopener noreferrer"
                               className="block text-xs text-primary/70 hover:underline"
                                title="Abrir la ubicación del cliente en Google Maps"
                             >
-                              {[quote.city, quote.zipCode].filter(Boolean).join(", ")}
+                               {[quote.siteAddress, quote.city, quote.siteState, quote.zipCode].filter(Boolean).join(", ")}
                             </a>
                           )}
                           <div className="text-[10px] text-muted-foreground/50 mt-1">

@@ -516,7 +516,9 @@ export async function sendQuoteNotificationEmail(input: {
   customerName: string;
   customerEmail?: string | null;
   customerPhone?: string | null;
+  siteAddress?: string | null;
   city?: string | null;
+  siteState?: string | null;
   zipCode?: string | null;
   projectType: string;
   style?: string | null;
@@ -527,6 +529,12 @@ export async function sendQuoteNotificationEmail(input: {
   sections?: number | null;
   notes?: string | null;
   contactPreference: string;
+  fulfillmentOption?: string | null;
+  serviceZone?: string | null;
+  travelMiles?: number | null;
+  travelMinutes?: number | null;
+  plannedVisits?: number | null;
+  travelCharge?: number | null;
   pageSource?: string | null;
   imageUrls?: string[] | null;
   gateCatalogCode?: string | null;
@@ -538,7 +546,7 @@ export async function sendQuoteNotificationEmail(input: {
 }) {
   const config = await getEmailConfig();
   const emailContext = await loadQuoteEmailContext(input, config);
-  const location = [input.city, input.zipCode].filter(Boolean).join(", ") || "Not provided";
+  const location = [input.siteAddress, input.city, input.siteState, input.zipCode].filter(Boolean).join(", ") || "Not provided";
   const dimensions = input.width && input.height
     ? `${input.width} ft × ${input.height} ft (${input.sections ?? 1} sections)`
     : "To confirm on site";
@@ -553,6 +561,12 @@ export async function sendQuoteNotificationEmail(input: {
     ["Email", input.customerEmail || "Not provided"],
     ["Phone", input.customerPhone || "Not provided"],
     ["Location", location],
+    ["Fulfillment", input.fulfillmentOption === "fabrication_delivery" ? "Fabrication and delivery" : "Measurement and installation"],
+    ["Service zone", input.serviceZone || "To confirm"],
+    ["Road distance", input.travelMiles != null ? `${input.travelMiles} mi` : "To confirm"],
+    ["Road time", input.travelMinutes != null ? `${input.travelMinutes} min` : "To confirm"],
+    ["Planned visits", input.plannedVisits ?? "To confirm"],
+    ["Travel charge", input.travelCharge != null ? `$${input.travelCharge.toFixed(2)}` : "Not configured"],
     ["Project type", input.projectType],
     ["Style", input.style || "Not provided"],
     ["Material", input.material || "Not provided"],
@@ -666,7 +680,9 @@ export async function sendQuoteConfirmationEmail(input: {
   customerName: string;
   customerEmail: string;
   customerPhone?: string | null;
+  siteAddress?: string | null;
   city?: string | null;
+  siteState?: string | null;
   zipCode?: string | null;
   projectType: string;
   style?: string | null;
@@ -682,13 +698,15 @@ export async function sendQuoteConfirmationEmail(input: {
   orderNumber?: string | null;
   notes?: string | null;
   contactPreference: string;
+  fulfillmentOption?: string | null;
+  serviceZone?: string | null;
   createdAt?: Date | string;
   idempotencyKey?: string;
 }) {
   const config = await getEmailConfig();
   const emailContext = await loadQuoteEmailContext(input, config);
   const firstName = input.customerName.trim().split(/\s+/)[0] || "there";
-  const location = [input.city, input.zipCode].filter(Boolean).join(", ") || "To be confirmed";
+  const location = [input.siteAddress, input.city, input.siteState, input.zipCode].filter(Boolean).join(", ") || "To be confirmed";
   const dimensions = input.width != null && input.height != null
     ? `${input.width} ft × ${input.height} ft (${input.sections ?? 1} sections)`
     : "To be confirmed during the site review";
@@ -702,6 +720,7 @@ export async function sendQuoteConfirmationEmail(input: {
     ["Finish", input.finish || "To be confirmed"],
     ["Dimensions", dimensions],
     ["Location", location],
+    ["Fulfillment", input.fulfillmentOption === "fabrication_delivery" ? "Fabrication and delivery" : "Measurement and installation"],
     ["Preferred contact", input.contactPreference],
     ["Submitted", submittedAt],
   ];
@@ -714,7 +733,7 @@ export async function sendQuoteConfirmationEmail(input: {
     ${emailContext.selectedGate ? renderSelectedGateBlock(emailContext.selectedGate) : ""}
     <div style="margin-top:24px"><p style="margin:0 0 10px;color:#9b7040;font-size:10px;font-weight:bold;letter-spacing:2px;text-transform:uppercase">Your notes</p><p style="white-space:pre-wrap;margin:0;padding:14px;background:#fbfaf7;border:1px solid #ebe6dd;color:#756f67;font-size:13px;line-height:1.6">${escapeHtml(notes)}</p></div>
     ${renderSuggestionBlock(emailContext.suggestions)}
-    <p style="margin:28px 0 0;color:#756f67;font-size:13px;line-height:1.6">We look forward to speaking with you and learning more about the property.</p>
+     <p style="margin:28px 0 0;color:#756f67;font-size:13px;line-height:1.6">${input.serviceZone === "extended" ? "Because this project is outside our local area, the proposal will separate fabrication, delivery, and installation/travel costs." : "We look forward to speaking with you and learning more about the property."}</p>
   `);
   const text = [
     `Hi ${firstName},`,
@@ -730,7 +749,9 @@ export async function sendQuoteConfirmationEmail(input: {
     emailContext.suggestions.length ? `You may also like:\n${emailContext.suggestions.map((suggestion) => `${suggestion.name}: ${suggestion.href}`).join("\n")}` : "",
     "",
     "",
-    "We look forward to speaking with you.",
+     input.serviceZone === "extended"
+       ? "Because this project is outside our local area, the proposal will separate fabrication, delivery, and installation/travel costs."
+       : "We look forward to speaking with you.",
     "Iron Transformation",
   ].join("\n");
   return sendMarketingEmail({

@@ -1023,7 +1023,11 @@ export interface Quote {
   /** @nullable */
   customerPhone?: string | null;
   /** @nullable */
+  siteAddress?: string | null;
+  /** @nullable */
   city?: string | null;
+  /** @nullable */
+  siteState?: string | null;
   /** @nullable */
   zipCode?: string | null;
   projectType: string;
@@ -1043,6 +1047,17 @@ export interface Quote {
   height?: number | null;
   /** @nullable */
   sections?: number | null;
+  fulfillmentOption?: string;
+  /** @nullable */
+  serviceZone?: string | null;
+  /** @nullable */
+  travelMiles?: number | null;
+  /** @nullable */
+  travelMinutes?: number | null;
+  /** @nullable */
+  plannedVisits?: number | null;
+  /** @nullable */
+  travelCharge?: number | null;
   /** @nullable */
   estimatedMin?: number | null;
   /** @nullable */
@@ -1064,6 +1079,14 @@ export interface Quote {
   reviewedBy?: string | null;
   createdAt: string;
 }
+
+export type QuoteInputFulfillmentOption = typeof QuoteInputFulfillmentOption[keyof typeof QuoteInputFulfillmentOption];
+
+
+export const QuoteInputFulfillmentOption = {
+  installation: 'installation',
+  fabrication_delivery: 'fabrication_delivery',
+} as const;
 
 export type QuoteInputContactPreference = typeof QuoteInputContactPreference[keyof typeof QuoteInputContactPreference];
 
@@ -1095,11 +1118,25 @@ export interface QuoteInput {
      */
   customerPhone: string;
   /**
+     * @minLength 3
+     * @maxLength 240
+     */
+  siteAddress?: string;
+  /**
      * @minLength 1
      * @maxLength 120
      * @nullable
      */
   city?: string | null;
+  /**
+     * @minLength 2
+     * @maxLength 40
+     */
+  siteState?: string;
+  /**
+     * @minLength 5
+     * @maxLength 10
+     */
   zipCode?: string;
   /**
      * @minLength 2
@@ -1128,6 +1165,7 @@ export interface QuoteInput {
   width?: number;
   height?: number;
   sections?: number;
+  fulfillmentOption?: QuoteInputFulfillmentOption;
   notes?: string;
   contactPreference?: QuoteInputContactPreference;
   pageSource?: string;

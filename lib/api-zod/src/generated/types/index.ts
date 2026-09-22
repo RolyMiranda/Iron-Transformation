@@ -144,6 +144,7 @@ export * from './quoteBackupChatMessagesItem';
 export * from './quoteChatHistoryItem';
 export * from './quoteInput';
 export * from './quoteInputContactPreference';
+export * from './quoteInputFulfillmentOption';
 export * from './quoteReviewEmail';
 export * from './quoteReviewEmailLanguage';
 export * from './quoteReviewEmailTemplateId';

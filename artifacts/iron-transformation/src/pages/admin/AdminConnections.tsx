@@ -139,6 +139,31 @@ export default function AdminConnections() {
         <div className="grid gap-4 md:grid-cols-2">{field("maps_enabled")} {field("maps_widget_enabled")}</div>
         <Button onClick={() => save(["maps_enabled", "maps_widget_enabled"])} disabled={saving} className="mt-5 rounded-none uppercase tracking-widest"><Save className="mr-2 h-4 w-4" />Guardar mapas</Button>
       </section>
+
+      <section className="border border-border bg-card p-6">
+        <div className="mb-5 flex items-center gap-3"><Map className="h-5 w-5 text-primary" /><div><h2 className="font-bold uppercase tracking-widest">Área de cotizaciones</h2><p className="text-xs text-muted-foreground">La zona local se determina por un radio de 40 millas en línea recta desde el ZIP del taller. Estos ZIP pueden servir como lista editable de inclusión.</p></div></div>
+        <div className="grid gap-4 md:grid-cols-2">
+          <label className="space-y-2 text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
+            ZIP locales
+            <textarea value={valueFor("quote_local_zip_codes")} onChange={(event) => setValue("quote_local_zip_codes", event.target.value)} placeholder="33755, 33756, 33764" rows={4} className="mt-2 w-full resize-y rounded-none border border-border bg-background px-3 py-3 text-sm font-normal tracking-normal outline-none focus:border-primary" />
+            <span className="block text-[10px] font-normal normal-case tracking-normal text-muted-foreground">Separados por coma, espacio o salto de línea. El radio de 40 millas sigue siendo la regla principal.</span>
+          </label>
+          {field("quote_travel_charge_per_mile", "Ej. 1.50")}
+        </div>
+        <Button onClick={() => save(["quote_local_zip_codes", "quote_travel_charge_per_mile"])} disabled={saving} className="mt-5 rounded-none uppercase tracking-widest"><Save className="mr-2 h-4 w-4" />Guardar área</Button>
+      </section>
+
+      <section className="border border-border bg-card p-6">
+        <div className="mb-5 flex items-center gap-3"><Map className="h-5 w-5 text-primary" /><div><h2 className="font-bold uppercase tracking-widest">Dirección del taller</h2><p className="text-xs text-muted-foreground">Se usa como origen para el radio local y para calcular el recorrido por carretera. Completa el ZIP antes de publicar el flujo.</p></div></div>
+        <div className="grid gap-4 md:grid-cols-2">
+          {field("shipping_origin_name", "Iron Transformation")}
+          {field("shipping_origin_address", "Calle y número")}
+          {field("shipping_origin_city", "Clearwater")}
+          {field("shipping_origin_state", "FL")}
+          {field("shipping_origin_zip", "33755")}
+        </div>
+        <Button onClick={() => save(["shipping_origin_name", "shipping_origin_address", "shipping_origin_city", "shipping_origin_state", "shipping_origin_zip"])} disabled={saving} className="mt-5 rounded-none uppercase tracking-widest"><Save className="mr-2 h-4 w-4" />Guardar taller</Button>
+      </section>
     </div>
   );
 }

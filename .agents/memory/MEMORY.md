@@ -96,3 +96,4 @@
 - [Catálogo comercial de puertas](door-catalog-pricing.md) — los totales vienen de modelos y opciones persistidos; sin precios reales se muestra configuración pendiente, no importes inventados.
 - [Paquetes numerados de portones](numbered-gate-asset-bundles.md) — cada ZIP alimenta solo al portón con el mismo número; no mezclar imágenes entre fichas.
 - [Autocompletado IA de portones](gate-catalog-ai-autofill.md) — analizar varias imágenes, completar solo campos vacíos y mantener código, publicación y revisión manual.
+- [Área de servicio de cotizaciones](quote-service-area.md) — el radio local usa línea recta; la carretera solo aporta recorrido, tiempo y cargo, y nunca bloquea una cotización externa.

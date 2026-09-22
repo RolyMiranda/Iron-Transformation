@@ -27,6 +27,7 @@ import { isValidQuoteEmail, isValidQuotePhone, normalizeQuoteEmail } from "../li
 import { auditActor, syncProjectDossierFromQuote } from "../lib/projectDossiers";
 import { callCompletion } from "../lib/aiProvider";
 import { sendLeadAlertSms } from "../lib/smsAlerts";
+import { evaluateQuoteServiceArea } from "../lib/quoteServiceArea";
 
 const router: IRouter = Router();
 const reviewEmailSchema = z.object({
@@ -150,8 +151,26 @@ const quoteContactBody = CreateQuoteBody.superRefine((data, context) => {
   }
 
   const city = typeof data.city === "string" ? data.city.trim() : "";
+  const siteAddress = typeof data.siteAddress === "string" ? data.siteAddress.trim() : "";
+  const siteState = typeof data.siteState === "string" ? data.siteState.trim() : "";
+  const zipCode = typeof data.zipCode === "string" ? data.zipCode.trim() : "";
   const hasLegacyProjectDetails = [data.style, data.material, data.finish]
     .every((value) => typeof value === "string" && value.trim().length > 0);
+  if (siteAddress.length < 3 && !hasLegacyProjectDetails) {
+    context.addIssue({ code: z.ZodIssueCode.custom, path: ["siteAddress"], message: "The project address is required." });
+  }
+  if (!city && !hasLegacyProjectDetails) {
+    context.addIssue({ code: z.ZodIssueCode.custom, path: ["city"], message: "City is required." });
+  }
+  if (siteState.length < 2 && !hasLegacyProjectDetails) {
+    context.addIssue({ code: z.ZodIssueCode.custom, path: ["siteState"], message: "State is required." });
+  }
+  if (!/^\d{5}(?:-\d{4})?$/.test(zipCode) && !hasLegacyProjectDetails) {
+    context.addIssue({ code: z.ZodIssueCode.custom, path: ["zipCode"], message: "A valid ZIP code is required." });
+  }
+  if (data.fulfillmentOption !== undefined && data.fulfillmentOption !== "installation" && data.fulfillmentOption !== "fabrication_delivery") {
+    context.addIssue({ code: z.ZodIssueCode.custom, path: ["fulfillmentOption"], message: "Choose installation or fabrication and delivery." });
+  }
   // Full quote submissions from older public producers did not always include
   // city. Keep those records working while requiring city for the new short
   // contact payload.
@@ -331,6 +350,19 @@ router.post("/quotes/recommendations", publicRecommendationLimiter, async (req, 
 
 // ── Public: customer submits a quote ──────────────────────────────────────
 
+router.get("/quotes/service-area", publicQuoteLimiter, async (req, res): Promise<void> => {
+  const zipCode = typeof req.query.zipCode === "string" ? req.query.zipCode.trim() : "";
+  const fulfillmentOption = req.query.fulfillmentOption === "fabrication_delivery"
+    ? "fabrication_delivery"
+    : "installation";
+  if (!/^\d{5}(?:-\d{4})?$/.test(zipCode)) {
+    res.status(400).json({ error: "A valid ZIP code is required." });
+    return;
+  }
+  const result = await evaluateQuoteServiceArea(zipCode, { fulfillmentOption });
+  res.json(result);
+});
+
 router.post("/quotes", publicQuoteLimiter, async (req, res): Promise<void> => {
   const parsed = quoteContactBody.safeParse(req.body);
   if (!parsed.success) {
@@ -358,7 +390,9 @@ router.post("/quotes", publicQuoteLimiter, async (req, res): Promise<void> => {
     customerName: input.customerName.trim(),
     customerEmail,
     customerPhone: input.customerPhone.trim(),
+    siteAddress: input.siteAddress?.trim() || null,
     city: typeof input.city === "string" && input.city.trim() ? input.city.trim() : null,
+    siteState: input.siteState?.trim() || null,
     zipCode: input.zipCode?.trim() || null,
     projectType: input.projectType.trim(),
     style: input.style?.trim() || null,
@@ -368,9 +402,13 @@ router.post("/quotes", publicQuoteLimiter, async (req, res): Promise<void> => {
     gateCatalogName: input.gateCatalogName?.trim() || null,
     notes: input.notes?.trim() || null,
     contactPreference,
+    fulfillmentOption: input.fulfillmentOption ?? "installation",
     pageSource: input.pageSource?.trim() || null,
     imageUrls: input.imageUrls ?? [],
   };
+  const serviceArea = quoteData.zipCode && /^\d{5}(?:-\d{4})?$/.test(quoteData.zipCode)
+    ? await evaluateQuoteServiceArea(quoteData.zipCode, { fulfillmentOption: quoteData.fulfillmentOption })
+    : null;
   const { captchaToken: _captchaToken, captchaAnswer: _captchaAnswer, ...quoteValues } = quoteData;
   const { estimatedMin, estimatedMax } = estimateQuote(quoteValues);
   const { quote, order } = await db.transaction(async (tx) => {
@@ -378,6 +416,11 @@ router.post("/quotes", publicQuoteLimiter, async (req, res): Promise<void> => {
       .insert(quotesTable)
       .values({
         ...quoteValues,
+        serviceZone: serviceArea?.serviceZone ?? null,
+        travelMiles: serviceArea?.travelMiles ?? null,
+        travelMinutes: serviceArea?.travelMinutes ?? null,
+        plannedVisits: serviceArea?.plannedVisits ?? null,
+        travelCharge: serviceArea?.travelCharge ?? null,
         estimatedMin,
         estimatedMax,
       })
@@ -586,6 +629,8 @@ router.post("/quotes/backup/import", adminAuth, async (req, res): Promise<void> 
           customerEmail: backupNullableString(record, "customerEmail"),
           customerPhone: backupNullableString(record, "customerPhone"),
           city: backupNullableString(record, "city"),
+          siteAddress: backupNullableString(record, "siteAddress"),
+          siteState: backupNullableString(record, "siteState"),
           zipCode: backupNullableString(record, "zipCode"),
           projectType: backupString(record, "projectType", "Custom project"),
           gateCatalogCode: backupNullableString(record, "gateCatalogCode"),
@@ -596,6 +641,12 @@ router.post("/quotes/backup/import", adminAuth, async (req, res): Promise<void> 
           width: backupNumber(record, "width"),
           height: backupNumber(record, "height"),
           sections: backupInteger(record, "sections"),
+          fulfillmentOption: backupString(record, "fulfillmentOption", "installation"),
+          serviceZone: backupNullableString(record, "serviceZone"),
+          travelMiles: backupNumber(record, "travelMiles"),
+          travelMinutes: backupInteger(record, "travelMinutes"),
+          plannedVisits: backupInteger(record, "plannedVisits"),
+          travelCharge: backupNumber(record, "travelCharge"),
           estimatedMin: backupNumber(record, "estimatedMin"),
           estimatedMax: backupNumber(record, "estimatedMax"),
           status: backupString(record, "status", "pending"),
