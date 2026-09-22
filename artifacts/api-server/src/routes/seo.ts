@@ -163,7 +163,18 @@ const STATIC_SEO_PAGES = [
 
 const CITY_SEO_PAGES = [
   ["clearwater", "Clearwater", "Pinellas County"],
+  ["clearwater-beach", "Clearwater Beach", "Pinellas County"],
+  ["sand-key", "Sand Key", "Pinellas County"],
+  ["belleair", "Belleair", "Pinellas County"],
+  ["belleair-beach", "Belleair Beach", "Pinellas County"],
+  ["belleair-bluffs", "Belleair Bluffs", "Pinellas County"],
+  ["indian-rocks-beach", "Indian Rocks Beach", "Pinellas County"],
+  ["indian-shores", "Indian Shores", "Pinellas County"],
+  ["redington-shores", "Redington Shores", "Pinellas County"],
   ["dunedin", "Dunedin", "Pinellas County"],
+  ["palm-harbor", "Palm Harbor", "Pinellas County"],
+  ["safety-harbor", "Safety Harbor", "Pinellas County"],
+  ["tarpon-springs", "Tarpon Springs", "Pinellas County"],
   ["tampa", "Tampa", "Hillsborough County"],
   ["st-petersburg", "St. Petersburg", "Pinellas County"],
   ["orlando", "Orlando", "Orange County"],

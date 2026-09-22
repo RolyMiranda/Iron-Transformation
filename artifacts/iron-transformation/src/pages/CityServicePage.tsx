@@ -13,7 +13,7 @@ import {
   Sparkles,
   Star,
 } from "lucide-react";
-import { useGetSiteContentPage, useListPortfolio } from "@workspace/api-client-react";
+import { useGetSiteContentPage, useListPublishedMapProjects } from "@workspace/api-client-react";
 import { useSEO } from "@/hooks/useSEO";
 import { useTranslation } from "react-i18next";
 import { projectPath } from "@/lib/seoPaths";
@@ -183,6 +183,22 @@ function normalizeCity(value: string) {
     .trim();
 }
 
+function isProjectLocalToCity(
+  project: { city?: string | null; mapNeighborhood?: string | null; mapAddress?: string | null },
+  cityName: string,
+) {
+  const target = normalizeCity(cityName);
+  if (!target) return false;
+  return [project.city, project.mapNeighborhood, project.mapAddress]
+    .filter((value): value is string => Boolean(value?.trim()))
+    .some((value) => {
+      const location = normalizeCity(value);
+      return location === target
+        || location.startsWith(`${target},`)
+        || location.endsWith(` ${target}`);
+    });
+}
+
 function isGateProject(project: { collectionSlugs?: string[]; type?: string; title?: string }) {
   return Boolean(
     project.collectionSlugs?.includes("gates")
@@ -199,8 +215,8 @@ function copyFor(city: CityLandingData, isSpanish: boolean) {
     localLabel: isSpanish ? `Trabajo instalado en ${city.name}` : `Installed work in ${city.name}`,
     galleryLabel: isSpanish ? "Galería del estudio" : "Studio gallery",
     galleryFallback: isSpanish
-      ? `Todavía estamos organizando los proyectos etiquetados en ${city.name}. Estas imágenes muestran el nivel de trabajo que podemos llevar a tu propiedad.`
-      : `We are still organizing projects tagged in ${city.name}. These images show the level of work we can bring to your property.`,
+      ? `Todavía no hay proyectos completados y publicados en el mapa con etiqueta de ${city.name}. Estas imágenes son referencias del estudio, no instalaciones locales.`
+      : `There are not yet completed, map-published projects tagged to ${city.name}. These images are studio references, not local installations.`,
   };
 }
 
@@ -211,7 +227,9 @@ function CityServicePage() {
     name: citySlug.replace(/-/g, " ").replace(/\b\w/g, (letter) => letter.toUpperCase()),
   };
   const { i18n } = useTranslation();
-  const { data: portfolio = [], isLoading } = useListPortfolio();
+  // Local landing galleries use the same public source of truth as the map:
+  // completed, explicitly published, and geocoded projects only.
+  const { data: portfolio = [], isLoading } = useListPublishedMapProjects();
   const { data: savedPage } = useGetSiteContentPage(citySlug.toLowerCase());
   const [businessPhone, setBusinessPhone] = useState("+1 813 797 2316");
   const isSpanish = i18n.language?.startsWith("es") ?? false;
@@ -268,7 +286,7 @@ function CityServicePage() {
           type: project.type,
           location: project.city === "Multiple Florida locations" ? undefined : project.city,
           href: projectPath(project),
-          isLocal: normalizeCity(project.city) === normalizeCity(city.name),
+          isLocal: isProjectLocalToCity(project, city.name),
           isGate: isGateProject(project),
         }));
       });
@@ -302,8 +320,8 @@ function CityServicePage() {
       }));
     }
     const orderedProjects = [...portfolio].sort((a, b) => {
-      const aLocal = normalizeCity(a.city) === normalizeCity(city.name);
-      const bLocal = normalizeCity(b.city) === normalizeCity(city.name);
+      const aLocal = isProjectLocalToCity(a, city.name);
+      const bLocal = isProjectLocalToCity(b, city.name);
       if (aLocal !== bLocal) return aLocal ? -1 : 1;
       const aGate = isGateProject(a);
       const bGate = isGateProject(b);
@@ -321,7 +339,7 @@ function CityServicePage() {
         type: project.type,
         location: project.city === "Multiple Florida locations" ? undefined : project.city,
         href: projectPath(project),
-        isLocal: normalizeCity(project.city) === normalizeCity(city.name),
+        isLocal: isProjectLocalToCity(project, city.name),
         isGate: isGateProject(project),
       }));
     });
@@ -357,7 +375,7 @@ function CityServicePage() {
   const localProjectCount = useMemo(
     () => isConfigured
       ? gallery.filter((image) => image.isLocal).length
-      : portfolio.filter((project) => normalizeCity(project.city) === normalizeCity(city.name)).length,
+       : portfolio.filter((project) => isProjectLocalToCity(project, city.name)).length,
     [city.name, gallery, isConfigured, portfolio],
   );
   const hasLocalProjects = localProjectCount > 0;
@@ -406,12 +424,15 @@ function CityServicePage() {
   const heroSecondary = gallery.filter((image) => image.id !== heroImage?.id).slice(0, 4);
   const isDedicatedLocalSelection = isConfigured && gallery.length > 0 && gallery.every((image) => image.isLocal);
   const studioSelectionLabel = isSpanish ? "Selección del estudio" : "Studio selection";
-  const heroWorkLabel = isDedicatedLocalSelection ? copy.localLabel : isConfigured ? studioSelectionLabel : copy.localLabel;
+  const heroWorkLabel = isDedicatedLocalSelection ? copy.localLabel : studioSelectionLabel;
+  const galleryLabel = hasLocalProjects
+    ? (isSpanish ? "Trabajo completado publicado en el mapa" : "Map-published completed work")
+    : copy.galleryLabel;
   const galleryHeading = isDedicatedLocalSelection
     ? (isSpanish ? `Trabajo para ${city.name}` : `Work for ${city.name}`)
     : isConfigured
       ? (isSpanish ? `Selección para ${city.name}` : `Selected work for ${city.name}`)
-      : (isSpanish ? `Trabajo para ${city.name}` : `Work for ${city.name}`);
+      : (isSpanish ? `Inspiración para ${city.name}` : `Studio selection for ${city.name}`);
   const heroImageAlt = heroImage
     ? `${heroImage.title} custom ironwork ${isDedicatedLocalSelection ? `installed in ${city.name}` : `selected as ${city.name} studio inspiration`}`
     : "";
@@ -605,7 +626,7 @@ function CityServicePage() {
         <div className="mx-auto max-w-[1480px]">
           <div className="mb-10 flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
             <div>
-              <div className="mb-3 text-[10px] font-bold uppercase tracking-[0.22em]" style={{ color: styles.accent }}>{copy.galleryLabel}</div>
+              <div className="mb-3 text-[10px] font-bold uppercase tracking-[0.22em]" style={{ color: styles.accent }}>{galleryLabel}</div>
               <h2 className="text-[clamp(40px,6vw,84px)] font-semibold uppercase leading-[0.86] tracking-[-0.07em]">
                 {galleryHeading}
               </h2>
