@@ -58,12 +58,12 @@ export default function GateCatalogSection() {
     <>
       <section
         id="gate-catalog"
-        className="border-t px-5 py-20 sm:px-8 md:px-12 lg:px-20"
+        className="border-t px-5 py-12 sm:px-8 md:px-12 lg:px-20 lg:py-16"
         style={{ borderColor: "#d7d0c4", background: "#292a26", color: "#f2eee6" }}
         data-testid="section-gate-catalog"
       >
         <div className="mx-auto max-w-7xl">
-          <div className="flex flex-col justify-between gap-6 border-b border-[#4c4d46] pb-8 lg:flex-row lg:items-end">
+          <div className="flex flex-col justify-between gap-5 border-b border-[#4c4d46] pb-6 lg:flex-row lg:items-end">
             <div className="max-w-3xl">
               <div className="text-[10px] font-bold uppercase tracking-[0.24em] text-[#e5a05e]">
                 {isSpanish ? "Catálogo de diseños" : "Design catalog"}

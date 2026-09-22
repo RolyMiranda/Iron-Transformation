@@ -39,11 +39,11 @@ export default function GateSystemsSection({ context = "home" }: GateSystemsSect
   return (
     <section
       id={service ? "gate-systems" : "automated-gates"}
-      className="border-t border-[#4f5149] bg-[#292a26] px-5 py-16 text-[#f2eee6] sm:px-8 lg:px-12 lg:py-24"
+      className={`border-t border-[#4f5149] bg-[#292a26] px-5 text-[#f2eee6] sm:px-8 lg:px-12 ${service ? "py-12 lg:py-16" : "py-16 lg:py-24"}`}
       data-testid={`section-${service ? "service" : "home"}-gate-systems`}
     >
       <div className="mx-auto max-w-[1480px]">
-        <div className="grid gap-10 lg:grid-cols-[0.72fr_1.28fr] lg:items-end">
+        <div className={`grid lg:grid-cols-[0.72fr_1.28fr] lg:items-end ${service ? "gap-7 lg:gap-8" : "gap-10"}`}>
           <div>
             <div className="flex items-center gap-3 text-[10px] font-bold uppercase tracking-[0.22em] text-[#e5a05e]">
               <span className="h-px w-8 bg-[#c87c3e]" />
@@ -79,7 +79,7 @@ export default function GateSystemsSection({ context = "home" }: GateSystemsSect
                   : "Each system is defined after reviewing the gate, available space, and real property conditions.")}
             </p>
             <Link
-              href={service ? "#request-estimate" : "/gates"}
+              href={service ? "#gate-hero-quote" : "/gates"}
               className="mt-7 inline-flex items-center gap-2 border-b border-[#e5a05e] pb-2 text-[10px] font-bold uppercase tracking-[0.17em] text-[#e5a05e] hover:text-[#f1b477]"
             >
               {service
@@ -90,11 +90,11 @@ export default function GateSystemsSection({ context = "home" }: GateSystemsSect
 
           <div className="grid gap-px bg-[#5d5f56] sm:grid-cols-2">
             {cards.map(({ enTitle, esTitle, enBody, esBody }, index) => (
-              <article key={enTitle} className="min-h-[220px] bg-[#292a26] p-7 sm:min-h-[250px] sm:p-9" data-testid={`card-gate-system-${index}`}>
+              <article key={enTitle} className={`bg-[#292a26] ${service ? "min-h-[170px] p-5 sm:min-h-[190px] sm:p-6" : "min-h-[220px] p-7 sm:min-h-[250px] sm:p-9"}`} data-testid={`card-gate-system-${index}`}>
                 <div className="flex items-start justify-end">
                   <span className="font-mono text-[10px] font-medium tracking-[0.16em] text-[#8f8c83]">0{index + 1}</span>
                 </div>
-                <h3 className="mt-12 max-w-sm text-[22px] font-normal leading-[1.05] tracking-[-0.02em] text-[#f2eee6] sm:text-[25px]" style={{ fontFamily: "Georgia, serif" }}>
+                <h3 className={`${service ? "mt-7" : "mt-12"} max-w-sm text-[22px] font-normal leading-[1.05] tracking-[-0.02em] text-[#f2eee6] sm:text-[25px]`} style={{ fontFamily: "Georgia, serif" }}>
                   {isSpanish ? esTitle : enTitle}
                 </h3>
                 <p className="mt-4 max-w-md text-[13px] leading-6 text-[#b9b5aa] sm:text-[14px]">{isSpanish ? esBody : enBody}</p>

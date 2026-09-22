@@ -43,6 +43,13 @@ const systemCards = [
   },
 ];
 
+const catalogItems = [
+  { code: "Gate 0012001", name: "Quiet steel", detail: "Driveway gate / swing", image: "/__mockup/images/gate-entrance-01.jpg" },
+  { code: "Gate 0012002", name: "Coastal line", detail: "Driveway gate / slide", image: "/__mockup/images/residential-driveway-gate-bronze.jpg" },
+  { code: "Gate 0012003", name: "Garden screen", detail: "Pedestrian gate / custom", image: "/__mockup/images/residential-backyard-gate-cream.jpg" },
+  { code: "Gate 0012004", name: "Open frame", detail: "Entry gate / automated", image: "/__mockup/images/railing-ornamental-01.jpg" },
+];
+
 const projects = [
   {
     title: "The Bay House",
@@ -112,9 +119,10 @@ function StudioIndex() {
             >
               {[
                 ["01", "Studio", "#top"],
-                ["02", "Services", "#services"],
-                ["03", "Selected work", "#work"],
-                ["04", "Start a project", "#contact"],
+                ["02", "Gate models", "#catalog"],
+                ["03", "The system", "#services"],
+                ["04", "Selected work", "#work"],
+                ["05", "Start a project", "#contact"],
               ].map(([number, label, href]) => (
                 <a
                   key={label}
@@ -169,20 +177,18 @@ function StudioIndex() {
             <div className="flex flex-col justify-between px-5 py-12 sm:px-8 sm:py-16 lg:min-h-[610px] lg:px-12 lg:py-20">
               <div>
                 <div className="text-[10px] font-bold uppercase tracking-[0.22em]" style={{ color: palette.rust }}>
-                  Iron, made personal
+                  Gates, made personal
                 </div>
                 <h1
                   className="mt-8 max-w-[680px] text-[clamp(3.7rem,8vw,7.7rem)] leading-[0.83] tracking-[-0.075em]"
                   style={{ fontFamily: "'Instrument Serif', Georgia, serif", fontWeight: 400 }}
                 >
-                  The first
+                  A gate worth
                   <br />
-                  <em style={{ color: palette.rust }}>impression</em>
-                  <br />
-                  matters.
+                  <em style={{ color: palette.rust }}>remembering.</em>
                 </h1>
                 <p className="mt-9 max-w-[420px] text-sm leading-6" style={{ color: palette.soft }}>
-                  Custom gates, doors, railings, and fences for people who notice the line between ordinary and considered.
+                  Choose a direction, then let us measure, finish, and engineer it around your property.
                 </p>
               </div>
 
@@ -213,7 +219,7 @@ function StudioIndex() {
             </div>
           </section>
 
-           <section id="services" className="border-b px-5 py-12 sm:px-8 sm:py-16 lg:px-12 lg:py-20" style={{ borderColor: palette.line, backgroundColor: palette.sand }}>
+             <section id="services" className="border-b px-5 py-10 sm:px-8 sm:py-12 lg:px-12 lg:py-14" style={{ borderColor: palette.line, backgroundColor: palette.sand }}>
              <div className="flex flex-col justify-between gap-8 border-b pb-8 sm:flex-row sm:items-end" style={{ borderColor: "#cfc6b9" }}>
                <div>
                  <div className="text-[10px] font-bold uppercase tracking-[0.22em]" style={{ color: palette.rust }}>Gate systems</div>
@@ -228,14 +234,14 @@ function StudioIndex() {
                </p>
              </div>
 
-             <div className="mt-8 grid gap-px bg-[#cfc6b9] sm:grid-cols-2">
+              <div className="mt-6 grid gap-px bg-[#cfc6b9] sm:grid-cols-2">
                {systemCards.map((card) => (
-                 <article key={card.title} className="min-h-[190px] bg-[#f2eee6] p-6 sm:min-h-[220px] sm:p-8">
+                  <article key={card.title} className="min-h-[160px] bg-[#f2eee6] p-5 sm:min-h-[180px] sm:p-6">
                    <div className="flex items-start justify-between">
                      <span className="text-[10px] font-bold tracking-[0.14em]" style={{ color: palette.rust }}>{card.number}</span>
                      <span className="h-2 w-2 rounded-full" style={{ backgroundColor: palette.gold }} />
                    </div>
-                   <h3 className="mt-12 text-2xl tracking-[-0.04em]" style={{ fontFamily: "'Instrument Serif', Georgia, serif" }}>{card.title}</h3>
+                    <h3 className="mt-7 text-2xl tracking-[-0.04em]" style={{ fontFamily: "'Instrument Serif', Georgia, serif" }}>{card.title}</h3>
                    <p className="mt-3 max-w-sm text-[12px] leading-5" style={{ color: palette.soft }}>{card.copy}</p>
                  </article>
                ))}
@@ -250,7 +256,38 @@ function StudioIndex() {
              </div>
            </section>
 
-          <section id="work" className="border-b px-5 py-12 sm:px-8 sm:py-16 lg:px-12 lg:py-20" style={{ borderColor: "#4b4942", backgroundColor: palette.ink, color: palette.paper }}>
+           <section id="catalog" className="border-b px-5 py-10 sm:px-8 sm:py-12 lg:px-12 lg:py-14" style={{ borderColor: "#4b4942", backgroundColor: palette.ink, color: palette.paper }}>
+             <div className="flex flex-col justify-between gap-5 border-b pb-6 sm:flex-row sm:items-end" style={{ borderColor: "#4b4942" }}>
+               <div>
+                 <div className="text-[10px] font-bold uppercase tracking-[0.22em]" style={{ color: palette.gold }}>Design catalog</div>
+                 <h2 className="mt-4 text-4xl tracking-[-0.06em] sm:text-5xl" style={{ fontFamily: "'Instrument Serif', Georgia, serif", fontWeight: 400 }}>
+                   Start with a
+                   <br />
+                   <em style={{ color: palette.gold }}>clear direction.</em>
+                 </h2>
+               </div>
+               <p className="max-w-[280px] text-sm leading-6" style={{ color: "#aaa69b" }}>
+                 Every model has a code. We adapt the dimensions, finish, and automation to your property.
+               </p>
+             </div>
+             <div className="mt-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+               {catalogItems.map((item) => (
+                 <a key={item.code} href="#contact" className="group overflow-hidden border transition-transform duration-300 hover:-translate-y-1" style={{ borderColor: "#4b4942", backgroundColor: "#34352f" }}>
+                   <div className="relative aspect-[4/3] overflow-hidden bg-[#f2eee6]">
+                     <img src={item.image} alt={item.name} className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" />
+                     <span className="absolute left-3 top-3 bg-[#f2eee6] px-2 py-1 font-mono text-[9px] font-bold tracking-[0.1em]" style={{ color: palette.ink }}>{item.code}</span>
+                   </div>
+                   <div className="p-4">
+                     <div className="text-[9px] font-bold uppercase tracking-[0.16em]" style={{ color: palette.gold }}>{item.detail}</div>
+                     <h3 className="mt-2 text-xl" style={{ fontFamily: "'Instrument Serif', Georgia, serif" }}>{item.name}</h3>
+                     <div className="mt-4 inline-flex items-center gap-2 text-[9px] font-bold uppercase tracking-[0.15em]" style={{ color: "#e5a05e" }}>Quote this design <ArrowRight className="h-3.5 w-3.5" /></div>
+                   </div>
+                 </a>
+               ))}
+             </div>
+           </section>
+
+           <section id="work" className="border-b px-5 py-10 sm:px-8 sm:py-12 lg:px-12 lg:py-14" style={{ borderColor: "#4b4942", backgroundColor: palette.ink, color: palette.paper }}>
             <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
               <div>
                 <div className="text-[10px] font-bold uppercase tracking-[0.22em]" style={{ color: palette.gold }}>Selected work</div>

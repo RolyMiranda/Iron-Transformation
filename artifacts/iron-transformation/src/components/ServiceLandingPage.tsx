@@ -842,18 +842,18 @@ export default function ServiceLandingPage({
       {config.slug === "gates" && gateProjects.length > 0 && (
         <section
           id="gate-projects"
-          className="border-t px-5 py-20 sm:px-8 md:px-12 lg:px-20"
+          className="border-t px-5 py-12 sm:px-8 md:px-12 lg:px-20 lg:py-16"
           style={{ borderColor: "#d7d0c4", background: "#e8e1d7" }}
           data-testid="section-gate-gallery"
         >
           <div className="mx-auto max-w-7xl">
-            <div className="flex flex-col justify-between gap-6 border-b pb-8 sm:flex-row sm:items-end" style={{ borderColor: "#d0c7b9" }}>
+            <div className="flex flex-col justify-between gap-4 border-b pb-6 sm:flex-row sm:items-end" style={{ borderColor: "#d0c7b9" }}>
               <div>
                 <div className="flex items-center gap-3 text-[10px] font-bold uppercase tracking-[0.24em]" style={{ color: "#a27250" }}>
                   <span className="h-px w-8 bg-[#c87c3e]" />
                   {labels.gateGalleryMarker}
                 </div>
-                <h2 className="mt-4 max-w-3xl text-4xl leading-[0.95] tracking-[-0.06em] sm:text-6xl" style={{ fontFamily: "Georgia, 'Times New Roman', serif" }}>
+                <h2 className="mt-4 max-w-3xl text-4xl leading-[0.95] tracking-[-0.06em] sm:text-5xl" style={{ fontFamily: "Georgia, 'Times New Roman', serif" }}>
                   {labels.gateGalleryTitle}
                 </h2>
               </div>
@@ -864,27 +864,28 @@ export default function ServiceLandingPage({
               </p>
             </div>
 
-            <div className="mt-8 grid gap-4 lg:grid-cols-[1.45fr_0.55fr]">
+            <div className="mt-6 grid gap-3 lg:grid-cols-[1.55fr_0.45fr]">
               {gateProjects.slice(0, 1).map((project) => (
                 <article key={project.id} className="group overflow-hidden border border-[#292a26] bg-[#292a26] text-[#f2eee6]">
-                  <div className="relative aspect-[16/10] overflow-hidden bg-[#d7d0c4]">
+                  <div className="relative aspect-[16/8] overflow-hidden bg-[#d7d0c4]">
                     <img
                       src={project.imageUrl}
                       alt={project.alt ?? project.title}
                       className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.03]"
-                      loading="lazy"
+                      loading="eager"
+                      fetchPriority="high"
                       decoding="async"
                     />
                     <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#292a26] via-[#292a26]/55 to-transparent px-5 pb-5 pt-20 sm:px-7 sm:pb-7">
                       <div className="text-[9px] font-bold uppercase tracking-[0.18em] text-[#e5a05e]">
                         {labels.completedInstallation}
                       </div>
-                      <h3 className="mt-2 max-w-2xl text-2xl leading-tight tracking-[-0.04em] sm:text-4xl" style={{ fontFamily: "Georgia, 'Times New Roman', serif" }}>
+                      <h3 className="mt-2 max-w-2xl text-2xl leading-tight tracking-[-0.04em] sm:text-3xl" style={{ fontFamily: "Georgia, 'Times New Roman', serif" }}>
                         {project.title}
                       </h3>
                     </div>
                   </div>
-                  <div className="flex flex-col gap-5 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-7">
+                  <div className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between">
                     <div className="flex flex-wrap gap-x-5 gap-y-2 text-[9px] font-bold uppercase tracking-[0.16em] text-[#b9b5aa]">
                       {project.type && <span>{project.type}</span>}
                       {project.location && <span>{project.location}</span>}
@@ -900,7 +901,7 @@ export default function ServiceLandingPage({
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-1">
                 {gateProjects.slice(1, 3).map((project) => (
                   <article key={project.id} className="group overflow-hidden border border-[#d0c7b9] bg-[#f2eee6]">
-                    <div className="relative aspect-[16/8] overflow-hidden bg-[#d7d0c4]">
+                    <div className="relative aspect-[16/7] overflow-hidden bg-[#d7d0c4]">
                       <img src={project.imageUrl} alt={project.alt ?? project.title} className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.04]" loading="lazy" decoding="async" />
                     </div>
                     <div className="p-4">
@@ -909,7 +910,7 @@ export default function ServiceLandingPage({
                     </div>
                   </article>
                 ))}
-                <div className="flex min-h-[170px] flex-col justify-between border border-[#c87c3e] bg-[#c87c3e] p-5 text-[#292a26]">
+                <div className="flex min-h-[132px] flex-col justify-between border border-[#c87c3e] bg-[#c87c3e] p-5 text-[#292a26]">
                   <div>
                     <div className="text-[9px] font-bold uppercase tracking-[0.18em]">{isSpanish ? "Tu propiedad" : "Your property"}</div>
                     <p className="mt-3 max-w-xs text-2xl leading-[1.02] tracking-[-0.04em]" style={{ fontFamily: "Georgia, 'Times New Roman', serif" }}>
@@ -979,7 +980,7 @@ export default function ServiceLandingPage({
       )}
 
       {/* ── VISUAL PROOF STRIP ───────────────────────────────────────────── */}
-      {projects.length >= 3 && (
+      {config.slug !== "gates" && projects.length >= 3 && (
         <div className="flex border-t" style={{ borderColor: "#d7d0c4" }} data-testid="section-service-visual-strip">
           {[heroProject, ...galleryProjects].filter(Boolean).slice(0, 4).map((p, i) => (
             <Link
@@ -1024,8 +1025,8 @@ export default function ServiceLandingPage({
       )}
 
       {/* ── FEATURES — Section 01 ────────────────────────────────────────── */}
-      <section
-        className="relative border-t px-8 py-24 md:px-12 lg:px-20"
+      {config.slug !== "gates" && <section
+        className={`relative border-t px-8 md:px-12 lg:px-20 ${config.slug === "gates" ? "py-14 lg:py-16" : "py-24"}`}
         style={{ borderColor: "#d7d0c4" }}
         data-testid="section-service-introduction"
       >
@@ -1086,10 +1087,10 @@ export default function ServiceLandingPage({
             })}
           </div>
         </div>
-      </section>
+      </section>}
 
       {/* ── PROJECTS — Section 02 ────────────────────────────────────────── */}
-      <section
+      {config.slug !== "gates" && <section
         id="projects"
         className="relative scroll-mt-24 px-4 py-24 md:px-12 lg:px-20"
         data-testid="section-service-projects"
@@ -1232,15 +1233,15 @@ export default function ServiceLandingPage({
             </div>
           )}
         </div>
-      </section>
+      </section>}
 
       {/* ── PROCESS — Section 03 ─────────────────────────────────────────── */}
       <section
-        className="relative border-t px-8 py-24 md:px-12 lg:px-20"
+        className={`relative border-t px-8 md:px-12 lg:px-20 ${config.slug === "gates" ? "py-14 lg:py-16" : "py-24"}`}
         style={{ borderColor: "#d7d0c4" }}
         data-testid="section-service-process"
       >
-        <div
+        {config.slug !== "gates" && <div
           className="pointer-events-none absolute right-12 top-8 select-none italic lg:right-20"
           style={{
             fontFamily: "Georgia, 'Times New Roman', serif",
@@ -1252,11 +1253,11 @@ export default function ServiceLandingPage({
           aria-hidden="true"
         >
           03
-        </div>
+        </div>}
 
-        <div className="relative z-10 mx-auto max-w-4xl pt-16 lg:pt-20">
+        <div className={`relative z-10 mx-auto max-w-4xl ${config.slug === "gates" ? "" : "pt-16 lg:pt-20"}`}>
           <div
-            className="mb-16 text-[10px] font-bold uppercase tracking-[0.24em]"
+            className={`${config.slug === "gates" ? "mb-8" : "mb-16"} text-[10px] font-bold uppercase tracking-[0.24em]`}
             style={{ color: "#68645d" }}
           >
             {labels.processMarker}
@@ -1266,7 +1267,7 @@ export default function ServiceLandingPage({
             {process.map((step, i) => (
               <div
                 key={`${step.title}-${i}`}
-                className="group flex flex-col items-start gap-4 border-t py-10 md:flex-row md:items-baseline md:gap-12"
+                className={`group flex flex-col items-start gap-4 border-t md:flex-row md:items-baseline md:gap-12 ${config.slug === "gates" ? "py-6" : "py-10"}`}
                 style={{ borderColor: "#292a26" }}
                 data-testid={`process-service-step-${i + 1}`}
               >
@@ -1310,7 +1311,7 @@ export default function ServiceLandingPage({
       </section>
 
       {/* ── MATERIALS ─────────────────────────────────────────────────────── */}
-      <section className="border-t px-8 py-20 md:px-12 lg:px-20" style={{ borderColor: "#d7d0c4", background: "#e8e1d7" }} data-testid="section-service-materials">
+      {config.slug !== "gates" && <section className="border-t px-8 py-20 md:px-12 lg:px-20" style={{ borderColor: "#d7d0c4", background: "#e8e1d7" }} data-testid="section-service-materials">
         <div className="mx-auto grid max-w-7xl gap-10 lg:grid-cols-[0.8fr_1.2fr] lg:items-end">
           <div>
             <div className="text-[10px] font-bold uppercase tracking-[0.24em]" style={{ color: "#68645d" }}>{labels.materialsMarker}</div>
@@ -1331,10 +1332,10 @@ export default function ServiceLandingPage({
           <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-[#c87c3e]" />
           <span><strong className="font-bold text-[#292a26]">{labels.finishLabel}:</strong> {labels.finishDetail}</span>
         </div>
-      </section>
+       </section>}
 
       {/* ── FORM + CONTACT ───────────────────────────────────────────────── */}
-      <section
+      {config.slug !== "gates" && <section
         id="request-estimate"
         className="relative scroll-mt-24 border-t px-4 py-24 md:px-12 lg:px-20"
         style={{ borderColor: "#d7d0c4" }}
@@ -1623,18 +1624,18 @@ export default function ServiceLandingPage({
             )}
           </div>
         </div>
-      </section>
+      </section>}
 
       {/* ── FAQ ──────────────────────────────────────────────────────────── */}
       {config.faqs?.length ? (
         <section
-          className="relative border-t px-8 py-24 md:px-12 lg:px-20"
+          className={`relative border-t px-8 md:px-12 lg:px-20 ${config.slug === "gates" ? "py-14 lg:py-16" : "py-24"}`}
           style={{ borderColor: "#d7d0c4" }}
           data-testid="section-service-faq"
         >
           <div className="mx-auto max-w-3xl">
             <div
-              className="mb-12 text-center text-[10px] font-bold uppercase tracking-[0.24em]"
+              className={`${config.slug === "gates" ? "mb-8" : "mb-12"} text-center text-[10px] font-bold uppercase tracking-[0.24em]`}
               style={{ color: "#68645d" }}
             >
               {labels.faqMarker}
@@ -1649,7 +1650,7 @@ export default function ServiceLandingPage({
                   data-testid={`faq-service-${i}`}
                 >
                   <button
-                    className="group flex w-full items-center justify-between py-8 text-left focus:outline-none"
+                    className={`group flex w-full items-center justify-between text-left focus:outline-none ${config.slug === "gates" ? "py-5" : "py-8"}`}
                     onClick={() => setOpenFaq(openFaq === i ? null : i)}
                   >
                     <span
@@ -1687,13 +1688,13 @@ export default function ServiceLandingPage({
 
       {/* ── FINAL BAND ───────────────────────────────────────────────────── */}
       <section
-        className="relative border-t px-8 py-32 md:px-12 lg:px-20"
+        className={`relative border-t px-8 md:px-12 lg:px-20 ${config.slug === "gates" ? "py-16 lg:py-20" : "py-32"}`}
         style={{ borderColor: "#292a26", background: "#f2eee6" }}
         data-testid="section-service-final-cta"
       >
         <div className="mx-auto flex max-w-4xl flex-col items-center text-center">
           <h2
-            className="mb-12 italic"
+            className={`${config.slug === "gates" ? "mb-8" : "mb-12"} italic`}
             style={{
               fontFamily: "Georgia, 'Times New Roman', serif",
               fontSize: "clamp(40px, 5vw, 64px)",
@@ -1717,13 +1718,23 @@ export default function ServiceLandingPage({
                <span className="mt-2 block font-sans text-xs font-semibold tabular-nums tracking-[0.04em] text-[#68645d]">{displayPhone}</span>
             </a>
             <div className="h-1.5 w-1.5 rounded-full" style={{ background: "#d7d0c4" }} />
-            <Link
-              href={config.portfolioHref ?? "/portfolio"}
-              className="border-b border-transparent pb-1 text-[11px] font-bold uppercase tracking-[0.2em] transition-colors hover:border-[#c87c3e] hover:text-[#a86530]"
-              style={{ color: "#c87c3e" }}
-            >
-              {labels.viewGallery}
-            </Link>
+            {config.slug === "gates" ? (
+              <a
+                href="#gate-hero-quote"
+                className="border-b border-transparent pb-1 text-[11px] font-bold uppercase tracking-[0.2em] transition-colors hover:border-[#c87c3e] hover:text-[#a86530]"
+                style={{ color: "#c87c3e" }}
+              >
+                {labels.startProject}
+              </a>
+            ) : (
+              <Link
+                href={config.portfolioHref ?? "/portfolio"}
+                className="border-b border-transparent pb-1 text-[11px] font-bold uppercase tracking-[0.2em] transition-colors hover:border-[#c87c3e] hover:text-[#a86530]"
+                style={{ color: "#c87c3e" }}
+              >
+                {labels.viewGallery}
+              </Link>
+            )}
           </div>
         </div>
       </section>
