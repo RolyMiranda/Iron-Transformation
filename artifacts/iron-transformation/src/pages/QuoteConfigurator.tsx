@@ -110,8 +110,6 @@ type AddressSuggestion = {
   zipCode: string;
 };
 
-const LOCATION_PROMPT_STORAGE_KEY = "iron-quote-location-prompt-seen";
-
 interface ProjectOption {
   id: string;
   number: string;
@@ -209,7 +207,7 @@ export default function QuoteConfigurator() {
   });
   const [uploadedPhotos, setUploadedPhotos] = useState<{ name: string; url: string }[]>([]);
   const [showHelp, setShowHelp] = useState(false);
-  const [showOptional, setShowOptional] = useState(true);
+  const [showOptional, setShowOptional] = useState(false);
   const [contactValidation, setContactValidation] = useState(false);
   const [draftReady, setDraftReady] = useState(false);
   const [submitError, setSubmitError] = useState("");
@@ -229,15 +227,6 @@ export default function QuoteConfigurator() {
   const [locationLoading, setLocationLoading] = useState(false);
   const [locationMessage, setLocationMessage] = useState("");
   const [locationError, setLocationError] = useState("");
-  const [showLocationPrompt, setShowLocationPrompt] = useState(false);
-
-  useEffect(() => {
-    try {
-      if (!window.localStorage.getItem(LOCATION_PROMPT_STORAGE_KEY)) setShowLocationPrompt(true);
-    } catch {
-      setShowLocationPrompt(true);
-    }
-  }, []);
 
   useEffect(() => {
     const zipCode = formData.zipCode.trim();
@@ -540,6 +529,9 @@ export default function QuoteConfigurator() {
 
   const selectedContext = CONTEXTS.find((item) => item.id === contextId) ?? CONTEXTS[0];
   const progress = step === 1 ? "01 / 02" : "02 / 02";
+  const isDirectQuote = isDirectDoorQuote || isDirectGateQuote;
+  const showProjectStep = !isDirectQuote && step === 1;
+  const showContactStep = isDirectQuote || step === 2;
 
   const contactReady =
     Boolean(formData.customerName.trim()) &&
@@ -596,15 +588,6 @@ export default function QuoteConfigurator() {
       },
       { enableHighAccuracy: false, maximumAge: 300_000, timeout: 10_000 },
     );
-  };
-
-  const dismissLocationPrompt = () => {
-    setShowLocationPrompt(false);
-    try {
-      window.localStorage.setItem(LOCATION_PROMPT_STORAGE_KEY, "true");
-    } catch {
-      // The prompt can still be dismissed when storage is unavailable.
-    }
   };
 
   const chooseProject = (project: ProjectOption) => {
@@ -856,50 +839,6 @@ export default function QuoteConfigurator() {
           </div>
           <div className="mt-3 h-[3px] w-full bg-[#d8d0c2]"><div className={`h-full bg-primary transition-all duration-500 ${step === 1 ? "w-1/2" : "w-full"}`} /></div>
 
-          {showLocationPrompt && (
-            <div className="mt-6 border border-primary/35 bg-[#e7e1d6] p-5 sm:p-6" role="status">
-              <div className="flex items-start gap-4">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center border border-primary/40 bg-[#f5f1e9] text-primary">
-                  <LocateFixed className="h-5 w-5" />
-                </div>
-                <div className="min-w-0 flex-1">
-                  <div className="text-[10px] font-bold uppercase tracking-[0.18em] text-primary">
-                    {isEs ? "Primera visita" : "First visit"}
-                  </div>
-                  <h2 className="mt-2 font-display text-2xl font-bold leading-tight tracking-[-0.03em]">
-                    {isEs ? "Activa tu ubicación para completar tu dirección" : "Turn on your location to complete your address"}
-                  </h2>
-                  <p className="mt-2 max-w-2xl text-xs leading-5 text-muted-foreground">
-                    {isEs
-                      ? "El navegador te pedirá permiso. La usamos para encontrar la dirección de la obra y confirmar el área de servicio; no es obligatorio."
-                      : "Your browser will ask for permission. We use it to find the project address and confirm the service area; it is optional."}
-                  </p>
-                  <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        dismissLocationPrompt();
-                        handleUseLocation();
-                      }}
-                      disabled={locationLoading}
-                      className="inline-flex h-11 items-center justify-center gap-2 bg-primary px-5 text-[10px] font-bold uppercase tracking-[0.14em] text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-60"
-                    >
-                      {locationLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <LocateFixed className="h-4 w-4" />}
-                      {isEs ? "Activar mi ubicación" : "Turn on my location"}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={dismissLocationPrompt}
-                      className="inline-flex h-11 items-center justify-center px-3 text-[10px] font-bold uppercase tracking-[0.14em] text-muted-foreground hover:text-foreground"
-                    >
-                      {isEs ? "Ahora no" : "Not now"}
-                    </button>
-                  </div>
-                </div>
-              </div>
-            </div>
-          )}
-
           {isDirectDoorQuote && (
             <div className="mt-10 border border-[#d8d0c2] bg-[#e7e1d6] p-4 sm:p-5">
               <div className="flex items-center gap-3 text-[10px] font-bold uppercase tracking-[0.18em] text-[#a07c5c]">
@@ -970,27 +909,47 @@ export default function QuoteConfigurator() {
             </div>
           )}
 
-          {(!isDirectDoorQuote && !isDirectGateQuote || step === 1) && (
+          {showProjectStep && (
             <div className="mt-12 animate-[fadein_.35s_ease-out]">
               <div className="max-w-xl">
                 <div className="flex items-center gap-3 text-[10px] font-bold uppercase tracking-[0.18em] text-[#a07c5c]"><Compass className="h-4 w-4" /> {t("quote.project_eyebrow")}</div>
                 <h2 className="mt-4 max-w-2xl font-display text-5xl font-bold leading-[0.95] tracking-[-0.065em] sm:text-6xl">{t("quote.project_title_1")}<br /><em className="font-normal text-primary">{t("quote.project_title_2")}</em></h2>
                 <p className="mt-5 max-w-md text-sm leading-6 text-muted-foreground">{t("quote.project_sub")}</p>
               </div>
-              <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-2">
+              <div className="mt-8 grid grid-cols-2 gap-3 xl:grid-cols-3">
                 {PROJECTS.map((project) => (
                   <button key={project.id} type="button" onClick={() => chooseProject(project)} className={`group relative overflow-hidden border text-left transition-all duration-300 hover:-translate-y-1 ${projectId === project.id ? "border-primary bg-[#f5f1e9] shadow-[6px_6px_0_#dca56f]" : "border-[#d5ccbe] bg-[#e7e1d6]"}`}>
-                    <div className="relative h-44 overflow-hidden bg-secondary">
+                    <div className="relative h-32 overflow-hidden bg-secondary sm:h-36">
                       <img src={project.image} alt={project.title} width={900} height={700} loading="lazy" decoding="async" className={`h-full w-full object-cover transition-all duration-500 ${projectId === project.id ? "scale-105 saturate-[.9]" : "grayscale-[35%] opacity-80 group-hover:grayscale-0 group-hover:opacity-100"}`} />
-                      <div className="absolute left-3 top-3 flex h-7 w-7 items-center justify-center bg-[#f5f1e9] text-[10px] font-bold text-primary">{project.number}</div>
-                      {projectId === project.id && <div className="absolute right-3 top-3 flex h-7 w-7 items-center justify-center rounded-full bg-primary text-primary-foreground"><Check className="h-4 w-4" /></div>}
+                      <div className="absolute left-2.5 top-2.5 flex h-6 w-6 items-center justify-center bg-[#f5f1e9] text-[9px] font-bold text-primary">{project.number}</div>
+                      {projectId === project.id && <div className="absolute right-2.5 top-2.5 flex h-6 w-6 items-center justify-center rounded-full bg-primary text-primary-foreground"><Check className="h-3.5 w-3.5" /></div>}
                     </div>
-                    <div className="p-4">
-                      <div className="font-display text-lg font-bold tracking-[-0.03em]">{project.title}</div>
-                      <div className="mt-2 text-[11px] leading-4 text-muted-foreground">{project.note}</div>
+                    <div className="p-3.5">
+                      <div className="font-display text-lg font-bold leading-none tracking-[-0.03em]">{project.title}</div>
+                      <div className="mt-2 line-clamp-2 text-[10px] leading-4 text-muted-foreground">{project.note}</div>
                     </div>
                   </button>
                 ))}
+              </div>
+
+              <div className="mt-5 border border-[#d8d0c2] bg-[#e7e1d6] p-4 sm:p-5">
+                <div className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#a07c5c]">
+                  {isEs ? "¿Para qué tipo de proyecto es?" : "What kind of project is this for?"}
+                </div>
+                <div className="mt-3 grid gap-2 sm:grid-cols-3">
+                  {CONTEXTS.map((context) => (
+                    <button
+                      key={context.id}
+                      type="button"
+                      onClick={() => setContextId(context.id)}
+                      className={`border px-3 py-3 text-left transition-colors ${contextId === context.id ? "border-primary bg-[#f5f1e9] text-primary" : "border-[#d5ccbe] bg-[#f5f1e9]/60 hover:border-primary"}`}
+                    >
+                      <span className="font-display text-lg">{context.icon}</span>
+                      <span className="mt-1 block text-xs font-bold">{context.title}</span>
+                      <span className="mt-1 block text-[10px] leading-4 text-muted-foreground">{context.caption}</span>
+                    </button>
+                  ))}
+                </div>
               </div>
 
               <div className="mt-8 border border-[#292a26] bg-[#292a26] p-5 text-[#f5f1e9] sm:p-6" aria-live="polite">
@@ -1093,7 +1052,7 @@ export default function QuoteConfigurator() {
             </div>
           )}
 
-           {(!isDirectDoorQuote && !isDirectGateQuote || step === 2) && (
+            {showContactStep && (
              <div id="quote-contact-section" className="mt-12 scroll-mt-24 animate-[fadein_.35s_ease-out]">
               <div className="flex items-center gap-3 text-[10px] font-bold uppercase tracking-[0.18em] text-[#a07c5c]"><Mail className="h-4 w-4" /> {t("quote.contact_eyebrow")}</div>
               <h2 className="mt-4 max-w-2xl font-display text-5xl font-bold leading-[0.95] tracking-[-0.065em] sm:text-6xl">{t("quote.contact_title_1")}<br /><em className="font-normal text-primary">{t("quote.contact_title_2")}</em></h2>
@@ -1241,18 +1200,6 @@ export default function QuoteConfigurator() {
 
                 {showOptional && (
                   <div className="mt-4 animate-[fadein_.3s_ease-out] space-y-12 border border-[#d8d0c2] bg-[#f5f1e9] p-6 sm:p-8">
-
-                    <div>
-                      <div className="mb-4 text-[10px] font-bold uppercase tracking-[0.18em] text-[#a07c5c]"><Sparkles className="inline-block h-3.5 w-3.5 mr-1" /> {t("quote.step_context")}</div>
-                      <div className="grid gap-3 sm:grid-cols-3">
-                        {CONTEXTS.map((context) => (
-                          <button key={context.id} type="button" onClick={() => setContextId(context.id)} className={`border p-4 text-left transition-all ${contextId === context.id ? "border-primary bg-[#e7e1d6]" : "border-[#d5ccbe] bg-[#f5f1e9] hover:border-primary"}`}>
-                            <span className="font-display text-xl text-primary">{context.icon}</span>
-                            <span className="mt-2 block font-display text-base font-bold">{context.title}</span>
-                          </button>
-                        ))}
-                      </div>
-                    </div>
 
                     <div className="flex items-center justify-between gap-4 border border-[#d8d0c2] bg-[#e7e1d6] p-5">
                       <div><div className="text-[10px] font-bold uppercase tracking-[0.15em] text-muted-foreground">{t("quote.openings_label")}</div><div className="mt-1 text-[11px] text-muted-foreground">{t("quote.openings_sub")}</div></div>
