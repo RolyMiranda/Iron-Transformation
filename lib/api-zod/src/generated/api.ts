@@ -2127,7 +2127,7 @@ export const CreateQuoteBody = zod.object({
   "width": zod.number().optional(),
   "height": zod.number().optional(),
   "sections": zod.number().optional(),
-  "fulfillmentOption": zod.enum(['installation', 'fabrication_delivery']).optional(),
+  "fulfillmentOption": zod.enum(['installation', 'fabrication_delivery', 'fabrication_pickup']).optional(),
   "notes": zod.string().optional(),
   "contactPreference": zod.enum(['email', 'phone', 'call']).optional(),
   "pageSource": zod.string().optional(),

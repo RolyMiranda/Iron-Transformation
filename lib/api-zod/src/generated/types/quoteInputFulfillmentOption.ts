@@ -12,4 +12,5 @@ export type QuoteInputFulfillmentOption = typeof QuoteInputFulfillmentOption[key
 export const QuoteInputFulfillmentOption = {
   installation: 'installation',
   fabrication_delivery: 'fabrication_delivery',
+  fabrication_pickup: 'fabrication_pickup',
 } as const;

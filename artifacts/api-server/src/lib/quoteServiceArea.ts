@@ -15,7 +15,7 @@ const DEFAULT_WORKSHOP_ORIGIN = {
 } as const;
 
 type Coordinates = { latitude: number; longitude: number };
-type ServiceAreaOptions = { fulfillmentOption: "installation" | "fabrication_delivery" };
+type ServiceAreaOptions = { fulfillmentOption: "installation" | "fabrication_delivery" | "fabrication_pickup" };
 
 export type QuoteServiceArea = {
   serviceZone: "local" | "extended";
@@ -112,13 +112,23 @@ export async function evaluateQuoteServiceArea(
   const serviceZone = straightLineMiles !== null
     ? (inRadius ? "local" : "extended")
     : (explicitLocal ? "local" : "extended");
-  const routeResult = originCoordinates && customerCoordinates
+  const routeResult = options.fulfillmentOption === "fabrication_pickup"
+    ? null
+    : originCoordinates && customerCoordinates
     ? await route(originCoordinates, customerCoordinates).catch(() => null)
     : null;
-  const plannedVisits = options.fulfillmentOption === "installation" ? 2 : 1;
+  const plannedVisits = options.fulfillmentOption === "installation"
+    ? 2
+    : options.fulfillmentOption === "fabrication_delivery"
+      ? 1
+      : 0;
   // Travel is not priced with a fixed per-mile rate. For extended projects,
   // the final proposal includes the applicable travel cost.
-  const travelCharge = serviceZone === "local" ? 0 : null;
+  const travelCharge = options.fulfillmentOption === "fabrication_pickup"
+    ? 0
+    : serviceZone === "local"
+      ? 0
+      : null;
 
   return {
     serviceZone,

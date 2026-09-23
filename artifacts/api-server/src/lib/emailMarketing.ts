@@ -561,7 +561,7 @@ export async function sendQuoteNotificationEmail(input: {
     ["Email", input.customerEmail || "Not provided"],
     ["Phone", input.customerPhone || "Not provided"],
     ["Location", location],
-    ["Fulfillment", input.fulfillmentOption === "fabrication_delivery" ? "Fabrication and delivery" : "Measurement and installation"],
+    ["Fulfillment", input.fulfillmentOption === "fabrication_pickup" ? "Fabrication and workshop pickup" : input.fulfillmentOption === "fabrication_delivery" ? "Fabrication and delivery" : "Measurement and installation"],
     ["Service zone", input.serviceZone || "To confirm"],
     ["Road distance", input.travelMiles != null ? `${input.travelMiles} mi` : "To confirm"],
     ["Road time", input.travelMinutes != null ? `${input.travelMinutes} min` : "To confirm"],
@@ -724,7 +724,7 @@ export async function sendQuoteConfirmationEmail(input: {
     ["Finish", input.finish || "To be confirmed"],
     ["Dimensions", dimensions],
     ["Location", location],
-    ["Fulfillment", input.fulfillmentOption === "fabrication_delivery" ? "Fabrication and delivery" : "Measurement and installation"],
+    ["Fulfillment", input.fulfillmentOption === "fabrication_pickup" ? "Fabrication and workshop pickup" : input.fulfillmentOption === "fabrication_delivery" ? "Fabrication and delivery" : "Measurement and installation"],
     ["Service area", input.serviceZone === "local" ? "Local area" : input.serviceZone === "extended" ? "Outside local area" : "To confirm"],
     ["Road distance", input.travelMiles != null ? `${input.travelMiles} mi` : "To confirm"],
     ["Road time", input.travelMinutes != null ? `${input.travelMinutes} min` : "To confirm"],
@@ -743,9 +743,11 @@ export async function sendQuoteConfirmationEmail(input: {
     <div style="margin-top:24px"><p style="margin:0 0 10px;color:#9b7040;font-size:10px;font-weight:bold;letter-spacing:2px;text-transform:uppercase">Your notes</p><p style="white-space:pre-wrap;margin:0;padding:14px;background:#fbfaf7;border:1px solid #ebe6dd;color:#756f67;font-size:13px;line-height:1.6">${escapeHtml(notes)}</p></div>
     ${renderSuggestionBlock(emailContext.suggestions)}
      <p style="margin:28px 0 0;color:#756f67;font-size:13px;line-height:1.6">${input.serviceZone === "extended"
-       ? input.fulfillmentOption === "fabrication_delivery"
-         ? "Because this project is outside our local area, travel for fabrication and delivery is included in the final price."
-         : "Because this project is outside our local area, travel for the measurement visit and installation is included in the final price."
+       ? input.fulfillmentOption === "fabrication_pickup"
+         ? "This address is outside our free on-site quote area. We can also prepare the fabrication for workshop pickup."
+         : input.fulfillmentOption === "fabrication_delivery"
+           ? "This address is outside our free delivery quote area. Delivery travel will be included in the final proposal."
+           : "This address is outside our free on-site quote area. Travel for measurement and installation will be included in the final proposal."
        : "We look forward to speaking with you and learning more about the property."}</p>
   `);
   const text = [
@@ -763,9 +765,11 @@ export async function sendQuoteConfirmationEmail(input: {
     "",
     "",
       input.serviceZone === "extended"
-        ? input.fulfillmentOption === "fabrication_delivery"
-          ? "Because this project is outside our local area, travel for fabrication and delivery is included in the final price."
-          : "Because this project is outside our local area, travel for the measurement visit and installation is included in the final price."
+        ? input.fulfillmentOption === "fabrication_pickup"
+          ? "This address is outside our free on-site quote area. We can also prepare the fabrication for workshop pickup."
+          : input.fulfillmentOption === "fabrication_delivery"
+            ? "This address is outside our free delivery quote area. Delivery travel will be included in the final proposal."
+            : "This address is outside our free on-site quote area. Travel for measurement and installation will be included in the final proposal."
        : "We look forward to speaking with you.",
     "Iron Transformation",
   ].join("\n");

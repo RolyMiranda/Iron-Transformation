@@ -176,8 +176,8 @@ const quoteContactBody = CreateQuoteBody.superRefine((data, context) => {
   if (!/^\d{5}(?:-\d{4})?$/.test(zipCode) && !hasLegacyProjectDetails) {
     context.addIssue({ code: z.ZodIssueCode.custom, path: ["zipCode"], message: "A valid ZIP code is required." });
   }
-  if (data.fulfillmentOption !== undefined && data.fulfillmentOption !== "installation" && data.fulfillmentOption !== "fabrication_delivery") {
-    context.addIssue({ code: z.ZodIssueCode.custom, path: ["fulfillmentOption"], message: "Choose installation or fabrication and delivery." });
+  if (data.fulfillmentOption !== undefined && !["installation", "fabrication_delivery", "fabrication_pickup"].includes(data.fulfillmentOption)) {
+    context.addIssue({ code: z.ZodIssueCode.custom, path: ["fulfillmentOption"], message: "Choose installation, fabrication and delivery, or fabrication and workshop pickup." });
   }
   // Full quote submissions from older public producers did not always include
   // city. Keep those records working while requiring city for the new short
@@ -362,7 +362,9 @@ router.get("/quotes/service-area", publicQuoteLimiter, async (req, res): Promise
   const zipCode = typeof req.query.zipCode === "string" ? req.query.zipCode.trim() : "";
   const fulfillmentOption = req.query.fulfillmentOption === "fabrication_delivery"
     ? "fabrication_delivery"
-    : "installation";
+    : req.query.fulfillmentOption === "fabrication_pickup"
+      ? "fabrication_pickup"
+      : "installation";
   if (!/^\d{5}(?:-\d{4})?$/.test(zipCode)) {
     res.status(400).json({ error: "A valid ZIP code is required." });
     return;

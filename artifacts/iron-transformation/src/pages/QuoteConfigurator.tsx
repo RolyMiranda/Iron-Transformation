@@ -203,7 +203,7 @@ export default function QuoteConfigurator() {
     city: "",
     siteState: "FL",
     zipCode: "",
-    fulfillmentOption: "installation" as "installation" | "fabrication_delivery",
+    fulfillmentOption: "installation" as "installation" | "fabrication_delivery" | "fabrication_pickup",
     notes: "",
     contactPreference: "call" as ContactPreference,
   });
@@ -291,28 +291,38 @@ export default function QuoteConfigurator() {
   const serviceAreaNotice = serviceArea?.serviceZone === "extended"
     ? formData.fulfillmentOption === "installation"
       ? (isEs
-        ? "Esta obra está fuera del área local de 40 millas. Sí atendemos el proyecto. El desplazamiento de la visita de medición y el montaje se incorporará al precio final."
-        : "This project is outside the 40-mile local area. We still serve it. Travel for the measurement visit and installation will be included in the final price.")
-      : (isEs
-         ? "Esta obra está fuera del área local de 40 millas. Sí atendemos el proyecto. El desplazamiento de la entrega se incorporará al precio final. El montaje no está incluido en esta modalidad."
-         : "This project is outside the 40-mile local area. We still serve it. Travel for delivery will be included in the final price. Installation is not included in this option.")
+        ? "Parece que esta dirección está fuera del área de cotización gratuita en sitio. Con gusto revisamos el proyecto; el desplazamiento de la medición e instalación se contempla en la propuesta final."
+        : "This address appears to be outside our free on-site quote area. We would be glad to review the project; travel for measurement and installation will be included in the final proposal.")
+      : formData.fulfillmentOption === "fabrication_delivery"
+        ? (isEs
+          ? "Parece que esta dirección está fuera del área de cotización gratuita para entrega. Podemos preparar la fabricación y contemplar el desplazamiento de entrega en la propuesta final."
+          : "This address appears to be outside our free delivery quote area. We can prepare the fabrication and include delivery travel in the final proposal.")
+        : (isEs
+          ? "Parece que esta dirección está fuera del área de cotización gratuita en sitio. También puedes elegir fabricación y recoger tu proyecto en nuestro taller."
+          : "This address appears to be outside our free on-site quote area. You can also choose fabrication and collect your project from our workshop.")
     : serviceArea?.serviceZone === "local"
       ? formData.fulfillmentOption === "installation"
         ? (isEs ? "Estás dentro del área local. La visita de medición y el montaje no llevan cargo por desplazamiento." : "You are inside the local area. The measurement visit and installation have no travel charge.")
-        : (isEs ? "Estás dentro del área local. La entrega no lleva cargo por desplazamiento." : "You are inside the local area. Delivery has no travel charge.")
+        : formData.fulfillmentOption === "fabrication_delivery"
+          ? (isEs ? "Estás dentro del área local. La entrega no lleva cargo por desplazamiento." : "You are inside the local area. Delivery has no travel charge.")
+          : (isEs ? "También puedes elegir fabricación y recogida en nuestro taller." : "You can also choose fabrication and workshop pickup.")
       : null;
 
   const serviceAreaDetails = serviceArea?.serviceZone === "extended"
-    ? [
-      serviceArea.travelMiles != null
-        ? `${isEs ? "Recorrido estimado" : "Estimated road trip"}: ${serviceArea.travelMiles} mi`
-        : "",
-      serviceArea.travelMinutes != null
-        ? `${isEs ? "Tiempo estimado" : "Estimated time"}: ${serviceArea.travelMinutes} min`
-        : "",
-      `${isEs ? "Visitas previstas" : "Planned visits"}: ${serviceArea.plannedVisits}`,
-      isEs ? "El desplazamiento se incluirá en el precio final." : "Travel will be included in the final price.",
-    ].filter(Boolean).join(" · ")
+    ? formData.fulfillmentOption === "fabrication_pickup"
+      ? (isEs
+        ? "Sin visita a la propiedad ni entrega: fabricamos en el taller y coordinamos la recogida."
+        : "No property visit or delivery: we fabricate at the workshop and coordinate pickup.")
+      : [
+        serviceArea.travelMiles != null
+          ? `${isEs ? "Recorrido estimado" : "Estimated road trip"}: ${serviceArea.travelMiles} mi`
+          : "",
+        serviceArea.travelMinutes != null
+          ? `${isEs ? "Tiempo estimado" : "Estimated time"}: ${serviceArea.travelMinutes} min`
+          : "",
+        `${isEs ? "Visitas previstas" : "Planned visits"}: ${serviceArea.plannedVisits}`,
+        isEs ? "El desplazamiento se incluirá en el precio final." : "Travel will be included in the final price.",
+      ].filter(Boolean).join(" · ")
     : "";
 
   useEffect(() => {
@@ -1178,11 +1188,12 @@ export default function QuoteConfigurator() {
               </div>
 
                <div className="mt-6 border border-[#d8d0c2] bg-[#f5f1e9] p-5">
-                 <p className="text-[10px] font-bold uppercase tracking-[0.15em] text-muted-foreground">{isEs ? "¿Necesitas instalación?" : "Do you need installation?"}</p>
+                  <p className="text-[10px] font-bold uppercase tracking-[0.15em] text-muted-foreground">{isEs ? "¿Cómo quieres continuar?" : "How would you like to continue?"}</p>
                  <div className="mt-3 flex flex-col gap-3 sm:flex-row">
                    {[
                      ["installation", isEs ? "Sí, medición e instalación" : "Yes, measurement and installation"],
                      ["fabrication_delivery", isEs ? "Solo fabricación y entrega" : "Fabrication and delivery only"],
+                      ["fabrication_pickup", isEs ? "Fabricación y recogida en el taller" : "Fabrication and workshop pickup"],
                    ].map(([value, label]) => (
                      <button key={value} type="button" onClick={() => updateForm("fulfillmentOption", value)} className={`border px-4 py-3 text-left text-xs font-bold uppercase tracking-wider transition-colors ${formData.fulfillmentOption === value ? "border-primary bg-[#e7e1d6] text-primary" : "border-[#d8d0c2] text-muted-foreground hover:border-primary"}`}>{label}</button>
                    ))}

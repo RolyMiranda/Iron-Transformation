@@ -3229,7 +3229,7 @@ components:
           type: number
         fulfillmentOption:
           type: string
-          enum: [installation, fabrication_delivery]
+          enum: [installation, fabrication_delivery, fabrication_pickup]
         notes:
           type: string
         contactPreference:
