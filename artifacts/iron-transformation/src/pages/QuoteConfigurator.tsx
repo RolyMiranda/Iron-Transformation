@@ -11,6 +11,8 @@ import {
   Compass,
   Hammer,
   ImagePlus,
+  LocateFixed,
+  Loader2,
   Mail,
   MapPin,
   Minus,
@@ -97,6 +99,15 @@ type QuoteServiceArea = {
   plannedVisits: number;
   travelCharge: number | null;
   routeSource: string;
+};
+
+type AddressSuggestion = {
+  id: string;
+  displayName: string;
+  streetAddress: string;
+  city: string;
+  state: string;
+  zipCode: string;
 };
 
 interface ProjectOption {
@@ -210,6 +221,12 @@ export default function QuoteConfigurator() {
   const [recommendationsLoading, setRecommendationsLoading] = useState(false);
   const [serviceArea, setServiceArea] = useState<QuoteServiceArea | null>(null);
   const [serviceAreaLoading, setServiceAreaLoading] = useState(false);
+  const [addressSuggestions, setAddressSuggestions] = useState<AddressSuggestion[]>([]);
+  const [addressSearchLoading, setAddressSearchLoading] = useState(false);
+  const [showAddressSuggestions, setShowAddressSuggestions] = useState(false);
+  const [locationLoading, setLocationLoading] = useState(false);
+  const [locationMessage, setLocationMessage] = useState("");
+  const [locationError, setLocationError] = useState("");
 
   useEffect(() => {
     const zipCode = formData.zipCode.trim();
@@ -227,6 +244,38 @@ export default function QuoteConfigurator() {
       .finally(() => { if (active) setServiceAreaLoading(false); });
     return () => { active = false; };
   }, [formData.zipCode, formData.fulfillmentOption]);
+
+  useEffect(() => {
+    const query = formData.siteAddress.trim();
+    if (query.length < 4) {
+      setAddressSuggestions([]);
+      setAddressSearchLoading(false);
+      return;
+    }
+    const controller = new AbortController();
+    const timeout = window.setTimeout(() => {
+      setAddressSearchLoading(true);
+      const base = import.meta.env.BASE_URL?.replace(/\/$/, "") || "";
+      fetch(`${base}/api/quotes/address-search?q=${encodeURIComponent(query)}`, {
+        signal: controller.signal,
+        headers: { "Accept-Language": i18n.language },
+      })
+        .then((response) => response.ok ? response.json() as Promise<{ suggestions?: AddressSuggestion[] }> : Promise.reject(new Error("address search unavailable")))
+        .then((payload) => {
+          if (!controller.signal.aborted) setAddressSuggestions(payload.suggestions ?? []);
+        })
+        .catch(() => {
+          if (!controller.signal.aborted) setAddressSuggestions([]);
+        })
+        .finally(() => {
+          if (!controller.signal.aborted) setAddressSearchLoading(false);
+        });
+    }, 350);
+    return () => {
+      window.clearTimeout(timeout);
+      controller.abort();
+    };
+  }, [formData.siteAddress, i18n.language]);
 
   const serviceAreaNotice = serviceArea?.serviceZone === "extended"
     ? formData.fulfillmentOption === "installation"
@@ -481,6 +530,51 @@ export default function QuoteConfigurator() {
     (formData.contactPreference === "call" || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.customerEmail.trim()));
   const updateForm = (field: keyof typeof formData, value: string) => {
     setFormData((previous) => ({ ...previous, [field]: value }));
+  };
+
+  const applyAddressSuggestion = (suggestion: AddressSuggestion) => {
+    setFormData((previous) => ({
+      ...previous,
+      siteAddress: suggestion.streetAddress || suggestion.displayName.split(",")[0]?.trim() || previous.siteAddress,
+      city: suggestion.city || previous.city,
+      siteState: suggestion.state || previous.siteState,
+      zipCode: suggestion.zipCode || previous.zipCode,
+    }));
+    setShowAddressSuggestions(false);
+    setAddressSuggestions([]);
+    setLocationMessage("");
+    setLocationError("");
+  };
+
+  const handleUseLocation = () => {
+    if (!navigator.geolocation) {
+      setLocationError(isEs ? "Tu navegador no permite obtener la ubicación." : "Your browser does not support location access.");
+      return;
+    }
+    setLocationLoading(true);
+    setLocationMessage("");
+    setLocationError("");
+    const base = import.meta.env.BASE_URL?.replace(/\/$/, "") || "";
+    navigator.geolocation.getCurrentPosition(
+      ({ coords }) => {
+        fetch(`${base}/api/quotes/address-reverse?lat=${encodeURIComponent(coords.latitude)}&lon=${encodeURIComponent(coords.longitude)}`)
+          .then((response) => response.ok ? response.json() as Promise<{ suggestion?: AddressSuggestion }> : Promise.reject(new Error("location lookup unavailable")))
+          .then((payload) => {
+            if (!payload.suggestion) throw new Error("address not found");
+            applyAddressSuggestion(payload.suggestion);
+            setLocationMessage(isEs ? "Ubicación aceptada y dirección completada." : "Location accepted and address completed.");
+          })
+          .catch(() => {
+            setLocationError(isEs ? "No pudimos convertir tu ubicación en una dirección. Puedes escribirla manualmente." : "We could not turn your location into an address. You can enter it manually.");
+          })
+          .finally(() => setLocationLoading(false));
+      },
+      () => {
+        setLocationLoading(false);
+        setLocationError(isEs ? "No se aceptó la ubicación. Puedes escribir la dirección manualmente." : "Location access was not accepted. You can enter the address manually.");
+      },
+      { enableHighAccuracy: false, maximumAge: 300_000, timeout: 10_000 },
+    );
   };
 
   const chooseProject = (project: ProjectOption) => {
@@ -946,21 +1040,76 @@ export default function QuoteConfigurator() {
                   <span className="mb-2 block text-[10px] font-bold uppercase tracking-[0.15em] text-muted-foreground">{t("quote.contact_req_phone")} *</span>
                   <Input required type="tel" value={formData.customerPhone} onChange={(event) => updateForm("customerPhone", event.target.value)} placeholder="(813) 000-0000" className={`h-12 rounded-none bg-[#f5f1e9] ${contactValidation && !formData.customerPhone.trim() ? "border-destructive" : "border-[#d8d0c2]"}`} />
                 </label>
-                 <label className="block sm:col-span-2 lg:col-span-2">
-                   <span className="mb-2 block text-[10px] font-bold uppercase tracking-[0.15em] text-muted-foreground">{isEs ? "Dirección de la obra" : "Project address"} *</span>
-                   <Input required value={formData.siteAddress} onChange={(event) => updateForm("siteAddress", event.target.value)} placeholder={isEs ? "Calle y número" : "Street address"} className={`h-12 rounded-none bg-[#f5f1e9] ${contactValidation && !formData.siteAddress.trim() ? "border-destructive" : "border-[#d8d0c2]"}`} />
-                 </label>
+                  <div className="relative block sm:col-span-2 lg:col-span-2">
+                    <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-[10px] font-bold uppercase tracking-[0.15em] text-muted-foreground">{isEs ? "Dirección de la obra" : "Project address"} *</span>
+                      <button
+                        type="button"
+                        onClick={handleUseLocation}
+                        disabled={locationLoading}
+                        className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.12em] text-primary hover:underline disabled:cursor-wait disabled:opacity-60"
+                      >
+                        {locationLoading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <LocateFixed className="h-3.5 w-3.5" />}
+                        {locationLoading ? (isEs ? "Buscando ubicación…" : "Finding location…") : (isEs ? "Usar mi ubicación" : "Use my location")}
+                      </button>
+                    </div>
+                    <Input
+                      required
+                      value={formData.siteAddress}
+                      onChange={(event) => {
+                        updateForm("siteAddress", event.target.value);
+                        setShowAddressSuggestions(true);
+                        setLocationMessage("");
+                        setLocationError("");
+                      }}
+                      onFocus={() => setShowAddressSuggestions(true)}
+                      onBlur={() => window.setTimeout(() => setShowAddressSuggestions(false), 150)}
+                      placeholder={isEs ? "Empieza a escribir la calle" : "Start typing the street address"}
+                      autoComplete="street-address"
+                      role="combobox"
+                      aria-autocomplete="list"
+                      aria-expanded={showAddressSuggestions && addressSuggestions.length > 0}
+                      className={`h-12 rounded-none bg-[#f5f1e9] ${contactValidation && !formData.siteAddress.trim() ? "border-destructive" : "border-[#d8d0c2]"}`}
+                    />
+                    {showAddressSuggestions && (addressSearchLoading || addressSuggestions.length > 0) && (
+                      <div className="absolute inset-x-0 top-full z-30 mt-1 overflow-hidden border border-[#d8d0c2] bg-[#f5f1e9] shadow-xl" role="listbox" aria-label={isEs ? "Direcciones sugeridas" : "Address suggestions"}>
+                        {addressSearchLoading && (
+                          <div className="flex items-center gap-2 px-4 py-3 text-xs text-muted-foreground">
+                            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                            {isEs ? "Buscando direcciones…" : "Searching addresses…"}
+                          </div>
+                        )}
+                        {!addressSearchLoading && addressSuggestions.map((suggestion) => (
+                          <button
+                            key={suggestion.id}
+                            type="button"
+                            role="option"
+                            onMouseDown={(event) => event.preventDefault()}
+                            onClick={() => applyAddressSuggestion(suggestion)}
+                            className="block w-full border-b border-[#d8d0c2] px-4 py-3 text-left text-xs leading-5 text-foreground transition-colors last:border-b-0 hover:bg-[#e7e1d6]"
+                          >
+                            {suggestion.displayName}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                    <p className="mt-2 text-[10px] leading-4 text-muted-foreground">
+                      {isEs ? "Selecciona una sugerencia para completar ciudad, estado y ZIP." : "Select a suggestion to complete city, state, and ZIP."}
+                    </p>
+                    {locationMessage && <p className="mt-2 text-[10px] leading-4 text-emerald-700" role="status">{locationMessage}</p>}
+                    {locationError && <p className="mt-2 text-[10px] leading-4 text-destructive" role="alert">{locationError}</p>}
+                  </div>
                  <label className="block sm:col-span-1 lg:col-span-1">
                    <span className="mb-2 block text-[10px] font-bold uppercase tracking-[0.15em] text-muted-foreground">{isEs ? "Ciudad" : "City"} *</span>
-                  <Input value={formData.city} onChange={(event) => updateForm("city", event.target.value)} placeholder={t("quote.contact_city_ph")} className="h-12 rounded-none border-[#d8d0c2] bg-[#f5f1e9]" />
+                   <Input value={formData.city} onChange={(event) => updateForm("city", event.target.value)} placeholder={t("quote.contact_city_ph")} autoComplete="address-level2" className="h-12 rounded-none border-[#d8d0c2] bg-[#f5f1e9]" />
                 </label>
                  <label className="block">
                    <span className="mb-2 block text-[10px] font-bold uppercase tracking-[0.15em] text-muted-foreground">{isEs ? "Estado" : "State"} *</span>
-                   <Input value={formData.siteState} onChange={(event) => updateForm("siteState", event.target.value)} placeholder="FL" className="h-12 rounded-none border-[#d8d0c2] bg-[#f5f1e9]" />
+                    <Input value={formData.siteState} onChange={(event) => updateForm("siteState", event.target.value)} placeholder="FL" autoComplete="address-level1" className="h-12 rounded-none border-[#d8d0c2] bg-[#f5f1e9]" />
                  </label>
                  <label className="block">
                    <span className="mb-2 block text-[10px] font-bold uppercase tracking-[0.15em] text-muted-foreground">{isEs ? "ZIP de la obra" : "Project ZIP"} *</span>
-                   <Input required inputMode="numeric" value={formData.zipCode} onChange={(event) => updateForm("zipCode", event.target.value)} placeholder="33755" className={`h-12 rounded-none bg-[#f5f1e9] ${contactValidation && !/^\d{5}(?:-\d{4})?$/.test(formData.zipCode.trim()) ? "border-destructive" : "border-[#d8d0c2]"}`} />
+                    <Input required inputMode="numeric" value={formData.zipCode} onChange={(event) => updateForm("zipCode", event.target.value)} placeholder="33755" autoComplete="postal-code" className={`h-12 rounded-none bg-[#f5f1e9] ${contactValidation && !/^\d{5}(?:-\d{4})?$/.test(formData.zipCode.trim()) ? "border-destructive" : "border-[#d8d0c2]"}`} />
                 </label>
               </div>
 

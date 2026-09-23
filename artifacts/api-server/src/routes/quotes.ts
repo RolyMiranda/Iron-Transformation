@@ -28,6 +28,7 @@ import { auditActor, syncProjectDossierFromQuote } from "../lib/projectDossiers"
 import { callCompletion } from "../lib/aiProvider";
 import { sendLeadAlertSms } from "../lib/smsAlerts";
 import { evaluateQuoteServiceArea } from "../lib/quoteServiceArea";
+import { reverseLookupAddress, searchAddressSuggestions } from "../lib/addressLookup";
 
 const router: IRouter = Router();
 const reviewEmailSchema = z.object({
@@ -49,6 +50,13 @@ const publicRecommendationLimiter = rateLimit({
   standardHeaders: true,
   legacyHeaders: false,
   message: { error: "Too many recommendation requests. Please try again shortly." },
+});
+const publicAddressLookupLimiter = rateLimit({
+  windowMs: 10 * 60 * 1000,
+  limit: 120,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: "Too many address lookup requests. Please try again shortly." },
 });
 
 type BackupRecord = Record<string, unknown>;
@@ -361,6 +369,41 @@ router.get("/quotes/service-area", publicQuoteLimiter, async (req, res): Promise
   }
   const result = await evaluateQuoteServiceArea(zipCode, { fulfillmentOption });
   res.json(result);
+});
+
+router.get("/quotes/address-search", publicAddressLookupLimiter, async (req, res): Promise<void> => {
+  const query = typeof req.query.q === "string" ? req.query.q.trim() : "";
+  if (query.length < 4 || query.length > 120) {
+    res.status(400).json({ error: "A street address search must be between 4 and 120 characters." });
+    return;
+  }
+  try {
+    const suggestions = await searchAddressSuggestions(query);
+    res.json({ suggestions });
+  } catch (error) {
+    req.log.warn({ err: error }, "Address search failed");
+    res.status(502).json({ error: "Address search is temporarily unavailable." });
+  }
+});
+
+router.get("/quotes/address-reverse", publicAddressLookupLimiter, async (req, res): Promise<void> => {
+  const latitude = Number(req.query.lat);
+  const longitude = Number(req.query.lon);
+  if (!Number.isFinite(latitude) || latitude < -90 || latitude > 90 || !Number.isFinite(longitude) || longitude < -180 || longitude > 180) {
+    res.status(400).json({ error: "Valid latitude and longitude are required." });
+    return;
+  }
+  try {
+    const suggestion = await reverseLookupAddress(latitude, longitude);
+    if (!suggestion) {
+      res.status(404).json({ error: "No address was found for this location." });
+      return;
+    }
+    res.json({ suggestion });
+  } catch (error) {
+    req.log.warn({ err: error }, "Reverse address lookup failed");
+    res.status(502).json({ error: "Location lookup is temporarily unavailable." });
+  }
 });
 
 router.post("/quotes", publicQuoteLimiter, async (req, res): Promise<void> => {
