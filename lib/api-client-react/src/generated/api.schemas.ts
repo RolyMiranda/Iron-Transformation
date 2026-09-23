@@ -1099,7 +1099,7 @@ export const QuoteInputContactPreference = {
 } as const;
 
 /**
- * A short quote contact requires customerName, customerPhone, city, and projectType. city remains optional only for legacy full quote producers that provide style, material, and finish. customerEmail is optional for phone or call contact and required for email contact. Captcha fields remain supported for spam protection.
+ * A short quote contact requires customerName, customerEmail, customerPhone, city, and projectType. city remains optional only for legacy full quote producers that provide style, material, and finish. customerEmail is always required, including when phone or call contact is selected. Captcha fields remain supported for spam protection.
  */
 export interface QuoteInput {
   /**
@@ -1107,11 +1107,8 @@ export interface QuoteInput {
      * @maxLength 160
      */
   customerName: string;
-  /**
-     * @maxLength 254
-     * @nullable
-     */
-  customerEmail?: string | null;
+  /** @maxLength 254 */
+  customerEmail: string;
   /**
      * @minLength 7
      * @maxLength 40

@@ -543,12 +543,12 @@ export default function QuoteConfigurator() {
 
   const contactReady =
     Boolean(formData.customerName.trim()) &&
+    /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.customerEmail.trim()) &&
     Boolean(formData.customerPhone.trim()) &&
     Boolean(formData.siteAddress.trim()) &&
     Boolean(formData.city.trim()) &&
     Boolean(formData.siteState.trim()) &&
-    /^\d{5}(?:-\d{4})?$/.test(formData.zipCode.trim()) &&
-    (formData.contactPreference === "call" || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.customerEmail.trim()));
+    /^\d{5}(?:-\d{4})?$/.test(formData.zipCode.trim());
   const updateForm = (field: keyof typeof formData, value: string) => {
     setFormData((previous) => ({ ...previous, [field]: value }));
   };
@@ -671,7 +671,7 @@ export default function QuoteConfigurator() {
           height: Number(formData.height) || undefined,
           sections: Number(formData.sections) || 1,
           customerName: formData.customerName,
-          customerEmail: formData.contactPreference === "email" ? formData.customerEmail : (formData.customerEmail || undefined),
+          customerEmail: formData.customerEmail.trim(),
           customerPhone: formData.customerPhone,
           siteAddress: formData.siteAddress,
           imageUrls: uploadedPhotos.map((photo) => photo.url),
@@ -1104,12 +1104,10 @@ export default function QuoteConfigurator() {
                   <span className="mb-2 block text-[10px] font-bold uppercase tracking-[0.15em] text-muted-foreground">{t("quote.contact_req_name")} *</span>
                   <Input required value={formData.customerName} onChange={(event) => updateForm("customerName", event.target.value)} placeholder={t("quote.contact_name")} className={`h-12 rounded-none bg-[#f5f1e9] ${contactValidation && !formData.customerName.trim() ? "border-destructive" : "border-[#d8d0c2]"}`} />
                 </label>
-                {formData.contactPreference === "email" && (
-                  <label className="block">
-                    <span className="mb-2 block text-[10px] font-bold uppercase tracking-[0.15em] text-muted-foreground">{t("quote.contact_req_email")} *</span>
-                    <Input required type="email" value={formData.customerEmail} onChange={(event) => updateForm("customerEmail", event.target.value)} placeholder={t("quote.contact_email")} className={`h-12 rounded-none bg-[#f5f1e9] ${contactValidation && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.customerEmail.trim()) ? "border-destructive" : "border-[#d8d0c2]"}`} />
-                  </label>
-                )}
+                <label className="block">
+                  <span className="mb-2 block text-[10px] font-bold uppercase tracking-[0.15em] text-muted-foreground">{t("quote.contact_req_email")} *</span>
+                  <Input required type="email" value={formData.customerEmail} onChange={(event) => updateForm("customerEmail", event.target.value)} placeholder={t("quote.contact_email")} className={`h-12 rounded-none bg-[#f5f1e9] ${contactValidation && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.customerEmail.trim()) ? "border-destructive" : "border-[#d8d0c2]"}`} />
+                </label>
                 <label className="block">
                   <span className="mb-2 block text-[10px] font-bold uppercase tracking-[0.15em] text-muted-foreground">{t("quote.contact_req_phone")} *</span>
                   <Input required type="tel" value={formData.customerPhone} onChange={(event) => updateForm("customerPhone", event.target.value)} placeholder="(813) 000-0000" className={`h-12 rounded-none bg-[#f5f1e9] ${contactValidation && !formData.customerPhone.trim() ? "border-destructive" : "border-[#d8d0c2]"}`} />

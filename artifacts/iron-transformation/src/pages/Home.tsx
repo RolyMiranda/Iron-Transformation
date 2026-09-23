@@ -377,7 +377,7 @@ export default function Home() {
     event.preventDefault();
     setQuickQuoteError("");
     
-    if (quickQuote.contactPreference === "email" && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(quickQuote.email.trim())) {
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(quickQuote.email.trim())) {
       setQuickQuoteError(isEs ? "Un correo electrónico válido es requerido." : "A valid email is required.");
       return;
     }
@@ -385,7 +385,7 @@ export default function Home() {
       {
         data: {
           customerName: quickQuote.name.trim(),
-          customerEmail: quickQuote.email.trim() || undefined,
+          customerEmail: quickQuote.email.trim(),
           customerPhone: quickQuote.phone.trim(),
           city: quickQuote.city.trim() || undefined,
           projectType: quickQuote.project,
@@ -526,12 +526,10 @@ export default function Home() {
                             {isEs ? "Email" : "Email"}
                           </label>
                         </div>
-                        {quickQuote.contactPreference === 'email' && (
-                          <label className="block animate-[fadein_.2s_ease-out]">
-                            <span className="mb-1.5 block text-[10px] font-bold uppercase tracking-widest text-[#68645d]">Email *</span>
-                            <input required type="email" value={quickQuote.email} onFocus={handleFormInteraction} onChange={e => setQuickQuote({...quickQuote, email: e.target.value})} className="w-full h-10 bg-[#f2eee6] border border-[#d7d0c4] px-3 text-xs" />
-                          </label>
-                        )}
+                        <label className="block">
+                          <span className="mb-1.5 block text-[10px] font-bold uppercase tracking-widest text-[#68645d]">Email *</span>
+                          <input required type="email" value={quickQuote.email} onFocus={handleFormInteraction} onChange={e => setQuickQuote({...quickQuote, email: e.target.value})} className="w-full h-10 bg-[#f2eee6] border border-[#d7d0c4] px-3 text-xs" />
+                        </label>
                       </div>
 
                       {quickQuoteError && <p className="text-[11px] text-red-600 font-bold">{quickQuoteError}</p>}

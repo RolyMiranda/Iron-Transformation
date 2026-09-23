@@ -188,12 +188,8 @@ const quoteContactBody = CreateQuoteBody.superRefine((data, context) => {
   }
 
   const email = normalizeQuoteEmail(data.customerEmail);
-  if (data.customerEmail !== undefined && data.customerEmail !== null && data.customerEmail.trim() && !isValidQuoteEmail(data.customerEmail)) {
+  if (!email || !isValidQuoteEmail(data.customerEmail)) {
     context.addIssue({ code: z.ZodIssueCode.custom, path: ["customerEmail"], message: "A valid email address is required." });
-  }
-  const contactPreference = data.contactPreference?.trim().toLowerCase();
-  if (contactPreference === "email" && !email) {
-    context.addIssue({ code: z.ZodIssueCode.custom, path: ["customerEmail"], message: "Email is required when email contact is selected." });
   }
 });
 

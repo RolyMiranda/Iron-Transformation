@@ -314,7 +314,7 @@ export default function BulkOrnamentOrder() {
     customerName.trim().length >= 2 &&
     customerPhone.trim().length >= 7 &&
     city.trim().length > 0 &&
-    (contactPreference === "call" || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customerEmail.trim()));
+    /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customerEmail.trim());
 
   const handlePhotoUpload = async (event: ChangeEvent<HTMLInputElement>) => {
     const files = event.target.files;
@@ -360,7 +360,7 @@ export default function BulkOrnamentOrder() {
       {
         data: {
           customerName: customerName.trim(),
-          customerEmail: contactPreference === "email" ? customerEmail.trim() : (customerEmail.trim() || undefined),
+          customerEmail: customerEmail.trim(),
           customerPhone: customerPhone.trim(),
           city: city.trim(),
           zipCode: zipCode.trim() || undefined,
@@ -566,7 +566,7 @@ export default function BulkOrnamentOrder() {
               <div className="mt-7 grid gap-5 sm:grid-cols-2">
                 <label className="block"><span className="field-label">{tx("bulk_ornament.name", "Name", "Nombre")} *</span><Input value={customerName} onChange={(e) => setCustomerName(e.target.value)} className={`editorial-input ${touched && customerName.trim().length < 2 ? "border-red-700" : ""}`} /></label>
                 <label className="block"><span className="field-label">{tx("bulk_ornament.phone", "Phone", "Teléfono")} *</span><Input type="tel" value={customerPhone} onChange={(e) => setCustomerPhone(e.target.value)} className={`editorial-input ${touched && customerPhone.trim().length < 7 ? "border-red-700" : ""}`} placeholder="(813) 000-0000" /></label>
-                <label className="block"><span className="field-label">{tx("bulk_ornament.email", "Email", "Correo electrónico")}{contactPreference === "email" ? " *" : ""}</span><Input type="email" value={customerEmail} onChange={(e) => setCustomerEmail(e.target.value)} className={`editorial-input ${touched && contactPreference === "email" && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customerEmail.trim()) ? "border-red-700" : ""}`} /></label>
+                <label className="block"><span className="field-label">{tx("bulk_ornament.email", "Email", "Correo electrónico")} *</span><Input required type="email" value={customerEmail} onChange={(e) => setCustomerEmail(e.target.value)} className={`editorial-input ${touched && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customerEmail.trim()) ? "border-red-700" : ""}`} /></label>
                 <label className="block"><span className="field-label">{tx("bulk_ornament.city", "City", "Ciudad")} *</span><Input value={city} onChange={(e) => setCity(e.target.value)} className={`editorial-input ${touched && !city.trim() ? "border-red-700" : ""}`} /></label>
                 <label className="block"><span className="field-label">{tx("bulk_ornament.zip", "ZIP code", "Código postal")}</span><Input value={zipCode} onChange={(e) => setZipCode(e.target.value)} className="editorial-input" /></label>
               </div>

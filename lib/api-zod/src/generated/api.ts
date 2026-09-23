@@ -2112,7 +2112,7 @@ export const createQuoteBodyFinishMax = 160;
 
 export const CreateQuoteBody = zod.object({
   "customerName": zod.string().min(createQuoteBodyCustomerNameMin).max(createQuoteBodyCustomerNameMax),
-  "customerEmail": zod.string().max(createQuoteBodyCustomerEmailMax).nullish(),
+  "customerEmail": zod.string().max(createQuoteBodyCustomerEmailMax),
   "customerPhone": zod.string().min(createQuoteBodyCustomerPhoneMin).max(createQuoteBodyCustomerPhoneMax).regex(createQuoteBodyCustomerPhoneRegExp),
   "siteAddress": zod.string().min(createQuoteBodySiteAddressMin).max(createQuoteBodySiteAddressMax).optional(),
   "city": zod.string().min(1).max(createQuoteBodyCityMax).nullish(),
@@ -2134,7 +2134,7 @@ export const CreateQuoteBody = zod.object({
   "imageUrls": zod.array(zod.string()).optional(),
   "captchaToken": zod.string().optional(),
   "captchaAnswer": zod.string().optional()
-}).describe('A short quote contact requires customerName, customerPhone, city, and projectType. city remains optional only for legacy full quote producers that provide style, material, and finish. customerEmail is optional for phone or call contact and required for email contact. Captcha fields remain supported for spam protection.')
+}).describe('A short quote contact requires customerName, customerEmail, customerPhone, city, and projectType. city remains optional only for legacy full quote producers that provide style, material, and finish. customerEmail is always required, including when phone or call contact is selected. Captcha fields remain supported for spam protection.')
 
 export const createQuoteResponseGateCatalogCodeMax = 40;
 

@@ -3274,18 +3274,18 @@ components:
     QuoteInput:
       type: object
       description: >-
-        A short quote contact requires customerName, customerPhone, city, and
+        A short quote contact requires customerName, customerEmail, customerPhone, city, and
         projectType. city remains optional only for legacy full quote producers
-        that provide style, material, and finish. customerEmail is optional for
-        phone or call contact and required for email contact. Captcha fields
-        remain supported for spam protection.
+        that provide style, material, and finish. customerEmail is always
+        required, including when phone or call contact is selected. Captcha
+        fields remain supported for spam protection.
       properties:
         customerName:
           type: string
           minLength: 2
           maxLength: 160
         customerEmail:
-          type: ["string", "null"]
+          type: string
           maxLength: 254
         customerPhone:
           type: string
@@ -3354,7 +3354,7 @@ components:
           type: string
         captchaAnswer:
           type: string
-      required: [customerName, customerPhone, projectType]
+      required: [customerName, customerEmail, customerPhone, projectType]
 
     QuoteSubmissionFiltered:
       type: object
