@@ -5,6 +5,8 @@ export default function BrandLoader() {
   const brand = useBrandSettings();
   const [visible, setVisible] = useState(true);
   const [exiting, setExiting] = useState(false);
+  const isAppointmentRoute = typeof window !== "undefined"
+    && (window.location.pathname === "/book" || window.location.pathname.startsWith("/schedule/"));
 
   useEffect(() => {
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -16,6 +18,7 @@ export default function BrandLoader() {
     };
   }, []);
 
+  if (isAppointmentRoute) return null;
   if (!visible) return null;
 
   return (

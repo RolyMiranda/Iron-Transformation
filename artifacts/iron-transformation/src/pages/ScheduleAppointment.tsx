@@ -21,31 +21,52 @@ function capitalize(value: string) {
   return value.charAt(0).toUpperCase() + value.slice(1);
 }
 
+function safeTimezone(value?: string | null) {
+  if (!value) return undefined;
+  try {
+    new Intl.DateTimeFormat('en-US', { timeZone: value }).format();
+    return value;
+  } catch {
+    return undefined;
+  }
+}
+
+function safeDate(value: string | Date) {
+  const date = typeof value === 'string' ? new Date(value) : value;
+  return Number.isNaN(date.getTime()) ? null : date;
+}
+
 function displayDate(value: string | Date, locale: string, timezone?: string) {
-  const date = typeof value === 'string' ? dateFromKey(value) : value;
+  const date = safeDate(typeof value === 'string' ? dateFromKey(value) : value);
+  if (!date) return '—';
   return capitalize(new Intl.DateTimeFormat(locale, {
     weekday: 'long',
     day: 'numeric',
     month: 'long',
-    ...(timezone ? { timeZone: timezone } : {}),
+    ...(safeTimezone(timezone) ? { timeZone: safeTimezone(timezone) } : {}),
   }).format(date));
 }
 
 function displayTime(value: string, locale: string, timezone?: string) {
+  const date = safeDate(value);
+  if (!date) return '—';
   return new Intl.DateTimeFormat(locale, {
     hour: 'numeric',
     minute: '2-digit',
-    timeZone: timezone || undefined,
-  }).format(new Date(value));
+    timeZone: safeTimezone(timezone),
+  }).format(date);
 }
 
 function displayTimeWithZone(value: string, locale: string, timezone: string) {
+  const date = safeDate(value);
+  if (!date) return '—';
+  const validTimezone = safeTimezone(timezone);
   return new Intl.DateTimeFormat(locale, {
     hour: 'numeric',
     minute: '2-digit',
-    timeZone: timezone || undefined,
-    timeZoneName: 'short',
-  }).format(new Date(value));
+    timeZone: validTimezone,
+    ...(validTimezone ? { timeZoneName: 'short' as const } : {}),
+  }).format(date);
 }
 
 export default function ScheduleAppointment() {
@@ -53,7 +74,9 @@ export default function ScheduleAppointment() {
   const params = useParams<{ token: string }>();
   const token = params.token ?? new URLSearchParams(window.location.search).get('token') ?? '';
   const locale = i18n.language?.startsWith('es') ? 'es-US' : 'en-US';
-  const availability = useGetPublicAppointmentAvailability(token || 'invalid');
+  const availability = useGetPublicAppointmentAvailability(token || 'invalid', {
+    query: { enabled: Boolean(token), queryKey: ['public-appointment-availability', token] },
+  });
   const booking = useBookPublicAppointment();
   const [selected, setSelected] = useState<{ date: string; startTime: string; label: string } | null>(null);
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
@@ -219,5 +242,21 @@ function SuccessState({ booked }: { booked: { customerName: string; projectType:
 }
 
 function PublicError({ title, message, onRetry, retryLabel }: { title: string; message: string; onRetry?: () => void; retryLabel?: string }) {
-  return <Alert variant="destructive" className="rounded-none"><AlertTitle>{title}</AlertTitle><AlertDescription>{message}{onRetry && <Button variant="outline" className="mt-4" onClick={onRetry}>{retryLabel}</Button>}</AlertDescription></Alert>;
+  return (
+    <div className="min-h-[100dvh] bg-background px-4 py-10 text-foreground sm:px-6 sm:py-16">
+      <main className="mx-auto flex min-h-[70dvh] max-w-xl items-center justify-center">
+        <Card className="w-full rounded-none border-primary bg-card">
+          <CardContent className="p-8 text-center sm:p-12">
+            <div className="mx-auto grid size-14 place-items-center border border-primary text-primary">
+              <CalendarCheck className="size-7" />
+            </div>
+            <p className="label-eyebrow mt-6 text-muted-foreground">Iron Transformation · Private scheduling</p>
+            <h1 className="mt-3 text-3xl font-normal sm:text-4xl">{title}</h1>
+            <p className="mx-auto mt-4 max-w-md text-sm leading-6 text-muted-foreground">{message}</p>
+            {onRetry && <Button variant="outline" className="mt-6" onClick={onRetry}>{retryLabel}</Button>}
+          </CardContent>
+        </Card>
+      </main>
+    </div>
+  );
 }

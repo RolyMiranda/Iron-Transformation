@@ -431,7 +431,7 @@ function MaintenanceGate({ children }: { children: React.ReactNode }) {
 
 function GlobalOverlays() {
   const [location] = useLocation();
-  if (location.startsWith("/project-upload/")) return null;
+  if (location.startsWith("/project-upload/") || location === "/book" || location.startsWith("/schedule/")) return null;
   return (
     <>
       <CookieConsent />

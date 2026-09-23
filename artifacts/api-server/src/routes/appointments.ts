@@ -89,7 +89,7 @@ router.post("/appointments/:token/book", async (req, res): Promise<void> => {
     });
   } catch (error) {
     const message = error instanceof Error ? error.message : "No pudimos reservar ese horario.";
-    const status = /enlace|válido|disponible|ocupada|reservada|horario|separación|fuera/i.test(message) ? 409 : 502;
+    const status = /enlace|válido|disponible|ocupada|reservada|confirmada|horario|separación|fuera/i.test(message) ? 409 : 502;
     res.status(status).json({ error: message });
   }
 });
