@@ -46,7 +46,7 @@ const SERVICE_RELATED_LINKS: Record<string, string[]> = {
 
 const SERVICE_FAQS: Record<string, Array<{ question: string; answer: string }>> = {
   "/gates": [
-    { question: "How much does a custom iron gate cost?", answer: "The final price depends on the opening, automation, finish, design detail, and site conditions. We provide a clear estimate after a local measurement visit; travel costs may apply outside the local area." },
+    { question: "How much does a custom iron gate cost?", answer: "The final price depends on the opening, automation, finish, design detail, and site conditions. We provide a clear estimate after a measurement visit; outside the local area, travel is included in the final price." },
     { question: "Can you automate an iron driveway gate?", answer: "Yes. We coordinate gate leaves, posts, hinges, latches, and automation requirements so the finished entrance works as one system." },
     { question: "How long does a custom gate project take?", answer: "Timing depends on design approval, finish, automation, and installation conditions. The expected schedule is explained with your quote." },
     { question: "Can you match an existing gate or architectural style?", answer: "Yes. Bring a photo, sketch, or existing detail and we can develop a measured gate design that belongs to the property." },
@@ -61,13 +61,13 @@ const SERVICE_FAQS: Record<string, Array<{ question: string; answer: string }>> 
     { question: "Can you replace an existing iron railing?", answer: "Yes. We review the current stair, balcony, porch, or terrace conditions and design a new railing that fits the structure and daily use." },
     { question: "Do you build interior and exterior railings?", answer: "Yes. Interior and exterior railings can be finished to complement wood, stone, tile, landscaping, and the conditions where they live." },
     { question: "Can you match a photo or existing railing style?", answer: "Absolutely. A reference photo, sketch, or existing detail can be translated into a measured design with the right profile and rhythm." },
-    { question: "How do you quote a custom railing?", answer: "We review location, length, height, access, material, finish, and level of detail during a measurement visit. Travel costs may apply outside the local area." },
+    { question: "How do you quote a custom railing?", answer: "We review location, length, height, access, material, finish, and level of detail during a measurement visit. Outside the local area, travel is included in the final price." },
   ],
   "/stairs": [
     { question: "Do you build railings for existing staircases?", answer: "Yes. We measure existing stairs and design a railing that fits the structure, landings, finishes, and everyday movement through the home." },
     { question: "Can you build modern or ornamental stair railings?", answer: "Yes. We fabricate clean modern lines, traditional ornamental work, curved details, spiral railings, and custom combinations." },
     { question: "Do you work with wood, tile, or stone stairs?", answer: "Yes. We coordinate the ironwork with wood treads, tile, stone, painted walls, and existing architectural details." },
-    { question: "How do you quote a staircase railing project?", answer: "We review the run, rise, landing, access, height, material, finish, and design detail during a measurement visit. Travel costs may apply outside the local area." },
+    { question: "How do you quote a staircase railing project?", answer: "We review the run, rise, landing, access, height, material, finish, and design detail during a measurement visit. Outside the local area, travel is included in the final price." },
   ],
   "/iron-doors": [
     { question: "What finish is best for a Florida iron entry door?", answer: "We select preparation and finish around the opening, sun, rain, humidity, coastal exposure, and the level of maintenance the property can support." },
@@ -198,7 +198,7 @@ const STATIC_PAGES: Record<string, SeoPage> = {
       { heading: "Still have a question?", text: "Call or text the studio for a direct answer, or send a project brief through the quote form." },
     ],
     faqs: [
-      { question: "Do you charge for a site visit?", answer: "Local measurement visits have no travel charge. For projects outside the local area, the visit and installation may include an additional travel charge confirmed in the proposal." },
+      { question: "Do you charge for a site visit?", answer: "Local measurement visits have no travel charge. For projects outside the local area, travel for the visit and installation is included in the final price." },
       { question: "How do custom ironwork projects begin?", answer: "Send a brief with the property location, project type, photos, references, and timing. The studio will recommend the right next step." },
       { question: "Do you serve outside Clearwater?", answer: "Yes. Iron Transformation works with homeowners, builders, designers, and businesses across Florida." },
       { question: "Do you sell ready-to-order products?", answer: "Selected store pieces have listed prices and checkout. Larger architectural work is quoted separately after we learn about the property." },
@@ -213,7 +213,7 @@ const STATIC_PAGES: Record<string, SeoPage> = {
     lead: "Share the property, the product, the look, and the timing. We will use your brief to prepare the right next step.",
     sections: [
       { heading: "What we can quote", text: "Custom gates, iron entry doors, fencing, railings, staircases, and architectural metalwork for residential and commercial properties." },
-      { heading: "A practical next step", text: "After reviewing your request, the studio can arrange a call or measurement visit when the project needs conditions reviewed in person. Travel costs may apply outside the local area." },
+      { heading: "A practical next step", text: "After reviewing your request, the studio can arrange a call or measurement visit when the project needs conditions reviewed in person. Outside the local area, travel is included in the final price." },
     ],
   },
   "/careers/welders": {
@@ -279,7 +279,7 @@ const STATIC_PAGES: Record<string, SeoPage> = {
   },
   "/gates": {
     title: "Custom Iron Gates in Florida | Iron Transformation",
-    description: "Custom driveway, pedestrian, and garden iron gates designed for Florida properties. Request a measurement visit with Iron Transformation; travel costs may apply outside the local area.",
+    description: "Custom driveway, pedestrian, and garden iron gates designed for Florida properties. Request a measurement visit with Iron Transformation; outside the local area, travel is included in the final price.",
     h1: "Custom iron gates that make an entrance.",
     eyebrow: "Custom driveway & pedestrian gates · Florida",
     lead: "Driveway, pedestrian, and garden gates designed around the opening, the way you arrive, and the architecture beyond it.",
@@ -315,7 +315,7 @@ const STATIC_PAGES: Record<string, SeoPage> = {
   },
   "/stairs": {
     title: "Custom Iron Staircases in Florida | Iron Transformation",
-    description: "Custom stair railings and architectural ironwork fabricated and installed across Florida. Request a measurement visit; travel costs may apply outside the local area.",
+    description: "Custom stair railings and architectural ironwork fabricated and installed across Florida. Request a measurement visit; outside the local area, travel is included in the final price.",
     h1: "Custom stair railings built for the ascent.",
     eyebrow: "Custom stair railings & ironwork · Florida",
     lead: "Measured stair railings and architectural ironwork that make every ascent feel safer, stronger, and more intentional.",

@@ -40,7 +40,6 @@ const SETTING_DEFINITIONS = [
   ["shipping_origin_state", "Shipping origin state", "shipping", false],
   ["shipping_origin_zip", "Shipping origin ZIP", "shipping", false],
   ["quote_local_zip_codes", "Quote local ZIP codes", "quotes", false],
-  ["quote_travel_charge_per_mile", "Quote travel charge per road mile", "quotes", false],
   ["maps_enabled", "Enable completed-project map", "maps", false],
   ["maps_widget_enabled", "Show map widget on Home", "maps", false],
   ["email_provider", "Email provider", "email", false],

@@ -415,6 +415,14 @@ export default function AdminQuotes() {
   const [creatingDossierId, setCreatingDossierId] = useState<number | null>(null);
   const [dossierMessage, setDossierMessage] = useState<string | null>(null);
 
+  const applyQuoteToCache = (updatedQuote: Quote) => {
+    queryClient.setQueriesData<Quote[]>({ queryKey: ["/api/quotes"] }, (currentQuotes) =>
+      currentQuotes?.map((quote) => quote.id === updatedQuote.id ? { ...quote, ...updatedQuote } : quote),
+    );
+    void queryClient.invalidateQueries({ queryKey: ["/api/quotes"] });
+    void queryClient.invalidateQueries({ queryKey: ["/api/admin/stats"] });
+  };
+
   async function handleCreateProjectDossier(quote: Quote) {
     setCreatingDossierId(quote.id);
     setDossierMessage(null);
@@ -438,9 +446,8 @@ export default function AdminQuotes() {
 
   const handleStatusChange = async (quote: Quote, newStatus: string) => {
     try {
-      await updateQuote.mutateAsync({ id: quote.id, data: { status: newStatus } });
-      queryClient.invalidateQueries({ queryKey: ["/api/quotes"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/admin/stats"] });
+      const updatedQuote = await updateQuote.mutateAsync({ id: quote.id, data: { status: newStatus } });
+      applyQuoteToCache(updatedQuote);
       if (newStatus === "reviewed") {
         await handleCreateProjectDossier({ ...quote, status: newStatus });
       }
@@ -451,8 +458,8 @@ export default function AdminQuotes() {
 
   const handleSaveNotes = (id: number, adminNotes: string) => {
     return updateQuote.mutateAsync({ id, data: { adminNotes } })
-      .then(() => {
-        queryClient.invalidateQueries({ queryKey: ["/api/quotes"] });
+      .then((updatedQuote) => {
+        applyQuoteToCache(updatedQuote);
         return true;
       })
       .catch(() => false);

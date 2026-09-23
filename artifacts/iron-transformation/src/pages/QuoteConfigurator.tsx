@@ -231,11 +231,11 @@ export default function QuoteConfigurator() {
   const serviceAreaNotice = serviceArea?.serviceZone === "extended"
     ? formData.fulfillmentOption === "installation"
       ? (isEs
-        ? "Esta obra está fuera del área local de 40 millas. Sí atendemos el proyecto, pero la visita de medición y el montaje tendrán un cargo adicional por desplazamiento."
-        : "This project is outside the 40-mile local area. We still serve it, but the measurement visit and installation will have an additional travel charge.")
+        ? "Esta obra está fuera del área local de 40 millas. Sí atendemos el proyecto. El desplazamiento de la visita de medición y el montaje se incorporará al precio final."
+        : "This project is outside the 40-mile local area. We still serve it. Travel for the measurement visit and installation will be included in the final price.")
       : (isEs
-        ? "Esta obra está fuera del área local de 40 millas. Sí atendemos el proyecto, pero la entrega tendrá un cargo adicional por desplazamiento. El montaje no está incluido en esta modalidad."
-        : "This project is outside the 40-mile local area. We still serve it, but delivery will have an additional travel charge. Installation is not included in this option.")
+         ? "Esta obra está fuera del área local de 40 millas. Sí atendemos el proyecto. El desplazamiento de la entrega se incorporará al precio final. El montaje no está incluido en esta modalidad."
+         : "This project is outside the 40-mile local area. We still serve it. Travel for delivery will be included in the final price. Installation is not included in this option.")
     : serviceArea?.serviceZone === "local"
       ? formData.fulfillmentOption === "installation"
         ? (isEs ? "Estás dentro del área local. La visita de medición y el montaje no llevan cargo por desplazamiento." : "You are inside the local area. The measurement visit and installation have no travel charge.")
@@ -251,9 +251,7 @@ export default function QuoteConfigurator() {
         ? `${isEs ? "Tiempo estimado" : "Estimated time"}: ${serviceArea.travelMinutes} min`
         : "",
       `${isEs ? "Visitas previstas" : "Planned visits"}: ${serviceArea.plannedVisits}`,
-      serviceArea.travelCharge != null
-        ? `${isEs ? "Cargo estimado por desplazamiento" : "Estimated travel charge"}: $${serviceArea.travelCharge.toFixed(2)}`
-        : (isEs ? "El cargo exacto se confirmará en la propuesta." : "The exact travel charge will be confirmed in the proposal."),
+      isEs ? "El desplazamiento se incluirá en el precio final." : "Travel will be included in the final price.",
     ].filter(Boolean).join(" · ")
     : "";
 
@@ -651,7 +649,7 @@ export default function QuoteConfigurator() {
           <div className="mb-8 border border-border bg-card p-6">
             {serviceArea?.serviceZone === "extended" && (
               <div className="mb-6 border border-amber-500/40 bg-amber-500/10 p-4">
-                <div className="text-xs font-bold uppercase tracking-widest text-amber-700">{isEs ? "Desplazamiento adicional" : "Additional travel"}</div>
+                <div className="text-xs font-bold uppercase tracking-widest text-amber-700">{isEs ? "Desplazamiento incluido en precio final" : "Travel included in final price"}</div>
                 <p className="mt-2 text-sm leading-6 text-foreground">{serviceAreaNotice}</p>
                 <p className="mt-2 text-xs leading-5 text-muted-foreground">{serviceAreaDetails}</p>
               </div>

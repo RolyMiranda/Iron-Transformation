@@ -566,7 +566,7 @@ export async function sendQuoteNotificationEmail(input: {
     ["Road distance", input.travelMiles != null ? `${input.travelMiles} mi` : "To confirm"],
     ["Road time", input.travelMinutes != null ? `${input.travelMinutes} min` : "To confirm"],
     ["Planned visits", input.plannedVisits ?? "To confirm"],
-    ["Travel charge", input.travelCharge != null ? `$${input.travelCharge.toFixed(2)}` : "Not configured"],
+    ["Travel", input.serviceZone === "extended" ? "Included in final price" : input.serviceZone === "local" ? "No travel charge" : "To confirm"],
     ["Project type", input.projectType],
     ["Style", input.style || "Not provided"],
     ["Material", input.material || "Not provided"],
@@ -729,7 +729,7 @@ export async function sendQuoteConfirmationEmail(input: {
     ["Road distance", input.travelMiles != null ? `${input.travelMiles} mi` : "To confirm"],
     ["Road time", input.travelMinutes != null ? `${input.travelMinutes} min` : "To confirm"],
     ["Planned visits", input.plannedVisits ?? "To confirm"],
-    ["Travel charge", input.travelCharge != null ? `$${input.travelCharge.toFixed(2)}` : input.serviceZone === "extended" ? "To confirm in proposal" : "None for local area"],
+    ["Travel", input.serviceZone === "extended" ? "Included in final price" : input.serviceZone === "local" ? "No travel charge" : "To confirm"],
     ["Preferred contact", input.contactPreference],
     ["Submitted", submittedAt],
   ];
@@ -744,8 +744,8 @@ export async function sendQuoteConfirmationEmail(input: {
     ${renderSuggestionBlock(emailContext.suggestions)}
      <p style="margin:28px 0 0;color:#756f67;font-size:13px;line-height:1.6">${input.serviceZone === "extended"
        ? input.fulfillmentOption === "fabrication_delivery"
-         ? "Because this project is outside our local area, fabrication and delivery will include an additional travel charge confirmed in the proposal."
-         : "Because this project is outside our local area, the measurement visit and installation will include an additional travel charge confirmed in the proposal."
+         ? "Because this project is outside our local area, travel for fabrication and delivery is included in the final price."
+         : "Because this project is outside our local area, travel for the measurement visit and installation is included in the final price."
        : "We look forward to speaking with you and learning more about the property."}</p>
   `);
   const text = [
@@ -764,8 +764,8 @@ export async function sendQuoteConfirmationEmail(input: {
     "",
       input.serviceZone === "extended"
         ? input.fulfillmentOption === "fabrication_delivery"
-          ? "Because this project is outside our local area, fabrication and delivery will include an additional travel charge confirmed in the proposal."
-          : "Because this project is outside our local area, the measurement visit and installation will include an additional travel charge confirmed in the proposal."
+          ? "Because this project is outside our local area, travel for fabrication and delivery is included in the final price."
+          : "Because this project is outside our local area, travel for the measurement visit and installation is included in the final price."
        : "We look forward to speaking with you.",
     "Iron Transformation",
   ].join("\n");
