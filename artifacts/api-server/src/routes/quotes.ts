@@ -883,12 +883,18 @@ router.patch("/quotes/:id", adminAuth, async (req, res): Promise<void> => {
     res.status(404).json({ error: "Quote not found" });
     return;
   }
-  await syncProjectDossierFromQuote(
-    quote.id,
-    quote.status,
-    quote.orderId,
-    auditActor(await getAdminSession(req)),
-  );
+  try {
+    await syncProjectDossierFromQuote(
+      quote.id,
+      quote.status,
+      quote.orderId,
+      auditActor(await getAdminSession(req)),
+    );
+  } catch (error) {
+    // The quote status is already persisted. A dossier synchronization issue
+    // must not turn a successful status change into a misleading 500 response.
+    req.log.error({ err: error, quoteId: quote.id, status: quote.status }, "Quote status saved but dossier sync failed");
+  }
   res.json({ ...quote, createdAt: quote.createdAt.toISOString() });
 });
 

@@ -451,8 +451,8 @@ export default function AdminQuotes() {
       if (newStatus === "reviewed") {
         await handleCreateProjectDossier({ ...quote, status: newStatus });
       }
-    } catch {
-      setDossierMessage("No se pudo actualizar la cotización.");
+    } catch (error) {
+      setDossierMessage(error instanceof Error ? error.message : "No se pudo actualizar la cotización.");
     }
   };
 
