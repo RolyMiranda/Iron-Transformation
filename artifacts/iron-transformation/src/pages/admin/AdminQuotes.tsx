@@ -318,11 +318,11 @@ function QuoteDetails({
              <div className="mt-4 border border-primary/25 bg-primary/5 p-4">
                <p className="text-[10px] font-bold uppercase tracking-widest text-primary">Desplazamiento interno</p>
                <dl className="mt-3 grid grid-cols-2 gap-3 text-sm">
-                 <div><dt className="text-[9px] uppercase tracking-wider text-muted-foreground">Zona</dt><dd className="mt-1 font-semibold">{quote.serviceZone === "local" ? "Local · visita gratis" : quote.serviceZone === "extended" ? "Fuera del área local" : "Por confirmar"}</dd></div>
+                 <div><dt className="text-[9px] uppercase tracking-wider text-muted-foreground">Zona</dt><dd className="mt-1 font-semibold">{quote.serviceZone === "local" ? "Local · sin cargo de desplazamiento" : quote.serviceZone === "extended" ? "Fuera del área local · incluido en precio final" : "Por confirmar"}</dd></div>
                  <div><dt className="text-[9px] uppercase tracking-wider text-muted-foreground">Viaje por carretera</dt><dd className="mt-1 font-semibold">{quote.travelMiles != null ? `${quote.travelMiles} mi` : "Por confirmar"}</dd></div>
                  <div><dt className="text-[9px] uppercase tracking-wider text-muted-foreground">Tiempo estimado</dt><dd className="mt-1 font-semibold">{quote.travelMinutes != null ? `${quote.travelMinutes} min` : "Por confirmar"}</dd></div>
                  <div><dt className="text-[9px] uppercase tracking-wider text-muted-foreground">Visitas previstas</dt><dd className="mt-1 font-semibold">{quote.plannedVisits ?? "Por confirmar"}</dd></div>
-                 <div className="col-span-2"><dt className="text-[9px] uppercase tracking-wider text-muted-foreground">Cargo de desplazamiento</dt><dd className="mt-1 font-semibold">{quote.travelCharge != null ? `$${quote.travelCharge.toFixed(2)}` : "Sin tarifa configurada"}</dd></div>
+                 <div className="col-span-2"><dt className="text-[9px] uppercase tracking-wider text-muted-foreground">Desplazamiento</dt><dd className="mt-1 font-semibold">{quote.serviceZone === "extended" ? "Incluido en el precio final" : quote.serviceZone === "local" ? "Sin cargo" : "Por confirmar"}</dd></div>
                </dl>
              </div>
            )}

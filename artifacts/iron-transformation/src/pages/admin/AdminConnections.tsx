@@ -148,9 +148,8 @@ export default function AdminConnections() {
             <textarea value={valueFor("quote_local_zip_codes")} onChange={(event) => setValue("quote_local_zip_codes", event.target.value)} placeholder="33755, 33756, 33764" rows={4} className="mt-2 w-full resize-y rounded-none border border-border bg-background px-3 py-3 text-sm font-normal tracking-normal outline-none focus:border-primary" />
             <span className="block text-[10px] font-normal normal-case tracking-normal text-muted-foreground">Separados por coma, espacio o salto de línea. El radio de 40 millas sigue siendo la regla principal.</span>
           </label>
-          {field("quote_travel_charge_per_mile", "Ej. 1.50")}
         </div>
-        <Button onClick={() => save(["quote_local_zip_codes", "quote_travel_charge_per_mile"])} disabled={saving} className="mt-5 rounded-none uppercase tracking-widest"><Save className="mr-2 h-4 w-4" />Guardar área</Button>
+        <Button onClick={() => save(["quote_local_zip_codes"])} disabled={saving} className="mt-5 rounded-none uppercase tracking-widest"><Save className="mr-2 h-4 w-4" />Guardar área</Button>
       </section>
 
       <section className="border border-border bg-card p-6">

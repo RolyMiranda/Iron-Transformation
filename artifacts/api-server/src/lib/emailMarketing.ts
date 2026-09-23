@@ -700,6 +700,10 @@ export async function sendQuoteConfirmationEmail(input: {
   contactPreference: string;
   fulfillmentOption?: string | null;
   serviceZone?: string | null;
+  travelMiles?: number | null;
+  travelMinutes?: number | null;
+  plannedVisits?: number | null;
+  travelCharge?: number | null;
   createdAt?: Date | string;
   idempotencyKey?: string;
 }) {
@@ -721,6 +725,11 @@ export async function sendQuoteConfirmationEmail(input: {
     ["Dimensions", dimensions],
     ["Location", location],
     ["Fulfillment", input.fulfillmentOption === "fabrication_delivery" ? "Fabrication and delivery" : "Measurement and installation"],
+    ["Service area", input.serviceZone === "local" ? "Local area" : input.serviceZone === "extended" ? "Outside local area" : "To confirm"],
+    ["Road distance", input.travelMiles != null ? `${input.travelMiles} mi` : "To confirm"],
+    ["Road time", input.travelMinutes != null ? `${input.travelMinutes} min` : "To confirm"],
+    ["Planned visits", input.plannedVisits ?? "To confirm"],
+    ["Travel charge", input.travelCharge != null ? `$${input.travelCharge.toFixed(2)}` : input.serviceZone === "extended" ? "To confirm in proposal" : "None for local area"],
     ["Preferred contact", input.contactPreference],
     ["Submitted", submittedAt],
   ];
@@ -733,7 +742,11 @@ export async function sendQuoteConfirmationEmail(input: {
     ${emailContext.selectedGate ? renderSelectedGateBlock(emailContext.selectedGate) : ""}
     <div style="margin-top:24px"><p style="margin:0 0 10px;color:#9b7040;font-size:10px;font-weight:bold;letter-spacing:2px;text-transform:uppercase">Your notes</p><p style="white-space:pre-wrap;margin:0;padding:14px;background:#fbfaf7;border:1px solid #ebe6dd;color:#756f67;font-size:13px;line-height:1.6">${escapeHtml(notes)}</p></div>
     ${renderSuggestionBlock(emailContext.suggestions)}
-     <p style="margin:28px 0 0;color:#756f67;font-size:13px;line-height:1.6">${input.serviceZone === "extended" ? "Because this project is outside our local area, the proposal will separate fabrication, delivery, and installation/travel costs." : "We look forward to speaking with you and learning more about the property."}</p>
+     <p style="margin:28px 0 0;color:#756f67;font-size:13px;line-height:1.6">${input.serviceZone === "extended"
+       ? input.fulfillmentOption === "fabrication_delivery"
+         ? "Because this project is outside our local area, fabrication and delivery will include an additional travel charge confirmed in the proposal."
+         : "Because this project is outside our local area, the measurement visit and installation will include an additional travel charge confirmed in the proposal."
+       : "We look forward to speaking with you and learning more about the property."}</p>
   `);
   const text = [
     `Hi ${firstName},`,
@@ -749,8 +762,10 @@ export async function sendQuoteConfirmationEmail(input: {
     emailContext.suggestions.length ? `You may also like:\n${emailContext.suggestions.map((suggestion) => `${suggestion.name}: ${suggestion.href}`).join("\n")}` : "",
     "",
     "",
-     input.serviceZone === "extended"
-       ? "Because this project is outside our local area, the proposal will separate fabrication, delivery, and installation/travel costs."
+      input.serviceZone === "extended"
+        ? input.fulfillmentOption === "fabrication_delivery"
+          ? "Because this project is outside our local area, fabrication and delivery will include an additional travel charge confirmed in the proposal."
+          : "Because this project is outside our local area, the measurement visit and installation will include an additional travel charge confirmed in the proposal."
        : "We look forward to speaking with you.",
     "Iron Transformation",
   ].join("\n");

@@ -228,6 +228,35 @@ export default function QuoteConfigurator() {
     return () => { active = false; };
   }, [formData.zipCode, formData.fulfillmentOption]);
 
+  const serviceAreaNotice = serviceArea?.serviceZone === "extended"
+    ? formData.fulfillmentOption === "installation"
+      ? (isEs
+        ? "Esta obra está fuera del área local de 40 millas. Sí atendemos el proyecto, pero la visita de medición y el montaje tendrán un cargo adicional por desplazamiento."
+        : "This project is outside the 40-mile local area. We still serve it, but the measurement visit and installation will have an additional travel charge.")
+      : (isEs
+        ? "Esta obra está fuera del área local de 40 millas. Sí atendemos el proyecto, pero la entrega tendrá un cargo adicional por desplazamiento. El montaje no está incluido en esta modalidad."
+        : "This project is outside the 40-mile local area. We still serve it, but delivery will have an additional travel charge. Installation is not included in this option.")
+    : serviceArea?.serviceZone === "local"
+      ? formData.fulfillmentOption === "installation"
+        ? (isEs ? "Estás dentro del área local. La visita de medición y el montaje no llevan cargo por desplazamiento." : "You are inside the local area. The measurement visit and installation have no travel charge.")
+        : (isEs ? "Estás dentro del área local. La entrega no lleva cargo por desplazamiento." : "You are inside the local area. Delivery has no travel charge.")
+      : null;
+
+  const serviceAreaDetails = serviceArea?.serviceZone === "extended"
+    ? [
+      serviceArea.travelMiles != null
+        ? `${isEs ? "Recorrido estimado" : "Estimated road trip"}: ${serviceArea.travelMiles} mi`
+        : "",
+      serviceArea.travelMinutes != null
+        ? `${isEs ? "Tiempo estimado" : "Estimated time"}: ${serviceArea.travelMinutes} min`
+        : "",
+      `${isEs ? "Visitas previstas" : "Planned visits"}: ${serviceArea.plannedVisits}`,
+      serviceArea.travelCharge != null
+        ? `${isEs ? "Cargo estimado por desplazamiento" : "Estimated travel charge"}: $${serviceArea.travelCharge.toFixed(2)}`
+        : (isEs ? "El cargo exacto se confirmará en la propuesta." : "The exact travel charge will be confirmed in the proposal."),
+    ].filter(Boolean).join(" · ")
+    : "";
+
   useEffect(() => {
     if (!isDirectDoorQuote) {
       setDoorSelectionLoading(false);
@@ -620,6 +649,13 @@ export default function QuoteConfigurator() {
             </div>
           </div>
           <div className="mb-8 border border-border bg-card p-6">
+            {serviceArea?.serviceZone === "extended" && (
+              <div className="mb-6 border border-amber-500/40 bg-amber-500/10 p-4">
+                <div className="text-xs font-bold uppercase tracking-widest text-amber-700">{isEs ? "Desplazamiento adicional" : "Additional travel"}</div>
+                <p className="mt-2 text-sm leading-6 text-foreground">{serviceAreaNotice}</p>
+                <p className="mt-2 text-xs leading-5 text-muted-foreground">{serviceAreaDetails}</p>
+              </div>
+            )}
             <div className="mb-4 text-xs font-bold uppercase tracking-widest text-muted-foreground">{t("quote.summary_label")}</div>
             <div className="grid grid-cols-2 gap-4 text-sm">
               {[
@@ -940,16 +976,25 @@ export default function QuoteConfigurator() {
                      <button key={value} type="button" onClick={() => updateForm("fulfillmentOption", value)} className={`border px-4 py-3 text-left text-xs font-bold uppercase tracking-wider transition-colors ${formData.fulfillmentOption === value ? "border-primary bg-[#e7e1d6] text-primary" : "border-[#d8d0c2] text-muted-foreground hover:border-primary"}`}>{label}</button>
                    ))}
                  </div>
-                 <p className="mt-3 text-xs leading-5 text-muted-foreground">
+                  {serviceArea?.serviceZone === "extended" ? (
+                    <div className="mt-4 border border-amber-500/40 bg-amber-500/10 p-4" role="status" aria-live="polite">
+                      <div className="flex items-start gap-3">
+                        <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" />
+                        <div>
+                          <p className="text-xs font-bold leading-5 text-foreground">{serviceAreaNotice}</p>
+                          <p className="mt-2 text-[11px] leading-5 text-muted-foreground">{serviceAreaDetails}</p>
+                        </div>
+                      </div>
+                    </div>
+                  ) : (
+                  <p className="mt-3 text-xs leading-5 text-muted-foreground">
                    {serviceAreaLoading
                      ? (isEs ? "Calculando el área de servicio…" : "Checking the service area…")
-                     : serviceArea?.serviceZone === "local"
-                       ? (isEs ? "Estás dentro del área local. La visita al sitio es gratis." : "You are inside the local area. The site visit is free.")
-                       : serviceArea?.serviceZone === "extended"
-                         ? (isEs ? "Está fuera del área local, pero sí atendemos el proyecto. Fabricación, entrega e instalación se desglosarán en la propuesta." : "This is outside the local area, but we still quote the project. Fabrication, delivery, and installation will be itemized in the proposal.")
-                         : (isEs ? "Usaremos esta ubicación para confirmar el alcance y el desplazamiento." : "We will use this location to confirm scope and travel.")
+                      : serviceAreaNotice
+                        ?? (isEs ? "Usaremos esta ubicación para confirmar el alcance y el desplazamiento." : "We will use this location to confirm scope and travel.")
                    }
                  </p>
+                  )}
                </div>
 
               {contactValidation && !contactReady && <p className="mt-4 text-xs font-semibold text-destructive">{t("quote.contact_required")}</p>}

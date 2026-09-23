@@ -91,10 +91,9 @@ export async function evaluateQuoteServiceArea(
   zipCode: string,
   options: ServiceAreaOptions,
 ): Promise<QuoteServiceArea> {
-  const [configuredOriginZip, localZipSetting, rateSetting] = await Promise.all([
+  const [configuredOriginZip, localZipSetting] = await Promise.all([
     setting("shipping_origin_zip"),
     setting("quote_local_zip_codes"),
-    setting("quote_travel_charge_per_mile"),
   ]);
   const originZip = configuredOriginZip || DEFAULT_WORKSHOP_ORIGIN.zip;
   const customerZip = zipCode.trim().slice(0, 5);
@@ -117,10 +116,9 @@ export async function evaluateQuoteServiceArea(
     ? await route(originCoordinates, customerCoordinates).catch(() => null)
     : null;
   const plannedVisits = options.fulfillmentOption === "installation" ? 2 : 1;
-  const rate = Number(rateSetting);
-  const travelCharge = serviceZone === "local" || !routeResult || !Number.isFinite(rate) || rate < 0
-    ? (serviceZone === "local" ? 0 : null)
-    : Math.round(routeResult.miles * rate * plannedVisits * 100) / 100;
+  // Travel is not priced with a fixed per-mile rate. For extended projects,
+  // the final proposal includes the applicable travel cost.
+  const travelCharge = serviceZone === "local" ? 0 : null;
 
   return {
     serviceZone,
