@@ -60,7 +60,7 @@ export default function AdminAssistant() {
 
   return (
     <>
-      <div className={`fixed bottom-20 right-4 z-50 w-[min(410px,calc(100vw-2rem))] origin-bottom-right transition-all duration-200 sm:bottom-6 sm:right-6 ${open ? "pointer-events-auto scale-100 opacity-100" : "pointer-events-none scale-95 opacity-0"}`}>
+      <div className={`fixed bottom-[calc(4rem+env(safe-area-inset-bottom)+0.75rem)] right-3 z-50 max-h-[calc(100dvh-8rem-env(safe-area-inset-bottom))] w-[min(410px,calc(100vw-1.5rem))] origin-bottom-right overflow-y-auto transition-all duration-200 sm:bottom-6 sm:right-6 sm:max-h-[calc(100dvh-7rem)] sm:w-[min(410px,calc(100vw-3rem))] ${open ? "pointer-events-auto scale-100 opacity-100" : "pointer-events-none scale-95 opacity-0"}`}>
         <section className="overflow-hidden border border-border bg-background shadow-2xl" aria-label="Secretaria del panel">
           <header className="flex items-center justify-between border-b border-border bg-[#1c1b19] px-4 py-4 text-white">
             <div className="flex items-center gap-3">
@@ -148,9 +148,11 @@ export default function AdminAssistant() {
       <button
         type="button"
         onClick={() => { setOpen((current) => !current); setTimeout(() => inputRef.current?.focus(), 0); }}
-        className="fixed bottom-20 right-4 z-50 flex h-12 items-center gap-2 border border-primary bg-primary px-4 text-[10px] font-bold uppercase tracking-[0.14em] text-primary-foreground shadow-lg transition-all hover:-translate-y-0.5 hover:bg-primary/90 sm:bottom-6 sm:right-6"
+        className={`fixed bottom-[calc(4rem+env(safe-area-inset-bottom)+0.75rem)] right-3 z-50 flex h-12 items-center gap-2 border border-primary bg-primary px-4 text-[10px] font-bold uppercase tracking-[0.14em] text-primary-foreground shadow-lg transition-all hover:-translate-y-0.5 hover:bg-primary/90 sm:bottom-6 sm:right-6 ${open ? "pointer-events-none opacity-0" : "opacity-100"}`}
         aria-expanded={open}
         aria-label={open ? "Cerrar secretaria del panel" : "Abrir secretaria del panel"}
+        aria-hidden={open}
+        tabIndex={open ? -1 : 0}
         data-testid="button-admin-assistant"
       >
         {open ? <ChevronDown className="h-4 w-4" /> : <Sparkles className="h-4 w-4" />}

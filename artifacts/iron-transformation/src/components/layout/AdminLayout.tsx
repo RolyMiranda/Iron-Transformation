@@ -272,17 +272,17 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
       </aside>
       {/* ── Top Navbar ─────────────────────────────────────────────── */}
       <header className="fixed inset-x-0 top-0 z-50 h-[calc(3.5rem+env(safe-area-inset-top))] border-b border-border bg-card/95 pt-[env(safe-area-inset-top)] backdrop-blur-sm">
-        <div className="mx-auto flex h-14 max-w-screen-2xl items-center justify-between gap-3 px-4 sm:gap-4 sm:px-6">
+        <div className="mx-auto flex h-14 min-w-0 max-w-screen-2xl items-center justify-between gap-2 px-3 sm:gap-4 sm:px-6">
           {/* Wordmark */}
           <Link
             href="/"
-            className="shrink-0 text-[11px] font-semibold uppercase tracking-[0.2em] text-foreground transition-colors hover:text-primary sm:text-[12px] sm:tracking-[0.22em]"
+            className="min-w-0 shrink-0 text-[11px] font-semibold uppercase tracking-[0.2em] text-foreground transition-colors hover:text-primary sm:text-[12px] sm:tracking-[0.22em]"
             data-testid="link-admin-logo"
           >
             <img
               src={resolveBrandAssetUrl(brand.adminLogoUrl)}
               alt={brand.siteName}
-              className="h-7 w-auto max-w-[9rem] object-contain"
+              className="h-6 w-auto max-w-[6.75rem] object-contain sm:h-7 sm:max-w-[9rem]"
             />
           </Link>
 
@@ -314,9 +314,15 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
           </nav>
 
           {/* Right actions */}
-          <div className="flex shrink-0 items-center gap-2">
-            {isMasterAdmin && <AdminLiveVisitorsWidget />}
-            <AdminPushNotifications />
+          <div className="flex shrink-0 items-center gap-1 sm:gap-2">
+            {isMasterAdmin && (
+              <span className="hidden sm:block">
+                <AdminLiveVisitorsWidget />
+              </span>
+            )}
+            <span className="max-[380px]:hidden">
+              <AdminPushNotifications />
+            </span>
             <AdminNotifications />
             <Link
               href="/"
@@ -458,7 +464,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
 
       {/* ── Page content ───────────────────────────────────────────── */}
       <main className="pt-[calc(3.5rem+env(safe-area-inset-top))] sm:pt-[92px]">
-        <div className="px-4 py-5 pb-28 sm:px-6 sm:py-8 sm:pb-8 md:px-10">
+        <div className="min-w-0 px-4 py-5 pb-[calc(7rem+env(safe-area-inset-bottom))] sm:px-6 sm:py-8 sm:pb-8 md:px-10">
           <div className="mx-auto w-full max-w-6xl">
             {children}
           </div>
