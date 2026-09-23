@@ -1281,6 +1281,115 @@ paths:
                     type: string
                 required: [sent, messageId]
 
+  /appointments/{token}/availability:
+    get:
+      operationId: getPublicAppointmentAvailability
+      tags: [appointments]
+      summary: Get available site visit times for a quote booking link
+      parameters:
+        - name: token
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Available appointment times
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PublicAppointmentAvailability"
+        "404":
+          description: Invalid or expired booking link
+
+  /appointments/{token}/book:
+    post:
+      operationId: bookPublicAppointment
+      tags: [appointments]
+      summary: Book a site visit from a quote booking link
+      parameters:
+        - name: token
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AppointmentBookingInput"
+      responses:
+        "201":
+          description: Appointment booked
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BookedAppointment"
+        "409":
+          description: Slot is no longer available
+
+  /admin/appointments:
+    get:
+      operationId: listQuoteAppointments
+      tags: [appointments]
+      summary: List quote appointment invitations and bookings
+      responses:
+        "200":
+          description: Appointment records
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/QuoteAppointment"
+
+  /admin/appointments/config:
+    get:
+      operationId: getQuoteAppointmentConfig
+      tags: [appointments]
+      summary: Get site visit booking configuration
+      responses:
+        "200":
+          description: Appointment configuration
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/QuoteAppointmentConfig"
+    put:
+      operationId: updateQuoteAppointmentConfig
+      tags: [appointments]
+      summary: Update site visit booking configuration
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/QuoteAppointmentConfig"
+      responses:
+        "200":
+          description: Updated appointment configuration
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/QuoteAppointmentConfig"
+
+  /admin/appointments/invite/{quoteId}:
+    post:
+      operationId: sendQuoteAppointmentInvite
+      tags: [appointments]
+      summary: Queue a quote appointment invitation immediately
+      parameters:
+        - name: quoteId
+          in: path
+          required: true
+          schema: { type: number }
+      responses:
+        "202":
+          description: Invitation queued
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/QuoteAppointment"
+
   # ── Project dossiers ───────────────────────────────────────────────────────
   /project-dossiers:
     get:
@@ -3314,6 +3423,108 @@ components:
             type: object
             additionalProperties: true
       required: [backupVersion, generatedAt, quotes, orders, chatConversations, chatMessages]
+
+    QuoteAppointmentConfig:
+      type: object
+      properties:
+        enabled: { type: boolean }
+        timezone: { type: string }
+        durationMinutes: { type: number }
+        morningStart: { type: string }
+        morningEnd: { type: string }
+        afternoonStart: { type: string }
+        afternoonEnd: { type: string }
+        minimumGapMinutes: { type: number }
+        calendarId: { type: string }
+        daysToOffer: { type: number }
+      required: [enabled, timezone, durationMinutes, morningStart, morningEnd, afternoonStart, afternoonEnd, minimumGapMinutes, calendarId, daysToOffer]
+
+    AppointmentSlot:
+      type: object
+      properties:
+        date: { type: string }
+        startTime: { type: string }
+        start: { type: string, format: date-time }
+        end: { type: string, format: date-time }
+        period:
+          type: string
+          enum: [morning, afternoon]
+      required: [date, startTime, start, end, period]
+
+    PublicAppointmentAvailability:
+      type: object
+      properties:
+        status: { type: string }
+        customerName: { type: string }
+        projectType: { type: string }
+        timezone: { type: string }
+        durationMinutes: { type: number }
+        appointmentStart: { type: ["string", "null"], format: date-time }
+        appointmentEnd: { type: ["string", "null"], format: date-time }
+        days:
+          type: array
+          items:
+            type: object
+            properties:
+              date: { type: string }
+              slots:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AppointmentSlot"
+            required: [date, slots]
+      required: [status, customerName, projectType, timezone]
+
+    AppointmentBookingInput:
+      type: object
+      properties:
+        date: { type: string }
+        startTime: { type: string }
+      required: [date, startTime]
+
+    BookedAppointment:
+      type: object
+      properties:
+        status: { type: string }
+        customerName: { type: string }
+        projectType: { type: string }
+        appointmentStart: { type: ["string", "null"], format: date-time }
+        appointmentEnd: { type: ["string", "null"], format: date-time }
+        timezone: { type: string }
+        calendarEventUrl: { type: ["string", "null"] }
+      required: [status, customerName, projectType, appointmentStart, appointmentEnd, timezone]
+
+    QuoteAppointment:
+      type: object
+      properties:
+        id: { type: number }
+        quoteId: { type: number }
+        inviteScheduledAt: { type: string, format: date-time }
+        inviteSentAt: { type: ["string", "null"], format: date-time }
+        inviteMessageId: { type: ["string", "null"] }
+        status: { type: string }
+        timezone: { type: string }
+        durationMinutes: { type: number }
+        calendarId: { type: string }
+        appointmentStart: { type: ["string", "null"], format: date-time }
+        appointmentEnd: { type: ["string", "null"], format: date-time }
+        calendarEventId: { type: ["string", "null"] }
+        calendarEventUrl: { type: ["string", "null"] }
+        bookedAt: { type: ["string", "null"], format: date-time }
+        failureReason: { type: ["string", "null"] }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+        quote:
+          type: object
+          properties:
+            id: { type: number }
+            customerName: { type: string }
+            customerEmail: { type: ["string", "null"] }
+            customerPhone: { type: ["string", "null"] }
+            projectType: { type: string }
+            siteAddress: { type: ["string", "null"] }
+            city: { type: ["string", "null"] }
+          required: [id, customerName, customerEmail, customerPhone, projectType, siteAddress, city]
+      required: [id, quoteId, inviteScheduledAt, inviteSentAt, status, timezone, durationMinutes, calendarId, appointmentStart, appointmentEnd, createdAt, updatedAt, quote]
 
     Order:
       type: object

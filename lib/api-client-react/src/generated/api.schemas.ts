@@ -1294,6 +1294,114 @@ export interface QuoteBackup {
   chatMessages: QuoteBackupChatMessagesItem[];
 }
 
+export interface QuoteAppointmentConfig {
+  enabled: boolean;
+  timezone: string;
+  durationMinutes: number;
+  morningStart: string;
+  morningEnd: string;
+  afternoonStart: string;
+  afternoonEnd: string;
+  minimumGapMinutes: number;
+  calendarId: string;
+  daysToOffer: number;
+}
+
+export type AppointmentSlotPeriod = typeof AppointmentSlotPeriod[keyof typeof AppointmentSlotPeriod];
+
+
+export const AppointmentSlotPeriod = {
+  morning: 'morning',
+  afternoon: 'afternoon',
+} as const;
+
+export interface AppointmentSlot {
+  date: string;
+  startTime: string;
+  start: string;
+  end: string;
+  period: AppointmentSlotPeriod;
+}
+
+export type PublicAppointmentAvailabilityDaysItem = {
+  date: string;
+  slots: AppointmentSlot[];
+};
+
+export interface PublicAppointmentAvailability {
+  status: string;
+  customerName: string;
+  projectType: string;
+  timezone: string;
+  durationMinutes?: number;
+  /** @nullable */
+  appointmentStart?: string | null;
+  /** @nullable */
+  appointmentEnd?: string | null;
+  days?: PublicAppointmentAvailabilityDaysItem[];
+}
+
+export interface AppointmentBookingInput {
+  date: string;
+  startTime: string;
+}
+
+export interface BookedAppointment {
+  status: string;
+  customerName: string;
+  projectType: string;
+  /** @nullable */
+  appointmentStart: string | null;
+  /** @nullable */
+  appointmentEnd: string | null;
+  timezone: string;
+  /** @nullable */
+  calendarEventUrl?: string | null;
+}
+
+export type QuoteAppointmentQuote = {
+  id: number;
+  customerName: string;
+  /** @nullable */
+  customerEmail: string | null;
+  /** @nullable */
+  customerPhone: string | null;
+  projectType: string;
+  /** @nullable */
+  siteAddress: string | null;
+  /** @nullable */
+  city: string | null;
+};
+
+export interface QuoteAppointment {
+  id: number;
+  quoteId: number;
+  inviteScheduledAt: string;
+  /** @nullable */
+  inviteSentAt: string | null;
+  /** @nullable */
+  inviteMessageId?: string | null;
+  status: string;
+  timezone: string;
+  durationMinutes: number;
+  calendarId: string;
+  /** @nullable */
+  appointmentStart: string | null;
+  /** @nullable */
+  appointmentEnd: string | null;
+  /** @nullable */
+  calendarEventId?: string | null;
+  /** @nullable */
+  calendarEventUrl?: string | null;
+  /** @nullable */
+  bookedAt?: string | null;
+  /** @nullable */
+  failureReason?: string | null;
+  createdAt: string;
+  updatedAt: string;
+  quote: QuoteAppointmentQuote;
+}
+
 export interface PaymentConfig {
   /** @nullable */
   publishableKey: string | null;

@@ -32,3 +32,4 @@ export * from "./clientUploads";
 export * from "./jobApplications";
 export * from "./directWorkers";
 export * from "./projectDossiers";
+export * from "./quoteAppointments";

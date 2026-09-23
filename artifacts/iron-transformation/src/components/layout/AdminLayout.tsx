@@ -40,6 +40,7 @@ import {
   Film,
   Palette,
   UserCog,
+  CalendarDays,
 } from "lucide-react";
 import AdminNotifications from "@/components/admin/AdminNotifications";
 import AdminPushNotifications from "@/components/admin/AdminPushNotifications";
@@ -68,6 +69,7 @@ export const ADMIN_ROUTE_CONFIG: RouteConfig[] = [
   { href: "/admin",                   label: "Dashboard",            section: "Negocio",   icon: LayoutDashboard },
   { href: "/admin/negocio",           label: "Negocio",              section: "Negocio",   icon: LayoutDashboard },
   { href: "/admin/quotes",            label: "Cotizaciones",         section: "Negocio",   icon: ClipboardList },
+  { href: "/admin/appointments",      label: "Visitas de sitio",     section: "Negocio",   icon: CalendarDays },
   { href: "/admin/laura",             label: "Laura IA",              section: "Negocio",   icon: MessageCircle },
   { href: "/admin/orders",            label: "Órdenes",              section: "Negocio",   icon: ShoppingCart },
   { href: "/admin/projects",          label: "Expedientes",           section: "Negocio",   icon: FolderKanban },

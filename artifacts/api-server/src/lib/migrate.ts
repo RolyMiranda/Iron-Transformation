@@ -52,6 +52,33 @@ const MIGRATIONS: { name: string; sql: string }[] = [
             ADD COLUMN IF NOT EXISTS zip_code TEXT;`,
   },
   {
+    name: "add_quote_appointments",
+    sql: `CREATE TABLE IF NOT EXISTS quote_appointments (
+            id SERIAL PRIMARY KEY,
+            quote_id INTEGER NOT NULL UNIQUE,
+            booking_token_hash TEXT NOT NULL UNIQUE,
+            invite_scheduled_at TIMESTAMPTZ NOT NULL,
+            invite_sent_at TIMESTAMPTZ,
+            invite_message_id TEXT,
+            status TEXT NOT NULL DEFAULT 'queued',
+            timezone TEXT NOT NULL DEFAULT 'America/New_York',
+            duration_minutes INTEGER NOT NULL DEFAULT 90,
+            calendar_id TEXT NOT NULL DEFAULT 'primary',
+            appointment_start TIMESTAMPTZ,
+            appointment_end TIMESTAMPTZ,
+            calendar_event_id TEXT,
+            calendar_event_url TEXT,
+            booked_at TIMESTAMPTZ,
+            failure_reason TEXT,
+            created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+            updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+          );
+          CREATE INDEX IF NOT EXISTS quote_appointments_status_scheduled_idx
+            ON quote_appointments(status, invite_scheduled_at);
+          CREATE INDEX IF NOT EXISTS quote_appointments_booked_start_idx
+            ON quote_appointments(status, appointment_start);`,
+  },
+  {
     name: "add_product_technical_specs",
     sql: `ALTER TABLE products
             ADD COLUMN IF NOT EXISTS technical_specs JSONB;`,

@@ -29,6 +29,7 @@ import { callCompletion } from "../lib/aiProvider";
 import { sendLeadAlertSms } from "../lib/smsAlerts";
 import { evaluateQuoteServiceArea } from "../lib/quoteServiceArea";
 import { reverseLookupAddress, searchAddressSuggestions } from "../lib/addressLookup";
+import { queueQuoteAppointment } from "../lib/quoteAppointments";
 
 const router: IRouter = Router();
 const reviewEmailSchema = z.object({
@@ -597,6 +598,11 @@ router.post("/quotes", publicQuoteLimiter, async (req, res): Promise<void> => {
       customerEmailNotification = { sent: true, messageId: result.messageId };
     } catch (error) {
       req.log.error({ err: error, quoteId: quote.id }, "Customer quote confirmation email failed");
+    }
+    try {
+      await queueQuoteAppointment(quote.id);
+    } catch (error) {
+      req.log.error({ err: error, quoteId: quote.id }, "Quote appointment invitation could not be queued");
     }
   }
 

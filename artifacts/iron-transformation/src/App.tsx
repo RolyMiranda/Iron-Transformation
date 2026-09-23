@@ -32,6 +32,7 @@ import AdminProducts from '@/pages/admin/AdminProducts';
 import AdminTechnicalSheets from '@/pages/admin/AdminTechnicalSheets';
 import AdminPortfolio from '@/pages/admin/AdminPortfolio';
 import AdminQuotes from '@/pages/admin/AdminQuotes';
+import AdminAppointments from '@/pages/AdminAppointments';
 import AdminLaura from '@/pages/admin/AdminLaura';
 import AdminOrders from '@/pages/admin/AdminOrders';
 import AdminProjects from '@/pages/admin/AdminProjects';
@@ -84,6 +85,7 @@ import MaintenancePage from '@/pages/MaintenancePage';
 import Search from '@/pages/Search';
 import BulkOrnamentOrder from '@/pages/BulkOrnamentOrder';
 import RegionalLandingPage from '@/pages/RegionalLandingPage';
+import ScheduleAppointment from '@/pages/ScheduleAppointment';
 
 const queryClient = new QueryClient();
 
@@ -148,6 +150,9 @@ function Router() {
       </Route>
       <Route path="/admin/quotes">
         {() => <LayoutWrapper path="/admin"><AdminQuotes /></LayoutWrapper>}
+      </Route>
+      <Route path="/admin/appointments">
+        {() => <LayoutWrapper path="/admin"><AdminAppointments /></LayoutWrapper>}
       </Route>
       <Route path="/admin/laura">
         {() => <LayoutWrapper path="/admin"><AdminLaura /></LayoutWrapper>}
@@ -246,6 +251,9 @@ function Router() {
       </Route>
       <Route path="/project-upload/:token">
         {() => <ClientUploadPortal />}
+      </Route>
+      <Route path="/schedule/:token">
+        {() => <ScheduleAppointment />}
       </Route>
       <Route path="/careers/welders">
         {() => <LayoutWrapper path="/careers/welders"><CareersWelders /></LayoutWrapper>}

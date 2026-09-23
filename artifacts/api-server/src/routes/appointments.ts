@@ -1,0 +1,150 @@
+import { Router, type IRouter } from "express";
+import { eq } from "drizzle-orm";
+import { z } from "zod";
+import { db, quoteAppointmentsTable, quotesTable } from "@workspace/db";
+import { adminAuth } from "../middleware/adminAuth";
+import {
+  bookPublicAppointment,
+  getQuoteAppointmentAvailability,
+  getQuoteAppointmentConfig,
+  listQuoteAppointments,
+  loadPublicAppointment,
+  resendQuoteAppointmentInvite,
+  saveQuoteAppointmentConfig,
+  serializeAppointment,
+  verifyBookingToken,
+} from "../lib/quoteAppointments";
+
+const router: IRouter = Router();
+const configSchema = z.object({
+  enabled: z.boolean(),
+  timezone: z.string().min(1).max(80),
+  durationMinutes: z.number().int().min(30).max(240),
+  morningStart: z.string().regex(/^\d{2}:[0-5]\d$/),
+  morningEnd: z.string().regex(/^\d{2}:[0-5]\d$/),
+  afternoonStart: z.string().regex(/^\d{2}:[0-5]\d$/),
+  afternoonEnd: z.string().regex(/^\d{2}:[0-5]\d$/),
+  minimumGapMinutes: z.number().int().min(0).max(480),
+  calendarId: z.string().min(1).max(300),
+  daysToOffer: z.number().int().min(7).max(60),
+});
+const bookingSchema = z.object({
+  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  startTime: z.string().regex(/^\d{2}:[0-5]\d$/),
+});
+
+router.get("/appointments/:token/availability", async (req, res): Promise<void> => {
+  const token = String(req.params.token);
+  const loaded = await loadPublicAppointment(token);
+  if (!loaded) {
+    res.status(404).json({ error: "Este enlace de agenda no es válido o ya no está disponible." });
+    return;
+  }
+  if (loaded.appointment.status === "booked") {
+    res.json({
+      status: "booked",
+      customerName: loaded.quote.customerName,
+      projectType: loaded.quote.projectType,
+      appointmentStart: loaded.appointment.appointmentStart?.toISOString() ?? null,
+      appointmentEnd: loaded.appointment.appointmentEnd?.toISOString() ?? null,
+      timezone: loaded.appointment.timezone,
+    });
+    return;
+  }
+  try {
+    const config = await getQuoteAppointmentConfig();
+    if (!config.enabled) {
+      res.status(503).json({ error: "La agenda no está disponible en este momento." });
+      return;
+    }
+    const availability = await getQuoteAppointmentAvailability(loaded.quote.id);
+    res.json({
+      status: "available",
+      customerName: loaded.quote.customerName,
+      projectType: loaded.quote.projectType,
+      timezone: availability.timezone,
+      durationMinutes: availability.durationMinutes,
+      days: availability.days,
+    });
+  } catch (error) {
+    req.log.error({ err: error }, "Public appointment availability failed");
+    res.status(502).json({ error: "No pudimos consultar la disponibilidad del calendario. Intenta de nuevo." });
+  }
+});
+
+router.post("/appointments/:token/book", async (req, res): Promise<void> => {
+  const parsed = bookingSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: "Selecciona una fecha y una hora válidas." });
+    return;
+  }
+  try {
+    const result = await bookPublicAppointment(String(req.params.token), parsed.data.date, parsed.data.startTime);
+    res.status(201).json({
+      status: "booked",
+      customerName: result.quote.customerName,
+      projectType: result.quote.projectType,
+      appointmentStart: result.appointment.appointmentStart?.toISOString() ?? null,
+      appointmentEnd: result.appointment.appointmentEnd?.toISOString() ?? null,
+      timezone: result.appointment.timezone,
+      calendarEventUrl: result.calendarEventUrl,
+    });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "No pudimos reservar ese horario.";
+    const status = /enlace|válido|disponible|ocupada|reservada|horario|separación|fuera/i.test(message) ? 409 : 502;
+    res.status(status).json({ error: message });
+  }
+});
+
+router.get("/admin/appointments", adminAuth, async (_req, res): Promise<void> => {
+  const rows = await listQuoteAppointments();
+  res.json(rows.map(serializeAppointment));
+});
+
+router.get("/admin/appointments/config", adminAuth, async (_req, res): Promise<void> => {
+  res.json(await getQuoteAppointmentConfig());
+});
+
+router.put("/admin/appointments/config", adminAuth, async (req, res): Promise<void> => {
+  const parsed = configSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.message });
+    return;
+  }
+  try {
+    res.json(await saveQuoteAppointmentConfig(parsed.data));
+  } catch (error) {
+    res.status(400).json({ error: error instanceof Error ? error.message : "No se pudo guardar la configuración." });
+  }
+});
+
+router.post("/admin/appointments/invite/:quoteId", adminAuth, async (req, res): Promise<void> => {
+  const quoteId = Number(req.params.quoteId);
+  if (!Number.isInteger(quoteId) || quoteId <= 0) {
+    res.status(400).json({ error: "Cotización inválida." });
+    return;
+  }
+  const [quote] = await db.select({ id: quotesTable.id, customerEmail: quotesTable.customerEmail })
+    .from(quotesTable).where(eq(quotesTable.id, quoteId));
+  if (!quote) {
+    res.status(404).json({ error: "Cotización no encontrada." });
+    return;
+  }
+  if (!quote.customerEmail) {
+    res.status(400).json({ error: "La cotización no tiene correo electrónico." });
+    return;
+  }
+  try {
+    const appointment = await resendQuoteAppointmentInvite(quoteId);
+    if (!appointment) {
+      res.status(500).json({ error: "No se pudo preparar la invitación." });
+      return;
+    }
+    const [withQuote] = await listQuoteAppointments().then((rows) => rows.filter((row) => row.appointment.id === appointment.id));
+    res.status(202).json(withQuote ? serializeAppointment(withQuote) : { id: appointment.id, quoteId: appointment.quoteId, status: appointment.status });
+  } catch (error) {
+    res.status(409).json({ error: error instanceof Error ? error.message : "No se pudo preparar la invitación." });
+  }
+});
+
+export default router;

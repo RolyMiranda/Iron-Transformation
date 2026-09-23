@@ -2373,6 +2373,175 @@ export const SendQuoteReviewEmailResponse = zod.object({
 
 
 /**
+ * @summary Get available site visit times for a quote booking link
+ */
+export const GetPublicAppointmentAvailabilityParams = zod.object({
+  "token": zod.coerce.string()
+})
+
+export const GetPublicAppointmentAvailabilityResponse = zod.object({
+  "status": zod.string(),
+  "customerName": zod.string(),
+  "projectType": zod.string(),
+  "timezone": zod.string(),
+  "durationMinutes": zod.number().optional(),
+  "appointmentStart": zod.coerce.date().nullish(),
+  "appointmentEnd": zod.coerce.date().nullish(),
+  "days": zod.array(zod.object({
+  "date": zod.string(),
+  "slots": zod.array(zod.object({
+  "date": zod.string(),
+  "startTime": zod.string(),
+  "start": zod.coerce.date(),
+  "end": zod.coerce.date(),
+  "period": zod.enum(['morning', 'afternoon'])
+}))
+})).optional()
+})
+
+
+/**
+ * @summary Book a site visit from a quote booking link
+ */
+export const BookPublicAppointmentParams = zod.object({
+  "token": zod.coerce.string()
+})
+
+export const BookPublicAppointmentBody = zod.object({
+  "date": zod.string(),
+  "startTime": zod.string()
+})
+
+export const BookPublicAppointmentResponse = zod.object({
+  "status": zod.string(),
+  "customerName": zod.string(),
+  "projectType": zod.string(),
+  "appointmentStart": zod.coerce.date().nullable(),
+  "appointmentEnd": zod.coerce.date().nullable(),
+  "timezone": zod.string(),
+  "calendarEventUrl": zod.string().nullish()
+})
+
+
+/**
+ * @summary List quote appointment invitations and bookings
+ */
+export const ListQuoteAppointmentsResponseItem = zod.object({
+  "id": zod.number(),
+  "quoteId": zod.number(),
+  "inviteScheduledAt": zod.coerce.date(),
+  "inviteSentAt": zod.coerce.date().nullable(),
+  "inviteMessageId": zod.string().nullish(),
+  "status": zod.string(),
+  "timezone": zod.string(),
+  "durationMinutes": zod.number(),
+  "calendarId": zod.string(),
+  "appointmentStart": zod.coerce.date().nullable(),
+  "appointmentEnd": zod.coerce.date().nullable(),
+  "calendarEventId": zod.string().nullish(),
+  "calendarEventUrl": zod.string().nullish(),
+  "bookedAt": zod.coerce.date().nullish(),
+  "failureReason": zod.string().nullish(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date(),
+  "quote": zod.object({
+  "id": zod.number(),
+  "customerName": zod.string(),
+  "customerEmail": zod.string().nullable(),
+  "customerPhone": zod.string().nullable(),
+  "projectType": zod.string(),
+  "siteAddress": zod.string().nullable(),
+  "city": zod.string().nullable()
+})
+})
+export const ListQuoteAppointmentsResponse = zod.array(ListQuoteAppointmentsResponseItem)
+
+
+/**
+ * @summary Get site visit booking configuration
+ */
+export const GetQuoteAppointmentConfigResponse = zod.object({
+  "enabled": zod.boolean(),
+  "timezone": zod.string(),
+  "durationMinutes": zod.number(),
+  "morningStart": zod.string(),
+  "morningEnd": zod.string(),
+  "afternoonStart": zod.string(),
+  "afternoonEnd": zod.string(),
+  "minimumGapMinutes": zod.number(),
+  "calendarId": zod.string(),
+  "daysToOffer": zod.number()
+})
+
+
+/**
+ * @summary Update site visit booking configuration
+ */
+export const UpdateQuoteAppointmentConfigBody = zod.object({
+  "enabled": zod.boolean(),
+  "timezone": zod.string(),
+  "durationMinutes": zod.number(),
+  "morningStart": zod.string(),
+  "morningEnd": zod.string(),
+  "afternoonStart": zod.string(),
+  "afternoonEnd": zod.string(),
+  "minimumGapMinutes": zod.number(),
+  "calendarId": zod.string(),
+  "daysToOffer": zod.number()
+})
+
+export const UpdateQuoteAppointmentConfigResponse = zod.object({
+  "enabled": zod.boolean(),
+  "timezone": zod.string(),
+  "durationMinutes": zod.number(),
+  "morningStart": zod.string(),
+  "morningEnd": zod.string(),
+  "afternoonStart": zod.string(),
+  "afternoonEnd": zod.string(),
+  "minimumGapMinutes": zod.number(),
+  "calendarId": zod.string(),
+  "daysToOffer": zod.number()
+})
+
+
+/**
+ * @summary Queue a quote appointment invitation immediately
+ */
+export const SendQuoteAppointmentInviteParams = zod.object({
+  "quoteId": zod.coerce.number()
+})
+
+export const SendQuoteAppointmentInviteResponse = zod.object({
+  "id": zod.number(),
+  "quoteId": zod.number(),
+  "inviteScheduledAt": zod.coerce.date(),
+  "inviteSentAt": zod.coerce.date().nullable(),
+  "inviteMessageId": zod.string().nullish(),
+  "status": zod.string(),
+  "timezone": zod.string(),
+  "durationMinutes": zod.number(),
+  "calendarId": zod.string(),
+  "appointmentStart": zod.coerce.date().nullable(),
+  "appointmentEnd": zod.coerce.date().nullable(),
+  "calendarEventId": zod.string().nullish(),
+  "calendarEventUrl": zod.string().nullish(),
+  "bookedAt": zod.coerce.date().nullish(),
+  "failureReason": zod.string().nullish(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date(),
+  "quote": zod.object({
+  "id": zod.number(),
+  "customerName": zod.string(),
+  "customerEmail": zod.string().nullable(),
+  "customerPhone": zod.string().nullable(),
+  "projectType": zod.string(),
+  "siteAddress": zod.string().nullable(),
+  "city": zod.string().nullable()
+})
+})
+
+
+/**
  * @summary List quote-backed and manually created project dossiers
  */
 export const listProjectDossiersQueryProductionOnlyDefault = false;

@@ -41,6 +41,7 @@ const STATIC_FRONTEND_PATHS = new Set([
   "/admin/gate-catalog",
   "/admin/portfolio",
   "/admin/quotes",
+  "/admin/appointments",
   "/admin/laura",
   "/admin/orders",
   "/admin/projects",
@@ -90,7 +91,7 @@ function isKnownFrontendPath(requestPath: string): boolean {
     : rawPath;
   return (
     STATIC_FRONTEND_PATHS.has(pathname) ||
-    /^\/(?:services|portfolio|catalog|review|project-upload|gates\/catalog)\/[^/]+$/.test(pathname)
+    /^\/(?:services|portfolio|catalog|review|project-upload|schedule|gates\/catalog)\/[^/]+$/.test(pathname)
   );
 }
 
