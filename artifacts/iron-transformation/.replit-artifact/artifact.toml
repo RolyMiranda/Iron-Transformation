@@ -746,6 +746,10 @@ from = "/portfolio/tampa-bay-grand-scrollwork-staircase/"
 to = "/portfolio/tampa-bay-grand-scrollwork-staircase/index.html"
 
 [[services.production.rewrites]]
+from = "/schedule/*"
+to = "/index.html"
+
+[[services.production.rewrites]]
 from = "/*"
 to = "/index.html"
 
