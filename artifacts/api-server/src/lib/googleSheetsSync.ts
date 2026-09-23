@@ -11,6 +11,9 @@ import {
 import { recordProjectActivity, reserveProjectNumber } from "./projectDossiers";
 import type { ProjectAuditActor } from "./projectDossiers";
 import { logger } from "./logger";
+import { buildSafeProductionRow, dateCell, isCompletedInstallation } from "./googleSheetsSyncRules";
+
+export { buildSafeProductionRow, isCompletedInstallation } from "./googleSheetsSyncRules";
 
 const connectors = new ReplitConnectors();
 const DEFAULT_SHEET_NAME = "CONTROL DE PRODUCCION";
@@ -142,16 +145,6 @@ function parseNumber(value: string): number | null {
       : normalized;
   const parsed = Number(decimalNormalized);
   return Number.isFinite(parsed) ? parsed : null;
-}
-
-function dateCell(value: Date | null): string {
-  if (!value) return "";
-  return new Intl.DateTimeFormat("en-US", {
-    month: "2-digit",
-    day: "2-digit",
-    year: "numeric",
-    timeZone: "UTC",
-  }).format(value);
 }
 
 function hash(value: unknown): string {
@@ -631,6 +624,7 @@ export async function syncGoogleSheetToProjectDossiers(input: {
 export async function pushDossierToGoogleSheet(projectDossierId: number): Promise<void> {
   const [dossier] = await db.select().from(projectDossiersTable).where(eq(projectDossiersTable.id, projectDossierId)).limit(1);
   if (!dossier) return;
+  if (!isCompletedInstallation(dossier)) return;
   const links = await db.select().from(projectDossierSheetLinksTable).where(eq(projectDossierSheetLinksTable.projectDossierId, projectDossierId));
   if (!links.length) return;
   const lines = await db.select().from(projectDossierProductionLinesTable).where(eq(projectDossierProductionLinesTable.projectDossierId, projectDossierId));
@@ -640,22 +634,24 @@ export async function pushDossierToGoogleSheet(projectDossierId: number): Promis
     if (!linkLines.length) continue;
     const singleLine = linkLines.length === 1;
     const data = linkLines.map((line) => {
-      const row = [
-        line.nom ?? "",
-        dateCell(dossier.receivedDate),
-        line.extraData["Columna 1"] ?? "",
-        dossier.workOrder ?? line.workOrder ?? "",
-        dateCell(dossier.finalDate ?? line.finalDate),
-        dossier.customerName ?? line.customerName ?? "",
-        line.planNumber ?? "",
-        line.itemName ?? "",
-        dossier.welder ?? line.welder ?? "",
-        singleLine ? dossier.price ?? "" : line.price ?? "",
-        singleLine ? dossier.quantity ?? "" : line.quantity ?? "",
-        singleLine ? dossier.total ?? "" : line.total ?? "",
+      const row = buildSafeProductionRow({
+        nom: line.nom,
+        receivedDate: dossier.receivedDate,
+        workOrder: dossier.workOrder ?? line.workOrder,
+        finalDate: dossier.finalDate ?? line.finalDate,
+        planNumber: line.planNumber,
+        itemName: line.itemName,
+        welder: dossier.welder ?? line.welder,
+        price: line.price,
+        quantity: line.quantity,
+        total: line.total,
         process,
-        line.extraData["Columna 2"] ?? "",
-      ];
+        extraData: line.extraData,
+        singleLine,
+        dossierPrice: dossier.price,
+        dossierQuantity: dossier.quantity,
+        dossierTotal: dossier.total,
+      });
       return { range: `${quoteSheetName(link.sheetName)}!A${line.sourceRowNumber}:N${line.sourceRowNumber}`, values: [row] };
     });
     const response = await connectors.proxy("google-sheet", `/v4/spreadsheets/${link.spreadsheetId}/values:batchUpdate`, {

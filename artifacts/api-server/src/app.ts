@@ -118,7 +118,11 @@ app.use("/api/hiring/direct-workers/analyze-document", express.json({ limit: "12
 // communication records. Keep the larger parser scoped to the import route;
 // all other JSON endpoints retain the normal body limit.
 app.use("/api/admin/data-backup/import", express.json({ limit: "2mb" }));
-app.use(express.json());
+app.use(express.json({
+  verify: (req, _res, buffer) => {
+    (req as typeof req & { rawBody?: Buffer }).rawBody = Buffer.from(buffer);
+  },
+}));
 app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser(process.env.SESSION_SECRET));
 

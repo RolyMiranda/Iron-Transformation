@@ -1311,6 +1311,23 @@ const MIGRATIONS: { name: string; sql: string }[] = [
             ADD COLUMN IF NOT EXISTS planned_visits INTEGER,
             ADD COLUMN IF NOT EXISTS travel_charge REAL;`,
   },
+  {
+    name: "add_marketing_provider_events",
+    sql: `
+      ALTER TABLE marketing_campaign_recipients
+        ADD COLUMN IF NOT EXISTS delivered_at TIMESTAMPTZ,
+        ADD COLUMN IF NOT EXISTS bounced_at TIMESTAMPTZ;
+      CREATE TABLE IF NOT EXISTS marketing_email_provider_events (
+        id SERIAL PRIMARY KEY,
+        provider_event_id TEXT NOT NULL UNIQUE,
+        event_type TEXT NOT NULL,
+        provider_message_id TEXT,
+        processed_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      );
+      CREATE INDEX IF NOT EXISTS marketing_email_provider_events_message_idx
+        ON marketing_email_provider_events(provider_message_id);
+    `,
+  },
 ];
 
 export async function runStartupMigrations(): Promise<void> {

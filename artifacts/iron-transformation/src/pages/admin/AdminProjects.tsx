@@ -611,7 +611,7 @@ export default function AdminProjects() {
           updatedAt: row.dossier.updatedAt,
         }),
       });
-      setNotice(`Línea ${line.sourceRowNumber} actualizada. El expediente y Google Sheets quedaron sincronizados.`);
+       setNotice(`Línea ${line.sourceRowNumber} actualizada. La exportación a Google Sheets solo se realiza para instalaciones completadas y omite datos del cliente.`);
       queryClient.setQueryData(getGetProjectDossierQueryKey(row.dossier.id), updated.dossier);
       queryClient.invalidateQueries({ queryKey: getListProjectDossiersQueryKey() });
       await loadProductionBoard();
@@ -921,13 +921,13 @@ export default function AdminProjects() {
             <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-start">
               <div>
                 <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-primary">Fuente de producción</p>
-                <h2 className="mt-2 text-xl font-semibold">Sincronización bidireccional con Google Sheets</h2>
+                 <h2 className="mt-2 text-xl font-semibold">Producción y exportación segura a Google Sheets</h2>
                 <p className="mt-2 max-w-3xl text-sm leading-6 text-muted-foreground">
-                  Se agrupa por WO + cliente, se conserva cada línea de fabricación y se evita crear expedientes duplicados. Analiza primero; la escritura solo ocurre al sincronizar.
+                   La importación agrupa por WO + cliente y conserva cada línea de fabricación. La escritura de regreso solo ocurre cuando el expediente tiene status completado y fecha final, y nunca incluye datos del cliente.
                 </p>
               </div>
               <span className="inline-flex shrink-0 items-center gap-2 border border-primary/30 bg-primary/5 px-3 py-2 text-[9px] font-bold uppercase tracking-widest text-primary">
-                <ArrowRightLeft className="h-3.5 w-3.5" /> Lectura + escritura
+                 <ArrowRightLeft className="h-3.5 w-3.5" /> Lectura + exportación segura
               </span>
             </div>
             <div className="mt-5 grid gap-4 lg:grid-cols-[minmax(0,1fr)_260px_auto]">

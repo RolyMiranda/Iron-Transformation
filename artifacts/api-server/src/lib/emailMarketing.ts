@@ -1,5 +1,5 @@
 import nodemailer from "nodemailer";
-import { createHmac } from "node:crypto";
+import { createHmac, timingSafeEqual } from "node:crypto";
 import { and, asc, desc, eq } from "drizzle-orm";
 import { db, gateCatalogTable, productsTable, systemSettingsTable } from "@workspace/db";
 import { ReplitConnectors } from "@replit/connectors-sdk";
@@ -36,6 +36,34 @@ async function getSetting(key: string): Promise<string | null> {
     .from(systemSettingsTable)
     .where(eq(systemSettingsTable.key, key));
   return row?.value ?? null;
+}
+
+export async function getResendWebhookSecret(): Promise<string | null> {
+  const configured = process.env.RESEND_WEBHOOK_SECRET?.trim();
+  if (configured) return configured;
+  const stored = await getSetting("email_resend_webhook_secret");
+  return stored?.trim() || null;
+}
+
+export function verifyResendWebhookSignature(
+  rawBody: Buffer,
+  secret: string,
+  svixId: string,
+  svixTimestamp: string,
+  svixSignature: string,
+): boolean {
+  const timestamp = Number(svixTimestamp);
+  if (!Number.isFinite(timestamp) || Math.abs(Date.now() / 1000 - timestamp) > 300) return false;
+  const secretBytes = Buffer.from(secret.replace(/^whsec_/, ""), "base64");
+  if (!secretBytes.length) return false;
+  const signedContent = `${svixId}.${svixTimestamp}.${rawBody.toString("utf8")}`;
+  const expected = createHmac("sha256", secretBytes).update(signedContent).digest("base64");
+  return svixSignature.split(" ").some((candidate) => {
+    const value = candidate.replace(/^v1,/, "");
+    const expectedBuffer = Buffer.from(expected);
+    const candidateBuffer = Buffer.from(value);
+    return expectedBuffer.length === candidateBuffer.length && timingSafeEqual(expectedBuffer, candidateBuffer);
+  });
 }
 
 export async function getEmailConfig(): Promise<EmailConfig> {

@@ -11,11 +11,12 @@ import {
   systemSettingsTable,
 } from "@workspace/db";
 import { adminAuth } from "../middleware/adminAuth";
-import { emailConfigReady, getEmailConfig, getEmailOpenToken, getResendAuthSource, getResendDomainStatus, getUnsubscribeToken, sendMarketingEmail, type ResendDomainStatus } from "../lib/emailMarketing";
+import { emailConfigReady, getEmailConfig, getEmailOpenToken, getResendAuthSource, getResendDomainStatus, getResendWebhookSecret, getUnsubscribeToken, sendMarketingEmail, verifyResendWebhookSignature, type ResendDomainStatus } from "../lib/emailMarketing";
 import { PARTNER_PROSPECTS, type ProspectGroup } from "../data/partnerProspects";
 import { RESEARCHED_PARTNER_PROSPECTS } from "../data/researchedPartnerProspects";
 import { z } from "zod";
 import { notifyAdmin } from "../lib/adminNotifications";
+import { processResendWebhookEvent } from "../lib/marketingProviderEvents";
 import {
   getEmailReadiness,
   getLeadRadarMessagePreview,
@@ -35,6 +36,38 @@ import {
 
 const router: IRouter = Router();
 const OPEN_PIXEL = Buffer.from("R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=", "base64");
+
+router.post("/email-marketing/webhooks/resend", async (req, res): Promise<void> => {
+  const rawBody = (req as typeof req & { rawBody?: Buffer }).rawBody;
+  const webhookSecret = await getResendWebhookSecret();
+  const svixId = typeof req.headers["svix-id"] === "string" ? req.headers["svix-id"] : "";
+  const svixTimestamp = typeof req.headers["svix-timestamp"] === "string" ? req.headers["svix-timestamp"] : "";
+  const svixSignature = typeof req.headers["svix-signature"] === "string" ? req.headers["svix-signature"] : "";
+  if (!webhookSecret || !rawBody || !svixId || !svixTimestamp || !svixSignature) {
+    res.status(503).json({ error: "Resend webhook is not configured." });
+    return;
+  }
+  if (!verifyResendWebhookSignature(rawBody, webhookSecret, svixId, svixTimestamp, svixSignature)) {
+    res.status(401).json({ error: "Invalid Resend webhook signature." });
+    return;
+  }
+  let payload: unknown;
+  try {
+    payload = JSON.parse(rawBody.toString("utf8"));
+  } catch {
+    res.status(400).json({ error: "Invalid webhook JSON." });
+    return;
+  }
+  if (!payload || typeof payload !== "object") {
+    res.status(400).json({ error: "Invalid webhook payload." });
+    return;
+  }
+  try {
+    res.json(await processResendWebhookEvent(svixId, payload as Parameters<typeof processResendWebhookEvent>[1]));
+  } catch (error) {
+    res.status(500).json({ error: error instanceof Error ? error.message : "Webhook processing failed." });
+  }
+});
 
 const contactSchema = z.object({
   email: z.string().email(),

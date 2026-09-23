@@ -66,10 +66,12 @@ export const marketingCampaignRecipientsTable = pgTable("marketing_campaign_reci
   id: serial("id").primaryKey(),
   campaignId: integer("campaign_id").notNull(),
   contactId: integer("contact_id").notNull(),
-  status: text("status").notNull().default("queued"), // queued | sent | failed
+  status: text("status").notNull().default("queued"), // queued | sent | delivered | bounced | complained | failed
   providerMessageId: text("provider_message_id"),
   error: text("error"),
   sentAt: timestamp("sent_at", { withTimezone: true }),
+  deliveredAt: timestamp("delivered_at", { withTimezone: true }),
+  bouncedAt: timestamp("bounced_at", { withTimezone: true }),
   openedAt: timestamp("opened_at", { withTimezone: true }),
   openCount: integer("open_count").notNull().default(0),
   lastOpenedAt: timestamp("last_opened_at", { withTimezone: true }),
@@ -107,7 +109,7 @@ export const marketingLeadRadarQueueTable = pgTable("marketing_lead_radar_queue"
 export const marketingLeadRadarEventsTable = pgTable("marketing_lead_radar_events", {
   id: serial("id").primaryKey(),
   contactId: integer("contact_id").notNull(),
-  eventType: text("event_type").notNull(), // status_change | outreach_sent | outreach_failed
+  eventType: text("event_type").notNull(), // status_change | outreach_sent | outreach_failed | provider_delivered | provider_bounced | provider_complained
   fromStatus: text("from_status"),
   toStatus: text("to_status"),
   note: text("note"),
@@ -118,6 +120,17 @@ export const marketingLeadRadarEventsTable = pgTable("marketing_lead_radar_event
 }, (table) => ({
   contactCreatedIndex: index("marketing_lead_radar_events_contact_created_idx").on(table.contactId, table.createdAt),
   createdIndex: index("marketing_lead_radar_events_created_idx").on(table.createdAt),
+}));
+
+export const marketingEmailProviderEventsTable = pgTable("marketing_email_provider_events", {
+  id: serial("id").primaryKey(),
+  providerEventId: text("provider_event_id").notNull(),
+  eventType: text("event_type").notNull(),
+  providerMessageId: text("provider_message_id"),
+  processedAt: timestamp("processed_at", { withTimezone: true }).notNull().defaultNow(),
+}, (table) => ({
+  providerEventUnique: uniqueIndex("marketing_email_provider_events_event_unique").on(table.providerEventId),
+  providerMessageIndex: index("marketing_email_provider_events_message_idx").on(table.providerMessageId),
 }));
 
 export const insertMarketingContactSchema = createInsertSchema(marketingContactsTable).omit({
@@ -136,4 +149,5 @@ export type MarketingCampaign = typeof marketingCampaignsTable.$inferSelect;
 export type MarketingAutomationRun = typeof marketingAutomationRunsTable.$inferSelect;
 export type MarketingLeadRadarQueue = typeof marketingLeadRadarQueueTable.$inferSelect;
 export type MarketingLeadRadarEvent = typeof marketingLeadRadarEventsTable.$inferSelect;
+export type MarketingEmailProviderEvent = typeof marketingEmailProviderEventsTable.$inferSelect;
 export type InsertMarketingContact = z.infer<typeof insertMarketingContactSchema>;
