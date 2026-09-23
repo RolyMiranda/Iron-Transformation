@@ -1300,7 +1300,6 @@ export interface QuoteAppointmentConfig {
   afternoonStart: string;
   afternoonEnd: string;
   minimumGapMinutes: number;
-  calendarId: string;
   daysToOffer: number;
 }
 
@@ -1352,8 +1351,6 @@ export interface BookedAppointment {
   /** @nullable */
   appointmentEnd: string | null;
   timezone: string;
-  /** @nullable */
-  calendarEventUrl?: string | null;
 }
 
 export type QuoteAppointmentQuote = {
@@ -1381,15 +1378,10 @@ export interface QuoteAppointment {
   status: string;
   timezone: string;
   durationMinutes: number;
-  calendarId: string;
   /** @nullable */
   appointmentStart: string | null;
   /** @nullable */
   appointmentEnd: string | null;
-  /** @nullable */
-  calendarEventId?: string | null;
-  /** @nullable */
-  calendarEventUrl?: string | null;
   /** @nullable */
   bookedAt?: string | null;
   /** @nullable */

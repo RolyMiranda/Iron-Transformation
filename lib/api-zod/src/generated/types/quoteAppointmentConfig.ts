@@ -15,6 +15,5 @@ export interface QuoteAppointmentConfig {
   afternoonStart: string;
   afternoonEnd: string;
   minimumGapMinutes: number;
-  calendarId: string;
   daysToOffer: number;
 }

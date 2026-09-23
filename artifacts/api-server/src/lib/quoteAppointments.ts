@@ -1,6 +1,5 @@
 import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 import { and, asc, eq, gte, lt, or, sql } from "drizzle-orm";
-import { ReplitConnectors } from "@replit/connectors-sdk";
 import {
   db,
   quoteAppointmentsTable,
@@ -25,7 +24,6 @@ const DEFAULT_CONFIG = {
   afternoonStart: "13:00",
   afternoonEnd: "17:00",
   minimumGapMinutes: 120,
-  calendarId: "primary",
   daysToOffer: 21,
 };
 const SETTING_PREFIX = "quote_appointment_";
@@ -38,16 +36,12 @@ const settingDefinitions = [
   ["afternoon_start", "Quote appointment afternoon start", DEFAULT_CONFIG.afternoonStart],
   ["afternoon_end", "Quote appointment afternoon end", DEFAULT_CONFIG.afternoonEnd],
   ["minimum_gap_minutes", "Quote appointment minimum gap", String(DEFAULT_CONFIG.minimumGapMinutes)],
-  ["calendar_id", "Google Calendar used for quote appointments", DEFAULT_CONFIG.calendarId],
   ["days_to_offer", "Quote appointment booking horizon", String(DEFAULT_CONFIG.daysToOffer)],
 ] as const;
 
 type AppointmentConfig = typeof DEFAULT_CONFIG;
 type LocalParts = { year: number; month: number; day: number; hour: number; minute: number; second: number };
-type BusyInterval = { start: Date; end: Date; summary?: string | null; htmlLink?: string | null };
 type AppointmentSlot = { date: string; startTime: string; start: string; end: string; period: "morning" | "afternoon" };
-
-const connectors = new ReplitConnectors();
 
 function settingKey(suffix: string) {
   return `${SETTING_PREFIX}${suffix}`;
@@ -91,7 +85,6 @@ export async function getQuoteAppointmentConfig(): Promise<AppointmentConfig> {
     afternoonStart: validTime(values.get(settingKey("afternoon_start")), DEFAULT_CONFIG.afternoonStart),
     afternoonEnd: validTime(values.get(settingKey("afternoon_end")), DEFAULT_CONFIG.afternoonEnd),
     minimumGapMinutes: parseInteger(values.get(settingKey("minimum_gap_minutes")), DEFAULT_CONFIG.minimumGapMinutes, 0, 480),
-    calendarId: values.get(settingKey("calendar_id"))?.trim() || DEFAULT_CONFIG.calendarId,
     daysToOffer: parseInteger(values.get(settingKey("days_to_offer")), DEFAULT_CONFIG.daysToOffer, 7, 60),
   };
 }
@@ -107,7 +100,6 @@ export async function saveQuoteAppointmentConfig(input: Partial<AppointmentConfi
     afternoonStart: validTime(input.afternoonStart, current.afternoonStart),
     afternoonEnd: validTime(input.afternoonEnd, current.afternoonEnd),
     minimumGapMinutes: parseInteger(String(input.minimumGapMinutes ?? current.minimumGapMinutes), current.minimumGapMinutes, 0, 480),
-    calendarId: input.calendarId?.trim() || current.calendarId,
     daysToOffer: parseInteger(String(input.daysToOffer ?? current.daysToOffer), current.daysToOffer, 7, 60),
   };
   if (toMinutes(next.morningStart) >= toMinutes(next.morningEnd)) throw new Error("El horario de mañana no es válido.");
@@ -121,8 +113,7 @@ export async function saveQuoteAppointmentConfig(input: Partial<AppointmentConfi
               : suffix === "afternoon_start" ? next.afternoonStart
                 : suffix === "afternoon_end" ? next.afternoonEnd
                   : suffix === "minimum_gap_minutes" ? String(next.minimumGapMinutes)
-                    : suffix === "calendar_id" ? next.calendarId
-                      : String(next.daysToOffer);
+                    : String(next.daysToOffer);
     await db.insert(systemSettingsTable).values({
       key: settingKey(suffix),
       value,
@@ -214,76 +205,12 @@ function isWeekday(parts: Pick<LocalParts, "year" | "month" | "day">) {
   return day !== 0 && day !== 6;
 }
 
-function intervalOverlaps(start: Date, end: Date, busy: BusyInterval) {
-  return start < busy.end && end > busy.start;
-}
-
 function appointmentPeriod(start: Date, timezone: string, config: AppointmentConfig): "morning" | "afternoon" | null {
   const local = getLocalParts(start, timezone);
   const minutes = local.hour * 60 + local.minute;
   if (minutes >= toMinutes(config.morningStart) && minutes < toMinutes(config.morningEnd)) return "morning";
   if (minutes >= toMinutes(config.afternoonStart) && minutes < toMinutes(config.afternoonEnd)) return "afternoon";
   return null;
-}
-
-function getCalendarPath(calendarId: string, resource: string) {
-  return `/calendar/v3/calendars/${encodeURIComponent(calendarId)}/${resource}`;
-}
-
-type CalendarRequestInit = {
-  method?: string;
-  headers?: Record<string, string>;
-  body?: string;
-};
-
-async function calendarRequest<T>(path: string, init?: CalendarRequestInit): Promise<T> {
-  const response = await connectors.proxy("google-calendar", path, init);
-  const payload = await response.json().catch(() => ({})) as { error?: { message?: unknown } };
-  if (!response.ok) {
-    throw new Error(`Google Calendar respondió ${response.status}: ${typeof payload.error?.message === "string" ? payload.error.message : "solicitud rechazada"}`);
-  }
-  return payload as T;
-}
-
-async function getCalendarBusyIntervals(start: Date, end: Date, config: AppointmentConfig): Promise<BusyInterval[]> {
-  const busy: BusyInterval[] = [];
-  let pageToken: string | undefined;
-  for (let page = 0; page < 5; page += 1) {
-    const params = new URLSearchParams({
-      timeMin: start.toISOString(),
-      timeMax: end.toISOString(),
-      timeZone: config.timezone,
-      singleEvents: "true",
-      orderBy: "startTime",
-      showDeleted: "false",
-      maxResults: "2500",
-      fields: "nextPageToken,items(id,status,summary,start,end,transparency,htmlLink)",
-    });
-    if (pageToken) params.set("pageToken", pageToken);
-    const payload = await calendarRequest<{
-      nextPageToken?: string;
-      items?: Array<{
-        id?: string;
-        status?: string;
-        summary?: string;
-        transparency?: string;
-        htmlLink?: string;
-        start?: { dateTime?: string; date?: string };
-        end?: { dateTime?: string; date?: string };
-      }>;
-    }>(`${getCalendarPath(config.calendarId, "events")}?${params.toString()}`);
-    for (const event of payload.items ?? []) {
-      if (event.status === "cancelled" || event.transparency === "transparent") continue;
-      const eventStart = event.start?.dateTime ? new Date(event.start.dateTime) : event.start?.date ? new Date(`${event.start.date}T00:00:00Z`) : null;
-      const eventEnd = event.end?.dateTime ? new Date(event.end.dateTime) : event.end?.date ? new Date(`${event.end.date}T00:00:00Z`) : null;
-      if (eventStart && eventEnd && !Number.isNaN(eventStart.getTime()) && !Number.isNaN(eventEnd.getTime())) {
-        busy.push({ start: eventStart, end: eventEnd, summary: event.summary, htmlLink: event.htmlLink });
-      }
-    }
-    pageToken = payload.nextPageToken;
-    if (!pageToken) break;
-  }
-  return busy;
 }
 
 async function getBookedAppointments(start: Date, end: Date) {
@@ -297,7 +224,6 @@ async function getBookedAppointments(start: Date, end: Date) {
 function slotsForDate(
   date: string,
   config: AppointmentConfig,
-  busy: BusyInterval[],
   booked: Array<typeof quoteAppointmentsTable.$inferSelect>,
   now = new Date(),
 ): AppointmentSlot[] {
@@ -323,7 +249,6 @@ function slotsForDate(
       const start = localPartsToUtc({ ...parts, hour: Math.floor(minutes / 60), minute: minutes % 60 }, config.timezone);
       const end = new Date(start.getTime() + config.durationMinutes * 60_000);
       if (start <= now) continue;
-      if (busy.some((interval) => intervalOverlaps(start, end, interval))) continue;
       const opposite = localBooked.find((item) => item.period && item.period !== window.period);
       if (opposite?.appointment.appointmentStart && opposite.appointment.appointmentEnd) {
         const gap = window.period === "morning"
@@ -349,15 +274,12 @@ async function getAvailability(config: AppointmentConfig, from = new Date()) {
   const lastDate = addDays(firstDate, config.daysToOffer);
   const windowStart = localPartsToUtc({ ...firstDate, hour: 0, minute: 0 }, config.timezone);
   const windowEnd = localPartsToUtc({ ...lastDate, hour: 23, minute: 59 }, config.timezone);
-  const [busy, booked] = await Promise.all([
-    getCalendarBusyIntervals(windowStart, windowEnd, config),
-    getBookedAppointments(windowStart, windowEnd),
-  ]);
+  const booked = await getBookedAppointments(windowStart, windowEnd);
   const days: Array<{ date: string; slots: AppointmentSlot[] }> = [];
   let cursor = firstDate;
   for (let index = 0; index <= config.daysToOffer; index += 1) {
     const date = dateKey(cursor);
-    const slots = slotsForDate(date, config, busy, booked, from);
+    const slots = slotsForDate(date, config, booked, from);
     if (slots.length) days.push({ date, slots });
     cursor = addDays(cursor, 1);
   }
@@ -378,7 +300,7 @@ export async function queueQuoteAppointment(quoteId: number) {
     inviteScheduledAt: new Date(Date.now() + (5 * 60_000) + Math.floor(Math.random() * (5 * 60_000))),
     timezone: config.timezone,
     durationMinutes: config.durationMinutes,
-    calendarId: config.calendarId,
+    calendarId: "internal",
     status: "queued",
   }).onConflictDoNothing({ target: quoteAppointmentsTable.quoteId }).returning();
   return appointment ?? null;
@@ -400,9 +322,9 @@ async function sendPendingAppointmentInvite(appointment: typeof quoteAppointment
       customerName: quote.customerName,
       customerEmail: quote.customerEmail,
       projectType: quote.projectType,
-      bookingUrl: `${siteUrl}/schedule/${createBookingToken(quote.id)}`,
+      bookingUrl: `${siteUrl}/book?token=${encodeURIComponent(createBookingToken(quote.id))}`,
       quoteId: quote.id,
-      idempotencyKey: `quote:${quote.id}:appointment-invitation`,
+      idempotencyKey: `quote:${quote.id}:appointment-invitation:internal-booking-v2`,
     });
     await db.update(quoteAppointmentsTable).set({
       status: "invited",
@@ -502,34 +424,14 @@ export async function bookPublicAppointment(token: string, date: string, startTi
         : start.getTime() - opposite.appointmentEnd.getTime();
       if (gap < config.minimumGapMinutes * 60_000) throw new Error("Ese horario no deja la separación mínima entre visitas.");
     }
-    const busy = await getCalendarBusyIntervals(dayStart, dayEnd, config);
-    if (busy.some((interval) => intervalOverlaps(start, end, interval))) {
-      throw new Error("Ese horario dejó de estar disponible. Elige otro.");
-    }
-    const calendarEvent = await calendarRequest<{ id?: string; htmlLink?: string }>(
-      `${getCalendarPath(config.calendarId, "events")}?sendUpdates=all`,
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          summary: `Visita de proyecto · ${loaded.quote.customerName}`,
-          description: `Visita de cotización #${loaded.quote.id} para ${loaded.quote.projectType}. Reserva creada desde el enlace público de Iron Transformation.`,
-          location: [loaded.quote.siteAddress, loaded.quote.city, loaded.quote.siteState, loaded.quote.zipCode].filter(Boolean).join(", ") || undefined,
-          start: { dateTime: start.toISOString(), timeZone: config.timezone },
-          end: { dateTime: end.toISOString(), timeZone: config.timezone },
-          attendees: loaded.quote.customerEmail ? [{ email: loaded.quote.customerEmail, displayName: loaded.quote.customerName }] : [],
-        }),
-      },
-    );
-    if (!calendarEvent.id) throw new Error("Google Calendar no devolvió el evento creado.");
     const [updated] = await tx.update(quoteAppointmentsTable).set({
       status: "booked",
       timezone: config.timezone,
       durationMinutes: config.durationMinutes,
       appointmentStart: start,
       appointmentEnd: end,
-      calendarEventId: calendarEvent.id,
-      calendarEventUrl: calendarEvent.htmlLink ?? null,
+      calendarEventId: null,
+      calendarEventUrl: null,
       bookedAt: new Date(),
       failureReason: null,
       updatedAt: new Date(),
@@ -538,7 +440,7 @@ export async function bookPublicAppointment(token: string, date: string, startTi
       eq(quoteAppointmentsTable.status, loaded.appointment.status),
     )).returning();
     if (!updated) throw new Error("La cotización ya fue reservada por otra persona.");
-    return { appointment: updated, quote: loaded.quote, calendarEventUrl: calendarEvent.htmlLink ?? null };
+    return { appointment: updated, quote: loaded.quote };
   }).then(async (result) => {
     try {
       await sendQuoteAppointmentConfirmationEmail({
@@ -548,7 +450,6 @@ export async function bookPublicAppointment(token: string, date: string, startTi
         start: result.appointment.appointmentStart!,
         end: result.appointment.appointmentEnd!,
         timezone: result.appointment.timezone,
-        calendarEventUrl: result.calendarEventUrl,
         idempotencyKey: `quote:${result.quote.id}:appointment-confirmation:${result.appointment.id}`,
       });
     } catch (error) {

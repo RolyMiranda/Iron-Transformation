@@ -2418,8 +2418,7 @@ export const BookPublicAppointmentResponse = zod.object({
   "projectType": zod.string(),
   "appointmentStart": zod.coerce.date().nullable(),
   "appointmentEnd": zod.coerce.date().nullable(),
-  "timezone": zod.string(),
-  "calendarEventUrl": zod.string().nullish()
+  "timezone": zod.string()
 })
 
 
@@ -2435,11 +2434,8 @@ export const ListQuoteAppointmentsResponseItem = zod.object({
   "status": zod.string(),
   "timezone": zod.string(),
   "durationMinutes": zod.number(),
-  "calendarId": zod.string(),
   "appointmentStart": zod.coerce.date().nullable(),
   "appointmentEnd": zod.coerce.date().nullable(),
-  "calendarEventId": zod.string().nullish(),
-  "calendarEventUrl": zod.string().nullish(),
   "bookedAt": zod.coerce.date().nullish(),
   "failureReason": zod.string().nullish(),
   "createdAt": zod.coerce.date(),
@@ -2469,7 +2465,6 @@ export const GetQuoteAppointmentConfigResponse = zod.object({
   "afternoonStart": zod.string(),
   "afternoonEnd": zod.string(),
   "minimumGapMinutes": zod.number(),
-  "calendarId": zod.string(),
   "daysToOffer": zod.number()
 })
 
@@ -2486,7 +2481,6 @@ export const UpdateQuoteAppointmentConfigBody = zod.object({
   "afternoonStart": zod.string(),
   "afternoonEnd": zod.string(),
   "minimumGapMinutes": zod.number(),
-  "calendarId": zod.string(),
   "daysToOffer": zod.number()
 })
 
@@ -2499,7 +2493,6 @@ export const UpdateQuoteAppointmentConfigResponse = zod.object({
   "afternoonStart": zod.string(),
   "afternoonEnd": zod.string(),
   "minimumGapMinutes": zod.number(),
-  "calendarId": zod.string(),
   "daysToOffer": zod.number()
 })
 
@@ -2520,11 +2513,8 @@ export const SendQuoteAppointmentInviteResponse = zod.object({
   "status": zod.string(),
   "timezone": zod.string(),
   "durationMinutes": zod.number(),
-  "calendarId": zod.string(),
   "appointmentStart": zod.coerce.date().nullable(),
   "appointmentEnd": zod.coerce.date().nullable(),
-  "calendarEventId": zod.string().nullish(),
-  "calendarEventUrl": zod.string().nullish(),
   "bookedAt": zod.coerce.date().nullish(),
   "failureReason": zod.string().nullish(),
   "createdAt": zod.coerce.date(),

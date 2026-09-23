@@ -15,6 +15,4 @@ export interface BookedAppointment {
   /** @nullable */
   appointmentEnd: Date | null;
   timezone: string;
-  /** @nullable */
-  calendarEventUrl?: string | null;
 }

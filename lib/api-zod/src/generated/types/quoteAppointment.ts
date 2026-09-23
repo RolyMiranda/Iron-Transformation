@@ -18,15 +18,10 @@ export interface QuoteAppointment {
   status: string;
   timezone: string;
   durationMinutes: number;
-  calendarId: string;
   /** @nullable */
   appointmentStart: Date | null;
   /** @nullable */
   appointmentEnd: Date | null;
-  /** @nullable */
-  calendarEventId?: string | null;
-  /** @nullable */
-  calendarEventUrl?: string | null;
   /** @nullable */
   bookedAt?: Date | null;
   /** @nullable */

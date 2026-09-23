@@ -897,7 +897,7 @@ export async function sendQuoteAppointmentInvitationEmail(input: {
     <p style="margin:0;color:#9b7040;font-size:10px;font-weight:bold;letter-spacing:2px;text-transform:uppercase">A note from Laura · Iron Transformation</p>
     <h1 style="margin:8px 0 10px;font-family:Georgia,serif;font-size:30px;font-weight:normal">Let’s choose a time for your visit, ${escapeHtml(firstName)}.</h1>
     <p style="margin:0 0 18px;color:#756f67;font-size:14px;line-height:1.65">We received your request for ${escapeHtml(input.projectType)}. Laura would like to coordinate a site visit so our team can review the project, take measurements, and confirm the next useful details.</p>
-    <p style="margin:0 0 24px;color:#756f67;font-size:14px;line-height:1.65">Choose an available weekday time below. The calendar is checked again when you confirm, so the appointment stays accurate.</p>
+    <p style="margin:0 0 24px;color:#756f67;font-size:14px;line-height:1.65">Choose an available weekday time in Iron Transformation’s private booking calendar. The slot is checked again when you confirm, so the appointment stays accurate.</p>
     <p style="margin:0 0 28px"><a href="${escapeHtml(input.bookingUrl)}" style="display:inline-block;background:#272822;color:#ffffff;padding:14px 22px;text-decoration:none;font-size:13px;font-weight:bold">Choose a visit time</a></p>
     <p style="margin:0;color:#8a8379;font-size:12px;line-height:1.6">If the button does not work, copy this link into your browser:<br />${escapeHtml(input.bookingUrl)}</p>
   `);
@@ -908,7 +908,7 @@ export async function sendQuoteAppointmentInvitationEmail(input: {
     "Choose an available weekday time here:",
     input.bookingUrl,
     "",
-    "The calendar is checked again when you confirm.",
+    "This private Iron Transformation booking link can be used once to reserve a visit.",
     "",
     "Iron Transformation",
   ].join("\n");
@@ -929,16 +929,12 @@ export async function sendQuoteAppointmentConfirmationEmail(input: {
   start: Date;
   end: Date;
   timezone: string;
-  calendarEventUrl?: string | null;
   idempotencyKey?: string;
 }) {
   const config = await getEmailConfig();
   const firstName = input.customerName.trim().split(/\s+/)[0] || "there";
   const start = input.start.toLocaleString("en-US", { dateStyle: "full", timeStyle: "short", timeZone: input.timezone });
   const end = input.end.toLocaleTimeString("en-US", { timeStyle: "short", timeZone: input.timezone });
-  const calendarLink = input.calendarEventUrl
-    ? `<p style="margin:24px 0 0"><a href="${escapeHtml(input.calendarEventUrl)}" style="color:#9b7040">Open the calendar event</a></p>`
-    : "";
   const html = renderEmailShell(config, "Site visit confirmed", `
     <p style="margin:0;color:#9b7040;font-size:10px;font-weight:bold;letter-spacing:2px;text-transform:uppercase">Visit confirmed</p>
     <h1 style="margin:8px 0 10px;font-family:Georgia,serif;font-size:30px;font-weight:normal">You’re on the calendar, ${escapeHtml(firstName)}.</h1>
@@ -947,7 +943,6 @@ export async function sendQuoteAppointmentConfirmationEmail(input: {
       <strong style="color:#272822">${escapeHtml(start)}–${escapeHtml(end)}</strong><br />
       Time zone: ${escapeHtml(input.timezone)}
     </div>
-    ${calendarLink}
     <p style="margin:24px 0 0;color:#756f67;font-size:13px;line-height:1.6">If you need to change the appointment, reply to this email and our team will help.</p>
   `);
   const text = [
@@ -956,7 +951,6 @@ export async function sendQuoteAppointmentConfirmationEmail(input: {
     `Your Iron Transformation site visit for ${input.projectType} is confirmed.`,
     `${start}–${end}`,
     `Time zone: ${input.timezone}`,
-    input.calendarEventUrl ? `Calendar event: ${input.calendarEventUrl}` : "",
     "",
     "If you need to change the appointment, reply to this email and our team will help.",
   ].join("\n");

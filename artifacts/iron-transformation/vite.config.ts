@@ -42,6 +42,7 @@ const STATIC_FRONTEND_PATHS = new Set([
   "/admin/portfolio",
   "/admin/quotes",
   "/admin/appointments",
+   "/book",
   "/admin/laura",
   "/admin/orders",
   "/admin/projects",
@@ -412,7 +413,10 @@ function seoHtmlPlugin() {
       if (command !== "build") return;
 
       const builtIndex = await fs.readFile(path.resolve(outDir, "index.html"), "utf8");
-      const routes = [...new Set([...PRERENDER_ROUTES, ...await dynamicPrerenderRoutes()])];
+      // Keep the token in the query string so the public booking page has a
+      // stable, physical HTML route. This avoids relying on a wildcard rewrite
+      // for /schedule/:token on custom-domain production traffic.
+      const routes = [...new Set(["/book", ...PRERENDER_ROUTES, ...await dynamicPrerenderRoutes()])];
       await Promise.all(
         routes.filter((route) => route !== "/").map(async (route) => {
           const routeName = route.replace(/^\/+/, "");

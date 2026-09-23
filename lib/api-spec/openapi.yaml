@@ -3435,9 +3435,8 @@ components:
         afternoonStart: { type: string }
         afternoonEnd: { type: string }
         minimumGapMinutes: { type: number }
-        calendarId: { type: string }
         daysToOffer: { type: number }
-      required: [enabled, timezone, durationMinutes, morningStart, morningEnd, afternoonStart, afternoonEnd, minimumGapMinutes, calendarId, daysToOffer]
+      required: [enabled, timezone, durationMinutes, morningStart, morningEnd, afternoonStart, afternoonEnd, minimumGapMinutes, daysToOffer]
 
     AppointmentSlot:
       type: object
@@ -3490,7 +3489,6 @@ components:
         appointmentStart: { type: ["string", "null"], format: date-time }
         appointmentEnd: { type: ["string", "null"], format: date-time }
         timezone: { type: string }
-        calendarEventUrl: { type: ["string", "null"] }
       required: [status, customerName, projectType, appointmentStart, appointmentEnd, timezone]
 
     QuoteAppointment:
@@ -3504,11 +3502,8 @@ components:
         status: { type: string }
         timezone: { type: string }
         durationMinutes: { type: number }
-        calendarId: { type: string }
         appointmentStart: { type: ["string", "null"], format: date-time }
         appointmentEnd: { type: ["string", "null"], format: date-time }
-        calendarEventId: { type: ["string", "null"] }
-        calendarEventUrl: { type: ["string", "null"] }
         bookedAt: { type: ["string", "null"], format: date-time }
         failureReason: { type: ["string", "null"] }
         createdAt: { type: string, format: date-time }
@@ -3524,7 +3519,7 @@ components:
             siteAddress: { type: ["string", "null"] }
             city: { type: ["string", "null"] }
           required: [id, customerName, customerEmail, customerPhone, projectType, siteAddress, city]
-      required: [id, quoteId, inviteScheduledAt, inviteSentAt, status, timezone, durationMinutes, calendarId, appointmentStart, appointmentEnd, createdAt, updatedAt, quote]
+      required: [id, quoteId, inviteScheduledAt, inviteSentAt, status, timezone, durationMinutes, appointmentStart, appointmentEnd, createdAt, updatedAt, quote]
 
     Order:
       type: object

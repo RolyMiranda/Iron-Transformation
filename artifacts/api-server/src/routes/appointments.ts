@@ -25,7 +25,6 @@ const configSchema = z.object({
   afternoonStart: z.string().regex(/^\d{2}:[0-5]\d$/),
   afternoonEnd: z.string().regex(/^\d{2}:[0-5]\d$/),
   minimumGapMinutes: z.number().int().min(0).max(480),
-  calendarId: z.string().min(1).max(300),
   daysToOffer: z.number().int().min(7).max(60),
 });
 const bookingSchema = z.object({
@@ -87,7 +86,6 @@ router.post("/appointments/:token/book", async (req, res): Promise<void> => {
       appointmentStart: result.appointment.appointmentStart?.toISOString() ?? null,
       appointmentEnd: result.appointment.appointmentEnd?.toISOString() ?? null,
       timezone: result.appointment.timezone,
-      calendarEventUrl: result.calendarEventUrl,
     });
   } catch (error) {
     const message = error instanceof Error ? error.message : "No pudimos reservar ese horario.";

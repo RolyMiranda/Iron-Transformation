@@ -88,7 +88,7 @@ export default function AdminAppointments() {
           <Card className="rounded-none border-border bg-card">
             <CardHeader>
               <CardTitle className="flex items-center gap-2 text-lg"><Settings2 className="size-5 text-primary" />Configuración de reservas</CardTitle>
-              <CardDescription>Estos horarios determinan los enlaces públicos que recibe cada cliente.</CardDescription>
+              <CardDescription>Estos horarios determinan el calendario privado que recibe cada cliente.</CardDescription>
             </CardHeader>
             <CardContent>
               {configQuery.isLoading ? <div className="space-y-3"><Skeleton className="h-10 w-full" /><Skeleton className="h-10 w-full" /><Skeleton className="h-10 w-full" /></div> :
@@ -112,7 +112,7 @@ export default function AdminAppointments() {
 
           <Card className="rounded-none border-border bg-card">
             <CardHeader className="flex-row items-start justify-between">
-              <div><CardTitle className="flex items-center gap-2 text-lg"><CalendarDays className="size-5 text-primary" />Invitaciones y reservas</CardTitle><CardDescription>Estado actualizado de cada visita de cotización.</CardDescription></div>
+              <div><CardTitle className="flex items-center gap-2 text-lg"><CalendarDays className="size-5 text-primary" />Invitaciones y reservas</CardTitle><CardDescription>Calendario interno: una visita por la mañana y una por la tarde como máximo cada día.</CardDescription></div>
               <Button variant="outline" size="sm" onClick={() => appointments.refetch()} disabled={appointments.isFetching}><RefreshCw className="size-4" />Actualizar</Button>
             </CardHeader>
             <CardContent>

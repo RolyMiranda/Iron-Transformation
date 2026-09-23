@@ -22,7 +22,7 @@ const displayTime = (value: string, timezone?: string) => new Intl.DateTimeForma
 
 export default function ScheduleAppointment() {
   const params = useParams<{ token: string }>();
-  const token = params.token ?? '';
+  const token = params.token ?? new URLSearchParams(window.location.search).get('token') ?? '';
   const availability = useGetPublicAppointmentAvailability(token || 'invalid');
   const booking = useBookPublicAppointment();
   const [selected, setSelected] = useState<{ date: string; startTime: string; label: string } | null>(null);
@@ -37,7 +37,7 @@ export default function ScheduleAppointment() {
     });
   };
 
-  if (!token) return <PublicError title="Enlace no válido" message="Este enlace de reserva no está completo." />;
+  if (!token) return <PublicError title="Enlace no válido" message="Este enlace privado de reserva no está completo." />;
   if (booked) return <SuccessState booked={booked} />;
 
   return (
@@ -45,9 +45,9 @@ export default function ScheduleAppointment() {
       <main className="mx-auto max-w-3xl">
         <header className="mb-8 text-center">
           <div className="mx-auto grid size-12 place-items-center border border-primary bg-card text-primary"><CalendarCheck className="size-6" /></div>
-          <p className="label-eyebrow mt-6 text-muted-foreground">Iron Transformation · Laura</p>
+          <p className="label-eyebrow mt-6 text-muted-foreground">Iron Transformation · Agenda privada</p>
           <h1 className="mt-3 text-4xl font-normal sm:text-5xl">Elige tu visita de sitio</h1>
-          <p className="mx-auto mt-4 max-w-xl text-sm leading-6 text-muted-foreground">Hola{availability.data?.customerName ? `, ${availability.data.customerName}` : ''}. Selecciona un horario entre semana y nos encargaremos del resto.</p>
+          <p className="mx-auto mt-4 max-w-xl text-sm leading-6 text-muted-foreground">Hola{availability.data?.customerName ? `, ${availability.data.customerName}` : ''}. Elige una hora disponible. Este enlace solo permite confirmar una visita.</p>
         </header>
 
         {availability.isLoading && <div className="space-y-4"><Skeleton className="h-24 w-full" /><Skeleton className="h-24 w-full" /><Skeleton className="h-24 w-full" /></div>}
@@ -66,14 +66,14 @@ export default function ScheduleAppointment() {
 
         {selected && <Card className="sticky bottom-4 mt-6 rounded-none border-primary bg-card shadow-lg"><CardContent className="flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:justify-between"><div><p className="text-xs text-muted-foreground">Horario seleccionado</p><p className="font-semibold">{selected.label}</p></div><Button onClick={submit} disabled={booking.isPending}>{booking.isPending ? <><LoaderCircle className="size-4 animate-spin" />Confirmando…</> : <><Check className="size-4" />Confirmar visita</>}</Button></CardContent></Card>}
         {booking.isError && <Alert className="mt-4" variant="destructive"><AlertTitle>No se pudo confirmar</AlertTitle><AlertDescription>Ese horario puede haber sido reservado por otra persona. Elige otro e inténtalo de nuevo.</AlertDescription></Alert>}
-        <p className="mt-8 text-center text-xs text-muted-foreground">¿Necesitas ayuda? Laura estará pendiente para acompañarte.</p>
+       <p className="mt-8 text-center text-xs text-muted-foreground">¿Necesitas ayuda? Laura estará pendiente para acompañarte. Esta agenda es privada para tu cotización.</p>
       </main>
     </div>
   );
 }
 
-function SuccessState({ booked }: { booked: { customerName: string; projectType: string; appointmentStart: string | null; appointmentEnd: string | null; timezone: string; calendarEventUrl?: string | null } }) {
-  return <div className="min-h-[100dvh] bg-background px-4 py-16 text-foreground"><main className="mx-auto max-w-xl"><Card className="rounded-none border-primary bg-card"><CardContent className="p-8 text-center sm:p-12"><div className="mx-auto grid size-14 place-items-center bg-primary text-primary-foreground"><Check className="size-7" /></div><p className="label-eyebrow mt-6 text-muted-foreground">Visita confirmada</p><h1 className="mt-3 text-4xl font-normal">Nos vemos pronto{booked.customerName ? `, ${booked.customerName}` : ''}</h1><p className="mt-4 text-sm leading-6 text-muted-foreground">Tu visita para {booked.projectType} quedó reservada. Laura te espera en el horario elegido.</p>{booked.appointmentStart && <p className="mt-6 border-y border-border py-4 font-mono text-sm">{displayDate(booked.appointmentStart.slice(0, 10))}<br />{displayTime(booked.appointmentStart, booked.timezone)} · {booked.timezone}</p>}{booked.calendarEventUrl && <Button asChild className="mt-6"><a href={booked.calendarEventUrl} target="_blank" rel="noreferrer">Ver en calendario</a></Button>}</CardContent></Card></main></div>;
+function SuccessState({ booked }: { booked: { customerName: string; projectType: string; appointmentStart: string | null; appointmentEnd: string | null; timezone: string } }) {
+  return <div className="min-h-[100dvh] bg-background px-4 py-16 text-foreground"><main className="mx-auto max-w-xl"><Card className="rounded-none border-primary bg-card"><CardContent className="p-8 text-center sm:p-12"><div className="mx-auto grid size-14 place-items-center bg-primary text-primary-foreground"><Check className="size-7" /></div><p className="label-eyebrow mt-6 text-muted-foreground">Visita confirmada</p><h1 className="mt-3 text-4xl font-normal">Nos vemos pronto{booked.customerName ? `, ${booked.customerName}` : ''}</h1><p className="mt-4 text-sm leading-6 text-muted-foreground">Tu visita para {booked.projectType} quedó reservada en el calendario privado de Iron Transformation.</p>{booked.appointmentStart && <p className="mt-6 border-y border-border py-4 font-mono text-sm">{displayDate(booked.appointmentStart.slice(0, 10))}<br />{displayTime(booked.appointmentStart, booked.timezone)} · {booked.timezone}</p>}<p className="mt-5 text-sm text-muted-foreground">Este enlace ya fue utilizado. Si necesitas cambiar la visita, responde al correo de confirmación.</p></CardContent></Card></main></div>;
 }
 
 function PublicError({ title, message, onRetry }: { title: string; message: string; onRetry?: () => void }) {

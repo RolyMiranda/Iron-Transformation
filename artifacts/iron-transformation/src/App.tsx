@@ -255,6 +255,9 @@ function Router() {
       <Route path="/schedule/:token">
         {() => <ScheduleAppointment />}
       </Route>
+      <Route path="/book">
+        {() => <ScheduleAppointment />}
+      </Route>
       <Route path="/careers/welders">
         {() => <LayoutWrapper path="/careers/welders"><CareersWelders /></LayoutWrapper>}
       </Route>
