@@ -9,6 +9,7 @@ import {
 } from "@workspace/db";
 import { logger } from "./logger";
 import {
+  getConfiguredSiteUrl,
   sendQuoteAppointmentConfirmationEmail,
   sendQuoteAppointmentInvitationEmail,
 } from "./emailMarketing";
@@ -394,11 +395,12 @@ async function sendPendingAppointmentInvite(appointment: typeof quoteAppointment
     return;
   }
   try {
+    const siteUrl = await getConfiguredSiteUrl();
     const result = await sendQuoteAppointmentInvitationEmail({
       customerName: quote.customerName,
       customerEmail: quote.customerEmail,
       projectType: quote.projectType,
-      bookingUrl: `${(await import("./emailMarketing")).getConfiguredSiteUrl()}/schedule/${createBookingToken(quote.id)}`,
+      bookingUrl: `${siteUrl}/schedule/${createBookingToken(quote.id)}`,
       quoteId: quote.id,
       idempotencyKey: `quote:${quote.id}:appointment-invitation`,
     });
