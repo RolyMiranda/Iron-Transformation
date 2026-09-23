@@ -110,6 +110,8 @@ type AddressSuggestion = {
   zipCode: string;
 };
 
+const LOCATION_PROMPT_STORAGE_KEY = "iron-quote-location-prompt-seen";
+
 interface ProjectOption {
   id: string;
   number: string;
@@ -227,6 +229,15 @@ export default function QuoteConfigurator() {
   const [locationLoading, setLocationLoading] = useState(false);
   const [locationMessage, setLocationMessage] = useState("");
   const [locationError, setLocationError] = useState("");
+  const [showLocationPrompt, setShowLocationPrompt] = useState(false);
+
+  useEffect(() => {
+    try {
+      if (!window.localStorage.getItem(LOCATION_PROMPT_STORAGE_KEY)) setShowLocationPrompt(true);
+    } catch {
+      setShowLocationPrompt(true);
+    }
+  }, []);
 
   useEffect(() => {
     const zipCode = formData.zipCode.trim();
@@ -577,6 +588,15 @@ export default function QuoteConfigurator() {
     );
   };
 
+  const dismissLocationPrompt = () => {
+    setShowLocationPrompt(false);
+    try {
+      window.localStorage.setItem(LOCATION_PROMPT_STORAGE_KEY, "true");
+    } catch {
+      // The prompt can still be dismissed when storage is unavailable.
+    }
+  };
+
   const chooseProject = (project: ProjectOption) => {
     handleInteraction();
     setProjectId(project.id);
@@ -825,6 +845,50 @@ export default function QuoteConfigurator() {
             <div className="font-mono text-[11px] font-bold tracking-[0.14em] text-muted-foreground">{isDirectDoorQuote || isDirectGateQuote ? "01 / 01" : progress}</div>
           </div>
           <div className="mt-3 h-[3px] w-full bg-[#d8d0c2]"><div className={`h-full bg-primary transition-all duration-500 ${step === 1 ? "w-1/2" : "w-full"}`} /></div>
+
+          {showLocationPrompt && (
+            <div className="mt-6 border border-primary/35 bg-[#e7e1d6] p-5 sm:p-6" role="status">
+              <div className="flex items-start gap-4">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center border border-primary/40 bg-[#f5f1e9] text-primary">
+                  <LocateFixed className="h-5 w-5" />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <div className="text-[10px] font-bold uppercase tracking-[0.18em] text-primary">
+                    {isEs ? "Primera visita" : "First visit"}
+                  </div>
+                  <h2 className="mt-2 font-display text-2xl font-bold leading-tight tracking-[-0.03em]">
+                    {isEs ? "Activa tu ubicación para completar tu dirección" : "Turn on your location to complete your address"}
+                  </h2>
+                  <p className="mt-2 max-w-2xl text-xs leading-5 text-muted-foreground">
+                    {isEs
+                      ? "El navegador te pedirá permiso. La usamos para encontrar la dirección de la obra y confirmar el área de servicio; no es obligatorio."
+                      : "Your browser will ask for permission. We use it to find the project address and confirm the service area; it is optional."}
+                  </p>
+                  <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        dismissLocationPrompt();
+                        handleUseLocation();
+                      }}
+                      disabled={locationLoading}
+                      className="inline-flex h-11 items-center justify-center gap-2 bg-primary px-5 text-[10px] font-bold uppercase tracking-[0.14em] text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-60"
+                    >
+                      {locationLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <LocateFixed className="h-4 w-4" />}
+                      {isEs ? "Activar mi ubicación" : "Turn on my location"}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={dismissLocationPrompt}
+                      className="inline-flex h-11 items-center justify-center px-3 text-[10px] font-bold uppercase tracking-[0.14em] text-muted-foreground hover:text-foreground"
+                    >
+                      {isEs ? "Ahora no" : "Not now"}
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
 
           {isDirectDoorQuote && (
             <div className="mt-10 border border-[#d8d0c2] bg-[#e7e1d6] p-4 sm:p-5">
