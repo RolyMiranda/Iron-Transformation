@@ -202,7 +202,7 @@ export default function QuoteConfigurator() {
   const [step, setStep] = useState(isDirectDoorQuote || isDirectGateQuote ? 2 : 1);
   const [, setLocation] = useLocation();
   const createQuote = useCreateQuote();
-  const [visitPlan, setVisitPlan] = useState<"book" | "coordinate">("book");
+  const [visitPlan, setVisitPlan] = useState<"book" | "coordinate">("coordinate");
   const appointmentAvailability = useGetPublicQuoteAppointmentAvailability({
     query: {
       queryKey: getGetPublicQuoteAppointmentAvailabilityQueryKey(),
@@ -718,8 +718,8 @@ export default function QuoteConfigurator() {
     if (shouldBookVisit && !selectedVisitSlot) {
       setVisitError(
         appointmentAvailability.isError || availableVisitDays.length === 0
-          ? (isEs ? "No hay horarios disponibles para proponer. Elige coordinar otro horario para continuar." : "There are no available times to propose. Choose to coordinate another time to continue.")
-          : (isEs ? "Selecciona una hora disponible o elige coordinar otro horario." : "Select an available time or choose to coordinate another time."),
+          ? (isEs ? "No hay horarios disponibles. Quita la propuesta para enviar sin horario; nuestro equipo te llamará para coordinar la visita." : "There are no available times. Remove the proposal to submit without a preferred time; our team will call to coordinate the visit.")
+          : (isEs ? "Selecciona una hora disponible o quita la propuesta para enviar sin horario." : "Select an available time or remove the proposal to submit without a preferred time."),
       );
       return;
     }
@@ -1319,12 +1319,9 @@ export default function QuoteConfigurator() {
                         type="button"
                         onClick={() => {
                           updateForm("fulfillmentOption", value);
-                          if (value === "fabrication_pickup") {
-                            setVisitPlan("coordinate");
-                            setVisitStartTime("");
-                          } else {
-                            setVisitPlan("book");
-                          }
+                          setVisitPlan("coordinate");
+                          setVisitDate("");
+                          setVisitStartTime("");
                         }}
                         className={`border px-4 py-3 text-left text-xs font-bold uppercase tracking-wider transition-colors ${formData.fulfillmentOption === value ? "border-primary bg-[#e7e1d6] text-primary" : "border-[#d8d0c2] text-muted-foreground hover:border-primary"}`}
                       >
@@ -1470,8 +1467,8 @@ export default function QuoteConfigurator() {
                 </h2>
                 <p className="mt-5 max-w-xl text-sm leading-6 text-muted-foreground">
                   {isEs
-                    ? "Elige un horario disponible como tu propuesta de visita. Al enviar la cotización, lo apartaremos y nuestro equipo te llamará dentro de las próximas 24 horas hábiles para confirmarlo. Llamamos de lunes a viernes, de 8:15 a. m. a 5:00 p. m., hora del Este; no hacemos llamadas los fines de semana."
-                    : "Choose an available time as your proposed visit. When you submit the quote, we’ll hold it and our team will call within the next 24 business hours to confirm. Calls are made Monday–Friday, 8:15 AM–5:00 PM Eastern; we do not call on weekends."}
+                    ? "Nuestro equipo te llamará dentro de las próximas 24 horas hábiles para coordinar la visita. Si propones un horario abajo, lo apartaremos al enviar la cotización y te llamaremos para confirmarlo. Llamamos de lunes a viernes, de 8:15 a. m. a 5:00 p. m., hora del Este; no hacemos llamadas los fines de semana."
+                    : "Our team will call within the next 24 business hours to coordinate your site visit. If you propose a time below, we’ll hold it when you submit the quote and call to confirm it. Calls are made Monday–Friday, 8:15 AM–5:00 PM Eastern; we do not call on weekends."}
                 </p>
 
                 {formData.fulfillmentOption === "fabrication_pickup" ? (
@@ -1482,29 +1479,41 @@ export default function QuoteConfigurator() {
                   </div>
                 ) : (
                   <>
-                    <div className="mt-8 grid gap-3 sm:grid-cols-2">
+                    <div className="mt-8">
                       <button
                         type="button"
                         aria-pressed={visitPlan === "book"}
-                        onClick={() => { setVisitPlan("book"); setVisitError(""); }}
-                        className={`border p-5 text-left transition-colors ${visitPlan === "book" ? "border-primary bg-[#e7e1d6]" : "border-[#d8d0c2] bg-[#f5f1e9] hover:border-primary"}`}
+                        aria-expanded={visitPlan === "book"}
+                        aria-controls="quote-visit-time-picker"
+                        onClick={() => {
+                          if (visitPlan === "book") {
+                            setVisitPlan("coordinate");
+                            setVisitDate("");
+                            setVisitStartTime("");
+                          } else {
+                            setVisitPlan("book");
+                          }
+                          setVisitError("");
+                        }}
+                        className="flex min-h-12 w-full items-center justify-between gap-4 border border-[#d8d0c2] bg-[#f5f1e9] p-4 text-left transition-colors hover:border-primary sm:p-5"
                       >
-                        <span className="block text-xs font-bold uppercase tracking-[0.15em] text-foreground">{isEs ? "Proponer un horario" : "Propose a time"}</span>
-                        <span className="mt-2 block text-xs leading-5 text-muted-foreground">{isEs ? "Elige una hora y nuestro equipo te llamará para confirmarla." : "Choose a time and our team will call to confirm it."}</span>
-                      </button>
-                      <button
-                        type="button"
-                        aria-pressed={visitPlan === "coordinate"}
-                        onClick={() => { setVisitPlan("coordinate"); setVisitError(""); setVisitStartTime(""); }}
-                        className={`border p-5 text-left transition-colors ${visitPlan === "coordinate" ? "border-primary bg-[#e7e1d6]" : "border-[#d8d0c2] bg-[#f5f1e9] hover:border-primary"}`}
-                      >
-                        <span className="block text-xs font-bold uppercase tracking-[0.15em] text-foreground">{isEs ? "Que me llamen para coordinar" : "Have the team call me"}</span>
-                        <span className="mt-2 block text-xs leading-5 text-muted-foreground">{isEs ? "Nuestro equipo te llamará dentro de las próximas 24 horas hábiles para acordar otro horario." : "Our team will call within the next 24 business hours to find another time."}</span>
+                        <span>
+                          <span className="block text-xs font-bold uppercase tracking-[0.15em] text-foreground">
+                            {visitPlan === "book"
+                              ? (isEs ? "Quitar el horario propuesto" : "Remove proposed time")
+                              : (isEs ? "Proponer un horario de visita (opcional)" : "Propose a site-visit time (optional)")}
+                          </span>
+                          <span className="mt-2 block text-xs leading-5 text-muted-foreground">
+                            {visitPlan === "book"
+                              ? (isEs ? "Puedes enviar la cotización sin proponer una hora; nuestro equipo te llamará para coordinar." : "You can submit without proposing a time; our team will call to coordinate.")
+                              : (isEs ? "Elige una hora disponible; el equipo te llamará para confirmarla." : "Choose an available time; the team will call to confirm it.")}
+                          </span>
+                        </span>
                       </button>
                     </div>
 
                     {visitPlan === "book" && (
-                      <div className="mt-6 border border-[#d8d0c2] bg-[#f5f1e9] p-5 sm:p-7">
+                      <div id="quote-visit-time-picker" className="mt-6 border border-[#d8d0c2] bg-[#f5f1e9] p-5 sm:p-7">
                         {appointmentAvailability.isLoading && (
                           <div className="flex items-center gap-3 py-8 text-sm text-muted-foreground" role="status">
                             <Loader2 className="h-4 w-4 animate-spin text-primary" />
@@ -1513,12 +1522,12 @@ export default function QuoteConfigurator() {
                         )}
                         {appointmentAvailability.isError && (
                           <p className="py-4 text-sm leading-6 text-muted-foreground" role="status">
-                            {isEs ? "No pudimos cargar el calendario ahora. Elige coordinar personalmente para continuar." : "We could not load the calendar right now. Choose to coordinate with the team to continue."}
+                            {isEs ? "No pudimos cargar el calendario. Quita la propuesta para enviar sin horario; el equipo te llamará para coordinar." : "We could not load the calendar. Remove the proposal to submit without a preferred time; our team will call to coordinate."}
                           </p>
                         )}
                         {!appointmentAvailability.isLoading && !appointmentAvailability.isError && availableVisitDays.length === 0 && (
                           <p className="py-4 text-sm leading-6 text-muted-foreground" role="status">
-                            {isEs ? "No hay horarios abiertos dentro del calendario actual. Elige coordinar personalmente y el taller buscará otra opción contigo." : "There are no open times in the current schedule. Choose to coordinate with the team and the shop will find another option with you."}
+                            {isEs ? "No hay horarios abiertos. Quita la propuesta para enviar sin horario; nuestro equipo te llamará para coordinar." : "There are no open times. Remove the proposal to submit without a preferred time; our team will call to coordinate."}
                           </p>
                         )}
                         {!appointmentAvailability.isLoading && availableVisitDays.length > 0 && (

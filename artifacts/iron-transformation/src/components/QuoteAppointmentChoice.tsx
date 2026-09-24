@@ -133,6 +133,7 @@ export function QuoteAppointmentChoice({
           <button
             type="button"
             aria-expanded="true"
+            aria-controls={`${titleId}-calendar`}
             onClick={() => choosePreference("coordinate")}
             className="min-h-10 border border-border bg-background px-3 py-2 text-xs font-semibold text-foreground transition-colors hover:border-primary"
           >
@@ -142,6 +143,7 @@ export function QuoteAppointmentChoice({
           <button
             type="button"
             aria-expanded="false"
+            aria-controls={`${titleId}-calendar`}
             onClick={() => choosePreference("book")}
             className="min-h-10 border border-border bg-background px-3 py-2 text-xs font-semibold text-foreground transition-colors hover:border-primary"
           >
@@ -151,7 +153,7 @@ export function QuoteAppointmentChoice({
       </div>
 
       {selection.appointmentPreference === "book" && (
-        <div className="mt-4 border-t border-border pt-4">
+        <div id={`${titleId}-calendar`} className="mt-4 border-t border-border pt-4">
           {availability.isLoading && (
             <div className="flex items-center gap-2 py-4 text-sm text-muted-foreground" role="status">
               <Loader2 className="h-4 w-4 animate-spin text-primary" />
@@ -161,15 +163,15 @@ export function QuoteAppointmentChoice({
           {availability.isError && (
             <p className="py-2 text-sm leading-5 text-muted-foreground" role="status">
               {isSpanish
-                ? "No pudimos cargar el calendario. Pide que te llamemos y coordinaremos contigo."
-                : "We could not load the calendar. Ask the team to call and we’ll coordinate with you."}
+                ? "No pudimos cargar el calendario. Puedes enviar la cotización sin proponer un horario; nuestro equipo te llamará para coordinar la visita."
+                : "We could not load the calendar. You can submit without proposing a time; our team will call to coordinate the visit."}
             </p>
           )}
           {!availability.isLoading && !availability.isError && availableDays.length === 0 && (
             <p className="py-2 text-sm leading-5 text-muted-foreground" role="status">
               {isSpanish
-                ? "No hay horarios abiertos ahora. Pide que te llamemos para buscar otra opción."
-                : "There are no open times right now. Ask the team to call and find another option."}
+                ? "No hay horarios abiertos ahora. Quita la propuesta para enviar la cotización; nuestro equipo te llamará para coordinar la visita."
+                : "There are no open times right now. Remove the proposal to submit; our team will call to coordinate the visit."}
             </p>
           )}
           {!availability.isLoading && !availability.isError && availableDays.length > 0 && (
@@ -247,8 +249,8 @@ export function QuoteAppointmentChoice({
             !availability.isLoading && !availability.isError && availableDays.length > 0 && (
               <p className="mt-3 text-xs font-semibold text-muted-foreground" role="status">
                 {isSpanish
-                  ? "Elige un día y una hora, o cambia a «Que me llamen para coordinar»."
-                  : "Choose a day and time, or switch to “Have the team call me.”"}
+                  ? "Elige un día y una hora, o quita la propuesta para enviar sin horario."
+                  : "Choose a day and time, or remove the proposal to submit without a preferred time."}
               </p>
             )}
         </div>

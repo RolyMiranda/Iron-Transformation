@@ -188,7 +188,7 @@ export default function RegionalLandingPage({ slug }: { slug?: string }) {
       return;
     }
     if (!isQuoteAppointmentSelectionReady(appointmentSelection)) {
-      setError("Choose an available time or ask the team to call and coordinate.");
+      setError("Choose an available time or remove the proposal to submit without a preferred time.");
       return;
     }
     createQuote.mutate({

@@ -386,7 +386,7 @@ export default function Home() {
     event.preventDefault();
     setQuickQuoteError("");
     if (!isQuoteAppointmentSelectionReady(appointmentSelection)) {
-      setQuickQuoteError(isEs ? "Elige un horario disponible o pide que te llamemos para coordinar." : "Choose an available time or ask the team to call and coordinate.");
+      setQuickQuoteError(isEs ? "Elige un horario disponible o quita la propuesta para enviar sin horario." : "Choose an available time or remove the proposal to submit without a preferred time.");
       return;
     }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(quickQuote.email.trim())) {

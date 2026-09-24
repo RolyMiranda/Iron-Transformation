@@ -346,7 +346,7 @@ export default function BulkOrnamentOrder() {
     setSubmitError("");
     if (!contactReady || quantity < 1) return;
     if (!isQuoteAppointmentSelectionReady(appointmentSelection)) {
-      setSubmitError(tx("bulk_ornament.appointment_required", "Choose an available time or ask the team to call and coordinate.", "Elige un horario disponible o pide que te llamemos para coordinar."));
+      setSubmitError(tx("bulk_ornament.appointment_required", "Choose an available time or remove the proposal to submit without a preferred time.", "Elige un horario disponible o quita la propuesta para enviar sin horario."));
       return;
     }
 

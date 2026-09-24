@@ -186,7 +186,7 @@ export default function ProductDetail() {
     e.preventDefault();
     setQuoteError("");
     if (!isQuoteAppointmentSelectionReady(appointmentSelection)) {
-      setQuoteError(isSpanish ? "Elige un horario disponible o pide que te llamemos para coordinar." : "Choose an available time or ask the team to call and coordinate.");
+      setQuoteError(isSpanish ? "Elige un horario disponible o quita la propuesta para enviar sin horario." : "Choose an available time or remove the proposal to submit without a preferred time.");
       return;
     }
     createQuote.mutate({
