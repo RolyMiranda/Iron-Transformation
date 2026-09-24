@@ -23,11 +23,14 @@ import {
   type SiteContentPageContent,
   type SitePageProjectInput,
 } from "@workspace/api-client-react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { Button } from "@workspace/iron-transformation-design-system/components/ui/button";
+import { Input } from "@workspace/iron-transformation-design-system/components/ui/input";
 import { ImageUploadButton } from "@/components/admin/ImageUploadButton";
+import { PublishedPageImages } from "@/components/admin/PublishedPageImages";
 import { useToast } from "@/hooks/use-toast";
 import { portfolioCoverImage } from "@/lib/portfolioImages";
+import { FALLBACK_GALLERY } from "@/lib/homePageImages";
+import { CITY_FALLBACK_IMAGES, CITY_SERVICE_IMAGE_FALLBACKS } from "@/lib/cityPageImages";
 
 type Localized = { en: string; es: string };
 type PageType = "home" | "service" | "city";
@@ -101,26 +104,40 @@ function ImageField({
   label,
   value,
   onChange,
+  id,
+  publishedUrl,
+  publishedMessage,
 }: {
   label: string;
   value: string;
   onChange: (value: string) => void;
+  id?: string;
+  publishedUrl?: string;
+  publishedMessage?: string;
 }) {
+  const previewUrl = value || publishedUrl || "";
   return (
-    <div className="space-y-2">
+    <div id={id} data-testid={id} className="space-y-2">
       <div className="text-[10px] font-bold uppercase tracking-[0.16em] text-muted-foreground">{label}</div>
       <div className="flex flex-wrap items-center gap-3">
-        {value ? (
+        {previewUrl ? (
           <div className="relative h-24 w-32 overflow-hidden border border-border bg-secondary">
-            <img src={value} alt="" className="h-full w-full object-cover" />
-            <button
-              type="button"
-              onClick={() => onChange("")}
-              className="absolute right-1 top-1 bg-background/90 px-1.5 py-1 text-xs hover:bg-destructive hover:text-white"
-              aria-label="Quitar imagen"
-            >
-              ×
-            </button>
+            <img src={previewUrl} alt="" className="h-full w-full object-cover" />
+            {value && (
+              <button
+                type="button"
+                onClick={() => onChange("")}
+                className="absolute right-1 top-1 bg-background/90 px-1.5 py-1 text-xs hover:bg-destructive hover:text-white"
+                aria-label="Quitar imagen"
+              >
+                ×
+              </button>
+            )}
+            {publishedMessage && (
+              <span className="absolute bottom-0 left-0 right-0 bg-background/90 px-1 py-1 text-[9px] font-semibold leading-3 text-foreground">
+                {value ? "Override del formulario" : publishedMessage}
+              </span>
+            )}
           </div>
         ) : (
           <div className="flex h-24 w-32 items-center justify-center border border-dashed border-border bg-secondary/40 text-muted-foreground">
@@ -131,7 +148,7 @@ function ImageField({
           <Input
             value={value}
             onChange={(event) => onChange(event.target.value)}
-            placeholder="/api/storage/... o https://..."
+            placeholder={publishedUrl ? "Vacío = conservar imagen actual" : "/api/storage/... o https://..."}
             className="h-10 rounded-none"
             aria-label={label}
           />
@@ -260,7 +277,7 @@ function ContentFields({
         <LocalizedField label="Título principal — acento" value={contentValue(content, "heroTitleAccent")} onChange={(value) => setLocalized("heroTitleAccent", value)} />
         <LocalizedField label="Título principal — línea 2" value={contentValue(content, "heroTitle2")} onChange={(value) => setLocalized("heroTitle2", value)} />
         <LocalizedField label="Introducción del hero" value={contentValue(content, "heroSub")} onChange={(value) => setLocalized("heroSub", value)} multiline />
-        <ImageField label="Imagen alternativa del hero" value={typeof content.heroImageUrl === "string" ? content.heroImageUrl : ""} onChange={(value) => setString("heroImageUrl", value)} />
+        <ImageField id="image-home-hero" label="Imagen alternativa del hero" value={typeof content.heroImageUrl === "string" ? content.heroImageUrl : ""} onChange={(value) => setString("heroImageUrl", value)} />
         <LocalizedField label="Alt de la imagen del hero" value={contentValue(content, "heroImageAlt")} onChange={(value) => setLocalized("heroImageAlt", value)} />
         <DesignReferenceFields content={content} setContent={setContent} />
         <div className="space-y-5 border-t border-border pt-6">
@@ -276,10 +293,29 @@ function ContentFields({
               <div className="text-sm font-semibold">{label}</div>
               <LocalizedField label="Título" value={contentValue(content, `serviceCard:${slug}:title`)} onChange={(value) => setLocalized(`serviceCard:${slug}:title`, value)} />
               <LocalizedField label="Detalle" value={contentValue(content, `serviceCard:${slug}:detail`)} onChange={(value) => setLocalized(`serviceCard:${slug}:detail`, value)} />
-              <ImageField label="Imagen" value={typeof content[`serviceCard:${slug}:imageUrl`] === "string" ? content[`serviceCard:${slug}:imageUrl`] as string : ""} onChange={(value) => setString(`serviceCard:${slug}:imageUrl`, value)} />
+              <ImageField id={`image-home-service-${slug}`} label="Imagen" value={typeof content[`serviceCard:${slug}:imageUrl`] === "string" ? content[`serviceCard:${slug}:imageUrl`] as string : ""} onChange={(value) => setString(`serviceCard:${slug}:imageUrl`, value)} />
             </div>
           ))}
         </div>
+        <section className="space-y-5 border-t border-border pt-6">
+          <div>
+            <h3 className="text-[10px] font-bold uppercase tracking-[0.16em] text-primary">Imágenes de respaldo de la galería de inicio</h3>
+            <p className="mt-2 max-w-2xl text-xs leading-5 text-muted-foreground">
+              Se añaden detrás de las fotos administradas y solo aparecen si entran en el límite público de ocho imágenes. Deja el campo vacío para conservar la foto original.
+            </p>
+          </div>
+          {FALLBACK_GALLERY.map((image, index) => (
+            <ImageField
+              key={image.id}
+              id={`image-home-gallery-fallback-${index}`}
+              label={`Imagen de respaldo ${index + 1}`}
+              value={typeof content[`homeGalleryFallback:${index}`] === "string" ? content[`homeGalleryFallback:${index}`] as string : ""}
+              onChange={(value) => setString(`homeGalleryFallback:${index}`, value)}
+              publishedUrl={image.imageUrl}
+              publishedMessage="Fallback actual"
+            />
+          ))}
+        </section>
         <div className="border-t border-border pt-6">
           <LocalizedField label="Título de enfoque" value={contentValue(content, "approachTitle")} onChange={(value) => setLocalized("approachTitle", value)} />
           <div className="mt-4">
@@ -343,7 +379,7 @@ function ContentFields({
         <LocalizedField label="Acento del título" value={contentValue(content, "titleAccent")} onChange={(value) => setLocalized("titleAccent", value)} />
         <LocalizedField label="Introducción" value={contentValue(content, "intro")} onChange={(value) => setLocalized("intro", value)} multiline />
         <LocalizedField label="Descripción / promesa" value={contentValue(content, "description")} onChange={(value) => setLocalized("description", value)} multiline />
-        <ImageField label="Imagen destacada" value={typeof content.heroImageUrl === "string" ? content.heroImageUrl : ""} onChange={(value) => setString("heroImageUrl", value)} />
+        <ImageField id="image-service-hero" label="Imagen destacada" value={typeof content.heroImageUrl === "string" ? content.heroImageUrl : ""} onChange={(value) => setString("heroImageUrl", value)} />
         {isGatesPage && (
           <section className="space-y-4 border-t border-border pt-6" data-testid="gates-gallery-admin-fields">
             <div>
@@ -353,6 +389,7 @@ function ContentFields({
               </p>
             </div>
             <ImageField
+              id="image-gates-gallery"
               label="Imagen principal de la galería de Gates"
               value={typeof content.gateGalleryImageUrl === "string" ? content.gateGalleryImageUrl : ""}
               onChange={(value) => setString("gateGalleryImageUrl", value)}
@@ -406,8 +443,46 @@ function ContentFields({
           {["coastal", "urban", "estate", "heritage", "modern"].map((variant) => <option key={variant} value={variant}>{variant}</option>)}
         </select>
       </div>
-      <ImageField label="Imagen destacada de la ciudad" value={typeof content.heroImageUrl === "string" ? content.heroImageUrl : ""} onChange={(value) => setString("heroImageUrl", value)} />
+      <ImageField id="image-city-hero" label="Imagen destacada de la ciudad" value={typeof content.heroImageUrl === "string" ? content.heroImageUrl : ""} onChange={(value) => setString("heroImageUrl", value)} />
       <LocalizedField label="Alt de la imagen destacada" value={contentValue(content, "heroImageAlt")} onChange={(value) => setLocalized("heroImageAlt", value)} />
+      <section className="space-y-5 border-t border-border pt-6">
+        <div>
+          <h3 className="text-[10px] font-bold uppercase tracking-[0.16em] text-primary">Imágenes de respaldo de la galería</h3>
+          <p className="mt-2 max-w-2xl text-xs leading-5 text-muted-foreground">
+            Solo se usan cuando esta página no tiene proyectos seleccionados y no tiene una imagen hero alternativa.
+          </p>
+        </div>
+        {CITY_FALLBACK_IMAGES.map((image, index) => (
+          <ImageField
+            key={image}
+            id={`image-city-gallery-fallback-${index}`}
+            label={`Fallback de ciudad ${index + 1}`}
+            value={typeof content[`cityGalleryFallback:${index}`] === "string" ? content[`cityGalleryFallback:${index}`] as string : ""}
+            onChange={(value) => setString(`cityGalleryFallback:${index}`, value)}
+            publishedUrl={image}
+            publishedMessage="Fallback actual"
+          />
+        ))}
+      </section>
+      <section className="space-y-5 border-t border-border pt-6">
+        <div>
+          <h3 className="text-[10px] font-bold uppercase tracking-[0.16em] text-primary">Imágenes de tarjetas de servicios</h3>
+          <p className="mt-2 max-w-2xl text-xs leading-5 text-muted-foreground">
+            Una imagen guardada aquí tiene prioridad sobre la foto automática del proyecto para esta landing.
+          </p>
+        </div>
+        {CITY_SERVICE_IMAGE_FALLBACKS.map(({ slug, fallback }) => (
+          <ImageField
+            key={slug}
+            id={`image-city-service-card-${slug}`}
+            label={`Tarjeta · ${slug}`}
+            value={typeof content[`serviceCard:${slug}:imageUrl`] === "string" ? content[`serviceCard:${slug}:imageUrl`] as string : ""}
+            onChange={(value) => setString(`serviceCard:${slug}:imageUrl`, value)}
+            publishedUrl={fallback}
+            publishedMessage="Fallback si falta foto de proyecto"
+          />
+        ))}
+      </section>
     </div>
   );
 }
@@ -588,9 +663,9 @@ function ProjectsEditor({
 export default function AdminSiteContent() {
   const [, setLocation] = useLocation();
   const { toast } = useToast();
-  const { data: pages = [], isLoading: pagesLoading, isError: pagesError } = useListSiteContentPages();
+  const { data: pages = [], isLoading: pagesLoading, isError: pagesError, refetch: refetchPages } = useListSiteContentPages();
   const [selectedSlug, setSelectedSlug] = useState("home");
-  const { data: pageData, isLoading: detailLoading, isError: detailError } = useGetSiteContentPageAdmin(selectedSlug);
+  const { data: pageData, isLoading: detailLoading, isError: detailError, refetch: refetchPageData } = useGetSiteContentPageAdmin(selectedSlug);
   const save = useSaveSiteContentPage();
   const [form, setForm] = useState<{
     pageType: PageType;
@@ -646,7 +721,10 @@ export default function AdminSiteContent() {
         },
       },
       {
-        onSuccess: () => toast({ title: "Página guardada", description: "El contenido público se actualizará al recargar." }),
+        onSuccess: async () => {
+          await Promise.all([refetchPageData(), refetchPages()]);
+          toast({ title: "Página guardada", description: "Se actualizó la vista previa del contenido publicado." });
+        },
         onError: (error) => toast({ title: "No se pudo guardar la página", description: error.message, variant: "destructive" }),
       },
     );
@@ -730,6 +808,15 @@ export default function AdminSiteContent() {
               </section>
 
                <ContentFields pageType={form.pageType} serviceSlug={selectedSlug} content={form.content} setContent={(content) => setForm({ ...form, content })} />
+               <PublishedPageImages
+                 pageType={form.pageType}
+                 slug={selectedSlug}
+                 pageName={selectedSummary?.nameEs ?? form.nameEs}
+                 canonicalPath={selectedSummary?.canonicalPath ?? form.canonicalPath}
+                 content={(pageData?.page?.content ?? {}) as ContentRecord}
+                 assignments={(pageData?.assignments ?? []).map((assignment) => ({ ...assignment }))}
+                 configured={selectedSummary?.configured ?? false}
+               />
               <ProjectsEditor assignments={form.projects} setAssignments={(projects) => setForm({ ...form, projects })} />
 
               <div className="sticky bottom-4 flex flex-col gap-3 border-t border-border bg-card pt-5 sm:flex-row sm:items-center sm:justify-between">

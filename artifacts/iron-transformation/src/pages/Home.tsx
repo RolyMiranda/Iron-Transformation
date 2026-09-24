@@ -36,18 +36,22 @@ import { ImagePreview } from "@/components/ImagePreview";
 import CompletedProjectsMap from "@/components/CompletedProjectsMap";
 import { siteText } from "@/lib/siteContent";
 import { portfolioCoverImage } from "@/lib/portfolioImages";
+import {
+  FALLBACK_GALLERY,
+  FALLBACK_HERO,
+  FALLBACK_ORNAMENT,
+  FALLBACK_RAILING,
+  FALLBACK_STAIRS,
+  FEATURED_PORTON_IMAGE,
+  HOME_SERVICE_IMAGE_CONFIGS,
+} from "@/lib/homePageImages";
 import GateSystemsSection from "@/components/GateSystemsSection";
 import GateCatalogPromoSection from "@/components/GateCatalogPromoSection";
 import FenceCatalogPromoSection from "@/components/FenceCatalogPromoSection";
 import DoorConfiguratorSection from "@/components/DoorConfiguratorSection";
 
 const BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
-const FALLBACK_HERO = "/images/gate-entrance-01.jpg";
 const FEATURED_PROJECT_SLUG = "snell-isle-custom-double-driveway-gate";
-const FEATURED_PORTON_IMAGE = "/api/storage/objects/uploads/a3cded32-635f-4429-aedd-da77ed01811b";
-const FALLBACK_RAILING = "/images/railing-exterior-aluminum.jpg";
-const FALLBACK_STAIRS = "/images/stairs/modern-geometric-stair-01.jpg";
-const FALLBACK_ORNAMENT = "/images/railing-ornamental-01.jpg";
 const BULK_ORNAMENT_REFERENCE = `${BASE}/images/quote/ornament-bulk-reference.png`;
 
 function projectCoverImage(project: {
@@ -107,16 +111,6 @@ const FALLBACK_SLIDES: HeroSlide[] = [
   { id: 0, sloganEn: "Custom iron entry & gate.", sloganEs: "Entrada y portón de hierro a medida.", imageUrl: FEATURED_PORTON_IMAGE },
   { id: 1, sloganEn: "Behind every gate, a craftsman with vision.", sloganEs: "Detrás de cada portón, un artesano con visión.", imageUrl: FALLBACK_HERO },
   { id: 2, sloganEn: "We don't sell metal. We sell mastery.", sloganEs: "No vendemos metal. Vendemos maestría.", imageUrl: FALLBACK_STAIRS },
-];
-
-const FALLBACK_GALLERY: HomeGalleryImage[] = [
-  { id: 9001, imageUrl: FALLBACK_HERO, altText: "Custom iron gate entrance in Florida", sortOrder: 90 },
-  { id: 9002, imageUrl: FALLBACK_RAILING, altText: "Custom exterior iron railing in Florida", sortOrder: 91 },
-  { id: 9003, imageUrl: FALLBACK_STAIRS, altText: "Custom iron staircase railing in Florida", sortOrder: 92 },
-  { id: 9004, imageUrl: FALLBACK_ORNAMENT, altText: "Ornamental ironwork detail in Florida", sortOrder: 93 },
-  { id: 9005, imageUrl: "/images/railing-classic-01.webp", altText: "Classic custom iron railing in Florida", sortOrder: 94 },
-  { id: 9006, imageUrl: "/images/railing-detail-01.jpg", altText: "Hand-finished iron railing detail", sortOrder: 95 },
-  { id: 9007, imageUrl: "/images/railing-interior-01.jpg", altText: "Interior custom iron railing in Florida", sortOrder: 96 },
 ];
 
 const SERVICE_AREAS = [
@@ -352,11 +346,20 @@ export default function Home() {
     .filter((reel) => reel.language === "both" || reel.language === (isEs ? "es" : "en"))
     .slice(0, 8);
 
+  const homeServiceImage = (slug: string) => {
+    const config = HOME_SERVICE_IMAGE_CONFIGS.find((item) => item.slug === slug);
+    if (!config) return "";
+    const configuredImage = homeContent[`serviceCard:${slug}:imageUrl`];
+    return typeof configuredImage === "string" && configuredImage
+      ? configuredImage
+      : portfolioImage(config.projectSlug, config.collectionSlug, config.fallback);
+  };
+
   const services = [
-    { slug: "gates", number: "01", title: homeText("serviceCard:gates:title", t("home.svc_gates_title")), detail: homeText("serviceCard:gates:detail", t("studio_home.service_gate_detail")), image: (typeof homeContent["serviceCard:gates:imageUrl"] === "string" && homeContent["serviceCard:gates:imageUrl"]) || portfolioImage(FEATURED_PROJECT_SLUG, "gates", FEATURED_PORTON_IMAGE), href: "/gates" },
-    { slug: "railings", number: "02", title: homeText("serviceCard:railings:title", t("home.svc_railings_title")), detail: homeText("serviceCard:railings:detail", t("studio_home.service_rail_detail")), image: (typeof homeContent["serviceCard:railings:imageUrl"] === "string" && homeContent["serviceCard:railings:imageUrl"]) || portfolioImage("tampa-bay-front-porch-railings", "railings", FALLBACK_RAILING), href: "/railings" },
-    { slug: "iron-doors", number: "03", title: homeText("serviceCard:iron-doors:title", t("home.svc_entrances_title")), detail: homeText("serviceCard:iron-doors:detail", t("studio_home.service_door_detail")), image: (typeof homeContent["serviceCard:iron-doors:imageUrl"] === "string" && homeContent["serviceCard:iron-doors:imageUrl"]) || portfolioImage("tampa-bay-classic-ornamental-double-entry-doors", "iron-doors", FALLBACK_ORNAMENT), href: "/iron-doors" },
-    { slug: "stairs", number: "04", title: homeText("serviceCard:stairs:title", t("home.svc_stairs_title")), detail: homeText("serviceCard:stairs:detail", t("studio_home.service_stairs_detail")), image: (typeof homeContent["serviceCard:stairs:imageUrl"] === "string" && homeContent["serviceCard:stairs:imageUrl"]) || portfolioImage("tampa-bay-curved-ornamental-staircase", "stairs", FALLBACK_STAIRS), href: "/stairs" },
+    { slug: "gates", number: "01", title: homeText("serviceCard:gates:title", t("home.svc_gates_title")), detail: homeText("serviceCard:gates:detail", t("studio_home.service_gate_detail")), image: homeServiceImage("gates"), href: "/gates" },
+    { slug: "railings", number: "02", title: homeText("serviceCard:railings:title", t("home.svc_railings_title")), detail: homeText("serviceCard:railings:detail", t("studio_home.service_rail_detail")), image: homeServiceImage("railings"), href: "/railings" },
+    { slug: "iron-doors", number: "03", title: homeText("serviceCard:iron-doors:title", t("home.svc_entrances_title")), detail: homeText("serviceCard:iron-doors:detail", t("studio_home.service_door_detail")), image: homeServiceImage("iron-doors"), href: "/iron-doors" },
+    { slug: "stairs", number: "04", title: homeText("serviceCard:stairs:title", t("home.svc_stairs_title")), detail: homeText("serviceCard:stairs:detail", t("studio_home.service_stairs_detail")), image: homeServiceImage("stairs"), href: "/stairs" },
   ];
   const displayTestimonials = publishedTestimonials?.length
     ? publishedTestimonials.slice(0, 3).map((review) => ({
@@ -367,9 +370,13 @@ export default function Home() {
         project: t("studio_home.verified_review"),
       }))
     : FALLBACK_TESTIMONIALS;
+  const configuredFallbackGallery = FALLBACK_GALLERY.map((image, index) => ({
+    ...image,
+    imageUrl: homeText(`homeGalleryFallback:${index}`, image.imageUrl),
+  }));
   const galleryImages = (homeGalleryImages.length
-    ? [...homeGalleryImages, ...FALLBACK_GALLERY]
-    : [...work.map((item, index) => ({ id: index, imageUrl: item.image, altText: item.title, sortOrder: index })), ...FALLBACK_GALLERY])
+    ? [...homeGalleryImages, ...configuredFallbackGallery]
+    : [...work.map((item, index) => ({ id: index, imageUrl: item.image, altText: item.title, sortOrder: index })), ...configuredFallbackGallery])
     .filter((image, index, images) => images.findIndex((candidate) => candidate.imageUrl === image.imageUrl) === index)
     .slice(0, 8);
   const phoneHref = `tel:${businessPhone.replace(/[^\d+]/g, "")}`;

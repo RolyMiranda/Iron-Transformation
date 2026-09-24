@@ -377,6 +377,9 @@ importers:
       '@uppy/react':
         specifier: ^5.2.0
         version: 5.2.0(@uppy/core@5.2.0)(@uppy/dashboard@5.1.1(@uppy/core@5.2.0))(react-dom@19.1.0(react@19.1.0))(react@19.1.0)
+      '@workspace/iron-transformation-design-system':
+        specifier: workspace:*
+        version: link:../iron-transformation-design-system
       '@workspace/object-storage-web':
         specifier: workspace:*
         version: link:../../lib/object-storage-web
