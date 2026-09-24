@@ -214,7 +214,7 @@ export default function QuoteConfigurator() {
   const [visitDate, setVisitDate] = useState("");
   const [visitStartTime, setVisitStartTime] = useState("");
   const [visitError, setVisitError] = useState("");
-  const [confirmedVisit, setConfirmedVisit] = useState<{ date: string; start: string; timezone: string } | null>(null);
+  const [requestedVisit, setRequestedVisit] = useState<{ date: string; start: string; timezone: string } | null>(null);
   const availableVisitDays = useMemo(() => appointmentAvailability.data?.days ?? [], [appointmentAvailability.data?.days]);
   const selectedVisitDay = useMemo(
     () => availableVisitDays.find((day) => day.date === visitDate) ?? null,
@@ -718,7 +718,7 @@ export default function QuoteConfigurator() {
     if (shouldBookVisit && !selectedVisitSlot) {
       setVisitError(
         appointmentAvailability.isError || availableVisitDays.length === 0
-          ? (isEs ? "No hay horarios disponibles para reservar. Elige coordinar otro horario para continuar." : "There are no times available to book. Choose to coordinate another time to continue.")
+          ? (isEs ? "No hay horarios disponibles para proponer. Elige coordinar otro horario para continuar." : "There are no available times to propose. Choose to coordinate another time to continue.")
           : (isEs ? "Selecciona una hora disponible o elige coordinar otro horario." : "Select an available time or choose to coordinate another time."),
       );
       return;
@@ -797,7 +797,7 @@ export default function QuoteConfigurator() {
               appointment_booked: shouldBookVisit && Boolean(selectedVisitSlot),
               ...(pageSource ? { page_source: pageSource } : {}),
             });
-            setConfirmedVisit(
+            setRequestedVisit(
               shouldBookVisit && selectedVisitSlot && appointmentAvailability.data
                 ? {
                     date: selectedVisitSlot.date,
@@ -868,19 +868,21 @@ export default function QuoteConfigurator() {
             </div>
           </div>
           <div className="mb-8 border border-border bg-card p-6" role="status" aria-live="polite">
-            {confirmedVisit ? (
+            {requestedVisit ? (
               <>
                 <div className="flex items-start gap-4">
                   <div className="flex h-11 w-11 shrink-0 items-center justify-center border border-primary/40 bg-primary/10 text-primary">
                     <CalendarCheck className="h-5 w-5" />
                   </div>
                   <div>
-                    <div className="text-xs font-bold uppercase tracking-widest text-primary">{isEs ? "Visita confirmada" : "Visit confirmed"}</div>
+                    <div className="text-xs font-bold uppercase tracking-widest text-primary">{isEs ? "Solicitud de visita recibida" : "Visit request received"}</div>
                     <div className="mt-2 text-base font-semibold text-foreground">
-                      {quoteDateLabel(confirmedVisit.date, isEs ? "es-US" : "en-US")} · {quoteTimeLabel(confirmedVisit.start, confirmedVisit.timezone, isEs ? "es-US" : "en-US")}
+                      {quoteDateLabel(requestedVisit.date, isEs ? "es-US" : "en-US")} · {quoteTimeLabel(requestedVisit.start, requestedVisit.timezone, isEs ? "es-US" : "en-US")}
                     </div>
                     <p className="mt-2 text-sm leading-6 text-muted-foreground">
-                      {isEs ? "El horario quedó reservado con la disponibilidad del taller. Esta confirmación aparece aquí aunque el correo tarde." : "Your time is reserved against the shop schedule. This confirmation is here even if the email is delayed."}
+                      {isEs
+                        ? "Apartamos este horario para ti. Nuestro equipo te llamará dentro de las próximas 24 horas hábiles para confirmarlo, de lunes a viernes, de 8:15 a. m. a 5:00 p. m., hora del Este. No hacemos llamadas los fines de semana."
+                        : "We’ve held this time for you. Our team will call within the next 24 business hours to confirm it, Monday–Friday, 8:15 AM–5:00 PM Eastern. We do not make confirmation calls on weekends."}
                     </p>
                   </div>
                 </div>
@@ -890,12 +892,14 @@ export default function QuoteConfigurator() {
                 <div className="text-xs font-bold uppercase tracking-widest text-muted-foreground">
                   {formData.fulfillmentOption === "fabrication_pickup"
                     ? (isEs ? "Recogida en el taller" : "Workshop pickup")
-                    : (isEs ? "Horario por coordinar" : "Visit time to coordinate")}
+                    : (isEs ? "Visita por coordinar" : "Visit to coordinate")}
                 </div>
                 <p className="mt-2 text-sm leading-6 text-foreground">
                   {formData.fulfillmentOption === "fabrication_pickup"
                     ? (isEs ? "No solicitaste una visita al lugar. Nos comunicaremos contigo sobre el proyecto y la recogida." : "No site visit was requested. We will follow up about the project and workshop pickup.")
-                    : (isEs ? "La cotización quedó enviada. Coordinaremos personalmente un horario que funcione para ti y para el taller." : "Your quote was submitted. We will coordinate a time that works for you and the shop.")}
+                    : (isEs
+                      ? "Nuestro equipo te llamará dentro de las próximas 24 horas hábiles para coordinar la visita, de lunes a viernes, de 8:15 a. m. a 5:00 p. m., hora del Este. No hacemos llamadas los fines de semana."
+                      : "Our team will call within the next 24 business hours to coordinate your visit, Monday–Friday, 8:15 AM–5:00 PM Eastern. We do not make calls on weekends.")}
                 </p>
               </>
             )}
@@ -1447,7 +1451,7 @@ export default function QuoteConfigurator() {
                     disabled={isUploading}
                     className="inline-flex h-14 w-full items-center justify-center bg-primary px-10 text-[11px] font-bold uppercase tracking-[0.15em] text-primary-foreground transition-all hover:bg-primary/90 disabled:opacity-50 sm:w-auto"
                   >
-                    {isEs ? "Elegir horario de visita" : "Choose a visit time"}
+                    {isEs ? "Proponer horario de visita" : "Propose a visit time"}
                     <ArrowRight className="ml-2 h-4 w-4" />
                   </button>
                 </div>
@@ -1462,10 +1466,12 @@ export default function QuoteConfigurator() {
                   <CalendarDays className="h-4 w-4" /> {isEs ? "PASO 03 / 03 · VISITA" : "STEP 03 / 03 · SITE VISIT"}
                 </div>
                 <h2 className="mt-4 max-w-2xl font-display text-5xl font-bold leading-[0.95] tracking-[-0.065em] sm:text-6xl">
-                  {isEs ? <>Elige cuándo <em className="font-normal text-primary">te visitamos.</em></> : <>Choose when <em className="font-normal text-primary">we visit.</em></>}
+                  {isEs ? <>Propón cuándo <em className="font-normal text-primary">te visitamos.</em></> : <>Suggest when <em className="font-normal text-primary">we visit.</em></>}
                 </h2>
                 <p className="mt-5 max-w-xl text-sm leading-6 text-muted-foreground">
-                  {isEs ? "Selecciona una hora disponible del taller que también te funcione. La reservaremos al enviar la cotización." : "Choose an open time from the shop schedule that works for you. We reserve it when you submit the quote."}
+                  {isEs
+                    ? "Elige un horario disponible como tu propuesta de visita. Al enviar la cotización, lo apartaremos y nuestro equipo te llamará dentro de las próximas 24 horas hábiles para confirmarlo. Llamamos de lunes a viernes, de 8:15 a. m. a 5:00 p. m., hora del Este; no hacemos llamadas los fines de semana."
+                    : "Choose an available time as your proposed visit. When you submit the quote, we’ll hold it and our team will call within the next 24 business hours to confirm. Calls are made Monday–Friday, 8:15 AM–5:00 PM Eastern; we do not call on weekends."}
                 </p>
 
                 {formData.fulfillmentOption === "fabrication_pickup" ? (
@@ -1483,8 +1489,8 @@ export default function QuoteConfigurator() {
                         onClick={() => { setVisitPlan("book"); setVisitError(""); }}
                         className={`border p-5 text-left transition-colors ${visitPlan === "book" ? "border-primary bg-[#e7e1d6]" : "border-[#d8d0c2] bg-[#f5f1e9] hover:border-primary"}`}
                       >
-                        <span className="block text-xs font-bold uppercase tracking-[0.15em] text-foreground">{isEs ? "Reservar una hora" : "Book an available time"}</span>
-                        <span className="mt-2 block text-xs leading-5 text-muted-foreground">{isEs ? "Confirma ahora un horario del calendario del taller." : "Confirm a time from the shop calendar now."}</span>
+                        <span className="block text-xs font-bold uppercase tracking-[0.15em] text-foreground">{isEs ? "Proponer un horario" : "Propose a time"}</span>
+                        <span className="mt-2 block text-xs leading-5 text-muted-foreground">{isEs ? "Elige una hora y nuestro equipo te llamará para confirmarla." : "Choose a time and our team will call to confirm it."}</span>
                       </button>
                       <button
                         type="button"
@@ -1492,8 +1498,8 @@ export default function QuoteConfigurator() {
                         onClick={() => { setVisitPlan("coordinate"); setVisitError(""); setVisitStartTime(""); }}
                         className={`border p-5 text-left transition-colors ${visitPlan === "coordinate" ? "border-primary bg-[#e7e1d6]" : "border-[#d8d0c2] bg-[#f5f1e9] hover:border-primary"}`}
                       >
-                        <span className="block text-xs font-bold uppercase tracking-[0.15em] text-foreground">{isEs ? "Coordinar personalmente" : "Coordinate with the team"}</span>
-                        <span className="mt-2 block text-xs leading-5 text-muted-foreground">{isEs ? "Si no te sirven los horarios, coordinaremos contigo por teléfono o correo." : "If these times do not work, we will coordinate with you by phone or email."}</span>
+                        <span className="block text-xs font-bold uppercase tracking-[0.15em] text-foreground">{isEs ? "Que me llamen para coordinar" : "Have the team call me"}</span>
+                        <span className="mt-2 block text-xs leading-5 text-muted-foreground">{isEs ? "Nuestro equipo te llamará dentro de las próximas 24 horas hábiles para acordar otro horario." : "Our team will call within the next 24 business hours to find another time."}</span>
                       </button>
                     </div>
 
@@ -1562,7 +1568,7 @@ export default function QuoteConfigurator() {
                           <div className="mt-6 flex items-start gap-3 border border-primary/40 bg-primary/5 p-4 text-sm" role="status">
                             <CalendarCheck className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
                             <div>
-                              <div className="font-semibold">{isEs ? "Horario seleccionado" : "Selected visit time"}</div>
+                              <div className="font-semibold">{isEs ? "Horario propuesto" : "Proposed visit time"}</div>
                               <div className="mt-1 text-muted-foreground">
                                 {quoteDateLabel(selectedVisitSlot.date, isEs ? "es-US" : "en-US")} · {quoteTimeLabel(selectedVisitSlot.start, appointmentAvailability.data.timezone, isEs ? "es-US" : "en-US")}
                               </div>

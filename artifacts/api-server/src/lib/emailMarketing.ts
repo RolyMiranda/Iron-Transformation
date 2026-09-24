@@ -737,6 +737,7 @@ export async function sendQuoteConfirmationEmail(input: {
   travelMinutes?: number | null;
   plannedVisits?: number | null;
   travelCharge?: number | null;
+  appointmentFollowUp?: boolean;
   createdAt?: Date | string;
   idempotencyKey?: string;
 }) {
@@ -767,10 +768,17 @@ export async function sendQuoteConfirmationEmail(input: {
     ["Submitted", submittedAt],
   ];
   const notes = input.notes?.trim() || "No additional notes.";
+  const appointmentFollowUpHtml = input.appointmentFollowUp
+    ? `<div style="margin:20px 0;padding:16px;background:#fbfaf7;border:1px solid #ebe6dd;color:#756f67;font-size:13px;line-height:1.65"><strong style="color:#272822">Site visit follow-up</strong><br />Our team will call within the next 24 business hours to confirm your requested time or coordinate a visit. Calls are made Monday–Friday, 8:15 AM–5:00 PM Eastern. We do not call on weekends.</div>`
+    : "";
+  const appointmentFollowUpText = input.appointmentFollowUp
+    ? "Site visit follow-up: Our team will call within the next 24 business hours to confirm your requested time or coordinate a visit. Calls are made Monday–Friday, 8:15 AM–5:00 PM Eastern. We do not call on weekends."
+    : "";
   const html = renderEmailShell(config, "Thank you for requesting a quote", `
     <p style="margin:0;color:#9b7040;font-size:10px;font-weight:bold;letter-spacing:2px;text-transform:uppercase">Project brief received</p>
     <h1 style="margin:8px 0 8px;font-family:Georgia,serif;font-size:30px;font-weight:normal">Thank you, ${escapeHtml(firstName)}.</h1>
     <p style="margin:0 0 24px;color:#756f67;font-size:14px;line-height:1.65">We received your project details. Our team will review the brief and contact you about the next useful step.</p>
+    ${appointmentFollowUpHtml}
     <table style="border-collapse:collapse;width:100%">${renderQuoteEmailRows(rows)}</table>
     ${emailContext.selectedGate ? renderSelectedGateBlock(emailContext.selectedGate) : ""}
     <div style="margin-top:24px"><p style="margin:0 0 10px;color:#9b7040;font-size:10px;font-weight:bold;letter-spacing:2px;text-transform:uppercase">Your notes</p><p style="white-space:pre-wrap;margin:0;padding:14px;background:#fbfaf7;border:1px solid #ebe6dd;color:#756f67;font-size:13px;line-height:1.6">${escapeHtml(notes)}</p></div>
@@ -787,6 +795,7 @@ export async function sendQuoteConfirmationEmail(input: {
     `Hi ${firstName},`,
     "",
     "Thank you for choosing Iron Transformation. We received your project details and our team will review your request. We will be in touch soon to discuss the next steps and schedule a site visit if needed.",
+    appointmentFollowUpText,
     "",
     "Your quote request",
     ...rows.map(([label, value]) => `${label}: ${value}`),
@@ -929,16 +938,28 @@ export async function sendQuoteAppointmentConfirmationEmail(input: {
   start: Date;
   end: Date;
   timezone: string;
+  phoneConfirmationRequired?: boolean;
   idempotencyKey?: string;
 }) {
   const config = await getEmailConfig();
   const firstName = input.customerName.trim().split(/\s+/)[0] || "there";
   const start = input.start.toLocaleString("en-US", { dateStyle: "full", timeStyle: "short", timeZone: input.timezone });
   const end = input.end.toLocaleTimeString("en-US", { timeStyle: "short", timeZone: input.timezone });
-  const html = renderEmailShell(config, "Site visit confirmed", `
-    <p style="margin:0;color:#9b7040;font-size:10px;font-weight:bold;letter-spacing:2px;text-transform:uppercase">Visit confirmed</p>
-    <h1 style="margin:8px 0 10px;font-family:Georgia,serif;font-size:30px;font-weight:normal">You’re on the calendar, ${escapeHtml(firstName)}.</h1>
-    <p style="margin:0 0 20px;color:#756f67;font-size:14px;line-height:1.65">Your Iron Transformation site visit for ${escapeHtml(input.projectType)} is confirmed.</p>
+  const emailTitle = input.phoneConfirmationRequired ? "Site visit request received" : "Site visit confirmed";
+  const eyebrow = input.phoneConfirmationRequired ? "Visit request received" : "Visit confirmed";
+  const heading = input.phoneConfirmationRequired
+    ? `Your requested time is being held, ${escapeHtml(firstName)}.`
+    : `You’re on the calendar, ${escapeHtml(firstName)}.`;
+  const message = input.phoneConfirmationRequired
+    ? "We’ve held your requested Iron Transformation site visit time. Our team will call within the next 24 business hours to confirm it. Calls are made Monday–Friday, 8:15 AM–5:00 PM Eastern; we do not call on weekends."
+    : `Your Iron Transformation site visit for ${escapeHtml(input.projectType)} is confirmed.`;
+  const textMessage = input.phoneConfirmationRequired
+    ? "We’ve held your requested site visit time. Our team will call within the next 24 business hours to confirm it. Calls are made Monday–Friday, 8:15 AM–5:00 PM Eastern; we do not call on weekends."
+    : `Your Iron Transformation site visit for ${input.projectType} is confirmed.`;
+  const html = renderEmailShell(config, emailTitle, `
+    <p style="margin:0;color:#9b7040;font-size:10px;font-weight:bold;letter-spacing:2px;text-transform:uppercase">${eyebrow}</p>
+    <h1 style="margin:8px 0 10px;font-family:Georgia,serif;font-size:30px;font-weight:normal">${heading}</h1>
+    <p style="margin:0 0 20px;color:#756f67;font-size:14px;line-height:1.65">${message}</p>
     <div style="margin:0;padding:16px;background:#fbfaf7;border:1px solid #ebe6dd;color:#756f67;font-size:14px;line-height:1.7">
       <strong style="color:#272822">${escapeHtml(start)}–${escapeHtml(end)}</strong><br />
       Time zone: ${escapeHtml(input.timezone)}
@@ -948,7 +969,7 @@ export async function sendQuoteAppointmentConfirmationEmail(input: {
   const text = [
     `Hi ${firstName},`,
     "",
-    `Your Iron Transformation site visit for ${input.projectType} is confirmed.`,
+    textMessage,
     `${start}–${end}`,
     `Time zone: ${input.timezone}`,
     "",
@@ -957,7 +978,9 @@ export async function sendQuoteAppointmentConfirmationEmail(input: {
   return sendMarketingEmail({
     to: input.customerEmail,
     recipientName: input.customerName,
-    subject: "Your site visit is confirmed — Iron Transformation",
+    subject: input.phoneConfirmationRequired
+      ? "We received your site visit request — Iron Transformation"
+      : "Your site visit is confirmed — Iron Transformation",
     html,
     text,
     idempotencyKey: input.idempotencyKey,

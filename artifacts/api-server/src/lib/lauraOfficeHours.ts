@@ -5,14 +5,16 @@ const CLOSE_MINUTES = 17 * 60;
 export function isLauraOfficeHours(date = new Date()): boolean {
   const parts = new Intl.DateTimeFormat("en-US", {
     timeZone: LAURA_TIME_ZONE,
+    weekday: "short",
     hour: "2-digit",
     minute: "2-digit",
     hourCycle: "h23",
   }).formatToParts(date);
+  const weekday = parts.find((part) => part.type === "weekday")?.value;
   const hour = Number(parts.find((part) => part.type === "hour")?.value);
   const minute = Number(parts.find((part) => part.type === "minute")?.value);
   const totalMinutes = hour * 60 + minute;
-  return totalMinutes >= OPEN_MINUTES && totalMinutes < CLOSE_MINUTES;
+  return weekday !== "Sat" && weekday !== "Sun" && totalMinutes >= OPEN_MINUTES && totalMinutes < CLOSE_MINUTES;
 }
 
 export function afterHoursReply(language: "en" | "es"): string {

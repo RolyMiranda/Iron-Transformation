@@ -680,6 +680,7 @@ router.post("/quotes", publicQuoteLimiter, async (req, res): Promise<void> => {
         quoteId: quote.id,
         orderNumber: order.orderNumber,
         customerEmail: quote.customerEmail,
+        appointmentFollowUp: input.appointmentPreference === "book" || input.appointmentPreference === "coordinate",
         createdAt: quote.createdAt,
         idempotencyKey: `quote:${quote.id}:customer-confirmation`,
       });
@@ -704,6 +705,7 @@ router.post("/quotes", publicQuoteLimiter, async (req, res): Promise<void> => {
         start: appointment.appointmentStart,
         end: appointment.appointmentEnd ?? new Date(appointment.appointmentStart.getTime() + appointment.durationMinutes * 60_000),
         timezone: appointment.timezone,
+        phoneConfirmationRequired: true,
         idempotencyKey: `quote:${quote.id}:appointment-confirmation:${appointment.id}`,
       });
     } catch (error) {
