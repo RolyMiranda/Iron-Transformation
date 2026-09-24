@@ -293,6 +293,25 @@ export default function QuoteConfigurator() {
   const [gateSelection, setGateSelection] = useState<GateCatalogSelection | null>(null);
   const [gateSelectionLoading, setGateSelectionLoading] = useState(isDirectGateQuote);
   const fenceSelection = useGetFenceCatalogDesign(directFenceSlug, { query: { enabled: isDirectFenceQuote, queryKey: getGetFenceCatalogDesignQueryKey(directFenceSlug) } });
+  const selectedFence = fenceSelection.data;
+  const selectedFenceName = selectedFence
+    ? isEs
+      ? selectedFence.nameEs ?? selectedFence.nameEn ?? selectedFence.name
+      : selectedFence.nameEn ?? selectedFence.nameEs ?? selectedFence.name
+    : "";
+  const selectedFenceDescription = selectedFence
+    ? isEs
+      ? selectedFence.descriptionEs ?? selectedFence.descriptionEn ?? ""
+      : selectedFence.descriptionEn ?? selectedFence.descriptionEs ?? ""
+    : "";
+  const selectedFenceDetails = selectedFence
+    ? isEs
+      ? selectedFence.detailsEs ?? selectedFence.detailsEn ?? ""
+      : selectedFence.detailsEn ?? selectedFence.detailsEs ?? ""
+    : "";
+  const selectedFenceImages = selectedFence
+    ? [selectedFence.imageUrl, ...selectedFence.detailImageUrls].filter(Boolean)
+    : [];
   const [recommendations, setRecommendations] = useState<DesignRecommendation[]>([]);
   const [gateModelRecommendations, setGateModelRecommendations] = useState<GateModelRecommendation[]>([]);
   const [selectedGateModel, setSelectedGateModel] = useState<GateModelRecommendation | null>(null);
@@ -740,6 +759,13 @@ export default function QuoteConfigurator() {
       return;
     }
     if (step !== 3) return;
+    if (isDirectFenceQuote && !selectedFence) {
+      setSubmitError(isEs
+        ? "No pudimos cargar el diseño seleccionado. Vuelve al catálogo y elige el diseño otra vez."
+        : "We could not load the selected design. Return to the catalog and select it again.");
+      setStep(2);
+      return;
+    }
     setContactValidation(true);
     if (!contactReady) {
       setStep(2);
@@ -794,6 +820,18 @@ export default function QuoteConfigurator() {
               : "coordinate",
           notes: [
             formData.notes,
+            selectedFence && isDirectFenceQuote
+              ? [
+                  `Selected fence design: ${selectedFenceName}`,
+                  `Catalog code: ${selectedFence.code}`,
+                  `Material: ${selectedFence.material || (isEs ? "Metal" : "Metalwork")}`,
+                  selectedFenceDescription ? `Description: ${selectedFenceDescription}` : "",
+                  selectedFenceDetails ? `Design details: ${selectedFenceDetails}` : "",
+                  selectedFenceImages.length
+                    ? `Catalog image references: ${selectedFenceImages.join(", ")}`
+                    : "",
+                ].filter(Boolean).join("\n")
+              : "",
             doorSelection
               ? [
                   `Selected door: ${doorSelection.door.name}`,
@@ -867,6 +905,8 @@ export default function QuoteConfigurator() {
       ? `${doorSelection.door.name} · ${isEs ? "vidrio" : "glass"}: ${doorSelection.glassOption.name}${doorSelection.ornaments.length ? ` · ${isEs ? "ornamentos" : "ornaments"}: ${doorSelection.ornaments.map((item) => item.name).join(", ")}` : ""}`
       : gateSelection
         ? `${gateSelection.name} (${gateSelection.code})`
+        : selectedFence && isDirectFenceQuote
+          ? `${selectedFenceName} (${selectedFence.code})`
         : selectedGateModel
           ? `${selectedGateModel.name} (${selectedGateModel.code})`
           : formData.style;
@@ -878,6 +918,12 @@ export default function QuoteConfigurator() {
     const quoteReceiptItems = [
       { label: t("quote.summary_type"), value: formData.projectType },
       { label: isEs ? "Diseño o modelo" : "Design or model", value: catalogSelection },
+      ...(selectedFence && isDirectFenceQuote
+        ? [{
+            label: isEs ? "Detalles del diseño seleccionado" : "Selected design details",
+            value: [selectedFenceDescription, selectedFenceDetails].filter(Boolean).join("\n"),
+          }]
+        : []),
       { label: t("quote.summary_style"), value: formData.style || t("quote.style_not_sure") },
       { label: t("quote.summary_material"), value: formData.material },
       { label: t("quote.summary_finish"), value: formData.finish },
@@ -897,6 +943,9 @@ export default function QuoteConfigurator() {
         : []),
     ];
     const quoteReceiptImages = [
+      ...(selectedFence && isDirectFenceQuote
+        ? selectedFenceImages.map((src) => ({ src: quoteImageSource(src), alt: `${selectedFenceName} · ${selectedFence.code}` }))
+        : []),
       ...(doorSelection
         ? doorSelection.door.imageUrls.map((src) => ({ src: quoteImageSource(src), alt: doorSelection.door.name }))
         : []),
@@ -1126,6 +1175,61 @@ export default function QuoteConfigurator() {
               ) : !gateSelectionLoading ? (
                 <p className="mt-3 text-sm text-destructive">{isEs ? "No encontramos este diseño. Vuelve al catálogo para elegir otro." : "We could not find this design. Return to the catalog to choose another."}</p>
               ) : null}
+            </div>
+          )}
+
+          {isDirectFenceQuote && (
+            <div className="mt-10 border border-[#d8d0c2] bg-[#e7e1d6] p-4 sm:p-5">
+              <div className="flex items-center gap-3 text-[10px] font-bold uppercase tracking-[0.18em] text-[#a07c5c]">
+                {fenceSelection.isLoading
+                  ? (isEs ? "Cargando diseño seleccionado…" : "Loading selected design…")
+                  : (isEs ? "Diseño de cerca seleccionado" : "Selected fence design")}
+              </div>
+              {selectedFence ? (
+                <div className="mt-4 grid gap-5 lg:grid-cols-[minmax(0,1.25fr)_minmax(240px,.75fr)]">
+                  <div>
+                    <p className="mb-2 text-[9px] font-bold uppercase tracking-[0.18em] text-[#8f765f]">
+                      {isEs ? "Imágenes del diseño que estás cotizando" : "Images of the design you are quoting"}
+                    </p>
+                    <div className="grid grid-cols-2 gap-2">
+                      {selectedFenceImages.map((image, index) => (
+                        <img
+                          key={`${image}-${index}`}
+                          src={quoteImageSource(image)}
+                          alt={`${selectedFenceName} — ${isEs ? "imagen" : "image"} ${index + 1}`}
+                          className={index === 0
+                            ? "col-span-2 h-52 w-full border border-[#d0c5b5] bg-[#f5f1e9] object-contain p-1 sm:h-64"
+                            : "col-span-2 h-auto max-h-[720px] w-full border border-[#d0c5b5] bg-[#f5f1e9] object-contain p-1"}
+                        />
+                      ))}
+                    </div>
+                  </div>
+                  <div className="self-center">
+                    <div className="font-display text-2xl font-bold leading-none tracking-[-0.04em]">{selectedFenceName}</div>
+                    <div className="mt-2 font-mono text-[10px] font-bold uppercase tracking-[0.15em] text-primary">{selectedFence.code}</div>
+                    <div className="mt-1 text-[10px] font-bold uppercase tracking-[0.15em] text-muted-foreground">
+                      {selectedFence.material || (isEs ? "Metal" : "Metalwork")}
+                    </div>
+                    {selectedFenceDescription && <p className="mt-4 text-xs leading-5 text-muted-foreground">{selectedFenceDescription}</p>}
+                    {selectedFenceDetails && (
+                      <div className="mt-4 border-t border-[#d0c7b9] pt-4">
+                        <div className="text-[9px] font-bold uppercase tracking-[0.15em] text-[#8f765f]">
+                          {isEs ? "Detalles del diseño" : "Design details"}
+                        </div>
+                        <p className="mt-2 text-xs leading-5 text-muted-foreground">{selectedFenceDetails}</p>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              ) : fenceSelection.isLoading ? (
+                <div className="mt-4 h-40 animate-pulse bg-[#d8d0c2]" role="status" />
+              ) : (
+                <p className="mt-3 text-sm text-destructive">
+                  {isEs
+                    ? "No encontramos este diseño. Vuelve al catálogo para elegirlo otra vez."
+                    : "We could not find this design. Return to the catalog to select it again."}
+                </p>
+              )}
             </div>
           )}
 
@@ -1656,7 +1760,7 @@ export default function QuoteConfigurator() {
                   </p>
                   <button
                     type="submit"
-                    disabled={createQuote.isPending || isUploading || (visitPlan === "book" && formData.fulfillmentOption !== "fabrication_pickup" && appointmentAvailability.isLoading)}
+                    disabled={createQuote.isPending || isUploading || (isDirectFenceQuote && (fenceSelection.isLoading || !selectedFence)) || (visitPlan === "book" && formData.fulfillmentOption !== "fabrication_pickup" && appointmentAvailability.isLoading)}
                     className="inline-flex h-14 w-full items-center justify-center bg-primary px-10 text-[11px] font-bold uppercase tracking-[0.15em] text-primary-foreground transition-all hover:bg-primary/90 disabled:opacity-50 sm:w-auto"
                   >
                     {createQuote.isPending ? t("quote.submitting") : t("quote.submit_btn")}
@@ -1705,19 +1809,31 @@ export default function QuoteConfigurator() {
              </div>
              <div className="mt-4 overflow-hidden border border-[#d0c7b9] bg-[#f5f1e9]">
                <div className="relative aspect-[4/3] overflow-hidden bg-[#d8d0c2]">
-                 <img
-                   src={quoteProjectImages[projectId as keyof typeof quoteProjectImages] ?? quoteProjectImages.gate}
-                   alt=""
-                   className="h-full w-full object-cover transition-transform duration-500"
-                 />
+                 {isDirectFenceQuote && !selectedFence ? (
+                   <div className="absolute inset-0 flex items-center justify-center text-[9px] font-bold uppercase tracking-[0.18em] text-[#68645d]">
+                     {fenceSelection.isLoading
+                       ? (isEs ? "Cargando diseño" : "Loading design")
+                       : (isEs ? "Diseño no disponible" : "Design unavailable")}
+                   </div>
+                 ) : (
+                   <img
+                     src={isDirectFenceQuote && selectedFence
+                       ? quoteImageSource(selectedFence.imageUrl)
+                       : quoteProjectImages[projectId as keyof typeof quoteProjectImages] ?? quoteProjectImages.gate}
+                     alt={isDirectFenceQuote ? selectedFenceName : ""}
+                     className="h-full w-full object-cover transition-transform duration-500"
+                   />
+                 )}
                  <div className="absolute inset-0 bg-gradient-to-t from-[#292a26]/45 to-transparent" />
                  <span className="absolute bottom-3 left-4 text-[9px] font-bold uppercase tracking-[0.18em] text-[#f5f1e9]">
-                   {isEs ? "Dirección inicial" : "Starting direction"}
+                   {isDirectFenceQuote
+                     ? (isEs ? "Diseño seleccionado" : "Selected design")
+                     : (isEs ? "Dirección inicial" : "Starting direction")}
                  </span>
                </div>
                <div className="p-4">
                  <div className="font-display text-2xl font-bold leading-none tracking-[-0.04em]">
-                   {formData.projectType}
+                   {isDirectFenceQuote && selectedFence ? selectedFenceName : formData.projectType}
                  </div>
                  <div className="mt-4 space-y-3 border-t border-[#d8d0c2] pt-4">
                    {[
