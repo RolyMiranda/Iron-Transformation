@@ -1378,6 +1378,37 @@ paths:
                 items:
                   $ref: "#/components/schemas/GoogleAppointmentCalendar"
 
+  /admin/appointments/google-events:
+    get:
+      operationId: listGoogleAppointmentEvents
+      tags: [appointments]
+      summary: List events from the configured Google Calendar
+      parameters:
+        - name: startDate
+          in: query
+          required: true
+          schema: { type: string, pattern: '^\d{4}-\d{2}-\d{2}$' }
+        - name: endDate
+          in: query
+          required: true
+          description: Exclusive end date in the business timezone.
+          schema: { type: string, pattern: '^\d{4}-\d{2}-\d{2}$' }
+      responses:
+        "200":
+          description: Google Calendar events for the requested period
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/GoogleAppointmentCalendarEvent"
+        "400":
+          description: Invalid date range
+        "401":
+          description: Authentication required
+        "502":
+          description: Google Calendar could not be queried
+
   /admin/appointments/sync:
     post:
       operationId: syncGoogleAppointmentCalendar
@@ -3918,6 +3949,18 @@ components:
         accessRole: { type: string }
         timeZone: { type: string }
       required: [id, summary, primary, accessRole, timeZone]
+
+    GoogleAppointmentCalendarEvent:
+      type: object
+      properties:
+        id: { type: string }
+        summary: { type: string }
+        start: { type: string }
+        end: { type: string }
+        allDay: { type: boolean }
+        location: { type: ["string", "null"] }
+        htmlLink: { type: ["string", "null"] }
+      required: [id, summary, start, end, allDay, location, htmlLink]
 
     GoogleAppointmentSyncResult:
       type: object

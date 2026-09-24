@@ -60,6 +60,7 @@ import type {
   GoogleAdsCredentialsUpdate,
   GoogleAdsStatus,
   GoogleAppointmentCalendar,
+  GoogleAppointmentCalendarEvent,
   GoogleAppointmentSyncResult,
   GoogleBusinessProfileCredentialsUpdate,
   GoogleBusinessProfileSettingsUpdate,
@@ -68,6 +69,7 @@ import type {
   HealthStatus,
   LeadInput,
   ListAddressSuggestionsParams,
+  ListGoogleAppointmentEventsParams,
   ListGoogleBusinessProfileAccounts200,
   ListGoogleBusinessProfileLocations200,
   ListGoogleBusinessProfileLocationsParams,
@@ -4955,6 +4957,90 @@ export function useListGoogleAppointmentCalendars<TData = Awaited<ReturnType<typ
  ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
 
   const queryOptions = getListGoogleAppointmentCalendarsQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getListGoogleAppointmentEventsUrl = (params: ListGoogleAppointmentEventsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/admin/appointments/google-events?${stringifiedParams}` : `/api/admin/appointments/google-events`
+}
+
+/**
+ * @summary List events from the configured Google Calendar
+ */
+export const listGoogleAppointmentEvents = async (params: ListGoogleAppointmentEventsParams, options?: Parameters<typeof customFetch>[1]): Promise<GoogleAppointmentCalendarEvent[]> => {
+
+  return customFetch<GoogleAppointmentCalendarEvent[]>(getListGoogleAppointmentEventsUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListGoogleAppointmentEventsQueryKey = (params?: ListGoogleAppointmentEventsParams,) => {
+    return [
+    `/api/admin/appointments/google-events`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getListGoogleAppointmentEventsQueryOptions = <TData = Awaited<ReturnType<typeof listGoogleAppointmentEvents>>, TError = ErrorType<void>>(params: ListGoogleAppointmentEventsParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listGoogleAppointmentEvents>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListGoogleAppointmentEventsQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listGoogleAppointmentEvents>>> = ({ signal }) => listGoogleAppointmentEvents(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listGoogleAppointmentEvents>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListGoogleAppointmentEventsQueryResult = NonNullable<Awaited<ReturnType<typeof listGoogleAppointmentEvents>>>
+export type ListGoogleAppointmentEventsQueryError = ErrorType<void>
+
+
+/**
+ * @summary List events from the configured Google Calendar
+ */
+
+export function useListGoogleAppointmentEvents<TData = Awaited<ReturnType<typeof listGoogleAppointmentEvents>>, TError = ErrorType<void>>(
+ params: ListGoogleAppointmentEventsParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listGoogleAppointmentEvents>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListGoogleAppointmentEventsQueryOptions(params,options)
 
   const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
 

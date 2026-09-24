@@ -1552,6 +1552,18 @@ export interface GoogleAppointmentCalendar {
   timeZone: string;
 }
 
+export interface GoogleAppointmentCalendarEvent {
+  id: string;
+  summary: string;
+  start: string;
+  end: string;
+  allDay: boolean;
+  /** @nullable */
+  location: string | null;
+  /** @nullable */
+  htmlLink: string | null;
+}
+
 export interface GoogleAppointmentSyncResult {
   synced: number;
   failed: number;
@@ -2805,6 +2817,18 @@ status?: string;
 export type SendQuoteReviewEmail200 = {
   sent: boolean;
   messageId: string;
+};
+
+export type ListGoogleAppointmentEventsParams = {
+/**
+ * @pattern ^\d{4}-\d{2}-\d{2}$
+ */
+startDate: string;
+/**
+ * Exclusive end date in the business timezone.
+ * @pattern ^\d{4}-\d{2}-\d{2}$
+ */
+endDate: string;
 };
 
 export type ListProjectDossiersParams = {

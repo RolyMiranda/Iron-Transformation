@@ -17,7 +17,9 @@ import {
   verifyBookingToken,
 } from "../lib/quoteAppointments";
 import {
+  listGoogleCalendarEvents,
   listWritableGoogleCalendars,
+  localDateBoundaryToUtc,
   syncBookedQuoteAppointments,
 } from "../lib/googleCalendar";
 
@@ -43,6 +45,10 @@ const scheduleSchema = z.object({
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   startTime: z.string().regex(/^\d{2}:[0-5]\d$/),
 });
+const googleCalendarRangeSchema = z.object({
+  startDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  endDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+}).refine((range) => range.endDate > range.startDate, "El final del rango debe ser posterior al inicio.");
 
 router.get("/appointments/availability", async (req, res): Promise<void> => {
   try {
@@ -132,6 +138,27 @@ router.get("/admin/appointments/calendars", adminAuth, async (req, res): Promise
   } catch (error) {
     req.log.error({ err: error }, "Could not list Google appointment calendars");
     res.status(502).json({ error: error instanceof Error ? error.message : "No se pudieron consultar los calendarios." });
+  }
+});
+
+router.get("/admin/appointments/google-events", adminAuth, async (req, res): Promise<void> => {
+  const parsed = googleCalendarRangeSchema.safeParse(req.query);
+  if (!parsed.success) {
+    res.status(400).json({ error: "Selecciona un rango de fechas válido." });
+    return;
+  }
+  try {
+    const config = await getQuoteAppointmentConfig();
+    const start = localDateBoundaryToUtc(parsed.data.startDate, config.timezone);
+    const end = localDateBoundaryToUtc(parsed.data.endDate, config.timezone);
+    if (!start || !end) {
+      res.status(400).json({ error: "Las fechas solicitadas no son válidas." });
+      return;
+    }
+    res.json(await listGoogleCalendarEvents(config.googleCalendarId, start, end));
+  } catch (error) {
+    req.log.error({ err: error }, "Could not load Google Calendar events for appointments");
+    res.status(502).json({ error: error instanceof Error ? error.message : "No se pudieron cargar los eventos de Google Calendar." });
   }
 });
 

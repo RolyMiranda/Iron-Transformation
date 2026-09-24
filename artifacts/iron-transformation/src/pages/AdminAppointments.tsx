@@ -4,6 +4,7 @@ import {
   useCancelQuoteAppointment,
   useGetQuoteAppointmentConfig,
   useListGoogleAppointmentCalendars,
+  useListGoogleAppointmentEvents,
   useListQuoteAppointments,
   useRescheduleQuoteAppointment,
   useSendQuoteAppointmentInvite,
@@ -102,6 +103,18 @@ export default function AdminAppointments() {
   const [searchTerm, setSearchTerm] = useState('');
   const [editing, setEditing] = useState<{ id: number; date: string; startTime: string } | null>(null);
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
+  const [calendarMonth, setCalendarMonth] = useState(() => new Date());
+  const calendarQueryRange = useMemo(() => ({
+    startDate: dateKeyFromDate(new Date(calendarMonth.getFullYear(), calendarMonth.getMonth(), 1)),
+    endDate: dateKeyFromDate(new Date(calendarMonth.getFullYear(), calendarMonth.getMonth() + 1, 1)),
+  }), [calendarMonth]);
+  const calendarEventsQuery = useListGoogleAppointmentEvents(calendarQueryRange, {
+    query: {
+      queryKey: ['/api/admin/appointments/google-events', calendarQueryRange],
+      enabled: Boolean(config?.googleCalendarSyncEnabled),
+      staleTime: 0,
+    },
+  });
 
   useEffect(() => {
     if (configQuery.data) {
@@ -112,6 +125,13 @@ export default function AdminAppointments() {
 
   const records = appointments.data ?? [];
   const timezone = config?.timezone || 'America/New_York';
+  const knownCalendarEventIds = useMemo(
+    () => new Set((appointments.data ?? []).map((item) => item.calendarEventId).filter((id): id is string => Boolean(id))),
+    [appointments.data],
+  );
+  const googleCalendarRecords = config?.googleCalendarSyncEnabled
+    ? (calendarEventsQuery.data ?? []).filter((event) => !knownCalendarEventIds.has(event.id))
+    : [];
   const confirmedRecords = useMemo(
     () => records.filter((item) => item.status === 'booked' && item.appointmentStart),
     [records],
@@ -120,10 +140,25 @@ export default function AdminAppointments() {
     () => Array.from(new Set(confirmedRecords.map((item) => dateKeyFromInstant(item.appointmentStart!, timezone)))).sort(),
     [confirmedRecords, timezone],
   );
-  const bookedCalendarDates = useMemo(() => bookedDateKeys.map(dateFromKey), [bookedDateKeys]);
+  const externalDateKeys = useMemo(
+    () => Array.from(new Set(googleCalendarRecords.map((event) => dateKeyFromInstant(event.start, timezone)))).sort(),
+    [googleCalendarRecords, timezone],
+  );
+  const bookedCalendarDates = useMemo(
+    () => bookedDateKeys.map(dateFromKey),
+    [bookedDateKeys],
+  );
+  const externalCalendarDates = useMemo(
+    () => externalDateKeys.map(dateFromKey),
+    [externalDateKeys],
+  );
   const selectedAppointments = useMemo(
     () => confirmedRecords.filter((item) => selectedDate && dateKeyFromInstant(item.appointmentStart!, timezone) === selectedDate),
     [confirmedRecords, selectedDate, timezone],
+  );
+  const selectedGoogleEvents = useMemo(
+    () => googleCalendarRecords.filter((event) => selectedDate && dateKeyFromInstant(event.start, timezone) === selectedDate),
+    [googleCalendarRecords, selectedDate, timezone],
   );
   const bookedCount = confirmedRecords.length;
   const visibleRecords = useMemo(() => {
@@ -141,7 +176,9 @@ export default function AdminAppointments() {
 
   useEffect(() => {
     if (!selectedDate && appointments.data) {
-      setSelectedDate(bookedDateKeys[0] || dateKeyFromDate(new Date()));
+      const initialDate = bookedDateKeys[0] || dateKeyFromDate(new Date());
+      setSelectedDate(initialDate);
+      setCalendarMonth(dateFromKey(initialDate));
     }
   }, [appointments.data, bookedDateKeys, selectedDate]);
 
@@ -158,6 +195,7 @@ export default function AdminAppointments() {
       onSuccess: (next) => {
         setConfig(next);
         setSaved(true);
+        void calendarEventsQuery.refetch();
       },
       onError: (error) => setActionError(error instanceof Error ? error.message : 'No se pudo guardar la configuración.'),
     });
@@ -184,7 +222,7 @@ export default function AdminAppointments() {
       onSuccess: async (updated) => {
         setEditing(null);
         if (updated.failureReason) setActionError(updated.failureReason);
-        await appointments.refetch();
+        await Promise.all([appointments.refetch(), calendarEventsQuery.refetch()]);
       },
       onError: (error) => setActionError(error instanceof Error ? error.message : 'No se pudo cambiar el horario.'),
     });
@@ -201,7 +239,7 @@ export default function AdminAppointments() {
       onSuccess: async (updated) => {
         setEditing(null);
         if (updated.failureReason) setActionError(updated.failureReason);
-        await appointments.refetch();
+        await Promise.all([appointments.refetch(), calendarEventsQuery.refetch()]);
       },
       onError: (error) => setActionError(error instanceof Error ? error.message : 'No se pudo cancelar la cita.'),
     });
@@ -213,10 +251,14 @@ export default function AdminAppointments() {
     syncCalendar.mutate(undefined, {
       onSuccess: async (result) => {
         setSyncMessage(`${result.synced} citas sincronizadas · ${result.failed} con error.`);
-        await appointments.refetch();
+        await Promise.all([appointments.refetch(), calendarEventsQuery.refetch()]);
       },
       onError: (error) => setActionError(error instanceof Error ? error.message : 'No se pudo sincronizar Google Calendar.'),
     });
+  };
+
+  const refreshSchedule = () => {
+    void Promise.all([appointments.refetch(), calendarEventsQuery.refetch()]);
   };
 
   return (
@@ -241,9 +283,11 @@ export default function AdminAppointments() {
           <CardHeader className="flex-col gap-4 border-b border-border sm:flex-row sm:items-start sm:justify-between">
             <div>
               <CardTitle className="flex items-center gap-2 text-lg"><CalendarDays className="size-5 text-primary" />Calendario de visitas</CardTitle>
-              <CardDescription>Las visitas de Google Calendar también se excluyen de los horarios disponibles para clientes.</CardDescription>
+              <CardDescription>Consulta reservas del sitio y eventos de tu calendario de Google.</CardDescription>
             </div>
-            <Button variant="outline" size="sm" onClick={() => appointments.refetch()} disabled={appointments.isFetching}><RefreshCw className="size-4" />Actualizar</Button>
+            <Button variant="outline" size="sm" onClick={refreshSchedule} disabled={appointments.isFetching || calendarEventsQuery.isFetching}>
+              <RefreshCw className={`size-4 ${calendarEventsQuery.isFetching ? 'animate-spin' : ''}`} />Actualizar
+            </Button>
           </CardHeader>
           <CardContent className="p-0">
             {appointments.isLoading ? <div className="grid gap-6 p-6 lg:grid-cols-[minmax(320px,0.85fr)_minmax(0,1.15fr)]"><Skeleton className="h-[26rem] w-full" /><Skeleton className="h-[26rem] w-full" /></div> :
@@ -252,16 +296,27 @@ export default function AdminAppointments() {
                   <div className="border-b border-border p-4 sm:p-6 lg:border-b-0 lg:border-r">
                     <div className="mb-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-muted-foreground">
                       <span className="inline-flex items-center gap-2"><span className="size-2 rounded-full bg-primary" />Visita confirmada</span>
+                      <span className="inline-flex items-center gap-2"><span className="size-2 rounded-full bg-amber-500" />Evento de Google Calendar</span>
                       <span>Máximo: una por la mañana y una por la tarde</span>
                     </div>
+                    {calendarEventsQuery.isError && <Alert className="mb-4" variant="destructive">
+                      <AlertTitle>No se pudieron cargar los eventos de Google Calendar</AlertTitle>
+                      <AlertDescription>Revisa la conexión de Google y el calendario seleccionado, y pulsa Actualizar para intentarlo de nuevo.</AlertDescription>
+                    </Alert>}
+                    {!config?.googleCalendarSyncEnabled && <p className="mb-4 border border-border bg-muted/40 p-3 text-xs text-muted-foreground">La consulta de Google Calendar está desactivada en la configuración.</p>}
                     <div className="flex min-w-0 justify-center overflow-x-auto border border-border bg-background p-2 sm:p-4">
                       <Calendar
                         mode="single"
+                        month={calendarMonth}
+                        onMonthChange={setCalendarMonth}
                         selected={selectedDate ? dateFromKey(selectedDate) : undefined}
-                        defaultMonth={selectedDate ? dateFromKey(selectedDate) : undefined}
-                        onSelect={(date) => date && setSelectedDate(dateKeyFromDate(date))}
-                        modifiers={{ booked: bookedCalendarDates }}
-                        modifiersClassNames={{ booked: 'bg-primary/10' }}
+                        onSelect={(date) => {
+                          if (!date) return;
+                          setSelectedDate(dateKeyFromDate(date));
+                          setCalendarMonth(new Date(date.getFullYear(), date.getMonth(), 1));
+                        }}
+                        modifiers={{ booked: bookedCalendarDates, external: externalCalendarDates }}
+                        modifiersClassNames={{ booked: 'bg-primary/10', external: 'border border-amber-500/60 bg-amber-500/10' }}
                         aria-label="Calendario de visitas confirmadas"
                         className="w-full max-w-xl [--cell-size:clamp(2.55rem,4vw,4rem)]"
                         formatters={{
@@ -278,9 +333,9 @@ export default function AdminAppointments() {
                     <div className="border-b border-border pb-4">
                       <p className="label-eyebrow text-muted-foreground">Agenda del día</p>
                       <h2 className="mt-2 text-xl font-semibold">{selectedDate ? formatDateKey(selectedDate) : 'Selecciona una fecha'}</h2>
-                      <p className="mt-1 text-sm text-muted-foreground">{selectedAppointments.length} de 2 espacios ocupados</p>
+                      <p className="mt-1 text-sm text-muted-foreground">{selectedAppointments.length} reservas · {selectedGoogleEvents.length} eventos externos</p>
                     </div>
-                    {selectedAppointments.length > 0 ? <div className="mt-5 space-y-3">
+                    {selectedAppointments.length > 0 || selectedGoogleEvents.length > 0 ? <div className="mt-5 space-y-3">
                       {selectedAppointments.map((item) => <article key={item.id} className="min-w-0 border border-primary/40 bg-primary/5 p-4">
                         <div className="flex flex-wrap items-start justify-between gap-3">
                           <div className="min-w-0">
@@ -318,10 +373,26 @@ export default function AdminAppointments() {
                         </form>}
                         {item.failureReason && <p className="mt-3 break-words border-t border-border/70 pt-3 text-xs text-destructive">{item.failureReason}</p>}
                       </article>)}
+                      {selectedGoogleEvents.map((event) => <article key={`google-${event.id}`} className="min-w-0 border border-amber-500/50 bg-amber-500/5 p-4">
+                        <div className="flex flex-wrap items-start justify-between gap-3">
+                          <div className="min-w-0">
+                            <p className="flex items-center gap-2 font-semibold">
+                              <Clock3 className="size-4 shrink-0 text-amber-600" />
+                              {event.allDay ? 'Todo el día' : `${formatAppointmentTime(event.start, timezone)} – ${formatAppointmentTime(event.end, timezone)}`}
+                            </p>
+                            <h3 className="mt-3 break-words text-lg">{event.summary}</h3>
+                          </div>
+                          <Badge variant="outline">Google Calendar</Badge>
+                        </div>
+                        {event.location && <p className="mt-3 break-words text-xs text-muted-foreground">{event.location}</p>}
+                        {event.htmlLink && <a className="mt-3 inline-flex min-h-9 items-center gap-1.5 text-xs font-medium text-primary underline-offset-4 hover:underline" href={event.htmlLink} target="_blank" rel="noreferrer">
+                          <ExternalLink className="size-3.5" />Abrir en Google Calendar
+                        </a>}
+                      </article>)}
                     </div> : <div className="mt-8 border border-dashed border-border p-8 text-center">
                       <CalendarDays className="mx-auto size-8 text-muted-foreground" />
-                      <p className="mt-3 font-medium">No hay visitas confirmadas este día</p>
-                      <p className="mt-1 text-sm text-muted-foreground">Las fechas ocupadas aparecen resaltadas en el calendario.</p>
+                      <p className="mt-3 font-medium">No hay visitas ni eventos este día</p>
+                      <p className="mt-1 text-sm text-muted-foreground">Las fechas ocupadas se resaltan según el tipo de evento.</p>
                     </div>}
                   </div>
                 </div>}

@@ -20,6 +20,8 @@ export type GoogleCalendarSyncSettings = {
 type CalendarEvent = {
   id?: string;
   htmlLink?: string;
+  summary?: string;
+  location?: string;
   status?: string;
   transparency?: string;
   start?: { dateTime?: string; date?: string };
@@ -87,7 +89,7 @@ export async function listWritableGoogleCalendars() {
     }));
 }
 
-function localDateBoundaryToUtc(value: string, timeZone: string) {
+export function localDateBoundaryToUtc(value: string, timeZone: string) {
   const match = value.match(/^(\d{4})-(\d{2})-(\d{2})$/);
   if (!match) return null;
   const parts = { year: Number(match[1]), month: Number(match[2]), day: Number(match[3]) };
@@ -129,12 +131,7 @@ function eventDate(value: string | undefined, calendarTimeZone: string) {
   return Number.isNaN(parsed.getTime()) ? null : parsed;
 }
 
-export async function getGoogleCalendarBusyIntervals(
-  calendarId: string,
-  start: Date,
-  end: Date,
-  ignoreEventId?: string | null,
-): Promise<BusyInterval[]> {
+async function readCalendarEvents(calendarId: string, start: Date, end: Date) {
   const calendarTimeZone = await getCalendarTimeZone(calendarId);
   const baseParams = new URLSearchParams({
     timeMin: start.toISOString(),
@@ -143,9 +140,9 @@ export async function getGoogleCalendarBusyIntervals(
     orderBy: "startTime",
     showDeleted: "false",
     maxResults: "2500",
-    fields: "nextPageToken,items(id,status,transparency,start,end)",
+    fields: "nextPageToken,items(id,summary,location,htmlLink,status,transparency,start,end)",
   });
-  const intervals: BusyInterval[] = [];
+  const events: CalendarEvent[] = [];
   let pageToken: string | undefined;
   let pageCount = 0;
 
@@ -157,20 +154,50 @@ export async function getGoogleCalendarBusyIntervals(
       { method: "GET" },
     );
     const page = await response.json() as { items?: CalendarEvent[]; nextPageToken?: string };
-    for (const event of page.items ?? []) {
-      if (event.status === "cancelled" || event.transparency === "transparent" || event.id === ignoreEventId) continue;
-      const busyStart = eventDate(event.start?.dateTime ?? event.start?.date, calendarTimeZone);
-      const busyEnd = eventDate(event.end?.dateTime ?? event.end?.date, calendarTimeZone);
-      if (busyStart && busyEnd && busyEnd > busyStart) intervals.push({ start: busyStart, end: busyEnd });
-    }
+    events.push(...(page.items ?? []));
     pageToken = page.nextPageToken;
     pageCount += 1;
   } while (pageToken && pageCount < 5);
 
   if (pageToken) {
-    throw new Error("El calendario contiene demasiados eventos para comprobar toda la disponibilidad.");
+    throw new Error("El calendario contiene demasiados eventos para consultar este periodo.");
   }
-  return intervals;
+  return { calendarTimeZone, events };
+}
+
+export async function listGoogleCalendarEvents(
+  calendarId: string,
+  start: Date,
+  end: Date,
+ ) {
+  const { calendarTimeZone, events } = await readCalendarEvents(calendarId, start, end);
+  return events.flatMap((event) => {
+    if (event.status === "cancelled" || event.transparency === "transparent" || !event.id) return [];
+    const eventStart = eventDate(event.start?.dateTime ?? event.start?.date, calendarTimeZone);
+    const eventEnd = eventDate(event.end?.dateTime ?? event.end?.date, calendarTimeZone);
+    if (!eventStart || !eventEnd || eventEnd <= eventStart) return [];
+    return [{
+      id: event.id,
+      summary: event.summary?.trim() || "Evento ocupado",
+      start: eventStart.toISOString(),
+      end: eventEnd.toISOString(),
+      allDay: Boolean(event.start?.date && !event.start.dateTime),
+      location: event.location ?? null,
+      htmlLink: event.htmlLink ?? null,
+    }];
+  });
+}
+
+export async function getGoogleCalendarBusyIntervals(
+  calendarId: string,
+  start: Date,
+  end: Date,
+  ignoreEventId?: string | null,
+): Promise<BusyInterval[]> {
+  const events = await listGoogleCalendarEvents(calendarId, start, end);
+  return events
+    .filter((event) => event.id !== ignoreEventId)
+    .map((event) => ({ start: new Date(event.start), end: new Date(event.end) }));
 }
 
 export function overlapsGoogleCalendarBusyTime(

@@ -2524,6 +2524,30 @@ export const ListGoogleAppointmentCalendarsResponse = zod.array(ListGoogleAppoin
 
 
 /**
+ * @summary List events from the configured Google Calendar
+ */
+export const listGoogleAppointmentEventsQueryStartDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+export const listGoogleAppointmentEventsQueryEndDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+
+
+export const ListGoogleAppointmentEventsQueryParams = zod.object({
+  "startDate": zod.coerce.string().regex(listGoogleAppointmentEventsQueryStartDateRegExp),
+  "endDate": zod.coerce.string().regex(listGoogleAppointmentEventsQueryEndDateRegExp).describe('Exclusive end date in the business timezone.')
+})
+
+export const ListGoogleAppointmentEventsResponseItem = zod.object({
+  "id": zod.string(),
+  "summary": zod.string(),
+  "start": zod.string(),
+  "end": zod.string(),
+  "allDay": zod.boolean(),
+  "location": zod.string().nullable(),
+  "htmlLink": zod.string().nullable()
+})
+export const ListGoogleAppointmentEventsResponse = zod.array(ListGoogleAppointmentEventsResponseItem)
+
+
+/**
  * @summary Synchronize confirmed appointments to Google Calendar
  */
 export const SyncGoogleAppointmentCalendarResponse = zod.object({
