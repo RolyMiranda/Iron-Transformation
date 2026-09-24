@@ -1098,6 +1098,15 @@ export const QuoteInputContactPreference = {
   call: 'call',
 } as const;
 
+export type QuoteInputAppointmentPreference = typeof QuoteInputAppointmentPreference[keyof typeof QuoteInputAppointmentPreference];
+
+
+export const QuoteInputAppointmentPreference = {
+  book: 'book',
+  coordinate: 'coordinate',
+  not_required: 'not_required',
+} as const;
+
 /**
  * A short quote contact requires customerName, customerEmail, customerPhone, city, and projectType. city remains optional only for legacy full quote producers that provide style, material, and finish. customerEmail is always required, including when phone or call contact is selected. Captcha fields remain supported for spam protection.
  */
@@ -1170,6 +1179,11 @@ export interface QuoteInput {
   imageUrls?: string[];
   captchaToken?: string;
   captchaAnswer?: string;
+  /** @pattern ^\d{4}-\d{2}-\d{2}$ */
+  appointmentDate?: string;
+  /** @pattern ^\d{2}:[0-5]\d$ */
+  appointmentStartTime?: string;
+  appointmentPreference?: QuoteInputAppointmentPreference;
 }
 
 export interface QuoteSubmissionFiltered {
@@ -1317,6 +1331,17 @@ export interface AppointmentSlot {
   start: string;
   end: string;
   period: AppointmentSlotPeriod;
+}
+
+export type QuoteAppointmentAvailabilityDaysItem = {
+  date: string;
+  slots: AppointmentSlot[];
+};
+
+export interface QuoteAppointmentAvailability {
+  timezone: string;
+  durationMinutes: number;
+  days: QuoteAppointmentAvailabilityDaysItem[];
 }
 
 export type PublicAppointmentAvailabilityDaysItem = {

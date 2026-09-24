@@ -1213,6 +1213,8 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/QuoteSubmissionFiltered"
+        "409":
+          description: The selected site visit time is no longer available
 
   /quotes/backup:
     get:
@@ -1280,6 +1282,21 @@ paths:
                   messageId:
                     type: string
                 required: [sent, messageId]
+
+  /appointments/availability:
+    get:
+      operationId: getPublicQuoteAppointmentAvailability
+      tags: [appointments]
+      summary: Get public site visit times to select during quote submission
+      responses:
+        "200":
+          description: Available appointment times
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/QuoteAppointmentAvailability"
+        "503":
+          description: Appointment scheduling is unavailable
 
   /appointments/{token}/availability:
     get:
@@ -3354,6 +3371,15 @@ components:
           type: string
         captchaAnswer:
           type: string
+        appointmentDate:
+          type: string
+          pattern: '^\d{4}-\d{2}-\d{2}$'
+        appointmentStartTime:
+          type: string
+          pattern: '^\d{2}:[0-5]\d$'
+        appointmentPreference:
+          type: string
+          enum: [book, coordinate, not_required]
       required: [customerName, customerEmail, customerPhone, projectType]
 
     QuoteSubmissionFiltered:
@@ -3449,6 +3475,24 @@ components:
           type: string
           enum: [morning, afternoon]
       required: [date, startTime, start, end, period]
+
+    QuoteAppointmentAvailability:
+      type: object
+      properties:
+        timezone: { type: string }
+        durationMinutes: { type: number }
+        days:
+          type: array
+          items:
+            type: object
+            properties:
+              date: { type: string }
+              slots:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AppointmentSlot"
+            required: [date, slots]
+      required: [timezone, durationMinutes, days]
 
     PublicAppointmentAvailability:
       type: object

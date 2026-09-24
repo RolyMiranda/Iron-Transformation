@@ -2108,6 +2108,8 @@ export const createQuoteBodyMaterialMax = 160;
 
 export const createQuoteBodyFinishMax = 160;
 
+export const createQuoteBodyAppointmentDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+export const createQuoteBodyAppointmentStartTimeRegExp = new RegExp('^\\d{2}:[0-5]\\d$');
 
 
 export const CreateQuoteBody = zod.object({
@@ -2133,7 +2135,10 @@ export const CreateQuoteBody = zod.object({
   "pageSource": zod.string().optional(),
   "imageUrls": zod.array(zod.string()).optional(),
   "captchaToken": zod.string().optional(),
-  "captchaAnswer": zod.string().optional()
+  "captchaAnswer": zod.string().optional(),
+  "appointmentDate": zod.string().regex(createQuoteBodyAppointmentDateRegExp).optional(),
+  "appointmentStartTime": zod.string().regex(createQuoteBodyAppointmentStartTimeRegExp).optional(),
+  "appointmentPreference": zod.enum(['book', 'coordinate', 'not_required']).optional()
 }).describe('A short quote contact requires customerName, customerEmail, customerPhone, city, and projectType. city remains optional only for legacy full quote producers that provide style, material, and finish. customerEmail is always required, including when phone or call contact is selected. Captcha fields remain supported for spam protection.')
 
 export const createQuoteResponseGateCatalogCodeMax = 40;
@@ -2369,6 +2374,25 @@ export const SendQuoteReviewEmailBody = zod.object({
 export const SendQuoteReviewEmailResponse = zod.object({
   "sent": zod.boolean(),
   "messageId": zod.string()
+})
+
+
+/**
+ * @summary Get public site visit times to select during quote submission
+ */
+export const GetPublicQuoteAppointmentAvailabilityResponse = zod.object({
+  "timezone": zod.string(),
+  "durationMinutes": zod.number(),
+  "days": zod.array(zod.object({
+  "date": zod.string(),
+  "slots": zod.array(zod.object({
+  "date": zod.string(),
+  "startTime": zod.string(),
+  "start": zod.coerce.date(),
+  "end": zod.coerce.date(),
+  "period": zod.enum(['morning', 'afternoon'])
+}))
+}))
 })
 
 

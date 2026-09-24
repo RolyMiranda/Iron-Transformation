@@ -1,9 +1,15 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useSearch } from "wouter";
-import { useCreateQuote } from "@workspace/api-client-react";
+import {
+  getGetPublicQuoteAppointmentAvailabilityQueryKey,
+  useCreateQuote,
+  useGetPublicQuoteAppointmentAvailability,
+} from "@workspace/api-client-react";
 import {
   ArrowLeft,
   ArrowRight,
+  CalendarCheck,
+  CalendarDays,
   Check,
   CheckCircle2,
   CircleHelp,
@@ -110,6 +116,24 @@ type AddressSuggestion = {
   zipCode: string;
 };
 
+function quoteDateFromKey(value: string) {
+  return new Date(`${value}T12:00:00`);
+}
+
+function quoteDateKey(value: Date) {
+  return `${value.getFullYear()}-${String(value.getMonth() + 1).padStart(2, "0")}-${String(value.getDate()).padStart(2, "0")}`;
+}
+
+function quoteDateLabel(value: string, locale: string) {
+  return new Intl.DateTimeFormat(locale, { weekday: "long", month: "long", day: "numeric", year: "numeric" })
+    .format(quoteDateFromKey(value));
+}
+
+function quoteTimeLabel(value: string, timezone: string, locale: string) {
+  return new Intl.DateTimeFormat(locale, { hour: "numeric", minute: "2-digit", timeZone: timezone })
+    .format(new Date(value));
+}
+
 interface ProjectOption {
   id: string;
   number: string;
@@ -178,6 +202,43 @@ export default function QuoteConfigurator() {
   const [step, setStep] = useState(isDirectDoorQuote || isDirectGateQuote ? 2 : 1);
   const [, setLocation] = useLocation();
   const createQuote = useCreateQuote();
+  const [visitPlan, setVisitPlan] = useState<"book" | "coordinate">("book");
+  const appointmentAvailability = useGetPublicQuoteAppointmentAvailability({
+    query: {
+      queryKey: getGetPublicQuoteAppointmentAvailabilityQueryKey(),
+      enabled: step === 3 && visitPlan === "book",
+      refetchOnWindowFocus: true,
+      staleTime: 0,
+    },
+  });
+  const [visitDate, setVisitDate] = useState("");
+  const [visitStartTime, setVisitStartTime] = useState("");
+  const [visitError, setVisitError] = useState("");
+  const [confirmedVisit, setConfirmedVisit] = useState<{ date: string; start: string; timezone: string } | null>(null);
+  const availableVisitDays = useMemo(() => appointmentAvailability.data?.days ?? [], [appointmentAvailability.data?.days]);
+  const selectedVisitDay = useMemo(
+    () => availableVisitDays.find((day) => day.date === visitDate) ?? null,
+    [availableVisitDays, visitDate],
+  );
+  const selectedVisitSlot = useMemo(
+    () => selectedVisitDay?.slots.find((slot) => slot.startTime === visitStartTime) ?? null,
+    [selectedVisitDay, visitStartTime],
+  );
+  useEffect(() => {
+    if (!availableVisitDays.length) {
+      setVisitDate("");
+      setVisitStartTime("");
+      return;
+    }
+    if (!visitDate || !availableVisitDays.some((day) => day.date === visitDate)) {
+      setVisitDate(availableVisitDays[0].date);
+      setVisitStartTime("");
+      return;
+    }
+    if (visitStartTime && !selectedVisitDay?.slots.some((slot) => slot.startTime === visitStartTime)) {
+      setVisitStartTime("");
+    }
+  }, [availableVisitDays, selectedVisitDay, visitDate, visitStartTime]);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const storageBase = `${import.meta.env.BASE_URL?.replace(/\/$/, "") || ""}/api/storage`;
   const { uploadFile, isUploading } = useUpload({ basePath: storageBase });
@@ -433,7 +494,7 @@ export default function QuoteConfigurator() {
   }, [shouldRecover]);
 
   useEffect(() => {
-    if (!draftReady || step === 3) return;
+    if (!draftReady || step === 4) return;
     const hasProgress =
       step > 1 ||
       projectId !== initialProjectId ||
@@ -528,10 +589,13 @@ export default function QuoteConfigurator() {
   ];
 
   const selectedContext = CONTEXTS.find((item) => item.id === contextId) ?? CONTEXTS[0];
-  const progress = step === 1 ? "01 / 02" : "02 / 02";
   const isDirectQuote = isDirectDoorQuote || isDirectGateQuote;
+  const progress = isDirectQuote
+    ? (step === 3 ? "02 / 02" : "01 / 02")
+    : (["01 / 03", "02 / 03", "03 / 03"][step - 1] ?? "03 / 03");
   const showProjectStep = !isDirectQuote && step === 1;
-  const showContactStep = isDirectQuote || step === 2;
+  const showContactStep = step === 2;
+  const showAppointmentStep = step === 3;
 
   const contactReady =
     Boolean(formData.customerName.trim()) &&
@@ -613,6 +677,16 @@ export default function QuoteConfigurator() {
     });
   };
 
+  const continueToVisit = () => {
+    setContactValidation(true);
+    if (!contactReady) return;
+    trackEvent("quote_step_completed", { step: 2, project_type: projectId });
+    setSubmitError("");
+    setVisitError("");
+    setStep(3);
+    requestAnimationFrame(() => window.scrollTo({ top: 0, behavior: "smooth" }));
+  };
+
   const handlePhotoUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const files = event.target.files;
     if (!files) return;
@@ -630,9 +704,23 @@ export default function QuoteConfigurator() {
 
   const handleSubmit = (event: React.FormEvent) => {
     event.preventDefault();
+    if (step === 2) {
+      continueToVisit();
+      return;
+    }
+    if (step !== 3) return;
     setContactValidation(true);
     if (!contactReady) {
       setStep(2);
+      return;
+    }
+    const shouldBookVisit = visitPlan === "book" && formData.fulfillmentOption !== "fabrication_pickup";
+    if (shouldBookVisit && !selectedVisitSlot) {
+      setVisitError(
+        appointmentAvailability.isError || availableVisitDays.length === 0
+          ? (isEs ? "No hay horarios disponibles para reservar. Elige coordinar otro horario para continuar." : "There are no times available to book. Choose to coordinate another time to continue.")
+          : (isEs ? "Selecciona una hora disponible o elige coordinar otro horario." : "Select an available time or choose to coordinate another time."),
+      );
       return;
     }
     const contactLabel =
@@ -664,6 +752,13 @@ export default function QuoteConfigurator() {
           zipCode: formData.zipCode || undefined,
           fulfillmentOption: formData.fulfillmentOption,
           contactPreference: formData.contactPreference,
+          appointmentDate: shouldBookVisit ? visitDate : undefined,
+          appointmentStartTime: shouldBookVisit ? visitStartTime : undefined,
+          appointmentPreference: shouldBookVisit
+            ? "book"
+            : formData.fulfillmentOption === "fabrication_pickup"
+              ? "not_required"
+              : "coordinate",
           notes: [
             formData.notes,
             doorSelection
@@ -699,17 +794,36 @@ export default function QuoteConfigurator() {
           if (!wasFiltered) {
             trackEvent("quote_submitted", {
               photos: uploadedPhotos.length,
+              appointment_booked: shouldBookVisit && Boolean(selectedVisitSlot),
               ...(pageSource ? { page_source: pageSource } : {}),
             });
+            setConfirmedVisit(
+              shouldBookVisit && selectedVisitSlot && appointmentAvailability.data
+                ? {
+                    date: selectedVisitSlot.date,
+                    start: selectedVisitSlot.start,
+                    timezone: appointmentAvailability.data.timezone,
+                  }
+                : null,
+            );
           }
-          setStep(3);
+          setStep(4);
         },
-        onError: () => setSubmitError(isEs ? "Error al enviar. Intenta de nuevo." : "Failed to submit. Please try again.")
+        onError: (error) => {
+          if ((error as { status?: number }).status === 409 && shouldBookVisit) {
+            setVisitStartTime("");
+            setVisitError(isEs ? "Alguien acaba de reservar esa hora. Actualizamos los horarios; elige otra." : "Someone just booked that time. We refreshed the schedule; choose another.");
+            void appointmentAvailability.refetch();
+            setStep(3);
+            return;
+          }
+          setSubmitError(isEs ? "Error al enviar. Intenta de nuevo." : "Failed to submit. Please try again.");
+        },
       },
     );
   };
 
-  if (step === 3) {
+  if (step === 4) {
     const isCall = formData.contactPreference === "call";
     const contactLabel = isCall ? t("quote.contact_call") : t("quote.contact_email_opt");
     const contactDetail = isCall
@@ -752,6 +866,39 @@ export default function QuoteConfigurator() {
                 </div>
               ))}
             </div>
+          </div>
+          <div className="mb-8 border border-border bg-card p-6" role="status" aria-live="polite">
+            {confirmedVisit ? (
+              <>
+                <div className="flex items-start gap-4">
+                  <div className="flex h-11 w-11 shrink-0 items-center justify-center border border-primary/40 bg-primary/10 text-primary">
+                    <CalendarCheck className="h-5 w-5" />
+                  </div>
+                  <div>
+                    <div className="text-xs font-bold uppercase tracking-widest text-primary">{isEs ? "Visita confirmada" : "Visit confirmed"}</div>
+                    <div className="mt-2 text-base font-semibold text-foreground">
+                      {quoteDateLabel(confirmedVisit.date, isEs ? "es-US" : "en-US")} · {quoteTimeLabel(confirmedVisit.start, confirmedVisit.timezone, isEs ? "es-US" : "en-US")}
+                    </div>
+                    <p className="mt-2 text-sm leading-6 text-muted-foreground">
+                      {isEs ? "El horario quedó reservado con la disponibilidad del taller. Esta confirmación aparece aquí aunque el correo tarde." : "Your time is reserved against the shop schedule. This confirmation is here even if the email is delayed."}
+                    </p>
+                  </div>
+                </div>
+              </>
+            ) : (
+              <>
+                <div className="text-xs font-bold uppercase tracking-widest text-muted-foreground">
+                  {formData.fulfillmentOption === "fabrication_pickup"
+                    ? (isEs ? "Recogida en el taller" : "Workshop pickup")
+                    : (isEs ? "Horario por coordinar" : "Visit time to coordinate")}
+                </div>
+                <p className="mt-2 text-sm leading-6 text-foreground">
+                  {formData.fulfillmentOption === "fabrication_pickup"
+                    ? (isEs ? "No solicitaste una visita al lugar. Nos comunicaremos contigo sobre el proyecto y la recogida." : "No site visit was requested. We will follow up about the project and workshop pickup.")
+                    : (isEs ? "La cotización quedó enviada. Coordinaremos personalmente un horario que funcione para ti y para el taller." : "Your quote was submitted. We will coordinate a time that works for you and the shop.")}
+                </p>
+              </>
+            )}
           </div>
           <div className="mb-8 border border-border bg-card p-6">
             {serviceArea?.serviceZone === "extended" && (
@@ -808,19 +955,30 @@ export default function QuoteConfigurator() {
           <p className="mt-5 text-xs leading-5 text-muted-foreground">{t("quote.brief_sub")}</p>
           <div className="mt-14 space-y-7">
             {(isDirectDoorQuote || isDirectGateQuote
-              ? [["01", isDirectDoorQuote ? (isEs ? "Puerta seleccionada" : "Door selected") : (isEs ? "Portón seleccionado" : "Gate selected")]]
-              : [["01", t("quote.step_project")], ["02", t("quote.step_contact_final")]]
+              ? [["01", isEs ? "Contacto" : "Contact details"], ["02", isEs ? "Visita" : "Site visit"]]
+              : [["01", t("quote.step_project")], ["02", t("quote.step_contact_final")], ["03", isEs ? "Visita" : "Site visit"]]
             ).map(([number, label], index) => (
               <button key={number} type="button" onClick={() => {
-                if (isDirectDoorQuote || isDirectGateQuote) return;
-                if (index === 1) {
+                if (index === 0) {
+                  setStep(isDirectQuote ? 2 : 1);
+                  window.scrollTo({ top: 0, behavior: "smooth" });
+                  return;
+                }
+                if (index === 1 && !isDirectQuote) {
+                  setStep(2);
                   document.getElementById("quote-contact-section")?.scrollIntoView({ behavior: "smooth", block: "start" });
                   return;
                 }
+                if (!contactReady) {
+                  setContactValidation(true);
+                  setStep(2);
+                  document.getElementById("quote-contact-section")?.scrollIntoView({ behavior: "smooth", block: "start" });
+                  return;
+                }
+                setStep(3);
                 window.scrollTo({ top: 0, behavior: "smooth" });
-                setStep(1);
-              }} className={`group flex w-full items-start gap-3 text-left ${step === index + 1 ? "text-foreground" : "text-[#9c9588]"}`}>
-                <span className={`flex h-7 w-7 shrink-0 items-center justify-center border text-[10px] font-bold ${step === index + 1 ? "border-primary bg-primary text-primary-foreground" : "border-[#cfc5b6]"}`}>{number}</span>
+              }} className={`group flex w-full items-start gap-3 text-left ${step === (isDirectQuote ? index + 2 : index + 1) ? "text-foreground" : "text-[#9c9588]"}`}>
+                <span className={`flex h-7 w-7 shrink-0 items-center justify-center border text-[10px] font-bold ${step === (isDirectQuote ? index + 2 : index + 1) ? "border-primary bg-primary text-primary-foreground" : "border-[#cfc5b6]"}`}>{number}</span>
                 <span className="pt-1 text-[10px] font-bold uppercase tracking-[0.15em]">{label}</span>
               </button>
             ))}
@@ -835,9 +993,9 @@ export default function QuoteConfigurator() {
         <section className="min-w-0 px-5 py-8 sm:px-8 sm:py-10 lg:px-12 lg:py-14">
           <div className="flex items-center justify-between">
             <div className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#a07c5c]">{t("quote.quieter_way")}</div>
-            <div className="font-mono text-[11px] font-bold tracking-[0.14em] text-muted-foreground">{isDirectDoorQuote || isDirectGateQuote ? "01 / 01" : progress}</div>
+            <div className="font-mono text-[11px] font-bold tracking-[0.14em] text-muted-foreground">{progress}</div>
           </div>
-          <div className="mt-3 h-[3px] w-full bg-[#d8d0c2]"><div className={`h-full bg-primary transition-all duration-500 ${step === 1 ? "w-1/2" : "w-full"}`} /></div>
+          <div className="mt-3 h-[3px] w-full bg-[#d8d0c2]"><div className={`h-full bg-primary transition-all duration-500 ${isDirectQuote ? (step === 2 ? "w-1/2" : "w-full") : step === 1 ? "w-1/3" : step === 2 ? "w-2/3" : "w-full"}`} /></div>
 
           {isDirectDoorQuote && (
             <div className="mt-10 border border-[#d8d0c2] bg-[#e7e1d6] p-4 sm:p-5">
@@ -1152,7 +1310,22 @@ export default function QuoteConfigurator() {
                      ["fabrication_delivery", isEs ? "Solo fabricación y entrega" : "Fabrication and delivery only"],
                       ["fabrication_pickup", isEs ? "Fabricación y recogida en el taller" : "Fabrication and workshop pickup"],
                    ].map(([value, label]) => (
-                     <button key={value} type="button" onClick={() => updateForm("fulfillmentOption", value)} className={`border px-4 py-3 text-left text-xs font-bold uppercase tracking-wider transition-colors ${formData.fulfillmentOption === value ? "border-primary bg-[#e7e1d6] text-primary" : "border-[#d8d0c2] text-muted-foreground hover:border-primary"}`}>{label}</button>
+                      <button
+                        key={value}
+                        type="button"
+                        onClick={() => {
+                          updateForm("fulfillmentOption", value);
+                          if (value === "fabrication_pickup") {
+                            setVisitPlan("coordinate");
+                            setVisitStartTime("");
+                          } else {
+                            setVisitPlan("book");
+                          }
+                        }}
+                        className={`border px-4 py-3 text-left text-xs font-bold uppercase tracking-wider transition-colors ${formData.fulfillmentOption === value ? "border-primary bg-[#e7e1d6] text-primary" : "border-[#d8d0c2] text-muted-foreground hover:border-primary"}`}
+                      >
+                        {label}
+                      </button>
                    ))}
                  </div>
                   {serviceArea?.serviceZone === "extended" ? (
@@ -1269,12 +1442,13 @@ export default function QuoteConfigurator() {
                     {t("quote.privacy_note")}
                   </div>
                   <button
-                    type="submit"
-                    disabled={createQuote.isPending || isUploading}
+                    type="button"
+                    onClick={continueToVisit}
+                    disabled={isUploading}
                     className="inline-flex h-14 w-full items-center justify-center bg-primary px-10 text-[11px] font-bold uppercase tracking-[0.15em] text-primary-foreground transition-all hover:bg-primary/90 disabled:opacity-50 sm:w-auto"
                   >
-                    {createQuote.isPending ? t("quote.submitting") : t("quote.submit_btn")}
-                    {!createQuote.isPending && <ArrowRight className="ml-2 h-4 w-4" />}
+                    {isEs ? "Elegir horario de visita" : "Choose a visit time"}
+                    <ArrowRight className="ml-2 h-4 w-4" />
                   </button>
                 </div>
                 {submitError && <div className="mt-4 text-xs font-bold text-destructive">{submitError}</div>}
@@ -1282,8 +1456,170 @@ export default function QuoteConfigurator() {
             </div>
           )}
 
+            {showAppointmentStep && (
+              <section id="quote-appointment-section" className="mt-12 scroll-mt-24 animate-[fadein_.35s_ease-out]">
+                <div className="flex items-center gap-3 text-[10px] font-bold uppercase tracking-[0.18em] text-[#a07c5c]">
+                  <CalendarDays className="h-4 w-4" /> {isEs ? "PASO 03 / 03 · VISITA" : "STEP 03 / 03 · SITE VISIT"}
+                </div>
+                <h2 className="mt-4 max-w-2xl font-display text-5xl font-bold leading-[0.95] tracking-[-0.065em] sm:text-6xl">
+                  {isEs ? <>Elige cuándo <em className="font-normal text-primary">te visitamos.</em></> : <>Choose when <em className="font-normal text-primary">we visit.</em></>}
+                </h2>
+                <p className="mt-5 max-w-xl text-sm leading-6 text-muted-foreground">
+                  {isEs ? "Selecciona una hora disponible del taller que también te funcione. La reservaremos al enviar la cotización." : "Choose an open time from the shop schedule that works for you. We reserve it when you submit the quote."}
+                </p>
+
+                {formData.fulfillmentOption === "fabrication_pickup" ? (
+                  <div className="mt-8 border border-[#d8d0c2] bg-[#f5f1e9] p-5">
+                    <p className="text-sm leading-6 text-foreground">
+                      {isEs ? "Elegiste recoger en el taller, así que no hace falta una visita al lugar. Puedes enviar la cotización ahora." : "You chose workshop pickup, so an on-site visit is not needed. You can submit the quote now."}
+                    </p>
+                  </div>
+                ) : (
+                  <>
+                    <div className="mt-8 grid gap-3 sm:grid-cols-2">
+                      <button
+                        type="button"
+                        aria-pressed={visitPlan === "book"}
+                        onClick={() => { setVisitPlan("book"); setVisitError(""); }}
+                        className={`border p-5 text-left transition-colors ${visitPlan === "book" ? "border-primary bg-[#e7e1d6]" : "border-[#d8d0c2] bg-[#f5f1e9] hover:border-primary"}`}
+                      >
+                        <span className="block text-xs font-bold uppercase tracking-[0.15em] text-foreground">{isEs ? "Reservar una hora" : "Book an available time"}</span>
+                        <span className="mt-2 block text-xs leading-5 text-muted-foreground">{isEs ? "Confirma ahora un horario del calendario del taller." : "Confirm a time from the shop calendar now."}</span>
+                      </button>
+                      <button
+                        type="button"
+                        aria-pressed={visitPlan === "coordinate"}
+                        onClick={() => { setVisitPlan("coordinate"); setVisitError(""); setVisitStartTime(""); }}
+                        className={`border p-5 text-left transition-colors ${visitPlan === "coordinate" ? "border-primary bg-[#e7e1d6]" : "border-[#d8d0c2] bg-[#f5f1e9] hover:border-primary"}`}
+                      >
+                        <span className="block text-xs font-bold uppercase tracking-[0.15em] text-foreground">{isEs ? "Coordinar personalmente" : "Coordinate with the team"}</span>
+                        <span className="mt-2 block text-xs leading-5 text-muted-foreground">{isEs ? "Si no te sirven los horarios, coordinaremos contigo por teléfono o correo." : "If these times do not work, we will coordinate with you by phone or email."}</span>
+                      </button>
+                    </div>
+
+                    {visitPlan === "book" && (
+                      <div className="mt-6 border border-[#d8d0c2] bg-[#f5f1e9] p-5 sm:p-7">
+                        {appointmentAvailability.isLoading && (
+                          <div className="flex items-center gap-3 py-8 text-sm text-muted-foreground" role="status">
+                            <Loader2 className="h-4 w-4 animate-spin text-primary" />
+                            {isEs ? "Consultando horarios disponibles…" : "Checking available times…"}
+                          </div>
+                        )}
+                        {appointmentAvailability.isError && (
+                          <p className="py-4 text-sm leading-6 text-muted-foreground" role="status">
+                            {isEs ? "No pudimos cargar el calendario ahora. Elige coordinar personalmente para continuar." : "We could not load the calendar right now. Choose to coordinate with the team to continue."}
+                          </p>
+                        )}
+                        {!appointmentAvailability.isLoading && !appointmentAvailability.isError && availableVisitDays.length === 0 && (
+                          <p className="py-4 text-sm leading-6 text-muted-foreground" role="status">
+                            {isEs ? "No hay horarios abiertos dentro del calendario actual. Elige coordinar personalmente y el taller buscará otra opción contigo." : "There are no open times in the current schedule. Choose to coordinate with the team and the shop will find another option with you."}
+                          </p>
+                        )}
+                        {!appointmentAvailability.isLoading && availableVisitDays.length > 0 && (
+                          <div className="grid gap-7 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+                            <div>
+                              <div className="mb-3 text-[10px] font-bold uppercase tracking-[0.15em] text-muted-foreground">{isEs ? "1. Selecciona un día" : "1. Choose a day"}</div>
+                              <div className="flex flex-wrap gap-2">
+                                {availableVisitDays.map((day) => (
+                                  <button
+                                    key={day.date}
+                                    type="button"
+                                    aria-pressed={visitDate === day.date}
+                                    onClick={() => { setVisitDate(day.date); setVisitStartTime(""); setVisitError(""); }}
+                                    className={`min-h-12 border px-3 py-2 text-left text-xs font-semibold capitalize transition-colors ${visitDate === day.date ? "border-primary bg-primary text-primary-foreground" : "border-[#d8d0c2] bg-background text-foreground hover:border-primary"}`}
+                                  >
+                                    {new Intl.DateTimeFormat(isEs ? "es-US" : "en-US", { weekday: "short", month: "short", day: "numeric" }).format(quoteDateFromKey(day.date))}
+                                  </button>
+                                ))}
+                              </div>
+                              {selectedVisitDay && (
+                                <p className="mt-4 text-xs font-semibold capitalize text-muted-foreground">{quoteDateLabel(selectedVisitDay.date, isEs ? "es-US" : "en-US")}</p>
+                              )}
+                            </div>
+                            <div>
+                              <div className="mb-3 text-[10px] font-bold uppercase tracking-[0.15em] text-muted-foreground">{isEs ? "2. Selecciona una hora" : "2. Choose a time"}</div>
+                              {selectedVisitDay?.slots.length ? (
+                                <div className="grid grid-cols-2 gap-2">
+                                  {selectedVisitDay.slots.map((slot) => (
+                                    <button
+                                      key={`${slot.date}-${slot.startTime}`}
+                                      type="button"
+                                      aria-pressed={visitStartTime === slot.startTime}
+                                      onClick={() => { setVisitStartTime(slot.startTime); setVisitError(""); }}
+                                      className={`min-h-12 border px-3 py-3 text-sm font-semibold transition-colors ${visitStartTime === slot.startTime ? "border-primary bg-primary text-primary-foreground" : "border-[#d8d0c2] bg-background text-foreground hover:border-primary"}`}
+                                    >
+                                      {quoteTimeLabel(slot.start, appointmentAvailability.data?.timezone ?? "America/New_York", isEs ? "es-US" : "en-US")}
+                                    </button>
+                                  ))}
+                                </div>
+                              ) : (
+                                <p className="text-sm leading-6 text-muted-foreground">{isEs ? "Selecciona un día para ver las horas." : "Choose a day to see available times."}</p>
+                              )}
+                            </div>
+                          </div>
+                        )}
+                        {selectedVisitSlot && appointmentAvailability.data && (
+                          <div className="mt-6 flex items-start gap-3 border border-primary/40 bg-primary/5 p-4 text-sm" role="status">
+                            <CalendarCheck className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+                            <div>
+                              <div className="font-semibold">{isEs ? "Horario seleccionado" : "Selected visit time"}</div>
+                              <div className="mt-1 text-muted-foreground">
+                                {quoteDateLabel(selectedVisitSlot.date, isEs ? "es-US" : "en-US")} · {quoteTimeLabel(selectedVisitSlot.start, appointmentAvailability.data.timezone, isEs ? "es-US" : "en-US")}
+                              </div>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </>
+                )}
+
+                {visitError && <p className="mt-4 text-xs font-bold text-destructive" role="alert">{visitError}</p>}
+                {submitError && <p className="mt-4 text-xs font-bold text-destructive" role="alert">{submitError}</p>}
+
+                <div className="mt-10 flex flex-col gap-4 border-t border-[#d8d0c2] pt-8 sm:flex-row sm:items-center sm:justify-between">
+                  <p className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.15em] text-muted-foreground">
+                    <CheckCircle2 className="h-4 w-4 text-emerald-600" /> {t("quote.privacy_note")}
+                  </p>
+                  <button
+                    type="submit"
+                    disabled={createQuote.isPending || isUploading || (visitPlan === "book" && formData.fulfillmentOption !== "fabrication_pickup" && appointmentAvailability.isLoading)}
+                    className="inline-flex h-14 w-full items-center justify-center bg-primary px-10 text-[11px] font-bold uppercase tracking-[0.15em] text-primary-foreground transition-all hover:bg-primary/90 disabled:opacity-50 sm:w-auto"
+                  >
+                    {createQuote.isPending ? t("quote.submitting") : t("quote.submit_btn")}
+                    {!createQuote.isPending && <ArrowRight className="ml-2 h-4 w-4" />}
+                  </button>
+                </div>
+              </section>
+            )}
+
           <div className="mt-14 flex items-center justify-between border-t border-[#d8d0c2] pt-6">
-            <button type="button" onClick={() => isDirectDoorQuote ? setLocation("/iron-doors#door-configurator") : isDirectGateQuote ? setLocation("/gates#gate-catalog") : setStep((current) => Math.max(1, current - 1))} disabled={!isDirectDoorQuote && !isDirectGateQuote && step === 1} className={`flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.16em] ${!isDirectDoorQuote && !isDirectGateQuote && step === 1 ? "invisible" : "text-muted-foreground hover:text-foreground"}`}><ArrowLeft className="h-4 w-4" /> {isDirectDoorQuote ? (isEs ? "Cambiar puerta" : "Change door") : isDirectGateQuote ? (isEs ? "Cambiar portón" : "Change gate") : t("quote.btn_back")}</button>
+            <button
+              type="button"
+              onClick={() => {
+                if (step === 3) {
+                  setStep(2);
+                  document.getElementById("quote-contact-section")?.scrollIntoView({ behavior: "smooth", block: "start" });
+                } else if (isDirectDoorQuote) {
+                  setLocation("/iron-doors#door-configurator");
+                } else if (isDirectGateQuote) {
+                  setLocation("/gates#gate-catalog");
+                } else {
+                  setStep((current) => Math.max(1, current - 1));
+                }
+              }}
+              disabled={!isDirectDoorQuote && !isDirectGateQuote && step === 1}
+              className={`flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.16em] ${!isDirectDoorQuote && !isDirectGateQuote && step === 1 ? "invisible" : "text-muted-foreground hover:text-foreground"}`}
+            >
+              <ArrowLeft className="h-4 w-4" />
+              {step === 3
+                ? (isEs ? "Volver a contacto" : "Back to contact")
+                : isDirectDoorQuote
+                  ? (isEs ? "Cambiar puerta" : "Change door")
+                  : isDirectGateQuote
+                    ? (isEs ? "Cambiar portón" : "Change gate")
+                    : t("quote.btn_back")}
+            </button>
           </div>
         </section>
 

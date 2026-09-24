@@ -97,6 +97,7 @@ import type {
   PublicMapSettings,
   Quote,
   QuoteAppointment,
+  QuoteAppointmentAvailability,
   QuoteAppointmentConfig,
   QuoteBackup,
   QuoteInput,
@@ -4309,7 +4310,7 @@ export const createQuote = async (quoteInput: QuoteInput, options?: Parameters<t
 
 
 
-export const getCreateQuoteMutationOptions = <TError = ErrorType<unknown>,
+export const getCreateQuoteMutationOptions = <TError = ErrorType<void>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createQuote>>, TError,{data: BodyType<QuoteInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
 ): UseMutationOptions<Awaited<ReturnType<typeof createQuote>>, TError,{data: BodyType<QuoteInput>}, TContext> => {
 
@@ -4338,12 +4339,12 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type CreateQuoteMutationResult = NonNullable<Awaited<ReturnType<typeof createQuote>>>
     export type CreateQuoteMutationBody = BodyType<QuoteInput>
-    export type CreateQuoteMutationError = ErrorType<unknown>
+    export type CreateQuoteMutationError = ErrorType<void>
 
     /**
  * @summary Submit a quote request
  */
-export const useCreateQuote = <TError = ErrorType<unknown>,
+export const useCreateQuote = <TError = ErrorType<void>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createQuote>>, TError,{data: BodyType<QuoteInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
  ): UseMutationResult<
         Awaited<ReturnType<typeof createQuote>>,
@@ -4574,6 +4575,83 @@ export const useSendQuoteReviewEmail = <TError = ErrorType<unknown>,
       > => {
       return useMutation(getSendQuoteReviewEmailMutationOptions(options));
     }
+
+export const getGetPublicQuoteAppointmentAvailabilityUrl = () => {
+
+
+
+
+  return `/api/appointments/availability`
+}
+
+/**
+ * @summary Get public site visit times to select during quote submission
+ */
+export const getPublicQuoteAppointmentAvailability = async ( options?: Parameters<typeof customFetch>[1]): Promise<QuoteAppointmentAvailability> => {
+
+  return customFetch<QuoteAppointmentAvailability>(getGetPublicQuoteAppointmentAvailabilityUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetPublicQuoteAppointmentAvailabilityQueryKey = () => {
+    return [
+    `/api/appointments/availability`
+    ] as const;
+    }
+
+
+export const getGetPublicQuoteAppointmentAvailabilityQueryOptions = <TData = Awaited<ReturnType<typeof getPublicQuoteAppointmentAvailability>>, TError = ErrorType<void>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getPublicQuoteAppointmentAvailability>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetPublicQuoteAppointmentAvailabilityQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getPublicQuoteAppointmentAvailability>>> = ({ signal }) => getPublicQuoteAppointmentAvailability({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getPublicQuoteAppointmentAvailability>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetPublicQuoteAppointmentAvailabilityQueryResult = NonNullable<Awaited<ReturnType<typeof getPublicQuoteAppointmentAvailability>>>
+export type GetPublicQuoteAppointmentAvailabilityQueryError = ErrorType<void>
+
+
+/**
+ * @summary Get public site visit times to select during quote submission
+ */
+
+export function useGetPublicQuoteAppointmentAvailability<TData = Awaited<ReturnType<typeof getPublicQuoteAppointmentAvailability>>, TError = ErrorType<void>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getPublicQuoteAppointmentAvailability>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetPublicQuoteAppointmentAvailabilityQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
 
 export const getGetPublicAppointmentAvailabilityUrl = (token: string,) => {
 

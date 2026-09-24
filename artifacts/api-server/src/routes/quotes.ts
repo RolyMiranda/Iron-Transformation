@@ -1,5 +1,5 @@
 import { Router, type IRouter } from "express";
-import { asc, desc, eq, inArray, sql, type SQL } from "drizzle-orm";
+import { and, asc, desc, eq, gte, inArray, lt, sql, type SQL } from "drizzle-orm";
 import { z } from "zod";
 import {
   db,
@@ -8,6 +8,7 @@ import {
   customersTable,
   ordersTable,
   quotesTable,
+  quoteAppointmentsTable,
   reviewSettingsTable,
   gateCatalogTable,
 } from "@workspace/db";
@@ -18,7 +19,12 @@ import {
   UpdateQuoteBody,
 } from "@workspace/api-zod";
 import { adminAuth, getAdminSession } from "../middleware/adminAuth";
-import { sendQuoteConfirmationEmail, sendQuoteNotificationEmail, sendQuoteReviewEmail } from "../lib/emailMarketing";
+import {
+  sendQuoteAppointmentConfirmationEmail,
+  sendQuoteConfirmationEmail,
+  sendQuoteNotificationEmail,
+  sendQuoteReviewEmail,
+} from "../lib/emailMarketing";
 import { notifyAdmin } from "../lib/adminNotifications";
 import rateLimit from "express-rate-limit";
 import { createOrderNumber } from "../lib/orderNumber";
@@ -29,7 +35,15 @@ import { callCompletion } from "../lib/aiProvider";
 import { sendLeadAlertSms } from "../lib/smsAlerts";
 import { evaluateQuoteServiceArea } from "../lib/quoteServiceArea";
 import { reverseLookupAddress, searchAddressSuggestions } from "../lib/addressLookup";
-import { queueQuoteAppointment } from "../lib/quoteAppointments";
+import {
+  createBookingToken,
+  createBookingTokenHash,
+  findAvailableAppointmentSlot,
+  getAppointmentDateBounds,
+  getQuoteAppointmentConfig,
+  queueQuoteAppointment,
+  type AppointmentConfig,
+} from "../lib/quoteAppointments";
 
 const router: IRouter = Router();
 const reviewEmailSchema = z.object({
@@ -61,6 +75,7 @@ const publicAddressLookupLimiter = rateLimit({
 });
 
 type BackupRecord = Record<string, unknown>;
+class AppointmentSlotUnavailableError extends Error {}
 
 const backupPayloadSchema = z.object({
   quotes: z.array(z.record(z.string(), z.unknown())).default([]),
@@ -157,6 +172,20 @@ const quoteContactBody = CreateQuoteBody.superRefine((data, context) => {
   }
   if (data.projectType.trim().length < 2) {
     context.addIssue({ code: z.ZodIssueCode.too_small, minimum: 2, type: "string", inclusive: true, path: ["projectType"], message: "Project type is required." });
+  }
+
+  if (Boolean(data.appointmentDate) !== Boolean(data.appointmentStartTime)) {
+    context.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ["appointmentDate"],
+      message: "Choose both a visit date and time, or leave both empty.",
+    });
+  }
+  if (data.appointmentPreference === "book" && !data.appointmentDate) {
+    context.addIssue({ code: z.ZodIssueCode.custom, path: ["appointmentDate"], message: "Choose a visit date and time to book a visit." });
+  }
+  if (data.appointmentPreference && data.appointmentPreference !== "book" && data.appointmentDate) {
+    context.addIssue({ code: z.ZodIssueCode.custom, path: ["appointmentDate"], message: "A visit time cannot be included with this appointment preference." });
   }
 
   const city = typeof data.city === "string" ? data.city.trim() : "";
@@ -448,12 +477,41 @@ router.post("/quotes", publicQuoteLimiter, async (req, res): Promise<void> => {
     pageSource: input.pageSource?.trim() || null,
     imageUrls: input.imageUrls ?? [],
   };
+  const appointmentDate = input.appointmentDate || null;
+  const appointmentStartTime = input.appointmentStartTime || null;
+  let appointmentConfig: AppointmentConfig | null = null;
+  let appointmentBounds: ReturnType<typeof getAppointmentDateBounds> = null;
+  if (appointmentDate && appointmentStartTime) {
+    appointmentConfig = await getQuoteAppointmentConfig();
+    if (!appointmentConfig.enabled) {
+      res.status(409).json({ error: "Online visit scheduling is temporarily unavailable. Choose to coordinate a time with our team." });
+      return;
+    }
+    appointmentBounds = getAppointmentDateBounds(appointmentDate, appointmentConfig.timezone);
+    if (!appointmentBounds) {
+      res.status(400).json({ error: "Choose a valid visit date and time." });
+      return;
+    }
+  }
   const serviceArea = quoteData.zipCode && /^\d{5}(?:-\d{4})?$/.test(quoteData.zipCode)
     ? await evaluateQuoteServiceArea(quoteData.zipCode, { fulfillmentOption: quoteData.fulfillmentOption })
     : null;
-  const { captchaToken: _captchaToken, captchaAnswer: _captchaAnswer, ...quoteValues } = quoteData;
+  const {
+    captchaToken: _captchaToken,
+    captchaAnswer: _captchaAnswer,
+    appointmentDate: _appointmentDate,
+    appointmentStartTime: _appointmentStartTime,
+    appointmentPreference: _appointmentPreference,
+    ...quoteValues
+  } = quoteData;
   const { estimatedMin, estimatedMax } = estimateQuote(quoteValues);
-  const { quote, order } = await db.transaction(async (tx) => {
+  let created: {
+    quote: typeof quotesTable.$inferSelect;
+    order: typeof ordersTable.$inferSelect;
+    appointment: typeof quoteAppointmentsTable.$inferSelect | null;
+  };
+  try {
+    created = await db.transaction(async (tx) => {
     const [quote] = await tx
       .insert(quotesTable)
       .values({
@@ -493,8 +551,42 @@ router.post("/quotes", publicQuoteLimiter, async (req, res): Promise<void> => {
       .update(quotesTable)
       .set({ orderId: order.id, updatedAt: new Date() })
       .where(eq(quotesTable.id, quote.id));
-    return { quote, order };
-  });
+    let appointment: typeof quoteAppointmentsTable.$inferSelect | null = null;
+    if (appointmentDate && appointmentStartTime && appointmentConfig && appointmentBounds) {
+      await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${appointmentDate}))`);
+      const booked = await tx.select().from(quoteAppointmentsTable).where(and(
+        eq(quoteAppointmentsTable.status, "booked"),
+        gte(quoteAppointmentsTable.appointmentStart, appointmentBounds.start),
+        lt(quoteAppointmentsTable.appointmentStart, appointmentBounds.end),
+      ));
+      const slot = findAvailableAppointmentSlot(appointmentDate, appointmentStartTime, booked, appointmentConfig);
+      if (!slot) throw new AppointmentSlotUnavailableError("That visit time was just taken. Choose another available time.");
+      const bookedAt = new Date();
+      const token = createBookingToken(quote.id);
+      const [savedAppointment] = await tx.insert(quoteAppointmentsTable).values({
+        quoteId: quote.id,
+        bookingTokenHash: createBookingTokenHash(token),
+        inviteScheduledAt: bookedAt,
+        timezone: appointmentConfig.timezone,
+        durationMinutes: appointmentConfig.durationMinutes,
+        calendarId: "internal",
+        status: "booked",
+        appointmentStart: new Date(slot.start),
+        appointmentEnd: new Date(slot.end),
+        bookedAt,
+      }).returning();
+      appointment = savedAppointment ?? null;
+    }
+    return { quote, order, appointment };
+    });
+  } catch (error) {
+    if (error instanceof AppointmentSlotUnavailableError) {
+      res.status(409).json({ error: error.message });
+      return;
+    }
+    throw error;
+  }
+  const { quote, order, appointment } = created;
   const quoteWithOrder = { ...quote, orderId: order.id, orderNumber: order.orderNumber };
   const customerLookup = customerEmail
     ? eq(customersTable.email, customerEmail)
@@ -595,10 +687,27 @@ router.post("/quotes", publicQuoteLimiter, async (req, res): Promise<void> => {
     } catch (error) {
       req.log.error({ err: error, quoteId: quote.id }, "Customer quote confirmation email failed");
     }
+    if (!appointment && !input.appointmentPreference) {
+      try {
+        await queueQuoteAppointment(quote.id);
+      } catch (error) {
+        req.log.error({ err: error, quoteId: quote.id }, "Legacy quote appointment invitation could not be queued");
+      }
+    }
+  }
+  if (appointment?.appointmentStart && quote.customerEmail) {
     try {
-      await queueQuoteAppointment(quote.id);
+      await sendQuoteAppointmentConfirmationEmail({
+        customerName: quote.customerName,
+        customerEmail: quote.customerEmail,
+        projectType: quote.projectType,
+        start: appointment.appointmentStart,
+        end: appointment.appointmentEnd ?? new Date(appointment.appointmentStart.getTime() + appointment.durationMinutes * 60_000),
+        timezone: appointment.timezone,
+        idempotencyKey: `quote:${quote.id}:appointment-confirmation:${appointment.id}`,
+      });
     } catch (error) {
-      req.log.error({ err: error, quoteId: quote.id }, "Quote appointment invitation could not be queued");
+      req.log.error({ err: error, quoteId: quote.id }, "Quote appointment confirmation email failed");
     }
   }
 

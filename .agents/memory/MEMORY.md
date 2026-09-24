@@ -97,7 +97,7 @@
 - [Paquetes numerados de portones](numbered-gate-asset-bundles.md) — cada ZIP alimenta solo al portón con el mismo número; no mezclar imágenes entre fichas.
 - [Autocompletado IA de portones](gate-catalog-ai-autofill.md) — analizar varias imágenes, completar solo campos vacíos y mantener código, publicación y revisión manual.
 - [Área de servicio de cotizaciones](quote-service-area.md) — el radio local usa línea recta; la carretera solo aporta recorrido, tiempo y cargo, y nunca bloquea una cotización externa.
-- [Agenda de visitas](quote-appointment-booking.md) — la reserva pública revalida calendario y citas internas bajo lock; las respuestas admin nunca exponen material del token.
+- [Agenda de visitas](quote-appointment-booking.md) — la cita se elige en la cotización y la reserva usa un lock por fecha compartido; las respuestas admin no exponen tokens.
 - [Ruta pública de agenda](appointment-public-route.md) — `/book` es una superficie privada independiente: sin token debe mostrar un estado completo y no cargar overlays generales.
 - [Exportación de instalaciones completadas](completed-installation-export.md) — solo status complete + fecha final; las filas compartidas omiten toda identidad del cliente.
 - [Eventos del proveedor de Lead Radar](lead-radar-provider-events.md) — Resend cubre entrega/rebote con webhook firmado; las respuestas siguen manuales sin buzón inbound.

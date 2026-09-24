@@ -32,6 +32,21 @@ const bookingSchema = z.object({
   startTime: z.string().regex(/^\d{2}:[0-5]\d$/),
 });
 
+router.get("/appointments/availability", async (req, res): Promise<void> => {
+  try {
+    const config = await getQuoteAppointmentConfig();
+    if (!config.enabled) {
+      res.status(503).json({ error: "La agenda no está disponible en este momento." });
+      return;
+    }
+    const availability = await getQuoteAppointmentAvailability();
+    res.json(availability);
+  } catch (error) {
+    req.log.error({ err: error }, "Public quote appointment availability failed");
+    res.status(502).json({ error: "No pudimos consultar los horarios. Intenta de nuevo." });
+  }
+});
+
 router.get("/appointments/:token/availability", async (req, res): Promise<void> => {
   const token = String(req.params.token);
   const loaded = await loadPublicAppointment(token);
@@ -56,7 +71,7 @@ router.get("/appointments/:token/availability", async (req, res): Promise<void> 
       res.status(503).json({ error: "La agenda no está disponible en este momento." });
       return;
     }
-    const availability = await getQuoteAppointmentAvailability(loaded.quote.id);
+    const availability = await getQuoteAppointmentAvailability();
     res.json({
       status: "available",
       customerName: loaded.quote.customerName,

@@ -5,6 +5,7 @@
  * Iron Transformation API
  * OpenAPI spec version: 0.1.0
  */
+import type { QuoteInputAppointmentPreference } from './quoteInputAppointmentPreference';
 import type { QuoteInputContactPreference } from './quoteInputContactPreference';
 import type { QuoteInputFulfillmentOption } from './quoteInputFulfillmentOption';
 
@@ -80,4 +81,9 @@ export interface QuoteInput {
   imageUrls?: string[];
   captchaToken?: string;
   captchaAnswer?: string;
+  /** @pattern ^\d{4}-\d{2}-\d{2}$ */
+  appointmentDate?: string;
+  /** @pattern ^\d{2}:[0-5]\d$ */
+  appointmentStartTime?: string;
+  appointmentPreference?: QuoteInputAppointmentPreference;
 }

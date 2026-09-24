@@ -39,9 +39,9 @@ const settingDefinitions = [
   ["days_to_offer", "Quote appointment booking horizon", String(DEFAULT_CONFIG.daysToOffer)],
 ] as const;
 
-type AppointmentConfig = typeof DEFAULT_CONFIG;
+export type AppointmentConfig = typeof DEFAULT_CONFIG;
 type LocalParts = { year: number; month: number; day: number; hour: number; minute: number; second: number };
-type AppointmentSlot = { date: string; startTime: string; start: string; end: string; period: "morning" | "afternoon" };
+export type AppointmentSlot = { date: string; startTime: string; start: string; end: string; period: "morning" | "afternoon" };
 
 function settingKey(suffix: string) {
   return `${SETTING_PREFIX}${suffix}`;
@@ -154,6 +154,10 @@ export function verifyBookingToken(token: string) {
     : null;
 }
 
+export function createBookingTokenHash(token: string) {
+  return tokenHash(token);
+}
+
 function getLocalParts(date: Date, timezone: string): LocalParts {
   const parts = new Intl.DateTimeFormat("en-US", {
     timeZone: timezone,
@@ -188,7 +192,10 @@ function dateKey(parts: Pick<LocalParts, "year" | "month" | "day">) {
 function parseDateKey(value: string) {
   const match = value.match(/^(\d{4})-(\d{2})-(\d{2})$/);
   if (!match) return null;
-  return { year: Number(match[1]), month: Number(match[2]), day: Number(match[3]) };
+  const parts = { year: Number(match[1]), month: Number(match[2]), day: Number(match[3]) };
+  const date = new Date(Date.UTC(parts.year, parts.month - 1, parts.day));
+  if (date.getUTCFullYear() !== parts.year || date.getUTCMonth() + 1 !== parts.month || date.getUTCDate() !== parts.day) return null;
+  return parts;
 }
 
 function toMinutes(value: string) {
@@ -268,6 +275,31 @@ function slotsForDate(
   return result;
 }
 
+export function getAppointmentDateBounds(date: string, timezone: string) {
+  const parts = parseDateKey(date);
+  if (!parts) return null;
+  return {
+    start: localPartsToUtc({ ...parts, hour: 0, minute: 0 }, timezone),
+    end: localPartsToUtc({ ...addDays(parts, 1), hour: 0, minute: 0 }, timezone),
+  };
+}
+
+export function findAvailableAppointmentSlot(
+  date: string,
+  startTime: string,
+  booked: Array<typeof quoteAppointmentsTable.$inferSelect>,
+  config: AppointmentConfig,
+  now = new Date(),
+) {
+  const parts = parseDateKey(date);
+  if (!parts || !/^\d{2}:[0-5]\d$/.test(startTime)) return null;
+  const firstDate = addDays(getLocalParts(now, config.timezone), 1);
+  const lastDate = addDays(firstDate, config.daysToOffer);
+  const requested = dateKey(parts);
+  if (requested < dateKey(firstDate) || requested > dateKey(lastDate)) return null;
+  return slotsForDate(requested, config, booked, now).find((slot) => slot.startTime === startTime) ?? null;
+}
+
 async function getAvailability(config: AppointmentConfig, from = new Date()) {
   const localNow = getLocalParts(from, config.timezone);
   const firstDate = addDays(localNow, 1);
@@ -286,7 +318,7 @@ async function getAvailability(config: AppointmentConfig, from = new Date()) {
   return { days, timezone: config.timezone, durationMinutes: config.durationMinutes };
 }
 
-export async function getQuoteAppointmentAvailability(quoteId: number) {
+export async function getQuoteAppointmentAvailability() {
   const config = await getQuoteAppointmentConfig();
   return getAvailability(config);
 }
@@ -396,34 +428,22 @@ export async function bookPublicAppointment(token: string, date: string, startTi
   if (loaded.appointment.status === "booked") throw new Error("Esta cotización ya tiene una cita confirmada.");
   const config = await getQuoteAppointmentConfig();
   if (!config.enabled) throw new Error("La agenda no está disponible en este momento.");
-  const parts = parseDateKey(date);
-  if (!parts || !isWeekday(parts) || !/^\d{2}:[0-5]\d$/.test(startTime)) {
+  const bounds = getAppointmentDateBounds(date, config.timezone);
+  if (!bounds || !/^\d{2}:[0-5]\d$/.test(startTime)) {
     throw new Error("Selecciona un horario válido.");
   }
-  const start = localPartsToUtc({ ...parts, hour: Number(startTime.slice(0, 2)), minute: Number(startTime.slice(3)) }, config.timezone);
-  const end = new Date(start.getTime() + config.durationMinutes * 60_000);
-  const dayStart = localPartsToUtc({ ...parts, hour: 0, minute: 0 }, config.timezone);
-  const dayEnd = localPartsToUtc({ ...addDays(parts, 1), hour: 0, minute: 0 }, config.timezone);
-  const period = appointmentPeriod(start, config.timezone, config);
-  if (!period) throw new Error("Ese horario está fuera de la ventana de visitas.");
 
   return db.transaction(async (tx) => {
-    await tx.execute(sql`SELECT pg_advisory_xact_lock(${loaded.appointment.quoteId})`);
+    await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${date}))`);
     const booked = await tx.select().from(quoteAppointmentsTable).where(and(
       eq(quoteAppointmentsTable.status, "booked"),
-      gte(quoteAppointmentsTable.appointmentStart, dayStart),
-      lt(quoteAppointmentsTable.appointmentStart, dayEnd),
+      gte(quoteAppointmentsTable.appointmentStart, bounds.start),
+      lt(quoteAppointmentsTable.appointmentStart, bounds.end),
     ));
-    if (booked.some((appointment) => appointment.appointmentStart && appointmentPeriod(appointment.appointmentStart, config.timezone, config) === period)) {
-      throw new Error(`La ventana de ${period === "morning" ? "mañana" : "tarde"} ya fue ocupada.`);
-    }
-    const opposite = booked.find((appointment) => appointment.appointmentStart && appointmentPeriod(appointment.appointmentStart, config.timezone, config) !== period);
-    if (opposite?.appointmentStart && opposite.appointmentEnd) {
-      const gap = period === "morning"
-        ? opposite.appointmentStart.getTime() - end.getTime()
-        : start.getTime() - opposite.appointmentEnd.getTime();
-      if (gap < config.minimumGapMinutes * 60_000) throw new Error("Ese horario no deja la separación mínima entre visitas.");
-    }
+    const slot = findAvailableAppointmentSlot(date, startTime, booked, config);
+    if (!slot) throw new Error("Ese horario ya no está disponible. Elige otra hora.");
+    const start = new Date(slot.start);
+    const end = new Date(slot.end);
     const [updated] = await tx.update(quoteAppointmentsTable).set({
       status: "booked",
       timezone: config.timezone,
