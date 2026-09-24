@@ -22,7 +22,6 @@ import type { LucideIcon } from "lucide-react";
 import { useSEO } from "@/hooks/useSEO";
 import { trackEvent } from "@/lib/analytics";
 import { formatPhoneForDisplay } from "@/lib/formatPhone";
-import DesignLanguageExplorer, { type DesignLanguageAssetUrls } from "@/components/DesignLanguageExplorer";
 import GateSystemsSection from "@/components/GateSystemsSection";
 import GateCatalogSection from "@/components/GateCatalogSection";
 import DoorConfiguratorSection from "@/components/DoorConfiguratorSection";
@@ -78,7 +77,6 @@ export interface ServiceLandingConfig {
   gateGalleryImageUrl?: string;
   gateGalleryImageAlt?: string;
   gateGalleryCatalogCode?: string;
-  designAssetUrls?: DesignLanguageAssetUrls;
 }
 
 export interface ServiceProject {
@@ -875,6 +873,8 @@ export default function ServiceLandingPage({
         })}
       </div>
 
+      {config.slug === "iron-doors" && <DoorConfiguratorSection />}
+
       {/* Proof stats bar */}
       <div
         className="grid grid-cols-2 border-t md:grid-cols-4"
@@ -999,7 +999,6 @@ export default function ServiceLandingPage({
 
       {config.slug === "gates" && <GateSystemsSection context="service" />}
       {config.slug === "gates" && <GateCatalogSection />}
-      {config.slug === "iron-doors" && <DoorConfiguratorSection />}
 
       {/* ── SERVICE CONTEXT ──────────────────────────────────────────────── */}
        {config.slug !== "gates" && <section
@@ -1040,14 +1039,6 @@ export default function ServiceLandingPage({
           </div>
         </div>
        </section>}
-
-      {config.slug !== "gates" && (
-        <DesignLanguageExplorer
-          serviceSlug={config.slug}
-          showInstallations={false}
-          assetUrls={config.designAssetUrls}
-        />
-      )}
 
       {/* ── VISUAL PROOF STRIP ───────────────────────────────────────────── */}
       {config.slug !== "gates" && projects.length >= 3 && (

@@ -36,7 +36,6 @@ import { ImagePreview } from "@/components/ImagePreview";
 import CompletedProjectsMap from "@/components/CompletedProjectsMap";
 import { siteText } from "@/lib/siteContent";
 import { portfolioCoverImage } from "@/lib/portfolioImages";
-import DesignLanguageExplorer from "@/components/DesignLanguageExplorer";
 import GateSystemsSection from "@/components/GateSystemsSection";
 import GateCatalogPromoSection from "@/components/GateCatalogPromoSection";
 import DoorConfiguratorSection from "@/components/DoorConfiguratorSection";

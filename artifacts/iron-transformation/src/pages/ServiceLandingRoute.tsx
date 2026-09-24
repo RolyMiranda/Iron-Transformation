@@ -21,7 +21,6 @@ import { getManagedImageAlt } from "@/lib/imageAlt";
 import { newestPortfolioFirst } from "@/lib/portfolioOrdering";
 import { projectPath } from "@/lib/seoPaths";
 import { siteText, siteTextList } from "@/lib/siteContent";
-import type { DesignLanguageAssetUrls } from "@/components/DesignLanguageExplorer";
 import { portfolioCoverImage } from "@/lib/portfolioImages";
 
 const BASE = import.meta.env.BASE_URL?.replace(/\/$/, "") || "";
@@ -361,13 +360,6 @@ function ServiceLandingRoute() {
       gateGalleryCatalogCode: typeof savedContent.gateGalleryCatalogCode === "string" && savedContent.gateGalleryCatalogCode.trim()
         ? savedContent.gateGalleryCatalogCode.trim()
         : "Gate 0012001",
-      designAssetUrls: {
-        modernMinimalist: typeof savedContent["design:modernMinimalist"] === "string" ? savedContent["design:modernMinimalist"] : undefined,
-        mediterranean: typeof savedContent["design:mediterranean"] === "string" ? savedContent["design:mediterranean"] : undefined,
-        industrial: typeof savedContent["design:industrial"] === "string" ? savedContent["design:industrial"] : undefined,
-        staircase: typeof savedContent["design:staircase"] === "string" ? savedContent["design:staircase"] : undefined,
-        gateFence: typeof savedContent["design:gateFence"] === "string" ? savedContent["design:gateFence"] : undefined,
-      } satisfies DesignLanguageAssetUrls,
     };
   }, [baseConfig, savedContent, savedPage, spanish]);
   const { data: portfolio = [] } = useListPortfolio();
