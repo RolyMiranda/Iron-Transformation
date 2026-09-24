@@ -4104,6 +4104,36 @@ export const ListFenceCatalogResponse = zod.object({
 
 
 /**
+ * @summary Suggest bilingual catalog copy from design images
+ */
+export const analyzeAdminCatalogDesignBodyImagesItemImageDataMax = 7000000;
+
+export const analyzeAdminCatalogDesignBodyImagesMax = 6;
+
+
+
+export const AnalyzeAdminCatalogDesignBody = zod.object({
+  "category": zod.enum(['fence', 'door', 'door-option']),
+  "optionType": zod.enum(['glass', 'ornament']).optional().describe('Set when category is door-option.'),
+  "doorType": zod.enum(['single', 'double', 'arched', 'interior']).optional().describe('Existing administrator-selected door type; never inferred by AI.'),
+  "images": zod.array(zod.object({
+  "imageData": zod.string().min(1).max(analyzeAdminCatalogDesignBodyImagesItemImageDataMax).describe('Base64 image data without a data URL prefix.'),
+  "mimeType": zod.enum(['image/jpeg', 'image/png', 'image/webp'])
+})).min(1).max(analyzeAdminCatalogDesignBodyImagesMax)
+})
+
+export const AnalyzeAdminCatalogDesignResponse = zod.object({
+  "nameEn": zod.string(),
+  "nameEs": zod.string(),
+  "descriptionEn": zod.string(),
+  "descriptionEs": zod.string(),
+  "detailsEn": zod.string(),
+  "detailsEs": zod.string(),
+  "material": zod.string().nullable()
+})
+
+
+/**
  * @summary Get an active fence design
  */
 export const GetFenceCatalogDesignParams = zod.object({

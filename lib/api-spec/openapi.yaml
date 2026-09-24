@@ -38,6 +38,8 @@ tags:
     description: Public AI-assisted search and result ranking.
   - name: fence-catalog
     description: Public fence designs and administrative catalog management.
+  - name: catalog-ai
+    description: Admin-only AI suggestions for product and design catalog content.
 paths:
   /hiring/welder-applications:
     post:
@@ -2223,6 +2225,35 @@ paths:
               schema:
                 $ref: "#/components/schemas/FenceCatalogListResponse"
 
+  /admin/catalog-ai/analyze-design:
+    post:
+      operationId: analyzeAdminCatalogDesign
+      tags: [catalog-ai]
+      summary: Suggest bilingual catalog copy from design images
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CatalogDesignAnalysisInput"
+      responses:
+        "200":
+          description: Draft names and descriptions for administrator review
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CatalogDesignSuggestions"
+        "400":
+          description: Invalid image or catalog type
+        "401":
+          description: Authentication required
+        "502":
+          description: AI analysis failed
+        "503":
+          description: AI providers unavailable
+        "504":
+          description: AI analysis timed out
+
   /fence-catalog/{slug}:
     get:
       operationId: getFenceCatalogDesign
@@ -2576,6 +2607,53 @@ components:
         label: { type: string }
         value: { type: string }
       required: [label, value]
+
+    CatalogDesignImage:
+      type: object
+      required: [imageData, mimeType]
+      properties:
+        imageData:
+          type: string
+          minLength: 1
+          maxLength: 7000000
+          description: Base64 image data without a data URL prefix.
+        mimeType:
+          type: string
+          enum: [image/jpeg, image/png, image/webp]
+
+    CatalogDesignAnalysisInput:
+      type: object
+      required: [category, images]
+      properties:
+        category:
+          type: string
+          enum: [fence, door, door-option]
+        optionType:
+          type: string
+          enum: [glass, ornament]
+          description: Set when category is door-option.
+        doorType:
+          type: string
+          enum: [single, double, arched, interior]
+          description: Existing administrator-selected door type; never inferred by AI.
+        images:
+          type: array
+          minItems: 1
+          maxItems: 6
+          items:
+            $ref: "#/components/schemas/CatalogDesignImage"
+
+    CatalogDesignSuggestions:
+      type: object
+      required: [nameEn, nameEs, descriptionEn, descriptionEs, detailsEn, detailsEs, material]
+      properties:
+        nameEn: { type: string }
+        nameEs: { type: string }
+        descriptionEn: { type: string }
+        descriptionEs: { type: string }
+        detailsEn: { type: string }
+        detailsEs: { type: string }
+        material: { type: ["string", "null"] }
 
     OrnamentImageAnalysisInput:
       type: object

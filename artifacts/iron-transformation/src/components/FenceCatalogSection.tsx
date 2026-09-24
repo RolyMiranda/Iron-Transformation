@@ -1,7 +1,7 @@
 import { ArrowRight, ArrowUpRight } from "lucide-react";
 import { Link } from "wouter";
 import { useTranslation } from "react-i18next";
-import { useListFenceCatalog } from "@workspace/api-client-react";
+import { getListFenceCatalogQueryKey, useListFenceCatalog } from "@workspace/api-client-react";
 
 const BASE = import.meta.env.BASE_URL?.replace(/\/$/, "") || "";
 const asset = (value: string) => value.startsWith("http") ? value : `${BASE}${value}`;
@@ -9,13 +9,19 @@ const asset = (value: string) => value.startsWith("http") ? value : `${BASE}${va
 export default function FenceCatalogSection() {
   const { i18n } = useTranslation();
   const es = i18n.language?.startsWith("es");
-  const query = useListFenceCatalog();
+  const query = useListFenceCatalog({ query: { queryKey: getListFenceCatalogQueryKey(), refetchInterval: 15_000 } });
   const designs = query.data?.designs ?? [];
   const name = (d: typeof designs[number]) => es ? d.nameEs ?? d.nameEn ?? d.name : d.nameEn ?? d.nameEs ?? d.name;
   if (query.isLoading) return <section className="border-t bg-[#292a26] px-5 py-16"><div className="mx-auto grid max-w-7xl gap-4 sm:grid-cols-3">{[1,2,3].map((n) => <div key={n} className="aspect-[4/3] animate-pulse bg-[#3c3d37]" />)}</div></section>;
   if (query.isError || !designs.length) return null;
   const featured = designs.filter((d) => d.isFeatured);
-  const visibleDesigns = (featured.length ? featured : designs).slice(0, 4);
+  const newest = designs[designs.length - 1];
+  const visibleDesigns = featured.slice(0, newest && !newest.isFeatured ? 3 : 4);
+  if (newest && !visibleDesigns.some((d) => d.id === newest.id)) visibleDesigns.push(newest);
+  for (const design of [...designs].reverse()) {
+    if (visibleDesigns.length >= 4) break;
+    if (!visibleDesigns.some((visible) => visible.id === design.id)) visibleDesigns.push(design);
+  }
   return (
     <section id="fence-catalog" className="border-t border-[#4c4d46] bg-[#292a26] px-5 py-12 text-[#f2eee6] sm:px-8 lg:px-20 lg:py-16" data-testid="section-fence-catalog">
       <div className="mx-auto max-w-7xl">

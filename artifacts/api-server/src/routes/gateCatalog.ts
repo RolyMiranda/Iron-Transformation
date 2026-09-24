@@ -7,6 +7,10 @@ import { slugify } from "../lib/seoSlug";
 import { GoogleGenerativeAI } from "@google/generative-ai";
 import Anthropic from "@anthropic-ai/sdk";
 import Groq from "groq-sdk";
+import {
+  AnalyzeAdminCatalogDesignBody,
+  AnalyzeAdminCatalogDesignResponse,
+} from "@workspace/api-zod";
 
 const router: IRouter = Router();
 const IdParams = z.object({ id: z.coerce.number().int().positive() });
@@ -370,6 +374,114 @@ Devuelve únicamente JSON válido, sin markdown, con esta estructura exacta:
           ? "El proveedor de IA está temporalmente saturado. Se intentaron modelos de respaldo; puedes reintentar sin volver a subir la imagen."
           : "No se pudo completar el autocompletado del portón.",
       details,
+    });
+  }
+});
+
+router.post("/admin/catalog-ai/analyze-design", adminAuth, async (req, res): Promise<void> => {
+  const body = AnalyzeAdminCatalogDesignBody.safeParse(req.body);
+  if (!body.success) {
+    res.status(400).json({ error: body.error.message });
+    return;
+  }
+  if (body.data.category === "door-option" && !body.data.optionType) {
+    res.status(400).json({ error: "optionType is required for door-option analysis." });
+    return;
+  }
+
+  const geminiKey = process.env.GEMINI_API_KEY;
+  const groqKey = process.env.GROQ_API_KEY;
+  const anthropicKey = process.env.ANTHROPIC_API_KEY;
+  if (!geminiKey && !groqKey && !anthropicKey) {
+    res.status(503).json({ error: "Servicio de análisis no disponible." });
+    return;
+  }
+
+  const categoryName = {
+    fence: "una cerca",
+    door: "una puerta",
+    "door-option": body.data.optionType === "glass" ? "una opción de cristal para puerta" : "un ornamento o extra para puerta",
+  }[body.data.category];
+  const context = [
+    body.data.doorType ? `Tipo de puerta seleccionado por el administrador: ${body.data.doorType}.` : "",
+    body.data.optionType ? `Categoría seleccionada por el administrador: ${body.data.optionType}.` : "",
+  ].filter(Boolean).join(" ");
+  const prompt = `Analiza todas las imágenes adjuntas como referencias del mismo artículo de catálogo: ${categoryName}.
+${context}
+Propón texto bilingüe breve para que el administrador lo revise antes de guardar.
+
+Reglas:
+- Basa el resultado solo en detalles visibles o palabras legibles en las imágenes.
+- No inventes código, marca, medidas, precio, material, acabado, espesor, proceso, certificaciones, herrajes ni prestaciones.
+- Si el material no se puede confirmar visualmente o por una etiqueta legible, devuelve null.
+- No cambies la categoría ni el tipo que ya seleccionó el administrador.
+- No describas la fotografía, el fondo ni la composición de la imagen.
+- Usa nombres naturales y breves en inglés y español; no agregues códigos ni medidas al nombre.
+- Las descripciones deben ser comerciales pero específicas y honestas.
+- Los detalles deben limitarse a rasgos visibles; si no hay detalles adicionales confirmables, usa una cadena vacía.
+
+Devuelve únicamente JSON válido, sin markdown, con esta estructura exacta:
+{
+  "nameEn": "Short catalog name in English",
+  "nameEs": "Nombre breve de catálogo en español",
+  "descriptionEn": "Concise, factual description in English.",
+  "descriptionEs": "Descripción breve y factual en español.",
+  "detailsEn": "Only additional visible details, or an empty string.",
+  "detailsEs": "Solo detalles visibles adicionales, o una cadena vacía.",
+  "material": "Only when explicitly identifiable, otherwise null"
+}`;
+
+  try {
+    let text: string | undefined;
+    let providerError: unknown;
+    if (geminiKey) {
+      try {
+        text = await generateGeminiInteractionText(geminiKey, prompt, body.data.images);
+      } catch (error) {
+        providerError = error;
+        req.log.warn({ err: error }, "Gemini catalog analysis failed; trying fallback provider");
+      }
+    }
+    if (!text && groqKey) {
+      try {
+        text = await generateGroqVisionText(groqKey, prompt, body.data.images);
+      } catch (error) {
+        providerError = error;
+        req.log.warn({ err: error }, "Groq catalog analysis failed; trying Anthropic fallback");
+      }
+    }
+    if (!text && anthropicKey) {
+      try {
+        text = await generateAnthropicVisionText(anthropicKey, prompt, body.data.images);
+      } catch (error) {
+        providerError = error;
+      }
+    }
+    if (!text) throw providerError ?? new Error("No AI provider returned a response.");
+
+    const match = text.match(/```(?:json)?\s*([\s\S]*?)\s*```/);
+    const parsed = JSON.parse(match ? match[1] : text) as Record<string, unknown>;
+    const suggestions = AnalyzeAdminCatalogDesignResponse.parse({
+      nameEn: parsed.nameEn,
+      nameEs: parsed.nameEs,
+      descriptionEn: parsed.descriptionEn,
+      descriptionEs: parsed.descriptionEs,
+      detailsEn: parsed.detailsEn ?? "",
+      detailsEs: parsed.detailsEs ?? "",
+      material: typeof parsed.material === "string" && parsed.material.trim() ? parsed.material.trim() : null,
+    });
+    res.json(suggestions);
+  } catch (error) {
+    const details = error instanceof Error ? error.message : String(error);
+    const timedOut = details.includes("90 segundos");
+    const highDemand = /503|high demand|Service Unavailable|429/i.test(details);
+    req.log.error({ err: error }, "Admin catalog design analysis failed");
+    res.status(timedOut ? 504 : highDemand ? 503 : 502).json({
+      error: timedOut
+        ? "El análisis tardó demasiado. Puedes reintentar sin volver a subir la imagen."
+        : highDemand
+          ? "La IA está temporalmente saturada. Puedes reintentar en un momento."
+          : "No se pudo completar el análisis del diseño.",
     });
   }
 });

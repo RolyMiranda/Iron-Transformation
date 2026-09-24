@@ -34,6 +34,8 @@ import type {
   AnalyticsQuoteFunnelSummary,
   AppointmentBookingInput,
   BookedAppointment,
+  CatalogDesignAnalysisInput,
+  CatalogDesignSuggestions,
   CheckoutInput,
   ClientUploadConfirmInput,
   ClientUploadLinkAdmin,
@@ -7936,6 +7938,77 @@ export function useListFenceCatalog<TData = Awaited<ReturnType<typeof listFenceC
 
 
 
+
+export const getAnalyzeAdminCatalogDesignUrl = () => {
+
+
+
+
+  return `/api/admin/catalog-ai/analyze-design`
+}
+
+/**
+ * @summary Suggest bilingual catalog copy from design images
+ */
+export const analyzeAdminCatalogDesign = async (catalogDesignAnalysisInput: CatalogDesignAnalysisInput, options?: Parameters<typeof customFetch>[1]): Promise<CatalogDesignSuggestions> => {
+
+  return customFetch<CatalogDesignSuggestions>(getAnalyzeAdminCatalogDesignUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(catalogDesignAnalysisInput)
+  }
+);}
+
+
+
+
+
+export const getAnalyzeAdminCatalogDesignMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof analyzeAdminCatalogDesign>>, TError,{data: BodyType<CatalogDesignAnalysisInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof analyzeAdminCatalogDesign>>, TError,{data: BodyType<CatalogDesignAnalysisInput>}, TContext> => {
+
+const mutationKey = ['analyzeAdminCatalogDesign'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof analyzeAdminCatalogDesign>>, {data: BodyType<CatalogDesignAnalysisInput>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  analyzeAdminCatalogDesign(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AnalyzeAdminCatalogDesignMutationResult = NonNullable<Awaited<ReturnType<typeof analyzeAdminCatalogDesign>>>
+    export type AnalyzeAdminCatalogDesignMutationBody = BodyType<CatalogDesignAnalysisInput>
+    export type AnalyzeAdminCatalogDesignMutationError = ErrorType<void>
+
+    /**
+ * @summary Suggest bilingual catalog copy from design images
+ */
+export const useAnalyzeAdminCatalogDesign = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof analyzeAdminCatalogDesign>>, TError,{data: BodyType<CatalogDesignAnalysisInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof analyzeAdminCatalogDesign>>,
+        TError,
+        {data: BodyType<CatalogDesignAnalysisInput>},
+        TContext
+      > => {
+      return useMutation(getAnalyzeAdminCatalogDesignMutationOptions(options));
+    }
 
 export const getGetFenceCatalogDesignUrl = (slug: string,) => {
 

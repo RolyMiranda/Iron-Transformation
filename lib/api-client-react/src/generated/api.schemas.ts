@@ -458,6 +458,82 @@ export interface StoreProductUpsertResult {
   product: Product | null;
 }
 
+export type CatalogDesignImageMimeType = typeof CatalogDesignImageMimeType[keyof typeof CatalogDesignImageMimeType];
+
+
+export const CatalogDesignImageMimeType = {
+  'image/jpeg': 'image/jpeg',
+  'image/png': 'image/png',
+  'image/webp': 'image/webp',
+} as const;
+
+export interface CatalogDesignImage {
+  /**
+     * Base64 image data without a data URL prefix.
+     * @minLength 1
+     * @maxLength 7000000
+     */
+  imageData: string;
+  mimeType: CatalogDesignImageMimeType;
+}
+
+export type CatalogDesignAnalysisInputCategory = typeof CatalogDesignAnalysisInputCategory[keyof typeof CatalogDesignAnalysisInputCategory];
+
+
+export const CatalogDesignAnalysisInputCategory = {
+  fence: 'fence',
+  door: 'door',
+  'door-option': 'door-option',
+} as const;
+
+/**
+ * Set when category is door-option.
+ */
+export type CatalogDesignAnalysisInputOptionType = typeof CatalogDesignAnalysisInputOptionType[keyof typeof CatalogDesignAnalysisInputOptionType];
+
+
+export const CatalogDesignAnalysisInputOptionType = {
+  glass: 'glass',
+  ornament: 'ornament',
+} as const;
+
+/**
+ * Existing administrator-selected door type; never inferred by AI.
+ */
+export type CatalogDesignAnalysisInputDoorType = typeof CatalogDesignAnalysisInputDoorType[keyof typeof CatalogDesignAnalysisInputDoorType];
+
+
+export const CatalogDesignAnalysisInputDoorType = {
+  single: 'single',
+  double: 'double',
+  arched: 'arched',
+  interior: 'interior',
+} as const;
+
+export interface CatalogDesignAnalysisInput {
+  category: CatalogDesignAnalysisInputCategory;
+  /** Set when category is door-option. */
+  optionType?: CatalogDesignAnalysisInputOptionType;
+  /** Existing administrator-selected door type; never inferred by AI. */
+  doorType?: CatalogDesignAnalysisInputDoorType;
+  /**
+     * @minItems 1
+     * @maxItems 6
+     */
+  images: CatalogDesignImage[];
+}
+
+export interface CatalogDesignSuggestions {
+  nameEn: string;
+  nameEs: string;
+  descriptionEn: string;
+  descriptionEs: string;
+  detailsEn: string;
+  detailsEs: string;
+  /** @nullable */
+  material: string | null;
+}
+
 export interface OrnamentImageAnalysisInput {
   /** Base64 image data without data URL prefix */
   imageData: string;
