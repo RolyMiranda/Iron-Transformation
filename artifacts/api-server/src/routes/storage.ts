@@ -4,6 +4,8 @@ import {
   RequestUploadUrlResponse,
 } from '@workspace/api-zod';
 import { Router, type IRouter, type Request, type Response } from 'express';
+import { eq } from 'drizzle-orm';
+import { db, fenceCatalogTable } from '@workspace/db';
 
 import {
   ObjectNotFoundError,
@@ -128,15 +130,25 @@ router.get(
  * Serve object entities from PRIVATE_OBJECT_DIR.
  */
 router.get('/storage/objects/*path', async (req: Request, res: Response) => {
-  if (isLocalStorage()) {
-    await serveLocalObject(req, res);
-    return;
-  }
-
   try {
     const raw = req.params.path;
     const wildcardPath = Array.isArray(raw) ? raw.join('/') : raw;
     const objectPath = `/objects/${wildcardPath}`;
+    const [privateFencePlan] = await db
+      .select({ id: fenceCatalogTable.id })
+      .from(fenceCatalogTable)
+      .where(eq(fenceCatalogTable.constructionPlanObjectPath, objectPath))
+      .limit(1);
+    if (privateFencePlan) {
+      res.status(404).json({ error: 'Object not found' });
+      return;
+    }
+
+    if (isLocalStorage()) {
+      await serveLocalObject(req, res);
+      return;
+    }
+
     const objectFile =
       await objectStorageService.getObjectEntityFile(objectPath);
 

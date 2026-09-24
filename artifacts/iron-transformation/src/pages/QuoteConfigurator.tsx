@@ -3,6 +3,8 @@ import { useLocation, useSearch } from "wouter";
 import {
   getGetPublicQuoteAppointmentAvailabilityQueryKey,
   useCreateQuote,
+  getGetFenceCatalogDesignQueryKey,
+  useGetFenceCatalogDesign,
   useGetPublicQuoteAppointmentAvailability,
 } from "@workspace/api-client-react";
 import {
@@ -169,10 +171,13 @@ export default function QuoteConfigurator() {
     .filter((value) => Number.isInteger(value) && value > 0);
   const directGateCode = params.get("gate_code") || "";
   const directGateName = params.get("gate_name") || "";
+  const directFenceSlug = params.get("fence_slug") || "";
   const isIronDoorsQuote = quoteService === "iron-doors";
   const isDirectDoorQuote = isIronDoorsQuote && Number.isInteger(directDoorId) && directDoorId > 0 && Number.isInteger(directGlassOptionId) && directGlassOptionId > 0;
   const isIronGatesQuote = quoteService === "gates";
   const isDirectGateQuote = isIronGatesQuote && /^Gate\s+\d{7}$/i.test(directGateCode);
+  const isFenceQuote = quoteService === "fencing";
+  const isDirectFenceQuote = isFenceQuote && Boolean(directFenceSlug);
   const initialProjectId =
     isIronDoorsQuote
       ? "door"
@@ -208,7 +213,7 @@ export default function QuoteConfigurator() {
               ? t("quote.type_ornament")
               : t("quote.type_gate");
 
-  const [step, setStep] = useState(isDirectDoorQuote || isDirectGateQuote ? 2 : 1);
+  const [step, setStep] = useState(isDirectDoorQuote || isDirectGateQuote || isDirectFenceQuote ? 2 : 1);
   const [, setLocation] = useLocation();
   const createQuote = useCreateQuote();
   const [visitPlan, setVisitPlan] = useState<"book" | "coordinate">("coordinate");
@@ -258,6 +263,8 @@ export default function QuoteConfigurator() {
     projectType: initialProjectType,
     gateCatalogCode: "",
     gateCatalogName: "",
+    fenceCatalogCode: "",
+    fenceCatalogName: "",
     style: "",
     material: t("quote.mat_iron"),
     finish: t("quote.fin_black"),
@@ -285,6 +292,7 @@ export default function QuoteConfigurator() {
   const [doorSelectionLoading, setDoorSelectionLoading] = useState(isDirectDoorQuote);
   const [gateSelection, setGateSelection] = useState<GateCatalogSelection | null>(null);
   const [gateSelectionLoading, setGateSelectionLoading] = useState(isDirectGateQuote);
+  const fenceSelection = useGetFenceCatalogDesign(directFenceSlug, { query: { enabled: isDirectFenceQuote, queryKey: getGetFenceCatalogDesignQueryKey(directFenceSlug) } });
   const [recommendations, setRecommendations] = useState<DesignRecommendation[]>([]);
   const [gateModelRecommendations, setGateModelRecommendations] = useState<GateModelRecommendation[]>([]);
   const [selectedGateModel, setSelectedGateModel] = useState<GateModelRecommendation | null>(null);
@@ -451,7 +459,21 @@ export default function QuoteConfigurator() {
   }, [directGateCode, initialProjectType, isDirectGateQuote]);
 
   useEffect(() => {
-    if (isDirectDoorQuote || isDirectGateQuote || !projectId) return;
+    const fence = fenceSelection.data;
+    if (!isDirectFenceQuote || !fence) return;
+    const localizedName = isEs ? fence.nameEs ?? fence.nameEn ?? fence.name : fence.nameEn ?? fence.nameEs ?? fence.name;
+    setFormData((previous) => ({
+      ...previous,
+      projectType: initialProjectType,
+      fenceCatalogCode: fence.code,
+      fenceCatalogName: localizedName,
+      style: localizedName,
+      material: fence.material || previous.material,
+    }));
+  }, [fenceSelection.data, initialProjectType, isDirectFenceQuote, isEs]);
+
+  useEffect(() => {
+    if (isDirectDoorQuote || isDirectGateQuote || isDirectFenceQuote || !projectId) return;
     const controller = new AbortController();
     setRecommendationsLoading(true);
     fetch(`${import.meta.env.BASE_URL?.replace(/\/$/, "") || ""}/api/quotes/recommendations`, {
@@ -485,7 +507,7 @@ export default function QuoteConfigurator() {
         if (!controller.signal.aborted) setRecommendationsLoading(false);
       });
     return () => controller.abort();
-  }, [contextId, formData.finish, formData.gateCatalogCode, formData.material, i18n.language, isDirectDoorQuote, isDirectGateQuote, projectId]);
+  }, [contextId, formData.finish, formData.gateCatalogCode, formData.material, i18n.language, isDirectDoorQuote, isDirectFenceQuote, isDirectGateQuote, projectId]);
 
   useEffect(() => {
     const draft = shouldRecover ? readQuoteDraft() : null;
@@ -598,7 +620,7 @@ export default function QuoteConfigurator() {
   ];
 
   const selectedContext = CONTEXTS.find((item) => item.id === contextId) ?? CONTEXTS[0];
-  const isDirectQuote = isDirectDoorQuote || isDirectGateQuote;
+  const isDirectQuote = isDirectDoorQuote || isDirectGateQuote || isDirectFenceQuote;
   const progress = isDirectQuote
     ? (step === 3 ? "02 / 02" : "01 / 02")
     : (["01 / 03", "02 / 03", "03 / 03"][step - 1] ?? "03 / 03");
@@ -744,6 +766,8 @@ export default function QuoteConfigurator() {
           projectType: formData.projectType,
           gateCatalogCode: gateSelection?.code ?? selectedGateModel?.code ?? (formData.gateCatalogCode || undefined),
           gateCatalogName: gateSelection?.name ?? selectedGateModel?.name ?? (formData.gateCatalogName || undefined),
+          fenceCatalogCode: isDirectFenceQuote ? (fenceSelection.data?.code ?? (formData.fenceCatalogCode || undefined)) : undefined,
+          fenceCatalogName: isDirectFenceQuote ? (fenceSelection.data ? (isEs ? fenceSelection.data.nameEs ?? fenceSelection.data.nameEn ?? fenceSelection.data.name : fenceSelection.data.nameEn ?? fenceSelection.data.nameEs ?? fenceSelection.data.name) : formData.fenceCatalogName || undefined) : undefined,
           style: finalStyle,
           material: formData.material,
           finish: formData.finish,
@@ -1653,6 +1677,8 @@ export default function QuoteConfigurator() {
                   setLocation("/iron-doors#door-configurator");
                 } else if (isDirectGateQuote) {
                   setLocation("/gates#gate-catalog");
+                } else if (isDirectFenceQuote) {
+                  setLocation("/fencing/catalog");
                 } else {
                   setStep((current) => Math.max(1, current - 1));
                 }

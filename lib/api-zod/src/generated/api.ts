@@ -2024,6 +2024,10 @@ export const listQuotesResponseGateCatalogCodeMax = 40;
 
 export const listQuotesResponseGateCatalogNameMax = 160;
 
+export const listQuotesResponseFenceCatalogCodeMax = 40;
+
+export const listQuotesResponseFenceCatalogNameMax = 160;
+
 
 
 export const ListQuotesResponseItem = zod.object({
@@ -2040,6 +2044,8 @@ export const ListQuotesResponseItem = zod.object({
   "projectType": zod.string(),
   "gateCatalogCode": zod.string().max(listQuotesResponseGateCatalogCodeMax).optional(),
   "gateCatalogName": zod.string().max(listQuotesResponseGateCatalogNameMax).optional(),
+  "fenceCatalogCode": zod.string().max(listQuotesResponseFenceCatalogCodeMax).nullish(),
+  "fenceCatalogName": zod.string().max(listQuotesResponseFenceCatalogNameMax).nullish(),
   "style": zod.string().nullable(),
   "material": zod.string().nullable(),
   "finish": zod.string().nullable(),
@@ -2102,6 +2108,10 @@ export const createQuoteBodyGateCatalogCodeMax = 40;
 
 export const createQuoteBodyGateCatalogNameMax = 160;
 
+export const createQuoteBodyFenceCatalogCodeMax = 40;
+
+export const createQuoteBodyFenceCatalogNameMax = 160;
+
 export const createQuoteBodyStyleMax = 160;
 
 export const createQuoteBodyMaterialMax = 160;
@@ -2123,6 +2133,8 @@ export const CreateQuoteBody = zod.object({
   "projectType": zod.string().min(createQuoteBodyProjectTypeMin).max(createQuoteBodyProjectTypeMax),
   "gateCatalogCode": zod.string().max(createQuoteBodyGateCatalogCodeMax).optional(),
   "gateCatalogName": zod.string().max(createQuoteBodyGateCatalogNameMax).optional(),
+  "fenceCatalogCode": zod.string().max(createQuoteBodyFenceCatalogCodeMax).optional(),
+  "fenceCatalogName": zod.string().max(createQuoteBodyFenceCatalogNameMax).optional(),
   "style": zod.string().min(1).max(createQuoteBodyStyleMax).optional(),
   "material": zod.string().min(1).max(createQuoteBodyMaterialMax).optional(),
   "finish": zod.string().min(1).max(createQuoteBodyFinishMax).optional(),
@@ -2145,6 +2157,10 @@ export const createQuoteResponseGateCatalogCodeMax = 40;
 
 export const createQuoteResponseGateCatalogNameMax = 160;
 
+export const createQuoteResponseFenceCatalogCodeMax = 40;
+
+export const createQuoteResponseFenceCatalogNameMax = 160;
+
 
 
 export const CreateQuoteResponse = zod.object({
@@ -2161,6 +2177,8 @@ export const CreateQuoteResponse = zod.object({
   "projectType": zod.string(),
   "gateCatalogCode": zod.string().max(createQuoteResponseGateCatalogCodeMax).optional(),
   "gateCatalogName": zod.string().max(createQuoteResponseGateCatalogNameMax).optional(),
+  "fenceCatalogCode": zod.string().max(createQuoteResponseFenceCatalogCodeMax).nullish(),
+  "fenceCatalogName": zod.string().max(createQuoteResponseFenceCatalogNameMax).nullish(),
   "style": zod.string().nullable(),
   "material": zod.string().nullable(),
   "finish": zod.string().nullable(),
@@ -2198,6 +2216,10 @@ export const downloadQuotesBackupResponseQuotesItemGateCatalogCodeMax = 40;
 
 export const downloadQuotesBackupResponseQuotesItemGateCatalogNameMax = 160;
 
+export const downloadQuotesBackupResponseQuotesItemFenceCatalogCodeMax = 40;
+
+export const downloadQuotesBackupResponseQuotesItemFenceCatalogNameMax = 160;
+
 
 
 export const DownloadQuotesBackupResponse = zod.object({
@@ -2217,6 +2239,8 @@ export const DownloadQuotesBackupResponse = zod.object({
   "projectType": zod.string(),
   "gateCatalogCode": zod.string().max(downloadQuotesBackupResponseQuotesItemGateCatalogCodeMax).optional(),
   "gateCatalogName": zod.string().max(downloadQuotesBackupResponseQuotesItemGateCatalogNameMax).optional(),
+  "fenceCatalogCode": zod.string().max(downloadQuotesBackupResponseQuotesItemFenceCatalogCodeMax).nullish(),
+  "fenceCatalogName": zod.string().max(downloadQuotesBackupResponseQuotesItemFenceCatalogNameMax).nullish(),
   "style": zod.string().nullable(),
   "material": zod.string().nullable(),
   "finish": zod.string().nullable(),
@@ -2305,6 +2329,10 @@ export const updateQuoteResponseGateCatalogCodeMax = 40;
 
 export const updateQuoteResponseGateCatalogNameMax = 160;
 
+export const updateQuoteResponseFenceCatalogCodeMax = 40;
+
+export const updateQuoteResponseFenceCatalogNameMax = 160;
+
 
 
 export const UpdateQuoteResponse = zod.object({
@@ -2321,6 +2349,8 @@ export const UpdateQuoteResponse = zod.object({
   "projectType": zod.string(),
   "gateCatalogCode": zod.string().max(updateQuoteResponseGateCatalogCodeMax).optional(),
   "gateCatalogName": zod.string().max(updateQuoteResponseGateCatalogNameMax).optional(),
+  "fenceCatalogCode": zod.string().max(updateQuoteResponseFenceCatalogCodeMax).nullish(),
+  "fenceCatalogName": zod.string().max(updateQuoteResponseFenceCatalogNameMax).nullish(),
   "style": zod.string().nullable(),
   "material": zod.string().nullable(),
   "finish": zod.string().nullable(),
@@ -2573,6 +2603,10 @@ export const listProjectDossiersResponseItemsItemQuoteOneGateCatalogCodeMax = 40
 
 export const listProjectDossiersResponseItemsItemQuoteOneGateCatalogNameMax = 160;
 
+export const listProjectDossiersResponseItemsItemQuoteOneFenceCatalogCodeMax = 40;
+
+export const listProjectDossiersResponseItemsItemQuoteOneFenceCatalogNameMax = 160;
+
 
 
 export const ListProjectDossiersResponse = zod.object({
@@ -2634,6 +2668,8 @@ export const ListProjectDossiersResponse = zod.object({
   "projectType": zod.string(),
   "gateCatalogCode": zod.string().max(listProjectDossiersResponseItemsItemQuoteOneGateCatalogCodeMax).optional(),
   "gateCatalogName": zod.string().max(listProjectDossiersResponseItemsItemQuoteOneGateCatalogNameMax).optional(),
+  "fenceCatalogCode": zod.string().max(listProjectDossiersResponseItemsItemQuoteOneFenceCatalogCodeMax).nullish(),
+  "fenceCatalogName": zod.string().max(listProjectDossiersResponseItemsItemQuoteOneFenceCatalogNameMax).nullish(),
   "style": zod.string().nullable(),
   "material": zod.string().nullable(),
   "finish": zod.string().nullable(),
@@ -2737,6 +2773,10 @@ export const createManualProjectDossierResponseOneQuoteOneGateCatalogCodeMax = 4
 
 export const createManualProjectDossierResponseOneQuoteOneGateCatalogNameMax = 160;
 
+export const createManualProjectDossierResponseOneQuoteOneFenceCatalogCodeMax = 40;
+
+export const createManualProjectDossierResponseOneQuoteOneFenceCatalogNameMax = 160;
+
 
 
 export const CreateManualProjectDossierResponse = zod.object({
@@ -2796,6 +2836,8 @@ export const CreateManualProjectDossierResponse = zod.object({
   "projectType": zod.string(),
   "gateCatalogCode": zod.string().max(createManualProjectDossierResponseOneQuoteOneGateCatalogCodeMax).optional(),
   "gateCatalogName": zod.string().max(createManualProjectDossierResponseOneQuoteOneGateCatalogNameMax).optional(),
+  "fenceCatalogCode": zod.string().max(createManualProjectDossierResponseOneQuoteOneFenceCatalogCodeMax).nullish(),
+  "fenceCatalogName": zod.string().max(createManualProjectDossierResponseOneQuoteOneFenceCatalogNameMax).nullish(),
   "style": zod.string().nullable(),
   "material": zod.string().nullable(),
   "finish": zod.string().nullable(),
@@ -2863,6 +2905,10 @@ export const createProjectDossierFromQuoteResponseQuoteOneGateCatalogCodeMax = 4
 
 export const createProjectDossierFromQuoteResponseQuoteOneGateCatalogNameMax = 160;
 
+export const createProjectDossierFromQuoteResponseQuoteOneFenceCatalogCodeMax = 40;
+
+export const createProjectDossierFromQuoteResponseQuoteOneFenceCatalogNameMax = 160;
+
 
 
 export const CreateProjectDossierFromQuoteResponse = zod.object({
@@ -2922,6 +2968,8 @@ export const CreateProjectDossierFromQuoteResponse = zod.object({
   "projectType": zod.string(),
   "gateCatalogCode": zod.string().max(createProjectDossierFromQuoteResponseQuoteOneGateCatalogCodeMax).optional(),
   "gateCatalogName": zod.string().max(createProjectDossierFromQuoteResponseQuoteOneGateCatalogNameMax).optional(),
+  "fenceCatalogCode": zod.string().max(createProjectDossierFromQuoteResponseQuoteOneFenceCatalogCodeMax).nullish(),
+  "fenceCatalogName": zod.string().max(createProjectDossierFromQuoteResponseQuoteOneFenceCatalogNameMax).nullish(),
   "style": zod.string().nullable(),
   "material": zod.string().nullable(),
   "finish": zod.string().nullable(),
@@ -2971,6 +3019,10 @@ export const getProjectDossierResponseOneCompletionPercentMax = 100;
 export const getProjectDossierResponseOneQuoteOneGateCatalogCodeMax = 40;
 
 export const getProjectDossierResponseOneQuoteOneGateCatalogNameMax = 160;
+
+export const getProjectDossierResponseOneQuoteOneFenceCatalogCodeMax = 40;
+
+export const getProjectDossierResponseOneQuoteOneFenceCatalogNameMax = 160;
 
 
 
@@ -3031,6 +3083,8 @@ export const GetProjectDossierResponse = zod.object({
   "projectType": zod.string(),
   "gateCatalogCode": zod.string().max(getProjectDossierResponseOneQuoteOneGateCatalogCodeMax).optional(),
   "gateCatalogName": zod.string().max(getProjectDossierResponseOneQuoteOneGateCatalogNameMax).optional(),
+  "fenceCatalogCode": zod.string().max(getProjectDossierResponseOneQuoteOneFenceCatalogCodeMax).nullish(),
+  "fenceCatalogName": zod.string().max(getProjectDossierResponseOneQuoteOneFenceCatalogNameMax).nullish(),
   "style": zod.string().nullable(),
   "material": zod.string().nullable(),
   "finish": zod.string().nullable(),
@@ -3141,6 +3195,10 @@ export const updateProjectDossierResponseQuoteOneGateCatalogCodeMax = 40;
 
 export const updateProjectDossierResponseQuoteOneGateCatalogNameMax = 160;
 
+export const updateProjectDossierResponseQuoteOneFenceCatalogCodeMax = 40;
+
+export const updateProjectDossierResponseQuoteOneFenceCatalogNameMax = 160;
+
 
 
 export const UpdateProjectDossierResponse = zod.object({
@@ -3200,6 +3258,8 @@ export const UpdateProjectDossierResponse = zod.object({
   "projectType": zod.string(),
   "gateCatalogCode": zod.string().max(updateProjectDossierResponseQuoteOneGateCatalogCodeMax).optional(),
   "gateCatalogName": zod.string().max(updateProjectDossierResponseQuoteOneGateCatalogNameMax).optional(),
+  "fenceCatalogCode": zod.string().max(updateProjectDossierResponseQuoteOneFenceCatalogCodeMax).nullish(),
+  "fenceCatalogName": zod.string().max(updateProjectDossierResponseQuoteOneFenceCatalogNameMax).nullish(),
   "style": zod.string().nullable(),
   "material": zod.string().nullable(),
   "finish": zod.string().nullable(),
@@ -4016,5 +4076,273 @@ export const ConfirmClientUploadBody = zod.object({
 export const ConfirmClientUploadResponse = zod.object({
   "success": zod.boolean()
 })
+
+
+/**
+ * @summary List active fence designs
+ */
+export const ListFenceCatalogResponse = zod.object({
+  "designs": zod.array(zod.object({
+  "id": zod.number(),
+  "code": zod.string(),
+  "name": zod.string(),
+  "nameEn": zod.string().nullish(),
+  "nameEs": zod.string().nullish(),
+  "slug": zod.string(),
+  "descriptionEn": zod.string().nullish(),
+  "descriptionEs": zod.string().nullish(),
+  "detailsEn": zod.string().nullish(),
+  "detailsEs": zod.string().nullish(),
+  "material": zod.string().nullish(),
+  "imageUrl": zod.string(),
+  "detailImageUrls": zod.array(zod.string()),
+  "isActive": zod.boolean(),
+  "isFeatured": zod.boolean(),
+  "sortOrder": zod.number()
+}))
+})
+
+
+/**
+ * @summary Get an active fence design
+ */
+export const GetFenceCatalogDesignParams = zod.object({
+  "slug": zod.coerce.string()
+})
+
+export const GetFenceCatalogDesignResponse = zod.object({
+  "id": zod.number(),
+  "code": zod.string(),
+  "name": zod.string(),
+  "nameEn": zod.string().nullish(),
+  "nameEs": zod.string().nullish(),
+  "slug": zod.string(),
+  "descriptionEn": zod.string().nullish(),
+  "descriptionEs": zod.string().nullish(),
+  "detailsEn": zod.string().nullish(),
+  "detailsEs": zod.string().nullish(),
+  "material": zod.string().nullish(),
+  "imageUrl": zod.string(),
+  "detailImageUrls": zod.array(zod.string()),
+  "isActive": zod.boolean(),
+  "isFeatured": zod.boolean(),
+  "sortOrder": zod.number()
+})
+
+
+/**
+ * @summary List fence designs for administration
+ */
+export const ListAdminFenceCatalogResponse = zod.object({
+  "designs": zod.array(zod.object({
+  "id": zod.number(),
+  "code": zod.string(),
+  "name": zod.string(),
+  "nameEn": zod.string().nullish(),
+  "nameEs": zod.string().nullish(),
+  "slug": zod.string(),
+  "descriptionEn": zod.string().nullish(),
+  "descriptionEs": zod.string().nullish(),
+  "detailsEn": zod.string().nullish(),
+  "detailsEs": zod.string().nullish(),
+  "material": zod.string().nullish(),
+  "imageUrl": zod.string(),
+  "detailImageUrls": zod.array(zod.string()),
+  "isActive": zod.boolean(),
+  "isFeatured": zod.boolean(),
+  "sortOrder": zod.number()
+}).and(zod.object({
+  "hasConstructionPlan": zod.boolean(),
+  "constructionPlanOriginalName": zod.string().nullish(),
+  "constructionPlanContentType": zod.string().nullish(),
+  "constructionPlanSize": zod.number().nullish()
+})))
+})
+
+
+/**
+ * @summary Create a fence design
+ */
+export const createFenceCatalogDesignBodyCodeMax = 40;
+
+export const createFenceCatalogDesignBodyNameMax = 160;
+
+export const createFenceCatalogDesignBodyNameEnMax = 160;
+
+export const createFenceCatalogDesignBodyNameEsMax = 160;
+
+export const createFenceCatalogDesignBodyDescriptionEnMax = 1200;
+
+export const createFenceCatalogDesignBodyDescriptionEsMax = 1200;
+
+export const createFenceCatalogDesignBodyDetailsEnMax = 4000;
+
+export const createFenceCatalogDesignBodyDetailsEsMax = 4000;
+
+export const createFenceCatalogDesignBodyMaterialMax = 120;
+
+export const createFenceCatalogDesignBodyImageUrlMax = 2000;
+
+export const createFenceCatalogDesignBodyDetailImageUrlsItemMax = 2000;
+
+
+
+export const CreateFenceCatalogDesignBody = zod.object({
+  "code": zod.string().min(1).max(createFenceCatalogDesignBodyCodeMax),
+  "name": zod.string().min(1).max(createFenceCatalogDesignBodyNameMax),
+  "nameEn": zod.string().max(createFenceCatalogDesignBodyNameEnMax).optional(),
+  "nameEs": zod.string().max(createFenceCatalogDesignBodyNameEsMax).optional(),
+  "descriptionEn": zod.string().max(createFenceCatalogDesignBodyDescriptionEnMax).optional(),
+  "descriptionEs": zod.string().max(createFenceCatalogDesignBodyDescriptionEsMax).optional(),
+  "detailsEn": zod.string().max(createFenceCatalogDesignBodyDetailsEnMax).optional(),
+  "detailsEs": zod.string().max(createFenceCatalogDesignBodyDetailsEsMax).optional(),
+  "material": zod.string().max(createFenceCatalogDesignBodyMaterialMax).optional(),
+  "imageUrl": zod.string().min(1).max(createFenceCatalogDesignBodyImageUrlMax),
+  "detailImageUrls": zod.array(zod.string().min(1).max(createFenceCatalogDesignBodyDetailImageUrlsItemMax)).optional(),
+  "isActive": zod.boolean().optional(),
+  "isFeatured": zod.boolean().optional(),
+  "sortOrder": zod.number().optional()
+})
+
+export const CreateFenceCatalogDesignResponse = zod.object({
+  "id": zod.number(),
+  "code": zod.string(),
+  "name": zod.string(),
+  "nameEn": zod.string().nullish(),
+  "nameEs": zod.string().nullish(),
+  "slug": zod.string(),
+  "descriptionEn": zod.string().nullish(),
+  "descriptionEs": zod.string().nullish(),
+  "detailsEn": zod.string().nullish(),
+  "detailsEs": zod.string().nullish(),
+  "material": zod.string().nullish(),
+  "imageUrl": zod.string(),
+  "detailImageUrls": zod.array(zod.string()),
+  "isActive": zod.boolean(),
+  "isFeatured": zod.boolean(),
+  "sortOrder": zod.number()
+}).and(zod.object({
+  "hasConstructionPlan": zod.boolean(),
+  "constructionPlanOriginalName": zod.string().nullish(),
+  "constructionPlanContentType": zod.string().nullish(),
+  "constructionPlanSize": zod.number().nullish()
+}))
+
+
+/**
+ * @summary Update a fence design
+ */
+export const UpdateFenceCatalogDesignParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const updateFenceCatalogDesignBodyCodeMax = 40;
+
+export const updateFenceCatalogDesignBodyNameMax = 160;
+
+export const updateFenceCatalogDesignBodyNameEnMax = 160;
+
+export const updateFenceCatalogDesignBodyNameEsMax = 160;
+
+export const updateFenceCatalogDesignBodyDescriptionEnMax = 1200;
+
+export const updateFenceCatalogDesignBodyDescriptionEsMax = 1200;
+
+export const updateFenceCatalogDesignBodyDetailsEnMax = 4000;
+
+export const updateFenceCatalogDesignBodyDetailsEsMax = 4000;
+
+export const updateFenceCatalogDesignBodyMaterialMax = 120;
+
+export const updateFenceCatalogDesignBodyImageUrlMax = 2000;
+
+export const updateFenceCatalogDesignBodyDetailImageUrlsItemMax = 2000;
+
+
+
+export const UpdateFenceCatalogDesignBody = zod.object({
+  "code": zod.string().min(1).max(updateFenceCatalogDesignBodyCodeMax).optional(),
+  "name": zod.string().min(1).max(updateFenceCatalogDesignBodyNameMax).optional(),
+  "nameEn": zod.string().max(updateFenceCatalogDesignBodyNameEnMax).optional(),
+  "nameEs": zod.string().max(updateFenceCatalogDesignBodyNameEsMax).optional(),
+  "descriptionEn": zod.string().max(updateFenceCatalogDesignBodyDescriptionEnMax).optional(),
+  "descriptionEs": zod.string().max(updateFenceCatalogDesignBodyDescriptionEsMax).optional(),
+  "detailsEn": zod.string().max(updateFenceCatalogDesignBodyDetailsEnMax).optional(),
+  "detailsEs": zod.string().max(updateFenceCatalogDesignBodyDetailsEsMax).optional(),
+  "material": zod.string().max(updateFenceCatalogDesignBodyMaterialMax).optional(),
+  "imageUrl": zod.string().min(1).max(updateFenceCatalogDesignBodyImageUrlMax).optional(),
+  "detailImageUrls": zod.array(zod.string().min(1).max(updateFenceCatalogDesignBodyDetailImageUrlsItemMax)).optional(),
+  "isActive": zod.boolean().optional(),
+  "isFeatured": zod.boolean().optional(),
+  "sortOrder": zod.number().optional()
+})
+
+export const UpdateFenceCatalogDesignResponse = zod.object({
+  "id": zod.number(),
+  "code": zod.string(),
+  "name": zod.string(),
+  "nameEn": zod.string().nullish(),
+  "nameEs": zod.string().nullish(),
+  "slug": zod.string(),
+  "descriptionEn": zod.string().nullish(),
+  "descriptionEs": zod.string().nullish(),
+  "detailsEn": zod.string().nullish(),
+  "detailsEs": zod.string().nullish(),
+  "material": zod.string().nullish(),
+  "imageUrl": zod.string(),
+  "detailImageUrls": zod.array(zod.string()),
+  "isActive": zod.boolean(),
+  "isFeatured": zod.boolean(),
+  "sortOrder": zod.number()
+}).and(zod.object({
+  "hasConstructionPlan": zod.boolean(),
+  "constructionPlanOriginalName": zod.string().nullish(),
+  "constructionPlanContentType": zod.string().nullish(),
+  "constructionPlanSize": zod.number().nullish()
+}))
+
+
+/**
+ * @summary Delete a fence design
+ */
+export const DeleteFenceCatalogDesignParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const DeleteFenceCatalogDesignResponse = zod.void()
+
+
+/**
+ * @summary Request an upload URL for a private construction plan
+ */
+export const RequestFencePlanUploadUrlParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const RequestFencePlanUploadUrlBody = zod.object({
+  "name": zod.string(),
+  "size": zod.number(),
+  "contentType": zod.string()
+})
+
+export const RequestFencePlanUploadUrlResponse = zod.object({
+  "uploadURL": zod.string(),
+  "objectPath": zod.string(),
+  "metadata": zod.object({
+  "name": zod.string(),
+  "size": zod.number(),
+  "contentType": zod.string()
+}).optional()
+})
+
+
+/**
+ * @summary Download a private construction plan as an administrator
+ */
+export const DownloadFenceConstructionPlanParams = zod.object({
+  "id": zod.coerce.number().int()
+})
+
+export const DownloadFenceConstructionPlanResponse = zod.unknown()
 
 

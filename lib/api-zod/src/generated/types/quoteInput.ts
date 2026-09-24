@@ -56,6 +56,10 @@ export interface QuoteInput {
   gateCatalogCode?: string;
   /** @maxLength 160 */
   gateCatalogName?: string;
+  /** @maxLength 40 */
+  fenceCatalogCode?: string;
+  /** @maxLength 160 */
+  fenceCatalogName?: string;
   /**
      * @minLength 1
      * @maxLength 160

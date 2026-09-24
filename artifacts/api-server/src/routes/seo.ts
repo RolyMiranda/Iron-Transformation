@@ -15,6 +15,7 @@ import {
   seoKeywordTargetsTable,
   sitePagesTable,
   gateCatalogTable,
+  fenceCatalogTable,
   type SeoSettings,
   type SeoKeywordTarget,
 } from "@workspace/db";
@@ -103,6 +104,15 @@ const STATIC_SEO_PAGES = [
     h1: "Custom Iron Fencing in Florida",
     defaultMetaTitle: "Ornamental Iron Fencing Florida | Iron Transformation",
     defaultMetaDescription: "Ornamental iron fencing, custom iron fences, and security fencing designed and fabricated by Iron Transformation across Florida.",
+  },
+  {
+    slug: "fencing/catalog",
+    path: "/fencing/catalog",
+    pageTitle: "Fence Design Catalog",
+    category: "Catalogs",
+    h1: "Fence designs measured for your property",
+    defaultMetaTitle: "Fence Design Catalog | Iron Transformation",
+    defaultMetaDescription: "Browse fence designs from Iron Transformation and request a quote tailored to your property.",
   },
   {
     slug: "railings",
@@ -292,11 +302,12 @@ function productDescription(
 }
 
 async function buildSeoCatalog() {
-  const [rows, products, projects, gates] = await Promise.all([
+  const [rows, products, projects, gates, fences] = await Promise.all([
     db.select().from(seoPagesTable),
     db.select().from(productsTable),
     db.select().from(portfolioTable),
     db.select().from(gateCatalogTable),
+    db.select().from(fenceCatalogTable),
   ]);
   const bySlug = new Map(rows.map((row) => [row.slug, row]));
   const entries: SeoCatalogEntry[] = [
@@ -346,6 +357,20 @@ async function buildSeoCatalog() {
       defaultMetaTitle: `${gate.nameEn || gate.name} | Custom Iron Gate | Iron Transformation`,
       defaultMetaDescription: gate.descriptionEn || "Custom iron gate design by Iron Transformation.",
       defaultOgImage: gate.imageUrl,
+    })),
+    ...fences.map((fence): SeoCatalogEntry => ({
+      slug: `fencing/catalog/${fence.slug}`,
+      path: `/fencing/catalog/${fence.slug}`,
+      pageTitle: fence.nameEn || fence.name,
+      category: "Fence designs",
+      h1: fence.nameEn || fence.name,
+      isDynamic: true,
+      source: "fence-catalog",
+      entityId: fence.id,
+      robotsDirective: fence.isActive ? "index, follow" : "noindex, nofollow",
+      defaultMetaTitle: `${fence.nameEn || fence.name} | Custom Fence Design | Iron Transformation`,
+      defaultMetaDescription: fence.descriptionEn || "Custom fence design by Iron Transformation.",
+      defaultOgImage: fence.imageUrl,
     })),
   ];
 
@@ -442,12 +467,17 @@ const sitemapHandler = async (req: any, res: any): Promise<void> => {
     slug: portfolioTable.slug,
     updatedAt: portfolioTable.updatedAt,
   }).from(portfolioTable);
+  const fences = await db.select({
+    slug: fenceCatalogTable.slug,
+    updatedAt: fenceCatalogTable.updatedAt,
+    isActive: fenceCatalogTable.isActive,
+  }).from(fenceCatalogTable);
 
   const now = new Date().toISOString().split("T")[0];
 
   const staticEntries = staticCatalogEntries()
     .filter((entry) => (entry.robotsDirective || "index, follow").startsWith("index"));
-  const staticUrls: SitemapUrl[] = staticEntries
+  const staticUrls: SitemapUrl[] = [...staticEntries
     .filter((entry) =>
       entry.category !== "Landing pages" &&
       entry.category !== "Legal" &&
@@ -457,7 +487,14 @@ const sitemapHandler = async (req: any, res: any): Promise<void> => {
       loc: `${siteUrl}${entry.path}`,
       priority: entry.path === "/" ? "1.0" : entry.path === "/quote" ? "0.85" : "0.7",
       changefreq: entry.path === "/" ? "weekly" : "monthly",
-    }));
+    })),
+    ...fences.filter((fence) => fence.isActive).map((fence) => ({
+      loc: `${siteUrl}/fencing/catalog/${fence.slug}`,
+      priority: "0.6",
+      changefreq: "monthly",
+      lastmod: fence.updatedAt?.toISOString().split("T")[0] ?? now,
+    })),
+  ];
 
   const serviceUrls: SitemapUrl[] = staticEntries
     .filter((entry) => entry.category === "Landing pages")
@@ -584,6 +621,59 @@ function normalizeSharedImage(value: string): string {
 }
 
 async function getPublicSeoMetadata(rawSlug: string, sharedImage?: string, language?: KeywordLanguage) {
+  const fenceCatalogSlug = rawSlug.startsWith("fencing/catalog/")
+    ? rawSlug.slice("fencing/catalog/".length)
+    : "";
+  if (fenceCatalogSlug) {
+    const [[fence], [settings]] = await Promise.all([
+      db.select().from(fenceCatalogTable).where(eq(fenceCatalogTable.slug, fenceCatalogSlug)).limit(1),
+      db.select().from(seoSettingsTable),
+    ]);
+    if (!fence?.isActive) throw new Error("SEO fence page not found");
+
+    const siteUrl = normalizeSiteUrl(settings?.siteUrl || DEFAULT_BUSINESS_PROFILE.siteUrl);
+    const isSpanish = language === "es";
+    const fenceName = isSpanish
+      ? fence.nameEs || fence.nameEn || fence.name
+      : fence.nameEn || fence.nameEs || fence.name;
+    const description = isSpanish
+      ? fence.descriptionEs || fence.descriptionEn || "Diseño de cerca personalizado por Iron Transformation."
+      : fence.descriptionEn || fence.descriptionEs || "Custom fence design by Iron Transformation.";
+    const canonical = `${siteUrl}/fencing/catalog/${fence.slug}`;
+    const image = fence.imageUrl.startsWith("http")
+      ? fence.imageUrl
+      : `${siteUrl}/${fence.imageUrl.replace(/^\/+/, "")}`;
+
+    return {
+      slug: rawSlug,
+      path: `/fencing/catalog/${fence.slug}`,
+      pageTitle: fenceName,
+      metaTitle: `${fenceName} | Custom Fence Design | Iron Transformation`,
+      metaDescription: description,
+      ogTitle: `${fenceName} | Iron Transformation`,
+      ogDescription: description,
+      ogImage: image,
+      ogUrl: canonical,
+      canonical,
+      keywords: isSpanish
+        ? "diseño de cerca de hierro, cercas ornamentales, cercas a medida en Florida"
+        : "custom iron fence design, ornamental iron fence, custom fencing Florida",
+      robotsDirective: "index, follow",
+      schemaMarkup: JSON.stringify({
+        "@context": "https://schema.org",
+        "@type": "WebPage",
+        name: fenceName,
+        description,
+        url: canonical,
+        image,
+        about: {
+          "@type": "Thing",
+          name: isSpanish ? "Diseño de cerca a medida" : "Custom fence design",
+        },
+      }),
+    };
+  }
+
   const gateCatalogSlug = rawSlug.startsWith("gates/catalog/")
     ? rawSlug.slice("gates/catalog/".length)
     : "";

@@ -36,6 +36,8 @@ tags:
     description: Public welder applications and private administrative review.
   - name: search
     description: Public AI-assisted search and result ranking.
+  - name: fence-catalog
+    description: Public fence designs and administrative catalog management.
 paths:
   /hiring/welder-applications:
     post:
@@ -2208,8 +2210,284 @@ paths:
         "404":
           description: Link not found or expired
 
+  /fence-catalog:
+    get:
+      operationId: listFenceCatalog
+      tags: [fence-catalog]
+      summary: List active fence designs
+      responses:
+        "200":
+          description: Active designs
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FenceCatalogListResponse"
+
+  /fence-catalog/{slug}:
+    get:
+      operationId: getFenceCatalogDesign
+      tags: [fence-catalog]
+      summary: Get an active fence design
+      parameters:
+        - name: slug
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Fence design
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FenceCatalogDesign"
+        "404":
+          description: Design not found
+
+  /admin/fence-catalog:
+    get:
+      operationId: listAdminFenceCatalog
+      tags: [fence-catalog]
+      summary: List fence designs for administration
+      responses:
+        "200":
+          description: All designs, including inactive entries
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminFenceCatalogListResponse"
+        "401":
+          description: Authentication required
+    post:
+      operationId: createFenceCatalogDesign
+      tags: [fence-catalog]
+      summary: Create a fence design
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FenceCatalogInput"
+      responses:
+        "201":
+          description: Created design
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminFenceCatalogDesign"
+        "400":
+          description: Invalid design
+        "401":
+          description: Authentication required
+        "409":
+          description: Catalog code already exists
+
+  /admin/fence-catalog/{id}:
+    patch:
+      operationId: updateFenceCatalogDesign
+      tags: [fence-catalog]
+      summary: Update a fence design
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: number
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FenceCatalogUpdate"
+      responses:
+        "200":
+          description: Updated design
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminFenceCatalogDesign"
+        "400":
+          description: Invalid design
+        "401":
+          description: Authentication required
+        "404":
+          description: Design not found
+        "409":
+          description: Catalog code already exists
+    delete:
+      operationId: deleteFenceCatalogDesign
+      tags: [fence-catalog]
+      summary: Delete a fence design
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: number
+      responses:
+        "204":
+          description: Design deleted
+        "401":
+          description: Authentication required
+        "404":
+          description: Design not found
+
+  /admin/fence-catalog/{id}/construction-plan/upload-url:
+    post:
+      operationId: requestFencePlanUploadUrl
+      tags: [fence-catalog]
+      summary: Request an upload URL for a private construction plan
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: number
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UploadUrlRequest"
+      responses:
+        "200":
+          description: Private upload URL
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UploadUrlResponse"
+        "400":
+          description: Invalid file metadata
+        "401":
+          description: Authentication required
+        "404":
+          description: Design not found
+
+  /admin/fence-catalog/{id}/construction-plan:
+    get:
+      operationId: downloadFenceConstructionPlan
+      tags: [fence-catalog]
+      summary: Download a private construction plan as an administrator
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Private construction-plan file
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+        "401":
+          description: Authentication required
+        "404":
+          description: Plan not found
+
 components:
   schemas:
+    FenceCatalogDesign:
+      type: object
+      required: [id, code, name, slug, imageUrl, detailImageUrls, isActive, isFeatured, sortOrder]
+      properties:
+        id: { type: number }
+        code: { type: string }
+        name: { type: string }
+        nameEn: { type: ["string", "null"] }
+        nameEs: { type: ["string", "null"] }
+        slug: { type: string }
+        descriptionEn: { type: ["string", "null"] }
+        descriptionEs: { type: ["string", "null"] }
+        detailsEn: { type: ["string", "null"] }
+        detailsEs: { type: ["string", "null"] }
+        material: { type: ["string", "null"] }
+        imageUrl: { type: string }
+        detailImageUrls:
+          type: array
+          items: { type: string }
+        isActive: { type: boolean }
+        isFeatured: { type: boolean }
+        sortOrder: { type: number }
+
+    FenceCatalogListResponse:
+      type: object
+      required: [designs]
+      properties:
+        designs:
+          type: array
+          items:
+            $ref: "#/components/schemas/FenceCatalogDesign"
+
+    AdminFenceCatalogDesign:
+      allOf:
+        - $ref: "#/components/schemas/FenceCatalogDesign"
+        - type: object
+          required: [hasConstructionPlan]
+          properties:
+            hasConstructionPlan: { type: boolean }
+            constructionPlanOriginalName: { type: ["string", "null"] }
+            constructionPlanContentType: { type: ["string", "null"] }
+            constructionPlanSize: { type: ["number", "null"] }
+
+    AdminFenceCatalogListResponse:
+      type: object
+      required: [designs]
+      properties:
+        designs:
+          type: array
+          items:
+            $ref: "#/components/schemas/AdminFenceCatalogDesign"
+
+    FenceCatalogInput:
+      type: object
+      required: [code, name, imageUrl]
+      properties:
+        code: { type: string, minLength: 1, maxLength: 40 }
+        name: { type: string, minLength: 1, maxLength: 160 }
+        nameEn: { type: string, maxLength: 160 }
+        nameEs: { type: string, maxLength: 160 }
+        descriptionEn: { type: string, maxLength: 1200 }
+        descriptionEs: { type: string, maxLength: 1200 }
+        detailsEn: { type: string, maxLength: 4000 }
+        detailsEs: { type: string, maxLength: 4000 }
+        material: { type: string, maxLength: 120 }
+        imageUrl: { type: string, minLength: 1, maxLength: 2000 }
+        detailImageUrls:
+          type: array
+          items: { type: string, minLength: 1, maxLength: 2000 }
+        isActive: { type: boolean }
+        isFeatured: { type: boolean }
+        sortOrder: { type: number }
+
+    FenceCatalogUpdate:
+      type: object
+      properties:
+        code: { type: string, minLength: 1, maxLength: 40 }
+        name: { type: string, minLength: 1, maxLength: 160 }
+        nameEn: { type: string, maxLength: 160 }
+        nameEs: { type: string, maxLength: 160 }
+        descriptionEn: { type: string, maxLength: 1200 }
+        descriptionEs: { type: string, maxLength: 1200 }
+        detailsEn: { type: string, maxLength: 4000 }
+        detailsEs: { type: string, maxLength: 4000 }
+        material: { type: string, maxLength: 120 }
+        imageUrl: { type: string, minLength: 1, maxLength: 2000 }
+        detailImageUrls:
+          type: array
+          items: { type: string, minLength: 1, maxLength: 2000 }
+        isActive: { type: boolean }
+        isFeatured: { type: boolean }
+        sortOrder: { type: number }
+
+    FenceCatalogAdminInputError:
+      type: object
+      required: [error]
+      properties:
+        error: { type: string }
+
     AiSearchCandidate:
       type: object
       required: [id, kind, title, description]
@@ -3227,6 +3505,12 @@ components:
         gateCatalogName:
           type: string
           maxLength: 160
+        fenceCatalogCode:
+          type: ["string", "null"]
+          maxLength: 40
+        fenceCatalogName:
+          type: ["string", "null"]
+          maxLength: 160
         style:
           type: ["string", "null"]
         material:
@@ -3333,6 +3617,12 @@ components:
           type: string
           maxLength: 40
         gateCatalogName:
+          type: string
+          maxLength: 160
+        fenceCatalogCode:
+          type: string
+          maxLength: 40
+        fenceCatalogName:
           type: string
           maxLength: 160
         style:

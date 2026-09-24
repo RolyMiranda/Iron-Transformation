@@ -39,6 +39,7 @@ const STATIC_FRONTEND_PATHS = new Set([
   "/admin/users",
   "/admin/products",
   "/admin/gate-catalog",
+  "/admin/fence-catalog",
   "/admin/portfolio",
   "/admin/quotes",
   "/admin/appointments",
@@ -71,6 +72,7 @@ const STATIC_FRONTEND_PATHS = new Set([
   "/register",
   "/shop",
   "/catalog",
+  "/fencing/catalog",
   "/search",
   "/quote",
   "/cart",
@@ -92,7 +94,7 @@ function isKnownFrontendPath(requestPath: string): boolean {
     : rawPath;
   return (
     STATIC_FRONTEND_PATHS.has(pathname) ||
-    /^\/(?:services|portfolio|catalog|review|project-upload|schedule|gates\/catalog)\/[^/]+$/.test(pathname)
+    /^\/(?:services|portfolio|catalog|review|project-upload|schedule|gates\/catalog|fencing\/catalog)\/[^/]+$/.test(pathname)
   );
 }
 
@@ -108,6 +110,8 @@ function dynamicContentApiPath(requestPath: string): string | null {
   if (catalogMatch) return `/api/products/${encodeURIComponent(catalogMatch[1])}`;
   const gateCatalogMatch = pathname.match(/^\/gates\/catalog\/([^/]+)$/);
   if (gateCatalogMatch) return `/api/gate-catalog/${encodeURIComponent(gateCatalogMatch[1])}`;
+  const fenceCatalogMatch = pathname.match(/^\/fencing\/catalog\/([^/]+)$/);
+  if (fenceCatalogMatch) return `/api/fence-catalog/${encodeURIComponent(fenceCatalogMatch[1])}`;
   return null;
 }
 
@@ -381,16 +385,24 @@ async function injectRuntimeSeo(html: string, requestPath: string): Promise<stri
 }
 
 async function dynamicPrerenderRoutes(): Promise<string[]> {
-  try {
-    const portfolioResponse = await fetch(`${apiOrigin}/data/portfolio`, {
-      signal: AbortSignal.timeout(2_000),
-    });
-    const portfolio = portfolioResponse.ok ? await portfolioResponse.json() as Array<{ slug?: string | null }> : [];
-    return portfolio.flatMap((project) => project.slug ? [`/portfolio/${project.slug}`] : []);
-  } catch {
-    // Static routes still build when the local API has not started yet.
-    return [];
+  const [portfolioResult, fenceResult] = await Promise.allSettled([
+    (async () => {
+      const response = await fetch(`${apiOrigin}/data/portfolio`, { signal: AbortSignal.timeout(2_000) });
+      return response.ok ? await response.json() as Array<{ slug?: string | null }> : [];
+    })(),
+    (async () => {
+      const response = await fetch(`${apiOrigin}/api/fence-catalog`, { signal: AbortSignal.timeout(2_000) });
+      return response.ok ? await response.json() as { designs?: Array<{ slug?: string | null }> } : { designs: [] };
+    })(),
+  ]);
+  const routes: string[] = [];
+  if (portfolioResult.status === "fulfilled") {
+    routes.push(...portfolioResult.value.flatMap((project) => project.slug ? [`/portfolio/${project.slug}`] : []));
   }
+  if (fenceResult.status === "fulfilled") {
+    routes.push(...(fenceResult.value.designs ?? []).flatMap((design) => design.slug ? [`/fencing/catalog/${design.slug}`] : []));
+  }
+  return routes;
 }
 
 function seoHtmlPlugin() {

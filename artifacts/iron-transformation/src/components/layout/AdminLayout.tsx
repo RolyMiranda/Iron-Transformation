@@ -78,6 +78,7 @@ export const ADMIN_ROUTE_CONFIG: RouteConfig[] = [
   { href: "/admin/products",          label: "Productos",            section: "Negocio",   icon: Package },
   { href: "/admin/door-catalog",      label: "Catálogo de puertas",   section: "Negocio",   icon: DoorOpen },
   { href: "/admin/gate-catalog",      label: "Catálogo de portones",  section: "Negocio",   icon: Fence },
+  { href: "/admin/fence-catalog",     label: "Catálogo de cercas",    section: "Negocio",   icon: Fence },
    { href: "/admin/technical-sheets", label: "Fichas de ornamentos", section: "Negocio", icon: Ruler },
   { href: "/admin/portfolio",         label: "Portafolio",           section: "Negocio",   icon: ImageIcon },
   { href: "/admin/completed-projects",label: "Publicaciones de trabajos", section: "Negocio", icon: Map },

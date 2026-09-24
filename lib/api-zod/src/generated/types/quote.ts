@@ -31,6 +31,16 @@ export interface Quote {
   gateCatalogCode?: string;
   /** @maxLength 160 */
   gateCatalogName?: string;
+  /**
+     * @maxLength 40
+     * @nullable
+     */
+  fenceCatalogCode?: string | null;
+  /**
+     * @maxLength 160
+     * @nullable
+     */
+  fenceCatalogName?: string | null;
   /** @nullable */
   style: string | null;
   /** @nullable */

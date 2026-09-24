@@ -5,6 +5,134 @@
  * Iron Transformation API
  * OpenAPI spec version: 0.1.0
  */
+export interface FenceCatalogDesign {
+  id: number;
+  code: string;
+  name: string;
+  /** @nullable */
+  nameEn?: string | null;
+  /** @nullable */
+  nameEs?: string | null;
+  slug: string;
+  /** @nullable */
+  descriptionEn?: string | null;
+  /** @nullable */
+  descriptionEs?: string | null;
+  /** @nullable */
+  detailsEn?: string | null;
+  /** @nullable */
+  detailsEs?: string | null;
+  /** @nullable */
+  material?: string | null;
+  imageUrl: string;
+  detailImageUrls: string[];
+  isActive: boolean;
+  isFeatured: boolean;
+  sortOrder: number;
+}
+
+export interface FenceCatalogListResponse {
+  designs: FenceCatalogDesign[];
+}
+
+export type AdminFenceCatalogDesign = FenceCatalogDesign & ({
+  hasConstructionPlan: boolean;
+  /** @nullable */
+  constructionPlanOriginalName?: string | null;
+  /** @nullable */
+  constructionPlanContentType?: string | null;
+  /** @nullable */
+  constructionPlanSize?: number | null;
+});
+
+export interface AdminFenceCatalogListResponse {
+  designs: AdminFenceCatalogDesign[];
+}
+
+export interface FenceCatalogInput {
+  /**
+     * @minLength 1
+     * @maxLength 40
+     */
+  code: string;
+  /**
+     * @minLength 1
+     * @maxLength 160
+     */
+  name: string;
+  /** @maxLength 160 */
+  nameEn?: string;
+  /** @maxLength 160 */
+  nameEs?: string;
+  /** @maxLength 1200 */
+  descriptionEn?: string;
+  /** @maxLength 1200 */
+  descriptionEs?: string;
+  /** @maxLength 4000 */
+  detailsEn?: string;
+  /** @maxLength 4000 */
+  detailsEs?: string;
+  /** @maxLength 120 */
+  material?: string;
+  /**
+     * @minLength 1
+     * @maxLength 2000
+     */
+  imageUrl: string;
+  /**
+     * @items.minLength 1
+     * @items.maxLength 2000
+     */
+  detailImageUrls?: string[];
+  isActive?: boolean;
+  isFeatured?: boolean;
+  sortOrder?: number;
+}
+
+export interface FenceCatalogUpdate {
+  /**
+     * @minLength 1
+     * @maxLength 40
+     */
+  code?: string;
+  /**
+     * @minLength 1
+     * @maxLength 160
+     */
+  name?: string;
+  /** @maxLength 160 */
+  nameEn?: string;
+  /** @maxLength 160 */
+  nameEs?: string;
+  /** @maxLength 1200 */
+  descriptionEn?: string;
+  /** @maxLength 1200 */
+  descriptionEs?: string;
+  /** @maxLength 4000 */
+  detailsEn?: string;
+  /** @maxLength 4000 */
+  detailsEs?: string;
+  /** @maxLength 120 */
+  material?: string;
+  /**
+     * @minLength 1
+     * @maxLength 2000
+     */
+  imageUrl?: string;
+  /**
+     * @items.minLength 1
+     * @items.maxLength 2000
+     */
+  detailImageUrls?: string[];
+  isActive?: boolean;
+  isFeatured?: boolean;
+  sortOrder?: number;
+}
+
+export interface FenceCatalogAdminInputError {
+  error: string;
+}
+
 export type AiSearchCandidateKind = typeof AiSearchCandidateKind[keyof typeof AiSearchCandidateKind];
 
 
@@ -1035,6 +1163,16 @@ export interface Quote {
   gateCatalogCode?: string;
   /** @maxLength 160 */
   gateCatalogName?: string;
+  /**
+     * @maxLength 40
+     * @nullable
+     */
+  fenceCatalogCode?: string | null;
+  /**
+     * @maxLength 160
+     * @nullable
+     */
+  fenceCatalogName?: string | null;
   /** @nullable */
   style: string | null;
   /** @nullable */
@@ -1154,6 +1292,10 @@ export interface QuoteInput {
   gateCatalogCode?: string;
   /** @maxLength 160 */
   gateCatalogName?: string;
+  /** @maxLength 40 */
+  fenceCatalogCode?: string;
+  /** @maxLength 160 */
+  fenceCatalogName?: string;
   /**
      * @minLength 1
      * @maxLength 160

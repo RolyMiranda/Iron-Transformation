@@ -1,5 +1,5 @@
 import { createReadStream, createWriteStream } from "node:fs";
-import { mkdir, readFile, stat, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { basename, extname, join, resolve } from "node:path";
 import { randomUUID } from "node:crypto";
 import type { Request, Response } from "express";
@@ -45,6 +45,15 @@ export async function getLocalObjectMetadata(objectPath: string): Promise<{ size
     .then((value) => JSON.parse(value) as { contentType?: string })
     .catch(() => ({ contentType: undefined }));
   return { size: info.size, contentType: metadata.contentType };
+}
+
+export async function deleteLocalObjectPath(objectPath: string): Promise<void> {
+  const objectId = objectPath.replace(/^\/objects\//, "");
+  const target = filePath(objectId);
+  await Promise.all([
+    rm(target, { force: true }),
+    rm(`${target}.json`, { force: true }),
+  ]);
 }
 
 export async function createLocalUpload(fileName: string, contentType: string) {

@@ -23,6 +23,8 @@ import type {
   AddressSuggestion,
   AdminAssistantRequest,
   AdminAssistantResponse,
+  AdminFenceCatalogDesign,
+  AdminFenceCatalogListResponse,
   AdminStats,
   AiSearchInput,
   AiSearchResult,
@@ -48,6 +50,10 @@ import type {
   DirectWorkerInput,
   ErrorEnvelope,
   ErrorResponse,
+  FenceCatalogDesign,
+  FenceCatalogInput,
+  FenceCatalogListResponse,
+  FenceCatalogUpdate,
   GetAnalyticsSummary200,
   GoogleAdsCredentialsUpdate,
   GoogleAdsStatus,
@@ -7853,4 +7859,598 @@ export const useConfirmClientUpload = <TError = ErrorType<void>,
       > => {
       return useMutation(getConfirmClientUploadMutationOptions(options));
     }
+
+export const getListFenceCatalogUrl = () => {
+
+
+
+
+  return `/api/fence-catalog`
+}
+
+/**
+ * @summary List active fence designs
+ */
+export const listFenceCatalog = async ( options?: Parameters<typeof customFetch>[1]): Promise<FenceCatalogListResponse> => {
+
+  return customFetch<FenceCatalogListResponse>(getListFenceCatalogUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListFenceCatalogQueryKey = () => {
+    return [
+    `/api/fence-catalog`
+    ] as const;
+    }
+
+
+export const getListFenceCatalogQueryOptions = <TData = Awaited<ReturnType<typeof listFenceCatalog>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listFenceCatalog>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListFenceCatalogQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listFenceCatalog>>> = ({ signal }) => listFenceCatalog({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listFenceCatalog>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListFenceCatalogQueryResult = NonNullable<Awaited<ReturnType<typeof listFenceCatalog>>>
+export type ListFenceCatalogQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary List active fence designs
+ */
+
+export function useListFenceCatalog<TData = Awaited<ReturnType<typeof listFenceCatalog>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listFenceCatalog>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListFenceCatalogQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetFenceCatalogDesignUrl = (slug: string,) => {
+
+
+
+
+  return `/api/fence-catalog/${slug}`
+}
+
+/**
+ * @summary Get an active fence design
+ */
+export const getFenceCatalogDesign = async (slug: string, options?: Parameters<typeof customFetch>[1]): Promise<FenceCatalogDesign> => {
+
+  return customFetch<FenceCatalogDesign>(getGetFenceCatalogDesignUrl(slug),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetFenceCatalogDesignQueryKey = (slug: string,) => {
+    return [
+    `/api/fence-catalog/${slug}`
+    ] as const;
+    }
+
+
+export const getGetFenceCatalogDesignQueryOptions = <TData = Awaited<ReturnType<typeof getFenceCatalogDesign>>, TError = ErrorType<void>>(slug: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getFenceCatalogDesign>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetFenceCatalogDesignQueryKey(slug);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getFenceCatalogDesign>>> = ({ signal }) => getFenceCatalogDesign(slug, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: slug !== null && slug !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getFenceCatalogDesign>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetFenceCatalogDesignQueryResult = NonNullable<Awaited<ReturnType<typeof getFenceCatalogDesign>>>
+export type GetFenceCatalogDesignQueryError = ErrorType<void>
+
+
+/**
+ * @summary Get an active fence design
+ */
+
+export function useGetFenceCatalogDesign<TData = Awaited<ReturnType<typeof getFenceCatalogDesign>>, TError = ErrorType<void>>(
+ slug: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getFenceCatalogDesign>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetFenceCatalogDesignQueryOptions(slug,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getListAdminFenceCatalogUrl = () => {
+
+
+
+
+  return `/api/admin/fence-catalog`
+}
+
+/**
+ * @summary List fence designs for administration
+ */
+export const listAdminFenceCatalog = async ( options?: Parameters<typeof customFetch>[1]): Promise<AdminFenceCatalogListResponse> => {
+
+  return customFetch<AdminFenceCatalogListResponse>(getListAdminFenceCatalogUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListAdminFenceCatalogQueryKey = () => {
+    return [
+    `/api/admin/fence-catalog`
+    ] as const;
+    }
+
+
+export const getListAdminFenceCatalogQueryOptions = <TData = Awaited<ReturnType<typeof listAdminFenceCatalog>>, TError = ErrorType<void>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listAdminFenceCatalog>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListAdminFenceCatalogQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listAdminFenceCatalog>>> = ({ signal }) => listAdminFenceCatalog({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listAdminFenceCatalog>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListAdminFenceCatalogQueryResult = NonNullable<Awaited<ReturnType<typeof listAdminFenceCatalog>>>
+export type ListAdminFenceCatalogQueryError = ErrorType<void>
+
+
+/**
+ * @summary List fence designs for administration
+ */
+
+export function useListAdminFenceCatalog<TData = Awaited<ReturnType<typeof listAdminFenceCatalog>>, TError = ErrorType<void>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listAdminFenceCatalog>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListAdminFenceCatalogQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getCreateFenceCatalogDesignUrl = () => {
+
+
+
+
+  return `/api/admin/fence-catalog`
+}
+
+/**
+ * @summary Create a fence design
+ */
+export const createFenceCatalogDesign = async (fenceCatalogInput: FenceCatalogInput, options?: Parameters<typeof customFetch>[1]): Promise<AdminFenceCatalogDesign> => {
+
+  return customFetch<AdminFenceCatalogDesign>(getCreateFenceCatalogDesignUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(fenceCatalogInput)
+  }
+);}
+
+
+
+
+
+export const getCreateFenceCatalogDesignMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createFenceCatalogDesign>>, TError,{data: BodyType<FenceCatalogInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createFenceCatalogDesign>>, TError,{data: BodyType<FenceCatalogInput>}, TContext> => {
+
+const mutationKey = ['createFenceCatalogDesign'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createFenceCatalogDesign>>, {data: BodyType<FenceCatalogInput>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  createFenceCatalogDesign(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateFenceCatalogDesignMutationResult = NonNullable<Awaited<ReturnType<typeof createFenceCatalogDesign>>>
+    export type CreateFenceCatalogDesignMutationBody = BodyType<FenceCatalogInput>
+    export type CreateFenceCatalogDesignMutationError = ErrorType<void>
+
+    /**
+ * @summary Create a fence design
+ */
+export const useCreateFenceCatalogDesign = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createFenceCatalogDesign>>, TError,{data: BodyType<FenceCatalogInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof createFenceCatalogDesign>>,
+        TError,
+        {data: BodyType<FenceCatalogInput>},
+        TContext
+      > => {
+      return useMutation(getCreateFenceCatalogDesignMutationOptions(options));
+    }
+
+export const getUpdateFenceCatalogDesignUrl = (id: number,) => {
+
+
+
+
+  return `/api/admin/fence-catalog/${id}`
+}
+
+/**
+ * @summary Update a fence design
+ */
+export const updateFenceCatalogDesign = async (id: number,
+    fenceCatalogUpdate: FenceCatalogUpdate, options?: Parameters<typeof customFetch>[1]): Promise<AdminFenceCatalogDesign> => {
+
+  return customFetch<AdminFenceCatalogDesign>(getUpdateFenceCatalogDesignUrl(id),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(fenceCatalogUpdate)
+  }
+);}
+
+
+
+
+
+export const getUpdateFenceCatalogDesignMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateFenceCatalogDesign>>, TError,{id: number;data: BodyType<FenceCatalogUpdate>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateFenceCatalogDesign>>, TError,{id: number;data: BodyType<FenceCatalogUpdate>}, TContext> => {
+
+const mutationKey = ['updateFenceCatalogDesign'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateFenceCatalogDesign>>, {id: number;data: BodyType<FenceCatalogUpdate>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  updateFenceCatalogDesign(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateFenceCatalogDesignMutationResult = NonNullable<Awaited<ReturnType<typeof updateFenceCatalogDesign>>>
+    export type UpdateFenceCatalogDesignMutationBody = BodyType<FenceCatalogUpdate>
+    export type UpdateFenceCatalogDesignMutationError = ErrorType<void>
+
+    /**
+ * @summary Update a fence design
+ */
+export const useUpdateFenceCatalogDesign = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateFenceCatalogDesign>>, TError,{id: number;data: BodyType<FenceCatalogUpdate>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof updateFenceCatalogDesign>>,
+        TError,
+        {id: number;data: BodyType<FenceCatalogUpdate>},
+        TContext
+      > => {
+      return useMutation(getUpdateFenceCatalogDesignMutationOptions(options));
+    }
+
+export const getDeleteFenceCatalogDesignUrl = (id: number,) => {
+
+
+
+
+  return `/api/admin/fence-catalog/${id}`
+}
+
+/**
+ * @summary Delete a fence design
+ */
+export const deleteFenceCatalogDesign = async (id: number, options?: Parameters<typeof customFetch>[1]): Promise<void> => {
+
+  return customFetch<void>(getDeleteFenceCatalogDesignUrl(id),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getDeleteFenceCatalogDesignMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteFenceCatalogDesign>>, TError,{id: number}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteFenceCatalogDesign>>, TError,{id: number}, TContext> => {
+
+const mutationKey = ['deleteFenceCatalogDesign'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteFenceCatalogDesign>>, {id: number}> = (props) => {
+          const {id} = props ?? {};
+
+          return  deleteFenceCatalogDesign(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteFenceCatalogDesignMutationResult = NonNullable<Awaited<ReturnType<typeof deleteFenceCatalogDesign>>>
+
+    export type DeleteFenceCatalogDesignMutationError = ErrorType<void>
+
+    /**
+ * @summary Delete a fence design
+ */
+export const useDeleteFenceCatalogDesign = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteFenceCatalogDesign>>, TError,{id: number}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof deleteFenceCatalogDesign>>,
+        TError,
+        {id: number},
+        TContext
+      > => {
+      return useMutation(getDeleteFenceCatalogDesignMutationOptions(options));
+    }
+
+export const getRequestFencePlanUploadUrlUrl = (id: number,) => {
+
+
+
+
+  return `/api/admin/fence-catalog/${id}/construction-plan/upload-url`
+}
+
+/**
+ * @summary Request an upload URL for a private construction plan
+ */
+export const requestFencePlanUploadUrl = async (id: number,
+    uploadUrlRequest: UploadUrlRequest, options?: Parameters<typeof customFetch>[1]): Promise<UploadUrlResponse> => {
+
+  return customFetch<UploadUrlResponse>(getRequestFencePlanUploadUrlUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(uploadUrlRequest)
+  }
+);}
+
+
+
+
+
+export const getRequestFencePlanUploadUrlMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof requestFencePlanUploadUrl>>, TError,{id: number;data: BodyType<UploadUrlRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof requestFencePlanUploadUrl>>, TError,{id: number;data: BodyType<UploadUrlRequest>}, TContext> => {
+
+const mutationKey = ['requestFencePlanUploadUrl'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof requestFencePlanUploadUrl>>, {id: number;data: BodyType<UploadUrlRequest>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  requestFencePlanUploadUrl(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RequestFencePlanUploadUrlMutationResult = NonNullable<Awaited<ReturnType<typeof requestFencePlanUploadUrl>>>
+    export type RequestFencePlanUploadUrlMutationBody = BodyType<UploadUrlRequest>
+    export type RequestFencePlanUploadUrlMutationError = ErrorType<void>
+
+    /**
+ * @summary Request an upload URL for a private construction plan
+ */
+export const useRequestFencePlanUploadUrl = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof requestFencePlanUploadUrl>>, TError,{id: number;data: BodyType<UploadUrlRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof requestFencePlanUploadUrl>>,
+        TError,
+        {id: number;data: BodyType<UploadUrlRequest>},
+        TContext
+      > => {
+      return useMutation(getRequestFencePlanUploadUrlMutationOptions(options));
+    }
+
+export const getDownloadFenceConstructionPlanUrl = (id: number,) => {
+
+
+
+
+  return `/api/admin/fence-catalog/${id}/construction-plan`
+}
+
+/**
+ * @summary Download a private construction plan as an administrator
+ */
+export const downloadFenceConstructionPlan = async (id: number, options?: Parameters<typeof customFetch>[1]): Promise<Blob> => {
+
+  return customFetch<Blob>(getDownloadFenceConstructionPlanUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getDownloadFenceConstructionPlanQueryKey = (id: number,) => {
+    return [
+    `/api/admin/fence-catalog/${id}/construction-plan`
+    ] as const;
+    }
+
+
+export const getDownloadFenceConstructionPlanQueryOptions = <TData = Awaited<ReturnType<typeof downloadFenceConstructionPlan>>, TError = ErrorType<void>>(id: number, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof downloadFenceConstructionPlan>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getDownloadFenceConstructionPlanQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof downloadFenceConstructionPlan>>> = ({ signal }) => downloadFenceConstructionPlan(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof downloadFenceConstructionPlan>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type DownloadFenceConstructionPlanQueryResult = NonNullable<Awaited<ReturnType<typeof downloadFenceConstructionPlan>>>
+export type DownloadFenceConstructionPlanQueryError = ErrorType<void>
+
+
+/**
+ * @summary Download a private construction plan as an administrator
+ */
+
+export function useDownloadFenceConstructionPlan<TData = Awaited<ReturnType<typeof downloadFenceConstructionPlan>>, TError = ErrorType<void>>(
+ id: number, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof downloadFenceConstructionPlan>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getDownloadFenceConstructionPlanQueryOptions(id,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
 

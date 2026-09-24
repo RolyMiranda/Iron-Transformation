@@ -264,6 +264,21 @@ function QuoteDetails({
               </div>
             </div>
           )}
+          {(quote.fenceCatalogCode || quote.fenceCatalogName) && (
+            <div className="mt-5 border-2 border-primary/35 bg-primary/10 p-4">
+              <div className="flex items-start gap-3">
+                <div className="flex h-8 w-8 shrink-0 items-center justify-center bg-primary text-primary-foreground">
+                  <CheckCircle2 className="h-4 w-4" />
+                </div>
+                <div>
+                  <p className="text-[10px] font-bold uppercase tracking-widest text-primary">Diseño de cerca seleccionado</p>
+                  <p className="mt-1 text-lg font-bold">{quote.fenceCatalogName || "Diseño del catálogo"}</p>
+                  {quote.fenceCatalogCode && <p className="mt-1 font-mono text-[10px] font-bold uppercase tracking-[0.15em] text-muted-foreground">{quote.fenceCatalogCode}</p>}
+                  <p className="mt-2 text-xs leading-5 text-muted-foreground">El cliente eligió este diseño como referencia para preparar la cotización.</p>
+                </div>
+              </div>
+            </div>
+          )}
           {!!quote.imageUrls?.length && (
             <div className="mt-5">
               <p className="mb-2 text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Fotos adjuntas · {quote.imageUrls.length}</p>

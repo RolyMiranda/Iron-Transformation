@@ -40,6 +40,7 @@ import projectDossiersRouter from "./projectDossiers";
 import brandSettingsRouter from "./brandSettings";
 import doorCatalogRouter from "./doorCatalog";
 import gateCatalogRouter from "./gateCatalog";
+import fenceCatalogRouter from "./fenceCatalog";
 import appointmentsRouter from "./appointments";
 
 const router: IRouter = Router();
@@ -56,6 +57,7 @@ router.use(storageRouter);
 router.use(productsRouter);
 router.use(doorCatalogRouter);
 router.use(gateCatalogRouter);
+router.use(fenceCatalogRouter);
 router.use(appointmentsRouter);
 router.use(ornamentTechnicalSheetsRouter);
 router.use(portfolioRouter);
