@@ -17,6 +17,14 @@ import {
   Star,
 } from "lucide-react";
 import { useCreateQuote, useGetPublicMapSettings, useGetSiteContentPage, useListMarketingPosts, useListPortfolio, useListPublishedMapProjects, useListTestimonials, type MarketingPost, type Product } from "@workspace/api-client-react";
+import {
+  DEFAULT_QUOTE_APPOINTMENT_SELECTION,
+  isQuoteAppointmentSelectionReady,
+  QuoteAppointmentChoice,
+  QuoteAppointmentFollowUp,
+  quoteAppointmentPayload,
+  type QuoteAppointmentSelection,
+} from "@/components/QuoteAppointmentChoice";
 import { useSEO } from "@/hooks/useSEO";
 import { useTranslation } from "react-i18next";
 import { productPath, projectPath } from "@/lib/seoPaths";
@@ -138,6 +146,7 @@ export default function Home() {
   const [quickQuote, setQuickQuote] = useState<QuickQuoteForm>({ name: "", email: "", phone: "", city: "", contactPreference: "call", project: "Gate" });
   const [quickQuoteSent, setQuickQuoteSent] = useState(false);
   const [quickQuoteError, setQuickQuoteError] = useState("");
+  const [appointmentSelection, setAppointmentSelection] = useState<QuoteAppointmentSelection>(DEFAULT_QUOTE_APPOINTMENT_SELECTION);
   const createQuote = useCreateQuote();
   const [managedImageAlts, setManagedImageAlts] = useState<Record<string, string>>({});
 
@@ -376,7 +385,10 @@ export default function Home() {
   const handleQuickQuote = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setQuickQuoteError("");
-    
+    if (!isQuoteAppointmentSelectionReady(appointmentSelection)) {
+      setQuickQuoteError(isEs ? "Elige un horario disponible o pide que te llamemos para coordinar." : "Choose an available time or ask the team to call and coordinate.");
+      return;
+    }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(quickQuote.email.trim())) {
       setQuickQuoteError(isEs ? "Un correo electrónico válido es requerido." : "A valid email is required.");
       return;
@@ -392,6 +404,7 @@ export default function Home() {
           notes: t("studio_home.quick_quote_note"),
           contactPreference: quickQuote.contactPreference,
           pageSource: "home-studio",
+          ...quoteAppointmentPayload(appointmentSelection),
         },
       },
       {
@@ -463,8 +476,9 @@ export default function Home() {
                         {isEs ? "Solicitud enviada" : "Request sent"}
                       </p>
                       <p className="mt-2 text-xs text-[#68645d]">
-                        {isEs ? "Nos pondremos en contacto pronto para agendar la visita." : "We'll be in touch shortly to schedule your visit."}
+                        {isEs ? "Recibimos tu solicitud. El siguiente paso para la visita aparece abajo." : "We received your request. Your site-visit next step is below."}
                       </p>
+                      <QuoteAppointmentFollowUp selection={appointmentSelection} className="mt-4 text-left" />
                     </div>
                   ) : (
                     <div className="space-y-3">
@@ -531,11 +545,16 @@ export default function Home() {
                           <input required type="email" value={quickQuote.email} onFocus={handleFormInteraction} onChange={e => setQuickQuote({...quickQuote, email: e.target.value})} className="w-full h-10 bg-[#f2eee6] border border-[#d7d0c4] px-3 text-xs" />
                         </label>
                       </div>
+                      <QuoteAppointmentChoice
+                        compact
+                        selection={appointmentSelection}
+                        onChange={setAppointmentSelection}
+                      />
 
                       {quickQuoteError && <p className="text-[11px] text-red-600 font-bold">{quickQuoteError}</p>}
                       
                       <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(150px,0.82fr)] sm:items-stretch">
-                        <button type="submit" disabled={createQuote.isPending} className="flex min-h-10 h-full w-full items-center justify-center gap-2 bg-[#292a26] px-3 text-[10px] font-bold uppercase tracking-[0.12em] text-[#f2eee6] transition-colors hover:bg-[#41423c] disabled:opacity-50">
+                        <button type="submit" disabled={createQuote.isPending || !isQuoteAppointmentSelectionReady(appointmentSelection)} className="flex min-h-10 h-full w-full items-center justify-center gap-2 bg-[#292a26] px-3 text-[10px] font-bold uppercase tracking-[0.12em] text-[#f2eee6] transition-colors hover:bg-[#41423c] disabled:opacity-50">
                           {createQuote.isPending ? (isEs ? "Enviando..." : "Sending...") : (isEs ? "Enviar detalles" : "Send project details")}
                           {!createQuote.isPending && <ArrowRight className="h-4 w-4 shrink-0 text-[#e5a05e]" />}
                         </button>

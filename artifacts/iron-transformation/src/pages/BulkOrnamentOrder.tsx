@@ -4,6 +4,14 @@ import { useCreateQuote, useListProducts } from "@workspace/api-client-react";
 import type { Product } from "@workspace/api-client-react";
 import { useUpload } from "@workspace/object-storage-web";
 import {
+  DEFAULT_QUOTE_APPOINTMENT_SELECTION,
+  isQuoteAppointmentSelectionReady,
+  QuoteAppointmentChoice,
+  QuoteAppointmentFollowUp,
+  quoteAppointmentPayload,
+  type QuoteAppointmentSelection,
+} from "@/components/QuoteAppointmentChoice";
+import {
   ArrowRight,
   Check,
   ImagePlus,
@@ -240,6 +248,7 @@ export default function BulkOrnamentOrder() {
   const [submitted, setSubmitted] = useState(false);
   const [submitError, setSubmitError] = useState("");
   const [touched, setTouched] = useState(false);
+  const [appointmentSelection, setAppointmentSelection] = useState<QuoteAppointmentSelection>(DEFAULT_QUOTE_APPOINTMENT_SELECTION);
 
   const calculatedQuantity = useMemo(() => {
     const length = Number(fenceLength);
@@ -336,6 +345,10 @@ export default function BulkOrnamentOrder() {
     setTouched(true);
     setSubmitError("");
     if (!contactReady || quantity < 1) return;
+    if (!isQuoteAppointmentSelectionReady(appointmentSelection)) {
+      setSubmitError(tx("bulk_ornament.appointment_required", "Choose an available time or ask the team to call and coordinate.", "Elige un horario disponible o pide que te llamemos para coordinar."));
+      return;
+    }
 
     trackEvent("quote_step_completed", {
       step: 1,
@@ -371,6 +384,7 @@ export default function BulkOrnamentOrder() {
           sections: quantity,
           contactPreference,
           pageSource: "ornament-bulk-order",
+          ...quoteAppointmentPayload(appointmentSelection),
           imageUrls: uploadedPhotos.map((photo) => photo.url),
           notes: measuredNotes,
         },
@@ -413,10 +427,11 @@ export default function BulkOrnamentOrder() {
           <p className="mt-7 max-w-xl text-sm leading-7 text-[#70695f]">
             {tx(
               "bulk_ornament.success_body",
-              "Your ornament brief is with our studio. A fabricator will review the quantity, spacing and finish, then contact you using your preferred method.",
-              "Tu solicitud ya está con nuestro estudio. Un fabricador revisará la cantidad, separación y acabado, y te contactará por el medio que elegiste.",
+              "Your ornament brief is with our studio. A fabricator will review the quantity, spacing and finish; the site-visit next step is shown below.",
+              "Tu solicitud ya está con nuestro estudio. Un fabricador revisará la cantidad, separación y acabado; el siguiente paso para la visita aparece abajo.",
             )}
           </p>
+          <QuoteAppointmentFollowUp selection={appointmentSelection} className="mt-5" />
           <div className="mt-10 grid gap-4 border-t border-[#d6ccbc] pt-7 text-sm sm:grid-cols-3">
             <div><span className="block text-[10px] font-bold uppercase tracking-widest text-[#9c7155]">{tx("bulk_ornament.summary_quantity", "Quantity", "Cantidad")}</span><strong className="mt-1 block text-xl">{quantity}</strong></div>
             <div><span className="block text-[10px] font-bold uppercase tracking-widest text-[#9c7155]">{tx("bulk_ornament.summary_reference", "Reference", "Referencia")}</span><strong className="mt-1 block">{referenceDisplayLabel}</strong></div>
@@ -571,11 +586,16 @@ export default function BulkOrnamentOrder() {
                 <label className="block"><span className="field-label">{tx("bulk_ornament.zip", "ZIP code", "Código postal")}</span><Input value={zipCode} onChange={(e) => setZipCode(e.target.value)} className="editorial-input" /></label>
               </div>
               <div className="mt-6 flex flex-wrap items-center gap-3"><span className="field-label mb-0 mr-2">{tx("bulk_ornament.preferred", "Preferred reply", "Respuesta preferida")}</span><button type="button" onClick={() => setContactPreference("call")} className={`border px-4 py-2 text-[10px] font-bold uppercase tracking-[0.12em] ${contactPreference === "call" ? "border-[#2c5146] bg-[#e1ebe4] text-[#2c5146]" : "border-[#d3c9ba]"}`}>{tx("bulk_ornament.phone_reply", "Phone call", "Llamada")}</button><button type="button" onClick={() => setContactPreference("email")} className={`border px-4 py-2 text-[10px] font-bold uppercase tracking-[0.12em] ${contactPreference === "email" ? "border-[#2c5146] bg-[#e1ebe4] text-[#2c5146]" : "border-[#d3c9ba]"}`}>{tx("bulk_ornament.email_reply", "Email", "Correo")}</button></div>
-              {touched && !contactReady && <p className="mt-4 text-xs font-semibold text-red-800">{tx("bulk_ornament.required", "Please complete the required contact fields before sending.", "Completa los campos de contacto obligatorios antes de enviar.")}</p>}
+               <QuoteAppointmentChoice
+                 compact
+                 selection={appointmentSelection}
+                 onChange={setAppointmentSelection}
+               />
+               {touched && !contactReady && <p className="mt-4 text-xs font-semibold text-red-800">{tx("bulk_ornament.required", "Please complete the required contact fields before sending.", "Completa los campos de contacto obligatorios antes de enviar.")}</p>}
               {submitError && <p role="alert" className="mt-5 border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-900">{submitError}</p>}
               <div className="mt-9 flex flex-col items-start justify-between gap-5 border-t border-[#d7cdbd] pt-7 sm:flex-row sm:items-center">
                 <p className="max-w-sm text-xs leading-5 text-[#81786c]">{tx("bulk_ornament.privacy", "Your details are used only to prepare this quote and follow up with you.", "Tus datos se usan únicamente para preparar esta cotización y contactarte.")}</p>
-                <button type="submit" disabled={createQuote.isPending || isUploading} className="inline-flex h-14 w-full items-center justify-center bg-[#242220] px-7 text-[10px] font-bold uppercase tracking-[0.16em] text-[#f8f5ef] transition-colors hover:bg-[#2c5146] disabled:cursor-wait disabled:opacity-60 sm:w-auto">{createQuote.isPending ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> {tx("bulk_ornament.sending", "Sending request", "Enviando solicitud")}</> : <>{tx("bulk_ornament.submit", "Request a quote", "Solicitar cotización")} <ArrowRight className="ml-3 h-4 w-4" /></>}</button>
+                 <button type="submit" disabled={createQuote.isPending || isUploading || !isQuoteAppointmentSelectionReady(appointmentSelection)} className="inline-flex h-14 w-full items-center justify-center bg-[#242220] px-7 text-[10px] font-bold uppercase tracking-[0.16em] text-[#f8f5ef] transition-colors hover:bg-[#2c5146] disabled:cursor-wait disabled:opacity-60 sm:w-auto">{createQuote.isPending ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> {tx("bulk_ornament.sending", "Sending request", "Enviando solicitud")}</> : <>{tx("bulk_ornament.submit", "Request a quote", "Solicitar cotización")} <ArrowRight className="ml-3 h-4 w-4" /></>}</button>
               </div>
             </section>
           </div>

@@ -26,6 +26,14 @@ import DesignLanguageExplorer, { type DesignLanguageAssetUrls } from "@/componen
 import GateSystemsSection from "@/components/GateSystemsSection";
 import GateCatalogSection from "@/components/GateCatalogSection";
 import DoorConfiguratorSection from "@/components/DoorConfiguratorSection";
+import {
+  DEFAULT_QUOTE_APPOINTMENT_SELECTION,
+  isQuoteAppointmentSelectionReady,
+  QuoteAppointmentChoice,
+  QuoteAppointmentFollowUp,
+  quoteAppointmentPayload,
+  type QuoteAppointmentSelection,
+} from "@/components/QuoteAppointmentChoice";
 
 export interface ServiceFeature {
   title: string;
@@ -111,6 +119,9 @@ export interface ServiceQuoteLead {
   projectDetails: string;
   serviceSlug: string;
   source: string;
+  appointmentPreference: "book" | "coordinate";
+  appointmentDate?: string;
+  appointmentStartTime?: string;
 }
 
 export interface ServiceLandingPageProps {
@@ -224,8 +235,8 @@ export default function ServiceLandingPage({
     sending: isSpanish ? "Enviando..." : "Sending...",
     successTitle: isSpanish ? "Tu proyecto ya está en nuestro banco." : "Your project is on our bench.",
     successBody: isSpanish
-      ? "Revisaremos los detalles y te responderemos pronto."
-      : "We'll review the details and get back to you shortly.",
+      ? "Recibimos tu solicitud. El siguiente paso para la visita aparece abajo."
+      : "We received your request. Your site-visit next step is below.",
     sendAnother: isSpanish ? "Enviar otra solicitud" : "Send another request",
     successCall: isSpanish ? "Llamar al estudio" : "Call the studio",
     error: isSpanish
@@ -297,6 +308,7 @@ export default function ServiceLandingPage({
     projectDetails: "",
   });
   const [formStatus, setFormStatus] = useState<"idle" | "sending" | "success" | "error">("idle");
+  const [appointmentSelection, setAppointmentSelection] = useState<QuoteAppointmentSelection>(DEFAULT_QUOTE_APPOINTMENT_SELECTION);
 
   // Gate projects have their own dedicated gallery farther down the page.
   // Keep those records out of the generic proof sections so a newly added
@@ -422,9 +434,11 @@ export default function ServiceLandingPage({
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (!isQuoteAppointmentSelectionReady(appointmentSelection)) return;
     setFormStatus("sending");
     const lead: ServiceQuoteLead = {
       ...formState,
+      ...quoteAppointmentPayload(appointmentSelection),
       serviceSlug: config.slug,
       source: sourceSlug,
     };
@@ -648,6 +662,7 @@ export default function ServiceLandingPage({
                     {labels.successTitle}
                   </h2>
                   <p className="mx-auto mt-2 max-w-sm text-xs leading-5 text-[#68645d]">{labels.successBody}</p>
+                  <QuoteAppointmentFollowUp selection={appointmentSelection} className="mx-auto mt-4 max-w-sm" />
                   <div className="mt-5 flex flex-col gap-2 sm:flex-row sm:justify-center">
                     <a href={phoneHref} onClick={handlePhoneClick} className="inline-flex min-h-10 items-center justify-center gap-2 bg-[#c87c3e] px-4 text-[10px] font-bold uppercase tracking-[0.14em] text-[#f2eee6]">
                       <Phone className="h-3.5 w-3.5" /> {labels.successCall}
@@ -657,6 +672,7 @@ export default function ServiceLandingPage({
                       onClick={() => {
                         setFormStatus("idle");
                         setFormState({ name: "", email: "", phone: "", city: "", projectDetails: "" });
+                        setAppointmentSelection(DEFAULT_QUOTE_APPOINTMENT_SELECTION);
                       }}
                       className="min-h-10 border border-[#d0c7b9] px-4 text-[10px] font-bold uppercase tracking-[0.14em] text-[#292a26]"
                     >
@@ -734,12 +750,19 @@ export default function ServiceLandingPage({
                         data-testid="input-gate-hero-details"
                       />
                     </label>
+                    <div className="sm:col-span-2">
+                      <QuoteAppointmentChoice
+                        compact
+                        selection={appointmentSelection}
+                        onChange={setAppointmentSelection}
+                      />
+                    </div>
                     {formStatus === "error" && (
                       <p className="text-xs leading-5 text-[#b84b43] sm:col-span-2">{labels.error}</p>
                     )}
                     <button
                       type="submit"
-                      disabled={formStatus === "sending"}
+                      disabled={formStatus === "sending" || !isQuoteAppointmentSelectionReady(appointmentSelection)}
                       className="inline-flex min-h-12 items-center justify-center gap-3 bg-[#292a26] px-5 text-[10px] font-bold uppercase tracking-[0.16em] text-[#f2eee6] transition-colors hover:bg-[#c87c3e] disabled:cursor-wait disabled:opacity-60 sm:col-span-2"
                       data-testid="btn-gate-hero-submit"
                     >
@@ -1505,6 +1528,7 @@ export default function ServiceLandingPage({
                 <p className="mt-4 text-sm" style={{ color: "#68645d" }}>
                   {labels.successBody}
                 </p>
+                <QuoteAppointmentFollowUp selection={appointmentSelection} className="mt-4 max-w-md" />
                 <div className="mt-7 flex flex-col gap-3 sm:flex-row">
                   <a href={phoneHref} onClick={handlePhoneClick} className="inline-flex min-h-11 items-center justify-center gap-2 bg-[#c87c3e] px-5 text-[10px] font-bold uppercase tracking-[0.16em] text-[#f2eee6]">
                     <Phone className="h-4 w-4" /> {labels.successCall}
@@ -1516,6 +1540,7 @@ export default function ServiceLandingPage({
                   onClick={() => {
                     setFormStatus("idle");
                     setFormState({ name: "", email: "", phone: "", city: "", projectDetails: "" });
+                    setAppointmentSelection(DEFAULT_QUOTE_APPOINTMENT_SELECTION);
                   }}
                 >
                   {labels.sendAnother}
@@ -1579,6 +1604,7 @@ export default function ServiceLandingPage({
                       </label>
                       <input
                         type="tel"
+                        required
                         value={formState.phone}
                         onChange={(e) => updateForm("phone", e.target.value)}
                         className="rounded-none border-b bg-transparent pb-3 text-sm transition-colors focus:outline-none focus:border-[#c87c3e]"
@@ -1623,6 +1649,12 @@ export default function ServiceLandingPage({
                     />
                   </div>
 
+                  <QuoteAppointmentChoice
+                    compact
+                    selection={appointmentSelection}
+                    onChange={setAppointmentSelection}
+                  />
+
                   {formStatus === "error" && (
                     <p className="text-sm" style={{ color: "#c87c3e" }}>
                       {labels.error}
@@ -1631,7 +1663,7 @@ export default function ServiceLandingPage({
 
                   <button
                     type="submit"
-                    disabled={formStatus === "sending"}
+                    disabled={formStatus === "sending" || !isQuoteAppointmentSelectionReady(appointmentSelection)}
                     className="mt-4 w-full py-5 text-sm font-bold uppercase tracking-wider transition-colors disabled:opacity-60"
                     style={{ background: "#c87c3e", color: "#f2eee6" }}
                     data-testid="btn-service-submit"

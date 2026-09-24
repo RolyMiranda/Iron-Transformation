@@ -16,6 +16,14 @@ import { ImagePreview } from "@/components/ImagePreview";
 import { trackEvent } from "@/lib/analytics";
 import { wasQuoteSubmissionFiltered } from "@/lib/quoteSubmission";
 import ProductPromotionTools from "@/components/ProductPromotionTools";
+import {
+  DEFAULT_QUOTE_APPOINTMENT_SELECTION,
+  isQuoteAppointmentSelectionReady,
+  QuoteAppointmentChoice,
+  QuoteAppointmentFollowUp,
+  quoteAppointmentPayload,
+  type QuoteAppointmentSelection,
+} from "@/components/QuoteAppointmentChoice";
 
 function englishProductSpecs(specs: string | null | undefined) {
   if (!specs) return specs;
@@ -69,6 +77,8 @@ export default function ProductDetail() {
   const [qContact, setQContact] = useState<"call" | "email">("call");
   const [qNote, setQNote]     = useState("");
   const [quoteSubmitted, setQuoteSubmitted] = useState(false);
+  const [quoteError, setQuoteError] = useState("");
+  const [appointmentSelection, setAppointmentSelection] = useState<QuoteAppointmentSelection>(DEFAULT_QUOTE_APPOINTMENT_SELECTION);
   const createQuote = useCreateQuote();
 
   useEffect(() => {
@@ -174,6 +184,11 @@ export default function ProductDetail() {
 
   const handleQuickQuote = (e: React.FormEvent) => {
     e.preventDefault();
+    setQuoteError("");
+    if (!isQuoteAppointmentSelectionReady(appointmentSelection)) {
+      setQuoteError(isSpanish ? "Elige un horario disponible o pide que te llamemos para coordinar." : "Choose an available time or ask the team to call and coordinate.");
+      return;
+    }
     createQuote.mutate({
       data: {
         projectType: product.category,
@@ -185,6 +200,7 @@ export default function ProductDetail() {
         customerPhone: qPhone,
         notes: `Product reference: ${product.name}${qNote ? `\n${qNote}` : ""}\nPreferred contact: ${qContact}`,
         contactPreference: qContact,
+        ...quoteAppointmentPayload(appointmentSelection),
       }
     }, {
       onSuccess: (response) => {
@@ -501,6 +517,7 @@ export default function ProductDetail() {
                     </div>
                     <h3 className="font-display font-bold uppercase tracking-tight text-xl">{t("product.success_title")}</h3>
                     <p className="text-sm text-muted-foreground">{t("product.success_sub")}</p>
+                    <QuoteAppointmentFollowUp selection={appointmentSelection} />
                     <button onClick={() => setLocation("/")} className="text-xs text-primary hover:underline uppercase tracking-widest font-bold">
                       {t("product.success_back")}
                     </button>
@@ -534,7 +551,13 @@ export default function ProductDetail() {
                         </button>
                       ))}
                     </div>
-                     <Button type="submit" disabled={createQuote.isPending}
+                    <QuoteAppointmentChoice
+                      compact
+                      selection={appointmentSelection}
+                      onChange={setAppointmentSelection}
+                    />
+                    {quoteError && <p className="text-xs font-semibold text-destructive" role="alert">{quoteError}</p>}
+                     <Button type="submit" disabled={createQuote.isPending || !isQuoteAppointmentSelectionReady(appointmentSelection)}
                       className="w-full h-12 rounded-none bg-primary hover:bg-primary/90 text-primary-foreground uppercase tracking-widest font-bold text-sm">
                       {createQuote.isPending
                         ? <span className="flex items-center gap-2"><Loader2 className="w-4 h-4 animate-spin" /> {t("product.submitting")}</span>
