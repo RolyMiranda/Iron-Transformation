@@ -61,7 +61,7 @@
 - [Servicios visibles en Home](home-service-card-visibility.md) — Home no muestra la tarjeta 04 de fencing; la ruta del servicio sigue disponible fuera de Home.
 - [Referencias de sketch retiradas](home-sketch-section-removal.md) — no volver a mostrar en Home el bloque “Sketch to structure” ni sus dos referencias visuales.
 - [Nombres de proyectos](project-title-naming.md) — los títulos visibles describen la estructura; la ciudad queda en slug, SEO y campos de ubicación.
-- [Navegación de servicios](service-navigation.md) — cada landing es su hub de categoría; conserva su galería y deja los selectores donde tengan una función real.
+- [Navegación de servicios](service-navigation.md) — un solo bloque de ejemplos por landing; las galerías completas siguen accesibles en sus portfolios de categoría.
 - [Landings locales](city-landings.md) — las páginas de ciudad combinan variantes visuales, copy único y galerías deterministas sin atribuir proyectos estatales como locales.
 - [Mapa estructurado de keywords](structured-keyword-map.md) — separar planificación editorial, metadata persistida y rankings reales; auditar filas guardadas y fusionar keywords manuales.
 - [Integración Google Ads](google-ads-integration.md) — OAuth guarda el refresh token cifrado y cualquier mutación exige confirmación administrativa explícita.
