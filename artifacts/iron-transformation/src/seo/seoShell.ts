@@ -301,17 +301,6 @@ const STATIC_PAGES: Record<string, SeoPage> = {
       { heading: "Built for Florida weather", text: "Materials and protective finishes are selected for sun, rain, humidity, and coastal air where the property requires it." },
     ],
   },
-  "/fencing/catalog": {
-    title: "Fence Design Catalog | Iron Transformation",
-    description: "Browse fence designs from Iron Transformation and request a quote tailored to your property.",
-    h1: "Fence designs measured for your property.",
-    eyebrow: "Fence design catalog",
-    lead: "Choose a genuine design reference, then adapt the proportions, materials, and finish to your property.",
-    sections: [
-      { heading: "A reference for your quote", text: "Each published design has a catalog code so the studio can start from the same visual reference." },
-      { heading: "Measured for the property", text: "Final dimensions and construction details are confirmed for the site before fabrication." },
-    ],
-  },
   "/railings": {
     title: "Custom Iron Railings in Florida | Iron Transformation",
     description: "Custom interior and exterior iron railings for stairs, balconies, porches, and terraces across Florida. Request a free estimate.",

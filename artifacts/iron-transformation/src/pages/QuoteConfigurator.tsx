@@ -1678,7 +1678,7 @@ export default function QuoteConfigurator() {
                 } else if (isDirectGateQuote) {
                   setLocation("/gates#gate-catalog");
                 } else if (isDirectFenceQuote) {
-                  setLocation("/fencing/catalog");
+                  setLocation("/fencing#fence-catalog");
                 } else {
                   setStep((current) => Math.max(1, current - 1));
                 }

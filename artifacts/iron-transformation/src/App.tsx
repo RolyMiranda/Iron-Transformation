@@ -61,7 +61,6 @@ import AdminBrandConfigurator from '@/pages/admin/AdminBrandConfigurator';
 import AdminDoorCatalog from '@/pages/admin/AdminDoorCatalog';
 import AdminGateCatalog from '@/pages/admin/AdminGateCatalog';
 import GateCatalogDetail from '@/pages/GateCatalogDetail';
-import FenceCatalog from '@/pages/FenceCatalog';
 import FenceCatalogDetail from '@/pages/FenceCatalogDetail';
 import AdminFenceCatalog from '@/pages/admin/AdminFenceCatalog';
 import AdminClientUploads from '@/pages/admin/AdminClientUploads';
@@ -307,7 +306,7 @@ function Router() {
         {() => <LayoutWrapper path="/fencing/catalog"><FenceCatalogDetail /></LayoutWrapper>}
       </Route>
       <Route path="/fencing/catalog">
-        {() => <LayoutWrapper path="/fencing/catalog"><FenceCatalog /></LayoutWrapper>}
+        {() => <Redirect to="/fencing#fence-catalog" />}
       </Route>
       <Route path="/fencing">
         {() => <LayoutWrapper path="/fencing"><ServiceLandingRoute /></LayoutWrapper>}
