@@ -448,7 +448,7 @@
     left: 254px;
   }
 
-  .admin-shell > main {
+  .admin-shell > main.admin-shell-content {
     padding-left: 254px;
   }
 

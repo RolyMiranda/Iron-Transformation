@@ -82,6 +82,7 @@
 - [Seguridad al sincronizar esquema](schema-push-safety.md) — si Drizzle propone borrar columnas ajenas, no forzar; aplicar solo la migración aditiva específica.
 - [Web Push y privacidad](web-push.md) — mantener VAPID estable con el secreto de sesión y enviar payloads genéricos, sin contenido de chats ni datos del cliente.
 - [Routing del panel admin](admin-panel-api-routing.md) — el panel standalone llama al API compartido en `/api`, no en su propio prefijo de artifact.
+- [Espacio de la barra admin](admin-main-gutter.md) — reservar el ancho de navegación solo en el `<main>` externo de AdminLayout; los `<main>` internos no deben heredar ese offset.
 - [Catálogo para Merchant Center](merchant-center-catalog.md) — preparar campos y readiness sin conectar Google ni inventar GTIN; confirmar SKU y marca antes de poblar productos existentes.
 - [Respaldos administrativos portables](portable-admin-backups.md) — exportar datos y configuración no secreta para migraciones, pero recrear contraseñas y credenciales externas después.
 - [Nombres del cliente generado](generated-client-naming.md) — helpers escritos a mano no deben repetir exports creados por Orval.
