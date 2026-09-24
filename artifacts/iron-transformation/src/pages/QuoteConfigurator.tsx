@@ -37,6 +37,7 @@ import { trackEvent } from "@/lib/analytics";
 import { wasQuoteSubmissionFiltered } from "@/lib/quoteSubmission";
 import { clearQuoteDraft, QUOTE_DRAFT_STORAGE_KEY, readQuoteDraft, type QuoteDraft } from "@/components/QuoteRecoveryPrompt";
 import DesignLanguageExplorer, { type DesignLanguageId } from "@/components/DesignLanguageExplorer";
+import { QuoteSubmissionSummary } from "@/components/QuoteSubmissionSummary";
 
 const quoteProjectImages = {
   gate: "/images/gate-hero-verified.jpg",
@@ -132,6 +133,14 @@ function quoteDateLabel(value: string, locale: string) {
 function quoteTimeLabel(value: string, timezone: string, locale: string) {
   return new Intl.DateTimeFormat(locale, { hour: "numeric", minute: "2-digit", timeZone: timezone })
     .format(new Date(value));
+}
+
+function quoteImageSource(value: string) {
+  if (/^(?:https?:|data:|blob:)/i.test(value)) return value;
+  const base = import.meta.env.BASE_URL?.replace(/\/$/, "") || "";
+  const path = value.startsWith("/") ? value : `/${value}`;
+  if (base && (path === base || path.startsWith(`${base}/`))) return path;
+  return `${base}${path}`;
 }
 
 interface ProjectOption {
@@ -829,6 +838,52 @@ export default function QuoteConfigurator() {
     const contactDetail = isCall
       ? t("quote.contact_reach_call", { phone: formData.customerPhone || "the number you provided" })
       : t("quote.contact_reach_email", { email: formData.customerEmail });
+    const projectLocation = [formData.siteAddress, formData.city, formData.siteState, formData.zipCode].filter(Boolean).join(", ");
+    const catalogSelection = doorSelection
+      ? `${doorSelection.door.name} · ${isEs ? "vidrio" : "glass"}: ${doorSelection.glassOption.name}${doorSelection.ornaments.length ? ` · ${isEs ? "ornamentos" : "ornaments"}: ${doorSelection.ornaments.map((item) => item.name).join(", ")}` : ""}`
+      : gateSelection
+        ? `${gateSelection.name} (${gateSelection.code})`
+        : selectedGateModel
+          ? `${selectedGateModel.name} (${selectedGateModel.code})`
+          : formData.style;
+    const fulfillmentLabel = formData.fulfillmentOption === "installation"
+      ? (isEs ? "Medición e instalación" : "Measurement and installation")
+      : formData.fulfillmentOption === "fabrication_delivery"
+        ? (isEs ? "Fabricación y entrega" : "Fabrication and delivery")
+        : (isEs ? "Fabricación y recogida en el taller" : "Fabrication and workshop pickup");
+    const quoteReceiptItems = [
+      { label: t("quote.summary_type"), value: formData.projectType },
+      { label: isEs ? "Diseño o modelo" : "Design or model", value: catalogSelection },
+      { label: t("quote.summary_style"), value: formData.style || t("quote.style_not_sure") },
+      { label: t("quote.summary_material"), value: formData.material },
+      { label: t("quote.summary_finish"), value: formData.finish },
+      { label: t("quote.summary_dimensions"), value: formData.width ? `${formData.width} ft × ${formData.height} ft` : t("quote.summary_to_confirm") },
+      { label: t("quote.summary_sections"), value: formData.sections },
+      { label: t("quote.summary_location"), value: projectLocation || t("quote.summary_to_confirm") },
+      { label: isEs ? "Cómo continuar" : "Fulfillment", value: fulfillmentLabel },
+      { label: isEs ? "Nombre" : "Name", value: formData.customerName },
+      { label: isEs ? "Correo electrónico" : "Email", value: formData.customerEmail },
+      { label: isEs ? "Teléfono" : "Phone", value: formData.customerPhone },
+      { label: isEs ? "Contacto preferido" : "Preferred contact", value: `${contactLabel} · ${contactDetail}` },
+      { label: isEs ? "Notas" : "Notes", value: formData.notes },
+      { label: isEs ? "Aviso de zona de servicio" : "Service-area note", value: serviceAreaNotice },
+      { label: isEs ? "Detalles del desplazamiento" : "Travel details", value: serviceAreaDetails },
+      ...(formData.fulfillmentOption === "fabrication_pickup"
+        ? [{ label: isEs ? "Visita al lugar" : "Site visit", value: isEs ? "No se necesita visita; coordinaremos el proyecto y la recogida en el taller." : "No site visit is needed; we will coordinate the project and workshop pickup." }]
+        : []),
+    ];
+    const quoteReceiptImages = [
+      ...(doorSelection
+        ? doorSelection.door.imageUrls.map((src) => ({ src: quoteImageSource(src), alt: doorSelection.door.name }))
+        : []),
+      ...(gateSelection
+        ? [gateSelection.imageUrl, ...gateSelection.detailImageUrls, ...(gateSelection.developmentImageUrls ?? [])]
+            .filter(Boolean)
+            .map((src) => ({ src: quoteImageSource(src), alt: gateSelection.name }))
+        : []),
+      ...(selectedGateModel ? [{ src: selectedGateModel.imageUrl, alt: selectedGateModel.name }] : []),
+      ...uploadedPhotos.map((photo) => ({ src: photo.url, alt: photo.name })),
+    ];
 
     return (
       <div className="min-h-screen bg-background px-6 pb-20 pt-32">
@@ -904,32 +959,11 @@ export default function QuoteConfigurator() {
               </>
             )}
           </div>
-          <div className="mb-8 border border-border bg-card p-6">
-            {serviceArea?.serviceZone === "extended" && (
-              <div className="mb-6 border border-amber-500/40 bg-amber-500/10 p-4">
-                <div className="text-xs font-bold uppercase tracking-widest text-amber-700">{isEs ? "Desplazamiento incluido en precio final" : "Travel included in final price"}</div>
-                <p className="mt-2 text-sm leading-6 text-foreground">{serviceAreaNotice}</p>
-                <p className="mt-2 text-xs leading-5 text-muted-foreground">{serviceAreaDetails}</p>
-              </div>
-            )}
-            <div className="mb-4 text-xs font-bold uppercase tracking-widest text-muted-foreground">{t("quote.summary_label")}</div>
-            <div className="grid grid-cols-2 gap-4 text-sm">
-              {[
-                { label: t("quote.summary_type"), value: formData.projectType },
-                { label: t("quote.summary_style"), value: formData.style || t("quote.style_not_sure") },
-                { label: t("quote.summary_material"), value: formData.material },
-                { label: t("quote.summary_finish"), value: formData.finish },
-                { label: t("quote.summary_dimensions"), value: formData.width ? `${formData.width}ft × ${formData.height}ft` : t("quote.summary_to_confirm") },
-                { label: t("quote.summary_sections"), value: formData.sections },
-                { label: t("quote.summary_location"), value: [formData.siteAddress, formData.city, formData.siteState, formData.zipCode].filter(Boolean).join(", ") || t("quote.summary_to_confirm") },
-              ].map(({ label, value }) => (
-                <div key={label}>
-                  <div className="text-[10px] uppercase tracking-widest text-muted-foreground">{label}</div>
-                  <div className="font-semibold">{value || "—"}</div>
-                </div>
-              ))}
-            </div>
-          </div>
+          <QuoteSubmissionSummary
+            className="mb-8"
+            items={quoteReceiptItems}
+            images={quoteReceiptImages}
+          />
           <div className="flex flex-col gap-4 sm:flex-row">
             <button onClick={() => setLocation("/")} className="inline-flex h-12 flex-1 items-center justify-center bg-primary px-8 text-xs font-bold uppercase tracking-widest text-primary-foreground hover:bg-primary/90">{t("quote.btn_return_home")}</button>
             <button onClick={() => setLocation(isIronDoorsQuote ? "/iron-doors#projects" : isIronGatesQuote ? "/gates#projects" : "/portfolio")} className="inline-flex h-12 flex-1 items-center justify-center border border-border px-8 text-xs font-bold uppercase tracking-widest text-foreground transition-colors hover:border-primary">{t("quote.btn_view_work")}</button>

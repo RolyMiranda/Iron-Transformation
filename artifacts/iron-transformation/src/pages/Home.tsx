@@ -21,10 +21,10 @@ import {
   DEFAULT_QUOTE_APPOINTMENT_SELECTION,
   isQuoteAppointmentSelectionReady,
   QuoteAppointmentChoice,
-  QuoteAppointmentFollowUp,
   quoteAppointmentPayload,
   type QuoteAppointmentSelection,
 } from "@/components/QuoteAppointmentChoice";
+import { QuoteSubmissionSummary } from "@/components/QuoteSubmissionSummary";
 import { useSEO } from "@/hooks/useSEO";
 import { useTranslation } from "react-i18next";
 import { productPath, projectPath } from "@/lib/seoPaths";
@@ -478,7 +478,35 @@ export default function Home() {
                       <p className="mt-2 text-xs text-[#68645d]">
                         {isEs ? "Recibimos tu solicitud. El siguiente paso para la visita aparece abajo." : "We received your request. Your site-visit next step is below."}
                       </p>
-                      <QuoteAppointmentFollowUp selection={appointmentSelection} className="mt-4 text-left" />
+                      <QuoteSubmissionSummary
+                        className="mt-4"
+                        appointmentSelection={appointmentSelection}
+                        items={[
+                          { label: isEs ? "Nombre" : "Name", value: quickQuote.name },
+                          { label: isEs ? "Correo electrónico" : "Email", value: quickQuote.email },
+                          { label: isEs ? "Teléfono" : "Phone", value: quickQuote.phone },
+                          {
+                            label: isEs ? "Proyecto" : "Project",
+                            value: isEs
+                              ? (({
+                                  Gate: "Portón",
+                                  Railing: "Barandal",
+                                  "Iron door": "Puerta de hierro",
+                                  "Iron Door": "Puerta de hierro",
+                                  "Custom project": "Proyecto personalizado",
+                                  Custom: "Personalizado",
+                                } as Record<string, string>)[quickQuote.project] ?? quickQuote.project)
+                              : quickQuote.project,
+                          },
+                          { label: isEs ? "Ciudad del proyecto" : "Project city", value: quickQuote.city },
+                          {
+                            label: isEs ? "Preferencia de contacto" : "Preferred contact",
+                            value: quickQuote.contactPreference === "call"
+                              ? (isEs ? "Llamada telefónica" : "Phone call")
+                              : (isEs ? "Correo electrónico" : "Email"),
+                          },
+                        ]}
+                      />
                     </div>
                   ) : (
                     <div className="space-y-3">

@@ -7,10 +7,10 @@ import {
   DEFAULT_QUOTE_APPOINTMENT_SELECTION,
   isQuoteAppointmentSelectionReady,
   QuoteAppointmentChoice,
-  QuoteAppointmentFollowUp,
   quoteAppointmentPayload,
   type QuoteAppointmentSelection,
 } from "@/components/QuoteAppointmentChoice";
+import { QuoteSubmissionSummary } from "@/components/QuoteSubmissionSummary";
 import {
   ArrowRight,
   Check,
@@ -431,12 +431,41 @@ export default function BulkOrnamentOrder() {
               "Tu solicitud ya está con nuestro estudio. Un fabricador revisará la cantidad, separación y acabado; el siguiente paso para la visita aparece abajo.",
             )}
           </p>
-          <QuoteAppointmentFollowUp selection={appointmentSelection} className="mt-5" />
-          <div className="mt-10 grid gap-4 border-t border-[#d6ccbc] pt-7 text-sm sm:grid-cols-3">
-            <div><span className="block text-[10px] font-bold uppercase tracking-widest text-[#9c7155]">{tx("bulk_ornament.summary_quantity", "Quantity", "Cantidad")}</span><strong className="mt-1 block text-xl">{quantity}</strong></div>
-            <div><span className="block text-[10px] font-bold uppercase tracking-widest text-[#9c7155]">{tx("bulk_ornament.summary_reference", "Reference", "Referencia")}</span><strong className="mt-1 block">{referenceDisplayLabel}</strong></div>
-            <div><span className="block text-[10px] font-bold uppercase tracking-widest text-[#9c7155]">{tx("bulk_ornament.summary_contact", "Contact", "Contacto")}</span><strong className="mt-1 block">{contactPreference === "call" ? customerPhone : customerEmail}</strong></div>
-          </div>
+          <QuoteSubmissionSummary
+            className="mt-7"
+            appointmentSelection={appointmentSelection}
+            items={[
+              { label: tx("bulk_ornament.summary_quantity", "Quantity", "Cantidad"), value: quantity },
+              { label: tx("bulk_ornament.summary_reference", "Reference", "Referencia"), value: referenceDisplayLabel },
+              {
+                label: tx("bulk_ornament.reference_source", "Reference source", "Origen de la referencia"),
+                value: selectedReference?.source === "shop"
+                  ? tx("bulk_ornament.shop_source", "Shop product", "Producto de tienda")
+                  : tx("bulk_ornament.admin_source", "Admin reference", "Referencia del panel"),
+              },
+              { label: tx("bulk_ornament.dimensions", "Reference dimensions", "Medidas de referencia"), value: referenceDimensions },
+              { label: tx("bulk_ornament.material", "Material", "Material"), value: localizeCatalogText(selectedReference?.material || material, isEs) },
+              { label: tx("bulk_ornament.finish", "Finish", "Acabado"), value: localizeCatalogText(selectedReference?.finish || finish, isEs) },
+              { label: tx("bulk_ornament.fence_length", "Fence length", "Largo de la cerca"), value: fenceLength ? `${fenceLength} ft` : undefined },
+              { label: tx("bulk_ornament.separation", "Ornament spacing", "Separación entre ornamentos"), value: separation ? `${separation} in` : undefined },
+              { label: tx("bulk_ornament.use_case", "Use", "Uso"), value: useCase ? localizeCatalogText(useCase, isEs) : undefined },
+              { label: isEs ? "Ciudad / ZIP" : "City / ZIP", value: [city, zipCode].filter(Boolean).join(", ") },
+              { label: isEs ? "Nombre" : "Name", value: customerName },
+              { label: isEs ? "Correo electrónico" : "Email", value: customerEmail },
+              { label: isEs ? "Teléfono" : "Phone", value: customerPhone },
+              {
+                label: tx("bulk_ornament.summary_contact", "Preferred contact", "Contacto preferido"),
+                value: contactPreference === "call" ? tx("product.contact_call", "Phone call", "Llamada telefónica") : tx("product.contact_email", "Email", "Correo electrónico"),
+              },
+              { label: isEs ? "Notas" : "Notes", value: notes.trim() },
+            ]}
+            images={[
+              ...(selectedReference?.imageUrl
+                ? [{ src: selectedReference.imageUrl, alt: `${isEs ? "Referencia" : "Reference"}: ${referenceDisplayLabel}` }]
+                : []),
+              ...uploadedPhotos.map((photo) => ({ src: photo.url, alt: photo.name })),
+            ]}
+          />
         </div>
       </main>
     );

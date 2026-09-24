@@ -30,10 +30,10 @@ import {
   DEFAULT_QUOTE_APPOINTMENT_SELECTION,
   isQuoteAppointmentSelectionReady,
   QuoteAppointmentChoice,
-  QuoteAppointmentFollowUp,
   quoteAppointmentPayload,
   type QuoteAppointmentSelection,
 } from "@/components/QuoteAppointmentChoice";
+import { QuoteSubmissionSummary } from "@/components/QuoteSubmissionSummary";
 
 export interface ServiceFeature {
   title: string;
@@ -309,6 +309,23 @@ export default function ServiceLandingPage({
   });
   const [formStatus, setFormStatus] = useState<"idle" | "sending" | "success" | "error">("idle");
   const [appointmentSelection, setAppointmentSelection] = useState<QuoteAppointmentSelection>(DEFAULT_QUOTE_APPOINTMENT_SELECTION);
+  const localizedServiceNames: Record<string, { en: string; es: string }> = {
+    gates: { en: "Custom gates", es: "Portones personalizados" },
+    "iron-doors": { en: "Iron doors", es: "Puertas de hierro" },
+    railings: { en: "Iron railings", es: "Barandales de hierro" },
+    stairs: { en: "Stair railings", es: "Barandales de escalera" },
+    fencing: { en: "Iron fencing", es: "Cercas de hierro" },
+    "ornamental-metalwork": { en: "Ornamental metalwork", es: "Trabajo ornamental en metal" },
+  };
+  const serviceSummaryItems = [
+    { label: isSpanish ? "Servicio" : "Service", value: localizedServiceNames[config.slug]?.[isSpanish ? "es" : "en"] ?? config.title },
+    { label: labels.name, value: formState.name },
+    { label: labels.email, value: formState.email },
+    { label: labels.phone, value: formState.phone },
+    { label: labels.city, value: formState.city },
+    { label: labels.building, value: formState.projectDetails },
+    { label: isSpanish ? "Seguimiento preferido" : "Preferred follow-up", value: isSpanish ? "Llamada telefónica" : "Phone call" },
+  ];
 
   // Gate projects have their own dedicated gallery farther down the page.
   // Keep those records out of the generic proof sections so a newly added
@@ -662,7 +679,11 @@ export default function ServiceLandingPage({
                     {labels.successTitle}
                   </h2>
                   <p className="mx-auto mt-2 max-w-sm text-xs leading-5 text-[#68645d]">{labels.successBody}</p>
-                  <QuoteAppointmentFollowUp selection={appointmentSelection} className="mx-auto mt-4 max-w-sm" />
+                  <QuoteSubmissionSummary
+                    items={serviceSummaryItems}
+                    appointmentSelection={appointmentSelection}
+                    className="mx-auto mt-4 max-w-sm"
+                  />
                   <div className="mt-5 flex flex-col gap-2 sm:flex-row sm:justify-center">
                     <a href={phoneHref} onClick={handlePhoneClick} className="inline-flex min-h-10 items-center justify-center gap-2 bg-[#c87c3e] px-4 text-[10px] font-bold uppercase tracking-[0.14em] text-[#f2eee6]">
                       <Phone className="h-3.5 w-3.5" /> {labels.successCall}
@@ -1528,7 +1549,11 @@ export default function ServiceLandingPage({
                 <p className="mt-4 text-sm" style={{ color: "#68645d" }}>
                   {labels.successBody}
                 </p>
-                <QuoteAppointmentFollowUp selection={appointmentSelection} className="mt-4 max-w-md" />
+                <QuoteSubmissionSummary
+                  items={serviceSummaryItems}
+                  appointmentSelection={appointmentSelection}
+                  className="mt-4 max-w-md"
+                />
                 <div className="mt-7 flex flex-col gap-3 sm:flex-row">
                   <a href={phoneHref} onClick={handlePhoneClick} className="inline-flex min-h-11 items-center justify-center gap-2 bg-[#c87c3e] px-5 text-[10px] font-bold uppercase tracking-[0.16em] text-[#f2eee6]">
                     <Phone className="h-4 w-4" /> {labels.successCall}

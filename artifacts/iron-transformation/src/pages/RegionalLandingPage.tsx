@@ -24,6 +24,7 @@ import {
   type PortfolioProject,
 } from "@workspace/api-client-react";
 import { useUpload } from "@workspace/object-storage-web";
+import { useTranslation } from "react-i18next";
 import { useSEO } from "@/hooks/useSEO";
 import { trackEvent } from "@/lib/analytics";
 import { projectPath } from "@/lib/seoPaths";
@@ -37,6 +38,7 @@ import {
   quoteAppointmentPayload,
   type QuoteAppointmentSelection,
 } from "@/components/QuoteAppointmentChoice";
+import { QuoteSubmissionSummary } from "@/components/QuoteSubmissionSummary";
 import { REGIONAL_LANDING_DATA, type RegionalLandingConfig } from "@/lib/regionalLandingData";
 
 const BASE = import.meta.env.BASE_URL?.replace(/\/$/, "") || "";
@@ -87,6 +89,8 @@ function LandingImage({ src, alt, className = "" }: { src: string; alt: string; 
 
 export default function RegionalLandingPage({ slug }: { slug?: string }) {
   const { landing = "" } = useParams<{ landing: string }>();
+  const { i18n } = useTranslation();
+  const isEs = i18n.language.toLowerCase().startsWith("es");
   const config = REGIONAL_LANDING_DATA[slug ?? landing] ?? REGIONAL_LANDING_DATA["custom-iron-gates-clearwater-belleair"];
   const [menuOpen, setMenuOpen] = useState(false);
   const [businessPhone, setBusinessPhone] = useState("+1 813 797 2316");
@@ -120,6 +124,14 @@ export default function RegionalLandingPage({ slug }: { slug?: string }) {
     },
     staleTime: 60_000,
   });
+
+  useEffect(() => {
+    if (!submitted) return;
+    const frame = window.requestAnimationFrame(() => {
+      document.getElementById("regional-quote-receipt")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [submitted]);
 
   useSEO({
     title: config.seoTitle,
@@ -220,6 +232,52 @@ export default function RegionalLandingPage({ slug }: { slug?: string }) {
       onError: () => setError("We could not send the brief. Please try again or call the studio directly."),
     });
   };
+
+  const spanishProjectTypes: Record<string, string> = {
+    "Custom gate": "Portón personalizado",
+    "Pedestrian gate": "Portón peatonal",
+    "Automated driveway gate": "Portón automático para entrada",
+    "Iron railing": "Barandal de hierro",
+    "Stair railing": "Barandal de escalera",
+    "Porch or balcony railing": "Barandal de porche o balcón",
+  };
+  const spanishTimelines: Record<string, string> = {
+    "Within 1–3 months": "Dentro de 1 a 3 meses",
+    "Within 3–6 months": "Dentro de 3 a 6 meses",
+    "Planning ahead": "Estoy planificando",
+  };
+  const spanishBudgets: Record<string, string> = {
+    "Under $5,000": "Menos de $5,000",
+    "$5,000–$10,000": "$5,000–$10,000",
+    "$10,000–$20,000": "$10,000–$20,000",
+    "$20,000+": "$20,000 o más",
+  };
+  const confirmationItems = [
+    { label: isEs ? "Nombre" : "Name", value: brief.name },
+    { label: isEs ? "Correo electrónico" : "Email", value: brief.email },
+    { label: isEs ? "Teléfono" : "Phone", value: brief.phone },
+    { label: isEs ? "Ciudad del proyecto" : "Project city", value: brief.city },
+    {
+      label: isEs ? "Tipo de proyecto" : "Project type",
+      value: isEs ? (spanishProjectTypes[brief.projectType] ?? brief.projectType) : brief.projectType,
+    },
+    {
+      label: isEs ? "Plazo estimado" : "Timeline",
+      value: brief.timeline
+        ? (isEs ? (spanishTimelines[brief.timeline] ?? brief.timeline) : brief.timeline)
+        : (isEs ? "Aún no definido" : "Not decided yet"),
+    },
+    {
+      label: isEs ? "Rango de inversión" : "Investment range",
+      value: brief.budget ? (isEs ? (spanishBudgets[brief.budget] ?? brief.budget) : brief.budget) : undefined,
+    },
+    { label: isEs ? "Detalles del proyecto" : "Project details", value: brief.notes },
+    { label: isEs ? "Seguimiento preferido" : "Preferred follow-up", value: isEs ? "Llamada telefónica" : "Phone call" },
+  ];
+  const confirmationImages = photos.map((photo) => ({
+    src: photo.url,
+    alt: photo.name || (isEs ? "Foto de referencia" : "Reference photo"),
+  }));
 
   return (
     <main className="min-h-screen overflow-hidden" style={{ backgroundColor: PAPER, color: INK, fontFamily: "var(--app-font-sans)" }} data-testid={`regional-landing-${config.slug}`}>
@@ -332,6 +390,16 @@ export default function RegionalLandingPage({ slug }: { slug?: string }) {
               {submitted ? <div className="flex min-h-[420px] flex-col justify-center"><div className="flex h-11 w-11 items-center justify-center" style={{ backgroundColor: GOLD, color: INK }}><Check className="h-5 w-5" /></div><div className="mt-7 text-3xl" style={{ fontFamily: "var(--app-font-serif)" }}>Brief received.</div><p className="mt-4 max-w-[320px] text-sm leading-6" style={{ color: SOFT }}>Thanks, {brief.name}. We will review the details and call {brief.phone} with the next useful question.</p><QuoteAppointmentFollowUp selection={appointmentSelection} className="mt-5" /><a href={phoneHref} className="mt-8 inline-flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.16em]" style={{ color: RUST }}><Phone className="h-3.5 w-3.5" /> Call the studio</a></div> : <form onSubmit={submitBrief}><div className="text-[10px] font-bold uppercase tracking-[0.2em]" style={{ color: RUST }}>A short brief</div><div className="mt-7 grid gap-5 sm:grid-cols-2"><label className="block text-[10px] font-bold uppercase tracking-[0.14em] sm:col-span-2" style={{ color: SOFT }}>Your name<input required value={brief.name} onChange={(event) => updateBrief("name", event.target.value)} className="mt-2 h-11 w-full border-b bg-transparent text-sm outline-none" style={{ borderColor: "#bdb4a7" }} /></label><label className="block text-[10px] font-bold uppercase tracking-[0.14em]" style={{ color: SOFT }}>City<select value={brief.city} onChange={(event) => updateBrief("city", event.target.value)} className="mt-2 h-11 w-full border-b bg-transparent text-sm outline-none" style={{ borderColor: "#bdb4a7" }}>{config.serviceAreas.map((city) => <option key={city}>{city}</option>)}</select></label><label className="block text-[10px] font-bold uppercase tracking-[0.14em]" style={{ color: SOFT }}>Phone<input required type="tel" value={brief.phone} onChange={(event) => updateBrief("phone", event.target.value)} className="mt-2 h-11 w-full border-b bg-transparent text-sm outline-none" style={{ borderColor: "#bdb4a7" }} /></label><label className="block text-[10px] font-bold uppercase tracking-[0.14em]" style={{ color: SOFT }}>Project type<select value={brief.projectType} onChange={(event) => updateBrief("projectType", event.target.value)} className="mt-2 h-11 w-full border-b bg-transparent text-sm outline-none" style={{ borderColor: "#bdb4a7" }}><option>{config.kind === "gates" ? "Custom gate" : "Iron railing"}</option><option>{config.kind === "gates" ? "Pedestrian gate" : "Stair railing"}</option><option>{config.kind === "gates" ? "Automated driveway gate" : "Porch or balcony railing"}</option></select></label><label className="block text-[10px] font-bold uppercase tracking-[0.14em]" style={{ color: SOFT }}>Timeline<select value={brief.timeline} onChange={(event) => updateBrief("timeline", event.target.value)} className="mt-2 h-11 w-full border-b bg-transparent text-sm outline-none" style={{ borderColor: "#bdb4a7" }}><option value="">Not sure yet</option><option>Within 1–3 months</option><option>Within 3–6 months</option><option>Planning ahead</option></select></label><label className="block text-[10px] font-bold uppercase tracking-[0.14em]" style={{ color: SOFT }}>Investment range <span className="font-normal">(optional)</span><select value={brief.budget} onChange={(event) => updateBrief("budget", event.target.value)} className="mt-2 h-11 w-full border-b bg-transparent text-sm outline-none" style={{ borderColor: "#bdb4a7" }}><option value="">Prefer not to say</option><option>Under $5,000</option><option>$5,000–$10,000</option><option>$10,000–$20,000</option><option>$20,000+</option></select></label></div><label className="mt-6 block text-[10px] font-bold uppercase tracking-[0.14em]" style={{ color: SOFT }}>Email *<input required type="email" value={brief.email} onChange={(event) => updateBrief("email", event.target.value)} className="mt-2 h-11 w-full border-b bg-transparent text-sm outline-none" style={{ borderColor: "#bdb4a7" }} /></label><label className="mt-6 block text-[10px] font-bold uppercase tracking-[0.14em]" style={{ color: SOFT }}>Tell us a little more <span className="font-normal">(optional)</span><textarea value={brief.notes} onChange={(event) => updateBrief("notes", event.target.value)} className="mt-2 min-h-20 w-full resize-y border-b bg-transparent py-2 text-sm outline-none" style={{ borderColor: "#bdb4a7" }} /></label><div className="mt-6"><input ref={fileInputRef} type="file" accept="image/*" multiple onChange={handlePhotoUpload} className="sr-only" /><button type="button" onClick={() => fileInputRef.current?.click()} className="inline-flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.14em]" style={{ color: RUST }}><Upload className="h-3.5 w-3.5" /> {uploading ? "Uploading…" : "Add optional photos"}</button>{photos.length > 0 && <div className="mt-2 text-[10px]" style={{ color: SOFT }}>{photos.map((photo) => photo.name).join(" · ")}</div>}</div><QuoteAppointmentChoice compact selection={appointmentSelection} onChange={setAppointmentSelection} />{error && <p className="mt-4 text-xs font-semibold text-red-700" role="alert">{error}</p>}<button type="submit" disabled={createQuote.isPending || uploading || !isQuoteAppointmentSelectionReady(appointmentSelection)} className="mt-8 flex min-h-[52px] w-full items-center justify-center gap-3 px-5 text-[10px] font-bold uppercase tracking-[0.17em] disabled:cursor-wait disabled:opacity-60" style={{ backgroundColor: INK, color: PAPER }}>{createQuote.isPending ? "Sending…" : "Send the brief"} <ArrowRight className="h-4 w-4" style={{ color: GOLD }} /></button><div className="mt-4 flex items-start gap-2 text-[10px] leading-4" style={{ color: SOFT }}><ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0" style={{ color: GOLD }} /> No automated sales chase. Just a considered reply from the shop.</div></form>}
             </div>
           </section>
+          {submitted && (
+            <div id="regional-quote-receipt" className="scroll-mt-28 border-b px-5 py-8 sm:px-8 lg:px-12" style={{ borderColor: LINE, backgroundColor: SAND }}>
+              <QuoteSubmissionSummary
+                className="mx-auto max-w-5xl"
+                items={confirmationItems}
+                images={confirmationImages}
+                appointmentSelection={appointmentSelection}
+              />
+            </div>
+          )}
 
           <section className="border-b px-5 py-12 sm:px-8 sm:py-14 lg:px-12" style={{ borderColor: LINE, backgroundColor: SAND }}><div className="text-[10px] font-bold uppercase tracking-[0.22em]" style={{ color: RUST }}>Service areas</div><div className="mt-5 flex flex-wrap gap-x-5 gap-y-3 text-sm" style={{ color: SOFT }}>{config.serviceAreas.map((area) => <span key={area} className="flex items-center gap-2"><MapPin className="h-3.5 w-3.5" style={{ color: GOLD }} />{area}</span>)}</div></section>
           <section className="border-b px-5 py-12 sm:px-8 sm:py-14 lg:px-12" style={{ borderColor: LINE }}><div className="text-[10px] font-bold uppercase tracking-[0.22em]" style={{ color: RUST }}>Questions</div><div className="mt-7 divide-y" style={{ borderColor: LINE }}>{config.faqs.map((faq) => <details key={faq.question} className="group py-5"><summary className="flex cursor-pointer list-none items-center justify-between gap-6 text-lg" style={{ fontFamily: "var(--app-font-serif)" }}>{faq.question}<ChevronDown className="h-4 w-4 shrink-0 transition-transform group-open:rotate-180" style={{ color: RUST }} /></summary><p className="mt-3 max-w-3xl text-sm leading-6" style={{ color: SOFT }}>{faq.answer}</p></details>)}</div></section>

@@ -20,10 +20,10 @@ import {
   DEFAULT_QUOTE_APPOINTMENT_SELECTION,
   isQuoteAppointmentSelectionReady,
   QuoteAppointmentChoice,
-  QuoteAppointmentFollowUp,
   quoteAppointmentPayload,
   type QuoteAppointmentSelection,
 } from "@/components/QuoteAppointmentChoice";
+import { QuoteSubmissionSummary } from "@/components/QuoteSubmissionSummary";
 
 function englishProductSpecs(specs: string | null | undefined) {
   if (!specs) return specs;
@@ -517,7 +517,28 @@ export default function ProductDetail() {
                     </div>
                     <h3 className="font-display font-bold uppercase tracking-tight text-xl">{t("product.success_title")}</h3>
                     <p className="text-sm text-muted-foreground">{t("product.success_sub")}</p>
-                    <QuoteAppointmentFollowUp selection={appointmentSelection} />
+                    <QuoteSubmissionSummary
+                      className="text-left"
+                      appointmentSelection={appointmentSelection}
+                      items={[
+                        { label: isSpanish ? "Producto de referencia" : "Product reference", value: product.name },
+                        { label: isSpanish ? "Tipo de proyecto" : "Project type", value: product.category },
+                        { label: isSpanish ? "Estilo" : "Style", value: product.style },
+                        { label: isSpanish ? "Material" : "Material", value: product.material },
+                        { label: isSpanish ? "Acabado" : "Finish", value: product.finish },
+                        { label: isSpanish ? "Ciudad del proyecto" : "Project city", value: qNote },
+                        { label: isSpanish ? "Nombre" : "Name", value: qName },
+                        { label: isSpanish ? "Correo electrónico" : "Email", value: qEmail },
+                        { label: isSpanish ? "Teléfono" : "Phone", value: qPhone },
+                        {
+                          label: isSpanish ? "Preferencia de contacto" : "Preferred contact",
+                          value: qContact === "call"
+                            ? (isSpanish ? "Llamada telefónica" : "Phone call")
+                            : (isSpanish ? "Correo electrónico" : "Email"),
+                        },
+                      ]}
+                      images={images[activeImg] ? [{ src: images[activeImg], alt: product.name }] : []}
+                    />
                     <button onClick={() => setLocation("/")} className="text-xs text-primary hover:underline uppercase tracking-widest font-bold">
                       {t("product.success_back")}
                     </button>
