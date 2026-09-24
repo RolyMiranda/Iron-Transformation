@@ -2488,8 +2488,11 @@ export const ListQuoteAppointmentsResponseItem = zod.object({
   "status": zod.string(),
   "timezone": zod.string(),
   "durationMinutes": zod.number(),
+  "calendarId": zod.string(),
   "appointmentStart": zod.coerce.date().nullable(),
   "appointmentEnd": zod.coerce.date().nullable(),
+  "calendarEventId": zod.string().nullable(),
+  "calendarEventUrl": zod.string().nullable(),
   "bookedAt": zod.coerce.date().nullish(),
   "failureReason": zod.string().nullish(),
   "createdAt": zod.coerce.date(),
@@ -2508,6 +2511,111 @@ export const ListQuoteAppointmentsResponse = zod.array(ListQuoteAppointmentsResp
 
 
 /**
+ * @summary List writable Google Calendars for appointment synchronization
+ */
+export const ListGoogleAppointmentCalendarsResponseItem = zod.object({
+  "id": zod.string(),
+  "summary": zod.string(),
+  "primary": zod.boolean(),
+  "accessRole": zod.string(),
+  "timeZone": zod.string()
+})
+export const ListGoogleAppointmentCalendarsResponse = zod.array(ListGoogleAppointmentCalendarsResponseItem)
+
+
+/**
+ * @summary Synchronize confirmed appointments to Google Calendar
+ */
+export const SyncGoogleAppointmentCalendarResponse = zod.object({
+  "synced": zod.number(),
+  "failed": zod.number()
+})
+
+
+/**
+ * @summary Reschedule a confirmed site visit
+ */
+export const RescheduleQuoteAppointmentParams = zod.object({
+  "appointmentId": zod.coerce.number().int()
+})
+
+export const rescheduleQuoteAppointmentBodyDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
+export const rescheduleQuoteAppointmentBodyStartTimeRegExp = new RegExp('^\\d{2}:[0-5]\\d$');
+
+
+export const RescheduleQuoteAppointmentBody = zod.object({
+  "date": zod.string().regex(rescheduleQuoteAppointmentBodyDateRegExp),
+  "startTime": zod.string().regex(rescheduleQuoteAppointmentBodyStartTimeRegExp)
+})
+
+export const RescheduleQuoteAppointmentResponse = zod.object({
+  "id": zod.number(),
+  "quoteId": zod.number(),
+  "inviteScheduledAt": zod.coerce.date(),
+  "inviteSentAt": zod.coerce.date().nullable(),
+  "inviteMessageId": zod.string().nullish(),
+  "status": zod.string(),
+  "timezone": zod.string(),
+  "durationMinutes": zod.number(),
+  "calendarId": zod.string(),
+  "appointmentStart": zod.coerce.date().nullable(),
+  "appointmentEnd": zod.coerce.date().nullable(),
+  "calendarEventId": zod.string().nullable(),
+  "calendarEventUrl": zod.string().nullable(),
+  "bookedAt": zod.coerce.date().nullish(),
+  "failureReason": zod.string().nullish(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date(),
+  "quote": zod.object({
+  "id": zod.number(),
+  "customerName": zod.string(),
+  "customerEmail": zod.string().nullable(),
+  "customerPhone": zod.string().nullable(),
+  "projectType": zod.string(),
+  "siteAddress": zod.string().nullable(),
+  "city": zod.string().nullable()
+})
+})
+
+
+/**
+ * @summary Cancel a site visit and remove its Google Calendar event
+ */
+export const CancelQuoteAppointmentParams = zod.object({
+  "appointmentId": zod.coerce.number().int()
+})
+
+export const CancelQuoteAppointmentResponse = zod.object({
+  "id": zod.number(),
+  "quoteId": zod.number(),
+  "inviteScheduledAt": zod.coerce.date(),
+  "inviteSentAt": zod.coerce.date().nullable(),
+  "inviteMessageId": zod.string().nullish(),
+  "status": zod.string(),
+  "timezone": zod.string(),
+  "durationMinutes": zod.number(),
+  "calendarId": zod.string(),
+  "appointmentStart": zod.coerce.date().nullable(),
+  "appointmentEnd": zod.coerce.date().nullable(),
+  "calendarEventId": zod.string().nullable(),
+  "calendarEventUrl": zod.string().nullable(),
+  "bookedAt": zod.coerce.date().nullish(),
+  "failureReason": zod.string().nullish(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date(),
+  "quote": zod.object({
+  "id": zod.number(),
+  "customerName": zod.string(),
+  "customerEmail": zod.string().nullable(),
+  "customerPhone": zod.string().nullable(),
+  "projectType": zod.string(),
+  "siteAddress": zod.string().nullable(),
+  "city": zod.string().nullable()
+})
+})
+
+
+/**
  * @summary Get site visit booking configuration
  */
 export const GetQuoteAppointmentConfigResponse = zod.object({
@@ -2519,7 +2627,9 @@ export const GetQuoteAppointmentConfigResponse = zod.object({
   "afternoonStart": zod.string(),
   "afternoonEnd": zod.string(),
   "minimumGapMinutes": zod.number(),
-  "daysToOffer": zod.number()
+  "daysToOffer": zod.number(),
+  "googleCalendarSyncEnabled": zod.boolean(),
+  "googleCalendarId": zod.string()
 })
 
 
@@ -2535,7 +2645,9 @@ export const UpdateQuoteAppointmentConfigBody = zod.object({
   "afternoonStart": zod.string(),
   "afternoonEnd": zod.string(),
   "minimumGapMinutes": zod.number(),
-  "daysToOffer": zod.number()
+  "daysToOffer": zod.number(),
+  "googleCalendarSyncEnabled": zod.boolean(),
+  "googleCalendarId": zod.string()
 })
 
 export const UpdateQuoteAppointmentConfigResponse = zod.object({
@@ -2547,7 +2659,9 @@ export const UpdateQuoteAppointmentConfigResponse = zod.object({
   "afternoonStart": zod.string(),
   "afternoonEnd": zod.string(),
   "minimumGapMinutes": zod.number(),
-  "daysToOffer": zod.number()
+  "daysToOffer": zod.number(),
+  "googleCalendarSyncEnabled": zod.boolean(),
+  "googleCalendarId": zod.string()
 })
 
 
@@ -2567,8 +2681,11 @@ export const SendQuoteAppointmentInviteResponse = zod.object({
   "status": zod.string(),
   "timezone": zod.string(),
   "durationMinutes": zod.number(),
+  "calendarId": zod.string(),
   "appointmentStart": zod.coerce.date().nullable(),
   "appointmentEnd": zod.coerce.date().nullable(),
+  "calendarEventId": zod.string().nullable(),
+  "calendarEventUrl": zod.string().nullable(),
   "bookedAt": zod.coerce.date().nullish(),
   "failureReason": zod.string().nullish(),
   "createdAt": zod.coerce.date(),

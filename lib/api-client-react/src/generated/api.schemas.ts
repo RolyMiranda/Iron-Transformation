@@ -1533,6 +1533,28 @@ export interface QuoteAppointmentConfig {
   afternoonEnd: string;
   minimumGapMinutes: number;
   daysToOffer: number;
+  googleCalendarSyncEnabled: boolean;
+  googleCalendarId: string;
+}
+
+export interface QuoteAppointmentScheduleInput {
+  /** @pattern ^\d{4}-\d{2}-\d{2}$ */
+  date: string;
+  /** @pattern ^\d{2}:[0-5]\d$ */
+  startTime: string;
+}
+
+export interface GoogleAppointmentCalendar {
+  id: string;
+  summary: string;
+  primary: boolean;
+  accessRole: string;
+  timeZone: string;
+}
+
+export interface GoogleAppointmentSyncResult {
+  synced: number;
+  failed: number;
 }
 
 export type AppointmentSlotPeriod = typeof AppointmentSlotPeriod[keyof typeof AppointmentSlotPeriod];
@@ -1621,10 +1643,15 @@ export interface QuoteAppointment {
   status: string;
   timezone: string;
   durationMinutes: number;
+  calendarId: string;
   /** @nullable */
   appointmentStart: string | null;
   /** @nullable */
   appointmentEnd: string | null;
+  /** @nullable */
+  calendarEventId: string | null;
+  /** @nullable */
+  calendarEventUrl: string | null;
   /** @nullable */
   bookedAt?: string | null;
   /** @nullable */

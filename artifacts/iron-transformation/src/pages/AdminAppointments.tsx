@@ -1,9 +1,13 @@
 import { useEffect, useMemo, useState } from 'react';
-import { CalendarDays, Check, Clock3, Mail, RefreshCw, Save, Settings2, Users } from 'lucide-react';
+import { CalendarDays, Check, Clock3, ExternalLink, Mail, Pencil, RefreshCw, Save, Settings2, Trash2, Users, X } from 'lucide-react';
 import {
+  useCancelQuoteAppointment,
   useGetQuoteAppointmentConfig,
+  useListGoogleAppointmentCalendars,
   useListQuoteAppointments,
+  useRescheduleQuoteAppointment,
   useSendQuoteAppointmentInvite,
+  useSyncGoogleAppointmentCalendar,
   useUpdateQuoteAppointmentConfig,
 } from '@workspace/api-client-react';
 import { Badge } from '@/components/ui/badge';
@@ -16,16 +20,23 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 
 const statusLabel: Record<string, string> = {
+  queued: 'En cola',
+  sending: 'Enviando invitación',
   pending: 'Pendiente',
   sent: 'Invitación enviada',
   invited: 'Invitada',
   booked: 'Confirmada',
   failed: 'Error',
+  skipped: 'Omitida',
   cancelled: 'Cancelada',
 };
 
-const formatDate = (value: string | null | undefined) =>
-  value ? new Intl.DateTimeFormat('es-US', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value)) : '—';
+const formatDate = (value: string | null | undefined, timezone?: string) =>
+  value ? new Intl.DateTimeFormat('es-US', {
+    dateStyle: 'medium',
+    timeStyle: 'short',
+    ...(timezone ? { timeZone: timezone } : {}),
+  }).format(new Date(value)) : '—';
 
 function dateKeyFromInstant(value: string, timezone: string) {
   const parts = new Intl.DateTimeFormat('en-US', {
@@ -46,13 +57,13 @@ function dateFromKey(value: string) {
   return new Date(`${value}T12:00:00`);
 }
 
-function formatDateKey(value: string, timezone: string) {
+function formatDateKey(value: string) {
   const formatted = new Intl.DateTimeFormat('es-US', {
     weekday: 'long',
     day: 'numeric',
     month: 'long',
-    timeZone: timezone,
-  }).format(dateFromKey(value));
+    timeZone: 'UTC',
+  }).format(new Date(`${value}T12:00:00Z`));
   return formatted.charAt(0).toUpperCase() + formatted.slice(1);
 }
 
@@ -64,18 +75,39 @@ function formatAppointmentTime(value: string, timezone: string) {
   }).format(new Date(value));
 }
 
+function timeInputFromInstant(value: string, timezone: string) {
+  const parts = new Intl.DateTimeFormat('en-US', {
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+    timeZone: timezone,
+  }).formatToParts(new Date(value));
+  const values = Object.fromEntries(parts.filter((part) => part.type !== 'literal').map((part) => [part.type, part.value]));
+  return `${values.hour}:${values.minute}`;
+}
+
 export default function AdminAppointments() {
   const appointments = useListQuoteAppointments();
   const configQuery = useGetQuoteAppointmentConfig();
+  const calendarsQuery = useListGoogleAppointmentCalendars();
   const updateConfig = useUpdateQuoteAppointmentConfig();
   const sendInvite = useSendQuoteAppointmentInvite();
+  const rescheduleAppointment = useRescheduleQuoteAppointment();
+  const cancelAppointment = useCancelQuoteAppointment();
+  const syncCalendar = useSyncGoogleAppointmentCalendar();
   const [config, setConfig] = useState(configQuery.data);
   const [saved, setSaved] = useState(false);
   const [actionError, setActionError] = useState('');
+  const [syncMessage, setSyncMessage] = useState('');
+  const [searchTerm, setSearchTerm] = useState('');
+  const [editing, setEditing] = useState<{ id: number; date: string; startTime: string } | null>(null);
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
 
   useEffect(() => {
-    if (configQuery.data) setConfig(configQuery.data);
+    if (configQuery.data) {
+      setConfig(configQuery.data);
+      setSaved(true);
+    }
   }, [configQuery.data]);
 
   const records = appointments.data ?? [];
@@ -94,6 +126,18 @@ export default function AdminAppointments() {
     [confirmedRecords, selectedDate, timezone],
   );
   const bookedCount = confirmedRecords.length;
+  const visibleRecords = useMemo(() => {
+    const query = searchTerm.trim().toLocaleLowerCase();
+    if (!query) return records;
+    return records.filter((item) => [
+      item.quote.customerName,
+      item.quote.customerEmail ?? '',
+      item.quote.projectType,
+      item.quote.city ?? '',
+      item.quote.siteAddress ?? '',
+      statusLabel[item.status] ?? item.status,
+    ].some((value) => value.toLocaleLowerCase().includes(query)));
+  }, [records, searchTerm]);
 
   useEffect(() => {
     if (!selectedDate && appointments.data) {
@@ -121,47 +165,96 @@ export default function AdminAppointments() {
 
   const invite = (quoteId: number) => {
     setActionError('');
+    setSyncMessage('');
     sendInvite.mutate({ quoteId }, {
       onSuccess: () => appointments.refetch(),
       onError: (error) => setActionError(error instanceof Error ? error.message : 'No se pudo enviar la invitación.'),
     });
   };
 
+  const submitReschedule = (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!editing) return;
+    setActionError('');
+    setSyncMessage('');
+    rescheduleAppointment.mutate({
+      appointmentId: editing.id,
+      data: { date: editing.date, startTime: editing.startTime },
+    }, {
+      onSuccess: async (updated) => {
+        setEditing(null);
+        if (updated.failureReason) setActionError(updated.failureReason);
+        await appointments.refetch();
+      },
+      onError: (error) => setActionError(error instanceof Error ? error.message : 'No se pudo cambiar el horario.'),
+    });
+  };
+
+  const removeAppointment = (id: number, customerName: string, alreadyCancelled = false, isBooked = true) => {
+    const confirmation = isBooked
+      ? `¿Cancelar la visita de ${customerName}? La cita se quitará del calendario y el historial se conservará.`
+      : `¿Quitar la invitación de ${customerName}? El enlace de reserva dejará de funcionar.`;
+    if (!alreadyCancelled && !window.confirm(confirmation)) return;
+    setActionError('');
+    setSyncMessage('');
+    cancelAppointment.mutate({ appointmentId: id }, {
+      onSuccess: async (updated) => {
+        setEditing(null);
+        if (updated.failureReason) setActionError(updated.failureReason);
+        await appointments.refetch();
+      },
+      onError: (error) => setActionError(error instanceof Error ? error.message : 'No se pudo cancelar la cita.'),
+    });
+  };
+
+  const synchronizeCalendar = () => {
+    setActionError('');
+    setSyncMessage('');
+    syncCalendar.mutate(undefined, {
+      onSuccess: async (result) => {
+        setSyncMessage(`${result.synced} citas sincronizadas · ${result.failed} con error.`);
+        await appointments.refetch();
+      },
+      onError: (error) => setActionError(error instanceof Error ? error.message : 'No se pudo sincronizar Google Calendar.'),
+    });
+  };
+
   return (
-    <div className="admin-dashboard admin-shell min-h-[100dvh] bg-background px-4 py-6 text-foreground sm:px-8 sm:py-10">
-      <main className="mx-auto max-w-7xl space-y-6">
+    <div className="admin-dashboard admin-shell min-h-[100dvh] w-full min-w-0 bg-background px-4 py-6 text-foreground sm:px-8 sm:py-10">
+      <main className="mx-auto w-full max-w-none min-w-0 space-y-6">
         <header className="flex flex-col gap-4 border-b border-border pb-6 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <p className="label-eyebrow text-muted-foreground">Operaciones · Laura</p>
             <h1 className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">Visitas de sitio</h1>
-            <p className="mt-2 max-w-2xl text-sm text-muted-foreground">Mira las fechas ocupadas, identifica al cliente y gestiona las invitaciones desde una sola agenda.</p>
+            <p className="mt-2 max-w-3xl text-sm text-muted-foreground">Agenda, clientes e invitaciones en un solo espacio. Los cambios se reflejan en la reserva y en Google Calendar.</p>
           </div>
           <div className="flex flex-wrap gap-2 font-mono text-xs text-muted-foreground">
-            <span className="border border-border bg-card px-3 py-2"><Users className="mr-2 inline size-4" />{records.length} invitaciones</span>
+            <span className="border border-border bg-card px-3 py-2"><Users className="mr-2 inline size-4" />{records.length} registros</span>
             <span className="border border-border bg-card px-3 py-2"><Check className="mr-2 inline size-4" />{bookedCount} confirmadas</span>
           </div>
         </header>
 
-        {actionError && <Alert variant="destructive"><AlertTitle>Algo salió mal</AlertTitle><AlertDescription>{actionError}</AlertDescription></Alert>}
+        {actionError && <Alert variant="destructive"><AlertTitle>{actionError.startsWith('Google Calendar:') ? 'Cita actualizada; Google Calendar requiere atención' : 'Algo salió mal'}</AlertTitle><AlertDescription>{actionError}</AlertDescription></Alert>}
+        {syncMessage && <Alert><AlertTitle>Sincronización terminada</AlertTitle><AlertDescription>{syncMessage}</AlertDescription></Alert>}
 
         <Card className="rounded-none border-border bg-card">
           <CardHeader className="flex-col gap-4 border-b border-border sm:flex-row sm:items-start sm:justify-between">
             <div>
               <CardTitle className="flex items-center gap-2 text-lg"><CalendarDays className="size-5 text-primary" />Calendario de visitas</CardTitle>
-              <CardDescription>Las fechas resaltadas ya tienen visitas confirmadas. Selecciona un día para ver quién viene.</CardDescription>
+              <CardDescription>Las visitas de Google Calendar también se excluyen de los horarios disponibles para clientes.</CardDescription>
             </div>
             <Button variant="outline" size="sm" onClick={() => appointments.refetch()} disabled={appointments.isFetching}><RefreshCw className="size-4" />Actualizar</Button>
           </CardHeader>
           <CardContent className="p-0">
-            {appointments.isLoading ? <div className="grid gap-6 p-6 lg:grid-cols-[minmax(0,1.15fr)_minmax(290px,0.85fr)]"><Skeleton className="h-[26rem] w-full" /><Skeleton className="h-[26rem] w-full" /></div> :
+            {appointments.isLoading ? <div className="grid gap-6 p-6 lg:grid-cols-[minmax(320px,0.85fr)_minmax(0,1.15fr)]"><Skeleton className="h-[26rem] w-full" /><Skeleton className="h-[26rem] w-full" /></div> :
               appointments.isError ? <div className="p-10 text-center text-sm text-destructive"><p>No se pudieron cargar las citas.</p><Button className="mt-3" variant="outline" onClick={() => appointments.refetch()}>Reintentar</Button></div> :
-                <div className="grid lg:grid-cols-[minmax(0,1.15fr)_minmax(290px,0.85fr)]">
+                <div className="grid min-w-0 lg:grid-cols-[minmax(320px,0.85fr)_minmax(0,1.15fr)]">
                   <div className="border-b border-border p-4 sm:p-6 lg:border-b-0 lg:border-r">
                     <div className="mb-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-muted-foreground">
                       <span className="inline-flex items-center gap-2"><span className="size-2 rounded-full bg-primary" />Visita confirmada</span>
                       <span>Máximo: una por la mañana y una por la tarde</span>
                     </div>
-                    <div className="flex justify-center border border-border bg-background p-2 sm:p-4">
+                    <div className="flex min-w-0 justify-center overflow-x-auto border border-border bg-background p-2 sm:p-4">
                       <Calendar
                         mode="single"
                         selected={selectedDate ? dateFromKey(selectedDate) : undefined}
@@ -170,7 +263,7 @@ export default function AdminAppointments() {
                         modifiers={{ booked: bookedCalendarDates }}
                         modifiersClassNames={{ booked: 'bg-primary/10' }}
                         aria-label="Calendario de visitas confirmadas"
-                        className="w-full max-w-xl [--cell-size:clamp(2.6rem,8vw,4rem)] sm:[--cell-size:4rem]"
+                        className="w-full max-w-xl [--cell-size:clamp(2.55rem,4vw,4rem)]"
                         formatters={{
                           formatCaption: (date) => {
                             const value = new Intl.DateTimeFormat('es-US', { month: 'long', year: 'numeric' }).format(date);
@@ -184,33 +277,58 @@ export default function AdminAppointments() {
                   <div className="p-4 sm:p-6">
                     <div className="border-b border-border pb-4">
                       <p className="label-eyebrow text-muted-foreground">Agenda del día</p>
-                      <h2 className="mt-2 text-xl font-semibold">{selectedDate ? formatDateKey(selectedDate, timezone) : 'Selecciona una fecha'}</h2>
+                      <h2 className="mt-2 text-xl font-semibold">{selectedDate ? formatDateKey(selectedDate) : 'Selecciona una fecha'}</h2>
                       <p className="mt-1 text-sm text-muted-foreground">{selectedAppointments.length} de 2 espacios ocupados</p>
                     </div>
                     {selectedAppointments.length > 0 ? <div className="mt-5 space-y-3">
-                      {selectedAppointments.map((item) => <article key={item.id} className="border border-primary/40 bg-primary/5 p-4">
-                        <div className="flex items-start justify-between gap-3">
-                          <div>
-                            <p className="flex items-center gap-2 font-semibold"><Clock3 className="size-4 text-primary" />{formatAppointmentTime(item.appointmentStart!, timezone)}</p>
-                            <h3 className="mt-3 text-lg">{item.quote.customerName}</h3>
+                      {selectedAppointments.map((item) => <article key={item.id} className="min-w-0 border border-primary/40 bg-primary/5 p-4">
+                        <div className="flex flex-wrap items-start justify-between gap-3">
+                          <div className="min-w-0">
+                            <p className="flex items-center gap-2 font-semibold"><Clock3 className="size-4 shrink-0 text-primary" />{formatAppointmentTime(item.appointmentStart!, timezone)}</p>
+                            <h3 className="mt-3 break-words text-lg">{item.quote.customerName}</h3>
                           </div>
                           <Badge>Confirmada</Badge>
                         </div>
                         <p className="mt-1 text-sm text-muted-foreground">{item.quote.projectType}</p>
-                        <p className="mt-3 text-xs text-muted-foreground">{item.quote.city ?? item.quote.siteAddress ?? 'Ubicación pendiente'}</p>
-                        {item.quote.customerEmail && <p className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground"><Mail className="size-3" />{item.quote.customerEmail}</p>}
+                        <p className="mt-3 break-words text-xs text-muted-foreground">{item.quote.siteAddress ?? item.quote.city ?? 'Ubicación pendiente'}</p>
+                        {item.quote.customerEmail && <p className="mt-1 flex items-center gap-1.5 break-all text-xs text-muted-foreground"><Mail className="size-3 shrink-0" />{item.quote.customerEmail}</p>}
+                        <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-border/70 pt-3">
+                          <Button size="sm" variant="outline" onClick={() => setEditing({
+                            id: item.id,
+                            date: dateKeyFromInstant(item.appointmentStart!, timezone),
+                            startTime: timeInputFromInstant(item.appointmentStart!, timezone),
+                          })}><Pencil className="size-4" />Cambiar horario</Button>
+                          <Button size="sm" variant="destructive" onClick={() => removeAppointment(item.id, item.quote.customerName)} disabled={cancelAppointment.isPending}>
+                            <Trash2 className="size-4" />Cancelar cita
+                          </Button>
+                          {item.calendarEventUrl && <a className="inline-flex min-h-9 items-center gap-1.5 px-2 text-xs font-medium text-primary underline-offset-4 hover:underline" href={item.calendarEventUrl} target="_blank" rel="noreferrer">
+                            <ExternalLink className="size-3.5" />Abrir Calendar
+                          </a>}
+                          {!item.calendarEventId && config?.googleCalendarSyncEnabled && <span className="text-xs text-muted-foreground">Pendiente de sincronizar</span>}
+                        </div>
+                        {editing?.id === item.id && <form className="mt-4 grid gap-3 border-t border-border/70 pt-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]" onSubmit={submitReschedule}>
+                          <div><Label htmlFor={`appointment-date-${item.id}`}>Nueva fecha</Label><Input id={`appointment-date-${item.id}`} type="date" required value={editing.date} onChange={(event) => setEditing({ ...editing, date: event.target.value })} className="mt-1.5" /></div>
+                          <div><Label htmlFor={`appointment-time-${item.id}`}>Hora · {timezone}</Label><Input id={`appointment-time-${item.id}`} type="time" required value={editing.startTime} onChange={(event) => setEditing({ ...editing, startTime: event.target.value })} className="mt-1.5" /></div>
+                          <div className="flex items-end gap-2">
+                            <Button type="submit" size="sm" disabled={rescheduleAppointment.isPending}>
+                              <Save className="size-4" />{rescheduleAppointment.isPending ? 'Guardando…' : 'Guardar'}
+                            </Button>
+                            <Button type="button" size="icon" variant="ghost" aria-label="Cerrar edición" onClick={() => setEditing(null)}><X className="size-4" /></Button>
+                          </div>
+                        </form>}
+                        {item.failureReason && <p className="mt-3 break-words border-t border-border/70 pt-3 text-xs text-destructive">{item.failureReason}</p>}
                       </article>)}
                     </div> : <div className="mt-8 border border-dashed border-border p-8 text-center">
                       <CalendarDays className="mx-auto size-8 text-muted-foreground" />
                       <p className="mt-3 font-medium">No hay visitas confirmadas este día</p>
-                      <p className="mt-1 text-sm text-muted-foreground">Las fechas con citas aparecen resaltadas en el calendario.</p>
+                      <p className="mt-1 text-sm text-muted-foreground">Las fechas ocupadas aparecen resaltadas en el calendario.</p>
                     </div>}
                   </div>
                 </div>}
           </CardContent>
         </Card>
 
-        <section className="grid gap-6 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
+        <section className="grid min-w-0 gap-6 xl:grid-cols-[minmax(340px,0.82fr)_minmax(0,1.18fr)]">
           <Card className="rounded-none border-border bg-card">
             <CardHeader>
               <CardTitle className="flex items-center gap-2 text-lg"><Settings2 className="size-5 text-primary" />Configuración de reservas</CardTitle>
@@ -223,7 +341,7 @@ export default function AdminAppointments() {
                     <label className="flex items-center justify-between border border-border bg-background p-3 text-sm"><span><strong className="block">Reservas activas</strong><span className="text-xs text-muted-foreground">Permitir que los clientes elijan una hora.</span></span><input type="checkbox" checked={config.enabled} onChange={(event) => updateField('enabled', event.target.checked)} className="size-4 accent-[hsl(var(--primary))]" /></label>
                     <div className="grid gap-4 sm:grid-cols-2">
                       <div><Label htmlFor="timezone">Zona horaria</Label><Input id="timezone" value={config.timezone} onChange={(event) => updateField('timezone', event.target.value)} className="mt-2" /></div>
-                      <div><Label htmlFor="duration">Duración (minutos)</Label><Input id="duration" type="number" min="15" step="15" value={config.durationMinutes} onChange={(event) => updateField('durationMinutes', Number(event.target.value))} className="mt-2" /></div>
+                      <div><Label htmlFor="duration">Duración (minutos)</Label><Input id="duration" type="number" min="30" max="240" step="15" value={config.durationMinutes} onChange={(event) => updateField('durationMinutes', Number(event.target.value))} className="mt-2" /></div>
                       <div><Label htmlFor="morningStart">Mañana · inicio</Label><Input id="morningStart" type="time" value={config.morningStart} onChange={(event) => updateField('morningStart', event.target.value)} className="mt-2" /></div>
                       <div><Label htmlFor="morningEnd">Mañana · cierre</Label><Input id="morningEnd" type="time" value={config.morningEnd} onChange={(event) => updateField('morningEnd', event.target.value)} className="mt-2" /></div>
                       <div><Label htmlFor="afternoonStart">Tarde · inicio</Label><Input id="afternoonStart" type="time" value={config.afternoonStart} onChange={(event) => updateField('afternoonStart', event.target.value)} className="mt-2" /></div>
@@ -231,25 +349,87 @@ export default function AdminAppointments() {
                       <div><Label htmlFor="gap">Separación entre visitas (min.)</Label><Input id="gap" type="number" min="0" step="15" value={config.minimumGapMinutes} onChange={(event) => updateField('minimumGapMinutes', Number(event.target.value))} className="mt-2" /></div>
                       <div><Label htmlFor="days">Días ofrecidos</Label><Input id="days" type="number" min="1" max="90" value={config.daysToOffer} onChange={(event) => updateField('daysToOffer', Number(event.target.value))} className="mt-2" /></div>
                     </div>
-                    <Button type="submit" disabled={updateConfig.isPending}><Save className="size-4" />{updateConfig.isPending ? 'Guardando…' : saved ? 'Guardado' : 'Guardar configuración'}</Button>
+                    <div className="space-y-4 border border-border bg-background p-4">
+                      <div className="flex flex-wrap items-start justify-between gap-3">
+                        <div>
+                          <h3 className="font-semibold">Google Calendar</h3>
+                          <p className="mt-1 text-xs text-muted-foreground">Bloquea eventos ocupados y sincroniza las citas confirmadas.</p>
+                        </div>
+                        <Badge variant={config.googleCalendarSyncEnabled ? 'default' : 'secondary'}>{config.googleCalendarSyncEnabled ? 'Sincronización activa' : 'Desactivada'}</Badge>
+                      </div>
+                      <label className="flex items-center justify-between gap-4 border border-border p-3 text-sm">
+                        <span><strong className="block">Sincronizar citas</strong><span className="text-xs text-muted-foreground">Las reservas nuevas y los cambios se reflejan en Calendar.</span></span>
+                        <input type="checkbox" checked={config.googleCalendarSyncEnabled} onChange={(event) => updateField('googleCalendarSyncEnabled', event.target.checked)} className="size-4 shrink-0 accent-[hsl(var(--primary))]" />
+                      </label>
+                      <div>
+                        <Label htmlFor="google-calendar">Calendario de destino</Label>
+                        <select id="google-calendar" value={config.googleCalendarId} onChange={(event) => updateField('googleCalendarId', event.target.value)} className="mt-2 h-10 w-full border border-input bg-background px-3 text-sm">
+                          {!calendarsQuery.data?.some((calendar) => calendar.id === config.googleCalendarId) && <option value={config.googleCalendarId}>{config.googleCalendarId === 'primary' ? 'Mi calendario principal' : config.googleCalendarId}</option>}
+                          {(calendarsQuery.data ?? []).map((calendar) => <option key={calendar.id} value={calendar.id}>{calendar.summary}{calendar.primary ? ' · Principal' : ''}</option>)}
+                        </select>
+                        {calendarsQuery.isLoading && <p className="mt-1 text-xs text-muted-foreground">Consultando calendarios conectados…</p>}
+                        {calendarsQuery.isError && <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-destructive">
+                          <span>No se pudieron cargar los calendarios.</span>
+                          <Button type="button" size="sm" variant="outline" onClick={() => calendarsQuery.refetch()} disabled={calendarsQuery.isFetching}><RefreshCw className="size-3.5" />Reintentar</Button>
+                        </div>}
+                      </div>
+                      {config.googleCalendarSyncEnabled && <Button type="button" variant="outline" size="sm" onClick={synchronizeCalendar} disabled={syncCalendar.isPending || bookedCount === 0 || !saved}>
+                        <RefreshCw className={`size-4 ${syncCalendar.isPending ? 'animate-spin' : ''}`} />{syncCalendar.isPending ? 'Sincronizando…' : 'Sincronizar citas confirmadas'}
+                      </Button>}
+                      {config.googleCalendarSyncEnabled && !saved && <p className="text-xs text-muted-foreground">Guarda la configuración antes de sincronizar en el calendario seleccionado.</p>}
+                    </div>
+                    <div className="flex flex-wrap items-center gap-3">
+                      <Button type="submit" disabled={updateConfig.isPending}><Save className="size-4" />{updateConfig.isPending ? 'Guardando…' : saved ? 'Guardado' : 'Guardar configuración'}</Button>
+                      {!saved && <span className="text-xs text-muted-foreground">Hay cambios sin guardar.</span>}
+                    </div>
                   </form>}
             </CardContent>
           </Card>
 
           <Card className="rounded-none border-border bg-card">
             <CardHeader>
-              <CardTitle className="flex items-center gap-2 text-lg"><Mail className="size-5 text-primary" />Enlaces e invitaciones</CardTitle>
-              <CardDescription>Envía o reenvía el enlace privado de cada cotización.</CardDescription>
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                  <CardTitle className="flex items-center gap-2 text-lg"><Mail className="size-5 text-primary" />Invitaciones y clientes</CardTitle>
+                  <CardDescription>Reenvía enlaces de reserva y revisa el estado de cada cita.</CardDescription>
+                </div>
+                <span className="border border-border bg-background px-3 py-2 font-mono text-xs text-muted-foreground">{visibleRecords.length} de {records.length}</span>
+              </div>
             </CardHeader>
             <CardContent>
+              {records.length > 0 && <div className="mb-4">
+                <Label htmlFor="appointment-search">Buscar por cliente, servicio o estado</Label>
+                <Input id="appointment-search" type="search" value={searchTerm} onChange={(event) => setSearchTerm(event.target.value)} placeholder="Nombre, correo, ciudad…" className="mt-2" />
+              </div>}
               {records.length === 0 ? <div className="border border-dashed border-border p-10 text-center"><Mail className="mx-auto size-8 text-muted-foreground" /><p className="mt-3 font-medium">Aún no hay invitaciones</p><p className="mt-1 text-sm text-muted-foreground">Las invitaciones de tus cotizaciones aparecerán aquí.</p></div> :
-                <div className="space-y-3">{records.map((item) => <article key={item.id} className="border border-border bg-background p-4">
-                  <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-                    <div className="min-w-0"><div className="flex flex-wrap items-center gap-2"><h3 className="font-semibold">{item.quote.customerName}</h3><Badge variant={item.status === 'booked' ? 'default' : item.status === 'failed' ? 'destructive' : 'secondary'}>{statusLabel[item.status] ?? item.status}</Badge></div><p className="mt-1 text-sm text-muted-foreground">{item.quote.projectType} · {item.quote.city ?? item.quote.siteAddress ?? 'Ubicación pendiente'}</p><div className="mt-3 grid gap-1 text-xs text-muted-foreground sm:grid-cols-2"><span><Mail className="mr-1 inline size-3" />{item.quote.customerEmail ?? 'Sin correo'}</span><span><Clock3 className="mr-1 inline size-3" />{item.appointmentStart ? `${formatDate(item.appointmentStart)}` : `Enviada: ${formatDate(item.inviteSentAt)}`}</span></div></div>
-                    <Button size="sm" variant="outline" onClick={() => invite(item.quoteId)} disabled={sendInvite.isPending}><Mail className="size-4" />{item.inviteSentAt ? 'Reenviar' : 'Enviar invitación'}</Button>
-                  </div>
-                  {item.failureReason && <p className="mt-3 border-t border-border pt-3 text-xs text-destructive">{item.failureReason}</p>}
-                </article>)}</div>}
+                visibleRecords.length === 0 ? <div className="border border-dashed border-border p-8 text-center text-sm text-muted-foreground">No hay registros que coincidan con la búsqueda.</div> :
+                  <div className="grid min-w-0 gap-3 2xl:grid-cols-2">{visibleRecords.map((item) => <article key={item.id} className="min-w-0 border border-border bg-background p-4">
+                    <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <h3 className="break-words font-semibold">{item.quote.customerName}</h3>
+                          <Badge variant={item.status === 'booked' ? 'default' : item.status === 'failed' ? 'destructive' : item.status === 'cancelled' ? 'outline' : 'secondary'}>{statusLabel[item.status] ?? item.status}</Badge>
+                        </div>
+                        <p className="mt-1 break-words text-sm text-muted-foreground">{item.quote.projectType} · {item.quote.city ?? item.quote.siteAddress ?? 'Ubicación pendiente'}</p>
+                        <div className="mt-3 grid gap-1 text-xs text-muted-foreground sm:grid-cols-2">
+                          <span className="break-all"><Mail className="mr-1 inline size-3" />{item.quote.customerEmail ?? 'Sin correo'}</span>
+                          <span><Clock3 className="mr-1 inline size-3" />{item.appointmentStart ? formatDate(item.appointmentStart, timezone) : `Enviada: ${formatDate(item.inviteSentAt, timezone)}`}</span>
+                          {item.quote.customerPhone && <span>{item.quote.customerPhone}</span>}
+                        </div>
+                        {item.calendarEventUrl && <a className="mt-3 inline-flex items-center gap-1.5 text-xs font-medium text-primary underline-offset-4 hover:underline" href={item.calendarEventUrl} target="_blank" rel="noreferrer"><ExternalLink className="size-3.5" />Ver en Google Calendar</a>}
+                        {item.failureReason && <p className="mt-3 break-words border-t border-border pt-3 text-xs text-destructive">{item.failureReason}</p>}
+                      </div>
+                      <div className="flex shrink-0 flex-wrap gap-2 sm:flex-col">
+                        {item.status !== 'booked' && item.status !== 'sending' && <Button size="sm" variant="outline" onClick={() => invite(item.quoteId)} disabled={sendInvite.isPending}>
+                          <Mail className="size-4" />{item.status === 'cancelled' ? 'Volver a invitar' : item.inviteSentAt ? 'Reenviar' : 'Enviar invitación'}
+                        </Button>}
+                        {item.status !== 'cancelled' && item.status !== 'sending' && <Button size="sm" variant="destructive" onClick={() => removeAppointment(item.id, item.quote.customerName, false, item.status === 'booked')} disabled={cancelAppointment.isPending}>
+                          <Trash2 className="size-4" />{item.status === 'booked' ? 'Cancelar cita' : 'Quitar invitación'}
+                        </Button>}
+                        {item.status === 'cancelled' && item.calendarEventId && <Button size="sm" variant="outline" onClick={() => removeAppointment(item.id, item.quote.customerName, true)} disabled={cancelAppointment.isPending}><RefreshCw className="size-4" />Reintentar Calendar</Button>}
+                      </div>
+                    </div>
+                  </article>)}</div>}
             </CardContent>
           </Card>
         </section>

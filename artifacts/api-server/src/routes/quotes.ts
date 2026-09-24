@@ -36,6 +36,11 @@ import { sendLeadAlertSms } from "../lib/smsAlerts";
 import { evaluateQuoteServiceArea } from "../lib/quoteServiceArea";
 import { reverseLookupAddress, searchAddressSuggestions } from "../lib/addressLookup";
 import {
+  getGoogleCalendarBusyIntervals,
+  overlapsGoogleCalendarBusyTime,
+  syncBookedAppointmentToGoogleCalendar,
+} from "../lib/googleCalendar";
+import {
   createBookingToken,
   createBookingTokenHash,
   findAvailableAppointmentSlot,
@@ -495,6 +500,20 @@ router.post("/quotes", publicQuoteLimiter, async (req, res): Promise<void> => {
       return;
     }
   }
+  let appointmentCalendarBusy: Array<{ start: Date; end: Date }> = [];
+  if (appointmentDate && appointmentBounds && appointmentConfig?.googleCalendarSyncEnabled) {
+    try {
+      appointmentCalendarBusy = await getGoogleCalendarBusyIntervals(
+        appointmentConfig.googleCalendarId,
+        appointmentBounds.start,
+        appointmentBounds.end,
+      );
+    } catch (error) {
+      req.log.error({ err: error }, "Could not verify Google Calendar availability for quote");
+      res.status(502).json({ error: "We couldn't confirm that visit time is free. Choose another time or contact us." });
+      return;
+    }
+  }
   const serviceArea = quoteData.zipCode && /^\d{5}(?:-\d{4})?$/.test(quoteData.zipCode)
     ? await evaluateQuoteServiceArea(quoteData.zipCode, { fulfillmentOption: quoteData.fulfillmentOption })
     : null;
@@ -563,6 +582,13 @@ router.post("/quotes", publicQuoteLimiter, async (req, res): Promise<void> => {
       ));
       const slot = findAvailableAppointmentSlot(appointmentDate, appointmentStartTime, booked, appointmentConfig);
       if (!slot) throw new AppointmentSlotUnavailableError("That visit time was just taken. Choose another available time.");
+      if (overlapsGoogleCalendarBusyTime(
+        new Date(slot.start),
+        new Date(slot.end),
+        appointmentCalendarBusy,
+      )) {
+        throw new AppointmentSlotUnavailableError("That visit time overlaps an event on the business calendar. Choose another time.");
+      }
       const bookedAt = new Date();
       const token = createBookingToken(quote.id);
       const [savedAppointment] = await tx.insert(quoteAppointmentsTable).values({
@@ -643,6 +669,10 @@ router.post("/quotes", publicQuoteLimiter, async (req, res): Promise<void> => {
     }).catch((error) => {
       req.log.error({ err: error, quoteId: quote.id }, "Lead SMS alert failed");
     });
+  }
+
+  if (appointment && appointmentConfig) {
+    await syncBookedAppointmentToGoogleCalendar(appointment, quote, appointmentConfig);
   }
 
   let emailNotification: { sent: boolean; messageId?: string } = { sent: false };

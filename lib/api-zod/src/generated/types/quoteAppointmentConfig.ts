@@ -16,4 +16,6 @@ export interface QuoteAppointmentConfig {
   afternoonEnd: string;
   minimumGapMinutes: number;
   daysToOffer: number;
+  googleCalendarSyncEnabled: boolean;
+  googleCalendarId: string;
 }

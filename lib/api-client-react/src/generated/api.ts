@@ -59,6 +59,8 @@ import type {
   GetAnalyticsSummary200,
   GoogleAdsCredentialsUpdate,
   GoogleAdsStatus,
+  GoogleAppointmentCalendar,
+  GoogleAppointmentSyncResult,
   GoogleBusinessProfileCredentialsUpdate,
   GoogleBusinessProfileSettingsUpdate,
   GoogleBusinessProfileStatus,
@@ -107,6 +109,7 @@ import type {
   QuoteAppointment,
   QuoteAppointmentAvailability,
   QuoteAppointmentConfig,
+  QuoteAppointmentScheduleInput,
   QuoteBackup,
   QuoteInput,
   QuoteReviewEmail,
@@ -4886,6 +4889,297 @@ export function useListQuoteAppointments<TData = Awaited<ReturnType<typeof listQ
 
 
 
+
+export const getListGoogleAppointmentCalendarsUrl = () => {
+
+
+
+
+  return `/api/admin/appointments/calendars`
+}
+
+/**
+ * @summary List writable Google Calendars for appointment synchronization
+ */
+export const listGoogleAppointmentCalendars = async ( options?: Parameters<typeof customFetch>[1]): Promise<GoogleAppointmentCalendar[]> => {
+
+  return customFetch<GoogleAppointmentCalendar[]>(getListGoogleAppointmentCalendarsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListGoogleAppointmentCalendarsQueryKey = () => {
+    return [
+    `/api/admin/appointments/calendars`
+    ] as const;
+    }
+
+
+export const getListGoogleAppointmentCalendarsQueryOptions = <TData = Awaited<ReturnType<typeof listGoogleAppointmentCalendars>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listGoogleAppointmentCalendars>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListGoogleAppointmentCalendarsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listGoogleAppointmentCalendars>>> = ({ signal }) => listGoogleAppointmentCalendars({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listGoogleAppointmentCalendars>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListGoogleAppointmentCalendarsQueryResult = NonNullable<Awaited<ReturnType<typeof listGoogleAppointmentCalendars>>>
+export type ListGoogleAppointmentCalendarsQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary List writable Google Calendars for appointment synchronization
+ */
+
+export function useListGoogleAppointmentCalendars<TData = Awaited<ReturnType<typeof listGoogleAppointmentCalendars>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listGoogleAppointmentCalendars>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListGoogleAppointmentCalendarsQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getSyncGoogleAppointmentCalendarUrl = () => {
+
+
+
+
+  return `/api/admin/appointments/sync`
+}
+
+/**
+ * @summary Synchronize confirmed appointments to Google Calendar
+ */
+export const syncGoogleAppointmentCalendar = async ( options?: Parameters<typeof customFetch>[1]): Promise<GoogleAppointmentSyncResult> => {
+
+  return customFetch<GoogleAppointmentSyncResult>(getSyncGoogleAppointmentCalendarUrl(),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getSyncGoogleAppointmentCalendarMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof syncGoogleAppointmentCalendar>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof syncGoogleAppointmentCalendar>>, TError,void, TContext> => {
+
+const mutationKey = ['syncGoogleAppointmentCalendar'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof syncGoogleAppointmentCalendar>>, void> = () => {
+
+
+          return  syncGoogleAppointmentCalendar(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SyncGoogleAppointmentCalendarMutationResult = NonNullable<Awaited<ReturnType<typeof syncGoogleAppointmentCalendar>>>
+
+    export type SyncGoogleAppointmentCalendarMutationError = ErrorType<unknown>
+
+    /**
+ * @summary Synchronize confirmed appointments to Google Calendar
+ */
+export const useSyncGoogleAppointmentCalendar = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof syncGoogleAppointmentCalendar>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof syncGoogleAppointmentCalendar>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getSyncGoogleAppointmentCalendarMutationOptions(options));
+    }
+
+export const getRescheduleQuoteAppointmentUrl = (appointmentId: number,) => {
+
+
+
+
+  return `/api/admin/appointments/${appointmentId}`
+}
+
+/**
+ * @summary Reschedule a confirmed site visit
+ */
+export const rescheduleQuoteAppointment = async (appointmentId: number,
+    quoteAppointmentScheduleInput: QuoteAppointmentScheduleInput, options?: Parameters<typeof customFetch>[1]): Promise<QuoteAppointment> => {
+
+  return customFetch<QuoteAppointment>(getRescheduleQuoteAppointmentUrl(appointmentId),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(quoteAppointmentScheduleInput)
+  }
+);}
+
+
+
+
+
+export const getRescheduleQuoteAppointmentMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof rescheduleQuoteAppointment>>, TError,{appointmentId: number;data: BodyType<QuoteAppointmentScheduleInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof rescheduleQuoteAppointment>>, TError,{appointmentId: number;data: BodyType<QuoteAppointmentScheduleInput>}, TContext> => {
+
+const mutationKey = ['rescheduleQuoteAppointment'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof rescheduleQuoteAppointment>>, {appointmentId: number;data: BodyType<QuoteAppointmentScheduleInput>}> = (props) => {
+          const {appointmentId,data} = props ?? {};
+
+          return  rescheduleQuoteAppointment(appointmentId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RescheduleQuoteAppointmentMutationResult = NonNullable<Awaited<ReturnType<typeof rescheduleQuoteAppointment>>>
+    export type RescheduleQuoteAppointmentMutationBody = BodyType<QuoteAppointmentScheduleInput>
+    export type RescheduleQuoteAppointmentMutationError = ErrorType<unknown>
+
+    /**
+ * @summary Reschedule a confirmed site visit
+ */
+export const useRescheduleQuoteAppointment = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof rescheduleQuoteAppointment>>, TError,{appointmentId: number;data: BodyType<QuoteAppointmentScheduleInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof rescheduleQuoteAppointment>>,
+        TError,
+        {appointmentId: number;data: BodyType<QuoteAppointmentScheduleInput>},
+        TContext
+      > => {
+      return useMutation(getRescheduleQuoteAppointmentMutationOptions(options));
+    }
+
+export const getCancelQuoteAppointmentUrl = (appointmentId: number,) => {
+
+
+
+
+  return `/api/admin/appointments/${appointmentId}`
+}
+
+/**
+ * @summary Cancel a site visit and remove its Google Calendar event
+ */
+export const cancelQuoteAppointment = async (appointmentId: number, options?: Parameters<typeof customFetch>[1]): Promise<QuoteAppointment> => {
+
+  return customFetch<QuoteAppointment>(getCancelQuoteAppointmentUrl(appointmentId),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getCancelQuoteAppointmentMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof cancelQuoteAppointment>>, TError,{appointmentId: number}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof cancelQuoteAppointment>>, TError,{appointmentId: number}, TContext> => {
+
+const mutationKey = ['cancelQuoteAppointment'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof cancelQuoteAppointment>>, {appointmentId: number}> = (props) => {
+          const {appointmentId} = props ?? {};
+
+          return  cancelQuoteAppointment(appointmentId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CancelQuoteAppointmentMutationResult = NonNullable<Awaited<ReturnType<typeof cancelQuoteAppointment>>>
+
+    export type CancelQuoteAppointmentMutationError = ErrorType<unknown>
+
+    /**
+ * @summary Cancel a site visit and remove its Google Calendar event
+ */
+export const useCancelQuoteAppointment = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof cancelQuoteAppointment>>, TError,{appointmentId: number}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof cancelQuoteAppointment>>,
+        TError,
+        {appointmentId: number},
+        TContext
+      > => {
+      return useMutation(getCancelQuoteAppointmentMutationOptions(options));
+    }
 
 export const getGetQuoteAppointmentConfigUrl = () => {
 

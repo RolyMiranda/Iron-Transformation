@@ -10,10 +10,16 @@ import {
   listQuoteAppointments,
   loadPublicAppointment,
   resendQuoteAppointmentInvite,
+  rescheduleQuoteAppointment,
+  cancelQuoteAppointment,
   saveQuoteAppointmentConfig,
   serializeAppointment,
   verifyBookingToken,
 } from "../lib/quoteAppointments";
+import {
+  listWritableGoogleCalendars,
+  syncBookedQuoteAppointments,
+} from "../lib/googleCalendar";
 
 const router: IRouter = Router();
 const configSchema = z.object({
@@ -26,8 +32,14 @@ const configSchema = z.object({
   afternoonEnd: z.string().regex(/^\d{2}:[0-5]\d$/),
   minimumGapMinutes: z.number().int().min(0).max(480),
   daysToOffer: z.number().int().min(7).max(60),
+  googleCalendarSyncEnabled: z.boolean(),
+  googleCalendarId: z.string().min(1).max(255),
 });
 const bookingSchema = z.object({
+  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  startTime: z.string().regex(/^\d{2}:[0-5]\d$/),
+});
+const scheduleSchema = z.object({
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   startTime: z.string().regex(/^\d{2}:[0-5]\d$/),
 });
@@ -114,6 +126,24 @@ router.get("/admin/appointments", adminAuth, async (_req, res): Promise<void> =>
   res.json(rows.map(serializeAppointment));
 });
 
+router.get("/admin/appointments/calendars", adminAuth, async (req, res): Promise<void> => {
+  try {
+    res.json(await listWritableGoogleCalendars());
+  } catch (error) {
+    req.log.error({ err: error }, "Could not list Google appointment calendars");
+    res.status(502).json({ error: error instanceof Error ? error.message : "No se pudieron consultar los calendarios." });
+  }
+});
+
+router.post("/admin/appointments/sync", adminAuth, async (req, res): Promise<void> => {
+  try {
+    res.json(await syncBookedQuoteAppointments());
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "No se pudieron sincronizar las citas.";
+    res.status(/activa la sincronización/i.test(message) ? 400 : 502).json({ error: message });
+  }
+});
+
 router.get("/admin/appointments/config", adminAuth, async (_req, res): Promise<void> => {
   res.json(await getQuoteAppointmentConfig());
 });
@@ -157,6 +187,49 @@ router.post("/admin/appointments/invite/:quoteId", adminAuth, async (req, res): 
     res.status(202).json(withQuote ? serializeAppointment(withQuote) : { id: appointment.id, quoteId: appointment.quoteId, status: appointment.status });
   } catch (error) {
     res.status(409).json({ error: error instanceof Error ? error.message : "No se pudo preparar la invitación." });
+  }
+});
+
+router.patch("/admin/appointments/:appointmentId", adminAuth, async (req, res): Promise<void> => {
+  const appointmentId = Number(req.params.appointmentId);
+  if (!Number.isSafeInteger(appointmentId) || appointmentId <= 0) {
+    res.status(400).json({ error: "Cita inválida." });
+    return;
+  }
+  const parsed = scheduleSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: "Selecciona una fecha y una hora válidas." });
+    return;
+  }
+  try {
+    await rescheduleQuoteAppointment(appointmentId, parsed.data.date, parsed.data.startTime);
+    const row = (await listQuoteAppointments()).find((item) => item.appointment.id === appointmentId);
+    if (!row) {
+      res.status(404).json({ error: "La cita ya no está disponible." });
+      return;
+    }
+    res.json(serializeAppointment(row));
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "No se pudo cambiar el horario.";
+    const status = /no existe/i.test(message) ? 404
+      : /horario|cita cambió|confirmadas|válidas|coincide|ocupada|separación|fuera|invitación se está enviando/i.test(message) ? 409
+        : 502;
+    res.status(status).json({ error: message });
+  }
+});
+
+router.delete("/admin/appointments/:appointmentId", adminAuth, async (req, res): Promise<void> => {
+  const appointmentId = Number(req.params.appointmentId);
+  if (!Number.isSafeInteger(appointmentId) || appointmentId <= 0) {
+    res.status(400).json({ error: "Cita inválida." });
+    return;
+  }
+  try {
+    const row = await cancelQuoteAppointment(appointmentId);
+    res.json(serializeAppointment(row));
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "No se pudo cancelar la cita.";
+    res.status(/no existe/i.test(message) ? 404 : /invitación se está enviando/i.test(message) ? 409 : 502).json({ error: message });
   }
 });
 

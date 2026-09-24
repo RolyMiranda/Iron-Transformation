@@ -468,7 +468,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
       {/* ── Page content ───────────────────────────────────────────── */}
       <main className="pt-[calc(3.5rem+env(safe-area-inset-top))] sm:pt-[92px]">
         <div className="min-w-0 px-4 py-5 pb-[calc(7rem+env(safe-area-inset-bottom))] sm:px-6 sm:py-8 sm:pb-8 md:px-10">
-          <div className="mx-auto w-full max-w-6xl">
+          <div className={`mx-auto w-full ${location === "/admin/appointments" ? "max-w-none" : "max-w-6xl"}`}>
             {children}
           </div>
         </div>

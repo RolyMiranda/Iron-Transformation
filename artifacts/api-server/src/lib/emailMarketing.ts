@@ -986,3 +986,49 @@ export async function sendQuoteAppointmentConfirmationEmail(input: {
     idempotencyKey: input.idempotencyKey,
   });
 }
+
+export async function sendQuoteAppointmentCancellationEmail(input: {
+  customerName: string;
+  customerEmail: string;
+  projectType: string;
+  start: Date;
+  timezone: string;
+  idempotencyKey?: string;
+}) {
+  const config = await getEmailConfig();
+  const firstName = input.customerName.trim().split(/\s+/)[0] || "there";
+  const start = input.start.toLocaleString("en-US", {
+    dateStyle: "full",
+    timeStyle: "short",
+    timeZone: input.timezone,
+  });
+  const title = "Site visit cancelled";
+  const message = `Your Iron Transformation site visit for ${escapeHtml(input.projectType)} has been cancelled.`;
+  const html = renderEmailShell(config, title, `
+    <p style="margin:0;color:#9b7040;font-size:10px;font-weight:bold;letter-spacing:2px;text-transform:uppercase">Visit update</p>
+    <h1 style="margin:8px 0 10px;font-family:Georgia,serif;font-size:30px;font-weight:normal">Your visit was cancelled, ${escapeHtml(firstName)}.</h1>
+    <p style="margin:0 0 20px;color:#756f67;font-size:14px;line-height:1.65">${message}</p>
+    <div style="margin:0;padding:16px;background:#fbfaf7;border:1px solid #ebe6dd;color:#756f67;font-size:14px;line-height:1.7">
+      <strong style="color:#272822">${escapeHtml(start)}</strong><br />
+      Time zone: ${escapeHtml(input.timezone)}
+    </div>
+    <p style="margin:24px 0 0;color:#756f67;font-size:13px;line-height:1.6">Reply to this email if you would like help choosing a new time.</p>
+  `);
+  const text = [
+    `Hi ${firstName},`,
+    "",
+    `Your Iron Transformation site visit for ${input.projectType} has been cancelled.`,
+    start,
+    `Time zone: ${input.timezone}`,
+    "",
+    "Reply to this email if you would like help choosing a new time.",
+  ].join("\n");
+  return sendMarketingEmail({
+    to: input.customerEmail,
+    recipientName: input.customerName,
+    subject: "Your site visit was cancelled — Iron Transformation",
+    html,
+    text,
+    idempotencyKey: input.idempotencyKey,
+  });
+}

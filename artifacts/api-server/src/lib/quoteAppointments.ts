@@ -1,4 +1,4 @@
-import { createHash, createHmac, timingSafeEqual } from "node:crypto";
+import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { and, asc, eq, gte, lt, or, sql } from "drizzle-orm";
 import {
   db,
@@ -9,9 +9,16 @@ import {
 import { logger } from "./logger";
 import {
   getConfiguredSiteUrl,
+  sendQuoteAppointmentCancellationEmail,
   sendQuoteAppointmentConfirmationEmail,
   sendQuoteAppointmentInvitationEmail,
 } from "./emailMarketing";
+import {
+  getGoogleCalendarBusyIntervals,
+  overlapsGoogleCalendarBusyTime,
+  removeGoogleCalendarEvent,
+  syncBookedAppointmentToGoogleCalendar,
+} from "./googleCalendar";
 
 const TIMEZONE = "America/New_York";
 const SLOT_INCREMENT_MINUTES = 30;
@@ -25,6 +32,8 @@ const DEFAULT_CONFIG = {
   afternoonEnd: "17:00",
   minimumGapMinutes: 120,
   daysToOffer: 21,
+  googleCalendarSyncEnabled: true,
+  googleCalendarId: "primary",
 };
 const SETTING_PREFIX = "quote_appointment_";
 const settingDefinitions = [
@@ -37,6 +46,8 @@ const settingDefinitions = [
   ["afternoon_end", "Quote appointment afternoon end", DEFAULT_CONFIG.afternoonEnd],
   ["minimum_gap_minutes", "Quote appointment minimum gap", String(DEFAULT_CONFIG.minimumGapMinutes)],
   ["days_to_offer", "Quote appointment booking horizon", String(DEFAULT_CONFIG.daysToOffer)],
+  ["google_calendar_enabled", "Sync booked appointments to Google Calendar", String(DEFAULT_CONFIG.googleCalendarSyncEnabled)],
+  ["google_calendar_id", "Google Calendar destination", DEFAULT_CONFIG.googleCalendarId],
 ] as const;
 
 export type AppointmentConfig = typeof DEFAULT_CONFIG;
@@ -86,6 +97,8 @@ export async function getQuoteAppointmentConfig(): Promise<AppointmentConfig> {
     afternoonEnd: validTime(values.get(settingKey("afternoon_end")), DEFAULT_CONFIG.afternoonEnd),
     minimumGapMinutes: parseInteger(values.get(settingKey("minimum_gap_minutes")), DEFAULT_CONFIG.minimumGapMinutes, 0, 480),
     daysToOffer: parseInteger(values.get(settingKey("days_to_offer")), DEFAULT_CONFIG.daysToOffer, 7, 60),
+    googleCalendarSyncEnabled: values.get(settingKey("google_calendar_enabled")) !== "false",
+    googleCalendarId: values.get(settingKey("google_calendar_id")) || DEFAULT_CONFIG.googleCalendarId,
   };
 }
 
@@ -101,6 +114,8 @@ export async function saveQuoteAppointmentConfig(input: Partial<AppointmentConfi
     afternoonEnd: validTime(input.afternoonEnd, current.afternoonEnd),
     minimumGapMinutes: parseInteger(String(input.minimumGapMinutes ?? current.minimumGapMinutes), current.minimumGapMinutes, 0, 480),
     daysToOffer: parseInteger(String(input.daysToOffer ?? current.daysToOffer), current.daysToOffer, 7, 60),
+    googleCalendarSyncEnabled: input.googleCalendarSyncEnabled ?? current.googleCalendarSyncEnabled,
+    googleCalendarId: input.googleCalendarId?.trim() || current.googleCalendarId,
   };
   if (toMinutes(next.morningStart) >= toMinutes(next.morningEnd)) throw new Error("El horario de mañana no es válido.");
   if (toMinutes(next.afternoonStart) >= toMinutes(next.afternoonEnd)) throw new Error("El horario de tarde no es válido.");
@@ -113,7 +128,9 @@ export async function saveQuoteAppointmentConfig(input: Partial<AppointmentConfi
               : suffix === "afternoon_start" ? next.afternoonStart
                 : suffix === "afternoon_end" ? next.afternoonEnd
                   : suffix === "minimum_gap_minutes" ? String(next.minimumGapMinutes)
-                    : String(next.daysToOffer);
+                     : suffix === "days_to_offer" ? String(next.daysToOffer)
+                       : suffix === "google_calendar_enabled" ? String(next.googleCalendarSyncEnabled)
+                         : next.googleCalendarId;
     await db.insert(systemSettingsTable).values({
       key: settingKey(suffix),
       value,
@@ -315,7 +332,25 @@ async function getAvailability(config: AppointmentConfig, from = new Date()) {
     if (slots.length) days.push({ date, slots });
     cursor = addDays(cursor, 1);
   }
-  return { days, timezone: config.timezone, durationMinutes: config.durationMinutes };
+  if (!config.googleCalendarSyncEnabled) {
+    return { days, timezone: config.timezone, durationMinutes: config.durationMinutes };
+  }
+  const calendarBusy = await getGoogleCalendarBusyIntervals(
+    config.googleCalendarId,
+    windowStart,
+    localPartsToUtc({ ...addDays(lastDate, 1), hour: 0, minute: 0 }, config.timezone),
+  );
+  const availableDays = days
+    .map((day) => ({
+      ...day,
+      slots: day.slots.filter((slot) => !overlapsGoogleCalendarBusyTime(
+        new Date(slot.start),
+        new Date(slot.end),
+        calendarBusy,
+      )),
+    }))
+    .filter((day) => day.slots.length > 0);
+  return { days: availableDays, timezone: config.timezone, durationMinutes: config.durationMinutes };
 }
 
 export async function getQuoteAppointmentAvailability() {
@@ -432,6 +467,9 @@ export async function bookPublicAppointment(token: string, date: string, startTi
   if (!bounds || !/^\d{2}:[0-5]\d$/.test(startTime)) {
     throw new Error("Selecciona un horario válido.");
   }
+  const calendarBusy = config.googleCalendarSyncEnabled
+    ? await getGoogleCalendarBusyIntervals(config.googleCalendarId, bounds.start, bounds.end)
+    : [];
 
   return db.transaction(async (tx) => {
     await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${date}))`);
@@ -444,6 +482,9 @@ export async function bookPublicAppointment(token: string, date: string, startTi
     if (!slot) throw new Error("Ese horario ya no está disponible. Elige otra hora.");
     const start = new Date(slot.start);
     const end = new Date(slot.end);
+    if (overlapsGoogleCalendarBusyTime(start, end, calendarBusy)) {
+      throw new Error("Ese horario coincide con un evento de Google Calendar. Elige otra hora.");
+    }
     const [updated] = await tx.update(quoteAppointmentsTable).set({
       status: "booked",
       timezone: config.timezone,
@@ -462,6 +503,7 @@ export async function bookPublicAppointment(token: string, date: string, startTi
     if (!updated) throw new Error("La cotización ya fue reservada por otra persona.");
     return { appointment: updated, quote: loaded.quote };
   }).then(async (result) => {
+    await syncBookedAppointmentToGoogleCalendar(result.appointment, result.quote, config);
     try {
       await sendQuoteAppointmentConfirmationEmail({
         customerName: result.quote.customerName,
@@ -486,12 +528,175 @@ export async function resendQuoteAppointmentInvite(quoteId: number) {
     throw new Error("La cita ya está confirmada y no necesita una nueva invitación.");
   }
   await db.update(quoteAppointmentsTable).set({
+    bookingTokenHash: tokenHash(createBookingToken(quoteId)),
     status: "queued",
     inviteScheduledAt: new Date(),
     failureReason: null,
     updatedAt: new Date(),
   }).where(eq(quoteAppointmentsTable.id, existing.id));
   return db.select().from(quoteAppointmentsTable).where(eq(quoteAppointmentsTable.id, existing.id)).then(([row]) => row ?? null);
+}
+
+export async function rescheduleQuoteAppointment(appointmentId: number, date: string, startTime: string) {
+  const config = await getQuoteAppointmentConfig();
+  const bounds = getAppointmentDateBounds(date, config.timezone);
+  if (!bounds || !/^\d{2}:[0-5]\d$/.test(startTime)) {
+    throw new Error("Selecciona una fecha y una hora válidas.");
+  }
+  const [loaded] = await db.select({
+    appointment: quoteAppointmentsTable,
+    quote: quotesTable,
+  }).from(quoteAppointmentsTable)
+    .innerJoin(quotesTable, eq(quotesTable.id, quoteAppointmentsTable.quoteId))
+    .where(eq(quoteAppointmentsTable.id, appointmentId));
+  if (!loaded) throw new Error("La cita no existe.");
+  if (loaded.appointment.status !== "booked" || !loaded.appointment.appointmentStart) {
+    throw new Error("Solo se pueden cambiar las citas confirmadas.");
+  }
+
+  const calendarBusy = config.googleCalendarSyncEnabled
+    ? await getGoogleCalendarBusyIntervals(
+      config.googleCalendarId,
+      bounds.start,
+      bounds.end,
+      loaded.appointment.calendarEventId,
+    )
+    : [];
+  const sourceDate = dateKey(getLocalParts(loaded.appointment.appointmentStart, config.timezone));
+  const lockDates = Array.from(new Set([sourceDate, date])).sort();
+
+  const updated = await db.transaction(async (tx) => {
+    for (const lockDate of lockDates) {
+      await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${lockDate}))`);
+    }
+    const [current] = await tx.select().from(quoteAppointmentsTable)
+      .where(eq(quoteAppointmentsTable.id, appointmentId));
+    if (!current || current.status !== "booked" || !current.appointmentStart) {
+      throw new Error("La cita cambió mientras la editabas. Actualiza la agenda e inténtalo de nuevo.");
+    }
+    const booked = await tx.select().from(quoteAppointmentsTable).where(and(
+      eq(quoteAppointmentsTable.status, "booked"),
+      gte(quoteAppointmentsTable.appointmentStart, bounds.start),
+      lt(quoteAppointmentsTable.appointmentStart, bounds.end),
+    ));
+    const slot = findAvailableAppointmentSlot(date, startTime, booked.filter((item) => item.id !== appointmentId), config);
+    if (!slot) throw new Error("Ese horario ya no está disponible. Elige otra hora.");
+    const start = new Date(slot.start);
+    const end = new Date(slot.end);
+    if (overlapsGoogleCalendarBusyTime(start, end, calendarBusy)) {
+      throw new Error("Ese horario coincide con un evento de Google Calendar. Elige otra hora.");
+    }
+    const [saved] = await tx.update(quoteAppointmentsTable).set({
+      timezone: config.timezone,
+      durationMinutes: config.durationMinutes,
+      appointmentStart: start,
+      appointmentEnd: end,
+      failureReason: null,
+      updatedAt: new Date(),
+    }).where(and(
+      eq(quoteAppointmentsTable.id, appointmentId),
+      eq(quoteAppointmentsTable.status, "booked"),
+      eq(quoteAppointmentsTable.appointmentStart, current.appointmentStart),
+    )).returning();
+    if (!saved) throw new Error("La cita cambió mientras la editabas. Actualiza la agenda e inténtalo de nuevo.");
+    return saved;
+  });
+
+  await syncBookedAppointmentToGoogleCalendar(updated, loaded.quote, config);
+  if (loaded.quote.customerEmail) {
+    try {
+      await sendQuoteAppointmentConfirmationEmail({
+        customerName: loaded.quote.customerName,
+        customerEmail: loaded.quote.customerEmail,
+        projectType: loaded.quote.projectType,
+        start: updated.appointmentStart!,
+        end: updated.appointmentEnd!,
+        timezone: updated.timezone,
+        idempotencyKey: `quote:${loaded.quote.id}:appointment-rescheduled:${updated.updatedAt.toISOString()}`,
+      });
+    } catch (error) {
+      logger.error({ err: error, quoteId: loaded.quote.id }, "Appointment reschedule email failed");
+    }
+  }
+  return { appointment: updated, quote: loaded.quote };
+}
+
+export async function cancelQuoteAppointment(appointmentId: number) {
+  const config = await getQuoteAppointmentConfig();
+  const [loaded] = await db.select({
+    appointment: quoteAppointmentsTable,
+    quote: quotesTable,
+  }).from(quoteAppointmentsTable)
+    .innerJoin(quotesTable, eq(quotesTable.id, quoteAppointmentsTable.quoteId))
+    .where(eq(quoteAppointmentsTable.id, appointmentId));
+  if (!loaded) throw new Error("La cita no existe.");
+
+  const result = await db.transaction(async (tx) => {
+    const [before] = await tx.select().from(quoteAppointmentsTable)
+      .where(eq(quoteAppointmentsTable.id, appointmentId));
+    if (!before) throw new Error("La cita no existe.");
+    if (before.appointmentStart) {
+      const localDate = dateKey(getLocalParts(before.appointmentStart, config.timezone));
+      await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${localDate}))`);
+    }
+    const [current] = await tx.select().from(quoteAppointmentsTable)
+      .where(eq(quoteAppointmentsTable.id, appointmentId));
+    if (!current) throw new Error("La cita no existe.");
+    if (current.status === "cancelled") return { appointment: current, wasBooked: false };
+    if (current.status === "sending") {
+      throw new Error("La invitación se está enviando. Actualiza el registro e inténtalo de nuevo.");
+    }
+    const [cancelled] = await tx.update(quoteAppointmentsTable).set({
+      status: "cancelled",
+      bookingTokenHash: tokenHash(randomBytes(32).toString("hex")),
+      updatedAt: new Date(),
+    }).where(eq(quoteAppointmentsTable.id, appointmentId)).returning();
+    if (!cancelled) throw new Error("No se pudo cancelar la cita.");
+    return { appointment: cancelled, wasBooked: current.status === "booked" };
+  });
+
+  if (result.wasBooked && loaded.quote.customerEmail && result.appointment.appointmentStart) {
+    try {
+      await sendQuoteAppointmentCancellationEmail({
+        customerName: loaded.quote.customerName,
+        customerEmail: loaded.quote.customerEmail,
+        projectType: loaded.quote.projectType,
+        start: result.appointment.appointmentStart,
+        timezone: result.appointment.timezone,
+        idempotencyKey: `quote:${loaded.quote.id}:appointment-cancelled:${result.appointment.updatedAt.toISOString()}`,
+      });
+    } catch (error) {
+      logger.error({ err: error, quoteId: loaded.quote.id }, "Appointment cancellation email failed");
+    }
+  }
+
+  if (result.appointment.calendarEventId && result.appointment.calendarId !== "internal") {
+    try {
+      await removeGoogleCalendarEvent(result.appointment.calendarId, result.appointment.calendarEventId);
+      await db.update(quoteAppointmentsTable).set({
+        calendarEventId: null,
+        calendarEventUrl: null,
+        failureReason: null,
+        updatedAt: new Date(),
+      }).where(eq(quoteAppointmentsTable.id, appointmentId));
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "No se pudo quitar el evento de Google Calendar.";
+      logger.error({ err: error, appointmentId }, "Google Calendar cancellation failed");
+      await db.update(quoteAppointmentsTable).set({
+        failureReason: `Google Calendar: ${message}`,
+        updatedAt: new Date(),
+      }).where(eq(quoteAppointmentsTable.id, appointmentId));
+    }
+  }
+
+  const [finalRow] = await db.select({
+    appointment: quoteAppointmentsTable,
+    quote: quotesTable,
+  }).from(quoteAppointmentsTable)
+    .innerJoin(quotesTable, eq(quotesTable.id, quoteAppointmentsTable.quoteId))
+    .where(eq(quoteAppointmentsTable.id, appointmentId));
+  if (!finalRow) throw new Error("La cita ya no está disponible.");
+  return finalRow;
 }
 
 export async function listQuoteAppointments() {

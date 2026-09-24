@@ -1363,6 +1363,74 @@ paths:
                 items:
                   $ref: "#/components/schemas/QuoteAppointment"
 
+  /admin/appointments/calendars:
+    get:
+      operationId: listGoogleAppointmentCalendars
+      tags: [appointments]
+      summary: List writable Google Calendars for appointment synchronization
+      responses:
+        "200":
+          description: Writable calendars
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/GoogleAppointmentCalendar"
+
+  /admin/appointments/sync:
+    post:
+      operationId: syncGoogleAppointmentCalendar
+      tags: [appointments]
+      summary: Synchronize confirmed appointments to Google Calendar
+      responses:
+        "200":
+          description: Synchronization result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GoogleAppointmentSyncResult"
+
+  /admin/appointments/{appointmentId}:
+    patch:
+      operationId: rescheduleQuoteAppointment
+      tags: [appointments]
+      summary: Reschedule a confirmed site visit
+      parameters:
+        - name: appointmentId
+          in: path
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/QuoteAppointmentScheduleInput"
+      responses:
+        "200":
+          description: Rescheduled appointment
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/QuoteAppointment"
+    delete:
+      operationId: cancelQuoteAppointment
+      tags: [appointments]
+      summary: Cancel a site visit and remove its Google Calendar event
+      parameters:
+        - name: appointmentId
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        "200":
+          description: Cancelled appointment
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/QuoteAppointment"
+
   /admin/appointments/config:
     get:
       operationId: getQuoteAppointmentConfig
@@ -3830,7 +3898,33 @@ components:
         afternoonEnd: { type: string }
         minimumGapMinutes: { type: number }
         daysToOffer: { type: number }
-      required: [enabled, timezone, durationMinutes, morningStart, morningEnd, afternoonStart, afternoonEnd, minimumGapMinutes, daysToOffer]
+        googleCalendarSyncEnabled: { type: boolean }
+        googleCalendarId: { type: string }
+      required: [enabled, timezone, durationMinutes, morningStart, morningEnd, afternoonStart, afternoonEnd, minimumGapMinutes, daysToOffer, googleCalendarSyncEnabled, googleCalendarId]
+
+    QuoteAppointmentScheduleInput:
+      type: object
+      properties:
+        date: { type: string, pattern: '^\d{4}-\d{2}-\d{2}$' }
+        startTime: { type: string, pattern: '^\d{2}:[0-5]\d$' }
+      required: [date, startTime]
+
+    GoogleAppointmentCalendar:
+      type: object
+      properties:
+        id: { type: string }
+        summary: { type: string }
+        primary: { type: boolean }
+        accessRole: { type: string }
+        timeZone: { type: string }
+      required: [id, summary, primary, accessRole, timeZone]
+
+    GoogleAppointmentSyncResult:
+      type: object
+      properties:
+        synced: { type: number }
+        failed: { type: number }
+      required: [synced, failed]
 
     AppointmentSlot:
       type: object
@@ -3914,8 +4008,11 @@ components:
         status: { type: string }
         timezone: { type: string }
         durationMinutes: { type: number }
+        calendarId: { type: string }
         appointmentStart: { type: ["string", "null"], format: date-time }
         appointmentEnd: { type: ["string", "null"], format: date-time }
+        calendarEventId: { type: ["string", "null"] }
+        calendarEventUrl: { type: ["string", "null"] }
         bookedAt: { type: ["string", "null"], format: date-time }
         failureReason: { type: ["string", "null"] }
         createdAt: { type: string, format: date-time }
@@ -3931,7 +4028,7 @@ components:
             siteAddress: { type: ["string", "null"] }
             city: { type: ["string", "null"] }
           required: [id, customerName, customerEmail, customerPhone, projectType, siteAddress, city]
-      required: [id, quoteId, inviteScheduledAt, inviteSentAt, status, timezone, durationMinutes, appointmentStart, appointmentEnd, createdAt, updatedAt, quote]
+      required: [id, quoteId, inviteScheduledAt, inviteSentAt, status, timezone, durationMinutes, calendarId, appointmentStart, appointmentEnd, calendarEventId, calendarEventUrl, createdAt, updatedAt, quote]
 
     Order:
       type: object
