@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { ArrowRight, ArrowUpRight } from "lucide-react";
 import { Link } from "wouter";
 import { useTranslation } from "react-i18next";
@@ -13,13 +14,21 @@ export default function FenceCatalogPromoSection() {
   const query = useListFenceCatalog({ query: { queryKey: getListFenceCatalogQueryKey(), refetchInterval: 15_000 } });
   const designs = (query.data?.designs ?? []).slice(0, 4);
 
+  useEffect(() => {
+    if (!designs.length || window.location.hash !== "#home-fence-catalog") return;
+    const timer = window.setTimeout(() => {
+      document.getElementById("home-fence-catalog")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [designs.length]);
+
   if (query.isLoading || query.isError || !designs.length) return null;
 
   const name = (design: typeof designs[number]) =>
     es ? design.nameEs ?? design.nameEn ?? design.name : design.nameEn ?? design.nameEs ?? design.name;
 
   return (
-    <section className="border-t border-[#4f5149] bg-[#34352f] px-5 py-12 text-[#f2eee6] sm:px-8 lg:px-12 lg:py-16" data-testid="section-home-fence-catalog">
+    <section id="home-fence-catalog" className="border-t border-[#4f5149] bg-[#34352f] px-5 py-12 text-[#f2eee6] sm:px-8 lg:px-12 lg:py-16" data-testid="section-home-fence-catalog">
       <div className="mx-auto max-w-[1480px]">
         <div className="flex flex-col justify-between gap-8 border-b border-[#5a5b53] pb-7 lg:flex-row lg:items-end">
           <div className="max-w-2xl">

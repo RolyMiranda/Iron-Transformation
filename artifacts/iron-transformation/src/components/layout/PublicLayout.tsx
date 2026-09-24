@@ -191,7 +191,17 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
   ]);
 
   useEffect(() => {
-    window.scrollTo({ top: 0, behavior: "instant" });
+    const fragment = window.location.hash.slice(1);
+    let anchor: HTMLElement | null = null;
+    if (fragment) {
+      try {
+        anchor = document.getElementById(decodeURIComponent(fragment));
+      } catch {
+        anchor = null;
+      }
+    }
+    if (anchor) anchor.scrollIntoView({ behavior: "instant", block: "start" });
+    else window.scrollTo({ top: 0, behavior: "instant" });
     trackEvent("page_view");
   }, [location]);
 

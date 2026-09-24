@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { ArrowRight } from "lucide-react";
 import { Link } from "wouter";
 import { useTranslation } from "react-i18next";
@@ -13,6 +14,15 @@ export default function FenceCatalogSection() {
   const query = useListFenceCatalog({ query: { queryKey: getListFenceCatalogQueryKey(), refetchInterval: 15_000 } });
   const designs = query.data?.designs ?? [];
   const name = (d: typeof designs[number]) => es ? d.nameEs ?? d.nameEn ?? d.name : d.nameEn ?? d.nameEs ?? d.name;
+
+  useEffect(() => {
+    if (!designs.length || window.location.hash !== "#fence-catalog") return;
+    const timer = window.setTimeout(() => {
+      document.getElementById("fence-catalog")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [designs.length]);
+
   if (query.isLoading) return <section className="border-t bg-[#292a26] px-5 py-16"><div className="mx-auto grid max-w-7xl gap-4 sm:grid-cols-3">{[1,2,3].map((n) => <div key={n} className="aspect-[4/3] animate-pulse bg-[#3c3d37]" />)}</div></section>;
   if (query.isError || !designs.length) return null;
 
