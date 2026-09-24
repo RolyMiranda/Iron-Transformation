@@ -415,7 +415,7 @@ export default function AdminAppointments() {
           </CardContent>
         </Card>
 
-        <section className="grid min-w-0 gap-6 xl:grid-cols-[minmax(340px,0.82fr)_minmax(0,1.18fr)]">
+        <section className="grid min-w-0 gap-6">
           <Card className="rounded-none border-border bg-card">
             <CardHeader>
               <CardTitle className="flex items-center gap-2 text-lg"><Settings2 className="size-5 text-primary" />Configuración de reservas</CardTitle>
@@ -490,34 +490,41 @@ export default function AdminAppointments() {
               </div>}
               {records.length === 0 ? <div className="border border-dashed border-border p-10 text-center"><Mail className="mx-auto size-8 text-muted-foreground" /><p className="mt-3 font-medium">Aún no hay invitaciones</p><p className="mt-1 text-sm text-muted-foreground">Las invitaciones de tus cotizaciones aparecerán aquí.</p></div> :
                 visibleRecords.length === 0 ? <div className="border border-dashed border-border p-8 text-center text-sm text-muted-foreground">No hay registros que coincidan con la búsqueda.</div> :
-                  <div className="grid min-w-0 gap-3 2xl:grid-cols-2">{visibleRecords.map((item) => <article key={item.id} className="min-w-0 border border-border bg-background p-4">
-                    <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-                      <div className="min-w-0 flex-1">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <h3 className="break-words font-semibold">{item.quote.customerName}</h3>
-                          <Badge variant={item.status === 'booked' ? 'default' : item.status === 'failed' ? 'destructive' : item.status === 'cancelled' ? 'outline' : 'secondary'}>{statusLabel[item.status] ?? item.status}</Badge>
-                        </div>
-                        <p className="mt-1 break-words text-sm text-muted-foreground">{item.quote.projectType} · {item.quote.city ?? item.quote.siteAddress ?? 'Ubicación pendiente'}</p>
-                        <div className="mt-3 grid gap-1 text-xs text-muted-foreground sm:grid-cols-2">
-                          <span className="break-all"><Mail className="mr-1 inline size-3" />{item.quote.customerEmail ?? 'Sin correo'}</span>
-                          <span><Clock3 className="mr-1 inline size-3" />{item.appointmentStart ? formatDate(item.appointmentStart, timezone) : `Enviada: ${formatDate(item.inviteSentAt, timezone)}`}</span>
-                          {item.quote.customerPhone && <span>{item.quote.customerPhone}</span>}
-                        </div>
-                        {item.calendarEventUrl && <a className="mt-3 inline-flex items-center gap-1.5 text-xs font-medium text-primary underline-offset-4 hover:underline" href={item.calendarEventUrl} target="_blank" rel="noreferrer"><ExternalLink className="size-3.5" />Ver en Google Calendar</a>}
-                        {item.failureReason && <p className="mt-3 break-words border-t border-border pt-3 text-xs text-destructive">{item.failureReason}</p>}
+                  <div className="min-w-0 space-y-3">{visibleRecords.map((item) => <article key={item.id} data-testid={`card-appointment-${item.id}`} className="grid min-w-0 gap-4 border border-border bg-background p-4 sm:p-5 xl:grid-cols-[minmax(13rem,0.85fr)_minmax(0,1.55fr)_minmax(14rem,auto)] xl:items-center">
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <h3 data-testid={`text-appointment-customer-${item.id}`} className="break-words font-semibold">{item.quote.customerName}</h3>
+                        <Badge variant={item.status === 'booked' ? 'default' : item.status === 'failed' ? 'destructive' : item.status === 'cancelled' ? 'outline' : 'secondary'}>{statusLabel[item.status] ?? item.status}</Badge>
                       </div>
-                      <div className="flex shrink-0 flex-wrap gap-2 sm:flex-col">
-                        {item.status !== 'booked' && item.status !== 'sending' && <Button size="sm" variant="outline" onClick={() => invite(item.quoteId)} disabled={sendInvite.isPending}>
-                          <Mail className="size-4" />{item.status === 'cancelled' ? 'Volver a invitar' : item.inviteSentAt ? 'Reenviar' : 'Enviar invitación'}
-                        </Button>}
-                        {item.status !== 'cancelled' && item.status !== 'sending' && <Button size="sm" variant="destructive" onClick={() => removeAppointment(item.id, item.quote.customerName, false, item.status === 'booked')} disabled={cancelAppointment.isPending}>
-                          <Trash2 className="size-4" />{item.status === 'booked' ? 'Cancelar cita' : 'Quitar invitación'}
-                        </Button>}
-                        {item.status === 'cancelled' && item.calendarEventId && <Button size="sm" variant="outline" onClick={() => removeAppointment(item.id, item.quote.customerName, true)} disabled={cancelAppointment.isPending}><RefreshCw className="size-4" />Reintentar Calendar</Button>}
-                        {item.status === 'cancelled' && <Button size="sm" variant="destructive" onClick={() => permanentlyDeleteAppointment(item.id, item.quote.customerName)} disabled={deleteCancelledAppointment.isPending}>
-                          <Trash2 className="size-4" />Eliminar definitivamente
-                        </Button>}
+                      <p className="mt-2 break-words text-sm text-muted-foreground">{item.quote.projectType} · {item.quote.city ?? item.quote.siteAddress ?? 'Ubicación pendiente'}</p>
+                    </div>
+                    <div className="grid min-w-0 gap-x-6 gap-y-3 text-xs sm:grid-cols-2">
+                      <div className="min-w-0">
+                        <span className="mb-1 block font-mono text-[10px] uppercase tracking-wider text-muted-foreground">Correo</span>
+                        <span className="flex min-w-0 items-start gap-1.5 break-all text-foreground"><Mail className="mt-0.5 size-3 shrink-0 text-muted-foreground" />{item.quote.customerEmail ?? 'Sin correo'}</span>
                       </div>
+                      <div className="min-w-0">
+                        <span className="mb-1 block font-mono text-[10px] uppercase tracking-wider text-muted-foreground">{item.appointmentStart ? 'Visita programada' : 'Invitación enviada'}</span>
+                        <span className="flex items-start gap-1.5 text-foreground"><Clock3 className="mt-0.5 size-3 shrink-0 text-muted-foreground" />{item.appointmentStart ? formatDate(item.appointmentStart, timezone) : formatDate(item.inviteSentAt, timezone)}</span>
+                      </div>
+                      {item.quote.customerPhone && <div className="min-w-0">
+                        <span className="mb-1 block font-mono text-[10px] uppercase tracking-wider text-muted-foreground">Teléfono</span>
+                        <span className="break-words text-foreground">{item.quote.customerPhone}</span>
+                      </div>}
+                      {item.calendarEventUrl && <a className="inline-flex min-h-8 items-center gap-1.5 text-xs font-medium text-primary underline-offset-4 hover:underline" href={item.calendarEventUrl} target="_blank" rel="noreferrer"><ExternalLink className="size-3.5 shrink-0" />Ver en Google Calendar</a>}
+                      {item.failureReason && <p className="break-words border-t border-border pt-3 text-xs text-destructive sm:col-span-2">{item.failureReason}</p>}
+                    </div>
+                    <div className="flex min-w-0 flex-wrap gap-2 xl:flex-col xl:items-stretch">
+                      {item.status !== 'booked' && item.status !== 'sending' && <Button data-testid={`button-send-invite-${item.id}`} size="sm" variant="outline" className="justify-start" onClick={() => invite(item.quoteId)} disabled={sendInvite.isPending}>
+                        <Mail className="size-4" />{item.status === 'cancelled' ? 'Volver a invitar' : item.inviteSentAt ? 'Reenviar' : 'Enviar invitación'}
+                      </Button>}
+                      {item.status !== 'cancelled' && item.status !== 'sending' && <Button data-testid={`button-remove-appointment-${item.id}`} size="sm" variant="destructive" className="justify-start" onClick={() => removeAppointment(item.id, item.quote.customerName, false, item.status === 'booked')} disabled={cancelAppointment.isPending}>
+                        <Trash2 className="size-4" />{item.status === 'booked' ? 'Cancelar cita' : 'Quitar invitación'}
+                      </Button>}
+                      {item.status === 'cancelled' && item.calendarEventId && <Button data-testid={`button-retry-calendar-${item.id}`} size="sm" variant="outline" className="justify-start" onClick={() => removeAppointment(item.id, item.quote.customerName, true)} disabled={cancelAppointment.isPending}><RefreshCw className="size-4" />Reintentar Calendar</Button>}
+                      {item.status === 'cancelled' && <Button data-testid={`button-delete-cancelled-appointment-${item.id}`} size="sm" variant="destructive" className="justify-start" onClick={() => permanentlyDeleteAppointment(item.id, item.quote.customerName)} disabled={deleteCancelledAppointment.isPending}>
+                        <Trash2 className="size-4" />Eliminar definitivamente
+                      </Button>}
                     </div>
                   </article>)}</div>}
             </CardContent>
