@@ -1042,7 +1042,7 @@ export default function ServiceLandingPage({
 
       {/* ── VISUAL PROOF STRIP ───────────────────────────────────────────── */}
       {config.slug !== "gates" && projects.length >= 3 && (
-        <div className="flex border-t" style={{ borderColor: "#d7d0c4" }} data-testid="section-service-visual-strip">
+        <div id="projects" className="scroll-mt-24 flex border-t" style={{ borderColor: "#d7d0c4" }} data-testid="section-service-visual-strip">
           {[heroProject, ...galleryProjects].filter(Boolean).slice(0, 4).map((p, i) => (
             <Link
               key={p!.id}
@@ -1151,7 +1151,7 @@ export default function ServiceLandingPage({
       </section>}
 
       {/* ── PROJECTS — Section 02 ────────────────────────────────────────── */}
-      {config.slug !== "gates" && <section
+      {config.slug !== "gates" && projects.length < 3 && <section
         id="projects"
         className="relative scroll-mt-24 px-4 py-24 md:px-12 lg:px-20"
         data-testid="section-service-projects"
