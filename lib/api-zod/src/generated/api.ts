@@ -2640,6 +2640,17 @@ export const CancelQuoteAppointmentResponse = zod.object({
 
 
 /**
+ * Only cancelled appointment records can be deleted. Any linked Google Calendar event must be removed first.
+ * @summary Permanently delete a cancelled appointment record
+ */
+export const PermanentlyDeleteCancelledQuoteAppointmentParams = zod.object({
+  "appointmentId": zod.coerce.number().int()
+})
+
+export const PermanentlyDeleteCancelledQuoteAppointmentResponse = zod.void()
+
+
+/**
  * @summary Get site visit booking configuration
  */
 export const GetQuoteAppointmentConfigResponse = zod.object({

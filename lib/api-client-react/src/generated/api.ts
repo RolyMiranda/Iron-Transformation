@@ -5267,6 +5267,78 @@ export const useCancelQuoteAppointment = <TError = ErrorType<unknown>,
       return useMutation(getCancelQuoteAppointmentMutationOptions(options));
     }
 
+export const getPermanentlyDeleteCancelledQuoteAppointmentUrl = (appointmentId: number,) => {
+
+
+
+
+  return `/api/admin/appointments/${appointmentId}/permanent`
+}
+
+/**
+ * Only cancelled appointment records can be deleted. Any linked Google Calendar event must be removed first.
+ * @summary Permanently delete a cancelled appointment record
+ */
+export const permanentlyDeleteCancelledQuoteAppointment = async (appointmentId: number, options?: Parameters<typeof customFetch>[1]): Promise<void> => {
+
+  return customFetch<void>(getPermanentlyDeleteCancelledQuoteAppointmentUrl(appointmentId),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getPermanentlyDeleteCancelledQuoteAppointmentMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof permanentlyDeleteCancelledQuoteAppointment>>, TError,{appointmentId: number}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof permanentlyDeleteCancelledQuoteAppointment>>, TError,{appointmentId: number}, TContext> => {
+
+const mutationKey = ['permanentlyDeleteCancelledQuoteAppointment'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof permanentlyDeleteCancelledQuoteAppointment>>, {appointmentId: number}> = (props) => {
+          const {appointmentId} = props ?? {};
+
+          return  permanentlyDeleteCancelledQuoteAppointment(appointmentId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PermanentlyDeleteCancelledQuoteAppointmentMutationResult = NonNullable<Awaited<ReturnType<typeof permanentlyDeleteCancelledQuoteAppointment>>>
+
+    export type PermanentlyDeleteCancelledQuoteAppointmentMutationError = ErrorType<void>
+
+    /**
+ * @summary Permanently delete a cancelled appointment record
+ */
+export const usePermanentlyDeleteCancelledQuoteAppointment = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof permanentlyDeleteCancelledQuoteAppointment>>, TError,{appointmentId: number}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof permanentlyDeleteCancelledQuoteAppointment>>,
+        TError,
+        {appointmentId: number},
+        TContext
+      > => {
+      return useMutation(getPermanentlyDeleteCancelledQuoteAppointmentMutationOptions(options));
+    }
+
 export const getGetQuoteAppointmentConfigUrl = () => {
 
 

@@ -1462,6 +1462,31 @@ paths:
               schema:
                 $ref: "#/components/schemas/QuoteAppointment"
 
+  /admin/appointments/{appointmentId}/permanent:
+    delete:
+      operationId: permanentlyDeleteCancelledQuoteAppointment
+      tags: [appointments]
+      summary: Permanently delete a cancelled appointment record
+      description: Only cancelled appointment records can be deleted. Any linked Google Calendar event must be removed first.
+      parameters:
+        - name: appointmentId
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        "204":
+          description: Cancelled appointment record deleted
+        "400":
+          description: Invalid appointment ID
+        "401":
+          description: Authentication required
+        "404":
+          description: Appointment not found
+        "409":
+          description: Appointment is no longer cancelled
+        "502":
+          description: Linked Google Calendar event could not be removed
+
   /admin/appointments/config:
     get:
       operationId: getQuoteAppointmentConfig

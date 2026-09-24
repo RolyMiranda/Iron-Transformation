@@ -6,6 +6,7 @@ import {
   useListGoogleAppointmentCalendars,
   useListGoogleAppointmentEvents,
   useListQuoteAppointments,
+  usePermanentlyDeleteCancelledQuoteAppointment,
   useRescheduleQuoteAppointment,
   useSendQuoteAppointmentInvite,
   useSyncGoogleAppointmentCalendar,
@@ -95,6 +96,7 @@ export default function AdminAppointments() {
   const sendInvite = useSendQuoteAppointmentInvite();
   const rescheduleAppointment = useRescheduleQuoteAppointment();
   const cancelAppointment = useCancelQuoteAppointment();
+  const deleteCancelledAppointment = usePermanentlyDeleteCancelledQuoteAppointment();
   const syncCalendar = useSyncGoogleAppointmentCalendar();
   const [config, setConfig] = useState(configQuery.data);
   const [saved, setSaved] = useState(false);
@@ -245,6 +247,20 @@ export default function AdminAppointments() {
     });
   };
 
+  const permanentlyDeleteAppointment = (id: number, customerName: string) => {
+    const confirmation = `¿Eliminar definitivamente el registro cancelado de ${customerName}? Esta acción no se puede deshacer.`;
+    if (!window.confirm(confirmation)) return;
+    setActionError('');
+    setSyncMessage('');
+    deleteCancelledAppointment.mutate({ appointmentId: id }, {
+      onSuccess: async () => {
+        setSyncMessage(`Se eliminó definitivamente el registro de ${customerName}.`);
+        await Promise.all([appointments.refetch(), calendarEventsQuery.refetch()]);
+      },
+      onError: (error) => setActionError(error instanceof Error ? error.message : 'No se pudo borrar permanentemente la cita.'),
+    });
+  };
+
   const synchronizeCalendar = () => {
     setActionError('');
     setSyncMessage('');
@@ -277,7 +293,7 @@ export default function AdminAppointments() {
         </header>
 
         {actionError && <Alert variant="destructive"><AlertTitle>{actionError.startsWith('Google Calendar:') ? 'Cita actualizada; Google Calendar requiere atención' : 'Algo salió mal'}</AlertTitle><AlertDescription>{actionError}</AlertDescription></Alert>}
-        {syncMessage && <Alert><AlertTitle>Sincronización terminada</AlertTitle><AlertDescription>{syncMessage}</AlertDescription></Alert>}
+        {syncMessage && <Alert><AlertTitle>Operación completada</AlertTitle><AlertDescription>{syncMessage}</AlertDescription></Alert>}
 
         <Card className="rounded-none border-border bg-card">
           <CardHeader className="flex-col gap-4 border-b border-border sm:flex-row sm:items-start sm:justify-between">
@@ -498,6 +514,9 @@ export default function AdminAppointments() {
                           <Trash2 className="size-4" />{item.status === 'booked' ? 'Cancelar cita' : 'Quitar invitación'}
                         </Button>}
                         {item.status === 'cancelled' && item.calendarEventId && <Button size="sm" variant="outline" onClick={() => removeAppointment(item.id, item.quote.customerName, true)} disabled={cancelAppointment.isPending}><RefreshCw className="size-4" />Reintentar Calendar</Button>}
+                        {item.status === 'cancelled' && <Button size="sm" variant="destructive" onClick={() => permanentlyDeleteAppointment(item.id, item.quote.customerName)} disabled={deleteCancelledAppointment.isPending}>
+                          <Trash2 className="size-4" />Eliminar definitivamente
+                        </Button>}
                       </div>
                     </div>
                   </article>)}</div>}

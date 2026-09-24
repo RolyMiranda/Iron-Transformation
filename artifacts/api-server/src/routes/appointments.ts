@@ -12,6 +12,7 @@ import {
   resendQuoteAppointmentInvite,
   rescheduleQuoteAppointment,
   cancelQuoteAppointment,
+  permanentlyDeleteCancelledQuoteAppointment,
   saveQuoteAppointmentConfig,
   serializeAppointment,
   verifyBookingToken,
@@ -257,6 +258,24 @@ router.delete("/admin/appointments/:appointmentId", adminAuth, async (req, res):
   } catch (error) {
     const message = error instanceof Error ? error.message : "No se pudo cancelar la cita.";
     res.status(/no existe/i.test(message) ? 404 : /invitación se está enviando/i.test(message) ? 409 : 502).json({ error: message });
+  }
+});
+
+router.delete("/admin/appointments/:appointmentId/permanent", adminAuth, async (req, res): Promise<void> => {
+  const appointmentId = Number(req.params.appointmentId);
+  if (!Number.isSafeInteger(appointmentId) || appointmentId <= 0) {
+    res.status(400).json({ error: "Cita inválida." });
+    return;
+  }
+  try {
+    await permanentlyDeleteCancelledQuoteAppointment(appointmentId);
+    res.status(204).end();
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "No se pudo borrar permanentemente la cita.";
+    const status = /no existe/i.test(message) ? 404
+      : /solo se pueden borrar|cambió mientras se eliminaba/i.test(message) ? 409
+        : 502;
+    res.status(status).json({ error: message });
   }
 });
 

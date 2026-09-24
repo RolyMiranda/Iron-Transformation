@@ -699,6 +699,40 @@ export async function cancelQuoteAppointment(appointmentId: number) {
   return finalRow;
 }
 
+export async function permanentlyDeleteCancelledQuoteAppointment(appointmentId: number) {
+  const [appointment] = await db.select().from(quoteAppointmentsTable)
+    .where(eq(quoteAppointmentsTable.id, appointmentId));
+  if (!appointment) throw new Error("La cita no existe.");
+  if (appointment.status !== "cancelled") {
+    throw new Error("Solo se pueden borrar permanentemente citas canceladas.");
+  }
+
+  if (appointment.calendarEventId && appointment.calendarId !== "internal") {
+    try {
+      await removeGoogleCalendarEvent(appointment.calendarId, appointment.calendarEventId);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "No se pudo quitar el evento de Google Calendar.";
+      logger.error({ err: error, appointmentId }, "Could not remove Google Calendar event before permanent appointment deletion");
+      await db.update(quoteAppointmentsTable).set({
+        failureReason: `Google Calendar: ${message}`,
+        updatedAt: new Date(),
+      }).where(and(
+        eq(quoteAppointmentsTable.id, appointmentId),
+        eq(quoteAppointmentsTable.status, "cancelled"),
+      ));
+      throw new Error(`No se pudo quitar el evento de Google Calendar; la cita se conservó. ${message}`);
+    }
+  }
+
+  const [deleted] = await db.delete(quoteAppointmentsTable).where(and(
+    eq(quoteAppointmentsTable.id, appointmentId),
+    eq(quoteAppointmentsTable.status, "cancelled"),
+  )).returning({ id: quoteAppointmentsTable.id });
+  if (!deleted) {
+    throw new Error("La cita cambió mientras se eliminaba y se conservó. Actualiza la lista e inténtalo de nuevo.");
+  }
+}
+
 export async function listQuoteAppointments() {
   const rows = await db.select({
     appointment: quoteAppointmentsTable,
