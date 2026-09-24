@@ -110,6 +110,9 @@ app.use(cors(corsOptions));
 app.use("/api/ornament-technical-sheets/analyze-image", express.json({ limit: "12mb" }));
 // Gate design analysis accepts a small batch of compressed inline images from the admin panel.
 app.use("/api/admin/gate-catalog", express.json({ limit: "24mb" }));
+// Fence/door catalog analysis uses the same bounded batch of compressed inline images.
+// Register it before the normal JSON parser so base64 image payloads reach the analysis route.
+app.use("/api/admin/catalog-ai", express.json({ limit: "24mb" }));
 // Direct worker identity documents use the same bounded inline-image flow.
 // This must be registered before the normal JSON parser, otherwise Express
 // rejects the base64 payload at its default limit before the OCR route runs.
