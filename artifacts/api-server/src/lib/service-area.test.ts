@@ -3,6 +3,7 @@ import test from "node:test";
 import {
   ACTIVE_SERVICE_CITY_SLUGS,
   SERVICE_AREA_ZIPS,
+  SERVICE_CITY_PAGES,
   isServiceAreaZipAllowed,
   normalizeServiceAreaZip,
 } from "@workspace/service-area";
@@ -28,7 +29,7 @@ test("approved workbook and named-destination ZIPs are accepted", () => {
   assert.equal(new Set(SERVICE_AREA_ZIPS).size, SERVICE_AREA_ZIPS.length);
 });
 
-test("unsupported destinations stay blocked, including ZIP+4 forms", () => {
+test("outside-coverage ZIPs are not in the approved ZIP list", () => {
   for (const zip of ["33880", "33880-1234", "33101", "32099", "32703", "not-a-zip"]) {
     assert.equal(isServiceAreaZipAllowed(zip), false, `${zip} should be outside coverage`);
   }
@@ -39,12 +40,9 @@ test("ZIP+4 input normalizes to its five-digit service-area ZIP", () => {
   assert.equal(normalizeServiceAreaZip("1234"), null);
 });
 
-test("public city pages include named destinations but omit retired cities", () => {
-  for (const slug of ["kissimmee", "disney-area", "winter-garden", "cape-coral"]) {
+test("all configured city pages stay public independently of ZIP coverage", () => {
+  assert.equal(ACTIVE_SERVICE_CITY_SLUGS.size, SERVICE_CITY_PAGES.length);
+  for (const { slug } of SERVICE_CITY_PAGES) {
     assert.equal(ACTIVE_SERVICE_CITY_SLUGS.has(slug), true, `${slug} should have a public city page`);
-  }
-
-  for (const slug of ["jacksonville", "miami", "fort-lauderdale", "winter-haven"]) {
-    assert.equal(ACTIVE_SERVICE_CITY_SLUGS.has(slug), false, `${slug} should not have a public city page`);
   }
 });

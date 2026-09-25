@@ -5,9 +5,8 @@ export type ServiceCityPage = {
   active: boolean;
 };
 
-// This is the public local-page allowlist. Historical copy can remain in the
-// web artifact, but only active entries may be routed, linked, indexed, or
-// prerendered.
+// This registry controls public city routes, links, indexing, and prerendering.
+// City-page visibility is independent of the approved ZIP coverage below.
 export const SERVICE_CITY_PAGES = [
   { slug: "clearwater", name: "Clearwater", county: "Pinellas County", active: true },
   { slug: "clearwater-beach", name: "Clearwater Beach", county: "Pinellas County", active: true },
@@ -40,12 +39,12 @@ export const SERVICE_CITY_PAGES = [
   { slug: "fort-myers", name: "Fort Myers", county: "Lee County", active: true },
   { slug: "cape-coral", name: "Cape Coral", county: "Lee County", active: true },
   { slug: "naples", name: "Naples", county: "Collier County", active: true },
-  { slug: "jacksonville", name: "Jacksonville", county: "Duval County", active: false },
-  { slug: "miami", name: "Miami", county: "Miami-Dade County", active: false },
-  { slug: "fort-lauderdale", name: "Fort Lauderdale", county: "Broward County", active: false },
-  { slug: "gainesville", name: "Gainesville", county: "Alachua County", active: false },
-  { slug: "ocala", name: "Ocala", county: "Marion County", active: false },
-  { slug: "daytona-beach", name: "Daytona Beach", county: "Volusia County", active: false },
+  { slug: "jacksonville", name: "Jacksonville", county: "Duval County", active: true },
+  { slug: "miami", name: "Miami", county: "Miami-Dade County", active: true },
+  { slug: "fort-lauderdale", name: "Fort Lauderdale", county: "Broward County", active: true },
+  { slug: "gainesville", name: "Gainesville", county: "Alachua County", active: true },
+  { slug: "ocala", name: "Ocala", county: "Marion County", active: true },
+  { slug: "daytona-beach", name: "Daytona Beach", county: "Volusia County", active: true },
 ] as const satisfies readonly ServiceCityPage[];
 
 export const ACTIVE_SERVICE_CITY_PAGES = SERVICE_CITY_PAGES.filter((page) => page.active);
@@ -92,9 +91,9 @@ export const WORKBOOK_SERVICE_AREA_ZIPS = {
   ],
 } as const;
 
-// Orlando ZIPs follow the City of Orlando GIS map. The additional sets are
-// address ZIPs for the named neighboring cities/areas; Winter Haven and the
-// excluded statewide city pages are intentionally absent.
+// ZIP sets describe approved service-area content; they do not determine which
+// Florida city pages are public. Orlando ZIPs follow the City of Orlando GIS
+// map, with additional address ZIPs for the named neighboring destinations.
 export const NAMED_DESTINATION_ZIPS = {
   orlando: [
     "32789", "32801", "32803", "32804", "32805", "32806", "32807", "32808", "32809", "32810",
