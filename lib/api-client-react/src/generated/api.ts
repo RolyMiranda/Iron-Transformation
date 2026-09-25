@@ -115,6 +115,8 @@ import type {
   QuoteAppointmentConfig,
   QuoteAppointmentScheduleInput,
   QuoteBackup,
+  QuoteColorPalette,
+  QuoteColorPaletteInput,
   QuoteInput,
   QuoteReviewEmail,
   QuoteSubmissionFiltered,
@@ -4372,6 +4374,231 @@ export const useCreateQuote = <TError = ErrorType<void>,
         TContext
       > => {
       return useMutation(getCreateQuoteMutationOptions(options));
+    }
+
+export const getGetQuoteColorPaletteUrl = () => {
+
+
+
+
+  return `/api/quotes/color-palette`
+}
+
+/**
+ * @summary Get active quote finish colors
+ */
+export const getQuoteColorPalette = async ( options?: Parameters<typeof customFetch>[1]): Promise<QuoteColorPalette> => {
+
+  return customFetch<QuoteColorPalette>(getGetQuoteColorPaletteUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetQuoteColorPaletteQueryKey = () => {
+    return [
+    `/api/quotes/color-palette`
+    ] as const;
+    }
+
+
+export const getGetQuoteColorPaletteQueryOptions = <TData = Awaited<ReturnType<typeof getQuoteColorPalette>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getQuoteColorPalette>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetQuoteColorPaletteQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getQuoteColorPalette>>> = ({ signal }) => getQuoteColorPalette({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getQuoteColorPalette>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetQuoteColorPaletteQueryResult = NonNullable<Awaited<ReturnType<typeof getQuoteColorPalette>>>
+export type GetQuoteColorPaletteQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary Get active quote finish colors
+ */
+
+export function useGetQuoteColorPalette<TData = Awaited<ReturnType<typeof getQuoteColorPalette>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getQuoteColorPalette>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetQuoteColorPaletteQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetAdminQuoteColorPaletteUrl = () => {
+
+
+
+
+  return `/api/admin/quotes/color-palette`
+}
+
+/**
+ * @summary Get the editable quote finish palette
+ */
+export const getAdminQuoteColorPalette = async ( options?: Parameters<typeof customFetch>[1]): Promise<QuoteColorPalette> => {
+
+  return customFetch<QuoteColorPalette>(getGetAdminQuoteColorPaletteUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetAdminQuoteColorPaletteQueryKey = () => {
+    return [
+    `/api/admin/quotes/color-palette`
+    ] as const;
+    }
+
+
+export const getGetAdminQuoteColorPaletteQueryOptions = <TData = Awaited<ReturnType<typeof getAdminQuoteColorPalette>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getAdminQuoteColorPalette>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetAdminQuoteColorPaletteQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getAdminQuoteColorPalette>>> = ({ signal }) => getAdminQuoteColorPalette({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAdminQuoteColorPalette>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetAdminQuoteColorPaletteQueryResult = NonNullable<Awaited<ReturnType<typeof getAdminQuoteColorPalette>>>
+export type GetAdminQuoteColorPaletteQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary Get the editable quote finish palette
+ */
+
+export function useGetAdminQuoteColorPalette<TData = Awaited<ReturnType<typeof getAdminQuoteColorPalette>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getAdminQuoteColorPalette>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetAdminQuoteColorPaletteQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getUpdateAdminQuoteColorPaletteUrl = () => {
+
+
+
+
+  return `/api/admin/quotes/color-palette`
+}
+
+/**
+ * @summary Replace the quote finish palette
+ */
+export const updateAdminQuoteColorPalette = async (quoteColorPaletteInput: QuoteColorPaletteInput, options?: Parameters<typeof customFetch>[1]): Promise<QuoteColorPalette> => {
+
+  return customFetch<QuoteColorPalette>(getUpdateAdminQuoteColorPaletteUrl(),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(quoteColorPaletteInput)
+  }
+);}
+
+
+
+
+
+export const getUpdateAdminQuoteColorPaletteMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateAdminQuoteColorPalette>>, TError,{data: BodyType<QuoteColorPaletteInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateAdminQuoteColorPalette>>, TError,{data: BodyType<QuoteColorPaletteInput>}, TContext> => {
+
+const mutationKey = ['updateAdminQuoteColorPalette'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateAdminQuoteColorPalette>>, {data: BodyType<QuoteColorPaletteInput>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  updateAdminQuoteColorPalette(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateAdminQuoteColorPaletteMutationResult = NonNullable<Awaited<ReturnType<typeof updateAdminQuoteColorPalette>>>
+    export type UpdateAdminQuoteColorPaletteMutationBody = BodyType<QuoteColorPaletteInput>
+    export type UpdateAdminQuoteColorPaletteMutationError = ErrorType<unknown>
+
+    /**
+ * @summary Replace the quote finish palette
+ */
+export const useUpdateAdminQuoteColorPalette = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateAdminQuoteColorPalette>>, TError,{data: BodyType<QuoteColorPaletteInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof updateAdminQuoteColorPalette>>,
+        TError,
+        {data: BodyType<QuoteColorPaletteInput>},
+        TContext
+      > => {
+      return useMutation(getUpdateAdminQuoteColorPaletteMutationOptions(options));
     }
 
 export const getDownloadQuotesBackupUrl = () => {

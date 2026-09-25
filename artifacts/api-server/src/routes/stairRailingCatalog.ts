@@ -1,6 +1,6 @@
 import { basename, extname } from "node:path";
 import { Readable } from "node:stream";
-import { asc, eq } from "drizzle-orm";
+import { asc, eq, sql } from "drizzle-orm";
 import { Router, type IRouter, type Request, type Response } from "express";
 import {
   CreateStairRailingCatalogDesignBody,
@@ -23,6 +23,7 @@ import { adminAuth } from "../middleware/adminAuth";
 import { ObjectNotFoundError, ObjectStorageService } from "../lib/objectStorage";
 import { createLocalUpload, deleteLocalObjectPath, isLocalStorage, serveLocalObjectPath } from "../lib/localStorage";
 import { slugify } from "../lib/seoSlug";
+import { nextSequentialCatalogCode } from "../lib/catalogCodes";
 
 const router: IRouter = Router();
 const storage = new ObjectStorageService();
@@ -105,17 +106,23 @@ router.post("/admin/stair-railing-catalog", adminAuth, async (req, res) => {
   if (!parsed.success) { res.status(400).json({ error: parsed.error.message }); return; }
   const data = parsed.data;
   if (data.sortOrder !== undefined && !Number.isInteger(data.sortOrder)) { res.status(400).json({ error: "Sort order must be a whole number" }); return; }
-  const code = data.code.trim().toUpperCase();
-  if (!code || !data.name.trim() || !data.imageUrl.trim()) { res.status(400).json({ error: "Code, name, and primary image are required" }); return; }
-  const [duplicate] = await db.select({ id: stairRailingCatalogTable.id }).from(stairRailingCatalogTable).where(eq(stairRailingCatalogTable.code, code)).limit(1);
-  if (duplicate) { res.status(409).json({ error: "That stair railing catalog code already exists" }); return; }
+  if (!data.name.trim() || !data.imageUrl.trim()) { res.status(400).json({ error: "Name and primary image are required" }); return; }
   const displayName = data.nameEn?.trim() || data.nameEs?.trim() || data.name.trim();
-  const [created] = await db.insert(stairRailingCatalogTable).values({
-    code, name: data.name.trim(), nameEn: optional(data.nameEn), nameEs: optional(data.nameEs), slug: await uniqueSlug(displayName),
-    descriptionEn: optional(data.descriptionEn), descriptionEs: optional(data.descriptionEs), detailsEn: optional(data.detailsEn),
-    detailsEs: optional(data.detailsEs), material: optional(data.material), imageUrl: data.imageUrl.trim(),
-    detailImageUrls: data.detailImageUrls ?? [], isActive: data.isActive ?? true, isFeatured: data.isFeatured ?? false, sortOrder: data.sortOrder ?? 0,
-  }).returning();
+  const slug = await uniqueSlug(displayName);
+  const [created] = await db.transaction(async (tx) => {
+    await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext('catalog-code:stair-railing'))`);
+    const existingCodes = await tx.select({ code: stairRailingCatalogTable.code }).from(stairRailingCatalogTable);
+    const code = nextSequentialCatalogCode(existingCodes.map((row) => row.code), {
+      fallbackPrefix: "STAIR-",
+      fallbackWidth: 6,
+    });
+    return tx.insert(stairRailingCatalogTable).values({
+      code, name: data.name.trim(), nameEn: optional(data.nameEn), nameEs: optional(data.nameEs), slug,
+      descriptionEn: optional(data.descriptionEn), descriptionEs: optional(data.descriptionEs), detailsEn: optional(data.detailsEn),
+      detailsEs: optional(data.detailsEs), material: optional(data.material), imageUrl: data.imageUrl.trim(),
+      detailImageUrls: data.detailImageUrls ?? [], isActive: data.isActive ?? true, isFeatured: data.isFeatured ?? false, sortOrder: data.sortOrder ?? 0,
+    }).returning();
+  });
   res.status(201).json(CreateStairRailingCatalogDesignResponse.parse(adminDesign(created)));
 });
 router.patch("/admin/stair-railing-catalog/:id", adminAuth, async (req, res) => {
@@ -127,21 +134,16 @@ router.patch("/admin/stair-railing-catalog/:id", adminAuth, async (req, res) => 
     res.status(400).json({ error: "Invalid design id or sort order" }); return;
   }
   if (Object.keys(parsed.data).length === 0) { res.status(400).json({ error: "At least one design field is required" }); return; }
-  if ((parsed.data.code !== undefined && !parsed.data.code.trim()) || (parsed.data.name !== undefined && !parsed.data.name.trim()) || (parsed.data.imageUrl !== undefined && !parsed.data.imageUrl.trim())) {
-    res.status(400).json({ error: "Code, name, and primary image cannot be blank" }); return;
+  if ((parsed.data.name !== undefined && !parsed.data.name.trim()) || (parsed.data.imageUrl !== undefined && !parsed.data.imageUrl.trim())) {
+    res.status(400).json({ error: "Name and primary image cannot be blank" }); return;
   }
   const [existing] = await db.select().from(stairRailingCatalogTable).where(eq(stairRailingCatalogTable.id, params.data.id)).limit(1);
   if (!existing) { res.status(404).json({ error: "Stair railing catalog design not found" }); return; }
-  const code = parsed.data.code?.trim().toUpperCase();
-  if (code && code !== existing.code) {
-    const [duplicate] = await db.select({ id: stairRailingCatalogTable.id }).from(stairRailingCatalogTable).where(eq(stairRailingCatalogTable.code, code)).limit(1);
-    if (duplicate) { res.status(409).json({ error: "That stair railing catalog code already exists" }); return; }
-  }
   const nameEn = parsed.data.nameEn === undefined ? existing.nameEn : optional(parsed.data.nameEn);
   const nameEs = parsed.data.nameEs === undefined ? existing.nameEs : optional(parsed.data.nameEs);
   const name = parsed.data.name === undefined ? existing.name : parsed.data.name.trim();
   const [updated] = await db.update(stairRailingCatalogTable).set({
-    ...(code ? { code } : {}), ...(parsed.data.name !== undefined ? { name } : {}),
+    ...(parsed.data.name !== undefined ? { name } : {}),
     ...(parsed.data.nameEn !== undefined ? { nameEn } : {}), ...(parsed.data.nameEs !== undefined ? { nameEs } : {}),
     ...(parsed.data.descriptionEn !== undefined ? { descriptionEn: optional(parsed.data.descriptionEn) } : {}),
     ...(parsed.data.descriptionEs !== undefined ? { descriptionEs: optional(parsed.data.descriptionEs) } : {}),

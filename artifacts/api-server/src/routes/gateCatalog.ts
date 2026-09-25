@@ -1,9 +1,10 @@
 import { Router, type IRouter } from "express";
-import { asc, eq, or } from "drizzle-orm";
+import { asc, eq, or, sql } from "drizzle-orm";
 import { db, gateCatalogTable } from "@workspace/db";
 import { z } from "zod";
 import { adminAuth } from "../middleware/adminAuth";
 import { slugify } from "../lib/seoSlug";
+import { nextSequentialCatalogCode } from "../lib/catalogCodes";
 import { GoogleGenerativeAI } from "@google/generative-ai";
 import Anthropic from "@anthropic-ai/sdk";
 import Groq from "groq-sdk";
@@ -15,7 +16,6 @@ import {
 const router: IRouter = Router();
 const IdParams = z.object({ id: z.coerce.number().int().positive() });
 const GateBody = z.object({
-  code: z.string().trim().regex(/^Gate\s+\d{7}$/i),
   name: z.string().trim().min(1),
   nameEn: z.string().trim().nullable().optional(),
   nameEs: z.string().trim().nullable().optional(),
@@ -574,15 +574,19 @@ router.post("/admin/gate-catalog", adminAuth, async (req, res): Promise<void> =>
     res.status(400).json({ error: parsed.error.message });
     return;
   }
-  const [existingCode] = await db.select({ id: gateCatalogTable.id }).from(gateCatalogTable).where(eq(gateCatalogTable.code, parsed.data.code)).limit(1);
-  if (existingCode) {
-    res.status(409).json({ error: "That catalog code already exists" });
-    return;
-  }
-  const [gate] = await db.insert(gateCatalogTable).values({
-    ...normalizeAluminumGateData(parsed.data),
-    slug: await uniqueSlug(parsed.data.name),
-  }).returning();
+  const slug = await uniqueSlug(parsed.data.name);
+  const [gate] = await db.transaction(async (tx) => {
+    await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext('catalog-code:gate'))`);
+    const existingCodes = await tx.select({ code: gateCatalogTable.code }).from(gateCatalogTable);
+    const code = nextSequentialCatalogCode(
+      existingCodes.map((row) => row.code),
+      { fallbackPrefix: "Gate ", fallbackWidth: 7, prefixPattern: /^Gate\s+$/i },
+    );
+    return tx.insert(gateCatalogTable).values({
+      ...normalizeAluminumGateData({ ...parsed.data, code }),
+      slug,
+    }).returning();
+  });
   res.status(201).json(publicGate(gate));
 });
 
@@ -597,13 +601,6 @@ router.patch("/admin/gate-catalog/:id", adminAuth, async (req, res): Promise<voi
   if (!existing) {
     res.status(404).json({ error: "Gate catalog design not found" });
     return;
-  }
-  if (parsed.data.code && parsed.data.code !== existing.code) {
-    const [sameCode] = await db.select({ id: gateCatalogTable.id }).from(gateCatalogTable).where(eq(gateCatalogTable.code, parsed.data.code)).limit(1);
-    if (sameCode) {
-      res.status(409).json({ error: "That catalog code already exists" });
-      return;
-    }
   }
   const [gate] = await db.update(gateCatalogTable).set({
     ...normalizeAluminumGateData({ ...parsed.data, material: "Aluminum" }),

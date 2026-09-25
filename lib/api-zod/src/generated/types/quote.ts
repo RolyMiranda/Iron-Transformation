@@ -58,6 +58,8 @@ export interface Quote {
   /** @nullable */
   finish: string | null;
   /** @nullable */
+  finishColorHex: string | null;
+  /** @nullable */
   width?: number | null;
   /** @nullable */
   height?: number | null;

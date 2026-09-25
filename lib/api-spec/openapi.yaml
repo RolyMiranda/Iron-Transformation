@@ -1222,6 +1222,49 @@ paths:
         "409":
           description: The selected site visit time is no longer available
 
+  /quotes/color-palette:
+    get:
+      operationId: getQuoteColorPalette
+      tags: [quotes]
+      summary: Get active quote finish colors
+      responses:
+        "200":
+          description: Active quote finish colors
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/QuoteColorPalette"
+
+  /admin/quotes/color-palette:
+    get:
+      operationId: getAdminQuoteColorPalette
+      tags: [quotes]
+      summary: Get the editable quote finish palette
+      responses:
+        "200":
+          description: Quote finish palette, including inactive colors
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/QuoteColorPalette"
+    put:
+      operationId: updateAdminQuoteColorPalette
+      tags: [quotes]
+      summary: Replace the quote finish palette
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/QuoteColorPaletteInput"
+      responses:
+        "200":
+          description: Saved quote finish palette
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/QuoteColorPalette"
+
   /quotes/backup:
     get:
       operationId: downloadQuotesBackup
@@ -2777,9 +2820,8 @@ components:
 
     FenceCatalogInput:
       type: object
-      required: [code, name, imageUrl]
+      required: [name, imageUrl]
       properties:
-        code: { type: string, minLength: 1, maxLength: 40 }
         name: { type: string, minLength: 1, maxLength: 160 }
         nameEn: { type: string, maxLength: 160 }
         nameEs: { type: string, maxLength: 160 }
@@ -2799,7 +2841,6 @@ components:
     FenceCatalogUpdate:
       type: object
       properties:
-        code: { type: string, minLength: 1, maxLength: 40 }
         name: { type: string, minLength: 1, maxLength: 160 }
         nameEn: { type: string, maxLength: 160 }
         nameEs: { type: string, maxLength: 160 }
@@ -2870,9 +2911,8 @@ components:
 
     StairRailingCatalogInput:
       type: object
-      required: [code, name, imageUrl]
+      required: [name, imageUrl]
       properties:
-        code: { type: string, minLength: 1, maxLength: 40 }
         name: { type: string, minLength: 1, maxLength: 160 }
         nameEn: { type: string, maxLength: 160 }
         nameEs: { type: string, maxLength: 160 }
@@ -2892,7 +2932,6 @@ components:
     StairRailingCatalogUpdate:
       type: object
       properties:
-        code: { type: string, minLength: 1, maxLength: 40 }
         name: { type: string, minLength: 1, maxLength: 160 }
         nameEn: { type: string, maxLength: 160 }
         nameEs: { type: string, maxLength: 160 }
@@ -3062,7 +3101,6 @@ components:
       type: object
       required: [name]
       properties:
-        internalCode: { type: ["string", "null"] }
         name: { type: string, minLength: 1 }
         pieceType: { type: string, default: Ornamento }
         units: { type: string, enum: [in, cm, mm], default: in }
@@ -3091,7 +3129,6 @@ components:
       type: object
       minProperties: 1
       properties:
-        internalCode: { type: ["string", "null"] }
         name: { type: string, minLength: 1 }
         pieceType: { type: string }
         units: { type: string, enum: [in, cm, mm] }
@@ -3174,7 +3211,6 @@ components:
         shippingWidthIn: { type: ["number", "null"], minimum: 0 }
         shippingHeightIn: { type: ["number", "null"], minimum: 0 }
         shippingNotes: { type: ["string", "null"] }
-        sku: { type: ["string", "null"] }
         brand: { type: ["string", "null"] }
         gtin: { type: ["string", "null"] }
         mpn: { type: ["string", "null"] }
@@ -3997,6 +4033,8 @@ components:
           type: ["string", "null"]
         finish:
           type: ["string", "null"]
+        finishColorHex:
+          type: ["string", "null"]
         width:
           type: ["number", "null"]
         height:
@@ -4050,7 +4088,37 @@ components:
           type: ["string", "null"]
         createdAt:
           type: string
-      required: [id, customerName, customerEmail, projectType, style, material, finish, status, contactPreference, imageUrls, createdAt]
+      required: [id, customerName, customerEmail, projectType, style, material, finish, finishColorHex, status, contactPreference, imageUrls, createdAt]
+
+    QuoteColorOption:
+      type: object
+      properties:
+        id: { type: string, minLength: 1, maxLength: 64 }
+        nameEn: { type: string, minLength: 1, maxLength: 80 }
+        nameEs: { type: string, minLength: 1, maxLength: 80 }
+        hex: { type: ["string", "null"], pattern: "^#[0-9a-fA-F]{6}$" }
+        isActive: { type: boolean }
+      required: [id, nameEn, nameEs, hex, isActive]
+
+    QuoteColorPalette:
+      type: object
+      properties:
+        colors:
+          type: array
+          items:
+            $ref: "#/components/schemas/QuoteColorOption"
+      required: [colors]
+
+    QuoteColorPaletteInput:
+      type: object
+      properties:
+        colors:
+          type: array
+          minItems: 1
+          maxItems: 24
+          items:
+            $ref: "#/components/schemas/QuoteColorOption"
+      required: [colors]
 
     QuoteInput:
       type: object
@@ -4123,6 +4191,10 @@ components:
           type: string
           minLength: 1
           maxLength: 160
+        finishColorId:
+          type: string
+          minLength: 1
+          maxLength: 64
         width:
           type: number
         height:

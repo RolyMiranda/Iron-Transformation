@@ -73,8 +73,6 @@ export interface ProductInput {
   /** @nullable */
   shippingNotes?: string | null;
   /** @nullable */
-  sku?: string | null;
-  /** @nullable */
   brand?: string | null;
   /** @nullable */
   gtin?: string | null;

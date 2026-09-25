@@ -52,11 +52,6 @@ export interface AdminFenceCatalogListResponse {
 export interface FenceCatalogInput {
   /**
      * @minLength 1
-     * @maxLength 40
-     */
-  code: string;
-  /**
-     * @minLength 1
      * @maxLength 160
      */
   name: string;
@@ -90,11 +85,6 @@ export interface FenceCatalogInput {
 }
 
 export interface FenceCatalogUpdate {
-  /**
-     * @minLength 1
-     * @maxLength 40
-     */
-  code?: string;
   /**
      * @minLength 1
      * @maxLength 160
@@ -176,11 +166,6 @@ export interface AdminStairRailingCatalogListResponse {
 export interface StairRailingCatalogInput {
   /**
      * @minLength 1
-     * @maxLength 40
-     */
-  code: string;
-  /**
-     * @minLength 1
      * @maxLength 160
      */
   name: string;
@@ -214,11 +199,6 @@ export interface StairRailingCatalogInput {
 }
 
 export interface StairRailingCatalogUpdate {
-  /**
-     * @minLength 1
-     * @maxLength 40
-     */
-  code?: string;
   /**
      * @minLength 1
      * @maxLength 160
@@ -393,8 +373,6 @@ export interface OrnamentTechnicalSheetMeasurement {
 }
 
 export interface OrnamentTechnicalSheetInput {
-  /** @nullable */
-  internalCode?: string | null;
   /** @minLength 1 */
   name: string;
   pieceType?: string;
@@ -676,8 +654,6 @@ export const OrnamentTechnicalSheetUpdateUnits = {
 } as const;
 
 export interface OrnamentTechnicalSheetUpdate {
-  /** @nullable */
-  internalCode?: string | null;
   /** @minLength 1 */
   name?: string;
   pieceType?: string;
@@ -807,8 +783,6 @@ export interface ProductInput {
   shippingHeightIn?: number | null;
   /** @nullable */
   shippingNotes?: string | null;
-  /** @nullable */
-  sku?: string | null;
   /** @nullable */
   brand?: string | null;
   /** @nullable */
@@ -1391,6 +1365,8 @@ export interface Quote {
   /** @nullable */
   finish: string | null;
   /** @nullable */
+  finishColorHex: string | null;
+  /** @nullable */
   width?: number | null;
   /** @nullable */
   height?: number | null;
@@ -1427,6 +1403,42 @@ export interface Quote {
   /** @nullable */
   reviewedBy?: string | null;
   createdAt: string;
+}
+
+export interface QuoteColorOption {
+  /**
+     * @minLength 1
+     * @maxLength 64
+     */
+  id: string;
+  /**
+     * @minLength 1
+     * @maxLength 80
+     */
+  nameEn: string;
+  /**
+     * @minLength 1
+     * @maxLength 80
+     */
+  nameEs: string;
+  /**
+     * @nullable
+     * @pattern ^#[0-9a-fA-F]{6}$
+     */
+  hex: string | null;
+  isActive: boolean;
+}
+
+export interface QuoteColorPalette {
+  colors: QuoteColorOption[];
+}
+
+export interface QuoteColorPaletteInput {
+  /**
+     * @minItems 1
+     * @maxItems 24
+     */
+  colors: QuoteColorOption[];
 }
 
 export type QuoteInputFulfillmentOption = typeof QuoteInputFulfillmentOption[keyof typeof QuoteInputFulfillmentOption];
@@ -1526,6 +1538,11 @@ export interface QuoteInput {
      * @maxLength 160
      */
   finish?: string;
+  /**
+     * @minLength 1
+     * @maxLength 64
+     */
+  finishColorId?: string;
   width?: number;
   height?: number;
   sections?: number;

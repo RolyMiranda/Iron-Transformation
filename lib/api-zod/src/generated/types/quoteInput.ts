@@ -79,6 +79,11 @@ export interface QuoteInput {
      * @maxLength 160
      */
   finish?: string;
+  /**
+     * @minLength 1
+     * @maxLength 64
+     */
+  finishColorId?: string;
   width?: number;
   height?: number;
   sections?: number;

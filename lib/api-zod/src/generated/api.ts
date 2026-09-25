@@ -622,7 +622,6 @@ export const listOrnamentTechnicalSheetsResponseOneWeightMin = 0;
 export const listOrnamentTechnicalSheetsResponseOneIsActiveDefault = true;
 
 export const ListOrnamentTechnicalSheetsResponseItem = zod.object({
-  "internalCode": zod.string().nullable(),
   "name": zod.string().min(1),
   "pieceType": zod.string().default(listOrnamentTechnicalSheetsResponseOnePieceTypeDefault),
   "units": zod.enum(['in', 'cm', 'mm']).default(listOrnamentTechnicalSheetsResponseOneUnitsDefault),
@@ -682,7 +681,6 @@ export const createOrnamentTechnicalSheetBodyWeightMin = 0;
 export const createOrnamentTechnicalSheetBodyIsActiveDefault = true;
 
 export const CreateOrnamentTechnicalSheetBody = zod.object({
-  "internalCode": zod.string().nullish(),
   "name": zod.string().min(1),
   "pieceType": zod.string().default(createOrnamentTechnicalSheetBodyPieceTypeDefault),
   "units": zod.enum(['in', 'cm', 'mm']).default(createOrnamentTechnicalSheetBodyUnitsDefault),
@@ -732,7 +730,6 @@ export const createOrnamentTechnicalSheetResponseOneWeightMin = 0;
 export const createOrnamentTechnicalSheetResponseOneIsActiveDefault = true;
 
 export const CreateOrnamentTechnicalSheetResponse = zod.object({
-  "internalCode": zod.string().nullable(),
   "name": zod.string().min(1),
   "pieceType": zod.string().default(createOrnamentTechnicalSheetResponseOnePieceTypeDefault),
   "units": zod.enum(['in', 'cm', 'mm']).default(createOrnamentTechnicalSheetResponseOneUnitsDefault),
@@ -796,7 +793,6 @@ export const analyzeOrnamentImageResponseWeightMin = 0;
 export const analyzeOrnamentImageResponseIsActiveDefault = true;
 
 export const AnalyzeOrnamentImageResponse = zod.object({
-  "internalCode": zod.string().nullish(),
   "name": zod.string().min(1),
   "pieceType": zod.string().default(analyzeOrnamentImageResponsePieceTypeDefault),
   "units": zod.enum(['in', 'cm', 'mm']).default(analyzeOrnamentImageResponseUnitsDefault),
@@ -857,7 +853,6 @@ export const getOrnamentTechnicalSheetResponseOneWeightMin = 0;
 export const getOrnamentTechnicalSheetResponseOneIsActiveDefault = true;
 
 export const GetOrnamentTechnicalSheetResponse = zod.object({
-  "internalCode": zod.string().nullable(),
   "name": zod.string().min(1),
   "pieceType": zod.string().default(getOrnamentTechnicalSheetResponseOnePieceTypeDefault),
   "units": zod.enum(['in', 'cm', 'mm']).default(getOrnamentTechnicalSheetResponseOneUnitsDefault),
@@ -921,7 +916,6 @@ export const updateOrnamentTechnicalSheetBodyWeightMin = 0;
 
 
 export const UpdateOrnamentTechnicalSheetBody = zod.object({
-  "internalCode": zod.string().nullish(),
   "name": zod.string().min(1).optional(),
   "pieceType": zod.string().optional(),
   "units": zod.enum(['in', 'cm', 'mm']).optional(),
@@ -971,7 +965,6 @@ export const updateOrnamentTechnicalSheetResponseOneWeightMin = 0;
 export const updateOrnamentTechnicalSheetResponseOneIsActiveDefault = true;
 
 export const UpdateOrnamentTechnicalSheetResponse = zod.object({
-  "internalCode": zod.string().nullable(),
   "name": zod.string().min(1),
   "pieceType": zod.string().default(updateOrnamentTechnicalSheetResponseOnePieceTypeDefault),
   "units": zod.enum(['in', 'cm', 'mm']).default(updateOrnamentTechnicalSheetResponseOneUnitsDefault),
@@ -1074,7 +1067,6 @@ export const upsertOrnamentStoreProductResponseProductOneAvailabilityDefault = `
 
 export const UpsertOrnamentStoreProductResponse = zod.object({
   "sheet": zod.object({
-  "internalCode": zod.string().nullable(),
   "name": zod.string().min(1),
   "pieceType": zod.string().default(upsertOrnamentStoreProductResponseSheetOnePieceTypeDefault),
   "units": zod.enum(['in', 'cm', 'mm']).default(upsertOrnamentStoreProductResponseSheetOneUnitsDefault),
@@ -2055,6 +2047,7 @@ export const ListQuotesResponseItem = zod.object({
   "style": zod.string().nullable(),
   "material": zod.string().nullable(),
   "finish": zod.string().nullable(),
+  "finishColorHex": zod.string().nullable(),
   "width": zod.number().nullish(),
   "height": zod.number().nullish(),
   "sections": zod.number().nullish(),
@@ -2128,6 +2121,8 @@ export const createQuoteBodyMaterialMax = 160;
 
 export const createQuoteBodyFinishMax = 160;
 
+export const createQuoteBodyFinishColorIdMax = 64;
+
 export const createQuoteBodyAppointmentDateRegExp = new RegExp('^\\d{4}-\\d{2}-\\d{2}$');
 export const createQuoteBodyAppointmentStartTimeRegExp = new RegExp('^\\d{2}:[0-5]\\d$');
 
@@ -2150,6 +2145,7 @@ export const CreateQuoteBody = zod.object({
   "style": zod.string().min(1).max(createQuoteBodyStyleMax).optional(),
   "material": zod.string().min(1).max(createQuoteBodyMaterialMax).optional(),
   "finish": zod.string().min(1).max(createQuoteBodyFinishMax).optional(),
+  "finishColorId": zod.string().min(1).max(createQuoteBodyFinishColorIdMax).optional(),
   "width": zod.number().optional(),
   "height": zod.number().optional(),
   "sections": zod.number().optional(),
@@ -2200,6 +2196,7 @@ export const CreateQuoteResponse = zod.object({
   "style": zod.string().nullable(),
   "material": zod.string().nullable(),
   "finish": zod.string().nullable(),
+  "finishColorHex": zod.string().nullable(),
   "width": zod.number().nullish(),
   "height": zod.number().nullish(),
   "sections": zod.number().nullish(),
@@ -2224,6 +2221,96 @@ export const CreateQuoteResponse = zod.object({
   "reviewedAt": zod.coerce.date().nullish(),
   "reviewedBy": zod.string().nullish(),
   "createdAt": zod.string()
+})
+
+
+/**
+ * @summary Get active quote finish colors
+ */
+export const getQuoteColorPaletteResponseColorsItemIdMax = 64;
+
+export const getQuoteColorPaletteResponseColorsItemNameEnMax = 80;
+
+export const getQuoteColorPaletteResponseColorsItemNameEsMax = 80;
+
+export const getQuoteColorPaletteResponseColorsItemHexRegExp = new RegExp('^#[0-9a-fA-F]{6}$');
+
+
+export const GetQuoteColorPaletteResponse = zod.object({
+  "colors": zod.array(zod.object({
+  "id": zod.string().min(1).max(getQuoteColorPaletteResponseColorsItemIdMax),
+  "nameEn": zod.string().min(1).max(getQuoteColorPaletteResponseColorsItemNameEnMax),
+  "nameEs": zod.string().min(1).max(getQuoteColorPaletteResponseColorsItemNameEsMax),
+  "hex": zod.string().regex(getQuoteColorPaletteResponseColorsItemHexRegExp).nullable(),
+  "isActive": zod.boolean()
+}))
+})
+
+
+/**
+ * @summary Get the editable quote finish palette
+ */
+export const getAdminQuoteColorPaletteResponseColorsItemIdMax = 64;
+
+export const getAdminQuoteColorPaletteResponseColorsItemNameEnMax = 80;
+
+export const getAdminQuoteColorPaletteResponseColorsItemNameEsMax = 80;
+
+export const getAdminQuoteColorPaletteResponseColorsItemHexRegExp = new RegExp('^#[0-9a-fA-F]{6}$');
+
+
+export const GetAdminQuoteColorPaletteResponse = zod.object({
+  "colors": zod.array(zod.object({
+  "id": zod.string().min(1).max(getAdminQuoteColorPaletteResponseColorsItemIdMax),
+  "nameEn": zod.string().min(1).max(getAdminQuoteColorPaletteResponseColorsItemNameEnMax),
+  "nameEs": zod.string().min(1).max(getAdminQuoteColorPaletteResponseColorsItemNameEsMax),
+  "hex": zod.string().regex(getAdminQuoteColorPaletteResponseColorsItemHexRegExp).nullable(),
+  "isActive": zod.boolean()
+}))
+})
+
+
+/**
+ * @summary Replace the quote finish palette
+ */
+export const updateAdminQuoteColorPaletteBodyColorsItemIdMax = 64;
+
+export const updateAdminQuoteColorPaletteBodyColorsItemNameEnMax = 80;
+
+export const updateAdminQuoteColorPaletteBodyColorsItemNameEsMax = 80;
+
+export const updateAdminQuoteColorPaletteBodyColorsItemHexRegExp = new RegExp('^#[0-9a-fA-F]{6}$');
+export const updateAdminQuoteColorPaletteBodyColorsMax = 24;
+
+
+
+export const UpdateAdminQuoteColorPaletteBody = zod.object({
+  "colors": zod.array(zod.object({
+  "id": zod.string().min(1).max(updateAdminQuoteColorPaletteBodyColorsItemIdMax),
+  "nameEn": zod.string().min(1).max(updateAdminQuoteColorPaletteBodyColorsItemNameEnMax),
+  "nameEs": zod.string().min(1).max(updateAdminQuoteColorPaletteBodyColorsItemNameEsMax),
+  "hex": zod.string().regex(updateAdminQuoteColorPaletteBodyColorsItemHexRegExp).nullable(),
+  "isActive": zod.boolean()
+})).min(1).max(updateAdminQuoteColorPaletteBodyColorsMax)
+})
+
+export const updateAdminQuoteColorPaletteResponseColorsItemIdMax = 64;
+
+export const updateAdminQuoteColorPaletteResponseColorsItemNameEnMax = 80;
+
+export const updateAdminQuoteColorPaletteResponseColorsItemNameEsMax = 80;
+
+export const updateAdminQuoteColorPaletteResponseColorsItemHexRegExp = new RegExp('^#[0-9a-fA-F]{6}$');
+
+
+export const UpdateAdminQuoteColorPaletteResponse = zod.object({
+  "colors": zod.array(zod.object({
+  "id": zod.string().min(1).max(updateAdminQuoteColorPaletteResponseColorsItemIdMax),
+  "nameEn": zod.string().min(1).max(updateAdminQuoteColorPaletteResponseColorsItemNameEnMax),
+  "nameEs": zod.string().min(1).max(updateAdminQuoteColorPaletteResponseColorsItemNameEsMax),
+  "hex": zod.string().regex(updateAdminQuoteColorPaletteResponseColorsItemHexRegExp).nullable(),
+  "isActive": zod.boolean()
+}))
 })
 
 
@@ -2268,6 +2355,7 @@ export const DownloadQuotesBackupResponse = zod.object({
   "style": zod.string().nullable(),
   "material": zod.string().nullable(),
   "finish": zod.string().nullable(),
+  "finishColorHex": zod.string().nullable(),
   "width": zod.number().nullish(),
   "height": zod.number().nullish(),
   "sections": zod.number().nullish(),
@@ -2384,6 +2472,7 @@ export const UpdateQuoteResponse = zod.object({
   "style": zod.string().nullable(),
   "material": zod.string().nullable(),
   "finish": zod.string().nullable(),
+  "finishColorHex": zod.string().nullable(),
   "width": zod.number().nullish(),
   "height": zod.number().nullish(),
   "sections": zod.number().nullish(),
@@ -2861,6 +2950,7 @@ export const ListProjectDossiersResponse = zod.object({
   "style": zod.string().nullable(),
   "material": zod.string().nullable(),
   "finish": zod.string().nullable(),
+  "finishColorHex": zod.string().nullable(),
   "width": zod.number().nullish(),
   "height": zod.number().nullish(),
   "sections": zod.number().nullish(),
@@ -3035,6 +3125,7 @@ export const CreateManualProjectDossierResponse = zod.object({
   "style": zod.string().nullable(),
   "material": zod.string().nullable(),
   "finish": zod.string().nullable(),
+  "finishColorHex": zod.string().nullable(),
   "width": zod.number().nullish(),
   "height": zod.number().nullish(),
   "sections": zod.number().nullish(),
@@ -3173,6 +3264,7 @@ export const CreateProjectDossierFromQuoteResponse = zod.object({
   "style": zod.string().nullable(),
   "material": zod.string().nullable(),
   "finish": zod.string().nullable(),
+  "finishColorHex": zod.string().nullable(),
   "width": zod.number().nullish(),
   "height": zod.number().nullish(),
   "sections": zod.number().nullish(),
@@ -3294,6 +3386,7 @@ export const GetProjectDossierResponse = zod.object({
   "style": zod.string().nullable(),
   "material": zod.string().nullable(),
   "finish": zod.string().nullable(),
+  "finishColorHex": zod.string().nullable(),
   "width": zod.number().nullish(),
   "height": zod.number().nullish(),
   "sections": zod.number().nullish(),
@@ -3475,6 +3568,7 @@ export const UpdateProjectDossierResponse = zod.object({
   "style": zod.string().nullable(),
   "material": zod.string().nullable(),
   "finish": zod.string().nullable(),
+  "finishColorHex": zod.string().nullable(),
   "width": zod.number().nullish(),
   "height": zod.number().nullish(),
   "sections": zod.number().nullish(),
@@ -4405,8 +4499,6 @@ export const ListAdminFenceCatalogResponse = zod.object({
 /**
  * @summary Create a fence design
  */
-export const createFenceCatalogDesignBodyCodeMax = 40;
-
 export const createFenceCatalogDesignBodyNameMax = 160;
 
 export const createFenceCatalogDesignBodyNameEnMax = 160;
@@ -4430,7 +4522,6 @@ export const createFenceCatalogDesignBodyDetailImageUrlsItemMax = 2000;
 
 
 export const CreateFenceCatalogDesignBody = zod.object({
-  "code": zod.string().min(1).max(createFenceCatalogDesignBodyCodeMax),
   "name": zod.string().min(1).max(createFenceCatalogDesignBodyNameMax),
   "nameEn": zod.string().max(createFenceCatalogDesignBodyNameEnMax).optional(),
   "nameEs": zod.string().max(createFenceCatalogDesignBodyNameEsMax).optional(),
@@ -4478,8 +4569,6 @@ export const UpdateFenceCatalogDesignParams = zod.object({
   "id": zod.coerce.number()
 })
 
-export const updateFenceCatalogDesignBodyCodeMax = 40;
-
 export const updateFenceCatalogDesignBodyNameMax = 160;
 
 export const updateFenceCatalogDesignBodyNameEnMax = 160;
@@ -4503,7 +4592,6 @@ export const updateFenceCatalogDesignBodyDetailImageUrlsItemMax = 2000;
 
 
 export const UpdateFenceCatalogDesignBody = zod.object({
-  "code": zod.string().min(1).max(updateFenceCatalogDesignBodyCodeMax).optional(),
   "name": zod.string().min(1).max(updateFenceCatalogDesignBodyNameMax).optional(),
   "nameEn": zod.string().max(updateFenceCatalogDesignBodyNameEnMax).optional(),
   "nameEs": zod.string().max(updateFenceCatalogDesignBodyNameEsMax).optional(),
@@ -4673,8 +4761,6 @@ export const ListAdminStairRailingCatalogResponse = zod.object({
 /**
  * @summary Create a staircase railing design
  */
-export const createStairRailingCatalogDesignBodyCodeMax = 40;
-
 export const createStairRailingCatalogDesignBodyNameMax = 160;
 
 export const createStairRailingCatalogDesignBodyNameEnMax = 160;
@@ -4698,7 +4784,6 @@ export const createStairRailingCatalogDesignBodyDetailImageUrlsItemMax = 2000;
 
 
 export const CreateStairRailingCatalogDesignBody = zod.object({
-  "code": zod.string().min(1).max(createStairRailingCatalogDesignBodyCodeMax),
   "name": zod.string().min(1).max(createStairRailingCatalogDesignBodyNameMax),
   "nameEn": zod.string().max(createStairRailingCatalogDesignBodyNameEnMax).optional(),
   "nameEs": zod.string().max(createStairRailingCatalogDesignBodyNameEsMax).optional(),
@@ -4746,8 +4831,6 @@ export const UpdateStairRailingCatalogDesignParams = zod.object({
   "id": zod.coerce.number()
 })
 
-export const updateStairRailingCatalogDesignBodyCodeMax = 40;
-
 export const updateStairRailingCatalogDesignBodyNameMax = 160;
 
 export const updateStairRailingCatalogDesignBodyNameEnMax = 160;
@@ -4771,7 +4854,6 @@ export const updateStairRailingCatalogDesignBodyDetailImageUrlsItemMax = 2000;
 
 
 export const UpdateStairRailingCatalogDesignBody = zod.object({
-  "code": zod.string().min(1).max(updateStairRailingCatalogDesignBodyCodeMax).optional(),
   "name": zod.string().min(1).max(updateStairRailingCatalogDesignBodyNameMax).optional(),
   "nameEn": zod.string().max(updateStairRailingCatalogDesignBodyNameEnMax).optional(),
   "nameEs": zod.string().max(updateStairRailingCatalogDesignBodyNameEsMax).optional(),

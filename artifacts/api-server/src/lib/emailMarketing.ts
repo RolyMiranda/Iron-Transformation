@@ -500,6 +500,14 @@ function renderQuoteEmailRows(rows: ReadonlyArray<readonly [string, unknown]>): 
     .join("");
 }
 
+function formatQuoteFinish(finish?: string | null, finishColorHex?: string | null, fallback = "To be confirmed"): string {
+  const label = finish?.trim() || fallback;
+  const hex = typeof finishColorHex === "string" && /^#[0-9a-f]{6}$/i.test(finishColorHex)
+    ? finishColorHex.toUpperCase()
+    : null;
+  return hex ? `${label} (${hex})` : label;
+}
+
 function renderEmailImages(images: QuoteEmailImage[], columns = 3): string {
   if (!images.length) return "";
   const cells = images.slice(0, 4).map((image) => `<td style="width:${Math.round(100 / columns)}%;padding:0 6px 0 0;vertical-align:top"><img src="${escapeHtml(image.url)}" alt="${escapeHtml(image.alt)}" width="180" style="display:block;width:100%;max-width:180px;height:120px;object-fit:cover;border:1px solid #ded7ca"></td>`);
@@ -557,6 +565,7 @@ export async function sendQuoteNotificationEmail(input: {
   style?: string | null;
   material?: string | null;
   finish?: string | null;
+  finishColorHex?: string | null;
   width?: number | null;
   height?: number | null;
   sections?: number | null;
@@ -603,7 +612,7 @@ export async function sendQuoteNotificationEmail(input: {
     ["Project type", input.projectType],
     ["Style", input.style || "Not provided"],
     ["Material", input.material || "Not provided"],
-    ["Finish", input.finish || "Not provided"],
+    ["Finish", formatQuoteFinish(input.finish, input.finishColorHex, "Not provided")],
     ["Dimensions", dimensions],
     ["Contact preference", input.contactPreference],
     ["Source", input.pageSource || "Quote form"],
@@ -721,6 +730,7 @@ export async function sendQuoteConfirmationEmail(input: {
   style?: string | null;
   material?: string | null;
   finish?: string | null;
+  finishColorHex?: string | null;
   width?: number | null;
   height?: number | null;
   sections?: number | null;
@@ -755,7 +765,7 @@ export async function sendQuoteConfirmationEmail(input: {
     ["Project type", input.projectType],
     ["Style", input.style || "To be confirmed"],
     ["Material", input.material || "To be confirmed"],
-    ["Finish", input.finish || "To be confirmed"],
+    ["Finish", formatQuoteFinish(input.finish, input.finishColorHex)],
     ["Dimensions", dimensions],
     ["Location", location],
     ["Fulfillment", input.fulfillmentOption === "fabrication_pickup" ? "Fabrication and workshop pickup" : input.fulfillmentOption === "fabrication_delivery" ? "Fabrication and delivery" : "Measurement and installation"],
@@ -840,6 +850,8 @@ export async function sendQuoteReviewEmail(input: {
   subject: string;
   message: string;
   projectType?: string | null;
+  finish?: string | null;
+  finishColorHex?: string | null;
 }) {
   const isSpanish = input.language === "es";
   const firstName = input.customerName.trim().split(/\s+/)[0] || (isSpanish ? "cliente" : "there");
@@ -848,8 +860,8 @@ export async function sendQuoteReviewEmail(input: {
   const projectLabel = input.projectType?.trim() || "custom ironwork";
   const greeting = isSpanish ? `Hola ${firstName}` : `Hello ${firstName}`;
   const quoteContext = isSpanish
-    ? `Sobre tu solicitud de ${projectLabel}.`
-    : `Regarding your ${projectLabel} quote request.`;
+    ? `Sobre tu solicitud de ${projectLabel}.${input.finish ? ` Acabado: ${formatQuoteFinish(input.finish, input.finishColorHex)}.` : ""}`
+    : `Regarding your ${projectLabel} quote request.${input.finish ? ` Finish: ${formatQuoteFinish(input.finish, input.finishColorHex)}.` : ""}`;
   const closing = isSpanish ? "Saludos," : "Best,";
   const contact = isSpanish
     ? `Responde a este correo o contáctanos en ${BUSINESS_EMAIL}.`
@@ -896,6 +908,8 @@ export async function sendQuoteAppointmentInvitationEmail(input: {
   customerName: string;
   customerEmail: string;
   projectType: string;
+  finish?: string | null;
+  finishColorHex?: string | null;
   bookingUrl: string;
   quoteId: number;
   idempotencyKey?: string;
@@ -906,6 +920,7 @@ export async function sendQuoteAppointmentInvitationEmail(input: {
     <p style="margin:0;color:#9b7040;font-size:10px;font-weight:bold;letter-spacing:2px;text-transform:uppercase">A note from Laura · Iron Transformation</p>
     <h1 style="margin:8px 0 10px;font-family:Georgia,serif;font-size:30px;font-weight:normal">Let’s choose a time for your visit, ${escapeHtml(firstName)}.</h1>
     <p style="margin:0 0 18px;color:#756f67;font-size:14px;line-height:1.65">We received your request for ${escapeHtml(input.projectType)}. Laura would like to coordinate a site visit so our team can review the project, take measurements, and confirm the next useful details.</p>
+    ${input.finish ? `<p style="margin:0 0 18px;color:#756f67;font-size:13px">Selected finish: ${escapeHtml(formatQuoteFinish(input.finish, input.finishColorHex))}</p>` : ""}
     <p style="margin:0 0 24px;color:#756f67;font-size:14px;line-height:1.65">Choose an available weekday time in Iron Transformation’s private booking calendar. The slot is checked again when you confirm, so the appointment stays accurate.</p>
     <p style="margin:0 0 28px"><a href="${escapeHtml(input.bookingUrl)}" style="display:inline-block;background:#272822;color:#ffffff;padding:14px 22px;text-decoration:none;font-size:13px;font-weight:bold">Choose a visit time</a></p>
     <p style="margin:0;color:#8a8379;font-size:12px;line-height:1.6">If the button does not work, copy this link into your browser:<br />${escapeHtml(input.bookingUrl)}</p>
@@ -914,6 +929,7 @@ export async function sendQuoteAppointmentInvitationEmail(input: {
     `Hi ${firstName},`,
     "",
     `Laura from Iron Transformation would like to coordinate a site visit for your ${input.projectType} project.`,
+    input.finish ? `Selected finish: ${formatQuoteFinish(input.finish, input.finishColorHex)}` : "",
     "Choose an available weekday time here:",
     input.bookingUrl,
     "",
@@ -935,6 +951,8 @@ export async function sendQuoteAppointmentConfirmationEmail(input: {
   customerName: string;
   customerEmail: string;
   projectType: string;
+  finish?: string | null;
+  finishColorHex?: string | null;
   start: Date;
   end: Date;
   timezone: string;
@@ -962,7 +980,7 @@ export async function sendQuoteAppointmentConfirmationEmail(input: {
     <p style="margin:0 0 20px;color:#756f67;font-size:14px;line-height:1.65">${message}</p>
     <div style="margin:0;padding:16px;background:#fbfaf7;border:1px solid #ebe6dd;color:#756f67;font-size:14px;line-height:1.7">
       <strong style="color:#272822">${escapeHtml(start)}–${escapeHtml(end)}</strong><br />
-      Time zone: ${escapeHtml(input.timezone)}
+      Time zone: ${escapeHtml(input.timezone)}${input.finish ? `<br />Selected finish: ${escapeHtml(formatQuoteFinish(input.finish, input.finishColorHex))}` : ""}
     </div>
     <p style="margin:24px 0 0;color:#756f67;font-size:13px;line-height:1.6">If you need to change the appointment, reply to this email and our team will help.</p>
   `);
@@ -972,6 +990,7 @@ export async function sendQuoteAppointmentConfirmationEmail(input: {
     textMessage,
     `${start}–${end}`,
     `Time zone: ${input.timezone}`,
+    input.finish ? `Selected finish: ${formatQuoteFinish(input.finish, input.finishColorHex)}` : "",
     "",
     "If you need to change the appointment, reply to this email and our team will help.",
   ].join("\n");
@@ -991,6 +1010,8 @@ export async function sendQuoteAppointmentCancellationEmail(input: {
   customerName: string;
   customerEmail: string;
   projectType: string;
+  finish?: string | null;
+  finishColorHex?: string | null;
   start: Date;
   timezone: string;
   idempotencyKey?: string;
@@ -1010,7 +1031,7 @@ export async function sendQuoteAppointmentCancellationEmail(input: {
     <p style="margin:0 0 20px;color:#756f67;font-size:14px;line-height:1.65">${message}</p>
     <div style="margin:0;padding:16px;background:#fbfaf7;border:1px solid #ebe6dd;color:#756f67;font-size:14px;line-height:1.7">
       <strong style="color:#272822">${escapeHtml(start)}</strong><br />
-      Time zone: ${escapeHtml(input.timezone)}
+      Time zone: ${escapeHtml(input.timezone)}${input.finish ? `<br />Selected finish: ${escapeHtml(formatQuoteFinish(input.finish, input.finishColorHex))}` : ""}
     </div>
     <p style="margin:24px 0 0;color:#756f67;font-size:13px;line-height:1.6">Reply to this email if you would like help choosing a new time.</p>
   `);
@@ -1020,6 +1041,7 @@ export async function sendQuoteAppointmentCancellationEmail(input: {
     `Your Iron Transformation site visit for ${input.projectType} has been cancelled.`,
     start,
     `Time zone: ${input.timezone}`,
+    input.finish ? `Selected finish: ${formatQuoteFinish(input.finish, input.finishColorHex)}` : "",
     "",
     "Reply to this email if you would like help choosing a new time.",
   ].join("\n");

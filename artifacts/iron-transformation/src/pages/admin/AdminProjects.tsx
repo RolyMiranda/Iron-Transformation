@@ -30,6 +30,7 @@ import {
   CloudCog
 } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
+import { QuoteFinishDisplay } from "@/components/admin/QuoteFinishDisplay";
 import {
   useListProjectDossiers,
   useGetProjectDossier,
@@ -1417,7 +1418,7 @@ export default function AdminProjects() {
                           <h3 className="text-sm font-semibold">Datos de la cotización web</h3>
                           <dl className="mt-4 grid gap-x-5 gap-y-4 text-sm sm:grid-cols-2">
                             <div><dt className="text-[9px] font-bold uppercase tracking-widest text-muted-foreground">Material</dt><dd className="mt-1">{detail.quote.material || "Por definir"}</dd></div>
-                            <div><dt className="text-[9px] font-bold uppercase tracking-widest text-muted-foreground">Acabado</dt><dd className="mt-1">{detail.quote.finish || "Por definir"}</dd></div>
+                            <div><dt className="text-[9px] font-bold uppercase tracking-widest text-muted-foreground">Acabado</dt><dd className="mt-1"><QuoteFinishDisplay finish={detail.quote.finish} colorHex={detail.quote.finishColorHex} fallback="Por definir" testId={`project-dossier-finish-${detail.id}`} /></dd></div>
                             <div><dt className="text-[9px] font-bold uppercase tracking-widest text-muted-foreground">Medidas</dt><dd className="mt-1">{detail.quote.width || "—"} × {detail.quote.height || "—"}</dd></div>
                             <div><dt className="text-[9px] font-bold uppercase tracking-widest text-muted-foreground">Cotización recibida</dt><dd className="mt-1">{formatDate(detail.quote.createdAt)}</dd></div>
                           </dl>
@@ -1602,7 +1603,7 @@ export default function AdminProjects() {
               <h2 className="text-[10px] font-bold uppercase tracking-widest text-neutral-400 mb-3 border-b border-neutral-200 pb-2">Especificaciones de Cotización</h2>
               <div className="grid grid-cols-3 gap-6 text-sm">
                 <div><p className="text-[9px] font-bold uppercase tracking-widest text-neutral-400">Material</p><p className="mt-1">{detail.quote.material || "—"}</p></div>
-                <div><p className="text-[9px] font-bold uppercase tracking-widest text-neutral-400">Acabado</p><p className="mt-1">{detail.quote.finish || "—"}</p></div>
+                <div><p className="text-[9px] font-bold uppercase tracking-widest text-neutral-400">Acabado</p><p className="mt-1"><QuoteFinishDisplay finish={detail.quote.finish} colorHex={detail.quote.finishColorHex} testId={`project-dossier-print-finish-${detail.id}`} /></p></div>
                 <div><p className="text-[9px] font-bold uppercase tracking-widest text-neutral-400">Medidas</p><p className="mt-1">{detail.quote.width || "—"} × {detail.quote.height || "—"}</p></div>
               </div>
               {detail.quote.notes && (

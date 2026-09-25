@@ -21,7 +21,9 @@ import { printProductionDrawing } from "@/lib/printProductionDrawing";
 import { useUpload } from "@workspace/object-storage-web";
 import { Upload, X, Loader2, Sparkles, FileText, Ruler, Cpu, NotebookPen, ArrowLeft, Image as ImageIcon, Plus, Trash2 } from "lucide-react";
 
-const EMPTY: OrnamentTechnicalSheetInput = {
+type TechnicalSheetFormState = OrnamentTechnicalSheetInput & { internalCode?: string };
+
+const EMPTY: TechnicalSheetFormState = {
   name: "", pieceType: "Ornamento", units: "in", internalCode: "",
   dimensions: {}, additionalMeasurements: [], materials: [], finishes: [], processes: [], hardware: [],
   outlineSvgPath: null,
@@ -39,7 +41,7 @@ export default function TechnicalSheetForm({ sheet, onSaved, onCancel }: {
   const analyzeImage = useAnalyzeOrnamentImage();
   const upsertStore = useUpsertOrnamentStoreProduct();
   const queryClient = useQueryClient();
-  const [form, setForm] = useState<OrnamentTechnicalSheetInput>(EMPTY);
+  const [form, setForm] = useState<TechnicalSheetFormState>(EMPTY);
   const { data: products } = useListProducts({ includeInactive: true });
 
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -207,8 +209,9 @@ export default function TechnicalSheetForm({ sheet, onSaved, onCancel }: {
     }
 
     const effectiveSheetId = sheet?.id ?? persistedSheetId;
-    const payload = { ...form, name: form.name.trim(), imageUrls: (form.imageUrls ?? []).filter(Boolean) };
-    if (!effectiveSheetId) delete payload.internalCode;
+    const payloadFields = { ...form, name: form.name.trim(), imageUrls: (form.imageUrls ?? []).filter(Boolean) };
+    Reflect.deleteProperty(payloadFields, "internalCode");
+    const payload = payloadFields as OrnamentTechnicalSheetInput;
 
     const handleStoreSync = (savedSheet: OrnamentTechnicalSheet) => {
       setPersistedSheetId(savedSheet.id);

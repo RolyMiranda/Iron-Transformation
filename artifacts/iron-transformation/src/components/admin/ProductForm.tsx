@@ -51,7 +51,9 @@ const PRODUCT_OPTION_LABELS: Record<string, string> = {
   "Brushed Steel": "Acero cepillado",
 };
 
-const EMPTY: ProductInput = {
+type ProductFormState = ProductInput & { sku: string };
+
+const EMPTY: ProductFormState = {
   name: "",
   category: "",
   style: "",
@@ -94,8 +96,8 @@ export default function ProductForm({ open, onClose, product }: ProductFormProps
   const createProduct = useCreateProduct();
   const updateProduct = useUpdateProduct();
 
-  const [form, setForm] = useState<ProductInput>(EMPTY);
-  const [errors, setErrors] = useState<Partial<Record<keyof ProductInput, string>>>({});
+  const [form, setForm] = useState<ProductFormState>(EMPTY);
+  const [errors, setErrors] = useState<Partial<Record<keyof ProductFormState, string>>>({});
 
   useEffect(() => {
     if (product) {
@@ -151,7 +153,6 @@ export default function ProductForm({ open, onClose, product }: ProductFormProps
     if (isSaleProduct && !form.material) e.material = "El material es obligatorio";
     if (isSaleProduct && !form.finish) e.finish = "El acabado es obligatorio";
     if (isSaleProduct) {
-      if (!form.sku?.trim()) e.sku = "SKU requerido para artículos de tienda";
       if (!form.brand?.trim()) e.brand = "Marca requerida para artículos de tienda";
       if (form.price == null || !Number.isFinite(form.price) || form.price <= 0) e.price = "Indica un precio válido para artículos de tienda";
       if (!(form.imageUrls ?? []).some(Boolean)) e.imageUrls = "Se requiere al menos una imagen";
@@ -163,8 +164,10 @@ export default function ProductForm({ open, onClose, product }: ProductFormProps
 
   const handleSave = () => {
     if (!validate()) return;
+    const productFields = { ...form };
+    Reflect.deleteProperty(productFields, "sku");
     const payload: ProductInput = {
-      ...form,
+      ...productFields,
       imageUrls: (form.imageUrls ?? []).filter(Boolean),
       isShopItem: form.isShopItem || form.isUpcoming,
       price: form.isUpcoming ? null : form.price,
@@ -173,7 +176,6 @@ export default function ProductForm({ open, onClose, product }: ProductFormProps
       pickupOnly: form.isUpcoming ? false : form.pickupOnly,
       description: form.description || null,
       specs: form.specs || null,
-      sku: form.sku || null,
       brand: form.brand || null,
       gtin: form.gtin || null,
       mpn: form.mpn || null,
@@ -348,8 +350,18 @@ export default function ProductForm({ open, onClose, product }: ProductFormProps
            <div className="space-y-4 border border-primary/30 bg-primary/5 p-4">
             <p className="text-xs uppercase tracking-widest font-bold text-primary">Google Merchant Center</p>
             <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label className="uppercase tracking-widest text-xs font-bold">SKU de catálogo · automático</Label>
+                <Input
+                  value={form.sku}
+                  readOnly
+                  placeholder="Se asignará al guardar"
+                  className="rounded-none border-border"
+                  data-testid="input-product-generated-sku"
+                />
+                <p className="text-xs text-muted-foreground">El sistema asigna el siguiente código disponible; no se modifica el SKU aquí.</p>
+              </div>
               {([
-                ["sku", "SKU *", "Código interno único"],
                 ["brand", "Marca *", "Iron Transformation"],
                 ["gtin", "GTIN", "No inventes códigos"],
                 ["mpn", "MPN", "Número de fabricante"],
@@ -376,13 +388,12 @@ export default function ProductForm({ open, onClose, product }: ProductFormProps
             </div>
             <div className="flex items-center gap-3"><Checkbox checked={!!form.identifierExists} onCheckedChange={v => setForm(f => ({ ...f, identifierExists: !!v }))} /><Label>identifier_exists (el producto tiene GTIN/MPN)</Label></div>
              {form.isShopItem && !form.isUpcoming && <p className="text-xs text-muted-foreground">Estado: {[
-              !form.sku?.trim() && "SKU",
               !form.brand?.trim() && "marca",
               form.price == null && "precio",
               !(form.imageUrls ?? []).some(Boolean) && "imagen",
               !form.descriptionEn?.trim() && "descripción inglesa",
             ].filter(Boolean).length ? `Faltan ${[
-              !form.sku?.trim() && "SKU", !form.brand?.trim() && "marca", form.price == null && "precio",
+              !form.brand?.trim() && "marca", form.price == null && "precio",
               !(form.imageUrls ?? []).some(Boolean) && "imagen", !form.descriptionEn?.trim() && "descripción inglesa",
             ].filter(Boolean).join(", ")}.` : "Campos base completos; los identificadores GTIN/MPN siguen siendo opcionales."}</p>}
           </div>

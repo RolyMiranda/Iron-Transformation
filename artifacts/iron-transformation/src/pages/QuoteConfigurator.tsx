@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useSearch } from "wouter";
 import {
+  getGetQuoteColorPaletteQueryKey,
   getGetPublicQuoteAppointmentAvailabilityQueryKey,
   useCreateQuote,
+  useGetQuoteColorPalette,
   getGetFenceCatalogDesignQueryKey,
   useGetFenceCatalogDesign,
   getGetStairRailingCatalogDesignQueryKey,
@@ -223,6 +225,17 @@ export default function QuoteConfigurator() {
   const [step, setStep] = useState(isDirectDoorQuote || isDirectGateQuote || isDirectFenceQuote || isDirectStairRailingQuote ? 2 : 1);
   const [, setLocation] = useLocation();
   const createQuote = useCreateQuote();
+  const quoteColorPaletteQuery = useGetQuoteColorPalette({
+    query: {
+      queryKey: getGetQuoteColorPaletteQueryKey(),
+      staleTime: 0,
+      refetchOnWindowFocus: true,
+    },
+  });
+  const availableFinishColors = useMemo(
+    () => quoteColorPaletteQuery.data?.colors ?? [],
+    [quoteColorPaletteQuery.data?.colors],
+  );
   const [visitPlan, setVisitPlan] = useState<"book" | "coordinate">("coordinate");
   const appointmentAvailability = useGetPublicQuoteAppointmentAvailability({
     query: {
@@ -277,6 +290,7 @@ export default function QuoteConfigurator() {
     style: "",
     material: t("quote.mat_iron"),
     finish: t("quote.fin_black"),
+    finishColorId: "black",
     width: "",
     height: "",
     sections: "1",
@@ -291,6 +305,16 @@ export default function QuoteConfigurator() {
     notes: "",
     contactPreference: "call" as ContactPreference,
   });
+  useEffect(() => {
+    if (!availableFinishColors.length) return;
+    setFormData((previous) => {
+      const selected = availableFinishColors.find((color) => color.id === previous.finishColorId) ?? availableFinishColors[0];
+      const localizedName = i18n.language.startsWith("es") ? selected.nameEs : selected.nameEn;
+      if (previous.finishColorId === selected.id && previous.finish === localizedName) return previous;
+      return { ...previous, finishColorId: selected.id, finish: localizedName };
+    });
+  }, [availableFinishColors, i18n.language]);
+  const selectedFinishColor = availableFinishColors.find((color) => color.id === formData.finishColorId) ?? null;
   const [uploadedPhotos, setUploadedPhotos] = useState<{ name: string; url: string }[]>([]);
   const [showHelp, setShowHelp] = useState(false);
   const [showOptional, setShowOptional] = useState(false);
@@ -675,13 +699,6 @@ export default function QuoteConfigurator() {
     { id: t("quote.mat_steel"), descKey: "quote.mat_steel_desc" },
   ];
 
-  const FINISHES = [
-    { id: t("quote.fin_black"), swatchClass: "bg-[#2b2a28]" },
-    { id: t("quote.fin_bronze"), swatchClass: "bg-[#6b4b2a]" },
-    { id: t("quote.fin_raw"), swatchClass: "bg-[#8a867e]" },
-    { id: t("quote.fin_custom"), swatchClass: "bg-[linear-gradient(135deg,#b99754,#d9c292,#6e5d45)]" },
-  ];
-
   const CONTEXTS: { id: BriefContext; icon: string; title: string; caption: string }[] = [
     { id: "home", icon: "⌂", title: t("quote.context_home"), caption: t("quote.context_home_desc") },
     { id: "builder", icon: "▦", title: t("quote.context_builder"), caption: t("quote.context_builder_desc") },
@@ -809,6 +826,13 @@ export default function QuoteConfigurator() {
       return;
     }
     if (step !== 3) return;
+    if (quoteColorPaletteQuery.isError || !selectedFinishColor) {
+      setSubmitError(isEs
+        ? "No pudimos confirmar el acabado. Vuelve al paso de materiales y carga la paleta antes de enviar."
+        : "We could not confirm the finish. Return to materials and load the palette before submitting.");
+      setStep(2);
+      return;
+    }
     if (isDirectFenceQuote && !selectedFence) {
       setSubmitError(isEs
         ? "No pudimos cargar el diseño seleccionado. Vuelve al catálogo y elige el diseño otra vez."
@@ -856,6 +880,7 @@ export default function QuoteConfigurator() {
           style: finalStyle,
           material: formData.material,
           finish: formData.finish,
+          finishColorId: formData.finishColorId,
           width: Number(formData.width) || undefined,
           height: Number(formData.height) || undefined,
           sections: Number(formData.sections) || 1,
@@ -1005,7 +1030,7 @@ export default function QuoteConfigurator() {
         : []),
       { label: t("quote.summary_style"), value: formData.style || t("quote.style_not_sure") },
       { label: t("quote.summary_material"), value: formData.material },
-      { label: t("quote.summary_finish"), value: formData.finish },
+      { label: t("quote.summary_finish"), value: selectedFinishColor?.hex ? `${formData.finish} (${selectedFinishColor.hex.toUpperCase()})` : formData.finish },
       { label: t("quote.summary_dimensions"), value: formData.width ? `${formData.width} ft × ${formData.height} ft` : t("quote.summary_to_confirm") },
       { label: t("quote.summary_sections"), value: formData.sections },
       { label: t("quote.summary_location"), value: projectLocation || t("quote.summary_to_confirm") },
@@ -1692,12 +1717,51 @@ export default function QuoteConfigurator() {
                       </div>
 
                       <div className="mt-6 grid grid-cols-2 gap-3 md:grid-cols-4">
-                        {FINISHES.map((finish) => (
-                          <button key={finish.id} type="button" onClick={() => updateForm("finish", finish.id)} className={`border p-4 text-left transition-colors ${formData.finish === finish.id ? "border-primary bg-[#e7e1d6]" : "border-[#d8d0c2] bg-[#f5f1e9] hover:border-primary"}`}>
-                            <span className={`mb-3 block h-8 w-8 border-4 border-[#f5f1e9] shadow-[0_0_0_1px_#c8bfb0] ${finish.swatchClass}`} />
-                            <span className="block text-[10px] font-bold uppercase leading-tight tracking-[0.12em]">{finish.id}</span>
-                          </button>
-                        ))}
+                        {quoteColorPaletteQuery.isLoading && (
+                          <p className="col-span-full text-sm text-muted-foreground" role="status" data-testid="status-quote-finishes-loading">
+                            {isEs ? "Cargando acabados…" : "Loading finishes…"}
+                          </p>
+                        )}
+                        {quoteColorPaletteQuery.isError && (
+                          <div className="col-span-full flex flex-wrap items-center gap-3 border border-destructive/40 bg-destructive/5 p-3 text-sm">
+                            <p className="text-destructive" role="alert" data-testid="status-quote-finishes-error">
+                              {isEs ? "No se pudo cargar la paleta de acabados." : "The finish palette could not be loaded."}
+                            </p>
+                            <button type="button" onClick={() => void quoteColorPaletteQuery.refetch()} className="border border-border px-3 py-2 font-semibold hover:border-primary" data-testid="button-retry-quote-finishes">
+                              {isEs ? "Reintentar" : "Retry"}
+                            </button>
+                          </div>
+                        )}
+                        {!quoteColorPaletteQuery.isLoading && !quoteColorPaletteQuery.isError && availableFinishColors.map((finish) => {
+                          const finishName = isEs ? finish.nameEs : finish.nameEn;
+                          const selected = formData.finishColorId === finish.id;
+                          return (
+                            <button
+                              key={finish.id}
+                              type="button"
+                              aria-pressed={selected}
+                              onClick={() => {
+                                updateForm("finishColorId", finish.id);
+                                updateForm("finish", finishName);
+                              }}
+                              className={`border p-4 text-left transition-colors ${selected ? "border-primary bg-primary/10" : "border-border bg-card hover:border-primary"}`}
+                              data-testid={`button-quote-finish-${finish.id}`}
+                            >
+                              <span
+                                className={`mb-3 block h-8 w-8 border-2 border-background ring-1 ring-border ${finish.hex ? "" : "bg-muted"}`}
+                                style={finish.hex ? { backgroundColor: finish.hex } : undefined}
+                                aria-hidden="true"
+                              />
+                              <span className="block text-[10px] font-bold uppercase leading-tight tracking-[0.12em]">{finishName}</span>
+                              {finish.hex && <span className="mt-1 block font-mono text-[10px] text-muted-foreground">{finish.hex.toUpperCase()}</span>}
+                            </button>
+                          );
+                        })}
+                        {!quoteColorPaletteQuery.isLoading && !quoteColorPaletteQuery.isError && availableFinishColors.length === 0 && (
+                          <p className="col-span-full text-sm text-muted-foreground" role="status" data-testid="status-quote-finishes-empty">
+                            {isEs ? "No hay acabados activos. Contacta al equipo para continuar." : "There are no active finishes. Contact the team to continue."}
+                          </p>
+                        )}
                       </div>
                     </div>
 
@@ -1986,7 +2050,7 @@ export default function QuoteConfigurator() {
                    {[
                      [t("quote.summary_style"), formData.style || t("quote.style_not_sure")],
                      [t("quote.summary_material"), formData.material],
-                     [t("quote.summary_finish"), formData.finish],
+                     [t("quote.summary_finish"), selectedFinishColor?.hex ? `${formData.finish} (${selectedFinishColor.hex.toUpperCase()})` : formData.finish],
                    ].map(([label, value]) => (
                      <div key={label}>
                        <div className="text-[9px] font-bold uppercase tracking-[0.15em] text-[#8f765f]">{label}</div>

@@ -3,6 +3,8 @@ import { useListQuotes, useSendQuoteReviewEmail, useUpdateQuote, type Quote } fr
 import { AlertCircle, ArrowLeft, CheckCircle2, ChevronDown, ChevronUp, Clock3, Download, FolderKanban, Image as ImageIcon, Mail, MapPin, MessageSquare, Phone, Save, Send } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import GoogleVoiceActions from "@/components/admin/GoogleVoiceActions";
+import { QuoteColorPaletteSettings } from "@/components/admin/QuoteColorPaletteSettings";
+import { QuoteFinishDisplay } from "@/components/admin/QuoteFinishDisplay";
 
 const BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
 type QuoteChatMessage = NonNullable<Quote["chatHistory"]>[number];
@@ -241,7 +243,11 @@ function QuoteDetails({
             ].map(([label, value]) => (
               <div key={label} className="bg-background px-3 py-3">
                 <dt className="text-[9px] font-bold uppercase tracking-wider text-muted-foreground">{label}</dt>
-                <dd className="mt-1 text-sm font-semibold">{value || "—"}</dd>
+                <dd className="mt-1 text-sm font-semibold">
+                  {label === "Acabado"
+                    ? <QuoteFinishDisplay finish={quote.finish} colorHex={quote.finishColorHex} testId={`quote-finish-display-${quote.id}`} />
+                    : value || "—"}
+                </dd>
               </div>
             ))}
           </div>
@@ -577,6 +583,7 @@ export default function AdminQuotes() {
           {backupStatus === "error" && <p className="text-right text-[10px] font-bold uppercase tracking-widest text-destructive">No se pudo descargar la salva</p>}
         </div>
       </div>
+      <QuoteColorPaletteSettings />
       {dossierMessage && <div className="border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive">{dossierMessage}</div>}
 
       <div className="grid gap-px border border-border bg-border sm:grid-cols-2 xl:grid-cols-4">

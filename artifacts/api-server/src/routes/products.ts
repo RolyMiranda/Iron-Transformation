@@ -1,5 +1,5 @@
 import { Router, type IRouter } from "express";
-import { eq, ilike, and, asc, desc, gte, lte, type SQL } from "drizzle-orm";
+import { eq, ilike, and, asc, desc, gte, lte, sql, type SQL } from "drizzle-orm";
 import { db, productsTable, reviewRequestsTable } from "@workspace/db";
 import { ListProductsQueryParams, GetProductParams } from "@workspace/api-zod";
 import { z } from "zod";
@@ -8,6 +8,7 @@ import { isLegacyNumericSlug, publicProductSlug, slugify } from "../lib/seoSlug"
 import { isShopEnabled } from "../lib/shopStatus";
 import { callCompletion } from "../lib/aiProvider";
 import { hasPositiveSalePrice, normalizeUpcomingProduct } from "../lib/productState";
+import { nextSequentialCatalogCode } from "../lib/catalogCodes";
 
 export { normalizeUpcomingProduct } from "../lib/productState";
 
@@ -62,7 +63,6 @@ const ProductBody = z.object({
   shippingWidthIn: z.number().nonnegative().optional().nullable(),
   shippingHeightIn: z.number().nonnegative().optional().nullable(),
   shippingNotes: z.string().optional().nullable(),
-  sku: z.string().optional().nullable(),
   brand: z.string().optional().nullable(),
   gtin: z.string().optional().nullable(),
   mpn: z.string().optional().nullable(),
@@ -297,7 +297,21 @@ router.post("/products", adminAuth, async (req, res): Promise<void> => {
     if (!taken) break;
     uniqueSlug = `${baseSlug}-${suffix}`;
   }
-  const [product] = await db.insert(productsTable).values({ ...productPayload, slug: uniqueSlug }).returning();
+  const codePrefix = productPayload.isShopItem ? "IT-SHOP-" : "IT-CAT-";
+  const codeNamespace = productPayload.isShopItem ? "catalog-code:products:shop" : "catalog-code:products:catalog";
+  const [product] = await db.transaction(async (tx) => {
+    await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${codeNamespace}))`);
+    const existingSkus = await tx.select({ sku: productsTable.sku }).from(productsTable);
+    const sku = nextSequentialCatalogCode(
+      existingSkus.map((row) => row.sku),
+      {
+        fallbackPrefix: codePrefix,
+        fallbackWidth: 6,
+        prefixPattern: productPayload.isShopItem ? /^IT-SHOP-$/i : /^IT-CAT-$/i,
+      },
+    );
+    return tx.insert(productsTable).values({ ...productPayload, sku, slug: uniqueSlug }).returning();
+  });
   res.status(201).json(product);
 });
 

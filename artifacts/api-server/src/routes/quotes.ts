@@ -17,6 +17,7 @@ import {
   CreateQuoteBody,
   UpdateQuoteParams,
   UpdateQuoteBody,
+  UpdateAdminQuoteColorPaletteBody,
 } from "@workspace/api-zod";
 import { adminAuth, getAdminSession } from "../middleware/adminAuth";
 import {
@@ -33,6 +34,7 @@ import { isValidQuoteEmail, isValidQuotePhone, normalizeQuoteEmail } from "../li
 import { auditActor, syncProjectDossierFromQuote } from "../lib/projectDossiers";
 import { callCompletion } from "../lib/aiProvider";
 import { sendLeadAlertSms } from "../lib/smsAlerts";
+import { getQuoteColorPalette, saveQuoteColorPalette } from "../lib/quoteColorPalette";
 import { evaluateQuoteServiceArea } from "../lib/quoteServiceArea";
 import { reverseLookupAddress, searchAddressSuggestions } from "../lib/addressLookup";
 import {
@@ -439,6 +441,39 @@ router.get("/quotes/address-reverse", publicAddressLookupLimiter, async (req, re
   }
 });
 
+router.get("/quotes/color-palette", async (req, res): Promise<void> => {
+  try {
+    res.json({ colors: await getQuoteColorPalette() });
+  } catch (error) {
+    req.log.error({ err: error }, "Could not load quote color palette");
+    res.status(500).json({ error: "Quote finish colors are temporarily unavailable." });
+  }
+});
+
+router.get("/admin/quotes/color-palette", adminAuth, async (req, res): Promise<void> => {
+  try {
+    res.json({ colors: await getQuoteColorPalette(true) });
+  } catch (error) {
+    req.log.error({ err: error }, "Could not load admin quote color palette");
+    res.status(500).json({ error: "Quote finish colors could not be loaded." });
+  }
+});
+
+router.put("/admin/quotes/color-palette", adminAuth, async (req, res): Promise<void> => {
+  const parsed = UpdateAdminQuoteColorPaletteBody.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.message });
+    return;
+  }
+  try {
+    const colors = await saveQuoteColorPalette(parsed.data.colors);
+    res.json({ colors });
+  } catch (error) {
+    req.log.warn({ err: error }, "Could not save admin quote color palette");
+    res.status(400).json({ error: error instanceof Error ? error.message : "Invalid quote color palette." });
+  }
+});
+
 router.post("/quotes", publicQuoteLimiter, async (req, res): Promise<void> => {
   const parsed = quoteContactBody.safeParse(req.body);
   if (!parsed.success) {
@@ -459,10 +494,25 @@ router.post("/quotes", publicQuoteLimiter, async (req, res): Promise<void> => {
     return;
   }
   const input = parsed.data;
+  const finishColorId = input.finishColorId?.trim();
+  if (input.finishColorId !== undefined && !finishColorId) {
+    res.status(400).json({ error: "Choose a valid finish color." });
+    return;
+  }
+  let selectedFinishColor: Awaited<ReturnType<typeof getQuoteColorPalette>>[number] | null = null;
+  if (finishColorId) {
+    const availableColors = await getQuoteColorPalette();
+    selectedFinishColor = availableColors.find((color) => color.id === finishColorId) ?? null;
+    if (!selectedFinishColor) {
+      res.status(400).json({ error: "That finish color is no longer available. Choose another color." });
+      return;
+    }
+  }
   const customerEmail = normalizeQuoteEmail(input.customerEmail);
   const contactPreference = input.contactPreference?.trim().toLowerCase() || (customerEmail ? "email" : "phone");
+  const { finishColorId: _finishColorId, ...quoteInput } = input;
   const quoteData = {
-    ...input,
+    ...quoteInput,
     customerName: input.customerName.trim(),
     customerEmail,
     customerPhone: input.customerPhone.trim(),
@@ -473,7 +523,8 @@ router.post("/quotes", publicQuoteLimiter, async (req, res): Promise<void> => {
     projectType: input.projectType.trim(),
     style: input.style?.trim() || null,
     material: input.material?.trim() || null,
-    finish: input.finish?.trim() || null,
+    finish: input.finish?.trim() || (selectedFinishColor?.nameEn ?? null),
+    finishColorHex: selectedFinishColor?.hex ?? null,
     gateCatalogCode: input.gateCatalogCode?.trim() || null,
     gateCatalogName: input.gateCatalogName?.trim() || null,
     fenceCatalogCode: input.fenceCatalogCode?.trim() || null,
@@ -736,6 +787,8 @@ router.post("/quotes", publicQuoteLimiter, async (req, res): Promise<void> => {
         customerName: quote.customerName,
         customerEmail: quote.customerEmail,
         projectType: quote.projectType,
+        finish: quote.finish,
+        finishColorHex: quote.finishColorHex,
         start: appointment.appointmentStart,
         end: appointment.appointmentEnd ?? new Date(appointment.appointmentStart.getTime() + appointment.durationMinutes * 60_000),
         timezone: appointment.timezone,
@@ -834,6 +887,7 @@ router.post("/quotes/backup/import", adminAuth, async (req, res): Promise<void> 
           style: backupNullableString(record, "style"),
           material: backupNullableString(record, "material"),
           finish: backupNullableString(record, "finish"),
+          finishColorHex: backupNullableString(record, "finishColorHex"),
           width: backupNumber(record, "width"),
           height: backupNumber(record, "height"),
           sections: backupInteger(record, "sections"),
@@ -1080,6 +1134,8 @@ router.post("/quotes/:id/review-email", adminAuth, async (req, res): Promise<voi
       customerName: quote.customerName,
       customerEmail: quote.customerEmail,
       projectType: quote.projectType,
+      finish: quote.finish,
+      finishColorHex: quote.finishColorHex,
       language: parsed.data.language,
       subject: parsed.data.subject,
       message: parsed.data.message,

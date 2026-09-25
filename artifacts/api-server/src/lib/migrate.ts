@@ -1392,6 +1392,10 @@ const MIGRATIONS: { name: string; sql: string }[] = [
             ADD COLUMN IF NOT EXISTS stair_railing_catalog_code TEXT,
             ADD COLUMN IF NOT EXISTS stair_railing_catalog_name TEXT;`,
   },
+  {
+    name: "add_quote_finish_color_hex",
+    sql: `ALTER TABLE quotes ADD COLUMN IF NOT EXISTS finish_color_hex TEXT;`,
+  },
 ];
 
 export async function runStartupMigrations(): Promise<void> {

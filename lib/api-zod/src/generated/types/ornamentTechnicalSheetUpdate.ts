@@ -10,8 +10,6 @@ import type { OrnamentTechnicalSheetMeasurement } from './ornamentTechnicalSheet
 import type { OrnamentTechnicalSheetUpdateUnits } from './ornamentTechnicalSheetUpdateUnits';
 
 export interface OrnamentTechnicalSheetUpdate {
-  /** @nullable */
-  internalCode?: string | null;
   /** @minLength 1 */
   name?: string;
   pieceType?: string;

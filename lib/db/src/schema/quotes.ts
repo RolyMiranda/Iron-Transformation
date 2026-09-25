@@ -22,6 +22,7 @@ export const quotesTable = pgTable("quotes", {
   style: text("style"),
   material: text("material"),
   finish: text("finish"),
+  finishColorHex: text("finish_color_hex"),
   width: real("width"),
   height: real("height"),
   sections: integer("sections"),

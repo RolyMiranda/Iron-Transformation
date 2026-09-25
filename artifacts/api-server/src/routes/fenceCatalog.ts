@@ -1,5 +1,5 @@
 import { basename, extname } from "node:path";
-import { asc, eq } from "drizzle-orm";
+import { asc, eq, sql } from "drizzle-orm";
 import { Router, type IRouter, type Request, type Response } from "express";
 import {
   CreateFenceCatalogDesignBody,
@@ -31,6 +31,7 @@ import {
   serveLocalObjectPath,
 } from "../lib/localStorage";
 import { slugify } from "../lib/seoSlug";
+import { nextSequentialCatalogCode } from "../lib/catalogCodes";
 import { Readable } from "node:stream";
 
 const router: IRouter = Router();
@@ -172,38 +173,37 @@ router.post("/admin/fence-catalog", adminAuth, async (req, res): Promise<void> =
     res.status(400).json({ error: "Sort order must be a whole number" });
     return;
   }
-  const code = data.code.trim().toUpperCase();
-  if (!code || !data.name.trim() || !data.imageUrl.trim()) {
-    res.status(400).json({ error: "Code, name, and primary image are required" });
-    return;
-  }
-  const [duplicate] = await db
-    .select({ id: fenceCatalogTable.id })
-    .from(fenceCatalogTable)
-    .where(eq(fenceCatalogTable.code, code))
-    .limit(1);
-  if (duplicate) {
-    res.status(409).json({ error: "That fence catalog code already exists" });
+  if (!data.name.trim() || !data.imageUrl.trim()) {
+    res.status(400).json({ error: "Name and primary image are required" });
     return;
   }
   const displayName = data.nameEn?.trim() || data.nameEs?.trim() || data.name.trim();
-  const [created] = await db.insert(fenceCatalogTable).values({
-    code,
-    name: data.name.trim(),
-    nameEn: cleanOptional(data.nameEn),
-    nameEs: cleanOptional(data.nameEs),
-    slug: await uniqueSlug(displayName),
-    descriptionEn: cleanOptional(data.descriptionEn),
-    descriptionEs: cleanOptional(data.descriptionEs),
-    detailsEn: cleanOptional(data.detailsEn),
-    detailsEs: cleanOptional(data.detailsEs),
-    material: cleanOptional(data.material),
-    imageUrl: data.imageUrl.trim(),
-    detailImageUrls: data.detailImageUrls ?? [],
-    isActive: data.isActive ?? true,
-    isFeatured: data.isFeatured ?? false,
-    sortOrder: data.sortOrder ?? 0,
-  }).returning();
+  const slug = await uniqueSlug(displayName);
+  const [created] = await db.transaction(async (tx) => {
+    await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext('catalog-code:fence'))`);
+    const existingCodes = await tx.select({ code: fenceCatalogTable.code }).from(fenceCatalogTable);
+    const code = nextSequentialCatalogCode(existingCodes.map((row) => row.code), {
+      fallbackPrefix: "FENCE-",
+      fallbackWidth: 6,
+    });
+    return tx.insert(fenceCatalogTable).values({
+      code,
+      name: data.name.trim(),
+      nameEn: cleanOptional(data.nameEn),
+      nameEs: cleanOptional(data.nameEs),
+      slug,
+      descriptionEn: cleanOptional(data.descriptionEn),
+      descriptionEs: cleanOptional(data.descriptionEs),
+      detailsEn: cleanOptional(data.detailsEn),
+      detailsEs: cleanOptional(data.detailsEs),
+      material: cleanOptional(data.material),
+      imageUrl: data.imageUrl.trim(),
+      detailImageUrls: data.detailImageUrls ?? [],
+      isActive: data.isActive ?? true,
+      isFeatured: data.isFeatured ?? false,
+      sortOrder: data.sortOrder ?? 0,
+    }).returning();
+  });
   res.status(201).json(CreateFenceCatalogDesignResponse.parse(adminDesign(created)));
 });
 
@@ -227,11 +227,10 @@ router.patch("/admin/fence-catalog/:id", adminAuth, async (req, res): Promise<vo
     return;
   }
   if (
-    (parsed.data.code !== undefined && !parsed.data.code.trim()) ||
     (parsed.data.name !== undefined && !parsed.data.name.trim()) ||
     (parsed.data.imageUrl !== undefined && !parsed.data.imageUrl.trim())
   ) {
-    res.status(400).json({ error: "Code, name, and primary image cannot be blank" });
+    res.status(400).json({ error: "Name and primary image cannot be blank" });
     return;
   }
   if (Object.keys(parsed.data).length === 0) {
@@ -247,24 +246,11 @@ router.patch("/admin/fence-catalog/:id", adminAuth, async (req, res): Promise<vo
     res.status(404).json({ error: "Fence catalog design not found" });
     return;
   }
-  const code = parsed.data.code?.trim().toUpperCase();
-  if (code && code !== existing.code) {
-    const [duplicate] = await db
-      .select({ id: fenceCatalogTable.id })
-      .from(fenceCatalogTable)
-      .where(eq(fenceCatalogTable.code, code))
-      .limit(1);
-    if (duplicate) {
-      res.status(409).json({ error: "That fence catalog code already exists" });
-      return;
-    }
-  }
   const nameEn = parsed.data.nameEn === undefined ? existing.nameEn : cleanOptional(parsed.data.nameEn);
   const nameEs = parsed.data.nameEs === undefined ? existing.nameEs : cleanOptional(parsed.data.nameEs);
   const name = parsed.data.name === undefined ? existing.name : parsed.data.name.trim();
   const slugBasis = nameEn || nameEs || name;
   const [updated] = await db.update(fenceCatalogTable).set({
-    ...(code ? { code } : {}),
     ...(parsed.data.name !== undefined ? { name } : {}),
     ...(parsed.data.nameEn !== undefined ? { nameEn } : {}),
     ...(parsed.data.nameEs !== undefined ? { nameEs } : {}),

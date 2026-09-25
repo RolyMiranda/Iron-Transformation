@@ -9,11 +9,6 @@
 export interface FenceCatalogUpdate {
   /**
      * @minLength 1
-     * @maxLength 40
-     */
-  code?: string;
-  /**
-     * @minLength 1
      * @maxLength 160
      */
   name?: string;

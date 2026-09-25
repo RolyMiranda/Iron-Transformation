@@ -25,7 +25,7 @@ import { useCatalogDesignAi } from "@/components/admin/useCatalogDesignAi";
 
 const BASE = import.meta.env.BASE_URL?.replace(/\/$/, "") || "";
 type Form = FenceCatalogInput;
-const EMPTY: Form = { code: "", name: "", nameEn: "", nameEs: "", descriptionEn: "", descriptionEs: "", detailsEn: "", detailsEs: "", material: "Aluminum", imageUrl: "", detailImageUrls: [], isActive: true, isFeatured: false, sortOrder: 0 };
+const EMPTY: Form = { name: "", nameEn: "", nameEs: "", descriptionEn: "", descriptionEs: "", detailsEn: "", detailsEs: "", material: "Aluminum", imageUrl: "", detailImageUrls: [], isActive: true, isFeatured: false, sortOrder: 0 };
 const image = (v: string) => v.startsWith("http") ? v : `${BASE}${v}`;
 
 export default function AdminFenceCatalog() {
@@ -52,8 +52,8 @@ export default function AdminFenceCatalog() {
     });
   }, []);
   const ai = useCatalogDesignAi({ category: "fence", onSuggestions: applySuggestions });
-  const open=(d?:AdminFenceCatalogDesign)=>{ai.reset();setEditing(d??null);setForm(d?{code:d.code,name:d.name,nameEn:d.nameEn??"",nameEs:d.nameEs??"",descriptionEn:d.descriptionEn??"",descriptionEs:d.descriptionEs??"",detailsEn:d.detailsEn??"",detailsEs:d.detailsEs??"",material:d.material??"",imageUrl:d.imageUrl,detailImageUrls:d.detailImageUrls,isActive:d.isActive,isFeatured:d.isFeatured,sortOrder:d.sortOrder}:{...EMPTY,sortOrder:designs.length+1});};
-  const save=async()=>{if(!form||!form.code.trim()||!form.name.trim()||!form.imageUrl.trim())return;setSaving(true);try{if(editing)await update.mutateAsync({id:editing.id,data:form});else await create.mutateAsync({data:form});await client.invalidateQueries({queryKey:getListAdminFenceCatalogQueryKey()});await client.invalidateQueries({queryKey:["/api/fence-catalog"]});ai.reset();setForm(null);toast({title:editing?"Fence design updated":"Fence design created"});}catch(e){toast({title:"Could not save design",description:e instanceof Error?e.message:"Try again",variant:"destructive"});}finally{setSaving(false);}};
+  const open=(d?:AdminFenceCatalogDesign)=>{ai.reset();setEditing(d??null);setForm(d?{name:d.name,nameEn:d.nameEn??"",nameEs:d.nameEs??"",descriptionEn:d.descriptionEn??"",descriptionEs:d.descriptionEs??"",detailsEn:d.detailsEn??"",detailsEs:d.detailsEs??"",material:d.material??"",imageUrl:d.imageUrl,detailImageUrls:d.detailImageUrls,isActive:d.isActive,isFeatured:d.isFeatured,sortOrder:d.sortOrder}:{...EMPTY,sortOrder:designs.length+1});};
+  const save=async()=>{if(!form||!form.name.trim()||!form.imageUrl.trim())return;setSaving(true);try{if(editing)await update.mutateAsync({id:editing.id,data:form});else await create.mutateAsync({data:form});await client.invalidateQueries({queryKey:getListAdminFenceCatalogQueryKey()});await client.invalidateQueries({queryKey:["/api/fence-catalog"]});ai.reset();setForm(null);toast({title:editing?"Fence design updated":"Fence design created"});}catch(e){toast({title:"Could not save design",description:e instanceof Error?e.message:"Try again",variant:"destructive"});}finally{setSaving(false);}};
   const closeForm=()=>{ai.reset();setForm(null);setEditing(null);};
   const deleteDesign=async(d:AdminFenceCatalogDesign)=>{if(!window.confirm(`Delete ${d.code}?`))return;try{await remove.mutateAsync({id:d.id});await client.invalidateQueries({queryKey:getListAdminFenceCatalogQueryKey()});await client.invalidateQueries({queryKey:["/api/fence-catalog"]});toast({title:"Fence design deleted"});}catch(e){toast({title:"Could not delete design",description:e instanceof Error?e.message:"Try again",variant:"destructive"});}};
   const uploadPlan=async(file:File)=>{if(!editing)return;try{const result=await requestPlan.mutateAsync({id:editing.id,data:{name:file.name,size:file.size,contentType:file.type||"application/octet-stream"}});const response=await fetch(result.uploadURL,{method:"PUT",headers:{"Content-Type":file.type||"application/octet-stream"},body:file});if(!response.ok)throw new Error("Upload failed");await client.invalidateQueries({queryKey:getListAdminFenceCatalogQueryKey()});toast({title:"Construction plan uploaded"});}catch(e){toast({title:"Could not upload plan",description:e instanceof Error?e.message:"Try again",variant:"destructive"});}};
@@ -107,7 +107,10 @@ export default function AdminFenceCatalog() {
             </div>
             <div className="mt-6 grid gap-4 sm:grid-cols-2">
               <div className="sm:col-span-2"><CatalogAiStatus isAnalyzing={ai.isAnalyzing} error={ai.error} hasSuggestions={ai.hasSuggestions} canRetry={ai.canRetry} onRetry={ai.retry} language="en" testId="fence" /></div>
-              <Field label="Catalog code"><Input value={form.code} onChange={(e) => setForm({ ...form, code: e.target.value })} /></Field>
+              <div className="sm:col-span-2 border border-border bg-secondary/40 p-3" data-testid="text-fence-code-assignment">
+                <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">Catalog code · automatic</p>
+                <p className="mt-1 font-mono text-sm">{editing?.code ?? "Generated when this design is saved"}</p>
+              </div>
               <Field label="English name"><Input value={form.nameEn} onChange={(e) => setForm({ ...form, nameEn: e.target.value, name: e.target.value })} /></Field>
               <Field label="Spanish name"><Input value={form.nameEs} onChange={(e) => setForm({ ...form, nameEs: e.target.value })} /></Field>
               <Field label="Material"><Input value={form.material} onChange={(e) => setForm({ ...form, material: e.target.value })} /></Field>

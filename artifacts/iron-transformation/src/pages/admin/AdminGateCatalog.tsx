@@ -51,7 +51,7 @@ type DesignAnalysis = {
   hardware: string[];
 };
 const EMPTY_GATE: GateForm = {
-  code: "Gate 0012009",
+  code: "",
   name: "",
   nameEn: "",
   nameEs: "",
@@ -215,6 +215,7 @@ export default function AdminGateCatalog() {
         method: editingId ? "PATCH" : "POST",
          body: JSON.stringify({
           ...form,
+          code: undefined,
           name: primaryName,
           detailImageUrls: form.detailImageUrls.filter(Boolean),
           developmentImageUrls: form.developmentImageUrls.filter(Boolean),
@@ -392,7 +393,7 @@ export default function AdminGateCatalog() {
               <button type="button" onClick={() => setForm(null)} aria-label="Cerrar"><X className="h-5 w-5" /></button>
             </div>
             <div className="mt-6 grid gap-4 sm:grid-cols-2">
-              <Field label="Código de catálogo"><Input value={form.code} onChange={(event) => setForm({ ...form, code: event.target.value })} placeholder="Gate 0012009" /></Field>
+              <Field label="Código de catálogo · automático"><Input value={form.code || "Se asignará al guardar"} readOnly data-testid="input-gate-generated-code" /></Field>
               <Field label="Nombre en inglés"><Input value={form.nameEn ?? ""} onChange={(event) => setForm({ ...form, nameEn: event.target.value, name: event.target.value })} placeholder="Classic Scrollwork Estate Gate" /></Field>
               <Field label="Nombre en español"><Input value={form.nameEs ?? ""} onChange={(event) => setForm({ ...form, nameEs: event.target.value })} placeholder="Portón Señorial de Volutas Clásicas" /></Field>
               <Field label="Material"><Input value={form.material ?? ""} onChange={(event) => setForm({ ...form, material: event.target.value })} placeholder="Steel / Aluminum" /></Field>
