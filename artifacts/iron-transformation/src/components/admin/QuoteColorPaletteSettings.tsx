@@ -108,9 +108,9 @@ export function QuoteColorPaletteSettings() {
     <section className="mt-6 border border-border bg-card p-5 text-card-foreground" data-testid="section-quote-color-palette">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h2 className="text-base font-semibold">Paleta global de acabados</h2>
+          <h2 className="text-base font-semibold">Acabados disponibles</h2>
           <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
-            Estos acabados aparecen en las cotizaciones nuevas. Las cotizaciones guardadas conservan su color original.
+            Administra los acabados disponibles para nuevos trabajos. Los registros guardados conservan su selección original.
           </p>
         </div>
         <div className="flex gap-2">

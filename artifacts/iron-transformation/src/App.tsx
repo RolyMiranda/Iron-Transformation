@@ -35,6 +35,7 @@ import AdminQuotes from '@/pages/admin/AdminQuotes';
 import AdminAppointments from '@/pages/AdminAppointments';
 import AdminLaura from '@/pages/admin/AdminLaura';
 import AdminOrders from '@/pages/admin/AdminOrders';
+import AdminProductionColors from '@/pages/admin/AdminProductionColors';
 import AdminProjects from '@/pages/admin/AdminProjects';
 import AdminCustomers from '@/pages/admin/AdminCustomers';
 import AdminReviews from '@/pages/admin/AdminReviews';
@@ -169,6 +170,9 @@ function Router() {
       </Route>
       <Route path="/admin/orders">
         {() => <LayoutWrapper path="/admin"><AdminOrders /></LayoutWrapper>}
+      </Route>
+      <Route path="/admin/production-colors">
+        {() => <LayoutWrapper path="/admin"><AdminProductionColors /></LayoutWrapper>}
       </Route>
       <Route path="/admin/projects">
         {() => <LayoutWrapper path="/admin"><AdminProjects /></LayoutWrapper>}

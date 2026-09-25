@@ -14,7 +14,6 @@ import {
 } from "@workspace/iron-transformation-design-system/components/ui/alert-dialog";
 import { Button } from "@workspace/iron-transformation-design-system/components/ui/button";
 import GoogleVoiceActions from "@/components/admin/GoogleVoiceActions";
-import { QuoteColorPaletteSettings } from "@/components/admin/QuoteColorPaletteSettings";
 import { QuoteFinishDisplay } from "@/components/admin/QuoteFinishDisplay";
 
 const BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
@@ -630,7 +629,6 @@ export default function AdminQuotes() {
           {backupStatus === "error" && <p className="text-right text-[10px] font-bold uppercase tracking-widest text-destructive">No se pudo descargar la salva</p>}
         </div>
       </div>
-      <QuoteColorPaletteSettings />
       {dossierMessage && <div className="border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive">{dossierMessage}</div>}
 
       <div className="grid gap-px border border-border bg-border sm:grid-cols-2 xl:grid-cols-4">

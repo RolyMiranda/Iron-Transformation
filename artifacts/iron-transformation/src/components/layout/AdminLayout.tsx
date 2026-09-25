@@ -72,6 +72,7 @@ export const ADMIN_ROUTE_CONFIG: RouteConfig[] = [
   { href: "/admin/appointments",      label: "Visitas de sitio",     section: "Negocio",   icon: CalendarDays },
   { href: "/admin/laura",             label: "Laura IA",              section: "Negocio",   icon: MessageCircle },
   { href: "/admin/orders",            label: "Órdenes",              section: "Negocio",   icon: ShoppingCart },
+  { href: "/admin/production-colors", label: "Colores de producción", section: "Negocio",   icon: Palette },
   { href: "/admin/projects",          label: "Expedientes",           section: "Negocio",   icon: FolderKanban },
   { href: "/admin/customers",         label: "Clientes",             section: "Negocio",   icon: Users },
   { href: "/admin/client-uploads",    label: "Recepción de archivos",section: "Negocio",   icon: UploadCloud },
