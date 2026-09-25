@@ -25,6 +25,7 @@ import { formatPhoneForDisplay } from "@/lib/formatPhone";
 import GateSystemsSection from "@/components/GateSystemsSection";
 import GateCatalogSection from "@/components/GateCatalogSection";
 import FenceCatalogSection from "@/components/FenceCatalogSection";
+import StairRailingCatalogSection from "@/components/StairRailingCatalogSection";
 import DoorConfiguratorSection from "@/components/DoorConfiguratorSection";
 import {
   DEFAULT_QUOTE_APPOINTMENT_SELECTION,
@@ -1001,6 +1002,7 @@ export default function ServiceLandingPage({
       {config.slug === "gates" && <GateSystemsSection context="service" />}
       {config.slug === "gates" && <GateCatalogSection />}
       {config.slug === "fencing" && <FenceCatalogSection />}
+      {config.slug === "stairs" && <StairRailingCatalogSection />}
 
       {/* ── SERVICE CONTEXT ──────────────────────────────────────────────── */}
        {config.slug !== "gates" && <section

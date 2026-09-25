@@ -2,6 +2,7 @@ export * from "./products";
 export * from "./doorCatalog";
 export * from "./gateCatalog";
 export * from "./fenceCatalog";
+export * from "./stairRailingCatalog";
 export * from "./ornamentTechnicalSheets";
 export * from "./portfolio";
 export * from "./portfolioCollections";

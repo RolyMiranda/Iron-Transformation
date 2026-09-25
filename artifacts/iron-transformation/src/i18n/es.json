@@ -700,6 +700,7 @@
     "type_door": "Puerta de Hierro",
     "type_fence": "Cerca",
     "type_balcony": "Balcón",
+    "type_stair_railing": "Barandal de escalera",
     "type_ornament": "Ornamento Personalizado"
   },
   "cart": {

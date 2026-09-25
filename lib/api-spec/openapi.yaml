@@ -38,6 +38,8 @@ tags:
     description: Public AI-assisted search and result ranking.
   - name: fence-catalog
     description: Public fence designs and administrative catalog management.
+  - name: stair-railing-catalog
+    description: Public staircase railing designs and administrative catalog management.
   - name: catalog-ai
     description: Admin-only AI suggestions for product and design catalog content.
 paths:
@@ -2542,6 +2544,183 @@ paths:
         "404":
           description: Plan not found
 
+  /stair-railing-catalog:
+    get:
+      operationId: listStairRailingCatalog
+      tags: [stair-railing-catalog]
+      summary: List active staircase railing designs
+      responses:
+        "200":
+          description: Active designs
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StairRailingCatalogListResponse"
+
+  /stair-railing-catalog/{slug}:
+    get:
+      operationId: getStairRailingCatalogDesign
+      tags: [stair-railing-catalog]
+      summary: Get an active staircase railing design
+      parameters:
+        - name: slug
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Staircase railing design
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StairRailingCatalogDesign"
+        "404":
+          description: Design not found
+
+  /admin/stair-railing-catalog:
+    get:
+      operationId: listAdminStairRailingCatalog
+      tags: [stair-railing-catalog]
+      summary: List staircase railing designs for administration
+      responses:
+        "200":
+          description: All designs, including inactive entries
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminStairRailingCatalogListResponse"
+        "401":
+          description: Authentication required
+    post:
+      operationId: createStairRailingCatalogDesign
+      tags: [stair-railing-catalog]
+      summary: Create a staircase railing design
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/StairRailingCatalogInput"
+      responses:
+        "201":
+          description: Created design
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminStairRailingCatalogDesign"
+        "400":
+          description: Invalid design
+        "401":
+          description: Authentication required
+        "409":
+          description: Catalog code already exists
+
+  /admin/stair-railing-catalog/{id}:
+    patch:
+      operationId: updateStairRailingCatalogDesign
+      tags: [stair-railing-catalog]
+      summary: Update a staircase railing design
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: number
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/StairRailingCatalogUpdate"
+      responses:
+        "200":
+          description: Updated design
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminStairRailingCatalogDesign"
+        "400":
+          description: Invalid design
+        "401":
+          description: Authentication required
+        "404":
+          description: Design not found
+        "409":
+          description: Catalog code already exists
+    delete:
+      operationId: deleteStairRailingCatalogDesign
+      tags: [stair-railing-catalog]
+      summary: Delete a staircase railing design
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: number
+      responses:
+        "204":
+          description: Design deleted
+        "401":
+          description: Authentication required
+        "404":
+          description: Design not found
+
+  /admin/stair-railing-catalog/{id}/construction-plan/upload-url:
+    post:
+      operationId: requestStairRailingPlanUploadUrl
+      tags: [stair-railing-catalog]
+      summary: Request an upload URL for a private construction plan
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: number
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UploadUrlRequest"
+      responses:
+        "200":
+          description: Private upload URL
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UploadUrlResponse"
+        "400":
+          description: Invalid file metadata
+        "401":
+          description: Authentication required
+        "404":
+          description: Design not found
+
+  /admin/stair-railing-catalog/{id}/construction-plan:
+    get:
+      operationId: downloadStairRailingConstructionPlan
+      tags: [stair-railing-catalog]
+      summary: Download a private construction plan as an administrator
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Private construction-plan file
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+        "401":
+          description: Authentication required
+        "404":
+          description: Plan not found
+
 components:
   schemas:
     FenceCatalogDesign:
@@ -2618,6 +2797,99 @@ components:
         sortOrder: { type: number }
 
     FenceCatalogUpdate:
+      type: object
+      properties:
+        code: { type: string, minLength: 1, maxLength: 40 }
+        name: { type: string, minLength: 1, maxLength: 160 }
+        nameEn: { type: string, maxLength: 160 }
+        nameEs: { type: string, maxLength: 160 }
+        descriptionEn: { type: string, maxLength: 1200 }
+        descriptionEs: { type: string, maxLength: 1200 }
+        detailsEn: { type: string, maxLength: 4000 }
+        detailsEs: { type: string, maxLength: 4000 }
+        material: { type: string, maxLength: 120 }
+        imageUrl: { type: string, minLength: 1, maxLength: 2000 }
+        detailImageUrls:
+          type: array
+          items: { type: string, minLength: 1, maxLength: 2000 }
+        isActive: { type: boolean }
+        isFeatured: { type: boolean }
+        sortOrder: { type: number }
+
+    StairRailingCatalogDesign:
+      type: object
+      required: [id, code, name, slug, imageUrl, detailImageUrls, isActive, isFeatured, sortOrder]
+      properties:
+        id: { type: number }
+        code: { type: string }
+        name: { type: string }
+        nameEn: { type: ["string", "null"] }
+        nameEs: { type: ["string", "null"] }
+        slug: { type: string }
+        descriptionEn: { type: ["string", "null"] }
+        descriptionEs: { type: ["string", "null"] }
+        detailsEn: { type: ["string", "null"] }
+        detailsEs: { type: ["string", "null"] }
+        material: { type: ["string", "null"] }
+        imageUrl: { type: string }
+        detailImageUrls:
+          type: array
+          items: { type: string }
+        isActive: { type: boolean }
+        isFeatured: { type: boolean }
+        sortOrder: { type: number }
+
+    StairRailingCatalogListResponse:
+      type: object
+      required: [designs]
+      properties:
+        designs:
+          type: array
+          items:
+            $ref: "#/components/schemas/StairRailingCatalogDesign"
+
+    AdminStairRailingCatalogDesign:
+      allOf:
+        - $ref: "#/components/schemas/StairRailingCatalogDesign"
+        - type: object
+          required: [hasConstructionPlan]
+          properties:
+            hasConstructionPlan: { type: boolean }
+            constructionPlanOriginalName: { type: ["string", "null"] }
+            constructionPlanContentType: { type: ["string", "null"] }
+            constructionPlanSize: { type: ["number", "null"] }
+
+    AdminStairRailingCatalogListResponse:
+      type: object
+      required: [designs]
+      properties:
+        designs:
+          type: array
+          items:
+            $ref: "#/components/schemas/AdminStairRailingCatalogDesign"
+
+    StairRailingCatalogInput:
+      type: object
+      required: [code, name, imageUrl]
+      properties:
+        code: { type: string, minLength: 1, maxLength: 40 }
+        name: { type: string, minLength: 1, maxLength: 160 }
+        nameEn: { type: string, maxLength: 160 }
+        nameEs: { type: string, maxLength: 160 }
+        descriptionEn: { type: string, maxLength: 1200 }
+        descriptionEs: { type: string, maxLength: 1200 }
+        detailsEn: { type: string, maxLength: 4000 }
+        detailsEs: { type: string, maxLength: 4000 }
+        material: { type: string, maxLength: 120 }
+        imageUrl: { type: string, minLength: 1, maxLength: 2000 }
+        detailImageUrls:
+          type: array
+          items: { type: string, minLength: 1, maxLength: 2000 }
+        isActive: { type: boolean }
+        isFeatured: { type: boolean }
+        sortOrder: { type: number }
+
+    StairRailingCatalogUpdate:
       type: object
       properties:
         code: { type: string, minLength: 1, maxLength: 40 }
@@ -2751,7 +3023,7 @@ components:
       properties:
         category:
           type: string
-          enum: [fence, door, door-option]
+          enum: [fence, stair-railing, door, door-option]
         optionType:
           type: string
           enum: [glass, ornament]
@@ -3713,6 +3985,12 @@ components:
         fenceCatalogName:
           type: ["string", "null"]
           maxLength: 160
+        stairRailingCatalogCode:
+          type: ["string", "null"]
+          maxLength: 40
+        stairRailingCatalogName:
+          type: ["string", "null"]
+          maxLength: 160
         style:
           type: ["string", "null"]
         material:
@@ -3825,6 +4103,12 @@ components:
           type: string
           maxLength: 40
         fenceCatalogName:
+          type: string
+          maxLength: 160
+        stairRailingCatalogCode:
+          type: string
+          maxLength: 40
+        stairRailingCatalogName:
           type: string
           maxLength: 160
         style:

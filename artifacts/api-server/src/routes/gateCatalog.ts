@@ -399,6 +399,7 @@ router.post("/admin/catalog-ai/analyze-design", adminAuth, async (req, res): Pro
 
   const categoryName = {
     fence: "una cerca",
+    "stair-railing": "una baranda de escalera",
     door: "una puerta",
     "door-option": body.data.optionType === "glass" ? "una opción de cristal para puerta" : "un ornamento o extra para puerta",
   }[body.data.category];
@@ -416,6 +417,7 @@ Reglas:
 - Si el material no se puede confirmar visualmente o por una etiqueta legible, devuelve null.
 - No cambies la categoría ni el tipo que ya seleccionó el administrador.
 - No describas la fotografía, el fondo ni la composición de la imagen.
+- Para una baranda de escalera, enfatiza solo detalles visibles de pasamanos, balaustres, curvas, tramos, descansos y transiciones; no infieras medidas, cumplimiento de seguridad ni material salvo que sea explícito y verificable.
 - Usa nombres naturales y breves en inglés y español; no agregues códigos ni medidas al nombre.
 - Las descripciones deben ser comerciales pero específicas y honestas.
 - Los detalles deben limitarse a rasgos visibles; si no hay detalles adicionales confirmables, usa una cadena vacía.

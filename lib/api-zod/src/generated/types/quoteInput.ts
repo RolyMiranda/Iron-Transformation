@@ -60,6 +60,10 @@ export interface QuoteInput {
   fenceCatalogCode?: string;
   /** @maxLength 160 */
   fenceCatalogName?: string;
+  /** @maxLength 40 */
+  stairRailingCatalogCode?: string;
+  /** @maxLength 160 */
+  stairRailingCatalogName?: string;
   /**
      * @minLength 1
      * @maxLength 160

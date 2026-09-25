@@ -2028,6 +2028,10 @@ export const listQuotesResponseFenceCatalogCodeMax = 40;
 
 export const listQuotesResponseFenceCatalogNameMax = 160;
 
+export const listQuotesResponseStairRailingCatalogCodeMax = 40;
+
+export const listQuotesResponseStairRailingCatalogNameMax = 160;
+
 
 
 export const ListQuotesResponseItem = zod.object({
@@ -2046,6 +2050,8 @@ export const ListQuotesResponseItem = zod.object({
   "gateCatalogName": zod.string().max(listQuotesResponseGateCatalogNameMax).optional(),
   "fenceCatalogCode": zod.string().max(listQuotesResponseFenceCatalogCodeMax).nullish(),
   "fenceCatalogName": zod.string().max(listQuotesResponseFenceCatalogNameMax).nullish(),
+  "stairRailingCatalogCode": zod.string().max(listQuotesResponseStairRailingCatalogCodeMax).nullish(),
+  "stairRailingCatalogName": zod.string().max(listQuotesResponseStairRailingCatalogNameMax).nullish(),
   "style": zod.string().nullable(),
   "material": zod.string().nullable(),
   "finish": zod.string().nullable(),
@@ -2112,6 +2118,10 @@ export const createQuoteBodyFenceCatalogCodeMax = 40;
 
 export const createQuoteBodyFenceCatalogNameMax = 160;
 
+export const createQuoteBodyStairRailingCatalogCodeMax = 40;
+
+export const createQuoteBodyStairRailingCatalogNameMax = 160;
+
 export const createQuoteBodyStyleMax = 160;
 
 export const createQuoteBodyMaterialMax = 160;
@@ -2135,6 +2145,8 @@ export const CreateQuoteBody = zod.object({
   "gateCatalogName": zod.string().max(createQuoteBodyGateCatalogNameMax).optional(),
   "fenceCatalogCode": zod.string().max(createQuoteBodyFenceCatalogCodeMax).optional(),
   "fenceCatalogName": zod.string().max(createQuoteBodyFenceCatalogNameMax).optional(),
+  "stairRailingCatalogCode": zod.string().max(createQuoteBodyStairRailingCatalogCodeMax).optional(),
+  "stairRailingCatalogName": zod.string().max(createQuoteBodyStairRailingCatalogNameMax).optional(),
   "style": zod.string().min(1).max(createQuoteBodyStyleMax).optional(),
   "material": zod.string().min(1).max(createQuoteBodyMaterialMax).optional(),
   "finish": zod.string().min(1).max(createQuoteBodyFinishMax).optional(),
@@ -2161,6 +2173,10 @@ export const createQuoteResponseFenceCatalogCodeMax = 40;
 
 export const createQuoteResponseFenceCatalogNameMax = 160;
 
+export const createQuoteResponseStairRailingCatalogCodeMax = 40;
+
+export const createQuoteResponseStairRailingCatalogNameMax = 160;
+
 
 
 export const CreateQuoteResponse = zod.object({
@@ -2179,6 +2195,8 @@ export const CreateQuoteResponse = zod.object({
   "gateCatalogName": zod.string().max(createQuoteResponseGateCatalogNameMax).optional(),
   "fenceCatalogCode": zod.string().max(createQuoteResponseFenceCatalogCodeMax).nullish(),
   "fenceCatalogName": zod.string().max(createQuoteResponseFenceCatalogNameMax).nullish(),
+  "stairRailingCatalogCode": zod.string().max(createQuoteResponseStairRailingCatalogCodeMax).nullish(),
+  "stairRailingCatalogName": zod.string().max(createQuoteResponseStairRailingCatalogNameMax).nullish(),
   "style": zod.string().nullable(),
   "material": zod.string().nullable(),
   "finish": zod.string().nullable(),
@@ -2220,6 +2238,10 @@ export const downloadQuotesBackupResponseQuotesItemFenceCatalogCodeMax = 40;
 
 export const downloadQuotesBackupResponseQuotesItemFenceCatalogNameMax = 160;
 
+export const downloadQuotesBackupResponseQuotesItemStairRailingCatalogCodeMax = 40;
+
+export const downloadQuotesBackupResponseQuotesItemStairRailingCatalogNameMax = 160;
+
 
 
 export const DownloadQuotesBackupResponse = zod.object({
@@ -2241,6 +2263,8 @@ export const DownloadQuotesBackupResponse = zod.object({
   "gateCatalogName": zod.string().max(downloadQuotesBackupResponseQuotesItemGateCatalogNameMax).optional(),
   "fenceCatalogCode": zod.string().max(downloadQuotesBackupResponseQuotesItemFenceCatalogCodeMax).nullish(),
   "fenceCatalogName": zod.string().max(downloadQuotesBackupResponseQuotesItemFenceCatalogNameMax).nullish(),
+  "stairRailingCatalogCode": zod.string().max(downloadQuotesBackupResponseQuotesItemStairRailingCatalogCodeMax).nullish(),
+  "stairRailingCatalogName": zod.string().max(downloadQuotesBackupResponseQuotesItemStairRailingCatalogNameMax).nullish(),
   "style": zod.string().nullable(),
   "material": zod.string().nullable(),
   "finish": zod.string().nullable(),
@@ -2333,6 +2357,10 @@ export const updateQuoteResponseFenceCatalogCodeMax = 40;
 
 export const updateQuoteResponseFenceCatalogNameMax = 160;
 
+export const updateQuoteResponseStairRailingCatalogCodeMax = 40;
+
+export const updateQuoteResponseStairRailingCatalogNameMax = 160;
+
 
 
 export const UpdateQuoteResponse = zod.object({
@@ -2351,6 +2379,8 @@ export const UpdateQuoteResponse = zod.object({
   "gateCatalogName": zod.string().max(updateQuoteResponseGateCatalogNameMax).optional(),
   "fenceCatalogCode": zod.string().max(updateQuoteResponseFenceCatalogCodeMax).nullish(),
   "fenceCatalogName": zod.string().max(updateQuoteResponseFenceCatalogNameMax).nullish(),
+  "stairRailingCatalogCode": zod.string().max(updateQuoteResponseStairRailingCatalogCodeMax).nullish(),
+  "stairRailingCatalogName": zod.string().max(updateQuoteResponseStairRailingCatalogNameMax).nullish(),
   "style": zod.string().nullable(),
   "material": zod.string().nullable(),
   "finish": zod.string().nullable(),
@@ -2759,6 +2789,10 @@ export const listProjectDossiersResponseItemsItemQuoteOneFenceCatalogCodeMax = 4
 
 export const listProjectDossiersResponseItemsItemQuoteOneFenceCatalogNameMax = 160;
 
+export const listProjectDossiersResponseItemsItemQuoteOneStairRailingCatalogCodeMax = 40;
+
+export const listProjectDossiersResponseItemsItemQuoteOneStairRailingCatalogNameMax = 160;
+
 
 
 export const ListProjectDossiersResponse = zod.object({
@@ -2822,6 +2856,8 @@ export const ListProjectDossiersResponse = zod.object({
   "gateCatalogName": zod.string().max(listProjectDossiersResponseItemsItemQuoteOneGateCatalogNameMax).optional(),
   "fenceCatalogCode": zod.string().max(listProjectDossiersResponseItemsItemQuoteOneFenceCatalogCodeMax).nullish(),
   "fenceCatalogName": zod.string().max(listProjectDossiersResponseItemsItemQuoteOneFenceCatalogNameMax).nullish(),
+  "stairRailingCatalogCode": zod.string().max(listProjectDossiersResponseItemsItemQuoteOneStairRailingCatalogCodeMax).nullish(),
+  "stairRailingCatalogName": zod.string().max(listProjectDossiersResponseItemsItemQuoteOneStairRailingCatalogNameMax).nullish(),
   "style": zod.string().nullable(),
   "material": zod.string().nullable(),
   "finish": zod.string().nullable(),
@@ -2929,6 +2965,10 @@ export const createManualProjectDossierResponseOneQuoteOneFenceCatalogCodeMax = 
 
 export const createManualProjectDossierResponseOneQuoteOneFenceCatalogNameMax = 160;
 
+export const createManualProjectDossierResponseOneQuoteOneStairRailingCatalogCodeMax = 40;
+
+export const createManualProjectDossierResponseOneQuoteOneStairRailingCatalogNameMax = 160;
+
 
 
 export const CreateManualProjectDossierResponse = zod.object({
@@ -2990,6 +3030,8 @@ export const CreateManualProjectDossierResponse = zod.object({
   "gateCatalogName": zod.string().max(createManualProjectDossierResponseOneQuoteOneGateCatalogNameMax).optional(),
   "fenceCatalogCode": zod.string().max(createManualProjectDossierResponseOneQuoteOneFenceCatalogCodeMax).nullish(),
   "fenceCatalogName": zod.string().max(createManualProjectDossierResponseOneQuoteOneFenceCatalogNameMax).nullish(),
+  "stairRailingCatalogCode": zod.string().max(createManualProjectDossierResponseOneQuoteOneStairRailingCatalogCodeMax).nullish(),
+  "stairRailingCatalogName": zod.string().max(createManualProjectDossierResponseOneQuoteOneStairRailingCatalogNameMax).nullish(),
   "style": zod.string().nullable(),
   "material": zod.string().nullable(),
   "finish": zod.string().nullable(),
@@ -3061,6 +3103,10 @@ export const createProjectDossierFromQuoteResponseQuoteOneFenceCatalogCodeMax = 
 
 export const createProjectDossierFromQuoteResponseQuoteOneFenceCatalogNameMax = 160;
 
+export const createProjectDossierFromQuoteResponseQuoteOneStairRailingCatalogCodeMax = 40;
+
+export const createProjectDossierFromQuoteResponseQuoteOneStairRailingCatalogNameMax = 160;
+
 
 
 export const CreateProjectDossierFromQuoteResponse = zod.object({
@@ -3122,6 +3168,8 @@ export const CreateProjectDossierFromQuoteResponse = zod.object({
   "gateCatalogName": zod.string().max(createProjectDossierFromQuoteResponseQuoteOneGateCatalogNameMax).optional(),
   "fenceCatalogCode": zod.string().max(createProjectDossierFromQuoteResponseQuoteOneFenceCatalogCodeMax).nullish(),
   "fenceCatalogName": zod.string().max(createProjectDossierFromQuoteResponseQuoteOneFenceCatalogNameMax).nullish(),
+  "stairRailingCatalogCode": zod.string().max(createProjectDossierFromQuoteResponseQuoteOneStairRailingCatalogCodeMax).nullish(),
+  "stairRailingCatalogName": zod.string().max(createProjectDossierFromQuoteResponseQuoteOneStairRailingCatalogNameMax).nullish(),
   "style": zod.string().nullable(),
   "material": zod.string().nullable(),
   "finish": zod.string().nullable(),
@@ -3175,6 +3223,10 @@ export const getProjectDossierResponseOneQuoteOneGateCatalogNameMax = 160;
 export const getProjectDossierResponseOneQuoteOneFenceCatalogCodeMax = 40;
 
 export const getProjectDossierResponseOneQuoteOneFenceCatalogNameMax = 160;
+
+export const getProjectDossierResponseOneQuoteOneStairRailingCatalogCodeMax = 40;
+
+export const getProjectDossierResponseOneQuoteOneStairRailingCatalogNameMax = 160;
 
 
 
@@ -3237,6 +3289,8 @@ export const GetProjectDossierResponse = zod.object({
   "gateCatalogName": zod.string().max(getProjectDossierResponseOneQuoteOneGateCatalogNameMax).optional(),
   "fenceCatalogCode": zod.string().max(getProjectDossierResponseOneQuoteOneFenceCatalogCodeMax).nullish(),
   "fenceCatalogName": zod.string().max(getProjectDossierResponseOneQuoteOneFenceCatalogNameMax).nullish(),
+  "stairRailingCatalogCode": zod.string().max(getProjectDossierResponseOneQuoteOneStairRailingCatalogCodeMax).nullish(),
+  "stairRailingCatalogName": zod.string().max(getProjectDossierResponseOneQuoteOneStairRailingCatalogNameMax).nullish(),
   "style": zod.string().nullable(),
   "material": zod.string().nullable(),
   "finish": zod.string().nullable(),
@@ -3351,6 +3405,10 @@ export const updateProjectDossierResponseQuoteOneFenceCatalogCodeMax = 40;
 
 export const updateProjectDossierResponseQuoteOneFenceCatalogNameMax = 160;
 
+export const updateProjectDossierResponseQuoteOneStairRailingCatalogCodeMax = 40;
+
+export const updateProjectDossierResponseQuoteOneStairRailingCatalogNameMax = 160;
+
 
 
 export const UpdateProjectDossierResponse = zod.object({
@@ -3412,6 +3470,8 @@ export const UpdateProjectDossierResponse = zod.object({
   "gateCatalogName": zod.string().max(updateProjectDossierResponseQuoteOneGateCatalogNameMax).optional(),
   "fenceCatalogCode": zod.string().max(updateProjectDossierResponseQuoteOneFenceCatalogCodeMax).nullish(),
   "fenceCatalogName": zod.string().max(updateProjectDossierResponseQuoteOneFenceCatalogNameMax).nullish(),
+  "stairRailingCatalogCode": zod.string().max(updateProjectDossierResponseQuoteOneStairRailingCatalogCodeMax).nullish(),
+  "stairRailingCatalogName": zod.string().max(updateProjectDossierResponseQuoteOneStairRailingCatalogNameMax).nullish(),
   "style": zod.string().nullable(),
   "material": zod.string().nullable(),
   "finish": zod.string().nullable(),
@@ -4265,7 +4325,7 @@ export const analyzeAdminCatalogDesignBodyImagesMax = 6;
 
 
 export const AnalyzeAdminCatalogDesignBody = zod.object({
-  "category": zod.enum(['fence', 'door', 'door-option']),
+  "category": zod.enum(['fence', 'stair-railing', 'door', 'door-option']),
   "optionType": zod.enum(['glass', 'ornament']).optional().describe('Set when category is door-option.'),
   "doorType": zod.enum(['single', 'double', 'arched', 'interior']).optional().describe('Existing administrator-selected door type; never inferred by AI.'),
   "images": zod.array(zod.object({
@@ -4526,5 +4586,273 @@ export const DownloadFenceConstructionPlanParams = zod.object({
 })
 
 export const DownloadFenceConstructionPlanResponse = zod.unknown()
+
+
+/**
+ * @summary List active staircase railing designs
+ */
+export const ListStairRailingCatalogResponse = zod.object({
+  "designs": zod.array(zod.object({
+  "id": zod.number(),
+  "code": zod.string(),
+  "name": zod.string(),
+  "nameEn": zod.string().nullish(),
+  "nameEs": zod.string().nullish(),
+  "slug": zod.string(),
+  "descriptionEn": zod.string().nullish(),
+  "descriptionEs": zod.string().nullish(),
+  "detailsEn": zod.string().nullish(),
+  "detailsEs": zod.string().nullish(),
+  "material": zod.string().nullish(),
+  "imageUrl": zod.string(),
+  "detailImageUrls": zod.array(zod.string()),
+  "isActive": zod.boolean(),
+  "isFeatured": zod.boolean(),
+  "sortOrder": zod.number()
+}))
+})
+
+
+/**
+ * @summary Get an active staircase railing design
+ */
+export const GetStairRailingCatalogDesignParams = zod.object({
+  "slug": zod.coerce.string()
+})
+
+export const GetStairRailingCatalogDesignResponse = zod.object({
+  "id": zod.number(),
+  "code": zod.string(),
+  "name": zod.string(),
+  "nameEn": zod.string().nullish(),
+  "nameEs": zod.string().nullish(),
+  "slug": zod.string(),
+  "descriptionEn": zod.string().nullish(),
+  "descriptionEs": zod.string().nullish(),
+  "detailsEn": zod.string().nullish(),
+  "detailsEs": zod.string().nullish(),
+  "material": zod.string().nullish(),
+  "imageUrl": zod.string(),
+  "detailImageUrls": zod.array(zod.string()),
+  "isActive": zod.boolean(),
+  "isFeatured": zod.boolean(),
+  "sortOrder": zod.number()
+})
+
+
+/**
+ * @summary List staircase railing designs for administration
+ */
+export const ListAdminStairRailingCatalogResponse = zod.object({
+  "designs": zod.array(zod.object({
+  "id": zod.number(),
+  "code": zod.string(),
+  "name": zod.string(),
+  "nameEn": zod.string().nullish(),
+  "nameEs": zod.string().nullish(),
+  "slug": zod.string(),
+  "descriptionEn": zod.string().nullish(),
+  "descriptionEs": zod.string().nullish(),
+  "detailsEn": zod.string().nullish(),
+  "detailsEs": zod.string().nullish(),
+  "material": zod.string().nullish(),
+  "imageUrl": zod.string(),
+  "detailImageUrls": zod.array(zod.string()),
+  "isActive": zod.boolean(),
+  "isFeatured": zod.boolean(),
+  "sortOrder": zod.number()
+}).and(zod.object({
+  "hasConstructionPlan": zod.boolean(),
+  "constructionPlanOriginalName": zod.string().nullish(),
+  "constructionPlanContentType": zod.string().nullish(),
+  "constructionPlanSize": zod.number().nullish()
+})))
+})
+
+
+/**
+ * @summary Create a staircase railing design
+ */
+export const createStairRailingCatalogDesignBodyCodeMax = 40;
+
+export const createStairRailingCatalogDesignBodyNameMax = 160;
+
+export const createStairRailingCatalogDesignBodyNameEnMax = 160;
+
+export const createStairRailingCatalogDesignBodyNameEsMax = 160;
+
+export const createStairRailingCatalogDesignBodyDescriptionEnMax = 1200;
+
+export const createStairRailingCatalogDesignBodyDescriptionEsMax = 1200;
+
+export const createStairRailingCatalogDesignBodyDetailsEnMax = 4000;
+
+export const createStairRailingCatalogDesignBodyDetailsEsMax = 4000;
+
+export const createStairRailingCatalogDesignBodyMaterialMax = 120;
+
+export const createStairRailingCatalogDesignBodyImageUrlMax = 2000;
+
+export const createStairRailingCatalogDesignBodyDetailImageUrlsItemMax = 2000;
+
+
+
+export const CreateStairRailingCatalogDesignBody = zod.object({
+  "code": zod.string().min(1).max(createStairRailingCatalogDesignBodyCodeMax),
+  "name": zod.string().min(1).max(createStairRailingCatalogDesignBodyNameMax),
+  "nameEn": zod.string().max(createStairRailingCatalogDesignBodyNameEnMax).optional(),
+  "nameEs": zod.string().max(createStairRailingCatalogDesignBodyNameEsMax).optional(),
+  "descriptionEn": zod.string().max(createStairRailingCatalogDesignBodyDescriptionEnMax).optional(),
+  "descriptionEs": zod.string().max(createStairRailingCatalogDesignBodyDescriptionEsMax).optional(),
+  "detailsEn": zod.string().max(createStairRailingCatalogDesignBodyDetailsEnMax).optional(),
+  "detailsEs": zod.string().max(createStairRailingCatalogDesignBodyDetailsEsMax).optional(),
+  "material": zod.string().max(createStairRailingCatalogDesignBodyMaterialMax).optional(),
+  "imageUrl": zod.string().min(1).max(createStairRailingCatalogDesignBodyImageUrlMax),
+  "detailImageUrls": zod.array(zod.string().min(1).max(createStairRailingCatalogDesignBodyDetailImageUrlsItemMax)).optional(),
+  "isActive": zod.boolean().optional(),
+  "isFeatured": zod.boolean().optional(),
+  "sortOrder": zod.number().optional()
+})
+
+export const CreateStairRailingCatalogDesignResponse = zod.object({
+  "id": zod.number(),
+  "code": zod.string(),
+  "name": zod.string(),
+  "nameEn": zod.string().nullish(),
+  "nameEs": zod.string().nullish(),
+  "slug": zod.string(),
+  "descriptionEn": zod.string().nullish(),
+  "descriptionEs": zod.string().nullish(),
+  "detailsEn": zod.string().nullish(),
+  "detailsEs": zod.string().nullish(),
+  "material": zod.string().nullish(),
+  "imageUrl": zod.string(),
+  "detailImageUrls": zod.array(zod.string()),
+  "isActive": zod.boolean(),
+  "isFeatured": zod.boolean(),
+  "sortOrder": zod.number()
+}).and(zod.object({
+  "hasConstructionPlan": zod.boolean(),
+  "constructionPlanOriginalName": zod.string().nullish(),
+  "constructionPlanContentType": zod.string().nullish(),
+  "constructionPlanSize": zod.number().nullish()
+}))
+
+
+/**
+ * @summary Update a staircase railing design
+ */
+export const UpdateStairRailingCatalogDesignParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const updateStairRailingCatalogDesignBodyCodeMax = 40;
+
+export const updateStairRailingCatalogDesignBodyNameMax = 160;
+
+export const updateStairRailingCatalogDesignBodyNameEnMax = 160;
+
+export const updateStairRailingCatalogDesignBodyNameEsMax = 160;
+
+export const updateStairRailingCatalogDesignBodyDescriptionEnMax = 1200;
+
+export const updateStairRailingCatalogDesignBodyDescriptionEsMax = 1200;
+
+export const updateStairRailingCatalogDesignBodyDetailsEnMax = 4000;
+
+export const updateStairRailingCatalogDesignBodyDetailsEsMax = 4000;
+
+export const updateStairRailingCatalogDesignBodyMaterialMax = 120;
+
+export const updateStairRailingCatalogDesignBodyImageUrlMax = 2000;
+
+export const updateStairRailingCatalogDesignBodyDetailImageUrlsItemMax = 2000;
+
+
+
+export const UpdateStairRailingCatalogDesignBody = zod.object({
+  "code": zod.string().min(1).max(updateStairRailingCatalogDesignBodyCodeMax).optional(),
+  "name": zod.string().min(1).max(updateStairRailingCatalogDesignBodyNameMax).optional(),
+  "nameEn": zod.string().max(updateStairRailingCatalogDesignBodyNameEnMax).optional(),
+  "nameEs": zod.string().max(updateStairRailingCatalogDesignBodyNameEsMax).optional(),
+  "descriptionEn": zod.string().max(updateStairRailingCatalogDesignBodyDescriptionEnMax).optional(),
+  "descriptionEs": zod.string().max(updateStairRailingCatalogDesignBodyDescriptionEsMax).optional(),
+  "detailsEn": zod.string().max(updateStairRailingCatalogDesignBodyDetailsEnMax).optional(),
+  "detailsEs": zod.string().max(updateStairRailingCatalogDesignBodyDetailsEsMax).optional(),
+  "material": zod.string().max(updateStairRailingCatalogDesignBodyMaterialMax).optional(),
+  "imageUrl": zod.string().min(1).max(updateStairRailingCatalogDesignBodyImageUrlMax).optional(),
+  "detailImageUrls": zod.array(zod.string().min(1).max(updateStairRailingCatalogDesignBodyDetailImageUrlsItemMax)).optional(),
+  "isActive": zod.boolean().optional(),
+  "isFeatured": zod.boolean().optional(),
+  "sortOrder": zod.number().optional()
+})
+
+export const UpdateStairRailingCatalogDesignResponse = zod.object({
+  "id": zod.number(),
+  "code": zod.string(),
+  "name": zod.string(),
+  "nameEn": zod.string().nullish(),
+  "nameEs": zod.string().nullish(),
+  "slug": zod.string(),
+  "descriptionEn": zod.string().nullish(),
+  "descriptionEs": zod.string().nullish(),
+  "detailsEn": zod.string().nullish(),
+  "detailsEs": zod.string().nullish(),
+  "material": zod.string().nullish(),
+  "imageUrl": zod.string(),
+  "detailImageUrls": zod.array(zod.string()),
+  "isActive": zod.boolean(),
+  "isFeatured": zod.boolean(),
+  "sortOrder": zod.number()
+}).and(zod.object({
+  "hasConstructionPlan": zod.boolean(),
+  "constructionPlanOriginalName": zod.string().nullish(),
+  "constructionPlanContentType": zod.string().nullish(),
+  "constructionPlanSize": zod.number().nullish()
+}))
+
+
+/**
+ * @summary Delete a staircase railing design
+ */
+export const DeleteStairRailingCatalogDesignParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const DeleteStairRailingCatalogDesignResponse = zod.void()
+
+
+/**
+ * @summary Request an upload URL for a private construction plan
+ */
+export const RequestStairRailingPlanUploadUrlParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const RequestStairRailingPlanUploadUrlBody = zod.object({
+  "name": zod.string(),
+  "size": zod.number(),
+  "contentType": zod.string()
+})
+
+export const RequestStairRailingPlanUploadUrlResponse = zod.object({
+  "uploadURL": zod.string(),
+  "objectPath": zod.string(),
+  "metadata": zod.object({
+  "name": zod.string(),
+  "size": zod.number(),
+  "contentType": zod.string()
+}).optional()
+})
+
+
+/**
+ * @summary Download a private construction plan as an administrator
+ */
+export const DownloadStairRailingConstructionPlanParams = zod.object({
+  "id": zod.coerce.number().int()
+})
+
+export const DownloadStairRailingConstructionPlanResponse = zod.unknown()
 
 

@@ -25,6 +25,8 @@ import type {
   AdminAssistantResponse,
   AdminFenceCatalogDesign,
   AdminFenceCatalogListResponse,
+  AdminStairRailingCatalogDesign,
+  AdminStairRailingCatalogListResponse,
   AdminStats,
   AiSearchInput,
   AiSearchResult,
@@ -127,6 +129,10 @@ import type {
   SiteContentPageSummary,
   SiteContentResponse,
   SitePageInput,
+  StairRailingCatalogDesign,
+  StairRailingCatalogInput,
+  StairRailingCatalogListResponse,
+  StairRailingCatalogUpdate,
   StoreProductFromTechnicalSheetInput,
   StoreProductUpsertResult,
   Testimonial,
@@ -8967,6 +8973,600 @@ export function useDownloadFenceConstructionPlan<TData = Awaited<ReturnType<type
  ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
 
   const queryOptions = getDownloadFenceConstructionPlanQueryOptions(id,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getListStairRailingCatalogUrl = () => {
+
+
+
+
+  return `/api/stair-railing-catalog`
+}
+
+/**
+ * @summary List active staircase railing designs
+ */
+export const listStairRailingCatalog = async ( options?: Parameters<typeof customFetch>[1]): Promise<StairRailingCatalogListResponse> => {
+
+  return customFetch<StairRailingCatalogListResponse>(getListStairRailingCatalogUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListStairRailingCatalogQueryKey = () => {
+    return [
+    `/api/stair-railing-catalog`
+    ] as const;
+    }
+
+
+export const getListStairRailingCatalogQueryOptions = <TData = Awaited<ReturnType<typeof listStairRailingCatalog>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listStairRailingCatalog>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListStairRailingCatalogQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listStairRailingCatalog>>> = ({ signal }) => listStairRailingCatalog({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listStairRailingCatalog>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListStairRailingCatalogQueryResult = NonNullable<Awaited<ReturnType<typeof listStairRailingCatalog>>>
+export type ListStairRailingCatalogQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary List active staircase railing designs
+ */
+
+export function useListStairRailingCatalog<TData = Awaited<ReturnType<typeof listStairRailingCatalog>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listStairRailingCatalog>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListStairRailingCatalogQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetStairRailingCatalogDesignUrl = (slug: string,) => {
+
+
+
+
+  return `/api/stair-railing-catalog/${slug}`
+}
+
+/**
+ * @summary Get an active staircase railing design
+ */
+export const getStairRailingCatalogDesign = async (slug: string, options?: Parameters<typeof customFetch>[1]): Promise<StairRailingCatalogDesign> => {
+
+  return customFetch<StairRailingCatalogDesign>(getGetStairRailingCatalogDesignUrl(slug),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetStairRailingCatalogDesignQueryKey = (slug: string,) => {
+    return [
+    `/api/stair-railing-catalog/${slug}`
+    ] as const;
+    }
+
+
+export const getGetStairRailingCatalogDesignQueryOptions = <TData = Awaited<ReturnType<typeof getStairRailingCatalogDesign>>, TError = ErrorType<void>>(slug: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getStairRailingCatalogDesign>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetStairRailingCatalogDesignQueryKey(slug);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getStairRailingCatalogDesign>>> = ({ signal }) => getStairRailingCatalogDesign(slug, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: slug !== null && slug !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getStairRailingCatalogDesign>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetStairRailingCatalogDesignQueryResult = NonNullable<Awaited<ReturnType<typeof getStairRailingCatalogDesign>>>
+export type GetStairRailingCatalogDesignQueryError = ErrorType<void>
+
+
+/**
+ * @summary Get an active staircase railing design
+ */
+
+export function useGetStairRailingCatalogDesign<TData = Awaited<ReturnType<typeof getStairRailingCatalogDesign>>, TError = ErrorType<void>>(
+ slug: string, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getStairRailingCatalogDesign>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetStairRailingCatalogDesignQueryOptions(slug,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getListAdminStairRailingCatalogUrl = () => {
+
+
+
+
+  return `/api/admin/stair-railing-catalog`
+}
+
+/**
+ * @summary List staircase railing designs for administration
+ */
+export const listAdminStairRailingCatalog = async ( options?: Parameters<typeof customFetch>[1]): Promise<AdminStairRailingCatalogListResponse> => {
+
+  return customFetch<AdminStairRailingCatalogListResponse>(getListAdminStairRailingCatalogUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListAdminStairRailingCatalogQueryKey = () => {
+    return [
+    `/api/admin/stair-railing-catalog`
+    ] as const;
+    }
+
+
+export const getListAdminStairRailingCatalogQueryOptions = <TData = Awaited<ReturnType<typeof listAdminStairRailingCatalog>>, TError = ErrorType<void>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listAdminStairRailingCatalog>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListAdminStairRailingCatalogQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listAdminStairRailingCatalog>>> = ({ signal }) => listAdminStairRailingCatalog({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listAdminStairRailingCatalog>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListAdminStairRailingCatalogQueryResult = NonNullable<Awaited<ReturnType<typeof listAdminStairRailingCatalog>>>
+export type ListAdminStairRailingCatalogQueryError = ErrorType<void>
+
+
+/**
+ * @summary List staircase railing designs for administration
+ */
+
+export function useListAdminStairRailingCatalog<TData = Awaited<ReturnType<typeof listAdminStairRailingCatalog>>, TError = ErrorType<void>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listAdminStairRailingCatalog>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListAdminStairRailingCatalogQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getCreateStairRailingCatalogDesignUrl = () => {
+
+
+
+
+  return `/api/admin/stair-railing-catalog`
+}
+
+/**
+ * @summary Create a staircase railing design
+ */
+export const createStairRailingCatalogDesign = async (stairRailingCatalogInput: StairRailingCatalogInput, options?: Parameters<typeof customFetch>[1]): Promise<AdminStairRailingCatalogDesign> => {
+
+  return customFetch<AdminStairRailingCatalogDesign>(getCreateStairRailingCatalogDesignUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(stairRailingCatalogInput)
+  }
+);}
+
+
+
+
+
+export const getCreateStairRailingCatalogDesignMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createStairRailingCatalogDesign>>, TError,{data: BodyType<StairRailingCatalogInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createStairRailingCatalogDesign>>, TError,{data: BodyType<StairRailingCatalogInput>}, TContext> => {
+
+const mutationKey = ['createStairRailingCatalogDesign'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createStairRailingCatalogDesign>>, {data: BodyType<StairRailingCatalogInput>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  createStairRailingCatalogDesign(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateStairRailingCatalogDesignMutationResult = NonNullable<Awaited<ReturnType<typeof createStairRailingCatalogDesign>>>
+    export type CreateStairRailingCatalogDesignMutationBody = BodyType<StairRailingCatalogInput>
+    export type CreateStairRailingCatalogDesignMutationError = ErrorType<void>
+
+    /**
+ * @summary Create a staircase railing design
+ */
+export const useCreateStairRailingCatalogDesign = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createStairRailingCatalogDesign>>, TError,{data: BodyType<StairRailingCatalogInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof createStairRailingCatalogDesign>>,
+        TError,
+        {data: BodyType<StairRailingCatalogInput>},
+        TContext
+      > => {
+      return useMutation(getCreateStairRailingCatalogDesignMutationOptions(options));
+    }
+
+export const getUpdateStairRailingCatalogDesignUrl = (id: number,) => {
+
+
+
+
+  return `/api/admin/stair-railing-catalog/${id}`
+}
+
+/**
+ * @summary Update a staircase railing design
+ */
+export const updateStairRailingCatalogDesign = async (id: number,
+    stairRailingCatalogUpdate: StairRailingCatalogUpdate, options?: Parameters<typeof customFetch>[1]): Promise<AdminStairRailingCatalogDesign> => {
+
+  return customFetch<AdminStairRailingCatalogDesign>(getUpdateStairRailingCatalogDesignUrl(id),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(stairRailingCatalogUpdate)
+  }
+);}
+
+
+
+
+
+export const getUpdateStairRailingCatalogDesignMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateStairRailingCatalogDesign>>, TError,{id: number;data: BodyType<StairRailingCatalogUpdate>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateStairRailingCatalogDesign>>, TError,{id: number;data: BodyType<StairRailingCatalogUpdate>}, TContext> => {
+
+const mutationKey = ['updateStairRailingCatalogDesign'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateStairRailingCatalogDesign>>, {id: number;data: BodyType<StairRailingCatalogUpdate>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  updateStairRailingCatalogDesign(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateStairRailingCatalogDesignMutationResult = NonNullable<Awaited<ReturnType<typeof updateStairRailingCatalogDesign>>>
+    export type UpdateStairRailingCatalogDesignMutationBody = BodyType<StairRailingCatalogUpdate>
+    export type UpdateStairRailingCatalogDesignMutationError = ErrorType<void>
+
+    /**
+ * @summary Update a staircase railing design
+ */
+export const useUpdateStairRailingCatalogDesign = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateStairRailingCatalogDesign>>, TError,{id: number;data: BodyType<StairRailingCatalogUpdate>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof updateStairRailingCatalogDesign>>,
+        TError,
+        {id: number;data: BodyType<StairRailingCatalogUpdate>},
+        TContext
+      > => {
+      return useMutation(getUpdateStairRailingCatalogDesignMutationOptions(options));
+    }
+
+export const getDeleteStairRailingCatalogDesignUrl = (id: number,) => {
+
+
+
+
+  return `/api/admin/stair-railing-catalog/${id}`
+}
+
+/**
+ * @summary Delete a staircase railing design
+ */
+export const deleteStairRailingCatalogDesign = async (id: number, options?: Parameters<typeof customFetch>[1]): Promise<void> => {
+
+  return customFetch<void>(getDeleteStairRailingCatalogDesignUrl(id),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getDeleteStairRailingCatalogDesignMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteStairRailingCatalogDesign>>, TError,{id: number}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteStairRailingCatalogDesign>>, TError,{id: number}, TContext> => {
+
+const mutationKey = ['deleteStairRailingCatalogDesign'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteStairRailingCatalogDesign>>, {id: number}> = (props) => {
+          const {id} = props ?? {};
+
+          return  deleteStairRailingCatalogDesign(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteStairRailingCatalogDesignMutationResult = NonNullable<Awaited<ReturnType<typeof deleteStairRailingCatalogDesign>>>
+
+    export type DeleteStairRailingCatalogDesignMutationError = ErrorType<void>
+
+    /**
+ * @summary Delete a staircase railing design
+ */
+export const useDeleteStairRailingCatalogDesign = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteStairRailingCatalogDesign>>, TError,{id: number}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof deleteStairRailingCatalogDesign>>,
+        TError,
+        {id: number},
+        TContext
+      > => {
+      return useMutation(getDeleteStairRailingCatalogDesignMutationOptions(options));
+    }
+
+export const getRequestStairRailingPlanUploadUrlUrl = (id: number,) => {
+
+
+
+
+  return `/api/admin/stair-railing-catalog/${id}/construction-plan/upload-url`
+}
+
+/**
+ * @summary Request an upload URL for a private construction plan
+ */
+export const requestStairRailingPlanUploadUrl = async (id: number,
+    uploadUrlRequest: UploadUrlRequest, options?: Parameters<typeof customFetch>[1]): Promise<UploadUrlResponse> => {
+
+  return customFetch<UploadUrlResponse>(getRequestStairRailingPlanUploadUrlUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(uploadUrlRequest)
+  }
+);}
+
+
+
+
+
+export const getRequestStairRailingPlanUploadUrlMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof requestStairRailingPlanUploadUrl>>, TError,{id: number;data: BodyType<UploadUrlRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof requestStairRailingPlanUploadUrl>>, TError,{id: number;data: BodyType<UploadUrlRequest>}, TContext> => {
+
+const mutationKey = ['requestStairRailingPlanUploadUrl'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof requestStairRailingPlanUploadUrl>>, {id: number;data: BodyType<UploadUrlRequest>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  requestStairRailingPlanUploadUrl(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RequestStairRailingPlanUploadUrlMutationResult = NonNullable<Awaited<ReturnType<typeof requestStairRailingPlanUploadUrl>>>
+    export type RequestStairRailingPlanUploadUrlMutationBody = BodyType<UploadUrlRequest>
+    export type RequestStairRailingPlanUploadUrlMutationError = ErrorType<void>
+
+    /**
+ * @summary Request an upload URL for a private construction plan
+ */
+export const useRequestStairRailingPlanUploadUrl = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof requestStairRailingPlanUploadUrl>>, TError,{id: number;data: BodyType<UploadUrlRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof requestStairRailingPlanUploadUrl>>,
+        TError,
+        {id: number;data: BodyType<UploadUrlRequest>},
+        TContext
+      > => {
+      return useMutation(getRequestStairRailingPlanUploadUrlMutationOptions(options));
+    }
+
+export const getDownloadStairRailingConstructionPlanUrl = (id: number,) => {
+
+
+
+
+  return `/api/admin/stair-railing-catalog/${id}/construction-plan`
+}
+
+/**
+ * @summary Download a private construction plan as an administrator
+ */
+export const downloadStairRailingConstructionPlan = async (id: number, options?: Parameters<typeof customFetch>[1]): Promise<Blob> => {
+
+  return customFetch<Blob>(getDownloadStairRailingConstructionPlanUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getDownloadStairRailingConstructionPlanQueryKey = (id: number,) => {
+    return [
+    `/api/admin/stair-railing-catalog/${id}/construction-plan`
+    ] as const;
+    }
+
+
+export const getDownloadStairRailingConstructionPlanQueryOptions = <TData = Awaited<ReturnType<typeof downloadStairRailingConstructionPlan>>, TError = ErrorType<void>>(id: number, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof downloadStairRailingConstructionPlan>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getDownloadStairRailingConstructionPlanQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof downloadStairRailingConstructionPlan>>> = ({ signal }) => downloadStairRailingConstructionPlan(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof downloadStairRailingConstructionPlan>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type DownloadStairRailingConstructionPlanQueryResult = NonNullable<Awaited<ReturnType<typeof downloadStairRailingConstructionPlan>>>
+export type DownloadStairRailingConstructionPlanQueryError = ErrorType<void>
+
+
+/**
+ * @summary Download a private construction plan as an administrator
+ */
+
+export function useDownloadStairRailingConstructionPlan<TData = Awaited<ReturnType<typeof downloadStairRailingConstructionPlan>>, TError = ErrorType<void>>(
+ id: number, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof downloadStairRailingConstructionPlan>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getDownloadStairRailingConstructionPlanQueryOptions(id,options)
 
   const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
 

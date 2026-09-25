@@ -11,6 +11,7 @@ export type CatalogDesignAnalysisInputCategory = typeof CatalogDesignAnalysisInp
 
 export const CatalogDesignAnalysisInputCategory = {
   fence: 'fence',
+  'stair-railing': 'stair-railing',
   door: 'door',
   'door-option': 'door-option',
 } as const;

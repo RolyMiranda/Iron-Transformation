@@ -1360,6 +1360,38 @@ const MIGRATIONS: { name: string; sql: string }[] = [
             ADD COLUMN IF NOT EXISTS fence_catalog_code TEXT,
             ADD COLUMN IF NOT EXISTS fence_catalog_name TEXT;`,
   },
+  {
+    name: "add_stair_railing_catalog",
+    sql: `CREATE TABLE IF NOT EXISTS stair_railing_catalog (
+            id SERIAL PRIMARY KEY,
+            code TEXT NOT NULL,
+            name TEXT NOT NULL,
+            name_en TEXT,
+            name_es TEXT,
+            slug TEXT NOT NULL,
+            description_en TEXT,
+            description_es TEXT,
+            details_en TEXT,
+            details_es TEXT,
+            material TEXT,
+            image_url TEXT NOT NULL,
+            detail_image_urls JSONB NOT NULL DEFAULT '[]'::jsonb,
+            construction_plan_object_path TEXT,
+            construction_plan_original_name TEXT,
+            construction_plan_content_type TEXT,
+            construction_plan_size INTEGER,
+            is_active BOOLEAN NOT NULL DEFAULT TRUE,
+            is_featured BOOLEAN NOT NULL DEFAULT FALSE,
+            sort_order INTEGER NOT NULL DEFAULT 0,
+            created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+            updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+          );
+          CREATE UNIQUE INDEX IF NOT EXISTS stair_railing_catalog_code_unique ON stair_railing_catalog (code);
+          CREATE UNIQUE INDEX IF NOT EXISTS stair_railing_catalog_slug_unique ON stair_railing_catalog (slug);
+          ALTER TABLE quotes
+            ADD COLUMN IF NOT EXISTS stair_railing_catalog_code TEXT,
+            ADD COLUMN IF NOT EXISTS stair_railing_catalog_name TEXT;`,
+  },
 ];
 
 export async function runStartupMigrations(): Promise<void> {

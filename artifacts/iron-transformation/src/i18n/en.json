@@ -701,6 +701,7 @@
     "type_door": "Iron Door",
     "type_fence": "Fence",
     "type_balcony": "Balcony",
+    "type_stair_railing": "Stair Railing",
     "type_ornament": "Custom Ornament"
   },
   "cart": {

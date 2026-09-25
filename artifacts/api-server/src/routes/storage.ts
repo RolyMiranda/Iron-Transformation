@@ -5,7 +5,7 @@ import {
 } from '@workspace/api-zod';
 import { Router, type IRouter, type Request, type Response } from 'express';
 import { eq } from 'drizzle-orm';
-import { db, fenceCatalogTable } from '@workspace/db';
+import { db, fenceCatalogTable, stairRailingCatalogTable } from '@workspace/db';
 
 import {
   ObjectNotFoundError,
@@ -140,6 +140,15 @@ router.get('/storage/objects/*path', async (req: Request, res: Response) => {
       .where(eq(fenceCatalogTable.constructionPlanObjectPath, objectPath))
       .limit(1);
     if (privateFencePlan) {
+      res.status(404).json({ error: 'Object not found' });
+      return;
+    }
+    const [privateStairRailingPlan] = await db
+      .select({ id: stairRailingCatalogTable.id })
+      .from(stairRailingCatalogTable)
+      .where(eq(stairRailingCatalogTable.constructionPlanObjectPath, objectPath))
+      .limit(1);
+    if (privateStairRailingPlan) {
       res.status(404).json({ error: 'Object not found' });
       return;
     }

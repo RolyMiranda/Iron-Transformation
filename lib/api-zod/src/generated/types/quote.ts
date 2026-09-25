@@ -41,6 +41,16 @@ export interface Quote {
      * @nullable
      */
   fenceCatalogName?: string | null;
+  /**
+     * @maxLength 40
+     * @nullable
+     */
+  stairRailingCatalogCode?: string | null;
+  /**
+     * @maxLength 160
+     * @nullable
+     */
+  stairRailingCatalogName?: string | null;
   /** @nullable */
   style: string | null;
   /** @nullable */

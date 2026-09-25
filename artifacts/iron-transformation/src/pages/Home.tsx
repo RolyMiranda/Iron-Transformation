@@ -48,6 +48,7 @@ import {
 import GateSystemsSection from "@/components/GateSystemsSection";
 import GateCatalogPromoSection from "@/components/GateCatalogPromoSection";
 import FenceCatalogPromoSection from "@/components/FenceCatalogPromoSection";
+import StairRailingCatalogPromoSection from "@/components/StairRailingCatalogPromoSection";
 import DoorConfiguratorSection from "@/components/DoorConfiguratorSection";
 
 const BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
@@ -691,6 +692,7 @@ export default function Home() {
       <GateSystemsSection />
       <GateCatalogPromoSection />
       <FenceCatalogPromoSection />
+      <StairRailingCatalogPromoSection />
 
       <section id="services" className="scroll-mt-20 border-b border-[#d7d0c4] bg-[#f2eee6]">
         <div className="mx-auto max-w-[1480px] px-5 py-14 sm:px-8 lg:px-12 lg:py-20">

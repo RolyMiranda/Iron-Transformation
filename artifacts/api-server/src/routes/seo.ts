@@ -16,6 +16,7 @@ import {
   sitePagesTable,
   gateCatalogTable,
   fenceCatalogTable,
+  stairRailingCatalogTable,
   type SeoSettings,
   type SeoKeywordTarget,
 } from "@workspace/db";
@@ -302,12 +303,13 @@ function productDescription(
 }
 
 async function buildSeoCatalog() {
-  const [rows, products, projects, gates, fences] = await Promise.all([
+  const [rows, products, projects, gates, fences, stairRailings] = await Promise.all([
     db.select().from(seoPagesTable),
     db.select().from(productsTable),
     db.select().from(portfolioTable),
     db.select().from(gateCatalogTable),
     db.select().from(fenceCatalogTable),
+    db.select().from(stairRailingCatalogTable),
   ]);
   const bySlug = new Map(rows.map((row) => [row.slug, row]));
   const entries: SeoCatalogEntry[] = [
@@ -371,6 +373,20 @@ async function buildSeoCatalog() {
       defaultMetaTitle: `${fence.nameEn || fence.name} | Custom Fence Design | Iron Transformation`,
       defaultMetaDescription: fence.descriptionEn || "Custom fence design by Iron Transformation.",
       defaultOgImage: fence.imageUrl,
+    })),
+    ...stairRailings.map((design): SeoCatalogEntry => ({
+      slug: `stairs/catalog/${design.slug}`,
+      path: `/stairs/catalog/${design.slug}`,
+      pageTitle: design.nameEn || design.name,
+      category: "Stair railing designs",
+      h1: design.nameEn || design.name,
+      isDynamic: true,
+      source: "stair-railing-catalog",
+      entityId: design.id,
+      robotsDirective: design.isActive ? "index, follow" : "noindex, nofollow",
+      defaultMetaTitle: `${design.nameEn || design.name} | Custom Stair Railing | Iron Transformation`,
+      defaultMetaDescription: design.descriptionEn || "Custom staircase railing design by Iron Transformation.",
+      defaultOgImage: design.imageUrl,
     })),
   ];
 
@@ -472,6 +488,11 @@ const sitemapHandler = async (req: any, res: any): Promise<void> => {
     updatedAt: fenceCatalogTable.updatedAt,
     isActive: fenceCatalogTable.isActive,
   }).from(fenceCatalogTable);
+  const stairRailings = await db.select({
+    slug: stairRailingCatalogTable.slug,
+    updatedAt: stairRailingCatalogTable.updatedAt,
+    isActive: stairRailingCatalogTable.isActive,
+  }).from(stairRailingCatalogTable);
 
   const now = new Date().toISOString().split("T")[0];
 
@@ -493,6 +514,12 @@ const sitemapHandler = async (req: any, res: any): Promise<void> => {
       priority: "0.6",
       changefreq: "monthly",
       lastmod: fence.updatedAt?.toISOString().split("T")[0] ?? now,
+    })),
+    ...stairRailings.filter((design) => design.isActive).map((design) => ({
+      loc: `${siteUrl}/stairs/catalog/${design.slug}`,
+      priority: "0.6",
+      changefreq: "monthly",
+      lastmod: design.updatedAt?.toISOString().split("T")[0] ?? now,
     })),
   ];
 
@@ -621,6 +648,59 @@ function normalizeSharedImage(value: string): string {
 }
 
 async function getPublicSeoMetadata(rawSlug: string, sharedImage?: string, language?: KeywordLanguage) {
+  const stairRailingCatalogSlug = rawSlug.startsWith("stairs/catalog/")
+    ? rawSlug.slice("stairs/catalog/".length)
+    : "";
+  if (stairRailingCatalogSlug) {
+    const [[design], [settings]] = await Promise.all([
+      db.select().from(stairRailingCatalogTable).where(eq(stairRailingCatalogTable.slug, stairRailingCatalogSlug)).limit(1),
+      db.select().from(seoSettingsTable),
+    ]);
+    if (!design?.isActive) throw new Error("SEO staircase railing page not found");
+
+    const siteUrl = normalizeSiteUrl(settings?.siteUrl || DEFAULT_BUSINESS_PROFILE.siteUrl);
+    const isSpanish = language === "es";
+    const designName = isSpanish
+      ? design.nameEs || design.nameEn || design.name
+      : design.nameEn || design.nameEs || design.name;
+    const description = isSpanish
+      ? design.descriptionEs || design.descriptionEn || "Diseño de barandal de escalera a medida por Iron Transformation."
+      : design.descriptionEn || design.descriptionEs || "Custom staircase railing design by Iron Transformation.";
+    const canonical = `${siteUrl}/stairs/catalog/${design.slug}`;
+    const image = design.imageUrl.startsWith("http")
+      ? design.imageUrl
+      : `${siteUrl}/${design.imageUrl.replace(/^\/+/, "")}`;
+
+    return {
+      slug: rawSlug,
+      path: `/stairs/catalog/${design.slug}`,
+      pageTitle: designName,
+      metaTitle: `${designName} | Custom Stair Railing | Iron Transformation`,
+      metaDescription: description,
+      ogTitle: `${designName} | Iron Transformation`,
+      ogDescription: description,
+      ogImage: image,
+      ogUrl: canonical,
+      canonical,
+      keywords: isSpanish
+        ? "barandal de escalera de hierro, barandal a medida, herrería arquitectónica en Florida"
+        : "custom iron staircase railing, iron stair handrail, custom stair railing Florida",
+      robotsDirective: "index, follow",
+      schemaMarkup: JSON.stringify({
+        "@context": "https://schema.org",
+        "@type": "WebPage",
+        name: designName,
+        description,
+        url: canonical,
+        image,
+        about: {
+          "@type": "Thing",
+          name: isSpanish ? "Diseño de barandal de escalera a medida" : "Custom staircase railing design",
+        },
+      }),
+    };
+  }
+
   const fenceCatalogSlug = rawSlug.startsWith("fencing/catalog/")
     ? rawSlug.slice("fencing/catalog/".length)
     : "";

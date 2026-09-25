@@ -73,6 +73,7 @@ const STATIC_FRONTEND_PATHS = new Set([
   "/shop",
   "/catalog",
   "/fencing/catalog",
+  "/stairs/catalog",
   "/search",
   "/quote",
   "/cart",
@@ -94,7 +95,7 @@ function isKnownFrontendPath(requestPath: string): boolean {
     : rawPath;
   return (
     STATIC_FRONTEND_PATHS.has(pathname) ||
-    /^\/(?:services|portfolio|catalog|review|project-upload|schedule|gates\/catalog|fencing\/catalog)\/[^/]+$/.test(pathname)
+    /^\/(?:services|portfolio|catalog|review|project-upload|schedule|gates\/catalog|fencing\/catalog|stairs\/catalog)\/[^/]+$/.test(pathname)
   );
 }
 
@@ -112,6 +113,8 @@ function dynamicContentApiPath(requestPath: string): string | null {
   if (gateCatalogMatch) return `/api/gate-catalog/${encodeURIComponent(gateCatalogMatch[1])}`;
   const fenceCatalogMatch = pathname.match(/^\/fencing\/catalog\/([^/]+)$/);
   if (fenceCatalogMatch) return `/api/fence-catalog/${encodeURIComponent(fenceCatalogMatch[1])}`;
+  const stairRailingCatalogMatch = pathname.match(/^\/stairs\/catalog\/([^/]+)$/);
+  if (stairRailingCatalogMatch) return `/api/stair-railing-catalog/${encodeURIComponent(stairRailingCatalogMatch[1])}`;
   return null;
 }
 
@@ -385,13 +388,17 @@ async function injectRuntimeSeo(html: string, requestPath: string): Promise<stri
 }
 
 async function dynamicPrerenderRoutes(): Promise<string[]> {
-  const [portfolioResult, fenceResult] = await Promise.allSettled([
+  const [portfolioResult, fenceResult, stairRailingResult] = await Promise.allSettled([
     (async () => {
       const response = await fetch(`${apiOrigin}/data/portfolio`, { signal: AbortSignal.timeout(2_000) });
       return response.ok ? await response.json() as Array<{ slug?: string | null }> : [];
     })(),
     (async () => {
       const response = await fetch(`${apiOrigin}/api/fence-catalog`, { signal: AbortSignal.timeout(2_000) });
+      return response.ok ? await response.json() as { designs?: Array<{ slug?: string | null }> } : { designs: [] };
+    })(),
+    (async () => {
+      const response = await fetch(`${apiOrigin}/api/stair-railing-catalog`, { signal: AbortSignal.timeout(2_000) });
       return response.ok ? await response.json() as { designs?: Array<{ slug?: string | null }> } : { designs: [] };
     })(),
   ]);
@@ -401,6 +408,9 @@ async function dynamicPrerenderRoutes(): Promise<string[]> {
   }
   if (fenceResult.status === "fulfilled") {
     routes.push(...(fenceResult.value.designs ?? []).flatMap((design) => design.slug ? [`/fencing/catalog/${design.slug}`] : []));
+  }
+  if (stairRailingResult.status === "fulfilled") {
+    routes.push(...(stairRailingResult.value.designs ?? []).flatMap((design) => design.slug ? [`/stairs/catalog/${design.slug}`] : []));
   }
   return routes;
 }

@@ -129,6 +129,130 @@ export interface FenceCatalogUpdate {
   sortOrder?: number;
 }
 
+export interface StairRailingCatalogDesign {
+  id: number;
+  code: string;
+  name: string;
+  /** @nullable */
+  nameEn?: string | null;
+  /** @nullable */
+  nameEs?: string | null;
+  slug: string;
+  /** @nullable */
+  descriptionEn?: string | null;
+  /** @nullable */
+  descriptionEs?: string | null;
+  /** @nullable */
+  detailsEn?: string | null;
+  /** @nullable */
+  detailsEs?: string | null;
+  /** @nullable */
+  material?: string | null;
+  imageUrl: string;
+  detailImageUrls: string[];
+  isActive: boolean;
+  isFeatured: boolean;
+  sortOrder: number;
+}
+
+export interface StairRailingCatalogListResponse {
+  designs: StairRailingCatalogDesign[];
+}
+
+export type AdminStairRailingCatalogDesign = StairRailingCatalogDesign & ({
+  hasConstructionPlan: boolean;
+  /** @nullable */
+  constructionPlanOriginalName?: string | null;
+  /** @nullable */
+  constructionPlanContentType?: string | null;
+  /** @nullable */
+  constructionPlanSize?: number | null;
+});
+
+export interface AdminStairRailingCatalogListResponse {
+  designs: AdminStairRailingCatalogDesign[];
+}
+
+export interface StairRailingCatalogInput {
+  /**
+     * @minLength 1
+     * @maxLength 40
+     */
+  code: string;
+  /**
+     * @minLength 1
+     * @maxLength 160
+     */
+  name: string;
+  /** @maxLength 160 */
+  nameEn?: string;
+  /** @maxLength 160 */
+  nameEs?: string;
+  /** @maxLength 1200 */
+  descriptionEn?: string;
+  /** @maxLength 1200 */
+  descriptionEs?: string;
+  /** @maxLength 4000 */
+  detailsEn?: string;
+  /** @maxLength 4000 */
+  detailsEs?: string;
+  /** @maxLength 120 */
+  material?: string;
+  /**
+     * @minLength 1
+     * @maxLength 2000
+     */
+  imageUrl: string;
+  /**
+     * @items.minLength 1
+     * @items.maxLength 2000
+     */
+  detailImageUrls?: string[];
+  isActive?: boolean;
+  isFeatured?: boolean;
+  sortOrder?: number;
+}
+
+export interface StairRailingCatalogUpdate {
+  /**
+     * @minLength 1
+     * @maxLength 40
+     */
+  code?: string;
+  /**
+     * @minLength 1
+     * @maxLength 160
+     */
+  name?: string;
+  /** @maxLength 160 */
+  nameEn?: string;
+  /** @maxLength 160 */
+  nameEs?: string;
+  /** @maxLength 1200 */
+  descriptionEn?: string;
+  /** @maxLength 1200 */
+  descriptionEs?: string;
+  /** @maxLength 4000 */
+  detailsEn?: string;
+  /** @maxLength 4000 */
+  detailsEs?: string;
+  /** @maxLength 120 */
+  material?: string;
+  /**
+     * @minLength 1
+     * @maxLength 2000
+     */
+  imageUrl?: string;
+  /**
+     * @items.minLength 1
+     * @items.maxLength 2000
+     */
+  detailImageUrls?: string[];
+  isActive?: boolean;
+  isFeatured?: boolean;
+  sortOrder?: number;
+}
+
 export interface FenceCatalogAdminInputError {
   error: string;
 }
@@ -482,6 +606,7 @@ export type CatalogDesignAnalysisInputCategory = typeof CatalogDesignAnalysisInp
 
 export const CatalogDesignAnalysisInputCategory = {
   fence: 'fence',
+  'stair-railing': 'stair-railing',
   door: 'door',
   'door-option': 'door-option',
 } as const;
@@ -1249,6 +1374,16 @@ export interface Quote {
      * @nullable
      */
   fenceCatalogName?: string | null;
+  /**
+     * @maxLength 40
+     * @nullable
+     */
+  stairRailingCatalogCode?: string | null;
+  /**
+     * @maxLength 160
+     * @nullable
+     */
+  stairRailingCatalogName?: string | null;
   /** @nullable */
   style: string | null;
   /** @nullable */
@@ -1372,6 +1507,10 @@ export interface QuoteInput {
   fenceCatalogCode?: string;
   /** @maxLength 160 */
   fenceCatalogName?: string;
+  /** @maxLength 40 */
+  stairRailingCatalogCode?: string;
+  /** @maxLength 160 */
+  stairRailingCatalogName?: string;
   /**
      * @minLength 1
      * @maxLength 160

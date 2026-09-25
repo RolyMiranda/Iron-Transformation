@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
-import { Toaster } from '@/components/ui/toaster';
+import { Toaster } from '@workspace/iron-transformation-design-system/components/ui/toaster';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { Redirect, Route, Switch, Router as WouterRouter, useLocation } from 'wouter';
 
@@ -63,6 +63,8 @@ import AdminGateCatalog from '@/pages/admin/AdminGateCatalog';
 import GateCatalogDetail from '@/pages/GateCatalogDetail';
 import FenceCatalogDetail from '@/pages/FenceCatalogDetail';
 import AdminFenceCatalog from '@/pages/admin/AdminFenceCatalog';
+import StairRailingCatalogDetail from '@/pages/StairRailingCatalogDetail';
+import AdminStairRailingCatalog from '@/pages/admin/AdminStairRailingCatalog';
 import AdminClientUploads from '@/pages/admin/AdminClientUploads';
 import AdminAccessRestricted from '@/pages/admin/AdminAccessRestricted';
 import AdminUserManagement from '@/pages/admin/AdminUserManagement';
@@ -146,6 +148,9 @@ function Router() {
       </Route>
       <Route path="/admin/fence-catalog">
         {() => <LayoutWrapper path="/admin"><AdminFenceCatalog /></LayoutWrapper>}
+      </Route>
+      <Route path="/admin/stair-railing-catalog">
+        {() => <LayoutWrapper path="/admin"><AdminStairRailingCatalog /></LayoutWrapper>}
       </Route>
       <Route path="/admin/technical-sheets">
         {() => <LayoutWrapper path="/admin"><AdminTechnicalSheets /></LayoutWrapper>}
@@ -307,6 +312,12 @@ function Router() {
       </Route>
       <Route path="/fencing/catalog">
         {() => <Redirect to="/fencing#fence-catalog" />}
+      </Route>
+      <Route path="/stairs/catalog">
+        {() => <Redirect to="/stairs#stair-railing-catalog" />}
+      </Route>
+      <Route path="/stairs/catalog/:slug">
+        {() => <LayoutWrapper path="/stairs/catalog"><StairRailingCatalogDetail /></LayoutWrapper>}
       </Route>
       <Route path="/fencing">
         {() => <LayoutWrapper path="/fencing"><ServiceLandingRoute /></LayoutWrapper>}

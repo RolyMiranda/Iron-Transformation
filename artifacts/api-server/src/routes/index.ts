@@ -41,6 +41,7 @@ import brandSettingsRouter from "./brandSettings";
 import doorCatalogRouter from "./doorCatalog";
 import gateCatalogRouter from "./gateCatalog";
 import fenceCatalogRouter from "./fenceCatalog";
+import stairRailingCatalogRouter from "./stairRailingCatalog";
 import appointmentsRouter from "./appointments";
 
 const router: IRouter = Router();
@@ -58,6 +59,7 @@ router.use(productsRouter);
 router.use(doorCatalogRouter);
 router.use(gateCatalogRouter);
 router.use(fenceCatalogRouter);
+router.use(stairRailingCatalogRouter);
 router.use(appointmentsRouter);
 router.use(ornamentTechnicalSheetsRouter);
 router.use(portfolioRouter);
