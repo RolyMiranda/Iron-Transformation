@@ -28,9 +28,9 @@ function quoteServiceForProject(project: { type?: string | null; collectionSlugs
 export default function Portfolio() {
   const { t } = useTranslation();
   useSEO({
-    title: "Portfolio – Custom Iron Fabrication Projects Across Florida",
+    title: "Portfolio – Custom Iron Fabrication Projects",
     description:
-      "See our completed custom iron projects across Florida — railings, driveway gates, iron entry doors, fences, and ornamental metalwork installed statewide from Clearwater to Miami.",
+      "Explore completed custom iron gates, railings, doors, fences, and architectural metalwork. Quote requests follow our approved service area.",
     canonical: "https://irontransformation.com/portfolio",
   });
 

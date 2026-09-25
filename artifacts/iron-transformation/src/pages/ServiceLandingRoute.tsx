@@ -22,6 +22,7 @@ import { newestPortfolioFirst } from "@/lib/portfolioOrdering";
 import { projectPath } from "@/lib/seoPaths";
 import { siteText, siteTextList } from "@/lib/siteContent";
 import { portfolioCoverImage } from "@/lib/portfolioImages";
+import { SERVICE_AREA_SUMMARY_EN, SERVICE_AREA_SUMMARY_ES } from "@workspace/service-area";
 
 const BASE = import.meta.env.BASE_URL?.replace(/\/$/, "") || "";
 
@@ -56,10 +57,10 @@ const SERVICE_CONFIGS: Record<string, ServiceLandingConfig> = {
      eyebrow: "The studio signature · driveway & pedestrian gates",
     title: "A gate worth",
     titleAccent: "remembering.",
-    intro: "Gates made around your arrival — measured on site, finished by hand, and built for Florida.",
+      intro: `Gates made around your arrival — measured on site, finished by hand. ${SERVICE_AREA_SUMMARY_EN}`,
      description: "The gate is the first piece of architecture your guests experience.",
      seoTitle: "Custom Iron Gates in Florida | Iron Transformation",
-     seoDescription: "Iron Transformation's signature service: custom driveway, pedestrian, and garden gates designed with CNC precision and hand-finished detail for Florida properties.",
+      seoDescription: `Iron Transformation's signature service: custom driveway, pedestrian, and garden gates designed with CNC precision and hand-finished detail. ${SERVICE_AREA_SUMMARY_EN}`,
     portfolioHref: "/gates/portfolio",
     marketingImageUrl: `${BASE}/images/gates-detail-marketing.png`,
     marketingImageAlt: "Custom iron entry gate with fabrication, welding, weather resistance, and powder coat detail panels",
@@ -74,14 +75,14 @@ const SERVICE_CONFIGS: Record<string, ServiceLandingConfig> = {
       { question: "Can you automate an iron driveway gate?", answer: "Yes. We can coordinate gate leaves, posts, hinges, latches, motors, controls, and automation requirements so the finished entrance works as one system." },
       { question: "Can the gate use keys, sensors, or a keypad?", answer: "Yes. The access plan can include keyed locks, remotes, keypads, intercoms, vehicle detection, and other compatible controls selected for the property." },
       { question: "Can you create custom or CNC-cut patterns?", answer: "Yes. Automated CNC cutting can produce panels, screens, logos, and detailed geometry, while the rest of the gate is finished and assembled by hand." },
-      { question: "Do you install gates outside Clearwater?", answer: "Yes. We serve homeowners, builders, and commercial properties throughout Florida from our Clearwater-area workshop." },
+      { question: "Do you install gates outside Clearwater?", answer: `Yes. ${SERVICE_AREA_SUMMARY_EN}` },
       { question: "How long does a gate project take?", answer: "Timing depends on design approval, finish, automation, and installation conditions. We will explain the expected schedule with your quote." },
     ],
     proofStats: [
       { value: "10+", label: "Years of ironwork" },
       { value: "BBB", label: "Accredited business" },
       { value: "Lifetime", label: "Warranty available" },
-      { value: "FL", label: "Statewide service" },
+      { value: "FL", label: "Regional service" },
     ],
   },
   fencing: {
@@ -92,7 +93,7 @@ const SERVICE_CONFIGS: Record<string, ServiceLandingConfig> = {
     intro: "Perimeter fencing with CNC-cut precision and a measured rhythm—designed to define the property, guide arrival, and stand up to Florida weather.",
     description: "A boundary can protect the property and complete its architecture.",
     seoTitle: "Custom Iron Fencing in Florida | Free Estimate",
-    seoDescription: "Premium custom iron fencing with CNC-cut components and hand-finished detail for homes and businesses across Florida.",
+    seoDescription: `Premium custom iron fencing with CNC-cut components and hand-finished detail for homes and businesses. ${SERVICE_AREA_SUMMARY_EN}`,
     portfolioHref: "/fencing/portfolio",
     serviceFeatures: [
       { title: "A continuous line", description: "Posts, panels, transitions, and gates are designed together for a composed result.", icon: Ruler },
@@ -110,7 +111,7 @@ const SERVICE_CONFIGS: Record<string, ServiceLandingConfig> = {
       { value: "10+", label: "Years of ironwork" },
       { value: "BBB", label: "Accredited business" },
       { value: "Lifetime", label: "Warranty available" },
-      { value: "FL", label: "Statewide service" },
+      { value: "FL", label: "Regional service" },
     ],
   },
   railings: {
@@ -121,7 +122,7 @@ const SERVICE_CONFIGS: Record<string, ServiceLandingConfig> = {
     intro: "CNC-cut and hand-finished railings for stairs, balconies, porches, and terraces—built for the way people move through the home.",
     description: "A railing is where architecture meets the human hand.",
     seoTitle: "Custom Iron Railings in Florida | Free Design & Estimate",
-    seoDescription: "Custom interior and exterior iron railings made with CNC precision and hand-finished detail across Florida. Request a free estimate.",
+    seoDescription: `Custom interior and exterior iron railings made with CNC precision and hand-finished detail. ${SERVICE_AREA_SUMMARY_EN} Request a free estimate.`,
     portfolioHref: "/railings/portfolio",
     serviceFeatures: [
       { title: "Comfort in the hand", description: "Profiles, returns, spacing, and transitions are considered for daily use—not just the photograph.", icon: Ruler },
@@ -139,7 +140,7 @@ const SERVICE_CONFIGS: Record<string, ServiceLandingConfig> = {
       { value: "10+", label: "Years of ironwork" },
       { value: "BBB", label: "Accredited business" },
       { value: "Lifetime", label: "Warranty available" },
-      { value: "FL", label: "Statewide service" },
+      { value: "FL", label: "Regional service" },
     ],
   },
   stairs: {
@@ -150,7 +151,7 @@ const SERVICE_CONFIGS: Record<string, ServiceLandingConfig> = {
     intro: "Measured, CNC-cut stair railings and architectural ironwork with hand-finished details that make every ascent feel safer, stronger, and more intentional.",
     description: "A staircase is a daily experience, not just a way between floors.",
     seoTitle: "Custom Iron Staircases in Florida | Free Design & Estimate",
-    seoDescription: "Custom iron staircase railings with CNC-cut precision and hand-finished architectural detail, fabricated and installed across Florida.",
+    seoDescription: `Custom iron staircase railings with CNC-cut precision and hand-finished architectural detail, fabricated and installed. ${SERVICE_AREA_SUMMARY_EN}`,
     portfolioHref: "/stairs/portfolio",
     serviceFeatures: [
       { title: "Measured for the stair", description: "We work with the run, rise, landing, wall conditions, and the way the staircase is used every day.", icon: Ruler },
@@ -168,7 +169,7 @@ const SERVICE_CONFIGS: Record<string, ServiceLandingConfig> = {
       { value: "10+", label: "Years of ironwork" },
       { value: "BBB", label: "Accredited business" },
       { value: "Lifetime", label: "Warranty available" },
-      { value: "FL", label: "Statewide service" },
+      { value: "FL", label: "Regional service" },
     ],
   },
   "iron-doors": {
@@ -197,7 +198,7 @@ const SERVICE_CONFIGS: Record<string, ServiceLandingConfig> = {
       { value: "10+", label: "Years of ironwork" },
       { value: "BBB", label: "Accredited business" },
       { value: "Lifetime", label: "Warranty available" },
-      { value: "FL", label: "Statewide service" },
+      { value: "FL", label: "Regional service" },
     ],
   },
 };
@@ -207,10 +208,10 @@ const SPANISH_COPY: Record<string, Pick<ServiceLandingConfig, "eyebrow" | "title
     eyebrow: "La firma del estudio · portones vehiculares y peatonales",
     title: "Un portón que",
     titleAccent: "vale recordar.",
-    intro: "Portones hechos alrededor de tu llegada — medidos en sitio, terminados a mano y preparados para Florida.",
+      intro: `Portones hechos alrededor de tu llegada — medidos en sitio y terminados a mano. ${SERVICE_AREA_SUMMARY_ES}`,
      description: "El portón es la primera pieza de arquitectura que viven tus invitados.",
      seoTitle: "Portones de Hierro a Medida en Florida | Iron Transformation",
-     seoDescription: "El servicio insignia de Iron Transformation: portones vehiculares, peatonales y de jardín diseñados con precisión CNC y acabados a mano para propiedades en Florida.",
+      seoDescription: `El servicio insignia de Iron Transformation: portones vehiculares, peatonales y de jardín diseñados con precisión CNC y acabados a mano. ${SERVICE_AREA_SUMMARY_ES}`,
     serviceFeatures: [
       { title: "Medido a tu espacio", description: "Medimos cada abertura, pendiente, bisagra y línea de vista antes de fabricar." },
       { title: "Para el clima de Florida", description: "Elegimos acabados y detalles de instalación para el sol, la lluvia y el aire costero." },
@@ -222,7 +223,7 @@ const SPANISH_COPY: Record<string, Pick<ServiceLandingConfig, "eyebrow" | "title
       { question: "¿Pueden automatizar un portón vehicular?", answer: "Sí. Coordinamos hojas, postes, bisagras, cerraduras y requisitos de automatización como un solo sistema." },
       { question: "¿El portón puede usar llaves, sensores o teclado?", answer: "Sí. El plan de acceso puede incluir cerraduras con llave, controles remotos, teclados, intercomunicadores, detección vehicular y otros controles compatibles con la propiedad." },
       { question: "¿Pueden crear diseños o patrones cortados con CNC?", answer: "Sí. El corte CNC automatizado permite fabricar paneles, celosías, logotipos y geometrías detalladas, mientras el resto del portón se termina y ensambla a mano." },
-      { question: "¿Instalan portones fuera de Clearwater?", answer: "Sí. Atendemos hogares, constructores y propiedades comerciales en toda Florida desde nuestro taller en el área de Clearwater." },
+      { question: "¿Instalan portones fuera de Clearwater?", answer: `Sí. ${SERVICE_AREA_SUMMARY_ES}` },
       { question: "¿Cuánto demora el proyecto?", answer: "Depende de la aprobación del diseño, acabado, automatización y condiciones de instalación. Explicamos el calendario con tu cotización." },
     ],
   },
@@ -476,7 +477,7 @@ function ServiceLandingRoute() {
     siteUrl: "https://irontransformation.com",
     businessPhone: "+1 813 797 2316",
     businessAddress: "Clearwater, FL",
-    serviceArea: "All of Florida",
+    serviceArea: SERVICE_AREA_SUMMARY_EN,
     businessHours: "Mon–Fri 8:00 AM–5:00 PM · Sat 9:00 AM–2:00 PM",
     email: "sales@irontransformation.com",
   });

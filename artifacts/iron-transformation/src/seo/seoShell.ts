@@ -1,4 +1,5 @@
-import { CITY_DATA } from "../lib/cityLandingData";
+import { ACTIVE_CITY_DATA } from "../lib/cityLandingData";
+import { SERVICE_AREA_SUMMARY_EN } from "@workspace/service-area";
 import { REGIONAL_LANDING_DATA, REGIONAL_LANDING_SLUGS } from "../lib/regionalLandingData";
 
 const SITE_URL = "https://irontransformation.com";
@@ -130,7 +131,7 @@ const PORTFOLIO_SEO_PAGES: Record<string, {
 const STATIC_PAGES: Record<string, SeoPage> = {
   "/": {
     title: "Custom Ironwork in Florida | Iron Transformation",
-    description: "Custom iron gates, railings, doors, fencing, and architectural metalwork fabricated and installed across Florida. Request a free estimate.",
+    description: "Custom iron gates, railings, doors, fencing, and architectural metalwork fabricated and installed in our approved Florida service area. Request a free estimate.",
     h1: "Custom ironwork, made for the way you live.",
     eyebrow: "Iron Transformation · Florida",
     lead: "A custom iron fabrication studio for gates, doors, railings, fences, staircases, and architectural metalwork.",
@@ -142,10 +143,10 @@ const STATIC_PAGES: Record<string, SeoPage> = {
   },
   "/services": {
     title: "Custom Ironwork Services in Florida | Iron Transformation",
-    description: "Explore custom iron gates, fencing, railings, staircases, and entry doors designed, fabricated, and installed across Florida.",
-    h1: "Custom ironwork services across Florida.",
+    description: "Explore custom iron gates, fencing, railings, staircases, and entry doors designed, fabricated, and installed in our approved Florida service area.",
+    h1: "Custom ironwork in our Florida service area.",
     eyebrow: "Services & locations · Florida",
-    lead: "One accountable studio for measured gates, fencing, railings, staircases, and iron entry doors — serving homeowners, builders, designers, and businesses across the state.",
+    lead: "One accountable studio for measured gates, fencing, railings, staircases, and iron entry doors — serving homeowners, builders, designers, and businesses in our approved Florida service area.",
     sections: [
       { heading: "The right service for the property", text: "Every project starts with the opening, structure, access, finish, and way the space will be used. We keep design, fabrication, finishing, and installation connected." },
       { heading: "A local point of view in every city", text: "Explore a city page for context about local architecture, weather, and the kind of ironwork that belongs there. We never substitute a generic gallery for a real local relationship." },
@@ -158,7 +159,7 @@ const STATIC_PAGES: Record<string, SeoPage> = {
     description: "Meet Iron Transformation, a Florida custom iron fabrication studio creating gates, doors, railings, fencing, and architectural metalwork.",
     h1: "Florida ironwork with a human point of view.",
     eyebrow: "About Iron Transformation",
-    lead: "We design and build custom ironwork for homes, businesses, builders, and properties throughout Florida.",
+    lead: "We design and build custom ironwork for homes, businesses, builders, and properties in our approved Florida service area.",
     sections: [
       { heading: "One accountable studio", text: "Design, fabrication, finishing, and installation stay connected so the result is measured, durable, and considered from every angle." },
       { heading: "Built around the property", text: "We listen to the brief, study the opening and architecture, and create work that supports the way the property is actually used." },
@@ -166,13 +167,13 @@ const STATIC_PAGES: Record<string, SeoPage> = {
   },
   "/contact": {
     title: "Contact Iron Transformation | Florida Ironwork",
-    description: "Contact Iron Transformation about custom gates, doors, railings, fencing, staircases, and architectural ironwork across Florida.",
+    description: "Contact Iron Transformation about custom gates, doors, railings, fencing, staircases, and architectural ironwork in our approved Florida service area.",
     h1: "Let's talk about your project.",
     eyebrow: "Contact Iron Transformation",
     lead: "Call the studio or request a quote for a clear next step on your custom ironwork project.",
     sections: [
       { heading: "A direct conversation", text: "Share the property, the opening, the style you have in mind, and the practical needs the work must solve." },
-      { heading: "Serving Florida", text: "Iron Transformation works with residential and commercial properties across Florida from its Clearwater-area studio." },
+      { heading: "Our service area", text: "Iron Transformation works with residential and commercial properties in its approved Florida service area from its Clearwater-area studio." },
     ],
   },
   "/portfolio": {
@@ -192,7 +193,7 @@ const STATIC_PAGES: Record<string, SeoPage> = {
     description: "Find answers about custom iron gates, railings, doors, fencing, staircases, estimates, installation, finishes, and service areas.",
     h1: "Answers before the first site visit.",
     eyebrow: "Help & frequently asked questions",
-    lead: "Learn how custom ironwork is designed, priced, fabricated, finished, and installed across Florida.",
+    lead: "Learn how custom ironwork is designed, priced, fabricated, finished, and installed in our approved Florida service area.",
     sections: [
       { heading: "From idea to installation", text: "We review your property, measurements, access, desired style, finish, and budget before preparing a clear estimate." },
       { heading: "Still have a question?", text: "Call or text the studio for a direct answer, or send a project brief through the quote form." },
@@ -200,7 +201,7 @@ const STATIC_PAGES: Record<string, SeoPage> = {
     faqs: [
       { question: "Do you charge for a site visit?", answer: "Local measurement visits have no travel charge. For projects outside the local area, travel for the visit and installation is included in the final price." },
       { question: "How do custom ironwork projects begin?", answer: "Send a brief with the property location, project type, photos, references, and timing. The studio will recommend the right next step." },
-      { question: "Do you serve outside Clearwater?", answer: "Yes. Iron Transformation works with homeowners, builders, designers, and businesses across Florida." },
+      { question: "Do you serve outside Clearwater?", answer: `Yes. ${SERVICE_AREA_SUMMARY_EN}` },
       { question: "Do you sell ready-to-order products?", answer: "Selected store pieces have listed prices and checkout. Larger architectural work is quoted separately after we learn about the property." },
       { question: "What should I send with my inquiry?", answer: "Photos, approximate dimensions, the city, the kind of ironwork you need, and any style or finish references are useful." },
     ],
@@ -252,7 +253,7 @@ const STATIC_PAGES: Record<string, SeoPage> = {
   },
   "/ornament-bulk-order": {
     title: "Bulk Iron Ornament Orders | Iron Transformation",
-    description: "Request a fabrication quote for repeated iron ornaments used on fences, gates, railings, and architectural details across Florida.",
+    description: "Request a fabrication quote for repeated iron ornaments used on fences, gates, railings, and architectural details in our approved Florida service area.",
     h1: "Repeat the detail.",
     eyebrow: "Architectural ornament · Quantity quotes",
     lead: "Choose a reference, estimate how many pieces your fence or gate needs, and send the studio a fabrication brief without using the store checkout.",
@@ -291,7 +292,7 @@ const STATIC_PAGES: Record<string, SeoPage> = {
   },
   "/fencing": {
     title: "Custom Iron Fencing in Florida | Iron Transformation",
-    description: "Premium custom iron fencing for homes and businesses across Florida. Durable, measured, and installed by Iron Transformation.",
+    description: "Premium custom iron fencing for homes and businesses in our approved Florida service area. Durable, measured, and installed by Iron Transformation.",
     h1: "Custom iron fencing that completes the property.",
     eyebrow: "Custom architectural iron fencing · Florida",
     lead: "Perimeter fencing with a measured rhythm—designed to define the property, guide arrival, and stand up to Florida weather.",
@@ -303,7 +304,7 @@ const STATIC_PAGES: Record<string, SeoPage> = {
   },
   "/railings": {
     title: "Custom Iron Railings in Florida | Iron Transformation",
-    description: "Custom interior and exterior iron railings for stairs, balconies, porches, and terraces across Florida. Request a free estimate.",
+    description: "Custom interior and exterior iron railings for stairs, balconies, porches, and terraces in our approved Florida service area. Request a free estimate.",
     h1: "Custom iron railings for the way you live.",
     eyebrow: "Custom interior & exterior iron railings · Florida",
     lead: "Hand-finished railings for stairs, balconies, porches, and terraces—built for the way people move through the home.",
@@ -315,7 +316,7 @@ const STATIC_PAGES: Record<string, SeoPage> = {
   },
   "/stairs": {
     title: "Custom Iron Staircases in Florida | Iron Transformation",
-    description: "Custom stair railings and architectural ironwork fabricated and installed across Florida. Request a measurement visit; outside the local area, travel is included in the final price.",
+    description: "Custom stair railings and architectural ironwork fabricated and installed in our approved Florida service area. Request a measurement visit; outside the local area, travel is included in the final price.",
     h1: "Custom stair railings built for the ascent.",
     eyebrow: "Custom stair railings & ironwork · Florida",
     lead: "Measured stair railings and architectural ironwork that make every ascent feel safer, stronger, and more intentional.",
@@ -349,7 +350,7 @@ const STATIC_PAGES: Record<string, SeoPage> = {
   },
   "/railings/portfolio": {
     title: "Custom Iron Railing Portfolio | Iron Transformation",
-    description: "Explore custom interior and exterior iron railings for stairs, balconies, porches, and terraces across Florida.",
+    description: "Explore custom interior and exterior iron railings for stairs, balconies, porches, and terraces in our approved Florida service area.",
     h1: "Railings with a measured rhythm.",
     eyebrow: "Railing portfolio",
     lead: "Explore hand-finished railings designed for daily use, architectural proportion, and a confident connection under the hand.",
@@ -379,7 +380,7 @@ const STATIC_PAGES: Record<string, SeoPage> = {
   },
   "/fencing/portfolio": {
     title: "Custom Iron Fencing Portfolio | Iron Transformation",
-    description: "Explore ornamental iron fencing, perimeter boundaries, and matching gates fabricated and installed across Florida.",
+    description: "Explore ornamental iron fencing, perimeter boundaries, and matching gates fabricated and installed in our approved Florida service area.",
     h1: "A boundary with character.",
     eyebrow: "Fencing portfolio",
     lead: "Browse ornamental fence systems that add security, rhythm, and a finished architectural edge to a property.",
@@ -504,7 +505,7 @@ const PRIVATE_PAGES: Record<string, SeoPage> = {
 export const PRERENDER_ROUTES = [
   ...Object.keys(STATIC_PAGES),
   ...Object.keys(PRIVATE_PAGES),
-  ...Object.keys(CITY_DATA).map((slug) => `/services/${slug}`),
+  ...Object.keys(ACTIVE_CITY_DATA).map((slug) => `/services/${slug}`),
   ...REGIONAL_LANDING_SLUGS.map((slug) => `/services/${slug}`),
   ...Object.keys(PORTFOLIO_SEO_PAGES).map((slug) => `/portfolio/${slug}`),
 ];
@@ -556,7 +557,7 @@ function dynamicPage(pathname: string): SeoPage | null {
         sections: [
           { heading: "Measured for the property", text: "Iron Transformation handles consultation, measurement, design, fabrication, finish, and installation as one connected process." },
           { heading: "Real local proof", text: `The page shows completed, map-published work for ${landing.cities.join(", ")} when that evidence exists. Studio references are labeled separately.` },
-          { heading: "Service areas", text: landing.serviceAreas.join(", ") },
+          { heading: "Service areas", text: SERVICE_AREA_SUMMARY_EN },
         ],
         faqs: landing.faqs,
         relatedServices: [landing.kind === "gates" ? "/gates" : "/railings", "/quote"],
@@ -566,7 +567,7 @@ function dynamicPage(pathname: string): SeoPage | null {
   const cityMatch = pathname.match(/^\/services\/([^/]+)$/i);
   if (cityMatch) {
     const slug = cityMatch[1].toLowerCase();
-    const city = CITY_DATA[slug];
+    const city = ACTIVE_CITY_DATA[slug];
     if (!city) return null;
     return {
       title: `${city.name} Custom Ironwork | Iron Transformation`,
@@ -601,7 +602,7 @@ function dynamicPage(pathname: string): SeoPage | null {
     const name = project?.title ?? titleFromSlug(slug);
     return {
       title: `${name} | ${project?.type ?? "Custom Ironwork"} | Iron Transformation`,
-      description: project?.description ?? `Explore the ${name} custom ironwork project from Iron Transformation, serving Florida homes and businesses.`,
+      description: project?.description ?? `Explore the ${name} custom ironwork project from Iron Transformation, serving homes and businesses in our approved Florida service area.`,
       h1: project ? name : `${name} custom ironwork project`,
       eyebrow: `${project?.type ?? "Project portfolio"} · ${project?.city ?? "Florida"}`,
       lead: project?.description ?? "Explore the design, fabrication, finish, and installation details behind this Iron Transformation project.",
@@ -659,7 +660,7 @@ export function getSeoPage(pathname: string): SeoPage {
   const normalized = normalizePath(pathname);
   const page = dynamicPage(normalized) ?? STATIC_PAGES[normalized] ?? PRIVATE_PAGES[normalized] ?? {
     title: "Iron Transformation | Custom Florida Ironwork",
-    description: "Custom iron gates, doors, railings, fencing, staircases, and architectural metalwork fabricated across Florida.",
+    description: "Custom iron gates, doors, railings, fencing, staircases, and architectural metalwork fabricated in our approved Florida service area.",
     h1: "Custom ironwork in Florida",
     eyebrow: "Iron Transformation",
     lead: "Custom gates, doors, railings, fences, staircases, and architectural metalwork made for real properties.",
@@ -706,7 +707,7 @@ function renderShellMarkup(page: SeoPage, pathname: string, basePath: string): s
         <a href="${sitePath(service.path)}">${escapeHtml(service.label)}</a>
         <span>${escapeHtml(service.description)}</span>
       </li>`).join("");
-  const cityLinks = Object.entries(CITY_DATA).map(([slug, city]) => `
+  const cityLinks = Object.entries(ACTIVE_CITY_DATA).map(([slug, city]) => `
       <li>
         <a href="${sitePath(`/services/${slug}`)}">${escapeHtml(city.name)}</a>
         <span>${escapeHtml(city.county)} · ${escapeHtml(city.intro)}</span>
@@ -765,8 +766,8 @@ function renderShellMarkup(page: SeoPage, pathname: string, basePath: string): s
            </section>` : ""}
            ${page.showCityIndex ? `
            <section>
-             <h2>Serving properties throughout Florida</h2>
-             <p>Iron Transformation works with homeowners, builders, designers, and businesses across Florida. Explore a local service page or send a project brief to begin.</p>
+             <h2>Serving properties in our Florida service area</h2>
+             <p>Iron Transformation works with homeowners, builders, designers, and businesses in our approved Florida service area. Explore a local service page or send a project brief to begin.</p>
              <ul class="seo-shell__services">${cityLinks}</ul>
            </section>` : ""}
         </article>
@@ -859,7 +860,7 @@ export function renderSeoHtml(html: string, requestPath: string, basePath: strin
           addressRegion: "FL",
           addressCountry: "US",
         },
-        areaServed: "Florida",
+        areaServed: SERVICE_AREA_SUMMARY_EN,
         openingHoursSpecification: [
           { "@type": "OpeningHoursSpecification", dayOfWeek: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"], opens: "08:00", closes: "17:00" },
           { "@type": "OpeningHoursSpecification", dayOfWeek: "Saturday", opens: "09:00", closes: "14:00" },

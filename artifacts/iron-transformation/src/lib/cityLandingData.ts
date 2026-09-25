@@ -1,3 +1,5 @@
+import { ACTIVE_SERVICE_CITY_PAGES } from "@workspace/service-area";
+
 export type CityLandingVariant = "coastal" | "urban" | "estate" | "heritage" | "modern";
 
 export interface CityLandingData {
@@ -240,6 +242,48 @@ export const CITY_DATA: Record<string, CityLandingData> = {
     variant: "modern",
     heroImageIndex: 1,
   },
+  kissimmee: {
+    name: "Kissimmee",
+    county: "Osceola County",
+    intro: "Custom ironwork for Kissimmee homes and commercial properties, planned around the way each entrance is used.",
+    introEs: "Herrería a medida para hogares y propiedades comerciales de Kissimmee, pensada para el uso real de cada entrada.",
+    headline: "Make the first impression yours.",
+    headlineEs: "Haz tuya la primera impresión.",
+    accent: "Made for Central Florida.",
+    accentEs: "Hecha para Florida Central.",
+    context: "From a welcoming driveway gate to a safer stair, we coordinate design, fabrication, finish, and installation for the property.",
+    contextEs: "Desde un portón de entrada hasta una escalera más segura, coordinamos diseño, fabricación, acabado e instalación para cada propiedad.",
+    variant: "estate",
+    heroImageIndex: 2,
+  },
+  "disney-area": {
+    name: "Disney Area",
+    county: "Orange and Osceola Counties",
+    intro: "Independent custom ironwork for homes, hospitality spaces, and commercial properties near the Walt Disney World resort corridor.",
+    introEs: "Herrería independiente a medida para hogares, espacios de hospitalidad y propiedades comerciales cerca del corredor de Walt Disney World.",
+    headline: "A more considered arrival.",
+    headlineEs: "Una llegada mejor pensada.",
+    accent: "Crafted for the resort area.",
+    accentEs: "Hecha para el área de los resorts.",
+    context: "We design gates, doors, and railings for the architecture and daily use of each property. Iron Transformation is not affiliated with Walt Disney World or its operators.",
+    contextEs: "Diseñamos portones, puertas y barandas para la arquitectura y el uso diario de cada propiedad. Iron Transformation no está afiliada con Walt Disney World ni sus operadores.",
+    variant: "modern",
+    heroImageIndex: 1,
+  },
+  "winter-garden": {
+    name: "Winter Garden",
+    county: "Orange County",
+    intro: "Architectural gates, railings, and doors for Winter Garden homes and businesses, made to feel at home with the property.",
+    introEs: "Portones, barandas y puertas arquitectónicas para hogares y negocios de Winter Garden, integradas con cada propiedad.",
+    headline: "A clear line from street to home.",
+    headlineEs: "Una línea clara de la calle al hogar.",
+    accent: "Made for the neighborhood.",
+    accentEs: "Hecha para el vecindario.",
+    context: "We take cues from the facade, landscaping, and how people move through the entry before settling on a profile, pattern, and finish.",
+    contextEs: "Observamos la fachada, el paisaje y el recorrido de entrada antes de elegir perfiles, patrones y acabados.",
+    variant: "heritage",
+    heroImageIndex: 4,
+  },
   jacksonville: {
     name: "Jacksonville",
     county: "Duval County",
@@ -307,6 +351,20 @@ export const CITY_DATA: Record<string, CityLandingData> = {
     accentEs: "Fuerte donde importa.",
     context: "The best work looks right on day one and continues to make sense through weather, traffic, family life, and everyday use.",
     contextEs: "El mejor trabajo se ve bien desde el primer día y sigue teniendo sentido con el clima, el tráfico y la vida diaria.",
+    variant: "coastal",
+    heroImageIndex: 8,
+  },
+  "cape-coral": {
+    name: "Cape Coral",
+    county: "Lee County",
+    intro: "Coastal-ready custom ironwork for Cape Coral homes and businesses, from entry gates to railings and doors.",
+    introEs: "Herrería a medida preparada para el clima costero de Cape Coral, desde portones hasta barandas y puertas.",
+    headline: "Open lines. Lasting protection.",
+    headlineEs: "Líneas abiertas. Protección duradera.",
+    accent: "Made for life by the water.",
+    accentEs: "Hecha para vivir junto al agua.",
+    context: "Salt air and daily use make finish and hardware choices matter. We plan the full detail around the property and its exposure.",
+    contextEs: "El aire salino y el uso diario hacen importantes el acabado y los herrajes. Planeamos cada detalle según la propiedad y su exposición.",
     variant: "coastal",
     heroImageIndex: 8,
   },
@@ -479,6 +537,13 @@ export const CITY_DATA: Record<string, CityLandingData> = {
     heroImageIndex: 20,
   },
 };
+
+export const ACTIVE_CITY_DATA: Record<string, CityLandingData> = Object.fromEntries(
+  ACTIVE_SERVICE_CITY_PAGES.flatMap(({ slug }) => {
+    const city = CITY_DATA[slug];
+    return city ? [[slug, city] as const] : [];
+  }),
+);
 
 export const DEFAULT_CITY_DATA: CityLandingData = {
   name: "Florida",

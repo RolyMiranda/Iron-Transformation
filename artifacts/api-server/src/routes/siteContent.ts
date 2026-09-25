@@ -7,6 +7,7 @@ import {
   sitePagesTable,
 } from "@workspace/db";
 import { adminAuth } from "../middleware/adminAuth";
+import { ACTIVE_SERVICE_CITY_PAGES, SERVICE_CITY_PAGE_BY_SLUG } from "@workspace/service-area";
 
 const router: IRouter = Router();
 
@@ -54,28 +55,22 @@ export const PAGE_CATALOG: PageCatalogEntry[] = [
   { slug: "stairs", pageType: "service", nameEn: "Custom Stair Railings", nameEs: "Barandas para escaleras", canonicalPath: "/stairs" },
   { slug: "iron-doors", pageType: "service", nameEn: "Custom Iron Entry Doors", nameEs: "Puertas de entrada", canonicalPath: "/iron-doors" },
   { slug: "fencing", pageType: "service", nameEn: "Custom Iron Fencing", nameEs: "Cercas de hierro", canonicalPath: "/fencing" },
-  { slug: "clearwater", pageType: "city", nameEn: "Ironwork in Clearwater", nameEs: "Herrería en Clearwater", canonicalPath: "/services/clearwater" },
-  { slug: "dunedin", pageType: "city", nameEn: "Ironwork in Dunedin", nameEs: "Herrería en Dunedin", canonicalPath: "/services/dunedin" },
-  { slug: "tampa", pageType: "city", nameEn: "Ironwork in Tampa", nameEs: "Herrería en Tampa", canonicalPath: "/services/tampa" },
-  { slug: "st-petersburg", pageType: "city", nameEn: "Ironwork in St. Petersburg", nameEs: "Herrería en St. Petersburg", canonicalPath: "/services/st-petersburg" },
-  { slug: "orlando", pageType: "city", nameEn: "Ironwork in Orlando", nameEs: "Herrería en Orlando", canonicalPath: "/services/orlando" },
-  { slug: "jacksonville", pageType: "city", nameEn: "Ironwork in Jacksonville", nameEs: "Herrería en Jacksonville", canonicalPath: "/services/jacksonville" },
-  { slug: "miami", pageType: "city", nameEn: "Ironwork in Miami", nameEs: "Herrería en Miami", canonicalPath: "/services/miami" },
-  { slug: "fort-lauderdale", pageType: "city", nameEn: "Ironwork in Fort Lauderdale", nameEs: "Herrería en Fort Lauderdale", canonicalPath: "/services/fort-lauderdale" },
-  { slug: "naples", pageType: "city", nameEn: "Ironwork in Naples", nameEs: "Herrería en Naples", canonicalPath: "/services/naples" },
-  { slug: "fort-myers", pageType: "city", nameEn: "Ironwork in Fort Myers", nameEs: "Herrería en Fort Myers", canonicalPath: "/services/fort-myers" },
-  { slug: "sarasota", pageType: "city", nameEn: "Ironwork in Sarasota", nameEs: "Herrería en Sarasota", canonicalPath: "/services/sarasota" },
-  { slug: "lakeland", pageType: "city", nameEn: "Ironwork in Lakeland", nameEs: "Herrería en Lakeland", canonicalPath: "/services/lakeland" },
-  { slug: "gainesville", pageType: "city", nameEn: "Ironwork in Gainesville", nameEs: "Herrería en Gainesville", canonicalPath: "/services/gainesville" },
-  { slug: "ocala", pageType: "city", nameEn: "Ironwork in Ocala", nameEs: "Herrería en Ocala", canonicalPath: "/services/ocala" },
-  { slug: "daytona-beach", pageType: "city", nameEn: "Ironwork in Daytona Beach", nameEs: "Herrería en Daytona Beach", canonicalPath: "/services/daytona-beach" },
-  { slug: "brandon", pageType: "city", nameEn: "Ironwork in Brandon", nameEs: "Herrería en Brandon", canonicalPath: "/services/brandon" },
-  { slug: "wesley-chapel", pageType: "city", nameEn: "Ironwork in Wesley Chapel", nameEs: "Herrería en Wesley Chapel", canonicalPath: "/services/wesley-chapel" },
-  { slug: "new-port-richey", pageType: "city", nameEn: "Ironwork in New Port Richey", nameEs: "Herrería en New Port Richey", canonicalPath: "/services/new-port-richey" },
-  { slug: "riverview", pageType: "city", nameEn: "Ironwork in Riverview", nameEs: "Herrería en Riverview", canonicalPath: "/services/riverview" },
-  { slug: "lutz", pageType: "city", nameEn: "Ironwork in Lutz", nameEs: "Herrería en Lutz", canonicalPath: "/services/lutz" },
-  { slug: "land-o-lakes", pageType: "city", nameEn: "Ironwork in Land O Lakes", nameEs: "Herrería en Land O Lakes", canonicalPath: "/services/land-o-lakes" },
-  { slug: "sun-city-center", pageType: "city", nameEn: "Ironwork in Sun City Center", nameEs: "Herrería en Sun City Center", canonicalPath: "/services/sun-city-center" },
+  ...ACTIVE_SERVICE_CITY_PAGES.map(({ slug, name }) => ({
+    slug,
+    pageType: "city" as const,
+    nameEn: `Ironwork in ${name}`,
+    nameEs: `Herrería en ${name}`,
+    canonicalPath: `/services/${slug}`,
+  })),
+  // Keep retired city slugs in the admin catalog so their database records and
+  // assignments remain editable/history-safe, while public reads reject them.
+  ...Array.from(SERVICE_CITY_PAGE_BY_SLUG.values()).filter((page) => !page.active).map(({ slug, name }) => ({
+    slug,
+    pageType: "city" as const,
+    nameEn: `Ironwork in ${name}`,
+    nameEs: `Herrería en ${name}`,
+    canonicalPath: `/services/${slug}`,
+  })),
 ];
 
 function slugParam(value: string | string[] | undefined): string {
@@ -152,6 +147,10 @@ router.get("/site-content/pages/:slug/admin", adminAuth, async (req, res): Promi
 
 router.get("/site-content/pages/:slug", async (req, res): Promise<void> => {
   const slug = slugParam(req.params.slug);
+  if (SERVICE_CITY_PAGE_BY_SLUG.get(slug)?.active === false) {
+    res.status(404).json({ error: "Page is outside the current public service area" });
+    return;
+  }
   if (!catalogFor(slug)) {
     res.status(404).json({ error: "Page is not in the editable catalog" });
     return;

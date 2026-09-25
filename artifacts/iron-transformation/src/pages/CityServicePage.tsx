@@ -17,8 +17,10 @@ import { useGetSiteContentPage, useListPublishedMapProjects } from "@workspace/a
 import { useSEO } from "@/hooks/useSEO";
 import { useTranslation } from "react-i18next";
 import { trackEvent } from "@/lib/analytics";
+import NotFound from "@/pages/not-found";
+import { ACTIVE_SERVICE_CITY_SLUGS } from "@workspace/service-area";
 import {
-  CITY_DATA,
+  ACTIVE_CITY_DATA,
   DEFAULT_CITY_DATA,
   type CityLandingData,
   type CityLandingVariant,
@@ -163,10 +165,9 @@ function copyFor(city: CityLandingData, isSpanish: boolean) {
 
 function CityServicePage() {
   const { city: citySlug = "tampa" } = useParams<{ city: string }>();
-  const baseCity = CITY_DATA[citySlug.toLowerCase()] ?? {
-    ...DEFAULT_CITY_DATA,
-    name: citySlug.replace(/-/g, " ").replace(/\b\w/g, (letter) => letter.toUpperCase()),
-  };
+  const normalizedCitySlug = citySlug.toLowerCase();
+  const isActiveCityPage = ACTIVE_SERVICE_CITY_SLUGS.has(normalizedCitySlug);
+  const baseCity = ACTIVE_CITY_DATA[normalizedCitySlug] ?? DEFAULT_CITY_DATA;
   const { i18n } = useTranslation();
   // Local landing galleries use the same public source of truth as the map:
   // completed, explicitly published, and geocoded projects only.
@@ -293,6 +294,8 @@ function CityServicePage() {
   const heroImageAlt = heroImage
     ? `${heroImage.title} custom ironwork ${isDedicatedLocalSelection ? `installed in ${city.name}` : `selected as ${city.name} studio inspiration`}`
     : "";
+
+  if (!isActiveCityPage) return <NotFound />;
 
   return (
     <main

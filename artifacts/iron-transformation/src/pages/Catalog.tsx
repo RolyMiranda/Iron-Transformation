@@ -5,6 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Search, ArrowRight, CalendarCheck, ShoppingBag } from "lucide-react";
 import { useSEO } from "@/hooks/useSEO";
 import { useTranslation } from "react-i18next";
+import { SERVICE_AREA_SUMMARY_EN } from "@workspace/service-area";
 import { productPath } from "@/lib/seoPaths";
 import { ImagePreview } from "@/components/ImagePreview";
 import { trackEvent } from "@/lib/analytics";
@@ -14,7 +15,7 @@ export default function Catalog() {
   useSEO({
     title: "Custom Iron Railings, Gates & Doors – Project Catalog",
     description:
-      "Browse our full range of custom iron railings, security gates, iron entry doors and fences — serving all of Florida from our Clearwater workshop. Every project starts with a free quote.",
+      `Browse our full range of custom iron railings, security gates, iron entry doors and fences — ${SERVICE_AREA_SUMMARY_EN.toLowerCase()} Every project starts with a free quote.`,
     canonical: "https://irontransformation.com/catalog",
   });
 

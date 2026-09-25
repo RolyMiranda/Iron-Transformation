@@ -39,6 +39,7 @@ import { Input } from "@workspace/iron-transformation-design-system/components/u
 import { useSEO } from "@/hooks/useSEO";
 import { useTranslation } from "react-i18next";
 import { useUpload } from "@workspace/object-storage-web";
+import { isServiceAreaZipAllowed } from "@workspace/service-area";
 import { trackEvent } from "@/lib/analytics";
 import { wasQuoteSubmissionFiltered } from "@/lib/quoteSubmission";
 import { clearQuoteDraft, QUOTE_DRAFT_STORAGE_KEY, readQuoteDraft, type QuoteDraft } from "@/components/QuoteRecoveryPrompt";
@@ -201,7 +202,7 @@ export default function QuoteConfigurator() {
                 : "gate";
 
   useSEO({
-    title: `${t("quote.title")} – Clearwater, FL | All of Florida`,
+    title: `${t("quote.title")} – Florida Service Area`,
     description: t("quote.brief_sub"),
     canonical: "https://irontransformation.com/quote",
     seoSlug: i18n.language.startsWith("es") ? "cotizacion" : "quote",
@@ -385,8 +386,9 @@ export default function QuoteConfigurator() {
 
   useEffect(() => {
     const zipCode = formData.zipCode.trim();
-    if (!/^\d{5}(?:-\d{4})?$/.test(zipCode)) {
+    if (!/^\d{5}(?:-\d{4})?$/.test(zipCode) || !isServiceAreaZipAllowed(zipCode)) {
       setServiceArea(null);
+      setServiceAreaLoading(false);
       return;
     }
     let active = true;
@@ -432,7 +434,13 @@ export default function QuoteConfigurator() {
     };
   }, [formData.siteAddress, i18n.language]);
 
-  const serviceAreaNotice = serviceArea?.serviceZone === "extended"
+  const isValidServiceZipFormat = /^\d{5}(?:-\d{4})?$/.test(formData.zipCode.trim());
+  const isZipOutsideServiceArea = isValidServiceZipFormat && !isServiceAreaZipAllowed(formData.zipCode);
+  const serviceAreaNotice = isZipOutsideServiceArea
+    ? (isEs
+      ? "Este ZIP está fuera de nuestra área de servicio. No podemos aceptar cotizaciones para esta ubicación."
+      : "This ZIP is outside our service area. We cannot accept quote requests for this location.")
+    : serviceArea?.serviceZone === "extended"
     ? formData.fulfillmentOption === "installation"
       ? (isEs
         ? "Parece que esta dirección está fuera del área de cotización gratuita en sitio. Con gusto revisamos el proyecto; el desplazamiento de la medición e instalación se contempla en la propuesta final."
@@ -849,6 +857,13 @@ export default function QuoteConfigurator() {
     }
     setContactValidation(true);
     if (!contactReady) {
+      setStep(2);
+      return;
+    }
+    if (!isServiceAreaZipAllowed(formData.zipCode)) {
+      setSubmitError(isEs
+        ? "Este ZIP está fuera de nuestra área de servicio. Cambia la ubicación para continuar."
+        : "This ZIP is outside our service area. Change the project location to continue.");
       setStep(2);
       return;
     }
@@ -1653,7 +1668,14 @@ export default function QuoteConfigurator() {
                       </button>
                    ))}
                  </div>
-                  {serviceArea?.serviceZone === "extended" ? (
+                  {isZipOutsideServiceArea ? (
+                    <div className="mt-4 border border-destructive/40 bg-destructive/5 p-4" role="alert" aria-live="polite">
+                      <div className="flex items-start gap-3">
+                        <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-destructive" />
+                        <p className="text-xs font-bold leading-5 text-foreground">{serviceAreaNotice}</p>
+                      </div>
+                    </div>
+                  ) : serviceArea?.serviceZone === "extended" ? (
                     <div className="mt-4 border border-amber-500/40 bg-amber-500/10 p-4" role="status" aria-live="polite">
                       <div className="flex items-start gap-3">
                         <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" />
@@ -1961,7 +1983,7 @@ export default function QuoteConfigurator() {
                   </p>
                   <button
                     type="submit"
-                    disabled={createQuote.isPending || isUploading || (isDirectFenceQuote && (fenceSelection.isLoading || !selectedFence)) || (isDirectStairRailingQuote && (stairRailingSelection.isLoading || !selectedStairRailing)) || (visitPlan === "book" && formData.fulfillmentOption !== "fabrication_pickup" && appointmentAvailability.isLoading)}
+                    disabled={createQuote.isPending || isUploading || isZipOutsideServiceArea || (isDirectFenceQuote && (fenceSelection.isLoading || !selectedFence)) || (isDirectStairRailingQuote && (stairRailingSelection.isLoading || !selectedStairRailing)) || (visitPlan === "book" && formData.fulfillmentOption !== "fabrication_pickup" && appointmentAvailability.isLoading)}
                     className="inline-flex h-14 w-full items-center justify-center bg-primary px-10 text-[11px] font-bold uppercase tracking-[0.15em] text-primary-foreground transition-all hover:bg-primary/90 disabled:opacity-50 sm:w-auto"
                   >
                     {createQuote.isPending ? t("quote.submitting") : t("quote.submit_btn")}

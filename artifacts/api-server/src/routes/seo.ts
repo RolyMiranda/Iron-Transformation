@@ -30,6 +30,12 @@ import {
   keywordStringsForPage,
   keywordsForPage,
 } from "../lib/keywordStrategy";
+import {
+  ACTIVE_SERVICE_CITY_PAGES,
+  SERVICE_CITY_PAGE_BY_SLUG,
+  SERVICE_AREA_SUMMARY_EN,
+  SERVICE_AREA_SUMMARY_ES,
+} from "@workspace/service-area";
 
 const router: IRouter = Router();
 
@@ -37,10 +43,10 @@ const DEFAULT_BUSINESS_PROFILE = {
   siteName: "Iron Transformation",
   siteUrl: "https://irontransformation.com",
   siteDescription:
-    "Custom iron fabrication studio specializing in hand-forged railings, gates, doors, fences, and architectural metalwork throughout Florida.",
+    "Custom iron fabrication for residential and commercial properties in our approved Florida service area.",
   businessPhone: "+1 813 797 2316",
   businessAddress: "Clearwater, FL",
-  serviceArea: "All of Florida",
+  serviceArea: SERVICE_AREA_SUMMARY_EN,
   businessHours: "Lun–Vie 8AM–5PM · Sáb 9AM–2PM",
   email: "sales@irontransformation.com",
   openingHoursSpecification: [
@@ -95,7 +101,7 @@ const STATIC_SEO_PAGES = [
     category: "Landing pages",
     h1: "Custom Iron Gates in Florida",
     defaultMetaTitle: "Custom Iron Gates Florida | Iron Transformation",
-    defaultMetaDescription: "Custom iron gates, wrought iron driveway gates, and pedestrian gates fabricated and installed by Iron Transformation across Florida.",
+    defaultMetaDescription: "Custom iron driveway and pedestrian gates fabricated and installed by Iron Transformation in our approved Florida service area.",
   },
   {
     slug: "fencing",
@@ -104,7 +110,7 @@ const STATIC_SEO_PAGES = [
     category: "Landing pages",
     h1: "Custom Iron Fencing in Florida",
     defaultMetaTitle: "Ornamental Iron Fencing Florida | Iron Transformation",
-    defaultMetaDescription: "Ornamental iron fencing, custom iron fences, and security fencing designed and fabricated by Iron Transformation across Florida.",
+    defaultMetaDescription: "Ornamental iron fencing, custom iron fences, and security fencing designed and fabricated by Iron Transformation in our approved Florida service area.",
   },
   {
     slug: "fencing/catalog",
@@ -149,7 +155,7 @@ const STATIC_SEO_PAGES = [
     category: "Landing pages",
     h1: "Custom Iron Doors in Florida",
     defaultMetaTitle: "Custom Iron Doors Florida | Iron Transformation",
-    defaultMetaDescription: "Custom iron entry doors and wrought iron doors designed, fabricated, finished, and installed by Iron Transformation across Florida.",
+    defaultMetaDescription: "Custom iron entry doors designed, fabricated, finished, and installed by Iron Transformation in our approved Florida service area.",
   },
   { slug: "portfolio", path: "/portfolio", pageTitle: "Portfolio", category: "Páginas principales", h1: "Our Work Across Tampa Bay" },
   { slug: "about", path: "/about", pageTitle: "About Us", category: "Páginas principales", h1: "Tampa Bay's Premier Iron Fabricators" },
@@ -171,42 +177,6 @@ const STATIC_SEO_PAGES = [
   { slug: "register", path: "/register", pageTitle: "Create Account", category: "Cuenta", h1: "Create Account", robotsDirective: "noindex, nofollow" },
   { slug: "review/:token", path: "/review/:token", pageTitle: "Customer Review", category: "Sistema", h1: "Share Your Experience", robotsDirective: "noindex, nofollow" },
 ];
-
-const CITY_SEO_PAGES = [
-  ["clearwater", "Clearwater", "Pinellas County"],
-  ["clearwater-beach", "Clearwater Beach", "Pinellas County"],
-  ["sand-key", "Sand Key", "Pinellas County"],
-  ["belleair", "Belleair", "Pinellas County"],
-  ["belleair-beach", "Belleair Beach", "Pinellas County"],
-  ["belleair-bluffs", "Belleair Bluffs", "Pinellas County"],
-  ["indian-rocks-beach", "Indian Rocks Beach", "Pinellas County"],
-  ["indian-shores", "Indian Shores", "Pinellas County"],
-  ["redington-shores", "Redington Shores", "Pinellas County"],
-  ["dunedin", "Dunedin", "Pinellas County"],
-  ["palm-harbor", "Palm Harbor", "Pinellas County"],
-  ["safety-harbor", "Safety Harbor", "Pinellas County"],
-  ["tarpon-springs", "Tarpon Springs", "Pinellas County"],
-  ["tampa", "Tampa", "Hillsborough County"],
-  ["st-petersburg", "St. Petersburg", "Pinellas County"],
-  ["orlando", "Orlando", "Orange County"],
-  ["jacksonville", "Jacksonville", "Duval County"],
-  ["miami", "Miami", "Miami-Dade County"],
-  ["fort-lauderdale", "Fort Lauderdale", "Broward County"],
-  ["naples", "Naples", "Collier County"],
-  ["fort-myers", "Fort Myers", "Lee County"],
-  ["sarasota", "Sarasota", "Sarasota County"],
-  ["lakeland", "Lakeland", "Polk County"],
-  ["gainesville", "Gainesville", "Alachua County"],
-  ["ocala", "Ocala", "Marion County"],
-  ["daytona-beach", "Daytona Beach", "Volusia County"],
-  ["brandon", "Brandon", "Hillsborough County"],
-  ["wesley-chapel", "Wesley Chapel", "Pasco County"],
-  ["new-port-richey", "New Port Richey", "Pasco County"],
-  ["riverview", "Riverview", "Hillsborough County"],
-  ["lutz", "Lutz", "Hillsborough County"],
-  ["land-o-lakes", "Land O Lakes", "Pasco County"],
-  ["sun-city-center", "Sun City Center", "Hillsborough County"],
-] as const;
 
 const REGIONAL_SEO_PAGES = [
   ["custom-iron-gates-clearwater-belleair", "Custom Iron Gates in Clearwater & Belleair", "Custom driveway, pedestrian, and garden gates for Clearwater and Belleair homes."],
@@ -231,7 +201,7 @@ type SeoCatalogEntry = {
 };
 
 function cityCatalogEntries(): SeoCatalogEntry[] {
-  return CITY_SEO_PAGES.map(([slug, name, county]) => ({
+  return ACTIVE_SERVICE_CITY_PAGES.map(({ slug, name, county }) => ({
     slug: `services/${slug}`,
     path: `/services/${slug}`,
     pageTitle: `${name} Service Area`,
@@ -267,12 +237,14 @@ function staticCatalogEntries(): SeoCatalogEntry[] {
 }
 
 function mergeSeoRow(entry: SeoCatalogEntry, row?: typeof seoPagesTable.$inferSelect) {
+  const citySlug = entry.slug.startsWith("services/") ? entry.slug.slice("services/".length) : null;
+  const inactiveCity = citySlug ? SERVICE_CITY_PAGE_BY_SLUG.get(citySlug)?.active === false : false;
   return {
     ...entry,
     ...(row ?? {}),
     pageTitle: row?.pageTitle || entry.pageTitle,
     h1: row?.h1 ?? entry.h1 ?? null,
-    robotsDirective: row?.robotsDirective || entry.robotsDirective || "index, follow",
+    robotsDirective: inactiveCity ? "noindex, nofollow" : row?.robotsDirective || entry.robotsDirective || "index, follow",
     isConfigured: Boolean(row),
   };
 }
@@ -287,6 +259,60 @@ function publicDescription(value: string | null | undefined, fallback: string): 
     // Legacy descriptions are already plain text.
   }
   return value.trim();
+}
+
+function sanitizePublicServiceAreaText(value: string): string {
+  return value
+    .replace(/\bthe entire state of Florida\b/gi, "our approved Florida service area")
+    .replace(/\bacross the entire state\b/gi, "in our approved service area")
+    .replace(/\bthroughout the state\b/gi, "in our approved service area")
+    .replace(/\bacross the state\b/gi, "in our approved service area")
+    .replace(/\bthroughout Florida\b/gi, "in our approved service area")
+    .replace(/\bacross Florida\b/gi, "in our approved service area")
+    .replace(/\ball of Florida\b/gi, "our approved service area")
+    .replace(/\ball of FL\b/gi, "our approved Florida service area")
+    .replace(/\ben toda Florida\b/gi, "en nuestra área de servicio aprobada")
+    .replace(/\bpor toda Florida\b/gi, "en nuestra área de servicio aprobada")
+    .replace(/\ben todo Florida\b/gi, "en nuestra área de servicio aprobada")
+    .replace(/\btoda Florida\b/gi, "nuestra área de servicio aprobada");
+}
+
+function sanitizePublicSeoFields(
+  metadata: Record<string, unknown>,
+  language?: KeywordLanguage,
+): Record<string, unknown> {
+  const result = { ...metadata };
+  for (const field of ["pageTitle", "metaTitle", "metaDescription", "ogTitle", "ogDescription", "h1", "keywords"]) {
+    if (typeof result[field] === "string") {
+      result[field] = sanitizePublicServiceAreaText(result[field] as string);
+    }
+  }
+  const schemaMarkup = result.schemaMarkup;
+  if (typeof schemaMarkup === "string" && schemaMarkup.trim()) {
+    const scriptMatch = schemaMarkup.match(/^(\s*<script\b[^>]*>)([\s\S]*?)(<\/script>\s*)$/i);
+    const jsonMarkup = scriptMatch?.[2] ?? schemaMarkup;
+    try {
+      const schema = JSON.parse(jsonMarkup.trim()) as unknown;
+      const canonicalArea = language === "es" ? SERVICE_AREA_SUMMARY_ES : SERVICE_AREA_SUMMARY_EN;
+      const scopeNode = (node: unknown): unknown => {
+        if (Array.isArray(node)) return node.map(scopeNode);
+        if (!node || typeof node !== "object") {
+          return typeof node === "string" ? sanitizePublicServiceAreaText(node) : node;
+        }
+        return Object.fromEntries(Object.entries(node).map(([key, value]) => [
+          key,
+          key === "areaServed" || key === "serviceArea" ? canonicalArea : scopeNode(value),
+        ]));
+      };
+      const serialized = JSON.stringify(scopeNode(schema));
+      result.schemaMarkup = scriptMatch
+        ? `${scriptMatch[1]}${serialized}${scriptMatch[3]}`
+        : serialized;
+    } catch {
+      result.schemaMarkup = sanitizePublicServiceAreaText(schemaMarkup);
+    }
+  }
+  return result;
 }
 
 function productDescription(
@@ -402,6 +428,9 @@ async function buildSeoCatalog() {
         pageTitle: row.pageTitle || row.slug,
         category: "Otras páginas",
         source: "saved",
+        robotsDirective: SERVICE_CITY_PAGE_BY_SLUG.get(row.slug.replace(/^services\//, ""))?.active === false
+          ? "noindex, nofollow"
+          : row.robotsDirective || "index, follow",
       });
     }
   }
@@ -603,14 +632,17 @@ router.get([
 // Every public page consumes this same response so NAP and hours cannot drift.
 router.get("/seo/business-profile", async (_req, res): Promise<void> => {
   const [settings] = await db.select().from(seoSettingsTable);
+  const isSpanish = String(_req.headers["accept-language"] ?? "").toLowerCase().startsWith("es");
   res.json({
     ...DEFAULT_BUSINESS_PROFILE,
     siteName: settings?.siteName || DEFAULT_BUSINESS_PROFILE.siteName,
      siteUrl: normalizeSiteUrl(settings?.siteUrl || DEFAULT_BUSINESS_PROFILE.siteUrl),
-    siteDescription: settings?.siteDescription || DEFAULT_BUSINESS_PROFILE.siteDescription,
+    siteDescription: settings?.siteDescription
+      ? sanitizePublicServiceAreaText(settings.siteDescription)
+      : DEFAULT_BUSINESS_PROFILE.siteDescription,
     businessPhone: settings?.businessPhone || DEFAULT_BUSINESS_PROFILE.businessPhone,
     businessAddress: settings?.businessAddress || DEFAULT_BUSINESS_PROFILE.businessAddress,
-    serviceArea: settings?.serviceArea || DEFAULT_BUSINESS_PROFILE.serviceArea,
+    serviceArea: isSpanish ? SERVICE_AREA_SUMMARY_ES : SERVICE_AREA_SUMMARY_EN,
     businessHours: settings?.businessHours || DEFAULT_BUSINESS_PROFILE.businessHours,
     licenseNumber: settings?.licenseNumber ?? null,
     googleReviewsUrl: settings?.googleReviewsUrl ?? null,
@@ -671,7 +703,7 @@ async function getPublicSeoMetadata(rawSlug: string, sharedImage?: string, langu
       ? design.imageUrl
       : `${siteUrl}/${design.imageUrl.replace(/^\/+/, "")}`;
 
-    return {
+    return sanitizePublicSeoFields({
       slug: rawSlug,
       path: `/stairs/catalog/${design.slug}`,
       pageTitle: designName,
@@ -698,7 +730,7 @@ async function getPublicSeoMetadata(rawSlug: string, sharedImage?: string, langu
           name: isSpanish ? "Diseño de barandal de escalera a medida" : "Custom staircase railing design",
         },
       }),
-    };
+    }, language);
   }
 
   const fenceCatalogSlug = rawSlug.startsWith("fencing/catalog/")
@@ -724,7 +756,7 @@ async function getPublicSeoMetadata(rawSlug: string, sharedImage?: string, langu
       ? fence.imageUrl
       : `${siteUrl}/${fence.imageUrl.replace(/^\/+/, "")}`;
 
-    return {
+    return sanitizePublicSeoFields({
       slug: rawSlug,
       path: `/fencing/catalog/${fence.slug}`,
       pageTitle: fenceName,
@@ -751,7 +783,7 @@ async function getPublicSeoMetadata(rawSlug: string, sharedImage?: string, langu
           name: isSpanish ? "Diseño de cerca a medida" : "Custom fence design",
         },
       }),
-    };
+    }, language);
   }
 
   const gateCatalogSlug = rawSlug.startsWith("gates/catalog/")
@@ -777,7 +809,7 @@ async function getPublicSeoMetadata(rawSlug: string, sharedImage?: string, langu
       ? gate.imageUrl
       : `${siteUrl}/${gate.imageUrl.replace(/^\/+/, "")}`;
 
-    return {
+    return sanitizePublicSeoFields({
       slug: rawSlug,
       path: `/gates/catalog/${gate.slug}`,
       pageTitle: gateName,
@@ -804,7 +836,7 @@ async function getPublicSeoMetadata(rawSlug: string, sharedImage?: string, langu
           name: isSpanish ? "Portón de hierro a medida" : "Custom iron gate",
         },
       }),
-    };
+    }, language);
   }
 
   const [{ entries, bySlug }, [settings]] = await Promise.all([
@@ -813,6 +845,10 @@ async function getPublicSeoMetadata(rawSlug: string, sharedImage?: string, langu
   ]);
   const metadata = buildPublicSeoMetadata(rawSlug, entries, bySlug, settings);
   const citySlug = rawSlug.startsWith("services/") ? rawSlug.slice("services/".length) : "";
+  const cityDefinition = citySlug ? SERVICE_CITY_PAGE_BY_SLUG.get(citySlug) : undefined;
+  if (cityDefinition?.active === false) {
+    metadata.robotsDirective = "noindex, nofollow";
+  }
   if (citySlug) {
     const [sitePage] = await db
       .select({
@@ -825,7 +861,7 @@ async function getPublicSeoMetadata(rawSlug: string, sharedImage?: string, langu
       .from(sitePagesTable)
       .where(eq(sitePagesTable.slug, citySlug))
       .limit(1);
-    if (sitePage?.isActive) {
+    if (sitePage?.isActive && cityDefinition?.active !== false) {
       const localizedTitle = language === "es"
         ? sitePage.seoTitleEs || sitePage.seoTitleEn
         : sitePage.seoTitleEn || sitePage.seoTitleEs;
@@ -889,7 +925,8 @@ async function getPublicSeoMetadata(rawSlug: string, sharedImage?: string, langu
   if (localizedTargets.length > 0) {
     metadata.keywords = mergeKeywordLists(metadata.keywords, localizedTargets.map((target) => target.keyword).join(", "));
   }
-  if (!sharedImage || !rawSlug.startsWith("portfolio/")) return metadata;
+  const safeMetadata = sanitizePublicSeoFields(metadata, language);
+  if (!sharedImage || !rawSlug.startsWith("portfolio/")) return safeMetadata;
 
   const projectSlug = rawSlug.slice("portfolio/".length);
   const [project] = await db.select({
@@ -906,11 +943,11 @@ async function getPublicSeoMetadata(rawSlug: string, sharedImage?: string, langu
     ...(project?.afterImages ?? []),
     ...(project?.beforeImages ?? []),
   ].map(normalizeSharedImage);
-  if (!projectImages.includes(requestedImage)) return metadata;
+  if (!projectImages.includes(requestedImage)) return safeMetadata;
 
-  const ogUrl = new URL(metadata.canonical);
+  const ogUrl = new URL(String(safeMetadata.canonical));
   ogUrl.searchParams.set("share-image", requestedImage);
-  return { ...metadata, ogImage: requestedImage, ogUrl: ogUrl.toString() };
+  return { ...safeMetadata, ogImage: requestedImage, ogUrl: ogUrl.toString() };
 }
 
 // ── Public: metadata for the current page (no auth) ─────────────────────────
@@ -1011,7 +1048,9 @@ router.get("/seo/pages", adminAuth, async (_req, res): Promise<void> => {
         ...row,
         pageTitle: row.pageTitle || entry.pageTitle,
         h1: row.h1 ?? entry.h1 ?? null,
-        robotsDirective: row.robotsDirective || entry.robotsDirective || "index, follow",
+        robotsDirective: SERVICE_CITY_PAGE_BY_SLUG.get(entry.slug.replace(/^services\//, ""))?.active === false
+          ? "noindex, nofollow"
+          : row.robotsDirective || entry.robotsDirective || "index, follow",
       } : {
         id: null,
         pageTitle: entry.pageTitle,
@@ -1045,6 +1084,9 @@ router.get("/seo/pages/:slug", adminAuth, async (req, res): Promise<void> => {
     ...mergeSeoRow(entry, bySlug.get(slug)),
     ...defaultSeoPayload(entry),
     ...(bySlug.get(slug) ?? {}),
+    robotsDirective: SERVICE_CITY_PAGE_BY_SLUG.get(slug.replace(/^services\//, ""))?.active === false
+      ? "noindex, nofollow"
+      : (bySlug.get(slug)?.robotsDirective || entry.robotsDirective || "index, follow"),
   });
 });
 
@@ -1152,14 +1194,17 @@ router.get("/seo/image-alts/public", async (_req, res): Promise<void> => {
 
 router.get("/seo/settings", adminAuth, async (_req, res): Promise<void> => {
   const [settings] = await db.select().from(seoSettingsTable);
-  res.json(settings ?? {
+  res.json(settings ? {
+    ...settings,
+    serviceArea: SERVICE_AREA_SUMMARY_EN,
+  } : {
      id: null, siteName: "Iron Transformation", siteDescription: null,
       siteUrl: null, defaultOgImage: null, faviconUrl: "/favicon.svg", showShopOnHome: true, shopEnabled: true,
      googleSearchConsoleCode: null,
     bingWebmasterCode: null, googleAnalyticsId: null,
     googleAdsConversionId: null, googleAdsPhoneConversionLabel: null, googleAdsLeadConversionLabel: null,
     primaryKeywords: null,
-     serviceArea: "All of Florida", businessPhone: "+1 813 797 2316", businessAddress: "Clearwater, FL",
+     serviceArea: SERVICE_AREA_SUMMARY_EN, businessPhone: "+1 813 797 2316", businessAddress: "Clearwater, FL",
      businessHours: "Lun–Vie 8AM–5PM · Sáb 9AM–2PM",
     targetAudience: null, licenseNumber: null, googleReviewsUrl: null,
     googleReviewsRating: null, googleReviewsCount: null, gatePriceRangeEn: null,
@@ -1196,6 +1241,9 @@ router.patch("/seo/settings", adminAuth, async (req, res): Promise<void> => {
              : null
        )]),
   );
+  if (Object.prototype.hasOwnProperty.call(req.body ?? {}, "serviceArea")) {
+    values.serviceArea = SERVICE_AREA_SUMMARY_EN;
+  }
   if (existing) {
     const [updated] = await db
       .update(seoSettingsTable)
@@ -1255,10 +1303,10 @@ router.post("/seo/generate", adminAuth, async (req, res): Promise<void> => {
   const businessContext = `
 Business: ${settings?.siteName ?? "Iron Transformation"}
 Location: ${settings?.businessAddress ?? "Clearwater, FL (Pinellas County)"}
-Service area: ${settings?.serviceArea ?? "All of Florida — Clearwater, Tampa, St. Petersburg, Orlando, Jacksonville, Miami, Fort Lauderdale, Naples, Fort Myers, Sarasota, and more"}
+Service area: ${SERVICE_AREA_SUMMARY_EN}
 Industry: Custom iron fabrication — railings, gates, iron doors, ornamental metalwork
 Primary keywords: ${settings?.primaryKeywords ?? DEFAULT_PRIMARY_KEYWORDS}
-Target audience: ${settings?.targetAudience ?? "homeowners and commercial property owners throughout Florida seeking custom iron fabrication and installation"}
+Target audience: homeowners and commercial property owners in our approved Florida service area seeking custom iron fabrication and installation
 Phone: ${settings?.businessPhone ?? ""}
 `.trim();
 
@@ -1339,7 +1387,7 @@ router.post("/seo/generate-alts", adminAuth, async (req, res): Promise<void> => 
     }
 
     const [settings] = await db.select().from(seoSettingsTable);
-    const serviceArea = settings?.serviceArea ?? "All of Florida – based in Clearwater, FL";
+    const serviceArea = SERVICE_AREA_SUMMARY_EN;
 
     let processed = 0;
     for (const img of images) {
@@ -1608,7 +1656,7 @@ function createSafeMetaTitle(pageTitle: string): string {
 }
 
 function createSafeMetaDescription(pageTitle: string, settings: SeoSettings | undefined): string {
-  const area = settings?.serviceArea || "Florida";
+  const area = SERVICE_AREA_SUMMARY_EN;
   const candidate = `Custom ${pageTitle.toLowerCase()} by Iron Transformation in ${area}. Explore handcrafted ironwork and request a free estimate for your project.`;
   return candidate.slice(0, 160).trim();
 }
@@ -1766,7 +1814,7 @@ function recommendationForPage(page: AgentPage, field: AgentEditableField, setti
       name: settings?.siteName || "Iron Transformation",
       url: normalizeSiteUrl(settings?.siteUrl || DEFAULT_BUSINESS_PROFILE.siteUrl),
       telephone: settings?.businessPhone || DEFAULT_BUSINESS_PROFILE.businessPhone,
-      areaServed: settings?.serviceArea || DEFAULT_BUSINESS_PROFILE.serviceArea,
+      areaServed: SERVICE_AREA_SUMMARY_EN,
     };
     proposedValue = `<script type="application/ld+json">${JSON.stringify(schema)}</script>`;
     title = `Añadir schema LocalBusiness a ${page.pageTitle}`;
@@ -1997,7 +2045,7 @@ router.post("/seo/keyword-targets/suggestions", adminAuth, async (req, res): Pro
     `Suggest ${parsed.data.count ?? 8} distinct queries in ${parsed.data.language === "es" ? "Spanish" : "English"}.`,
     "Use only the page context below. Do not claim rankings, search volume, traffic, certifications, awards, or services not stated.",
     `Page: ${entry.pageTitle}; path: ${entry.path}; H1: ${entry.h1 ?? ""}; description: ${entry.defaultMetaDescription ?? ""}.`,
-    `Business: ${settings?.siteName ?? DEFAULT_BUSINESS_PROFILE.siteName}; service area: ${settings?.serviceArea ?? DEFAULT_BUSINESS_PROFILE.serviceArea}.`,
+    `Business: ${settings?.siteName ?? DEFAULT_BUSINESS_PROFILE.siteName}; service area: ${SERVICE_AREA_SUMMARY_EN}.`,
     `Already assigned on this page: ${current.join(", ") || "none"}.`,
     `Avoid duplicating these queries from other canonical pages: ${siblingContext.join(" | ") || "none"}.`,
   ].join("\n");

@@ -3,6 +3,7 @@ import { Link } from "wouter";
 import { useTranslation } from "react-i18next";
 import { useSEO } from "@/hooks/useSEO";
 import { trackEvent } from "@/lib/analytics";
+import { SERVICE_AREA_SUMMARY_EN, SERVICE_AREA_SUMMARY_ES } from "@workspace/service-area";
 
 const serviceCards = [
   {
@@ -81,8 +82,8 @@ export default function ServicesHub() {
   useSEO({
     title: isSpanish ? "Herrería a medida en Florida" : "Custom Ironwork Services in Florida",
     description: isSpanish
-      ? "Portones, cercas, barandas, escaleras y puertas de hierro a medida para propiedades en Clearwater, Tampa y toda Florida."
-      : "Custom iron gates, fencing, railings, staircases, and entry doors designed, fabricated, and installed across Florida.",
+      ? `Portones, cercas, barandas, escaleras y puertas de hierro a medida. ${SERVICE_AREA_SUMMARY_ES}`
+      : `Custom iron gates, fencing, railings, staircases, and entry doors designed, fabricated, and installed. ${SERVICE_AREA_SUMMARY_EN}`,
     seoSlug: "services",
   });
 
@@ -94,7 +95,7 @@ export default function ServicesHub() {
         intro: "Diseñamos, fabricamos e instalamos portones vehiculares, peatonales y de jardín que convierten la llegada en arquitectura. También construimos cercas, barandas, escaleras y puertas para completar la propiedad.",
         services: "Servicios de herrería",
         cities: "Páginas regionales",
-        cityIntro: "Cuatro páginas agrupadas reúnen las zonas y los tipos de trabajo con una escala útil para comparar el enfoque, el proceso y la prueba disponible.",
+         cityIntro: `Cuatro páginas agrupadas reúnen las zonas y los tipos de trabajo con una escala útil para comparar el enfoque, el proceso y la prueba disponible. ${SERVICE_AREA_SUMMARY_ES}`,
         call: "Hablar con el estudio",
         quote: "Solicitar cotización",
         process: "La entrada primero. El resto, cuando hace falta.",
@@ -106,7 +107,7 @@ export default function ServicesHub() {
         intro: "We design, fabricate, and install driveway, pedestrian, and garden gates that turn arrival into architecture. Fencing, railings, staircases, and entry doors remain available when the property calls for the full picture.",
         services: "Ironwork services",
         cities: "Regional pages",
-        cityIntro: "Four focused pages group the service areas and work types into a useful starting point for comparing the approach, process, and available proof.",
+         cityIntro: `Four focused pages group the service areas and work types into a useful starting point for comparing the approach, process, and available proof. ${SERVICE_AREA_SUMMARY_EN}`,
         call: "Talk to the studio",
         quote: "Request a quote",
         process: "Start with the entrance. Add only what belongs.",
@@ -193,7 +194,7 @@ export default function ServicesHub() {
         <div className="mx-auto max-w-7xl">
           <div className="mb-12 max-w-2xl">
             <p className="mb-4 text-[10px] font-bold uppercase tracking-[0.24em] text-[#68645d]">02 / {copy.cities}</p>
-            <h2 className="font-serif text-4xl leading-tight md:text-6xl">{isSpanish ? "Herrería local con alcance estatal." : "Local craftsmanship with a statewide reach."}</h2>
+            <h2 className="font-serif text-4xl leading-tight md:text-6xl">{isSpanish ? "Herrería local con cobertura regional." : "Local craftsmanship with regional coverage."}</h2>
             <p className="mt-6 text-base leading-relaxed text-[#68645d]">{copy.cityIntro}</p>
           </div>
           <div className="grid gap-3 sm:grid-cols-2">

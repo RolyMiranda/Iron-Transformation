@@ -7,6 +7,7 @@ import {
   ListChecks, Target, Upload, X, Loader2,
 } from "lucide-react";
 import { invalidateManagedImageAlts } from "@/lib/imageAlt";
+import { SERVICE_AREA_SUMMARY_EN } from "@workspace/service-area";
 
 const BASE = import.meta.env.BASE_URL?.replace(/\/$/, "") || "";
 
@@ -1207,7 +1208,7 @@ function SettingsTab({ settings, onSaved }: { settings: SeoSettings; onSaved: (s
       <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
         <Field label="Nombre del sitio" value={form.siteName} onChange={f("siteName")} placeholder="Iron Transformation" />
         <Field label="URL del sitio" value={form.siteUrl ?? ""} onChange={f("siteUrl")} placeholder="https://www.irontransformation.com" />
-        <Field label="Área de servicio" value={form.serviceArea} onChange={f("serviceArea")} placeholder="All of Florida – based in Clearwater, FL" />
+        <Field label="Área de servicio" value={form.serviceArea} onChange={f("serviceArea")} placeholder={`${SERVICE_AREA_SUMMARY_EN} Based in Clearwater, FL.`} />
          <Field label="Teléfono" value={form.businessPhone ?? ""} onChange={f("businessPhone")} placeholder="+1 813 797 2316" />
         <Field label="Dirección" value={form.businessAddress ?? ""} onChange={f("businessAddress")} placeholder="123 Main St, Clearwater, FL 33755" />
          <Field label="Horario de atención" value={form.businessHours ?? ""} onChange={f("businessHours")} placeholder="Lun–Vie 8AM–5PM · Sáb 9AM–2PM" />
@@ -1253,7 +1254,7 @@ function SettingsTab({ settings, onSaved }: { settings: SeoSettings; onSaved: (s
         label="Descripción del sitio"
         value={form.siteDescription ?? ""}
         onChange={f("siteDescription")}
-        placeholder="Clearwater-based custom iron fabrication serving all of Florida..."
+        placeholder={`Clearwater-based custom iron fabrication. ${SERVICE_AREA_SUMMARY_EN}`}
         multiline
       />
       <Field
@@ -1268,7 +1269,7 @@ function SettingsTab({ settings, onSaved }: { settings: SeoSettings; onSaved: (s
         label="Audiencia objetivo"
         value={form.targetAudience ?? ""}
         onChange={f("targetAudience")}
-        placeholder="Homeowners and commercial property owners across Florida looking for custom iron fabrication..."
+        placeholder="Homeowners and commercial property owners in our service area looking for custom iron fabrication..."
         multiline
       />
 
@@ -2486,7 +2487,7 @@ export default function AdminSEO() {
   const [pages, setPages] = useState<SeoPage[]>([]);
   const [settings, setSettings] = useState<SeoSettings>({
     siteName: "Iron Transformation",
-    serviceArea: "All of Florida – based in Clearwater, FL",
+    serviceArea: SERVICE_AREA_SUMMARY_EN,
     showShopOnHome: true,
     shopEnabled: true,
   });

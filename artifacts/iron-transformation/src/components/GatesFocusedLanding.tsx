@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { ArrowRight, ArrowUpRight, Check, MapPin, Phone, Ruler, ShieldCheck } from "lucide-react";
 import { Link } from "wouter";
 import { useTranslation } from "react-i18next";
+import { SERVICE_AREA_SUMMARY_EN, SERVICE_AREA_SUMMARY_ES } from "@workspace/service-area";
 import { trackEvent } from "@/lib/analytics";
 import { formatPhoneForDisplay } from "@/lib/formatPhone";
 import GateCatalogSection from "@/components/GateCatalogSection";
@@ -73,8 +74,8 @@ export default function GatesFocusedLanding({
             </h1>
             <p className="mt-7 max-w-2xl text-lg leading-7 text-[#68645d]">
               {isSpanish
-                ? "Portones de aluminio medidos para tu propiedad, fabricados a medida e instalados en Florida."
-                : "Aluminum gates measured for your property, made to order, and installed across Florida."}
+                ? `Portones de aluminio medidos para tu propiedad, fabricados a medida e instalados. ${SERVICE_AREA_SUMMARY_ES}`
+                : `Aluminum gates measured for your property, made to order, and installed. ${SERVICE_AREA_SUMMARY_EN}`}
             </p>
             {gatePriceRange && (
               <p className="mt-4 max-w-xl border-l-2 border-[#c87c3e] pl-3 text-xs font-semibold leading-5 text-[#68645d]" data-testid="text-gate-price-range">

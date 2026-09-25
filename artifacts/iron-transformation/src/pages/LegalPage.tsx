@@ -2,6 +2,7 @@ import { Accessibility, ArrowRight, Cookie, FileText, RotateCcw, ShieldCheck, Tr
 import { Link } from "wouter";
 import { useTranslation } from "react-i18next";
 import { useSEO } from "@/hooks/useSEO";
+import { SERVICE_AREA_SUMMARY_EN, SERVICE_AREA_SUMMARY_ES } from "@workspace/service-area";
 
 type LegalSlug = "privacy" | "terms" | "shipping" | "returns" | "cookies" | "accessibility";
 
@@ -84,7 +85,7 @@ const DOCUMENTS: Partial<Record<"en" | "es", LegalDocuments>> & { en: LegalDocum
         {
           title: "Contact",
           paragraphs: [
-            "Iron Transformation · Clearwater, Florida · Serving all of Florida · sales@irontransformation.com · +1 813 797 2316",
+            `Iron Transformation · Clearwater, Florida · ${SERVICE_AREA_SUMMARY_EN} · sales@irontransformation.com · +1 813 797 2316`,
             "We may update this policy as our services or legal obligations change. The date above shows when it was last revised.",
           ],
         },
@@ -102,7 +103,7 @@ const DOCUMENTS: Partial<Record<"en" | "es", LegalDocuments>> & { en: LegalDocum
           title: "Agreement",
           paragraphs: [
             "These Terms & Conditions govern your use of the Iron Transformation website and your requests for services or products. By using the website, submitting a request, or placing an order, you agree to these terms and any written project or order agreement that applies.",
-            "Iron Transformation is a Clearwater, Florida custom ironwork studio serving customers throughout Florida.",
+            `Iron Transformation is a Clearwater, Florida custom ironwork studio. ${SERVICE_AREA_SUMMARY_EN}`,
           ],
         },
         {
@@ -350,13 +351,13 @@ const DOCUMENTS: Partial<Record<"en" | "es", LegalDocuments>> & { en: LegalDocum
          { title: "Proveedores y divulgación", paragraphs: ["Compartimos información solo cuando es necesario para operar: alojamiento, almacenamiento, correo, transportistas y analítica autorizada. Estos proveedores solo pueden procesarla para los servicios que nos prestan.", "No vendemos información personal. Podemos divulgarla cuando la ley lo exija, para proteger a personas o bienes o durante una transferencia empresarial."] },
         { title: "Tus opciones y derechos", paragraphs: ["Puedes solicitar acceso, corrección o eliminación de tus datos, sujeto a requisitos legales y operativos. Puedes cancelar correos de marketing y cambiar tus preferencias de cookies desde el pie de página.", "Para solicitarlo, escribe a sales@irontransformation.com. Podremos verificar tu identidad antes de atender la solicitud."] },
         { title: "Conservación y seguridad", paragraphs: ["Conservamos la información el tiempo necesario para prestar servicios, completar transacciones, resolver disputas, mantener registros fiscales y cumplir la ley. Aplicamos medidas razonables, aunque ningún sistema en línea es completamente seguro."] },
-        { title: "Contacto", paragraphs: ["Iron Transformation · Clearwater, Florida · Toda Florida · sales@irontransformation.com · +1 813 797 2316", "Podemos actualizar esta política cuando cambien nuestros servicios u obligaciones. La fecha indica su última revisión."] },
+        { title: "Contacto", paragraphs: [`Iron Transformation · Clearwater, Florida · ${SERVICE_AREA_SUMMARY_ES} · sales@irontransformation.com · +1 813 797 2316`, "Podemos actualizar esta política cuando cambien nuestros servicios u obligaciones. La fecha indica su última revisión."] },
       ],
     },
     terms: {
       label: "Legal y políticas", title: "Términos y condiciones", description: "Términos aplicables al sitio, proyectos de herrería, cotizaciones, compras y comunicaciones con Iron Transformation.", updated: "5 de agosto de 2026", updatedIso: "2026-08-05", icon: FileText,
       sections: [
-        { title: "Acuerdo", paragraphs: ["Estos términos rigen el uso del sitio y las solicitudes de servicios o productos. Al usarlo, enviar una solicitud o hacer un pedido, aceptas estos términos y cualquier acuerdo escrito aplicable.", "Iron Transformation es un taller de herrería personalizada en Clearwater, Florida, que atiende todo el estado."] },
+        { title: "Acuerdo", paragraphs: ["Estos términos rigen el uso del sitio y las solicitudes de servicios o productos. Al usarlo, enviar una solicitud o hacer un pedido, aceptas estos términos y cualquier acuerdo escrito aplicable.", `Iron Transformation es un taller de herrería personalizada en Clearwater, Florida. ${SERVICE_AREA_SUMMARY_ES}`] },
         { title: "Proyectos personalizados y cotizaciones", bullets: ["Una solicitud no es un pedido aceptado ni garantiza precio o fecha.", "Los proyectos grandes se gestionan mediante consulta y cotización escrita.", "Medidas, materiales, acabados, permisos, instalación, tiempos, garantía, pagos y cambios se confirman por escrito.", "Los conceptos, planos y propuestas siguen siendo propiedad de Iron Transformation salvo acuerdo contrario."] },
          { title: "Pedidos y pagos de la tienda", paragraphs: ["Los productos de la tienda son independientes de la fabricación personalizada. Precios, impuestos, disponibilidad y entrega los confirma nuestro equipo.", "El pago en línea con tarjeta no está disponible actualmente para pedidos con envío. Contáctanos para coordinar tu pedido; está sujeto a disponibilidad y se acepta cuando Iron Transformation lo confirma."] },
         { title: "Responsabilidades del cliente", bullets: ["Proporcionar datos exactos de contacto, propiedad, entrega y acceso.", "Obtener permisos propios y permitir acceso seguro para medir o instalar.", "No abusar del sitio, acceder sin autorización, subir material ilegal ni interferir con su funcionamiento.", "Revisar diseños, medidas, acabados y datos antes de aprobar o pagar."] },

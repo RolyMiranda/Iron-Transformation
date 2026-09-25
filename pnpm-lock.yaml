@@ -103,6 +103,9 @@ importers:
       '@workspace/db':
         specifier: workspace:*
         version: link:../../lib/db
+      '@workspace/service-area':
+        specifier: workspace:*
+        version: link:../../lib/service-area
       cookie-parser:
         specifier: ^1.4.7
         version: 1.4.7
@@ -383,6 +386,9 @@ importers:
       '@workspace/object-storage-web':
         specifier: workspace:*
         version: link:../../lib/object-storage-web
+      '@workspace/service-area':
+        specifier: workspace:*
+        version: link:../../lib/service-area
       i18next:
         specifier: ^26.3.6
         version: 26.3.6(typescript@5.9.3)
@@ -1008,6 +1014,8 @@ importers:
       '@types/react':
         specifier: 'catalog:'
         version: 19.2.17
+
+  lib/service-area: {}
 
   scripts:
     devDependencies:

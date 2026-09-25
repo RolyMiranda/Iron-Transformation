@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { SERVICE_AREA_SUMMARY_EN } from "@workspace/service-area";
 
 interface SEOOptions {
   title?: string;
@@ -46,7 +47,7 @@ export function useSEO({ title, description, canonical, image, noindex = false, 
   const defaultTitle =
     "Iron Transformation | Custom Iron Railings, Gates & Doors – Clearwater, FL";
   const defaultDesc =
-    "Clearwater-based custom iron fabrication serving all of Florida with CNC cutting and hand-finished craftsmanship. Railings, security gates, iron entry doors, fences and architectural metalwork. Free estimates.";
+    `Clearwater-based custom iron fabrication. ${SERVICE_AREA_SUMMARY_EN} CNC-cut and hand-finished railings, security gates, iron entry doors, fences and architectural metalwork. Free estimates.`;
 
   useEffect(() => {
     const fallbackFullTitle = title

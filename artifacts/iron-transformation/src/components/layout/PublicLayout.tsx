@@ -1,3 +1,5 @@
+import { SERVICE_AREA_SUMMARY_EN } from "@workspace/service-area";
+
 import { Link, useLocation } from "wouter";
 import { Menu, X, ArrowRight, Search, ShoppingCart, Facebook, Instagram, Youtube, ChevronDown, Phone, Clock, MapPin, Mail } from "lucide-react";
 import { useState, useEffect, useRef } from "react";
@@ -50,10 +52,10 @@ interface PublicSeoSettings {
 const FALLBACK_PROFILE: BusinessProfile = {
   siteName: "Iron Transformation",
   siteUrl: "https://irontransformation.com",
-  siteDescription: "Custom iron fabrication studio specializing in hand-forged railings, gates, doors, fences, and architectural metalwork throughout Florida.",
+  siteDescription: "Custom iron fabrication for residential and commercial properties in our approved Florida service area.",
   businessPhone: "+1 813 797 2316",
   businessAddress: "Clearwater, FL",
-  serviceArea: "All of Florida",
+  serviceArea: SERVICE_AREA_SUMMARY_EN,
   businessHours: "Lun–Vie 8AM–5PM · Sáb 9AM–2PM",
   email: "sales@irontransformation.com",
   openingHoursSpecification: [

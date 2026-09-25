@@ -36,6 +36,7 @@ import { ImagePreview } from "@/components/ImagePreview";
 import CompletedProjectsMap from "@/components/CompletedProjectsMap";
 import { siteText } from "@/lib/siteContent";
 import { portfolioCoverImage } from "@/lib/portfolioImages";
+import { ACTIVE_SERVICE_CITY_PAGES, SERVICE_AREA_SUMMARY_EN, SERVICE_AREA_SUMMARY_ES } from "@workspace/service-area";
 import {
   FALLBACK_GALLERY,
   FALLBACK_HERO,
@@ -114,12 +115,21 @@ const FALLBACK_SLIDES: HeroSlide[] = [
   { id: 2, sloganEn: "We don't sell metal. We sell mastery.", sloganEs: "No vendemos metal. Vendemos maestría.", imageUrl: FALLBACK_STAIRS },
 ];
 
-const SERVICE_AREAS = [
-  "Clearwater", "Tampa", "St. Petersburg", "Orlando", "Jacksonville", "Sarasota",
-  "Fort Lauderdale", "Miami", "Naples", "Fort Myers", "Lakeland", "Gainesville",
-  "Ocala", "Daytona Beach", "Brandon", "Wesley Chapel", "New Port Richey",
-  "Riverview", "Lutz", "Land O'Lakes",
-];
+const HOME_FEATURED_CITY_SLUGS = new Set([
+  "clearwater",
+  "tampa",
+  "st-petersburg",
+  "lakeland",
+  "sarasota",
+  "orlando",
+  "kissimmee",
+  "disney-area",
+  "winter-garden",
+  "fort-myers",
+  "cape-coral",
+  "naples",
+]);
+const SERVICE_AREAS = ACTIVE_SERVICE_CITY_PAGES.filter((city) => HOME_FEATURED_CITY_SLUGS.has(city.slug));
 
 const FALLBACK_TESTIMONIALS = [
   { name: "Roberto Méndez", location: "Tampa, FL", rating: 5, text: "Iron Transformation built a stunning driveway gate for our home in South Tampa. The craftsmanship is incredible—neighbors stop to ask about it every week.", project: "Custom driveway gate" },
@@ -146,8 +156,8 @@ export default function Home() {
   const [managedImageAlts, setManagedImageAlts] = useState<Record<string, string>>({});
 
   useSEO({
-    title: siteText(homeContent, "seoTitle", isEs ? "es" : "en", savedHomePage?.page ? "Iron Transformation" : "Custom Iron Railings, Gates & Doors – Clearwater, FL | All of Florida"),
-    description: siteText(homeContent, "seoDescription", isEs ? "es" : "en", "Clearwater-based custom iron fabrication serving all of Florida. Hand-forged railings, security gates, iron entry doors, fences and architectural metalwork. Licensed and insured."),
+    title: siteText(homeContent, "seoTitle", isEs ? "es" : "en", savedHomePage?.page ? "Iron Transformation" : "Custom Iron Railings, Gates & Doors | Florida Service Area"),
+    description: siteText(homeContent, "seoDescription", isEs ? "es" : "en", "Custom ironwork across Pinellas, Hillsborough, Pasco, Hernando, Manatee, Lakeland, Sarasota, Orlando, Kissimmee, Winter Garden, Fort Myers, Cape Coral, and Naples."),
     canonical: savedHomePage?.page?.canonicalPath && savedHomePage.page.canonicalPath !== "/"
       ? savedHomePage.page.canonicalPath
       : "https://irontransformation.com/",
@@ -1095,7 +1105,7 @@ export default function Home() {
 
       <section className="border-b border-[#d7d0c4] bg-[#e8e1d7] py-16"><div className="mx-auto max-w-[1480px] px-5 sm:px-8 lg:px-12"><div className="grid grid-cols-1 gap-10 lg:grid-cols-[0.8fr_1.2fr]"><div><div className="text-[10px] font-bold uppercase tracking-[0.22em] text-[#a27250]">{t("studio_home.reviews_label")}</div><h2 className="mt-4 max-w-[460px] text-4xl font-semibold tracking-[-0.06em]" style={{ fontFamily: "Georgia, serif" }}>{t("studio_home.reviews_title")}</h2>{publicSettings?.googleReviewsUrl && publicSettings.googleReviewsRating && publicSettings.googleReviewsCount && <a href={publicSettings.googleReviewsUrl} target="_blank" rel="noopener noreferrer" className="mt-6 inline-flex items-center gap-3 border border-[#c87c3e] bg-[#f2eee6] px-4 py-3 text-[10px] font-bold uppercase tracking-[0.14em] text-[#292a26]"><span className="flex gap-0.5">{Array.from({ length: 5 }).map((_, index) => <Star key={index} className="h-3.5 w-3.5 fill-[#c87c3e] text-[#c87c3e]" />)}</span><span>Google · {publicSettings.googleReviewsRating}/5 · {publicSettings.googleReviewsCount} reviews</span></a>}</div><div className="grid grid-cols-1 gap-4 md:grid-cols-3">{displayTestimonials.map((review) => <div key={review.name} className="border border-[#d0c7b9] bg-[#f2eee6] p-5"><div className="flex gap-1">{Array.from({ length: review.rating }).map((_, index) => <Star key={index} className="h-3.5 w-3.5 fill-[#c87c3e] text-[#c87c3e]" />)}</div><blockquote className="mt-5 text-sm leading-6 text-[#68645d]">“{review.text}”</blockquote><div className="mt-5 border-t border-[#d7d0c4] pt-4"><div className="text-sm font-semibold" style={{ fontFamily: "Georgia, serif" }}>{review.name}</div><div className="mt-1 text-[9px] uppercase tracking-[0.14em] text-[#8a857b]">{review.location} · {review.project}</div></div></div>)}</div></div></div></section>
 
-       <section className="border-b border-[#d7d0c4] bg-[#f2eee6] py-16"><div className="mx-auto grid max-w-[1480px] grid-cols-1 items-center gap-10 px-5 sm:px-8 md:grid-cols-2 lg:px-12"><div><div className="text-[10px] font-bold uppercase tracking-[0.22em] text-[#a27250]">{t("studio_home.areas_label")}</div><h2 className="mt-4 text-4xl font-semibold tracking-[-0.06em]" style={{ fontFamily: "Georgia, serif" }}>{t("studio_home.areas_title")}</h2><p className="mt-5 max-w-lg text-sm leading-6 text-[#68645d]">{t("studio_home.areas_sub")}</p><div className="mt-6 flex flex-wrap gap-4 text-xs text-[#68645d]"><a href={phoneHref} onClick={() => trackEvent("phone_click", { page_source: "home-studio", placement: "areas_phone" })} className="flex items-center gap-2 hover:text-[#c87c3e]"><Phone className="h-4 w-4 text-[#c87c3e]" />{businessPhone}</a><span className="flex items-center gap-2"><Clock className="h-4 w-4 text-[#c87c3e]" />{t("home.areas_hours")}</span></div><div className="mt-6 flex flex-wrap gap-3"><a href={phoneHref} onClick={() => trackEvent("phone_click", { page_source: "home-studio", placement: "areas_cta" })} className="inline-flex items-center gap-2 bg-[#c87c3e] px-4 py-3 text-[10px] font-bold uppercase tracking-[0.16em] text-[#f2eee6]"><Phone className="h-3.5 w-3.5" />{isEs ? "Llamar" : "Call"}</a><Link href="/quote" className="inline-flex items-center gap-2 border border-[#c87c3e] px-4 py-3 text-[10px] font-bold uppercase tracking-[0.16em] text-[#c87c3e]">{isEs ? "Cotizar" : "Get a quote"}<ArrowRight className="h-3.5 w-3.5" /></Link></div></div><div className="grid grid-cols-2 gap-2 sm:grid-cols-3">{SERVICE_AREAS.slice(0, 12).map((city) => <Link key={city} href={`/services/${city.toLowerCase().replace(/\./g, "").replace(/\s+/g, "-")}`} className="flex items-center gap-2 border border-[#d7d0c4] bg-[#e8e1d7] px-3 py-3 text-xs text-[#68645d] transition-colors hover:border-[#c87c3e] hover:text-[#c87c3e]"><MapPin className="h-3.5 w-3.5 shrink-0 text-[#c87c3e]" />{city}</Link>)}</div></div></section>
+       <section className="border-b border-[#d7d0c4] bg-[#f2eee6] py-16"><div className="mx-auto grid max-w-[1480px] grid-cols-1 items-center gap-10 px-5 sm:px-8 md:grid-cols-2 lg:px-12"><div><div className="text-[10px] font-bold uppercase tracking-[0.22em] text-[#a27250]">{t("studio_home.areas_label")}</div><h2 className="mt-4 text-4xl font-semibold tracking-[-0.06em]" style={{ fontFamily: "Georgia, serif" }}>{t("studio_home.areas_title")}</h2><p className="mt-5 max-w-lg text-sm leading-6 text-[#68645d]">{isEs ? SERVICE_AREA_SUMMARY_ES : SERVICE_AREA_SUMMARY_EN}</p><div className="mt-6 flex flex-wrap gap-4 text-xs text-[#68645d]"><a href={phoneHref} onClick={() => trackEvent("phone_click", { page_source: "home-studio", placement: "areas_phone" })} className="flex items-center gap-2 hover:text-[#c87c3e]"><Phone className="h-4 w-4 text-[#c87c3e]" />{businessPhone}</a><span className="flex items-center gap-2"><Clock className="h-4 w-4 text-[#c87c3e]" />{t("home.areas_hours")}</span></div><div className="mt-6 flex flex-wrap gap-3"><a href={phoneHref} onClick={() => trackEvent("phone_click", { page_source: "home-studio", placement: "areas_cta" })} className="inline-flex items-center gap-2 bg-[#c87c3e] px-4 py-3 text-[10px] font-bold uppercase tracking-[0.16em] text-[#f2eee6]"><Phone className="h-3.5 w-3.5" />{isEs ? "Llamar" : "Call"}</a><Link href="/quote" className="inline-flex items-center gap-2 border border-[#c87c3e] px-4 py-3 text-[10px] font-bold uppercase tracking-[0.16em] text-[#c87c3e]">{isEs ? "Cotizar" : "Get a quote"}<ArrowRight className="h-3.5 w-3.5" /></Link></div></div><div className="grid grid-cols-2 gap-2 sm:grid-cols-3">{SERVICE_AREAS.map((city) => <Link key={city.slug} href={`/services/${city.slug}`} className="flex items-center gap-2 border border-[#d7d0c4] bg-[#e8e1d7] px-3 py-3 text-xs text-[#68645d] transition-colors hover:border-[#c87c3e] hover:text-[#c87c3e]"><MapPin className="h-3.5 w-3.5 shrink-0 text-[#c87c3e]" />{city.name}</Link>)}</div></div></section>
 
       <section className="border-b border-[#d7d0c4] bg-[#292a26] py-16 text-[#f2eee6]" data-testid="section-home-faq">
         <div className="mx-auto max-w-4xl px-5 sm:px-8 lg:px-12">
@@ -1105,12 +1115,12 @@ export default function Home() {
             {(isEs ? [
               ["¿Cuánto cuesta un proyecto personalizado?", "Depende de medidas, material, acabado, detalle e instalación. Revisamos el sitio y entregamos una cotización clara."],
               ["¿Tengo que saber exactamente lo que quiero?", "No. Puedes comenzar con una foto, una idea o una necesidad; te ayudamos a definir la dirección."],
-              ["¿Atienden fuera de Clearwater?", "Sí. Trabajamos con propiedades residenciales y comerciales en toda Florida."],
+              ["¿Atienden fuera de Clearwater?", `Sí. ${SERVICE_AREA_SUMMARY_ES}`],
               ["¿Qué pasa después de enviar el formulario?", "Revisamos tu información y te contactamos para confirmar el alcance, la ubicación y el siguiente paso."],
             ] : [
               ["How much does a custom project cost?", "It depends on measurements, material, finish, detail, and installation. We review the site and provide a clear estimate."],
               ["Do I need to know exactly what I want?", "No. Start with a photo, an idea, or a need; we help define the right direction."],
-              ["Do you work outside Clearwater?", "Yes. We work with residential and commercial properties across Florida."],
+              ["Do you work outside Clearwater?", SERVICE_AREA_SUMMARY_EN],
               ["What happens after I send the form?", "We review the details and contact you to confirm the scope, location, and next step."],
             ]).map(([question, answer]) => (
               <details key={question} className="group py-5">

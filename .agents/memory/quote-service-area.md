@@ -3,8 +3,8 @@ name: Área de servicio de cotizaciones
 description: Regla comercial para clasificar solicitudes locales y calcular desplazamiento.
 ---
 
-La zona local se determina exclusivamente por un radio de 40 millas en línea recta desde el ZIP configurado del taller. La distancia por carretera, el tiempo y las visitas son datos operativos separados y no deben sustituir esa clasificación. Fuera del área local, el desplazamiento no usa un monto fijo por milla: se incorpora al precio final.
+La zona local se determina por un radio de 40 millas en línea recta desde el ZIP configurado del taller. La aceptación de una cotización es una regla separada: primero se valida el ZIP contra la cobertura aprobada; después, los ZIP aceptados fuera del radio pueden cotizarse con el desplazamiento incorporado al precio final. Los ZIP fuera de la lista aprobada se rechazan.
 
-**Why:** El negocio quiere conservar como locales todos los ZIP dentro del radio geométrico, pero seguir aceptando proyectos fuera del área. El cliente debe ver que el desplazamiento está contemplado en el precio final, no una tarifa separada o fija.
+**Why:** La cobertura comercial aprobada no coincide con un único radio local. Separar elegibilidad y clasificación de viaje permite aceptar destinos nombrados sin abrir solicitudes en cualquier punto de Florida, y mantiene el cargo de desplazamiento dentro de la propuesta.
 
-**How to apply:** Si la geocodificación del taller y del cliente está disponible, el radio geométrico tiene prioridad sobre cualquier lista manual de ZIP. Si falta el origen, la lista manual solo sirve como fallback de configuración. Un fallo del proveedor de rutas debe dejar la solicitud abierta y marcar los datos de carretera como pendientes. Mostrar distancia, tiempo y visitas, pero no calcular ni mostrar una tarifa fija.
+**How to apply:** Valida primero el ZIP contra la fuente compartida de cobertura. Para ZIP aceptados, el radio geométrico clasifica la zona local; la distancia por carretera, el tiempo y las visitas son datos operativos y no sustituyen esa clasificación. Un fallo del proveedor de rutas no debe aceptar un ZIP fuera de cobertura ni calcular una tarifa fija. Los payloads legados sin ZIP siguen compatibles por ahora; el formulario público actual exige ubicación.

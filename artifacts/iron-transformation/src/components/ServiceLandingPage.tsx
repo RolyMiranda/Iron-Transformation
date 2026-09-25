@@ -1,7 +1,11 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { Link } from "wouter";
 import { useTranslation } from "react-i18next";
-import { CITY_DATA } from "@/lib/cityLandingData";
+import {
+  ACTIVE_SERVICE_CITY_PAGES,
+  SERVICE_AREA_SUMMARY_EN,
+  SERVICE_AREA_SUMMARY_ES,
+} from "@workspace/service-area";
 import {
   ArrowRight,
   ArrowUpRight,
@@ -160,7 +164,8 @@ const FALLBACK_PROCESS: ServiceProcessStep[] = [
   },
 ];
 
-const FALLBACK_AREAS = Object.values(CITY_DATA).map((city) => city.name);
+const FALLBACK_AREAS = ACTIVE_SERVICE_CITY_PAGES.map((city) => city.name);
+const ACTIVE_AREA_NAMES = new Set(FALLBACK_AREAS.map((name) => name.trim().toLowerCase()));
 
 export default function ServiceLandingPage({
   config,
@@ -210,8 +215,8 @@ export default function ServiceLandingPage({
       ? "Sin capas innecesarias. Un equipo responsable, un alcance claro."
       : "No unnecessary layers. One accountable team, a clear scope.",
     territoryIntro: isSpanish
-      ? "Atendemos hogares y propiedades comerciales en todo Florida desde nuestro taller en Clearwater."
-      : "We work with homeowners and commercial properties across Florida from our Clearwater-area studio.",
+      ? SERVICE_AREA_SUMMARY_ES
+      : SERVICE_AREA_SUMMARY_EN,
     territoryTitle: isSpanish ? "Manos locales. Alcance amplio." : "Local hands. Wide reach.",
     areaNote: isSpanish
       ? "¿No ves tu ciudad? Llámanos."
@@ -249,7 +254,7 @@ export default function ServiceLandingPage({
     startProject: isSpanish ? "Iniciar proyecto" : "Start project",
     viewGallery: isSpanish ? "Ver galería" : "View gallery",
     servicePromise: config.slug === "gates"
-      ? (isSpanish ? "Medido en sitio · terminado a mano · hecho para Florida." : "Measured on site · finished by hand · built for Florida.")
+      ? (isSpanish ? "Medido en sitio · terminado a mano · diseñado para tu propiedad." : "Measured on site · finished by hand · designed for your property.")
       : (isSpanish
         ? "Diseño, corte CNC, acabado manual e instalación en un solo estudio."
         : "Design, CNC cutting, hand finishing, and installation from one accountable studio."),
@@ -428,7 +433,8 @@ export default function ServiceLandingPage({
         ]
       : FALLBACK_PROCESS;
 
-  const areas = config.serviceAreas?.length ? config.serviceAreas : FALLBACK_AREAS;
+  const configuredAreas = config.serviceAreas?.filter((area) => ACTIVE_AREA_NAMES.has(area.trim().toLowerCase()));
+  const areas = configuredAreas?.length ? configuredAreas : FALLBACK_AREAS;
   const phoneHref = `tel:${businessProfile.businessPhone.replace(/[^\d+]/g, "")}`;
   const displayPhone = formatPhoneForDisplay(businessProfile.businessPhone);
   const pageCanonical = `${businessProfile.siteUrl.replace(/\/$/, "")}/${sourceSlug.replace(/^\/+/, "")}`;

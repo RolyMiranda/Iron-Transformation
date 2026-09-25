@@ -41,6 +41,7 @@
 - [Scripts temporales del monorepo](monorepo-temp-scripts.md) — ejecutar migraciones auxiliares desde el artefacto dueño para resolver correctamente las dependencias workspace.
 - [Dominio SEO público](seo-site-url-normalization.md) — sanitizar placeholders guardados en configuración antes de emitir sitemap, canonicals o metadatos públicos.
 - [Prerender SEO](seo-prerendering.md) — las rutas públicas entregan HTML semántico con contenido y metadata antes de cargar React.
+- [JSON-LD guardado como script](seo-jsonld-script-wrapper.md) — al normalizar SEO público, quitar y restaurar el wrapper `<script>` para procesar datos estructurados persistidos.
 - [Persistencia de recomendaciones SEO](seo-recommendation-persistence.md) — aprobar cambia el estado; aplicar debe escribir el valor, registrar historial y dejarlo visible desde page-metadata.
 - [Fallback de documentos bilingües](legal-document-language-fallback.md) — las páginas legales pueden traducirse por partes; si falta un idioma, usar inglés sin romper navegación ni renderizado.
 - [Trabajos en Google Maps](completed-projects-map.md) — solo colocar instalaciones reales como marcadores en Google Maps; no rankings, check-ins, publicaciones de GBP ni Semrush.

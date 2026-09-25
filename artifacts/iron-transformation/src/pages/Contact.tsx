@@ -4,6 +4,7 @@ import { ArrowRight, Clock3, ExternalLink, Mail, MapPin, Phone, ShieldCheck, Sta
 import { useTranslation } from "react-i18next";
 import { useSEO } from "@/hooks/useSEO";
 import { trackEvent } from "@/lib/analytics";
+import { SERVICE_AREA_SUMMARY_EN, SERVICE_AREA_SUMMARY_ES } from "@workspace/service-area";
 
 const BASE = import.meta.env.BASE_URL?.replace(/\/$/, "") || "";
 
@@ -24,7 +25,7 @@ const FALLBACK: BusinessProfile = {
   siteName: "Iron Transformation",
   businessPhone: "+1 813 797 2316",
   businessAddress: "Clearwater, FL",
-  serviceArea: "All of Florida",
+  serviceArea: SERVICE_AREA_SUMMARY_EN,
   businessHours: "Mon–Fri 8AM–5PM · Sat 9AM–2PM",
   email: "sales@irontransformation.com",
 };
@@ -125,7 +126,7 @@ export default function Contact() {
       <section className="px-6 py-16 md:px-12 md:py-24">
         <div className="mx-auto grid max-w-6xl gap-5 md:grid-cols-3">
           {[
-            { icon: MapPin, label: isEs ? "Taller y cobertura" : "Studio and coverage", value: `${profile.businessAddress} · ${profile.serviceArea}` },
+             { icon: MapPin, label: isEs ? "Taller y cobertura" : "Studio and coverage", value: `${profile.businessAddress} · ${isEs ? SERVICE_AREA_SUMMARY_ES : profile.serviceArea}` },
             { icon: Clock3, label: isEs ? "Horario de atención" : "Hours", value: profile.businessHours },
             { icon: ArrowRight, label: isEs ? "¿Listo para avanzar?" : "Ready to move forward?", value: isEs ? "Comienza con una cotización guiada." : "Start with a guided quote." },
           ].map(({ icon: Icon, label, value }) => (
