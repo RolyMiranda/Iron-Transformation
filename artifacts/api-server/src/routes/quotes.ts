@@ -37,7 +37,6 @@ import { callCompletion } from "../lib/aiProvider";
 import { sendLeadAlertSms } from "../lib/smsAlerts";
 import { getQuoteColorPalette, saveQuoteColorPalette } from "../lib/quoteColorPalette";
 import { evaluateQuoteServiceArea } from "../lib/quoteServiceArea";
-import { isServiceAreaZipAllowed } from "@workspace/service-area";
 import { reverseLookupAddress, searchAddressSuggestions } from "../lib/addressLookup";
 import {
   getGoogleCalendarBusyIntervals,
@@ -404,10 +403,6 @@ router.get("/quotes/service-area", publicQuoteLimiter, async (req, res): Promise
     res.status(400).json({ error: "A valid ZIP code is required." });
     return;
   }
-  if (!isServiceAreaZipAllowed(zipCode)) {
-    res.status(400).json({ error: "This ZIP code is outside our current service area.", code: "OUTSIDE_SERVICE_AREA" });
-    return;
-  }
   const result = await evaluateQuoteServiceArea(zipCode, { fulfillmentOption });
   res.json(result);
 });
@@ -503,10 +498,6 @@ router.post("/quotes", publicQuoteLimiter, async (req, res): Promise<void> => {
   const submittedZip = input.zipCode?.trim() ?? "";
   if (submittedZip && !/^\d{5}(?:-\d{4})?$/.test(submittedZip)) {
     res.status(400).json({ error: "Enter a valid five-digit ZIP code.", code: "INVALID_ZIP" });
-    return;
-  }
-  if (submittedZip && !isServiceAreaZipAllowed(submittedZip)) {
-    res.status(400).json({ error: "This ZIP code is outside our current service area.", code: "OUTSIDE_SERVICE_AREA" });
     return;
   }
   const finishColorId = input.finishColorId?.trim();

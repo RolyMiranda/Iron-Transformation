@@ -3,8 +3,10 @@ name: Área de servicio de cotizaciones
 description: Regla comercial para clasificar solicitudes locales y calcular desplazamiento.
 ---
 
-La zona local se determina por un radio de 40 millas en línea recta desde el ZIP configurado del taller. La aceptación de una cotización es una regla separada: primero se valida el ZIP contra la cobertura aprobada; después, los ZIP aceptados fuera del radio pueden cotizarse con el desplazamiento incorporado al precio final. Los ZIP fuera de la lista aprobada se rechazan.
+La lista de zonas aprobadas delimita el contenido y las landing pages locales; no debe bloquear el acceso público ni las solicitudes de cotización. El formulario puede requerir un ZIP válido para estimar desplazamiento, pero cualquier ZIP con formato válido puede continuar y enviarse. Los payloads API históricos sin ZIP siguen siendo compatibles.
 
-**Why:** La cobertura comercial aprobada no coincide con un único radio local. Separar elegibilidad y clasificación de viaje permite aceptar destinos nombrados sin abrir solicitudes en cualquier punto de Florida, y mantiene el cargo de desplazamiento dentro de la propuesta.
+La clasificación local o extendida es independiente de esa lista: usa un radio de 40 millas en línea recta desde el ZIP configurado del taller. La distancia por carretera, el tiempo y las visitas son datos operativos; cualquier cargo aplicable se confirma en la propuesta final.
 
-**How to apply:** Valida primero el ZIP contra la fuente compartida de cobertura. Para ZIP aceptados, el radio geométrico clasifica la zona local; la distancia por carretera, el tiempo y las visitas son datos operativos y no sustituyen esa clasificación. Un fallo del proveedor de rutas no debe aceptar un ZIP fuera de cobertura ni calcular una tarifa fija. Los payloads legados sin ZIP siguen compatibles por ahora; el formulario público actual exige ubicación.
+**Why:** El 25 de septiembre de 2026, la persona usuaria aclaró que las zonas entregadas sirven para redactar landings locales y no para rechazar solicitudes de clientes fuera de ellas.
+
+**How to apply:** Usa la lista compartida para el copy y la selección de páginas de ciudades, no en guardas del formulario o API de cotizaciones. Conserva la validación de formato del ZIP y los cálculos locales/extendidos de distancia, sin mensajes que rechacen cotizaciones por ubicación.
