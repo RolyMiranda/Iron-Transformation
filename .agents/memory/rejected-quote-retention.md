@@ -3,8 +3,8 @@ name: Retención de cotizaciones rechazadas
 description: Regla de limpieza de cotizaciones rechazadas en el sistema administrativo.
 ---
 
-Las cotizaciones con estado rechazado se conservan durante 24 horas desde su último cambio y después se eliminan automáticamente; las cotizaciones activas no se ven afectadas.
+Al marcar una cotización como rechazada desde administración, primero se pide confirmación y luego se elimina permanentemente. La confirmación advierte que también puede desaparecer el expediente de proyecto vinculado. Las cotizaciones ya rechazadas antes de este cambio no se borran al abrir la pantalla; siguen sujetas a la limpieza existente de 24 horas. Esa limpieza también queda como respaldo para rechazos hechos por otras rutas.
 
-**Why:** El negocio solicitó que las cotizaciones rechazadas no permanezcan indefinidamente en la base de datos, pero sí estén disponibles durante un día para revisión administrativa.
+**Why:** El usuario cambió la regla administrativa: al rechazar una cotización quiere quitarla de inmediato, pero conservar una confirmación explícita para evitar borrados accidentales.
 
-**How to apply:** Cualquier cambio futuro en estados de cotización debe conservar una marca de actualización fiable para que el periodo de 24 horas comience al rechazarla.
+**How to apply:** No borres cotizaciones rechazadas existentes automáticamente al cargar el panel. Al rechazar una nueva desde el panel, confirma antes de eliminar y explica el efecto sobre expedientes vinculados; conserva el periodo de 24 horas como respaldo para estados escritos fuera de ese flujo.

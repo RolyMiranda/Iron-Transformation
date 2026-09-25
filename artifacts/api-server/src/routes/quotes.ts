@@ -17,6 +17,7 @@ import {
   CreateQuoteBody,
   UpdateQuoteParams,
   UpdateQuoteBody,
+  DeleteQuoteParams,
   UpdateAdminQuoteColorPaletteBody,
 } from "@workspace/api-zod";
 import { adminAuth, getAdminSession } from "../middleware/adminAuth";
@@ -1050,6 +1051,26 @@ router.post("/quotes/backup/import", adminAuth, async (req, res): Promise<void> 
   } catch (error) {
     res.status(400).json({ error: error instanceof Error ? error.message : "Quote backup import failed." });
   }
+});
+
+router.delete("/quotes/:id", adminAuth, async (req, res): Promise<void> => {
+  const params = DeleteQuoteParams.safeParse(req.params);
+  if (!params.success) {
+    res.status(400).json({ error: params.error.message });
+    return;
+  }
+
+  const [deletedQuote] = await db
+    .delete(quotesTable)
+    .where(eq(quotesTable.id, params.data.id))
+    .returning({ id: quotesTable.id });
+  if (!deletedQuote) {
+    res.status(404).json({ error: "Quote not found" });
+    return;
+  }
+
+  req.log.info({ quoteId: deletedQuote.id }, "Quote permanently deleted by admin");
+  res.sendStatus(204);
 });
 
 router.patch("/quotes/:id", adminAuth, async (req, res): Promise<void> => {

@@ -69,7 +69,7 @@
 - [Moderación de reseñas Google](google-review-moderation.md) — las reseñas sincronizadas quedan pendientes hasta aprobación explícita antes de mostrarse en el sitio.
 - [Campañas manuales de reseñas](manual-review-campaigns.md) — los contactos manuales usan consentimiento explícito, 24 h + tres recordatorios de 72 h y el mismo token rastreable.
 - [Notificaciones administrativas](admin-notifications-and-email-opens.md) — actividad persistente y deduplicable; aperturas solo para campañas de marketing con token firmado.
-- [Retención de cotizaciones rechazadas](rejected-quote-retention.md) — las cotizaciones rechazadas se conservan 24 horas y luego se eliminan automáticamente.
+- [Eliminación de cotizaciones rechazadas](rejected-quote-retention.md) — rechazar desde administración requiere confirmación y elimina la cotización; la limpieza de 24 h queda como respaldo.
 - [Captcha local](local-captcha.md) — la protección anti-bot debe vivir en la API y no depender de proveedores externos.
 - [Compartir proyectos](social-project-sharing.md) — Facebook comparte la URL y Open Graph; Instagram requiere Web Share o respaldo de copiar caption y descargar imagen.
 - [Pruebas nativas del API](native-node-tests.md) — el runner Node con TypeScript requiere imports locales explícitos y una opción de compilador compatible.

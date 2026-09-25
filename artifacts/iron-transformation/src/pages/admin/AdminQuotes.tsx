@@ -1,7 +1,18 @@
 import { Fragment, useEffect, useState } from "react";
-import { useListQuotes, useSendQuoteReviewEmail, useUpdateQuote, type Quote } from "@workspace/api-client-react";
-import { AlertCircle, ArrowLeft, CheckCircle2, ChevronDown, ChevronUp, Clock3, Download, FolderKanban, Image as ImageIcon, Mail, MapPin, MessageSquare, Phone, Save, Send } from "lucide-react";
+import { useDeleteQuote, useListQuotes, useSendQuoteReviewEmail, useUpdateQuote, type Quote } from "@workspace/api-client-react";
+import { AlertCircle, ArrowLeft, CheckCircle2, ChevronDown, ChevronUp, Clock3, Download, FolderKanban, Image as ImageIcon, Mail, MapPin, MessageSquare, Phone, Save, Send, Trash2 } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@workspace/iron-transformation-design-system/components/ui/alert-dialog";
+import { Button } from "@workspace/iron-transformation-design-system/components/ui/button";
 import GoogleVoiceActions from "@/components/admin/GoogleVoiceActions";
 import { QuoteColorPaletteSettings } from "@/components/admin/QuoteColorPaletteSettings";
 import { QuoteFinishDisplay } from "@/components/admin/QuoteFinishDisplay";
@@ -442,6 +453,7 @@ export default function AdminQuotes() {
   const [statusFilter, setStatusFilter] = useState<string>("");
   const { data: quotes, isLoading } = useListQuotes({ status: statusFilter || undefined });
   const updateQuote = useUpdateQuote();
+  const deleteQuote = useDeleteQuote();
   const sendReviewEmail = useSendQuoteReviewEmail();
   const queryClient = useQueryClient();
   const [expandedChat, setExpandedChat] = useState<number | null>(null);
@@ -450,6 +462,9 @@ export default function AdminQuotes() {
   const [backupStatus, setBackupStatus] = useState<"idle" | "success" | "error">("idle");
   const [creatingDossierId, setCreatingDossierId] = useState<number | null>(null);
   const [dossierMessage, setDossierMessage] = useState<string | null>(null);
+  const [quotePendingDeletion, setQuotePendingDeletion] = useState<Quote | null>(null);
+  const [deletingQuoteId, setDeletingQuoteId] = useState<number | null>(null);
+  const [deleteQuoteError, setDeleteQuoteError] = useState<string | null>(null);
 
   const applyQuoteToCache = (updatedQuote: Quote) => {
     queryClient.setQueriesData<Quote[]>({ queryKey: ["/api/quotes"] }, (currentQuotes) =>
@@ -457,6 +472,34 @@ export default function AdminQuotes() {
     );
     void queryClient.invalidateQueries({ queryKey: ["/api/quotes"] });
     void queryClient.invalidateQueries({ queryKey: ["/api/admin/stats"] });
+  };
+
+  const requestQuoteDeletion = (quote: Quote) => {
+    setDeleteQuoteError(null);
+    setQuotePendingDeletion(quote);
+  };
+
+  const confirmQuoteDeletion = async () => {
+    if (!quotePendingDeletion || deletingQuoteId !== null) return;
+    const quoteId = quotePendingDeletion.id;
+    setDeleteQuoteError(null);
+    setDeletingQuoteId(quoteId);
+    try {
+      await deleteQuote.mutateAsync({ id: quoteId });
+      queryClient.setQueriesData<Quote[]>({ queryKey: ["/api/quotes"] }, (currentQuotes) =>
+        currentQuotes?.filter((quote) => quote.id !== quoteId),
+      );
+      void queryClient.invalidateQueries({ queryKey: ["/api/quotes"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/admin/stats"] });
+      void queryClient.invalidateQueries({ queryKey: ["/api/project-dossiers"] });
+      setExpandedQuote((current) => current === quoteId ? null : current);
+      setExpandedChat((current) => current === quoteId ? null : current);
+      setQuotePendingDeletion(null);
+    } catch (error) {
+      setDeleteQuoteError(error instanceof Error ? error.message : "No se pudo eliminar la cotización.");
+    } finally {
+      setDeletingQuoteId(null);
+    }
   };
 
   async function handleCreateProjectDossier(quote: Quote) {
@@ -481,6 +524,10 @@ export default function AdminQuotes() {
   }
 
   const handleStatusChange = async (quote: Quote, newStatus: string) => {
+    if (newStatus === "rejected") {
+      requestQuoteDeletion(quote);
+      return;
+    }
     try {
       const updatedQuote = await updateQuote.mutateAsync({ id: quote.id, data: { status: newStatus } });
       applyQuoteToCache(updatedQuote);
@@ -766,6 +813,20 @@ export default function AdminQuotes() {
                             >
                               {isDetailsExpanded ? "Ocultar detalles" : "Ver detalles"}
                             </button>
+                            {quote.status === "rejected" && (
+                              <Button
+                                type="button"
+                                variant="destructive"
+                                size="sm"
+                                onClick={() => requestQuoteDeletion(quote)}
+                                disabled={deletingQuoteId === quote.id}
+                                aria-label={`Eliminar cotización de ${quote.customerName}`}
+                                data-testid={`button-delete-rejected-quote-${quote.id}`}
+                              >
+                                <Trash2 className="mr-2 h-3.5 w-3.5" />
+                                Eliminar
+                              </Button>
+                            )}
                           </div>
                         </td>
                       </tr>
@@ -842,6 +903,20 @@ export default function AdminQuotes() {
                   ))}
                 </select>
               </label>
+
+              {selectedMobileQuote.status === "rejected" && (
+                <Button
+                  type="button"
+                  variant="destructive"
+                  className="mt-4 w-full"
+                  onClick={() => requestQuoteDeletion(selectedMobileQuote)}
+                  disabled={deletingQuoteId === selectedMobileQuote.id}
+                  data-testid={`button-mobile-delete-rejected-quote-${selectedMobileQuote.id}`}
+                >
+                  <Trash2 className="mr-2 h-4 w-4" />
+                  Eliminar cotización
+                </Button>
+              )}
 
               {(selectedMobileQuote.status === "reviewed" || selectedMobileQuote.status === "accepted") && (
                 <button
@@ -935,6 +1010,45 @@ export default function AdminQuotes() {
           )}
         </div>
       </div>
+      <AlertDialog
+        open={quotePendingDeletion !== null}
+        onOpenChange={(open) => {
+          if (!open && deletingQuoteId === null) {
+            setQuotePendingDeletion(null);
+            setDeleteQuoteError(null);
+          }
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Eliminar cotización</AlertDialogTitle>
+            <AlertDialogDescription>
+              ¿Confirmas que deseas eliminar definitivamente la cotización de{" "}
+              <span className="font-semibold text-foreground">{quotePendingDeletion?.customerName}</span>?
+              <br />
+              Si tiene un expediente de proyecto vinculado, también se eliminarán el expediente y sus registros de seguimiento. La orden interna asociada se conservará en Órdenes. Esta acción no se puede deshacer.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          {deleteQuoteError && <p role="alert" className="text-sm text-destructive">{deleteQuoteError}</p>}
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={deletingQuoteId !== null}>Cancelar</AlertDialogCancel>
+            <AlertDialogAction asChild>
+              <Button
+                type="button"
+                variant="destructive"
+                disabled={!quotePendingDeletion || deletingQuoteId === quotePendingDeletion.id}
+                onClick={(event) => {
+                  event.preventDefault();
+                  void confirmQuoteDeletion();
+                }}
+              >
+                <Trash2 className="mr-2 h-4 w-4" />
+                {deletingQuoteId === quotePendingDeletion?.id ? "Eliminando…" : "Eliminar definitivamente"}
+              </Button>
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

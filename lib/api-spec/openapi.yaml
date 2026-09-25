@@ -1301,6 +1301,22 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Quote"
+    delete:
+      operationId: deleteQuote
+      tags: [quotes]
+      summary: Permanently delete a quote
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: number }
+      responses:
+        "204":
+          description: Quote permanently deleted
+        "400":
+          description: Invalid quote id
+        "404":
+          description: Quote not found
 
   /quotes/{id}/review-email:
     post:

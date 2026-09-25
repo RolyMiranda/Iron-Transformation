@@ -2501,6 +2501,16 @@ export const UpdateQuoteResponse = zod.object({
 
 
 /**
+ * @summary Permanently delete a quote
+ */
+export const DeleteQuoteParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const DeleteQuoteResponse = zod.void()
+
+
+/**
  * @summary Send a quote review email to the customer
  */
 export const SendQuoteReviewEmailParams = zod.object({
