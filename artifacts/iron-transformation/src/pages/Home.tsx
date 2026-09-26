@@ -100,6 +100,41 @@ function marketingCopy(post: MarketingPost, field: "label" | "title" | "descript
       : "";
 }
 
+const SERVICE_AREA_COPY_MARKERS = [
+  /\bwe serve(?: all of)?\b/i,
+  /\bwe work (?:across|throughout|all over)\b/i,
+  /\bwe cover\b/i,
+  /\bserving\s+(?:(?:our|the)\s+)?(?:(?:approved|selected)\s+)?(?:Florida\s+)?service area\b/i,
+  /\b(?:our|the)\s+(?:approved\s+)?(?:Florida\s+)?service area\b/i,
+  /\bservice area\b/i,
+  /\bservice coverage\b/i,
+  /\bacross (?:the )?(?:entire )?Florida\b/i,
+  /\bthroughout Florida\b/i,
+  /\ball of Florida\b/i,
+  /\bstatewide\b/i,
+  /\bserving (?:all of )?(?:Pinellas|Hillsborough|Pasco|Hernando|Manatee)\b/i,
+  /\bofrecemos cobertura\b/i,
+  /\bservimos\b/i,
+  /\batendemos\b/i,
+  /\bcubrimos\b/i,
+  /\bcobertura en\b/i,
+  /\btrabajamos en toda\b/i,
+  /\btrabajamos en todo el estado\b/i,
+  /\btoda la Florida\b/i,
+  /\bpor toda Florida\b/i,
+  /\ben toda Florida\b/i,
+  /\ben todo el estado(?: de Florida)?\b/i,
+];
+
+function removeServiceAreaClaim(value: string) {
+  const markerIndex = SERVICE_AREA_COPY_MARKERS
+    .map((marker) => value.search(marker))
+    .filter((index) => index >= 0)
+    .reduce((first, index) => Math.min(first, index), value.length);
+  if (markerIndex === value.length) return value.trim();
+  return value.slice(0, markerIndex).replace(/[\s·|—–,:;-]+$/, "").trim();
+}
+
 interface QuickQuoteForm {
   name: string;
   email: string;
@@ -144,6 +179,35 @@ export default function Home() {
   const homeContent = (savedHomePage?.page?.content ?? {}) as Record<string, unknown>;
   const homeConfigured = savedHomePage?.configured === true;
   const homeText = (key: string, fallback: string) => siteText(homeContent, key, isEs ? "es" : "en", fallback);
+  const fallbackSeoTitle = savedHomePage?.page
+    ? "Iron Transformation"
+    : isEs
+      ? "Portones, barandas y puertas de hierro | Clearwater, FL"
+      : "Custom Iron Gates, Railings & Doors | Clearwater, FL";
+  const fallbackSeoDescription = isEs
+    ? "Portones, barandas, puertas y herrería arquitectónica diseñados y fabricados en Clearwater. Confirma la disponibilidad por código postal antes de programar una instalación."
+    : "Custom gates, railings, doors, and architectural metalwork, designed and fabricated in Clearwater. Confirm ZIP availability before scheduling installation.";
+  const seoTitle = removeServiceAreaClaim(
+    siteText(homeContent, "seoTitle", isEs ? "es" : "en", fallbackSeoTitle),
+  ) || fallbackSeoTitle;
+  const seoDescription = removeServiceAreaClaim(
+    siteText(homeContent, "seoDescription", isEs ? "es" : "en", fallbackSeoDescription),
+  ) || fallbackSeoDescription;
+  const heroEyebrow = removeServiceAreaClaim(
+    homeText("heroEyebrow", t("studio_home.hero_eyebrow")),
+  ) || t("studio_home.hero_eyebrow");
+  const heroTitle1 = removeServiceAreaClaim(
+    homeText("heroTitle1", t("studio_home.hero_title_1")),
+  ) || t("studio_home.hero_title_1");
+  const heroTitleAccent = removeServiceAreaClaim(
+    homeText("heroTitleAccent", t("studio_home.hero_title_em")),
+  ) || t("studio_home.hero_title_em");
+  const heroTitle2 = removeServiceAreaClaim(
+    homeText("heroTitle2", t("studio_home.hero_title_2")),
+  ) || t("studio_home.hero_title_2");
+  const heroSub = removeServiceAreaClaim(
+    homeText("heroSub", t("studio_home.hero_sub")),
+  ) || t("studio_home.hero_sub");
   const [businessPhone, setBusinessPhone] = useState("+1 813 797 2316");
   const [slideIdx, setSlideIdx] = useState(0);
   const [slideVisible, setSlideVisible] = useState(true);
@@ -156,8 +220,8 @@ export default function Home() {
   const [managedImageAlts, setManagedImageAlts] = useState<Record<string, string>>({});
 
   useSEO({
-    title: siteText(homeContent, "seoTitle", isEs ? "es" : "en", savedHomePage?.page ? "Iron Transformation" : "Custom Iron Railings, Gates & Doors | Florida Service Area"),
-    description: siteText(homeContent, "seoDescription", isEs ? "es" : "en", "Custom ironwork across Pinellas, Hillsborough, Pasco, Hernando, Manatee, Lakeland, Sarasota, Orlando, Kissimmee, Winter Garden, Fort Myers, Cape Coral, and Naples."),
+    title: seoTitle,
+    description: seoDescription,
     canonical: savedHomePage?.page?.canonicalPath && savedHomePage.page.canonicalPath !== "/"
       ? savedHomePage.page.canonicalPath
       : "https://irontransformation.com/",
@@ -197,6 +261,9 @@ export default function Home() {
   }, [slideIdx, slides]);
 
   const currentSlide = slides[slideIdx % slides.length] ?? FALLBACK_SLIDES[0];
+  const fallbackSlide = FALLBACK_SLIDES[slideIdx % FALLBACK_SLIDES.length];
+  const heroSlideSlogan = removeServiceAreaClaim(isEs ? currentSlide.sloganEs : currentSlide.sloganEn)
+    || (isEs ? fallbackSlide.sloganEs : fallbackSlide.sloganEn);
   const configuredHeroImage = typeof homeContent.heroImageUrl === "string" && homeContent.heroImageUrl
     ? homeContent.heroImageUrl
     : "";
@@ -451,18 +518,16 @@ export default function Home() {
             <div className="flex flex-col">
               <div className="flex items-center gap-3 text-[10px] font-bold uppercase tracking-[0.23em] text-[#a27250]">
                 <span className="h-px w-8 bg-[#c87c3e]" />
-                {homeText("heroEyebrow", t("studio_home.hero_eyebrow"))}
+                {heroEyebrow}
               </div>
               <h1 className="mt-4 max-w-[700px] text-[36px] font-semibold leading-[0.94] tracking-[-0.065em] text-[#292a26] sm:text-[44px] xl:text-[48px]" style={{ fontFamily: "Georgia, 'Times New Roman', serif" }}>
-                {homeText("heroTitle1", t("studio_home.hero_title_1"))}
+                {heroTitle1}
                 {" "}
-                
-                <em className="font-normal text-[#c87c3e]">{homeText("heroTitleAccent", t("studio_home.hero_title_em"))}</em>
+                <em className="font-normal text-[#c87c3e]">{heroTitleAccent}</em>
                 {" "}
-                
-                {homeText("heroTitle2", t("studio_home.hero_title_2"))}
+                {heroTitle2}
               </h1>
-              <p className="mt-8 max-w-[410px] text-[15px] leading-7 text-[#68645d]">{homeText("heroSub", t("studio_home.hero_sub"))}</p>
+              <p className="mt-8 max-w-[410px] text-[15px] leading-7 text-[#68645d]">{heroSub}</p>
                <Link
                  href="/gates"
                   className="mt-7 inline-flex min-h-12 items-center justify-center gap-3 bg-[#292a26] px-5 text-[10px] font-bold uppercase tracking-[0.16em] text-[#f2eee6] transition-colors hover:bg-[#41423c]"
@@ -691,7 +756,7 @@ export default function Home() {
             <div className="absolute bottom-6 left-5 right-5 flex items-end justify-between gap-4 sm:bottom-10 sm:left-10 sm:right-10">
               <div className="max-w-[280px] text-[#f2eee6]">
                 <div className="mb-2 flex items-center gap-2 text-[9px] font-bold uppercase tracking-[0.2em] text-[#e5a05e]"><MapPin className="h-3.5 w-3.5" /> {t("studio_home.hero_location")}</div>
-                <div className="text-[27px] font-semibold leading-none tracking-[-0.04em]" style={{ fontFamily: "Georgia, serif" }}>{isEs ? currentSlide.sloganEs : currentSlide.sloganEn}</div>
+                <div className="text-[27px] font-semibold leading-none tracking-[-0.04em]" style={{ fontFamily: "Georgia, serif" }}>{heroSlideSlogan}</div>
               </div>
               <div className="border border-[#eee8dd]/45 bg-[#292a26]/70 px-3 py-2 text-right text-[#f2eee6] sm:px-4 sm:py-3"><div className="text-[22px] font-semibold text-[#e5a05e]" style={{ fontFamily: "Georgia, serif" }}>01</div><div className="mt-1 text-[8px] uppercase tracking-[0.16em] text-[#d7d0c4]">{t("studio_home.hero_image_badge")}</div></div>
             </div>
@@ -1115,12 +1180,12 @@ export default function Home() {
             {(isEs ? [
               ["¿Cuánto cuesta un proyecto personalizado?", "Depende de medidas, material, acabado, detalle e instalación. Revisamos el sitio y entregamos una cotización clara."],
               ["¿Tengo que saber exactamente lo que quiero?", "No. Puedes comenzar con una foto, una idea o una necesidad; te ayudamos a definir la dirección."],
-              ["¿Atienden fuera de Clearwater?", `Sí. ${SERVICE_AREA_SUMMARY_ES}`],
+              ["¿Atienden fuera de Clearwater?", "Sí. La disponibilidad de instalación depende del código postal de la propiedad; confírmalo antes de programar."],
               ["¿Qué pasa después de enviar el formulario?", "Revisamos tu información y te contactamos para confirmar el alcance, la ubicación y el siguiente paso."],
             ] : [
               ["How much does a custom project cost?", "It depends on measurements, material, finish, detail, and installation. We review the site and provide a clear estimate."],
               ["Do I need to know exactly what I want?", "No. Start with a photo, an idea, or a need; we help define the right direction."],
-              ["Do you work outside Clearwater?", SERVICE_AREA_SUMMARY_EN],
+              ["Do you work outside Clearwater?", "Yes. Installation availability depends on the property's ZIP code; confirm it before scheduling."],
               ["What happens after I send the form?", "We review the details and contact you to confirm the scope, location, and next step."],
             ]).map(([question, answer]) => (
               <details key={question} className="group py-5">

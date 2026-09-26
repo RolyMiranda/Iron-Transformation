@@ -217,10 +217,10 @@ export default function ServiceLandingPage({
     territoryIntro: isSpanish
       ? SERVICE_AREA_SUMMARY_ES
       : SERVICE_AREA_SUMMARY_EN,
-    territoryTitle: isSpanish ? "Manos locales. Alcance amplio." : "Local hands. Wide reach.",
+    territoryTitle: isSpanish ? "Trabajo local. Cobertura por código postal." : "Local craft. ZIP-based availability.",
     areaNote: isSpanish
-      ? "¿No ves tu ciudad? Llámanos."
-      : "Don't see your city? Call us — we review every project.",
+    ? "¿No sabes si tu código postal está cubierto? Confirma disponibilidad antes de programar."
+    : "Not sure if your ZIP is covered? Confirm availability before scheduling.",
     formTitle: isSpanish
       ? "Demos el primer paso correcto."
       : "Let's make the right first move.",
@@ -523,7 +523,7 @@ export default function ServiceLandingPage({
             data-testid="text-service-eyebrow"
           >
             {config.slug === "gates" && <span className="h-px w-8 shrink-0 bg-[#c87c3e]" />}
-            <span className="min-w-0">{config.eyebrow}{businessProfile.serviceArea ? ` · ${businessProfile.serviceArea}` : " · Florida"}</span>
+            <span className="min-w-0">{config.eyebrow}</span>
           </div>
 
           <div className={`relative ${config.slug === "gates" ? "order-3" : ""}`}>
@@ -1431,7 +1431,7 @@ export default function ServiceLandingPage({
                   {labels.location}
                 </div>
                 <div className="text-sm" style={{ color: "#68645d" }}>
-                  {businessProfile.businessAddress || businessProfile.serviceArea}
+                  {businessProfile.businessAddress || (isSpanish ? SERVICE_AREA_SUMMARY_ES : SERVICE_AREA_SUMMARY_EN)}
                 </div>
               </div>
               <div>

@@ -7,6 +7,8 @@ La lista de zonas aprobadas delimita el contenido y las landing pages locales; n
 
 La clasificación local o extendida es independiente de esa lista: usa un radio de 40 millas en línea recta desde el ZIP configurado del taller. La distancia por carretera, el tiempo y las visitas son datos operativos; cualquier cargo aplicable se confirma en la propuesta final.
 
-**Why:** El 25 de septiembre de 2026, la persona usuaria aclaró que las zonas entregadas sirven para redactar landings locales y no para rechazar solicitudes de clientes fuera de ellas.
+La cobertura de instalación depende de ZIP aprobados, no de todos los ZIP de un condado ni de toda Florida. El copy público debe ser breve y localizado; no repetir la lista extensa en el hero. Los ZIP y ciudades de landing pages siguen siendo contenido SEO, no una restricción para enviar cotizaciones.
 
-**How to apply:** Usa la lista compartida para el copy y la selección de páginas de ciudades, no en guardas del formulario o API de cotizaciones. Conserva la validación de formato del ZIP y los cálculos locales/extendidos de distancia, sin mensajes que rechacen cotizaciones por ubicación.
+**Why:** El 25 de septiembre de 2026, la persona usuaria aclaró que las zonas sirven para redactar landings, no para rechazar solicitudes. El 26 de septiembre de 2026, añadió que no se afirme cobertura estatal o de condado completo y que la lista extensa del hero sobra porque Google Ads gestiona la segmentación.
+
+**How to apply:** Usa la lista compartida para el copy y las páginas locales, nunca como bloqueo de cotizaciones. Conserva la validación del ZIP y los cálculos de distancia; presenta la instalación como disponible en ZIP aprobados y confirma antes de prometerla. Mantén indexables las páginas de ciudades y acepta cotizaciones de cualquier ZIP válido.

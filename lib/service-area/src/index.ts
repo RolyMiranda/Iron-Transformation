@@ -133,7 +133,7 @@ export function isServiceAreaZipAllowed(value: string): boolean {
 }
 
 export const SERVICE_AREA_SUMMARY_EN =
-  "We serve all of Pinellas, Hillsborough, Pasco, Hernando, and Manatee counties; Lakeland in Polk County; Sarasota city; Orlando, Kissimmee, the Disney area, and Winter Garden; plus Fort Myers, Cape Coral, and Naples.";
+  "We serve approved ZIP codes in selected Florida service areas. Confirm your ZIP before scheduling an installation.";
 
 export const SERVICE_AREA_SUMMARY_ES =
-  "Ofrecemos cobertura en Pinellas, Hillsborough, Pasco, Hernando y Manatee; Lakeland en Polk; la ciudad de Sarasota; Orlando, Kissimmee, el área de Disney y Winter Garden; además de Fort Myers, Cape Coral y Naples.";
+  "Atendemos códigos postales aprobados en zonas seleccionadas de Florida. Confirma tu código postal antes de programar una instalación.";

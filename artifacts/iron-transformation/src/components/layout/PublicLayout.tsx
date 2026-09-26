@@ -1,4 +1,4 @@
-import { SERVICE_AREA_SUMMARY_EN } from "@workspace/service-area";
+import { SERVICE_AREA_SUMMARY_EN, SERVICE_AREA_SUMMARY_ES } from "@workspace/service-area";
 
 import { Link, useLocation } from "wouter";
 import { Menu, X, ArrowRight, Search, ShoppingCart, Facebook, Instagram, Youtube, ChevronDown, Phone, Clock, MapPin, Mail } from "lucide-react";
@@ -96,7 +96,9 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
   const [location, setLocation] = useLocation();
   const [headerSearch, setHeaderSearch] = useState("");
   const { itemCount } = useCart();
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const isSpanish = i18n.language.startsWith("es");
+  const serviceAreaText = isSpanish ? SERVICE_AREA_SUMMARY_ES : SERVICE_AREA_SUMMARY_EN;
   const { data: shopSettings } = useShopStatus();
   const shopEnabled = shopSettings?.shopEnabled !== false;
   const [profile, setProfile] = useState<BusinessProfile>(FALLBACK_PROFILE);
@@ -265,7 +267,7 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
         addressRegion: "FL",
         addressCountry: "US",
       },
-      areaServed: profile.serviceArea,
+      areaServed: serviceAreaText,
       openingHoursSpecification: profile.openingHoursSpecification,
     };
     let script = document.querySelector<HTMLScriptElement>(
@@ -278,7 +280,7 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
       document.head.appendChild(script);
     }
     script.textContent = JSON.stringify(schema);
-  }, [profile]);
+  }, [profile, serviceAreaText]);
 
   const navLinks = [
     { href: "/", label: t("nav.home") },
@@ -627,9 +629,9 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
                     <MapPin className="w-3.5 h-3.5 mt-0.5 shrink-0 text-primary/60" aria-hidden="true" />
                     <span>
                       <span itemProp="addressLocality">{profile.businessAddress}</span>
-                      {profile.serviceArea && (
-                        <span className="block text-xs text-muted-foreground/70" itemProp="areaServed">{profile.serviceArea}</span>
-                      )}
+                      <span className="block text-xs text-muted-foreground/70" itemProp="areaServed">
+                        {serviceAreaText}
+                      </span>
                     </span>
                   </li>
                   <li className="flex items-center gap-2">

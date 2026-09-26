@@ -260,10 +260,10 @@
     "areas_label": "Dónde Trabajamos",
     "areas_title_1": "Vamos a Ti",
     "areas_title_2": "Nuestra cobertura en Florida",
-    "areas_sub": "Tu pieza soñada no debería depender de tu código postal. Manejamos a las zonas aprobadas, tomamos las medidas y lo hacemos realidad.",
+    "areas_sub": "La instalación está disponible solo en códigos postales aprobados; confirma el tuyo antes de solicitar una visita.",
     "areas_call": "Llama para disponibilidad en tu área",
     "areas_hours": "Lun–Vie 8am–5pm · Sáb 9am–2pm",
-    "areas_note": "+ áreas circundantes — llama para confirmar",
+    "areas_note": "La elegibilidad depende del código postal — confirma el tuyo primero",
     "recent_title_1": "Trabajo Reciente",
     "recent_title_2": "Recién Salido del Taller",
     "recent_portfolio": "Portfolio Completo",
@@ -402,7 +402,7 @@
   },
   "portfolio": {
     "title": "Nuestro Trabajo",
-    "subtitle": "Una selección de proyectos arquitectónicos completados por Iron Transformation. Las cotizaciones actuales siguen nuestra área de servicio aprobada.",
+    "subtitle": "Una selección de proyectos arquitectónicos completados por Iron Transformation. Aceptamos solicitudes de cotización desde cualquier ubicación; la disponibilidad de instalación se confirma según el código postal.",
     "filter_all_types": "Todos los Tipos",
     "filter_all_cities": "Todas las Ciudades",
     "filter_all_styles": "Todos los Estilos",
@@ -528,10 +528,10 @@
     "verified_review": "Reseña de cliente verificado",
     "areas_label": "07 / Dónde trabajamos",
     "areas_title": "Nuestra zona aprobada es la dirección.",
-    "areas_sub": "Tu proyecto no debería depender de tu código postal. Viajamos dentro de nuestra zona aprobada, medimos el espacio y lo hacemos realidad.",
+    "areas_sub": "La instalación solo está disponible en códigos postales aprobados. Confirma el tuyo antes de programar una visita.",
     "map_label": "08 / Instalaciones terminadas",
     "map_title": "Instalaciones completadas.",
-    "map_sub": "Explora proyectos seleccionados. Las cotizaciones actuales se limitan a nuestra área de servicio aprobada."
+    "map_sub": "Explora proyectos seleccionados. Aceptamos solicitudes de cotización desde cualquier ubicación; la disponibilidad de instalación depende del código postal."
   },
   "quote": {
     "title": "Configurador de Proyecto",
@@ -811,7 +811,7 @@
       "q2": "¿Con qué materiales trabajan?",
       "a2": "Fabricamos utilizando hierro forjado, aluminio y acero. Seleccionamos el mejor material basado en tu diseño, necesidades estructurales y el clima de Florida para asegurar una durabilidad duradera.",
       "q3": "¿Dónde ofrecen sus servicios?",
-      "a3": "Servimos Pinellas, Hillsborough, Pasco, Hernando y Manatee; Lakeland en Polk; la ciudad de Sarasota; Orlando, Kissimmee, el área de Disney y Winter Garden; además de Fort Myers, Cape Coral y Naples. Vamos directamente a tu propiedad.",
+      "a3": "Atendemos códigos postales aprobados en zonas seleccionadas de Florida. Confirma la disponibilidad según tu código postal antes de programar la instalación.",
       "q4": "¿Cómo funciona el proceso de cotización?",
       "a4": "Ofrecemos un presupuesto y medición en sitio gratuitos para todos los proyectos personalizados. No se requiere pago ni compromiso para solicitar una cotización. Los proyectos grandes solo se cotizan después de nuestra primera visita para garantizar total precisión.",
       "q5": "¿Qué idiomas hablan?",

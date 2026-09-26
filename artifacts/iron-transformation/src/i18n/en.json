@@ -260,10 +260,10 @@
     "areas_label": "Where We Work",
     "areas_title_1": "We Come to You",
     "areas_title_2": "Our Florida service area",
-    "areas_sub": "Your dream piece shouldn't depend on your zip code. We drive to approved service areas, take the measurements, and make it happen.",
+    "areas_sub": "Installation is available only in approved ZIP codes; check yours before requesting a site visit.",
     "areas_call": "Call for availability in your area",
     "areas_hours": "Mon–Fri 8am–5pm · Sat 9am–2pm",
-    "areas_note": "+ surrounding areas — call to confirm",
+    "areas_note": "ZIP eligibility varies — check yours first",
     "recent_title_1": "Recent Work",
     "recent_title_2": "Fresh from Our Shop",
     "recent_portfolio": "Full Portfolio",
@@ -402,7 +402,7 @@
   },
   "portfolio": {
     "title": "Our Work",
-    "subtitle": "A selection of completed architectural ironwork projects by Iron Transformation. Current quote requests follow our approved service area.",
+    "subtitle": "A selection of completed architectural ironwork projects by Iron Transformation. Quote requests are welcome from any location; installation availability is confirmed by ZIP code.",
     "filter_all_types": "All Types",
     "filter_all_cities": "All Cities",
     "filter_all_styles": "All Styles",
@@ -529,10 +529,10 @@
     "verified_review": "Verified customer review",
     "areas_label": "07 / Where we work",
     "areas_title": "Our Florida service area is the address.",
-    "areas_sub": "Your dream piece should not depend on your zip code. We travel within our approved service area, measure the space, and make it happen.",
+    "areas_sub": "Installation is available only for approved ZIP codes. Confirm yours before scheduling a site visit.",
     "map_label": "08 / Completed installations",
     "map_title": "Completed installations.",
-    "map_sub": "Explore selected completed projects. Current quote requests are limited to our approved service area."
+    "map_sub": "Explore selected completed projects. Quote requests are welcome from any location; installation availability depends on the ZIP code."
   },
   "quote": {
     "title": "Project Configurator",
@@ -812,7 +812,7 @@
       "q2": "What materials do you work with?",
       "a2": "We fabricate using wrought iron, aluminum, and steel. We select the best material based on your design, structural needs, and the Florida environment to ensure lasting durability.",
       "q3": "Where do you provide services?",
-      "a3": "We serve Pinellas, Hillsborough, Pasco, Hernando, and Manatee counties; Lakeland in Polk County; Sarasota city; Orlando, Kissimmee, the Disney area, and Winter Garden; plus Fort Myers, Cape Coral, and Naples. We come directly to your property.",
+      "a3": "We serve approved ZIP codes in selected Florida service areas. Please confirm availability by ZIP before scheduling installation.",
       "q4": "How does the quoting process work?",
       "a4": "We provide a free estimate and site measurement for all custom projects. There is no payment or commitment required to request a quote. Large projects are quoted only after our first visit to ensure complete accuracy.",
       "q5": "What languages do you speak?",

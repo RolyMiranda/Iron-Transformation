@@ -263,6 +263,18 @@ function publicDescription(value: string | null | undefined, fallback: string): 
 
 function sanitizePublicServiceAreaText(value: string): string {
   return value
+    .replace(
+      /\bwe serve all of Pinellas, Hillsborough, Pasco, Hernando, and Manatee counties;[^.]*\.(?:\s*We come directly to your property\.)?/gi,
+      SERVICE_AREA_SUMMARY_EN,
+    )
+    .replace(
+      /\bwe serve Pinellas, Hillsborough, Pasco, Hernando, and Manatee counties;[^.]*\.(?:\s*We come directly to your property\.)?/gi,
+      SERVICE_AREA_SUMMARY_EN,
+    )
+    .replace(
+      /\b(?:servimos|ofrecemos cobertura en) Pinellas, Hillsborough, Pasco, Hernando y Manatee;[^.]*\.(?:\s*Vamos directamente a tu propiedad\.)?/gi,
+      SERVICE_AREA_SUMMARY_ES,
+    )
     .replace(/\bthe entire state of Florida\b/gi, "our approved Florida service area")
     .replace(/\bacross the entire state\b/gi, "in our approved service area")
     .replace(/\bthroughout the state\b/gi, "in our approved service area")

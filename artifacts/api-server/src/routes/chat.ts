@@ -170,6 +170,7 @@ Key facts you know:
 - Company: Iron Transformation
 - Location: Clearwater, FL (${SERVICE_AREA_SUMMARY_EN})
 - Services: Custom iron railings, driveway gates, iron doors, fences, ornamental metalwork
+- Installation availability depends on the property's ZIP code. Never promise service across all of Florida or every ZIP in a county; confirm ZIP eligibility before promising installation. Customers may still request a quote from any location.
 - Phone: +1 (813) 797-2316
 - Email: sales@irontransformation.com
 - Hours: 8:15 AM–5 PM Eastern

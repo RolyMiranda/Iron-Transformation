@@ -201,7 +201,7 @@ const STATIC_PAGES: Record<string, SeoPage> = {
     faqs: [
       { question: "Do you charge for a site visit?", answer: "Local measurement visits have no travel charge. For projects outside the local area, travel for the visit and installation is included in the final price." },
       { question: "How do custom ironwork projects begin?", answer: "Send a brief with the property location, project type, photos, references, and timing. The studio will recommend the right next step." },
-      { question: "Do you serve outside Clearwater?", answer: `Yes. ${SERVICE_AREA_SUMMARY_EN}` },
+      { question: "Do you serve outside Clearwater?", answer: "Yes. Installation availability depends on the property's ZIP code; confirm it before scheduling." },
       { question: "Do you sell ready-to-order products?", answer: "Selected store pieces have listed prices and checkout. Larger architectural work is quoted separately after we learn about the property." },
       { question: "What should I send with my inquiry?", answer: "Photos, approximate dimensions, the city, the kind of ironwork you need, and any style or finish references are useful." },
     ],

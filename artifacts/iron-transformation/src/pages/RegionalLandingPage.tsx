@@ -299,7 +299,7 @@ export default function RegionalLandingPage({ slug }: { slug?: string }) {
           </div>
           <div className="mt-12 hidden lg:block">
             <div className="mb-6 h-px w-14" style={{ backgroundColor: GOLD }} />
-            <p className="max-w-[190px] text-[12px] leading-5" style={{ color: "#aaa69b" }}>Measured, fabricated, finished, and installed in Clearwater for homes across Pinellas County.</p>
+            <p className="max-w-[190px] text-[12px] leading-5" style={{ color: "#aaa69b" }}>Measured, fabricated, finished, and installed in Clearwater for approved Pinellas County ZIP codes.</p>
             <a href={phoneHref} className="mt-8 inline-flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.16em]" style={{ color: PAPER }}><Phone className="h-3.5 w-3.5" style={{ color: GOLD }} /> {businessPhone}</a>
           </div>
         </aside>

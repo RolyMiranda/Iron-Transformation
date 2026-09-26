@@ -126,7 +126,7 @@ export default function Contact() {
       <section className="px-6 py-16 md:px-12 md:py-24">
         <div className="mx-auto grid max-w-6xl gap-5 md:grid-cols-3">
           {[
-             { icon: MapPin, label: isEs ? "Taller y cobertura" : "Studio and coverage", value: `${profile.businessAddress} · ${isEs ? SERVICE_AREA_SUMMARY_ES : profile.serviceArea}` },
+            { icon: MapPin, label: isEs ? "Taller y cobertura" : "Studio and coverage", value: `${profile.businessAddress} · ${isEs ? SERVICE_AREA_SUMMARY_ES : SERVICE_AREA_SUMMARY_EN}` },
             { icon: Clock3, label: isEs ? "Horario de atención" : "Hours", value: profile.businessHours },
             { icon: ArrowRight, label: isEs ? "¿Listo para avanzar?" : "Ready to move forward?", value: isEs ? "Comienza con una cotización guiada." : "Start with a guided quote." },
           ].map(({ icon: Icon, label, value }) => (

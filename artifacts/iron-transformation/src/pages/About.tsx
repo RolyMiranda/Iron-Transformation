@@ -23,7 +23,7 @@ export default function About() {
   useSEO({
     title: "About Iron Transformation – Custom Ironwork in Clearwater, FL",
     description:
-      "Learn about Iron Transformation, a Clearwater custom ironwork studio creating handcrafted railings, gates, doors, fences, and architectural metalwork across Tampa Bay and Florida.",
+      "Learn about Iron Transformation, a Clearwater custom ironwork studio creating handcrafted railings, gates, doors, fences, and architectural metalwork for Tampa Bay and selected Florida service areas.",
     canonical: "https://irontransformation.com/about",
   });
 
