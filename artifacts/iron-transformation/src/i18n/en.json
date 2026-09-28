@@ -76,7 +76,9 @@
     "cookies": "Cookies",
     "accessibility": "Accessibility"
     ,"license": "Florida license"
-    ,"reviews": "reviews"
+    ,"reviews": "reviews",
+    "bbb_accreditation": "BBB Accredited Business",
+    "bbb_profile": "View our BBB profile"
   },
   "cookies": {
     "aria_label": "Cookie preferences",

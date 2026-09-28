@@ -261,7 +261,7 @@ export default function ServiceLandingPage({
     heroNote: isSpanish
       ? "Alcance claro · Sin compromiso · Equipo responsable"
       : "Clear scope · No commitment · One accountable team",
-    bbb: isSpanish ? "Perfil BBB" : "BBB Profile",
+    bbb: isSpanish ? "Empresa acreditada por BBB" : "BBB Accredited Business",
     mobileCall: isSpanish ? "Llamar" : "Call",
     mobileQuote: isSpanish ? "Empezar" : "Start",
     requestConsultation: isSpanish ? "Solicitar consulta" : "Request a Consultation",

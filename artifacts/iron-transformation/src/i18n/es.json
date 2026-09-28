@@ -76,7 +76,9 @@
     "cookies": "Cookies",
     "accessibility": "Accesibilidad",
     "license": "Licencia de Florida",
-    "reviews": "reseñas"
+    "reviews": "reseñas",
+    "bbb_accreditation": "Empresa acreditada por BBB",
+    "bbb_profile": "Ver nuestro perfil en BBB"
   },
   "cookies": {
     "aria_label": "Preferencias de cookies",
