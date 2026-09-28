@@ -8,7 +8,7 @@ import { ImagePreview } from "@/components/ImagePreview";
 const BASE = import.meta.env.BASE_URL?.replace(/\/$/, "") || "";
 const asset = (value: string) => value.startsWith("http") ? value : `${BASE}${value}`;
 
-export default function StairRailingCatalogSection() {
+export default function StairRailingCatalogSection({ catalogBase = "/stairs" }: { catalogBase?: string }) {
   const { i18n } = useTranslation();
   const es = i18n.language?.startsWith("es");
   const query = useListStairRailingCatalog({
@@ -84,7 +84,7 @@ export default function StairRailingCatalogSection() {
                   {design.material || (es ? "Metal" : "Metalwork")}
                 </div>
                 <Link
-                  href={`/stairs/catalog/${design.slug}`}
+                  href={`${catalogBase}/catalog/${design.slug}`}
                   className="mt-2 block text-xl leading-tight hover:text-primary"
                 >
                   {name(design)}

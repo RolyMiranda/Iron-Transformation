@@ -694,7 +694,9 @@ function normalizeSharedImage(value: string): string {
 async function getPublicSeoMetadata(rawSlug: string, sharedImage?: string, language?: KeywordLanguage) {
   const stairRailingCatalogSlug = rawSlug.startsWith("stairs/catalog/")
     ? rawSlug.slice("stairs/catalog/".length)
-    : "";
+    : rawSlug.startsWith("railings/catalog/")
+      ? rawSlug.slice("railings/catalog/".length)
+      : "";
   if (stairRailingCatalogSlug) {
     const [[design], [settings]] = await Promise.all([
       db.select().from(stairRailingCatalogTable).where(eq(stairRailingCatalogTable.slug, stairRailingCatalogSlug)).limit(1),

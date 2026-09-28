@@ -320,6 +320,12 @@ function Router() {
       <Route path="/stairs/catalog">
         {() => <Redirect to="/stairs#stair-railing-catalog" />}
       </Route>
+      <Route path="/railings/catalog">
+        {() => <Redirect to="/railings#stair-railing-catalog" />}
+      </Route>
+      <Route path="/railings/catalog/:slug">
+        {() => <LayoutWrapper path="/railings/catalog"><StairRailingCatalogDetail catalogBase="/railings" /></LayoutWrapper>}
+      </Route>
       <Route path="/stairs/catalog/:slug">
         {() => <LayoutWrapper path="/stairs/catalog"><StairRailingCatalogDetail /></LayoutWrapper>}
       </Route>

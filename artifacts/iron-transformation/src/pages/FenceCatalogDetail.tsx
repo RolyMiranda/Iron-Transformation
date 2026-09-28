@@ -3,6 +3,7 @@ import { Link, useParams } from "wouter";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useGetFenceCatalogDesign } from "@workspace/api-client-react";
+import CatalogCrossReferences from "@/components/CatalogCrossReferences";
 import { ImagePreview } from "@/components/ImagePreview";
 import { useSEO } from "@/hooks/useSEO";
 
@@ -133,6 +134,7 @@ export default function FenceCatalogDetail() {
           </div>
         </div>
       </section>
+      <CatalogCrossReferences sourceType="fence" sourceSlug={design.slug} />
     </main>
   );
 }

@@ -105,3 +105,4 @@
 - [Eventos del proveedor de Lead Radar](lead-radar-provider-events.md) — Resend cubre entrega/rebote con webhook firmado; las respuestas siguen manuales sin buzón inbound.
 - [Overrides de pnpm y lockfile](pnpm-overrides-lockfile.md) — declara los parches transitivos en `package.json` para que el lockfile los registre y aplique.
 - [Imágenes del catálogo de barandales](stair-railing-catalog-images.md) — los archivos por diseño son imágenes de catálogo con ornamentos y detalles, no planos privados.
+- [Cambios de salida Orval](orval-generated-header-churn.md) — la versión actual cambia muchos archivos generados; distingue el ruido de encabezados de cambios reales en el cliente.

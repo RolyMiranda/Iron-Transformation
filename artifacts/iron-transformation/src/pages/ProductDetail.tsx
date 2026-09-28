@@ -10,6 +10,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useTranslation } from "react-i18next";
+import CatalogCrossReferences from "@/components/CatalogCrossReferences";
 import { useSEO } from "@/hooks/useSEO";
 import { getManagedImageAlts } from "@/lib/imageAlt";
 import { ImagePreview } from "@/components/ImagePreview";
@@ -213,6 +214,7 @@ export default function ProductDetail() {
   };
 
   return (
+    <>
     <div className="pt-32 pb-20 min-h-screen bg-background">
       <div className="container mx-auto px-6 md:px-12">
         <Link href={backHref} className="inline-flex items-center gap-2 text-muted-foreground hover:text-primary transition-colors text-sm uppercase tracking-widest font-bold mb-10">
@@ -592,5 +594,7 @@ export default function ProductDetail() {
         </div>
       </div>
     </div>
+    <CatalogCrossReferences sourceType="product" sourceSlug={product.slug} />
+    </>
   );
 }

@@ -40,6 +40,8 @@ tags:
     description: Public fence designs and administrative catalog management.
   - name: stair-railing-catalog
     description: Public staircase railing designs and administrative catalog management.
+  - name: catalog-cross-references
+    description: Automatic public catalog references based on explicit catalog attributes.
   - name: catalog-ai
     description: Admin-only AI suggestions for product and design catalog content.
 paths:
@@ -2708,6 +2710,37 @@ paths:
         "404":
           description: Design not found
 
+  /catalog-cross-references:
+    get:
+      operationId: getCatalogCrossReferences
+      tags: [catalog-cross-references]
+      summary: Find related public catalog entries
+      description: Matches active catalog entries by normalized shared material, or matches active door ornament options to public products by exact normalized name.
+      parameters:
+        - name: sourceType
+          in: query
+          required: true
+          schema:
+            type: string
+            enum: [product, gate, fence, stair-railing, door-ornaments]
+        - name: sourceSlug
+          in: query
+          required: false
+          description: Required for product, gate, fence, and stair-railing sources. Omitted for door-ornaments.
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Active public catalog entries with an explainable attribute match
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CatalogCrossReferencesResponse"
+        "400":
+          description: Invalid source type or missing source slug
+        "404":
+          description: Source catalog entry not found
+
   /admin/stair-railing-catalog:
     get:
       operationId: listAdminStairRailingCatalog
@@ -2853,6 +2886,40 @@ paths:
 
 components:
   schemas:
+    CatalogCrossReference:
+      type: object
+      required: [id, type, slug, title, titleEn, titleEs, category, imageUrl, material, href, matchAttribute, matchValue]
+      properties:
+        id: { type: number }
+        type:
+          type: string
+          enum: [product, gate, fence, stair-railing]
+        slug: { type: string }
+        title: { type: string }
+        titleEn: { type: ["string", "null"] }
+        titleEs: { type: ["string", "null"] }
+        category: { type: string }
+        imageUrl: { type: ["string", "null"] }
+        material: { type: ["string", "null"] }
+        href: { type: string }
+        matchAttribute:
+          type: string
+          enum: [material, option-name]
+        matchValue: { type: string }
+
+    CatalogCrossReferencesResponse:
+      type: object
+      required: [sourceType, sourceSlug, matches]
+      properties:
+        sourceType:
+          type: string
+          enum: [product, gate, fence, stair-railing, door-ornaments]
+        sourceSlug: { type: ["string", "null"] }
+        matches:
+          type: array
+          items:
+            $ref: "#/components/schemas/CatalogCrossReference"
+
     FenceCatalogDesign:
       type: object
       required: [id, code, name, slug, imageUrl, detailImageUrls, isActive, isFeatured, sortOrder]

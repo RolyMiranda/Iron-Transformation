@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { ArrowLeft, ArrowRight, Check, ChevronLeft, ChevronRight, Maximize2, Ruler, X } from "lucide-react";
 import { Link, useLocation, useParams } from "wouter";
 import { useTranslation } from "react-i18next";
+import CatalogCrossReferences from "@/components/CatalogCrossReferences";
 import { useSEO } from "@/hooks/useSEO";
 
 const BASE = import.meta.env.BASE_URL?.replace(/\/$/, "") || "";
@@ -247,6 +248,7 @@ export default function GateCatalogDetail() {
           </div>
         </div>
       )}
+      {gate && <CatalogCrossReferences sourceType="gate" sourceSlug={gate.slug} />}
     </main>
   );
 }

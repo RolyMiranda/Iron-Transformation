@@ -43,6 +43,7 @@ import gateCatalogRouter from "./gateCatalog";
 import fenceCatalogRouter from "./fenceCatalog";
 import stairRailingCatalogRouter from "./stairRailingCatalog";
 import appointmentsRouter from "./appointments";
+import catalogCrossReferencesRouter from "./catalogCrossReferences";
 
 const router: IRouter = Router();
 
@@ -60,6 +61,7 @@ router.use(doorCatalogRouter);
 router.use(gateCatalogRouter);
 router.use(fenceCatalogRouter);
 router.use(stairRailingCatalogRouter);
+router.use(catalogCrossReferencesRouter);
 router.use(appointmentsRouter);
 router.use(ornamentTechnicalSheetsRouter);
 router.use(portfolioRouter);

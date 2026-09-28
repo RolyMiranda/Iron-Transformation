@@ -1008,7 +1008,9 @@ export default function ServiceLandingPage({
       {config.slug === "gates" && <GateSystemsSection context="service" />}
       {config.slug === "gates" && <GateCatalogSection />}
       {config.slug === "fencing" && <FenceCatalogSection />}
-      {config.slug === "stairs" && <StairRailingCatalogSection />}
+      {(config.slug === "stairs" || config.slug === "railings") && (
+        <StairRailingCatalogSection catalogBase={config.slug === "railings" ? "/railings" : "/stairs"} />
+      )}
 
       {/* ── SERVICE CONTEXT ──────────────────────────────────────────────── */}
        {config.slug !== "gates" && <section

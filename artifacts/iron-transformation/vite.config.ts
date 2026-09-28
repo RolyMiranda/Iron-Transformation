@@ -75,6 +75,7 @@ const STATIC_FRONTEND_PATHS = new Set([
   "/catalog",
   "/fencing/catalog",
   "/stairs/catalog",
+  "/railings/catalog",
   "/search",
   "/quote",
   "/cart",
@@ -96,7 +97,7 @@ function isKnownFrontendPath(requestPath: string): boolean {
     : rawPath;
   return (
     STATIC_FRONTEND_PATHS.has(pathname) ||
-    /^\/(?:services|portfolio|catalog|review|project-upload|schedule|gates\/catalog|fencing\/catalog|stairs\/catalog)\/[^/]+$/.test(pathname)
+    /^\/(?:services|portfolio|catalog|review|project-upload|schedule|gates\/catalog|fencing\/catalog|stairs\/catalog|railings\/catalog)\/[^/]+$/.test(pathname)
   );
 }
 
@@ -114,7 +115,7 @@ function dynamicContentApiPath(requestPath: string): string | null {
   if (gateCatalogMatch) return `/api/gate-catalog/${encodeURIComponent(gateCatalogMatch[1])}`;
   const fenceCatalogMatch = pathname.match(/^\/fencing\/catalog\/([^/]+)$/);
   if (fenceCatalogMatch) return `/api/fence-catalog/${encodeURIComponent(fenceCatalogMatch[1])}`;
-  const stairRailingCatalogMatch = pathname.match(/^\/stairs\/catalog\/([^/]+)$/);
+  const stairRailingCatalogMatch = pathname.match(/^\/(?:stairs|railings)\/catalog\/([^/]+)$/);
   if (stairRailingCatalogMatch) return `/api/stair-railing-catalog/${encodeURIComponent(stairRailingCatalogMatch[1])}`;
   return null;
 }
@@ -411,7 +412,9 @@ async function dynamicPrerenderRoutes(): Promise<string[]> {
     routes.push(...(fenceResult.value.designs ?? []).flatMap((design) => design.slug ? [`/fencing/catalog/${design.slug}`] : []));
   }
   if (stairRailingResult.status === "fulfilled") {
-    routes.push(...(stairRailingResult.value.designs ?? []).flatMap((design) => design.slug ? [`/stairs/catalog/${design.slug}`] : []));
+    routes.push(...(stairRailingResult.value.designs ?? []).flatMap((design) => design.slug
+      ? [`/stairs/catalog/${design.slug}`, `/railings/catalog/${design.slug}`]
+      : []));
   }
   return routes;
 }

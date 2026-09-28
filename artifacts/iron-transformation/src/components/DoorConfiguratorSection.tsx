@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import { ArrowLeft, ArrowRight, Check, ChevronLeft, ChevronRight, Expand, Loader2, X } from "lucide-react";
 import { Link } from "wouter";
 import { useTranslation } from "react-i18next";
+import CatalogCrossReferences from "@/components/CatalogCrossReferences";
 
 const BASE = import.meta.env.BASE_URL?.replace(/\/$/, "") || "";
 
@@ -134,6 +135,7 @@ export default function DoorConfiguratorSection({ compact = false }: { compact?:
   if (!loading && !catalog?.doors.length) return null;
 
   return (
+    <>
     <section
       id={compact ? "home-door-shop" : "door-configurator"}
       className={`border-y border-[#d7d0c4] ${compact ? "bg-[#292a26] text-[#f2eee6]" : "bg-[#e8e1d7] text-[#292a26]"}`}
@@ -315,5 +317,7 @@ export default function DoorConfiguratorSection({ compact = false }: { compact?:
         document.body,
       )}
     </section>
+    <CatalogCrossReferences sourceType="door-ornaments" />
+    </>
   );
 }

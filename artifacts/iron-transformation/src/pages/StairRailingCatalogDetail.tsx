@@ -5,12 +5,13 @@ import { useTranslation } from "react-i18next";
 import { getGetStairRailingCatalogDesignQueryKey, useGetStairRailingCatalogDesign } from "@workspace/api-client-react";
 import { Button } from "@workspace/iron-transformation-design-system/components/ui/button";
 import { ImagePreview } from "@/components/ImagePreview";
+import CatalogCrossReferences from "@/components/CatalogCrossReferences";
 import { useSEO } from "@/hooks/useSEO";
 
 const BASE = import.meta.env.BASE_URL?.replace(/\/$/, "") || "";
 const asset = (value: string) => value.startsWith("http") ? value : `${BASE}${value}`;
 
-export default function StairRailingCatalogDetail() {
+export default function StairRailingCatalogDetail({ catalogBase = "/stairs" }: { catalogBase?: string }) {
   const { slug = "" } = useParams<{ slug: string }>();
   const { i18n } = useTranslation();
   const es = i18n.language?.startsWith("es");
@@ -46,7 +47,7 @@ export default function StairRailingCatalogDetail() {
         <h1 className="mt-5 font-display text-5xl">
           {es ? "Diseño no encontrado." : "Design not found."}
         </h1>
-        <Link href="/stairs#stair-railing-catalog" className="mt-8 inline-flex items-center gap-2 text-[10px] font-bold uppercase tracking-widest text-primary">
+        <Link href={`${catalogBase}#stair-railing-catalog`} className="mt-8 inline-flex items-center gap-2 text-[10px] font-bold uppercase tracking-widest text-primary">
           <ArrowLeft className="h-4 w-4" />
           {es ? "Volver a diseños" : "Back to designs"}
         </Link>
@@ -56,14 +57,17 @@ export default function StairRailingCatalogDetail() {
 
   const description = es ? design.descriptionEs ?? design.descriptionEn : design.descriptionEn ?? design.descriptionEs;
   const details = es ? design.detailsEs ?? design.detailsEn : design.detailsEn ?? design.detailsEs;
+  const backLabel = catalogBase === "/railings"
+    ? es ? "Volver a barandales" : "Back to railings"
+    : es ? "Volver a escaleras" : "Back to stairs";
 
   return (
     <main className="bg-background text-foreground">
       <section className="border-b border-border px-5 pb-16 pt-28 sm:px-8 lg:px-20">
         <div className="mx-auto max-w-[1480px]">
-          <Link href="/stairs#stair-railing-catalog" className="inline-flex items-center gap-2 text-[10px] font-bold uppercase tracking-widest text-primary">
+          <Link href={`${catalogBase}#stair-railing-catalog`} className="inline-flex items-center gap-2 text-[10px] font-bold uppercase tracking-widest text-primary">
             <ArrowLeft className="h-4 w-4" />
-            {es ? "Volver a escaleras" : "Back to stairs"}
+            {backLabel}
           </Link>
 
           <div className="mt-10 grid gap-10 lg:grid-cols-[1.1fr_.9fr] lg:gap-16">
@@ -165,6 +169,7 @@ export default function StairRailingCatalogDetail() {
           </div>
         </div>
       </section>
+      <CatalogCrossReferences sourceType="stair-railing" sourceSlug={design.slug} />
     </main>
   );
 }
