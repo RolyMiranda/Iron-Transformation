@@ -34,6 +34,7 @@ export function QuoteSubmissionSummary({
 
   return (
     <section
+      data-session-replay-block="true"
       className={`border border-border bg-card p-4 text-left sm:p-5 ${className}`}
       aria-label={isSpanish ? "Resumen de la cotización enviada" : "Submitted quote summary"}
     >

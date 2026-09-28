@@ -2166,6 +2166,49 @@ export interface AnalyticsLiveSummary {
   locations: AnalyticsLiveCount[];
 }
 
+export interface ReplayEvent { [key: string]: unknown }
+
+export interface ReplayChunkInput {
+  sessionId: string;
+  /** @minimum 0 */
+  batchSequence: number;
+  /**
+     * @minLength 1
+     * @maxLength 300
+     * @pattern ^/[^?#\s]*$
+     */
+  pagePath: string;
+  /**
+     * @minItems 1
+     * @maxItems 100
+     */
+  events: ReplayEvent[];
+}
+
+export interface ReplayConsentRevokedInput {
+  sessionId: string;
+}
+
+export interface ReplaySession {
+  sessionId: string;
+  currentPath: string;
+  startedAt: string;
+  lastSeenAt: string;
+  eventCount: number;
+  active: boolean;
+}
+
+export interface ReplayEventRow {
+  sequence: number;
+  event: ReplayEvent;
+}
+
+export interface ReplayEventsResponse {
+  sessionId: string;
+  active: boolean;
+  events: ReplayEventRow[];
+}
+
 export type AnalyticsQuoteFunnelSummaryStarts = {
   events: number;
   flows: number;
@@ -3079,6 +3122,13 @@ export type UpdateShippingConfig200 = {
 };
 
 export type GetAnalyticsSummary200 = { [key: string]: unknown };
+
+export type FetchReplaySessionEventsParams = {
+/**
+ * @minimum -1
+ */
+afterSequence?: number;
+};
 
 export type ConfirmClientUpload200 = {
   success: boolean;

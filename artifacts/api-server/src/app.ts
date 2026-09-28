@@ -140,6 +140,10 @@ app.use("/api/hiring/direct-workers/analyze-document", express.json({ limit: "12
 // communication records. Keep the larger parser scoped to the import route;
 // all other JSON endpoints retain the normal body limit.
 app.use("/api/admin/data-backup/import", express.json({ limit: "2mb" }));
+// Replay chunks are bounded by the route handler but can contain a batch of
+// rrweb events larger than the default 100 KB parser limit. Keep this parser
+// scoped to public replay ingestion; no event payload is logged.
+app.use("/api/analytics/replay/chunks", express.json({ limit: "256kb" }));
 app.use(express.json({
   verify: (req, _res, buffer) => {
     (req as typeof req & { rawBody?: Buffer }).rawBody = Buffer.from(buffer);

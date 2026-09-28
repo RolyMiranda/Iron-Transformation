@@ -2,6 +2,7 @@ import { useGetAnalyticsSummary, useGetLiveAnalytics } from "@workspace/api-clie
 import { useAdminAccess } from "@/context/AdminAccessContext";
 import { Activity, BarChart3, Eye, FileText, MapPin, MessageCircle, MessageSquare, Phone, RefreshCw, Send, Users, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import LiveSessionReplayViewer from "./LiveSessionReplayViewer";
 
 const METRICS = [
   { key: "quote_submitted", label: "Envíos (eventos)", icon: Send, color: "text-green-600" },
@@ -223,6 +224,8 @@ export default function AdminAnalytics() {
         )}
       </section>
       )}
+
+      <LiveSessionReplayViewer />
 
       {isError || funnelError ? (
         <div className="border border-destructive/30 bg-destructive/10 p-6 text-destructive">

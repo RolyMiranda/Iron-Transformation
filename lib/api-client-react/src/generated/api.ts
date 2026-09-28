@@ -59,6 +59,7 @@ import type {
   FenceCatalogInput,
   FenceCatalogListResponse,
   FenceCatalogUpdate,
+  FetchReplaySessionEventsParams,
   GetAnalyticsSummary200,
   GetCatalogCrossReferencesParams,
   GoogleAdsCredentialsUpdate,
@@ -123,6 +124,10 @@ import type {
   QuoteReviewEmail,
   QuoteSubmissionFiltered,
   QuoteUpdate,
+  ReplayChunkInput,
+  ReplayConsentRevokedInput,
+  ReplayEventsResponse,
+  ReplaySession,
   SendQuoteReviewEmail200,
   ShippingConfig,
   ShippingConfigInput,
@@ -8356,6 +8361,348 @@ export function useGetLiveAnalytics<TData = Awaited<ReturnType<typeof getLiveAna
 
 
 
+
+export const getIngestReplayChunkUrl = () => {
+
+
+
+
+  return `/api/analytics/replay/chunks`
+}
+
+/**
+ * @summary Buffer a consented anonymous session replay chunk
+ */
+export const ingestReplayChunk = async (replayChunkInput: ReplayChunkInput, options?: Parameters<typeof customFetch>[1]): Promise<void> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<void>(getIngestReplayChunkUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(replayChunkInput)
+  }
+);}
+
+
+
+
+
+export const getIngestReplayChunkMutationKey = () => ['ingestReplayChunk'] as const;
+
+export const getIngestReplayChunkMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof ingestReplayChunk>>, TError,IngestReplayChunkMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof ingestReplayChunk>>, TError,IngestReplayChunkMutationVariables, TContext> => {
+
+const mutationKey = getIngestReplayChunkMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof ingestReplayChunk>>, IngestReplayChunkMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  ingestReplayChunk(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type IngestReplayChunkMutationResult = NonNullable<Awaited<ReturnType<typeof ingestReplayChunk>>>
+    export type IngestReplayChunkMutationBody = BodyType<ReplayChunkInput>
+    export type IngestReplayChunkMutationError = ErrorType<void>
+    export type IngestReplayChunkMutationVariables = {data: BodyType<ReplayChunkInput>}
+
+    /**
+ * @summary Buffer a consented anonymous session replay chunk
+ */
+export const useIngestReplayChunk = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof ingestReplayChunk>>, TError,IngestReplayChunkMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof ingestReplayChunk>>,
+        TError,
+        IngestReplayChunkMutationVariables,
+        TContext
+      > => {
+      return useMutation(getIngestReplayChunkMutationOptions(options));
+    }
+
+export const getListReplaySessionsUrl = () => {
+
+
+
+
+  return `/api/analytics/replay/sessions`
+}
+
+/**
+ * @summary List active anonymous session replays
+ */
+export const listReplaySessions = async ( options?: Parameters<typeof customFetch>[1]): Promise<ReplaySession[]> => {
+
+  return customFetch<ReplaySession[]>(getListReplaySessionsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListReplaySessionsQueryKey = () => {
+    return [
+    `/api/analytics/replay/sessions`
+    ] as const;
+    }
+
+
+export const getListReplaySessionsQueryOptions = <TData = Awaited<ReturnType<typeof listReplaySessions>>, TError = ErrorType<void>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listReplaySessions>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListReplaySessionsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listReplaySessions>>> = ({ signal }) => listReplaySessions({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listReplaySessions>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListReplaySessionsQueryResult = NonNullable<Awaited<ReturnType<typeof listReplaySessions>>>
+export type ListReplaySessionsQueryError = ErrorType<void>
+
+
+/**
+ * @summary List active anonymous session replays
+ */
+
+export function useListReplaySessions<TData = Awaited<ReturnType<typeof listReplaySessions>>, TError = ErrorType<void>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listReplaySessions>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListReplaySessionsQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getFetchReplaySessionEventsUrl = (sessionId: string,
+    params?: FetchReplaySessionEventsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/analytics/replay/sessions/${sessionId}/events?${stringifiedParams}` : `/api/analytics/replay/sessions/${sessionId}/events`
+}
+
+/**
+ * @summary Get buffered events for an anonymous session replay
+ */
+export const fetchReplaySessionEvents = async (sessionId: string,
+    params?: FetchReplaySessionEventsParams, options?: Parameters<typeof customFetch>[1]): Promise<ReplayEventsResponse> => {
+
+  return customFetch<ReplayEventsResponse>(getFetchReplaySessionEventsUrl(sessionId,params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getFetchReplaySessionEventsQueryKey = (sessionId: string,
+    params?: FetchReplaySessionEventsParams,) => {
+    return [
+    `/api/analytics/replay/sessions/${sessionId}/events`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getFetchReplaySessionEventsQueryOptions = <TData = Awaited<ReturnType<typeof fetchReplaySessionEvents>>, TError = ErrorType<void>>(sessionId: string,
+    params?: FetchReplaySessionEventsParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof fetchReplaySessionEvents>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getFetchReplaySessionEventsQueryKey(sessionId,params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof fetchReplaySessionEvents>>> = ({ signal }) => fetchReplaySessionEvents(sessionId,params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: sessionId !== null && sessionId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof fetchReplaySessionEvents>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type FetchReplaySessionEventsQueryResult = NonNullable<Awaited<ReturnType<typeof fetchReplaySessionEvents>>>
+export type FetchReplaySessionEventsQueryError = ErrorType<void>
+
+
+/**
+ * @summary Get buffered events for an anonymous session replay
+ */
+
+export function useFetchReplaySessionEvents<TData = Awaited<ReturnType<typeof fetchReplaySessionEvents>>, TError = ErrorType<void>>(
+ sessionId: string,
+    params?: FetchReplaySessionEventsParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof fetchReplaySessionEvents>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getFetchReplaySessionEventsQueryOptions(sessionId,params,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getRevokeReplayConsentUrl = () => {
+
+
+
+
+  return `/api/analytics/replay/consent-revoked`
+}
+
+/**
+ * @summary Discard an anonymous replay after consent is revoked
+ */
+export const revokeReplayConsent = async (replayConsentRevokedInput: ReplayConsentRevokedInput, options?: Parameters<typeof customFetch>[1]): Promise<void> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<void>(getRevokeReplayConsentUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(replayConsentRevokedInput)
+  }
+);}
+
+
+
+
+
+export const getRevokeReplayConsentMutationKey = () => ['revokeReplayConsent'] as const;
+
+export const getRevokeReplayConsentMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof revokeReplayConsent>>, TError,RevokeReplayConsentMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof revokeReplayConsent>>, TError,RevokeReplayConsentMutationVariables, TContext> => {
+
+const mutationKey = getRevokeReplayConsentMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof revokeReplayConsent>>, RevokeReplayConsentMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  revokeReplayConsent(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RevokeReplayConsentMutationResult = NonNullable<Awaited<ReturnType<typeof revokeReplayConsent>>>
+    export type RevokeReplayConsentMutationBody = BodyType<ReplayConsentRevokedInput>
+    export type RevokeReplayConsentMutationError = ErrorType<void>
+    export type RevokeReplayConsentMutationVariables = {data: BodyType<ReplayConsentRevokedInput>}
+
+    /**
+ * @summary Discard an anonymous replay after consent is revoked
+ */
+export const useRevokeReplayConsent = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof revokeReplayConsent>>, TError,RevokeReplayConsentMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof revokeReplayConsent>>,
+        TError,
+        RevokeReplayConsentMutationVariables,
+        TContext
+      > => {
+      return useMutation(getRevokeReplayConsentMutationOptions(options));
+    }
 
 export const getGetAdminStatsUrl = () => {
 

@@ -7,6 +7,7 @@ import { useCart } from "@/context/CartContext";
 import { useTranslation } from "react-i18next";
 import { configureGoogleAdsTracking, sendVisitorPresence, trackEvent } from "@/lib/analytics";
 import AISecretary from "@/components/AISecretary";
+import SessionReplayRecorder from "@/components/SessionReplayRecorder";
 import PageTransition from "@/components/PageTransition";
 import { hasAnalyticsConsent, requestCookiePreferences } from "@/lib/cookieConsent";
 import { useShopStatus } from "@/hooks/useShopStatus";
@@ -308,6 +309,7 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
 
   return (
     <div className="min-h-screen flex flex-col bg-background text-foreground selection:bg-primary selection:text-white">
+      <SessionReplayRecorder consented={analyticsConsent} path={location} />
       {/* Navbar */}
       <header
         className="fixed top-0 z-50 w-full border-b border-border/80 bg-background/95 py-4 backdrop-blur-md transition-all duration-300"

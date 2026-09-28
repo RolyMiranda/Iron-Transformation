@@ -84,8 +84,8 @@
     "aria_label": "Cookie preferences",
     "eyebrow": "Your privacy matters",
     "title": "A little permission before we begin.",
-    "description": "We use essential cookies to keep the studio experience working. Optional analytics cookies help us understand which pages are useful and improve the site.",
-    "necessary_note": "Rejecting optional cookies will not limit your access or quote request.",
+    "description": "We use essential cookies to keep the studio experience working. If you accept optional analytics, we capture temporary replays of public browsing. Form values and submitted summaries are hidden; account, order, quote, search, upload, private-link pages, and Laura chat are not recorded.",
+    "necessary_note": "Rejecting optional analytics and replay will not limit your access or quote request.",
     "reject": "Only necessary",
     "accept": "Accept all"
   },

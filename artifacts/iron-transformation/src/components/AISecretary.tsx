@@ -508,6 +508,7 @@ export default function AISecretary() {
     <>
       {/* ── Chat panel ─────────────────────────────────────────────────── */}
       <div
+        data-session-replay-block="true"
         className={`fixed bottom-[calc(4rem+env(safe-area-inset-bottom)+0.75rem)] right-6 z-50 w-[360px] max-w-[calc(100vw-2rem)] flex flex-col shadow-2xl border border-border transition-all duration-300 origin-bottom-right xl:bottom-24 ${
           open ? "opacity-100 scale-100 pointer-events-auto" : "opacity-0 scale-95 pointer-events-none"
         }`}

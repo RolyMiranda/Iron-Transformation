@@ -2095,6 +2095,95 @@ paths:
         "401":
           description: Authentication required
 
+  /analytics/replay/chunks:
+    post:
+      operationId: ingestReplayChunk
+      tags: [analytics]
+      summary: Buffer a consented anonymous session replay chunk
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReplayChunkInput"
+      responses:
+        "204":
+          description: Chunk buffered
+        "400":
+          description: Invalid replay chunk
+        "409":
+          description: Batch sequence is not the next sequence
+        "413":
+          description: Replay chunk is too large
+
+  /analytics/replay/sessions:
+    get:
+      operationId: listReplaySessions
+      tags: [analytics]
+      summary: List active anonymous session replays
+      responses:
+        "200":
+          description: Active replay sessions
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ReplaySession"
+        "401":
+          description: Authentication required
+        "403":
+          description: Master administrator access required
+
+  /analytics/replay/sessions/{sessionId}/events:
+    get:
+      operationId: fetchReplaySessionEvents
+      tags: [analytics]
+      summary: Get buffered events for an anonymous session replay
+      parameters:
+        - name: sessionId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: afterSequence
+          in: query
+          required: false
+          schema:
+            type: number
+            minimum: -1
+            default: -1
+      responses:
+        "200":
+          description: Buffered replay events
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReplayEventsResponse"
+        "400":
+          description: Invalid session ID or sequence
+        "401":
+          description: Authentication required
+        "403":
+          description: Master administrator access required
+
+  /analytics/replay/consent-revoked:
+    post:
+      operationId: revokeReplayConsent
+      tags: [analytics]
+      summary: Discard an anonymous replay after consent is revoked
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReplayConsentRevokedInput"
+      responses:
+        "204":
+          description: Replay buffer discarded
+        "400":
+          description: Invalid session ID
+
   # ── Admin ──────────────────────────────────────────────────────────────────
   /admin/stats:
     get:
@@ -5048,6 +5137,79 @@ components:
           items:
             $ref: "#/components/schemas/AnalyticsLiveCount"
       required: [activeVisitors, updatedAt, ttlSeconds, pages, locations]
+
+    ReplayEvent:
+      type: object
+      additionalProperties: true
+
+    ReplayChunkInput:
+      type: object
+      required: [sessionId, batchSequence, pagePath, events]
+      properties:
+        sessionId:
+          type: string
+        batchSequence:
+          type: number
+          minimum: 0
+        pagePath:
+          type: string
+          minLength: 1
+          maxLength: 300
+          pattern: "^/[^?#\\s]*$"
+        events:
+          type: array
+          minItems: 1
+          maxItems: 100
+          items:
+            $ref: "#/components/schemas/ReplayEvent"
+
+    ReplayConsentRevokedInput:
+      type: object
+      required: [sessionId]
+      properties:
+        sessionId:
+          type: string
+
+    ReplaySession:
+      type: object
+      required: [sessionId, currentPath, startedAt, lastSeenAt, eventCount, active]
+      properties:
+        sessionId:
+          type: string
+        currentPath:
+          type: string
+        startedAt:
+          type: string
+          format: date-time
+        lastSeenAt:
+          type: string
+          format: date-time
+        eventCount:
+          type: number
+        active:
+          type: boolean
+
+    ReplayEventRow:
+      type: object
+      required: [sequence, event]
+      properties:
+        sequence:
+          type: number
+        event:
+          $ref: "#/components/schemas/ReplayEvent"
+
+    ReplayEventsResponse:
+      type: object
+      required: [sessionId, active, events]
+      properties:
+        sessionId:
+          type: string
+        active:
+          type: boolean
+        events:
+          type: array
+          items:
+            $ref: "#/components/schemas/ReplayEventRow"
 
     AnalyticsQuoteFunnelSummary:
       type: object

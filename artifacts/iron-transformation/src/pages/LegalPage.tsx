@@ -33,8 +33,8 @@ const DOCUMENTS: Partial<Record<"en" | "es", LegalDocuments>> & { en: LegalDocum
       label: "Legal & privacy",
       title: "Privacy Policy",
       description: "How Iron Transformation collects, uses, protects, and shares information when you visit our website, request a quote, or place a store order.",
-      updated: "August 5, 2026",
-      updatedIso: "2026-08-05",
+      updated: "September 28, 2026",
+      updatedIso: "2026-09-28",
       icon: ShieldCheck,
       sections: [
         {
@@ -50,7 +50,7 @@ const DOCUMENTS: Partial<Record<"en" | "es", LegalDocuments>> & { en: LegalDocum
             "Contact and project details such as your name, email address, phone number, property address, project description, measurements, photos, and communication preferences.",
             "Store and order details such as delivery address, order contents, shipping information, and payment status. Iron Transformation does not store payment card details.",
             "Account information, including login credentials and activity needed to secure your account.",
-            "Technical information such as browser, device, approximate location, pages visited, and consent choices. Optional analytics are used only when you allow them.",
+            "Technical information such as browser, device, approximate location, pages visited, and consent choices. Optional analytics, including temporary masked replays of public-page navigation, run only with your updated consent. Account, order, quote, search, upload, appointment, review, token-link, checkout, and chat pages are excluded.",
           ],
         },
         {
@@ -257,8 +257,8 @@ const DOCUMENTS: Partial<Record<"en" | "es", LegalDocuments>> & { en: LegalDocum
       label: "Legal & privacy",
       title: "Cookie Policy",
       description: "Learn how Iron Transformation uses essential cookies and optional analytics technologies, and how to change your preferences.",
-      updated: "August 5, 2026",
-      updatedIso: "2026-08-05",
+      updated: "September 28, 2026",
+      updatedIso: "2026-09-28",
       icon: Cookie,
       sections: [
         {
@@ -276,7 +276,7 @@ const DOCUMENTS: Partial<Record<"en" | "es", LegalDocuments>> & { en: LegalDocum
         {
           title: "Optional analytics",
           paragraphs: [
-            "When you choose to accept optional cookies, we may collect limited usage information such as pages viewed, navigation events, and general device information to understand which parts of the website are useful. Optional analytics are not required to request a quote, browse the store, or contact us.",
+            "If you accept the updated optional analytics consent, we may collect page views, navigation events, and general device information. We may also temporarily replay the layout and interactions on public pages to understand usability. Form values are masked and submitted summaries are blocked. Account, order, upload, review, appointment, quote, search, checkout, admin, and chat pages are excluded. Recordings stay in temporary server memory only while a visit is active and are discarded after 45 seconds without activity. We do not record your screen, camera, or audio. Optional analytics are not required to request a quote, browse the store, or contact us.",
           ],
         },
         {
@@ -343,10 +343,10 @@ const DOCUMENTS: Partial<Record<"en" | "es", LegalDocuments>> & { en: LegalDocum
     privacy: {
       label: "Legal y privacidad", title: "Política de privacidad",
       description: "Cómo Iron Transformation recopila, usa, protege y comparte información cuando visitas el sitio, solicitas una cotización o compras en la tienda.",
-      updated: "5 de agosto de 2026", updatedIso: "2026-08-05", icon: ShieldCheck,
+      updated: "28 de septiembre de 2026", updatedIso: "2026-09-28", icon: ShieldCheck,
       sections: [
         { title: "Nuestro compromiso", paragraphs: ["Iron Transformation respeta tu privacidad. Esta política explica cómo recopilamos y usamos información personal para nuestros servicios de herrería, tienda, atención al cliente y funcionamiento del sitio.", "Se aplica a la información enviada mediante solicitudes de cotización, cuentas, pagos, seguimiento de pedidos, reseñas, formularios de contacto y conversaciones con Laura, nuestra secretaria de IA."] },
-         { title: "Información que recopilamos", bullets: ["Datos de contacto y del proyecto, como nombre, correo, teléfono, dirección, descripción, medidas, fotografías y preferencias de comunicación.", "Datos de la tienda y del pedido, como dirección de entrega, contenido, envío y estado del pago. Iron Transformation no almacena datos de tarjetas.", "Información de cuenta y actividad necesaria para protegerla.", "Datos técnicos, como navegador, dispositivo, ubicación aproximada, páginas visitadas y elecciones de consentimiento."] },
+         { title: "Información que recopilamos", bullets: ["Datos de contacto y del proyecto, como nombre, correo, teléfono, dirección, descripción, medidas, fotografías y preferencias de comunicación.", "Datos de la tienda y del pedido, como dirección de entrega, contenido, envío y estado del pago. Iron Transformation no almacena datos de tarjetas.", "Información de cuenta y actividad necesaria para protegerla.", "Datos técnicos, como navegador, dispositivo, ubicación aproximada, páginas visitadas y elecciones de consentimiento. La analítica opcional puede incluir reproducciones temporales y protegidas de la navegación en páginas públicas, solo con tu consentimiento actualizado. Se excluyen páginas de cuentas, pedidos, cotizaciones, búsquedas, cargas, citas, reseñas, enlaces con token, pago y chat."] },
         { title: "Cómo usamos la información", bullets: ["Responder solicitudes, programar visitas, diseñar y entregar proyectos y brindar atención.", "Procesar pedidos, pagos, entregas, devoluciones y seguimiento.", "Responder consultas, coordinar citas y enviar comunicaciones permitidas.", "Proteger el sitio, prevenir fraude, mejorar servicios, conservar registros y cumplir obligaciones legales."] },
          { title: "Proveedores y divulgación", paragraphs: ["Compartimos información solo cuando es necesario para operar: alojamiento, almacenamiento, correo, transportistas y analítica autorizada. Estos proveedores solo pueden procesarla para los servicios que nos prestan.", "No vendemos información personal. Podemos divulgarla cuando la ley lo exija, para proteger a personas o bienes o durante una transferencia empresarial."] },
         { title: "Tus opciones y derechos", paragraphs: ["Puedes solicitar acceso, corrección o eliminación de tus datos, sujeto a requisitos legales y operativos. Puedes cancelar correos de marketing y cambiar tus preferencias de cookies desde el pie de página.", "Para solicitarlo, escribe a sales@irontransformation.com. Podremos verificar tu identidad antes de atender la solicitud."] },
@@ -389,11 +389,11 @@ const DOCUMENTS: Partial<Record<"en" | "es", LegalDocuments>> & { en: LegalDocum
       ],
     },
     cookies: {
-      label: "Legal y privacidad", title: "Política de cookies", description: "Conoce cómo Iron Transformation usa cookies necesarias y analítica opcional y cómo cambiar tus preferencias.", updated: "5 de agosto de 2026", updatedIso: "2026-08-05", icon: Cookie,
+      label: "Legal y privacidad", title: "Política de cookies", description: "Conoce cómo Iron Transformation usa cookies necesarias y analítica opcional y cómo cambiar tus preferencias.", updated: "28 de septiembre de 2026", updatedIso: "2026-09-28", icon: Cookie,
       sections: [
         { title: "Qué hacen las cookies", paragraphs: ["Las cookies y tecnologías similares recuerdan preferencias, protegen sesiones, mantienen el carrito y ayudan a entender el uso del sitio."] },
         { title: "Tecnologías necesarias", paragraphs: ["El almacenamiento esencial permite sesiones, seguridad, consentimiento, carrito y pagos. No se puede desactivar mediante el control de analítica opcional."] },
-        { title: "Analítica opcional", paragraphs: ["Si aceptas cookies opcionales, podemos recopilar páginas, eventos de navegación y datos generales del dispositivo. No son necesarias para cotizar, comprar o contactarnos."] },
+        { title: "Analítica opcional y reproducción de sesiones", paragraphs: ["Si aceptas el consentimiento actualizado de analítica opcional, podemos recopilar páginas vistas, eventos de navegación e información general del dispositivo. También podemos reproducir temporalmente el diseño y las interacciones de páginas públicas para evaluar su uso. Se ocultan los valores de formularios y se bloquean los resúmenes enviados. Se excluyen páginas de cuentas, pedidos, cargas, reseñas, citas, cotizaciones, búsquedas, pago, administración y chat. Las reproducciones solo permanecen en memoria temporal del servidor mientras la visita está activa y se eliminan tras 45 segundos sin actividad. No grabamos pantalla, cámara ni audio. Esta analítica no es necesaria para cotizar, comprar o contactarnos."] },
         { title: "Tus opciones", bullets: ["Elige “Solo necesarias” o “Aceptar todas”.", "Usa “Preferencias de cookies” en el pie de página para cambiar la elección.", "Bloquea o elimina cookies desde el navegador; bloquear el almacenamiento esencial puede afectar carrito, cuenta o pago."] },
         { title: "Servicios de terceros", paragraphs: ["Pagos, comunicaciones, alojamiento y servicios integrados pueden usar sus propias tecnologías. Consulta nuestra Política de privacidad para más información."] },
         { title: "Contacto", paragraphs: ["Envía preguntas sobre cookies o privacidad a sales@irontransformation.com. Actualizaremos esta política cuando cambie el sitio o la analítica."] },

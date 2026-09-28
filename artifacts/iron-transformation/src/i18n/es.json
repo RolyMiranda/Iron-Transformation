@@ -84,8 +84,8 @@
     "aria_label": "Preferencias de cookies",
     "eyebrow": "Tu privacidad importa",
     "title": "Un pequeño permiso antes de empezar.",
-    "description": "Usamos cookies necesarias para mantener funcionando el estudio. Las cookies opcionales de analítica nos ayudan a entender qué páginas son útiles y mejorar el sitio.",
-    "necessary_note": "Rechazar las cookies opcionales no limita tu acceso ni tu solicitud de cotización.",
+    "description": "Usamos cookies necesarias para mantener funcionando el estudio. Si aceptas la analítica opcional, capturamos reproducciones temporales de la navegación pública. Se ocultan los valores y resúmenes de formularios; no se graban páginas de cuentas, pedidos, cotizaciones, búsquedas, cargas o enlaces privados ni el chat con Laura.",
+    "necessary_note": "Rechazar la analítica y las reproducciones opcionales no limita tu acceso ni tu solicitud de cotización.",
     "reject": "Solo necesarias",
     "accept": "Aceptar todas"
   },

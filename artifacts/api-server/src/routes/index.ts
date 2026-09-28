@@ -44,6 +44,7 @@ import fenceCatalogRouter from "./fenceCatalog";
 import stairRailingCatalogRouter from "./stairRailingCatalog";
 import appointmentsRouter from "./appointments";
 import catalogCrossReferencesRouter from "./catalogCrossReferences";
+import sessionReplayRouter from "./sessionReplay";
 
 const router: IRouter = Router();
 
@@ -74,6 +75,7 @@ router.use(reviewsRouter);
 router.use(seoRouter);
 router.use(socialRouter);
 router.use(analyticsRouter);
+router.use(sessionReplayRouter);
 router.use(paymentsRouter);
 router.use(shippingRouter);
 router.use(qaRouter);

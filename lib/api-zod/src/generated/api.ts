@@ -4187,6 +4187,79 @@ export const GetLiveAnalyticsResponse = zod.object({
 
 
 /**
+ * @summary Buffer a consented anonymous session replay chunk
+ */
+export const ingestReplayChunkBodyBatchSequenceMin = 0;
+
+export const ingestReplayChunkBodyPagePathMax = 300;
+
+
+export const ingestReplayChunkBodyPagePathRegExp = new RegExp('^/[^?#\\s]*$');
+export const ingestReplayChunkBodyEventsMax = 100;
+
+
+
+export const IngestReplayChunkBody = zod.object({
+  "sessionId": zod.string(),
+  "batchSequence": zod.number().min(ingestReplayChunkBodyBatchSequenceMin),
+  "pagePath": zod.string().min(1).max(ingestReplayChunkBodyPagePathMax).regex(ingestReplayChunkBodyPagePathRegExp),
+  "events": zod.array(zod.record(zod.string(), zod.unknown())).min(1).max(ingestReplayChunkBodyEventsMax)
+})
+
+export const IngestReplayChunkResponse = zod.void()
+
+
+/**
+ * @summary List active anonymous session replays
+ */
+export const ListReplaySessionsResponseItem = zod.object({
+  "sessionId": zod.string(),
+  "currentPath": zod.string(),
+  "startedAt": zod.coerce.date(),
+  "lastSeenAt": zod.coerce.date(),
+  "eventCount": zod.number(),
+  "active": zod.boolean()
+})
+export const ListReplaySessionsResponse = zod.array(ListReplaySessionsResponseItem)
+
+
+/**
+ * @summary Get buffered events for an anonymous session replay
+ */
+export const FetchReplaySessionEventsParams = zod.object({
+  "sessionId": zod.coerce.string()
+})
+
+export const fetchReplaySessionEventsQueryAfterSequenceDefault = -1;
+export const fetchReplaySessionEventsQueryAfterSequenceMin = -1;
+
+
+
+export const FetchReplaySessionEventsQueryParams = zod.object({
+  "afterSequence": zod.coerce.number().min(fetchReplaySessionEventsQueryAfterSequenceMin).default(fetchReplaySessionEventsQueryAfterSequenceDefault)
+})
+
+export const FetchReplaySessionEventsResponse = zod.object({
+  "sessionId": zod.string(),
+  "active": zod.boolean(),
+  "events": zod.array(zod.object({
+  "sequence": zod.number(),
+  "event": zod.record(zod.string(), zod.unknown())
+}))
+})
+
+
+/**
+ * @summary Discard an anonymous replay after consent is revoked
+ */
+export const RevokeReplayConsentBody = zod.object({
+  "sessionId": zod.string()
+})
+
+export const RevokeReplayConsentResponse = zod.void()
+
+
+/**
  * @summary Get admin dashboard stats
  */
 export const GetAdminStatsResponse = zod.object({
