@@ -4,6 +4,7 @@ import {
   ArrowRightLeft,
   BarChart3,
   Bell,
+  Bot,
   Check,
   ChevronRight,
   CircleAlert,
@@ -40,6 +41,7 @@ import ProjectProductionBoard from "@/components/project-production-board";
 import AdminUserManagement from "@/components/admin-user-management";
 import GateCatalogManagement from "@/components/gate-catalog-management";
 import SitePageManagement from "@/components/site-page-management";
+import AdminAssistant from "@/components/admin-assistant";
 import { getAdminSession, logoutAdmin, type AdminAccount } from "@/lib/admin-api";
 import ConfettiCelebration from "@/components/confetti-celebration";
 
@@ -63,6 +65,7 @@ type Notification = {
 const destinations: Record<Section, Destination[]> = {
   Negocio: [
     { title: "Dashboard", description: "Resumen del estudio", icon: LayoutDashboard },
+    { title: "Secretaria IA", description: "Resúmenes, agenda y borradores revisables", icon: Bot },
     { title: "Cotizaciones", description: "Responde y convierte", icon: ClipboardList },
     { title: "Órdenes", description: "Producción y entrega", icon: ShoppingCart },
     { title: "Expedientes", description: "Tabla central de producción", icon: ClipboardList },
@@ -463,6 +466,8 @@ function App() {
 
         {currentPage === "Dashboard" ? (
           <OperationsDashboard onNavigate={navigateFromDashboard} onSessionExpired={handleSessionExpired} />
+        ) : currentPage === "Secretaria IA" ? (
+          <AdminAssistant onSessionExpired={handleSessionExpired} />
         ) : currentPage === "Productos" ? (
           <StoreManagement onSessionExpired={handleSessionExpired} />
         ) : currentPage === "Copias de seguridad" ? (

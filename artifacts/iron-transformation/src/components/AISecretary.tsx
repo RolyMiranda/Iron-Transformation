@@ -3,7 +3,7 @@
  * Streams responses from the active AI provider via /api/chat (SSE).
  */
 import { useState, useRef, useEffect, useCallback } from "react";
-import { MessageSquare, X, Send, Phone, Minimize2, ClipboardList, CheckCircle2, Bell, BellRing, Loader2 } from "lucide-react";
+import { Bot, X, Send, Phone, Minimize2, ClipboardList, CheckCircle2, Bell, BellRing, Loader2 } from "lucide-react";
 import { useLocation } from "wouter";
 import { useTranslation } from "react-i18next";
 import { trackEvent } from "@/lib/analytics";
@@ -18,6 +18,15 @@ import {
 const BASE = import.meta.env.BASE_URL?.replace(/\/$/, "") || "";
 const PHONE = "+1 (813) 797-2316";
 const PHONE_TEL = "tel:+18137972316";
+
+function LauraAvatar() {
+  return (
+    <span className="relative inline-flex h-9 w-9 shrink-0 items-center justify-center bg-primary text-primary-foreground" aria-hidden="true">
+      <span className="absolute inset-1 border border-primary-foreground/40 motion-safe:animate-pulse" />
+      <Bot className="relative h-5 w-5" strokeWidth={1.6} />
+    </span>
+  );
+}
 
 interface Message {
   id?: number;
@@ -507,9 +516,7 @@ export default function AISecretary() {
           style={{ backgroundColor: "hsl(40 6% 10%)" }}>
           <div className="flex items-center gap-3">
             <div className="relative">
-              <div className="w-9 h-9 rounded-none bg-primary flex items-center justify-center text-primary-foreground font-display font-bold text-sm">
-                S
-              </div>
+              <LauraAvatar />
               <span className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 bg-green-400 border-2 border-[#1C1B19] rounded-full" />
             </div>
             <div>
@@ -730,7 +737,7 @@ export default function AISecretary() {
           <X className="w-6 h-6" />
         ) : (
           <>
-            <MessageSquare className="w-6 h-6" />
+            <Bot className="w-7 h-7" strokeWidth={1.6} />
             {unread > 0 && (
               <span className="absolute -top-1 -right-1 w-5 h-5 bg-red-500 text-white text-[10px] font-bold rounded-full flex items-center justify-center">
                 {unread}
@@ -740,7 +747,7 @@ export default function AISecretary() {
         )}
         {/* Pulse ring when closed */}
         {!open && (
-          <span className="absolute inset-0 animate-ping bg-primary opacity-20 rounded-none" />
+          <span className="pointer-events-none absolute inset-0 motion-safe:animate-ping bg-primary opacity-20 rounded-none" />
         )}
       </button>
     </>
