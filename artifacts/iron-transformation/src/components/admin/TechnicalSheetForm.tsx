@@ -1,8 +1,8 @@
 import { useEffect, useState, useRef } from "react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
+import { Button } from "@workspace/iron-transformation-design-system/components/ui/button";
+import { Input } from "@workspace/iron-transformation-design-system/components/ui/input";
+import { Label } from "@workspace/iron-transformation-design-system/components/ui/label";
+import { Textarea } from "@workspace/iron-transformation-design-system/components/ui/textarea";
 import {
   useCreateOrnamentTechnicalSheet,
   useUpdateOrnamentTechnicalSheet,
@@ -16,10 +16,10 @@ import {
   getGetOrnamentTechnicalSheetQueryKey,
 } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
-import { useToast } from "@/hooks/use-toast";
+import { useToast } from "@workspace/iron-transformation-design-system/hooks/use-toast";
 import { printProductionDrawing } from "@/lib/printProductionDrawing";
 import { useUpload } from "@workspace/object-storage-web";
-import { Upload, X, Loader2, Sparkles, FileText, Ruler, Cpu, NotebookPen, ArrowLeft, Image as ImageIcon, Plus, Trash2 } from "lucide-react";
+import { Upload, X, Loader2, Sparkles, FileText, Ruler, Cpu, NotebookPen, ArrowLeft, Image as ImageIcon, Plus, Trash2, RefreshCw } from "lucide-react";
 
 type TechnicalSheetFormState = OrnamentTechnicalSheetInput & { internalCode?: string };
 
@@ -47,6 +47,8 @@ export default function TechnicalSheetForm({ sheet, onSaved, onCancel }: {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [aiDraftNotice, setAiDraftNotice] = useState(false);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
+  const [analysisImage, setAnalysisImage] = useState<{ imageData: string; mimeType: string } | null>(null);
+  const [analysisError, setAnalysisError] = useState("");
 
   const [storeEnabled, setStoreEnabled] = useState(false);
   const [storeMode, setStoreMode] = useState<"sale" | "upcoming">("sale");
@@ -124,6 +126,46 @@ export default function TechnicalSheetForm({ sheet, onSaved, onCancel }: {
     set("additionalMeasurements", measurements);
   };
 
+  const analyzeUploadedImage = async (image: { imageData: string; mimeType: string }) => {
+    setAnalysisError("");
+    setIsAnalyzing(true);
+    let timeoutId: number | undefined;
+    try {
+      const suggestions = await Promise.race([
+        analyzeImage.mutateAsync({ data: image }),
+        new Promise<never>((_, reject) => {
+          timeoutId = window.setTimeout(
+            () => reject(new Error("El análisis tardó demasiado. Intenta nuevamente.")),
+            55_000,
+          );
+        }),
+      ]);
+
+      setForm(prev => ({
+        ...prev,
+        name: prev.name || suggestions.name,
+        pieceType: prev.pieceType || suggestions.pieceType,
+        technicalDescription: prev.technicalDescription || suggestions.technicalDescription,
+        materials: prev.materials?.length ? prev.materials : suggestions.materials,
+        finishes: prev.finishes?.length ? prev.finishes : suggestions.finishes,
+        processes: prev.processes?.length ? prev.processes : suggestions.processes,
+        hardware: prev.hardware?.length ? prev.hardware : suggestions.hardware,
+        fabricationNotes: prev.fabricationNotes || suggestions.fabricationNotes,
+        installationNotes: prev.installationNotes || suggestions.installationNotes,
+        outlineSvgPath: prev.outlineSvgPath || suggestions.outlineSvgPath || null,
+      }));
+      setAiDraftNotice(true);
+      toast({ title: "Análisis IA completado", description: "Se han completado los campos descriptivos. Medidas intactas." });
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : "Error al procesar la imagen.";
+      setAnalysisError(message);
+      toast({ title: "Análisis IA falló", description: message, variant: "destructive" });
+    } finally {
+      if (timeoutId !== undefined) window.clearTimeout(timeoutId);
+      setIsAnalyzing(false);
+    }
+  };
+
   const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -139,6 +181,10 @@ export default function TechnicalSheetForm({ sheet, onSaved, onCancel }: {
       return;
     }
 
+    setAnalysisError("");
+    setAnalysisImage(null);
+    setAiDraftNotice(false);
+
     // Start upload to storage
     await uploadFile(file);
     if (fileInputRef.current) fileInputRef.current.value = "";
@@ -146,53 +192,34 @@ export default function TechnicalSheetForm({ sheet, onSaved, onCancel }: {
     // Read as base64 for AI analysis
     const reader = new FileReader();
     reader.onload = async (evt) => {
-      const dataUrl = evt.target?.result as string;
-      if (!dataUrl) return;
+      const dataUrl = typeof evt.target?.result === "string" ? evt.target.result : "";
       const base64Data = dataUrl.split(",")[1];
-
-      try {
-        setIsAnalyzing(true);
-        const suggestions = await Promise.race([
-          analyzeImage.mutateAsync({
-            data: {
-              imageData: base64Data,
-              mimeType: file.type
-            }
-          }),
-          new Promise<never>((_, reject) => {
-            window.setTimeout(() => reject(new Error("El análisis tardó demasiado. Intenta nuevamente.")), 55_000);
-          }),
-        ]);
-
-        setForm(prev => ({
-          ...prev,
-          name: prev.name || suggestions.name,
-          pieceType: prev.pieceType || suggestions.pieceType,
-          technicalDescription: prev.technicalDescription || suggestions.technicalDescription,
-          materials: prev.materials?.length ? prev.materials : suggestions.materials,
-          finishes: prev.finishes?.length ? prev.finishes : suggestions.finishes,
-          processes: prev.processes?.length ? prev.processes : suggestions.processes,
-          hardware: prev.hardware?.length ? prev.hardware : suggestions.hardware,
-          fabricationNotes: prev.fabricationNotes || suggestions.fabricationNotes,
-          installationNotes: prev.installationNotes || suggestions.installationNotes,
-          outlineSvgPath: prev.outlineSvgPath || suggestions.outlineSvgPath || null,
-        }));
-        setAiDraftNotice(true);
-        toast({ title: "Análisis IA completado", description: "Se han completado los campos descriptivos. Medidas intactas." });
-      } catch (err: any) {
-        toast({ title: "Análisis IA falló", description: err.message || "Error al procesar la imagen", variant: "destructive" });
-      } finally {
-        setIsAnalyzing(false);
+      if (!base64Data) {
+        const message = "No se pudo leer la imagen. Vuelve a seleccionarla.";
+        setAnalysisError(message);
+        toast({ title: "No se pudo leer la imagen", description: message, variant: "destructive" });
+        return;
       }
+      const image = { imageData: base64Data, mimeType: file.type };
+      setAnalysisImage(image);
+      void analyzeUploadedImage(image);
+    };
+    reader.onerror = () => {
+      const message = "No se pudo leer la imagen. Vuelve a seleccionarla.";
+      setAnalysisError(message);
+      toast({ title: "No se pudo leer la imagen", description: message, variant: "destructive" });
     };
     reader.readAsDataURL(file);
   };
 
   const removeImage = (indexToRemove: number) => {
+    if (isAnalyzing) return;
     setForm(prev => ({
       ...prev,
       imageUrls: (prev.imageUrls || []).filter((_, i) => i !== indexToRemove)
     }));
+    setAnalysisImage(null);
+    setAnalysisError("");
   };
 
   const save = () => {
@@ -559,8 +586,11 @@ export default function TechnicalSheetForm({ sheet, onSaved, onCancel }: {
                           <button
                             type="button"
                             onClick={() => removeImage(i)}
+                            disabled={isAnalyzing}
                             className="bg-destructive text-destructive-foreground hover:bg-destructive/90 rounded-sm p-1.5 transition-colors shadow-sm"
                             title="Eliminar imagen"
+                            aria-label={`Eliminar imagen ${i + 1}`}
+                            data-testid={`button-remove-image-${i}`}
                           >
                             <X className="w-3.5 h-3.5" />
                           </button>
@@ -573,6 +603,31 @@ export default function TechnicalSheetForm({ sheet, onSaved, onCancel }: {
                       </div>
                     ))}
                   </div>
+                </div>
+              )}
+
+              {analysisError && (
+                <div
+                  role="alert"
+                  aria-live="polite"
+                  data-testid="status-image-analysis-error"
+                  className="space-y-2 rounded-md border border-destructive/40 bg-destructive/5 p-3"
+                >
+                  <p className="break-words text-xs text-destructive">{analysisError}</p>
+                  {analysisImage && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      disabled={isAnalyzing}
+                      onClick={() => void analyzeUploadedImage(analysisImage)}
+                      data-testid="button-retry-image-analysis"
+                      className="w-full"
+                    >
+                      <RefreshCw className="mr-2 h-3.5 w-3.5" />
+                      Reintentar análisis
+                    </Button>
+                  )}
                 </div>
               )}
 

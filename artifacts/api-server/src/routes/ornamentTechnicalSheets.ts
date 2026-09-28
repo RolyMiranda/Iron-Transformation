@@ -3,13 +3,13 @@ import { asc, eq, sql } from "drizzle-orm";
 import { db, pool, ornamentTechnicalSheetsTable, productsTable } from "@workspace/db";
 import { z } from "zod";
 import { adminAuth } from "../middleware/adminAuth";
-import { GoogleGenerativeAI } from "@google/generative-ai";
 import { sanitizeSvgPath } from "../lib/svgSanitizer";
 import { formatOrnamentCode } from "../lib/ornamentCode";
 import { generateStoreSku, mapSheetToProductSpecs } from "../lib/ornamentStoreProductMapper";
 import { callCompletion } from "../lib/aiProvider";
 import { publicProductSlug, slugify } from "../lib/seoSlug";
 import { hasPositiveSalePrice, normalizeUpcomingProduct } from "../lib/productState";
+import { generateVisionTextWithFallback, VisionProviderUnavailableError } from "../lib/visionAnalysis";
 
 const router: IRouter = Router();
 const IdParams = z.object({ id: z.coerce.number().int().positive() });
@@ -60,7 +60,7 @@ const SheetBody = z.object({
 });
 
 const ImageAnalysisBody = z.object({
-  imageData: z.string().min(1).max(10_700_000),
+  imageData: z.string().min(1).max(11_200_000),
   mimeType: z.enum(["image/jpeg", "image/png", "image/webp", "image/heic", "image/heif"]),
 });
 
@@ -101,19 +101,15 @@ router.post("/ornament-technical-sheets/analyze-image", adminAuth, async (req, r
     return;
   }
 
-  const apiKey = process.env.GEMINI_API_KEY;
-  if (!apiKey) {
-    res.status(503).json({ error: "Servicio de análisis de imágenes no disponible (Falta GEMINI_API_KEY)" });
+  if (!process.env.GEMINI_API_KEY && !process.env.GROQ_API_KEY && !process.env.ANTHROPIC_API_KEY) {
+    res.status(503).json({ error: "Configura un proveedor de análisis visual para usar esta función." });
     return;
   }
-
-  const genAI = new GoogleGenerativeAI(apiKey);
-  const model = genAI.getGenerativeModel({ model: "gemini-3.6-flash" });
 
   try {
     const prompt = `
 Analiza esta imagen de un ornamento o pieza de herrería y propón los datos técnicos.
-IMPORTANTE: Debes devolver un objeto JSON estrictamente válido, sin texto adicional. Usa markdown de código JSON.
+Devuelve únicamente un objeto JSON válido, sin bloques Markdown ni texto adicional.
 NO inventes dimensiones (scale, size), pesos, ni tolerancias ni mediciones inferidas (está estrictamente prohibido, omítelos de tu respuesta).
 
 El JSON debe tener EXACTAMENTE esta estructura:
@@ -130,23 +126,35 @@ El JSON debe tener EXACTAMENTE esta estructura:
   "outlineSvgPath": "Un solo path de SVG cerrado que represente la silueta o contorno de la pieza fotografiada. Es una ayuda visual, no una medida. Genera solo los comandos (M/L/C/etc.) normalizados para un viewBox de 0 0 100 100. Para una voluta dibuja la voluta, para una flor dibuja los pétalos, etc. No uses etiquetas <path> ni código HTML, solo el valor del atributo d. Mantenlo simple, menos de 100 comandos."
 }
 `;
-
-    const result = await Promise.race([
-      model.generateContent([
-        prompt,
-        {
-          inlineData: {
-            data: body.data.imageData,
-            mimeType: body.data.mimeType
-          }
-        }
-      ]),
-      new Promise<never>((_, reject) => {
-        setTimeout(() => reject(new Error("El análisis superó el límite de 45 segundos")), 45_000);
-      }),
-    ]);
-
-    const text = result.response.text();
+    const schema = {
+      type: "object" as const,
+      properties: {
+        name: { type: "string" },
+        pieceType: { type: "string" },
+        technicalDescription: { type: "string" },
+        materials: { type: "array", items: { type: "string" } },
+        finishes: { type: "array", items: { type: "string" } },
+        processes: { type: "array", items: { type: "string" } },
+        hardware: { type: "array", items: { type: "string" } },
+        fabricationNotes: { type: ["string", "null"] },
+        installationNotes: { type: ["string", "null"] },
+        outlineSvgPath: { type: ["string", "null"] },
+      },
+      required: [
+        "name",
+        "pieceType",
+        "technicalDescription",
+        "materials",
+        "finishes",
+        "processes",
+        "hardware",
+        "fabricationNotes",
+        "installationNotes",
+        "outlineSvgPath",
+      ],
+      additionalProperties: false,
+    };
+    const text = await generateVisionTextWithFallback(prompt, body.data, schema);
     const match = text.match(/```(?:json)?\s*([\s\S]*?)\s*```/);
     const jsonStr = match ? match[1] : text;
 
@@ -176,7 +184,20 @@ El JSON debe tener EXACTAMENTE esta estructura:
     res.json(safeData);
   } catch (err) {
     console.error("AI Analysis error:", err);
-    res.status(502).json({ error: "Fallo al procesar la imagen con IA", details: err instanceof Error ? err.message : String(err) });
+    const details = err instanceof Error ? err.message : String(err);
+    const unavailable = err instanceof VisionProviderUnavailableError;
+    const timedOut = /superó el límite|timed out|timeout/i.test(details);
+    const providerUnavailable = /\b(429|503)\b|high demand|service unavailable/i.test(details);
+    res.status(unavailable || providerUnavailable ? 503 : timedOut ? 504 : 502).json({
+      error: unavailable
+        ? "El análisis visual no está configurado."
+        : timedOut
+          ? "El análisis tardó demasiado. Intenta nuevamente; la imagen ya quedó adjunta."
+          : providerUnavailable
+            ? "Los proveedores de análisis están temporalmente ocupados. Intenta nuevamente; la imagen ya quedó adjunta."
+            : "Fallo al procesar la imagen con IA.",
+      details,
+    });
   }
 });
 
