@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { CheckCircle2, Eye, Link as LinkIcon, Loader2, Plus, RefreshCw, Save, Star, XCircle } from "lucide-react";
+import { CheckCircle2, Copy, Eye, Link as LinkIcon, Loader2, Plus, RefreshCw, Save, Share2, Star, XCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
@@ -11,6 +11,28 @@ async function requestJSON(path: string, init?: RequestInit) {
   const payload = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(payload.error || "No se pudo completar la solicitud.");
   return payload;
+}
+
+async function copyTextToClipboard(text: string) {
+  if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
+    try {
+      await navigator.clipboard.writeText(text);
+      return;
+    } catch {
+      // Fall back to the browser's selection-based clipboard command.
+    }
+  }
+  if (typeof document === "undefined") throw new Error("Clipboard unavailable.");
+  const input = document.createElement("textarea");
+  input.value = text;
+  input.setAttribute("readonly", "");
+  input.style.position = "fixed";
+  input.style.left = "-9999px";
+  document.body.appendChild(input);
+  input.select();
+  const copied = document.execCommand("copy");
+  input.remove();
+  if (!copied) throw new Error("Clipboard permission was denied.");
 }
 
 function statusLabel(status: string) {
@@ -98,6 +120,35 @@ export default function AdminReviews() {
       }),
     onSuccess: () => void queryClient.invalidateQueries({ queryKey: ["/api/google-business-profile/reviews"] }),
   });
+
+  const copyReviewLink = async (url: string) => {
+    try {
+      await copyTextToClipboard(url);
+      setNotice("Enlace de reseña copiado.");
+    } catch {
+      setNotice("No se pudo copiar el enlace. Ábrelo con el botón de enlace.");
+    }
+  };
+  const shareReviewLink = async (url: string) => {
+    if (typeof navigator !== "undefined" && typeof navigator.share === "function") {
+      try {
+        await navigator.share({
+          title: "Reseña de Iron Transformation",
+          text: "Comparte tu experiencia con Iron Transformation.",
+          url,
+        });
+        return;
+      } catch (error) {
+        if (error instanceof Error && error.name === "AbortError") return;
+      }
+    }
+    try {
+      await copyTextToClipboard(url);
+      setNotice("Compartir no está disponible; el enlace se copió.");
+    } catch {
+      setNotice("No se pudo compartir ni copiar el enlace. Ábrelo con el botón de enlace.");
+    }
+  };
 
   const rows = Array.isArray(requests.data) ? requests.data : [];
   const googleRows = Array.isArray(googleReviews.data?.reviews) ? googleReviews.data.reviews : [];
@@ -194,6 +245,10 @@ export default function AdminReviews() {
                 <td className="px-5 py-4"><span className="border border-border px-2 py-1 text-[10px] uppercase tracking-wider">{statusLabel(row.status)}</span></td>
                 <td className="px-5 py-4 text-xs text-muted-foreground">{new Date(row.createdAt).toLocaleDateString("es-US")}</td>
                 <td className="px-5 py-4"><div className="flex justify-end gap-2">
+                  {row.reviewUrl && <>
+                    <button type="button" onClick={() => void copyReviewLink(row.reviewUrl!)} className="border border-border p-2 text-muted-foreground hover:text-primary" title="Copiar enlace de reseña" aria-label={`Copiar enlace de reseña de ${row.customerName}`}><Copy className="h-4 w-4" /></button>
+                    <button type="button" onClick={() => void shareReviewLink(row.reviewUrl!)} className="border border-border p-2 text-muted-foreground hover:text-primary" title="Compartir enlace de reseña" aria-label={`Compartir enlace de reseña de ${row.customerName}`}><Share2 className="h-4 w-4" /></button>
+                  </>}
                   <a href={row.reviewUrl} target="_blank" rel="noreferrer" className="border border-border p-2 text-muted-foreground hover:text-primary" title="Abrir enlace"><LinkIcon className="h-4 w-4" /></a>
                   {row.status !== "review_received" && row.status !== "submitted" && <button type="button" onClick={() => update.mutate({ id: row.id, body: { status: "review_received" } })} className="border border-border p-2 text-green-600 hover:bg-green-500/10" title="Marcar reseña recibida"><CheckCircle2 className="h-4 w-4" /></button>}
                   {(row.status === "submitted" || row.status === "review_received") && <button type="button" onClick={() => update.mutate({ id: row.id, body: { status: row.status, isPublished: !row.isPublished } })} className="border border-border p-2 text-primary hover:bg-primary/10" title="Publicar en inicio"><Eye className="h-4 w-4" /></button>}
