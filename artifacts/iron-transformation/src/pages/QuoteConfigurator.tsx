@@ -9,6 +9,8 @@ import {
   useGetFenceCatalogDesign,
   getGetStairRailingCatalogDesignQueryKey,
   useGetStairRailingCatalogDesign,
+  getListStairRailingCatalogQueryKey,
+  useListStairRailingCatalog,
   useGetPublicQuoteAppointmentAvailability,
 } from "@workspace/api-client-react";
 import {
@@ -36,6 +38,7 @@ import {
   X,
 } from "lucide-react";
 import { Input } from "@workspace/iron-transformation-design-system/components/ui/input";
+import { Button } from "@workspace/iron-transformation-design-system/components/ui/button";
 import { useSEO } from "@/hooks/useSEO";
 import { useTranslation } from "react-i18next";
 import { useUpload } from "@workspace/object-storage-web";
@@ -44,6 +47,7 @@ import { wasQuoteSubmissionFiltered } from "@/lib/quoteSubmission";
 import { clearQuoteDraft, QUOTE_DRAFT_STORAGE_KEY, readQuoteDraft, type QuoteDraft } from "@/components/QuoteRecoveryPrompt";
 import DesignLanguageExplorer, { type DesignLanguageId } from "@/components/DesignLanguageExplorer";
 import { QuoteSubmissionSummary } from "@/components/QuoteSubmissionSummary";
+import { StairRailingQuoteSuggestions } from "@/components/StairRailingQuoteSuggestions";
 
 const quoteProjectImages = {
   gate: "/images/gate-hero-verified.jpg",
@@ -356,6 +360,15 @@ export default function QuoteConfigurator() {
       queryKey: getGetStairRailingCatalogDesignQueryKey(directStairRailingSlug),
     },
   });
+  const stairRailingCatalogQuery = useListStairRailingCatalog({
+    query: {
+      queryKey: getListStairRailingCatalogQueryKey(),
+      enabled: isStairsQuote && !isDirectStairRailingQuote && projectId === "balcony",
+      staleTime: 0,
+      refetchOnWindowFocus: true,
+    },
+  });
+  const stairRailingCatalogDesigns = stairRailingCatalogQuery.data?.designs ?? [];
   const selectedStairRailing = stairRailingSelection.data;
   const selectedStairRailingName = selectedStairRailing
     ? isEs
@@ -374,6 +387,28 @@ export default function QuoteConfigurator() {
     : "";
   const selectedStairRailingImages = selectedStairRailing
     ? [selectedStairRailing.imageUrl, ...selectedStairRailing.detailImageUrls].filter(Boolean)
+    : [];
+  const selectedRecommendedStairRailing = isStairsQuote && formData.stairRailingCatalogCode
+    ? stairRailingCatalogDesigns.find((design) => design.code === formData.stairRailingCatalogCode)
+    : undefined;
+  const selectedQuotedStairRailing = isDirectStairRailingQuote ? selectedStairRailing : selectedRecommendedStairRailing;
+  const selectedQuotedStairRailingName = selectedQuotedStairRailing
+    ? isEs
+      ? selectedQuotedStairRailing.nameEs ?? selectedQuotedStairRailing.nameEn ?? selectedQuotedStairRailing.name
+      : selectedQuotedStairRailing.nameEn ?? selectedQuotedStairRailing.nameEs ?? selectedQuotedStairRailing.name
+    : formData.stairRailingCatalogName;
+  const selectedQuotedStairRailingDescription = selectedQuotedStairRailing
+    ? isEs
+      ? selectedQuotedStairRailing.descriptionEs ?? selectedQuotedStairRailing.descriptionEn ?? ""
+      : selectedQuotedStairRailing.descriptionEn ?? selectedQuotedStairRailing.descriptionEs ?? ""
+    : "";
+  const selectedQuotedStairRailingDetails = selectedQuotedStairRailing
+    ? isEs
+      ? selectedQuotedStairRailing.detailsEs ?? selectedQuotedStairRailing.detailsEn ?? ""
+      : selectedQuotedStairRailing.detailsEn ?? selectedQuotedStairRailing.detailsEs ?? ""
+    : "";
+  const selectedQuotedStairRailingImages = selectedQuotedStairRailing
+    ? [selectedQuotedStairRailing.imageUrl, ...selectedQuotedStairRailing.detailImageUrls].filter(Boolean)
     : [];
   const [recommendations, setRecommendations] = useState<DesignRecommendation[]>([]);
   const [gateModelRecommendations, setGateModelRecommendations] = useState<GateModelRecommendation[]>([]);
@@ -572,7 +607,12 @@ export default function QuoteConfigurator() {
   }, [initialProjectType, isDirectStairRailingQuote, isEs, stairRailingSelection.data]);
 
   useEffect(() => {
-    if (isDirectDoorQuote || isDirectGateQuote || isDirectFenceQuote || isDirectStairRailingQuote || !projectId) return;
+    if (isDirectDoorQuote || isDirectGateQuote || isDirectFenceQuote || isDirectStairRailingQuote || (isStairsQuote && projectId === "balcony") || !projectId) {
+      setRecommendations([]);
+      setGateModelRecommendations([]);
+      setRecommendationsLoading(false);
+      return;
+    }
     const controller = new AbortController();
     setRecommendationsLoading(true);
     fetch(`${import.meta.env.BASE_URL?.replace(/\/$/, "") || ""}/api/quotes/recommendations`, {
@@ -606,7 +646,7 @@ export default function QuoteConfigurator() {
         if (!controller.signal.aborted) setRecommendationsLoading(false);
       });
     return () => controller.abort();
-  }, [contextId, formData.finish, formData.gateCatalogCode, formData.material, i18n.language, isDirectDoorQuote, isDirectFenceQuote, isDirectGateQuote, isDirectStairRailingQuote, projectId]);
+  }, [contextId, formData.finish, formData.gateCatalogCode, formData.material, i18n.language, isDirectDoorQuote, isDirectFenceQuote, isDirectGateQuote, isDirectStairRailingQuote, isStairsQuote, projectId]);
 
   useEffect(() => {
     const draft = shouldRecover ? readQuoteDraft() : null;
@@ -713,6 +753,7 @@ export default function QuoteConfigurator() {
 
   const selectedContext = CONTEXTS.find((item) => item.id === contextId) ?? CONTEXTS[0];
   const isDirectQuote = isDirectDoorQuote || isDirectGateQuote || isDirectFenceQuote || isDirectStairRailingQuote;
+  const isFreeStairRailingQuote = isStairsQuote && projectId === "balcony" && !isDirectStairRailingQuote;
   const progress = isDirectQuote
     ? (step === 3 ? "02 / 02" : "01 / 02")
     : (["01 / 03", "02 / 03", "03 / 03"][step - 1] ?? "03 / 03");
@@ -730,6 +771,15 @@ export default function QuoteConfigurator() {
     /^\d{5}(?:-\d{4})?$/.test(formData.zipCode.trim());
   const updateForm = (field: keyof typeof formData, value: string) => {
     setFormData((previous) => ({ ...previous, [field]: value }));
+  };
+  const selectStyle = (value: string) => {
+    setFormData((previous) => ({
+      ...previous,
+      style: value,
+      ...(isFreeStairRailingQuote
+        ? { stairRailingCatalogCode: "", stairRailingCatalogName: "" }
+        : {}),
+    }));
   };
 
   const applyAddressSuggestion = (suggestion: AddressSuggestion) => {
@@ -782,9 +832,22 @@ export default function QuoteConfigurator() {
     setProjectId(project.id);
     if (project.id !== "gate") {
       setSelectedGateModel(null);
-      setFormData((previous) => ({ ...previous, gateCatalogCode: "", gateCatalogName: "" }));
     }
-    updateForm("projectType", project.title);
+    setFormData((previous) => {
+      const keepStairRailingSelection = isStairsQuote && project.id === "balcony";
+      return {
+        ...previous,
+        projectType: project.title,
+        ...(project.id !== "gate" ? { gateCatalogCode: "", gateCatalogName: "" } : {}),
+        ...(!keepStairRailingSelection
+          ? {
+              stairRailingCatalogCode: "",
+              stairRailingCatalogName: "",
+              style: previous.style === previous.stairRailingCatalogName ? "" : previous.style,
+            }
+          : {}),
+      };
+    });
   };
 
   const scrollToContact = () => {
