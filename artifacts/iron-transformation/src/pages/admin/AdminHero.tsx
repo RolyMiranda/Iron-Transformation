@@ -63,9 +63,20 @@ function MediaUploader({
         credentials: "include",
       });
        if (!urlRes.ok) throw new Error("No se pudo obtener la URL de carga");
-      const { uploadURL, objectPath } = await urlRes.json();
+      const { uploadURL, objectPath, uploadToken } = await urlRes.json() as {
+        uploadURL: string;
+        objectPath: string;
+        uploadToken: string;
+      };
       const put = await fetch(uploadURL, { method: "PUT", body: file, headers: { "Content-Type": file.type } });
        if (!put.ok) throw new Error("La carga falló");
+      const confirm = await fetch(`${BASE}/api/admin/storage/uploads/confirm`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ uploadToken, objectPath }),
+      });
+      if (!confirm.ok) throw new Error("No se pudo verificar el contenido de la carga");
       // Build public URL — same pattern used in other admin forms
       const publicUrl = objectPath.startsWith("http") ? objectPath : `${BASE}/api/storage${objectPath}`;
       onChange(publicUrl);

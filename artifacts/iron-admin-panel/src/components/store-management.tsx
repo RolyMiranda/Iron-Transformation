@@ -181,7 +181,11 @@ export default function StoreManagement({ onSessionExpired }: StoreManagementPro
         if (file.size > 12 * 1024 * 1024) {
           throw new Error(`"${file.name}" supera el límite de 12 MB.`);
         }
-        const uploadResponse = await adminRequest<{ uploadURL: string; objectPath: string }>(
+        const uploadResponse = await adminRequest<{
+          uploadURL: string;
+          objectPath: string;
+          uploadToken: string;
+        }>(
           "/admin/storage/uploads/request-url",
           {
             method: "POST",
@@ -200,6 +204,13 @@ export default function StoreManagement({ onSessionExpired }: StoreManagementPro
         if (!putResponse.ok) {
           throw new Error(`No se pudo subir "${file.name}".`);
         }
+        await adminRequest("/admin/storage/uploads/confirm", {
+          method: "POST",
+          body: JSON.stringify({
+            uploadToken: uploadResponse.uploadToken,
+            objectPath: uploadResponse.objectPath,
+          }),
+        });
         const imageUrl = uploadResponse.objectPath.startsWith("/api/")
           ? uploadResponse.objectPath
           : adminApiUrl(`/storage${uploadResponse.objectPath}`);

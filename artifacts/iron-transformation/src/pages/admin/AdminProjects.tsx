@@ -799,7 +799,6 @@ export default function AdminProjects() {
           body: file,
           headers: {
             "Content-Type": file.type || "application/octet-stream",
-            "X-Upload-Metadata": JSON.stringify({ fileName: file.name, contentType: file.type || "application/octet-stream" }),
           },
         });
         if (!putResponse.ok) throw new Error(`No se pudo subir ${file.name}.`);

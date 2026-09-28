@@ -13,7 +13,7 @@ export function ImageUploadButton({ onUploaded, onFileSelected }: ImageUploadBut
   const inputRef = useRef<HTMLInputElement>(null);
 
   const { uploadFile, isUploading } = useUpload({
-    basePath: "/api/storage",
+    basePath: "/api/admin/storage",
     onSuccess: (response: { objectPath: string }) => {
       const url = `/api/storage${response.objectPath}`;
       onUploaded(url);

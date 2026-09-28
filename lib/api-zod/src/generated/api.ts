@@ -101,6 +101,7 @@ export const RequestDirectWorkerDocumentUploadUrlBody = zod.object({
 export const RequestDirectWorkerDocumentUploadUrlResponse = zod.object({
   "uploadURL": zod.string(),
   "objectPath": zod.string(),
+  "uploadToken": zod.string().optional(),
   "metadata": zod.object({
   "name": zod.string(),
   "size": zod.number(),
@@ -4242,11 +4243,73 @@ export const RequestUploadUrlBody = zod.object({
 export const RequestUploadUrlResponse = zod.object({
   "uploadURL": zod.string(),
   "objectPath": zod.string(),
+  "uploadToken": zod.string().optional(),
   "metadata": zod.object({
   "name": zod.string(),
   "size": zod.number(),
   "contentType": zod.string()
 }).optional()
+})
+
+
+/**
+ * @summary Verify the actual content of a quote upload
+ */
+export const confirmStorageUploadBodyUploadTokenMin = 32;
+export const confirmStorageUploadBodyUploadTokenMax = 2048;
+
+export const confirmStorageUploadBodyObjectPathMax = 1024;
+
+
+
+export const ConfirmStorageUploadBody = zod.object({
+  "uploadToken": zod.string().min(confirmStorageUploadBodyUploadTokenMin).max(confirmStorageUploadBodyUploadTokenMax),
+  "objectPath": zod.string().min(1).max(confirmStorageUploadBodyObjectPathMax)
+})
+
+export const ConfirmStorageUploadResponse = zod.object({
+  "ok": zod.boolean()
+})
+
+
+/**
+ * @summary Request an authenticated URL for public site media
+ */
+export const RequestAdminStorageUploadUrlBody = zod.object({
+  "name": zod.string(),
+  "size": zod.number(),
+  "contentType": zod.string()
+})
+
+export const RequestAdminStorageUploadUrlResponse = zod.object({
+  "uploadURL": zod.string(),
+  "objectPath": zod.string(),
+  "uploadToken": zod.string().optional(),
+  "metadata": zod.object({
+  "name": zod.string(),
+  "size": zod.number(),
+  "contentType": zod.string()
+}).optional()
+})
+
+
+/**
+ * @summary Verify an authenticated public-media upload
+ */
+export const confirmAdminStorageUploadBodyUploadTokenMin = 32;
+export const confirmAdminStorageUploadBodyUploadTokenMax = 2048;
+
+export const confirmAdminStorageUploadBodyObjectPathMax = 1024;
+
+
+
+export const ConfirmAdminStorageUploadBody = zod.object({
+  "uploadToken": zod.string().min(confirmAdminStorageUploadBodyUploadTokenMin).max(confirmAdminStorageUploadBodyUploadTokenMax),
+  "objectPath": zod.string().min(1).max(confirmAdminStorageUploadBodyObjectPathMax)
+})
+
+export const ConfirmAdminStorageUploadResponse = zod.object({
+  "ok": zod.boolean()
 })
 
 
@@ -4668,6 +4731,7 @@ export const RequestFencePlanUploadUrlBody = zod.object({
 export const RequestFencePlanUploadUrlResponse = zod.object({
   "uploadURL": zod.string(),
   "objectPath": zod.string(),
+  "uploadToken": zod.string().optional(),
   "metadata": zod.object({
   "name": zod.string(),
   "size": zod.number(),
@@ -4930,6 +4994,7 @@ export const RequestStairRailingPlanUploadUrlBody = zod.object({
 export const RequestStairRailingPlanUploadUrlResponse = zod.object({
   "uploadURL": zod.string(),
   "objectPath": zod.string(),
+  "uploadToken": zod.string().optional(),
   "metadata": zod.object({
   "name": zod.string(),
   "size": zod.number(),

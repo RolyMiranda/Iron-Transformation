@@ -315,7 +315,12 @@ export default function QuoteConfigurator() {
     });
   }, [availableFinishColors, i18n.language]);
   const selectedFinishColor = availableFinishColors.find((color) => color.id === formData.finishColorId) ?? null;
-  const [uploadedPhotos, setUploadedPhotos] = useState<{ name: string; url: string }[]>([]);
+  const [uploadedPhotos, setUploadedPhotos] = useState<{
+    name: string;
+    url: string;
+    previewUrl?: string;
+    isPdf?: boolean;
+  }[]>([]);
   const [showHelp, setShowHelp] = useState(false);
   const [showOptional, setShowOptional] = useState(false);
   const [contactValidation, setContactValidation] = useState(false);
@@ -632,7 +637,7 @@ export default function QuoteConfigurator() {
       projectId,
       contextId,
       formData,
-      uploadedPhotos,
+      uploadedPhotos: uploadedPhotos.map(({ name, url }) => ({ name, url })),
     };
     try {
       window.localStorage.setItem(QUOTE_DRAFT_STORAGE_KEY, JSON.stringify(draft));
@@ -813,7 +818,12 @@ export default function QuoteConfigurator() {
       if (response) {
         setUploadedPhotos((previous) => [
           ...previous,
-          { name: file.name, url: `${storageBase}${response.objectPath}` },
+          {
+            name: file.name,
+            url: response.objectPath,
+            previewUrl: URL.createObjectURL(file),
+            isPdf: file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf"),
+          },
         ]);
       }
     }
@@ -1063,7 +1073,7 @@ export default function QuoteConfigurator() {
             .map((src) => ({ src: quoteImageSource(src), alt: gateSelection.name }))
         : []),
       ...(selectedGateModel ? [{ src: selectedGateModel.imageUrl, alt: selectedGateModel.name }] : []),
-      ...uploadedPhotos.map((photo) => ({ src: photo.url, alt: photo.name })),
+      ...uploadedPhotos.filter((photo) => photo.previewUrl).map((photo) => ({ src: photo.previewUrl!, alt: photo.name })),
     ];
 
     return (
@@ -1792,7 +1802,7 @@ export default function QuoteConfigurator() {
                             <span className="text-xs text-muted-foreground"><strong className="text-foreground">{isUploading ? "Uploading…" : t("quote.photos_upload")}</strong> {t("quote.photos_drop")}</span>
                           </div>
                           <input ref={fileInputRef} type="file" multiple accept="image/*,.pdf" className="hidden" onChange={handlePhotoUpload} />
-                          {uploadedPhotos.length > 0 && <div className="mt-3 grid grid-cols-4 gap-3">{uploadedPhotos.map((photo, index) => <div key={`${photo.name}-${index}`} className="group relative aspect-square overflow-hidden border border-border bg-secondary">{photo.url.toLowerCase().includes(".pdf") ? <div className="flex h-full items-center justify-center p-2 text-center text-[10px] text-muted-foreground">PDF</div> : <img src={photo.url} alt={photo.name} width={320} height={320} loading="lazy" decoding="async" className="h-full w-full object-cover" />}<button type="button" onClick={() => setUploadedPhotos((previous) => previous.filter((_, photoIndex) => photoIndex !== index))} className="absolute right-1 top-1 flex h-6 w-6 items-center justify-center bg-background/90 text-foreground opacity-0 transition-opacity group-hover:opacity-100" aria-label={`Remove ${photo.name}`}><X className="h-3 w-3" /></button></div>)}</div>}
+                          {uploadedPhotos.length > 0 && <div className="mt-3 grid grid-cols-4 gap-3">{uploadedPhotos.map((photo, index) => <div key={`${photo.name}-${index}`} className="group relative aspect-square overflow-hidden border border-border bg-secondary">{photo.isPdf ? <div className="flex h-full items-center justify-center p-2 text-center text-[10px] text-muted-foreground">PDF</div> : photo.previewUrl ? <img src={photo.previewUrl} alt={photo.name} width={320} height={320} loading="lazy" decoding="async" className="h-full w-full object-cover" /> : <div className="flex h-full items-center justify-center p-2 text-center text-[10px] text-muted-foreground">Image saved</div>}<button type="button" onClick={() => { if (photo.previewUrl) URL.revokeObjectURL(photo.previewUrl); setUploadedPhotos((previous) => previous.filter((_, photoIndex) => photoIndex !== index)); }} className="absolute right-1 top-1 flex h-6 w-6 items-center justify-center bg-background/90 text-foreground opacity-0 transition-opacity group-hover:opacity-100" aria-label={`Remove ${photo.name}`}><X className="h-3 w-3" /></button></div>)}</div>}
                         </div>
                       </div>
                     </div>

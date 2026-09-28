@@ -2178,6 +2178,77 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorEnvelope'
 
+  /storage/uploads/confirm:
+    post:
+      tags: [Storage]
+      operationId: confirmStorageUpload
+      summary: Verify the actual content of a quote upload
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UploadConfirmationRequest'
+      responses:
+        '200':
+          description: Upload bytes match the authorized type and size
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UploadConfirmationResponse'
+        '400':
+          description: Uploaded content does not match its authorization
+        '403':
+          description: Upload authorization is invalid or expired
+
+  /admin/storage/uploads/request-url:
+    post:
+      tags: [Storage]
+      operationId: requestAdminStorageUploadUrl
+      summary: Request an authenticated URL for public site media
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UploadUrlRequest'
+      responses:
+        '200':
+          description: Authenticated public-media upload URL generated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UploadUrlResponse'
+        '401':
+          description: Authentication required
+        '400':
+          description: Invalid media type or size
+
+  /admin/storage/uploads/confirm:
+    post:
+      tags: [Storage]
+      operationId: confirmAdminStorageUpload
+      summary: Verify an authenticated public-media upload
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UploadConfirmationRequest'
+      responses:
+        '200':
+          description: Upload bytes match the authorized type and size
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UploadConfirmationResponse'
+        '401':
+          description: Authentication required
+        '400':
+          description: Uploaded content does not match its authorization
+        '403':
+          description: Upload authorization is invalid or expired
+
   /storage/objects/{objectPath}:
     get:
       tags: [Storage]
@@ -5455,8 +5526,30 @@ components:
           type: string
         objectPath:
           type: string
+        uploadToken:
+          type: string
         metadata:
           $ref: '#/components/schemas/UploadUrlRequest'
+
+    UploadConfirmationRequest:
+      type: object
+      required: [uploadToken, objectPath]
+      properties:
+        uploadToken:
+          type: string
+          minLength: 32
+          maxLength: 2048
+        objectPath:
+          type: string
+          minLength: 1
+          maxLength: 1024
+
+    UploadConfirmationResponse:
+      type: object
+      required: [ok]
+      properties:
+        ok:
+          type: boolean
 
     ErrorEnvelope:
       type: object

@@ -126,13 +126,13 @@ function UploadControl({
     }
     onStateChange(`Preparando la carga de ${label.toLowerCase()}…`);
     try {
-      const request = await fetch(`${BASE}/api/admin/brand-settings/upload-url`, {
+      const request = await fetch(`${BASE}/api/admin/storage/uploads/request-url`, {
         method: "POST",
         credentials: "include",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ name: file.name, size: file.size, contentType: file.type }),
       });
-      const uploadData = await responseJson<{ uploadURL: string; objectPath: string }>(
+      const uploadData = await responseJson<{ uploadURL: string; objectPath: string; uploadToken: string }>(
         request,
         "No se pudo preparar la carga.",
       );
@@ -155,6 +155,16 @@ function UploadControl({
         xhr.onerror = () => reject(new Error("No se pudo completar la carga del archivo."));
         xhr.send(file);
       });
+      const confirmed = await fetch(`${BASE}/api/admin/storage/uploads/confirm`, {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          uploadToken: uploadData.uploadToken,
+          objectPath: uploadData.objectPath,
+        }),
+      });
+      if (!confirmed.ok) throw new Error("No se pudo verificar el contenido de la carga.");
       onUploaded(`${BASE}/api/storage${uploadData.objectPath}`);
       onStateChange(null);
     } catch (error) {

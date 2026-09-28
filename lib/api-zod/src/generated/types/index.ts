@@ -226,6 +226,8 @@ export * from './storeProductUpsertResult';
 export * from './testimonial';
 export * from './trackOrderParams';
 export * from './updateShippingConfig200';
+export * from './uploadConfirmationRequest';
+export * from './uploadConfirmationResponse';
 export * from './uploadUrlRequest';
 export * from './uploadUrlResponse';
 export * from './welderApplication';

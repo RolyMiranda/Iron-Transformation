@@ -73,6 +73,18 @@ const corsOptions: CorsOptions = {
 const app: Express = express();
 app.disable("etag");
 
+app.use((_req, res, next) => {
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  res.setHeader("X-Frame-Options", "DENY");
+  res.setHeader("Referrer-Policy", "no-referrer");
+  res.setHeader("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
+  res.setHeader("Content-Security-Policy", "default-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'");
+  if (process.env.NODE_ENV === "production") {
+    res.setHeader("Strict-Transport-Security", "max-age=31536000; includeSubDomains");
+  }
+  next();
+});
+
 // Dynamic HTML/API responses must always reflect the latest admin/content
 // changes. Fingerprinted static assets remain cacheable by the static host.
 app.use((req, res, next) => {
@@ -104,6 +116,13 @@ app.use(
   }),
 );
 app.use(cors(corsOptions));
+app.use((error: unknown, _req: express.Request, res: express.Response, next: express.NextFunction) => {
+  if (error instanceof Error && error.message.startsWith("CORS: origin")) {
+    res.status(403).json({ error: "Origin is not allowed" });
+    return;
+  }
+  next(error);
+});
 
 // Ornament image analysis accepts an inline image. Parse only this endpoint
 // with a larger limit; keep the normal API body limit everywhere else.

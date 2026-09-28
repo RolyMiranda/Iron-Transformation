@@ -103,3 +103,4 @@
 - [Ruta pública de agenda](appointment-public-route.md) — `/book` es una superficie privada independiente: sin token debe mostrar un estado completo y no cargar overlays generales.
 - [Exportación de instalaciones completadas](completed-installation-export.md) — solo status complete + fecha final; las filas compartidas omiten toda identidad del cliente.
 - [Eventos del proveedor de Lead Radar](lead-radar-provider-events.md) — Resend cubre entrega/rebote con webhook firmado; las respuestas siguen manuales sin buzón inbound.
+- [Overrides de pnpm y lockfile](pnpm-overrides-lockfile.md) — declara los parches transitivos en `package.json` para que el lockfile los registre y aplique.

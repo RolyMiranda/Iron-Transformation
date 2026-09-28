@@ -10,5 +10,6 @@ import type { UploadUrlRequest } from './uploadUrlRequest';
 export interface UploadUrlResponse {
   uploadURL: string;
   objectPath: string;
+  uploadToken?: string;
   metadata?: UploadUrlRequest;
 }

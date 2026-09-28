@@ -19,6 +19,13 @@ import { QuoteFinishDisplay } from "@/components/admin/QuoteFinishDisplay";
 const BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
 type QuoteChatMessage = NonNullable<Quote["chatHistory"]>[number];
 
+function quoteAttachmentUrl(quoteId: number, index: number, storedUrl: string): string {
+  if (storedUrl.includes("/objects/")) {
+    return `${BASE}/api/quotes/${quoteId}/attachments/${index}`;
+  }
+  return /^https:\/\//i.test(storedUrl) ? storedUrl : "#";
+}
+
 const statusLabels: Record<string, string> = {
   "chat-lead": "Lead de Laura",
   pending: "Pendiente",
@@ -315,8 +322,10 @@ function QuoteDetails({
               <p className="mb-2 text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Fotos adjuntas · {quote.imageUrls.length}</p>
               <div className="flex flex-wrap gap-2">
                 {quote.imageUrls.map((url, index) => (
-                  <a key={`${url}-${index}`} href={url} target="_blank" rel="noopener noreferrer" title={`Abrir foto ${index + 1}`}>
-                    <img src={url} alt={`Foto adjunta ${index + 1}`} className="h-20 w-24 border border-border object-cover transition-colors hover:border-primary" />
+                  <a key={`${url}-${index}`} href={quoteAttachmentUrl(quote.id, index, url)} target="_blank" rel="noopener noreferrer" title={`Abrir archivo ${index + 1}`}>
+                    {url.toLowerCase().includes(".pdf")
+                      ? <span className="flex h-20 w-24 items-center justify-center border border-border bg-secondary text-xs font-bold">PDF</span>
+                      : <img src={quoteAttachmentUrl(quote.id, index, url)} alt={`Foto adjunta ${index + 1}`} className="h-20 w-24 border border-border object-cover transition-colors hover:border-primary" />}
                   </a>
                 ))}
               </div>
@@ -798,8 +807,10 @@ export default function AdminQuotes() {
                             {!!quote.imageUrls?.length && (
                               <div className="flex justify-end gap-1">
                                 {quote.imageUrls.slice(0, 3).map((url, index) => (
-                                  <a key={url} href={url} target="_blank" rel="noopener noreferrer" title={`Open photo ${index + 1}`}>
-                                    <img src={url} alt={`Foto de cotización ${index + 1}`} className="w-10 h-10 object-cover border border-border hover:border-primary" />
+                                  <a key={`${url}-${index}`} href={quoteAttachmentUrl(quote.id, index, url)} target="_blank" rel="noopener noreferrer" title={`Open file ${index + 1}`}>
+                                    {url.toLowerCase().includes(".pdf")
+                                      ? <span className="flex h-10 w-10 items-center justify-center border border-border bg-secondary text-[9px] font-bold">PDF</span>
+                                      : <img src={quoteAttachmentUrl(quote.id, index, url)} alt={`Foto de cotización ${index + 1}`} className="w-10 h-10 object-cover border border-border hover:border-primary" />}
                                   </a>
                                 ))}
                               </div>

@@ -98,7 +98,7 @@ export default function RegionalLandingPage({ slug }: { slug?: string }) {
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState("");
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const [photos, setPhotos] = useState<Array<{ name: string; url: string }>>([]);
+  const [photos, setPhotos] = useState<Array<{ name: string; url: string; previewUrl?: string }>>([]);
   const [appointmentSelection, setAppointmentSelection] = useState<QuoteAppointmentSelection>(DEFAULT_QUOTE_APPOINTMENT_SELECTION);
   const [brief, setBrief] = useState<Brief>({
     name: "",
@@ -184,7 +184,10 @@ export default function RegionalLandingPage({ slug }: { slug?: string }) {
     try {
       for (const file of files) {
         const response = await uploadFile(file);
-        if (response) setPhotos((previous) => [...previous, { name: file.name, url: `${BASE}/api/storage${response.objectPath}` }]);
+        if (response) setPhotos((previous) => [
+          ...previous,
+          { name: file.name, url: response.objectPath, previewUrl: URL.createObjectURL(file) },
+        ]);
       }
     } finally {
       setUploading(false);
@@ -274,8 +277,8 @@ export default function RegionalLandingPage({ slug }: { slug?: string }) {
     { label: isEs ? "Detalles del proyecto" : "Project details", value: brief.notes },
     { label: isEs ? "Seguimiento preferido" : "Preferred follow-up", value: isEs ? "Llamada telefónica" : "Phone call" },
   ];
-  const confirmationImages = photos.map((photo) => ({
-    src: photo.url,
+  const confirmationImages = photos.filter((photo) => photo.previewUrl).map((photo) => ({
+    src: photo.previewUrl!,
     alt: photo.name || (isEs ? "Foto de referencia" : "Reference photo"),
   }));
 

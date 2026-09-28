@@ -1061,7 +1061,7 @@ function FaviconUploader({ value, onChange }: { value: string; onChange: (value:
         canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error("No se pudo preparar el PNG."))), "image/png");
       });
 
-      const urlResponse = await fetch(`${BASE}/api/storage/uploads/request-url`, {
+      const urlResponse = await fetch(`${BASE}/api/admin/storage/uploads/request-url`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         credentials: "include",
@@ -1072,8 +1072,8 @@ function FaviconUploader({ value, onChange }: { value: string; onChange: (value:
         }),
       });
       if (!urlResponse.ok) throw new Error("No se pudo preparar la carga.");
-      const { uploadURL, objectPath } = await urlResponse.json() as { uploadURL?: string; objectPath?: string };
-      if (!uploadURL || !objectPath) throw new Error("El almacenamiento no devolvió una ruta válida.");
+      const { uploadURL, objectPath, uploadToken } = await urlResponse.json() as { uploadURL?: string; objectPath?: string; uploadToken?: string };
+      if (!uploadURL || !objectPath || !uploadToken) throw new Error("El almacenamiento no devolvió una autorización válida.");
 
       const putResponse = await fetch(uploadURL, {
         method: "PUT",
@@ -1082,6 +1082,13 @@ function FaviconUploader({ value, onChange }: { value: string; onChange: (value:
       });
       if (!putResponse.ok) throw new Error("La carga del icono falló.");
 
+      const confirmResponse = await fetch(`${BASE}/api/admin/storage/uploads/confirm`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ uploadToken, objectPath }),
+      });
+      if (!confirmResponse.ok) throw new Error("No se pudo verificar el contenido del icono.");
       onChange(objectPath.startsWith("http") ? objectPath : `${BASE}/api/storage${objectPath}`);
     } catch (uploadError) {
       setError(uploadError instanceof Error ? uploadError.message : "No se pudo subir el favicon.");

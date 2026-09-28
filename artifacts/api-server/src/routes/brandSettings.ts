@@ -6,10 +6,21 @@ import { z } from "zod";
 
 import { createLocalUpload, isLocalStorage } from "../lib/localStorage";
 import { ObjectStorageService } from "../lib/objectStorage";
+import { ADMIN_IMAGE_TYPES, validateUploadRequest } from "../lib/uploadValidation";
 import { fullAdminAuth } from "../middleware/adminAuth";
+import rateLimit from "express-rate-limit";
+import { requestSocketIpKey } from "../lib/requestIp";
 
 const router: IRouter = Router();
 const objectStorageService = new ObjectStorageService();
+const brandUploadLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  limit: 60,
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+  keyGenerator: requestSocketIpKey,
+  validate: { xForwardedForHeader: false },
+});
 
 const DEFAULT_BRAND_SETTINGS = {
   siteName: "Iron Transformation",
@@ -101,6 +112,7 @@ router.patch("/admin/brand-settings", fullAdminAuth, async (req, res): Promise<v
 router.post(
   "/admin/brand-settings/upload-url",
   fullAdminAuth,
+  brandUploadLimiter,
   async (req: Request, res: Response): Promise<void> => {
     const parsed = RequestUploadUrlBody.safeParse(req.body);
     if (!parsed.success) {
@@ -109,32 +121,35 @@ router.post(
     }
 
     const { name, size, contentType } = parsed.data;
-    const acceptedTypes = new Set(["image/png", "image/jpeg", "image/webp"]);
-    if (!acceptedTypes.has(contentType)) {
+    const checked = validateUploadRequest(name, size, contentType, ADMIN_IMAGE_TYPES, 10 * 1024 * 1024);
+    if (!checked || !["image/png", "image/jpeg", "image/webp"].includes(checked.contentType)) {
       res.status(400).json({ error: "Only PNG, JPEG, or WebP images can be uploaded" });
-      return;
-    }
-    if (size > 10 * 1024 * 1024) {
-      res.status(400).json({ error: "Brand images must be smaller than 10 MB" });
       return;
     }
 
     try {
       if (isLocalStorage()) {
-        const local = await createLocalUpload(name, contentType);
+        const local = await createLocalUpload(name, checked.contentType, {
+          namespace: "public/site",
+          expectedSize: size,
+          maxBytes: 10 * 1024 * 1024,
+        });
         res.json(RequestUploadUrlResponse.parse({
           ...local,
-          metadata: { name, size, contentType },
+          metadata: { name, size, contentType: checked.contentType },
         }));
         return;
       }
 
-      const uploadURL = await objectStorageService.getObjectEntityUploadURL();
+      const uploadURL = await objectStorageService.getObjectEntityUploadURL({
+        namespace: "public/site",
+        contentType: checked.contentType,
+      });
       const objectPath = objectStorageService.normalizeObjectEntityPath(uploadURL);
       res.json(RequestUploadUrlResponse.parse({
         uploadURL,
         objectPath,
-        metadata: { name, size, contentType },
+        metadata: { name, size, contentType: checked.contentType },
       }));
     } catch (error) {
       req.log.error({ err: error }, "Error generating brand asset upload URL");

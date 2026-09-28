@@ -2674,7 +2674,25 @@ export interface UploadUrlRequest {
 export interface UploadUrlResponse {
   uploadURL: string;
   objectPath: string;
+  uploadToken?: string;
   metadata?: UploadUrlRequest;
+}
+
+export interface UploadConfirmationRequest {
+  /**
+     * @minLength 32
+     * @maxLength 2048
+     */
+  uploadToken: string;
+  /**
+     * @minLength 1
+     * @maxLength 1024
+     */
+  objectPath: string;
+}
+
+export interface UploadConfirmationResponse {
+  ok: boolean;
 }
 
 export interface ErrorEnvelope {

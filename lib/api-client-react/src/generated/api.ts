@@ -140,6 +140,8 @@ import type {
   Testimonial,
   TrackOrderParams,
   UpdateShippingConfig200,
+  UploadConfirmationRequest,
+  UploadConfirmationResponse,
   UploadUrlRequest,
   UploadUrlResponse,
   WelderApplication,
@@ -7945,6 +7947,219 @@ export const useRequestUploadUrl = <TError = ErrorType<ErrorEnvelope>,
         TContext
       > => {
       return useMutation(getRequestUploadUrlMutationOptions(options));
+    }
+
+export const getConfirmStorageUploadUrl = () => {
+
+
+
+
+  return `/api/storage/uploads/confirm`
+}
+
+/**
+ * @summary Verify the actual content of a quote upload
+ */
+export const confirmStorageUpload = async (uploadConfirmationRequest: UploadConfirmationRequest, options?: Parameters<typeof customFetch>[1]): Promise<UploadConfirmationResponse> => {
+
+  return customFetch<UploadConfirmationResponse>(getConfirmStorageUploadUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(uploadConfirmationRequest)
+  }
+);}
+
+
+
+
+
+export const getConfirmStorageUploadMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof confirmStorageUpload>>, TError,{data: BodyType<UploadConfirmationRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof confirmStorageUpload>>, TError,{data: BodyType<UploadConfirmationRequest>}, TContext> => {
+
+const mutationKey = ['confirmStorageUpload'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof confirmStorageUpload>>, {data: BodyType<UploadConfirmationRequest>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  confirmStorageUpload(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ConfirmStorageUploadMutationResult = NonNullable<Awaited<ReturnType<typeof confirmStorageUpload>>>
+    export type ConfirmStorageUploadMutationBody = BodyType<UploadConfirmationRequest>
+    export type ConfirmStorageUploadMutationError = ErrorType<void>
+
+    /**
+ * @summary Verify the actual content of a quote upload
+ */
+export const useConfirmStorageUpload = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof confirmStorageUpload>>, TError,{data: BodyType<UploadConfirmationRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof confirmStorageUpload>>,
+        TError,
+        {data: BodyType<UploadConfirmationRequest>},
+        TContext
+      > => {
+      return useMutation(getConfirmStorageUploadMutationOptions(options));
+    }
+
+export const getRequestAdminStorageUploadUrlUrl = () => {
+
+
+
+
+  return `/api/admin/storage/uploads/request-url`
+}
+
+/**
+ * @summary Request an authenticated URL for public site media
+ */
+export const requestAdminStorageUploadUrl = async (uploadUrlRequest: UploadUrlRequest, options?: Parameters<typeof customFetch>[1]): Promise<UploadUrlResponse> => {
+
+  return customFetch<UploadUrlResponse>(getRequestAdminStorageUploadUrlUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(uploadUrlRequest)
+  }
+);}
+
+
+
+
+
+export const getRequestAdminStorageUploadUrlMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof requestAdminStorageUploadUrl>>, TError,{data: BodyType<UploadUrlRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof requestAdminStorageUploadUrl>>, TError,{data: BodyType<UploadUrlRequest>}, TContext> => {
+
+const mutationKey = ['requestAdminStorageUploadUrl'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof requestAdminStorageUploadUrl>>, {data: BodyType<UploadUrlRequest>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  requestAdminStorageUploadUrl(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RequestAdminStorageUploadUrlMutationResult = NonNullable<Awaited<ReturnType<typeof requestAdminStorageUploadUrl>>>
+    export type RequestAdminStorageUploadUrlMutationBody = BodyType<UploadUrlRequest>
+    export type RequestAdminStorageUploadUrlMutationError = ErrorType<void>
+
+    /**
+ * @summary Request an authenticated URL for public site media
+ */
+export const useRequestAdminStorageUploadUrl = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof requestAdminStorageUploadUrl>>, TError,{data: BodyType<UploadUrlRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof requestAdminStorageUploadUrl>>,
+        TError,
+        {data: BodyType<UploadUrlRequest>},
+        TContext
+      > => {
+      return useMutation(getRequestAdminStorageUploadUrlMutationOptions(options));
+    }
+
+export const getConfirmAdminStorageUploadUrl = () => {
+
+
+
+
+  return `/api/admin/storage/uploads/confirm`
+}
+
+/**
+ * @summary Verify an authenticated public-media upload
+ */
+export const confirmAdminStorageUpload = async (uploadConfirmationRequest: UploadConfirmationRequest, options?: Parameters<typeof customFetch>[1]): Promise<UploadConfirmationResponse> => {
+
+  return customFetch<UploadConfirmationResponse>(getConfirmAdminStorageUploadUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(uploadConfirmationRequest)
+  }
+);}
+
+
+
+
+
+export const getConfirmAdminStorageUploadMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof confirmAdminStorageUpload>>, TError,{data: BodyType<UploadConfirmationRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof confirmAdminStorageUpload>>, TError,{data: BodyType<UploadConfirmationRequest>}, TContext> => {
+
+const mutationKey = ['confirmAdminStorageUpload'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof confirmAdminStorageUpload>>, {data: BodyType<UploadConfirmationRequest>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  confirmAdminStorageUpload(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ConfirmAdminStorageUploadMutationResult = NonNullable<Awaited<ReturnType<typeof confirmAdminStorageUpload>>>
+    export type ConfirmAdminStorageUploadMutationBody = BodyType<UploadConfirmationRequest>
+    export type ConfirmAdminStorageUploadMutationError = ErrorType<void>
+
+    /**
+ * @summary Verify an authenticated public-media upload
+ */
+export const useConfirmAdminStorageUpload = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof confirmAdminStorageUpload>>, TError,{data: BodyType<UploadConfirmationRequest>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof confirmAdminStorageUpload>>,
+        TError,
+        {data: BodyType<UploadConfirmationRequest>},
+        TContext
+      > => {
+      return useMutation(getConfirmAdminStorageUploadMutationOptions(options));
     }
 
 export const getGetStorageObjectUrl = (objectPath: string,) => {

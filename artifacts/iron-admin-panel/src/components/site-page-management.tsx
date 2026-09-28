@@ -140,13 +140,31 @@ export default function SitePageManagement({ onSessionExpired }: { onSessionExpi
         return;
       }
       if (!request.ok) throw new Error(await readError(request));
-      const upload = (await request.json()) as { uploadURL: string; objectPath: string };
+      const upload = (await request.json()) as {
+        uploadURL: string;
+        objectPath: string;
+        uploadToken: string;
+      };
       const put = await fetch(upload.uploadURL, {
         method: "PUT",
         headers: { "Content-Type": file.type },
         body: file,
       });
       if (!put.ok) throw new Error("No se pudo subir la imagen.");
+      const confirm = await fetch(adminApiUrl("/admin/storage/uploads/confirm"), {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          uploadToken: upload.uploadToken,
+          objectPath: upload.objectPath,
+        }),
+      });
+      if (confirm.status === 401) {
+        onSessionExpired();
+        return;
+      }
+      if (!confirm.ok) throw new Error(await readError(confirm));
       const imageUrl = upload.objectPath.startsWith("/api/")
         ? upload.objectPath
         : adminApiUrl(`/storage${upload.objectPath}`);

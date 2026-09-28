@@ -1,4 +1,5 @@
-import { Router, type IRouter } from "express";
+import { Router, type IRouter, type Request, type Response } from "express";
+import { Readable } from "node:stream";
 import { and, asc, desc, eq, gte, inArray, lt, sql, type SQL } from "drizzle-orm";
 import { z } from "zod";
 import {
@@ -36,6 +37,16 @@ import { auditActor, syncProjectDossierFromQuote } from "../lib/projectDossiers"
 import { callCompletion } from "../lib/aiProvider";
 import { sendLeadAlertSms } from "../lib/smsAlerts";
 import { getQuoteColorPalette, saveQuoteColorPalette } from "../lib/quoteColorPalette";
+import { ObjectNotFoundError, ObjectStorageService } from "../lib/objectStorage";
+import { isLocalStorage, serveLocalObject } from "../lib/localStorage";
+import {
+  QUOTE_UPLOAD_TYPES,
+  inspectStoredObject,
+  normalizeStoredObjectPath,
+  extensionForMime,
+  safeObjectDisposition,
+  validateStoredUpload,
+} from "../lib/uploadValidation";
 import { evaluateQuoteServiceArea } from "../lib/quoteServiceArea";
 import { reverseLookupAddress, searchAddressSuggestions } from "../lib/addressLookup";
 import {
@@ -54,6 +65,47 @@ import {
 } from "../lib/quoteAppointments";
 
 const router: IRouter = Router();
+const quoteAttachmentStorage = new ObjectStorageService();
+const QUOTE_ATTACHMENT_MAX_BYTES = 20 * 1024 * 1024;
+
+async function validateQuoteAttachmentPaths(
+  paths: string[],
+  req: Request,
+  res: Response,
+): Promise<string[] | null> {
+  if (paths.length > 6) {
+    res.status(400).json({ error: "Attach no more than six images or PDFs." });
+    return null;
+  }
+  const normalized: string[] = [];
+  for (const value of paths) {
+    const objectPath = normalizeStoredObjectPath(value);
+    if (!objectPath) {
+      res.status(400).json({ error: "A quote attachment path is invalid." });
+      return null;
+    }
+    try {
+      const inspection = await inspectStoredObject(objectPath, quoteAttachmentStorage);
+      if (!validateStoredUpload(inspection, {
+        allowedTypes: QUOTE_UPLOAD_TYPES,
+        maxBytes: QUOTE_ATTACHMENT_MAX_BYTES,
+      })) {
+        res.status(400).json({ error: "Quote attachments must be valid images or PDFs up to 20 MB." });
+        return null;
+      }
+    } catch (error) {
+      if (error instanceof ObjectNotFoundError) {
+        res.status(400).json({ error: "A quote attachment could not be found." });
+        return null;
+      }
+      req.log.error({ err: error }, "Failed to inspect quote attachment");
+      res.status(503).json({ error: "Quote attachments could not be verified right now." });
+      return null;
+    }
+    normalized.push(objectPath);
+  }
+  return normalized;
+}
 const reviewEmailSchema = z.object({
   templateId: z.enum(["reviewed", "site-visit", "follow-up"]),
   language: z.enum(["es", "en"]),
@@ -495,6 +547,12 @@ router.post("/quotes", publicQuoteLimiter, async (req, res): Promise<void> => {
     return;
   }
   const input = parsed.data;
+  const verifiedAttachmentPaths = await validateQuoteAttachmentPaths(
+    input.imageUrls ?? [],
+    req,
+    res,
+  );
+  if (!verifiedAttachmentPaths) return;
   const submittedZip = input.zipCode?.trim() ?? "";
   if (submittedZip && !/^\d{5}(?:-\d{4})?$/.test(submittedZip)) {
     res.status(400).json({ error: "Enter a valid five-digit ZIP code.", code: "INVALID_ZIP" });
@@ -541,7 +599,7 @@ router.post("/quotes", publicQuoteLimiter, async (req, res): Promise<void> => {
     contactPreference,
     fulfillmentOption: input.fulfillmentOption ?? "installation",
     pageSource: input.pageSource?.trim() || null,
-    imageUrls: input.imageUrls ?? [],
+    imageUrls: verifiedAttachmentPaths,
   };
   const appointmentDate = input.appointmentDate || null;
   const appointmentStartTime = input.appointmentStartTime || null;
@@ -815,6 +873,73 @@ router.post("/quotes", publicQuoteLimiter, async (req, res): Promise<void> => {
 });
 
 // ── Admin: list and manage quotes ─────────────────────────────────────────
+
+router.get("/quotes/:id/attachments/:index", adminAuth, async (req, res): Promise<void> => {
+  const quoteId = Number(req.params.id);
+  const index = Number(req.params.index);
+  if (!Number.isInteger(quoteId) || quoteId <= 0 || !Number.isInteger(index) || index < 0) {
+    res.status(400).json({ error: "Invalid attachment reference" });
+    return;
+  }
+  const [quote] = await db.select({
+    imageUrls: quotesTable.imageUrls,
+  }).from(quotesTable).where(eq(quotesTable.id, quoteId)).limit(1);
+  const storedValue = quote?.imageUrls?.[index];
+  const objectPath = typeof storedValue === "string" ? normalizeStoredObjectPath(storedValue) : null;
+  if (!objectPath) {
+    res.status(404).json({ error: "Quote attachment not found" });
+    return;
+  }
+
+  try {
+    const inspection = await inspectStoredObject(objectPath, quoteAttachmentStorage);
+    if (!validateStoredUpload(inspection, {
+      allowedTypes: QUOTE_UPLOAD_TYPES,
+      maxBytes: QUOTE_ATTACHMENT_MAX_BYTES,
+    }) || !inspection.detectedMimeType) {
+      res.status(404).json({ error: "Quote attachment not found" });
+      return;
+    }
+    const mimeType = inspection.detectedMimeType;
+    const filename = `quote-${quoteId}-attachment-${index + 1}${extensionForMime(mimeType)}`;
+    res.setHeader("Cache-Control", "private, no-store");
+    res.setHeader("X-Content-Type-Options", "nosniff");
+    res.setHeader(
+      "Content-Security-Policy",
+      "default-src 'none'; sandbox; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+    );
+    res.setHeader("Content-Disposition", safeObjectDisposition(mimeType, filename, true));
+
+    if (isLocalStorage()) {
+      req.params.path = objectPath.replace(/^\/objects\//, "");
+      res.setHeader("Content-Type", mimeType);
+      await serveLocalObject(req, res);
+      return;
+    }
+    const response = await quoteAttachmentStorage.downloadObject(
+      await quoteAttachmentStorage.getObjectEntityFile(objectPath),
+    );
+    res.status(response.status);
+    response.headers.forEach((value, key) => {
+      if (!["content-type", "content-disposition", "cache-control", "content-security-policy"].includes(key.toLowerCase())) {
+        res.setHeader(key, value);
+      }
+    });
+    res.setHeader("Content-Type", mimeType);
+    if (response.body) {
+      Readable.fromWeb(response.body as ReadableStream<Uint8Array>).pipe(res);
+    } else {
+      res.end();
+    }
+  } catch (error) {
+    if (error instanceof ObjectNotFoundError) {
+      res.status(404).json({ error: "Quote attachment not found" });
+      return;
+    }
+    req.log.error({ err: error, quoteId, index }, "Failed to serve quote attachment");
+    res.status(500).json({ error: "Failed to serve quote attachment" });
+  }
+});
 
 router.get("/quotes", adminAuth, async (req, res): Promise<void> => {
   const query = ListQuotesQueryParams.safeParse(req.query);

@@ -90,7 +90,7 @@ export default function TechnicalSheetForm({ sheet, onSaved, onCancel }: {
   }, [sheet, products]);
 
   const { uploadFile, isUploading } = useUpload({
-    basePath: "/api/storage",
+    basePath: "/api/admin/storage",
     onSuccess: (response: { objectPath: string }) => {
       const url = `/api/storage${response.objectPath}`;
       setForm(prev => ({

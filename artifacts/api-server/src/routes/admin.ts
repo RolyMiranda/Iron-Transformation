@@ -1,4 +1,5 @@
 import { Router, type IRouter } from "express";
+import { createHash } from "node:crypto";
 import { db, quotesTable, ordersTable, customersTable } from "@workspace/db";
 import { adminUsersTable } from "@workspace/db";
 import { and, eq, count, ne, desc } from "drizzle-orm";
@@ -6,6 +7,7 @@ import rateLimit from "express-rate-limit";
 import { z } from "zod";
 import { adminAuth, fullAdminAuth, getAdminSession } from "../middleware/adminAuth";
 import { hashAdminPassword, verifyAdminPassword } from "../lib/adminPasswords";
+import { requestSocketIpKey } from "../lib/requestIp";
 
 const router: IRouter = Router();
 
@@ -21,9 +23,34 @@ const loginRateLimiter = rateLimit({
   // Do not use X-Forwarded-For as an authentication/rate-limit identity.
   // A caller can spoof that header when it reaches the app directly; using
   // the socket address keeps repeated failures on the same connection locked.
-  keyGenerator: (req) => req.socket.remoteAddress ?? "unknown",
+  keyGenerator: requestSocketIpKey,
   validate: { xForwardedForHeader: false },
   message: { error: "Too many failed login attempts. Please try again in 15 minutes." },
+});
+
+const loginAccountRateLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 5,
+  skipSuccessfulRequests: true,
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+  keyGenerator: (req) => {
+    const email = typeof req.body?.email === "string"
+      ? req.body.email.trim().toLowerCase()
+      : "master-account";
+    return createHash("sha256").update(email || "master-account").digest("hex");
+  },
+  message: { error: "Too many failed attempts for this account. Please try again in 15 minutes." },
+});
+
+const loginGlobalRateLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 100,
+  skipSuccessfulRequests: true,
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+  keyGenerator: () => "all-admin-login-failures",
+  message: { error: "Admin sign-in is temporarily rate limited. Please try again later." },
 });
 
 // ── Auth endpoints ─────────────────────────────────────────────────────────
@@ -63,7 +90,12 @@ const AdminUserUpdateBody = z.object({
  * Body: { password: string }
  * Sets a signed session cookie on success.
  */
-router.post("/admin/login", loginRateLimiter, (req, res): void => {
+router.post(
+  "/admin/login",
+  loginRateLimiter,
+  loginAccountRateLimiter,
+  loginGlobalRateLimiter,
+  (req, res): void => {
   void (async () => {
     const { email, password } = req.body as { email?: string; password?: string };
     const adminPassword = process.env.ADMIN_PASSWORD;
@@ -101,7 +133,8 @@ router.post("/admin/login", loginRateLimiter, (req, res): void => {
       },
     });
   })().catch(() => res.status(500).json({ error: "Unable to sign in right now." }));
-});
+  },
+);
 
 /**
  * POST /api/admin/logout

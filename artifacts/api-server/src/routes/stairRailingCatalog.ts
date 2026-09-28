@@ -24,20 +24,26 @@ import { ObjectNotFoundError, ObjectStorageService } from "../lib/objectStorage"
 import { createLocalUpload, deleteLocalObjectPath, isLocalStorage, serveLocalObjectPath } from "../lib/localStorage";
 import { slugify } from "../lib/seoSlug";
 import { nextSequentialCatalogCode } from "../lib/catalogCodes";
+import rateLimit from "express-rate-limit";
+import { requestSocketIpKey } from "../lib/requestIp";
+import {
+  CONSTRUCTION_PLAN_TYPES,
+  inspectStoredObject,
+  validateStoredUpload,
+  validateUploadRequest,
+} from "../lib/uploadValidation";
 
 const router: IRouter = Router();
 const storage = new ObjectStorageService();
 const MAX_PLAN_BYTES = 25 * 1024 * 1024;
-const PLAN_FILE_TYPES: Record<string, string[]> = {
-  ".pdf": ["application/pdf", "application/octet-stream"],
-  ".jpg": ["image/jpeg", "application/octet-stream"],
-  ".jpeg": ["image/jpeg", "application/octet-stream"],
-  ".png": ["image/png", "application/octet-stream"],
-  ".webp": ["image/webp", "application/octet-stream"],
-  ".dwg": ["application/dwg", "application/acad", "application/x-dwg", "application/octet-stream"],
-  ".dxf": ["application/dxf", "application/x-dxf", "application/octet-stream"],
-  ".zip": ["application/zip", "application/x-zip-compressed", "application/octet-stream"],
-};
+const planUploadLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  limit: 60,
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+  keyGenerator: requestSocketIpKey,
+  validate: { xForwardedForHeader: false },
+});
 
 const optional = (value: string | null | undefined) => typeof value === "string" && value.trim() ? value.trim() : null;
 function publicDesign(item: StairRailingCatalogItem) {
@@ -167,7 +173,7 @@ router.delete("/admin/stair-railing-catalog/:id", adminAuth, async (req, res) =>
   try { await deletePlan(existing.constructionPlanObjectPath); await db.delete(stairRailingCatalogTable).where(eq(stairRailingCatalogTable.id, existing.id)); res.sendStatus(204); }
   catch (error) { fail(error, req, res, "Could not delete stair railing design and private plan"); }
 });
-router.post("/admin/stair-railing-catalog/:id/construction-plan/upload-url", adminAuth, async (req, res) => {
+router.post("/admin/stair-railing-catalog/:id/construction-plan/upload-url", adminAuth, planUploadLimiter, async (req, res) => {
   const params = RequestStairRailingPlanUploadUrlParams.safeParse(req.params);
   const parsed = RequestStairRailingPlanUploadUrlBody.safeParse(req.body);
   if (!params.success) { res.status(400).json({ error: params.error.message }); return; }
@@ -175,14 +181,38 @@ router.post("/admin/stair-railing-catalog/:id/construction-plan/upload-url", adm
   const [existing] = await db.select().from(stairRailingCatalogTable).where(eq(stairRailingCatalogTable.id, params.data.id)).limit(1);
   if (!existing) { res.status(404).json({ error: "Stair railing catalog design not found" }); return; }
   const fileName = basename(parsed.data.name).replace(/[\r\n]/g, "_").slice(0, 180);
-  const contentType = parsed.data.contentType.toLowerCase().split(";")[0].trim();
-  if (!fileName || !PLAN_FILE_TYPES[extname(fileName).toLowerCase()]?.includes(contentType) || !Number.isInteger(parsed.data.size) || parsed.data.size < 1 || parsed.data.size > MAX_PLAN_BYTES) {
+  const checked = validateUploadRequest(fileName, parsed.data.size, parsed.data.contentType, CONSTRUCTION_PLAN_TYPES, MAX_PLAN_BYTES);
+  const contentType = checked?.contentType ?? "";
+  const extensionTypes: Record<string, string> = {
+    ".pdf": "application/pdf",
+    ".jpg": "image/jpeg",
+    ".jpeg": "image/jpeg",
+    ".png": "image/png",
+    ".webp": "image/webp",
+    ".dwg": "application/x-autocad",
+    ".dxf": "application/dxf",
+    ".zip": "application/zip",
+  };
+  if (!fileName || !checked || extensionTypes[extname(fileName).toLowerCase()] !== contentType) {
     res.status(400).json({ error: "Use a PDF, image, DWG, DXF, or ZIP plan up to 25 MB" }); return;
   }
   try {
     let uploadURL: string; let objectPath: string;
-    if (isLocalStorage()) { const local = await createLocalUpload(fileName, contentType); uploadURL = local.uploadURL; objectPath = local.objectPath; }
-    else { uploadURL = await storage.getObjectEntityUploadURL(); objectPath = storage.normalizeObjectEntityPath(uploadURL); }
+    if (isLocalStorage()) {
+      const local = await createLocalUpload(fileName, contentType, {
+        namespace: `private/railing/${existing.id}`,
+        expectedSize: parsed.data.size,
+        maxBytes: MAX_PLAN_BYTES,
+      });
+      uploadURL = local.uploadURL;
+      objectPath = local.objectPath;
+    } else {
+      uploadURL = await storage.getObjectEntityUploadURL({
+        namespace: `private/railing/${existing.id}`,
+        contentType,
+      });
+      objectPath = storage.normalizeObjectEntityPath(uploadURL);
+    }
     if (!objectPath.startsWith("/objects/")) throw new Error("Object storage returned an invalid private path");
     if (existing.constructionPlanObjectPath) await deletePlan(existing.constructionPlanObjectPath);
     await db.update(stairRailingCatalogTable).set({ constructionPlanObjectPath: objectPath, constructionPlanOriginalName: fileName, constructionPlanContentType: contentType, constructionPlanSize: parsed.data.size, updatedAt: new Date() }).where(eq(stairRailingCatalogTable.id, existing.id));
@@ -196,7 +226,18 @@ router.get("/admin/stair-railing-catalog/:id/construction-plan", adminAuth, asyn
   if (!design?.constructionPlanObjectPath) { res.status(404).json({ error: "Construction plan not found" }); return; }
   const fileName = design.constructionPlanOriginalName || `${design.code}-construction-plan`;
   try {
+    const inspection = await inspectStoredObject(design.constructionPlanObjectPath, storage);
+    if (!validateStoredUpload(inspection, {
+      expectedSize: design.constructionPlanSize ?? undefined,
+      expectedMimeType: design.constructionPlanContentType ?? undefined,
+      allowedTypes: CONSTRUCTION_PLAN_TYPES,
+      maxBytes: MAX_PLAN_BYTES,
+    }) || !inspection.detectedMimeType) {
+      res.status(404).json({ error: "Construction plan not found" });
+      return;
+    }
     attachmentHeaders(res, fileName);
+    res.setHeader("Content-Type", inspection.detectedMimeType);
     if (isLocalStorage()) { await serveLocalObjectPath(design.constructionPlanObjectPath, res); return; }
     const response = await storage.downloadObject(await storage.getObjectEntityFile(design.constructionPlanObjectPath));
     res.status(response.status); response.headers.forEach((value, key) => res.setHeader(key, value)); attachmentHeaders(res, fileName);

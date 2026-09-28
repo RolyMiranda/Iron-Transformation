@@ -1,12 +1,18 @@
 import crypto from "crypto";
 import { Readable } from "stream";
 import { Router, type IRouter, type Request, type Response } from "express";
-import { and, eq, desc, asc } from "drizzle-orm";
+import rateLimit from "express-rate-limit";
+import { and, eq, desc, asc, count, inArray, sql } from "drizzle-orm";
 import { db } from "@workspace/db";
 import { clientUploadLinks, clientUploadedFiles } from "@workspace/db";
 import { ObjectStorageService } from "../lib/objectStorage";
 import { isLocalStorage, createLocalUpload, getLocalObjectMetadata, serveLocalObject } from "../lib/localStorage";
 import { isFileAllowed, isUploadLinkActive } from "../lib/clientUploadsValidator";
+import {
+  CLIENT_UPLOAD_TYPES,
+  inspectStoredObject,
+  validateStoredUpload,
+} from "../lib/uploadValidation";
 
 import {
   CreateClientUploadLinkBody,
@@ -14,9 +20,33 @@ import {
   ConfirmClientUploadBody,
 } from "@workspace/api-zod";
 import { adminAuth } from "../middleware/adminAuth";
+import { requestSocketIpKey } from "../lib/requestIp";
 
 const router: IRouter = Router();
 const objectStorageService = new ObjectStorageService();
+const MAX_CLIENT_FILE_BYTES = 20 * 1024 * 1024;
+const MAX_FILES_PER_LINK = 20;
+const MAX_BYTES_PER_LINK = 100 * 1024 * 1024;
+
+const publicUploadIpLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  limit: 80,
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+  keyGenerator: requestSocketIpKey,
+  validate: { xForwardedForHeader: false },
+  message: { error: "Too many upload requests. Please try again later." },
+});
+
+const publicUploadLinkLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  limit: 60,
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+  keyGenerator: (req) => crypto.createHash("sha256").update(String(req.params.token ?? "")).digest("hex"),
+  validate: { xForwardedForHeader: false },
+  message: { error: "Too many upload requests for this link. Please try again later." },
+});
 
 /**
  * Generate a secure cryptographically random token
@@ -207,7 +237,18 @@ router.get("/client-uploads/files/:id/download", adminAuth, async (req: Request,
       return;
     }
 
-    res.setHeader("Content-Disposition", `inline; filename=\"${safeDownloadName(file.originalFilename)}\"`);
+    res.setHeader("Content-Disposition", `attachment; filename=\"${safeDownloadName(file.originalFilename)}\"`);
+    res.setHeader("X-Content-Type-Options", "nosniff");
+    const inspection = await inspectStoredObject(file.objectPath, objectStorageService);
+    if (!validateStoredUpload(inspection, {
+      expectedSize: file.size,
+      expectedMimeType: file.contentType,
+      allowedTypes: CLIENT_UPLOAD_TYPES,
+      maxBytes: MAX_CLIENT_FILE_BYTES,
+    })) {
+      res.status(415).json({ error: "Stored file content is not safe to download" });
+      return;
+    }
     if (isLocalStorage()) {
       req.params.path = file.objectPath.replace(/^\/objects\//, "");
       await serveLocalObject(req, res);
@@ -217,7 +258,7 @@ router.get("/client-uploads/files/:id/download", adminAuth, async (req: Request,
     const response = await objectStorageService.downloadObject(objectFile);
     res.status(response.status);
     response.headers.forEach((value, key) => {
-      if (key.toLowerCase() !== "content-disposition") res.setHeader(key, value);
+      if (!["content-disposition", "content-security-policy"].includes(key.toLowerCase())) res.setHeader(key, value);
     });
     if (response.body) {
       Readable.fromWeb(response.body as ReadableStream<Uint8Array>).pipe(res);
@@ -261,7 +302,11 @@ router.get("/client-uploads/public/:token", async (req: Request, res: Response) 
 /**
  * Public: Request upload URL
  */
-router.post("/client-uploads/public/:token/request-url", async (req: Request, res: Response) => {
+router.post(
+  "/client-uploads/public/:token/request-url",
+  publicUploadIpLimiter,
+  publicUploadLinkLimiter,
+  async (req: Request, res: Response) => {
   try {
     const link = await db.query.clientUploadLinks.findFirst({
       where: eq(clientUploadLinks.token, req.params.token as string),
@@ -285,14 +330,41 @@ router.post("/client-uploads/public/:token/request-url", async (req: Request, re
 
     const { name, size, contentType } = parsed.data;
 
-    if (!isFileAllowed(contentType, size, name)) {
+    if (
+      !isFileAllowed(contentType, size, name) ||
+      !Number.isSafeInteger(size) ||
+      size <= 0 ||
+      size > MAX_CLIENT_FILE_BYTES
+    ) {
       res.status(400).json({ error: "File exceeds 20MB limit or type not allowed" });
+      return;
+    }
+
+    const [usage] = await db
+      .select({
+        fileCount: count(),
+        totalBytes: sql<number>`coalesce(sum(${clientUploadedFiles.size}), 0)`,
+      })
+      .from(clientUploadedFiles)
+      .where(and(
+        eq(clientUploadedFiles.linkId, link.id),
+        inArray(clientUploadedFiles.status, ["pending", "confirmed"]),
+      ));
+    if (
+      Number(usage?.fileCount ?? 0) >= MAX_FILES_PER_LINK ||
+      Number(usage?.totalBytes ?? 0) + size > MAX_BYTES_PER_LINK
+    ) {
+      res.status(429).json({ error: "This upload link has reached its file or storage limit." });
       return;
     }
 
     // Provide pre-signed URL
     if (isLocalStorage()) {
-      const local = await createLocalUpload(name, contentType);
+      const local = await createLocalUpload(name, contentType, {
+        namespace: `private/client/${link.id}`,
+        expectedSize: size,
+        maxBytes: MAX_CLIENT_FILE_BYTES,
+      });
       const confirmationToken = generateToken();
       const [pending] = await db.insert(clientUploadedFiles).values({
         linkId: link.id,
@@ -307,7 +379,10 @@ router.post("/client-uploads/public/:token/request-url", async (req: Request, re
       return;
     }
 
-    const uploadURL = await objectStorageService.getObjectEntityUploadURL();
+    const uploadURL = await objectStorageService.getObjectEntityUploadURL({
+      namespace: `private/client/${link.id}`,
+      contentType,
+    });
     const objectPath = objectStorageService.normalizeObjectEntityPath(uploadURL);
 
     const confirmationToken = generateToken();
@@ -325,12 +400,17 @@ router.post("/client-uploads/public/:token/request-url", async (req: Request, re
     req.log.error({ err: error }, "Failed to generate public upload URL");
     res.status(500).json({ error: "Failed to generate upload URL" });
   }
-});
+  },
+);
 
 /**
  * Public: Confirm upload completion
  */
-router.post("/client-uploads/public/:token/confirm", async (req: Request, res: Response) => {
+router.post(
+  "/client-uploads/public/:token/confirm",
+  publicUploadIpLimiter,
+  publicUploadLinkLimiter,
+  async (req: Request, res: Response) => {
   try {
     const link = await db.query.clientUploadLinks.findFirst({
       where: eq(clientUploadLinks.token, req.params.token as string),
@@ -371,19 +451,15 @@ router.post("/client-uploads/public/:token/confirm", async (req: Request, res: R
       return;
     }
     try {
-      if (isLocalStorage()) {
-        const metadata = await getLocalObjectMetadata(pending.objectPath);
-        if (metadata.size !== pending.size || (metadata.contentType && metadata.contentType !== pending.contentType)) {
-          res.status(400).json({ error: "Uploaded file does not match the authorized file" });
-          return;
-        }
-      } else {
-        const objectFile = await objectStorageService.getObjectEntityFile(pending.objectPath);
-        const [metadata] = await objectFile.getMetadata();
-        if (Number(metadata.size) !== pending.size || metadata.contentType !== pending.contentType) {
-          res.status(400).json({ error: "Uploaded file does not match the authorized file" });
-          return;
-        }
+      const inspection = await inspectStoredObject(pending.objectPath, objectStorageService);
+      if (!validateStoredUpload(inspection, {
+        expectedSize: pending.size,
+        expectedMimeType: pending.contentType,
+        allowedTypes: CLIENT_UPLOAD_TYPES,
+        maxBytes: MAX_CLIENT_FILE_BYTES,
+      })) {
+        res.status(400).json({ error: "Uploaded file does not match the authorized file" });
+        return;
       }
     } catch {
       res.status(400).json({ error: "The uploaded file could not be verified" });
@@ -400,6 +476,7 @@ router.post("/client-uploads/public/:token/confirm", async (req: Request, res: R
     req.log.error({ err: error }, "Failed to confirm client upload");
     res.status(500).json({ error: "Internal server error" });
   }
-});
+  },
+);
 
 export default router;

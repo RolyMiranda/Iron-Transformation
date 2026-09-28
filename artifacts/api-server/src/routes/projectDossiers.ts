@@ -2,6 +2,7 @@ import { Readable } from "node:stream";
 import { and, asc, desc, eq, inArray, isNull, or, sql } from "drizzle-orm";
 import { Router, type IRouter, type Request, type Response } from "express";
 import { z } from "zod";
+import rateLimit from "express-rate-limit";
 import {
   db,
   customersTable,
@@ -30,7 +31,16 @@ import {
   normalizeCustomerPhone,
 } from "../lib/projectDossierRules";
 import { ObjectNotFoundError, ObjectStorageService } from "../lib/objectStorage";
+import { requestSocketIpKey } from "../lib/requestIp";
 import { createLocalUpload, isLocalStorage, serveLocalObject } from "../lib/localStorage";
+import {
+  PROJECT_FILE_TYPES,
+  inspectStoredObject,
+  normalizeStoredObjectPath,
+  safeObjectDisposition,
+  validateStoredUpload,
+  validateUploadRequest,
+} from "../lib/uploadValidation";
 import {
   getGoogleSheetSyncSettings,
   previewGoogleSheetSync,
@@ -40,6 +50,15 @@ import {
 
 const router: IRouter = Router();
 const objectStorageService = new ObjectStorageService();
+const MAX_PROJECT_FILE_BYTES = 50 * 1024 * 1024;
+const projectUploadLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  limit: 100,
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+  keyGenerator: requestSocketIpKey,
+  validate: { xForwardedForHeader: false },
+});
 
 const statusValues = [
   "pending",
@@ -820,15 +839,22 @@ router.post("/project-dossiers/:id/calls", adminAuth, async (req, res): Promise<
   res.status(201).json(serializeCall(call));
 });
 
-router.post("/project-dossiers/:id/files/request-url", adminAuth, async (req, res): Promise<void> => {
+router.post("/project-dossiers/:id/files/request-url", adminAuth, projectUploadLimiter, async (req, res): Promise<void> => {
   const id = Number(req.params.id);
   const parsed = fileRequestSchema.safeParse(req.body);
   if (!Number.isInteger(id) || id <= 0 || !parsed.success) {
     res.status(400).json({ error: parsed.success ? "Invalid project dossier id" : parsed.error.message });
     return;
   }
-  if (!isAllowedProjectFile(parsed.data.name, parsed.data.contentType)) {
-    res.status(400).json({ error: "Solo se permiten imágenes, PDF, documentos y planos DWG/DXF." });
+  const checkedUpload = validateUploadRequest(
+    parsed.data.name,
+    parsed.data.size,
+    parsed.data.contentType,
+    PROJECT_FILE_TYPES,
+    MAX_PROJECT_FILE_BYTES,
+  );
+  if (!checkedUpload || !isAllowedProjectFile(parsed.data.name, checkedUpload.contentType)) {
+    res.status(400).json({ error: "Solo se permiten imágenes, PDF, documentos y planos DWG/DXF de hasta 50 MB." });
     return;
   }
   const dossier = await db.select({ id: projectDossiersTable.id }).from(projectDossiersTable).where(eq(projectDossiersTable.id, id)).limit(1);
@@ -838,16 +864,23 @@ router.post("/project-dossiers/:id/files/request-url", adminAuth, async (req, re
   }
 
   if (isLocalStorage()) {
-    const local = await createLocalUpload(parsed.data.name, parsed.data.contentType);
-    res.json({ ...local, metadata: parsed.data });
+    const local = await createLocalUpload(parsed.data.name, checkedUpload.contentType, {
+      namespace: `private/project/${id}`,
+      expectedSize: parsed.data.size,
+      maxBytes: MAX_PROJECT_FILE_BYTES,
+    });
+    res.json({ ...local, metadata: { ...parsed.data, contentType: checkedUpload.contentType } });
     return;
   }
-  const uploadURL = await objectStorageService.getObjectEntityUploadURL();
+  const uploadURL = await objectStorageService.getObjectEntityUploadURL({
+    namespace: `private/project/${id}`,
+    contentType: checkedUpload.contentType,
+  });
   const objectPath = objectStorageService.normalizeObjectEntityPath(uploadURL);
-  res.json({ uploadURL, objectPath, metadata: parsed.data });
+  res.json({ uploadURL, objectPath, metadata: { ...parsed.data, contentType: checkedUpload.contentType } });
 });
 
-router.post("/project-dossiers/:id/files", adminAuth, async (req, res): Promise<void> => {
+router.post("/project-dossiers/:id/files", adminAuth, projectUploadLimiter, async (req, res): Promise<void> => {
   const id = Number(req.params.id);
   const parsed = createFileSchema.safeParse(req.body);
   if (!Number.isInteger(id) || id <= 0 || !parsed.success) {
@@ -860,6 +893,35 @@ router.post("/project-dossiers/:id/files", adminAuth, async (req, res): Promise<
     return;
   }
 
+  const objectPath = normalizeStoredObjectPath(parsed.data.objectPath);
+  if (
+    !objectPath ||
+    !(objectPath.startsWith(`/objects/private/project/${id}/`) || objectPath.startsWith("/objects/uploads/"))
+  ) {
+    res.status(400).json({ error: "Project file path is invalid." });
+    return;
+  }
+  try {
+    const inspection = await inspectStoredObject(objectPath, objectStorageService);
+    if (!validateStoredUpload(inspection, {
+      expectedSize: parsed.data.size,
+      expectedMimeType: parsed.data.contentType,
+      allowedTypes: PROJECT_FILE_TYPES,
+      maxBytes: MAX_PROJECT_FILE_BYTES,
+    })) {
+      res.status(400).json({ error: "Project file content does not match its declared type or size." });
+      return;
+    }
+  } catch (error) {
+    if (error instanceof ObjectNotFoundError) {
+      res.status(400).json({ error: "Uploaded project file could not be found." });
+      return;
+    }
+    req.log.error({ err: error, dossierId: id }, "Could not verify project dossier upload");
+    res.status(503).json({ error: "Project file could not be verified right now." });
+    return;
+  }
+
   const actor = auditActor(await getAdminSession(req));
   const [file] = await db.insert(projectFilesTable).values({
     projectDossierId: id,
@@ -867,7 +929,7 @@ router.post("/project-dossiers/:id/files", adminAuth, async (req, res): Promise<
     originalFilename: parsed.data.originalFilename,
     contentType: parsed.data.contentType,
     size: parsed.data.size,
-    objectPath: parsed.data.objectPath,
+    objectPath,
     notes: parsed.data.notes ?? null,
     uploadedByAdminId: actor.id,
     uploadedByName: actor.name,
@@ -898,6 +960,20 @@ router.get("/project-dossiers/files/:fileId/download", adminAuth, async (req, re
   }
 
   try {
+    const inspection = await inspectStoredObject(file.objectPath, objectStorageService);
+    if (!validateStoredUpload(inspection, {
+      expectedSize: file.size,
+      expectedMimeType: file.contentType,
+      allowedTypes: PROJECT_FILE_TYPES,
+      maxBytes: MAX_PROJECT_FILE_BYTES,
+    }) || !inspection.detectedMimeType) {
+      res.status(404).json({ error: "Project file not found" });
+      return;
+    }
+    res.setHeader("Content-Type", inspection.detectedMimeType);
+    res.setHeader("Content-Disposition", safeObjectDisposition(inspection.detectedMimeType, file.originalFilename, true));
+    res.setHeader("X-Content-Type-Options", "nosniff");
+    res.setHeader("Cache-Control", "private, no-store");
     if (isLocalStorage()) {
       req.params.path = file.objectPath.replace(/^\/objects\//, "");
       await serveLocalObject(req, res);
@@ -906,8 +982,11 @@ router.get("/project-dossiers/files/:fileId/download", adminAuth, async (req, re
     const objectFile = await objectStorageService.getObjectEntityFile(file.objectPath);
     const response = await objectStorageService.downloadObject(objectFile);
     res.status(response.status);
-    res.setHeader("Content-Disposition", `inline; filename="${file.originalFilename.replace(/["\r\n]/g, "_")}"`);
-    response.headers.forEach((value, key) => res.setHeader(key, value));
+    response.headers.forEach((value, key) => {
+      if (!["content-type", "content-disposition", "cache-control", "content-security-policy"].includes(key.toLowerCase())) {
+        res.setHeader(key, value);
+      }
+    });
     if (response.body) {
       Readable.fromWeb(response.body as ReadableStream<Uint8Array>).pipe(res);
     } else {

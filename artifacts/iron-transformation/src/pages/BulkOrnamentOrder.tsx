@@ -34,6 +34,7 @@ type ContactPreference = "call" | "email";
 interface UploadedPhoto {
   name: string;
   url: string;
+  previewUrl?: string;
 }
 
 interface PublicTechnicalSheet {
@@ -333,7 +334,7 @@ export default function BulkOrnamentOrder() {
       if (response) {
         setUploadedPhotos((current) => [
           ...current,
-          { name: file.name, url: `${storageBase}${response.objectPath}` },
+          { name: file.name, url: response.objectPath, previewUrl: URL.createObjectURL(file) },
         ]);
       }
     }
@@ -463,7 +464,7 @@ export default function BulkOrnamentOrder() {
               ...(selectedReference?.imageUrl
                 ? [{ src: selectedReference.imageUrl, alt: `${isEs ? "Referencia" : "Reference"}: ${referenceDisplayLabel}` }]
                 : []),
-              ...uploadedPhotos.map((photo) => ({ src: photo.url, alt: photo.name })),
+              ...uploadedPhotos.filter((photo) => photo.previewUrl).map((photo) => ({ src: photo.previewUrl!, alt: photo.name })),
             ]}
           />
         </div>
@@ -600,7 +601,7 @@ export default function BulkOrnamentOrder() {
                   <input ref={fileInputRef} type="file" accept="image/*" multiple onChange={handlePhotoUpload} className="hidden" />
                   <button type="button" onClick={() => fileInputRef.current?.click()} disabled={isUploading || uploadedPhotos.length >= 5} className="inline-flex h-10 items-center justify-center border border-[#bca993] px-4 text-[10px] font-bold uppercase tracking-[0.14em] transition-colors hover:border-[#9c7155] disabled:opacity-50"><Upload className="mr-2 h-3.5 w-3.5" /> {isUploading ? tx("bulk_ornament.uploading", "Uploading", "Subiendo") : tx("bulk_ornament.add_photos", "Add photos", "Añadir fotos")}</button>
                 </div>
-                {uploadedPhotos.length > 0 && <div className="mt-4 flex flex-wrap gap-2">{uploadedPhotos.map((photo) => <span key={photo.url} className="flex items-center gap-2 border border-[#d3c9ba] bg-[#f8f5ef] px-2 py-1 text-[11px]"><Check className="h-3 w-3 text-[#2c5146]" /> {photo.name}<button type="button" onClick={() => setUploadedPhotos((current) => current.filter((item) => item.url !== photo.url))} aria-label={tx("bulk_ornament.remove_photo", "Remove photo", "Eliminar foto")}><X className="h-3 w-3 text-[#81786c]" /></button></span>)}</div>}
+                {uploadedPhotos.length > 0 && <div className="mt-4 flex flex-wrap gap-2">{uploadedPhotos.map((photo) => <span key={photo.url} className="flex items-center gap-2 border border-[#d3c9ba] bg-[#f8f5ef] px-2 py-1 text-[11px]"><Check className="h-3 w-3 text-[#2c5146]" /> {photo.name}<button type="button" onClick={() => { if (photo.previewUrl) URL.revokeObjectURL(photo.previewUrl); setUploadedPhotos((current) => current.filter((item) => item.url !== photo.url)); }} aria-label={tx("bulk_ornament.remove_photo", "Remove photo", "Eliminar foto")}><X className="h-3 w-3 text-[#81786c]" /></button></span>)}</div>}
               </div>
             </section>
 

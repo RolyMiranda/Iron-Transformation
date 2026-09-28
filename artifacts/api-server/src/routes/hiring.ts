@@ -1,6 +1,7 @@
 import { Readable } from "node:stream";
 import { Router, type IRouter } from "express";
 import rateLimit from "express-rate-limit";
+import { requestSocketIpKey } from "../lib/requestIp";
 import { desc, eq } from "drizzle-orm";
 import { db, directWorkers, welderApplications, type DirectWorkerCustomField } from "@workspace/db";
 import {
@@ -15,10 +16,26 @@ import { notifyAdmin } from "../lib/adminNotifications";
 import { sendWelderApplicationNotificationEmail } from "../lib/emailMarketing";
 import { ObjectNotFoundError, ObjectStorageService } from "../lib/objectStorage";
 import { createLocalUpload, isLocalStorage, serveLocalObjectPath } from "../lib/localStorage";
+import {
+  ADMIN_IMAGE_TYPES,
+  inspectStoredObject,
+  normalizeStoredObjectPath,
+  validateStoredUpload,
+  validateUploadRequest,
+} from "../lib/uploadValidation";
 import { GoogleGenerativeAI } from "@google/generative-ai";
 
 const router: IRouter = Router();
 const objectStorageService = new ObjectStorageService();
+const DIRECT_WORKER_DOCUMENT_MAX_BYTES = 12 * 1024 * 1024;
+const directWorkerUploadLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  limit: 60,
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+  keyGenerator: requestSocketIpKey,
+  validate: { xForwardedForHeader: false },
+});
 const applicationLimiter = rateLimit({
   windowMs: 60 * 60 * 1000,
   limit: 5,
@@ -88,27 +105,42 @@ const safeDownloadName = (value: string | null | undefined) => {
   return cleaned || fallback;
 };
 
-router.post("/hiring/direct-workers/document-upload-url", adminAuth, async (req, res): Promise<void> => {
+router.post("/hiring/direct-workers/document-upload-url", adminAuth, directWorkerUploadLimiter, async (req, res): Promise<void> => {
   const parsed = RequestUploadUrlBody.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: "Datos de carga inválidos." });
     return;
   }
   const { name, size, contentType } = parsed.data;
-  if (!["image/jpeg", "image/png", "image/webp"].includes(contentType) || size > 12 * 1024 * 1024) {
+  const checked = validateUploadRequest(name, size, contentType, ADMIN_IMAGE_TYPES, DIRECT_WORKER_DOCUMENT_MAX_BYTES);
+  if (!checked || !["image/jpeg", "image/png", "image/webp"].includes(checked.contentType)) {
     res.status(400).json({ error: "La foto debe ser JPG, PNG o WebP y pesar menos de 12 MB." });
     return;
   }
 
   try {
+    let uploadURL: string;
+    let objectPath: string;
     if (isLocalStorage()) {
-      const local = await createLocalUpload(name, contentType);
-      res.json(RequestUploadUrlResponse.parse({ ...local, metadata: { name, size, contentType } }));
-      return;
+      const local = await createLocalUpload(name, checked.contentType, {
+        namespace: "private/hiring",
+        expectedSize: size,
+        maxBytes: DIRECT_WORKER_DOCUMENT_MAX_BYTES,
+      });
+      uploadURL = local.uploadURL;
+      objectPath = local.objectPath;
+    } else {
+      uploadURL = await objectStorageService.getObjectEntityUploadURL({
+        namespace: "private/hiring",
+        contentType: checked.contentType,
+      });
+      objectPath = objectStorageService.normalizeObjectEntityPath(uploadURL);
     }
-    const uploadURL = await objectStorageService.getObjectEntityUploadURL();
-    const objectPath = objectStorageService.normalizeObjectEntityPath(uploadURL);
-    res.json(RequestUploadUrlResponse.parse({ uploadURL, objectPath, metadata: { name, size, contentType } }));
+    res.json(RequestUploadUrlResponse.parse({
+      uploadURL,
+      objectPath,
+      metadata: { name, size, contentType: checked.contentType },
+    }));
   } catch (error) {
     req.log.error({ err: error }, "Failed to create direct worker document upload URL");
     res.status(500).json({ error: "No se pudo preparar la carga del documento." });
@@ -167,6 +199,32 @@ router.post("/hiring/direct-workers/admin", adminAuth, async (req, res): Promise
     return;
   }
   const input = parsed.data;
+  if (input.idDocumentObjectPath) {
+    const objectPath = normalizeStoredObjectPath(input.idDocumentObjectPath);
+    if (
+      !objectPath ||
+      !(objectPath.startsWith("/objects/private/hiring/") || objectPath.startsWith("/objects/uploads/"))
+    ) {
+      res.status(400).json({ error: "La ruta del documento no es válida." });
+      return;
+    }
+    try {
+      const inspection = await inspectStoredObject(objectPath, objectStorageService);
+      if (!validateStoredUpload(inspection, {
+        expectedSize: input.idDocumentSize ?? undefined,
+        expectedMimeType: input.idDocumentContentType ?? undefined,
+        allowedTypes: ["image/jpeg", "image/png", "image/webp"],
+        maxBytes: DIRECT_WORKER_DOCUMENT_MAX_BYTES,
+      })) {
+        res.status(400).json({ error: "El documento no coincide con el formato y tamaño autorizados." });
+        return;
+      }
+      input.idDocumentObjectPath = objectPath;
+    } catch {
+      res.status(400).json({ error: "No se pudo verificar el documento cargado." });
+      return;
+    }
+  }
   const [worker] = await db.insert(directWorkers).values({
     ...input,
     idNumber: input.idNumber?.trim() || null,
@@ -190,6 +248,32 @@ router.patch("/hiring/direct-workers/admin/:id", adminAuth, async (req, res): Pr
     return;
   }
   const input = parsed.data;
+  if (input.idDocumentObjectPath) {
+    const objectPath = normalizeStoredObjectPath(input.idDocumentObjectPath);
+    if (
+      !objectPath ||
+      !(objectPath.startsWith("/objects/private/hiring/") || objectPath.startsWith("/objects/uploads/"))
+    ) {
+      res.status(400).json({ error: "La ruta del documento no es válida." });
+      return;
+    }
+    try {
+      const inspection = await inspectStoredObject(objectPath, objectStorageService);
+      if (!validateStoredUpload(inspection, {
+        expectedSize: input.idDocumentSize ?? undefined,
+        expectedMimeType: input.idDocumentContentType ?? undefined,
+        allowedTypes: ["image/jpeg", "image/png", "image/webp"],
+        maxBytes: DIRECT_WORKER_DOCUMENT_MAX_BYTES,
+      })) {
+        res.status(400).json({ error: "El documento no coincide con el formato y tamaño autorizados." });
+        return;
+      }
+      input.idDocumentObjectPath = objectPath;
+    } catch {
+      res.status(400).json({ error: "No se pudo verificar el documento cargado." });
+      return;
+    }
+  }
   const [worker] = await db.update(directWorkers).set({
     ...input,
     ...(input.idNumber !== undefined ? { idNumber: input.idNumber?.trim() || null } : {}),
@@ -221,8 +305,21 @@ router.get("/hiring/direct-workers/:id/id-document", adminAuth, async (req, res)
     res.status(404).json({ error: "Documento no encontrado." });
     return;
   }
-  res.setHeader("Content-Disposition", `inline; filename="${safeDownloadName(worker.idDocumentFilename)}"`);
   try {
+    const inspection = await inspectStoredObject(worker.idDocumentObjectPath, objectStorageService);
+    if (!validateStoredUpload(inspection, {
+      expectedSize: worker.idDocumentSize ?? undefined,
+      expectedMimeType: worker.idDocumentContentType ?? undefined,
+      allowedTypes: ["image/jpeg", "image/png", "image/webp"],
+      maxBytes: DIRECT_WORKER_DOCUMENT_MAX_BYTES,
+    }) || !inspection.detectedMimeType) {
+      res.status(404).json({ error: "Documento no encontrado." });
+      return;
+    }
+    res.setHeader("Content-Disposition", `attachment; filename="${safeDownloadName(worker.idDocumentFilename)}"`);
+    res.setHeader("Content-Type", inspection.detectedMimeType);
+    res.setHeader("X-Content-Type-Options", "nosniff");
+    res.setHeader("Cache-Control", "private, no-store");
     if (isLocalStorage()) {
       await serveLocalObjectPath(worker.idDocumentObjectPath, res);
       return;
@@ -230,7 +327,11 @@ router.get("/hiring/direct-workers/:id/id-document", adminAuth, async (req, res)
     const objectFile = await objectStorageService.getObjectEntityFile(worker.idDocumentObjectPath);
     const response = await objectStorageService.downloadObject(objectFile, 60);
     res.status(response.status);
-    response.headers.forEach((value, key) => res.setHeader(key, value));
+    response.headers.forEach((value, key) => {
+      if (!["content-type", "content-disposition", "cache-control", "content-security-policy"].includes(key.toLowerCase())) {
+        res.setHeader(key, value);
+      }
+    });
     if (response.body) Readable.fromWeb(response.body as ReadableStream<Uint8Array>).pipe(res);
     else res.end();
   } catch (error) {
