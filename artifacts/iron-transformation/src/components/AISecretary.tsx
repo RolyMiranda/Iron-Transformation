@@ -75,7 +75,8 @@ function writeProjectVisits(registry: ProjectVisitRegistry) {
 export default function AISecretary() {
   const [location] = useLocation();
   const { i18n, t } = useTranslation();
-  const greeting = i18n.language.toLowerCase().startsWith("es") ? GREETING_ES : GREETING_EN;
+  const siteLanguage = i18n.language.toLowerCase().startsWith("es") ? "es" : "en";
+  const greeting = siteLanguage === "es" ? GREETING_ES : GREETING_EN;
   const [open, setOpen] = useState(false);
   const [messages, setMessages] = useState<Message[]>([greeting]);
   const [conversationId, setConversationId] = useState<string | null>(null);
@@ -313,6 +314,7 @@ export default function AISecretary() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           messages: newMessages.map((m) => ({ role: m.role, content: m.content })),
+          language: siteLanguage,
           ...(conversationId ? { conversationId } : {}),
           ...(pageContext ? { pageContext } : {}),
         }),
@@ -416,7 +418,7 @@ export default function AISecretary() {
     } finally {
       setLoading(false);
     }
-  }, [conversationId, input, loading, messages, pageContext]);
+  }, [conversationId, input, loading, messages, pageContext, siteLanguage]);
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === "Enter" && !e.shiftKey) {

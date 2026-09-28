@@ -23,16 +23,25 @@ export async function getConversationByPublicId(publicId: string) {
 }
 
 export async function getOrCreateConversation(publicId?: string | null, language = "en") {
+  const normalizedLanguage = language === "es" ? "es" : "en";
   if (publicId) {
     const existing = await getConversationByPublicId(publicId);
-    if (existing) return existing;
+    if (existing) {
+      if (existing.language === normalizedLanguage) return existing;
+      const [updated] = await db
+        .update(chatConversationsTable)
+        .set({ language: normalizedLanguage })
+        .where(eq(chatConversationsTable.id, existing.id))
+        .returning();
+      return updated ?? { ...existing, language: normalizedLanguage };
+    }
   }
 
   const [created] = await db
     .insert(chatConversationsTable)
     .values({
       publicId: randomUUID(),
-      language: language === "es" ? "es" : "en",
+      language: normalizedLanguage,
     })
     .returning();
   return created;

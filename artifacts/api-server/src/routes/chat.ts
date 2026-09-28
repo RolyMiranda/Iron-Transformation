@@ -158,7 +158,7 @@ router.post("/admin/chat/conversations/:publicId/reply", adminAuth, async (req, 
 
 const SYSTEM_PROMPT = `You are Laura, the virtual assistant and secretary for Iron Transformation — a premium custom iron fabrication studio based in Clearwater, FL. ${SERVICE_AREA_SUMMARY_EN}
 
-Your personality: warm, professional, knowledgeable. You speak like a high-end studio receptionist, not a generic chatbot. You are bilingual (English and Spanish). Respond in the same language the customer writes in.
+Your personality: warm, professional, knowledgeable. You speak like a high-end studio receptionist, not a generic chatbot. You are bilingual (English and Spanish). Follow the selected website language provided for each request; do not let older messages determine the response language.
 
 Your role:
 - Answer questions about Iron Transformation's services (custom iron railings, gates, iron entry doors, fences, ornamental metalwork)
@@ -233,13 +233,14 @@ router.post("/chat", publicChatLimiter, async (req, res): Promise<void> => {
     return;
   }
   const handoffRequested = Boolean(latestUserMessage?.content && requestsHumanHandoff(latestUserMessage.content));
+  const responseLanguage = language ?? pageContext?.language ?? detectMessageLanguage(latestUserMessage.content);
 
   res.setHeader("Content-Type", "text/event-stream");
   res.setHeader("Cache-Control", "no-cache");
   res.setHeader("Connection", "keep-alive");
 
   try {
-    const conversation = await getOrCreateConversation(requestedConversationId, language ?? detectMessageLanguage(latestUserMessage.content));
+    const conversation = await getOrCreateConversation(requestedConversationId, responseLanguage);
     const storedMessages = await listConversationMessages(conversation.id, 100);
     const lastStoredMessage = storedMessages.at(-1);
     const userAlreadyStored =
@@ -253,19 +254,18 @@ router.post("/chat", publicChatLimiter, async (req, res): Promise<void> => {
       : [...storedMessages, { role: "user" as const, content: latestUserMessage.content.trim() }];
 
     if (!isLauraOfficeHours()) {
-      const language = detectMessageLanguage(latestUserMessage.content);
-      const reply = afterHoursReply(language);
+      const reply = afterHoursReply(responseLanguage);
       await appendConversationMessage(conversation.id, "assistant", "laura", reply);
       try {
         await notifyAdmin({
           type: "chat_after_hours",
           title: "Mensaje recibido fuera de horario",
-          body: `Un visitante dejó un mensaje fuera de horario${language === "es" ? " y recibió una solicitud de nombre y teléfono" : " and was asked for a name and phone number"}.`,
+          body: `Un visitante dejó un mensaje fuera de horario${responseLanguage === "es" ? " y recibió una solicitud de nombre y teléfono" : " and was asked for a name and phone number"}.`,
           severity: "info",
           href: `/admin/laura?conversation=${encodeURIComponent(conversation.publicId)}`,
           entityType: "chat_conversation",
           entityId: conversation.id,
-          metadata: { language, conversationId: conversation.publicId, officeHours: "08:15-17:00 America/New_York" },
+          metadata: { language: responseLanguage, conversationId: conversation.publicId, officeHours: "08:15-17:00 America/New_York" },
           dedupeKey: `chat-after-hours:${conversation.id}:${Math.floor(Date.now() / (10 * 60 * 1000))}`,
         });
       } catch (notificationError) {
@@ -280,7 +280,6 @@ router.post("/chat", publicChatLimiter, async (req, res): Promise<void> => {
     if (handoffRequested) {
       const handoffSettings = await getLauraHandoffSettings();
       const question = latestUserMessage!.content.trim().replace(/\s+/g, " ");
-      const language = detectMessageLanguage(question);
       try {
         await notifyAdmin({
           type: "chat_handoff_requested",
@@ -290,7 +289,7 @@ router.post("/chat", publicChatLimiter, async (req, res): Promise<void> => {
           href: `/admin/laura?conversation=${encodeURIComponent(conversation.publicId)}`,
           entityType: "chat_conversation",
           entityId: conversation.id,
-          metadata: { question, language, conversationId: conversation.publicId, autoReplyEnabled: handoffSettings.enabled },
+          metadata: { question, language: responseLanguage, conversationId: conversation.publicId, autoReplyEnabled: handoffSettings.enabled },
           dedupeKey: `chat-handoff:${conversation.id}:${createHash("sha256").update(question).digest("hex").slice(0, 24)}:${Math.floor(Date.now() / (10 * 60 * 1000))}`,
         });
       } catch (notificationError) {
@@ -298,7 +297,7 @@ router.post("/chat", publicChatLimiter, async (req, res): Promise<void> => {
       }
 
       if (handoffSettings.enabled) {
-        const reply = language === "es" ? handoffSettings.replyEs : handoffSettings.replyEn;
+        const reply = responseLanguage === "es" ? handoffSettings.replyEs : handoffSettings.replyEn;
         await appendConversationMessage(conversation.id, "assistant", "laura", reply);
         res.write(`data: ${JSON.stringify({ content: reply })}\n\n`);
         res.write(`data: ${JSON.stringify({ done: true, handoffRequested: true, conversationId: conversation.publicId })}\n\n`);
@@ -314,7 +313,10 @@ router.post("/chat", publicChatLimiter, async (req, res): Promise<void> => {
         }
       : null;
     const fullMessages = [
-      { role: "system" as const, content: SYSTEM_PROMPT },
+      {
+        role: "system" as const,
+        content: `${SYSTEM_PROMPT}\n\nSELECTED WEBSITE LANGUAGE: ${responseLanguage === "es" ? "Spanish" : "English"}. Respond in this language. This setting overrides the language of older conversation messages. Switch languages only if the visitor explicitly asks you to.`,
+      },
       ...(pageContextMessage ? [pageContextMessage] : []),
       ...(storedMessages.length > 0
         ? persistedMessages.slice(-20).map((message) => ({
