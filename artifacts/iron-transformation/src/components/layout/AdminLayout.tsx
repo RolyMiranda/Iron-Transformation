@@ -41,6 +41,7 @@ import {
   Palette,
   UserCog,
   CalendarDays,
+  Columns3,
 } from "lucide-react";
 import AdminNotifications from "@/components/admin/AdminNotifications";
 import AdminPushNotifications from "@/components/admin/AdminPushNotifications";
@@ -80,6 +81,7 @@ export const ADMIN_ROUTE_CONFIG: RouteConfig[] = [
   { href: "/admin/door-catalog",      label: "Catálogo de puertas",   section: "Negocio",   icon: DoorOpen },
   { href: "/admin/gate-catalog",      label: "Catálogo de portones",  section: "Negocio",   icon: Fence },
   { href: "/admin/fence-catalog",     label: "Catálogo de cercas",    section: "Negocio",   icon: Fence },
+  { href: "/admin/stair-railing-catalog", label: "Catálogo de barandas", section: "Negocio", icon: Columns3 },
    { href: "/admin/technical-sheets", label: "Fichas de ornamentos", section: "Negocio", icon: Ruler },
   { href: "/admin/portfolio",         label: "Portafolio",           section: "Negocio",   icon: ImageIcon },
   { href: "/admin/completed-projects",label: "Publicaciones de trabajos", section: "Negocio", icon: Map },
