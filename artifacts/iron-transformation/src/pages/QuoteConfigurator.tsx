@@ -47,7 +47,7 @@ import { wasQuoteSubmissionFiltered } from "@/lib/quoteSubmission";
 import { clearQuoteDraft, QUOTE_DRAFT_STORAGE_KEY, readQuoteDraft, type QuoteDraft } from "@/components/QuoteRecoveryPrompt";
 import DesignLanguageExplorer, { type DesignLanguageId } from "@/components/DesignLanguageExplorer";
 import { QuoteSubmissionSummary } from "@/components/QuoteSubmissionSummary";
-import { StairRailingQuoteSuggestions } from "@/components/StairRailingQuoteSuggestions";
+import { StairRailingQuoteSuggestions, type StairRailingQuoteDesign } from "@/components/StairRailingQuoteSuggestions";
 
 const quoteProjectImages = {
   gate: "/images/gate-hero-verified.jpg",
@@ -370,24 +370,6 @@ export default function QuoteConfigurator() {
   });
   const stairRailingCatalogDesigns = stairRailingCatalogQuery.data?.designs ?? [];
   const selectedStairRailing = stairRailingSelection.data;
-  const selectedStairRailingName = selectedStairRailing
-    ? isEs
-      ? selectedStairRailing.nameEs ?? selectedStairRailing.nameEn ?? selectedStairRailing.name
-      : selectedStairRailing.nameEn ?? selectedStairRailing.nameEs ?? selectedStairRailing.name
-    : "";
-  const selectedStairRailingDescription = selectedStairRailing
-    ? isEs
-      ? selectedStairRailing.descriptionEs ?? selectedStairRailing.descriptionEn ?? ""
-      : selectedStairRailing.descriptionEn ?? selectedStairRailing.descriptionEs ?? ""
-    : "";
-  const selectedStairRailingDetails = selectedStairRailing
-    ? isEs
-      ? selectedStairRailing.detailsEs ?? selectedStairRailing.detailsEn ?? ""
-      : selectedStairRailing.detailsEn ?? selectedStairRailing.detailsEs ?? ""
-    : "";
-  const selectedStairRailingImages = selectedStairRailing
-    ? [selectedStairRailing.imageUrl, ...selectedStairRailing.detailImageUrls].filter(Boolean)
-    : [];
   const selectedRecommendedStairRailing = isStairsQuote && formData.stairRailingCatalogCode
     ? stairRailingCatalogDesigns.find((design) => design.code === formData.stairRailingCatalogCode)
     : undefined;
@@ -781,6 +763,31 @@ export default function QuoteConfigurator() {
         : {}),
     }));
   };
+  const selectStairRailingRecommendation = (design: StairRailingQuoteDesign) => {
+    const name = isEs
+      ? design.nameEs ?? design.nameEn ?? design.name
+      : design.nameEn ?? design.nameEs ?? design.name;
+    setFormData((previous) => ({
+      ...previous,
+      stairRailingCatalogCode: design.code,
+      stairRailingCatalogName: name,
+      style: name,
+      material: design.material || previous.material,
+    }));
+    trackEvent("quote_step_completed", {
+      step: "stair_railing_recommendation",
+      stair_railing_code: design.code,
+      project_type: projectId,
+    });
+  };
+  const clearStairRailingRecommendation = () => {
+    setFormData((previous) => ({
+      ...previous,
+      stairRailingCatalogCode: "",
+      stairRailingCatalogName: "",
+      style: previous.style === previous.stairRailingCatalogName ? "" : previous.style,
+    }));
+  };
 
   const applyAddressSuggestion = (suggestion: AddressSuggestion) => {
     setFormData((previous) => ({
@@ -949,8 +956,12 @@ export default function QuoteConfigurator() {
           gateCatalogName: gateSelection?.name ?? selectedGateModel?.name ?? (formData.gateCatalogName || undefined),
           fenceCatalogCode: isDirectFenceQuote ? (fenceSelection.data?.code ?? (formData.fenceCatalogCode || undefined)) : undefined,
           fenceCatalogName: isDirectFenceQuote ? (fenceSelection.data ? (isEs ? fenceSelection.data.nameEs ?? fenceSelection.data.nameEn ?? fenceSelection.data.name : fenceSelection.data.nameEn ?? fenceSelection.data.nameEs ?? fenceSelection.data.name) : formData.fenceCatalogName || undefined) : undefined,
-          stairRailingCatalogCode: isDirectStairRailingQuote ? ((selectedStairRailing?.code ?? formData.stairRailingCatalogCode) || undefined) : undefined,
-          stairRailingCatalogName: isDirectStairRailingQuote ? (selectedStairRailingName || formData.stairRailingCatalogName || undefined) : undefined,
+          stairRailingCatalogCode: isStairsQuote
+            ? (selectedQuotedStairRailing?.code ?? formData.stairRailingCatalogCode) || undefined
+            : undefined,
+          stairRailingCatalogName: isStairsQuote
+            ? (selectedQuotedStairRailingName || formData.stairRailingCatalogName || undefined)
+            : undefined,
           style: finalStyle,
           material: formData.material,
           finish: formData.finish,
@@ -990,15 +1001,15 @@ export default function QuoteConfigurator() {
                     : "",
                 ].filter(Boolean).join("\n")
               : "",
-            selectedStairRailing && isDirectStairRailingQuote
+            selectedQuotedStairRailing && isStairsQuote
               ? [
-                  `Selected staircase railing design: ${selectedStairRailingName}`,
-                  `Catalog code: ${selectedStairRailing.code}`,
-                  `Material: ${selectedStairRailing.material || (isEs ? "Metal" : "Metalwork")}`,
-                  selectedStairRailingDescription ? `Description: ${selectedStairRailingDescription}` : "",
-                  selectedStairRailingDetails ? `Design details: ${selectedStairRailingDetails}` : "",
-                  selectedStairRailingImages.length
-                    ? `Catalog image references: ${selectedStairRailingImages.join(", ")}`
+                  `Selected staircase railing design: ${selectedQuotedStairRailingName || selectedQuotedStairRailing.name}`,
+                  `Catalog code: ${selectedQuotedStairRailing.code}`,
+                  `Material: ${selectedQuotedStairRailing.material || (isEs ? "Metal" : "Metalwork")}`,
+                  selectedQuotedStairRailingDescription ? `Description: ${selectedQuotedStairRailingDescription}` : "",
+                  selectedQuotedStairRailingDetails ? `Design details: ${selectedQuotedStairRailingDetails}` : "",
+                  selectedQuotedStairRailingImages.length
+                    ? `Catalog image references: ${selectedQuotedStairRailingImages.join(", ")}`
                     : "",
                 ].filter(Boolean).join("\n")
               : "",
@@ -1077,8 +1088,8 @@ export default function QuoteConfigurator() {
         ? `${gateSelection.name} (${gateSelection.code})`
         : selectedFence && isDirectFenceQuote
           ? `${selectedFenceName} (${selectedFence.code})`
-          : selectedStairRailing && isDirectStairRailingQuote
-            ? `${selectedStairRailingName} (${selectedStairRailing.code})`
+          : selectedQuotedStairRailing && isStairsQuote
+            ? `${selectedQuotedStairRailingName || selectedQuotedStairRailing.name} (${selectedQuotedStairRailing.code})`
         : selectedGateModel
           ? `${selectedGateModel.name} (${selectedGateModel.code})`
           : formData.style;
@@ -1096,10 +1107,10 @@ export default function QuoteConfigurator() {
             value: [selectedFenceDescription, selectedFenceDetails].filter(Boolean).join("\n"),
           }]
         : []),
-      ...(selectedStairRailing && isDirectStairRailingQuote
+      ...(selectedQuotedStairRailing && isStairsQuote
         ? [{
             label: isEs ? "Detalles del barandal seleccionado" : "Selected railing details",
-            value: [selectedStairRailingDescription, selectedStairRailingDetails].filter(Boolean).join("\n"),
+            value: [selectedQuotedStairRailingDescription, selectedQuotedStairRailingDetails].filter(Boolean).join("\n"),
           }]
         : []),
       { label: t("quote.summary_style"), value: formData.style || t("quote.style_not_sure") },
@@ -1124,8 +1135,8 @@ export default function QuoteConfigurator() {
       ...(selectedFence && isDirectFenceQuote
         ? selectedFenceImages.map((src) => ({ src: quoteImageSource(src), alt: `${selectedFenceName} · ${selectedFence.code}` }))
         : []),
-      ...(selectedStairRailing && isDirectStairRailingQuote
-        ? selectedStairRailingImages.map((src) => ({ src: quoteImageSource(src), alt: `${selectedStairRailingName} · ${selectedStairRailing.code}` }))
+      ...(selectedQuotedStairRailing && isStairsQuote
+        ? selectedQuotedStairRailingImages.map((src) => ({ src: quoteImageSource(src), alt: `${selectedQuotedStairRailingName || selectedQuotedStairRailing.name} · ${selectedQuotedStairRailing.code}` }))
         : []),
       ...(doorSelection
         ? doorSelection.door.imageUrls.map((src) => ({ src: quoteImageSource(src), alt: doorSelection.door.name }))
@@ -1320,25 +1331,25 @@ export default function QuoteConfigurator() {
             </div>
           )}
 
-          {isDirectStairRailingQuote && (
+          {(isDirectStairRailingQuote || (showContactStep && isFreeStairRailingQuote && Boolean(formData.stairRailingCatalogCode))) && (
             <div className="mt-10 border border-border bg-card p-4 sm:p-5">
               <div className="flex items-center gap-3 text-[10px] font-bold uppercase tracking-[0.18em] text-primary">
-                {stairRailingSelection.isLoading
+                {(isDirectStairRailingQuote ? stairRailingSelection.isLoading : stairRailingCatalogQuery.isLoading)
                   ? (isEs ? "Cargando barandal seleccionado…" : "Loading selected railing…")
                   : (isEs ? "Barandal de escalera seleccionado" : "Selected staircase railing")}
               </div>
-              {selectedStairRailing ? (
+              {selectedQuotedStairRailing ? (
                 <div className="mt-4 grid gap-5 lg:grid-cols-[minmax(0,1.25fr)_minmax(240px,.75fr)]">
                   <div>
                     <p className="mb-2 text-[9px] font-bold uppercase tracking-[0.18em] text-muted-foreground">
                       {isEs ? "Imágenes del diseño que estás cotizando" : "Images of the design you are quoting"}
                     </p>
                     <div className="grid grid-cols-2 gap-2">
-                      {selectedStairRailingImages.map((image, index) => (
+                      {selectedQuotedStairRailingImages.map((image, index) => (
                         <img
                           key={`${image}-${index}`}
                           src={quoteImageSource(image)}
-                          alt={`${selectedStairRailingName} — ${isEs ? "imagen" : "image"} ${index + 1}`}
+                          alt={`${selectedQuotedStairRailingName || selectedQuotedStairRailing.name} — ${isEs ? "imagen" : "image"} ${index + 1}`}
                           className={index === 0
                             ? "col-span-2 h-52 w-full border border-border bg-background object-contain p-1 sm:h-64"
                             : "col-span-2 h-auto max-h-[720px] w-full border border-border bg-background object-contain p-1"}
@@ -1347,23 +1358,23 @@ export default function QuoteConfigurator() {
                     </div>
                   </div>
                   <div className="self-center">
-                    <div className="font-display text-2xl font-bold leading-none tracking-[-0.04em]">{selectedStairRailingName}</div>
-                    <div className="mt-2 font-mono text-[10px] font-bold uppercase tracking-[0.15em] text-primary">{selectedStairRailing.code}</div>
+                    <div className="font-display text-2xl font-bold leading-none tracking-[-0.04em]">{selectedQuotedStairRailingName || selectedQuotedStairRailing.name}</div>
+                    <div className="mt-2 font-mono text-[10px] font-bold uppercase tracking-[0.15em] text-primary">{selectedQuotedStairRailing.code}</div>
                     <div className="mt-1 text-[10px] font-bold uppercase tracking-[0.15em] text-muted-foreground">
-                      {selectedStairRailing.material || (isEs ? "Metal" : "Metalwork")}
+                      {selectedQuotedStairRailing.material || (isEs ? "Metal" : "Metalwork")}
                     </div>
-                    {selectedStairRailingDescription && <p className="mt-4 text-xs leading-5 text-muted-foreground">{selectedStairRailingDescription}</p>}
-                    {selectedStairRailingDetails && (
+                    {selectedQuotedStairRailingDescription && <p className="mt-4 text-xs leading-5 text-muted-foreground">{selectedQuotedStairRailingDescription}</p>}
+                    {selectedQuotedStairRailingDetails && (
                       <div className="mt-4 border-t border-border pt-4">
                         <div className="text-[9px] font-bold uppercase tracking-[0.15em] text-muted-foreground">
                           {isEs ? "Detalles del diseño" : "Design details"}
                         </div>
-                        <p className="mt-2 text-xs leading-5 text-muted-foreground">{selectedStairRailingDetails}</p>
+                        <p className="mt-2 text-xs leading-5 text-muted-foreground">{selectedQuotedStairRailingDetails}</p>
                       </div>
                     )}
                   </div>
                 </div>
-              ) : stairRailingSelection.isLoading ? (
+              ) : (isDirectStairRailingQuote ? stairRailingSelection.isLoading : stairRailingCatalogQuery.isLoading) ? (
                 <div className="mt-4 h-40 animate-pulse bg-muted" role="status" />
               ) : (
                 <p className="mt-3 text-sm text-destructive">
@@ -1512,7 +1523,22 @@ export default function QuoteConfigurator() {
                 </div>
               </div>
 
-              <div className="mt-8 border border-[#292a26] bg-[#292a26] p-5 text-[#f5f1e9] sm:p-6" aria-live="polite">
+              {isFreeStairRailingQuote && (
+                <StairRailingQuoteSuggestions
+                  designs={stairRailingCatalogDesigns}
+                  selectedCode={formData.stairRailingCatalogCode}
+                  isLoading={stairRailingCatalogQuery.isLoading}
+                  isError={stairRailingCatalogQuery.isError}
+                  onRetry={() => void stairRailingCatalogQuery.refetch()}
+                  onSelect={selectStairRailingRecommendation}
+                  onClear={clearStairRailingRecommendation}
+                  onBrowseCatalog={() => setLocation("/stairs#stair-railing-catalog")}
+                  imageSource={quoteImageSource}
+                  isSpanish={isEs}
+                />
+              )}
+
+              <div className={`mt-8 border border-[#292a26] bg-[#292a26] p-5 text-[#f5f1e9] sm:p-6 ${isFreeStairRailingQuote ? "hidden" : ""}`} aria-live="polite">
                   <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.18em] text-[#e5a05e]">
                   <Sparkles className="h-3.5 w-3.5" />
                     {projectId === "gate" && gateModelRecommendations.length > 0
@@ -1576,7 +1602,7 @@ export default function QuoteConfigurator() {
                         key={recommendation.id}
                         type="button"
                         onClick={() => {
-                          updateForm("style", recommendation.id);
+                          selectStyle(recommendation.id);
                           trackEvent("quote_step_completed", { step: "design_recommendation", design: recommendation.id, project_type: projectId });
                         }}
                         className={`border p-4 text-left transition-colors ${formData.style === recommendation.id ? "border-[#e5a05e] bg-[#484a42]" : "border-[#484a42] hover:border-[#e5a05e]"}`}
@@ -1844,7 +1870,7 @@ export default function QuoteConfigurator() {
                       <DesignLanguageExplorer
                         compact
                         selectedId={formData.style === t("quote.style_not_sure") ? "" : formData.style}
-                        onSelect={(id: DesignLanguageId) => updateForm("style", id)}
+                        onSelect={(id: DesignLanguageId) => selectStyle(id)}
                       />
                     </div>
 
@@ -2088,9 +2114,11 @@ export default function QuoteConfigurator() {
              </div>
              <div className="mt-4 overflow-hidden border border-[#d0c7b9] bg-[#f5f1e9]">
                <div className="relative aspect-[4/3] overflow-hidden bg-[#d8d0c2]">
-                  {(isDirectFenceQuote && !selectedFence) || (isDirectStairRailingQuote && !selectedStairRailing) ? (
+                  {(isDirectFenceQuote && !selectedFence)
+                    || (isDirectStairRailingQuote && !selectedStairRailing)
+                    || (isFreeStairRailingQuote && Boolean(formData.stairRailingCatalogCode) && !selectedQuotedStairRailing) ? (
                    <div className="absolute inset-0 flex items-center justify-center text-[9px] font-bold uppercase tracking-[0.18em] text-[#68645d]">
-                      {fenceSelection.isLoading || stairRailingSelection.isLoading
+                      {fenceSelection.isLoading || (isDirectStairRailingQuote ? stairRailingSelection.isLoading : stairRailingCatalogQuery.isLoading)
                        ? (isEs ? "Cargando diseño" : "Loading design")
                        : (isEs ? "Diseño no disponible" : "Design unavailable")}
                    </div>
@@ -2098,16 +2126,16 @@ export default function QuoteConfigurator() {
                    <img
                       src={isDirectFenceQuote && selectedFence
                         ? quoteImageSource(selectedFence.imageUrl)
-                        : isDirectStairRailingQuote && selectedStairRailing
-                          ? quoteImageSource(selectedStairRailing.imageUrl)
+                        : selectedQuotedStairRailing
+                          ? quoteImageSource(selectedQuotedStairRailing.imageUrl)
                           : quoteProjectImages[projectId as keyof typeof quoteProjectImages] ?? quoteProjectImages.gate}
-                      alt={isDirectFenceQuote ? selectedFenceName : isDirectStairRailingQuote ? selectedStairRailingName : ""}
+                      alt={isDirectFenceQuote ? selectedFenceName : selectedQuotedStairRailingName ?? ""}
                      className="h-full w-full object-cover transition-transform duration-500"
                    />
                  )}
                  <div className="absolute inset-0 bg-gradient-to-t from-[#292a26]/45 to-transparent" />
                  <span className="absolute bottom-3 left-4 text-[9px] font-bold uppercase tracking-[0.18em] text-[#f5f1e9]">
-                    {isDirectFenceQuote || isDirectStairRailingQuote
+                    {isDirectFenceQuote || isDirectStairRailingQuote || Boolean(selectedQuotedStairRailing)
                      ? (isEs ? "Diseño seleccionado" : "Selected design")
                      : (isEs ? "Dirección inicial" : "Starting direction")}
                  </span>
@@ -2116,8 +2144,8 @@ export default function QuoteConfigurator() {
                  <div className="font-display text-2xl font-bold leading-none tracking-[-0.04em]">
                     {isDirectFenceQuote && selectedFence
                       ? selectedFenceName
-                      : isDirectStairRailingQuote && selectedStairRailing
-                        ? selectedStairRailingName
+                      : selectedQuotedStairRailing
+                        ? (selectedQuotedStairRailingName || selectedQuotedStairRailing.name)
                         : formData.projectType}
                  </div>
                  <div className="mt-4 space-y-3 border-t border-[#d8d0c2] pt-4">
