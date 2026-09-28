@@ -566,6 +566,27 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
                  </a>
                  </span>
               </div>
+              <a
+                href="https://www.bbb.org/us/fl/clearwater/profile/metal-fabrication/iron-transformation-llc-0653-90377330"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={`${t("footer.bbb_accreditation")} — ${t("footer.bbb_profile")}`}
+                className="mt-4 inline-flex w-fit items-center gap-3 border border-border bg-secondary px-3 py-2 text-secondary-foreground transition-colors hover:border-primary"
+                data-testid="link-footer-bbb-accreditation"
+              >
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center border border-primary/50 text-sm font-bold tracking-wider text-primary">
+                  BBB
+                </span>
+                <span className="text-left">
+                  <span className="block text-xs font-bold uppercase tracking-wider">
+                    {t("footer.bbb_accreditation")}
+                  </span>
+                  <span className="mt-1 block text-xs text-muted-foreground">
+                    {t("footer.bbb_profile")}
+                  </span>
+                </span>
+                <ExternalLink className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+              </a>
               {(socialLinks.facebookUrl || socialLinks.instagramUrl || socialLinks.youtubeUrl) && (
                 <div className="flex items-center gap-3 mt-5" aria-label="Social media">
                   {([
@@ -678,27 +699,6 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
                   Google · {publicSeoSettings.googleReviewsRating}/5 · {publicSeoSettings.googleReviewsCount} {t("footer.reviews")}
                 </a>
               )}
-              <a
-                href="https://www.bbb.org/us/fl/clearwater/profile/metal-fabrication/iron-transformation-llc-0653-90377330"
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label={`${t("footer.bbb_accreditation")} — ${t("footer.bbb_profile")}`}
-                className="mt-4 inline-flex w-fit items-center gap-3 border border-border bg-secondary px-3 py-2 text-secondary-foreground transition-colors hover:border-primary"
-                data-testid="link-footer-bbb-accreditation"
-              >
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center border border-primary/50 text-sm font-bold tracking-wider text-primary">
-                  BBB
-                </span>
-                <span className="text-left">
-                  <span className="block text-xs font-bold uppercase tracking-wider">
-                    {t("footer.bbb_accreditation")}
-                  </span>
-                  <span className="mt-1 block text-xs text-muted-foreground">
-                    {t("footer.bbb_profile")}
-                  </span>
-                </span>
-                <ExternalLink className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
-              </a>
             </div>
           </div>
            <div className="border-t border-border pt-5">
