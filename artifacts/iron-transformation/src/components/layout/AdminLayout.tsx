@@ -198,33 +198,13 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
       <AdminQuoteAlertSound />
       {showConfetti && <AdminConfettiCelebration onDone={dismissConfetti} />}
       <div className="admin-shell min-h-dvh bg-background text-foreground">
-      {/* The operations rail exposes the same categorized destinations on desktop. */}
-      <aside className="admin-operations-rail" aria-label="Navegación de operaciones">
-        <Link href="/" className="admin-operations-brand" data-testid="link-admin-logo-rail">
-          <img
-            src={resolveBrandAssetUrl(brand.adminLogoUrl)}
-            alt=""
-            className="h-10 w-10 shrink-0 object-contain"
-            aria-hidden="true"
-          />
-          <span>
-            <strong>{brand.siteName}</strong>
-            <small>Centro de operaciones<br />Clearwater · Florida</small>
-          </span>
-        </Link>
-        <AdminNavigation location={location} routes={visibleRoutes} mode="rail" />
-        <div className="admin-operations-operator">
-          <span className="admin-operations-avatar">IT</span>
-          <span><strong>Administración</strong><small>Acceso seguro · en línea</small></span>
-        </div>
-      </aside>
       {/* ── Top Navbar ─────────────────────────────────────────────── */}
       <header className="fixed inset-x-0 top-0 z-50 h-[calc(3.5rem+env(safe-area-inset-top))] border-b border-border bg-card/95 pt-[env(safe-area-inset-top)] backdrop-blur-sm">
         <div className="mx-auto flex h-14 min-w-0 max-w-screen-2xl items-center justify-between gap-2 px-3 sm:gap-4 sm:px-6">
           {/* Wordmark */}
           <Link
             href="/"
-            className="min-w-0 shrink-0 text-[11px] font-semibold uppercase tracking-[0.2em] text-foreground transition-colors hover:text-primary sm:text-[12px] sm:tracking-[0.22em]"
+            className="relative z-40 min-w-0 shrink-0 text-[11px] font-semibold uppercase tracking-[0.2em] text-foreground transition-colors hover:text-primary sm:text-[12px] sm:tracking-[0.22em]"
             data-testid="link-admin-logo"
           >
             <img
@@ -234,13 +214,15 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
             />
           </Link>
 
-          <div className="min-w-0 flex-1 sm:hidden" aria-live="polite">
+          <AdminNavigation location={location} routes={visibleRoutes} mode="desktop" />
+
+          <div className="relative z-40 min-w-0 flex-1 sm:hidden" aria-live="polite">
             <p className="truncate text-[9px] font-bold uppercase tracking-[0.22em] text-primary">Panel privado</p>
             <p className="truncate text-xs font-semibold">{activeRoute.label}</p>
           </div>
 
           {/* Right actions */}
-          <div className="flex shrink-0 items-center gap-1 sm:gap-2">
+          <div className="relative z-40 flex shrink-0 items-center gap-1 sm:gap-2">
             {isMasterAdmin && (
               <span className="hidden sm:block">
                 <AdminLiveVisitorsWidget />
