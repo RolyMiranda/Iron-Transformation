@@ -29,7 +29,8 @@ import { useSEO } from "@/hooks/useSEO";
 import { useTranslation } from "react-i18next";
 import { productPath, projectPath } from "@/lib/seoPaths";
 import { localizedText } from "@/lib/localizedText";
-import { trackEvent } from "@/lib/analytics";
+import { createAnalyticsFlowId, trackEvent, type AnalyticsEventName } from "@/lib/analytics";
+import { hasAnalyticsConsent } from "@/lib/cookieConsent";
 import { wasQuoteSubmissionFiltered } from "@/lib/quoteSubmission";
 import { getManagedImageAlts } from "@/lib/imageAlt";
 import { ImagePreview } from "@/components/ImagePreview";
@@ -459,25 +460,71 @@ export default function Home() {
     .slice(0, 8);
   const phoneHref = `tel:${businessPhone.replace(/[^\d+]/g, "")}`;
 
+  const quoteFlowIdRef = useRef<string | null>(null);
+  if (!quoteFlowIdRef.current) quoteFlowIdRef.current = createAnalyticsFlowId();
+  const quoteFlowId = quoteFlowIdRef.current;
   const formInteracted = useRef(false);
-  const handleFormInteraction = () => {
-    if (!formInteracted.current) {
-      formInteracted.current = true;
-      trackEvent("quote_started", { page_source: "home-studio", placement: "hero_form" });
+  const quoteStartedTracked = useRef(false);
+  const lastQuoteActivityAt = useRef(0);
+  const lastNativeValidationAt = useRef(0);
+  const trackQuickQuoteEvent = (
+    eventName: AnalyticsEventName,
+    metadata: Record<string, string | number | boolean> = {},
+  ) => {
+    const eventMetadata = {
+      quote_flow_id: quoteFlowId,
+      flow_type: "home_quick",
+      stage: "contact",
+      project_type: quickQuote.project,
+      ...metadata,
+    };
+    if (eventName === "quote_started") {
+      if (hasAnalyticsConsent()) quoteStartedTracked.current = true;
+    } else if (!quoteStartedTracked.current && hasAnalyticsConsent()) {
+      quoteStartedTracked.current = true;
+      trackEvent("quote_started", {
+        ...eventMetadata,
+        stage: typeof metadata.stage === "string" ? metadata.stage : "contact",
+      });
     }
+    trackEvent(eventName, eventMetadata);
+  };
+  const handleFormInteraction = () => {
+    if (formInteracted.current) return;
+    formInteracted.current = true;
+    lastQuoteActivityAt.current = Date.now();
+    trackQuickQuoteEvent("quote_started", { stage: "contact", step: 1 });
+    trackQuickQuoteEvent("quote_step_viewed", { stage: "contact", step: 1 });
+  };
+  const handleQuickQuoteActivity = () => {
+    if (!formInteracted.current) return;
+    const now = Date.now();
+    if (now - lastQuoteActivityAt.current < 30_000) return;
+    lastQuoteActivityAt.current = now;
+    trackQuickQuoteEvent("quote_activity", { stage: "contact", step: 1 });
+  };
+  const handleNativeQuoteValidation = () => {
+    const now = Date.now();
+    if (now - lastNativeValidationAt.current < 3_000) return;
+    lastNativeValidationAt.current = now;
+    handleFormInteraction();
+    trackQuickQuoteEvent("quote_validation_failed", { stage: "contact", step: 1 });
   };
 
   const handleQuickQuote = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setQuickQuoteError("");
     if (!isQuoteAppointmentSelectionReady(appointmentSelection)) {
+      trackQuickQuoteEvent("quote_validation_failed", { stage: "visit", step: 1 });
       setQuickQuoteError(isEs ? "Elige un horario disponible o quita la propuesta para enviar sin horario." : "Choose an available time or remove the proposal to submit without a preferred time.");
       return;
     }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(quickQuote.email.trim())) {
+      trackQuickQuoteEvent("quote_validation_failed", { stage: "contact", step: 1 });
       setQuickQuoteError(isEs ? "Un correo electrónico válido es requerido." : "A valid email is required.");
       return;
     }
+    trackQuickQuoteEvent("quote_submit_attempted", { stage: "submission", step: 1 });
     createQuote.mutate(
       {
         data: {
@@ -494,12 +541,17 @@ export default function Home() {
       },
       {
         onSuccess: (response) => {
-          if (!wasQuoteSubmissionFiltered(response)) {
-            trackEvent("quote_submitted", { page_source: "home-studio", quick_form: true });
+          if (wasQuoteSubmissionFiltered(response)) {
+            trackQuickQuoteEvent("quote_submission_filtered", { stage: "submission", step: 1 });
+          } else {
+            trackQuickQuoteEvent("quote_submitted", { stage: "submission", step: 1, quick_form: true });
           }
           setQuickQuoteSent(true);
         },
-        onError: () => setQuickQuoteError(t("studio_home.quick_quote_error")),
+        onError: () => {
+          trackQuickQuoteEvent("quote_submit_failed", { stage: "submit_error", step: 1 });
+          setQuickQuoteError(t("studio_home.quick_quote_error"));
+        },
       },
     );
   };
@@ -548,7 +600,13 @@ export default function Home() {
                   <ArrowRight className="h-3.5 w-3.5 text-[#c87c3e]" />
                 </a>
                  <div id="quote" className="order-last mt-8 max-w-[500px] scroll-mt-28">
-                  <form onSubmit={handleQuickQuote} className="relative border border-[#c87c3e]/30 bg-[#e8e1d7] p-5 sm:p-6">
+                  <form
+                    onSubmit={handleQuickQuote}
+                    onFocusCapture={handleQuickQuoteActivity}
+                    onChangeCapture={handleQuickQuoteActivity}
+                    onInvalidCapture={handleNativeQuoteValidation}
+                    className="relative border border-[#c87c3e]/30 bg-[#e8e1d7] p-5 sm:p-6"
+                  >
                   <div className="absolute -top-3 left-4 bg-[#c87c3e] text-[#211f1b] px-3 py-1 text-[9px] font-bold uppercase tracking-widest">
                     {isEs ? "Cuéntanos tu proyecto" : "Tell us about your project"}
                   </div>

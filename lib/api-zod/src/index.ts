@@ -1,3 +1,2 @@
 export * from "./generated/api";
-export type * from "./generated/types";
-export * from './generated/types';
+export type { CatalogCrossReference } from "./generated/types";

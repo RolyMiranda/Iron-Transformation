@@ -43,7 +43,8 @@ import { Button } from "@workspace/iron-transformation-design-system/components/
 import { useSEO } from "@/hooks/useSEO";
 import { useTranslation } from "react-i18next";
 import { useUpload } from "@workspace/object-storage-web";
-import { trackEvent } from "@/lib/analytics";
+import { createAnalyticsFlowId, trackEvent, type AnalyticsEventName } from "@/lib/analytics";
+import { hasAnalyticsConsent } from "@/lib/cookieConsent";
 import { wasQuoteSubmissionFiltered } from "@/lib/quoteSubmission";
 import { clearQuoteDraft, QUOTE_DRAFT_STORAGE_KEY, readQuoteDraft, type QuoteDraft } from "@/components/QuoteRecoveryPrompt";
 import DesignLanguageExplorer, { type DesignLanguageId } from "@/components/DesignLanguageExplorer";
@@ -669,13 +670,9 @@ export default function QuoteConfigurator() {
     }
   }, [draftReady, step, projectId, contextId, formData, uploadedPhotos, initialProjectId]);
 
-  const formInteracted = useRef(false);
-  const handleInteraction = () => {
-    if (!formInteracted.current) {
-      formInteracted.current = true;
-      trackEvent("quote_started", pageSource ? { page_source: pageSource } : undefined);
-    }
-  };
+  const quoteFlowId = useMemo(() => createAnalyticsFlowId(), []);
+  const lastQuoteActivityAt = useRef(0);
+  const quoteStartedTracked = useRef(false);
 
   const PROJECTS: ProjectOption[] = [
     {
@@ -736,6 +733,58 @@ export default function QuoteConfigurator() {
 
   const selectedContext = CONTEXTS.find((item) => item.id === contextId) ?? CONTEXTS[0];
   const isDirectQuote = isDirectDoorQuote || isDirectGateQuote || isDirectFenceQuote || isDirectStairRailingQuote;
+  const quoteFlowType = isDirectQuote ? "direct" : "standard";
+  const trackQuoteEvent = useMemo(
+    () => (eventName: AnalyticsEventName, metadata: Record<string, string | number | boolean> = {}) => {
+      const eventMetadata = {
+        quote_flow_id: quoteFlowId,
+        flow_type: quoteFlowType,
+        ...metadata,
+      };
+      if (eventName === "quote_started") {
+        if (hasAnalyticsConsent()) quoteStartedTracked.current = true;
+      } else if (!quoteStartedTracked.current && hasAnalyticsConsent()) {
+        quoteStartedTracked.current = true;
+        trackEvent("quote_started", {
+          ...eventMetadata,
+          stage: typeof metadata.stage === "string" ? metadata.stage : "unknown",
+        });
+      }
+      trackEvent(eventName, eventMetadata);
+    },
+    [quoteFlowId, quoteFlowType],
+  );
+  const quoteStageForStep = (currentStep: number) => {
+    if (currentStep <= 1) return "project";
+    if (currentStep === 2) return "contact";
+    if (currentStep === 3) return "visit";
+    return "submission";
+  };
+  const handleInteraction = () => {
+    const now = Date.now();
+    if (now - lastQuoteActivityAt.current < 30_000) return;
+    lastQuoteActivityAt.current = now;
+    trackQuoteEvent("quote_activity", {
+      stage: quoteStageForStep(step),
+      step,
+      project_type: projectId,
+    });
+  };
+  const initialQuoteStep = useRef(step).current;
+  useEffect(() => {
+    trackQuoteEvent("quote_started", {
+      stage: quoteStageForStep(initialQuoteStep),
+      step: initialQuoteStep,
+    });
+  }, [initialQuoteStep, trackQuoteEvent]);
+  useEffect(() => {
+    if (step === 4) return;
+    trackQuoteEvent("quote_step_viewed", {
+      stage: quoteStageForStep(step),
+      step,
+      project_type: projectId,
+    });
+  }, [projectId, step, trackQuoteEvent]);
   const isFreeStairRailingQuote = isStairsQuote && projectId === "balcony" && !isDirectStairRailingQuote;
   const progress = isDirectQuote
     ? (step === 3 ? "02 / 02" : "01 / 02")
@@ -810,9 +859,9 @@ export default function QuoteConfigurator() {
       style: name,
       material: design.material || previous.material,
     }));
-    trackEvent("quote_step_completed", {
+    trackQuoteEvent("quote_step_completed", {
       step: "stair_railing_recommendation",
-      stair_railing_code: design.code,
+      stage: "project",
       project_type: projectId,
     });
   };
@@ -895,10 +944,10 @@ export default function QuoteConfigurator() {
 
   const scrollToContact = () => {
     handleInteraction();
-    trackEvent("quote_step_completed", {
+    trackQuoteEvent("quote_step_completed", {
       step: 1,
+      stage: "project",
       project_type: projectId,
-      context: contextId,
     });
     setStep(2);
     requestAnimationFrame(() => {
@@ -908,8 +957,11 @@ export default function QuoteConfigurator() {
 
   const continueToVisit = () => {
     setContactValidation(true);
-    if (!contactReady) return;
-    trackEvent("quote_step_completed", { step: 2, project_type: projectId });
+    if (!contactReady) {
+      trackQuoteEvent("quote_validation_failed", { stage: "contact", step: 2, project_type: projectId });
+      return;
+    }
+    trackQuoteEvent("quote_step_completed", { stage: "contact", step: 2, project_type: projectId });
     setSubmitError("");
     setVisitError("");
     setStep(3);
@@ -944,6 +996,7 @@ export default function QuoteConfigurator() {
     }
     if (step !== 3) return;
     if (quoteColorPaletteQuery.isError || !selectedFinishColor) {
+      trackQuoteEvent("quote_validation_failed", { stage: "project", step: 1, project_type: projectId });
       setSubmitError(isEs
         ? "No pudimos confirmar el acabado. Vuelve al paso de materiales y carga la paleta antes de enviar."
         : "We could not confirm the finish. Return to materials and load the palette before submitting.");
@@ -951,6 +1004,7 @@ export default function QuoteConfigurator() {
       return;
     }
     if (isDirectFenceQuote && !selectedFence) {
+      trackQuoteEvent("quote_validation_failed", { stage: "project", step: 1, project_type: projectId });
       setSubmitError(isEs
         ? "No pudimos cargar el diseño seleccionado. Vuelve al catálogo y elige el diseño otra vez."
         : "We could not load the selected design. Return to the catalog and select it again.");
@@ -958,6 +1012,7 @@ export default function QuoteConfigurator() {
       return;
     }
     if (isDirectStairRailingQuote && !selectedStairRailing) {
+      trackQuoteEvent("quote_validation_failed", { stage: "project", step: 1, project_type: projectId });
       setSubmitError(isEs
         ? "No pudimos cargar el barandal seleccionado. Vuelve al catálogo y elige el diseño otra vez."
         : "We could not load the selected railing. Return to the catalog and select the design again.");
@@ -966,11 +1021,13 @@ export default function QuoteConfigurator() {
     }
     setContactValidation(true);
     if (!contactReady) {
+      trackQuoteEvent("quote_validation_failed", { stage: "contact", step: 2, project_type: projectId });
       setStep(2);
       return;
     }
     const shouldBookVisit = visitPlan === "book" && formData.fulfillmentOption !== "fabrication_pickup";
     if (shouldBookVisit && !selectedVisitSlot) {
+      trackQuoteEvent("quote_validation_failed", { stage: "visit", step: 3, project_type: projectId });
       setVisitError(
         appointmentAvailability.isError || availableVisitDays.length === 0
           ? (isEs ? "No hay horarios disponibles. Quita la propuesta para enviar sin horario; nuestro equipo te llamará para coordinar la visita." : "There are no available times. Remove the proposal to submit without a preferred time; our team will call to coordinate the visit.")
@@ -984,6 +1041,7 @@ export default function QuoteConfigurator() {
 
     const finalStyle = formData.style || t("quote.style_not_sure");
 
+    trackQuoteEvent("quote_submit_attempted", { stage: "submission", step: 3, project_type: projectId });
     createQuote.mutate(
       {
         data: {
@@ -1079,11 +1137,18 @@ export default function QuoteConfigurator() {
       {
         onSuccess: (response) => {
           const wasFiltered = wasQuoteSubmissionFiltered(response);
-          if (!wasFiltered) {
-            trackEvent("quote_submitted", {
-              photos: uploadedPhotos.length,
+          if (wasFiltered) {
+            trackQuoteEvent("quote_submission_filtered", {
+              stage: "submission",
+              step: 3,
+              project_type: projectId,
+            });
+          } else {
+            trackQuoteEvent("quote_submitted", {
+              stage: "submission",
+              step: 3,
+              project_type: projectId,
               appointment_booked: shouldBookVisit && Boolean(selectedVisitSlot),
-              ...(pageSource ? { page_source: pageSource } : {}),
             });
             setRequestedVisit(
               shouldBookVisit && selectedVisitSlot && appointmentAvailability.data
@@ -1098,6 +1163,7 @@ export default function QuoteConfigurator() {
           setStep(4);
         },
         onError: (error) => {
+          trackQuoteEvent("quote_submit_failed", { stage: "submit_error", step: 3, project_type: projectId });
           if ((error as { status?: number }).status === 409 && shouldBookVisit) {
             setVisitStartTime("");
             setVisitError(isEs ? "Alguien acaba de reservar esa hora. Actualizamos los horarios; elige otra." : "Someone just booked that time. We refreshed the schedule; choose another.");
@@ -1287,7 +1353,7 @@ export default function QuoteConfigurator() {
         </div>
       </div>
 
-      <form id="quote-configurator-form" onSubmit={handleSubmit} noValidate className="mx-auto grid min-h-[calc(100vh-9rem)] max-w-[1640px] grid-cols-1 xl:grid-cols-[220px_minmax(0,1fr)_330px]">
+      <form id="quote-configurator-form" onSubmit={handleSubmit} onFocusCapture={handleInteraction} onChangeCapture={handleInteraction} noValidate className="mx-auto grid min-h-[calc(100vh-9rem)] max-w-[1640px] grid-cols-1 xl:grid-cols-[220px_minmax(0,1fr)_330px]">
         <aside className="hidden border-r border-[#d8d0c2] bg-[#e9e3d8] px-8 py-12 xl:block">
           <div className="text-[9px] font-bold uppercase tracking-[0.24em] text-[#a07c5c]">{t("quote.brief_label")}</div>
           <h1 className="mt-5 max-w-[150px] font-display text-4xl font-bold leading-[0.92] tracking-[-0.06em]">{t("quote.brief_title")}</h1>
@@ -1624,7 +1690,7 @@ export default function QuoteConfigurator() {
                               gateCatalogCode: model.code,
                               gateCatalogName: model.name,
                             }));
-                            trackEvent("quote_step_completed", { step: "gate_model_recommendation", gate_code: model.code, project_type: projectId });
+                            trackQuoteEvent("quote_step_completed", { step: "gate_model_recommendation", stage: "project", project_type: projectId });
                           }}
                           className={`overflow-hidden border text-left transition-colors ${isSelected ? "border-[#e5a05e] bg-[#484a42]" : "border-[#484a42] hover:border-[#e5a05e]"}`}
                         >
@@ -1651,7 +1717,7 @@ export default function QuoteConfigurator() {
                         type="button"
                         onClick={() => {
                           selectStyle(recommendation.id);
-                          trackEvent("quote_step_completed", { step: "design_recommendation", design: recommendation.id, project_type: projectId });
+                          trackQuoteEvent("quote_step_completed", { step: "design_recommendation", stage: "project", project_type: projectId });
                         }}
                         className={`border p-4 text-left transition-colors ${formData.style === recommendation.id ? "border-[#e5a05e] bg-[#484a42]" : "border-[#484a42] hover:border-[#e5a05e]"}`}
                       >

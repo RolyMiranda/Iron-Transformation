@@ -2,6 +2,7 @@ import { useGetAnalyticsSummary, useGetLiveAnalytics } from "@workspace/api-clie
 import { useAdminAccess } from "@/context/AdminAccessContext";
 import { Activity, BarChart3, Eye, FileText, MapPin, MessageCircle, MessageSquare, Phone, RefreshCw, Send, Users, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import QuoteAbandonmentPanel, { type QuoteAbandonmentData } from "./QuoteAbandonmentPanel";
 import LiveSessionReplayViewer from "./LiveSessionReplayViewer";
 
 const METRICS = [
@@ -34,6 +35,7 @@ type QuoteFunnel = {
     consentedOnly: true;
     caveat: string;
   };
+  abandonment: QuoteAbandonmentData;
 };
 
 const BASE = import.meta.env.BASE_URL?.replace(/\/$/, "") || "";
@@ -84,6 +86,7 @@ export default function AdminAnalytics() {
   const [funnel, setFunnel] = useState<QuoteFunnel | null>(null);
   const [funnelLoading, setFunnelLoading] = useState(true);
   const [funnelError, setFunnelError] = useState(false);
+  const [funnelReloadKey, setFunnelReloadKey] = useState(0);
   const liveQuery = useGetLiveAnalytics({
     query: {
       queryKey: ["analytics-live"],
@@ -115,7 +118,7 @@ export default function AdminAnalytics() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [funnelReloadKey]);
 
   useEffect(() => {
     if (!live) return;
@@ -146,8 +149,11 @@ export default function AdminAnalytics() {
         </div>
         <button
           type="button"
-          onClick={() => void liveQuery.refetch()}
-          disabled={liveQuery.isFetching}
+          onClick={() => {
+            void liveQuery.refetch();
+            setFunnelReloadKey((current) => current + 1);
+          }}
+          disabled={liveQuery.isFetching || funnelLoading}
           className="inline-flex min-h-10 items-center justify-center gap-2 border border-border bg-card px-4 text-xs font-bold uppercase tracking-widest text-foreground transition-colors hover:border-primary hover:text-primary disabled:opacity-60"
           data-testid="button-refresh-live-analytics"
         >
@@ -289,6 +295,12 @@ export default function AdminAnalytics() {
           Muestra: {funnelLoading ? "—" : funnel?.sampleSize.consentedSessions ?? 0} sesiones con consentimiento de analítica. Los pasos y envíos son conteos de eventos; la conversión solo usa sesiones únicas con un inicio y un envío posterior.
         </p>
       </div>
+
+      <QuoteAbandonmentPanel
+        data={funnel?.abandonment ?? null}
+        loading={funnelLoading}
+        error={funnelError}
+      />
     </div>
   );
 }

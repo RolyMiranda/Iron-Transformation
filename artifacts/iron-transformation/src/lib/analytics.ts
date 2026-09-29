@@ -3,6 +3,12 @@ export type AnalyticsEventName =
   | "quote_started"
   | "quote_submitted"
   | "quote_step_completed"
+  | "quote_step_viewed"
+  | "quote_activity"
+  | "quote_validation_failed"
+  | "quote_submit_attempted"
+  | "quote_submit_failed"
+  | "quote_submission_filtered"
   | "phone_click"
   | "whatsapp_click"
   | "social_facebook_click"
@@ -40,6 +46,12 @@ const QUOTE_FUNNEL_EVENTS = new Set<AnalyticsEventName>([
   "quote_started",
   "quote_step_completed",
   "quote_submitted",
+  "quote_step_viewed",
+  "quote_activity",
+  "quote_validation_failed",
+  "quote_submit_attempted",
+  "quote_submit_failed",
+  "quote_submission_filtered",
 ]);
 
 export interface VisitorLocation {
@@ -62,6 +74,10 @@ function createPresenceSessionId(): string {
     const value = character === "x" ? random : (random & 0x3) | 0x8;
     return value.toString(16);
   });
+}
+
+export function createAnalyticsFlowId(): string {
+  return createPresenceSessionId();
 }
 
 function getPresenceSessionId(): string {
@@ -253,7 +269,7 @@ function fireGoogleAdsConversion(eventName: AnalyticsEventName) {
 
 function toUmamiMetadata(metadata?: AnalyticsMetadata): Record<string, AnalyticsValue> | undefined {
   const entries = Object.entries(metadata ?? {}).filter(
-    ([key, value]) => key !== "session_id" && value !== null && ["string", "number", "boolean"].includes(typeof value),
+    ([key, value]) => !["session_id", "quote_flow_id"].includes(key) && value !== null && ["string", "number", "boolean"].includes(typeof value),
   ) as Array<[string, AnalyticsValue]>;
   return entries.length > 0 ? Object.fromEntries(entries) : undefined;
 }

@@ -10,6 +10,7 @@ import type { AnalyticsQuoteFunnelSummarySends } from './analyticsQuoteFunnelSum
 import type { AnalyticsQuoteFunnelSummarySessions } from './analyticsQuoteFunnelSummarySessions';
 import type { AnalyticsQuoteFunnelSummaryStarts } from './analyticsQuoteFunnelSummaryStarts';
 import type { AnalyticsQuoteFunnelSummarySteps } from './analyticsQuoteFunnelSummarySteps';
+import type { QuoteFunnelAbandonment } from './quoteFunnelAbandonment';
 
 export interface AnalyticsQuoteFunnelSummary {
   since: Date;
@@ -19,4 +20,5 @@ export interface AnalyticsQuoteFunnelSummary {
   steps: AnalyticsQuoteFunnelSummarySteps;
   sends: AnalyticsQuoteFunnelSummarySends;
   sampleSize: AnalyticsQuoteFunnelSummarySampleSize;
+  abandonment: QuoteFunnelAbandonment;
 }

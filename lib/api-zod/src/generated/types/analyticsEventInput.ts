@@ -10,7 +10,9 @@ import type { AnalyticsEventInputMetadata } from './analyticsEventInputMetadata'
 
 export interface AnalyticsEventInput {
   eventName: AnalyticsEventInputEventName;
+  /** @maxLength 300 */
   pagePath?: string;
+  /** @maxLength 100 */
   source?: string;
   metadata?: AnalyticsEventInputMetadata;
 }

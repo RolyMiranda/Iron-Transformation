@@ -4092,11 +4092,17 @@ export const ListTestimonialsResponse = zod.array(ListTestimonialsResponseItem)
 /**
  * @summary Record a public conversion event
  */
+export const createAnalyticsEventBodyPagePathMax = 300;
+
+export const createAnalyticsEventBodySourceMax = 100;
+
+
+
 export const CreateAnalyticsEventBody = zod.object({
-  "eventName": zod.enum(['page_view', 'quote_started', 'quote_submitted', 'phone_click', 'whatsapp_click', 'portfolio_view']),
-  "pagePath": zod.string().optional(),
-  "source": zod.string().optional(),
-  "metadata": zod.record(zod.string(), zod.unknown()).optional()
+  "eventName": zod.enum(['page_view', 'quote_started', 'quote_step_completed', 'quote_step_viewed', 'quote_activity', 'quote_validation_failed', 'quote_submit_attempted', 'quote_submit_failed', 'quote_submission_filtered', 'quote_submitted', 'phone_click', 'whatsapp_click', 'portfolio_view', 'product_view', 'product_added_to_cart', 'checkout_started', 'checkout_payment_started', 'checkout_completed', 'catalog_filter_used', 'portfolio_filter_used']),
+  "pagePath": zod.string().max(createAnalyticsEventBodyPagePathMax).optional(),
+  "source": zod.string().max(createAnalyticsEventBodySourceMax).optional(),
+  "metadata": zod.record(zod.string(), zod.union([zod.string(),zod.number(),zod.boolean()]).nullable()).optional()
 })
 
 export const CreateAnalyticsEventResponse = zod.void()
@@ -4164,6 +4170,24 @@ export const GetQuoteFunnelAnalyticsResponse = zod.object({
   "eventsWithoutSession": zod.number(),
   "consentedOnly": zod.boolean(),
   "caveat": zod.string()
+}),
+  "abandonment": zod.object({
+  "idleThresholdMinutes": zod.number(),
+  "count": zod.number(),
+  "byStage": zod.array(zod.object({
+  "stage": zod.enum(['project', 'contact', 'visit', 'submission', 'submit_error', 'unknown']),
+  "count": zod.number()
+})),
+  "records": zod.array(zod.object({
+  "anonymousId": zod.string(),
+  "stage": zod.enum(['project', 'contact', 'visit', 'submission', 'submit_error', 'unknown']),
+  "projectType": zod.string().nullable(),
+  "source": zod.union([zod.enum(['home', 'quote', 'service', 'other']),zod.null()]),
+  "lastActivityAt": zod.coerce.date(),
+  "validationFailures": zod.number(),
+  "submitFailures": zod.number()
+})),
+  "recordLimit": zod.number()
 })
 })
 

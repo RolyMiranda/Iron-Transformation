@@ -59,3 +59,102 @@ test("requires a send strictly after a start and excludes unattributed events fr
   assert.equal(metrics.sampleSize.eventsWithoutSession, 2);
   assert.equal(metrics.sampleSize.consentedOnly, true);
 });
+
+test("returns only timed-out unfinished flows with anonymous, non-contact fields", () => {
+  const abandonedFlowId = "00000000-0000-4000-8000-000000000001";
+  const submittedFlowId = "00000000-0000-4000-8000-000000000002";
+  const filteredFlowId = "00000000-0000-4000-8000-000000000003";
+  const activeFlowId = "00000000-0000-4000-8000-000000000004";
+  const events: QuoteFunnelEvent[] = [
+    event("quote_started", "session-abandoned", "2026-01-01T09:00:00.000Z", {
+      quote_flow_id: abandonedFlowId,
+      stage: "project",
+      project_type: "Gate",
+    }),
+    {
+      ...event("quote_step_viewed", "session-abandoned", "2026-01-01T09:05:00.000Z", {
+        quote_flow_id: abandonedFlowId,
+        stage: "contact",
+      }),
+      pagePath: "/quote?customer=private",
+    },
+    event("quote_validation_failed", "session-abandoned", "2026-01-01T09:08:00.000Z", {
+      quote_flow_id: abandonedFlowId,
+      stage: "contact",
+    }),
+    event("quote_submit_attempted", "session-abandoned", "2026-01-01T09:10:00.000Z", {
+      quote_flow_id: abandonedFlowId,
+      stage: "submission",
+    }),
+    event("quote_submit_failed", "session-abandoned", "2026-01-01T09:11:00.000Z", {
+      quote_flow_id: abandonedFlowId,
+      stage: "submit_error",
+      raw_error: "must never be returned",
+      customer_email: "private@example.test",
+    }),
+    event("quote_started", "session-submitted", "2026-01-01T09:00:00.000Z", {
+      quote_flow_id: submittedFlowId,
+      stage: "project",
+    }),
+    event("quote_submitted", "session-submitted", "2026-01-01T09:20:00.000Z", {
+      quote_flow_id: submittedFlowId,
+      stage: "submission",
+    }),
+    event("quote_started", "session-filtered", "2026-01-01T09:00:00.000Z", {
+      quote_flow_id: filteredFlowId,
+      stage: "project",
+    }),
+    event("quote_submission_filtered", "session-filtered", "2026-01-01T09:15:00.000Z", {
+      quote_flow_id: filteredFlowId,
+      stage: "submission",
+    }),
+    event("quote_started", "session-active", "2026-01-01T09:50:00.000Z", {
+      quote_flow_id: activeFlowId,
+      stage: "project",
+    }),
+  ];
+
+  const metrics = aggregateQuoteFunnel(events, {
+    now: Date.parse("2026-01-01T10:00:00.000Z"),
+  });
+
+  assert.equal(metrics.abandonment.count, 1);
+  assert.deepEqual(metrics.abandonment.byStage, [{ stage: "submit_error", count: 1 }]);
+  assert.deepEqual(metrics.abandonment.records[0], {
+    anonymousId: metrics.abandonment.records[0].anonymousId,
+    stage: "submit_error",
+    projectType: "gate",
+    source: "quote",
+    lastActivityAt: "2026-01-01T09:11:00.000Z",
+    validationFailures: 1,
+    submitFailures: 1,
+  });
+  assert.match(metrics.abandonment.records[0].anonymousId, /^Q-[A-F0-9]{10}$/);
+  assert.equal("customer_email" in metrics.abandonment.records[0], false);
+  assert.equal("raw_error" in metrics.abandonment.records[0], false);
+});
+
+test("caps recent abandonment records without truncating the total count", () => {
+  const events: QuoteFunnelEvent[] = [];
+  for (let index = 0; index < 52; index += 1) {
+    const quoteFlowId = `00000000-0000-4000-8000-${String(index + 1).padStart(12, "0")}`;
+    events.push(
+      event("quote_started", "session-many", "2026-01-01T09:00:00.000Z", {
+        quote_flow_id: quoteFlowId,
+        stage: "project",
+      }),
+      event("quote_activity", "session-many", "2026-01-01T09:01:00.000Z", {
+        quote_flow_id: quoteFlowId,
+        stage: "project",
+      }),
+    );
+  }
+
+  const metrics = aggregateQuoteFunnel(events, {
+    now: Date.parse("2026-01-01T10:00:00.000Z"),
+  });
+
+  assert.equal(metrics.abandonment.count, 52);
+  assert.equal(metrics.abandonment.records.length, 50);
+  assert.equal(metrics.abandonment.recordLimit, 50);
+});

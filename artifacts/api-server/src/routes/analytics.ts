@@ -12,6 +12,7 @@ import {
   presenceExpiry,
   summarizePresence,
 } from "../lib/visitorPresence";
+import { sanitizeQuoteMetadata, sanitizeQuotePagePath } from "../lib/analyticsEventSanitizer";
 
 const router: IRouter = Router();
 
@@ -23,6 +24,18 @@ const presenceLimiter = rateLimit({
   message: { error: "Too many presence updates. Please try again shortly." },
 });
 
+const QUOTE_FUNNEL_EVENT_NAMES = new Set<QuoteFunnelEventName>([
+  "quote_started",
+  "quote_step_completed",
+  "quote_submitted",
+  "quote_step_viewed",
+  "quote_activity",
+  "quote_validation_failed",
+  "quote_submit_attempted",
+  "quote_submit_failed",
+  "quote_submission_filtered",
+]);
+
 async function removeExpiredPresence(now = Date.now()): Promise<void> {
   await db.delete(visitorPresenceTable).where(lt(visitorPresenceTable.lastSeenAt, presenceExpiry(now)));
 }
@@ -33,6 +46,12 @@ const AnalyticsEventBody = z.object({
     "quote_started",
     "quote_submitted",
     "quote_step_completed",
+    "quote_step_viewed",
+    "quote_activity",
+    "quote_validation_failed",
+    "quote_submit_attempted",
+    "quote_submit_failed",
+    "quote_submission_filtered",
     "phone_click",
     "whatsapp_click",
     "portfolio_view",
@@ -55,10 +74,17 @@ router.post("/analytics/events", async (req, res): Promise<void> => {
     res.status(400).json({ error: parsed.error.message });
     return;
   }
+  const isQuoteFunnelEvent = QUOTE_FUNNEL_EVENT_NAMES.has(parsed.data.eventName as QuoteFunnelEventName);
+  const metadata = isQuoteFunnelEvent
+    ? sanitizeQuoteMetadata(parsed.data.metadata)
+    : parsed.data.metadata ?? {};
   await db.insert(analyticsEventsTable).values({
     ...parsed.data,
-    source: parsed.data.source ?? (typeof parsed.data.metadata?.page_source === "string" ? parsed.data.metadata.page_source : null),
-    metadata: parsed.data.metadata ?? {},
+    pagePath: isQuoteFunnelEvent ? sanitizeQuotePagePath(parsed.data.pagePath) : parsed.data.pagePath,
+    source: isQuoteFunnelEvent
+      ? null
+      : parsed.data.source ?? (typeof parsed.data.metadata?.page_source === "string" ? parsed.data.metadata.page_source : null),
+    metadata,
   });
   res.sendStatus(204);
 });
@@ -109,12 +135,19 @@ router.get("/analytics/quote-funnel", adminAuth, async (_req, res): Promise<void
     "quote_started",
     "quote_step_completed",
     "quote_submitted",
+    "quote_step_viewed",
+    "quote_activity",
+    "quote_validation_failed",
+    "quote_submit_attempted",
+    "quote_submit_failed",
+    "quote_submission_filtered",
   ];
   const rows = await db
     .select({
       eventName: analyticsEventsTable.eventName,
       metadata: analyticsEventsTable.metadata,
       createdAt: analyticsEventsTable.createdAt,
+      pagePath: analyticsEventsTable.pagePath,
     })
     .from(analyticsEventsTable)
     .where(and(
@@ -126,6 +159,7 @@ router.get("/analytics/quote-funnel", adminAuth, async (_req, res): Promise<void
     eventName: row.eventName as QuoteFunnelEventName,
     metadata: row.metadata,
     createdAt: row.createdAt,
+    pagePath: row.pagePath,
   })));
   res.json({
     since: since.toISOString(),

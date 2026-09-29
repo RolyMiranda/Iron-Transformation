@@ -2119,17 +2119,33 @@ export type AnalyticsEventInputEventName = typeof AnalyticsEventInputEventName[k
 export const AnalyticsEventInputEventName = {
   page_view: 'page_view',
   quote_started: 'quote_started',
+  quote_step_completed: 'quote_step_completed',
+  quote_step_viewed: 'quote_step_viewed',
+  quote_activity: 'quote_activity',
+  quote_validation_failed: 'quote_validation_failed',
+  quote_submit_attempted: 'quote_submit_attempted',
+  quote_submit_failed: 'quote_submit_failed',
+  quote_submission_filtered: 'quote_submission_filtered',
   quote_submitted: 'quote_submitted',
   phone_click: 'phone_click',
   whatsapp_click: 'whatsapp_click',
   portfolio_view: 'portfolio_view',
+  product_view: 'product_view',
+  product_added_to_cart: 'product_added_to_cart',
+  checkout_started: 'checkout_started',
+  checkout_payment_started: 'checkout_payment_started',
+  checkout_completed: 'checkout_completed',
+  catalog_filter_used: 'catalog_filter_used',
+  portfolio_filter_used: 'portfolio_filter_used',
 } as const;
 
-export type AnalyticsEventInputMetadata = { [key: string]: unknown };
+export type AnalyticsEventInputMetadata = {[key: string]: string | number | boolean | null};
 
 export interface AnalyticsEventInput {
   eventName: AnalyticsEventInputEventName;
+  /** @maxLength 300 */
   pagePath?: string;
+  /** @maxLength 100 */
   source?: string;
   metadata?: AnalyticsEventInputMetadata;
 }
@@ -2209,6 +2225,52 @@ export interface ReplayEventsResponse {
   events: ReplayEventRow[];
 }
 
+export type QuoteAbandonmentStage = typeof QuoteAbandonmentStage[keyof typeof QuoteAbandonmentStage];
+
+
+export const QuoteAbandonmentStage = {
+  project: 'project',
+  contact: 'contact',
+  visit: 'visit',
+  submission: 'submission',
+  submit_error: 'submit_error',
+  unknown: 'unknown',
+} as const;
+
+export type QuoteAbandonmentSource = typeof QuoteAbandonmentSource[keyof typeof QuoteAbandonmentSource];
+
+
+export const QuoteAbandonmentSource = {
+  home: 'home',
+  quote: 'quote',
+  service: 'service',
+  other: 'other',
+} as const;
+
+export interface QuoteAbandonmentStageCount {
+  stage: QuoteAbandonmentStage;
+  count: number;
+}
+
+export interface QuoteAbandonedFlow {
+  anonymousId: string;
+  stage: QuoteAbandonmentStage;
+  /** @nullable */
+  projectType: string | null;
+  source: QuoteAbandonmentSource | null;
+  lastActivityAt: string;
+  validationFailures: number;
+  submitFailures: number;
+}
+
+export interface QuoteFunnelAbandonment {
+  idleThresholdMinutes: number;
+  count: number;
+  byStage: QuoteAbandonmentStageCount[];
+  records: QuoteAbandonedFlow[];
+  recordLimit: number;
+}
+
 export type AnalyticsQuoteFunnelSummaryStarts = {
   events: number;
   flows: number;
@@ -2247,6 +2309,7 @@ export interface AnalyticsQuoteFunnelSummary {
   steps: AnalyticsQuoteFunnelSummarySteps;
   sends: AnalyticsQuoteFunnelSummarySends;
   sampleSize: AnalyticsQuoteFunnelSummarySampleSize;
+  abandonment: QuoteFunnelAbandonment;
 }
 
 export interface AdminStats {
