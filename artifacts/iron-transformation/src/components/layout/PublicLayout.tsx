@@ -95,6 +95,7 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
   const servicesMenuRef = useRef<HTMLDivElement>(null);
   const mobileServicesMenuRef = useRef<HTMLDivElement>(null);
   const [location, setLocation] = useLocation();
+  const isQuotePage = location.split("?")[0] === "/quote";
   const [headerSearch, setHeaderSearch] = useState("");
   const { itemCount } = useCart();
   const { t, i18n } = useTranslation();
@@ -308,13 +309,13 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-background text-foreground selection:bg-primary selection:text-white">
+    <div className={`min-h-screen flex flex-col bg-background text-foreground selection:bg-primary selection:text-white ${isQuotePage ? "" : "pb-[calc(4rem+env(safe-area-inset-bottom))] xl:pb-0"}`}>
       <SessionReplayRecorder consented={analyticsConsent} path={location} />
       {/* Navbar */}
       <header
         className="fixed top-0 z-50 w-full border-b border-border/80 bg-background/95 py-4 backdrop-blur-md transition-all duration-300"
       >
-        <div className="container mx-auto px-6 md:px-12 flex items-center justify-between">
+        <div className="container mx-auto px-4 sm:px-6 md:px-12 flex items-center justify-between">
           <Link href="/">
             <div className="px-3 py-1.5 cursor-pointer transition-transform hover:scale-105 inline-flex items-center">
               <img src={logoPath} alt={`${brand.siteName} logo`} width={1913} height={896} decoding="async" className="h-10 md:h-12 w-auto object-contain" />
@@ -420,7 +421,7 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
           </nav>
 
           {/* Mobile menu button */}
-          <div className="flex items-center gap-3 2xl:hidden">
+          <div className="flex items-center gap-1 sm:gap-3 2xl:hidden">
             <Link href="/search" className="inline-flex h-10 w-10 items-center justify-center text-foreground/80 hover:text-primary" aria-label={t("search.open")}>
               <Search className="h-5 w-5" />
             </Link>
@@ -744,6 +745,7 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
        </a>
 
         {/* Mobile conversion bar — shared across public pages. */}
+        {!isQuotePage && (
         <div
           className="fixed bottom-0 left-0 right-0 z-50 grid min-h-16 grid-cols-2 border-t border-[#3a3b36] bg-[#292a26] pb-[env(safe-area-inset-bottom)] text-[#f2eee6] shadow-2xl xl:hidden"
           data-testid="mobile-conversion-bar"
@@ -765,6 +767,7 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
             {t("nav.getQuote")}
           </Link>
         </div>
+        )}
 
        {/* Legacy WhatsApp markup is intentionally hidden while manual contact remains available. */}
       <a

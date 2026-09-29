@@ -676,7 +676,7 @@
 
 .page-transition {
   position: relative;
-  animation: page-enter 520ms cubic-bezier(.2,.75,.25,1) both;
+  animation: page-enter 440ms cubic-bezier(.2,.75,.25,1) both;
 }
 
 .page-transition__line {
@@ -690,8 +690,41 @@
   transform: scaleX(0);
   transform-origin: left;
   background: hsl(var(--primary));
-  box-shadow: 0 0 14px hsl(var(--primary) / .75);
-  animation: route-line 520ms cubic-bezier(.2,.75,.25,1) both;
+  box-shadow: 0 0 12px hsl(var(--primary) / .75);
+  animation: route-line 460ms cubic-bezier(.2,.75,.25,1) both;
+}
+
+.page-transition__line::before,
+.page-transition__line::after {
+  position: absolute;
+  right: 0;
+  top: 50%;
+  content: "";
+  pointer-events: none;
+}
+
+.page-transition__line::before {
+  width: 9px;
+  height: 9px;
+  border-radius: 9999px;
+  background: hsl(var(--primary));
+  box-shadow:
+    0 0 4px hsl(var(--primary)),
+    0 0 12px hsl(var(--primary) / .9),
+    0 0 22px hsl(var(--primary) / .65);
+  transform: translate(50%, -50%);
+}
+
+.page-transition__line::after {
+  width: 30px;
+  height: 24px;
+  background:
+    linear-gradient(74deg, transparent 43%, hsl(var(--primary)) 48%, transparent 53%),
+    linear-gradient(108deg, transparent 44%, hsl(var(--primary) / .85) 49%, transparent 54%),
+    radial-gradient(circle, hsl(var(--primary) / .9) 0 1px, transparent 2px);
+  opacity: 0;
+  transform: translate(50%, -50%) scale(.45);
+  animation: weld-sparks 360ms steps(2, end) 90ms both;
 }
 
 .cookie-consent {
@@ -736,6 +769,13 @@
   100% { transform: scaleX(1); opacity: 0; }
 }
 
+@keyframes weld-sparks {
+  0% { opacity: 0; transform: translate(50%, -50%) scale(.35) rotate(0deg); }
+  25% { opacity: 1; transform: translate(50%, -50%) scale(1) rotate(-16deg); }
+  65% { opacity: .7; transform: translate(50%, -50%) scale(.75) rotate(19deg); }
+  100% { opacity: 0; transform: translate(50%, -50%) scale(.2) rotate(0deg); }
+}
+
 @keyframes cookie-rise {
   from { opacity: 0; }
   to { opacity: 1; }
@@ -775,5 +815,9 @@
   .page-transition {
     opacity: 1;
     transform: none;
+  }
+
+  .page-transition__line::after {
+    animation: none !important;
   }
 }

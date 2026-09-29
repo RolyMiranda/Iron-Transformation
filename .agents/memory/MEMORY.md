@@ -28,6 +28,7 @@
 - [Administradores individuales](admin-user-auth.md) — las cuentas adicionales usan contraseñas cifradas; la contraseña maestra queda como acceso de emergencia.
 - [Consentimiento y movimiento](cookie-consent-and-motion.md) — la analítica opcional requiere consentimiento y el loader/transiciones respetan reduced motion.
 - [Posicionamiento del banner de cookies](cookie-consent-positioning.md) — evitar mezclar `inset-x` lógico con transforms responsive en banners fijos; usar offsets físicos y ancho máximo centrado.
+- [Overlays fijos y transiciones](fixed-overlays-route-transitions.md) — los docks fijos dentro de páginas animadas deben montarse fuera del ancestro transformado.
 - [Conversiones Google Ads](google-ads-conversions.md) — los snippets de leads deben dispararse tras un envío exitoso y con consentimiento, nunca al cargar cada página.
 - [Automatización de reseñas](review-automation.md) — campañas idempotentes desde el servidor, Google primero, un recordatorio máximo y Twilio apagado hasta verificar remitente.
 - [Email marketing y consentimiento](email-marketing-consent.md) — prospectos públicos entran bloqueados; SMTP, dirección comercial, URL pública y baja son obligatorios antes de enviar.

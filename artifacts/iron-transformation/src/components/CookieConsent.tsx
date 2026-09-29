@@ -57,7 +57,7 @@ export default function CookieConsent() {
           <button
             type="button"
             onClick={() => choose("rejected")}
-            className="inline-flex min-h-10 w-full items-center justify-center gap-1.5 whitespace-nowrap border border-[#85786b] px-2 text-[10px] font-bold uppercase tracking-[0.08em] text-[#f7f1e8] transition-colors hover:border-primary hover:text-primary sm:h-10 sm:min-h-0 sm:w-auto sm:gap-2 sm:px-4 sm:text-xs sm:tracking-[0.14em]"
+            className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 whitespace-nowrap border border-[#85786b] px-2 text-[10px] font-bold uppercase tracking-[0.08em] text-[#f7f1e8] transition-colors hover:border-primary hover:text-primary sm:h-11 sm:min-h-0 sm:w-auto sm:gap-2 sm:px-4 sm:text-xs sm:tracking-[0.14em]"
           >
             <X className="h-3.5 w-3.5" />
             {t("cookies.reject")}
@@ -65,7 +65,7 @@ export default function CookieConsent() {
           <button
             type="button"
             onClick={() => choose("accepted")}
-            className="inline-flex min-h-10 w-full items-center justify-center gap-1.5 whitespace-nowrap bg-primary px-2 text-[10px] font-bold uppercase tracking-[0.08em] text-primary-foreground transition-all hover:bg-primary/90 sm:h-10 sm:min-h-0 sm:w-auto sm:gap-2 sm:px-4 sm:text-xs sm:tracking-[0.14em]"
+            className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 whitespace-nowrap bg-primary px-2 text-[10px] font-bold uppercase tracking-[0.08em] text-primary-foreground transition-all hover:bg-primary/90 sm:h-11 sm:min-h-0 sm:w-auto sm:gap-2 sm:px-4 sm:text-xs sm:tracking-[0.14em]"
           >
             <Check className="h-3.5 w-3.5" />
             {t("cookies.accept")}

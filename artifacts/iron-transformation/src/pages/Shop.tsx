@@ -50,32 +50,32 @@ export default function Shop() {
         {/* Header */}
         <div className="mb-12">
           <div className="text-primary text-xs font-bold uppercase tracking-widest mb-4">{t("shop.label")}</div>
-          <h1 className="text-5xl md:text-7xl font-display font-bold uppercase tracking-tighter mb-6">
+          <h1 className="text-4xl sm:text-5xl md:text-7xl font-display font-bold uppercase tracking-tighter mb-6">
             {t("shop.title_1")}<br />{t("shop.title_2")}
           </h1>
           <p className="text-muted-foreground text-xl max-w-2xl font-light">{t("shop.subtitle")}</p>
         </div>
 
         {/* Banner: large projects */}
-        <div className="flex items-center justify-between bg-card border border-border p-5 mb-10">
+        <div className="flex flex-col gap-4 bg-card border border-border p-5 mb-10 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <div className="text-xs font-bold uppercase tracking-widest text-muted-foreground mb-1">{t("shop.banner_large")}</div>
             <div className="text-sm text-foreground">{t("shop.banner_sub")}</div>
           </div>
-          <Link href="/catalog" className="shrink-0 inline-flex items-center gap-2 bg-primary text-primary-foreground px-5 py-2.5 text-xs font-bold uppercase tracking-widest hover:bg-primary/90 transition-colors">
+          <Link href="/catalog" className="min-h-11 w-full shrink-0 inline-flex items-center justify-center gap-2 bg-primary text-primary-foreground px-5 py-2.5 text-xs font-bold uppercase tracking-widest hover:bg-primary/90 transition-colors sm:w-auto">
             {t("shop.banner_btn")} <ArrowRight className="w-4 h-4" />
           </Link>
         </div>
 
         {/* Filters */}
-        <div className="flex flex-col sm:flex-row gap-4 mb-10">
+        <div className="mb-10 grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,0.55fr)] sm:items-center">
           <div className="relative flex-1">
             <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
             <Input
               placeholder={t("shop.filter_search")}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="pl-11 h-12 bg-card border-border rounded-none focus-visible:ring-primary"
+              className="pl-11 h-12 bg-card border-border rounded-none focus-visible:ring-primary text-base"
             />
           </div>
           <select
@@ -84,14 +84,14 @@ export default function Shop() {
                setCategory(e.target.value);
                if (e.target.value) trackEvent("catalog_filter_used", { filter: "category", value: e.target.value, page_source: "shop" });
              }}
-            className="h-12 px-4 bg-card border border-border rounded-none text-foreground text-xs font-bold uppercase tracking-widest focus:outline-none focus:border-primary min-w-[180px]"
+            className="h-12 w-full min-w-0 px-4 bg-card border border-border rounded-none text-foreground text-xs font-bold uppercase tracking-widest focus:outline-none focus:border-primary"
           >
             <option value="">{t("shop.filter_cat_all")}</option>
             {shopCategories.map((c) => <option key={c} value={c}>{c}</option>)}
           </select>
           {(search || category) && (
             <button onClick={() => { setSearch(""); setCategory(""); }}
-              className="text-xs text-primary hover:underline uppercase tracking-widest font-bold px-4">
+              className="min-h-11 justify-self-start px-2 text-left text-xs text-primary hover:underline uppercase tracking-widest font-bold sm:col-span-2">
               {t("shop.filter_clear")}
             </button>
           )}
@@ -154,13 +154,13 @@ export default function Shop() {
                        <button
                          onClick={(e) => handleAdd(e, p)}
                          disabled={!p.price || p.price <= 0 || (p.inventoryQuantity != null && p.inventoryQuantity <= 0)}
-                         className={`w-9 h-9 flex items-center justify-center border transition-all disabled:cursor-not-allowed disabled:opacity-40 ${
+                         className={`h-11 w-11 shrink-0 flex items-center justify-center border transition-all active:scale-95 disabled:cursor-not-allowed disabled:opacity-40 ${
                            addedIds.has(p.id)
                              ? "border-primary bg-primary/20 text-primary"
                              : "border-border hover:border-primary hover:bg-primary/10 hover:text-primary text-muted-foreground"
                          }`}
                          title={!p.price || p.price <= 0 || (p.inventoryQuantity != null && p.inventoryQuantity <= 0) ? t("shop.out_of_stock") : t("product.add_cart")}
-                         aria-label={!p.price || p.price <= 0 || (p.inventoryQuantity != null && p.inventoryQuantity <= 0) ? t("shop.out_of_stock") : t("product.add_cart")}
+                         aria-label={`${!p.price || p.price <= 0 || (p.inventoryQuantity != null && p.inventoryQuantity <= 0) ? t("shop.out_of_stock") : t("product.add_cart")}: ${p.name}`}
                        >
                          {addedIds.has(p.id) ? <Check className="w-4 h-4" /> : <ShoppingCart className="w-4 h-4" />}
                        </button>

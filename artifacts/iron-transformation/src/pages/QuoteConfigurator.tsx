@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { useLocation, useSearch } from "wouter";
 import {
   getGetQuoteColorPaletteQueryKey,
@@ -742,6 +743,41 @@ export default function QuoteConfigurator() {
   const showProjectStep = !isDirectQuote && step === 1;
   const showContactStep = step === 2;
   const showAppointmentStep = step === 3;
+  const quoteStepLabels = isDirectQuote
+    ? [
+        { step: 2, label: t("quote.step_contact_final") },
+        { step: 3, label: isEs ? "Visita" : "Site visit" },
+      ]
+    : [
+        { step: 1, label: t("quote.step_project") },
+        { step: 2, label: t("quote.step_contact_final") },
+        { step: 3, label: isEs ? "Visita" : "Site visit" },
+      ];
+  const quoteBackLabel = step === 3
+    ? (isEs ? "Volver a contacto" : "Back to contact")
+    : isDirectDoorQuote
+      ? (isEs ? "Cambiar puerta" : "Change door")
+      : isDirectGateQuote
+        ? (isEs ? "Cambiar portón" : "Change gate")
+        : isDirectStairRailingQuote
+          ? (isEs ? "Cambiar barandal" : "Change railing")
+          : t("quote.btn_back");
+  const handleQuoteBack = () => {
+    if (step === 3) {
+      setStep(2);
+      document.getElementById("quote-contact-section")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    } else if (isDirectDoorQuote) {
+      setLocation("/iron-doors#door-configurator");
+    } else if (isDirectGateQuote) {
+      setLocation("/gates#gate-catalog");
+    } else if (isDirectFenceQuote) {
+      setLocation("/fencing#fence-catalog");
+    } else if (isDirectStairRailingQuote) {
+      setLocation("/stairs#stair-railing-catalog");
+    } else {
+      setStep((current) => Math.max(1, current - 1));
+    }
+  };
 
   const contactReady =
     Boolean(formData.customerName.trim()) &&
@@ -1239,7 +1275,7 @@ export default function QuoteConfigurator() {
   }
 
   return (
-    <div className="min-h-screen overflow-hidden bg-[#eee9df] pb-[calc(5.5rem+env(safe-area-inset-bottom))] pt-24 text-foreground md:pb-0 md:pt-28">
+    <div className="min-h-screen overflow-x-clip bg-[#eee9df] pb-[calc(5.5rem+env(safe-area-inset-bottom))] pt-24 text-foreground xl:pb-0 xl:pt-28">
       <div className="border-y border-[#d8d0c2] bg-[#f5f1e9] px-6 py-3 sm:px-10 lg:px-14">
         <div className="mx-auto flex max-w-[1640px] items-center justify-between gap-4 text-[10px] font-bold uppercase tracking-[0.16em] text-muted-foreground">
           <span className="flex items-center gap-2 text-foreground"><span className="h-1.5 w-1.5 rounded-full bg-emerald-600" /> {t("quote.concierge_label")}</span>
@@ -1251,7 +1287,7 @@ export default function QuoteConfigurator() {
         </div>
       </div>
 
-      <form onSubmit={handleSubmit} noValidate className="mx-auto grid min-h-[calc(100vh-9rem)] max-w-[1640px] grid-cols-1 xl:grid-cols-[220px_minmax(0,1fr)_330px]">
+      <form id="quote-configurator-form" onSubmit={handleSubmit} noValidate className="mx-auto grid min-h-[calc(100vh-9rem)] max-w-[1640px] grid-cols-1 xl:grid-cols-[220px_minmax(0,1fr)_330px]">
         <aside className="hidden border-r border-[#d8d0c2] bg-[#e9e3d8] px-8 py-12 xl:block">
           <div className="text-[9px] font-bold uppercase tracking-[0.24em] text-[#a07c5c]">{t("quote.brief_label")}</div>
           <h1 className="mt-5 max-w-[150px] font-display text-4xl font-bold leading-[0.92] tracking-[-0.06em]">{t("quote.brief_title")}</h1>
@@ -1299,6 +1335,18 @@ export default function QuoteConfigurator() {
             <div className="font-mono text-[11px] font-bold tracking-[0.14em] text-muted-foreground">{progress}</div>
           </div>
           <div className="mt-3 h-[3px] w-full bg-[#d8d0c2]"><div className={`h-full bg-primary transition-all duration-500 ${isDirectQuote ? (step === 2 ? "w-1/2" : "w-full") : step === 1 ? "w-1/3" : step === 2 ? "w-2/3" : "w-full"}`} /></div>
+          <div className={`mt-3 grid gap-2 xl:hidden ${isDirectQuote ? "grid-cols-2" : "grid-cols-3"}`} aria-label={isEs ? "Pasos de cotización" : "Quote steps"}>
+            {quoteStepLabels.map(({ step: stepNumber, label }, index) => {
+              const active = step === stepNumber;
+              const completed = step > stepNumber;
+              return (
+                <div key={stepNumber} aria-current={active ? "step" : undefined} className={`flex min-w-0 items-center gap-2 text-[9px] font-bold uppercase tracking-[0.08em] ${active ? "text-foreground" : completed ? "text-primary" : "text-muted-foreground"}`}>
+                  <span className={`flex h-6 w-6 shrink-0 items-center justify-center border text-[9px] ${active ? "border-primary bg-primary text-primary-foreground" : completed ? "border-primary text-primary" : "border-border"}`}>{index + 1}</span>
+                  <span className="min-w-0 leading-tight">{label}</span>
+                </div>
+              );
+            })}
+          </div>
 
           {isDirectDoorQuote && (
             <div className="mt-10 border border-[#d8d0c2] bg-[#e7e1d6] p-4 sm:p-5">
@@ -1630,7 +1678,7 @@ export default function QuoteConfigurator() {
                   type="button"
                    onClick={scrollToContact}
                   disabled={!formData.projectType}
-                  className="inline-flex h-14 w-full items-center justify-center bg-primary px-10 text-[11px] font-bold uppercase tracking-[0.15em] text-primary-foreground transition-all hover:bg-primary/90 disabled:opacity-50 sm:w-auto"
+                  className="hidden h-14 w-full items-center justify-center bg-primary px-10 text-[11px] font-bold uppercase tracking-[0.15em] text-primary-foreground transition-all hover:bg-primary/90 disabled:opacity-50 xl:inline-flex xl:w-auto"
                 >
                   {t("quote.continue_btn")} <ArrowRight className="ml-2 h-4 w-4" />
                 </button>
@@ -1641,7 +1689,7 @@ export default function QuoteConfigurator() {
             {showContactStep && (
              <div id="quote-contact-section" className="mt-12 scroll-mt-24 animate-[fadein_.35s_ease-out]">
               <div className="flex items-center gap-3 text-[10px] font-bold uppercase tracking-[0.18em] text-[#a07c5c]"><Mail className="h-4 w-4" /> {t("quote.contact_eyebrow")}</div>
-              <h2 className="mt-4 max-w-2xl font-display text-5xl font-bold leading-[0.95] tracking-[-0.065em] sm:text-6xl">{t("quote.contact_title_1")}<br /><em className="font-normal text-primary">{t("quote.contact_title_2")}</em></h2>
+              <h2 className="mt-4 max-w-2xl font-display text-4xl font-bold leading-[0.95] tracking-[-0.065em] sm:text-5xl lg:text-6xl">{t("quote.contact_title_1")}<br /><em className="font-normal text-primary">{t("quote.contact_title_2")}</em></h2>
               <p className="mt-5 max-w-lg text-sm leading-6 text-muted-foreground">{t("quote.contact_sub")}</p>
 
               <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
@@ -1801,7 +1849,7 @@ export default function QuoteConfigurator() {
 
                     <div className="flex items-center justify-between gap-4 border border-[#d8d0c2] bg-[#e7e1d6] p-5">
                       <div><div className="text-[10px] font-bold uppercase tracking-[0.15em] text-muted-foreground">{t("quote.openings_label")}</div><div className="mt-1 text-[11px] text-muted-foreground">{t("quote.openings_sub")}</div></div>
-                      <div className="flex items-center gap-3"><button type="button" onClick={() => updateForm("sections", String(Math.max(1, Number(formData.sections) - 1)))} className="flex h-8 w-8 items-center justify-center border border-[#c8bfb0] bg-[#f5f1e9]" aria-label={t("quote.decrease")}><Minus className="h-3.5 w-3.5" /></button><span className="w-5 text-center font-mono text-sm font-bold">{formData.sections}</span><button type="button" onClick={() => updateForm("sections", String(Number(formData.sections) + 1))} className="flex h-8 w-8 items-center justify-center border border-[#c8bfb0] bg-[#f5f1e9]" aria-label={t("quote.increase")}><Plus className="h-3.5 w-3.5" /></button></div>
+                      <div className="flex items-center gap-3"><button type="button" onClick={() => updateForm("sections", String(Math.max(1, Number(formData.sections) - 1)))} className="flex h-11 w-11 items-center justify-center border border-[#c8bfb0] bg-[#f5f1e9] active:scale-95" aria-label={t("quote.decrease")}><Minus className="h-3.5 w-3.5" /></button><span className="w-5 text-center font-mono text-sm font-bold">{formData.sections}</span><button type="button" onClick={() => updateForm("sections", String(Number(formData.sections) + 1))} className="flex h-11 w-11 items-center justify-center border border-[#c8bfb0] bg-[#f5f1e9] active:scale-95" aria-label={t("quote.increase")}><Plus className="h-3.5 w-3.5" /></button></div>
                     </div>
 
                     <div>
@@ -1891,7 +1939,7 @@ export default function QuoteConfigurator() {
                             <span className="text-xs text-muted-foreground"><strong className="text-foreground">{isUploading ? "Uploading…" : t("quote.photos_upload")}</strong> {t("quote.photos_drop")}</span>
                           </div>
                           <input ref={fileInputRef} type="file" multiple accept="image/*,.pdf" className="hidden" onChange={handlePhotoUpload} />
-                          {uploadedPhotos.length > 0 && <div className="mt-3 grid grid-cols-4 gap-3">{uploadedPhotos.map((photo, index) => <div key={`${photo.name}-${index}`} className="group relative aspect-square overflow-hidden border border-border bg-secondary">{photo.isPdf ? <div className="flex h-full items-center justify-center p-2 text-center text-[10px] text-muted-foreground">PDF</div> : photo.previewUrl ? <img src={photo.previewUrl} alt={photo.name} width={320} height={320} loading="lazy" decoding="async" className="h-full w-full object-cover" /> : <div className="flex h-full items-center justify-center p-2 text-center text-[10px] text-muted-foreground">Image saved</div>}<button type="button" onClick={() => { if (photo.previewUrl) URL.revokeObjectURL(photo.previewUrl); setUploadedPhotos((previous) => previous.filter((_, photoIndex) => photoIndex !== index)); }} className="absolute right-1 top-1 flex h-6 w-6 items-center justify-center bg-background/90 text-foreground opacity-0 transition-opacity group-hover:opacity-100" aria-label={`Remove ${photo.name}`}><X className="h-3 w-3" /></button></div>)}</div>}
+                          {uploadedPhotos.length > 0 && <div className="mt-3 grid grid-cols-3 gap-3 sm:grid-cols-4">{uploadedPhotos.map((photo, index) => <div key={`${photo.name}-${index}`} className="group relative aspect-square overflow-hidden border border-border bg-secondary">{photo.isPdf ? <div className="flex h-full items-center justify-center p-2 text-center text-[10px] text-muted-foreground">PDF</div> : photo.previewUrl ? <img src={photo.previewUrl} alt={photo.name} width={320} height={320} loading="lazy" decoding="async" className="h-full w-full object-cover" /> : <div className="flex h-full items-center justify-center p-2 text-center text-[10px] text-muted-foreground">Image saved</div>}<button type="button" onClick={() => { if (photo.previewUrl) URL.revokeObjectURL(photo.previewUrl); setUploadedPhotos((previous) => previous.filter((_, photoIndex) => photoIndex !== index)); }} className="absolute right-1 top-1 flex h-11 w-11 items-center justify-center border border-border bg-background/95 text-foreground transition-colors hover:border-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary" aria-label={`Remove ${photo.name}`}><X className="h-4 w-4" /></button></div>)}</div>}
                         </div>
                       </div>
                     </div>
@@ -1909,7 +1957,7 @@ export default function QuoteConfigurator() {
                     type="button"
                     onClick={continueToVisit}
                     disabled={isUploading}
-                    className="inline-flex h-14 w-full items-center justify-center bg-primary px-10 text-[11px] font-bold uppercase tracking-[0.15em] text-primary-foreground transition-all hover:bg-primary/90 disabled:opacity-50 sm:w-auto"
+                    className="hidden h-14 w-full items-center justify-center bg-primary px-10 text-[11px] font-bold uppercase tracking-[0.15em] text-primary-foreground transition-all hover:bg-primary/90 disabled:opacity-50 xl:inline-flex xl:w-auto"
                   >
                     {isEs ? "Proponer horario de visita" : "Propose a visit time"}
                     <ArrowRight className="ml-2 h-4 w-4" />
@@ -2062,7 +2110,7 @@ export default function QuoteConfigurator() {
                   <button
                     type="submit"
                     disabled={createQuote.isPending || isUploading || (isDirectFenceQuote && (fenceSelection.isLoading || !selectedFence)) || (isDirectStairRailingQuote && (stairRailingSelection.isLoading || !selectedStairRailing)) || (visitPlan === "book" && formData.fulfillmentOption !== "fabrication_pickup" && appointmentAvailability.isLoading)}
-                    className="inline-flex h-14 w-full items-center justify-center bg-primary px-10 text-[11px] font-bold uppercase tracking-[0.15em] text-primary-foreground transition-all hover:bg-primary/90 disabled:opacity-50 sm:w-auto"
+                    className="hidden h-14 w-full items-center justify-center bg-primary px-10 text-[11px] font-bold uppercase tracking-[0.15em] text-primary-foreground transition-all hover:bg-primary/90 disabled:opacity-50 xl:inline-flex xl:w-auto"
                   >
                     {createQuote.isPending ? t("quote.submitting") : t("quote.submit_btn")}
                     {!createQuote.isPending && <ArrowRight className="ml-2 h-4 w-4" />}
@@ -2071,25 +2119,10 @@ export default function QuoteConfigurator() {
               </section>
             )}
 
-          <div className="mt-14 flex items-center justify-between border-t border-[#d8d0c2] pt-6">
+          <div className="mt-14 hidden items-center justify-between border-t border-[#d8d0c2] pt-6 xl:flex">
             <button
               type="button"
-              onClick={() => {
-                if (step === 3) {
-                  setStep(2);
-                  document.getElementById("quote-contact-section")?.scrollIntoView({ behavior: "smooth", block: "start" });
-                } else if (isDirectDoorQuote) {
-                  setLocation("/iron-doors#door-configurator");
-                } else if (isDirectGateQuote) {
-                  setLocation("/gates#gate-catalog");
-                } else if (isDirectFenceQuote) {
-                  setLocation("/fencing#fence-catalog");
-                } else if (isDirectStairRailingQuote) {
-                  setLocation("/stairs#stair-railing-catalog");
-                } else {
-                  setStep((current) => Math.max(1, current - 1));
-                }
-              }}
+              onClick={handleQuoteBack}
               disabled={!isDirectDoorQuote && !isDirectGateQuote && !isDirectFenceQuote && !isDirectStairRailingQuote && step === 1}
               className={`flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.16em] ${!isDirectDoorQuote && !isDirectGateQuote && !isDirectFenceQuote && !isDirectStairRailingQuote && step === 1 ? "invisible" : "text-muted-foreground hover:text-foreground"}`}
             >
@@ -2184,7 +2217,52 @@ export default function QuoteConfigurator() {
                </div>
              </div>
            </div>
-         </aside>
+          </aside>
+          {createPortal(
+            <nav
+              className="fixed inset-x-0 bottom-0 z-[70] border-t border-border bg-background/95 px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] shadow-2xl backdrop-blur-md xl:hidden"
+              aria-label={isEs ? "Acciones de cotización" : "Quote actions"}
+              data-testid="quote-mobile-actions"
+            >
+              <div className="mx-auto flex max-w-[1640px] items-center gap-3">
+                {showProjectStep ? (
+                  <button type="button" onClick={() => setShowHelp(true)} className="inline-flex min-h-12 shrink-0 items-center justify-center gap-2 border border-border px-3 text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
+                    <CircleHelp className="h-4 w-4 text-primary" />
+                    <span>{t("quote.need_help")}</span>
+                  </button>
+                ) : (
+                  <button type="button" onClick={handleQuoteBack} className="inline-flex min-h-12 min-w-12 shrink-0 items-center justify-center gap-2 border border-border px-3 text-[10px] font-bold uppercase tracking-widest text-muted-foreground" aria-label={quoteBackLabel}>
+                    <ArrowLeft className="h-4 w-4" />
+                    <span className="hidden sm:inline">{quoteBackLabel}</span>
+                  </button>
+                )}
+                {showProjectStep && (
+                  <button type="button" onClick={scrollToContact} disabled={!formData.projectType} className="inline-flex min-h-12 min-w-0 flex-1 items-center justify-center gap-2 bg-primary px-3 text-center text-[10px] font-bold uppercase tracking-[0.12em] text-primary-foreground disabled:opacity-50">
+                    <span>{t("quote.continue_btn")}</span>
+                    <ArrowRight className="h-4 w-4 shrink-0" />
+                  </button>
+                )}
+                {showContactStep && (
+                  <button type="button" onClick={continueToVisit} disabled={isUploading} className="inline-flex min-h-12 min-w-0 flex-1 items-center justify-center gap-2 bg-primary px-3 text-center text-[10px] font-bold uppercase tracking-[0.12em] text-primary-foreground disabled:opacity-50">
+                    <span>{isEs ? "Proponer horario de visita" : "Propose a visit time"}</span>
+                    <ArrowRight className="h-4 w-4 shrink-0" />
+                  </button>
+                )}
+                {showAppointmentStep && (
+                  <button
+                    type="submit"
+                    form="quote-configurator-form"
+                    disabled={createQuote.isPending || isUploading || (isDirectFenceQuote && (fenceSelection.isLoading || !selectedFence)) || (isDirectStairRailingQuote && (stairRailingSelection.isLoading || !selectedStairRailing)) || (visitPlan === "book" && formData.fulfillmentOption !== "fabrication_pickup" && appointmentAvailability.isLoading)}
+                    className="inline-flex min-h-12 min-w-0 flex-1 items-center justify-center gap-2 bg-primary px-3 text-center text-[10px] font-bold uppercase tracking-[0.12em] text-primary-foreground disabled:opacity-50"
+                  >
+                    <span>{createQuote.isPending ? t("quote.submitting") : t("quote.submit_btn")}</span>
+                    {!createQuote.isPending && <ArrowRight className="h-4 w-4 shrink-0" />}
+                  </button>
+                )}
+              </div>
+            </nav>,
+            document.body,
+          )}
       </form>
     </div>
   );
