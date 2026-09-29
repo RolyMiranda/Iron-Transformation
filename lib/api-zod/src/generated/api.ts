@@ -4185,7 +4185,14 @@ export const GetQuoteFunnelAnalyticsResponse = zod.object({
   "source": zod.union([zod.enum(['home', 'quote', 'service', 'other']),zod.null()]),
   "lastActivityAt": zod.coerce.date(),
   "validationFailures": zod.number(),
-  "submitFailures": zod.number()
+  "submitFailures": zod.number(),
+  "journey": zod.array(zod.object({
+  "eventName": zod.enum(['quote_started', 'quote_step_viewed', 'quote_step_completed', 'quote_validation_failed', 'quote_submit_attempted', 'quote_submit_failed']),
+  "stage": zod.enum(['project', 'contact', 'visit', 'submission', 'submit_error', 'unknown']),
+  "step": zod.union([zod.enum(['1', '2', '3', 'gate_model_recommendation', 'stair_railing_recommendation', 'design_recommendation']),zod.null()]),
+  "occurredAt": zod.coerce.date()
+})),
+  "journeyTruncated": zod.boolean()
 })),
   "recordLimit": zod.number()
 })

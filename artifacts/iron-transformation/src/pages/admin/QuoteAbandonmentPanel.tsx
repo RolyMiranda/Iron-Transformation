@@ -36,6 +36,22 @@ type QuoteStage =
   | "submit_error"
   | "unknown";
 
+type QuoteJourneyEventName =
+  | "quote_started"
+  | "quote_step_viewed"
+  | "quote_step_completed"
+  | "quote_validation_failed"
+  | "quote_submit_attempted"
+  | "quote_submit_failed";
+
+type QuoteJourneyStep =
+  | "1"
+  | "2"
+  | "3"
+  | "gate_model_recommendation"
+  | "stair_railing_recommendation"
+  | "design_recommendation";
+
 export type QuoteAbandonmentData = {
   idleThresholdMinutes: number;
   count: number;
@@ -48,6 +64,13 @@ export type QuoteAbandonmentData = {
     lastActivityAt: string;
     validationFailures: number;
     submitFailures: number;
+    journey: Array<{
+      eventName: QuoteJourneyEventName;
+      stage: QuoteStage;
+      step: QuoteJourneyStep | null;
+      occurredAt: string;
+    }>;
+    journeyTruncated: boolean;
   }>;
   recordLimit: number;
 };
@@ -75,6 +98,24 @@ const SOURCE_LABELS: Record<
   quote: "Cotizaciones",
   service: "Servicios",
   other: "Otra página",
+};
+
+const JOURNEY_EVENT_LABELS: Record<QuoteJourneyEventName, string> = {
+  quote_started: "Inició la cotización",
+  quote_step_viewed: "Vio un paso",
+  quote_step_completed: "Completó un paso",
+  quote_validation_failed: "Validación incompleta",
+  quote_submit_attempted: "Intentó enviar",
+  quote_submit_failed: "No se pudo enviar",
+};
+
+const JOURNEY_STEP_LABELS: Record<QuoteJourneyStep, string> = {
+  "1": "Paso 1",
+  "2": "Paso 2",
+  "3": "Paso 3",
+  gate_model_recommendation: "Recomendación de modelo de portón",
+  stair_railing_recommendation: "Recomendación de barandal",
+  design_recommendation: "Recomendación de diseño",
 };
 
 function formatCount(value: number) {
@@ -225,9 +266,10 @@ export default function QuoteAbandonmentPanel({
         <CardHeader>
           <CardTitle>Últimos registros anónimos</CardTitle>
           <CardDescription>
+            Cada código identifica un intento de cotización, no a una persona.
             Solo se muestra una muestra de {formatCount(data.recordLimit)} registros
-            como máximo. No se muestran nombres, correos, direcciones ni
-            identificadores completos.
+            como máximo; el recorrido contiene eventos permitidos y horas, no
+            respuestas del formulario.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -252,14 +294,15 @@ export default function QuoteAbandonmentPanel({
                   <TableHead>Última actividad</TableHead>
                   <TableHead className="text-right">Validaciones</TableHead>
                   <TableHead className="text-right">Envíos fallidos</TableHead>
+                  <TableHead>Recorrido</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {sortedRecords.map((record, index) => (
-                  <TableRow key={`${record.lastActivityAt}-${index}`} data-testid={`row-quote-abandonment-${index}`}>
+                  <TableRow key={record.anonymousId} data-testid={`row-quote-abandonment-${index}`}>
                     <TableCell className="font-medium">
-                      <span data-testid={`text-quote-abandonment-record-${index}`}>
-                        Registro anónimo {index + 1}
+                      <span className="font-mono text-xs" data-testid={`text-quote-abandonment-record-${index}`}>
+                        {record.anonymousId}
                       </span>
                     </TableCell>
                     <TableCell>
@@ -279,6 +322,52 @@ export default function QuoteAbandonmentPanel({
                     </TableCell>
                     <TableCell className="text-right font-mono">
                       {formatCount(record.submitFailures)}
+                    </TableCell>
+                    <TableCell className="min-w-56">
+                      <details data-testid={`details-quote-abandonment-journey-${index}`}>
+                        <summary className="cursor-pointer text-sm font-medium text-primary">
+                          Ver recorrido ({formatCount(record.journey.length)})
+                        </summary>
+                        {record.journeyTruncated && (
+                          <p className="mt-2 max-w-xs text-xs text-muted-foreground">
+                            Se omitieron eventos intermedios para limitar el tamaño
+                            del recorrido.
+                          </p>
+                        )}
+                        {record.journey.length === 0 ? (
+                          <p className="mt-2 text-xs text-muted-foreground">
+                            No hay pasos detallados para este intento.
+                          </p>
+                        ) : (
+                          <ol className="mt-3 grid min-w-64 gap-3 border-l border-border pl-4">
+                            {record.journey.map((item, journeyIndex) => (
+                              <li
+                                key={`${item.occurredAt}-${item.eventName}-${journeyIndex}`}
+                                className="grid gap-1"
+                                data-testid={`item-quote-abandonment-journey-${index}-${journeyIndex}`}
+                              >
+                                <div className="flex flex-wrap items-center gap-2">
+                                  <span className="text-xs font-medium">
+                                    {JOURNEY_EVENT_LABELS[item.eventName]}
+                                  </span>
+                                  <Badge variant="outline">{stageLabel(item.stage)}</Badge>
+                                  {item.step && (
+                                    <span className="text-xs text-muted-foreground">
+                                      {JOURNEY_STEP_LABELS[item.step]}
+                                    </span>
+                                  )}
+                                </div>
+                                <time
+                                  className="text-xs text-muted-foreground"
+                                  dateTime={item.occurredAt}
+                                >
+                                  {formatDate(item.occurredAt)}
+                                </time>
+                              </li>
+                            ))}
+                          </ol>
+                        )}
+                      </details>
                     </TableCell>
                   </TableRow>
                 ))}

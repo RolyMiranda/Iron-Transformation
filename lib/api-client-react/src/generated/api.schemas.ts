@@ -2252,6 +2252,37 @@ export interface QuoteAbandonmentStageCount {
   count: number;
 }
 
+export type QuoteAbandonmentJourneyEventName = typeof QuoteAbandonmentJourneyEventName[keyof typeof QuoteAbandonmentJourneyEventName];
+
+
+export const QuoteAbandonmentJourneyEventName = {
+  quote_started: 'quote_started',
+  quote_step_viewed: 'quote_step_viewed',
+  quote_step_completed: 'quote_step_completed',
+  quote_validation_failed: 'quote_validation_failed',
+  quote_submit_attempted: 'quote_submit_attempted',
+  quote_submit_failed: 'quote_submit_failed',
+} as const;
+
+export type QuoteAbandonmentJourneyStep = typeof QuoteAbandonmentJourneyStep[keyof typeof QuoteAbandonmentJourneyStep];
+
+
+export const QuoteAbandonmentJourneyStep = {
+  NUMBER_1: '1',
+  NUMBER_2: '2',
+  NUMBER_3: '3',
+  gate_model_recommendation: 'gate_model_recommendation',
+  stair_railing_recommendation: 'stair_railing_recommendation',
+  design_recommendation: 'design_recommendation',
+} as const;
+
+export interface QuoteAbandonmentJourneyEvent {
+  eventName: QuoteAbandonmentJourneyEventName;
+  stage: QuoteAbandonmentStage;
+  step: QuoteAbandonmentJourneyStep | null;
+  occurredAt: string;
+}
+
 export interface QuoteAbandonedFlow {
   anonymousId: string;
   stage: QuoteAbandonmentStage;
@@ -2261,6 +2292,8 @@ export interface QuoteAbandonedFlow {
   lastActivityAt: string;
   validationFailures: number;
   submitFailures: number;
+  journey: QuoteAbandonmentJourneyEvent[];
+  journeyTruncated: boolean;
 }
 
 export interface QuoteFunnelAbandonment {

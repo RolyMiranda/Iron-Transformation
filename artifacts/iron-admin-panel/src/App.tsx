@@ -75,7 +75,7 @@ const destinations: Record<Section, Destination[]> = {
     { title: "Portafolio", description: "Trabajos publicados", icon: Image },
     { title: "Publicaciones de trabajos", description: "Instalaciones reales y publicaciones en Google Business", icon: Map, path: "/admin/completed-projects" },
     { title: "Reseñas", description: "Solicitudes, sincronización y aprobación de reseñas de Google", icon: Star, path: "/admin/reviews" },
-    { title: "Analítica", description: "Métricas de adquisición", icon: BarChart3 },
+    { title: "Analítica", description: "Métricas de adquisición", icon: BarChart3, path: "/admin/analytics" },
   ],
   Contenido: [
     { title: "Diapositivas", description: "Hero principal", icon: Layers },

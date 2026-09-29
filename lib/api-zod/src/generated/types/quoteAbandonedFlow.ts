@@ -5,6 +5,7 @@
  * Iron Transformation API
  * OpenAPI spec version: 0.1.0
  */
+import type { QuoteAbandonmentJourneyEvent } from './quoteAbandonmentJourneyEvent';
 import type { QuoteAbandonmentSource } from './quoteAbandonmentSource';
 import type { QuoteAbandonmentStage } from './quoteAbandonmentStage';
 
@@ -17,4 +18,6 @@ export interface QuoteAbandonedFlow {
   lastActivityAt: Date;
   validationFailures: number;
   submitFailures: number;
+  journey: QuoteAbandonmentJourneyEvent[];
+  journeyTruncated: boolean;
 }

@@ -28,6 +28,29 @@ export type QuoteAbandonmentStage =
 
 export type QuoteAbandonmentSource = "home" | "quote" | "service" | "other";
 
+export type QuoteAbandonmentJourneyEventName =
+  | "quote_started"
+  | "quote_step_viewed"
+  | "quote_step_completed"
+  | "quote_validation_failed"
+  | "quote_submit_attempted"
+  | "quote_submit_failed";
+
+export type QuoteAbandonmentJourneyStep =
+  | "1"
+  | "2"
+  | "3"
+  | "gate_model_recommendation"
+  | "stair_railing_recommendation"
+  | "design_recommendation";
+
+export type QuoteAbandonmentJourneyEvent = {
+  eventName: QuoteAbandonmentJourneyEventName;
+  stage: QuoteAbandonmentStage;
+  step: QuoteAbandonmentJourneyStep | null;
+  occurredAt: string;
+};
+
 export type QuoteAbandonedFlow = {
   anonymousId: string;
   stage: QuoteAbandonmentStage;
@@ -36,6 +59,8 @@ export type QuoteAbandonedFlow = {
   lastActivityAt: string;
   validationFailures: number;
   submitFailures: number;
+  journey: QuoteAbandonmentJourneyEvent[];
+  journeyTruncated: boolean;
 };
 
 export type QuoteFunnelMetrics = {
@@ -78,6 +103,23 @@ const QUOTE_FLOW_ID_KEYS = ["quote_flow_id", "quoteFlowId"] as const;
 const QUOTE_FLOW_ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const ABANDONMENT_IDLE_MINUTES = 30;
 const ABANDONMENT_RECORD_LIMIT = 50;
+const ABANDONMENT_JOURNEY_EVENT_LIMIT = 40;
+const ABANDONMENT_JOURNEY_EVENTS = new Set<QuoteFunnelEventName>([
+  "quote_started",
+  "quote_step_viewed",
+  "quote_step_completed",
+  "quote_validation_failed",
+  "quote_submit_attempted",
+  "quote_submit_failed",
+]);
+const SAFE_JOURNEY_STEPS = new Set<QuoteAbandonmentJourneyStep>([
+  "1",
+  "2",
+  "3",
+  "gate_model_recommendation",
+  "stair_railing_recommendation",
+  "design_recommendation",
+]);
 const ABANDONMENT_STAGES: QuoteAbandonmentStage[] = [
   "project",
   "contact",
@@ -108,6 +150,8 @@ type AbandonmentFlowState = {
   submitFailures: number;
   submitted: boolean;
   filtered: boolean;
+  journey: QuoteAbandonmentJourneyEvent[];
+  journeyTruncated: boolean;
 };
 
 function readMetadataValue(metadata: Record<string, unknown> | null | undefined, keys: readonly string[]): string | null {
@@ -142,6 +186,17 @@ function stageFor(event: QuoteFunnelEvent): QuoteAbandonmentStage | null {
   if (step === 1) return "project";
   if (step === 2) return "contact";
   if (step === 3) return "visit";
+  return null;
+}
+
+function safeJourneyStepFor(event: QuoteFunnelEvent): QuoteAbandonmentJourneyStep | null {
+  const rawStep = event.metadata?.step;
+  if (typeof rawStep === "number" && [1, 2, 3].includes(rawStep)) {
+    return String(rawStep) as QuoteAbandonmentJourneyStep;
+  }
+  if (typeof rawStep === "string" && SAFE_JOURNEY_STEPS.has(rawStep as QuoteAbandonmentJourneyStep)) {
+    return rawStep as QuoteAbandonmentJourneyStep;
+  }
   return null;
 }
 
@@ -274,6 +329,8 @@ export function aggregateQuoteFunnel(
       submitFailures: 0,
       submitted: false,
       filtered: false,
+      journey: [],
+      journeyTruncated: false,
     };
     state.lastActivityAt = Math.max(state.lastActivityAt, timestamp);
     const stage = stageFor(event);
@@ -282,6 +339,24 @@ export function aggregateQuoteFunnel(
     if (projectType) state.projectType = projectType;
     const source = sourceForPagePath(event.pagePath);
     if (source) state.source = source;
+
+    if (ABANDONMENT_JOURNEY_EVENTS.has(event.eventName)) {
+      const journeyEvent: QuoteAbandonmentJourneyEvent = {
+        eventName: event.eventName as QuoteAbandonmentJourneyEventName,
+        stage: stage ?? "unknown",
+        step: safeJourneyStepFor(event),
+        occurredAt: new Date(timestamp).toISOString(),
+      };
+      if (state.journey.length < ABANDONMENT_JOURNEY_EVENT_LIMIT) {
+        state.journey.push(journeyEvent);
+      } else {
+        state.journeyTruncated = true;
+        state.journey = [
+          ...state.journey.slice(0, ABANDONMENT_JOURNEY_EVENT_LIMIT - 1),
+          journeyEvent,
+        ];
+      }
+    }
 
     switch (event.eventName) {
       case "quote_started":
@@ -341,6 +416,8 @@ export function aggregateQuoteFunnel(
       lastActivityAt: new Date(flow.lastActivityAt).toISOString(),
       validationFailures: flow.validationFailures,
       submitFailures: flow.submitFailures,
+      journey: flow.journey,
+      journeyTruncated: flow.journeyTruncated,
     }));
 
   return {

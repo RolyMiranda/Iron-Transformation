@@ -11,6 +11,14 @@ const SAFE_QUOTE_PROJECT_TYPES = new Set([
   "stairs",
   "stair_railing",
 ]);
+const SAFE_QUOTE_STEPS = new Set([
+  "1",
+  "2",
+  "3",
+  "gate_model_recommendation",
+  "stair_railing_recommendation",
+  "design_recommendation",
+]);
 const SAFE_QUOTE_METADATA_KEYS = new Set([
   "flow",
   "session_id",
@@ -51,7 +59,7 @@ export function sanitizeQuoteMetadata(
     }
     if (key === "step") {
       if ((typeof value === "number" && [1, 2, 3].includes(value)) ||
-        (typeof value === "string" && /^[a-z0-9_-]{1,40}$/i.test(value))) sanitized[key] = value;
+        (typeof value === "string" && SAFE_QUOTE_STEPS.has(value))) sanitized[key] = value;
       continue;
     }
     if (key === "flow") {
