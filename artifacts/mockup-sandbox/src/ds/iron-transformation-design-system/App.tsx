@@ -1,10 +1,14 @@
 import { useEffect, useState } from 'react';
 import { Current } from './mockups/appointments/Current';
 import { FullWidth } from './mockups/appointments/FullWidth';
+import { Current as CurrentAdminNavigation } from './mockups/admin-navigation/Current';
+import { Grouped } from './mockups/admin-navigation/Grouped';
 
 const previews = {
   'appointments/Current': Current,
   'appointments/FullWidth': FullWidth,
+  'admin-navigation/Current': CurrentAdminNavigation,
+  'admin-navigation/Grouped': Grouped,
 };
 
 function getPreviewPath() {

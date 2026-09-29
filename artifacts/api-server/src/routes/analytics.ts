@@ -13,6 +13,7 @@ import {
   summarizePresence,
 } from "../lib/visitorPresence";
 import { sanitizeQuoteMetadata, sanitizeQuotePagePath } from "../lib/analyticsEventSanitizer";
+import { hasAcceptedAnalyticsConsent } from "../lib/analyticsConsent";
 
 const router: IRouter = Router();
 
@@ -69,6 +70,11 @@ const AnalyticsEventBody = z.object({
 });
 
 router.post("/analytics/events", async (req, res): Promise<void> => {
+  if (!hasAcceptedAnalyticsConsent(req.headers.cookie)) {
+    res.sendStatus(204);
+    return;
+  }
+
   const parsed = AnalyticsEventBody.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: parsed.error.message });
@@ -76,7 +82,7 @@ router.post("/analytics/events", async (req, res): Promise<void> => {
   }
   const isQuoteFunnelEvent = QUOTE_FUNNEL_EVENT_NAMES.has(parsed.data.eventName as QuoteFunnelEventName);
   const metadata = isQuoteFunnelEvent
-    ? sanitizeQuoteMetadata(parsed.data.metadata)
+    ? { ...sanitizeQuoteMetadata(parsed.data.metadata), consentVerified: true }
     : parsed.data.metadata ?? {};
   await db.insert(analyticsEventsTable).values({
     ...parsed.data,

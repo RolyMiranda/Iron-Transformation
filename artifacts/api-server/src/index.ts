@@ -6,6 +6,7 @@ import { startQuoteCleanupPoller } from "./lib/quoteCleanup";
 import { startMarketingAutomationPoller } from "./lib/marketingAutomation";
 import { startGoogleSheetSyncPoller } from "./lib/googleSheetsSync";
 import { startQuoteAppointmentPoller } from "./lib/quoteAppointments";
+import { startQuoteAbandonmentPoller } from "./lib/quoteAbandonmentNotifier";
 
 // PORT defaults to 3000 so the server starts on any host without extra config.
 // Override with the PORT environment variable (recommended for production).
@@ -28,6 +29,7 @@ function startBackgroundServices() {
     startMarketingAutomationPoller();
     startGoogleSheetSyncPoller();
     startQuoteAppointmentPoller();
+    startQuoteAbandonmentPoller();
   })();
 }
 
