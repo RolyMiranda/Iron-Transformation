@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
-import { CheckCircle2, CircleAlert, Loader2, MessageCircle, RefreshCw, Save, Send, UserRound } from "lucide-react";
+import { ArrowLeft, CheckCircle2, ChevronRight, CircleAlert, Loader2, MessageCircle, RefreshCw, Save, Send, UserRound } from "lucide-react";
+import { Button } from "@workspace/iron-transformation-design-system/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 
 const BASE = import.meta.env.BASE_URL?.replace(/\/$/, "") || "";
@@ -72,6 +73,7 @@ export default function AdminLaura() {
   const [saving, setSaving] = useState(false);
   const [conversations, setConversations] = useState<ConversationSummary[]>([]);
   const [selectedConversationId, setSelectedConversationId] = useState<string | null>(null);
+  const [mobileThreadOpen, setMobileThreadOpen] = useState(false);
   const [thread, setThread] = useState<ConversationThread | null>(null);
   const [threadLoading, setThreadLoading] = useState(false);
   const [reply, setReply] = useState("");
@@ -97,9 +99,12 @@ export default function AdminLaura() {
       });
       setRequests(Array.isArray(notificationPayload.notifications) ? notificationPayload.notifications : []);
       setConversations(nextConversations);
+      const requestedConversation = new URLSearchParams(window.location.search).get("conversation");
+      if (requestedConversation && nextConversations.some((conversation: ConversationSummary) => conversation.publicId === requestedConversation)) {
+        setMobileThreadOpen(true);
+      }
       setSelectedConversationId((current) => {
-        const requested = new URLSearchParams(window.location.search).get("conversation");
-        if (requested && nextConversations.some((conversation: ConversationSummary) => conversation.publicId === requested)) return requested;
+        if (requestedConversation && nextConversations.some((conversation: ConversationSummary) => conversation.publicId === requestedConversation)) return requestedConversation;
         if (current && nextConversations.some((conversation: ConversationSummary) => conversation.publicId === current)) return current;
         return nextConversations[0]?.publicId ?? null;
       });
@@ -234,12 +239,12 @@ export default function AdminLaura() {
             <MessageCircle className="h-5 w-5 text-primary" />
             <div>
               <h2 className="text-lg font-semibold">Bandeja de conversaciones</h2>
-              <p className="mt-1 text-sm text-muted-foreground">Lee el historial completo y responde desde el mismo hilo.</p>
+              <p className="mt-1 text-sm text-muted-foreground">Toca una conversación para leer el historial completo y responder desde el mismo hilo.</p>
             </div>
           </div>
         </div>
         <div className="grid min-h-[520px] lg:grid-cols-[minmax(260px,0.38fr)_minmax(0,0.62fr)]">
-          <div className="border-b border-border lg:border-b-0 lg:border-r">
+          <div className={`${mobileThreadOpen ? "hidden lg:block" : "block"} border-b border-border lg:border-b-0 lg:border-r`}>
             {loading ? (
               <div className="space-y-3 p-4">
                 {[0, 1, 2].map((item) => <div key={item} className="h-16 animate-pulse bg-secondary" />)}
@@ -256,7 +261,11 @@ export default function AdminLaura() {
                   <button
                     key={conversation.publicId}
                     type="button"
-                    onClick={() => setSelectedConversationId(conversation.publicId)}
+                    onClick={() => {
+                      setSelectedConversationId(conversation.publicId);
+                      setMobileThreadOpen(true);
+                    }}
+                    aria-pressed={selectedConversationId === conversation.publicId}
                     className={`w-full border-b border-border px-4 py-4 text-left transition-colors hover:bg-secondary/60 ${selectedConversationId === conversation.publicId ? "bg-primary/[0.08]" : ""}`}
                     data-testid={`button-conversation-${conversation.publicId}`}
                   >
@@ -269,7 +278,10 @@ export default function AdminLaura() {
                       </div>
                       {conversation.adminUnread && <span className="mt-1 h-2 w-2 shrink-0 rounded-full bg-primary" title="Sin leer" />}
                     </div>
-                    <p className="mt-2 line-clamp-2 text-xs leading-5 text-muted-foreground">{conversation.lastMessagePreview || "Sin mensajes"}</p>
+                    <div className="mt-2 flex items-start gap-2">
+                      <p className="min-w-0 flex-1 line-clamp-2 text-xs leading-5 text-muted-foreground">{conversation.lastMessagePreview || "Sin mensajes"}</p>
+                      <ChevronRight className="mt-1 h-4 w-4 shrink-0 text-primary lg:hidden" aria-hidden="true" />
+                    </div>
                     <time className="mt-2 block text-[10px] uppercase tracking-wider text-muted-foreground/60">
                       {formatTime(conversation.lastMessageAt || conversation.createdAt)}
                     </time>
@@ -278,7 +290,18 @@ export default function AdminLaura() {
               </div>
             )}
           </div>
-          <div className="flex min-h-[520px] flex-col">
+          <div className={`${mobileThreadOpen ? "flex" : "hidden lg:flex"} min-h-[520px] min-w-0 flex-col`}>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => setMobileThreadOpen(false)}
+              className="-ml-2 min-h-11 justify-start gap-2 px-2 text-xs font-bold uppercase tracking-widest text-primary lg:hidden"
+              data-testid="button-back-to-conversations"
+            >
+              <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+              Todas las conversaciones
+            </Button>
             {!selectedConversationId ? (
               <div className="flex flex-1 items-center justify-center px-6 text-center text-sm text-muted-foreground">Selecciona una conversación para comenzar.</div>
             ) : threadLoading ? (
