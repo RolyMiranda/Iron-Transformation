@@ -21,6 +21,7 @@ import {
   useListProducts,
   useListQuotes,
 } from "@workspace/api-client-react";
+import LauraVoiceCallsPanel from "./LauraVoiceCallsPanel";
 
 type QuoteFunnel = {
   sessions: {
@@ -179,6 +180,8 @@ export default function AdminDashboard() {
           </Link>;
         })}
       </section>
+
+      <LauraVoiceCallsPanel />
 
       <section className="grid gap-7 xl:grid-cols-[1.45fr_.75fr]">
         <div>

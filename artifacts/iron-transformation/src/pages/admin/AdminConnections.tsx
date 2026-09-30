@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { CheckCircle2, ExternalLink, Eye, EyeOff, Mail, Map, MessageCircle, PhoneCall, RefreshCw, Save, ShieldCheck, Sparkles } from "lucide-react";
+import { CheckCircle2, ExternalLink, Eye, EyeOff, Mail, Map, MessageCircle, PhoneCall, Save, ShieldCheck, Sparkles } from "lucide-react";
 import { Button } from "@workspace/iron-transformation-design-system/components/ui/button";
 import { Input } from "@workspace/iron-transformation-design-system/components/ui/input";
 import { Label } from "@workspace/iron-transformation-design-system/components/ui/label";
@@ -29,63 +29,6 @@ type Status = {
     transferNumberConfigured: boolean;
   };
 };
-type VoiceCall = {
-  id: number;
-  quoteId: number | null;
-  direction: string;
-  phone: string;
-  status: string;
-  language: string;
-  summary: string | null;
-  outcome: string | null;
-  transcript: string | null;
-  durationSeconds: number | null;
-  attempts: number;
-  startedAt: string | null;
-  endedAt: string | null;
-  createdAt: string;
-  appointment: {
-    status: string;
-    timezone: string;
-    durationMinutes: number;
-    appointmentStart: string | null;
-    appointmentEnd: string | null;
-    bookedAt: string | null;
-    calendarEventUrl: string | null;
-  } | null;
-};
-
-function formatVoiceDuration(seconds: number | null) {
-  if (seconds === null) return "Duración pendiente";
-  const minutes = Math.floor(seconds / 60);
-  const remainder = seconds % 60;
-  return minutes > 0
-    ? `${minutes} min ${String(remainder).padStart(2, "0")} s`
-    : `${remainder} s`;
-}
-
-function formatVoiceDate(value: string | null, timeZone = "America/New_York") {
-  if (!value) return null;
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return null;
-  return new Intl.DateTimeFormat("es-US", {
-    dateStyle: "medium",
-    timeStyle: "short",
-    timeZone,
-  }).format(date);
-}
-
-function appointmentStatusLabel(status: string) {
-  const labels: Record<string, string> = {
-    booked: "Confirmada",
-    queued: "Pendiente de invitación",
-    sending: "Enviando invitación",
-    cancelled: "Cancelada",
-    failed: "Falló",
-  };
-  return labels[status] ?? status;
-}
-
 async function api(path: string, init?: RequestInit) {
   const response = await fetch(`${BASE}${path}`, { credentials: "include", ...init });
   const data = await response.json().catch(() => ({}));
@@ -96,7 +39,6 @@ async function api(path: string, init?: RequestInit) {
 export default function AdminConnections() {
   const [settings, setSettings] = useState<Setting[]>([]);
   const [status, setStatus] = useState<Status | null>(null);
-  const [voiceCalls, setVoiceCalls] = useState<VoiceCall[]>([]);
   const [edits, setEdits] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
@@ -104,14 +46,12 @@ export default function AdminConnections() {
 
   const load = async () => {
     try {
-      const [nextSettings, nextStatus, nextVoiceCalls] = await Promise.all([
+      const [nextSettings, nextStatus] = await Promise.all([
         api("/api/connections/settings"),
         api("/api/connections/status"),
-        api("/api/admin/voice/calls?limit=100"),
       ]);
       setSettings(nextSettings);
       setStatus(nextStatus);
-      setVoiceCalls(Array.isArray(nextVoiceCalls) ? nextVoiceCalls : []);
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "No se pudo cargar la configuración.");
     }
@@ -282,56 +222,6 @@ export default function AdminConnections() {
         >
           <Save className="mr-2 h-4 w-4" />Guardar configuración telefónica
         </Button>
-      </section>
-
-      <section className="border border-border bg-card p-6">
-        <div className="mb-5 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <PhoneCall className="h-5 w-5 text-primary" />
-            <div><h2 className="font-bold uppercase tracking-widest">Llamadas recientes de Laura</h2><p className="text-xs text-muted-foreground">Se guardan la duración, transcripción, resumen, resultado y cita; nunca el audio.</p></div>
-          </div>
-          <Button variant="outline" size="sm" onClick={() => void load()} className="rounded-none">
-            <RefreshCw className="mr-2 h-4 w-4" />Actualizar
-          </Button>
-        </div>
-        {voiceCalls.length === 0 ? (
-          <p className="border border-border bg-background p-4 text-sm text-muted-foreground">Todavía no hay llamadas registradas.</p>
-        ) : (
-          <div className="space-y-3">
-            {voiceCalls.map((call) => (
-              <article key={call.id} className="border border-border bg-background p-4">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <p className="font-semibold">{call.direction === "outbound" ? "Saliente" : "Entrante"} · {call.phone}</p>
-                  <p className="font-mono text-xs uppercase tracking-wide text-muted-foreground">{call.status} · {formatVoiceDate(call.startedAt ?? call.createdAt) ?? "Fecha pendiente"}</p>
-                </div>
-                <p className="mt-2 text-xs text-muted-foreground">Inicio: {formatVoiceDate(call.startedAt) ?? "pendiente"} · Fin: {formatVoiceDate(call.endedAt) ?? "pendiente"} · Duración: {formatVoiceDuration(call.durationSeconds)} · Idioma: {call.language} · Intentos: {call.attempts}</p>
-                {call.summary && <p className="mt-2 text-sm text-muted-foreground">{call.summary}</p>}
-                {call.outcome && <p className="mt-2 text-xs text-muted-foreground">Resultado: {call.outcome}</p>}
-                {call.quoteId && <p className="mt-2 text-xs text-muted-foreground">Cotización #{call.quoteId}</p>}
-                {call.appointment ? (
-                  <div className="mt-2 border border-border p-3 text-xs text-muted-foreground">
-                    <p className="font-semibold text-foreground">Cita: {appointmentStatusLabel(call.appointment.status)}</p>
-                    <p className="mt-1">
-                      {formatVoiceDate(call.appointment.appointmentStart, call.appointment.timezone) ?? "Horario pendiente"}
-                      {` · ${call.appointment.durationMinutes} min · ${call.appointment.timezone}`}
-                    </p>
-                    {call.appointment.calendarEventUrl && <a className="mt-1 inline-block text-primary underline" href={call.appointment.calendarEventUrl} target="_blank" rel="noreferrer">Abrir evento de calendario</a>}
-                  </div>
-                ) : call.quoteId ? (
-                  <p className="mt-2 text-xs text-muted-foreground">Todavía no hay una cita registrada para esta cotización.</p>
-                ) : null}
-                {call.transcript ? (
-                  <details className="mt-3 border border-border">
-                    <summary className="cursor-pointer px-3 py-2 text-xs font-semibold uppercase tracking-widest">Ver transcripción</summary>
-                    <pre className="whitespace-pre-wrap break-words border-t border-border px-3 py-3 text-sm font-sans">{call.transcript}</pre>
-                  </details>
-                ) : call.status === "ended" ? (
-                  <p className="mt-2 text-xs text-muted-foreground">Vapi no envió una transcripción para esta llamada.</p>
-                ) : null}
-              </article>
-            ))}
-          </div>
-        )}
       </section>
 
       <section className="border border-border bg-card p-6">
