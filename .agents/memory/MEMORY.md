@@ -108,4 +108,4 @@
 - [Overrides de pnpm y lockfile](pnpm-overrides-lockfile.md) — declara los parches transitivos en `package.json` para que el lockfile los registre y aplique.
 - [Imágenes del catálogo de barandales](stair-railing-catalog-images.md) — los archivos por diseño son imágenes de catálogo con ornamentos y detalles, no planos privados.
 - [Cambios de salida Orval](orval-generated-header-churn.md) — la versión actual cambia muchos archivos generados; distingue el ruido de encabezados de cambios reales en el cliente.
-- [Proveedor de voz Vapi](vapi-voice-provider.md) — usar Vapi.ai para las llamadas de Laura; Twilio puede quedar como transporte y la automatización sigue apagada hasta configurarse con seguridad.
+- [Proveedor de voz Vapi](vapi-voice-provider.md) — guardar y mostrar transcripción, duración y cita; mantener el audio desactivado salvo autorización explícita.
