@@ -1,10 +1,12 @@
 import { Router, type IRouter } from "express";
-import { ListLauraVoiceCallsResponse } from "@workspace/api-zod";
+import { ListLauraVoiceCallsResponse, SyncLauraVoiceCallsResponse } from "@workspace/api-zod";
 import { fullAdminAuth } from "../middleware/adminAuth";
 import {
   getLauraVoiceRuntimeConfig,
   listRecentLauraVoiceCalls,
   processVapiWebhookEvent,
+  syncRecentLauraVoiceCalls,
+  LauraVoiceCallSyncError,
 } from "../lib/lauraVoice";
 import {
   verifyVapiWebhookAuthorization,
@@ -54,6 +56,20 @@ router.get("/admin/voice/calls", fullAdminAuth, async (req, res): Promise<void> 
       : null,
   }));
   res.json(ListLauraVoiceCallsResponse.parse(response));
+});
+
+router.post("/admin/voice/calls/sync", fullAdminAuth, async (req, res): Promise<void> => {
+  try {
+    const result = await syncRecentLauraVoiceCalls();
+    res.json(SyncLauraVoiceCallsResponse.parse(result));
+  } catch (error) {
+    if (error instanceof LauraVoiceCallSyncError) {
+      res.status(error.statusCode).json({ error: error.message });
+      return;
+    }
+    req.log.error({ err: error }, "Vapi call synchronization failed while storing call records");
+    res.status(500).json({ error: "No se pudieron guardar las llamadas sincronizadas." });
+  }
 });
 
 export default router;

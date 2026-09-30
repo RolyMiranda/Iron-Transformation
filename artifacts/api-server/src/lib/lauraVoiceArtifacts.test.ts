@@ -18,6 +18,23 @@ test("extracts Vapi's end-of-call artifact transcript without exposing other art
   );
 });
 
+test("extracts transcript text from the Vapi call-list record without using recording links", () => {
+  assert.equal(
+    extractVapiTranscript({
+      type: "end-of-call-report",
+      call: {
+        id: "vapi-call-123",
+        artifact: {
+          transcript: "Customer: I need an estimate.\nAssistant: I can help.",
+          recordingUrl: "https://example.invalid/recording",
+          stereoRecordingUrl: "https://example.invalid/stereo-recording",
+        },
+      },
+    }),
+    "Customer: I need an estimate.\nAssistant: I can help.",
+  );
+});
+
 test("supports transcript nested on the provider call and normalizes message arrays", () => {
   assert.equal(
     extractVapiTranscript({

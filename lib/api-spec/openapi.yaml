@@ -2213,6 +2213,40 @@ paths:
         "403":
           description: Full administrator access required
 
+  /admin/voice/calls/sync:
+    post:
+      operationId: syncLauraVoiceCalls
+      tags: [admin]
+      summary: Sync recent completed calls from Vapi
+      description: Full administrator access is required. Reads the configured Vapi call list only after transcript-only storage is confirmed. Stores transcript text and call metadata; never retrieves or returns audio, recording URLs, call logs, or PCAP artifacts.
+      responses:
+        "200":
+          description: Vapi calls synchronized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LauraVoiceCallSyncResult"
+        "403":
+          description: Full administrator access required
+        "409":
+          description: Transcript-only storage or Vapi connection settings are not confirmed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: The synchronized calls could not be stored
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "502":
+          description: Vapi call list could not be queried
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
   /admin/stats:
     get:
       operationId: getAdminStats
@@ -5466,6 +5500,12 @@ components:
             - $ref: "#/components/schemas/LauraVoiceCallAppointment"
             - type: "null"
       required: [id, quoteId, direction, phone, status, language, summary, outcome, attempts, startedAt, endedAt, durationSeconds, transcript, createdAt, appointment]
+
+    LauraVoiceCallSyncResult:
+      type: object
+      properties:
+        syncedCount: { type: number, minimum: 0 }
+      required: [syncedCount]
 
     AdminStats:
       type: object

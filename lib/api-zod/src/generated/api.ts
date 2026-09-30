@@ -4380,6 +4380,19 @@ export const ListLauraVoiceCallsResponse = zod.array(ListLauraVoiceCallsResponse
 
 
 /**
+ * Full administrator access is required. Reads the configured Vapi call list only after transcript-only storage is confirmed. Stores transcript text and call metadata; never retrieves or returns audio, recording URLs, call logs, or PCAP artifacts.
+ * @summary Sync recent completed calls from Vapi
+ */
+export const syncLauraVoiceCallsResponseSyncedCountMin = 0;
+
+
+
+export const SyncLauraVoiceCallsResponse = zod.object({
+  "syncedCount": zod.number().min(syncLauraVoiceCallsResponseSyncedCountMin)
+})
+
+
+/**
  * @summary Get admin dashboard stats
  */
 export const GetAdminStatsResponse = zod.object({

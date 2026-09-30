@@ -2411,6 +2411,11 @@ export interface LauraVoiceCall {
   appointment: LauraVoiceCallAppointment | null;
 }
 
+export interface LauraVoiceCallSyncResult {
+  /** @minimum 0 */
+  syncedCount: number;
+}
+
 export interface AdminStats {
   pendingQuotes: number;
   activeProjects: number;

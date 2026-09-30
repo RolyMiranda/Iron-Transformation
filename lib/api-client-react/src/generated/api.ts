@@ -73,6 +73,7 @@ import type {
   GoogleBusinessProfileSyncResult,
   HealthStatus,
   LauraVoiceCall,
+  LauraVoiceCallSyncResult,
   LeadInput,
   ListAddressSuggestionsParams,
   ListGoogleAppointmentEventsParams,
@@ -8790,6 +8791,81 @@ export function useListLauraVoiceCalls<TData = Awaited<ReturnType<typeof listLau
 
 
 
+
+export const getSyncLauraVoiceCallsUrl = () => {
+
+
+
+
+  return `/api/admin/voice/calls/sync`
+}
+
+/**
+ * Full administrator access is required. Reads the configured Vapi call list only after transcript-only storage is confirmed. Stores transcript text and call metadata; never retrieves or returns audio, recording URLs, call logs, or PCAP artifacts.
+ * @summary Sync recent completed calls from Vapi
+ */
+export const syncLauraVoiceCalls = async ( options?: Parameters<typeof customFetch>[1]): Promise<LauraVoiceCallSyncResult> => {
+
+  return customFetch<LauraVoiceCallSyncResult>(getSyncLauraVoiceCallsUrl(),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getSyncLauraVoiceCallsMutationKey = () => ['syncLauraVoiceCalls'] as const;
+
+export const getSyncLauraVoiceCallsMutationOptions = <TError = ErrorType<void | ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof syncLauraVoiceCalls>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof syncLauraVoiceCalls>>, TError,void, TContext> => {
+
+const mutationKey = getSyncLauraVoiceCallsMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof syncLauraVoiceCalls>>, void> = () => {
+
+
+          return  syncLauraVoiceCalls(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SyncLauraVoiceCallsMutationResult = NonNullable<Awaited<ReturnType<typeof syncLauraVoiceCalls>>>
+
+    export type SyncLauraVoiceCallsMutationError = ErrorType<void | ErrorResponse>
+
+
+    /**
+ * @summary Sync recent completed calls from Vapi
+ */
+export const useSyncLauraVoiceCalls = <TError = ErrorType<void | ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof syncLauraVoiceCalls>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof syncLauraVoiceCalls>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getSyncLauraVoiceCallsMutationOptions(options));
+    }
 
 export const getGetAdminStatsUrl = () => {
 

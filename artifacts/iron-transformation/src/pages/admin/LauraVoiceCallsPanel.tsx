@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { ArrowRight, PhoneCall, RefreshCw } from "lucide-react";
 import { Link } from "wouter";
+import { syncLauraVoiceCalls } from "@workspace/api-client-react";
 import { Button } from "@workspace/iron-transformation-design-system/components/ui/button";
 
 const BASE = import.meta.env.BASE_URL?.replace(/\/$/, "") || "";
@@ -88,11 +89,26 @@ async function fetchVoiceCalls(): Promise<VoiceCall[]> {
   return data as VoiceCall[];
 }
 
+function syncErrorMessage(error: unknown) {
+  if (error instanceof Error) {
+    const data = (error as Error & { data?: unknown }).data;
+    if (data && typeof data === "object" && "error" in data) {
+      const message = (data as { error?: unknown }).error;
+      if (typeof message === "string" && message.trim()) return message;
+    }
+    if (error.message) return error.message;
+  }
+  return "No se pudieron sincronizar las llamadas desde Vapi.";
+}
+
 export default function LauraVoiceCallsPanel() {
   const [calls, setCalls] = useState<VoiceCall[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [syncing, setSyncing] = useState(false);
   const [error, setError] = useState("");
+  const [syncError, setSyncError] = useState("");
+  const [syncMessage, setSyncMessage] = useState("");
   const [showAll, setShowAll] = useState(false);
 
   const load = useCallback(async (background = false) => {
@@ -111,6 +127,25 @@ export default function LauraVoiceCallsPanel() {
       setRefreshing(false);
     }
   }, []);
+
+  const syncFromVapi = useCallback(async () => {
+    setSyncing(true);
+    setSyncError("");
+    setSyncMessage("");
+    try {
+      const result = await syncLauraVoiceCalls();
+      setSyncMessage(
+        result.syncedCount === 0
+          ? "Vapi no devolvió llamadas finalizadas para este asistente y número."
+          : `Se sincronizaron ${result.syncedCount} llamadas de Vapi.`,
+      );
+    } catch (syncFailure) {
+      setSyncError(syncErrorMessage(syncFailure));
+    } finally {
+      await load(true);
+      setSyncing(false);
+    }
+  }, [load]);
 
   useEffect(() => {
     void load();
@@ -149,6 +184,18 @@ export default function LauraVoiceCallsPanel() {
             type="button"
             variant="outline"
             size="sm"
+            onClick={() => void syncFromVapi()}
+            disabled={loading || syncing}
+            className="rounded-none"
+            aria-label="Sincronizar llamadas desde Vapi"
+          >
+            <RefreshCw className={`mr-2 h-4 w-4 ${syncing ? "animate-spin" : ""}`} aria-hidden="true" />
+            {syncing ? "Consultando Vapi…" : "Sincronizar con Vapi"}
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
             onClick={() => void load()}
             disabled={loading || refreshing}
             className="rounded-none"
@@ -160,6 +207,15 @@ export default function LauraVoiceCallsPanel() {
         </div>
       </div>
 
+      {syncError && (
+        <div className="border border-destructive/30 bg-card p-3 text-sm text-destructive" role="alert">
+          {syncError}
+        </div>
+      )}
+      {syncMessage && !syncError && (
+        <p className="text-xs text-muted-foreground" role="status">{syncMessage}</p>
+      )}
+
       {loading ? (
         <div className="space-y-3" aria-label="Cargando llamadas" data-testid="state-dashboard-laura-calls-loading">
           {[0, 1].map((item) => <div key={item} className="h-24 animate-pulse border border-border bg-card/60" />)}
@@ -170,7 +226,7 @@ export default function LauraVoiceCallsPanel() {
         </div>
       ) : calls.length === 0 ? (
         <div className="border border-border bg-card/50 p-5 text-sm text-muted-foreground" data-testid="state-dashboard-laura-calls-empty">
-          Todavía no hay llamadas registradas.
+          Todavía no hay llamadas registradas. Puedes recuperar llamadas finalizadas con “Sincronizar con Vapi”.
         </div>
       ) : (
         <div className="space-y-3">

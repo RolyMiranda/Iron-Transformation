@@ -505,6 +505,98 @@ export async function processVapiWebhookEvent(body: unknown) {
   return {};
 }
 
+export class LauraVoiceCallSyncError extends Error {
+  constructor(
+    readonly statusCode: 409 | 502,
+    message: string,
+  ) {
+    super(message);
+    this.name = "LauraVoiceCallSyncError";
+  }
+}
+
+export async function syncRecentLauraVoiceCalls() {
+  const config = await getLauraVoiceRuntimeConfig();
+  if (!config.transcriptStorageConfirmed) {
+    throw new LauraVoiceCallSyncError(
+      409,
+      "No se puede sincronizar hasta confirmar que Vapi guarda solo transcripciones de texto, sin audio, registros ni captura SIP.",
+    );
+  }
+  if (!config.apiKey) {
+    throw new LauraVoiceCallSyncError(409, "Configura la conexión privada de Vapi antes de sincronizar llamadas.");
+  }
+  if (!config.assistantId || !config.phoneNumberId) {
+    throw new LauraVoiceCallSyncError(
+      409,
+      "Guarda el Assistant ID y el Phone Number ID en Conexiones antes de sincronizar llamadas.",
+    );
+  }
+
+  const params = new URLSearchParams({
+    assistantId: config.assistantId,
+    phoneNumberId: config.phoneNumberId,
+    limit: "100",
+  });
+  let response: Response;
+  try {
+    response = await fetch(`${VAPI_API_URL}/call?${params.toString()}`, {
+      headers: {
+        Authorization: `Bearer ${config.apiKey}`,
+        Accept: "application/json",
+      },
+      signal: AbortSignal.timeout(15_000),
+    });
+  } catch (error) {
+    logger.warn({ err: error }, "Vapi call list request failed");
+    throw new LauraVoiceCallSyncError(502, "No fue posible consultar la lista de llamadas de Vapi.");
+  }
+
+  if (!response.ok) {
+    logger.warn({ statusCode: response.status }, "Vapi call list request was rejected");
+    throw new LauraVoiceCallSyncError(502, "Vapi rechazó la consulta de llamadas.");
+  }
+
+  let providerCalls: unknown;
+  try {
+    providerCalls = await response.json();
+  } catch (error) {
+    logger.warn({ err: error }, "Vapi returned an unreadable call list response");
+    throw new LauraVoiceCallSyncError(502, "Vapi devolvió una respuesta de llamadas no válida.");
+  }
+  if (!Array.isArray(providerCalls)) {
+    throw new LauraVoiceCallSyncError(502, "Vapi devolvió una respuesta de llamadas no válida.");
+  }
+
+  let syncedCount = 0;
+  for (const providerCallValue of providerCalls) {
+    const providerCall = asRecord(providerCallValue);
+    const callId = stringValue(providerCall.id, 255);
+    const callType = stringValue(providerCall.type, 80);
+    if (
+      !callId ||
+      (callType !== "inboundPhoneCall" && callType !== "outboundPhoneCall") ||
+      stringValue(providerCall.status, 80) !== "ended" ||
+      stringValue(providerCall.phoneNumberId, 255) !== config.phoneNumberId ||
+      stringValue(providerCall.assistantId, 255) !== config.assistantId
+    ) continue;
+
+    const endedAt = stringValue(providerCall.endedAt, 80);
+    const updatedAt = stringValue(providerCall.updatedAt, 80);
+    const timestamp = [endedAt, updatedAt].find((value) => value && !Number.isNaN(Date.parse(value))) ??
+      new Date().toISOString();
+    const synced = await upsertProviderCall({
+      type: "end-of-call-report",
+      timestamp,
+      endedAt,
+      call: providerCall,
+    });
+    if (synced) syncedCount += 1;
+  }
+
+  return { syncedCount };
+}
+
 export async function listRecentLauraVoiceCalls(limit = 50) {
   const rows = await db.select({
     id: lauraVoiceCallsTable.id,

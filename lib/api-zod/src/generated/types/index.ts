@@ -97,6 +97,7 @@ export * from './healthStatus';
 export * from './lauraVoiceCall';
 export * from './lauraVoiceCallAppointment';
 export * from './lauraVoiceCallDirection';
+export * from './lauraVoiceCallSyncResult';
 export * from './leadInput';
 export * from './listAddressSuggestionsMode';
 export * from './listAddressSuggestionsParams';
