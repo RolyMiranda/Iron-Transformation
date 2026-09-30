@@ -21,6 +21,7 @@ import {
   useListProducts,
   useListQuotes,
 } from "@workspace/api-client-react";
+import { useAdminAccess } from "../../context/AdminAccessContext";
 import LauraVoiceCallsPanel from "./LauraVoiceCallsPanel";
 
 type QuoteFunnel = {
@@ -90,6 +91,7 @@ function SectionHeading({ eyebrow, title, href, action }: { eyebrow: string; tit
 }
 
 export default function AdminDashboard() {
+  const { isFullAdmin } = useAdminAccess();
   const { data: stats, isLoading: statsLoading, isError: statsError } = useGetAdminStats();
   const { data: quotes, isLoading: quotesLoading, isError: quotesError } = useListQuotes();
   const { data: pipeline, isLoading: pipelineLoading, isError: pipelineError } = useGetProjectPipeline();
@@ -181,7 +183,7 @@ export default function AdminDashboard() {
         })}
       </section>
 
-      <LauraVoiceCallsPanel />
+      {isFullAdmin && <LauraVoiceCallsPanel />}
 
       <section className="grid gap-7 xl:grid-cols-[1.45fr_.75fr]">
         <div>
