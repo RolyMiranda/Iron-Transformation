@@ -43,3 +43,7 @@ externalPort = 3000
 [userenv.production]
 GOOGLE_BUSINESS_PROFILE_REDIRECT_URI = "https://irontransformation.com/api/google-business-profile/oauth/callback"
 PUBLIC_SITE_URL = "https://irontransformation.com"
+
+[userenv.shared]
+VAPI_ASSISTANT_ID = "12e3fbf7-4a64-43a3-98c6-5a70d770d5bb"
+VAPI_PHONE_NUMBER_ID = "aa80cb47-ebb3-40f3-8087-378cea9d7e9a"

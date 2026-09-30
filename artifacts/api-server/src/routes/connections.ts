@@ -34,8 +34,11 @@ const SETTING_DEFINITIONS = [
   ["voice_assistant_enabled", "Enable Laura voice assistant", "voice", false],
   ["voice_inbound_enabled", "Enable inbound voice calls", "voice", false],
   ["voice_outbound_enabled", "Enable consented outbound calls", "voice", false],
+  ["voice_recording_disabled_confirmed", "Confirm recording disabled in Vapi", "voice", false],
   ["voice_customer_sms_enabled", "Enable customer SMS from Laura", "voice", false],
   ["voice_transfer_number", "Laura human transfer number", "voice", false],
+  ["voice_vapi_assistant_id", "Vapi assistant ID", "voice", false],
+  ["voice_vapi_phone_number_id", "Vapi phone number ID", "voice", false],
   ["shipping_mode", "Shipping fulfillment mode", "shipping", false],
   ["shipping_provider", "Shipping provider", "shipping", false],
   ["shipping_api_key", "Shippo API Key", "shipping", true],
@@ -73,13 +76,18 @@ router.get("/connections/settings", fullAdminAuth, async (_req, res): Promise<vo
   const byKey = Object.fromEntries(rows.map((row) => [row.key, row]));
   res.json(SETTING_DEFINITIONS.map(([key, label, category, isSecret]) => {
     const row = byKey[key];
+    const envValue = key === "voice_vapi_assistant_id"
+      ? process.env.VAPI_ASSISTANT_ID
+      : key === "voice_vapi_phone_number_id"
+        ? process.env.VAPI_PHONE_NUMBER_ID
+        : null;
     return {
       key,
       label,
       category,
       isSecret,
-      value: isSecret ? maskSecret(row?.value) : row?.value ?? null,
-      isSet: Boolean(row?.value),
+      value: isSecret ? maskSecret(row?.value) : row?.value ?? envValue ?? null,
+      isSet: Boolean(row?.value ?? envValue),
       updatedAt: row?.updatedAt ?? null,
     };
   }));
@@ -88,6 +96,58 @@ router.get("/connections/settings", fullAdminAuth, async (_req, res): Promise<vo
 router.patch("/connections/settings", fullAdminAuth, async (req, res): Promise<void> => {
   const body = req.body as Record<string, string | null | undefined>;
   const allowed = new Set(SETTING_DEFINITIONS.map(([key]) => key));
+  const voiceKeys = new Set([
+    "voice_assistant_enabled",
+    "voice_inbound_enabled",
+    "voice_outbound_enabled",
+    "voice_recording_disabled_confirmed",
+    "voice_vapi_assistant_id",
+    "voice_vapi_phone_number_id",
+    "voice_transfer_number",
+  ]);
+  if (Object.keys(body).some((key) => voiceKeys.has(key))) {
+    for (const key of [
+      "voice_assistant_enabled",
+      "voice_inbound_enabled",
+      "voice_outbound_enabled",
+      "voice_recording_disabled_confirmed",
+    ]) {
+      if (body[key] !== undefined && body[key] !== null && body[key] !== "" && body[key] !== "true" && body[key] !== "false") {
+        res.status(400).json({ error: `${key} must be true or false.` });
+        return;
+      }
+    }
+    const rows = await db.select().from(systemSettingsTable);
+    const effective = Object.fromEntries(rows.map((row) => [row.key, row.value])) as Record<string, string | null>;
+    for (const key of voiceKeys) {
+      if (body[key] !== undefined) effective[key] = body[key] || null;
+    }
+    const assistantEnabled = effective.voice_assistant_enabled === "true";
+    const inboundEnabled = effective.voice_inbound_enabled === "true";
+    const outboundEnabled = effective.voice_outbound_enabled === "true";
+    if ((inboundEnabled || outboundEnabled) && !assistantEnabled) {
+      res.status(400).json({ error: "Activa primero el asistente telefónico." });
+      return;
+    }
+    if (assistantEnabled) {
+      if (
+        !process.env.VAPI_WEBHOOK_SECRET ||
+        !(effective.voice_vapi_assistant_id || process.env.VAPI_ASSISTANT_ID) ||
+        !(effective.voice_vapi_phone_number_id || process.env.VAPI_PHONE_NUMBER_ID)
+      ) {
+        res.status(400).json({ error: "Configura el secreto del webhook, el Assistant ID y el Phone Number ID antes de activar Laura." });
+        return;
+      }
+      if (effective.voice_recording_disabled_confirmed !== "true") {
+        res.status(400).json({ error: "Desactiva la grabación y el almacenamiento de transcripciones en Vapi y confirma esa configuración antes de activar llamadas." });
+        return;
+      }
+    }
+    if (outboundEnabled && !process.env.VAPI_PRIVATE_KEY) {
+      res.status(400).json({ error: "Guarda VAPI_PRIVATE_KEY en Secrets antes de activar llamadas salientes." });
+      return;
+    }
+  }
   const emailChanged = Object.keys(body).some((key) => [
     "email_provider", "email_from_name", "email_from_address", "email_domain",
     "email_reply_to", "email_business_address", "email_site_url",
@@ -155,7 +215,13 @@ router.get("/connections/status", fullAdminAuth, async (_req, res): Promise<void
       enabled: byKey.voice_assistant_enabled === "true",
       inboundEnabled: byKey.voice_inbound_enabled === "true",
       outboundEnabled: byKey.voice_outbound_enabled === "true",
+        recordingDisabledConfirmed: byKey.voice_recording_disabled_confirmed === "true",
       customerSmsEnabled: byKey.voice_customer_sms_enabled === "true",
+        vapiApiKeyConfigured: Boolean(process.env.VAPI_PRIVATE_KEY),
+        webhookSecretConfigured: Boolean(process.env.VAPI_WEBHOOK_SECRET),
+        assistantConfigured: Boolean(byKey.voice_vapi_assistant_id || process.env.VAPI_ASSISTANT_ID),
+        phoneNumberConfigured: Boolean(byKey.voice_vapi_phone_number_id || process.env.VAPI_PHONE_NUMBER_ID),
+        transferNumberConfigured: Boolean(byKey.voice_transfer_number),
     },
     googleVoice: {
       mode: "manual",

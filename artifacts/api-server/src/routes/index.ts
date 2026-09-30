@@ -45,6 +45,7 @@ import stairRailingCatalogRouter from "./stairRailingCatalog";
 import appointmentsRouter from "./appointments";
 import catalogCrossReferencesRouter from "./catalogCrossReferences";
 import sessionReplayRouter from "./sessionReplay";
+import voiceRouter from "./voice";
 
 const router: IRouter = Router();
 
@@ -64,6 +65,7 @@ router.use(fenceCatalogRouter);
 router.use(stairRailingCatalogRouter);
 router.use(catalogCrossReferencesRouter);
 router.use(appointmentsRouter);
+router.use(voiceRouter);
 router.use(ornamentTechnicalSheetsRouter);
 router.use(portfolioRouter);
 router.use(quotesRouter);

@@ -5,7 +5,7 @@
  */
 import { Router, type IRouter } from "express";
 import { streamCompletion } from "../lib/aiProvider";
-import { db, quotesTable, customersTable, ordersTable } from "@workspace/db";
+import { db, quotesTable, customersTable, ordersTable, lauraVoiceCallsTable } from "@workspace/db";
 import { eq } from "drizzle-orm";
 import { notifyAdmin } from "../lib/adminNotifications";
 import { createHash } from "node:crypto";
@@ -487,6 +487,17 @@ router.post("/chat/lead", publicLeadLimiter, async (req, res): Promise<void> => 
         .update(quotesTable)
         .set({ orderId: order.id, updatedAt: new Date() })
         .where(eq(quotesTable.id, quote.id));
+      if (quote.automatedVoiceCallConsent === true && quote.automatedVoiceCallConsentAt) {
+        await tx.insert(lauraVoiceCallsTable).values({
+          idempotencyKey: `quote:${quote.id}:laura-vapi-follow-up:v1`,
+          quoteId: quote.id,
+          direction: "outbound",
+          phone: quote.customerPhone ?? "",
+          status: "queued",
+          language: "en",
+          nextAttemptAt: new Date(Date.now() + 5 * 60_000),
+        }).onConflictDoNothing({ target: lauraVoiceCallsTable.idempotencyKey });
+      }
       return { quote, order };
     });
 

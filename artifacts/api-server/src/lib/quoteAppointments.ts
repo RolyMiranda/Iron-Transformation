@@ -373,6 +373,22 @@ export async function queueQuoteAppointment(quoteId: number) {
   return appointment ?? null;
 }
 
+export async function prepareQuoteAppointmentForVoice(quoteId: number) {
+  const config = await getQuoteAppointmentConfig();
+  const token = createBookingToken(quoteId);
+  const [appointment] = await db.insert(quoteAppointmentsTable).values({
+    quoteId,
+    bookingTokenHash: tokenHash(token),
+    inviteScheduledAt: new Date(),
+    timezone: config.timezone,
+    durationMinutes: config.durationMinutes,
+    calendarId: "internal",
+    status: "skipped",
+    failureReason: "Voice scheduling is available; no email invitation was sent.",
+  }).onConflictDoNothing({ target: quoteAppointmentsTable.quoteId }).returning();
+  return appointment ?? null;
+}
+
 async function sendPendingAppointmentInvite(appointment: typeof quoteAppointmentsTable.$inferSelect) {
   const [quote] = await db.select().from(quotesTable).where(eq(quotesTable.id, appointment.quoteId));
   if (!quote?.customerEmail) {
@@ -506,23 +522,29 @@ export async function bookPublicAppointment(token: string, date: string, startTi
     return { appointment: updated, quote: loaded.quote };
   }).then(async (result) => {
     await syncBookedAppointmentToGoogleCalendar(result.appointment, result.quote, config);
-    try {
-      await sendQuoteAppointmentConfirmationEmail({
-        customerName: result.quote.customerName,
-        customerEmail: result.quote.customerEmail!,
-        projectType: result.quote.projectType,
-        finish: result.quote.finish,
-        finishColorHex: result.quote.finishColorHex,
-        start: result.appointment.appointmentStart!,
-        end: result.appointment.appointmentEnd!,
-        timezone: result.appointment.timezone,
-        idempotencyKey: `quote:${result.quote.id}:appointment-confirmation:${result.appointment.id}`,
-      });
-    } catch (error) {
-      logger.error({ err: error, quoteId: result.quote.id }, "Quote appointment confirmation failed");
+    if (result.quote.customerEmail) {
+      try {
+        await sendQuoteAppointmentConfirmationEmail({
+          customerName: result.quote.customerName,
+          customerEmail: result.quote.customerEmail,
+          projectType: result.quote.projectType,
+          finish: result.quote.finish,
+          finishColorHex: result.quote.finishColorHex,
+          start: result.appointment.appointmentStart!,
+          end: result.appointment.appointmentEnd!,
+          timezone: result.appointment.timezone,
+          idempotencyKey: `quote:${result.quote.id}:appointment-confirmation:${result.appointment.id}`,
+        });
+      } catch (error) {
+        logger.error({ err: error, quoteId: result.quote.id }, "Quote appointment confirmation failed");
+      }
     }
     return result;
   });
+}
+
+export async function bookQuoteAppointmentByVoice(quoteId: number, date: string, startTime: string) {
+  return bookPublicAppointment(createBookingToken(quoteId), date, startTime);
 }
 
 export async function resendQuoteAppointmentInvite(quoteId: number) {

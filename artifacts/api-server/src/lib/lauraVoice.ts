@@ -1,0 +1,645 @@
+import { and, asc, desc, eq, lte, sql } from "drizzle-orm";
+import {
+  customersTable,
+  db,
+  lauraVoiceCallsTable,
+  ordersTable,
+  quotesTable,
+  systemSettingsTable,
+} from "@workspace/db";
+import { notifyAdmin } from "./adminNotifications";
+import { isLauraOfficeHours } from "./lauraOfficeHours";
+import { logger } from "./logger";
+import { createOrderNumber } from "./orderNumber";
+import { hasValidVoiceCallConsent, normalizeVapiPhone } from "./lauraVoiceRules";
+import {
+  bookQuoteAppointmentByVoice,
+  getQuoteAppointmentAvailability,
+  getQuoteAppointmentConfig,
+  prepareQuoteAppointmentForVoice,
+} from "./quoteAppointments";
+import { isValidQuoteEmail, isValidQuotePhone, normalizeQuoteEmail } from "./quoteContact";
+
+const VAPI_API_URL = "https://api.vapi.ai";
+const OUTBOUND_POLL_MS = 30_000;
+const MAX_SUMMARY_LENGTH = 2_000;
+
+type JsonRecord = Record<string, unknown>;
+
+export type LauraVoiceRuntimeConfig = {
+  assistantEnabled: boolean;
+  inboundEnabled: boolean;
+  outboundEnabled: boolean;
+  recordingDisabledConfirmed: boolean;
+  customerSmsEnabled: boolean;
+  transferNumber: string;
+  assistantId: string;
+  phoneNumberId: string;
+  apiKey: string;
+  webhookSecret: string;
+};
+
+function asRecord(value: unknown): JsonRecord {
+  return typeof value === "object" && value !== null && !Array.isArray(value)
+    ? value as JsonRecord
+    : {};
+}
+
+function stringValue(value: unknown, maxLength = 500): string | null {
+  return typeof value === "string" && value.trim()
+    ? value.trim().slice(0, maxLength)
+    : null;
+}
+
+export async function getLauraVoiceRuntimeConfig(): Promise<LauraVoiceRuntimeConfig> {
+  const rows = await db.select({
+    key: systemSettingsTable.key,
+    value: systemSettingsTable.value,
+  }).from(systemSettingsTable);
+  const settings = Object.fromEntries(rows.map((row) => [row.key, row.value]));
+  return {
+    assistantEnabled: settings.voice_assistant_enabled === "true",
+    inboundEnabled: settings.voice_inbound_enabled === "true",
+    outboundEnabled: settings.voice_outbound_enabled === "true",
+    recordingDisabledConfirmed: settings.voice_recording_disabled_confirmed === "true",
+    customerSmsEnabled: settings.voice_customer_sms_enabled === "true",
+    transferNumber: settings.voice_transfer_number ?? "",
+    assistantId: settings.voice_vapi_assistant_id ?? process.env.VAPI_ASSISTANT_ID ?? "",
+    phoneNumberId: settings.voice_vapi_phone_number_id ?? process.env.VAPI_PHONE_NUMBER_ID ?? "",
+    apiKey: process.env.VAPI_PRIVATE_KEY ?? "",
+    webhookSecret: process.env.VAPI_WEBHOOK_SECRET ?? "",
+  };
+}
+
+async function getCallRecord(callId: number) {
+  const [call] = await db.select().from(lauraVoiceCallsTable)
+    .where(eq(lauraVoiceCallsTable.id, callId)).limit(1);
+  return call ?? null;
+}
+
+async function upsertProviderCall(message: JsonRecord) {
+  const call = asRecord(message.call);
+  const callId = stringValue(call.id, 255);
+  if (!callId) return null;
+
+  const customer = asRecord(call.customer);
+  const providerPhone = stringValue(customer.number, 40);
+  const normalizedPhone = providerPhone ? normalizeVapiPhone(providerPhone) : null;
+  const direction = call.type === "outboundPhoneCall" ? "outbound" : "inbound";
+  const metadata = asRecord(call.metadata);
+  const appCallId = Number(metadata.lauraVoiceCallId);
+  let existing = Number.isSafeInteger(appCallId) && appCallId > 0
+    ? await getCallRecord(appCallId)
+    : null;
+
+  if (!existing) {
+    const [byProviderId] = await db.select().from(lauraVoiceCallsTable)
+      .where(eq(lauraVoiceCallsTable.providerCallId, callId)).limit(1);
+    existing = byProviderId ?? null;
+  }
+
+  if (!existing) {
+    await db.insert(lauraVoiceCallsTable).values({
+      idempotencyKey: `vapi:${callId}`,
+      providerCallId: callId,
+      direction,
+      phone: normalizedPhone ?? providerPhone ?? "unknown",
+      status: "created",
+      language: "en",
+    }).onConflictDoNothing({ target: lauraVoiceCallsTable.idempotencyKey });
+    const [inserted] = await db.select().from(lauraVoiceCallsTable)
+      .where(eq(lauraVoiceCallsTable.idempotencyKey, `vapi:${callId}`)).limit(1);
+    existing = inserted ?? null;
+  }
+  if (!existing) return null;
+
+  const eventType = stringValue(message.type, 80);
+  const reportedStatus = stringValue(message.status, 80) ?? stringValue(call.status, 80);
+  const ended = eventType === "end-of-call-report";
+  const eventTime = stringValue(message.timestamp, 80);
+  const timestamp = eventTime ? new Date(eventTime) : new Date();
+  const startedAtFromProvider = stringValue(call.startedAt, 80);
+  const endedAtFromProvider = stringValue(message.endedAt, 80) ?? stringValue(call.endedAt, 80);
+  const callAnalysis = asRecord(call.analysis);
+  const messageAnalysis = asRecord(message.analysis);
+  const summary = stringValue(
+    messageAnalysis.summary ?? callAnalysis.summary ?? message.summary,
+    MAX_SUMMARY_LENGTH,
+  );
+  const structuredData = asRecord(messageAnalysis.structuredData ?? callAnalysis.structuredData);
+  const outcome = stringValue(
+    message.endedReason ??
+      call.endedReason ??
+      structuredData.outcome ??
+      structuredData.result,
+    200,
+  );
+  const nextStatus = ended
+    ? "ended"
+    : reportedStatus
+      ? reportedStatus.toLowerCase().replace(/[^a-z0-9_-]/g, "_").slice(0, 80)
+      : existing.status;
+  const hasStarted = ["in-progress", "in_progress", "ended"].includes(nextStatus);
+
+  const [updated] = await db.update(lauraVoiceCallsTable).set({
+    providerCallId: callId,
+    direction,
+    phone: normalizedPhone ?? existing.phone,
+    status: existing.status === "ended" && !ended ? existing.status : nextStatus,
+    startedAt: existing.startedAt ??
+      (startedAtFromProvider && !Number.isNaN(Date.parse(startedAtFromProvider))
+        ? new Date(startedAtFromProvider)
+        : hasStarted ? timestamp : null),
+    endedAt: ended
+      ? endedAtFromProvider && !Number.isNaN(Date.parse(endedAtFromProvider))
+        ? new Date(endedAtFromProvider)
+        : timestamp
+      : existing.endedAt,
+    summary: summary ?? existing.summary,
+    outcome: outcome ?? existing.outcome,
+    updatedAt: new Date(),
+  }).where(eq(lauraVoiceCallsTable.id, existing.id)).returning();
+  return updated ?? existing;
+}
+
+function parseToolParameters(toolCall: JsonRecord): JsonRecord {
+  const raw = toolCall.parameters ?? toolCall.arguments ?? asRecord(toolCall.function).arguments;
+  if (typeof raw === "string") {
+    try {
+      return asRecord(JSON.parse(raw));
+    } catch {
+      return {};
+    }
+  }
+  return asRecord(raw);
+}
+
+async function createVoiceLead(callRecordId: number, call: JsonRecord, params: JsonRecord) {
+  const name = stringValue(params.customerName ?? params.name, 120);
+  const projectType = stringValue(params.projectType ?? params.service, 160);
+  const city = stringValue(params.city, 120);
+  const emailInput = stringValue(params.customerEmail ?? params.email, 254) ?? "";
+  const notesInput = stringValue(params.notes ?? params.projectDetails, 4_500) ?? "";
+  const customer = asRecord(call.customer);
+  const callerPhone = stringValue(customer.number, 40) ?? "";
+  const statedPhone = stringValue(params.customerPhone ?? params.phone, 40) ?? "";
+  const phone = normalizeVapiPhone(statedPhone) ??
+    normalizeVapiPhone(callerPhone) ??
+    (isValidQuotePhone(statedPhone) ? statedPhone : isValidQuotePhone(callerPhone) ? callerPhone : null);
+
+  if (!name || name.length < 2 || !projectType || projectType.length < 2 || !phone) {
+    throw new Error("Ask for the caller's name, project type, and a valid callback phone before saving the lead.");
+  }
+  if (emailInput && !isValidQuoteEmail(emailInput)) {
+    throw new Error("The email address is invalid; confirm it with the caller or leave it blank.");
+  }
+  const email = normalizeQuoteEmail(emailInput);
+  const safeNotes = [
+    "Lead captured by Laura (Vapi phone assistant).",
+    notesInput,
+  ].filter(Boolean).join("\n\n").slice(0, 5_000);
+
+  const result = await db.transaction(async (tx) => {
+    await tx.execute(sql`SELECT pg_advisory_xact_lock(${callRecordId})`);
+    const [callRow] = await tx.select().from(lauraVoiceCallsTable)
+      .where(eq(lauraVoiceCallsTable.id, callRecordId)).limit(1);
+    if (!callRow) throw new Error("This call is no longer available.");
+    if (callRow.quoteId) {
+      const [existingQuote] = await tx.select().from(quotesTable)
+        .where(eq(quotesTable.id, callRow.quoteId)).limit(1);
+      if (existingQuote) return { quote: existingQuote, created: false };
+    }
+
+    const [quote] = await tx.insert(quotesTable).values({
+      customerName: name,
+      customerEmail: email,
+      customerPhone: phone,
+      city,
+      projectType,
+      style: "To discuss",
+      material: "To discuss",
+      finish: "To discuss",
+      status: "chat-lead",
+      notes: safeNotes,
+      contactPreference: "phone",
+      automatedVoiceCallConsent: null,
+      automatedVoiceCallConsentAt: null,
+      transactionalSmsConsent: null,
+      transactionalSmsConsentAt: null,
+      pageSource: "laura-vapi-call",
+      imageUrls: [],
+      chatHistory: null,
+    }).returning();
+
+    const [order] = await tx.insert(ordersTable).values({
+      orderNumber: createOrderNumber(),
+      quoteId: quote.id,
+      customerName: name,
+      customerEmail: email,
+      customerPhone: phone,
+      city,
+      orderNotes: safeNotes,
+      status: "quoted",
+      paymentStatus: "not_applicable",
+      orderType: "project",
+      items: [{ name: projectType, quantity: 1, unitPrice: 0 }],
+      shippingStatus: "not_applicable",
+    }).returning();
+    await tx.update(quotesTable).set({ orderId: order.id, updatedAt: new Date() })
+      .where(eq(quotesTable.id, quote.id));
+    await tx.update(lauraVoiceCallsTable).set({
+      quoteId: quote.id,
+      updatedAt: new Date(),
+    }).where(eq(lauraVoiceCallsTable.id, callRecordId));
+
+    const [existingCustomer] = await tx.select().from(customersTable).where(
+      email ? eq(customersTable.email, email) : eq(customersTable.phone, phone),
+    ).limit(1);
+    if (existingCustomer) {
+      await tx.update(customersTable).set({
+        name,
+        email: email ?? existingCustomer.email,
+        phone,
+        city: city ?? existingCustomer.city,
+        isLead: true,
+        leadStatus: existingCustomer.leadStatus === "won" ? "won" : "new",
+        source: "laura-vapi-call",
+        updatedAt: new Date(),
+      }).where(eq(customersTable.id, existingCustomer.id));
+    } else {
+      await tx.insert(customersTable).values({
+        name,
+        email,
+        phone,
+        city,
+        isLead: true,
+        leadStatus: "new",
+        source: "laura-vapi-call",
+      });
+    }
+    return { quote, created: true };
+  });
+
+  await prepareQuoteAppointmentForVoice(result.quote.id);
+  if (result.created) {
+    await notifyAdmin({
+      type: "chat_lead",
+      title: "Nuevo lead telefónico capturado por Laura",
+      body: `${result.quote.customerName} pidió seguimiento para ${result.quote.projectType}${result.quote.city ? ` en ${result.quote.city}` : ""}.`,
+      severity: "success",
+      href: "/admin/quotes",
+      entityType: "quote",
+      entityId: result.quote.id,
+      dedupeKey: `laura-vapi-call:${callRecordId}:lead`,
+      metadata: { source: "laura-vapi-call" },
+    });
+  }
+  return { quoteId: result.quote.id, created: result.created };
+}
+
+async function getSlotsForDate(params: JsonRecord) {
+  const date = stringValue(params.date, 10);
+  if (!date || !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+    throw new Error("Ask the caller which date they prefer, then request availability for that date.");
+  }
+  const config = await getQuoteAppointmentConfig();
+  if (!config.enabled) throw new Error("Visit scheduling is unavailable right now; offer to have the team follow up.");
+  const availability = await getQuoteAppointmentAvailability();
+  const day = availability.days.find((item) => item.date === date);
+  return {
+    date,
+    timezone: availability.timezone,
+    durationMinutes: availability.durationMinutes,
+    slots: day?.slots.map((slot) => ({
+      startTime: slot.startTime,
+    })) ?? [],
+  };
+}
+
+async function bookVoiceVisit(callRecord: typeof lauraVoiceCallsTable.$inferSelect, params: JsonRecord) {
+  if (!callRecord.quoteId) {
+    throw new Error("Capture the caller's project details first so the visit can be attached to a quote.");
+  }
+  const date = stringValue(params.date, 10);
+  const startTime = stringValue(params.startTime, 5);
+  if (!date || !startTime || !/^\d{4}-\d{2}-\d{2}$/.test(date) || !/^\d{2}:[0-5]\d$/.test(startTime)) {
+    throw new Error("A valid visit date and start time are required.");
+  }
+  const result = await bookQuoteAppointmentByVoice(callRecord.quoteId, date, startTime);
+  return {
+    status: "booked",
+    appointmentStart: result.appointment.appointmentStart?.toISOString() ?? null,
+    appointmentEnd: result.appointment.appointmentEnd?.toISOString() ?? null,
+    timezone: result.appointment.timezone,
+  };
+}
+
+async function updateCallOutcome(callId: number, outcome: string) {
+  await db.update(lauraVoiceCallsTable).set({
+    outcome: outcome.slice(0, 200),
+    updatedAt: new Date(),
+  }).where(eq(lauraVoiceCallsTable.id, callId));
+}
+
+async function transferCallToStaff(
+  callRecord: typeof lauraVoiceCallsTable.$inferSelect,
+  call: JsonRecord,
+  config: LauraVoiceRuntimeConfig,
+) {
+  const destinationNumber = normalizeVapiPhone(config.transferNumber);
+  const monitor = asRecord(call.monitor);
+  const controlUrl = stringValue(monitor.controlUrl, 1_000);
+  if (!destinationNumber || !controlUrl) {
+    await updateCallOutcome(callRecord.id, "human_handoff_requested");
+    return {
+      status: "follow_up_required",
+      message: "No live transfer is configured. Tell the caller the team will follow up and confirm their callback number.",
+    };
+  }
+
+  let parsedControlUrl: URL;
+  try {
+    parsedControlUrl = new URL(controlUrl);
+  } catch {
+    throw new Error("Vapi did not provide a valid live-call control URL.");
+  }
+  if (parsedControlUrl.protocol !== "https:" || !parsedControlUrl.hostname.endsWith(".vapi.ai")) {
+    throw new Error("Vapi provided an unexpected live-call control URL.");
+  }
+
+  const response = await fetch(controlUrl, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      type: "transfer",
+      destination: { type: "number", number: destinationNumber },
+      content: "I will connect you with our team now.",
+    }),
+    signal: AbortSignal.timeout(8_000),
+  });
+  if (!response.ok) {
+    await updateCallOutcome(callRecord.id, "human_handoff_failed");
+    return {
+      status: "follow_up_required",
+      message: "The live transfer did not connect. Apologize, confirm the callback number, and tell the caller the team will follow up.",
+    };
+  }
+  await updateCallOutcome(callRecord.id, "human_transfer_started");
+  return { status: "transferring", message: "The live transfer has started." };
+}
+
+async function handleToolCall(
+  toolCall: JsonRecord,
+  callRecord: typeof lauraVoiceCallsTable.$inferSelect,
+  call: JsonRecord,
+  config: LauraVoiceRuntimeConfig,
+) {
+  const name = stringValue(toolCall.name, 100);
+  const params = parseToolParameters(toolCall);
+  if (!name) throw new Error("Tool name is missing.");
+
+  switch (name) {
+    case "captureLead":
+      if (callRecord.direction !== "inbound") {
+        throw new Error("Lead capture is only available on inbound calls.");
+      }
+      return await createVoiceLead(callRecord.id, call, params);
+    case "getAvailableSlots":
+      return await getSlotsForDate(params);
+    case "bookVisit":
+      return await bookVoiceVisit(callRecord, params);
+    case "requestHumanHandoff":
+      return await transferCallToStaff(callRecord, call, config);
+    case "optOutAutomatedCalls": {
+      if (!callRecord.quoteId) throw new Error("There is no follow-up call record to update.");
+      await db.update(quotesTable).set({
+        automatedVoiceCallConsent: false,
+        updatedAt: new Date(),
+      }).where(eq(quotesTable.id, callRecord.quoteId));
+      await updateCallOutcome(callRecord.id, "customer_opted_out_of_calls");
+      return { status: "opted_out", message: "Automated call follow-ups have been stopped." };
+    }
+    default:
+      throw new Error(`Unsupported Laura tool: ${name}`);
+  }
+}
+
+async function processToolCalls(message: JsonRecord) {
+  const call = asRecord(message.call);
+  const tools = Array.isArray(message.toolCallList) ? message.toolCallList : [];
+  const config = await getLauraVoiceRuntimeConfig();
+  const receivedAssistantId = stringValue(call.assistantId, 255);
+  const receivedPhoneNumberId = stringValue(call.phoneNumberId, 255);
+  const integrationMatches =
+    (!receivedAssistantId || !config.assistantId || receivedAssistantId === config.assistantId) &&
+    (!receivedPhoneNumberId || !config.phoneNumberId || receivedPhoneNumberId === config.phoneNumberId);
+  const callRecord = integrationMatches ? await upsertProviderCall(message) : null;
+  const isOutbound = call.type === "outboundPhoneCall";
+  const voiceAllowed = config.assistantEnabled &&
+    config.recordingDisabledConfirmed &&
+    (isOutbound ? config.outboundEnabled : config.inboundEnabled);
+
+  const results = [];
+  for (const value of tools) {
+    const toolCall = asRecord(value);
+    const toolCallId = stringValue(toolCall.id, 255);
+    if (!toolCallId) continue;
+    try {
+      if (!integrationMatches) throw new Error("This Vapi call is not linked to Laura's configured assistant and phone number.");
+      if (!voiceAllowed) throw new Error("Laura phone automation is currently disabled.");
+      if (!callRecord) throw new Error("The call could not be recorded; ask the caller to contact the workshop directly.");
+      const result = await handleToolCall(toolCall, callRecord, call, config);
+      results.push({ toolCallId, result: JSON.stringify(result) });
+    } catch (error) {
+      results.push({
+        toolCallId,
+        error: error instanceof Error ? error.message : "The requested action could not be completed.",
+      });
+    }
+  }
+  return { results };
+}
+
+export async function processVapiWebhookEvent(body: unknown) {
+  const root = asRecord(body);
+  const message = asRecord(root.message);
+  const type = stringValue(message.type, 80);
+  if (type === "assistant-request") {
+    const config = await getLauraVoiceRuntimeConfig();
+    if (
+      !config.assistantEnabled ||
+      !config.inboundEnabled ||
+      !config.recordingDisabledConfirmed ||
+      !config.assistantId
+    ) {
+      return { error: "Laura phone service is not available." };
+    }
+    return { assistantId: config.assistantId };
+  }
+  if (type === "tool-calls") return await processToolCalls(message);
+  if (type === "status-update" || type === "end-of-call-report") {
+    const config = await getLauraVoiceRuntimeConfig();
+    const call = asRecord(message.call);
+    const assistantId = stringValue(call.assistantId, 255);
+    const phoneNumberId = stringValue(call.phoneNumberId, 255);
+    if (
+      (assistantId && config.assistantId && assistantId !== config.assistantId) ||
+      (phoneNumberId && config.phoneNumberId && phoneNumberId !== config.phoneNumberId)
+    ) return {};
+    await upsertProviderCall(message);
+    return {};
+  }
+  return {};
+}
+
+export async function listRecentLauraVoiceCalls(limit = 50) {
+  return db.select({
+    id: lauraVoiceCallsTable.id,
+    quoteId: lauraVoiceCallsTable.quoteId,
+    direction: lauraVoiceCallsTable.direction,
+    phone: lauraVoiceCallsTable.phone,
+    status: lauraVoiceCallsTable.status,
+    language: lauraVoiceCallsTable.language,
+    summary: lauraVoiceCallsTable.summary,
+    outcome: lauraVoiceCallsTable.outcome,
+    attempts: lauraVoiceCallsTable.attempts,
+    startedAt: lauraVoiceCallsTable.startedAt,
+    endedAt: lauraVoiceCallsTable.endedAt,
+    createdAt: lauraVoiceCallsTable.createdAt,
+  }).from(lauraVoiceCallsTable)
+    .orderBy(desc(lauraVoiceCallsTable.createdAt))
+    .limit(Math.max(1, Math.min(100, limit)))
+    ;
+}
+
+export async function processLauraVoiceOutboundQueue(now = new Date()) {
+  const config = await getLauraVoiceRuntimeConfig();
+  if (
+    !config.assistantEnabled ||
+    !config.outboundEnabled ||
+    !config.recordingDisabledConfirmed ||
+    !config.apiKey ||
+    !config.assistantId ||
+    !config.phoneNumberId ||
+    !isLauraOfficeHours(now)
+  ) return 0;
+
+  const candidates = await db.select().from(lauraVoiceCallsTable).where(and(
+    eq(lauraVoiceCallsTable.direction, "outbound"),
+    eq(lauraVoiceCallsTable.status, "queued"),
+    lte(lauraVoiceCallsTable.nextAttemptAt, now),
+  )).orderBy(asc(lauraVoiceCallsTable.nextAttemptAt)).limit(10);
+
+  let dispatched = 0;
+  for (const candidate of candidates) {
+    const [claimed] = await db.update(lauraVoiceCallsTable).set({
+      status: "starting",
+      attempts: candidate.attempts + 1,
+      updatedAt: now,
+    }).where(and(
+      eq(lauraVoiceCallsTable.id, candidate.id),
+      eq(lauraVoiceCallsTable.status, "queued"),
+    )).returning();
+    if (!claimed) continue;
+
+    const [quote] = candidate.quoteId
+      ? await db.select().from(quotesTable).where(eq(quotesTable.id, candidate.quoteId)).limit(1)
+      : [];
+    if (!quote || !hasValidVoiceCallConsent(
+      quote.automatedVoiceCallConsent,
+      quote.automatedVoiceCallConsentAt,
+    )) {
+      await db.update(lauraVoiceCallsTable).set({
+        status: "cancelled",
+        outcome: "call_consent_missing",
+        endedAt: new Date(),
+        updatedAt: new Date(),
+      }).where(eq(lauraVoiceCallsTable.id, claimed.id));
+      continue;
+    }
+    const phone = normalizeVapiPhone(quote.customerPhone ?? "");
+    if (!phone) {
+      await db.update(lauraVoiceCallsTable).set({
+        status: "failed",
+        outcome: "invalid_phone_number",
+        endedAt: new Date(),
+        updatedAt: new Date(),
+      }).where(eq(lauraVoiceCallsTable.id, claimed.id));
+      continue;
+    }
+
+    try {
+      const response = await fetch(`${VAPI_API_URL}/call`, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${config.apiKey}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          type: "outboundPhoneCall",
+          assistantId: config.assistantId,
+          phoneNumberId: config.phoneNumberId,
+          customer: { number: phone, name: quote.customerName },
+          assistantOverrides: {
+            variableValues: {
+              customerName: quote.customerName,
+              projectType: quote.projectType,
+              city: quote.city ?? "",
+              followUpContext: quote.notes ?? "",
+            },
+          },
+          metadata: {
+            lauraVoiceCallId: claimed.id,
+            source: "consented-quote-follow-up",
+          },
+        }),
+        signal: AbortSignal.timeout(15_000),
+      });
+      if (!response.ok) {
+        await db.update(lauraVoiceCallsTable).set({
+          status: "failed",
+          outcome: `vapi_http_${response.status}`,
+          endedAt: new Date(),
+          updatedAt: new Date(),
+        }).where(eq(lauraVoiceCallsTable.id, claimed.id));
+        logger.error({ status: response.status, voiceCallId: claimed.id }, "Vapi outbound call request failed");
+        continue;
+      }
+      const payload = asRecord(await response.json());
+      const providerCallId = stringValue(payload.id, 255);
+      if (!providerCallId) {
+        await db.update(lauraVoiceCallsTable).set({
+          status: "failed",
+          outcome: "vapi_call_id_missing",
+          endedAt: new Date(),
+          updatedAt: new Date(),
+        }).where(eq(lauraVoiceCallsTable.id, claimed.id));
+        continue;
+      }
+      await db.update(lauraVoiceCallsTable).set({
+        providerCallId,
+        status: stringValue(payload.status, 80) ?? "queued",
+        startedAt: new Date(),
+        updatedAt: new Date(),
+      }).where(eq(lauraVoiceCallsTable.id, claimed.id));
+      dispatched += 1;
+    } catch (error) {
+      await db.update(lauraVoiceCallsTable).set({
+        status: "failed",
+        outcome: "dispatch_error",
+        endedAt: new Date(),
+        updatedAt: new Date(),
+      }).where(eq(lauraVoiceCallsTable.id, claimed.id));
+      logger.error({ err: error, voiceCallId: claimed.id }, "Vapi outbound call dispatch failed; not retrying to avoid duplicate calls");
+    }
+  }
+  return dispatched;
+}
+
+export function startLauraVoiceOutboundPoller() {
+  const run = () => processLauraVoiceOutboundQueue().catch((error) => {
+    logger.error({ err: error }, "Laura Vapi outbound queue poller failed");
+  });
+  void run();
+  setInterval(run, OUTBOUND_POLL_MS);
+}

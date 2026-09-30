@@ -10,6 +10,7 @@ import {
   ordersTable,
   quotesTable,
   quoteAppointmentsTable,
+  lauraVoiceCallsTable,
   reviewSettingsTable,
   gateCatalogTable,
 } from "@workspace/db";
@@ -693,6 +694,17 @@ router.post("/quotes", publicQuoteLimiter, async (req, res): Promise<void> => {
       .update(quotesTable)
       .set({ orderId: order.id, updatedAt: new Date() })
       .where(eq(quotesTable.id, quote.id));
+    if (quote.automatedVoiceCallConsent === true && quote.automatedVoiceCallConsentAt) {
+      await tx.insert(lauraVoiceCallsTable).values({
+        idempotencyKey: `quote:${quote.id}:laura-vapi-follow-up:v1`,
+        quoteId: quote.id,
+        direction: "outbound",
+        phone: quote.customerPhone ?? "",
+        status: "queued",
+        language: "en",
+        nextAttemptAt: new Date(Date.now() + 5 * 60_000),
+      }).onConflictDoNothing({ target: lauraVoiceCallsTable.idempotencyKey });
+    }
     let appointment: typeof quoteAppointmentsTable.$inferSelect | null = null;
     if (appointmentDate && appointmentStartTime && appointmentConfig && appointmentBounds) {
       await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${appointmentDate}))`);

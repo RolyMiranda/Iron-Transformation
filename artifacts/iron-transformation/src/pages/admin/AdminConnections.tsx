@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
-import { CheckCircle2, ExternalLink, Eye, EyeOff, Mail, Map, MessageCircle, Save, ShieldCheck, Sparkles } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { CheckCircle2, ExternalLink, Eye, EyeOff, Mail, Map, MessageCircle, PhoneCall, RefreshCw, Save, ShieldCheck, Sparkles } from "lucide-react";
+import { Button } from "@workspace/iron-transformation-design-system/components/ui/button";
+import { Input } from "@workspace/iron-transformation-design-system/components/ui/input";
+import { Label } from "@workspace/iron-transformation-design-system/components/ui/label";
+import { Switch } from "@workspace/iron-transformation-design-system/components/ui/switch";
 
 const BASE = import.meta.env.BASE_URL?.replace(/\/$/, "") || "";
 
@@ -14,6 +16,31 @@ type Status = {
   communicationsApiEnabled: boolean;
   futureCommunicationsProvider: string | null;
   googleVoice: { messagesUrl: string; callsUrl: string };
+  voiceAssistant: {
+    enabled: boolean;
+    inboundEnabled: boolean;
+    outboundEnabled: boolean;
+    recordingDisabledConfirmed: boolean;
+    customerSmsEnabled: boolean;
+    vapiApiKeyConfigured: boolean;
+    webhookSecretConfigured: boolean;
+    assistantConfigured: boolean;
+    phoneNumberConfigured: boolean;
+    transferNumberConfigured: boolean;
+  };
+};
+type VoiceCall = {
+  id: number;
+  quoteId: number | null;
+  direction: string;
+  phone: string;
+  status: string;
+  language: string;
+  summary: string | null;
+  outcome: string | null;
+  startedAt: string | null;
+  endedAt: string | null;
+  createdAt: string;
 };
 
 async function api(path: string, init?: RequestInit) {
@@ -26,18 +53,25 @@ async function api(path: string, init?: RequestInit) {
 export default function AdminConnections() {
   const [settings, setSettings] = useState<Setting[]>([]);
   const [status, setStatus] = useState<Status | null>(null);
+  const [voiceCalls, setVoiceCalls] = useState<VoiceCall[]>([]);
   const [edits, setEdits] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
   const [showSecrets, setShowSecrets] = useState<Record<string, boolean>>({});
 
   const load = async () => {
-    const [nextSettings, nextStatus] = await Promise.all([
-      api("/api/connections/settings"),
-      api("/api/connections/status"),
-    ]);
-    setSettings(nextSettings);
-    setStatus(nextStatus);
+    try {
+      const [nextSettings, nextStatus, nextVoiceCalls] = await Promise.all([
+        api("/api/connections/settings"),
+        api("/api/connections/status"),
+        api("/api/admin/voice/calls?limit=20"),
+      ]);
+      setSettings(nextSettings);
+      setStatus(nextStatus);
+      setVoiceCalls(Array.isArray(nextVoiceCalls) ? nextVoiceCalls : []);
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "No se pudo cargar la configuración.");
+    }
   };
   useEffect(() => { void load(); }, []);
 
@@ -88,7 +122,7 @@ export default function AdminConnections() {
       <header>
         <p className="text-xs font-bold uppercase tracking-[0.2em] text-primary">Infraestructura</p>
         <h1 className="mt-2 text-4xl font-display font-bold tracking-tight">Conexiones</h1>
-        <p className="mt-2 max-w-2xl text-sm text-muted-foreground">Administra las integraciones activas. Las llamadas y los mensajes permanecen manuales en Google Voice; no hay automatización ni tracking telefónico.</p>
+        <p className="mt-2 max-w-2xl text-sm text-muted-foreground">Administra las integraciones activas. Google Voice sigue siendo manual; Laura por teléfono usa Vapi y permanece desactivada hasta que la configures.</p>
       </header>
       {message && <p className="border border-primary/30 bg-primary/5 px-4 py-3 text-sm">{message}</p>}
 
@@ -130,8 +164,109 @@ export default function AdminConnections() {
       </section>
 
       <section className="border border-primary/30 bg-primary/5 p-6">
-        <div className="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between"><div className="flex gap-3"><MessageCircle className="mt-1 h-5 w-5 text-primary" /><div><h2 className="font-bold uppercase tracking-widest">Google Voice manual</h2><p className="mt-2 max-w-xl text-sm text-muted-foreground">Abre Google Voice, copia el teléfono del cliente y gestiona la llamada o el mensaje allí. El panel no marca envíos ni sincroniza estados automáticamente.</p><p className="mt-3 text-xs font-semibold uppercase tracking-widest text-primary">API de comunicaciones: preparada, desactivada por defecto</p></div></div><ShieldCheck className="hidden h-6 w-6 text-primary sm:block" /></div>
+        <div className="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between"><div className="flex gap-3"><MessageCircle className="mt-1 h-5 w-5 text-primary" /><div><h2 className="font-bold uppercase tracking-widest">Google Voice manual</h2><p className="mt-2 max-w-xl text-sm text-muted-foreground">Para llamadas y mensajes que no formen parte del flujo telefónico de Laura, abre Google Voice y gestiona la comunicación allí. Esos envíos no se automatizan ni se sincronizan.</p><p className="mt-3 text-xs font-semibold uppercase tracking-widest text-primary">La automatización telefónica de Laura se configura por separado</p></div></div><ShieldCheck className="hidden h-6 w-6 text-primary sm:block" /></div>
         <div className="mt-5 flex flex-wrap gap-3"><a className="inline-flex items-center gap-2 border border-border bg-background px-4 py-3 text-xs font-bold uppercase tracking-widest hover:border-primary" href={status?.googleVoice.messagesUrl ?? "https://voice.google.com/u/0/messages"} target="_blank" rel="noreferrer">Mensajes <ExternalLink className="h-3.5 w-3.5" /></a><a className="inline-flex items-center gap-2 border border-border bg-background px-4 py-3 text-xs font-bold uppercase tracking-widest hover:border-primary" href={status?.googleVoice.callsUrl ?? "https://voice.google.com/u/0/calls"} target="_blank" rel="noreferrer">Llamadas <ExternalLink className="h-3.5 w-3.5" /></a></div>
+      </section>
+
+      <section className="border border-border bg-card p-6">
+        <div className="mb-5 flex items-center gap-3">
+          <PhoneCall className="h-5 w-5 text-primary" />
+          <div>
+            <h2 className="font-bold uppercase tracking-widest">Laura por teléfono · Vapi</h2>
+            <p className="text-xs text-muted-foreground">Las llamadas salientes solo se procesan con consentimiento telefónico guardado, dentro del horario de Laura y cuando la automatización esté activada.</p>
+          </div>
+        </div>
+
+        <div className="grid gap-4 md:grid-cols-2">
+          {[
+            ["voice_assistant_enabled", "Activar el asistente telefónico"],
+            ["voice_inbound_enabled", "Permitir llamadas entrantes"],
+            ["voice_outbound_enabled", "Permitir seguimientos salientes consentidos"],
+            ["voice_recording_disabled_confirmed", "Confirmo que desactivé grabación y almacenamiento de transcripciones en Vapi"],
+          ].map(([key, label]) => (
+            <div key={key} className="flex items-center justify-between gap-4 border border-border bg-background px-4 py-3">
+              <Label htmlFor={key} className="text-sm font-medium">{label}</Label>
+              <Switch
+                id={key}
+                checked={valueFor(key) === "true"}
+                onCheckedChange={(checked) => setValue(key, String(checked))}
+                aria-label={label}
+              />
+            </div>
+          ))}
+          {field("voice_vapi_assistant_id", "ID del asistente Iron Transformation Receptionist")}
+          {field("voice_vapi_phone_number_id", "ID del número configurado en Vapi")}
+          {field("voice_transfer_number", "+1… · número del taller para transferencias")}
+        </div>
+
+        <div className="mt-5 grid gap-2 border border-border bg-background p-4 text-sm sm:grid-cols-2">
+          {[
+            ["Clave privada Vapi en Secrets", status?.voiceAssistant.vapiApiKeyConfigured],
+            ["Secreto del webhook en Secrets", status?.voiceAssistant.webhookSecretConfigured],
+            ["Assistant ID configurado", status?.voiceAssistant.assistantConfigured],
+            ["Phone Number ID configurado", status?.voiceAssistant.phoneNumberConfigured],
+            ["Número humano de transferencia", status?.voiceAssistant.transferNumberConfigured],
+          ].map(([label, configured]) => (
+            <p key={String(label)} className="flex items-center gap-2 text-muted-foreground">
+              {configured
+                ? <CheckCircle2 className="h-4 w-4 text-primary" />
+                : <ShieldCheck className="h-4 w-4" />}
+              <span>{label}: <strong className="font-semibold text-foreground">{configured ? "listo" : "pendiente"}</strong></span>
+            </p>
+          ))}
+        </div>
+
+        <div className="mt-5 space-y-2 border border-border bg-background p-4 text-sm text-muted-foreground">
+          <p><strong className="text-foreground">Webhook del servidor:</strong> <code className="font-mono">https://&lt;dominio-publicado&gt;/api/voice/vapi/webhook</code>. En Vapi crea una credencial Bearer personalizada usando el mismo valor guardado como <code className="font-mono">VAPI_WEBHOOK_SECRET</code> y asígnala al webhook del asistente.</p>
+          <p>En la asistente de Vapi habilita los eventos <code className="font-mono">assistant-request</code>, <code className="font-mono">tool-calls</code>, <code className="font-mono">status-update</code> y <code className="font-mono">end-of-call-report</code>, con las herramientas <code className="font-mono">captureLead</code>, <code className="font-mono">getAvailableSlots</code>, <code className="font-mono">bookVisit</code>, <code className="font-mono">requestHumanHandoff</code> y <code className="font-mono">optOutAutomatedCalls</code>.</p>
+          <p>Para que los interruptores de llamadas entrantes puedan detener a Laura, las llamadas deben pasar por el evento <code className="font-mono">assistant-request</code>. No dejes el número asignado directamente a un asistente activo mientras la entrada esté apagada.</p>
+          <p>El asistente indicado en la información compartida estaba configurado para grabar y transcribir. Desactiva la grabación y el almacenamiento de transcripciones en Vapi antes de marcar la confirmación. Esta app guarda solo resúmenes, nunca audio ni transcripciones. Los mensajes SMS de clientes siguen fuera de este flujo.</p>
+        </div>
+
+        <Button
+          onClick={() => save([
+            "voice_assistant_enabled",
+            "voice_inbound_enabled",
+            "voice_outbound_enabled",
+            "voice_recording_disabled_confirmed",
+            "voice_vapi_assistant_id",
+            "voice_vapi_phone_number_id",
+            "voice_transfer_number",
+          ])}
+          disabled={saving}
+          className="mt-5 rounded-none uppercase tracking-widest"
+        >
+          <Save className="mr-2 h-4 w-4" />Guardar configuración telefónica
+        </Button>
+      </section>
+
+      <section className="border border-border bg-card p-6">
+        <div className="mb-5 flex items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <PhoneCall className="h-5 w-5 text-primary" />
+            <div><h2 className="font-bold uppercase tracking-widest">Llamadas recientes de Laura</h2><p className="text-xs text-muted-foreground">Se guardan el estado, el resumen y el resultado; no el audio ni la transcripción.</p></div>
+          </div>
+          <Button variant="outline" size="sm" onClick={() => void load()} className="rounded-none">
+            <RefreshCw className="mr-2 h-4 w-4" />Actualizar
+          </Button>
+        </div>
+        {voiceCalls.length === 0 ? (
+          <p className="border border-border bg-background p-4 text-sm text-muted-foreground">Todavía no hay llamadas registradas.</p>
+        ) : (
+          <div className="space-y-3">
+            {voiceCalls.map((call) => (
+              <article key={call.id} className="border border-border bg-background p-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="font-semibold">{call.direction === "outbound" ? "Saliente" : "Entrante"} · {call.phone}</p>
+                  <p className="font-mono text-xs uppercase tracking-wide text-muted-foreground">{call.status} · {new Intl.DateTimeFormat("es-US", { dateStyle: "medium", timeStyle: "short" }).format(new Date(call.createdAt))}</p>
+                </div>
+                {call.summary && <p className="mt-2 text-sm text-muted-foreground">{call.summary}</p>}
+                {call.outcome && <p className="mt-2 text-xs text-muted-foreground">Resultado: {call.outcome}</p>}
+                {call.quoteId && <p className="mt-2 text-xs text-muted-foreground">Cotización #{call.quoteId}</p>}
+              </article>
+            ))}
+          </div>
+        )}
       </section>
 
       <section className="border border-border bg-card p-6">
