@@ -25,6 +25,7 @@ import {
   type QuoteAppointmentSelection,
 } from "@/components/QuoteAppointmentChoice";
 import { QuoteSubmissionSummary } from "@/components/QuoteSubmissionSummary";
+import PublicConsentFields from "@/components/PublicConsentFields";
 
 function englishProductSpecs(specs: string | null | undefined) {
   if (!specs) return specs;
@@ -77,6 +78,8 @@ export default function ProductDetail() {
   const [qPhone, setQPhone]   = useState("");
   const [qContact, setQContact] = useState<"call" | "email">("call");
   const [qNote, setQNote]     = useState("");
+  const [automatedVoiceCallConsent, setAutomatedVoiceCallConsent] = useState(false);
+  const [transactionalSmsConsent, setTransactionalSmsConsent] = useState(false);
   const [quoteSubmitted, setQuoteSubmitted] = useState(false);
   const [quoteError, setQuoteError] = useState("");
   const [appointmentSelection, setAppointmentSelection] = useState<QuoteAppointmentSelection>(DEFAULT_QUOTE_APPOINTMENT_SELECTION);
@@ -201,6 +204,8 @@ export default function ProductDetail() {
         customerPhone: qPhone,
         notes: `Product reference: ${product.name}${qNote ? `\n${qNote}` : ""}\nPreferred contact: ${qContact}`,
         contactPreference: qContact,
+        automatedVoiceCallConsent,
+        transactionalSmsConsent,
         ...quoteAppointmentPayload(appointmentSelection),
       }
     }, {
@@ -578,6 +583,13 @@ export default function ProductDetail() {
                       compact
                       selection={appointmentSelection}
                       onChange={setAppointmentSelection}
+                    />
+                    <PublicConsentFields
+                      idPrefix="product"
+                      automatedVoiceCallConsent={automatedVoiceCallConsent}
+                      transactionalSmsConsent={transactionalSmsConsent}
+                      onAutomatedVoiceCallConsentChange={setAutomatedVoiceCallConsent}
+                      onTransactionalSmsConsentChange={setTransactionalSmsConsent}
                     />
                     {quoteError && <p className="text-xs font-semibold text-destructive" role="alert">{quoteError}</p>}
                      <Button type="submit" disabled={createQuote.isPending || !isQuoteAppointmentSelectionReady(appointmentSelection)}

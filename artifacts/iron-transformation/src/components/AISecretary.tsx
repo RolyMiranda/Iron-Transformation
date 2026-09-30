@@ -8,6 +8,7 @@ import { useLocation } from "wouter";
 import { useTranslation } from "react-i18next";
 import { trackEvent } from "@/lib/analytics";
 import { registerPushSubscription, requestAndRegisterPushSubscription, revokePushSubscription } from "@/lib/pushNotifications";
+import PublicConsentFields from "@/components/PublicConsentFields";
 import {
   getLauraPageContext,
   getLauraProactivePrompt,
@@ -93,6 +94,8 @@ export default function AISecretary() {
     projectType: "",
     city: "",
     notes: "",
+    automatedVoiceCallConsent: false,
+    transactionalSmsConsent: false,
   });
   const [leadSaving, setLeadSaving] = useState(false);
   const [leadSaved, setLeadSaved] = useState(false);
@@ -674,6 +677,13 @@ export default function AISecretary() {
                   placeholder={t("assistant.buildPrompt")}
                   rows={2}
                   className="w-full bg-background border border-border px-2.5 py-2 text-xs focus:outline-none focus:border-primary resize-none"
+                />
+                <PublicConsentFields
+                  idPrefix="laura"
+                  automatedVoiceCallConsent={lead.automatedVoiceCallConsent}
+                  transactionalSmsConsent={lead.transactionalSmsConsent}
+                  onAutomatedVoiceCallConsentChange={(checked) => setLead((p) => ({ ...p, automatedVoiceCallConsent: checked }))}
+                  onTransactionalSmsConsentChange={(checked) => setLead((p) => ({ ...p, transactionalSmsConsent: checked }))}
                 />
                 <button
                   type="submit"

@@ -28,6 +28,7 @@ import { useSEO } from "@/hooks/useSEO";
 import { trackEvent } from "@/lib/analytics";
 import { wasQuoteSubmissionFiltered } from "@/lib/quoteSubmission";
 import { useQuery } from "@tanstack/react-query";
+import PublicConsentFields from "@/components/PublicConsentFields";
 
 type ContactPreference = "call" | "email";
 
@@ -250,6 +251,8 @@ export default function BulkOrnamentOrder() {
   const [submitError, setSubmitError] = useState("");
   const [touched, setTouched] = useState(false);
   const [appointmentSelection, setAppointmentSelection] = useState<QuoteAppointmentSelection>(DEFAULT_QUOTE_APPOINTMENT_SELECTION);
+  const [automatedVoiceCallConsent, setAutomatedVoiceCallConsent] = useState(false);
+  const [transactionalSmsConsent, setTransactionalSmsConsent] = useState(false);
 
   const calculatedQuantity = useMemo(() => {
     const length = Number(fenceLength);
@@ -384,6 +387,8 @@ export default function BulkOrnamentOrder() {
           finish: selectedReference?.finish || finish,
           sections: quantity,
           contactPreference,
+          automatedVoiceCallConsent,
+          transactionalSmsConsent,
           pageSource: "ornament-bulk-order",
           ...quoteAppointmentPayload(appointmentSelection),
           imageUrls: uploadedPhotos.map((photo) => photo.url),
@@ -620,6 +625,13 @@ export default function BulkOrnamentOrder() {
                  compact
                  selection={appointmentSelection}
                  onChange={setAppointmentSelection}
+               />
+               <PublicConsentFields
+                 idPrefix="bulk-ornament"
+                 automatedVoiceCallConsent={automatedVoiceCallConsent}
+                 transactionalSmsConsent={transactionalSmsConsent}
+                 onAutomatedVoiceCallConsentChange={setAutomatedVoiceCallConsent}
+                 onTransactionalSmsConsentChange={setTransactionalSmsConsent}
                />
                {touched && !contactReady && <p className="mt-4 text-xs font-semibold text-red-800">{tx("bulk_ornament.required", "Please complete the required contact fields before sending.", "Completa los campos de contacto obligatorios antes de enviar.")}</p>}
               {submitError && <p role="alert" className="mt-5 border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-900">{submitError}</p>}

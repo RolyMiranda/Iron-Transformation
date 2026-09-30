@@ -40,6 +40,7 @@ import {
 } from "lucide-react";
 import { Input } from "@workspace/iron-transformation-design-system/components/ui/input";
 import { Button } from "@workspace/iron-transformation-design-system/components/ui/button";
+import PublicConsentFields from "@/components/PublicConsentFields";
 import { useSEO } from "@/hooks/useSEO";
 import { useTranslation } from "react-i18next";
 import { useUpload } from "@workspace/object-storage-web";
@@ -310,6 +311,8 @@ export default function QuoteConfigurator() {
     fulfillmentOption: "installation" as "installation" | "fabrication_delivery" | "fabrication_pickup",
     notes: "",
     contactPreference: "call" as ContactPreference,
+    automatedVoiceCallConsent: false,
+    transactionalSmsConsent: false,
   });
   useEffect(() => {
     if (!availableFinishColors.length) return;
@@ -836,7 +839,7 @@ export default function QuoteConfigurator() {
     Boolean(formData.city.trim()) &&
     Boolean(formData.siteState.trim()) &&
     /^\d{5}(?:-\d{4})?$/.test(formData.zipCode.trim());
-  const updateForm = (field: keyof typeof formData, value: string) => {
+  const updateForm = <K extends keyof typeof formData>(field: K, value: (typeof formData)[K]) => {
     setFormData((previous) => ({ ...previous, [field]: value }));
   };
   const selectStyle = (value: string) => {
@@ -1074,6 +1077,8 @@ export default function QuoteConfigurator() {
           zipCode: formData.zipCode || undefined,
           fulfillmentOption: formData.fulfillmentOption,
           contactPreference: formData.contactPreference,
+          automatedVoiceCallConsent: formData.automatedVoiceCallConsent,
+          transactionalSmsConsent: formData.transactionalSmsConsent,
           appointmentDate: shouldBookVisit ? visitDate : undefined,
           appointmentStartTime: shouldBookVisit ? visitStartTime : undefined,
           appointmentPreference: shouldBookVisit
@@ -1856,7 +1861,7 @@ export default function QuoteConfigurator() {
                         key={value}
                         type="button"
                         onClick={() => {
-                          updateForm("fulfillmentOption", value);
+                          updateForm("fulfillmentOption", value as typeof formData.fulfillmentOption);
                           setVisitPlan("coordinate");
                           setVisitDate("");
                           setVisitStartTime("");
@@ -2169,6 +2174,14 @@ export default function QuoteConfigurator() {
                 {visitError && <p className="mt-4 text-xs font-bold text-destructive" role="alert">{visitError}</p>}
                 {submitError && <p className="mt-4 text-xs font-bold text-destructive" role="alert">{submitError}</p>}
 
+                <PublicConsentFields
+                  idPrefix="quote-configurator"
+                  className="mt-8 border-t border-[#d8d0c2] pt-8"
+                  automatedVoiceCallConsent={formData.automatedVoiceCallConsent}
+                  transactionalSmsConsent={formData.transactionalSmsConsent}
+                  onAutomatedVoiceCallConsentChange={(checked) => updateForm("automatedVoiceCallConsent", checked)}
+                  onTransactionalSmsConsentChange={(checked) => updateForm("transactionalSmsConsent", checked)}
+                />
                 <div className="mt-10 flex flex-col gap-4 border-t border-[#d8d0c2] pt-8 sm:flex-row sm:items-center sm:justify-between">
                   <p className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.15em] text-muted-foreground">
                     <CheckCircle2 className="h-4 w-4 text-emerald-600" /> {t("quote.privacy_note")}

@@ -39,6 +39,7 @@ import {
   type QuoteAppointmentSelection,
 } from "@/components/QuoteAppointmentChoice";
 import { QuoteSubmissionSummary } from "@/components/QuoteSubmissionSummary";
+import PublicConsentFields from "@/components/PublicConsentFields";
 
 export interface ServiceFeature {
   title: string;
@@ -126,6 +127,8 @@ export interface ServiceQuoteLead {
   appointmentPreference: "book" | "coordinate";
   appointmentDate?: string;
   appointmentStartTime?: string;
+  automatedVoiceCallConsent: boolean;
+  transactionalSmsConsent: boolean;
 }
 
 export interface ServiceLandingPageProps {
@@ -311,6 +314,8 @@ export default function ServiceLandingPage({
     phone: "",
     city: "",
     projectDetails: "",
+    automatedVoiceCallConsent: false,
+    transactionalSmsConsent: false,
   });
   const [formStatus, setFormStatus] = useState<"idle" | "sending" | "success" | "error">("idle");
   const [appointmentSelection, setAppointmentSelection] = useState<QuoteAppointmentSelection>(DEFAULT_QUOTE_APPOINTMENT_SELECTION);
@@ -474,7 +479,7 @@ export default function ServiceLandingPage({
     }
   };
 
-  const updateForm = (field: keyof typeof formState, value: string) => {
+  const updateForm = <K extends keyof typeof formState>(field: K, value: (typeof formState)[K]) => {
     setFormState((cur) => ({ ...cur, [field]: value }));
     if (formStatus !== "idle") setFormStatus("idle");
   };
@@ -698,7 +703,15 @@ export default function ServiceLandingPage({
                       type="button"
                       onClick={() => {
                         setFormStatus("idle");
-                        setFormState({ name: "", email: "", phone: "", city: "", projectDetails: "" });
+                        setFormState({
+                          name: "",
+                          email: "",
+                          phone: "",
+                          city: "",
+                          projectDetails: "",
+                          automatedVoiceCallConsent: false,
+                          transactionalSmsConsent: false,
+                        });
                         setAppointmentSelection(DEFAULT_QUOTE_APPOINTMENT_SELECTION);
                       }}
                       className="min-h-10 border border-[#d0c7b9] px-4 text-[10px] font-bold uppercase tracking-[0.14em] text-[#292a26]"
@@ -784,6 +797,14 @@ export default function ServiceLandingPage({
                         onChange={setAppointmentSelection}
                       />
                     </div>
+                    <PublicConsentFields
+                      idPrefix="service-hero"
+                      className="sm:col-span-2"
+                      automatedVoiceCallConsent={formState.automatedVoiceCallConsent}
+                      transactionalSmsConsent={formState.transactionalSmsConsent}
+                      onAutomatedVoiceCallConsentChange={(checked) => updateForm("automatedVoiceCallConsent", checked)}
+                      onTransactionalSmsConsentChange={(checked) => updateForm("transactionalSmsConsent", checked)}
+                    />
                     {formStatus === "error" && (
                       <p className="text-xs leading-5 text-[#b84b43] sm:col-span-2">{labels.error}</p>
                     )}
@@ -1567,7 +1588,15 @@ export default function ServiceLandingPage({
                   style={{ color: "#292a26" }}
                   onClick={() => {
                     setFormStatus("idle");
-                    setFormState({ name: "", email: "", phone: "", city: "", projectDetails: "" });
+                    setFormState({
+                      name: "",
+                      email: "",
+                      phone: "",
+                      city: "",
+                      projectDetails: "",
+                      automatedVoiceCallConsent: false,
+                      transactionalSmsConsent: false,
+                    });
                     setAppointmentSelection(DEFAULT_QUOTE_APPOINTMENT_SELECTION);
                   }}
                 >
@@ -1681,6 +1710,13 @@ export default function ServiceLandingPage({
                     compact
                     selection={appointmentSelection}
                     onChange={setAppointmentSelection}
+                  />
+                  <PublicConsentFields
+                    idPrefix="service-details"
+                    automatedVoiceCallConsent={formState.automatedVoiceCallConsent}
+                    transactionalSmsConsent={formState.transactionalSmsConsent}
+                    onAutomatedVoiceCallConsentChange={(checked) => updateForm("automatedVoiceCallConsent", checked)}
+                    onTransactionalSmsConsentChange={(checked) => updateForm("transactionalSmsConsent", checked)}
                   />
 
                   {formStatus === "error" && (

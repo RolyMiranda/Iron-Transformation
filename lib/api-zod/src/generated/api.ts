@@ -2063,6 +2063,10 @@ export const ListQuotesResponseItem = zod.object({
   "status": zod.string(),
   "notes": zod.string().nullish(),
   "contactPreference": zod.string(),
+  "automatedVoiceCallConsent": zod.boolean().nullish(),
+  "automatedVoiceCallConsentAt": zod.coerce.date().nullish(),
+  "transactionalSmsConsent": zod.boolean().nullish(),
+  "transactionalSmsConsentAt": zod.coerce.date().nullish(),
   "pageSource": zod.string().nullish(),
   "imageUrls": zod.array(zod.string()),
   "chatHistory": zod.array(zod.object({
@@ -2153,6 +2157,8 @@ export const CreateQuoteBody = zod.object({
   "fulfillmentOption": zod.enum(['installation', 'fabrication_delivery', 'fabrication_pickup']).optional(),
   "notes": zod.string().optional(),
   "contactPreference": zod.enum(['email', 'phone', 'call']).optional(),
+  "automatedVoiceCallConsent": zod.boolean().optional(),
+  "transactionalSmsConsent": zod.boolean().optional(),
   "pageSource": zod.string().optional(),
   "imageUrls": zod.array(zod.string()).optional(),
   "captchaToken": zod.string().optional(),
@@ -2160,7 +2166,7 @@ export const CreateQuoteBody = zod.object({
   "appointmentDate": zod.string().regex(createQuoteBodyAppointmentDateRegExp).optional(),
   "appointmentStartTime": zod.string().regex(createQuoteBodyAppointmentStartTimeRegExp).optional(),
   "appointmentPreference": zod.enum(['book', 'coordinate', 'not_required']).optional()
-}).describe('A short quote contact requires customerName, customerEmail, customerPhone, city, and projectType. city remains optional only for legacy full quote producers that provide style, material, and finish. customerEmail is always required, including when phone or call contact is selected. Captcha fields remain supported for spam protection.')
+}).describe('A short quote contact requires customerName, customerEmail, customerPhone, city, and projectType. city remains optional only for legacy full quote producers that provide style, material, and finish. customerEmail is always required, including when phone or call contact is selected. Captcha fields remain supported for spam protection. Automated call and SMS consents are separate, optional, and never implied by contact preference.')
 
 export const createQuoteResponseGateCatalogCodeMax = 40;
 
@@ -2212,6 +2218,10 @@ export const CreateQuoteResponse = zod.object({
   "status": zod.string(),
   "notes": zod.string().nullish(),
   "contactPreference": zod.string(),
+  "automatedVoiceCallConsent": zod.boolean().nullish(),
+  "automatedVoiceCallConsentAt": zod.coerce.date().nullish(),
+  "transactionalSmsConsent": zod.boolean().nullish(),
+  "transactionalSmsConsentAt": zod.coerce.date().nullish(),
   "pageSource": zod.string().nullish(),
   "imageUrls": zod.array(zod.string()),
   "chatHistory": zod.array(zod.object({
@@ -2371,6 +2381,10 @@ export const DownloadQuotesBackupResponse = zod.object({
   "status": zod.string(),
   "notes": zod.string().nullish(),
   "contactPreference": zod.string(),
+  "automatedVoiceCallConsent": zod.boolean().nullish(),
+  "automatedVoiceCallConsentAt": zod.coerce.date().nullish(),
+  "transactionalSmsConsent": zod.boolean().nullish(),
+  "transactionalSmsConsentAt": zod.coerce.date().nullish(),
   "pageSource": zod.string().nullish(),
   "imageUrls": zod.array(zod.string()),
   "chatHistory": zod.array(zod.object({
@@ -2488,6 +2502,10 @@ export const UpdateQuoteResponse = zod.object({
   "status": zod.string(),
   "notes": zod.string().nullish(),
   "contactPreference": zod.string(),
+  "automatedVoiceCallConsent": zod.boolean().nullish(),
+  "automatedVoiceCallConsentAt": zod.coerce.date().nullish(),
+  "transactionalSmsConsent": zod.boolean().nullish(),
+  "transactionalSmsConsentAt": zod.coerce.date().nullish(),
   "pageSource": zod.string().nullish(),
   "imageUrls": zod.array(zod.string()),
   "chatHistory": zod.array(zod.object({
@@ -2976,6 +2994,10 @@ export const ListProjectDossiersResponse = zod.object({
   "status": zod.string(),
   "notes": zod.string().nullish(),
   "contactPreference": zod.string(),
+  "automatedVoiceCallConsent": zod.boolean().nullish(),
+  "automatedVoiceCallConsentAt": zod.coerce.date().nullish(),
+  "transactionalSmsConsent": zod.boolean().nullish(),
+  "transactionalSmsConsentAt": zod.coerce.date().nullish(),
   "pageSource": zod.string().nullish(),
   "imageUrls": zod.array(zod.string()),
   "chatHistory": zod.array(zod.object({
@@ -3151,6 +3173,10 @@ export const CreateManualProjectDossierResponse = zod.object({
   "status": zod.string(),
   "notes": zod.string().nullish(),
   "contactPreference": zod.string(),
+  "automatedVoiceCallConsent": zod.boolean().nullish(),
+  "automatedVoiceCallConsentAt": zod.coerce.date().nullish(),
+  "transactionalSmsConsent": zod.boolean().nullish(),
+  "transactionalSmsConsentAt": zod.coerce.date().nullish(),
   "pageSource": zod.string().nullish(),
   "imageUrls": zod.array(zod.string()),
   "chatHistory": zod.array(zod.object({
@@ -3290,6 +3316,10 @@ export const CreateProjectDossierFromQuoteResponse = zod.object({
   "status": zod.string(),
   "notes": zod.string().nullish(),
   "contactPreference": zod.string(),
+  "automatedVoiceCallConsent": zod.boolean().nullish(),
+  "automatedVoiceCallConsentAt": zod.coerce.date().nullish(),
+  "transactionalSmsConsent": zod.boolean().nullish(),
+  "transactionalSmsConsentAt": zod.coerce.date().nullish(),
   "pageSource": zod.string().nullish(),
   "imageUrls": zod.array(zod.string()),
   "chatHistory": zod.array(zod.object({
@@ -3412,6 +3442,10 @@ export const GetProjectDossierResponse = zod.object({
   "status": zod.string(),
   "notes": zod.string().nullish(),
   "contactPreference": zod.string(),
+  "automatedVoiceCallConsent": zod.boolean().nullish(),
+  "automatedVoiceCallConsentAt": zod.coerce.date().nullish(),
+  "transactionalSmsConsent": zod.boolean().nullish(),
+  "transactionalSmsConsentAt": zod.coerce.date().nullish(),
   "pageSource": zod.string().nullish(),
   "imageUrls": zod.array(zod.string()),
   "chatHistory": zod.array(zod.object({
@@ -3594,6 +3628,10 @@ export const UpdateProjectDossierResponse = zod.object({
   "status": zod.string(),
   "notes": zod.string().nullish(),
   "contactPreference": zod.string(),
+  "automatedVoiceCallConsent": zod.boolean().nullish(),
+  "automatedVoiceCallConsentAt": zod.coerce.date().nullish(),
+  "transactionalSmsConsent": zod.boolean().nullish(),
+  "transactionalSmsConsentAt": zod.coerce.date().nullish(),
   "pageSource": zod.string().nullish(),
   "imageUrls": zod.array(zod.string()),
   "chatHistory": zod.array(zod.object({

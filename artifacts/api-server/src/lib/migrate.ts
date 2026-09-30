@@ -1396,6 +1396,40 @@ const MIGRATIONS: { name: string; sql: string }[] = [
     name: "add_quote_finish_color_hex",
     sql: `ALTER TABLE quotes ADD COLUMN IF NOT EXISTS finish_color_hex TEXT;`,
   },
+  {
+    name: "add_quote_automated_contact_consents",
+    sql: `ALTER TABLE quotes
+      ADD COLUMN IF NOT EXISTS automated_voice_call_consent BOOLEAN,
+      ADD COLUMN IF NOT EXISTS automated_voice_call_consent_at TIMESTAMPTZ,
+      ADD COLUMN IF NOT EXISTS transactional_sms_consent BOOLEAN,
+      ADD COLUMN IF NOT EXISTS transactional_sms_consent_at TIMESTAMPTZ;`,
+  },
+  {
+    name: "create_laura_voice_calls",
+    sql: `CREATE TABLE IF NOT EXISTS laura_voice_calls (
+      id SERIAL PRIMARY KEY,
+      idempotency_key TEXT NOT NULL UNIQUE,
+      call_sid TEXT UNIQUE,
+      quote_id INTEGER REFERENCES quotes(id) ON DELETE SET NULL,
+      direction TEXT NOT NULL,
+      phone TEXT NOT NULL,
+      status TEXT NOT NULL,
+      language TEXT NOT NULL DEFAULT 'en',
+      messages JSONB NOT NULL DEFAULT '[]'::jsonb,
+      summary TEXT,
+      outcome TEXT,
+      attempts INTEGER NOT NULL DEFAULT 0,
+      next_attempt_at TIMESTAMPTZ,
+      started_at TIMESTAMPTZ,
+      ended_at TIMESTAMPTZ,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+    CREATE INDEX IF NOT EXISTS laura_voice_calls_status_next_attempt_idx
+      ON laura_voice_calls(status, next_attempt_at);
+    CREATE INDEX IF NOT EXISTS laura_voice_calls_created_at_idx
+      ON laura_voice_calls(created_at);`,
+  },
 ];
 
 export async function runStartupMigrations(): Promise<void> {

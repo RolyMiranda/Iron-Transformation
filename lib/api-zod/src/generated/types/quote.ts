@@ -85,6 +85,14 @@ export interface Quote {
   notes?: string | null;
   contactPreference: string;
   /** @nullable */
+  automatedVoiceCallConsent?: boolean | null;
+  /** @nullable */
+  automatedVoiceCallConsentAt?: Date | null;
+  /** @nullable */
+  transactionalSmsConsent?: boolean | null;
+  /** @nullable */
+  transactionalSmsConsentAt?: Date | null;
+  /** @nullable */
   pageSource?: string | null;
   imageUrls: string[];
   /** @nullable */

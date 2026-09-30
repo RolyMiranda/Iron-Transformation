@@ -389,6 +389,8 @@ router.post("/chat/lead", publicLeadLimiter, async (req, res): Promise<void> => 
     notes,
     chatHistory,
     conversationId,
+    automatedVoiceCallConsent,
+    transactionalSmsConsent,
   } = req.body as Record<string, unknown>;
 
   if (
@@ -402,6 +404,13 @@ router.post("/chat/lead", publicLeadLimiter, async (req, res): Promise<void> => 
     res.status(400).json({
       error: "Name, a valid phone, and project type are required.",
     });
+    return;
+  }
+  if (
+    (automatedVoiceCallConsent !== undefined && typeof automatedVoiceCallConsent !== "boolean") ||
+    (transactionalSmsConsent !== undefined && typeof transactionalSmsConsent !== "boolean")
+  ) {
+    res.status(400).json({ error: "Consent values must be true or false." });
     return;
   }
 
@@ -449,6 +458,10 @@ router.post("/chat/lead", publicLeadLimiter, async (req, res): Promise<void> => 
           status: "chat-lead",
           notes: cleanNotes,
           contactPreference: "phone",
+          automatedVoiceCallConsent: typeof automatedVoiceCallConsent === "boolean" ? automatedVoiceCallConsent : null,
+          automatedVoiceCallConsentAt: automatedVoiceCallConsent === true ? new Date() : null,
+          transactionalSmsConsent: typeof transactionalSmsConsent === "boolean" ? transactionalSmsConsent : null,
+          transactionalSmsConsentAt: transactionalSmsConsent === true ? new Date() : null,
           imageUrls: [],
           chatHistory: cleanHistory ?? null,
         })

@@ -1,4 +1,4 @@
-import { pgTable, text, serial, timestamp, real, integer, jsonb } from "drizzle-orm/pg-core";
+import { pgTable, text, serial, timestamp, real, integer, jsonb, boolean } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod/v4";
 
@@ -40,6 +40,10 @@ export const quotesTable = pgTable("quotes", {
   reviewedAt: timestamp("reviewed_at", { withTimezone: true }),
   reviewedBy: text("reviewed_by"),
   contactPreference: text("contact_preference").notNull().default("email"),
+  automatedVoiceCallConsent: boolean("automated_voice_call_consent"),
+  automatedVoiceCallConsentAt: timestamp("automated_voice_call_consent_at", { withTimezone: true }),
+  transactionalSmsConsent: boolean("transactional_sms_consent"),
+  transactionalSmsConsentAt: timestamp("transactional_sms_consent_at", { withTimezone: true }),
   pageSource: text("page_source"),
   imageUrls: jsonb("image_urls").$type<string[]>().notNull().default([]),
   chatHistory: jsonb("chat_history").$type<Array<{ role: "user" | "assistant"; content: string }>>(),

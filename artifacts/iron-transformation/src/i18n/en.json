@@ -883,6 +883,11 @@
     "disableNotifications": "Disable reply notifications",
     "newReply": "New reply; disable notifications"
   },
+  "consent": {
+    "optionalNotice": "Both options are optional and are not a condition of receiving a quote.",
+    "automatedVoiceCall": "Optional: I agree to receive automated voice calls about my quote or project. This is not a condition of receiving a quote.",
+    "transactionalSms": "Optional: I agree to receive transactional SMS messages about my quote or project. This is not a condition of receiving a quote."
+  },
   "appointment": {
     "eyebrow": "Iron Transformation · Private scheduling",
     "title": "Choose your site visit",

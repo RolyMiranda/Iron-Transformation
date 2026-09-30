@@ -1,0 +1,55 @@
+import {
+  index,
+  integer,
+  jsonb,
+  pgTable,
+  serial,
+  text,
+  timestamp,
+  uniqueIndex,
+} from "drizzle-orm/pg-core";
+import { createInsertSchema } from "drizzle-zod";
+import { z } from "zod/v4";
+import { quotesTable } from "./quotes";
+
+export type LauraVoiceMessage = {
+  role: "user" | "assistant";
+  content: string;
+};
+
+export const lauraVoiceCallsTable = pgTable(
+  "laura_voice_calls",
+  {
+    id: serial("id").primaryKey(),
+    idempotencyKey: text("idempotency_key").notNull(),
+    callSid: text("call_sid"),
+    quoteId: integer("quote_id").references(() => quotesTable.id, { onDelete: "set null" }),
+    direction: text("direction").notNull(),
+    phone: text("phone").notNull(),
+    status: text("status").notNull(),
+    language: text("language").notNull().default("en"),
+    messages: jsonb("messages").$type<LauraVoiceMessage[]>().notNull().default([]),
+    summary: text("summary"),
+    outcome: text("outcome"),
+    attempts: integer("attempts").notNull().default(0),
+    nextAttemptAt: timestamp("next_attempt_at", { withTimezone: true }),
+    startedAt: timestamp("started_at", { withTimezone: true }),
+    endedAt: timestamp("ended_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow().$onUpdate(() => new Date()),
+  },
+  (table) => [
+    uniqueIndex("laura_voice_calls_idempotency_key_unique").on(table.idempotencyKey),
+    uniqueIndex("laura_voice_calls_call_sid_unique").on(table.callSid),
+    index("laura_voice_calls_status_next_attempt_idx").on(table.status, table.nextAttemptAt),
+    index("laura_voice_calls_created_at_idx").on(table.createdAt),
+  ],
+);
+
+export const insertLauraVoiceCallSchema = createInsertSchema(lauraVoiceCallsTable).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+export type InsertLauraVoiceCall = z.infer<typeof insertLauraVoiceCallSchema>;
+export type LauraVoiceCall = typeof lauraVoiceCallsTable.$inferSelect;

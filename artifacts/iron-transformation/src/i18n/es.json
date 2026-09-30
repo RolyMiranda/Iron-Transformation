@@ -882,6 +882,11 @@
     "disableNotifications": "Desactivar avisos de respuestas",
     "newReply": "Nueva respuesta; desactivar avisos"
   },
+  "consent": {
+    "optionalNotice": "Ambas opciones son opcionales y no son una condición para recibir una cotización.",
+    "automatedVoiceCall": "Opcional: acepto recibir llamadas de voz automatizadas sobre mi cotización o proyecto. Esto no es una condición para recibir una cotización.",
+    "transactionalSms": "Opcional: acepto recibir mensajes SMS transaccionales sobre mi cotización o proyecto. Esto no es una condición para recibir una cotización."
+  },
   "appointment": {
     "eyebrow": "Iron Transformation · Agenda privada",
     "title": "Elige tu visita de sitio",

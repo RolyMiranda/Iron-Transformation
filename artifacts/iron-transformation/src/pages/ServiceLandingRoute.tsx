@@ -464,6 +464,8 @@ function ServiceLandingRoute() {
         finish: "Black Powder Coat",
         notes: `${lead.projectDetails}\n\nLanding page: ${lead.source}`,
         contactPreference: "call",
+        automatedVoiceCallConsent: lead.automatedVoiceCallConsent,
+        transactionalSmsConsent: lead.transactionalSmsConsent,
         pageSource: lead.source,
         appointmentPreference: lead.appointmentPreference,
         appointmentDate: lead.appointmentDate,

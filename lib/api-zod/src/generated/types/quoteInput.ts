@@ -10,7 +10,7 @@ import type { QuoteInputContactPreference } from './quoteInputContactPreference'
 import type { QuoteInputFulfillmentOption } from './quoteInputFulfillmentOption';
 
 /**
- * A short quote contact requires customerName, customerEmail, customerPhone, city, and projectType. city remains optional only for legacy full quote producers that provide style, material, and finish. customerEmail is always required, including when phone or call contact is selected. Captcha fields remain supported for spam protection.
+ * A short quote contact requires customerName, customerEmail, customerPhone, city, and projectType. city remains optional only for legacy full quote producers that provide style, material, and finish. customerEmail is always required, including when phone or call contact is selected. Captcha fields remain supported for spam protection. Automated call and SMS consents are separate, optional, and never implied by contact preference.
  */
 export interface QuoteInput {
   /**
@@ -90,6 +90,8 @@ export interface QuoteInput {
   fulfillmentOption?: QuoteInputFulfillmentOption;
   notes?: string;
   contactPreference?: QuoteInputContactPreference;
+  automatedVoiceCallConsent?: boolean;
+  transactionalSmsConsent?: boolean;
   pageSource?: string;
   imageUrls?: string[];
   captchaToken?: string;

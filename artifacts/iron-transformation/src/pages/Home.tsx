@@ -52,6 +52,7 @@ import GateCatalogPromoSection from "@/components/GateCatalogPromoSection";
 import FenceCatalogPromoSection from "@/components/FenceCatalogPromoSection";
 import StairRailingCatalogPromoSection from "@/components/StairRailingCatalogPromoSection";
 import DoorConfiguratorSection from "@/components/DoorConfiguratorSection";
+import PublicConsentFields from "@/components/PublicConsentFields";
 
 const BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
 const FEATURED_PROJECT_SLUG = "snell-isle-custom-double-driveway-gate";
@@ -143,6 +144,8 @@ interface QuickQuoteForm {
   city: string;
   contactPreference: "call" | "email";
   project: "Gate" | "Railing" | "Iron Door" | "Custom project";
+  automatedVoiceCallConsent: boolean;
+  transactionalSmsConsent: boolean;
 }
 
 const FALLBACK_SLIDES: HeroSlide[] = [
@@ -213,7 +216,16 @@ export default function Home() {
   const [slideIdx, setSlideIdx] = useState(0);
   const [slideVisible, setSlideVisible] = useState(true);
   const [activeWork, setActiveWork] = useState(0);
-  const [quickQuote, setQuickQuote] = useState<QuickQuoteForm>({ name: "", email: "", phone: "", city: "", contactPreference: "call", project: "Gate" });
+  const [quickQuote, setQuickQuote] = useState<QuickQuoteForm>({
+    name: "",
+    email: "",
+    phone: "",
+    city: "",
+    contactPreference: "call",
+    project: "Gate",
+    automatedVoiceCallConsent: false,
+    transactionalSmsConsent: false,
+  });
   const [quickQuoteSent, setQuickQuoteSent] = useState(false);
   const [quickQuoteError, setQuickQuoteError] = useState("");
   const [appointmentSelection, setAppointmentSelection] = useState<QuoteAppointmentSelection>(DEFAULT_QUOTE_APPOINTMENT_SELECTION);
@@ -535,6 +547,8 @@ export default function Home() {
           projectType: quickQuote.project,
           notes: t("studio_home.quick_quote_note"),
           contactPreference: quickQuote.contactPreference,
+          automatedVoiceCallConsent: quickQuote.automatedVoiceCallConsent,
+          transactionalSmsConsent: quickQuote.transactionalSmsConsent,
           pageSource: "home-studio",
           ...quoteAppointmentPayload(appointmentSelection),
         },
@@ -718,6 +732,13 @@ export default function Home() {
                         compact
                         selection={appointmentSelection}
                         onChange={setAppointmentSelection}
+                      />
+                      <PublicConsentFields
+                        idPrefix="home"
+                        automatedVoiceCallConsent={quickQuote.automatedVoiceCallConsent}
+                        transactionalSmsConsent={quickQuote.transactionalSmsConsent}
+                        onAutomatedVoiceCallConsentChange={(checked) => setQuickQuote((current) => ({ ...current, automatedVoiceCallConsent: checked }))}
+                        onTransactionalSmsConsentChange={(checked) => setQuickQuote((current) => ({ ...current, transactionalSmsConsent: checked }))}
                       />
 
                       {quickQuoteError && <p className="text-[11px] text-red-600 font-bold">{quickQuoteError}</p>}
