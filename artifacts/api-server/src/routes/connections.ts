@@ -34,7 +34,7 @@ const SETTING_DEFINITIONS = [
   ["voice_assistant_enabled", "Enable Laura voice assistant", "voice", false],
   ["voice_inbound_enabled", "Enable inbound voice calls", "voice", false],
   ["voice_outbound_enabled", "Enable consented outbound calls", "voice", false],
-  ["voice_recording_disabled_confirmed", "Confirm recording disabled in Vapi", "voice", false],
+  ["voice_transcription_storage_confirmed", "Confirm transcript-only storage configured in Vapi", "voice", false],
   ["voice_customer_sms_enabled", "Enable customer SMS from Laura", "voice", false],
   ["voice_transfer_number", "Laura human transfer number", "voice", false],
   ["voice_vapi_assistant_id", "Vapi assistant ID", "voice", false],
@@ -100,7 +100,7 @@ router.patch("/connections/settings", fullAdminAuth, async (req, res): Promise<v
     "voice_assistant_enabled",
     "voice_inbound_enabled",
     "voice_outbound_enabled",
-    "voice_recording_disabled_confirmed",
+    "voice_transcription_storage_confirmed",
     "voice_vapi_assistant_id",
     "voice_vapi_phone_number_id",
     "voice_transfer_number",
@@ -110,7 +110,7 @@ router.patch("/connections/settings", fullAdminAuth, async (req, res): Promise<v
       "voice_assistant_enabled",
       "voice_inbound_enabled",
       "voice_outbound_enabled",
-      "voice_recording_disabled_confirmed",
+      "voice_transcription_storage_confirmed",
     ]) {
       if (body[key] !== undefined && body[key] !== null && body[key] !== "" && body[key] !== "true" && body[key] !== "false") {
         res.status(400).json({ error: `${key} must be true or false.` });
@@ -138,8 +138,8 @@ router.patch("/connections/settings", fullAdminAuth, async (req, res): Promise<v
         res.status(400).json({ error: "Configura el secreto del webhook, el Assistant ID y el Phone Number ID antes de activar Laura." });
         return;
       }
-      if (effective.voice_recording_disabled_confirmed !== "true") {
-        res.status(400).json({ error: "Desactiva la grabación y el almacenamiento de transcripciones en Vapi y confirma esa configuración antes de activar llamadas." });
+      if (effective.voice_transcription_storage_confirmed !== "true") {
+        res.status(400).json({ error: "Desactiva el audio, los registros y la captura SIP; deja activada la transcripción de texto en Vapi y confirma esa configuración antes de activar llamadas." });
         return;
       }
     }
@@ -215,7 +215,7 @@ router.get("/connections/status", fullAdminAuth, async (_req, res): Promise<void
       enabled: byKey.voice_assistant_enabled === "true",
       inboundEnabled: byKey.voice_inbound_enabled === "true",
       outboundEnabled: byKey.voice_outbound_enabled === "true",
-        recordingDisabledConfirmed: byKey.voice_recording_disabled_confirmed === "true",
+        transcriptStorageConfirmed: byKey.voice_transcription_storage_confirmed === "true",
       customerSmsEnabled: byKey.voice_customer_sms_enabled === "true",
         vapiApiKeyConfigured: Boolean(process.env.VAPI_PRIVATE_KEY),
         webhookSecretConfigured: Boolean(process.env.VAPI_WEBHOOK_SECRET),

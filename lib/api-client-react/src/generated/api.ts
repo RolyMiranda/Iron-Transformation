@@ -72,6 +72,7 @@ import type {
   GoogleBusinessProfileStatus,
   GoogleBusinessProfileSyncResult,
   HealthStatus,
+  LauraVoiceCall,
   LeadInput,
   ListAddressSuggestionsParams,
   ListGoogleAppointmentEventsParams,
@@ -80,6 +81,7 @@ import type {
   ListGoogleBusinessProfileLocationsParams,
   ListGoogleBusinessProfilePosts200,
   ListGoogleBusinessProfilePostsParams,
+  ListLauraVoiceCallsParams,
   ListPortfolioParams,
   ListProductsParams,
   ListProjectDossiersParams,
@@ -8703,6 +8705,91 @@ export const useRevokeReplayConsent = <TError = ErrorType<void>,
       > => {
       return useMutation(getRevokeReplayConsentMutationOptions(options));
     }
+
+export const getListLauraVoiceCallsUrl = (params?: ListLauraVoiceCallsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/admin/voice/calls?${stringifiedParams}` : `/api/admin/voice/calls`
+}
+
+/**
+ * Full administrator access is required. Returns transcript text and call metadata only; audio and provider artifact URLs are never returned.
+ * @summary List recent Laura voice calls
+ */
+export const listLauraVoiceCalls = async (params?: ListLauraVoiceCallsParams, options?: Parameters<typeof customFetch>[1]): Promise<LauraVoiceCall[]> => {
+
+  return customFetch<LauraVoiceCall[]>(getListLauraVoiceCallsUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListLauraVoiceCallsQueryKey = (params?: ListLauraVoiceCallsParams,) => {
+    return [
+    `/api/admin/voice/calls`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getListLauraVoiceCallsQueryOptions = <TData = Awaited<ReturnType<typeof listLauraVoiceCalls>>, TError = ErrorType<void>>(params?: ListLauraVoiceCallsParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listLauraVoiceCalls>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListLauraVoiceCallsQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listLauraVoiceCalls>>> = ({ signal }) => listLauraVoiceCalls(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listLauraVoiceCalls>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListLauraVoiceCallsQueryResult = NonNullable<Awaited<ReturnType<typeof listLauraVoiceCalls>>>
+export type ListLauraVoiceCallsQueryError = ErrorType<void>
+
+
+/**
+ * @summary List recent Laura voice calls
+ */
+
+export function useListLauraVoiceCalls<TData = Awaited<ReturnType<typeof listLauraVoiceCalls>>, TError = ErrorType<void>>(
+ params?: ListLauraVoiceCallsParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listLauraVoiceCalls>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListLauraVoiceCallsQueryOptions(params,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
 
 export const getGetAdminStatsUrl = () => {
 

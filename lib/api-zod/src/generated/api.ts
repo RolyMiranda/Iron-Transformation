@@ -4329,6 +4329,57 @@ export const RevokeReplayConsentResponse = zod.void()
 
 
 /**
+ * Full administrator access is required. Returns transcript text and call metadata only; audio and provider artifact URLs are never returned.
+ * @summary List recent Laura voice calls
+ */
+export const listLauraVoiceCallsQueryLimitDefault = 50;
+export const listLauraVoiceCallsQueryLimitMax = 100;
+
+
+
+export const ListLauraVoiceCallsQueryParams = zod.object({
+  "limit": zod.coerce.number().int().min(1).max(listLauraVoiceCallsQueryLimitMax).default(listLauraVoiceCallsQueryLimitDefault).describe('Maximum number of recent calls to return, newest first.')
+})
+
+export const listLauraVoiceCallsResponseAttemptsMin = 0;
+
+export const listLauraVoiceCallsResponseDurationSecondsMin = 0;
+export const listLauraVoiceCallsResponseDurationSecondsMax = 86400;
+
+export const listLauraVoiceCallsResponseTranscriptMax = 1000000;
+
+
+
+
+export const ListLauraVoiceCallsResponseItem = zod.object({
+  "id": zod.number(),
+  "quoteId": zod.number().nullable(),
+  "direction": zod.enum(['inbound', 'outbound']),
+  "phone": zod.string(),
+  "status": zod.string(),
+  "language": zod.string(),
+  "summary": zod.string().nullable(),
+  "outcome": zod.string().nullable(),
+  "attempts": zod.number().min(listLauraVoiceCallsResponseAttemptsMin),
+  "startedAt": zod.coerce.date().nullable(),
+  "endedAt": zod.coerce.date().nullable(),
+  "durationSeconds": zod.number().min(listLauraVoiceCallsResponseDurationSecondsMin).max(listLauraVoiceCallsResponseDurationSecondsMax).nullable(),
+  "transcript": zod.string().max(listLauraVoiceCallsResponseTranscriptMax).nullable(),
+  "createdAt": zod.coerce.date(),
+  "appointment": zod.union([zod.object({
+  "status": zod.string(),
+  "timezone": zod.string(),
+  "durationMinutes": zod.number().min(1),
+  "appointmentStart": zod.coerce.date().nullable(),
+  "appointmentEnd": zod.coerce.date().nullable(),
+  "bookedAt": zod.coerce.date().nullable(),
+  "calendarEventUrl": zod.string().nullable()
+}),zod.null()])
+})
+export const ListLauraVoiceCallsResponse = zod.array(ListLauraVoiceCallsResponseItem)
+
+
+/**
  * @summary Get admin dashboard stats
  */
 export const GetAdminStatsResponse = zod.object({

@@ -20,7 +20,7 @@ type Status = {
     enabled: boolean;
     inboundEnabled: boolean;
     outboundEnabled: boolean;
-    recordingDisabledConfirmed: boolean;
+    transcriptStorageConfirmed: boolean;
     customerSmsEnabled: boolean;
     vapiApiKeyConfigured: boolean;
     webhookSecretConfigured: boolean;
@@ -38,10 +38,53 @@ type VoiceCall = {
   language: string;
   summary: string | null;
   outcome: string | null;
+  transcript: string | null;
+  durationSeconds: number | null;
+  attempts: number;
   startedAt: string | null;
   endedAt: string | null;
   createdAt: string;
+  appointment: {
+    status: string;
+    timezone: string;
+    durationMinutes: number;
+    appointmentStart: string | null;
+    appointmentEnd: string | null;
+    bookedAt: string | null;
+    calendarEventUrl: string | null;
+  } | null;
 };
+
+function formatVoiceDuration(seconds: number | null) {
+  if (seconds === null) return "Duración pendiente";
+  const minutes = Math.floor(seconds / 60);
+  const remainder = seconds % 60;
+  return minutes > 0
+    ? `${minutes} min ${String(remainder).padStart(2, "0")} s`
+    : `${remainder} s`;
+}
+
+function formatVoiceDate(value: string | null, timeZone = "America/New_York") {
+  if (!value) return null;
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return null;
+  return new Intl.DateTimeFormat("es-US", {
+    dateStyle: "medium",
+    timeStyle: "short",
+    timeZone,
+  }).format(date);
+}
+
+function appointmentStatusLabel(status: string) {
+  const labels: Record<string, string> = {
+    booked: "Confirmada",
+    queued: "Pendiente de invitación",
+    sending: "Enviando invitación",
+    cancelled: "Cancelada",
+    failed: "Falló",
+  };
+  return labels[status] ?? status;
+}
 
 async function api(path: string, init?: RequestInit) {
   const response = await fetch(`${BASE}${path}`, { credentials: "include", ...init });
@@ -64,7 +107,7 @@ export default function AdminConnections() {
       const [nextSettings, nextStatus, nextVoiceCalls] = await Promise.all([
         api("/api/connections/settings"),
         api("/api/connections/status"),
-        api("/api/admin/voice/calls?limit=20"),
+        api("/api/admin/voice/calls?limit=100"),
       ]);
       setSettings(nextSettings);
       setStatus(nextStatus);
@@ -182,7 +225,7 @@ export default function AdminConnections() {
             ["voice_assistant_enabled", "Activar el asistente telefónico"],
             ["voice_inbound_enabled", "Permitir llamadas entrantes"],
             ["voice_outbound_enabled", "Permitir seguimientos salientes consentidos"],
-            ["voice_recording_disabled_confirmed", "Confirmo que desactivé grabación y almacenamiento de transcripciones en Vapi"],
+            ["voice_transcription_storage_confirmed", "Confirmo audio apagado y transcripción habilitada en Vapi"],
           ].map(([key, label]) => (
             <div key={key} className="flex items-center justify-between gap-4 border border-border bg-background px-4 py-3">
               <Label htmlFor={key} className="text-sm font-medium">{label}</Label>
@@ -203,6 +246,7 @@ export default function AdminConnections() {
           {[
             ["Clave privada Vapi en Secrets", status?.voiceAssistant.vapiApiKeyConfigured],
             ["Secreto del webhook en Secrets", status?.voiceAssistant.webhookSecretConfigured],
+            ["Transcripción de texto configurada", status?.voiceAssistant.transcriptStorageConfirmed],
             ["Assistant ID configurado", status?.voiceAssistant.assistantConfigured],
             ["Phone Number ID configurado", status?.voiceAssistant.phoneNumberConfigured],
             ["Número humano de transferencia", status?.voiceAssistant.transferNumberConfigured],
@@ -220,7 +264,7 @@ export default function AdminConnections() {
           <p><strong className="text-foreground">Webhook público (después de publicar esta versión):</strong> <code className="font-mono">https://irontransformation.com/api/voice/vapi/webhook</code>. Crea en Vapi una credencial Bearer personalizada con el mismo valor de <code className="font-mono">VAPI_WEBHOOK_SECRET</code> y asígnala tanto al servidor del asistente como al del número telefónico. No guardes ese valor en estos ajustes ni lo compartas por chat.</p>
           <p>En el servidor del asistente configura <code className="font-mono">tool-calls</code>, <code className="font-mono">status-update</code> y <code className="font-mono">end-of-call-report</code>, junto con las herramientas <code className="font-mono">captureLead</code>, <code className="font-mono">getAvailableSlots</code>, <code className="font-mono">bookVisit</code>, <code className="font-mono">requestHumanHandoff</code> y <code className="font-mono">optOutAutomatedCalls</code>.</p>
           <p><code className="font-mono">assistant-request</code> se configura en el servidor del número telefónico, no como evento del asistente. Deja el número sin un asistente asignado directamente y configura ahí el webhook y la credencial para que Laura solo sea seleccionada cuando la entrada esté activada.</p>
-          <p>El asistente indicado en la información compartida estaba configurado para grabar y transcribir. Desactiva la grabación y el almacenamiento de transcripciones en Vapi antes de marcar la confirmación. Esta app guarda solo resúmenes, nunca audio ni transcripciones. Los mensajes SMS de clientes siguen fuera de este flujo.</p>
+          <p>Configura en Vapi <code className="font-mono">recordingEnabled: false</code>, <code className="font-mono">loggingEnabled: false</code> y <code className="font-mono">pcapEnabled: false</code>, pero mantén <code className="font-mono">transcriptPlan.enabled: true</code>. Esta app guarda la transcripción de texto, duración, resumen, resultado y cita; nunca guarda audio ni enlaces a grabaciones. Informa a cada persona al inicio que la llamada se transcribe. Los SMS de clientes siguen fuera de este flujo.</p>
         </div>
 
         <Button
@@ -228,7 +272,7 @@ export default function AdminConnections() {
             "voice_assistant_enabled",
             "voice_inbound_enabled",
             "voice_outbound_enabled",
-            "voice_recording_disabled_confirmed",
+            "voice_transcription_storage_confirmed",
             "voice_vapi_assistant_id",
             "voice_vapi_phone_number_id",
             "voice_transfer_number",
@@ -244,7 +288,7 @@ export default function AdminConnections() {
         <div className="mb-5 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             <PhoneCall className="h-5 w-5 text-primary" />
-            <div><h2 className="font-bold uppercase tracking-widest">Llamadas recientes de Laura</h2><p className="text-xs text-muted-foreground">Se guardan el estado, el resumen y el resultado; no el audio ni la transcripción.</p></div>
+            <div><h2 className="font-bold uppercase tracking-widest">Llamadas recientes de Laura</h2><p className="text-xs text-muted-foreground">Se guardan la duración, transcripción, resumen, resultado y cita; nunca el audio.</p></div>
           </div>
           <Button variant="outline" size="sm" onClick={() => void load()} className="rounded-none">
             <RefreshCw className="mr-2 h-4 w-4" />Actualizar
@@ -258,11 +302,32 @@ export default function AdminConnections() {
               <article key={call.id} className="border border-border bg-background p-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <p className="font-semibold">{call.direction === "outbound" ? "Saliente" : "Entrante"} · {call.phone}</p>
-                  <p className="font-mono text-xs uppercase tracking-wide text-muted-foreground">{call.status} · {new Intl.DateTimeFormat("es-US", { dateStyle: "medium", timeStyle: "short" }).format(new Date(call.createdAt))}</p>
+                  <p className="font-mono text-xs uppercase tracking-wide text-muted-foreground">{call.status} · {formatVoiceDate(call.startedAt ?? call.createdAt) ?? "Fecha pendiente"}</p>
                 </div>
+                <p className="mt-2 text-xs text-muted-foreground">Inicio: {formatVoiceDate(call.startedAt) ?? "pendiente"} · Fin: {formatVoiceDate(call.endedAt) ?? "pendiente"} · Duración: {formatVoiceDuration(call.durationSeconds)} · Idioma: {call.language} · Intentos: {call.attempts}</p>
                 {call.summary && <p className="mt-2 text-sm text-muted-foreground">{call.summary}</p>}
                 {call.outcome && <p className="mt-2 text-xs text-muted-foreground">Resultado: {call.outcome}</p>}
                 {call.quoteId && <p className="mt-2 text-xs text-muted-foreground">Cotización #{call.quoteId}</p>}
+                {call.appointment ? (
+                  <div className="mt-2 border border-border p-3 text-xs text-muted-foreground">
+                    <p className="font-semibold text-foreground">Cita: {appointmentStatusLabel(call.appointment.status)}</p>
+                    <p className="mt-1">
+                      {formatVoiceDate(call.appointment.appointmentStart, call.appointment.timezone) ?? "Horario pendiente"}
+                      {` · ${call.appointment.durationMinutes} min · ${call.appointment.timezone}`}
+                    </p>
+                    {call.appointment.calendarEventUrl && <a className="mt-1 inline-block text-primary underline" href={call.appointment.calendarEventUrl} target="_blank" rel="noreferrer">Abrir evento de calendario</a>}
+                  </div>
+                ) : call.quoteId ? (
+                  <p className="mt-2 text-xs text-muted-foreground">Todavía no hay una cita registrada para esta cotización.</p>
+                ) : null}
+                {call.transcript ? (
+                  <details className="mt-3 border border-border">
+                    <summary className="cursor-pointer px-3 py-2 text-xs font-semibold uppercase tracking-widest">Ver transcripción</summary>
+                    <pre className="whitespace-pre-wrap break-words border-t border-border px-3 py-3 text-sm font-sans">{call.transcript}</pre>
+                  </details>
+                ) : call.status === "ended" ? (
+                  <p className="mt-2 text-xs text-muted-foreground">Vapi no envió una transcripción para esta llamada.</p>
+                ) : null}
               </article>
             ))}
           </div>

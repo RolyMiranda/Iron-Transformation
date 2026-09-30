@@ -2355,6 +2355,62 @@ export interface AnalyticsQuoteFunnelSummary {
   abandonment: QuoteFunnelAbandonment;
 }
 
+export interface LauraVoiceCallAppointment {
+  status: string;
+  timezone: string;
+  /** @minimum 1 */
+  durationMinutes: number;
+  /** @nullable */
+  appointmentStart: string | null;
+  /** @nullable */
+  appointmentEnd: string | null;
+  /** @nullable */
+  bookedAt: string | null;
+  /** @nullable */
+  calendarEventUrl: string | null;
+}
+
+export type LauraVoiceCallDirection = typeof LauraVoiceCallDirection[keyof typeof LauraVoiceCallDirection];
+
+
+export const LauraVoiceCallDirection = {
+  inbound: 'inbound',
+  outbound: 'outbound',
+} as const;
+
+export interface LauraVoiceCall {
+  id: number;
+  /** @nullable */
+  quoteId: number | null;
+  direction: LauraVoiceCallDirection;
+  phone: string;
+  status: string;
+  language: string;
+  /** @nullable */
+  summary: string | null;
+  /** @nullable */
+  outcome: string | null;
+  /** @minimum 0 */
+  attempts: number;
+  /** @nullable */
+  startedAt: string | null;
+  /** @nullable */
+  endedAt: string | null;
+  /**
+     * @minimum 0
+     * @maximum 86400
+     * @nullable
+     */
+  durationSeconds: number | null;
+  /**
+     * @maxLength 1000000
+     * @nullable
+     */
+  transcript: string | null;
+  createdAt: string;
+  appointment: LauraVoiceCallAppointment | null;
+}
+
 export interface AdminStats {
   pendingQuotes: number;
   activeProjects: number;
@@ -3234,6 +3290,15 @@ export type FetchReplaySessionEventsParams = {
  * @minimum -1
  */
 afterSequence?: number;
+};
+
+export type ListLauraVoiceCallsParams = {
+/**
+ * Maximum number of recent calls to return, newest first.
+ * @minimum 1
+ * @maximum 100
+ */
+limit?: number;
 };
 
 export type ConfirmClientUpload200 = {

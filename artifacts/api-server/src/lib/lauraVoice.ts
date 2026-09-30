@@ -5,6 +5,7 @@ import {
   lauraVoiceCallsTable,
   ordersTable,
   quotesTable,
+  quoteAppointmentsTable,
   systemSettingsTable,
 } from "@workspace/db";
 import { notifyAdmin } from "./adminNotifications";
@@ -12,6 +13,7 @@ import { isLauraOfficeHours } from "./lauraOfficeHours";
 import { logger } from "./logger";
 import { createOrderNumber } from "./orderNumber";
 import { hasValidVoiceCallConsent, normalizeVapiPhone } from "./lauraVoiceRules";
+import { calculateVoiceCallDurationSeconds, extractVapiTranscript } from "./lauraVoiceArtifacts";
 import {
   bookQuoteAppointmentByVoice,
   getQuoteAppointmentAvailability,
@@ -30,7 +32,7 @@ export type LauraVoiceRuntimeConfig = {
   assistantEnabled: boolean;
   inboundEnabled: boolean;
   outboundEnabled: boolean;
-  recordingDisabledConfirmed: boolean;
+  transcriptStorageConfirmed: boolean;
   customerSmsEnabled: boolean;
   transferNumber: string;
   assistantId: string;
@@ -61,7 +63,7 @@ export async function getLauraVoiceRuntimeConfig(): Promise<LauraVoiceRuntimeCon
     assistantEnabled: settings.voice_assistant_enabled === "true",
     inboundEnabled: settings.voice_inbound_enabled === "true",
     outboundEnabled: settings.voice_outbound_enabled === "true",
-    recordingDisabledConfirmed: settings.voice_recording_disabled_confirmed === "true",
+    transcriptStorageConfirmed: settings.voice_transcription_storage_confirmed === "true",
     customerSmsEnabled: settings.voice_customer_sms_enabled === "true",
     transferNumber: settings.voice_transfer_number ?? "",
     assistantId: settings.voice_vapi_assistant_id ?? process.env.VAPI_ASSISTANT_ID ?? "",
@@ -140,23 +142,31 @@ async function upsertProviderCall(message: JsonRecord) {
       ? reportedStatus.toLowerCase().replace(/[^a-z0-9_-]/g, "_").slice(0, 80)
       : existing.status;
   const hasStarted = ["in-progress", "in_progress", "ended"].includes(nextStatus);
+  const startedAt = existing.startedAt ??
+    (startedAtFromProvider && !Number.isNaN(Date.parse(startedAtFromProvider))
+      ? new Date(startedAtFromProvider)
+      : hasStarted ? timestamp : null);
+  const endedAt = ended
+    ? endedAtFromProvider && !Number.isNaN(Date.parse(endedAtFromProvider))
+      ? new Date(endedAtFromProvider)
+      : timestamp
+    : existing.endedAt;
+  const transcript = extractVapiTranscript(message);
+  const durationSeconds = ended
+    ? calculateVoiceCallDurationSeconds(startedAt, endedAt) ?? existing.durationSeconds
+    : existing.durationSeconds;
 
   const [updated] = await db.update(lauraVoiceCallsTable).set({
     providerCallId: callId,
     direction,
     phone: normalizedPhone ?? existing.phone,
     status: existing.status === "ended" && !ended ? existing.status : nextStatus,
-    startedAt: existing.startedAt ??
-      (startedAtFromProvider && !Number.isNaN(Date.parse(startedAtFromProvider))
-        ? new Date(startedAtFromProvider)
-        : hasStarted ? timestamp : null),
-    endedAt: ended
-      ? endedAtFromProvider && !Number.isNaN(Date.parse(endedAtFromProvider))
-        ? new Date(endedAtFromProvider)
-        : timestamp
-      : existing.endedAt,
+    startedAt,
+    endedAt,
+    durationSeconds,
     summary: summary ?? existing.summary,
     outcome: outcome ?? existing.outcome,
+    transcript: transcript ?? existing.transcript,
     updatedAt: new Date(),
   }).where(eq(lauraVoiceCallsTable.id, existing.id)).returning();
   return updated ?? existing;
@@ -433,10 +443,12 @@ async function processToolCalls(message: JsonRecord) {
   const integrationMatches =
     (!receivedAssistantId || !config.assistantId || receivedAssistantId === config.assistantId) &&
     (!receivedPhoneNumberId || !config.phoneNumberId || receivedPhoneNumberId === config.phoneNumberId);
-  const callRecord = integrationMatches ? await upsertProviderCall(message) : null;
+  const callRecord = integrationMatches && config.transcriptStorageConfirmed
+    ? await upsertProviderCall(message)
+    : null;
   const isOutbound = call.type === "outboundPhoneCall";
   const voiceAllowed = config.assistantEnabled &&
-    config.recordingDisabledConfirmed &&
+    config.transcriptStorageConfirmed &&
     (isOutbound ? config.outboundEnabled : config.inboundEnabled);
 
   const results = [];
@@ -469,7 +481,7 @@ export async function processVapiWebhookEvent(body: unknown) {
     if (
       !config.assistantEnabled ||
       !config.inboundEnabled ||
-      !config.recordingDisabledConfirmed ||
+      !config.transcriptStorageConfirmed ||
       !config.assistantId
     ) {
       return { error: "Laura phone service is not available." };
@@ -486,6 +498,7 @@ export async function processVapiWebhookEvent(body: unknown) {
       (assistantId && config.assistantId && assistantId !== config.assistantId) ||
       (phoneNumberId && config.phoneNumberId && phoneNumberId !== config.phoneNumberId)
     ) return {};
+    if (!config.transcriptStorageConfirmed) return {};
     await upsertProviderCall(message);
     return {};
   }
@@ -493,7 +506,7 @@ export async function processVapiWebhookEvent(body: unknown) {
 }
 
 export async function listRecentLauraVoiceCalls(limit = 50) {
-  return db.select({
+  const rows = await db.select({
     id: lauraVoiceCallsTable.id,
     quoteId: lauraVoiceCallsTable.quoteId,
     direction: lauraVoiceCallsTable.direction,
@@ -502,14 +515,49 @@ export async function listRecentLauraVoiceCalls(limit = 50) {
     language: lauraVoiceCallsTable.language,
     summary: lauraVoiceCallsTable.summary,
     outcome: lauraVoiceCallsTable.outcome,
+    transcript: lauraVoiceCallsTable.transcript,
+    durationSeconds: lauraVoiceCallsTable.durationSeconds,
     attempts: lauraVoiceCallsTable.attempts,
     startedAt: lauraVoiceCallsTable.startedAt,
     endedAt: lauraVoiceCallsTable.endedAt,
     createdAt: lauraVoiceCallsTable.createdAt,
+    appointmentStatus: quoteAppointmentsTable.status,
+    appointmentTimezone: quoteAppointmentsTable.timezone,
+    appointmentDurationMinutes: quoteAppointmentsTable.durationMinutes,
+    appointmentStart: quoteAppointmentsTable.appointmentStart,
+    appointmentEnd: quoteAppointmentsTable.appointmentEnd,
+    appointmentBookedAt: quoteAppointmentsTable.bookedAt,
+    appointmentCalendarEventUrl: quoteAppointmentsTable.calendarEventUrl,
   }).from(lauraVoiceCallsTable)
+    .leftJoin(quoteAppointmentsTable, eq(quoteAppointmentsTable.quoteId, lauraVoiceCallsTable.quoteId))
     .orderBy(desc(lauraVoiceCallsTable.createdAt))
     .limit(Math.max(1, Math.min(100, limit)))
     ;
+  return rows.map((row) => ({
+    id: row.id,
+    quoteId: row.quoteId,
+    direction: row.direction,
+    phone: row.phone,
+    status: row.status,
+    language: row.language,
+    summary: row.summary,
+    outcome: row.outcome,
+    transcript: row.transcript,
+    durationSeconds: row.durationSeconds ?? calculateVoiceCallDurationSeconds(row.startedAt, row.endedAt),
+    attempts: row.attempts,
+    startedAt: row.startedAt,
+    endedAt: row.endedAt,
+    createdAt: row.createdAt,
+    appointment: row.appointmentStatus === null ? null : {
+      status: row.appointmentStatus,
+      timezone: row.appointmentTimezone!,
+      durationMinutes: row.appointmentDurationMinutes!,
+      appointmentStart: row.appointmentStart,
+      appointmentEnd: row.appointmentEnd,
+      bookedAt: row.appointmentBookedAt,
+      calendarEventUrl: row.appointmentCalendarEventUrl,
+    },
+  }));
 }
 
 export async function processLauraVoiceOutboundQueue(now = new Date()) {
@@ -517,7 +565,7 @@ export async function processLauraVoiceOutboundQueue(now = new Date()) {
   if (
     !config.assistantEnabled ||
     !config.outboundEnabled ||
-    !config.recordingDisabledConfirmed ||
+    !config.transcriptStorageConfirmed ||
     !config.apiKey ||
     !config.assistantId ||
     !config.phoneNumberId ||

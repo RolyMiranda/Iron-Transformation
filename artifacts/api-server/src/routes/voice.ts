@@ -1,4 +1,5 @@
 import { Router, type IRouter } from "express";
+import { ListLauraVoiceCallsResponse } from "@workspace/api-zod";
 import { fullAdminAuth } from "../middleware/adminAuth";
 import {
   getLauraVoiceRuntimeConfig,
@@ -37,7 +38,22 @@ router.get("/admin/voice/calls", fullAdminAuth, async (req, res): Promise<void> 
   const limit = Number.isFinite(requestedLimit)
     ? Math.max(1, Math.min(100, Math.trunc(requestedLimit)))
     : 50;
-  res.json(await listRecentLauraVoiceCalls(limit));
+  const calls = await listRecentLauraVoiceCalls(limit);
+  const response = calls.map((call) => ({
+    ...call,
+    startedAt: call.startedAt?.toISOString() ?? null,
+    endedAt: call.endedAt?.toISOString() ?? null,
+    createdAt: call.createdAt.toISOString(),
+    appointment: call.appointment
+      ? {
+          ...call.appointment,
+          appointmentStart: call.appointment.appointmentStart?.toISOString() ?? null,
+          appointmentEnd: call.appointment.appointmentEnd?.toISOString() ?? null,
+          bookedAt: call.appointment.bookedAt?.toISOString() ?? null,
+        }
+      : null,
+  }));
+  res.json(ListLauraVoiceCallsResponse.parse(response));
 });
 
 export default router;

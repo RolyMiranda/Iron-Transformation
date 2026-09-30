@@ -144,6 +144,9 @@ app.use("/api/admin/data-backup/import", express.json({ limit: "2mb" }));
 // rrweb events larger than the default 100 KB parser limit. Keep this parser
 // scoped to public replay ingestion; no event payload is logged.
 app.use("/api/analytics/replay/chunks", express.json({ limit: "256kb" }));
+// End-of-call reports include transcript text, so accept a bounded larger
+// payload for Vapi without increasing limits for unrelated JSON endpoints.
+app.use("/api/voice/vapi/webhook", express.json({ limit: "2mb" }));
 app.use(express.json({
   verify: (req, _res, buffer) => {
     (req as typeof req & { rawBody?: Buffer }).rawBody = Buffer.from(buffer);

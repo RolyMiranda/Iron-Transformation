@@ -1447,6 +1447,12 @@ const MIGRATIONS: { name: string; sql: string }[] = [
       ON laura_voice_calls(provider_call_id);
     DROP INDEX IF EXISTS laura_voice_calls_call_sid_unique;`,
   },
+  {
+    name: "add_laura_voice_transcript_and_duration",
+    sql: `ALTER TABLE laura_voice_calls
+      ADD COLUMN IF NOT EXISTS transcript TEXT,
+      ADD COLUMN IF NOT EXISTS duration_seconds INTEGER;`,
+  },
 ];
 
 export async function runStartupMigrations(): Promise<void> {

@@ -2185,6 +2185,34 @@ paths:
           description: Invalid session ID
 
   # ── Admin ──────────────────────────────────────────────────────────────────
+  /admin/voice/calls:
+    get:
+      operationId: listLauraVoiceCalls
+      tags: [admin]
+      summary: List recent Laura voice calls
+      description: Full administrator access is required. Returns transcript text and call metadata only; audio and provider artifact URLs are never returned.
+      parameters:
+        - name: limit
+          in: query
+          required: false
+          description: Maximum number of recent calls to return, newest first.
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 50
+      responses:
+        "200":
+          description: Recent Laura call records
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/LauraVoiceCall"
+        "403":
+          description: Full administrator access required
+
   /admin/stats:
     get:
       operationId: getAdminStats
@@ -5403,6 +5431,41 @@ components:
         abandonment:
           $ref: "#/components/schemas/QuoteFunnelAbandonment"
       required: [since, windowDays, starts, sessions, steps, sends, sampleSize, abandonment]
+
+    LauraVoiceCallAppointment:
+      type: object
+      properties:
+        status: { type: string }
+        timezone: { type: string }
+        durationMinutes: { type: number, minimum: 1 }
+        appointmentStart: { type: ["string", "null"], format: date-time }
+        appointmentEnd: { type: ["string", "null"], format: date-time }
+        bookedAt: { type: ["string", "null"], format: date-time }
+        calendarEventUrl: { type: ["string", "null"] }
+      required: [status, timezone, durationMinutes, appointmentStart, appointmentEnd, bookedAt, calendarEventUrl]
+
+    LauraVoiceCall:
+      type: object
+      properties:
+        id: { type: number }
+        quoteId: { type: ["number", "null"] }
+        direction: { type: string, enum: [inbound, outbound] }
+        phone: { type: string }
+        status: { type: string }
+        language: { type: string }
+        summary: { type: ["string", "null"] }
+        outcome: { type: ["string", "null"] }
+        attempts: { type: number, minimum: 0 }
+        startedAt: { type: ["string", "null"], format: date-time }
+        endedAt: { type: ["string", "null"], format: date-time }
+        durationSeconds: { type: ["number", "null"], minimum: 0, maximum: 86400 }
+        transcript: { type: ["string", "null"], maxLength: 1000000 }
+        createdAt: { type: string, format: date-time }
+        appointment:
+          anyOf:
+            - $ref: "#/components/schemas/LauraVoiceCallAppointment"
+            - type: "null"
+      required: [id, quoteId, direction, phone, status, language, summary, outcome, attempts, startedAt, endedAt, durationSeconds, transcript, createdAt, appointment]
 
     AdminStats:
       type: object

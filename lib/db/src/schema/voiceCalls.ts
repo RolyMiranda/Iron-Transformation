@@ -31,6 +31,8 @@ export const lauraVoiceCallsTable = pgTable(
     messages: jsonb("messages").$type<LauraVoiceMessage[]>().notNull().default([]),
     summary: text("summary"),
     outcome: text("outcome"),
+    transcript: text("transcript"),
+    durationSeconds: integer("duration_seconds"),
     attempts: integer("attempts").notNull().default(0),
     nextAttemptAt: timestamp("next_attempt_at", { withTimezone: true }),
     startedAt: timestamp("started_at", { withTimezone: true }),
