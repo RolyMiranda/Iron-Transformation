@@ -216,7 +216,7 @@ function DesktopNavigation({
               Menú
               <span className="font-mono text-xs text-muted-foreground">{routes.length}</span>
             </NavigationMenuTrigger>
-            <NavigationMenuContent className="max-h-[calc(100dvh-3.5rem)] w-screen overflow-y-auto">
+            <NavigationMenuContent className="max-h-[calc(100dvh-3.5rem)] w-screen overflow-y-auto md:w-screen">
               <div className="w-full border-y border-border bg-popover text-popover-foreground shadow-lg">
                 <div className="flex items-center justify-between gap-4 border-b border-border px-5 py-3">
                   <div>
