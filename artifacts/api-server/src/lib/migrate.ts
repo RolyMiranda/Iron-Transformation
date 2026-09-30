@@ -1409,7 +1409,7 @@ const MIGRATIONS: { name: string; sql: string }[] = [
     sql: `CREATE TABLE IF NOT EXISTS laura_voice_calls (
       id SERIAL PRIMARY KEY,
       idempotency_key TEXT NOT NULL UNIQUE,
-      call_sid TEXT UNIQUE,
+      provider_call_id TEXT UNIQUE,
       quote_id INTEGER REFERENCES quotes(id) ON DELETE SET NULL,
       direction TEXT NOT NULL,
       phone TEXT NOT NULL,
@@ -1429,6 +1429,23 @@ const MIGRATIONS: { name: string; sql: string }[] = [
       ON laura_voice_calls(status, next_attempt_at);
     CREATE INDEX IF NOT EXISTS laura_voice_calls_created_at_idx
       ON laura_voice_calls(created_at);`,
+  },
+  {
+    name: "rename_laura_voice_calls_provider_id",
+    sql: `DO $$ BEGIN
+      IF EXISTS (
+        SELECT 1 FROM information_schema.columns
+        WHERE table_name = 'laura_voice_calls' AND column_name = 'call_sid'
+      ) AND NOT EXISTS (
+        SELECT 1 FROM information_schema.columns
+        WHERE table_name = 'laura_voice_calls' AND column_name = 'provider_call_id'
+      ) THEN
+        ALTER TABLE laura_voice_calls RENAME COLUMN call_sid TO provider_call_id;
+      END IF;
+    END $$;
+    CREATE UNIQUE INDEX IF NOT EXISTS laura_voice_calls_provider_call_id_unique
+      ON laura_voice_calls(provider_call_id);
+    DROP INDEX IF EXISTS laura_voice_calls_call_sid_unique;`,
   },
 ];
 

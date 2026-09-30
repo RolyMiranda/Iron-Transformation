@@ -22,7 +22,7 @@ export const lauraVoiceCallsTable = pgTable(
   {
     id: serial("id").primaryKey(),
     idempotencyKey: text("idempotency_key").notNull(),
-    callSid: text("call_sid"),
+    providerCallId: text("provider_call_id"),
     quoteId: integer("quote_id").references(() => quotesTable.id, { onDelete: "set null" }),
     direction: text("direction").notNull(),
     phone: text("phone").notNull(),
@@ -40,7 +40,7 @@ export const lauraVoiceCallsTable = pgTable(
   },
   (table) => [
     uniqueIndex("laura_voice_calls_idempotency_key_unique").on(table.idempotencyKey),
-    uniqueIndex("laura_voice_calls_call_sid_unique").on(table.callSid),
+    uniqueIndex("laura_voice_calls_provider_call_id_unique").on(table.providerCallId),
     index("laura_voice_calls_status_next_attempt_idx").on(table.status, table.nextAttemptAt),
     index("laura_voice_calls_created_at_idx").on(table.createdAt),
   ],
