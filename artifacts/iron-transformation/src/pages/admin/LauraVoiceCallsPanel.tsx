@@ -5,7 +5,7 @@ import { syncLauraVoiceCalls } from "@workspace/api-client-react";
 import { Button } from "@workspace/iron-transformation-design-system/components/ui/button";
 
 const BASE = import.meta.env.BASE_URL?.replace(/\/$/, "") || "";
-const INITIAL_CALLS_VISIBLE = 3;
+const INITIAL_CALLS_VISIBLE = 8;
 
 type VoiceCall = {
   id: number;
