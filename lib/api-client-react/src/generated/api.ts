@@ -133,6 +133,9 @@ import type {
   QuoteCallbackRequestResponse,
   QuoteColorPalette,
   QuoteColorPaletteInput,
+  QuoteFollowUpAlertSummary,
+  QuoteFollowUpUpdate,
+  QuoteFollowUpUpdateInput,
   QuoteInput,
   QuoteReviewEmail,
   QuoteSubmissionFiltered,
@@ -4776,6 +4779,83 @@ export const useCreateQuote = <TError = ErrorType<void>,
       return useMutation(getCreateQuoteMutationOptions(options));
     }
 
+export const getGetQuoteFollowUpAlertsUrl = () => {
+
+
+
+
+  return `/api/quotes/follow-up-alerts`
+}
+
+/**
+ * @summary Get privacy-minimized quote follow-up alert counts
+ */
+export const getQuoteFollowUpAlerts = async ( options?: Parameters<typeof customFetch>[1]): Promise<QuoteFollowUpAlertSummary> => {
+
+  return customFetch<QuoteFollowUpAlertSummary>(getGetQuoteFollowUpAlertsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetQuoteFollowUpAlertsQueryKey = () => {
+    return [
+    `/api/quotes/follow-up-alerts`
+    ] as const;
+    }
+
+
+export const getGetQuoteFollowUpAlertsQueryOptions = <TData = Awaited<ReturnType<typeof getQuoteFollowUpAlerts>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getQuoteFollowUpAlerts>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetQuoteFollowUpAlertsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getQuoteFollowUpAlerts>>> = ({ signal }) => getQuoteFollowUpAlerts({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getQuoteFollowUpAlerts>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetQuoteFollowUpAlertsQueryResult = NonNullable<Awaited<ReturnType<typeof getQuoteFollowUpAlerts>>>
+export type GetQuoteFollowUpAlertsQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary Get privacy-minimized quote follow-up alert counts
+ */
+
+export function useGetQuoteFollowUpAlerts<TData = Awaited<ReturnType<typeof getQuoteFollowUpAlerts>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getQuoteFollowUpAlerts>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetQuoteFollowUpAlertsQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
 export const getGetQuoteColorPaletteUrl = () => {
 
 
@@ -5256,6 +5336,172 @@ export const useDeleteQuote = <TError = ErrorType<void>,
         TContext
       > => {
       return useMutation(getDeleteQuoteMutationOptions(options));
+    }
+
+export const getListQuoteFollowUpUpdatesUrl = (id: number,) => {
+
+
+
+
+  return `/api/quotes/${id}/follow-up-updates`
+}
+
+/**
+ * @summary List the internal follow-up timeline for a quote
+ */
+export const listQuoteFollowUpUpdates = async (id: number, options?: Parameters<typeof customFetch>[1]): Promise<QuoteFollowUpUpdate[]> => {
+
+  return customFetch<QuoteFollowUpUpdate[]>(getListQuoteFollowUpUpdatesUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListQuoteFollowUpUpdatesQueryKey = (id: number,) => {
+    return [
+    `/api/quotes/${id}/follow-up-updates`
+    ] as const;
+    }
+
+
+export const getListQuoteFollowUpUpdatesQueryOptions = <TData = Awaited<ReturnType<typeof listQuoteFollowUpUpdates>>, TError = ErrorType<void>>(id: number, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listQuoteFollowUpUpdates>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListQuoteFollowUpUpdatesQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listQuoteFollowUpUpdates>>> = ({ signal }) => listQuoteFollowUpUpdates(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listQuoteFollowUpUpdates>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListQuoteFollowUpUpdatesQueryResult = NonNullable<Awaited<ReturnType<typeof listQuoteFollowUpUpdates>>>
+export type ListQuoteFollowUpUpdatesQueryError = ErrorType<void>
+
+
+/**
+ * @summary List the internal follow-up timeline for a quote
+ */
+
+export function useListQuoteFollowUpUpdates<TData = Awaited<ReturnType<typeof listQuoteFollowUpUpdates>>, TError = ErrorType<void>>(
+ id: number, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listQuoteFollowUpUpdates>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListQuoteFollowUpUpdatesQueryOptions(id,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getCreateQuoteFollowUpUpdateUrl = (id: number,) => {
+
+
+
+
+  return `/api/quotes/${id}/follow-up-updates`
+}
+
+/**
+ * @summary Add a status, visit date, or note to the quote follow-up timeline
+ */
+export const createQuoteFollowUpUpdate = async (id: number,
+    quoteFollowUpUpdateInput: QuoteFollowUpUpdateInput, options?: Parameters<typeof customFetch>[1]): Promise<QuoteFollowUpUpdate> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<QuoteFollowUpUpdate>(getCreateQuoteFollowUpUpdateUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(quoteFollowUpUpdateInput)
+  }
+);}
+
+
+
+
+
+export const getCreateQuoteFollowUpUpdateMutationKey = () => ['createQuoteFollowUpUpdate'] as const;
+
+export const getCreateQuoteFollowUpUpdateMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createQuoteFollowUpUpdate>>, TError,CreateQuoteFollowUpUpdateMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createQuoteFollowUpUpdate>>, TError,CreateQuoteFollowUpUpdateMutationVariables, TContext> => {
+
+const mutationKey = getCreateQuoteFollowUpUpdateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createQuoteFollowUpUpdate>>, CreateQuoteFollowUpUpdateMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  createQuoteFollowUpUpdate(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateQuoteFollowUpUpdateMutationResult = NonNullable<Awaited<ReturnType<typeof createQuoteFollowUpUpdate>>>
+    export type CreateQuoteFollowUpUpdateMutationBody = BodyType<QuoteFollowUpUpdateInput>
+    export type CreateQuoteFollowUpUpdateMutationError = ErrorType<void>
+    export type CreateQuoteFollowUpUpdateMutationVariables = {id: number;data: BodyType<QuoteFollowUpUpdateInput>}
+
+    /**
+ * @summary Add a status, visit date, or note to the quote follow-up timeline
+ */
+export const useCreateQuoteFollowUpUpdate = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createQuoteFollowUpUpdate>>, TError,CreateQuoteFollowUpUpdateMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof createQuoteFollowUpUpdate>>,
+        TError,
+        CreateQuoteFollowUpUpdateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCreateQuoteFollowUpUpdateMutationOptions(options));
     }
 
 export const getSendQuoteReviewEmailUrl = (id: number,) => {

@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useState } from "react";
-import { useDeleteQuote, useListQuotes, useSendQuoteReviewEmail, useUpdateQuote, type Quote } from "@workspace/api-client-react";
+import { useDeleteQuote, useGetQuoteAppointmentConfig, useListQuotes, useSendQuoteReviewEmail, useUpdateQuote, type Quote } from "@workspace/api-client-react";
 import { AlertCircle, ArrowLeft, CheckCircle2, ChevronDown, ChevronUp, Clock3, Download, FolderKanban, Image as ImageIcon, Mail, MapPin, MessageSquare, Phone, Save, Send, Trash2 } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import {
@@ -15,6 +15,8 @@ import {
 import { Button } from "@workspace/iron-transformation-design-system/components/ui/button";
 import GoogleVoiceActions from "@/components/admin/GoogleVoiceActions";
 import { QuoteFinishDisplay } from "@/components/admin/QuoteFinishDisplay";
+import QuoteFollowUpPanel from "@/components/admin/QuoteFollowUpPanel";
+import { formatDateTimeInTimeZone, quoteFollowUpStatusLabels } from "@/lib/quoteFollowUp";
 
 const BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
 type QuoteChatMessage = NonNullable<Quote["chatHistory"]>[number];
@@ -155,6 +157,7 @@ function getReviewEmailDraft(
 
 function QuoteDetails({
   quote,
+  timezone,
   onSaveNotes,
   isSavingNotes,
   onSendReviewEmail,
@@ -163,6 +166,7 @@ function QuoteDetails({
   isCreatingProjectDossier,
 }: {
   quote: Quote;
+  timezone: string;
   onSaveNotes: (id: number, adminNotes: string) => Promise<boolean>;
   isSavingNotes: boolean;
   onSendReviewEmail: (id: number, templateId: ReviewEmailTemplateId, language: ReviewEmailLanguage, subject: string, message: string) => Promise<boolean>;
@@ -393,6 +397,13 @@ function QuoteDetails({
         </section>
       </div>
 
+      <QuoteFollowUpPanel
+        quoteId={quote.id}
+        followUpStatus={(quote.followUpStatus ?? "needs_review") as keyof typeof quoteFollowUpStatusLabels}
+        followUpVisitAt={quote.followUpVisitAt ?? null}
+        timezone={timezone}
+      />
+
       <section className="border-t border-border pt-6">
         <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
           <div>
@@ -460,6 +471,8 @@ function QuoteChatHistory({ quote, history }: { quote: Quote; history: QuoteChat
 export default function AdminQuotes() {
   const [statusFilter, setStatusFilter] = useState<string>("");
   const { data: quotes, isLoading } = useListQuotes({ status: statusFilter || undefined });
+  const { data: appointmentConfig } = useGetQuoteAppointmentConfig();
+  const appointmentTimezone = appointmentConfig?.timezone || "America/New_York";
   const updateQuote = useUpdateQuote();
   const deleteQuote = useDeleteQuote();
   const sendReviewEmail = useSendQuoteReviewEmail();
@@ -632,7 +645,7 @@ export default function AdminQuotes() {
             {isDownloadingBackup ? "Preparando salva..." : "Descargar salva"}
           </button>
           <p className="max-w-xs text-right text-[10px] leading-4 text-muted-foreground">
-            Descárgala antes de publicar. Incluye cotizaciones, notas, historial de chat y revisión.
+            Descárgala antes de publicar. Incluye cotizaciones, notas, cronología de seguimiento, citas y chat.
           </p>
           {backupStatus === "success" && <p className="text-right text-[10px] font-bold uppercase tracking-widest text-emerald-500">Salva descargada</p>}
           {backupStatus === "error" && <p className="text-right text-[10px] font-bold uppercase tracking-widest text-destructive">No se pudo descargar la salva</p>}
@@ -790,6 +803,17 @@ export default function AdminQuotes() {
                              <option value="accepted">Aceptada</option>
                              <option value="rejected">Rechazada</option>
                           </select>
+                            <div className="mt-3 border-l-2 border-primary/50 pl-2">
+                              <p className="text-[9px] font-bold uppercase tracking-wider text-muted-foreground">Seguimiento</p>
+                              <p className="mt-1 text-xs font-semibold text-primary">
+                                {quoteFollowUpStatusLabels[(quote.followUpStatus ?? "needs_review") as keyof typeof quoteFollowUpStatusLabels] ?? "Por revisar"}
+                              </p>
+                              {quote.followUpStatus === "visit_scheduled" && quote.followUpVisitAt && (
+                                <p className="mt-1 text-[10px] text-muted-foreground">
+                                  {formatDateTimeInTimeZone(quote.followUpVisitAt, appointmentTimezone)}
+                                </p>
+                              )}
+                            </div>
                            {(quote.status === "reviewed" || quote.status === "accepted") && (
                              <button
                                type="button"
@@ -844,6 +868,7 @@ export default function AdminQuotes() {
                           <td colSpan={4} className="px-6 py-6">
                              <QuoteDetails
                                quote={quote}
+                                timezone={appointmentTimezone}
                                onSaveNotes={handleSaveNotes}
                                isSavingNotes={updateQuote.isPending}
                                onSendReviewEmail={handleSendReviewEmail}
@@ -942,6 +967,7 @@ export default function AdminQuotes() {
               <div className="mt-5 border border-border bg-primary/5 px-3 py-5" data-testid={`mobile-quote-details-${selectedMobileQuote.id}`}>
                  <QuoteDetails
                    quote={selectedMobileQuote}
+                   timezone={appointmentTimezone}
                    onSaveNotes={handleSaveNotes}
                    isSavingNotes={updateQuote.isPending}
                    onSendReviewEmail={handleSendReviewEmail}

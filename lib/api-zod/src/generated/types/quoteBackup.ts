@@ -9,6 +9,7 @@ import type { Order } from './order';
 import type { Quote } from './quote';
 import type { QuoteBackupChatConversationsItem } from './quoteBackupChatConversationsItem';
 import type { QuoteBackupChatMessagesItem } from './quoteBackupChatMessagesItem';
+import type { QuoteFollowUpUpdate } from './quoteFollowUpUpdate';
 
 export interface QuoteBackup {
   backupVersion: number;
@@ -17,4 +18,5 @@ export interface QuoteBackup {
   orders: Order[];
   chatConversations: QuoteBackupChatConversationsItem[];
   chatMessages: QuoteBackupChatMessagesItem[];
+  quoteFollowUpUpdates: QuoteFollowUpUpdate[];
 }

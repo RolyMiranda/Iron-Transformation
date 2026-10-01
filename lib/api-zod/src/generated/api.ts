@@ -2061,6 +2061,8 @@ export const ListQuotesResponseItem = zod.object({
   "estimatedMin": zod.number().nullish(),
   "estimatedMax": zod.number().nullish(),
   "status": zod.string(),
+  "followUpStatus": zod.enum(['needs_review', 'contacted', 'visit_scheduled', 'visited', 'awaiting_final_price', 'price_sent', 'awaiting_customer', 'follow_up', 'closed']).optional(),
+  "followUpVisitAt": zod.coerce.date().nullish(),
   "notes": zod.string().nullish(),
   "contactPreference": zod.string(),
   "automatedVoiceCallConsent": zod.boolean().nullish(),
@@ -2216,6 +2218,8 @@ export const CreateQuoteResponse = zod.object({
   "estimatedMin": zod.number().nullish(),
   "estimatedMax": zod.number().nullish(),
   "status": zod.string(),
+  "followUpStatus": zod.enum(['needs_review', 'contacted', 'visit_scheduled', 'visited', 'awaiting_final_price', 'price_sent', 'awaiting_customer', 'follow_up', 'closed']).optional(),
+  "followUpVisitAt": zod.coerce.date().nullish(),
   "notes": zod.string().nullish(),
   "contactPreference": zod.string(),
   "automatedVoiceCallConsent": zod.boolean().nullish(),
@@ -2232,6 +2236,31 @@ export const CreateQuoteResponse = zod.object({
   "reviewedAt": zod.coerce.date().nullish(),
   "reviewedBy": zod.string().nullish(),
   "createdAt": zod.string()
+})
+
+
+/**
+ * @summary Get privacy-minimized quote follow-up alert counts
+ */
+export const getQuoteFollowUpAlertsResponseAwaitingFinalPriceMin = 0;
+
+export const getQuoteFollowUpAlertsResponseCalendarVisitsTodayMin = 0;
+
+export const getQuoteFollowUpAlertsResponseManualVisitsTodayMin = 0;
+
+export const getQuoteFollowUpAlertsResponseCalendarOverdueVisitsMin = 0;
+
+export const getQuoteFollowUpAlertsResponseManualOverdueVisitsMin = 0;
+
+
+
+export const GetQuoteFollowUpAlertsResponse = zod.object({
+  "timezone": zod.string(),
+  "awaitingFinalPrice": zod.number().min(getQuoteFollowUpAlertsResponseAwaitingFinalPriceMin),
+  "calendarVisitsToday": zod.number().min(getQuoteFollowUpAlertsResponseCalendarVisitsTodayMin),
+  "manualVisitsToday": zod.number().min(getQuoteFollowUpAlertsResponseManualVisitsTodayMin),
+  "calendarOverdueVisits": zod.number().min(getQuoteFollowUpAlertsResponseCalendarOverdueVisitsMin),
+  "manualOverdueVisits": zod.number().min(getQuoteFollowUpAlertsResponseManualOverdueVisitsMin)
 })
 
 
@@ -2379,6 +2408,8 @@ export const DownloadQuotesBackupResponse = zod.object({
   "estimatedMin": zod.number().nullish(),
   "estimatedMax": zod.number().nullish(),
   "status": zod.string(),
+  "followUpStatus": zod.enum(['needs_review', 'contacted', 'visit_scheduled', 'visited', 'awaiting_final_price', 'price_sent', 'awaiting_customer', 'follow_up', 'closed']).optional(),
+  "followUpVisitAt": zod.coerce.date().nullish(),
   "notes": zod.string().nullish(),
   "contactPreference": zod.string(),
   "automatedVoiceCallConsent": zod.boolean().nullish(),
@@ -2435,7 +2466,17 @@ export const DownloadQuotesBackupResponse = zod.object({
   "createdAt": zod.string()
 })),
   "chatConversations": zod.array(zod.record(zod.string(), zod.unknown())),
-  "chatMessages": zod.array(zod.record(zod.string(), zod.unknown()))
+  "chatMessages": zod.array(zod.record(zod.string(), zod.unknown())),
+  "quoteFollowUpUpdates": zod.array(zod.object({
+  "id": zod.number(),
+  "quoteId": zod.number(),
+  "previousFollowUpStatus": zod.string().nullable(),
+  "followUpStatus": zod.enum(['needs_review', 'contacted', 'visit_scheduled', 'visited', 'awaiting_final_price', 'price_sent', 'awaiting_customer', 'follow_up', 'closed']),
+  "visitAt": zod.coerce.date().nullable(),
+  "note": zod.string().nullable(),
+  "recordedBy": zod.string().nullable(),
+  "createdAt": zod.coerce.date()
+}))
 })
 
 
@@ -2500,6 +2541,8 @@ export const UpdateQuoteResponse = zod.object({
   "estimatedMin": zod.number().nullish(),
   "estimatedMax": zod.number().nullish(),
   "status": zod.string(),
+  "followUpStatus": zod.enum(['needs_review', 'contacted', 'visit_scheduled', 'visited', 'awaiting_final_price', 'price_sent', 'awaiting_customer', 'follow_up', 'closed']).optional(),
+  "followUpVisitAt": zod.coerce.date().nullish(),
   "notes": zod.string().nullish(),
   "contactPreference": zod.string(),
   "automatedVoiceCallConsent": zod.boolean().nullish(),
@@ -2527,6 +2570,55 @@ export const DeleteQuoteParams = zod.object({
 })
 
 export const DeleteQuoteResponse = zod.void()
+
+
+/**
+ * @summary List the internal follow-up timeline for a quote
+ */
+export const ListQuoteFollowUpUpdatesParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const ListQuoteFollowUpUpdatesResponseItem = zod.object({
+  "id": zod.number(),
+  "quoteId": zod.number(),
+  "previousFollowUpStatus": zod.string().nullable(),
+  "followUpStatus": zod.enum(['needs_review', 'contacted', 'visit_scheduled', 'visited', 'awaiting_final_price', 'price_sent', 'awaiting_customer', 'follow_up', 'closed']),
+  "visitAt": zod.coerce.date().nullable(),
+  "note": zod.string().nullable(),
+  "recordedBy": zod.string().nullable(),
+  "createdAt": zod.coerce.date()
+})
+export const ListQuoteFollowUpUpdatesResponse = zod.array(ListQuoteFollowUpUpdatesResponseItem)
+
+
+/**
+ * @summary Add a status, visit date, or note to the quote follow-up timeline
+ */
+export const CreateQuoteFollowUpUpdateParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const createQuoteFollowUpUpdateBodyNoteMax = 2000;
+
+
+
+export const CreateQuoteFollowUpUpdateBody = zod.object({
+  "followUpStatus": zod.enum(['needs_review', 'contacted', 'visit_scheduled', 'visited', 'awaiting_final_price', 'price_sent', 'awaiting_customer', 'follow_up', 'closed']),
+  "visitAt": zod.coerce.date().nullish(),
+  "note": zod.string().max(createQuoteFollowUpUpdateBodyNoteMax).optional()
+})
+
+export const CreateQuoteFollowUpUpdateResponse = zod.object({
+  "id": zod.number(),
+  "quoteId": zod.number(),
+  "previousFollowUpStatus": zod.string().nullable(),
+  "followUpStatus": zod.enum(['needs_review', 'contacted', 'visit_scheduled', 'visited', 'awaiting_final_price', 'price_sent', 'awaiting_customer', 'follow_up', 'closed']),
+  "visitAt": zod.coerce.date().nullable(),
+  "note": zod.string().nullable(),
+  "recordedBy": zod.string().nullable(),
+  "createdAt": zod.coerce.date()
+})
 
 
 /**
@@ -2992,6 +3084,8 @@ export const ListProjectDossiersResponse = zod.object({
   "estimatedMin": zod.number().nullish(),
   "estimatedMax": zod.number().nullish(),
   "status": zod.string(),
+  "followUpStatus": zod.enum(['needs_review', 'contacted', 'visit_scheduled', 'visited', 'awaiting_final_price', 'price_sent', 'awaiting_customer', 'follow_up', 'closed']).optional(),
+  "followUpVisitAt": zod.coerce.date().nullish(),
   "notes": zod.string().nullish(),
   "contactPreference": zod.string(),
   "automatedVoiceCallConsent": zod.boolean().nullish(),
@@ -3171,6 +3265,8 @@ export const CreateManualProjectDossierResponse = zod.object({
   "estimatedMin": zod.number().nullish(),
   "estimatedMax": zod.number().nullish(),
   "status": zod.string(),
+  "followUpStatus": zod.enum(['needs_review', 'contacted', 'visit_scheduled', 'visited', 'awaiting_final_price', 'price_sent', 'awaiting_customer', 'follow_up', 'closed']).optional(),
+  "followUpVisitAt": zod.coerce.date().nullish(),
   "notes": zod.string().nullish(),
   "contactPreference": zod.string(),
   "automatedVoiceCallConsent": zod.boolean().nullish(),
@@ -3314,6 +3410,8 @@ export const CreateProjectDossierFromQuoteResponse = zod.object({
   "estimatedMin": zod.number().nullish(),
   "estimatedMax": zod.number().nullish(),
   "status": zod.string(),
+  "followUpStatus": zod.enum(['needs_review', 'contacted', 'visit_scheduled', 'visited', 'awaiting_final_price', 'price_sent', 'awaiting_customer', 'follow_up', 'closed']).optional(),
+  "followUpVisitAt": zod.coerce.date().nullish(),
   "notes": zod.string().nullish(),
   "contactPreference": zod.string(),
   "automatedVoiceCallConsent": zod.boolean().nullish(),
@@ -3440,6 +3538,8 @@ export const GetProjectDossierResponse = zod.object({
   "estimatedMin": zod.number().nullish(),
   "estimatedMax": zod.number().nullish(),
   "status": zod.string(),
+  "followUpStatus": zod.enum(['needs_review', 'contacted', 'visit_scheduled', 'visited', 'awaiting_final_price', 'price_sent', 'awaiting_customer', 'follow_up', 'closed']).optional(),
+  "followUpVisitAt": zod.coerce.date().nullish(),
   "notes": zod.string().nullish(),
   "contactPreference": zod.string(),
   "automatedVoiceCallConsent": zod.boolean().nullish(),
@@ -3626,6 +3726,8 @@ export const UpdateProjectDossierResponse = zod.object({
   "estimatedMin": zod.number().nullish(),
   "estimatedMax": zod.number().nullish(),
   "status": zod.string(),
+  "followUpStatus": zod.enum(['needs_review', 'contacted', 'visit_scheduled', 'visited', 'awaiting_final_price', 'price_sent', 'awaiting_customer', 'follow_up', 'closed']).optional(),
+  "followUpVisitAt": zod.coerce.date().nullish(),
   "notes": zod.string().nullish(),
   "contactPreference": zod.string(),
   "automatedVoiceCallConsent": zod.boolean().nullish(),

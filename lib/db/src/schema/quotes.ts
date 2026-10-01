@@ -35,6 +35,8 @@ export const quotesTable = pgTable("quotes", {
   estimatedMin: real("estimated_min"),
   estimatedMax: real("estimated_max"),
   status: text("status").notNull().default("pending"),
+  followUpStatus: text("follow_up_status").notNull().default("needs_review"),
+  followUpVisitAt: timestamp("follow_up_visit_at", { withTimezone: true }),
   notes: text("notes"),
   adminNotes: text("admin_notes"),
   reviewedAt: timestamp("reviewed_at", { withTimezone: true }),

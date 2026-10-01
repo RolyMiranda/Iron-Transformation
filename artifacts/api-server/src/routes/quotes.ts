@@ -1,6 +1,6 @@
 import { Router, type IRouter, type Request, type Response } from "express";
 import { Readable } from "node:stream";
-import { and, asc, desc, eq, gte, inArray, lt, sql, type SQL } from "drizzle-orm";
+import { and, asc, desc, eq, gte, inArray, isNotNull, lt, sql, type SQL } from "drizzle-orm";
 import { z } from "zod";
 import {
   db,
@@ -9,6 +9,7 @@ import {
   customersTable,
   ordersTable,
   quotesTable,
+  quoteFollowUpUpdatesTable,
   quoteAppointmentsTable,
   lauraVoiceCallsTable,
   reviewSettingsTable,
@@ -143,7 +144,52 @@ const backupPayloadSchema = z.object({
   orders: z.array(z.record(z.string(), z.unknown())).default([]),
   chatConversations: z.array(z.record(z.string(), z.unknown())).default([]),
   chatMessages: z.array(z.record(z.string(), z.unknown())).default([]),
+  quoteFollowUpUpdates: z.array(z.record(z.string(), z.unknown())).default([]),
 }).passthrough();
+
+const quoteFollowUpStatuses = [
+  "needs_review",
+  "contacted",
+  "visit_scheduled",
+  "visited",
+  "awaiting_final_price",
+  "price_sent",
+  "awaiting_customer",
+  "follow_up",
+  "closed",
+] as const;
+const quoteFollowUpStatusSet = new Set<string>(quoteFollowUpStatuses);
+
+function normalizedFollowUpStatus(value: string, legacyStatus: string): typeof quoteFollowUpStatuses[number] {
+  if (quoteFollowUpStatusSet.has(value)) return value as typeof quoteFollowUpStatuses[number];
+  if (legacyStatus === "accepted" || legacyStatus === "rejected") return "closed";
+  if (legacyStatus === "reviewed") return "follow_up";
+  return "needs_review";
+}
+
+const followUpUpdateBodySchema = z.object({
+  followUpStatus: z.enum(quoteFollowUpStatuses),
+  visitAt: z.string().datetime().nullable().optional(),
+  note: z.string().trim().max(2000).optional(),
+});
+
+function dateKeyInTimeZone(value: Date, timezone: string): string {
+  let selectedTimeZone = timezone;
+  try {
+    new Intl.DateTimeFormat("en-US", { timeZone: selectedTimeZone }).format(value);
+  } catch {
+    selectedTimeZone = "America/New_York";
+  }
+  const parts = Object.fromEntries(
+    new Intl.DateTimeFormat("en-US", {
+      timeZone: selectedTimeZone,
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    }).formatToParts(value).map(({ type, value: part }) => [type, part]),
+  );
+  return `${parts.year}-${parts.month}-${parts.day}`;
+}
 
 function backupString(record: BackupRecord, key: string, fallback = ""): string {
   const value = record[key];
@@ -987,24 +1033,186 @@ router.get("/quotes", adminAuth, async (req, res): Promise<void> => {
   })));
 });
 
+router.get("/quotes/follow-up-alerts", adminAuth, async (_req, res): Promise<void> => {
+  const [awaitingPriceQuotes, manualVisits, calendarVisits, appointmentConfig] = await Promise.all([
+    db
+      .select({ id: quotesTable.id })
+      .from(quotesTable)
+      .where(eq(quotesTable.followUpStatus, "awaiting_final_price")),
+    db
+      .select({ quoteId: quotesTable.id, visitAt: quotesTable.followUpVisitAt })
+      .from(quotesTable)
+      .where(and(
+        eq(quotesTable.followUpStatus, "visit_scheduled"),
+        isNotNull(quotesTable.followUpVisitAt),
+      )),
+    db
+      .select({
+        quoteId: quoteAppointmentsTable.quoteId,
+        appointmentStart: quoteAppointmentsTable.appointmentStart,
+      })
+      .from(quoteAppointmentsTable)
+      .where(and(
+        eq(quoteAppointmentsTable.status, "booked"),
+        isNotNull(quoteAppointmentsTable.appointmentStart),
+      )),
+    getQuoteAppointmentConfig(),
+  ]);
+
+  let timezone = appointmentConfig.timezone || "America/New_York";
+  try {
+    new Intl.DateTimeFormat("en-US", { timeZone: timezone }).format(new Date());
+  } catch {
+    timezone = "America/New_York";
+  }
+  const todayKey = dateKeyInTimeZone(new Date(), timezone);
+  const bookedQuoteIds = new Set(calendarVisits.map((visit) => visit.quoteId));
+  const calendarDateKeys = calendarVisits.flatMap((visit) =>
+    visit.appointmentStart ? [dateKeyInTimeZone(visit.appointmentStart, timezone)] : [],
+  );
+  const manualDateKeys = manualVisits.flatMap((visit) =>
+    visit.visitAt && !bookedQuoteIds.has(visit.quoteId)
+      ? [dateKeyInTimeZone(visit.visitAt, timezone)]
+      : [],
+  );
+
+  res.json({
+    timezone,
+    awaitingFinalPrice: awaitingPriceQuotes.length,
+    calendarVisitsToday: calendarDateKeys.filter((dateKey) => dateKey === todayKey).length,
+    manualVisitsToday: manualDateKeys.filter((dateKey) => dateKey === todayKey).length,
+    calendarOverdueVisits: calendarDateKeys.filter((dateKey) => dateKey < todayKey).length,
+    manualOverdueVisits: manualDateKeys.filter((dateKey) => dateKey < todayKey).length,
+  });
+});
+
+router.get("/quotes/:id/follow-up-updates", adminAuth, async (req, res): Promise<void> => {
+  const params = UpdateQuoteParams.safeParse(req.params);
+  if (!params.success) {
+    res.status(400).json({ error: params.error.message });
+    return;
+  }
+  const [quote] = await db
+    .select({ id: quotesTable.id })
+    .from(quotesTable)
+    .where(eq(quotesTable.id, params.data.id))
+    .limit(1);
+  if (!quote) {
+    res.status(404).json({ error: "Quote not found" });
+    return;
+  }
+
+  const updates = await db
+    .select()
+    .from(quoteFollowUpUpdatesTable)
+    .where(eq(quoteFollowUpUpdatesTable.quoteId, params.data.id))
+    .orderBy(desc(quoteFollowUpUpdatesTable.createdAt), desc(quoteFollowUpUpdatesTable.id));
+  res.json(updates.map((update) => ({
+    ...update,
+    visitAt: update.visitAt?.toISOString() ?? null,
+    createdAt: update.createdAt.toISOString(),
+  })));
+});
+
+router.post("/quotes/:id/follow-up-updates", adminAuth, async (req, res): Promise<void> => {
+  const params = UpdateQuoteParams.safeParse(req.params);
+  if (!params.success) {
+    res.status(400).json({ error: params.error.message });
+    return;
+  }
+  const parsed = followUpUpdateBodySchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.message });
+    return;
+  }
+  const [quote] = await db
+    .select()
+    .from(quotesTable)
+    .where(eq(quotesTable.id, params.data.id))
+    .limit(1);
+  if (!quote) {
+    res.status(404).json({ error: "Quote not found" });
+    return;
+  }
+
+  const followUpStatus = parsed.data.followUpStatus;
+  const note = parsed.data.note?.trim() || null;
+  const requestedVisitAt = typeof parsed.data.visitAt === "string" ? new Date(parsed.data.visitAt) : null;
+  const previousFollowUpStatus = normalizedFollowUpStatus(quote.followUpStatus ?? "", quote.status);
+  const statusChanged = followUpStatus !== previousFollowUpStatus;
+  const dateChanged = requestedVisitAt !== null
+    && requestedVisitAt.getTime() !== quote.followUpVisitAt?.getTime();
+  if (!statusChanged && !note && !dateChanged) {
+    res.status(400).json({ error: "Add a note, change the follow-up status, or set a visit date." });
+    return;
+  }
+
+  let visitAt: Date | null = null;
+  if (followUpStatus === "visit_scheduled") {
+    visitAt = requestedVisitAt ?? quote.followUpVisitAt;
+    if (!visitAt) {
+      res.status(400).json({ error: "A date and time are required for a scheduled visit." });
+      return;
+    }
+  } else if (followUpStatus === "visited") {
+    visitAt = requestedVisitAt ?? quote.followUpVisitAt ?? (statusChanged ? new Date() : null);
+  }
+
+  const adminSession = await getAdminSession(req);
+  const recordedBy = adminSession?.kind === "admin"
+    ? adminSession.account.name
+    : adminSession?.kind === "master"
+      ? "Master admin"
+      : null;
+  const [update] = await db.transaction(async (tx) => {
+    await tx
+      .update(quotesTable)
+      .set({
+        followUpStatus,
+        followUpVisitAt: followUpStatus === "visit_scheduled" ? visitAt : null,
+        updatedAt: new Date(),
+      })
+      .where(eq(quotesTable.id, quote.id));
+    return tx
+      .insert(quoteFollowUpUpdatesTable)
+      .values({
+        quoteId: quote.id,
+        previousFollowUpStatus,
+        followUpStatus,
+        visitAt,
+        note,
+        recordedBy,
+      })
+      .returning();
+  });
+
+  res.status(201).json({
+    ...update,
+    visitAt: update.visitAt?.toISOString() ?? null,
+    createdAt: update.createdAt.toISOString(),
+  });
+});
+
 router.get("/quotes/backup", adminAuth, async (_req, res): Promise<void> => {
-  const [quotes, orders, chatConversations, chatMessages] = await Promise.all([
+  const [quotes, orders, chatConversations, chatMessages, quoteFollowUpUpdates] = await Promise.all([
     db.select().from(quotesTable).orderBy(quotesTable.createdAt),
     db.select().from(ordersTable).orderBy(ordersTable.createdAt),
     db.select().from(chatConversationsTable).orderBy(chatConversationsTable.createdAt),
     db.select().from(chatMessagesTable).orderBy(chatMessagesTable.createdAt),
+    db.select().from(quoteFollowUpUpdatesTable).orderBy(quoteFollowUpUpdatesTable.createdAt),
   ]);
 
   const generatedAt = new Date().toISOString();
   const fileDate = generatedAt.slice(0, 19).replace(/[T:]/g, "-");
   res.setHeader("Content-Disposition", `attachment; filename="iron-transformation-quotes-backup-${fileDate}.json"`);
   res.json({
-    backupVersion: 1,
+    backupVersion: 2,
     generatedAt,
     quotes,
     orders,
     chatConversations,
     chatMessages,
+    quoteFollowUpUpdates,
   });
 });
 
@@ -1023,6 +1231,7 @@ router.post("/quotes/backup/import", adminAuth, async (req, res): Promise<void> 
         const id = backupId(record, "id");
         const createdAt = backupDate(record, "createdAt", new Date()) ?? new Date();
         const updatedAt = backupDate(record, "updatedAt", createdAt) ?? createdAt;
+        const legacyStatus = backupString(record, "status", "pending");
         const values = {
           orderId: null,
           customerName: backupString(record, "customerName", "Imported customer"),
@@ -1054,7 +1263,9 @@ router.post("/quotes/backup/import", adminAuth, async (req, res): Promise<void> 
           travelCharge: backupNumber(record, "travelCharge"),
           estimatedMin: backupNumber(record, "estimatedMin"),
           estimatedMax: backupNumber(record, "estimatedMax"),
-          status: backupString(record, "status", "pending"),
+          status: legacyStatus,
+          followUpStatus: normalizedFollowUpStatus(backupString(record, "followUpStatus"), legacyStatus),
+          followUpVisitAt: backupDate(record, "followUpVisitAt"),
           notes: backupNullableString(record, "notes"),
           adminNotes: backupNullableString(record, "adminNotes"),
           reviewedAt: backupDate(record, "reviewedAt"),
@@ -1072,6 +1283,32 @@ router.post("/quotes/backup/import", adminAuth, async (req, res): Promise<void> 
         });
         quoteIds.add(id);
         quoteDates.set(id, createdAt);
+      }
+
+      const followUpUpdateIds = new Set<number>();
+      for (const record of parsed.data.quoteFollowUpUpdates) {
+        const id = backupInteger(record, "id");
+        const quoteId = backupInteger(record, "quoteId");
+        if (id === null || quoteId === null || !quoteIds.has(quoteId)) continue;
+        const previousStatus = backupNullableString(record, "previousFollowUpStatus");
+        const status = normalizedFollowUpStatus(
+          backupString(record, "followUpStatus"),
+          backupString(record, "status", "pending"),
+        );
+        const values = {
+          quoteId,
+          previousFollowUpStatus: previousStatus && quoteFollowUpStatusSet.has(previousStatus) ? previousStatus : null,
+          followUpStatus: status,
+          visitAt: backupDate(record, "visitAt"),
+          note: backupNullableString(record, "note"),
+          recordedBy: backupNullableString(record, "recordedBy"),
+          createdAt: backupDate(record, "createdAt", new Date()) ?? new Date(),
+        };
+        await tx.insert(quoteFollowUpUpdatesTable).values({ id, ...values }).onConflictDoUpdate({
+          target: quoteFollowUpUpdatesTable.id,
+          set: values,
+        });
+        followUpUpdateIds.add(id);
       }
 
       const orderIds = new Map<number, number>();
@@ -1192,8 +1429,10 @@ router.post("/quotes/backup/import", adminAuth, async (req, res): Promise<void> 
       }
 
       await tx.execute(sql`SELECT setval(pg_get_serial_sequence('quotes', 'id'), GREATEST(COALESCE((SELECT MAX(id) FROM quotes), 1), 1), true)`);
+      await tx.execute(sql`SELECT setval(pg_get_serial_sequence('quote_follow_up_updates', 'id'), GREATEST(COALESCE((SELECT MAX(id) FROM quote_follow_up_updates), 1), 1), true)`);
       return {
         quotes: quoteIds.size,
+        followUpUpdates: followUpUpdateIds.size,
         orders: orderIds.size || orderNumbers.size,
         conversations: conversationIds.size,
         messages: importedMessages,

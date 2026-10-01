@@ -1224,6 +1224,19 @@ paths:
         "409":
           description: The selected site visit time is no longer available
 
+  /quotes/follow-up-alerts:
+    get:
+      operationId: getQuoteFollowUpAlerts
+      tags: [quotes]
+      summary: Get privacy-minimized quote follow-up alert counts
+      responses:
+        "200":
+          description: Follow-up counts calculated in the configured appointment timezone
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/QuoteFollowUpAlertSummary"
+
   /quotes/color-palette:
     get:
       operationId: getQuoteColorPalette
@@ -1317,6 +1330,54 @@ paths:
           description: Quote permanently deleted
         "400":
           description: Invalid quote id
+        "404":
+          description: Quote not found
+
+  /quotes/{id}/follow-up-updates:
+    get:
+      operationId: listQuoteFollowUpUpdates
+      tags: [quotes]
+      summary: List the internal follow-up timeline for a quote
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: number }
+      responses:
+        "200":
+          description: Quote follow-up history
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/QuoteFollowUpUpdate"
+        "404":
+          description: Quote not found
+    post:
+      operationId: createQuoteFollowUpUpdate
+      tags: [quotes]
+      summary: Add a status, visit date, or note to the quote follow-up timeline
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: number }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/QuoteFollowUpUpdateInput"
+      responses:
+        "201":
+          description: Follow-up update recorded
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/QuoteFollowUpUpdate"
+        "400":
+          description: Invalid follow-up update
         "404":
           description: Quote not found
 
@@ -4502,6 +4563,12 @@ components:
           type: ["number", "null"]
         status:
           type: string
+        followUpStatus:
+          type: string
+          enum: [needs_review, contacted, visit_scheduled, visited, awaiting_final_price, price_sent, awaiting_customer, follow_up, closed]
+        followUpVisitAt:
+          type: ["string", "null"]
+          format: date-time
         notes:
           type: ["string", "null"]
         contactPreference:
@@ -4542,6 +4609,46 @@ components:
         createdAt:
           type: string
       required: [id, customerName, customerEmail, projectType, style, material, finish, finishColorHex, status, contactPreference, imageUrls, createdAt]
+
+    QuoteFollowUpUpdate:
+      type: object
+      properties:
+        id: { type: number }
+        quoteId: { type: number }
+        previousFollowUpStatus: { type: ["string", "null"] }
+        followUpStatus:
+          type: string
+          enum: [needs_review, contacted, visit_scheduled, visited, awaiting_final_price, price_sent, awaiting_customer, follow_up, closed]
+        visitAt: { type: ["string", "null"], format: date-time }
+        note: { type: ["string", "null"] }
+        recordedBy: { type: ["string", "null"] }
+        createdAt: { type: string, format: date-time }
+      required: [id, quoteId, previousFollowUpStatus, followUpStatus, visitAt, note, recordedBy, createdAt]
+
+    QuoteFollowUpUpdateInput:
+      type: object
+      properties:
+        followUpStatus:
+          type: string
+          enum: [needs_review, contacted, visit_scheduled, visited, awaiting_final_price, price_sent, awaiting_customer, follow_up, closed]
+        visitAt:
+          type: ["string", "null"]
+          format: date-time
+        note:
+          type: string
+          maxLength: 2000
+      required: [followUpStatus]
+
+    QuoteFollowUpAlertSummary:
+      type: object
+      properties:
+        timezone: { type: string }
+        awaitingFinalPrice: { type: number, minimum: 0 }
+        calendarVisitsToday: { type: number, minimum: 0 }
+        manualVisitsToday: { type: number, minimum: 0 }
+        calendarOverdueVisits: { type: number, minimum: 0 }
+        manualOverdueVisits: { type: number, minimum: 0 }
+      required: [timezone, awaitingFinalPrice, calendarVisitsToday, manualVisitsToday, calendarOverdueVisits, manualOverdueVisits]
 
     QuoteColorOption:
       type: object
@@ -4754,7 +4861,11 @@ components:
           items:
             type: object
             additionalProperties: true
-      required: [backupVersion, generatedAt, quotes, orders, chatConversations, chatMessages]
+        quoteFollowUpUpdates:
+          type: array
+          items:
+            $ref: "#/components/schemas/QuoteFollowUpUpdate"
+      required: [backupVersion, generatedAt, quotes, orders, chatConversations, chatMessages, quoteFollowUpUpdates]
 
     QuoteAppointmentConfig:
       type: object

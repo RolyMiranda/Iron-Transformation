@@ -1364,6 +1364,21 @@ export interface MarketingPostOrder {
   sortOrder: number;
 }
 
+export type QuoteFollowUpStatus = typeof QuoteFollowUpStatus[keyof typeof QuoteFollowUpStatus];
+
+
+export const QuoteFollowUpStatus = {
+  needs_review: 'needs_review',
+  contacted: 'contacted',
+  visit_scheduled: 'visit_scheduled',
+  visited: 'visited',
+  awaiting_final_price: 'awaiting_final_price',
+  price_sent: 'price_sent',
+  awaiting_customer: 'awaiting_customer',
+  follow_up: 'follow_up',
+  closed: 'closed',
+} as const;
+
 export type QuoteChatHistoryItem = {
   role: string;
   content: string;
@@ -1443,6 +1458,9 @@ export interface Quote {
   /** @nullable */
   estimatedMax?: number | null;
   status: string;
+  followUpStatus?: QuoteFollowUpStatus;
+  /** @nullable */
+  followUpVisitAt?: string | null;
   /** @nullable */
   notes?: string | null;
   contactPreference: string;
@@ -1466,6 +1484,73 @@ export interface Quote {
   /** @nullable */
   reviewedBy?: string | null;
   createdAt: string;
+}
+
+export type QuoteFollowUpUpdateFollowUpStatus = typeof QuoteFollowUpUpdateFollowUpStatus[keyof typeof QuoteFollowUpUpdateFollowUpStatus];
+
+
+export const QuoteFollowUpUpdateFollowUpStatus = {
+  needs_review: 'needs_review',
+  contacted: 'contacted',
+  visit_scheduled: 'visit_scheduled',
+  visited: 'visited',
+  awaiting_final_price: 'awaiting_final_price',
+  price_sent: 'price_sent',
+  awaiting_customer: 'awaiting_customer',
+  follow_up: 'follow_up',
+  closed: 'closed',
+} as const;
+
+export interface QuoteFollowUpUpdate {
+  id: number;
+  quoteId: number;
+  /** @nullable */
+  previousFollowUpStatus: string | null;
+  followUpStatus: QuoteFollowUpUpdateFollowUpStatus;
+  /** @nullable */
+  visitAt: string | null;
+  /** @nullable */
+  note: string | null;
+  /** @nullable */
+  recordedBy: string | null;
+  createdAt: string;
+}
+
+export type QuoteFollowUpUpdateInputFollowUpStatus = typeof QuoteFollowUpUpdateInputFollowUpStatus[keyof typeof QuoteFollowUpUpdateInputFollowUpStatus];
+
+
+export const QuoteFollowUpUpdateInputFollowUpStatus = {
+  needs_review: 'needs_review',
+  contacted: 'contacted',
+  visit_scheduled: 'visit_scheduled',
+  visited: 'visited',
+  awaiting_final_price: 'awaiting_final_price',
+  price_sent: 'price_sent',
+  awaiting_customer: 'awaiting_customer',
+  follow_up: 'follow_up',
+  closed: 'closed',
+} as const;
+
+export interface QuoteFollowUpUpdateInput {
+  followUpStatus: QuoteFollowUpUpdateInputFollowUpStatus;
+  /** @nullable */
+  visitAt?: string | null;
+  /** @maxLength 2000 */
+  note?: string;
+}
+
+export interface QuoteFollowUpAlertSummary {
+  timezone: string;
+  /** @minimum 0 */
+  awaitingFinalPrice: number;
+  /** @minimum 0 */
+  calendarVisitsToday: number;
+  /** @minimum 0 */
+  manualVisitsToday: number;
+  /** @minimum 0 */
+  calendarOverdueVisits: number;
+  /** @minimum 0 */
+  manualOverdueVisits: number;
 }
 
 export interface QuoteColorOption {
@@ -1742,6 +1827,7 @@ export interface QuoteBackup {
   orders: Order[];
   chatConversations: QuoteBackupChatConversationsItem[];
   chatMessages: QuoteBackupChatMessagesItem[];
+  quoteFollowUpUpdates: QuoteFollowUpUpdate[];
 }
 
 export interface QuoteAppointmentConfig {

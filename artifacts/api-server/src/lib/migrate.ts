@@ -1493,6 +1493,34 @@ const MIGRATIONS: { name: string; sql: string }[] = [
         AND status IN ('ended', 'failed', 'cancelled', 'canceled', 'complete', 'completed')
         AND EXISTS (SELECT 1 FROM first_run);`,
   },
+  {
+    name: "add_quote_follow_up_tracking",
+    sql: `ALTER TABLE quotes
+            ADD COLUMN IF NOT EXISTS follow_up_status TEXT,
+            ADD COLUMN IF NOT EXISTS follow_up_visit_at TIMESTAMPTZ;
+          UPDATE quotes
+            SET follow_up_status = CASE
+              WHEN status IN ('accepted', 'rejected') THEN 'closed'
+              WHEN status = 'reviewed' THEN 'follow_up'
+              ELSE 'needs_review'
+            END
+            WHERE follow_up_status IS NULL;
+          ALTER TABLE quotes
+            ALTER COLUMN follow_up_status SET DEFAULT 'needs_review',
+            ALTER COLUMN follow_up_status SET NOT NULL;
+          CREATE TABLE IF NOT EXISTS quote_follow_up_updates (
+            id SERIAL PRIMARY KEY,
+            quote_id INTEGER NOT NULL REFERENCES quotes(id) ON DELETE CASCADE,
+            previous_follow_up_status TEXT,
+            follow_up_status TEXT NOT NULL,
+            visit_at TIMESTAMPTZ,
+            note TEXT,
+            recorded_by TEXT,
+            created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+          );
+          CREATE INDEX IF NOT EXISTS quote_follow_up_updates_quote_created_idx
+            ON quote_follow_up_updates(quote_id, created_at);`,
+  },
 ];
 
 export async function runStartupMigrations(): Promise<void> {

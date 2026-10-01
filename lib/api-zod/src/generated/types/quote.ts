@@ -6,6 +6,7 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { QuoteChatHistoryItem } from './quoteChatHistoryItem';
+import type { QuoteFollowUpStatus } from './quoteFollowUpStatus';
 
 export interface Quote {
   id: number;
@@ -81,6 +82,9 @@ export interface Quote {
   /** @nullable */
   estimatedMax?: number | null;
   status: string;
+  followUpStatus?: QuoteFollowUpStatus;
+  /** @nullable */
+  followUpVisitAt?: Date | null;
   /** @nullable */
   notes?: string | null;
   contactPreference: string;
