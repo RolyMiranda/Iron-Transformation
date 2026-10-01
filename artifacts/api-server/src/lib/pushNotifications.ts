@@ -3,6 +3,7 @@ import webpush, { type PushSubscription as WebPushSubscription } from "web-push"
 import { and, eq, inArray } from "drizzle-orm";
 import { db, pushSubscriptionsTable } from "@workspace/db";
 import { logger } from "./logger";
+import { getAdminPushCopy } from "./adminPushCopy";
 
 type PushAudience = "admin" | "visitor";
 
@@ -150,13 +151,12 @@ export async function sendPushToAudience(audience: PushAudience, payload: PushPa
   return { sent, removed: invalidIds.length };
 }
 
-export async function sendAdminPushForNotification(input: { title: string; type: string; href?: string | null }) {
+export async function sendAdminPushForNotification(input: { type: string; href?: string | null }) {
   const url = input.href && input.href.startsWith("/") && !input.href.startsWith("//")
     ? input.href
     : "/admin";
   return sendPushToAudience("admin", {
-    title: "Nueva actividad en Iron Transformation",
-    body: "Hay una actualización pendiente en el panel administrativo.",
+    ...getAdminPushCopy(input.type),
     url,
     tag: `admin-${input.type}`,
   });

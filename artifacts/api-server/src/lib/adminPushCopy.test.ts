@@ -1,0 +1,22 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { getAdminPushCopy } from "./adminPushCopy.ts";
+
+test("admin push distinguishes new calls from new quotes without exposing customer data", () => {
+  const call = getAdminPushCopy("voice_call_new");
+  const quote = getAdminPushCopy("quote_created");
+
+  assert.notEqual(call.title, quote.title);
+  assert.match(call.title, /Llamada/);
+  assert.match(call.body, /Llamadas/);
+  assert.match(quote.title, /Cotización/);
+  assert.match(quote.body, /Cotizaciones/);
+  assert.doesNotMatch(`${call.title} ${call.body} ${quote.title} ${quote.body}`, /(?:email|phone|teléfono|@)/i);
+});
+
+test("non-call and non-quote push events keep the generic fallback", () => {
+  assert.deepEqual(getAdminPushCopy("email_sent"), {
+    title: "Nueva actividad en Iron Transformation",
+    body: "Hay una actualización pendiente en el panel administrativo.",
+  });
+});

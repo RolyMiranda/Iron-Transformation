@@ -32,7 +32,7 @@ export default function AdminPushNotifications() {
       await requestAndRegisterPushSubscription("admin");
       window.localStorage.removeItem("iron-transformation:admin-push-opt-out");
       setStatus("enabled");
-      toast({ title: "Avisos móviles activados", description: "Recibirás un aviso genérico cuando llegue actividad nueva al panel." });
+      toast({ title: "Avisos móviles activados", description: "Las llamadas, cotizaciones y otras actividades llegarán identificadas por tipo." });
     } catch (error) {
       const message = error instanceof Error ? error.message : "No se pudieron activar los avisos.";
       setStatus(message.includes("permission") || message.includes("Permission") ? "denied" : "error");
