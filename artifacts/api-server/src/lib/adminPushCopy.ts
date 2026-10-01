@@ -25,6 +25,13 @@ export function getAdminPushCopy(type: string): AdminPushCopy {
     };
   }
 
+  if (type.startsWith("quote_")) {
+    return {
+      title: "Actualización de cotización",
+      body: "Hay una actualización pendiente. Abre la sección Cotizaciones para revisarla.",
+    };
+  }
+
   if (type === "chat_lead") {
     return {
       title: "Prospecto nuevo",

@@ -20,3 +20,10 @@ test("non-call and non-quote push events keep the generic fallback", () => {
     body: "Hay una actualización pendiente en el panel administrativo.",
   });
 });
+
+test("other quote events remain visibly identified as quotes", () => {
+  const copy = getAdminPushCopy("quote_follow_up");
+
+  assert.match(copy.title, /cotización/i);
+  assert.match(copy.body, /Cotizaciones/);
+});
