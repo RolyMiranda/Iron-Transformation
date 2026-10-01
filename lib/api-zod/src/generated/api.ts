@@ -4363,6 +4363,9 @@ export const ListLauraVoiceCallsResponseItem = zod.object({
   "summaryEs": zod.string().nullable(),
   "outcome": zod.string().nullable(),
   "isImportant": zod.boolean(),
+  "reviewedAt": zod.coerce.date().nullable(),
+  "followUpDueAt": zod.coerce.date().nullable(),
+  "followUpCompletedAt": zod.coerce.date().nullable(),
   "lead": zod.union([zod.object({
   "customerName": zod.string().nullable(),
   "projectType": zod.string().nullable(),
@@ -4445,7 +4448,7 @@ export const manageLauraVoiceCallsBulkBodyCallIdsMax = 100;
 
 export const ManageLauraVoiceCallsBulkBody = zod.object({
   "callIds": zod.array(zod.number().min(1)).min(1).max(manageLauraVoiceCallsBulkBodyCallIdsMax),
-  "action": zod.enum(['mark_important', 'unmark_important', 'delete'])
+  "action": zod.enum(['mark_important', 'unmark_important', 'mark_reviewed', 'unmark_reviewed', 'complete_follow_up', 'delete'])
 })
 
 export const manageLauraVoiceCallsBulkResponseAffectedCountMin = 0;
@@ -4506,6 +4509,26 @@ export const CreateLauraVoiceCallQuoteBody = zod.object({
 export const CreateLauraVoiceCallQuoteResponse = zod.object({
   "quoteId": zod.number().min(1),
   "created": zod.boolean()
+})
+
+
+/**
+ * Full administrator access is required. This records an internal follow-up reminder only; it does not place an outbound call or contact the customer.
+ * @summary Schedule or clear a manual follow-up for a Laura call
+ */
+
+
+
+export const UpdateLauraVoiceCallFollowUpParams = zod.object({
+  "callId": zod.coerce.number().min(1)
+})
+
+export const UpdateLauraVoiceCallFollowUpBody = zod.object({
+  "dueAt": zod.coerce.date().nullable()
+})
+
+export const UpdateLauraVoiceCallFollowUpResponse = zod.object({
+  "updated": zod.boolean()
 })
 
 

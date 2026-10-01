@@ -2423,6 +2423,12 @@ export interface LauraVoiceCall {
   /** @nullable */
   outcome: string | null;
   isImportant: boolean;
+  /** @nullable */
+  reviewedAt: string | null;
+  /** @nullable */
+  followUpDueAt: string | null;
+  /** @nullable */
+  followUpCompletedAt: string | null;
   lead: LauraVoiceCallLeadDetails | null;
   /** @minimum 0 */
   attempts: number;
@@ -2468,6 +2474,9 @@ export type LauraVoiceCallBulkActionRequestAction = typeof LauraVoiceCallBulkAct
 export const LauraVoiceCallBulkActionRequestAction = {
   mark_important: 'mark_important',
   unmark_important: 'unmark_important',
+  mark_reviewed: 'mark_reviewed',
+  unmark_reviewed: 'unmark_reviewed',
+  complete_follow_up: 'complete_follow_up',
   delete: 'delete',
 } as const;
 
@@ -2484,6 +2493,15 @@ export interface LauraVoiceCallBulkActionRequest {
 export interface LauraVoiceCallBulkActionResult {
   /** @minimum 0 */
   affectedCount: number;
+}
+
+export interface LauraVoiceCallFollowUpRequest {
+  /** @nullable */
+  dueAt: string | null;
+}
+
+export interface LauraVoiceCallFollowUpResponse {
+  updated: boolean;
 }
 
 export interface LauraVoiceCallQuoteRequest {

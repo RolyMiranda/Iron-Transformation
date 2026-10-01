@@ -793,7 +793,7 @@ function cleanVoiceLeadNotes(notes: string | null) {
 
 export async function manageLauraVoiceCalls(
   callIds: number[],
-  action: "mark_important" | "unmark_important" | "delete",
+  action: "mark_important" | "unmark_important" | "mark_reviewed" | "unmark_reviewed" | "complete_follow_up" | "delete",
 ) {
   const ids = [...new Set(callIds)].filter((id) => Number.isSafeInteger(id) && id > 0);
   if (!ids.length) return 0;
@@ -825,6 +825,9 @@ export async function manageLauraVoiceCalls(
         endedAt: null,
         nextAttemptAt: null,
         isImportant: false,
+        reviewedAt: null,
+        followUpDueAt: null,
+        followUpCompletedAt: null,
         deletedAt,
         updatedAt: deletedAt,
       }).where(and(
@@ -835,11 +838,47 @@ export async function manageLauraVoiceCalls(
     return affected.length;
   }
 
+  if (action === "mark_reviewed" || action === "unmark_reviewed") {
+    const affected = await db.update(lauraVoiceCallsTable).set({
+      reviewedAt: action === "mark_reviewed" ? new Date() : null,
+      updatedAt: new Date(),
+    }).where(and(
+      inArray(lauraVoiceCallsTable.id, ids),
+      isNull(lauraVoiceCallsTable.deletedAt),
+    )).returning({ id: lauraVoiceCallsTable.id });
+    return affected.length;
+  }
+
+  if (action === "complete_follow_up") {
+    const affected = await db.update(lauraVoiceCallsTable).set({
+      followUpCompletedAt: new Date(),
+      updatedAt: new Date(),
+    }).where(and(
+      inArray(lauraVoiceCallsTable.id, ids),
+      isNull(lauraVoiceCallsTable.deletedAt),
+      sql`${lauraVoiceCallsTable.followUpDueAt} IS NOT NULL`,
+      isNull(lauraVoiceCallsTable.followUpCompletedAt),
+    )).returning({ id: lauraVoiceCallsTable.id });
+    return affected.length;
+  }
+
   const affected = await db.update(lauraVoiceCallsTable).set({
     isImportant: action === "mark_important",
     updatedAt: new Date(),
   }).where(and(
     inArray(lauraVoiceCallsTable.id, ids),
+    isNull(lauraVoiceCallsTable.deletedAt),
+  )).returning({ id: lauraVoiceCallsTable.id });
+  return affected.length;
+}
+
+export async function updateLauraVoiceCallFollowUp(callId: number, dueAt: Date | null) {
+  const affected = await db.update(lauraVoiceCallsTable).set({
+    followUpDueAt: dueAt,
+    followUpCompletedAt: null,
+    updatedAt: new Date(),
+  }).where(and(
+    eq(lauraVoiceCallsTable.id, callId),
     isNull(lauraVoiceCallsTable.deletedAt),
   )).returning({ id: lauraVoiceCallsTable.id });
   return affected.length;
@@ -858,6 +897,9 @@ export async function listRecentLauraVoiceCalls(limit = 50) {
     outcome: lauraVoiceCallsTable.outcome,
     transcript: lauraVoiceCallsTable.transcript,
     isImportant: lauraVoiceCallsTable.isImportant,
+    reviewedAt: lauraVoiceCallsTable.reviewedAt,
+    followUpDueAt: lauraVoiceCallsTable.followUpDueAt,
+    followUpCompletedAt: lauraVoiceCallsTable.followUpCompletedAt,
     leadDraft: lauraVoiceCallsTable.leadDraft,
     quoteCustomerName: quotesTable.customerName,
     quoteCustomerPhone: quotesTable.customerPhone,
@@ -922,6 +964,9 @@ export async function listRecentLauraVoiceCalls(limit = 50) {
       summaryEs: row.summaryEs,
       outcome: row.outcome,
       isImportant: row.isImportant,
+      reviewedAt: row.reviewedAt,
+      followUpDueAt: row.followUpDueAt,
+      followUpCompletedAt: row.followUpCompletedAt,
       lead: hasLeadDetails ? lead : null,
       transcript: row.transcript,
       durationSeconds: row.durationSeconds ?? calculateVoiceCallDurationSeconds(row.startedAt, row.endedAt),

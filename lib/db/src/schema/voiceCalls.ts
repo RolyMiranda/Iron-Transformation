@@ -51,6 +51,9 @@ export const lauraVoiceCallsTable = pgTable(
     proposedAppointmentStartTime: text("proposed_appointment_start_time"),
     proposedAppointmentTimezone: text("proposed_appointment_timezone"),
     isImportant: boolean("is_important").notNull().default(false),
+    reviewedAt: timestamp("reviewed_at", { withTimezone: true }),
+    followUpDueAt: timestamp("follow_up_due_at", { withTimezone: true }),
+    followUpCompletedAt: timestamp("follow_up_completed_at", { withTimezone: true }),
     deletedAt: timestamp("deleted_at", { withTimezone: true }),
     durationSeconds: integer("duration_seconds"),
     attempts: integer("attempts").notNull().default(0),
@@ -65,6 +68,7 @@ export const lauraVoiceCallsTable = pgTable(
     uniqueIndex("laura_voice_calls_provider_call_id_unique").on(table.providerCallId),
     index("laura_voice_calls_status_next_attempt_idx").on(table.status, table.nextAttemptAt),
     index("laura_voice_calls_created_at_idx").on(table.createdAt),
+    index("laura_voice_calls_follow_up_idx").on(table.followUpCompletedAt, table.followUpDueAt),
   ],
 );
 

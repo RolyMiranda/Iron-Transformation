@@ -3,6 +3,8 @@ import { useQueryClient } from "@tanstack/react-query";
 import {
   ArrowRight,
   CalendarClock,
+  Check,
+  CheckCheck,
   Clock3,
   Languages,
   MapPin,
@@ -25,6 +27,8 @@ import {
   useManageLauraVoiceCallsBulk,
   useSyncLauraVoiceCalls,
   useTranslateLauraVoiceCallSummaries,
+  useUpdateLauraVoiceCallFollowUp,
+  type LauraVoiceCallBulkActionRequest,
   type LauraVoiceCall,
   type LauraVoiceCallQuoteRequest,
 } from "@workspace/api-client-react";
@@ -53,7 +57,7 @@ const quoteSchema = z.object({
   zipCode: z.string(),
 });
 type QuoteFormValues = z.infer<typeof quoteSchema>;
-type CallFilter = "all" | "important" | "missing-quote" | "proposed";
+type CallFilter = "attention" | "unreviewed" | "follow-up" | "quoted" | "all" | "important" | "missing-quote" | "proposed";
 
 function formatDuration(seconds: number | null) {
   if (seconds === null) return "Duración pendiente";
@@ -69,10 +73,21 @@ function formatDate(value: string | null, timeZone = "America/New_York") {
   return new Intl.DateTimeFormat("es-US", { dateStyle: "medium", timeStyle: "short", timeZone }).format(date);
 }
 
+function formatLocalDate(value: string | null) {
+  return formatDate(value, Intl.DateTimeFormat().resolvedOptions().timeZone || "America/New_York");
+}
+
 function formatProposedDate(value: string) {
   const date = new Date(`${value}T00:00:00.000Z`);
   if (Number.isNaN(date.getTime())) return value;
   return new Intl.DateTimeFormat("es-US", { dateStyle: "medium", timeZone: "UTC" }).format(date);
+}
+
+function toLocalDateTimeInput(value: string | null) {
+  if (!value) return "";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
+  return new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
 }
 
 function statusLabel(status: string) {
@@ -129,6 +144,7 @@ export default function LauraVoiceCallsPanel() {
   const callIdSet = useMemo(() => new Set(calls.map((call) => call.id)), [calls]);
   const syncCalls = useSyncLauraVoiceCalls();
   const manageCalls = useManageLauraVoiceCallsBulk();
+  const updateFollowUp = useUpdateLauraVoiceCallFollowUp();
   const translateSummaries = useTranslateLauraVoiceCallSummaries();
   const translateSummariesMutate = translateSummaries.mutate;
   const translateSummariesMutateRef = useRef(translateSummariesMutate);
@@ -136,12 +152,14 @@ export default function LauraVoiceCallsPanel() {
   const translationPending = translateSummaries.isPending;
   const createQuote = useCreateLauraVoiceCallQuote();
   const autoTranslateAttempted = useRef(new Map<number, string>());
-  const [filter, setFilter] = useState<CallFilter>("all");
+  const [filter, setFilter] = useState<CallFilter>("attention");
   const [search, setSearch] = useState("");
   const [showAll, setShowAll] = useState(false);
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [quoteCall, setQuoteCall] = useState<LauraVoiceCall | null>(null);
+  const [followUpCall, setFollowUpCall] = useState<LauraVoiceCall | null>(null);
+  const [followUpDueAt, setFollowUpDueAt] = useState("");
   const [notice, setNotice] = useState("");
   const [actionError, setActionError] = useState("");
   const [translationErrors, setTranslationErrors] = useState<number[]>([]);
@@ -161,7 +179,12 @@ export default function LauraVoiceCallsPanel() {
 
   const filteredCalls = useMemo(() => {
     const term = search.trim().toLocaleLowerCase();
-    return calls.filter((call) => {
+    const filtered = calls.filter((call) => {
+      const hasPendingFollowUp = Boolean(call.followUpDueAt && !call.followUpCompletedAt);
+      if (filter === "attention" && call.reviewedAt && !hasPendingFollowUp && !call.isImportant) return false;
+      if (filter === "unreviewed" && call.reviewedAt) return false;
+      if (filter === "follow-up" && !hasPendingFollowUp) return false;
+      if (filter === "quoted" && call.quoteId === null) return false;
       if (filter === "important" && !call.isImportant) return false;
       if (filter === "missing-quote" && call.quoteId !== null) return false;
       if (filter === "proposed" && (!call.proposedAppointment || call.appointment?.status === "booked")) return false;
@@ -183,7 +206,23 @@ export default function LauraVoiceCallsPanel() {
       ].filter(Boolean).join(" ").toLocaleLowerCase();
       return searchable.includes(term);
     });
+    if (filter !== "attention") return filtered;
+    return filtered.sort((left, right) => {
+      const leftDue = left.followUpDueAt && !left.followUpCompletedAt ? Date.parse(left.followUpDueAt) : null;
+      const rightDue = right.followUpDueAt && !right.followUpCompletedAt ? Date.parse(right.followUpDueAt) : null;
+      if (leftDue !== null && rightDue !== null && leftDue !== rightDue) return leftDue - rightDue;
+      if (leftDue !== null) return -1;
+      if (rightDue !== null) return 1;
+      const leftUnreviewed = !left.reviewedAt;
+      const rightUnreviewed = !right.reviewedAt;
+      if (leftUnreviewed !== rightUnreviewed) return leftUnreviewed ? -1 : 1;
+      if (left.isImportant !== right.isImportant) return left.isImportant ? -1 : 1;
+      return Date.parse(right.createdAt) - Date.parse(left.createdAt);
+    });
   }, [calls, filter, search]);
+  const unreviewedCount = calls.filter((call) => !call.reviewedAt).length;
+  const pendingFollowUpCount = calls.filter((call) => call.followUpDueAt && !call.followUpCompletedAt).length;
+  const quotedCount = calls.filter((call) => call.quoteId !== null).length;
   const visibleCalls = useMemo(
     () => showAll ? filteredCalls : filteredCalls.slice(0, INITIAL_CALLS_VISIBLE),
     [filteredCalls, showAll],
@@ -197,6 +236,9 @@ export default function LauraVoiceCallsPanel() {
     () => visibleCalls.filter((call) => call.summary && !call.summaryEs),
     [visibleCalls],
   );
+  const selectedPendingFollowUpIds = calls
+    .filter((call) => selectedIds.includes(call.id) && call.followUpDueAt && !call.followUpCompletedAt)
+    .map((call) => call.id);
 
   useEffect(() => {
     if (!hasLoadedCalls || translationPending) return;
@@ -256,15 +298,21 @@ export default function LauraVoiceCallsPanel() {
     });
   };
 
-  const runBulkAction = (action: "mark_important" | "unmark_important" | "delete", ids: number[]) => {
+  const runBulkAction = (action: LauraVoiceCallBulkActionRequest["action"], ids: number[]) => {
     if (ids.length === 0) return;
     setActionError("");
     setNotice("");
     manageCalls.mutate({ data: { callIds: ids, action } }, {
       onSuccess: (result) => {
-        const actionLabel = action === "delete"
-          ? `Se eliminaron ${result.affectedCount} llamadas guardadas. Las cotizaciones vinculadas no se modificaron.`
-          : `Se actualizaron ${result.affectedCount} llamadas marcadas como ${action === "mark_important" ? "importantes" : "no importantes"}.`;
+        const actionMessages: Record<LauraVoiceCallBulkActionRequest["action"], string> = {
+          delete: `Se eliminaron ${result.affectedCount} llamadas guardadas. Las cotizaciones vinculadas no se modificaron.`,
+          mark_important: `Se marcaron ${result.affectedCount} llamadas como importantes.`,
+          unmark_important: `Se quitó la importancia de ${result.affectedCount} llamadas.`,
+          mark_reviewed: `Se marcaron ${result.affectedCount} llamadas como revisadas.`,
+          unmark_reviewed: `Se marcaron ${result.affectedCount} llamadas como pendientes de revisión.`,
+          complete_follow_up: `Se completó el seguimiento de ${result.affectedCount} llamadas.`,
+        };
+        const actionLabel = actionMessages[action];
         setNotice(actionLabel);
         setSelectedIds((current) => current.filter((id) => !ids.includes(id)));
         setDeleteOpen(false);
@@ -285,6 +333,74 @@ export default function LauraVoiceCallsPanel() {
         void refreshCalls();
       },
       onError: (failure) => setActionError(errorMessage(failure, "No se pudo cambiar la importancia de la llamada.")),
+    });
+  };
+
+  const toggleReviewed = (call: LauraVoiceCall) => {
+    setActionError("");
+    setNotice("");
+    const action = call.reviewedAt ? "unmark_reviewed" : "mark_reviewed";
+    manageCalls.mutate({ data: { callIds: [call.id], action } }, {
+      onSuccess: () => {
+        setNotice(call.reviewedAt ? "La llamada volvió a quedar pendiente de revisión." : "La llamada se marcó como revisada.");
+        void refreshCalls();
+      },
+      onError: (failure) => setActionError(errorMessage(failure, "No se pudo actualizar el estado de revisión.")),
+    });
+  };
+
+  const completeFollowUp = (call: LauraVoiceCall) => {
+    setActionError("");
+    setNotice("");
+    manageCalls.mutate({ data: { callIds: [call.id], action: "complete_follow_up" } }, {
+      onSuccess: (result) => {
+        setNotice(result.affectedCount ? "El seguimiento se marcó como completado." : "Este seguimiento ya estaba completado o no tiene fecha.");
+        void refreshCalls();
+      },
+      onError: (failure) => setActionError(errorMessage(failure, "No se pudo completar el seguimiento.")),
+    });
+  };
+
+  const openFollowUpForm = (call: LauraVoiceCall) => {
+    setFollowUpCall(call);
+    setFollowUpDueAt(toLocalDateTimeInput(call.followUpDueAt));
+    setActionError("");
+    setNotice("");
+  };
+
+  const saveFollowUp = () => {
+    if (!followUpCall || !followUpDueAt) {
+      setActionError("Elige una fecha y una hora para el seguimiento.");
+      return;
+    }
+    const dueAt = new Date(followUpDueAt);
+    if (Number.isNaN(dueAt.getTime())) {
+      setActionError("La fecha del seguimiento no es válida.");
+      return;
+    }
+    setActionError("");
+    updateFollowUp.mutate({ callId: followUpCall.id, data: { dueAt: dueAt.toISOString() } }, {
+      onSuccess: () => {
+        setFollowUpCall(null);
+        setFollowUpDueAt("");
+        setNotice("Se guardó el recordatorio de seguimiento.");
+        void refreshCalls();
+      },
+      onError: (failure) => setActionError(errorMessage(failure, "No se pudo guardar el seguimiento.")),
+    });
+  };
+
+  const clearFollowUp = () => {
+    if (!followUpCall) return;
+    setActionError("");
+    updateFollowUp.mutate({ callId: followUpCall.id, data: { dueAt: null } }, {
+      onSuccess: () => {
+        setFollowUpCall(null);
+        setFollowUpDueAt("");
+        setNotice("Se quitó el recordatorio de seguimiento.");
+        void refreshCalls();
+      },
+      onError: (failure) => setActionError(errorMessage(failure, "No se pudo quitar el seguimiento.")),
     });
   };
 
@@ -374,10 +490,14 @@ export default function LauraVoiceCallsPanel() {
   };
 
   const filterOptions: { id: CallFilter; label: string }[] = [
-    { id: "all", label: "Todas" },
+    { id: "attention", label: "Requieren atención" },
+    { id: "unreviewed", label: "Sin revisar" },
+    { id: "follow-up", label: "Seguimientos" },
+    { id: "quoted", label: "Con cotización" },
     { id: "important", label: "Importantes" },
     { id: "missing-quote", label: "Sin cotización" },
     { id: "proposed", label: "Cita propuesta" },
+    { id: "all", label: "Todas" },
   ];
 
   return (
@@ -407,6 +527,23 @@ export default function LauraVoiceCallsPanel() {
 
       {actionError && <div className="border border-destructive/50 bg-card p-3 text-sm text-destructive" role="alert" data-testid="status-laura-calls-error">{actionError}</div>}
       {notice && <div className="border border-border bg-card p-3 text-sm" role="status" data-testid="status-laura-calls-result">{notice}</div>}
+
+      {hasLoadedCalls && calls.length > 0 && (
+        <dl className="grid grid-cols-1 gap-2 sm:grid-cols-3" aria-label="Resumen de llamadas recientes" data-testid="summary-laura-calls">
+          <div className="border border-border bg-card px-4 py-3">
+            <dt className="text-xs text-muted-foreground">Sin revisar</dt>
+            <dd className="mt-1 text-2xl font-semibold tabular-nums">{unreviewedCount}</dd>
+          </div>
+          <div className="border border-border bg-card px-4 py-3">
+            <dt className="text-xs text-muted-foreground">Seguimientos pendientes</dt>
+            <dd className="mt-1 text-2xl font-semibold tabular-nums">{pendingFollowUpCount}</dd>
+          </div>
+          <div className="border border-border bg-card px-4 py-3">
+            <dt className="text-xs text-muted-foreground">Con cotización</dt>
+            <dd className="mt-1 text-2xl font-semibold tabular-nums">{quotedCount}</dd>
+          </div>
+        </dl>
+      )}
 
       {callQuery.isLoading ? (
         <div className="space-y-3" aria-label="Cargando llamadas" data-testid="state-dashboard-laura-calls-loading">
@@ -458,6 +595,14 @@ export default function LauraVoiceCallsPanel() {
                 {selectedIds.length > 0 && (
                   <>
                     <span className="text-xs text-muted-foreground">{selectedIds.length} seleccionadas</span>
+                    <Button type="button" size="sm" variant="outline" onClick={() => runBulkAction("mark_reviewed", selectedIds)} disabled={manageCalls.isPending}>
+                      Marcar revisadas
+                    </Button>
+                    {selectedPendingFollowUpIds.length > 0 && (
+                      <Button type="button" size="sm" variant="outline" onClick={() => runBulkAction("complete_follow_up", selectedPendingFollowUpIds)} disabled={manageCalls.isPending}>
+                        <CheckCheck className="mr-2 h-4 w-4" aria-hidden="true" />Completar seguimiento ({selectedPendingFollowUpIds.length})
+                      </Button>
+                    )}
                     <Button type="button" size="sm" variant="outline" onClick={() => runBulkAction("mark_important", selectedIds)} disabled={manageCalls.isPending}>Marcar importantes</Button>
                     <Button type="button" size="sm" variant="outline" onClick={() => runBulkAction("unmark_important", selectedIds)} disabled={manageCalls.isPending}>Quitar importancia</Button>
                     <Button type="button" size="sm" variant="destructive" onClick={() => setDeleteOpen(true)} disabled={manageCalls.isPending}>
@@ -489,13 +634,18 @@ export default function LauraVoiceCallsPanel() {
 
           {filteredCalls.length === 0 ? (
             <div className="border border-border bg-card p-5 text-sm text-muted-foreground" data-testid="state-dashboard-laura-calls-no-results">
-              No hay llamadas que coincidan con la búsqueda o el filtro. Prueba con otros términos o selecciona “Todas”.
+              No hay llamadas que coincidan con la búsqueda o el filtro actual.
+              <Button type="button" variant="outline" size="sm" className="ml-3" onClick={() => { setFilter("all"); setSearch(""); setSelectedIds([]); }}>
+                Ver todas las llamadas
+              </Button>
             </div>
           ) : (
             <div className="space-y-3">
               {visibleCalls.map((call) => {
                 const lead = call.lead;
                 const location = [lead?.city, lead?.siteState, lead?.zipCode].filter(Boolean).join(", ");
+                const phoneToCall = (lead?.phone || call.phone).replace(/[^\d+]/g, "");
+                const pendingFollowUp = Boolean(call.followUpDueAt && !call.followUpCompletedAt);
                 return (
                   <article key={call.id} className="border border-border bg-card p-4 md:p-5" data-testid={`card-laura-call-${call.id}`}>
                     <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
@@ -514,6 +664,9 @@ export default function LauraVoiceCallsPanel() {
                             <Badge variant="outline">{call.direction === "outbound" ? "Saliente" : "Entrante"}</Badge>
                             <Badge variant="secondary">{statusLabel(call.status)}</Badge>
                             {call.isImportant && <Badge>Importante</Badge>}
+                            {call.reviewedAt
+                              ? <Badge variant="outline">Revisada</Badge>
+                              : <Badge variant="secondary">Sin revisar</Badge>}
                           </div>
                           <p className="mt-1 text-xs text-muted-foreground">
                             {call.phone} · {formatDate(call.startedAt ?? call.createdAt) ?? "Fecha pendiente"}
@@ -526,6 +679,9 @@ export default function LauraVoiceCallsPanel() {
                         </span>
                         <Button type="button" variant="ghost" size="icon" aria-label={call.isImportant ? "Quitar importancia" : "Marcar importante"} title={call.isImportant ? "Quitar importancia" : "Marcar importante"} onClick={() => toggleImportant(call)} disabled={manageCalls.isPending} data-testid={`button-toggle-important-${call.id}`}>
                           <Star className={`h-4 w-4 ${call.isImportant ? "fill-primary text-primary" : ""}`} aria-hidden="true" />
+                        </Button>
+                        <Button type="button" variant="ghost" size="icon" aria-label={call.reviewedAt ? "Marcar pendiente de revisión" : "Marcar revisada"} title={call.reviewedAt ? "Marcar pendiente de revisión" : "Marcar revisada"} onClick={() => toggleReviewed(call)} disabled={manageCalls.isPending} data-testid={`button-toggle-reviewed-${call.id}`}>
+                          <Check className={`h-4 w-4 ${call.reviewedAt ? "text-primary" : ""}`} aria-hidden="true" />
                         </Button>
                       </div>
                     </div>
@@ -614,6 +770,13 @@ export default function LauraVoiceCallsPanel() {
                     )}
 
                     <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
+                      {phoneToCall && (
+                        <Button type="button" variant="outline" size="sm" asChild data-testid={`button-call-customer-${call.id}`}>
+                          <a href={`tel:${phoneToCall}`} aria-label={`Llamar a ${lead?.customerName || phoneToCall}`}>
+                            <PhoneCall className="mr-2 h-4 w-4" aria-hidden="true" />Llamar
+                          </a>
+                        </Button>
+                      )}
                       {call.quoteId ? (
                         <Link href="/admin/quotes" className="inline-flex items-center gap-1 text-sm font-semibold text-primary hover:underline" data-testid={`link-quote-call-${call.id}`}>
                           Cotización #{call.quoteId} <ArrowRight className="h-3 w-3" aria-hidden="true" />
@@ -639,7 +802,24 @@ export default function LauraVoiceCallsPanel() {
                       ) : call.quoteId ? (
                         <p className="text-xs text-muted-foreground">Todavía no hay una cita registrada para esta cotización.</p>
                       ) : null}
+                      <Button type="button" variant="outline" size="sm" onClick={() => openFollowUpForm(call)} data-testid={`button-schedule-follow-up-${call.id}`}>
+                        <CalendarClock className="mr-2 h-4 w-4" aria-hidden="true" />
+                        {call.followUpDueAt ? "Cambiar seguimiento" : "Programar seguimiento"}
+                      </Button>
+                      {pendingFollowUp && (
+                        <Button type="button" variant="secondary" size="sm" onClick={() => completeFollowUp(call)} disabled={manageCalls.isPending} data-testid={`button-complete-follow-up-${call.id}`}>
+                          <CheckCheck className="mr-2 h-4 w-4" aria-hidden="true" />Completar seguimiento
+                        </Button>
+                      )}
                     </div>
+                    {call.followUpDueAt && (
+                      <p className="mt-2 flex items-center gap-2 text-xs text-muted-foreground" data-testid={`status-follow-up-${call.id}`}>
+                        <CalendarClock className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
+                        {call.followUpCompletedAt
+                          ? `Seguimiento completado · vencía ${formatLocalDate(call.followUpDueAt) ?? "sin fecha"}`
+                          : `Seguimiento pendiente · ${formatLocalDate(call.followUpDueAt) ?? "fecha no válida"}`}
+                      </p>
+                    )}
 
                     {call.transcript ? (
                       <details className="mt-3 border border-border">
@@ -725,6 +905,49 @@ export default function LauraVoiceCallsPanel() {
               </DialogFooter>
             </form>
           </Form>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog
+        open={followUpCall !== null}
+        onOpenChange={(open) => {
+          if (!open && !updateFollowUp.isPending) {
+            setFollowUpCall(null);
+            setFollowUpDueAt("");
+          }
+        }}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Programar seguimiento</DialogTitle>
+            <DialogDescription>
+              Guarda un recordatorio interno para esta llamada. Esto no llama ni envía mensajes al cliente.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-2">
+            <label htmlFor="laura-call-follow-up-due-at" className="text-sm font-medium">Fecha y hora</label>
+            <Input
+              id="laura-call-follow-up-due-at"
+              type="datetime-local"
+              value={followUpDueAt}
+              onChange={(event) => setFollowUpDueAt(event.target.value)}
+              data-testid="input-follow-up-due-at"
+            />
+              <p className="text-xs text-muted-foreground">La hora se usa según la zona horaria local del navegador.</p>
+          </div>
+          <DialogFooter className="flex-col-reverse gap-2 sm:flex-row sm:justify-between">
+            {followUpCall?.followUpDueAt ? (
+              <Button type="button" variant="destructive" onClick={clearFollowUp} disabled={updateFollowUp.isPending} data-testid="button-clear-follow-up">
+                Quitar seguimiento
+              </Button>
+            ) : <span />}
+            <div className="flex gap-2">
+              <Button type="button" variant="outline" onClick={() => setFollowUpCall(null)} disabled={updateFollowUp.isPending}>Cancelar</Button>
+              <Button type="button" onClick={saveFollowUp} disabled={updateFollowUp.isPending} data-testid="button-save-follow-up">
+                {updateFollowUp.isPending ? "Guardando…" : "Guardar"}
+              </Button>
+            </div>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
     </section>

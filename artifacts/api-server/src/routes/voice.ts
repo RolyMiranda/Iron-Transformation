@@ -8,6 +8,8 @@ import {
   SyncLauraVoiceCallsResponse,
   TranslateLauraVoiceCallSummariesBody,
   TranslateLauraVoiceCallSummariesResponse,
+  UpdateLauraVoiceCallFollowUpBody,
+  UpdateLauraVoiceCallFollowUpResponse,
 } from "@workspace/api-zod";
 import { fullAdminAuth } from "../middleware/adminAuth";
 import {
@@ -17,6 +19,7 @@ import {
   manageLauraVoiceCalls,
   processVapiWebhookEvent,
   syncRecentLauraVoiceCalls,
+  updateLauraVoiceCallFollowUp,
   LauraVoiceCallQuoteError,
   LauraVoiceCallSyncError,
 } from "../lib/lauraVoice";
@@ -59,6 +62,9 @@ router.get("/admin/voice/calls", fullAdminAuth, async (req, res): Promise<void> 
     startedAt: call.startedAt?.toISOString() ?? null,
     endedAt: call.endedAt?.toISOString() ?? null,
     createdAt: call.createdAt.toISOString(),
+    reviewedAt: call.reviewedAt?.toISOString() ?? null,
+    followUpDueAt: call.followUpDueAt?.toISOString() ?? null,
+    followUpCompletedAt: call.followUpCompletedAt?.toISOString() ?? null,
     appointment: call.appointment
       ? {
           ...call.appointment,
@@ -103,6 +109,30 @@ router.post("/admin/voice/calls/bulk", fullAdminAuth, async (req, res): Promise<
   }
   const affectedCount = await manageLauraVoiceCalls(parsed.data.callIds, parsed.data.action);
   res.json(ManageLauraVoiceCallsBulkResponse.parse({ affectedCount }));
+});
+
+router.put("/admin/voice/calls/:callId/follow-up", fullAdminAuth, async (req, res): Promise<void> => {
+  const callId = Number(req.params.callId);
+  if (!Number.isSafeInteger(callId) || callId < 1) {
+    res.status(400).json({ error: "El identificador de llamada no es válido." });
+    return;
+  }
+  const parsed = UpdateLauraVoiceCallFollowUpBody.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: "La fecha del seguimiento no es válida." });
+    return;
+  }
+  const dueAt = parsed.data.dueAt === null ? null : new Date(parsed.data.dueAt);
+  if (dueAt && Number.isNaN(dueAt.getTime())) {
+    res.status(400).json({ error: "La fecha del seguimiento no es válida." });
+    return;
+  }
+  const affectedCount = await updateLauraVoiceCallFollowUp(callId, dueAt);
+  if (affectedCount === 0) {
+    res.status(404).json({ error: "No se encontró la llamada guardada." });
+    return;
+  }
+  res.json(UpdateLauraVoiceCallFollowUpResponse.parse({ updated: true }));
 });
 
 router.post("/admin/voice/calls/:callId/quote", fullAdminAuth, async (req, res): Promise<void> => {

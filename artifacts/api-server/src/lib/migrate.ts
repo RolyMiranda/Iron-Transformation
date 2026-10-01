@@ -1468,6 +1468,31 @@ const MIGRATIONS: { name: string; sql: string }[] = [
       ADD COLUMN IF NOT EXISTS is_important BOOLEAN NOT NULL DEFAULT FALSE,
       ADD COLUMN IF NOT EXISTS deleted_at TIMESTAMPTZ;`,
   },
+  {
+    name: "add_laura_voice_review_and_follow_up",
+    sql: `ALTER TABLE laura_voice_calls
+      ADD COLUMN IF NOT EXISTS reviewed_at TIMESTAMPTZ,
+      ADD COLUMN IF NOT EXISTS follow_up_due_at TIMESTAMPTZ,
+      ADD COLUMN IF NOT EXISTS follow_up_completed_at TIMESTAMPTZ;
+    CREATE INDEX IF NOT EXISTS laura_voice_calls_follow_up_idx
+      ON laura_voice_calls(follow_up_completed_at, follow_up_due_at);
+    CREATE TABLE IF NOT EXISTS startup_migration_markers (
+      name TEXT PRIMARY KEY,
+      applied_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+    WITH first_run AS (
+      INSERT INTO startup_migration_markers (name)
+      VALUES ('backfill_laura_voice_calls_reviewed_at')
+      ON CONFLICT (name) DO NOTHING
+      RETURNING name
+    )
+    UPDATE laura_voice_calls
+      SET reviewed_at = COALESCE(ended_at, created_at)
+      WHERE reviewed_at IS NULL
+        AND deleted_at IS NULL
+        AND status IN ('ended', 'failed', 'cancelled', 'canceled', 'complete', 'completed')
+        AND EXISTS (SELECT 1 FROM first_run);`,
+  },
 ];
 
 export async function runStartupMigrations(): Promise<void> {

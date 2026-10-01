@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { isWithinAdminQuietHours, readAdminAlertPreferences } from "@/lib/adminAlertPreferences";
 
 const BASE = import.meta.env.BASE_URL?.replace(/\/$/, "") || "";
 const POLL_INTERVAL_MS = 15_000;
@@ -81,9 +82,13 @@ export default function AdminActivityAlertSound() {
         notificationIds.forEach((id) => seenNotificationIds.current.add(id));
         const hasNewCall = newNotifications.some((notification) => notification.type === "voice_call_new");
         const hasNewQuote = newNotifications.some((notification) => notification.type === "quote_created");
+        const preferences = readAdminAlertPreferences();
+        if (isWithinAdminQuietHours(preferences)) return;
         if (audioContext.current) {
-          if (hasNewCall) playAdminActivityAlert(audioContext.current, "voice_call_new");
-          if (hasNewQuote) playAdminActivityAlert(audioContext.current, "quote_created", hasNewCall ? 0.5 : 0);
+          const playCallSound = hasNewCall && preferences.callSoundEnabled;
+          const playQuoteSound = hasNewQuote && preferences.quoteSoundEnabled;
+          if (playCallSound) playAdminActivityAlert(audioContext.current, "voice_call_new");
+          if (playQuoteSound) playAdminActivityAlert(audioContext.current, "quote_created", playCallSound ? 0.5 : 0);
         }
       } catch {
         // The dashboard continues to work if alert polling is unavailable.

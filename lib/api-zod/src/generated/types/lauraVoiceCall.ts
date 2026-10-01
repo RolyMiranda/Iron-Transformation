@@ -25,6 +25,12 @@ export interface LauraVoiceCall {
   /** @nullable */
   outcome: string | null;
   isImportant: boolean;
+  /** @nullable */
+  reviewedAt: Date | null;
+  /** @nullable */
+  followUpDueAt: Date | null;
+  /** @nullable */
+  followUpCompletedAt: Date | null;
   lead: LauraVoiceCallLeadDetails | null;
   /** @minimum 0 */
   attempts: number;

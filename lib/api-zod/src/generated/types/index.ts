@@ -100,6 +100,8 @@ export * from './lauraVoiceCallBulkActionRequest';
 export * from './lauraVoiceCallBulkActionRequestAction';
 export * from './lauraVoiceCallBulkActionResult';
 export * from './lauraVoiceCallDirection';
+export * from './lauraVoiceCallFollowUpRequest';
+export * from './lauraVoiceCallFollowUpResponse';
 export * from './lauraVoiceCallLeadDetails';
 export * from './lauraVoiceCallProposedAppointment';
 export * from './lauraVoiceCallQuoteRequest';

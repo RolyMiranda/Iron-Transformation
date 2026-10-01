@@ -2321,6 +2321,47 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
 
+  /admin/voice/calls/{callId}/follow-up:
+    put:
+      operationId: updateLauraVoiceCallFollowUp
+      tags: [admin]
+      summary: Schedule or clear a manual follow-up for a Laura call
+      description: Full administrator access is required. This records an internal follow-up reminder only; it does not place an outbound call or contact the customer.
+      parameters:
+        - name: callId
+          in: path
+          required: true
+          schema:
+            type: number
+            minimum: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LauraVoiceCallFollowUpRequest"
+      responses:
+        "200":
+          description: Follow-up reminder updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LauraVoiceCallFollowUpResponse"
+        "400":
+          description: Invalid call ID, due date, or request body
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Full administrator access required
+        "404":
+          description: Call not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
   /admin/stats:
     get:
       operationId: getAdminStats
@@ -5586,6 +5627,9 @@ components:
         summaryEs: { type: ["string", "null"] }
         outcome: { type: ["string", "null"] }
         isImportant: { type: boolean }
+        reviewedAt: { type: ["string", "null"], format: date-time }
+        followUpDueAt: { type: ["string", "null"], format: date-time }
+        followUpCompletedAt: { type: ["string", "null"], format: date-time }
         lead:
           anyOf:
             - $ref: "#/components/schemas/LauraVoiceCallLeadDetails"
@@ -5604,7 +5648,7 @@ components:
           anyOf:
             - $ref: "#/components/schemas/LauraVoiceCallAppointment"
             - type: "null"
-      required: [id, quoteId, direction, phone, status, language, summary, summaryEs, outcome, isImportant, lead, attempts, startedAt, endedAt, durationSeconds, transcript, createdAt, proposedAppointment, appointment]
+      required: [id, quoteId, direction, phone, status, language, summary, summaryEs, outcome, isImportant, reviewedAt, followUpDueAt, followUpCompletedAt, lead, attempts, startedAt, endedAt, durationSeconds, transcript, createdAt, proposedAppointment, appointment]
 
     LauraVoiceCallTranslateSummariesRequest:
       type: object
@@ -5635,7 +5679,7 @@ components:
           items: { type: number, minimum: 1 }
         action:
           type: string
-          enum: [mark_important, unmark_important, delete]
+          enum: [mark_important, unmark_important, mark_reviewed, unmark_reviewed, complete_follow_up, delete]
       required: [callIds, action]
 
     LauraVoiceCallBulkActionResult:
@@ -5643,6 +5687,18 @@ components:
       properties:
         affectedCount: { type: number, minimum: 0 }
       required: [affectedCount]
+
+    LauraVoiceCallFollowUpRequest:
+      type: object
+      properties:
+        dueAt: { type: ["string", "null"], format: date-time }
+      required: [dueAt]
+
+    LauraVoiceCallFollowUpResponse:
+      type: object
+      properties:
+        updated: { type: boolean }
+      required: [updated]
 
     LauraVoiceCallQuoteRequest:
       type: object

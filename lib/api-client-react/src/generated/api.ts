@@ -75,6 +75,8 @@ import type {
   LauraVoiceCall,
   LauraVoiceCallBulkActionRequest,
   LauraVoiceCallBulkActionResult,
+  LauraVoiceCallFollowUpRequest,
+  LauraVoiceCallFollowUpResponse,
   LauraVoiceCallQuoteRequest,
   LauraVoiceCallQuoteResult,
   LauraVoiceCallSyncResult,
@@ -9139,6 +9141,96 @@ export const useCreateLauraVoiceCallQuote = <TError = ErrorType<ErrorResponse>,
         TContext
       > => {
       return useMutation(getCreateLauraVoiceCallQuoteMutationOptions(options));
+    }
+
+export const getUpdateLauraVoiceCallFollowUpUrl = (callId: number,) => {
+
+
+
+
+  return `/api/admin/voice/calls/${callId}/follow-up`
+}
+
+/**
+ * Full administrator access is required. This records an internal follow-up reminder only; it does not place an outbound call or contact the customer.
+ * @summary Schedule or clear a manual follow-up for a Laura call
+ */
+export const updateLauraVoiceCallFollowUp = async (callId: number,
+    lauraVoiceCallFollowUpRequest: LauraVoiceCallFollowUpRequest, options?: Parameters<typeof customFetch>[1]): Promise<LauraVoiceCallFollowUpResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<LauraVoiceCallFollowUpResponse>(getUpdateLauraVoiceCallFollowUpUrl(callId),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(lauraVoiceCallFollowUpRequest)
+  }
+);}
+
+
+
+
+
+export const getUpdateLauraVoiceCallFollowUpMutationKey = () => ['updateLauraVoiceCallFollowUp'] as const;
+
+export const getUpdateLauraVoiceCallFollowUpMutationOptions = <TError = ErrorType<ErrorResponse | void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateLauraVoiceCallFollowUp>>, TError,UpdateLauraVoiceCallFollowUpMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateLauraVoiceCallFollowUp>>, TError,UpdateLauraVoiceCallFollowUpMutationVariables, TContext> => {
+
+const mutationKey = getUpdateLauraVoiceCallFollowUpMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateLauraVoiceCallFollowUp>>, UpdateLauraVoiceCallFollowUpMutationVariables> = (props) => {
+          const {callId,data} = props ?? {};
+
+          return  updateLauraVoiceCallFollowUp(callId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateLauraVoiceCallFollowUpMutationResult = NonNullable<Awaited<ReturnType<typeof updateLauraVoiceCallFollowUp>>>
+    export type UpdateLauraVoiceCallFollowUpMutationBody = BodyType<LauraVoiceCallFollowUpRequest>
+    export type UpdateLauraVoiceCallFollowUpMutationError = ErrorType<ErrorResponse | void>
+    export type UpdateLauraVoiceCallFollowUpMutationVariables = {callId: number;data: BodyType<LauraVoiceCallFollowUpRequest>}
+
+    /**
+ * @summary Schedule or clear a manual follow-up for a Laura call
+ */
+export const useUpdateLauraVoiceCallFollowUp = <TError = ErrorType<ErrorResponse | void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateLauraVoiceCallFollowUp>>, TError,UpdateLauraVoiceCallFollowUpMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof updateLauraVoiceCallFollowUp>>,
+        TError,
+        UpdateLauraVoiceCallFollowUpMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdateLauraVoiceCallFollowUpMutationOptions(options));
     }
 
 export const getGetAdminStatsUrl = () => {

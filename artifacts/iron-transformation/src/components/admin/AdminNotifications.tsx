@@ -1,7 +1,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Bell, CheckCheck, ChevronRight, CircleAlert, Inbox, Loader2, Mail, MessageCircle, PhoneCall, RefreshCw, ClipboardList, X, type LucideIcon } from "lucide-react";
+import { Bell, CheckCheck, ChevronRight, CircleAlert, Inbox, Loader2, Mail, MessageCircle, PhoneCall, RefreshCw, ClipboardList, Settings2, X, type LucideIcon } from "lucide-react";
 import { Link } from "wouter";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Button } from "@workspace/iron-transformation-design-system/components/ui/button";
+import { Checkbox } from "@workspace/iron-transformation-design-system/components/ui/checkbox";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@workspace/iron-transformation-design-system/components/ui/dialog";
+import { Input } from "@workspace/iron-transformation-design-system/components/ui/input";
+import {
+  readAdminAlertPreferences,
+  writeAdminAlertPreferences,
+  type AdminAlertPreferences,
+} from "@/lib/adminAlertPreferences";
 
 const BASE = import.meta.env.BASE_URL?.replace(/\/$/, "") || "";
 
@@ -97,8 +105,18 @@ export default function AdminNotifications() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [selectedEmailNotification, setSelectedEmailNotification] = useState<AdminNotification | null>(null);
+  const [alertPreferences, setAlertPreferences] = useState<AdminAlertPreferences>(() => readAdminAlertPreferences());
+  const [showAlertPreferences, setShowAlertPreferences] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
+
+  const updateAlertPreferences = (changes: Partial<AdminAlertPreferences>) => {
+    setAlertPreferences((current) => {
+      const next = { ...current, ...changes };
+      writeAdminAlertPreferences(next);
+      return next;
+    });
+  };
 
   const loadNotifications = useCallback(async () => {
     setLoading(true);
@@ -258,6 +276,19 @@ export default function AdminNotifications() {
               </p>
             </div>
             <div className="flex items-center gap-1">
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                onClick={() => setShowAlertPreferences((value) => !value)}
+                aria-label="Preferencias de sonido"
+                aria-expanded={showAlertPreferences}
+                aria-controls="admin-alert-preferences"
+                title="Preferencias de sonido"
+                data-testid="button-admin-alert-preferences"
+              >
+                <Settings2 className="h-3.5 w-3.5" aria-hidden="true" />
+              </Button>
               <button type="button" onClick={() => void loadNotifications()} className="p-1.5 text-muted-foreground hover:text-primary" aria-label="Actualizar notificaciones" data-testid="button-refresh-notifications">
                 <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
               </button>
@@ -266,6 +297,65 @@ export default function AdminNotifications() {
               </button>
             </div>
           </div>
+
+          {showAlertPreferences && (
+            <section id="admin-alert-preferences" className="space-y-3 border-b border-border bg-secondary/30 px-4 py-3" aria-label="Preferencias de sonido">
+              <p className="text-[10px] font-bold uppercase tracking-[0.14em]">Sonidos de este navegador</p>
+              <div className="grid gap-2 sm:grid-cols-2">
+                <label className="flex items-center gap-2 text-xs">
+                  <Checkbox
+                    checked={alertPreferences.callSoundEnabled}
+                    onCheckedChange={(checked) => updateAlertPreferences({ callSoundEnabled: checked === true })}
+                    data-testid="checkbox-call-alert-sound"
+                  />
+                  Sonido de llamadas
+                </label>
+                <label className="flex items-center gap-2 text-xs">
+                  <Checkbox
+                    checked={alertPreferences.quoteSoundEnabled}
+                    onCheckedChange={(checked) => updateAlertPreferences({ quoteSoundEnabled: checked === true })}
+                    data-testid="checkbox-quote-alert-sound"
+                  />
+                  Sonido de cotizaciones
+                </label>
+              </div>
+              <label className="flex items-center gap-2 text-xs font-medium">
+                <Checkbox
+                  checked={alertPreferences.quietHoursEnabled}
+                  onCheckedChange={(checked) => updateAlertPreferences({ quietHoursEnabled: checked === true })}
+                  data-testid="checkbox-alert-quiet-hours"
+                />
+                Silenciar sonidos durante horario tranquilo
+              </label>
+              <div className="grid grid-cols-2 gap-3">
+                <label className="space-y-1 text-xs text-muted-foreground">
+                  <span className="block">Desde</span>
+                  <Input
+                    type="time"
+                    value={alertPreferences.quietHoursStart}
+                    disabled={!alertPreferences.quietHoursEnabled}
+                    onChange={(event) => updateAlertPreferences({ quietHoursStart: event.target.value })}
+                    aria-label="Inicio del horario tranquilo"
+                    data-testid="input-alert-quiet-start"
+                  />
+                </label>
+                <label className="space-y-1 text-xs text-muted-foreground">
+                  <span className="block">Hasta</span>
+                  <Input
+                    type="time"
+                    value={alertPreferences.quietHoursEnd}
+                    disabled={!alertPreferences.quietHoursEnabled}
+                    onChange={(event) => updateAlertPreferences({ quietHoursEnd: event.target.value })}
+                    aria-label="Fin del horario tranquilo"
+                    data-testid="input-alert-quiet-end"
+                  />
+                </label>
+              </div>
+              <p className="text-[10px] leading-4 text-muted-foreground">
+                El horario usa la hora local del navegador. Si las horas coinciden, no se silencia. Los avisos push siguen activos.
+              </p>
+            </section>
+          )}
 
           <div className="flex overflow-x-auto border-b border-border sm:hidden" role="tablist" aria-label="Categorías de actividad">
             {(Object.keys(CATEGORY_META) as NotificationCategory[]).map((category) => {
