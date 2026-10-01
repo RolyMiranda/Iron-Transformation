@@ -3,7 +3,7 @@ import { useEffect, useRef } from "react";
 const BASE = import.meta.env.BASE_URL?.replace(/\/$/, "") || "";
 const POLL_INTERVAL_MS = 15_000;
 
-type QuoteNotification = {
+type AdminAlertNotification = {
   id: number | string;
   type: string;
 };
@@ -13,7 +13,7 @@ function getAudioContextConstructor() {
     || (window as Window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
 }
 
-function playQuoteAlert(context: AudioContext) {
+function playAdminActivityAlert(context: AudioContext) {
   if (context.state === "suspended") void context.resume();
 
   const oscillator = context.createOscillator();
@@ -36,7 +36,7 @@ function playQuoteAlert(context: AudioContext) {
   oscillator.stop(now + 0.35);
 }
 
-export default function AdminQuoteAlertSound() {
+export default function AdminActivityAlertSound() {
   const seenNotificationIds = useRef(new Set<string>());
   const initialized = useRef(false);
   const audioContext = useRef<AudioContext | null>(null);
@@ -54,17 +54,18 @@ export default function AdminQuoteAlertSound() {
       void audioContext.current.resume();
     };
 
-    const loadNewQuoteNotifications = async () => {
+    const loadNewActivityNotifications = async () => {
       try {
-        const response = await fetch(`${BASE}/api/admin/notifications?limit=25&category=quotes`, {
+        const response = await fetch(`${BASE}/api/admin/notifications?limit=100&category=all`, {
           credentials: "include",
           cache: "no-store",
         });
         if (!response.ok) return;
 
-        const payload = await response.json() as { notifications?: QuoteNotification[] };
-        const notifications = (payload.notifications ?? [])
-          .filter((notification) => notification.type === "quote_created");
+        const payload = await response.json() as { notifications?: AdminAlertNotification[] };
+        const notifications = (payload.notifications ?? []).filter((notification) =>
+          notification.type === "quote_created" || notification.type === "voice_call_new",
+        );
         const notificationIds = notifications.map((notification) => String(notification.id));
 
         if (!initialized.current) {
@@ -73,21 +74,21 @@ export default function AdminQuoteAlertSound() {
           return;
         }
 
-        const hasNewQuote = notificationIds.some((id) => !seenNotificationIds.current.has(id));
+        const hasNewActivity = notificationIds.some((id) => !seenNotificationIds.current.has(id));
         notificationIds.forEach((id) => seenNotificationIds.current.add(id));
-        if (hasNewQuote && audioContext.current) {
-          playQuoteAlert(audioContext.current);
+        if (hasNewActivity && audioContext.current) {
+          playAdminActivityAlert(audioContext.current);
         }
       } catch {
-        // The dashboard continues to work if the alert poll is unavailable.
+        // The dashboard continues to work if alert polling is unavailable.
       }
     };
 
     window.addEventListener("pointerdown", unlockAudio, { passive: true });
     window.addEventListener("keydown", unlockAudio);
     window.addEventListener("touchstart", unlockAudio, { passive: true });
-    void loadNewQuoteNotifications();
-    const interval = window.setInterval(() => void loadNewQuoteNotifications(), POLL_INTERVAL_MS);
+    void loadNewActivityNotifications();
+    const interval = window.setInterval(() => void loadNewActivityNotifications(), POLL_INTERVAL_MS);
 
     return () => {
       window.removeEventListener("pointerdown", unlockAudio);

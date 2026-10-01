@@ -1453,6 +1453,13 @@ const MIGRATIONS: { name: string; sql: string }[] = [
       ADD COLUMN IF NOT EXISTS transcript TEXT,
       ADD COLUMN IF NOT EXISTS duration_seconds INTEGER;`,
   },
+  {
+    name: "add_laura_voice_proposed_appointment",
+    sql: `ALTER TABLE laura_voice_calls
+      ADD COLUMN IF NOT EXISTS proposed_appointment_date DATE,
+      ADD COLUMN IF NOT EXISTS proposed_appointment_start_time TEXT,
+      ADD COLUMN IF NOT EXISTS proposed_appointment_timezone TEXT;`,
+  },
 ];
 
 export async function runStartupMigrations(): Promise<void> {

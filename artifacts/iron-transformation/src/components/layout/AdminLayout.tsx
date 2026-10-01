@@ -10,7 +10,7 @@ import {
 } from "lucide-react";
 import AdminNotifications from "@/components/admin/AdminNotifications";
 import AdminPushNotifications from "@/components/admin/AdminPushNotifications";
-import AdminQuoteAlertSound from "@/components/admin/AdminQuoteAlertSound";
+import AdminActivityAlertSound from "@/components/admin/AdminActivityAlertSound";
 import AdminLiveVisitorsWidget from "@/components/admin/AdminLiveVisitorsWidget";
 import PendingQuotesAlert from "@/components/admin/PendingQuotesAlert";
 import { AdminAccessProvider } from "@/context/AdminAccessContext";
@@ -195,7 +195,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
   return (
     <AdminAccessProvider isMasterAdmin={isMasterAdmin} isFullAdmin={isFullAdmin}>
       <>
-      <AdminQuoteAlertSound />
+      <AdminActivityAlertSound />
       {showConfetti && <AdminConfettiCelebration onDone={dismissConfetti} />}
       <div className="admin-shell min-h-dvh bg-background text-foreground">
       {/* ── Top Navbar ─────────────────────────────────────────────── */}

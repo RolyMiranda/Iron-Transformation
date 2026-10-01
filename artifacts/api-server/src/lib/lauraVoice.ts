@@ -15,6 +15,10 @@ import { createOrderNumber } from "./orderNumber";
 import { hasValidVoiceCallConsent, normalizeVapiPhone } from "./lauraVoiceRules";
 import { calculateVoiceCallDurationSeconds, extractVapiTranscript } from "./lauraVoiceArtifacts";
 import {
+  extractLauraVoiceAppointmentProposal,
+  normalizeLauraVoiceAppointmentProposal,
+} from "./lauraVoiceAppointmentProposal";
+import {
   bookQuoteAppointmentByVoice,
   getQuoteAppointmentAvailability,
   getQuoteAppointmentConfig,
@@ -93,25 +97,35 @@ async function upsertProviderCall(message: JsonRecord) {
   let existing = Number.isSafeInteger(appCallId) && appCallId > 0
     ? await getCallRecord(appCallId)
     : null;
+  let isFirstProviderObservation = Boolean(existing && existing.providerCallId !== callId);
 
   if (!existing) {
     const [byProviderId] = await db.select().from(lauraVoiceCallsTable)
       .where(eq(lauraVoiceCallsTable.providerCallId, callId)).limit(1);
     existing = byProviderId ?? null;
+    isFirstProviderObservation = Boolean(existing && existing.providerCallId !== callId);
   }
 
   if (!existing) {
-    await db.insert(lauraVoiceCallsTable).values({
+    const [inserted] = await db.insert(lauraVoiceCallsTable).values({
       idempotencyKey: `vapi:${callId}`,
       providerCallId: callId,
       direction,
       phone: normalizedPhone ?? providerPhone ?? "unknown",
       status: "created",
       language: "en",
-    }).onConflictDoNothing({ target: lauraVoiceCallsTable.idempotencyKey });
-    const [inserted] = await db.select().from(lauraVoiceCallsTable)
-      .where(eq(lauraVoiceCallsTable.idempotencyKey, `vapi:${callId}`)).limit(1);
-    existing = inserted ?? null;
+    }).onConflictDoNothing().returning();
+    if (inserted) {
+      existing = inserted;
+      isFirstProviderObservation = true;
+    } else {
+      const [byProviderId] = await db.select().from(lauraVoiceCallsTable)
+        .where(eq(lauraVoiceCallsTable.providerCallId, callId)).limit(1);
+      const [byIdempotencyKey] = byProviderId ? [null] : await db.select().from(lauraVoiceCallsTable)
+        .where(eq(lauraVoiceCallsTable.idempotencyKey, `vapi:${callId}`)).limit(1);
+      existing = byProviderId ?? byIdempotencyKey ?? null;
+      isFirstProviderObservation = Boolean(existing && existing.providerCallId !== callId);
+    }
   }
   if (!existing) return null;
 
@@ -129,6 +143,10 @@ async function upsertProviderCall(message: JsonRecord) {
     MAX_SUMMARY_LENGTH,
   );
   const structuredData = asRecord(messageAnalysis.structuredData ?? callAnalysis.structuredData);
+  const proposedAppointment = extractLauraVoiceAppointmentProposal(structuredData);
+  const proposalDateChanged = Boolean(
+    proposedAppointment && proposedAppointment.date !== existing.proposedAppointmentDate,
+  );
   const outcome = stringValue(
     message.endedReason ??
       call.endedReason ??
@@ -167,9 +185,32 @@ async function upsertProviderCall(message: JsonRecord) {
     summary: summary ?? existing.summary,
     outcome: outcome ?? existing.outcome,
     transcript: transcript ?? existing.transcript,
+    proposedAppointmentDate: proposedAppointment?.date ?? existing.proposedAppointmentDate,
+    proposedAppointmentStartTime: proposedAppointment
+      ? proposedAppointment.startTime ?? (proposalDateChanged ? null : existing.proposedAppointmentStartTime)
+      : existing.proposedAppointmentStartTime,
+    proposedAppointmentTimezone: proposedAppointment?.timezone ?? existing.proposedAppointmentTimezone,
     updatedAt: new Date(),
   }).where(eq(lauraVoiceCallsTable.id, existing.id)).returning();
-  return updated ?? existing;
+  const persisted = updated ?? existing;
+  if (isFirstProviderObservation) {
+    try {
+      await notifyAdmin({
+        type: "voice_call_new",
+        title: "Nueva llamada de Laura",
+        body: "Se registró una llamada nueva. Abre el panel para revisar sus detalles.",
+        severity: "info",
+        href: "/admin#dashboard-laura-calls",
+        entityType: "voice_call",
+        entityId: persisted.id,
+        metadata: { source: "vapi" },
+        dedupeKey: `laura-vapi-call:${callId}:new`,
+      });
+    } catch (error) {
+      logger.error({ err: error }, "Failed to create the admin notification for a new Vapi call");
+    }
+  }
+  return persisted;
 }
 
 function parseToolParameters(toolCall: JsonRecord): JsonRecord {
@@ -307,14 +348,37 @@ async function createVoiceLead(callRecordId: number, call: JsonRecord, params: J
   return { quoteId: result.quote.id, created: result.created };
 }
 
-async function getSlotsForDate(params: JsonRecord) {
+async function persistVoiceAppointmentProposal(
+  callRecordId: number,
+  proposal: NonNullable<ReturnType<typeof normalizeLauraVoiceAppointmentProposal>>,
+) {
+  const current = await getCallRecord(callRecordId);
+  if (!current) return;
+  const dateChanged = proposal.date !== current.proposedAppointmentDate;
+  await db.update(lauraVoiceCallsTable).set({
+    proposedAppointmentDate: proposal.date,
+    proposedAppointmentStartTime: proposal.startTime ??
+      (dateChanged ? null : current.proposedAppointmentStartTime),
+    proposedAppointmentTimezone: proposal.timezone ?? current.proposedAppointmentTimezone,
+    updatedAt: new Date(),
+  }).where(eq(lauraVoiceCallsTable.id, callRecordId));
+}
+
+async function getSlotsForDate(
+  params: JsonRecord,
+  callRecord: typeof lauraVoiceCallsTable.$inferSelect,
+) {
   const date = stringValue(params.date, 10);
   if (!date || !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
     throw new Error("Ask the caller which date they prefer, then request availability for that date.");
   }
+  const requestedDate = normalizeLauraVoiceAppointmentProposal({ date });
+  if (!requestedDate) throw new Error("A valid appointment date is required.");
+  await persistVoiceAppointmentProposal(callRecord.id, requestedDate);
   const config = await getQuoteAppointmentConfig();
   if (!config.enabled) throw new Error("Visit scheduling is unavailable right now; offer to have the team follow up.");
   const availability = await getQuoteAppointmentAvailability();
+  await persistVoiceAppointmentProposal(callRecord.id, { ...requestedDate, timezone: availability.timezone });
   const day = availability.days.find((item) => item.date === date);
   return {
     date,
@@ -327,13 +391,20 @@ async function getSlotsForDate(params: JsonRecord) {
 }
 
 async function bookVoiceVisit(callRecord: typeof lauraVoiceCallsTable.$inferSelect, params: JsonRecord) {
-  if (!callRecord.quoteId) {
-    throw new Error("Capture the caller's project details first so the visit can be attached to a quote.");
-  }
   const date = stringValue(params.date, 10);
   const startTime = stringValue(params.startTime, 5);
-  if (!date || !startTime || !/^\d{4}-\d{2}-\d{2}$/.test(date) || !/^\d{2}:[0-5]\d$/.test(startTime)) {
+  if (!date || !startTime || !/^\d{4}-\d{2}-\d{2}$/.test(date) || !/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(startTime)) {
     throw new Error("A valid visit date and start time are required.");
+  }
+  const proposal = normalizeLauraVoiceAppointmentProposal({
+    date,
+    startTime,
+    timezone: callRecord.proposedAppointmentTimezone,
+  });
+  if (!proposal?.startTime) throw new Error("A valid visit date and start time are required.");
+  await persistVoiceAppointmentProposal(callRecord.id, proposal);
+  if (!callRecord.quoteId) {
+    throw new Error("Capture the caller's project details first so the visit can be attached to a quote.");
   }
   const result = await bookQuoteAppointmentByVoice(callRecord.quoteId, date, startTime);
   return {
@@ -415,7 +486,7 @@ async function handleToolCall(
       }
       return await createVoiceLead(callRecord.id, call, params);
     case "getAvailableSlots":
-      return await getSlotsForDate(params);
+      return await getSlotsForDate(params, callRecord);
     case "bookVisit":
       return await bookVoiceVisit(callRecord, params);
     case "requestHumanHandoff":
@@ -608,6 +679,9 @@ export async function listRecentLauraVoiceCalls(limit = 50) {
     summary: lauraVoiceCallsTable.summary,
     outcome: lauraVoiceCallsTable.outcome,
     transcript: lauraVoiceCallsTable.transcript,
+    proposedAppointmentDate: lauraVoiceCallsTable.proposedAppointmentDate,
+    proposedAppointmentStartTime: lauraVoiceCallsTable.proposedAppointmentStartTime,
+    proposedAppointmentTimezone: lauraVoiceCallsTable.proposedAppointmentTimezone,
     durationSeconds: lauraVoiceCallsTable.durationSeconds,
     attempts: lauraVoiceCallsTable.attempts,
     startedAt: lauraVoiceCallsTable.startedAt,
@@ -640,6 +714,11 @@ export async function listRecentLauraVoiceCalls(limit = 50) {
     startedAt: row.startedAt,
     endedAt: row.endedAt,
     createdAt: row.createdAt,
+    proposedAppointment: row.proposedAppointmentDate ? {
+      date: row.proposedAppointmentDate,
+      startTime: row.proposedAppointmentStartTime,
+      timezone: row.proposedAppointmentTimezone,
+    } : null,
     appointment: row.appointmentStatus === null ? null : {
       status: row.appointmentStatus,
       timezone: row.appointmentTimezone!,

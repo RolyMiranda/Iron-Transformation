@@ -17,6 +17,11 @@ type VoiceCall = {
   summary: string | null;
   outcome: string | null;
   transcript: string | null;
+  proposedAppointment: {
+    date: string;
+    startTime: string | null;
+    timezone: string | null;
+  } | null;
   durationSeconds: number | null;
   attempts: number;
   startedAt: string | null;
@@ -50,6 +55,15 @@ function formatDate(value: string | null, timeZone = "America/New_York") {
     dateStyle: "medium",
     timeStyle: "short",
     timeZone,
+  }).format(date);
+}
+
+function formatProposedDate(value: string) {
+  const date = new Date(`${value}T00:00:00.000Z`);
+  if (Number.isNaN(date.getTime())) return value;
+  return new Intl.DateTimeFormat("es-US", {
+    dateStyle: "medium",
+    timeZone: "UTC",
   }).format(date);
 }
 
@@ -153,10 +167,21 @@ export default function LauraVoiceCallsPanel() {
     return () => window.clearInterval(interval);
   }, [load]);
 
+  useEffect(() => {
+    if (window.location.hash !== "#dashboard-laura-calls") return;
+    const frame = window.requestAnimationFrame(() => {
+      document.getElementById("dashboard-laura-calls")?.scrollIntoView({
+        behavior: "smooth",
+        block: "start",
+      });
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, []);
+
   const visibleCalls = showAll ? calls : calls.slice(0, INITIAL_CALLS_VISIBLE);
 
   return (
-    <section className="space-y-4" aria-labelledby="dashboard-laura-calls-title" data-testid="dashboard-laura-calls">
+    <section id="dashboard-laura-calls" className="scroll-mt-24 space-y-4" aria-labelledby="dashboard-laura-calls-title" data-testid="dashboard-laura-calls">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div className="flex items-start gap-3">
           <span className="mt-1 grid h-9 w-9 shrink-0 place-items-center border border-border bg-card text-primary">
@@ -251,6 +276,18 @@ export default function LauraVoiceCallsPanel() {
               </p>
               {call.summary && <p className="mt-3 text-sm text-muted-foreground">{call.summary}</p>}
               {call.outcome && <p className="mt-2 text-xs text-muted-foreground">Resultado: {call.outcome}</p>}
+              {call.proposedAppointment && call.appointment?.status !== "booked" && (
+                <div className="mt-3 border border-border bg-background p-3 text-xs text-muted-foreground">
+                  <p className="font-semibold text-foreground">Horario propuesto (sin confirmar)</p>
+                  <p className="mt-1">
+                    {formatProposedDate(call.proposedAppointment.date)}
+                    {call.proposedAppointment.startTime
+                      ? ` · ${call.proposedAppointment.startTime}`
+                      : " · hora por confirmar"}
+                    {call.proposedAppointment.timezone ? ` · ${call.proposedAppointment.timezone}` : ""}
+                  </p>
+                </div>
+              )}
               {call.quoteId && (
                 <Link href="/admin/quotes" className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline">
                   Cotización #{call.quoteId} <ArrowRight className="h-3 w-3" aria-hidden="true" />

@@ -5478,6 +5478,14 @@ components:
         calendarEventUrl: { type: ["string", "null"] }
       required: [status, timezone, durationMinutes, appointmentStart, appointmentEnd, bookedAt, calendarEventUrl]
 
+    LauraVoiceCallProposedAppointment:
+      type: object
+      properties:
+        date: { type: string, format: date }
+        startTime: { type: ["string", "null"], pattern: '^(?:[01]\d|2[0-3]):[0-5]\d$' }
+        timezone: { type: ["string", "null"] }
+      required: [date, startTime, timezone]
+
     LauraVoiceCall:
       type: object
       properties:
@@ -5495,11 +5503,15 @@ components:
         durationSeconds: { type: ["number", "null"], minimum: 0, maximum: 86400 }
         transcript: { type: ["string", "null"], maxLength: 1000000 }
         createdAt: { type: string, format: date-time }
+        proposedAppointment:
+          anyOf:
+            - $ref: "#/components/schemas/LauraVoiceCallProposedAppointment"
+            - type: "null"
         appointment:
           anyOf:
             - $ref: "#/components/schemas/LauraVoiceCallAppointment"
             - type: "null"
-      required: [id, quoteId, direction, phone, status, language, summary, outcome, attempts, startedAt, endedAt, durationSeconds, transcript, createdAt, appointment]
+      required: [id, quoteId, direction, phone, status, language, summary, outcome, attempts, startedAt, endedAt, durationSeconds, transcript, createdAt, proposedAppointment, appointment]
 
     LauraVoiceCallSyncResult:
       type: object
