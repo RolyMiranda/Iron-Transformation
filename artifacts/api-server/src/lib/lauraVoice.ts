@@ -217,7 +217,7 @@ async function upsertProviderCall(message: JsonRecord) {
       await notifyAdmin({
         type: "voice_call_new",
         title: "Nueva llamada de Laura",
-        body: "Se registró una llamada nueva. Abre el panel para revisar sus detalles.",
+        body: "Revisa el resumen, los datos disponibles y cualquier horario propuesto en el panel de Llamadas.",
         severity: "info",
         href: "/admin#dashboard-laura-calls",
         entityType: "voice_call",

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Bell, CheckCheck, ChevronRight, CircleAlert, Inbox, Loader2, Mail, MessageCircle, RefreshCw, ClipboardList, X, type LucideIcon } from "lucide-react";
+import { Bell, CheckCheck, ChevronRight, CircleAlert, Inbox, Loader2, Mail, MessageCircle, PhoneCall, RefreshCw, ClipboardList, X, type LucideIcon } from "lucide-react";
 import { Link } from "wouter";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
@@ -18,7 +18,7 @@ export type AdminNotification = {
   metadata?: Record<string, unknown>;
 };
 
-type NotificationCategory = "general" | "email" | "quotes" | "laura";
+type NotificationCategory = "general" | "calls" | "quotes" | "laura" | "email";
 type NotificationPayload = {
   notifications: AdminNotification[];
   unreadCount: number;
@@ -31,9 +31,10 @@ const CATEGORY_META: Record<NotificationCategory, {
   icon: LucideIcon;
 }> = {
   general: { label: "Generales", description: "Actividad general del taller", icon: Bell },
-  email: { label: "Campañas por correo", description: "Campañas y actividad de email", icon: Mail },
+  calls: { label: "Llamadas", description: "Llamadas nuevas de Laura", icon: PhoneCall },
   quotes: { label: "Cotizaciones", description: "Nuevas solicitudes y cotizaciones", icon: ClipboardList },
   laura: { label: "Laura", description: "Conversaciones y solicitudes humanas", icon: MessageCircle },
+  email: { label: "Campañas por correo", description: "Campañas y actividad de email", icon: Mail },
 };
 
 function notificationTone(severity: string) {
@@ -326,8 +327,10 @@ export default function AdminNotifications() {
           ) : notifications.length === 0 ? (
             <div className="px-6 py-10 text-center" data-testid="state-notifications-empty">
               <Inbox className="mx-auto h-8 w-8 text-muted-foreground/50" />
-              <p className="mt-3 text-sm font-semibold">Sin actividad nueva</p>
-              <p className="mt-1 text-xs text-muted-foreground">Aquí aparecerán nuevos contactos, pedidos y alertas.</p>
+              <p className="mt-3 text-sm font-semibold">{activeCategory === "calls" ? "Sin llamadas nuevas" : "Sin actividad nueva"}</p>
+              <p className="mt-1 text-xs text-muted-foreground">
+                {activeCategory === "calls" ? "Las llamadas nuevas de Laura aparecerán aquí, separadas de las cotizaciones." : "Aquí aparecerán nuevos contactos, pedidos y alertas."}
+              </p>
             </div>
           ) : (
             <div className="max-h-[min(430px,60vh)] overflow-y-auto max-sm:min-h-0 max-sm:flex-1 max-sm:max-h-none" data-testid="list-notifications">

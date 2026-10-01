@@ -13,16 +13,17 @@ function getAudioContextConstructor() {
     || (window as Window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
 }
 
-function playAdminActivityAlert(context: AudioContext) {
+function playAdminActivityAlert(context: AudioContext, type: "quote_created" | "voice_call_new", delaySeconds = 0) {
   if (context.state === "suspended") void context.resume();
 
   const oscillator = context.createOscillator();
   const gain = context.createGain();
-  const now = context.currentTime;
+  const now = context.currentTime + delaySeconds;
+  const [firstFrequency, secondFrequency] = type === "voice_call_new" ? [880, 1174] : [523, 659];
 
   oscillator.type = "sine";
-  oscillator.frequency.setValueAtTime(740, now);
-  oscillator.frequency.setValueAtTime(988, now + 0.14);
+  oscillator.frequency.setValueAtTime(firstFrequency, now);
+  oscillator.frequency.setValueAtTime(secondFrequency, now + 0.14);
   gain.gain.setValueAtTime(0.0001, now);
   gain.gain.exponentialRampToValueAtTime(0.18, now + 0.015);
   gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.12);
@@ -66,6 +67,9 @@ export default function AdminActivityAlertSound() {
         const notifications = (payload.notifications ?? []).filter((notification) =>
           notification.type === "quote_created" || notification.type === "voice_call_new",
         );
+        const newNotifications = notifications.filter((notification) =>
+          !seenNotificationIds.current.has(String(notification.id)),
+        );
         const notificationIds = notifications.map((notification) => String(notification.id));
 
         if (!initialized.current) {
@@ -74,10 +78,12 @@ export default function AdminActivityAlertSound() {
           return;
         }
 
-        const hasNewActivity = notificationIds.some((id) => !seenNotificationIds.current.has(id));
         notificationIds.forEach((id) => seenNotificationIds.current.add(id));
-        if (hasNewActivity && audioContext.current) {
-          playAdminActivityAlert(audioContext.current);
+        const hasNewCall = newNotifications.some((notification) => notification.type === "voice_call_new");
+        const hasNewQuote = newNotifications.some((notification) => notification.type === "quote_created");
+        if (audioContext.current) {
+          if (hasNewCall) playAdminActivityAlert(audioContext.current, "voice_call_new");
+          if (hasNewQuote) playAdminActivityAlert(audioContext.current, "quote_created", hasNewCall ? 0.5 : 0);
         }
       } catch {
         // The dashboard continues to work if alert polling is unavailable.

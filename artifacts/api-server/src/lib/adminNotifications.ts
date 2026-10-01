@@ -2,11 +2,12 @@ import { and, desc, eq, inArray, isNull } from "drizzle-orm";
 import { adminNotificationsTable, db } from "@workspace/db";
 import { sendAdminPushForNotification } from "./pushNotifications";
 
-export const ADMIN_NOTIFICATION_CATEGORIES = ["general", "email", "quotes", "laura"] as const;
+export const ADMIN_NOTIFICATION_CATEGORIES = ["general", "calls", "quotes", "laura", "email"] as const;
 export type AdminNotificationCategory = (typeof ADMIN_NOTIFICATION_CATEGORIES)[number];
 export type AdminNotificationFilter = AdminNotificationCategory | "all";
 
 export function getAdminNotificationCategory(type: string): AdminNotificationCategory {
+  if (type.startsWith("voice_call_")) return "calls";
   if (type === "chat_question" || type === "chat_handoff_requested" || type === "chat_after_hours") return "laura";
   if (type === "quote_created" || type === "chat_lead" || type.startsWith("quote_")) return "quotes";
   if (type.startsWith("email_") || type.startsWith("marketing_")) return "email";
@@ -71,7 +72,7 @@ export async function listAdminNotifications(limit = 25, category: AdminNotifica
   const unreadByCategory = ADMIN_NOTIFICATION_CATEGORIES.reduce<Record<AdminNotificationCategory, number>>((counts, item) => {
     counts[item] = unread.filter((notification) => getAdminNotificationCategory(notification.type) === item).length;
     return counts;
-  }, { general: 0, email: 0, quotes: 0, laura: 0 });
+  }, { general: 0, calls: 0, quotes: 0, laura: 0, email: 0 });
 
   return {
     notifications,
