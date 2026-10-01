@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, lte, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNull, lte, sql } from "drizzle-orm";
 import {
   customersTable,
   db,
@@ -14,6 +14,8 @@ import { logger } from "./logger";
 import { createOrderNumber } from "./orderNumber";
 import { hasValidVoiceCallConsent, normalizeVapiPhone } from "./lauraVoiceRules";
 import { calculateVoiceCallDurationSeconds, extractVapiTranscript } from "./lauraVoiceArtifacts";
+import { extractLauraVoiceLeadDraft } from "./lauraVoiceLeadDraft";
+import { translateLauraVoiceCallSummary } from "./lauraVoiceSummaryTranslation";
 import {
   extractLauraVoiceAppointmentProposal,
   normalizeLauraVoiceAppointmentProposal,
@@ -29,6 +31,7 @@ import { isValidQuoteEmail, isValidQuotePhone, normalizeQuoteEmail } from "./quo
 const VAPI_API_URL = "https://api.vapi.ai";
 const OUTBOUND_POLL_MS = 30_000;
 const MAX_SUMMARY_LENGTH = 2_000;
+const LAURA_CALL_LOCK_NAMESPACE = 71_001;
 
 type JsonRecord = Record<string, unknown>;
 
@@ -128,6 +131,7 @@ async function upsertProviderCall(message: JsonRecord) {
     }
   }
   if (!existing) return null;
+  if (existing.deletedAt) return null;
 
   const eventType = stringValue(message.type, 80);
   const reportedStatus = stringValue(message.status, 80) ?? stringValue(call.status, 80);
@@ -144,9 +148,11 @@ async function upsertProviderCall(message: JsonRecord) {
   );
   const structuredData = asRecord(messageAnalysis.structuredData ?? callAnalysis.structuredData);
   const proposedAppointment = extractLauraVoiceAppointmentProposal(structuredData);
+  const leadDraftFromAnalysis = extractLauraVoiceLeadDraft(structuredData);
   const proposalDateChanged = Boolean(
     proposedAppointment && proposedAppointment.date !== existing.proposedAppointmentDate,
   );
+  const summaryChanged = Boolean(summary && summary !== existing.summary);
   const outcome = stringValue(
     message.endedReason ??
       call.endedReason ??
@@ -183,16 +189,29 @@ async function upsertProviderCall(message: JsonRecord) {
     endedAt,
     durationSeconds,
     summary: summary ?? existing.summary,
+    summaryEs: summaryChanged ? null : existing.summaryEs,
     outcome: outcome ?? existing.outcome,
     transcript: transcript ?? existing.transcript,
+    leadDraft: leadDraftFromAnalysis
+      ? { ...(existing.leadDraft ?? {}), ...leadDraftFromAnalysis }
+      : existing.leadDraft,
     proposedAppointmentDate: proposedAppointment?.date ?? existing.proposedAppointmentDate,
     proposedAppointmentStartTime: proposedAppointment
       ? proposedAppointment.startTime ?? (proposalDateChanged ? null : existing.proposedAppointmentStartTime)
       : existing.proposedAppointmentStartTime,
     proposedAppointmentTimezone: proposedAppointment?.timezone ?? existing.proposedAppointmentTimezone,
     updatedAt: new Date(),
-  }).where(eq(lauraVoiceCallsTable.id, existing.id)).returning();
-  const persisted = updated ?? existing;
+  }).where(and(
+    eq(lauraVoiceCallsTable.id, existing.id),
+    isNull(lauraVoiceCallsTable.deletedAt),
+  )).returning();
+  if (!updated) return null;
+  const persisted = updated;
+  if (persisted.summary && !persisted.summaryEs) {
+    void translateLauraVoiceCallSummary(persisted.id).catch((error) => {
+      logger.warn({ err: error }, "Could not translate a Laura call summary into Spanish");
+    });
+  }
   if (isFirstProviderObservation) {
     try {
       await notifyAdmin({
@@ -229,6 +248,9 @@ async function createVoiceLead(callRecordId: number, call: JsonRecord, params: J
   const name = stringValue(params.customerName ?? params.name, 120);
   const projectType = stringValue(params.projectType ?? params.service, 160);
   const city = stringValue(params.city, 120);
+  const siteAddress = stringValue(params.siteAddress ?? params.address, 300);
+  const siteState = stringValue(params.siteState ?? params.state, 100);
+  const zipCode = stringValue(params.zipCode ?? params.zip ?? params.postalCode, 20);
   const emailInput = stringValue(params.customerEmail ?? params.email, 254) ?? "";
   const notesInput = stringValue(params.notes ?? params.projectDetails, 4_500) ?? "";
   const customer = asRecord(call.customer);
@@ -251,10 +273,10 @@ async function createVoiceLead(callRecordId: number, call: JsonRecord, params: J
   ].filter(Boolean).join("\n\n").slice(0, 5_000);
 
   const result = await db.transaction(async (tx) => {
-    await tx.execute(sql`SELECT pg_advisory_xact_lock(${callRecordId})`);
+    await tx.execute(sql`SELECT pg_advisory_xact_lock(${LAURA_CALL_LOCK_NAMESPACE}, ${callRecordId})`);
     const [callRow] = await tx.select().from(lauraVoiceCallsTable)
       .where(eq(lauraVoiceCallsTable.id, callRecordId)).limit(1);
-    if (!callRow) throw new Error("This call is no longer available.");
+    if (!callRow || callRow.deletedAt) throw new Error("This call is no longer available.");
     if (callRow.quoteId) {
       const [existingQuote] = await tx.select().from(quotesTable)
         .where(eq(quotesTable.id, callRow.quoteId)).limit(1);
@@ -265,7 +287,10 @@ async function createVoiceLead(callRecordId: number, call: JsonRecord, params: J
       customerName: name,
       customerEmail: email,
       customerPhone: phone,
+      siteAddress,
       city,
+      siteState,
+      zipCode,
       projectType,
       style: "To discuss",
       material: "To discuss",
@@ -288,7 +313,10 @@ async function createVoiceLead(callRecordId: number, call: JsonRecord, params: J
       customerName: name,
       customerEmail: email,
       customerPhone: phone,
+      address: siteAddress,
       city,
+      state: siteState,
+      zip: zipCode,
       orderNotes: safeNotes,
       status: "quoted",
       paymentStatus: "not_applicable",
@@ -311,7 +339,10 @@ async function createVoiceLead(callRecordId: number, call: JsonRecord, params: J
         name,
         email: email ?? existingCustomer.email,
         phone,
+        address: siteAddress ?? existingCustomer.address,
         city: city ?? existingCustomer.city,
+        state: siteState ?? existingCustomer.state,
+        zip: zipCode ?? existingCustomer.zip,
         isLead: true,
         leadStatus: existingCustomer.leadStatus === "won" ? "won" : "new",
         source: "laura-vapi-call",
@@ -322,7 +353,10 @@ async function createVoiceLead(callRecordId: number, call: JsonRecord, params: J
         name,
         email,
         phone,
+        address: siteAddress,
         city,
+        state: siteState,
+        zip: zipCode,
         isLead: true,
         leadStatus: "new",
         source: "laura-vapi-call",
@@ -348,6 +382,81 @@ async function createVoiceLead(callRecordId: number, call: JsonRecord, params: J
   return { quoteId: result.quote.id, created: result.created };
 }
 
+export type LauraVoiceCallQuoteInput = {
+  customerName: string;
+  customerPhone: string;
+  projectType: string;
+  notes?: string | null;
+  siteAddress?: string | null;
+  city?: string | null;
+  siteState?: string | null;
+  zipCode?: string | null;
+};
+
+export class LauraVoiceCallQuoteError extends Error {
+  constructor(
+    readonly statusCode: 400 | 404,
+    message: string,
+  ) {
+    super(message);
+    this.name = "LauraVoiceCallQuoteError";
+  }
+}
+
+export async function createLauraVoiceQuoteFromAdmin(
+  callRecordId: number,
+  input: LauraVoiceCallQuoteInput,
+) {
+  const callRecord = await getCallRecord(callRecordId);
+  if (!callRecord || callRecord.deletedAt) {
+    throw new LauraVoiceCallQuoteError(404, "Esta llamada ya no está disponible.");
+  }
+  const normalizedPhone = normalizeVapiPhone(input.customerPhone);
+  if (
+    !input.customerName.trim() ||
+    !input.projectType.trim() ||
+    !normalizedPhone ||
+    !isValidQuotePhone(normalizedPhone)
+  ) {
+    throw new LauraVoiceCallQuoteError(400, "Nombre, teléfono válido y tipo de trabajo son obligatorios.");
+  }
+
+  try {
+    return await createVoiceLead(callRecordId, {
+      customer: { number: callRecord.phone },
+      metadata: { lauraVoiceCallId: callRecord.id },
+    }, {
+      customerName: input.customerName,
+      customerPhone: normalizedPhone,
+      projectType: input.projectType,
+      notes: input.notes ?? "",
+      siteAddress: input.siteAddress ?? "",
+      city: input.city ?? "",
+      siteState: input.siteState ?? "",
+      zipCode: input.zipCode ?? "",
+    });
+  } catch (error) {
+    if (error instanceof Error && error.message === "This call is no longer available.") {
+      throw new LauraVoiceCallQuoteError(404, "Esta llamada ya no está disponible.");
+    }
+    throw error;
+  }
+}
+
+export async function saveLauraVoiceLeadDraft(callRecordId: number, value: unknown) {
+  const incoming = extractLauraVoiceLeadDraft(value);
+  if (!incoming) return;
+  const current = await getCallRecord(callRecordId);
+  if (!current || current.deletedAt) return;
+  await db.update(lauraVoiceCallsTable).set({
+    leadDraft: { ...(current.leadDraft ?? {}), ...incoming },
+    updatedAt: new Date(),
+  }).where(and(
+    eq(lauraVoiceCallsTable.id, callRecordId),
+    isNull(lauraVoiceCallsTable.deletedAt),
+  ));
+}
+
 async function persistVoiceAppointmentProposal(
   callRecordId: number,
   proposal: NonNullable<ReturnType<typeof normalizeLauraVoiceAppointmentProposal>>,
@@ -361,7 +470,10 @@ async function persistVoiceAppointmentProposal(
       (dateChanged ? null : current.proposedAppointmentStartTime),
     proposedAppointmentTimezone: proposal.timezone ?? current.proposedAppointmentTimezone,
     updatedAt: new Date(),
-  }).where(eq(lauraVoiceCallsTable.id, callRecordId));
+  }).where(and(
+    eq(lauraVoiceCallsTable.id, callRecordId),
+    isNull(lauraVoiceCallsTable.deletedAt),
+  ));
 }
 
 async function getSlotsForDate(
@@ -419,7 +531,10 @@ async function updateCallOutcome(callId: number, outcome: string) {
   await db.update(lauraVoiceCallsTable).set({
     outcome: outcome.slice(0, 200),
     updatedAt: new Date(),
-  }).where(eq(lauraVoiceCallsTable.id, callId));
+  }).where(and(
+    eq(lauraVoiceCallsTable.id, callId),
+    isNull(lauraVoiceCallsTable.deletedAt),
+  ));
 }
 
 async function transferCallToStaff(
@@ -484,6 +599,7 @@ async function handleToolCall(
       if (callRecord.direction !== "inbound") {
         throw new Error("Lead capture is only available on inbound calls.");
       }
+      await saveLauraVoiceLeadDraft(callRecord.id, params);
       return await createVoiceLead(callRecord.id, call, params);
     case "getAvailableSlots":
       return await getSlotsForDate(params, callRecord);
@@ -668,6 +784,67 @@ export async function syncRecentLauraVoiceCalls() {
   return { syncedCount };
 }
 
+function cleanVoiceLeadNotes(notes: string | null) {
+  const cleaned = notes
+    ?.replace(/^Lead captured by Laura \(Vapi phone assistant\)\.\s*/i, "")
+    .trim();
+  return cleaned || null;
+}
+
+export async function manageLauraVoiceCalls(
+  callIds: number[],
+  action: "mark_important" | "unmark_important" | "delete",
+) {
+  const ids = [...new Set(callIds)].filter((id) => Number.isSafeInteger(id) && id > 0);
+  if (!ids.length) return 0;
+
+  if (action === "delete") {
+    const deletedAt = new Date();
+    const orderedIds = [...ids].sort((left, right) => left - right);
+    const affected = await db.transaction(async (tx) => {
+      for (const id of orderedIds) {
+        await tx.execute(sql`SELECT pg_advisory_xact_lock(${LAURA_CALL_LOCK_NAMESPACE}, ${id})`);
+      }
+      return await tx.update(lauraVoiceCallsTable).set({
+        quoteId: null,
+        phone: "deleted",
+        status: "deleted",
+        language: "und",
+        messages: [],
+        summary: null,
+        summaryEs: null,
+        outcome: null,
+        transcript: null,
+        leadDraft: null,
+        proposedAppointmentDate: null,
+        proposedAppointmentStartTime: null,
+        proposedAppointmentTimezone: null,
+        durationSeconds: null,
+        attempts: 0,
+        startedAt: null,
+        endedAt: null,
+        nextAttemptAt: null,
+        isImportant: false,
+        deletedAt,
+        updatedAt: deletedAt,
+      }).where(and(
+        inArray(lauraVoiceCallsTable.id, ids),
+        isNull(lauraVoiceCallsTable.deletedAt),
+      )).returning({ id: lauraVoiceCallsTable.id });
+    });
+    return affected.length;
+  }
+
+  const affected = await db.update(lauraVoiceCallsTable).set({
+    isImportant: action === "mark_important",
+    updatedAt: new Date(),
+  }).where(and(
+    inArray(lauraVoiceCallsTable.id, ids),
+    isNull(lauraVoiceCallsTable.deletedAt),
+  )).returning({ id: lauraVoiceCallsTable.id });
+  return affected.length;
+}
+
 export async function listRecentLauraVoiceCalls(limit = 50) {
   const rows = await db.select({
     id: lauraVoiceCallsTable.id,
@@ -677,8 +854,19 @@ export async function listRecentLauraVoiceCalls(limit = 50) {
     status: lauraVoiceCallsTable.status,
     language: lauraVoiceCallsTable.language,
     summary: lauraVoiceCallsTable.summary,
+    summaryEs: lauraVoiceCallsTable.summaryEs,
     outcome: lauraVoiceCallsTable.outcome,
     transcript: lauraVoiceCallsTable.transcript,
+    isImportant: lauraVoiceCallsTable.isImportant,
+    leadDraft: lauraVoiceCallsTable.leadDraft,
+    quoteCustomerName: quotesTable.customerName,
+    quoteCustomerPhone: quotesTable.customerPhone,
+    quoteProjectType: quotesTable.projectType,
+    quoteSiteAddress: quotesTable.siteAddress,
+    quoteCity: quotesTable.city,
+    quoteSiteState: quotesTable.siteState,
+    quoteZipCode: quotesTable.zipCode,
+    quoteNotes: quotesTable.notes,
     proposedAppointmentDate: lauraVoiceCallsTable.proposedAppointmentDate,
     proposedAppointmentStartTime: lauraVoiceCallsTable.proposedAppointmentStartTime,
     proposedAppointmentTimezone: lauraVoiceCallsTable.proposedAppointmentTimezone,
@@ -695,40 +883,68 @@ export async function listRecentLauraVoiceCalls(limit = 50) {
     appointmentBookedAt: quoteAppointmentsTable.bookedAt,
     appointmentCalendarEventUrl: quoteAppointmentsTable.calendarEventUrl,
   }).from(lauraVoiceCallsTable)
+    .leftJoin(quotesTable, eq(quotesTable.id, lauraVoiceCallsTable.quoteId))
     .leftJoin(quoteAppointmentsTable, eq(quoteAppointmentsTable.quoteId, lauraVoiceCallsTable.quoteId))
-    .orderBy(desc(lauraVoiceCallsTable.createdAt))
+    .where(isNull(lauraVoiceCallsTable.deletedAt))
+    .orderBy(desc(lauraVoiceCallsTable.isImportant), desc(lauraVoiceCallsTable.createdAt))
     .limit(Math.max(1, Math.min(100, limit)))
     ;
-  return rows.map((row) => ({
-    id: row.id,
-    quoteId: row.quoteId,
-    direction: row.direction,
-    phone: row.phone,
-    status: row.status,
-    language: row.language,
-    summary: row.summary,
-    outcome: row.outcome,
-    transcript: row.transcript,
-    durationSeconds: row.durationSeconds ?? calculateVoiceCallDurationSeconds(row.startedAt, row.endedAt),
-    attempts: row.attempts,
-    startedAt: row.startedAt,
-    endedAt: row.endedAt,
-    createdAt: row.createdAt,
-    proposedAppointment: row.proposedAppointmentDate ? {
-      date: row.proposedAppointmentDate,
-      startTime: row.proposedAppointmentStartTime,
-      timezone: row.proposedAppointmentTimezone,
-    } : null,
-    appointment: row.appointmentStatus === null ? null : {
-      status: row.appointmentStatus,
-      timezone: row.appointmentTimezone!,
-      durationMinutes: row.appointmentDurationMinutes!,
-      appointmentStart: row.appointmentStart,
-      appointmentEnd: row.appointmentEnd,
-      bookedAt: row.appointmentBookedAt,
-      calendarEventUrl: row.appointmentCalendarEventUrl,
-    },
-  }));
+  return rows.map((row) => {
+    const leadDraft = row.leadDraft ?? {};
+    const lead = {
+      customerName: row.quoteCustomerName ?? leadDraft.customerName ?? null,
+      projectType: row.quoteProjectType ?? leadDraft.projectType ?? null,
+      phone: row.quoteCustomerPhone ?? leadDraft.phone ?? row.phone,
+      siteAddress: row.quoteSiteAddress ?? leadDraft.siteAddress ?? null,
+      city: row.quoteCity ?? leadDraft.city ?? null,
+      siteState: row.quoteSiteState ?? leadDraft.siteState ?? null,
+      zipCode: row.quoteZipCode ?? leadDraft.zipCode ?? null,
+      notes: cleanVoiceLeadNotes(row.quoteNotes) ?? leadDraft.notes ?? null,
+    };
+    const hasLeadDetails = Boolean(
+      lead.customerName ||
+      lead.projectType ||
+      lead.siteAddress ||
+      lead.city ||
+      lead.siteState ||
+      lead.zipCode ||
+      lead.notes
+    );
+
+    return {
+      id: row.id,
+      quoteId: row.quoteId,
+      direction: row.direction,
+      phone: row.phone,
+      status: row.status,
+      language: row.language,
+      summary: row.summary,
+      summaryEs: row.summaryEs,
+      outcome: row.outcome,
+      isImportant: row.isImportant,
+      lead: hasLeadDetails ? lead : null,
+      transcript: row.transcript,
+      durationSeconds: row.durationSeconds ?? calculateVoiceCallDurationSeconds(row.startedAt, row.endedAt),
+      attempts: row.attempts,
+      startedAt: row.startedAt,
+      endedAt: row.endedAt,
+      createdAt: row.createdAt,
+      proposedAppointment: row.proposedAppointmentDate ? {
+        date: row.proposedAppointmentDate,
+        startTime: row.proposedAppointmentStartTime,
+        timezone: row.proposedAppointmentTimezone,
+      } : null,
+      appointment: row.appointmentStatus === null ? null : {
+        status: row.appointmentStatus,
+        timezone: row.appointmentTimezone!,
+        durationMinutes: row.appointmentDurationMinutes!,
+        appointmentStart: row.appointmentStart,
+        appointmentEnd: row.appointmentEnd,
+        bookedAt: row.appointmentBookedAt,
+        calendarEventUrl: row.appointmentCalendarEventUrl,
+      },
+    };
+  });
 }
 
 export async function processLauraVoiceOutboundQueue(now = new Date()) {
@@ -747,6 +963,7 @@ export async function processLauraVoiceOutboundQueue(now = new Date()) {
     eq(lauraVoiceCallsTable.direction, "outbound"),
     eq(lauraVoiceCallsTable.status, "queued"),
     lte(lauraVoiceCallsTable.nextAttemptAt, now),
+    isNull(lauraVoiceCallsTable.deletedAt),
   )).orderBy(asc(lauraVoiceCallsTable.nextAttemptAt)).limit(10);
 
   let dispatched = 0;
@@ -758,6 +975,7 @@ export async function processLauraVoiceOutboundQueue(now = new Date()) {
     }).where(and(
       eq(lauraVoiceCallsTable.id, candidate.id),
       eq(lauraVoiceCallsTable.status, "queued"),
+      isNull(lauraVoiceCallsTable.deletedAt),
     )).returning();
     if (!claimed) continue;
 
@@ -773,7 +991,10 @@ export async function processLauraVoiceOutboundQueue(now = new Date()) {
         outcome: "call_consent_missing",
         endedAt: new Date(),
         updatedAt: new Date(),
-      }).where(eq(lauraVoiceCallsTable.id, claimed.id));
+      }).where(and(
+        eq(lauraVoiceCallsTable.id, claimed.id),
+        isNull(lauraVoiceCallsTable.deletedAt),
+      ));
       continue;
     }
     const phone = normalizeVapiPhone(quote.customerPhone ?? "");
@@ -783,7 +1004,10 @@ export async function processLauraVoiceOutboundQueue(now = new Date()) {
         outcome: "invalid_phone_number",
         endedAt: new Date(),
         updatedAt: new Date(),
-      }).where(eq(lauraVoiceCallsTable.id, claimed.id));
+      }).where(and(
+        eq(lauraVoiceCallsTable.id, claimed.id),
+        isNull(lauraVoiceCallsTable.deletedAt),
+      ));
       continue;
     }
 
@@ -820,7 +1044,10 @@ export async function processLauraVoiceOutboundQueue(now = new Date()) {
           outcome: `vapi_http_${response.status}`,
           endedAt: new Date(),
           updatedAt: new Date(),
-        }).where(eq(lauraVoiceCallsTable.id, claimed.id));
+        }).where(and(
+          eq(lauraVoiceCallsTable.id, claimed.id),
+          isNull(lauraVoiceCallsTable.deletedAt),
+        ));
         logger.error({ status: response.status, voiceCallId: claimed.id }, "Vapi outbound call request failed");
         continue;
       }
@@ -832,7 +1059,10 @@ export async function processLauraVoiceOutboundQueue(now = new Date()) {
           outcome: "vapi_call_id_missing",
           endedAt: new Date(),
           updatedAt: new Date(),
-        }).where(eq(lauraVoiceCallsTable.id, claimed.id));
+        }).where(and(
+          eq(lauraVoiceCallsTable.id, claimed.id),
+          isNull(lauraVoiceCallsTable.deletedAt),
+        ));
         continue;
       }
       await db.update(lauraVoiceCallsTable).set({
@@ -840,7 +1070,10 @@ export async function processLauraVoiceOutboundQueue(now = new Date()) {
         status: stringValue(payload.status, 80) ?? "queued",
         startedAt: new Date(),
         updatedAt: new Date(),
-      }).where(eq(lauraVoiceCallsTable.id, claimed.id));
+      }).where(and(
+        eq(lauraVoiceCallsTable.id, claimed.id),
+        isNull(lauraVoiceCallsTable.deletedAt),
+      ));
       dispatched += 1;
     } catch (error) {
       await db.update(lauraVoiceCallsTable).set({
@@ -848,7 +1081,10 @@ export async function processLauraVoiceOutboundQueue(now = new Date()) {
         outcome: "dispatch_error",
         endedAt: new Date(),
         updatedAt: new Date(),
-      }).where(eq(lauraVoiceCallsTable.id, claimed.id));
+      }).where(and(
+        eq(lauraVoiceCallsTable.id, claimed.id),
+        isNull(lauraVoiceCallsTable.deletedAt),
+      ));
       logger.error({ err: error, voiceCallId: claimed.id }, "Vapi outbound call dispatch failed; not retrying to avoid duplicate calls");
     }
   }

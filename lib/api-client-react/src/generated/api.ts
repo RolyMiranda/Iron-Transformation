@@ -73,7 +73,13 @@ import type {
   GoogleBusinessProfileSyncResult,
   HealthStatus,
   LauraVoiceCall,
+  LauraVoiceCallBulkActionRequest,
+  LauraVoiceCallBulkActionResult,
+  LauraVoiceCallQuoteRequest,
+  LauraVoiceCallQuoteResult,
   LauraVoiceCallSyncResult,
+  LauraVoiceCallTranslateSummariesRequest,
+  LauraVoiceCallTranslateSummariesResult,
   LeadInput,
   ListAddressSuggestionsParams,
   ListGoogleAppointmentEventsParams,
@@ -8865,6 +8871,274 @@ export const useSyncLauraVoiceCalls = <TError = ErrorType<void | ErrorResponse>,
         TContext
       > => {
       return useMutation(getSyncLauraVoiceCallsMutationOptions(options));
+    }
+
+export const getTranslateLauraVoiceCallSummariesUrl = () => {
+
+
+
+
+  return `/api/admin/voice/calls/translate-summaries`
+}
+
+/**
+ * Full administrator access is required. Sends only the bounded Vapi summary text to the configured AI provider; never sends audio, the full transcript, or separate lead/contact fields.
+ * @summary Translate recent Laura call summaries into Spanish
+ */
+export const translateLauraVoiceCallSummaries = async (lauraVoiceCallTranslateSummariesRequest: LauraVoiceCallTranslateSummariesRequest, options?: Parameters<typeof customFetch>[1]): Promise<LauraVoiceCallTranslateSummariesResult> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<LauraVoiceCallTranslateSummariesResult>(getTranslateLauraVoiceCallSummariesUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(lauraVoiceCallTranslateSummariesRequest)
+  }
+);}
+
+
+
+
+
+export const getTranslateLauraVoiceCallSummariesMutationKey = () => ['translateLauraVoiceCallSummaries'] as const;
+
+export const getTranslateLauraVoiceCallSummariesMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof translateLauraVoiceCallSummaries>>, TError,TranslateLauraVoiceCallSummariesMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof translateLauraVoiceCallSummaries>>, TError,TranslateLauraVoiceCallSummariesMutationVariables, TContext> => {
+
+const mutationKey = getTranslateLauraVoiceCallSummariesMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof translateLauraVoiceCallSummaries>>, TranslateLauraVoiceCallSummariesMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  translateLauraVoiceCallSummaries(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type TranslateLauraVoiceCallSummariesMutationResult = NonNullable<Awaited<ReturnType<typeof translateLauraVoiceCallSummaries>>>
+    export type TranslateLauraVoiceCallSummariesMutationBody = BodyType<LauraVoiceCallTranslateSummariesRequest>
+    export type TranslateLauraVoiceCallSummariesMutationError = ErrorType<void>
+    export type TranslateLauraVoiceCallSummariesMutationVariables = {data: BodyType<LauraVoiceCallTranslateSummariesRequest>}
+
+    /**
+ * @summary Translate recent Laura call summaries into Spanish
+ */
+export const useTranslateLauraVoiceCallSummaries = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof translateLauraVoiceCallSummaries>>, TError,TranslateLauraVoiceCallSummariesMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof translateLauraVoiceCallSummaries>>,
+        TError,
+        TranslateLauraVoiceCallSummariesMutationVariables,
+        TContext
+      > => {
+      return useMutation(getTranslateLauraVoiceCallSummariesMutationOptions(options));
+    }
+
+export const getManageLauraVoiceCallsBulkUrl = () => {
+
+
+
+
+  return `/api/admin/voice/calls/bulk`
+}
+
+/**
+ * Full administrator access is required. Deleting scrubs the local transcript and personal call details while retaining a provider-ID tombstone to prevent resynchronization. Linked quotes are not deleted.
+ * @summary Mark selected Laura calls important or delete their saved data
+ */
+export const manageLauraVoiceCallsBulk = async (lauraVoiceCallBulkActionRequest: LauraVoiceCallBulkActionRequest, options?: Parameters<typeof customFetch>[1]): Promise<LauraVoiceCallBulkActionResult> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<LauraVoiceCallBulkActionResult>(getManageLauraVoiceCallsBulkUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(lauraVoiceCallBulkActionRequest)
+  }
+);}
+
+
+
+
+
+export const getManageLauraVoiceCallsBulkMutationKey = () => ['manageLauraVoiceCallsBulk'] as const;
+
+export const getManageLauraVoiceCallsBulkMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof manageLauraVoiceCallsBulk>>, TError,ManageLauraVoiceCallsBulkMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof manageLauraVoiceCallsBulk>>, TError,ManageLauraVoiceCallsBulkMutationVariables, TContext> => {
+
+const mutationKey = getManageLauraVoiceCallsBulkMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof manageLauraVoiceCallsBulk>>, ManageLauraVoiceCallsBulkMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  manageLauraVoiceCallsBulk(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ManageLauraVoiceCallsBulkMutationResult = NonNullable<Awaited<ReturnType<typeof manageLauraVoiceCallsBulk>>>
+    export type ManageLauraVoiceCallsBulkMutationBody = BodyType<LauraVoiceCallBulkActionRequest>
+    export type ManageLauraVoiceCallsBulkMutationError = ErrorType<void>
+    export type ManageLauraVoiceCallsBulkMutationVariables = {data: BodyType<LauraVoiceCallBulkActionRequest>}
+
+    /**
+ * @summary Mark selected Laura calls important or delete their saved data
+ */
+export const useManageLauraVoiceCallsBulk = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof manageLauraVoiceCallsBulk>>, TError,ManageLauraVoiceCallsBulkMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof manageLauraVoiceCallsBulk>>,
+        TError,
+        ManageLauraVoiceCallsBulkMutationVariables,
+        TContext
+      > => {
+      return useMutation(getManageLauraVoiceCallsBulkMutationOptions(options));
+    }
+
+export const getCreateLauraVoiceCallQuoteUrl = (callId: number,) => {
+
+
+
+
+  return `/api/admin/voice/calls/${callId}/quote`
+}
+
+/**
+ * Full administrator access is required. Creates or reuses the call's quote and linked project order; optional address fields are saved only when provided. Does not send customer email or SMS.
+ * @summary Create a quote from a Laura call
+ */
+export const createLauraVoiceCallQuote = async (callId: number,
+    lauraVoiceCallQuoteRequest: LauraVoiceCallQuoteRequest, options?: Parameters<typeof customFetch>[1]): Promise<LauraVoiceCallQuoteResult> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<LauraVoiceCallQuoteResult>(getCreateLauraVoiceCallQuoteUrl(callId),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(lauraVoiceCallQuoteRequest)
+  }
+);}
+
+
+
+
+
+export const getCreateLauraVoiceCallQuoteMutationKey = () => ['createLauraVoiceCallQuote'] as const;
+
+export const getCreateLauraVoiceCallQuoteMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createLauraVoiceCallQuote>>, TError,CreateLauraVoiceCallQuoteMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createLauraVoiceCallQuote>>, TError,CreateLauraVoiceCallQuoteMutationVariables, TContext> => {
+
+const mutationKey = getCreateLauraVoiceCallQuoteMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createLauraVoiceCallQuote>>, CreateLauraVoiceCallQuoteMutationVariables> = (props) => {
+          const {callId,data} = props ?? {};
+
+          return  createLauraVoiceCallQuote(callId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateLauraVoiceCallQuoteMutationResult = NonNullable<Awaited<ReturnType<typeof createLauraVoiceCallQuote>>>
+    export type CreateLauraVoiceCallQuoteMutationBody = BodyType<LauraVoiceCallQuoteRequest>
+    export type CreateLauraVoiceCallQuoteMutationError = ErrorType<ErrorResponse>
+    export type CreateLauraVoiceCallQuoteMutationVariables = {callId: number;data: BodyType<LauraVoiceCallQuoteRequest>}
+
+    /**
+ * @summary Create a quote from a Laura call
+ */
+export const useCreateLauraVoiceCallQuote = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createLauraVoiceCallQuote>>, TError,CreateLauraVoiceCallQuoteMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof createLauraVoiceCallQuote>>,
+        TError,
+        CreateLauraVoiceCallQuoteMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCreateLauraVoiceCallQuoteMutationOptions(options));
     }
 
 export const getGetAdminStatsUrl = () => {

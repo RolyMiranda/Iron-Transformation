@@ -1,4 +1,5 @@
 import {
+  boolean,
   index,
   integer,
   jsonb,
@@ -18,6 +19,17 @@ export type LauraVoiceMessage = {
   content: string;
 };
 
+export type LauraVoiceLeadDraft = {
+  customerName?: string;
+  projectType?: string;
+  phone?: string;
+  notes?: string;
+  siteAddress?: string;
+  city?: string;
+  siteState?: string;
+  zipCode?: string;
+};
+
 export const lauraVoiceCallsTable = pgTable(
   "laura_voice_calls",
   {
@@ -31,11 +43,15 @@ export const lauraVoiceCallsTable = pgTable(
     language: text("language").notNull().default("en"),
     messages: jsonb("messages").$type<LauraVoiceMessage[]>().notNull().default([]),
     summary: text("summary"),
+    summaryEs: text("summary_es"),
     outcome: text("outcome"),
     transcript: text("transcript"),
+    leadDraft: jsonb("lead_draft").$type<LauraVoiceLeadDraft | null>(),
     proposedAppointmentDate: date("proposed_appointment_date", { mode: "string" }),
     proposedAppointmentStartTime: text("proposed_appointment_start_time"),
     proposedAppointmentTimezone: text("proposed_appointment_timezone"),
+    isImportant: boolean("is_important").notNull().default(false),
+    deletedAt: timestamp("deleted_at", { withTimezone: true }),
     durationSeconds: integer("duration_seconds"),
     attempts: integer("attempts").notNull().default(0),
     nextAttemptAt: timestamp("next_attempt_at", { withTimezone: true }),

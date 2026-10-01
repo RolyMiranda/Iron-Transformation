@@ -1460,6 +1460,14 @@ const MIGRATIONS: { name: string; sql: string }[] = [
       ADD COLUMN IF NOT EXISTS proposed_appointment_start_time TEXT,
       ADD COLUMN IF NOT EXISTS proposed_appointment_timezone TEXT;`,
   },
+  {
+    name: "add_laura_voice_admin_fields",
+    sql: `ALTER TABLE laura_voice_calls
+      ADD COLUMN IF NOT EXISTS summary_es TEXT,
+      ADD COLUMN IF NOT EXISTS lead_draft JSONB,
+      ADD COLUMN IF NOT EXISTS is_important BOOLEAN NOT NULL DEFAULT FALSE,
+      ADD COLUMN IF NOT EXISTS deleted_at TIMESTAMPTZ;`,
+  },
 ];
 
 export async function runStartupMigrations(): Promise<void> {

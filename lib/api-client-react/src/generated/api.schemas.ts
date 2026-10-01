@@ -2370,6 +2370,36 @@ export interface LauraVoiceCallAppointment {
   calendarEventUrl: string | null;
 }
 
+export interface LauraVoiceCallProposedAppointment {
+  date: string;
+  /**
+     * @nullable
+     * @pattern ^(?:[01]\d|2[0-3]):[0-5]\d$
+     */
+  startTime: string | null;
+  /** @nullable */
+  timezone: string | null;
+}
+
+export interface LauraVoiceCallLeadDetails {
+  /** @nullable */
+  customerName: string | null;
+  /** @nullable */
+  projectType: string | null;
+  /** @nullable */
+  phone: string | null;
+  /** @nullable */
+  siteAddress: string | null;
+  /** @nullable */
+  city: string | null;
+  /** @nullable */
+  siteState: string | null;
+  /** @nullable */
+  zipCode: string | null;
+  /** @nullable */
+  notes: string | null;
+}
+
 export type LauraVoiceCallDirection = typeof LauraVoiceCallDirection[keyof typeof LauraVoiceCallDirection];
 
 
@@ -2389,7 +2419,11 @@ export interface LauraVoiceCall {
   /** @nullable */
   summary: string | null;
   /** @nullable */
+  summaryEs: string | null;
+  /** @nullable */
   outcome: string | null;
+  isImportant: boolean;
+  lead: LauraVoiceCallLeadDetails | null;
   /** @minimum 0 */
   attempts: number;
   /** @nullable */
@@ -2408,7 +2442,97 @@ export interface LauraVoiceCall {
      */
   transcript: string | null;
   createdAt: string;
+  proposedAppointment: LauraVoiceCallProposedAppointment | null;
   appointment: LauraVoiceCallAppointment | null;
+}
+
+export interface LauraVoiceCallTranslateSummariesRequest {
+  /**
+     * @minItems 1
+     * @maxItems 8
+     * @items.minimum 1
+     */
+  callIds: number[];
+}
+
+export interface LauraVoiceCallTranslateSummariesResult {
+  /** @minimum 0 */
+  translatedCount: number;
+  /** @items.minimum 1 */
+  failedCallIds: number[];
+}
+
+export type LauraVoiceCallBulkActionRequestAction = typeof LauraVoiceCallBulkActionRequestAction[keyof typeof LauraVoiceCallBulkActionRequestAction];
+
+
+export const LauraVoiceCallBulkActionRequestAction = {
+  mark_important: 'mark_important',
+  unmark_important: 'unmark_important',
+  delete: 'delete',
+} as const;
+
+export interface LauraVoiceCallBulkActionRequest {
+  /**
+     * @minItems 1
+     * @maxItems 100
+     * @items.minimum 1
+     */
+  callIds: number[];
+  action: LauraVoiceCallBulkActionRequestAction;
+}
+
+export interface LauraVoiceCallBulkActionResult {
+  /** @minimum 0 */
+  affectedCount: number;
+}
+
+export interface LauraVoiceCallQuoteRequest {
+  /**
+     * @minLength 2
+     * @maxLength 120
+     */
+  customerName: string;
+  /**
+     * @minLength 7
+     * @maxLength 40
+     */
+  customerPhone: string;
+  /**
+     * @minLength 2
+     * @maxLength 160
+     */
+  projectType: string;
+  /**
+     * @maxLength 4500
+     * @nullable
+     */
+  notes: string | null;
+  /**
+     * @maxLength 300
+     * @nullable
+     */
+  siteAddress: string | null;
+  /**
+     * @maxLength 120
+     * @nullable
+     */
+  city: string | null;
+  /**
+     * @maxLength 100
+     * @nullable
+     */
+  siteState: string | null;
+  /**
+     * @maxLength 20
+     * @nullable
+     */
+  zipCode: string | null;
+}
+
+export interface LauraVoiceCallQuoteResult {
+  /** @minimum 1 */
+  quoteId: number;
+  created: boolean;
 }
 
 export interface LauraVoiceCallSyncResult {

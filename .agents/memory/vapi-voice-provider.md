@@ -12,3 +12,9 @@ Dynamic inbound selection requires the phone number's server webhook and no dire
 **Why:** Vapi's artifact retrieval surfaces include audio and packet-capture resources that are not needed for transcript-only call history.
 
 **How to apply:** Check current Vapi documentation before implementation. For recovery from missed webhooks, use the admin-only `GET /call` list filtered by configured assistant and phone-number IDs; consume transcript text and metadata only. Never use recording, call-log, artifact-download, or PCAP endpoints for this flow. Keep live calls disabled until provider credentials and webhook authentication are configured. Do not persist call events or transcripts until an admin confirms transcript-only Vapi storage. Before routing a live number, confirm the effect on existing inbound calls, disable audio/log/packet artifacts while enabling transcript delivery, and require separate explicit consent for automated calls and SMS.
+
+AI translation is authorized for the bounded call summary text only. Preserve the original summary; do not send the transcript, audio, or separate customer contact fields to the AI provider.
+
+**Why:** The user authorized AI use for the short summary, not for the full call record.
+
+**How to apply:** Keep summary translation inputs bounded and isolated from transcripts and contact data, and retain the provider's original summary unchanged.

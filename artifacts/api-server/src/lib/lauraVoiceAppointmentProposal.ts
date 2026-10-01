@@ -24,6 +24,8 @@ const APPOINTMENT_DATE_KEYS = [
 const APPOINTMENT_TIME_KEYS = [
   "proposedAppointmentStartTime",
   "proposed_appointment_start_time",
+  "proposedAppointmentTime",
+  "proposed_appointment_time",
   "requestedAppointmentStartTime",
   "requested_appointment_start_time",
   "preferredAppointmentStartTime",

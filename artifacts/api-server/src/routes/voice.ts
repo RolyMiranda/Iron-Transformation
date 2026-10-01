@@ -1,13 +1,26 @@
 import { Router, type IRouter } from "express";
-import { ListLauraVoiceCallsResponse, SyncLauraVoiceCallsResponse } from "@workspace/api-zod";
+import {
+  CreateLauraVoiceCallQuoteBody,
+  CreateLauraVoiceCallQuoteResponse,
+  ListLauraVoiceCallsResponse,
+  ManageLauraVoiceCallsBulkBody,
+  ManageLauraVoiceCallsBulkResponse,
+  SyncLauraVoiceCallsResponse,
+  TranslateLauraVoiceCallSummariesBody,
+  TranslateLauraVoiceCallSummariesResponse,
+} from "@workspace/api-zod";
 import { fullAdminAuth } from "../middleware/adminAuth";
 import {
+  createLauraVoiceQuoteFromAdmin,
   getLauraVoiceRuntimeConfig,
   listRecentLauraVoiceCalls,
+  manageLauraVoiceCalls,
   processVapiWebhookEvent,
   syncRecentLauraVoiceCalls,
+  LauraVoiceCallQuoteError,
   LauraVoiceCallSyncError,
 } from "../lib/lauraVoice";
+import { translateLauraVoiceCallSummaries } from "../lib/lauraVoiceSummaryTranslation";
 import {
   verifyVapiWebhookAuthorization,
 } from "../lib/lauraVoiceRules";
@@ -69,6 +82,50 @@ router.post("/admin/voice/calls/sync", fullAdminAuth, async (req, res): Promise<
     }
     req.log.error({ err: error }, "Vapi call synchronization failed while storing call records");
     res.status(500).json({ error: "No se pudieron guardar las llamadas sincronizadas." });
+  }
+});
+
+router.post("/admin/voice/calls/translate-summaries", fullAdminAuth, async (req, res): Promise<void> => {
+  const parsed = TranslateLauraVoiceCallSummariesBody.safeParse(req.body);
+  if (!parsed.success || parsed.data.callIds.some((id) => !Number.isSafeInteger(id))) {
+    res.status(400).json({ error: "La selección de llamadas no es válida." });
+    return;
+  }
+  const result = await translateLauraVoiceCallSummaries(parsed.data.callIds);
+  res.json(TranslateLauraVoiceCallSummariesResponse.parse(result));
+});
+
+router.post("/admin/voice/calls/bulk", fullAdminAuth, async (req, res): Promise<void> => {
+  const parsed = ManageLauraVoiceCallsBulkBody.safeParse(req.body);
+  if (!parsed.success || parsed.data.callIds.some((id) => !Number.isSafeInteger(id))) {
+    res.status(400).json({ error: "La selección de llamadas no es válida." });
+    return;
+  }
+  const affectedCount = await manageLauraVoiceCalls(parsed.data.callIds, parsed.data.action);
+  res.json(ManageLauraVoiceCallsBulkResponse.parse({ affectedCount }));
+});
+
+router.post("/admin/voice/calls/:callId/quote", fullAdminAuth, async (req, res): Promise<void> => {
+  const callId = Number(req.params.callId);
+  if (!Number.isSafeInteger(callId) || callId < 1) {
+    res.status(400).json({ error: "El identificador de llamada no es válido." });
+    return;
+  }
+  const parsed = CreateLauraVoiceCallQuoteBody.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: "Revisa el nombre, teléfono y tipo de proyecto antes de crear la cotización." });
+    return;
+  }
+  try {
+    const result = await createLauraVoiceQuoteFromAdmin(callId, parsed.data);
+    res.json(CreateLauraVoiceCallQuoteResponse.parse(result));
+  } catch (error) {
+    if (error instanceof LauraVoiceCallQuoteError) {
+      res.status(error.statusCode).json({ error: error.message });
+      return;
+    }
+    req.log.error({ err: error }, "Laura call quote creation failed");
+    res.status(500).json({ error: "No se pudo crear la cotización desde esta llamada." });
   }
 });
 

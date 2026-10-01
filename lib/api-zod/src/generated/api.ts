@@ -4348,6 +4348,7 @@ export const listLauraVoiceCallsResponseDurationSecondsMax = 86400;
 
 export const listLauraVoiceCallsResponseTranscriptMax = 1000000;
 
+export const listLauraVoiceCallsResponseProposedAppointmentOneStartTimeRegExp = new RegExp('^(?:[01]\\d|2[0-3]):[0-5]\\d$');
 
 
 
@@ -4359,13 +4360,30 @@ export const ListLauraVoiceCallsResponseItem = zod.object({
   "status": zod.string(),
   "language": zod.string(),
   "summary": zod.string().nullable(),
+  "summaryEs": zod.string().nullable(),
   "outcome": zod.string().nullable(),
+  "isImportant": zod.boolean(),
+  "lead": zod.union([zod.object({
+  "customerName": zod.string().nullable(),
+  "projectType": zod.string().nullable(),
+  "phone": zod.string().nullable(),
+  "siteAddress": zod.string().nullable(),
+  "city": zod.string().nullable(),
+  "siteState": zod.string().nullable(),
+  "zipCode": zod.string().nullable(),
+  "notes": zod.string().nullable()
+}),zod.null()]),
   "attempts": zod.number().min(listLauraVoiceCallsResponseAttemptsMin),
   "startedAt": zod.coerce.date().nullable(),
   "endedAt": zod.coerce.date().nullable(),
   "durationSeconds": zod.number().min(listLauraVoiceCallsResponseDurationSecondsMin).max(listLauraVoiceCallsResponseDurationSecondsMax).nullable(),
   "transcript": zod.string().max(listLauraVoiceCallsResponseTranscriptMax).nullable(),
   "createdAt": zod.coerce.date(),
+  "proposedAppointment": zod.union([zod.object({
+  "date": zod.coerce.date(),
+  "startTime": zod.string().regex(listLauraVoiceCallsResponseProposedAppointmentOneStartTimeRegExp).nullable(),
+  "timezone": zod.string().nullable()
+}),zod.null()]),
   "appointment": zod.union([zod.object({
   "status": zod.string(),
   "timezone": zod.string(),
@@ -4389,6 +4407,105 @@ export const syncLauraVoiceCallsResponseSyncedCountMin = 0;
 
 export const SyncLauraVoiceCallsResponse = zod.object({
   "syncedCount": zod.number().min(syncLauraVoiceCallsResponseSyncedCountMin)
+})
+
+
+/**
+ * Full administrator access is required. Sends only the bounded Vapi summary text to the configured AI provider; never sends audio, the full transcript, or separate lead/contact fields.
+ * @summary Translate recent Laura call summaries into Spanish
+ */
+
+export const translateLauraVoiceCallSummariesBodyCallIdsMax = 8;
+
+
+
+export const TranslateLauraVoiceCallSummariesBody = zod.object({
+  "callIds": zod.array(zod.number().min(1)).min(1).max(translateLauraVoiceCallSummariesBodyCallIdsMax)
+})
+
+export const translateLauraVoiceCallSummariesResponseTranslatedCountMin = 0;
+
+
+
+
+export const TranslateLauraVoiceCallSummariesResponse = zod.object({
+  "translatedCount": zod.number().min(translateLauraVoiceCallSummariesResponseTranslatedCountMin),
+  "failedCallIds": zod.array(zod.number().min(1))
+})
+
+
+/**
+ * Full administrator access is required. Deleting scrubs the local transcript and personal call details while retaining a provider-ID tombstone to prevent resynchronization. Linked quotes are not deleted.
+ * @summary Mark selected Laura calls important or delete their saved data
+ */
+
+export const manageLauraVoiceCallsBulkBodyCallIdsMax = 100;
+
+
+
+export const ManageLauraVoiceCallsBulkBody = zod.object({
+  "callIds": zod.array(zod.number().min(1)).min(1).max(manageLauraVoiceCallsBulkBodyCallIdsMax),
+  "action": zod.enum(['mark_important', 'unmark_important', 'delete'])
+})
+
+export const manageLauraVoiceCallsBulkResponseAffectedCountMin = 0;
+
+
+
+export const ManageLauraVoiceCallsBulkResponse = zod.object({
+  "affectedCount": zod.number().min(manageLauraVoiceCallsBulkResponseAffectedCountMin)
+})
+
+
+/**
+ * Full administrator access is required. Creates or reuses the call's quote and linked project order; optional address fields are saved only when provided. Does not send customer email or SMS.
+ * @summary Create a quote from a Laura call
+ */
+
+
+
+export const CreateLauraVoiceCallQuoteParams = zod.object({
+  "callId": zod.coerce.number().min(1)
+})
+
+export const createLauraVoiceCallQuoteBodyCustomerNameMin = 2;
+export const createLauraVoiceCallQuoteBodyCustomerNameMax = 120;
+
+export const createLauraVoiceCallQuoteBodyCustomerPhoneMin = 7;
+export const createLauraVoiceCallQuoteBodyCustomerPhoneMax = 40;
+
+export const createLauraVoiceCallQuoteBodyProjectTypeMin = 2;
+export const createLauraVoiceCallQuoteBodyProjectTypeMax = 160;
+
+export const createLauraVoiceCallQuoteBodyNotesMax = 4500;
+
+export const createLauraVoiceCallQuoteBodySiteAddressMax = 300;
+
+export const createLauraVoiceCallQuoteBodyCityMax = 120;
+
+export const createLauraVoiceCallQuoteBodySiteStateMax = 100;
+
+export const createLauraVoiceCallQuoteBodyZipCodeMax = 20;
+
+
+
+export const CreateLauraVoiceCallQuoteBody = zod.object({
+  "customerName": zod.string().min(createLauraVoiceCallQuoteBodyCustomerNameMin).max(createLauraVoiceCallQuoteBodyCustomerNameMax),
+  "customerPhone": zod.string().min(createLauraVoiceCallQuoteBodyCustomerPhoneMin).max(createLauraVoiceCallQuoteBodyCustomerPhoneMax),
+  "projectType": zod.string().min(createLauraVoiceCallQuoteBodyProjectTypeMin).max(createLauraVoiceCallQuoteBodyProjectTypeMax),
+  "notes": zod.string().max(createLauraVoiceCallQuoteBodyNotesMax).nullable(),
+  "siteAddress": zod.string().max(createLauraVoiceCallQuoteBodySiteAddressMax).nullable(),
+  "city": zod.string().max(createLauraVoiceCallQuoteBodyCityMax).nullable(),
+  "siteState": zod.string().max(createLauraVoiceCallQuoteBodySiteStateMax).nullable(),
+  "zipCode": zod.string().max(createLauraVoiceCallQuoteBodyZipCodeMax).nullable()
+})
+
+
+
+
+export const CreateLauraVoiceCallQuoteResponse = zod.object({
+  "quoteId": zod.number().min(1),
+  "created": zod.boolean()
 })
 
 

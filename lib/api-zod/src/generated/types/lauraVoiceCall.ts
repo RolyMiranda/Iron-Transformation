@@ -7,6 +7,8 @@
  */
 import type { LauraVoiceCallAppointment } from './lauraVoiceCallAppointment';
 import type { LauraVoiceCallDirection } from './lauraVoiceCallDirection';
+import type { LauraVoiceCallLeadDetails } from './lauraVoiceCallLeadDetails';
+import type { LauraVoiceCallProposedAppointment } from './lauraVoiceCallProposedAppointment';
 
 export interface LauraVoiceCall {
   id: number;
@@ -19,7 +21,11 @@ export interface LauraVoiceCall {
   /** @nullable */
   summary: string | null;
   /** @nullable */
+  summaryEs: string | null;
+  /** @nullable */
   outcome: string | null;
+  isImportant: boolean;
+  lead: LauraVoiceCallLeadDetails | null;
   /** @minimum 0 */
   attempts: number;
   /** @nullable */
@@ -38,5 +44,6 @@ export interface LauraVoiceCall {
      */
   transcript: string | null;
   createdAt: Date;
+  proposedAppointment: LauraVoiceCallProposedAppointment | null;
   appointment: LauraVoiceCallAppointment | null;
 }

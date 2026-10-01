@@ -2236,6 +2236,80 @@ paths:
                 $ref: "#/components/schemas/ErrorResponse"
         "500":
           description: The synchronized calls could not be stored
+
+  /admin/voice/calls/translate-summaries:
+    post:
+      operationId: translateLauraVoiceCallSummaries
+      tags: [admin]
+      summary: Translate recent Laura call summaries into Spanish
+      description: Full administrator access is required. Sends only the bounded Vapi summary text to the configured AI provider; never sends audio, the full transcript, or separate lead/contact fields.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LauraVoiceCallTranslateSummariesRequest"
+      responses:
+        "200":
+          description: Translation results
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LauraVoiceCallTranslateSummariesResult"
+        "403":
+          description: Full administrator access required
+
+  /admin/voice/calls/bulk:
+    post:
+      operationId: manageLauraVoiceCallsBulk
+      tags: [admin]
+      summary: Mark selected Laura calls important or delete their saved data
+      description: Full administrator access is required. Deleting scrubs the local transcript and personal call details while retaining a provider-ID tombstone to prevent resynchronization. Linked quotes are not deleted.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LauraVoiceCallBulkActionRequest"
+      responses:
+        "200":
+          description: Selected call records updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LauraVoiceCallBulkActionResult"
+        "403":
+          description: Full administrator access required
+
+  /admin/voice/calls/{callId}/quote:
+    post:
+      operationId: createLauraVoiceCallQuote
+      tags: [admin]
+      summary: Create a quote from a Laura call
+      description: Full administrator access is required. Creates or reuses the call's quote and linked project order; optional address fields are saved only when provided. Does not send customer email or SMS.
+      parameters:
+        - name: callId
+          in: path
+          required: true
+          schema:
+            type: number
+            minimum: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LauraVoiceCallQuoteRequest"
+      responses:
+        "200":
+          description: Quote created or already linked
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LauraVoiceCallQuoteResult"
+        "403":
+          description: Full administrator access required
+
           content:
             application/json:
               schema:
@@ -5486,6 +5560,19 @@ components:
         timezone: { type: ["string", "null"] }
       required: [date, startTime, timezone]
 
+    LauraVoiceCallLeadDetails:
+      type: object
+      properties:
+        customerName: { type: ["string", "null"] }
+        projectType: { type: ["string", "null"] }
+        phone: { type: ["string", "null"] }
+        siteAddress: { type: ["string", "null"] }
+        city: { type: ["string", "null"] }
+        siteState: { type: ["string", "null"] }
+        zipCode: { type: ["string", "null"] }
+        notes: { type: ["string", "null"] }
+      required: [customerName, projectType, phone, siteAddress, city, siteState, zipCode, notes]
+
     LauraVoiceCall:
       type: object
       properties:
@@ -5496,7 +5583,13 @@ components:
         status: { type: string }
         language: { type: string }
         summary: { type: ["string", "null"] }
+        summaryEs: { type: ["string", "null"] }
         outcome: { type: ["string", "null"] }
+        isImportant: { type: boolean }
+        lead:
+          anyOf:
+            - $ref: "#/components/schemas/LauraVoiceCallLeadDetails"
+            - type: "null"
         attempts: { type: number, minimum: 0 }
         startedAt: { type: ["string", "null"], format: date-time }
         endedAt: { type: ["string", "null"], format: date-time }
@@ -5511,7 +5604,65 @@ components:
           anyOf:
             - $ref: "#/components/schemas/LauraVoiceCallAppointment"
             - type: "null"
-      required: [id, quoteId, direction, phone, status, language, summary, outcome, attempts, startedAt, endedAt, durationSeconds, transcript, createdAt, proposedAppointment, appointment]
+      required: [id, quoteId, direction, phone, status, language, summary, summaryEs, outcome, isImportant, lead, attempts, startedAt, endedAt, durationSeconds, transcript, createdAt, proposedAppointment, appointment]
+
+    LauraVoiceCallTranslateSummariesRequest:
+      type: object
+      properties:
+        callIds:
+          type: array
+          minItems: 1
+          maxItems: 8
+          items: { type: number, minimum: 1 }
+      required: [callIds]
+
+    LauraVoiceCallTranslateSummariesResult:
+      type: object
+      properties:
+        translatedCount: { type: number, minimum: 0 }
+        failedCallIds:
+          type: array
+          items: { type: number, minimum: 1 }
+      required: [translatedCount, failedCallIds]
+
+    LauraVoiceCallBulkActionRequest:
+      type: object
+      properties:
+        callIds:
+          type: array
+          minItems: 1
+          maxItems: 100
+          items: { type: number, minimum: 1 }
+        action:
+          type: string
+          enum: [mark_important, unmark_important, delete]
+      required: [callIds, action]
+
+    LauraVoiceCallBulkActionResult:
+      type: object
+      properties:
+        affectedCount: { type: number, minimum: 0 }
+      required: [affectedCount]
+
+    LauraVoiceCallQuoteRequest:
+      type: object
+      properties:
+        customerName: { type: string, minLength: 2, maxLength: 120 }
+        customerPhone: { type: string, minLength: 7, maxLength: 40 }
+        projectType: { type: string, minLength: 2, maxLength: 160 }
+        notes: { type: ["string", "null"], maxLength: 4500 }
+        siteAddress: { type: ["string", "null"], maxLength: 300 }
+        city: { type: ["string", "null"], maxLength: 120 }
+        siteState: { type: ["string", "null"], maxLength: 100 }
+        zipCode: { type: ["string", "null"], maxLength: 20 }
+      required: [customerName, customerPhone, projectType, notes, siteAddress, city, siteState, zipCode]
+
+    LauraVoiceCallQuoteResult:
+      type: object
+      properties:
+        quoteId: { type: number, minimum: 1 }
+        created: { type: boolean }
+      required: [quoteId, created]
 
     LauraVoiceCallSyncResult:
       type: object
