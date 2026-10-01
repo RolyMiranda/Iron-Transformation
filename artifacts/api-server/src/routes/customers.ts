@@ -1,10 +1,20 @@
 import { Router, type IRouter } from "express";
-import { eq } from "drizzle-orm";
+import { desc, eq, sql } from "drizzle-orm";
+import rateLimit from "express-rate-limit";
 import { db, customersTable } from "@workspace/db";
+import { CreateQuoteCallbackRequestBody, CreateQuoteCallbackRequestResponse } from "@workspace/api-zod";
 import { adminAuth } from "../middleware/adminAuth";
+import { isValidQuotePhone } from "../lib/quoteContact";
 import { z } from "zod";
 
 const router: IRouter = Router();
+const quoteCallbackLimiter = rateLimit({
+  windowMs: 10 * 60 * 1000,
+  limit: 10,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: "Too many callback requests. Please try again shortly." },
+});
 
 const CustomerBody = z.object({
   name: z.string().min(1, "Name is required"),
@@ -26,7 +36,7 @@ router.get("/customers", adminAuth, async (_req, res): Promise<void> => {
   const customers = await db
     .select()
     .from(customersTable)
-    .orderBy(customersTable.createdAt);
+    .orderBy(desc(customersTable.updatedAt));
   res.json(customers.map(c => ({ ...c, createdAt: c.createdAt.toISOString() })));
 });
 
@@ -85,6 +95,76 @@ router.post("/customers/lead", async (req, res): Promise<void> => {
     leadStatus: "new",
   }).returning();
   res.status(201).json({ ...customer, createdAt: customer.createdAt.toISOString() });
+});
+
+router.post("/customers/quote-callback", quoteCallbackLimiter, async (req, res): Promise<void> => {
+  const body = CreateQuoteCallbackRequestBody.safeParse(req.body);
+  if (!body.success) {
+    res.status(400).json({ error: body.error.message });
+    return;
+  }
+
+  const name = body.data.name.trim().replace(/\s+/g, " ");
+  const phone = body.data.phone.trim();
+  const projectType = body.data.projectType?.trim().replace(/\s+/g, " ");
+  if (name.length < 2 || !isValidQuotePhone(phone)) {
+    res.status(400).json({ error: "A valid name and phone number are required." });
+    return;
+  }
+  if (body.data.callbackConsent !== true) {
+    res.status(400).json({ error: "Explicit permission for a manual phone callback is required." });
+    return;
+  }
+
+  const requestedAt = new Date();
+  const consentCopy = body.data.consentLanguage === "es"
+    ? "Acepto que Iron Transformation me llame manualmente para ayudarme a completar esta cotización. Esta autorización no incluye llamadas automatizadas ni SMS promocionales."
+    : "I agree to receive a manual phone call from Iron Transformation to help me complete this quote. This does not authorize automated calls or promotional SMS.";
+  const callbackNote = [
+    `Solicitud de llamada manual para completar una cotización de ${name}.`,
+    `Consentimiento (${body.data.consentLanguage}): “${consentCopy}”`,
+    `Fecha de solicitud: ${requestedAt.toISOString()}`,
+    projectType ? `Proyecto: ${projectType}` : "",
+  ].filter(Boolean).join("\n");
+  const callbackSource = "quote-callback-request";
+  const phoneDigits = phone.replace(/\D/g, "");
+  const [existing] = await db
+    .select()
+    .from(customersTable)
+    .where(sql`regexp_replace(COALESCE(${customersTable.phone}, ''), '[^0-9]', '', 'g') = ${phoneDigits}`)
+    .orderBy(desc(customersTable.updatedAt))
+    .limit(1);
+
+  if (existing) {
+    const sources = new Set(
+      (existing.source ?? "").split(",").map((source) => source.trim()).filter(Boolean),
+    );
+    sources.add(callbackSource);
+    const previousNotes = existing.notes?.trim();
+    await db
+      .update(customersTable)
+      .set({
+        name,
+        phone,
+        isLead: existing.isLead,
+        leadStatus: existing.isLead && existing.leadStatus !== "won" ? "new" : existing.leadStatus,
+        source: Array.from(sources).join(", "),
+        notes: [previousNotes, callbackNote].filter(Boolean).join("\n\n"),
+        updatedAt: requestedAt,
+      })
+      .where(eq(customersTable.id, existing.id));
+  } else {
+    await db.insert(customersTable).values({
+      name,
+      phone,
+      isLead: true,
+      leadStatus: "new",
+      source: callbackSource,
+      notes: callbackNote,
+    });
+  }
+
+  res.status(201).json(CreateQuoteCallbackRequestResponse.parse({ accepted: true }));
 });
 
 router.patch("/customers/:id", adminAuth, async (req, res): Promise<void> => {

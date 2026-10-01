@@ -13,6 +13,7 @@ import {
   getListStairRailingCatalogQueryKey,
   useListStairRailingCatalog,
   useGetPublicQuoteAppointmentAvailability,
+  useCreateQuoteCallbackRequest,
 } from "@workspace/api-client-react";
 import {
   ArrowLeft,
@@ -40,6 +41,8 @@ import {
 } from "lucide-react";
 import { Input } from "@workspace/iron-transformation-design-system/components/ui/input";
 import { Button } from "@workspace/iron-transformation-design-system/components/ui/button";
+import { Checkbox } from "@workspace/iron-transformation-design-system/components/ui/checkbox";
+import { Label } from "@workspace/iron-transformation-design-system/components/ui/label";
 import PublicConsentFields from "@/components/PublicConsentFields";
 import { useSEO } from "@/hooks/useSEO";
 import { useTranslation } from "react-i18next";
@@ -232,6 +235,7 @@ export default function QuoteConfigurator() {
   const [step, setStep] = useState(isDirectDoorQuote || isDirectGateQuote || isDirectFenceQuote || isDirectStairRailingQuote ? 2 : 1);
   const [, setLocation] = useLocation();
   const createQuote = useCreateQuote();
+  const createQuoteCallbackRequest = useCreateQuoteCallbackRequest();
   const quoteColorPaletteQuery = useGetQuoteColorPalette({
     query: {
       queryKey: getGetQuoteColorPaletteQueryKey(),
@@ -314,6 +318,9 @@ export default function QuoteConfigurator() {
     automatedVoiceCallConsent: false,
     transactionalSmsConsent: false,
   });
+  const [callbackConsent, setCallbackConsent] = useState(false);
+  const [callbackRequestSent, setCallbackRequestSent] = useState(false);
+  const [callbackRequestError, setCallbackRequestError] = useState("");
   useEffect(() => {
     if (!availableFinishColors.length) return;
     setFormData((previous) => {
@@ -839,6 +846,42 @@ export default function QuoteConfigurator() {
     Boolean(formData.city.trim()) &&
     Boolean(formData.siteState.trim()) &&
     /^\d{5}(?:-\d{4})?$/.test(formData.zipCode.trim());
+  const handleQuoteCallbackRequest = () => {
+    setCallbackRequestError("");
+    const name = formData.customerName.trim();
+    const phone = formData.customerPhone.trim();
+    const phoneDigits = phone.replace(/\D/g, "");
+    if (
+      name.length < 2 ||
+      phoneDigits.length < 7 ||
+      phoneDigits.length > 15 ||
+      !/^[+\d\s().-]+$/.test(phone) ||
+      !callbackConsent
+    ) {
+      setCallbackRequestError(t("quote.callback_validation"));
+      return;
+    }
+
+    createQuoteCallbackRequest.mutate(
+      {
+        data: {
+          name,
+          phone,
+          projectType: formData.projectType.trim() || undefined,
+          callbackConsent: true,
+          consentLanguage: isEs ? "es" : "en",
+        },
+      },
+      {
+        onSuccess: () => {
+          setCallbackRequestSent(true);
+          setCallbackRequestError("");
+        },
+        onError: () => setCallbackRequestError(t("quote.callback_error")),
+      },
+    );
+  };
+
   const updateForm = <K extends keyof typeof formData>(field: K, value: (typeof formData)[K]) => {
     setFormData((previous) => ({ ...previous, [field]: value }));
   };
@@ -1769,12 +1812,43 @@ export default function QuoteConfigurator() {
                   <Input required value={formData.customerName} onChange={(event) => updateForm("customerName", event.target.value)} placeholder={t("quote.contact_name")} className={`h-12 rounded-none bg-[#f5f1e9] ${contactValidation && !formData.customerName.trim() ? "border-destructive" : "border-[#d8d0c2]"}`} />
                 </label>
                 <label className="block">
-                  <span className="mb-2 block text-[10px] font-bold uppercase tracking-[0.15em] text-muted-foreground">{t("quote.contact_req_email")} *</span>
-                  <Input required type="email" value={formData.customerEmail} onChange={(event) => updateForm("customerEmail", event.target.value)} placeholder={t("quote.contact_email")} className={`h-12 rounded-none bg-[#f5f1e9] ${contactValidation && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.customerEmail.trim()) ? "border-destructive" : "border-[#d8d0c2]"}`} />
-                </label>
-                <label className="block">
                   <span className="mb-2 block text-[10px] font-bold uppercase tracking-[0.15em] text-muted-foreground">{t("quote.contact_req_phone")} *</span>
                   <Input required type="tel" value={formData.customerPhone} onChange={(event) => updateForm("customerPhone", event.target.value)} placeholder="(813) 000-0000" className={`h-12 rounded-none bg-[#f5f1e9] ${contactValidation && !formData.customerPhone.trim() ? "border-destructive" : "border-[#d8d0c2]"}`} />
+                </label>
+                <section className="border border-border bg-card p-5 sm:col-span-2 lg:col-span-3 sm:p-6" aria-labelledby="quote-callback-title">
+                  <h3 id="quote-callback-title" className="text-sm font-bold text-foreground">{t("quote.callback_title")}</h3>
+                  <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">{t("quote.callback_description")}</p>
+                  <div className="mt-4 flex items-start gap-3">
+                    <Checkbox
+                      id="quote-callback-consent"
+                      checked={callbackConsent}
+                      onCheckedChange={(checked) => {
+                        setCallbackConsent(checked === true);
+                        setCallbackRequestError("");
+                      }}
+                      aria-invalid={Boolean(callbackRequestError) && !callbackConsent}
+                    />
+                    <Label htmlFor="quote-callback-consent" className="cursor-pointer text-sm leading-6 text-foreground">
+                      {t("quote.callback_consent")}
+                    </Label>
+                  </div>
+                  <Button
+                    type="button"
+                    className="mt-5 rounded-none"
+                    disabled={createQuoteCallbackRequest.isPending || callbackRequestSent}
+                    onClick={handleQuoteCallbackRequest}
+                  >
+                    {createQuoteCallbackRequest.isPending
+                      ? <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      : <Phone className="mr-2 h-4 w-4" />}
+                    {callbackRequestSent ? t("quote.callback_sent_button") : t("quote.callback_button")}
+                  </Button>
+                  {callbackRequestError && <p className="mt-3 text-sm text-destructive" role="alert">{callbackRequestError}</p>}
+                  {callbackRequestSent && <p className="mt-3 text-sm text-primary" role="status">{t("quote.callback_success")}</p>}
+                </section>
+                <label className="block">
+                  <span className="mb-2 block text-[10px] font-bold uppercase tracking-[0.15em] text-muted-foreground">{t("quote.contact_req_email")} *</span>
+                  <Input required type="email" value={formData.customerEmail} onChange={(event) => updateForm("customerEmail", event.target.value)} placeholder={t("quote.contact_email")} className={`h-12 rounded-none bg-[#f5f1e9] ${contactValidation && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.customerEmail.trim()) ? "border-destructive" : "border-[#d8d0c2]"}`} />
                 </label>
                   <div className="relative block sm:col-span-2 lg:col-span-2">
                     <div className="mb-2 flex flex-wrap items-center justify-between gap-2">

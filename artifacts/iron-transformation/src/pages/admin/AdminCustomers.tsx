@@ -2,11 +2,25 @@ import { useState } from "react";
 import { useListCustomers } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Plus, Mail, Phone, Pencil, Trash2, Filter } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Badge } from "@workspace/iron-transformation-design-system/components/ui/badge";
+import { Button } from "@workspace/iron-transformation-design-system/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import CustomerForm, { type CustomerData } from "@/components/admin/CustomerForm";
 
 const BASE = import.meta.env.BASE_URL?.replace(/\/$/, "") || "";
+const CALLBACK_REQUEST_SOURCE = "quote-callback-request";
+
+function hasQuoteCallbackRequest(source?: string | null) {
+  return source?.split(",").some((item) => item.trim() === CALLBACK_REQUEST_SOURCE) ?? false;
+}
+
+function otherCustomerSources(source?: string | null) {
+  return source
+    ?.split(",")
+    .map((item) => item.trim())
+    .filter((item) => item && item !== CALLBACK_REQUEST_SOURCE)
+    .join(", ") ?? "";
+}
 
 export default function AdminCustomers() {
   const { data: customers, isLoading, refetch } = useListCustomers();
@@ -124,9 +138,9 @@ export default function AdminCustomers() {
                         <Mail className="w-3 h-3" /> {customer.email || "Sin correo electrónico"}
                       </div>
                       {customer.phone && (
-                        <div className="flex items-center gap-2 text-muted-foreground">
+                        <a href={`tel:${customer.phone.replace(/[^\d+]/g, "")}`} className="flex items-center gap-2 text-muted-foreground hover:text-primary">
                           <Phone className="w-3 h-3" /> {customer.phone}
-                        </div>
+                        </a>
                       )}
                     </td>
                     <td className="px-6 py-4">
@@ -147,7 +161,16 @@ export default function AdminCustomers() {
                       {customer.notes && <div className="text-[10px] text-muted-foreground mt-2 max-w-[180px] truncate" title={customer.notes}>{customer.notes}</div>}
                     </td>
                     <td className="px-6 py-4">
-                      <span className="uppercase tracking-widest text-[10px] text-muted-foreground">{customer.source || '—'}</span>
+                      <div className="space-y-1">
+                        {hasQuoteCallbackRequest(customer.source) && (
+                          <Badge variant="outline" className="rounded-none uppercase tracking-widest">
+                            Solicitud de llamada
+                          </Badge>
+                        )}
+                        <div className="uppercase tracking-widest text-[10px] text-muted-foreground">
+                          {otherCustomerSources(customer.source) || (hasQuoteCallbackRequest(customer.source) ? "" : customer.source) || "—"}
+                        </div>
+                      </div>
                     </td>
                     <td className="px-6 py-4 text-right">
                       <div className="flex items-center justify-end gap-1">

@@ -4115,6 +4115,32 @@ export const CreateLeadResponse = zod.object({
 
 
 /**
+ * @summary Record an explicitly requested manual callback for an incomplete quote
+ */
+export const createQuoteCallbackRequestBodyNameMin = 2;
+export const createQuoteCallbackRequestBodyNameMax = 120;
+
+export const createQuoteCallbackRequestBodyPhoneMin = 7;
+export const createQuoteCallbackRequestBodyPhoneMax = 40;
+
+export const createQuoteCallbackRequestBodyProjectTypeMax = 160;
+
+
+
+export const CreateQuoteCallbackRequestBody = zod.object({
+  "name": zod.string().min(createQuoteCallbackRequestBodyNameMin).max(createQuoteCallbackRequestBodyNameMax),
+  "phone": zod.string().min(createQuoteCallbackRequestBodyPhoneMin).max(createQuoteCallbackRequestBodyPhoneMax),
+  "projectType": zod.string().max(createQuoteCallbackRequestBodyProjectTypeMax).optional(),
+  "callbackConsent": zod.boolean(),
+  "consentLanguage": zod.enum(['en', 'es'])
+})
+
+export const CreateQuoteCallbackRequestResponse = zod.object({
+  "accepted": zod.boolean()
+})
+
+
+/**
  * @summary List approved customer testimonials
  */
 export const ListTestimonialsResponseItem = zod.object({

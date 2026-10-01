@@ -749,18 +749,26 @@ router.post("/quotes", publicQuoteLimiter, async (req, res): Promise<void> => {
   }
   const { quote, order, appointment } = created;
   const quoteWithOrder = { ...quote, orderId: order.id, orderNumber: order.orderNumber };
-  const customerLookup = customerEmail
-    ? eq(customersTable.email, customerEmail)
-    : eq(customersTable.phone, quoteData.customerPhone);
-  const [existingCustomer] = await db
-    .select()
-    .from(customersTable)
-    .where(customerLookup);
+  const [customerByEmail] = customerEmail
+    ? await db.select().from(customersTable).where(eq(customersTable.email, customerEmail)).limit(1)
+    : [];
+  let existingCustomer = customerByEmail;
+  if (!existingCustomer && quoteData.customerPhone) {
+    const phoneDigits = quoteData.customerPhone.replace(/\D/g, "");
+    const [customerByPhone] = await db
+      .select()
+      .from(customersTable)
+      .where(sql`regexp_replace(COALESCE(${customersTable.phone}, ''), '[^0-9]', '', 'g') = ${phoneDigits}`)
+      .orderBy(desc(customersTable.updatedAt))
+      .limit(1);
+    existingCustomer = customerByPhone;
+  }
   if (existingCustomer) {
     await db
       .update(customersTable)
       .set({
         name: quoteData.customerName,
+        email: customerEmail ?? existingCustomer.email,
         phone: quoteData.customerPhone ?? existingCustomer.phone,
         city: quoteData.city ?? existingCustomer.city,
         isLead: true,

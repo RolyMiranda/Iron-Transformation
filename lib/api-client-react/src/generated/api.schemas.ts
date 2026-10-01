@@ -2115,6 +2115,35 @@ export interface LeadInput {
   source?: string | null;
 }
 
+export type QuoteCallbackRequestInputConsentLanguage = typeof QuoteCallbackRequestInputConsentLanguage[keyof typeof QuoteCallbackRequestInputConsentLanguage];
+
+
+export const QuoteCallbackRequestInputConsentLanguage = {
+  en: 'en',
+  es: 'es',
+} as const;
+
+export interface QuoteCallbackRequestInput {
+  /**
+     * @minLength 2
+     * @maxLength 120
+     */
+  name: string;
+  /**
+     * @minLength 7
+     * @maxLength 40
+     */
+  phone: string;
+  /** @maxLength 160 */
+  projectType?: string;
+  callbackConsent: boolean;
+  consentLanguage: QuoteCallbackRequestInputConsentLanguage;
+}
+
+export interface QuoteCallbackRequestResponse {
+  accepted: boolean;
+}
+
 export interface Testimonial {
   id: number;
   customerName: string;

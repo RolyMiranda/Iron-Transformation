@@ -129,6 +129,8 @@ import type {
   QuoteAppointmentConfig,
   QuoteAppointmentScheduleInput,
   QuoteBackup,
+  QuoteCallbackRequestInput,
+  QuoteCallbackRequestResponse,
   QuoteColorPalette,
   QuoteColorPaletteInput,
   QuoteInput,
@@ -7887,6 +7889,94 @@ export const useCreateLead = <TError = ErrorType<unknown>,
         TContext
       > => {
       return useMutation(getCreateLeadMutationOptions(options));
+    }
+
+export const getCreateQuoteCallbackRequestUrl = () => {
+
+
+
+
+  return `/api/customers/quote-callback`
+}
+
+/**
+ * @summary Record an explicitly requested manual callback for an incomplete quote
+ */
+export const createQuoteCallbackRequest = async (quoteCallbackRequestInput: QuoteCallbackRequestInput, options?: Parameters<typeof customFetch>[1]): Promise<QuoteCallbackRequestResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<QuoteCallbackRequestResponse>(getCreateQuoteCallbackRequestUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(quoteCallbackRequestInput)
+  }
+);}
+
+
+
+
+
+export const getCreateQuoteCallbackRequestMutationKey = () => ['createQuoteCallbackRequest'] as const;
+
+export const getCreateQuoteCallbackRequestMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createQuoteCallbackRequest>>, TError,CreateQuoteCallbackRequestMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createQuoteCallbackRequest>>, TError,CreateQuoteCallbackRequestMutationVariables, TContext> => {
+
+const mutationKey = getCreateQuoteCallbackRequestMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createQuoteCallbackRequest>>, CreateQuoteCallbackRequestMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  createQuoteCallbackRequest(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateQuoteCallbackRequestMutationResult = NonNullable<Awaited<ReturnType<typeof createQuoteCallbackRequest>>>
+    export type CreateQuoteCallbackRequestMutationBody = BodyType<QuoteCallbackRequestInput>
+    export type CreateQuoteCallbackRequestMutationError = ErrorType<void>
+    export type CreateQuoteCallbackRequestMutationVariables = {data: BodyType<QuoteCallbackRequestInput>}
+
+    /**
+ * @summary Record an explicitly requested manual callback for an incomplete quote
+ */
+export const useCreateQuoteCallbackRequest = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createQuoteCallbackRequest>>, TError,CreateQuoteCallbackRequestMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof createQuoteCallbackRequest>>,
+        TError,
+        CreateQuoteCallbackRequestMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCreateQuoteCallbackRequestMutationOptions(options));
     }
 
 export const getListTestimonialsUrl = () => {
