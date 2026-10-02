@@ -131,6 +131,23 @@ function fieldValue(value: string | null | undefined) {
   return value?.trim() ?? "";
 }
 
+function hasQuoteSuggestionDetails(call: LauraVoiceCall) {
+  const lead = call.lead;
+  const name = fieldValue(lead?.customerName);
+  const phone = fieldValue(lead?.phone) || fieldValue(call.phone);
+  const phoneDigits = phone.replace(/\D/g, "");
+  const hasValidPhone = /^\+?[0-9().\-\s]+$/.test(phone) && phoneDigits.length >= 7 && phoneDigits.length <= 15;
+  const projectType = fieldValue(lead?.projectType);
+  const siteAddress = fieldValue(lead?.siteAddress);
+  const zipCode = fieldValue(lead?.zipCode);
+
+  return name.length >= 2 &&
+    hasValidPhone &&
+    projectType.length >= 2 &&
+    siteAddress.length > 0 &&
+    /^\d{5}(?:-\d{4})?$/.test(zipCode);
+}
+
 export default function LauraVoiceCallsPanel() {
   const queryClient = useQueryClient();
   const callQuery = useListLauraVoiceCalls(CALL_QUERY_PARAMS, {
@@ -646,6 +663,7 @@ export default function LauraVoiceCallsPanel() {
                 const lead = call.lead;
                 const location = [lead?.city, lead?.siteState, lead?.zipCode].filter(Boolean).join(", ");
                 const phoneToCall = (lead?.phone || call.phone).replace(/[^\d+]/g, "");
+                const canSuggestQuote = hasQuoteSuggestionDetails(call);
                 const pendingFollowUp = Boolean(call.followUpDueAt && !call.followUpCompletedAt);
                 return (
                   <article key={call.id} className="border border-border bg-card p-4 md:p-5" data-testid={`card-laura-call-${call.id}`}>
@@ -770,6 +788,18 @@ export default function LauraVoiceCallsPanel() {
                       </div>
                     )}
 
+                    {!call.quoteId && canSuggestQuote && (
+                      <aside className="mt-3 flex flex-col gap-3 border border-primary bg-muted p-3 text-sm sm:flex-row sm:items-center sm:justify-between" aria-label="Sugerencia para crear una cotización" data-testid={`quote-suggestion-call-${call.id}`}>
+                        <div>
+                          <p className="font-semibold">La llamada tiene los datos para preparar una cotización.</p>
+                          <p className="mt-1 text-muted-foreground">Revisa la información y confirma antes de crearla.</p>
+                        </div>
+                        <Button type="button" size="sm" onClick={() => openQuoteForm(call)} data-testid={`button-create-quote-call-${call.id}`}>
+                          Revisar y crear cotización
+                        </Button>
+                      </aside>
+                    )}
+
                     <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
                       {phoneToCall && (
                         <Button type="button" variant="outline" size="sm" asChild data-testid={`button-call-customer-${call.id}`}>
@@ -782,11 +812,11 @@ export default function LauraVoiceCallsPanel() {
                         <Link href="/admin/quotes" className="inline-flex items-center gap-1 text-sm font-semibold text-primary hover:underline" data-testid={`link-quote-call-${call.id}`}>
                           Cotización #{call.quoteId} <ArrowRight className="h-3 w-3" aria-hidden="true" />
                         </Link>
-                      ) : (
+                      ) : !canSuggestQuote ? (
                         <Button type="button" variant="outline" size="sm" onClick={() => openQuoteForm(call)} data-testid={`button-create-quote-call-${call.id}`}>
                           Crear cotización
                         </Button>
-                      )}
+                      ) : null}
                       {call.appointment ? (
                         <div className="text-xs text-muted-foreground">
                           <p className="font-semibold text-foreground">Cita: {appointmentStatusLabel(call.appointment.status)}</p>
