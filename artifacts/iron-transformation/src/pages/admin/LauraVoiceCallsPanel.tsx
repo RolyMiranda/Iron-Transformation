@@ -511,6 +511,7 @@ export default function LauraVoiceCallsPanel() {
             <p className="text-xs font-bold uppercase tracking-widest text-primary">Actividad telefónica</p>
             <h2 id="dashboard-laura-calls-title" className="mt-1 text-xl font-semibold tracking-tight md:text-2xl">Llamadas de Laura</h2>
             <p className="mt-1 text-sm text-muted-foreground">Revisa necesidades, registra cotizaciones y da seguimiento a cada llamada.</p>
+            <p className="mt-1 text-xs text-muted-foreground">Con Vapi configurado, las llamadas finalizadas se sincronizan automáticamente cada 5 minutos.</p>
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -557,7 +558,7 @@ export default function LauraVoiceCallsPanel() {
       ) : calls.length === 0 ? (
         <div className="border border-border bg-card p-5" data-testid="state-dashboard-laura-calls-empty">
           <p className="font-semibold">Todavía no hay llamadas registradas</p>
-          <p className="mt-1 text-sm text-muted-foreground">Sincroniza las llamadas finalizadas de Vapi para comenzar a revisarlas.</p>
+          <p className="mt-1 text-sm text-muted-foreground">Con Vapi configurado, las llamadas finalizadas se sincronizan automáticamente cada 5 minutos. También puedes iniciar una sincronización manual.</p>
           <Button type="button" variant="outline" size="sm" className="mt-3" onClick={handleSync} disabled={syncCalls.isPending}>Sincronizar con Vapi</Button>
         </div>
       ) : (

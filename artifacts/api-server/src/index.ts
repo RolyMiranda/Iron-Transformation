@@ -6,7 +6,7 @@ import { startQuoteCleanupPoller } from "./lib/quoteCleanup";
 import { startMarketingAutomationPoller } from "./lib/marketingAutomation";
 import { startGoogleSheetSyncPoller } from "./lib/googleSheetsSync";
 import { startQuoteAppointmentPoller } from "./lib/quoteAppointments";
-import { startLauraVoiceOutboundPoller } from "./lib/lauraVoice";
+import { startLauraVoiceCallSyncPoller, startLauraVoiceOutboundPoller } from "./lib/lauraVoice";
 import { startQuoteAbandonmentPoller } from "./lib/quoteAbandonmentNotifier";
 
 // PORT defaults to 3000 so the server starts on any host without extra config.
@@ -31,6 +31,7 @@ function startBackgroundServices() {
     startGoogleSheetSyncPoller();
     startQuoteAppointmentPoller();
     startLauraVoiceOutboundPoller();
+    startLauraVoiceCallSyncPoller();
     startQuoteAbandonmentPoller();
   })();
 }

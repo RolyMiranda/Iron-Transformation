@@ -30,8 +30,11 @@ import { isValidQuoteEmail, isValidQuotePhone, normalizeQuoteEmail } from "./quo
 
 const VAPI_API_URL = "https://api.vapi.ai";
 const OUTBOUND_POLL_MS = 30_000;
+export const LAURA_VOICE_CALL_SYNC_POLL_MS = 5 * 60 * 1000;
 const MAX_SUMMARY_LENGTH = 2_000;
 const LAURA_CALL_LOCK_NAMESPACE = 71_001;
+let activeLauraVoiceCallSync: Promise<{ syncedCount: number }> | null = null;
+let lauraVoiceCallSyncPollerStarted = false;
 
 type JsonRecord = Record<string, unknown>;
 
@@ -702,7 +705,7 @@ export class LauraVoiceCallSyncError extends Error {
   }
 }
 
-export async function syncRecentLauraVoiceCalls() {
+async function performRecentLauraVoiceCallSync() {
   const config = await getLauraVoiceRuntimeConfig();
   if (!config.transcriptStorageConfirmed) {
     throw new LauraVoiceCallSyncError(
@@ -782,6 +785,51 @@ export async function syncRecentLauraVoiceCalls() {
   }
 
   return { syncedCount };
+}
+
+export async function syncRecentLauraVoiceCalls() {
+  if (activeLauraVoiceCallSync) return activeLauraVoiceCallSync;
+
+  const syncPromise = performRecentLauraVoiceCallSync();
+  activeLauraVoiceCallSync = syncPromise;
+  try {
+    return await syncPromise;
+  } finally {
+    if (activeLauraVoiceCallSync === syncPromise) activeLauraVoiceCallSync = null;
+  }
+}
+
+export function startLauraVoiceCallSyncPoller(): void {
+  if (lauraVoiceCallSyncPollerStarted) return;
+  lauraVoiceCallSyncPollerStarted = true;
+
+  const run = async () => {
+    try {
+      const config = await getLauraVoiceRuntimeConfig();
+      if (
+        !config.transcriptStorageConfirmed ||
+        !config.apiKey ||
+        !config.assistantId ||
+        !config.phoneNumberId
+      ) return;
+
+      const result = await syncRecentLauraVoiceCalls();
+      logger.info(
+        { syncedCount: result.syncedCount },
+        "Automatic Vapi call synchronization completed",
+      );
+    } catch (error) {
+      if (error instanceof LauraVoiceCallSyncError && error.statusCode === 409) return;
+      logger.warn({ err: error }, "Automatic Vapi call synchronization failed");
+    }
+  };
+
+  void run();
+  setInterval(() => void run(), LAURA_VOICE_CALL_SYNC_POLL_MS);
+  logger.info(
+    { intervalMs: LAURA_VOICE_CALL_SYNC_POLL_MS },
+    "Laura Vapi call synchronization poller started",
+  );
 }
 
 function cleanVoiceLeadNotes(notes: string | null) {
