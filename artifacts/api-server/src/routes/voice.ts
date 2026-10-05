@@ -3,6 +3,7 @@ import {
   CreateLauraVoiceCallQuoteBody,
   CreateLauraVoiceCallQuoteResponse,
   ListLauraVoiceCallsResponse,
+  ListLauraVoiceCallsQueryParams,
   ManageLauraVoiceCallsBulkBody,
   ManageLauraVoiceCallsBulkResponse,
   SyncLauraVoiceCallsResponse,
@@ -16,6 +17,7 @@ import {
   createLauraVoiceQuoteFromAdmin,
   getLauraVoiceRuntimeConfig,
   listRecentLauraVoiceCalls,
+  listQuickCallbackLauraVoiceCalls,
   manageLauraVoiceCalls,
   processVapiWebhookEvent,
   syncRecentLauraVoiceCalls,
@@ -52,11 +54,14 @@ router.post("/voice/vapi/webhook", async (req, res): Promise<void> => {
 });
 
 router.get("/admin/voice/calls", fullAdminAuth, async (req, res): Promise<void> => {
-  const requestedLimit = Number(req.query.limit ?? 50);
-  const limit = Number.isFinite(requestedLimit)
-    ? Math.max(1, Math.min(100, Math.trunc(requestedLimit)))
-    : 50;
-  const calls = await listRecentLauraVoiceCalls(limit);
+  const parsedQuery = ListLauraVoiceCallsQueryParams.safeParse(req.query);
+  if (!parsedQuery.success) {
+    res.status(400).json({ error: parsedQuery.error.message });
+    return;
+  }
+  const calls = parsedQuery.data.filter === "quick-callbacks"
+    ? await listQuickCallbackLauraVoiceCalls()
+    : await listRecentLauraVoiceCalls(parsedQuery.data.limit);
   const response = calls.map((call) => ({
     ...call,
     startedAt: call.startedAt?.toISOString() ?? null,

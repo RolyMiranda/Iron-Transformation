@@ -3561,7 +3561,18 @@ export type ListLauraVoiceCallsParams = {
  * @maximum 100
  */
 limit?: number;
+/**
+ * Return all inbound calls that ended in under 30 seconds and have a known caller number.
+ */
+filter?: ListLauraVoiceCallsFilter;
 };
+
+export type ListLauraVoiceCallsFilter = typeof ListLauraVoiceCallsFilter[keyof typeof ListLauraVoiceCallsFilter];
+
+
+export const ListLauraVoiceCallsFilter = {
+  'quick-callbacks': 'quick-callbacks',
+} as const;
 
 export type ConfirmClientUpload200 = {
   success: boolean;

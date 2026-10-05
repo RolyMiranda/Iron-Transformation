@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, inArray, isNull, lte, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gte, inArray, isNull, lte, lt, ne, sql } from "drizzle-orm";
 import {
   customersTable,
   db,
@@ -933,7 +933,25 @@ export async function updateLauraVoiceCallFollowUp(callId: number, dueAt: Date |
 }
 
 export async function listRecentLauraVoiceCalls(limit = 50) {
-  const rows = await db.select({
+  return listLauraVoiceCalls(limit, false);
+}
+
+export async function listQuickCallbackLauraVoiceCalls() {
+  return listLauraVoiceCalls(undefined, true);
+}
+
+async function listLauraVoiceCalls(limit: number | undefined, quickCallbacksOnly: boolean) {
+  const conditions = quickCallbacksOnly
+    ? and(
+      isNull(lauraVoiceCallsTable.deletedAt),
+      eq(lauraVoiceCallsTable.direction, "inbound"),
+      eq(lauraVoiceCallsTable.status, "ended"),
+      gte(lauraVoiceCallsTable.durationSeconds, 0),
+      lt(lauraVoiceCallsTable.durationSeconds, 30),
+      ne(lauraVoiceCallsTable.phone, "unknown"),
+    )
+    : isNull(lauraVoiceCallsTable.deletedAt);
+  const query = db.select({
     id: lauraVoiceCallsTable.id,
     quoteId: lauraVoiceCallsTable.quoteId,
     direction: lauraVoiceCallsTable.direction,
@@ -975,10 +993,11 @@ export async function listRecentLauraVoiceCalls(limit = 50) {
   }).from(lauraVoiceCallsTable)
     .leftJoin(quotesTable, eq(quotesTable.id, lauraVoiceCallsTable.quoteId))
     .leftJoin(quoteAppointmentsTable, eq(quoteAppointmentsTable.quoteId, lauraVoiceCallsTable.quoteId))
-    .where(isNull(lauraVoiceCallsTable.deletedAt))
-    .orderBy(desc(lauraVoiceCallsTable.isImportant), desc(lauraVoiceCallsTable.createdAt))
-    .limit(Math.max(1, Math.min(100, limit)))
-    ;
+    .where(conditions)
+    .orderBy(desc(lauraVoiceCallsTable.isImportant), desc(lauraVoiceCallsTable.createdAt));
+  const rows = limit === undefined
+    ? await query
+    : await query.limit(Math.max(1, Math.min(100, limit)));
   return rows.map((row) => {
     const leadDraft = row.leadDraft ?? {};
     const lead = {

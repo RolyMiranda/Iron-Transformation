@@ -18,3 +18,9 @@ AI translation is authorized for the bounded call summary text only. Preserve th
 **Why:** The user authorized AI use for the short summary, not for the full call record.
 
 **How to apply:** Keep summary translation inputs bounded and isolated from transcripts and contact data, and retain the provider's original summary unchanged.
+
+For the admin callback queue, classify inbound calls with a known phone number and a recorded duration from 0 through 29 seconds as quick-call follow-up candidates. Keep the callback manual; do not start calls or send SMS automatically.
+
+**Why:** The user chose a 30-second cutoff to collect callers who hang up quickly for later personal follow-up.
+
+**How to apply:** Use the all-history call list so older qualifying numbers remain available, and show the call duration and phone number in the admin panel.

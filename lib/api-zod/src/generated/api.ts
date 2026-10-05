@@ -4457,7 +4457,7 @@ export const RevokeReplayConsentResponse = zod.void()
 
 
 /**
- * Full administrator access is required. Returns transcript text and call metadata only; audio and provider artifact URLs are never returned.
+ * Full administrator access is required. Returns transcript text and call metadata only; audio and provider artifact URLs are never returned. Use filter=quick-callbacks to return all inbound calls that ended in under 30 seconds and have a known caller number.
  * @summary List recent Laura voice calls
  */
 export const listLauraVoiceCallsQueryLimitDefault = 50;
@@ -4466,7 +4466,8 @@ export const listLauraVoiceCallsQueryLimitMax = 100;
 
 
 export const ListLauraVoiceCallsQueryParams = zod.object({
-  "limit": zod.coerce.number().int().min(1).max(listLauraVoiceCallsQueryLimitMax).default(listLauraVoiceCallsQueryLimitDefault).describe('Maximum number of recent calls to return, newest first.')
+  "limit": zod.coerce.number().int().min(1).max(listLauraVoiceCallsQueryLimitMax).default(listLauraVoiceCallsQueryLimitDefault).describe('Maximum number of recent calls to return, newest first.'),
+  "filter": zod.enum(['quick-callbacks']).optional().describe('Return all inbound calls that ended in under 30 seconds and have a known caller number.')
 })
 
 export const listLauraVoiceCallsResponseAttemptsMin = 0;

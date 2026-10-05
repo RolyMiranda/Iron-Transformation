@@ -46,6 +46,7 @@ import { Textarea } from "@workspace/iron-transformation-design-system/component
 
 const INITIAL_CALLS_VISIBLE = 8;
 const CALL_QUERY_PARAMS = { limit: 100 };
+const QUICK_CALLBACK_QUERY_PARAMS = { filter: "quick-callbacks" } as const;
 const quoteSchema = z.object({
   customerName: z.string().min(2, "Ingresa el nombre del cliente."),
   customerPhone: z.string().min(7, "Ingresa un teléfono válido."),
@@ -57,7 +58,16 @@ const quoteSchema = z.object({
   zipCode: z.string(),
 });
 type QuoteFormValues = z.infer<typeof quoteSchema>;
-type CallFilter = "attention" | "unreviewed" | "follow-up" | "quoted" | "all" | "important" | "missing-quote" | "proposed";
+type CallFilter = "attention" | "unreviewed" | "follow-up" | "quick-callbacks" | "quoted" | "all" | "important" | "missing-quote" | "proposed";
+
+function isQuickCallbackCall(call: LauraVoiceCall) {
+  return call.direction === "inbound" &&
+    call.status === "ended" &&
+    call.durationSeconds !== null &&
+    call.durationSeconds >= 0 &&
+    call.durationSeconds < 30 &&
+    call.phone !== "unknown";
+}
 
 function formatDuration(seconds: number | null) {
   if (seconds === null) return "Duración pendiente";
@@ -156,9 +166,15 @@ export default function LauraVoiceCallsPanel() {
       refetchInterval: 30_000,
     },
   });
+  const quickCallbackQuery = useListLauraVoiceCalls(QUICK_CALLBACK_QUERY_PARAMS, {
+    query: {
+      queryKey: getListLauraVoiceCallsQueryKey(QUICK_CALLBACK_QUERY_PARAMS),
+      refetchInterval: 30_000,
+    },
+  });
   const calls = callQuery.data ?? [];
+  const quickCallbackCalls = quickCallbackQuery.data ?? [];
   const hasLoadedCalls = callQuery.data !== undefined;
-  const callIdSet = useMemo(() => new Set(calls.map((call) => call.id)), [calls]);
   const syncCalls = useSyncLauraVoiceCalls();
   const manageCalls = useManageLauraVoiceCallsBulk();
   const updateFollowUp = useUpdateLauraVoiceCallFollowUp();
@@ -180,6 +196,9 @@ export default function LauraVoiceCallsPanel() {
   const [notice, setNotice] = useState("");
   const [actionError, setActionError] = useState("");
   const [translationErrors, setTranslationErrors] = useState<number[]>([]);
+  const activeCalls = filter === "quick-callbacks" ? quickCallbackCalls : calls;
+  const activeCallQuery = filter === "quick-callbacks" ? quickCallbackQuery : callQuery;
+  const callIdSet = useMemo(() => new Set(activeCalls.map((call) => call.id)), [activeCalls]);
   const quoteForm = useForm<QuoteFormValues>({
     resolver: zodResolver(quoteSchema),
     defaultValues: {
@@ -196,7 +215,7 @@ export default function LauraVoiceCallsPanel() {
 
   const filteredCalls = useMemo(() => {
     const term = search.trim().toLocaleLowerCase();
-    const filtered = calls.filter((call) => {
+    const filtered = activeCalls.filter((call) => {
       const hasPendingFollowUp = Boolean(call.followUpDueAt && !call.followUpCompletedAt);
       if (filter === "attention" && call.reviewedAt && !hasPendingFollowUp && !call.isImportant) return false;
       if (filter === "unreviewed" && call.reviewedAt) return false;
@@ -236,7 +255,7 @@ export default function LauraVoiceCallsPanel() {
       if (left.isImportant !== right.isImportant) return left.isImportant ? -1 : 1;
       return Date.parse(right.createdAt) - Date.parse(left.createdAt);
     });
-  }, [calls, filter, search]);
+  }, [activeCalls, filter, search]);
   const unreviewedCount = calls.filter((call) => !call.reviewedAt).length;
   const pendingFollowUpCount = calls.filter((call) => call.followUpDueAt && !call.followUpCompletedAt).length;
   const quotedCount = calls.filter((call) => call.quoteId !== null).length;
@@ -250,10 +269,10 @@ export default function LauraVoiceCallsPanel() {
     ? true
     : visibleIds.some((id) => selectedIds.includes(id)) ? "indeterminate" : false;
   const missingTranslationCalls = useMemo(
-    () => visibleCalls.filter((call) => call.summary && !call.summaryEs),
-    [visibleCalls],
+    () => filter === "quick-callbacks" ? [] : visibleCalls.filter((call) => call.summary && !call.summaryEs),
+    [filter, visibleCalls],
   );
-  const selectedPendingFollowUpIds = calls
+  const selectedPendingFollowUpIds = activeCalls
     .filter((call) => selectedIds.includes(call.id) && call.followUpDueAt && !call.followUpCompletedAt)
     .map((call) => call.id);
 
@@ -300,7 +319,10 @@ export default function LauraVoiceCallsPanel() {
     return () => window.cancelAnimationFrame(frame);
   }, []);
 
-  const refreshCalls = () => queryClient.invalidateQueries({ queryKey: getListLauraVoiceCallsQueryKey(CALL_QUERY_PARAMS) });
+  const refreshCalls = () => {
+    void queryClient.invalidateQueries({ queryKey: getListLauraVoiceCallsQueryKey(CALL_QUERY_PARAMS) });
+    void queryClient.invalidateQueries({ queryKey: getListLauraVoiceCallsQueryKey(QUICK_CALLBACK_QUERY_PARAMS) });
+  };
   const handleSync = () => {
     setActionError("");
     setNotice("");
@@ -510,6 +532,7 @@ export default function LauraVoiceCallsPanel() {
     { id: "attention", label: "Requieren atención" },
     { id: "unreviewed", label: "Sin revisar" },
     { id: "follow-up", label: "Seguimientos" },
+    { id: "quick-callbacks", label: quickCallbackQuery.isSuccess ? `Llamadas cortas (<30 s) (${quickCallbackCalls.length})` : "Llamadas cortas (<30 s)" },
     { id: "quoted", label: "Con cotización" },
     { id: "important", label: "Importantes" },
     { id: "missing-quote", label: "Sin cotización" },
@@ -536,8 +559,8 @@ export default function LauraVoiceCallsPanel() {
             <RefreshCw className={`mr-2 h-4 w-4 ${syncCalls.isPending ? "animate-spin" : ""}`} aria-hidden="true" />
             {syncCalls.isPending ? "Consultando Vapi…" : "Sincronizar con Vapi"}
           </Button>
-          <Button type="button" variant="outline" size="sm" onClick={() => void callQuery.refetch()} disabled={callQuery.isFetching} data-testid="button-refresh-laura-calls">
-            <RefreshCw className={`mr-2 h-4 w-4 ${callQuery.isFetching ? "animate-spin" : ""}`} aria-hidden="true" />
+          <Button type="button" variant="outline" size="sm" onClick={() => { void callQuery.refetch(); void quickCallbackQuery.refetch(); }} disabled={callQuery.isFetching || quickCallbackQuery.isFetching} data-testid="button-refresh-laura-calls">
+            <RefreshCw className={`mr-2 h-4 w-4 ${callQuery.isFetching || quickCallbackQuery.isFetching ? "animate-spin" : ""}`} aria-hidden="true" />
             Actualizar
           </Button>
         </div>
@@ -563,14 +586,14 @@ export default function LauraVoiceCallsPanel() {
         </dl>
       )}
 
-      {callQuery.isLoading ? (
+      {activeCallQuery.isLoading ? (
         <div className="space-y-3" aria-label="Cargando llamadas" data-testid="state-dashboard-laura-calls-loading">
           {[0, 1, 2].map((item) => <div key={item} className="h-32 animate-pulse border border-border bg-card" />)}
         </div>
-      ) : callQuery.isError ? (
+      ) : activeCallQuery.isError ? (
         <div className="border border-destructive/50 bg-card p-4 text-sm" role="alert" data-testid="state-dashboard-laura-calls-error">
-          <p className="text-destructive">{errorMessage(callQuery.error, "No se pudieron cargar las llamadas de Laura.")}</p>
-                <Button type="button" variant="outline" size="sm" className="mt-3" onClick={() => void callQuery.refetch()} data-testid="button-retry-laura-calls">Reintentar</Button>
+          <p className="text-destructive">{errorMessage(activeCallQuery.error, "No se pudieron cargar las llamadas de Laura.")}</p>
+                <Button type="button" variant="outline" size="sm" className="mt-3" onClick={() => void activeCallQuery.refetch()} data-testid="button-retry-laura-calls">Reintentar</Button>
         </div>
       ) : calls.length === 0 ? (
         <div className="border border-border bg-card p-5" data-testid="state-dashboard-laura-calls-empty">
@@ -586,7 +609,7 @@ export default function LauraVoiceCallsPanel() {
                 <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
                 <Input value={search} onChange={(event) => { setSearch(event.target.value); setSelectedIds([]); }} placeholder="Buscar nombre, teléfono o solicitud" aria-label="Buscar llamadas" data-testid="input-search-laura-calls" className="pl-9" />
               </div>
-              <p className="font-mono text-xs text-muted-foreground" aria-live="polite">{filteredCalls.length} de {calls.length} llamadas</p>
+              <p className="font-mono text-xs text-muted-foreground" aria-live="polite">{filteredCalls.length} de {activeCalls.length} llamadas</p>
             </div>
             <div className="flex flex-wrap gap-2" aria-label="Filtrar llamadas">
               {filterOptions.map((option) => (
@@ -604,6 +627,11 @@ export default function LauraVoiceCallsPanel() {
                 </Button>
               ))}
             </div>
+            {filter === "quick-callbacks" && (
+              <p className="border-t border-border pt-3 text-sm text-muted-foreground" data-testid="description-quick-callbacks">
+                Llamadas entrantes finalizadas en menos de 30 segundos, recopiladas del historial sincronizado. Puedes revisar el número y programar una devolución; no se realizan llamadas ni mensajes automáticos.
+              </p>
+            )}
             <div className="flex flex-col gap-3 border-t border-border pt-3 md:flex-row md:items-center md:justify-between">
               <label className="flex items-center gap-2 text-sm font-medium">
                 <Checkbox checked={visibleSelectionState} onCheckedChange={toggleVisibleSelection} aria-label="Seleccionar llamadas visibles" data-testid="checkbox-select-visible-calls" />
@@ -652,7 +680,9 @@ export default function LauraVoiceCallsPanel() {
 
           {filteredCalls.length === 0 ? (
             <div className="border border-border bg-card p-5 text-sm text-muted-foreground" data-testid="state-dashboard-laura-calls-no-results">
-              No hay llamadas que coincidan con la búsqueda o el filtro actual.
+              {filter === "quick-callbacks"
+                ? "No hay llamadas cortas que coincidan con la búsqueda."
+                : "No hay llamadas que coincidan con la búsqueda o el filtro actual."}
               <Button type="button" variant="outline" size="sm" className="ml-3" onClick={() => { setFilter("all"); setSearch(""); setSelectedIds([]); }}>
                 Ver todas las llamadas
               </Button>
@@ -663,6 +693,7 @@ export default function LauraVoiceCallsPanel() {
                 const lead = call.lead;
                 const location = [lead?.city, lead?.siteState, lead?.zipCode].filter(Boolean).join(", ");
                 const phoneToCall = (lead?.phone || call.phone).replace(/[^\d+]/g, "");
+                const quickCallback = isQuickCallbackCall(call);
                 const canSuggestQuote = hasQuoteSuggestionDetails(call);
                 const pendingFollowUp = Boolean(call.followUpDueAt && !call.followUpCompletedAt);
                 return (
@@ -835,7 +866,9 @@ export default function LauraVoiceCallsPanel() {
                       ) : null}
                       <Button type="button" variant="outline" size="sm" onClick={() => openFollowUpForm(call)} data-testid={`button-schedule-follow-up-${call.id}`}>
                         <CalendarClock className="mr-2 h-4 w-4" aria-hidden="true" />
-                        {call.followUpDueAt ? "Cambiar seguimiento" : "Programar seguimiento"}
+                        {quickCallback
+                          ? call.followUpDueAt ? "Cambiar devolución de llamada" : "Programar devolución de llamada"
+                          : call.followUpDueAt ? "Cambiar seguimiento" : "Programar seguimiento"}
                       </Button>
                       {pendingFollowUp && (
                         <Button type="button" variant="secondary" size="sm" onClick={() => completeFollowUp(call)} disabled={manageCalls.isPending} data-testid={`button-complete-follow-up-${call.id}`}>

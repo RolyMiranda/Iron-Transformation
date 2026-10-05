@@ -118,6 +118,7 @@ export * from './listGoogleBusinessProfileLocations200';
 export * from './listGoogleBusinessProfileLocationsParams';
 export * from './listGoogleBusinessProfilePosts200';
 export * from './listGoogleBusinessProfilePostsParams';
+export * from './listLauraVoiceCallsFilter';
 export * from './listLauraVoiceCallsParams';
 export * from './listPortfolioParams';
 export * from './listProductsChannel';

@@ -5,6 +5,7 @@
  * Iron Transformation API
  * OpenAPI spec version: 0.1.0
  */
+import type { ListLauraVoiceCallsFilter } from './listLauraVoiceCallsFilter';
 
 export type ListLauraVoiceCallsParams = {
 /**
@@ -13,4 +14,8 @@ export type ListLauraVoiceCallsParams = {
  * @maximum 100
  */
 limit?: number;
+/**
+ * Return all inbound calls that ended in under 30 seconds and have a known caller number.
+ */
+filter?: ListLauraVoiceCallsFilter;
 };

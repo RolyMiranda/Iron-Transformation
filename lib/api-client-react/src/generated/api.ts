@@ -9067,7 +9067,7 @@ export const getListLauraVoiceCallsUrl = (params?: ListLauraVoiceCallsParams,) =
 }
 
 /**
- * Full administrator access is required. Returns transcript text and call metadata only; audio and provider artifact URLs are never returned.
+ * Full administrator access is required. Returns transcript text and call metadata only; audio and provider artifact URLs are never returned. Use filter=quick-callbacks to return all inbound calls that ended in under 30 seconds and have a known caller number.
  * @summary List recent Laura voice calls
  */
 export const listLauraVoiceCalls = async (params?: ListLauraVoiceCallsParams, options?: Parameters<typeof customFetch>[1]): Promise<LauraVoiceCall[]> => {
