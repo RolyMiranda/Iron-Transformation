@@ -2274,7 +2274,7 @@ paths:
       operationId: listLauraVoiceCalls
       tags: [admin]
       summary: List recent Laura voice calls
-      description: Full administrator access is required. Returns transcript text and call metadata only; audio and provider artifact URLs are never returned.
+      description: Full administrator access is required. Returns transcript text and call metadata only; audio and provider artifact URLs are never returned. Use filter=quick-callbacks to return all inbound calls that ended in under 30 seconds and have a known caller number.
       parameters:
         - name: limit
           in: query
@@ -2285,9 +2285,16 @@ paths:
             minimum: 1
             maximum: 100
             default: 50
+        - name: filter
+          in: query
+          required: false
+          description: Return all inbound calls that ended in under 30 seconds and have a known caller number.
+          schema:
+            type: string
+            enum: [quick-callbacks]
       responses:
         "200":
-          description: Recent Laura call records
+          description: Recent Laura call records, or all qualifying quick-call records when filtered
           content:
             application/json:
               schema:
