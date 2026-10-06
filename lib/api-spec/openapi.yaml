@@ -2040,6 +2040,57 @@ paths:
                 items:
                   $ref: "#/components/schemas/Customer"
 
+  /customers/{id}/timeline:
+    get:
+      operationId: getCustomerTimeline
+      tags: [customers]
+      summary: Get related quote, order, project, and visit records for one customer
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: number
+      responses:
+        "200":
+          description: Customer activity and explicit or uniquely matched related records
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, matchingNotes]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      required: [kind, id, title, status, occurredAt, href, relationship]
+                      properties:
+                        kind:
+                          type: string
+                          enum: [quote, order, dossier, appointment]
+                        id:
+                          type: number
+                        title:
+                          type: string
+                        status:
+                          type: string
+                        occurredAt:
+                          type: string
+                          format: date-time
+                        href:
+                          type: string
+                        relationship:
+                          type: string
+                  matchingNotes:
+                    type: array
+                    items:
+                      type: string
+        "401":
+          description: Authentication required
+        "404":
+          description: Customer not found
+
   /customers/lead:
     post:
       operationId: createLead
@@ -2465,6 +2516,53 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/AdminStats"
+
+  /admin/search:
+    get:
+      operationId: searchAdminRecords
+      tags: [admin]
+      summary: Search customer, quote, order, and project dossier records
+      parameters:
+        - name: q
+          in: query
+          required: true
+          schema:
+            type: string
+            minLength: 2
+            maxLength: 120
+      responses:
+        "200":
+          description: Matching administrative records
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [results]
+                properties:
+                  results:
+                    type: array
+                    items:
+                      type: object
+                      required: [kind, id, title, subtitle, href, updatedAt]
+                      properties:
+                        kind:
+                          type: string
+                          enum: [customer, quote, order, dossier]
+                        id:
+                          type: number
+                        title:
+                          type: string
+                        subtitle:
+                          type: string
+                        href:
+                          type: string
+                        updatedAt:
+                          type: string
+                          format: date-time
+        "400":
+          description: Search query is too short or invalid
+        "401":
+          description: Authentication required
 
   /admin/pipeline:
     get:

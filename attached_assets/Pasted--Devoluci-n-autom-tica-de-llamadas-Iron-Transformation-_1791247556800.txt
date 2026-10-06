@@ -1,0 +1,89 @@
+// Devolución automática de llamadas — Iron Transformation (Vapi)
+// ============================================================================
+// Qué hace: cuando una llamada ENTRANTE termina SIN que se haya capturado
+// ninguna información (el cliente colgó antes de hablar), programa una
+// devolución de llamada al mismo número 30 minutos después.
+//
+// Retraso aprobado por Miranda: 30 minutos (cámbialo en CALLBACK_DELAY_MINUTES).
+// Solo UN reintento por llamada, y nunca se reintentan las propias devoluciones
+// (evita bucles).
+//
+// Requiere en Replit Secrets:
+//   VAPI_PRIVATE_KEY, VAPI_ASSISTANT_ID, VAPI_PHONE_NUMBER_ID
+//
+// Pégalo en tu backend de Replit junto a tu webhook actual
+// (ruta de producción: /api/voice/vapi/webhook).
+// ============================================================================
+
+const CALLBACK_DELAY_MINUTES = 30;
+
+// Mensaje con el que empieza la devolución de llamada (versión aprobada: sin la palabra "asistente"):
+const CALLBACK_FIRST_MESSAGE =
+  "Hi! This is Mía from Iron Transformation. We got your call a little while ago, but we weren't able to take your information. How can I help you today?";
+
+// ¿El cliente habló al menos una vez? Revisa los mensajes del reporte y,
+// como respaldo, la transcripción.
+function customerSpoke(msg) {
+  const messages = Array.isArray(msg.messages) ? msg.messages : [];
+  const fromMessages = messages.some(
+    (m) => m.role === "user" && typeof m.message === "string" && m.message.trim().length > 0
+  );
+  if (fromMessages) return true;
+
+  const t = msg.artifact && msg.artifact.transcript;
+  if (typeof t === "string") {
+    return t.split("\n").some((line) => {
+      const m = line.trim().match(/^user\s*:(.*)$/i);
+      return m && m[1].trim().length > 0;
+    });
+  }
+  return false;
+}
+
+app.post("/api/voice/vapi/webhook", async (req, res) => {
+  res.json({}); // responde rápido a Vapi; el resto corre en segundo plano
+
+  const msg = req.body && req.body.message;
+  if (!msg || msg.type !== "end-of-call-report") return;
+
+  const call = msg.call || {};
+  // Solo llamadas entrantes: las devoluciones son salientes y no se reintentan.
+  if (call.type !== "inboundPhoneCall") return;
+
+  const customerNumber = call.customer && call.customer.number;
+  if (!customerNumber) return;
+
+  // Si se capturó información, no hay nada que devolver.
+  if (customerSpoke(msg)) return;
+
+  // Programa la devolución 30 minutos después (Vapi la ejecuta lo más cerca
+  // posible de esa hora).
+  const earliestAt = new Date(Date.now() + CALLBACK_DELAY_MINUTES * 60 * 1000).toISOString();
+
+  try {
+    const r = await fetch("https://api.vapi.ai/call", {
+      method: "POST",
+      headers: {
+        "Authorization": `Bearer ${process.env.VAPI_PRIVATE_KEY}`,
+        "Content-Type": "application/json",
+        // Vapi rechaza peticiones sin un User-Agent de navegador (Cloudflare).
+        "User-Agent": "Mozilla/5.0 (compatible; IronTransformationBot/1.0)",
+      },
+      body: JSON.stringify({
+        assistantId: process.env.VAPI_ASSISTANT_ID,
+        phoneNumberId: process.env.VAPI_PHONE_NUMBER_ID,
+        customer: { number: customerNumber },
+        schedulePlan: { earliestAt },
+        assistantOverrides: { firstMessage: CALLBACK_FIRST_MESSAGE },
+        metadata: { callback: "no-info-retry", originalCallId: call.id },
+      }),
+    });
+    if (!r.ok) {
+      console.error("Vapi callback error:", r.status, await r.text());
+    } else {
+      console.log("Devolución programada para", customerNumber, "a las", earliestAt);
+    }
+  } catch (e) {
+    console.error("Error programando devolución:", e);
+  }
+});

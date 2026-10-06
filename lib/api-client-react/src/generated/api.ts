@@ -62,6 +62,7 @@ import type {
   FetchReplaySessionEventsParams,
   GetAnalyticsSummary200,
   GetCatalogCrossReferencesParams,
+  GetCustomerTimeline200,
   GoogleAdsCredentialsUpdate,
   GoogleAdsStatus,
   GoogleAppointmentCalendar,
@@ -144,6 +145,8 @@ import type {
   ReplayConsentRevokedInput,
   ReplayEventsResponse,
   ReplaySession,
+  SearchAdminRecords200,
+  SearchAdminRecordsParams,
   SendQuoteReviewEmail200,
   ShippingConfig,
   ShippingConfigInput,
@@ -8049,6 +8052,83 @@ export function useListCustomers<TData = Awaited<ReturnType<typeof listCustomers
 
 
 
+export const getGetCustomerTimelineUrl = (id: number,) => {
+
+
+
+
+  return `/api/customers/${id}/timeline`
+}
+
+/**
+ * @summary Get related quote, order, project, and visit records for one customer
+ */
+export const getCustomerTimeline = async (id: number, options?: Parameters<typeof customFetch>[1]): Promise<GetCustomerTimeline200> => {
+
+  return customFetch<GetCustomerTimeline200>(getGetCustomerTimelineUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetCustomerTimelineQueryKey = (id: number,) => {
+    return [
+    `/api/customers/${id}/timeline`
+    ] as const;
+    }
+
+
+export const getGetCustomerTimelineQueryOptions = <TData = Awaited<ReturnType<typeof getCustomerTimeline>>, TError = ErrorType<void>>(id: number, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getCustomerTimeline>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetCustomerTimelineQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getCustomerTimeline>>> = ({ signal }) => getCustomerTimeline(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getCustomerTimeline>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetCustomerTimelineQueryResult = NonNullable<Awaited<ReturnType<typeof getCustomerTimeline>>>
+export type GetCustomerTimelineQueryError = ErrorType<void>
+
+
+/**
+ * @summary Get related quote, order, project, and visit records for one customer
+ */
+
+export function useGetCustomerTimeline<TData = Awaited<ReturnType<typeof getCustomerTimeline>>, TError = ErrorType<void>>(
+ id: number, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getCustomerTimeline>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetCustomerTimelineQueryOptions(id,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
 export const getCreateLeadUrl = () => {
 
 
@@ -9634,6 +9714,90 @@ export function useGetAdminStats<TData = Awaited<ReturnType<typeof getAdminStats
  ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
 
   const queryOptions = getGetAdminStatsQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getSearchAdminRecordsUrl = (params: SearchAdminRecordsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/admin/search?${stringifiedParams}` : `/api/admin/search`
+}
+
+/**
+ * @summary Search customer, quote, order, and project dossier records
+ */
+export const searchAdminRecords = async (params: SearchAdminRecordsParams, options?: Parameters<typeof customFetch>[1]): Promise<SearchAdminRecords200> => {
+
+  return customFetch<SearchAdminRecords200>(getSearchAdminRecordsUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getSearchAdminRecordsQueryKey = (params?: SearchAdminRecordsParams,) => {
+    return [
+    `/api/admin/search`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getSearchAdminRecordsQueryOptions = <TData = Awaited<ReturnType<typeof searchAdminRecords>>, TError = ErrorType<void>>(params: SearchAdminRecordsParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof searchAdminRecords>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getSearchAdminRecordsQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof searchAdminRecords>>> = ({ signal }) => searchAdminRecords(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof searchAdminRecords>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type SearchAdminRecordsQueryResult = NonNullable<Awaited<ReturnType<typeof searchAdminRecords>>>
+export type SearchAdminRecordsQueryError = ErrorType<void>
+
+
+/**
+ * @summary Search customer, quote, order, and project dossier records
+ */
+
+export function useSearchAdminRecords<TData = Awaited<ReturnType<typeof searchAdminRecords>>, TError = ErrorType<void>>(
+ params: SearchAdminRecordsParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof searchAdminRecords>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getSearchAdminRecordsQueryOptions(params,options)
 
   const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
 

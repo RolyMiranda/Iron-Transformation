@@ -226,8 +226,10 @@ function QuoteDetails({
             <FolderKanban className="mt-0.5 h-5 w-5 shrink-0 text-primary" />
             <div>
               <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-primary">Siguiente paso</p>
-              <p className="mt-1 text-lg font-bold uppercase tracking-tight">Comenzar expediente</p>
-              <p className="mt-1 text-sm leading-5 text-muted-foreground">Esta cotización ya está revisada. Todo comienza con una llamada.</p>
+              <p className="mt-1 text-lg font-bold uppercase tracking-tight">Crear o abrir expediente</p>
+              <p className="mt-1 text-sm leading-5 text-muted-foreground">
+                La cotización conserva su revisión comercial y el expediente el estado del trabajo. Algunas decisiones de la cotización también actualizan el expediente.
+              </p>
             </div>
           </div>
           <button
@@ -237,7 +239,7 @@ function QuoteDetails({
             className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 bg-primary px-5 py-3 text-[10px] font-bold uppercase tracking-[0.14em] text-primary-foreground transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50"
           >
             <FolderKanban className="h-4 w-4" />
-            {isCreatingProjectDossier ? "Abriendo expediente…" : "Comenzar expediente"}
+            {isCreatingProjectDossier ? "Abriendo expediente…" : "Crear o abrir expediente"}
           </button>
         </div>
       )}
@@ -487,12 +489,23 @@ export default function AdminQuotes() {
   const [deletingQuoteId, setDeletingQuoteId] = useState<number | null>(null);
   const [deleteQuoteError, setDeleteQuoteError] = useState<string | null>(null);
 
+  useEffect(() => {
+    const requestedId = Number(new URLSearchParams(window.location.search).get("quoteId"));
+    if (!Number.isSafeInteger(requestedId) || requestedId < 1 || !quotes) return;
+    if (!quotes.some((quote) => quote.id === requestedId)) return;
+    setExpandedQuote(requestedId);
+    window.requestAnimationFrame(() => {
+      document.getElementById(`quote-row-${requestedId}`)?.scrollIntoView({ behavior: "smooth", block: "center" });
+    });
+  }, [quotes]);
+
   const applyQuoteToCache = (updatedQuote: Quote) => {
     queryClient.setQueriesData<Quote[]>({ queryKey: ["/api/quotes"] }, (currentQuotes) =>
       currentQuotes?.map((quote) => quote.id === updatedQuote.id ? { ...quote, ...updatedQuote } : quote),
     );
     void queryClient.invalidateQueries({ queryKey: ["/api/quotes"] });
     void queryClient.invalidateQueries({ queryKey: ["/api/admin/stats"] });
+    void queryClient.invalidateQueries({ queryKey: ["/api/project-dossiers"] });
   };
 
   const requestQuoteDeletion = (quote: Quote) => {
@@ -523,7 +536,7 @@ export default function AdminQuotes() {
     }
   };
 
-  async function handleCreateProjectDossier(quote: Quote) {
+  async function handleCreateProjectDossier(quote: Quote, navigateToDossier = true) {
     setCreatingDossierId(quote.id);
     setDossierMessage(null);
     try {
@@ -536,7 +549,9 @@ export default function AdminQuotes() {
         throw new Error(payload?.error ?? "No se pudo crear el expediente.");
       }
       queryClient.invalidateQueries({ queryKey: ["/api/project-dossiers"] });
-      window.location.assign(`${BASE}/admin/projects?projectId=${payload.id}&tab=calls&firstCall=1`);
+      if (navigateToDossier) {
+        window.location.assign(`${BASE}/admin/projects?projectId=${payload.id}&tab=calls&firstCall=1`);
+      }
     } catch (error) {
       setDossierMessage(error instanceof Error ? error.message : "No se pudo crear el expediente.");
     } finally {
@@ -552,9 +567,6 @@ export default function AdminQuotes() {
     try {
       const updatedQuote = await updateQuote.mutateAsync({ id: quote.id, data: { status: newStatus } });
       applyQuoteToCache(updatedQuote);
-      if (newStatus === "reviewed") {
-        await handleCreateProjectDossier({ ...quote, status: newStatus });
-      }
     } catch (error) {
       setDossierMessage(error instanceof Error ? error.message : "No se pudo actualizar la cotización.");
     }
@@ -574,9 +586,10 @@ export default function AdminQuotes() {
       await sendReviewEmail.mutateAsync({ id, data: { templateId, language, subject, message } });
       queryClient.invalidateQueries({ queryKey: ["/api/quotes"] });
       queryClient.invalidateQueries({ queryKey: ["/api/admin/stats"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/project-dossiers"] });
       const quote = quotes?.find((item) => item.id === id);
       if (quote && (quote.status === "pending" || quote.status === "chat-lead")) {
-        await handleCreateProjectDossier({ ...quote, status: "reviewed" });
+        await handleCreateProjectDossier({ ...quote, status: "reviewed" }, false);
       }
       return true;
     } catch {
@@ -714,7 +727,7 @@ export default function AdminQuotes() {
                   const isDetailsExpanded = expandedQuote === quote.id;
                   return (
                     <Fragment key={quote.id}>
-                      <tr key={quote.id} className="hover:bg-secondary/50 transition-colors">
+                      <tr key={quote.id} id={`quote-row-${quote.id}`} className="hover:bg-secondary/50 transition-colors">
                         <td className="px-6 py-4">
                           <div className="font-bold">{quote.customerName}</div>
                           <div className="text-xs text-muted-foreground">{quote.customerEmail || "Sin correo electrónico"}</div>

@@ -1,11 +1,13 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useLocation } from "wouter";
 import { useListCustomers } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
-import { Plus, Mail, Phone, Pencil, Trash2, Filter } from "lucide-react";
+import { Plus, Mail, Phone, Pencil, Trash2, Filter, History } from "lucide-react";
 import { Badge } from "@workspace/iron-transformation-design-system/components/ui/badge";
 import { Button } from "@workspace/iron-transformation-design-system/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import CustomerForm, { type CustomerData } from "@/components/admin/CustomerForm";
+import CustomerTimelinePanel from "@/components/admin/CustomerTimelinePanel";
 
 const BASE = import.meta.env.BASE_URL?.replace(/\/$/, "") || "";
 const CALLBACK_REQUEST_SOURCE = "quote-callback-request";
@@ -23,13 +25,22 @@ function otherCustomerSources(source?: string | null) {
 }
 
 export default function AdminCustomers() {
+  const [, setLocation] = useLocation();
   const { data: customers, isLoading, refetch } = useListCustomers();
   const queryClient = useQueryClient();
   const { toast } = useToast();
 
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<CustomerData | null>(null);
+  const [timelineCustomer, setTimelineCustomer] = useState<CustomerData | null>(null);
   const [stageFilter, setStageFilter] = useState("all");
+
+  useEffect(() => {
+    const requestedId = Number(new URLSearchParams(window.location.search).get("customerId"));
+    if (!Number.isSafeInteger(requestedId) || requestedId < 1 || !customers) return;
+    const selected = customers.find((customer) => customer.id === requestedId);
+    if (selected) setTimelineCustomer(selected);
+  }, [customers]);
 
   const visibleCustomers = (customers ?? []).filter((customer) =>
     stageFilter === "all"
@@ -54,6 +65,12 @@ export default function AdminCustomers() {
   };
 
   const closeForm = () => { setFormOpen(false); setEditing(null); refetch(); };
+  const closeTimeline = () => {
+    setTimelineCustomer(null);
+    if (new URLSearchParams(window.location.search).has("customerId")) {
+      setLocation("/admin/customers");
+    }
+  };
 
   const handleEdit = (c: CustomerData) => { setEditing(c); setFormOpen(true); };
 
@@ -128,7 +145,7 @@ export default function AdminCustomers() {
                 <tr><td colSpan={5} className="px-6 py-8 text-center text-muted-foreground">Todavía no hay clientes. Agrega tu primer cliente arriba.</td></tr>
               ) : (
                 visibleCustomers.map(customer => (
-                  <tr key={customer.id} className="hover:bg-secondary/50 transition-colors">
+                  <tr key={customer.id} className="hover:bg-secondary/50 transition-colors" data-testid={`row-customer-${customer.id}`}>
                     <td className="px-6 py-4">
                       <div className="font-bold">{customer.name}</div>
                       <div className="text-xs text-muted-foreground mt-1 truncate max-w-[200px]">{customer.address || '-'}</div>
@@ -175,16 +192,30 @@ export default function AdminCustomers() {
                     <td className="px-6 py-4 text-right">
                       <div className="flex items-center justify-end gap-1">
                         <button
+                          type="button"
+                          onClick={() => setTimelineCustomer(customer)}
+                          className="p-2 text-muted-foreground transition-colors hover:text-primary"
+                          title="Historial de actividad"
+                          aria-label={`Ver historial de ${customer.name}`}
+                          data-testid={`button-customer-timeline-${customer.id}`}
+                        >
+                          <History className="h-4 w-4" aria-hidden="true" />
+                        </button>
+                        <button
+                          type="button"
                           onClick={() => handleEdit(customer)}
                           className="p-2 text-muted-foreground hover:text-primary transition-colors"
                           title="Editar"
+                          aria-label={`Editar ${customer.name}`}
                         >
                           <Pencil className="w-4 h-4" />
                         </button>
                         <button
+                          type="button"
                           onClick={() => handleDelete(customer.id, customer.name)}
                           className="p-2 text-muted-foreground hover:text-destructive transition-colors"
                           title="Eliminar"
+                          aria-label={`Eliminar ${customer.name}`}
                         >
                           <Trash2 className="w-4 h-4" />
                         </button>
@@ -203,6 +234,14 @@ export default function AdminCustomers() {
         onClose={closeForm}
         initialData={editing}
         onSuccess={() => { queryClient.invalidateQueries({ queryKey: ["/api/customers"] }); }}
+      />
+      <CustomerTimelinePanel
+        open={timelineCustomer !== null}
+        customerId={timelineCustomer?.id ?? null}
+        customerName={timelineCustomer?.name ?? ""}
+        onOpenChange={(open) => {
+          if (!open) closeTimeline();
+        }}
       />
     </div>
   );

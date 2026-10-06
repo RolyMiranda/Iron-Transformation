@@ -3545,6 +3545,31 @@ export type UpdateShippingConfig200 = {
   ok: boolean;
 };
 
+export type GetCustomerTimeline200ItemsItemKind = typeof GetCustomerTimeline200ItemsItemKind[keyof typeof GetCustomerTimeline200ItemsItemKind];
+
+
+export const GetCustomerTimeline200ItemsItemKind = {
+  quote: 'quote',
+  order: 'order',
+  dossier: 'dossier',
+  appointment: 'appointment',
+} as const;
+
+export type GetCustomerTimeline200ItemsItem = {
+  kind: GetCustomerTimeline200ItemsItemKind;
+  id: number;
+  title: string;
+  status: string;
+  occurredAt: string;
+  href: string;
+  relationship: string;
+};
+
+export type GetCustomerTimeline200 = {
+  items: GetCustomerTimeline200ItemsItem[];
+  matchingNotes: string[];
+};
+
 export type GetAnalyticsSummary200 = { [key: string]: unknown };
 
 export type FetchReplaySessionEventsParams = {
@@ -3573,6 +3598,37 @@ export type ListLauraVoiceCallsFilter = typeof ListLauraVoiceCallsFilter[keyof t
 export const ListLauraVoiceCallsFilter = {
   'quick-callbacks': 'quick-callbacks',
 } as const;
+
+export type SearchAdminRecordsParams = {
+/**
+ * @minLength 2
+ * @maxLength 120
+ */
+q: string;
+};
+
+export type SearchAdminRecords200ResultsItemKind = typeof SearchAdminRecords200ResultsItemKind[keyof typeof SearchAdminRecords200ResultsItemKind];
+
+
+export const SearchAdminRecords200ResultsItemKind = {
+  customer: 'customer',
+  quote: 'quote',
+  order: 'order',
+  dossier: 'dossier',
+} as const;
+
+export type SearchAdminRecords200ResultsItem = {
+  kind: SearchAdminRecords200ResultsItemKind;
+  id: number;
+  title: string;
+  subtitle: string;
+  href: string;
+  updatedAt: string;
+};
+
+export type SearchAdminRecords200 = {
+  results: SearchAdminRecords200ResultsItem[];
+};
 
 export type ConfirmClientUpload200 = {
   success: boolean;

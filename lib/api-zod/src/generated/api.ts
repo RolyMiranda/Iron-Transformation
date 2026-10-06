@@ -4191,6 +4191,27 @@ export const ListCustomersResponse = zod.array(ListCustomersResponseItem)
 
 
 /**
+ * @summary Get related quote, order, project, and visit records for one customer
+ */
+export const GetCustomerTimelineParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const GetCustomerTimelineResponse = zod.object({
+  "items": zod.array(zod.object({
+  "kind": zod.enum(['quote', 'order', 'dossier', 'appointment']),
+  "id": zod.number(),
+  "title": zod.string(),
+  "status": zod.string(),
+  "occurredAt": zod.coerce.date(),
+  "href": zod.string(),
+  "relationship": zod.string()
+})),
+  "matchingNotes": zod.array(zod.string())
+})
+
+
+/**
  * @summary Create or update a lead from a public inquiry
  */
 export const CreateLeadBody = zod.object({
@@ -4670,6 +4691,30 @@ export const GetAdminStatsResponse = zod.object({
   "totalCustomers": zod.number(),
   "chatLeads": zod.number(),
   "completedProjects": zod.number()
+})
+
+
+/**
+ * @summary Search customer, quote, order, and project dossier records
+ */
+export const searchAdminRecordsQueryQMin = 2;
+export const searchAdminRecordsQueryQMax = 120;
+
+
+
+export const SearchAdminRecordsQueryParams = zod.object({
+  "q": zod.coerce.string().min(searchAdminRecordsQueryQMin).max(searchAdminRecordsQueryQMax)
+})
+
+export const SearchAdminRecordsResponse = zod.object({
+  "results": zod.array(zod.object({
+  "kind": zod.enum(['customer', 'quote', 'order', 'dossier']),
+  "id": zod.number(),
+  "title": zod.string(),
+  "subtitle": zod.string(),
+  "href": zod.string(),
+  "updatedAt": zod.coerce.date()
+}))
 })
 
 

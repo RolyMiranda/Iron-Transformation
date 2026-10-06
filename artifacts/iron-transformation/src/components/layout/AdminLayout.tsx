@@ -5,10 +5,13 @@ import {
   ChevronRight,
   LogOut,
   Menu,
+  Search,
   X,
   MoreHorizontal,
 } from "lucide-react";
+import { Button } from "@workspace/iron-transformation-design-system/components/ui/button";
 import AdminNotifications from "@/components/admin/AdminNotifications";
+import AdminGlobalSearch from "@/components/admin/AdminGlobalSearch";
 import AdminPushNotifications from "@/components/admin/AdminPushNotifications";
 import AdminActivityAlertSound from "@/components/admin/AdminActivityAlertSound";
 import AdminLiveVisitorsWidget from "@/components/admin/AdminLiveVisitorsWidget";
@@ -38,6 +41,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
   const [isMasterAdmin, setIsMasterAdmin] = useState(false);
   const [isFullAdmin, setIsFullAdmin] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [adminSearchOpen, setAdminSearchOpen] = useState(false);
   const [showConfetti, setShowConfetti] = useState(false);
   const mobileMenuDialogRef = useRef<HTMLElement | null>(null);
   const mobileMenuCloseButtonRef = useRef<HTMLButtonElement | null>(null);
@@ -105,6 +109,17 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
     setMobileMenuOpen(false);
     window.requestAnimationFrame(() => mainContentRef.current?.focus());
   }, [location, mobileMenuOpen]);
+
+  useEffect(() => {
+    const handleSearchShortcut = (event: KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        setAdminSearchOpen(true);
+      }
+    };
+    document.addEventListener("keydown", handleSearchShortcut);
+    return () => document.removeEventListener("keydown", handleSearchShortcut);
+  }, []);
 
   useEffect(() => {
     if (!mobileMenuOpen) {
@@ -223,6 +238,20 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
 
           {/* Right actions */}
           <div className="relative z-40 flex shrink-0 items-center gap-1 sm:gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => setAdminSearchOpen(true)}
+              className="h-8 gap-2 rounded-none px-2 text-xs"
+              aria-label="Buscar en el panel (Ctrl+K)"
+              aria-keyshortcuts="Control+K Meta+K"
+              data-testid="button-admin-global-search"
+            >
+              <Search className="h-4 w-4" aria-hidden="true" />
+              <span className="hidden sm:inline">Buscar</span>
+              <kbd className="hidden border border-border px-1 py-0.5 font-mono text-[9px] text-muted-foreground md:inline">⌘K</kbd>
+            </Button>
             {isMasterAdmin && (
               <span className="hidden sm:block">
                 <AdminLiveVisitorsWidget />
@@ -399,6 +428,11 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
         <PendingQuotesAlert embedded />
       </div>
       <AdminAssistant />
+      <AdminGlobalSearch
+        open={adminSearchOpen}
+        onOpenChange={setAdminSearchOpen}
+        isFullAdmin={isFullAdmin}
+      />
       </div>
       </>
     </AdminAccessProvider>

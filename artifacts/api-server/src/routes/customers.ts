@@ -1,7 +1,14 @@
 import { Router, type IRouter } from "express";
-import { desc, eq, sql } from "drizzle-orm";
+import { desc, eq, inArray, or, sql } from "drizzle-orm";
 import rateLimit from "express-rate-limit";
-import { db, customersTable } from "@workspace/db";
+import {
+  db,
+  customersTable,
+  ordersTable,
+  projectDossiersTable,
+  quotesTable,
+  quoteAppointmentsTable,
+} from "@workspace/db";
 import { CreateQuoteCallbackRequestBody, CreateQuoteCallbackRequestResponse } from "@workspace/api-zod";
 import { adminAuth } from "../middleware/adminAuth";
 import { isValidQuotePhone } from "../lib/quoteContact";
@@ -38,6 +45,166 @@ router.get("/customers", adminAuth, async (_req, res): Promise<void> => {
     .from(customersTable)
     .orderBy(desc(customersTable.updatedAt));
   res.json(customers.map(c => ({ ...c, createdAt: c.createdAt.toISOString() })));
+});
+
+router.get("/customers/:id/timeline", adminAuth, async (req, res): Promise<void> => {
+  const raw = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+  const id = Number.parseInt(raw, 10);
+  if (!Number.isSafeInteger(id) || id < 1) {
+    res.status(400).json({ error: "Invalid customer id." });
+    return;
+  }
+
+  const [customer] = await db.select({
+    id: customersTable.id,
+    email: customersTable.email,
+    phone: customersTable.phone,
+  }).from(customersTable).where(eq(customersTable.id, id)).limit(1);
+  if (!customer) {
+    res.status(404).json({ error: "Customer not found." });
+    return;
+  }
+
+  const email = customer.email?.trim().toLowerCase() || null;
+  const phoneDigits = customer.phone?.replace(/\D/g, "") || "";
+  const emailCount = email
+    ? await db.select({ count: sql<number>`count(*)::int` })
+      .from(customersTable)
+      .where(sql`lower(trim(COALESCE(${customersTable.email}, ''))) = ${email}`)
+    : [{ count: 0 }];
+  const phoneCount = phoneDigits.length >= 7
+    ? await db.select({ count: sql<number>`count(*)::int` })
+      .from(customersTable)
+      .where(sql`regexp_replace(COALESCE(${customersTable.phone}, ''), '[^0-9]', '', 'g') = ${phoneDigits}`)
+    : [{ count: 0 }];
+  const uniqueEmail = email !== null && Number(emailCount[0]?.count ?? 0) === 1;
+  const uniquePhone = phoneDigits.length >= 7 && Number(phoneCount[0]?.count ?? 0) === 1;
+
+  const quoteFilters = [];
+  if (uniqueEmail) quoteFilters.push(sql`lower(trim(COALESCE(${quotesTable.customerEmail}, ''))) = ${email}`);
+  if (uniquePhone) quoteFilters.push(sql`regexp_replace(COALESCE(${quotesTable.customerPhone}, ''), '[^0-9]', '', 'g') = ${phoneDigits}`);
+  const quotes = quoteFilters.length
+    ? await db.select({
+      id: quotesTable.id,
+      customerEmail: quotesTable.customerEmail,
+      customerPhone: quotesTable.customerPhone,
+      customerName: quotesTable.customerName,
+      projectType: quotesTable.projectType,
+      status: quotesTable.status,
+      updatedAt: quotesTable.updatedAt,
+    }).from(quotesTable).where(or(...quoteFilters)).orderBy(desc(quotesTable.updatedAt)).limit(30)
+    : [];
+  const quoteIds = quotes.map((quote) => quote.id);
+  const quoteIdSet = new Set(quoteIds);
+  const orderFilters = [];
+  if (quoteIds.length) orderFilters.push(inArray(ordersTable.quoteId, quoteIds));
+  if (uniqueEmail) orderFilters.push(sql`lower(trim(COALESCE(${ordersTable.customerEmail}, ''))) = ${email}`);
+  if (uniquePhone) orderFilters.push(sql`regexp_replace(COALESCE(${ordersTable.customerPhone}, ''), '[^0-9]', '', 'g') = ${phoneDigits}`);
+  const orders = orderFilters.length
+    ? await db.select({
+      id: ordersTable.id,
+      quoteId: ordersTable.quoteId,
+      orderNumber: ordersTable.orderNumber,
+      customerName: ordersTable.customerName,
+      orderType: ordersTable.orderType,
+      status: ordersTable.status,
+      paymentStatus: ordersTable.paymentStatus,
+      shippingStatus: ordersTable.shippingStatus,
+      updatedAt: ordersTable.updatedAt,
+    }).from(ordersTable).where(or(...orderFilters)).orderBy(desc(ordersTable.updatedAt)).limit(30)
+    : [];
+
+  const dossierFilters = [eq(projectDossiersTable.customerId, id)];
+  if (quoteIds.length) dossierFilters.push(inArray(projectDossiersTable.quoteId, quoteIds));
+  if (uniqueEmail) dossierFilters.push(sql`lower(trim(COALESCE(${projectDossiersTable.customerEmail}, ''))) = ${email}`);
+  if (uniquePhone) dossierFilters.push(sql`regexp_replace(COALESCE(${projectDossiersTable.customerPhone}, ''), '[^0-9]', '', 'g') = ${phoneDigits}`);
+  const dossiers = await db.select({
+    id: projectDossiersTable.id,
+    customerId: projectDossiersTable.customerId,
+    quoteId: projectDossiersTable.quoteId,
+    projectNumber: projectDossiersTable.projectNumber,
+    customerName: projectDossiersTable.customerName,
+    projectTitle: projectDossiersTable.projectTitle,
+    status: projectDossiersTable.status,
+    updatedAt: projectDossiersTable.updatedAt,
+  }).from(projectDossiersTable).where(or(...dossierFilters)).orderBy(desc(projectDossiersTable.updatedAt)).limit(30);
+
+  const appointments = quoteIds.length
+    ? await db.select({
+      id: quoteAppointmentsTable.id,
+      quoteId: quoteAppointmentsTable.quoteId,
+      status: quoteAppointmentsTable.status,
+      appointmentStart: quoteAppointmentsTable.appointmentStart,
+      bookedAt: quoteAppointmentsTable.bookedAt,
+      updatedAt: quoteAppointmentsTable.updatedAt,
+      customerName: quotesTable.customerName,
+      projectType: quotesTable.projectType,
+    }).from(quoteAppointmentsTable)
+      .innerJoin(quotesTable, eq(quoteAppointmentsTable.quoteId, quotesTable.id))
+      .where(inArray(quoteAppointmentsTable.quoteId, quoteIds))
+      .orderBy(desc(quoteAppointmentsTable.updatedAt))
+      .limit(30)
+    : [];
+
+  const quoteRelationship = (quote: typeof quotes[number]) => {
+    const matchesEmail = uniqueEmail && quote.customerEmail?.trim().toLowerCase() === email;
+    const matchesPhone = uniquePhone && quote.customerPhone?.replace(/\D/g, "") === phoneDigits;
+    return matchesEmail && matchesPhone ? "Correo y teléfono únicos"
+      : matchesEmail ? "Correo único"
+        : "Teléfono único";
+  };
+
+  const items = [
+    ...quotes.map((quote) => ({
+      kind: "quote" as const,
+      id: quote.id,
+      title: `Cotización #${quote.id} · ${quote.projectType}`,
+      status: quote.status,
+      occurredAt: quote.updatedAt.toISOString(),
+      href: `/admin/quotes?quoteId=${quote.id}`,
+      relationship: quoteRelationship(quote),
+    })),
+    ...orders.map((order) => ({
+      kind: "order" as const,
+      id: order.id,
+      title: `${order.orderNumber} · ${order.customerName}`,
+      status: order.orderType === "shop"
+        ? `${order.status} · pago ${order.paymentStatus} · envío ${order.shippingStatus}`
+        : order.status,
+      occurredAt: order.updatedAt.toISOString(),
+      href: `/admin/orders?orderId=${order.id}`,
+      relationship: order.quoteId && quoteIdSet.has(order.quoteId) ? "Cotización vinculada" : "Correo o teléfono único",
+    })),
+    ...dossiers.map((dossier) => ({
+      kind: "dossier" as const,
+      id: dossier.id,
+      title: `${dossier.projectNumber} · ${dossier.projectTitle ?? dossier.customerName ?? "Expediente"}`,
+      status: dossier.status,
+      occurredAt: dossier.updatedAt.toISOString(),
+      href: `/admin/projects?projectId=${dossier.id}`,
+      relationship: dossier.customerId === id
+        ? "Cliente vinculado"
+        : dossier.quoteId && quoteIdSet.has(dossier.quoteId)
+          ? "Cotización vinculada"
+          : "Correo o teléfono único",
+    })),
+    ...appointments.map((appointment) => ({
+      kind: "appointment" as const,
+      id: appointment.id,
+      title: `Visita de sitio · ${appointment.customerName} · ${appointment.projectType}`,
+      status: appointment.status,
+      occurredAt: (appointment.appointmentStart ?? appointment.bookedAt ?? appointment.updatedAt).toISOString(),
+      href: `/admin/appointments?quoteId=${appointment.quoteId}`,
+      relationship: "Cotización vinculada",
+    })),
+  ].sort((left, right) => Date.parse(right.occurredAt) - Date.parse(left.occurredAt)).slice(0, 60);
+
+  const matchingNotes = [
+    "Los registros no se unen ni modifican; las relaciones se muestran solo por vínculo explícito o identificador único.",
+    ...(email && !uniqueEmail ? ["El correo aparece en más de un contacto y no se usa para vincular cotizaciones u órdenes."] : []),
+    ...(phoneDigits.length >= 7 && !uniquePhone ? ["El teléfono aparece en más de un contacto y no se usa para vincular cotizaciones u órdenes."] : []),
+  ];
+  res.json({ items, matchingNotes });
 });
 
 router.post("/customers", adminAuth, async (req, res): Promise<void> => {

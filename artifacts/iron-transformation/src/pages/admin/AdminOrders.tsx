@@ -1,5 +1,6 @@
-import { useEffect, useState } from "react";
-import { useListOrders, useUpdateOrderStatus, useUpdateOrderShipping, type OrderShippingUpdate } from "@workspace/api-client-react";
+import { Fragment, useEffect, useState } from "react";
+import { Link } from "wouter";
+import { useListOrders, useListProjectDossiers, useUpdateOrderStatus, useUpdateOrderShipping, type OrderShippingUpdate } from "@workspace/api-client-react";
 import { PackageCheck, Save, Truck, ExternalLink } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 
@@ -36,6 +37,7 @@ function isPickupExpired(order: any) {
 
 export default function AdminOrders() {
   const { data: orders, isLoading } = useListOrders();
+  const { data: projectDossiers } = useListProjectDossiers();
   const updateOrder = useUpdateOrderStatus();
   const updateShipping = useUpdateOrderShipping();
   const queryClient = useQueryClient();
@@ -43,6 +45,14 @@ export default function AdminOrders() {
   const [shipping, setShipping] = useState<OrderShippingInput>(EMPTY_SHIPPING);
   const [labelBuying, setLabelBuying] = useState<number | null>(null);
   const [pickupPaymentId, setPickupPaymentId] = useState<number | null>(null);
+
+  useEffect(() => {
+    const requestedId = Number(new URLSearchParams(window.location.search).get("orderId"));
+    if (!Number.isSafeInteger(requestedId) || requestedId < 1 || !orders?.some((order) => order.id === requestedId)) return;
+    window.requestAnimationFrame(() => {
+      document.getElementById(`order-row-${requestedId}`)?.scrollIntoView({ behavior: "smooth", block: "center" });
+    });
+  }, [orders]);
 
   useEffect(() => {
     const order = orders?.find((candidate) => candidate.id === shippingOrderId);
@@ -158,9 +168,13 @@ export default function AdminOrders() {
               ) : orders?.length === 0 ? (
                 <tr><td colSpan={3} className="px-6 py-8 text-center text-muted-foreground">No se encontraron órdenes.</td></tr>
               ) : (
-                orders?.map((order) => (
-                  <>
-                    <tr key={order.id} className="hover:bg-secondary/50 transition-colors">
+                orders?.map((order) => {
+                  const linkedDossier = order.orderType === "shop"
+                    ? undefined
+                    : projectDossiers?.items.find((dossier) => dossier.orderId === order.id);
+                  return (
+                  <Fragment key={order.id}>
+                    <tr id={`order-row-${order.id}`} data-testid={`row-order-${order.id}`} className="hover:bg-secondary/50 transition-colors">
                       <td className="px-6 py-4">
                         <div className="font-bold">{order.orderNumber ?? `ORD-${String(order.id).padStart(4, "0")}`}</div>
                         <div className="text-primary font-bold text-xs uppercase tracking-widest mt-1">{order.customerName}</div>
@@ -168,6 +182,15 @@ export default function AdminOrders() {
                         <div className={`text-[10px] uppercase tracking-widest font-bold mt-2 ${order.orderType === "shop" ? "text-blue-400" : "text-primary"}`}>
                           {order.orderType === "shop" ? "Origen · Tienda" : "Origen · Cotización"}
                         </div>
+                        {linkedDossier && (
+                          <Link
+                            href={`/admin/projects?projectId=${linkedDossier.id}`}
+                            className="mt-2 inline-flex text-xs font-semibold text-primary hover:underline"
+                            data-testid={`link-order-dossier-${order.id}`}
+                          >
+                            Expediente {linkedDossier.projectNumber} · {linkedDossier.status}
+                          </Link>
+                        )}
                         {order.quoteId && (
                           <div className="text-[10px] uppercase tracking-widest text-muted-foreground font-bold mt-1">Solicitud #{order.quoteId} vinculada</div>
                         )}
@@ -320,8 +343,9 @@ export default function AdminOrders() {
                         </td>
                       </tr>
                     )}
-                  </>
-                ))
+                  </Fragment>
+                  );
+                })
               )}
             </tbody>
           </table>

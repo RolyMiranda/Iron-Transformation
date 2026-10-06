@@ -89,6 +89,10 @@ function timeInputFromInstant(value: string, timezone: string) {
 }
 
 export default function AdminAppointments() {
+  const rawRequestedQuoteId = Number(new URLSearchParams(window.location.search).get('quoteId'));
+  const requestedQuoteId = Number.isSafeInteger(rawRequestedQuoteId) && rawRequestedQuoteId > 0
+    ? rawRequestedQuoteId
+    : null;
   const appointments = useListQuoteAppointments();
   const configQuery = useGetQuoteAppointmentConfig();
   const calendarsQuery = useListGoogleAppointmentCalendars();
@@ -102,7 +106,7 @@ export default function AdminAppointments() {
   const [saved, setSaved] = useState(false);
   const [actionError, setActionError] = useState('');
   const [syncMessage, setSyncMessage] = useState('');
-  const [searchTerm, setSearchTerm] = useState('');
+  const [searchTerm, setSearchTerm] = useState(() => requestedQuoteId === null ? '' : `#${requestedQuoteId}`);
   const [editing, setEditing] = useState<{ id: number; date: string; startTime: string } | null>(null);
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
   const [calendarMonth, setCalendarMonth] = useState(() => new Date());
@@ -166,15 +170,19 @@ export default function AdminAppointments() {
   const visibleRecords = useMemo(() => {
     const query = searchTerm.trim().toLocaleLowerCase();
     if (!query) return records;
+    if (requestedQuoteId !== null && query === `#${requestedQuoteId}`) {
+      return records.filter((item) => item.quoteId === requestedQuoteId);
+    }
     return records.filter((item) => [
       item.quote.customerName,
       item.quote.customerEmail ?? '',
       item.quote.projectType,
       item.quote.city ?? '',
       item.quote.siteAddress ?? '',
+      `#${item.quoteId}`,
       statusLabel[item.status] ?? item.status,
     ].some((value) => value.toLocaleLowerCase().includes(query)));
-  }, [records, searchTerm]);
+  }, [records, requestedQuoteId, searchTerm]);
 
   useEffect(() => {
     if (!selectedDate && appointments.data) {
@@ -183,6 +191,15 @@ export default function AdminAppointments() {
       setCalendarMonth(dateFromKey(initialDate));
     }
   }, [appointments.data, bookedDateKeys, selectedDate]);
+
+  useEffect(() => {
+    if (requestedQuoteId === null || !appointments.data) return;
+    const appointment = appointments.data.find((item) => item.quoteId === requestedQuoteId);
+    if (!appointment?.appointmentStart) return;
+    const requestedDate = dateKeyFromInstant(appointment.appointmentStart, timezone);
+    setSelectedDate(requestedDate);
+    setCalendarMonth(dateFromKey(requestedDate));
+  }, [appointments.data, requestedQuoteId, timezone]);
 
   const updateField = (field: keyof NonNullable<typeof config>, value: string | boolean | number) => {
     setConfig((current) => current ? { ...current, [field]: value } : current);
