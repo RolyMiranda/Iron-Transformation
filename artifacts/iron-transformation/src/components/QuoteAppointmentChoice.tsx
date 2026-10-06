@@ -124,8 +124,8 @@ export function QuoteAppointmentChoice({
       </div>
       <p className="mt-3 text-xs leading-5 text-muted-foreground">
         {isSpanish
-          ? "Nuestro equipo te llamará dentro de las próximas 24 horas hábiles para coordinar o confirmar la visita, de lunes a viernes, de 8:15 a. m. a 5:00 p. m., hora del Este. Puedes proponer un horario abajo; quedará apartado hasta que lo confirmemos por teléfono. No hacemos llamadas los fines de semana."
-          : "Our team will call within the next 24 business hours to coordinate or confirm your site visit, Monday–Friday, 8:15 AM–5:00 PM Eastern. You can propose a time below; we’ll hold it until we confirm by phone. We do not call on weekends."}
+          ? "Puedes proponer un horario abajo; lo apartaremos al enviar la cotización, pero la visita seguirá pendiente hasta que nuestro equipo la confirme."
+          : "You can propose a time below; we’ll hold it when you submit the quote, but the visit will remain pending until our team confirms it."}
       </p>
 
       <div className="mt-4">
@@ -163,15 +163,15 @@ export function QuoteAppointmentChoice({
           {availability.isError && (
             <p className="py-2 text-sm leading-5 text-muted-foreground" role="status">
               {isSpanish
-                ? "No pudimos cargar el calendario. Puedes enviar la cotización sin proponer un horario; nuestro equipo te llamará para coordinar la visita."
-                : "We could not load the calendar. You can submit without proposing a time; our team will call to coordinate the visit."}
+                ? "No pudimos cargar el calendario. Puedes enviar la cotización sin proponer un horario; nuestro equipo dará seguimiento para coordinar la visita."
+                : "We could not load the calendar. You can submit without proposing a time; our team will follow up to coordinate the visit."}
             </p>
           )}
           {!availability.isLoading && !availability.isError && availableDays.length === 0 && (
             <p className="py-2 text-sm leading-5 text-muted-foreground" role="status">
               {isSpanish
-                ? "No hay horarios abiertos ahora. Quita la propuesta para enviar la cotización; nuestro equipo te llamará para coordinar la visita."
-                : "There are no open times right now. Remove the proposal to submit; our team will call to coordinate the visit."}
+                ? "No hay horarios abiertos ahora. Quita la propuesta para enviar la cotización; nuestro equipo dará seguimiento para coordinar la visita."
+                : "There are no open times right now. Remove the proposal to submit; our team will follow up to coordinate the visit."}
             </p>
           )}
           {!availability.isLoading && !availability.isError && availableDays.length > 0 && (
@@ -286,8 +286,8 @@ export function QuoteAppointmentFollowUp({
           </div>
           <p className="mt-2 text-xs leading-5 text-muted-foreground">
             {isSpanish
-              ? "Apartamos este horario. Nuestro equipo te llamará dentro de las próximas 24 horas hábiles para confirmarlo, de lunes a viernes, de 8:15 a. m. a 5:00 p. m., hora del Este. No hacemos llamadas los fines de semana."
-              : "We’ve held this time. Our team will call within the next 24 business hours to confirm it, Monday–Friday, 8:15 AM–5:00 PM Eastern. We do not call on weekends."}
+              ? "Apartamos este horario. La visita seguirá pendiente hasta que nuestro equipo la confirme."
+              : "We’ve held this time. The visit will remain pending until our team confirms it."}
           </p>
         </>
       ) : (
@@ -297,8 +297,8 @@ export function QuoteAppointmentFollowUp({
           </div>
           <p className="mt-2 text-xs leading-5 text-muted-foreground">
             {isSpanish
-              ? "Nuestro equipo te llamará dentro de las próximas 24 horas hábiles, de lunes a viernes, de 8:15 a. m. a 5:00 p. m., hora del Este, para coordinar la visita. No hacemos llamadas los fines de semana."
-              : "Our team will call within the next 24 business hours, Monday–Friday, 8:15 AM–5:00 PM Eastern, to coordinate your visit. We do not call on weekends."}
+              ? "Nuestro equipo dará seguimiento para coordinar la visita."
+              : "Our team will follow up to coordinate your visit."}
           </p>
         </>
       )}

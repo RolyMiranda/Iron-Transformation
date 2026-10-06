@@ -9,7 +9,7 @@ All public quote forms let the customer optionally propose an available visit sl
 
 Voice-captured leads may have an internal appointment placeholder so Laura can read availability and book through the shared lock, but capturing an email during a call does not itself request an email booking invitation. Keep this separate from the legacy delayed invitation for public quote submissions.
 
-For the main quote flow, a selected slot is held in the calendar but must be presented to the customer as a request pending a phone confirmation from the Iron Transformation team within 24 business hours, Monday–Friday, 8:15 AM–5:00 PM Eastern. Weekend calls are not promised. Booking-link appointments retain their existing immediate-confirmation behavior.
+For the main quote flow, a selected slot is held in the calendar but remains a request until the Iron Transformation team confirms it. Do not promise a separate manual confirmation call within 24 business hours; the quote already has its own automated follow-up, and that call does not itself confirm the visit. Booking-link appointments retain their existing immediate-confirmation behavior.
 
 After a public quote succeeds, the customer-facing receipt should recap only the details that form collected, including the location fields available on that form and reference images actually selected or uploaded. Localize the receipt to the page language and omit empty fields; never infer a street address or show unrelated gallery images.
 
@@ -17,7 +17,7 @@ The API keeps its legacy delayed-invitation fallback only for callers that omit 
 
 **Why:** Email invitations proved unreliable for arranging the first visit, and a lock keyed only to one quote cannot protect two different quotes from taking the same daily period. Direct selection plus a shared date lock keeps the reservation tied to a successfully created quote/order without requiring email delivery. Phone confirmation avoids presenting an internally held request as a final customer confirmation.
 
-**How to apply:** Keep the final availability check inside the database transaction, use the same local-date lock in every public booking path, show optional slot selection and the fixed weekday phone-confirmation window on every public quote form and its emails, queue an invitation only for callers that have not declared their appointment choice, keep booking links signed with the session secret and single-use after confirmation, and return only redacted appointment records from admin APIs.
+**How to apply:** Keep the final availability check inside the database transaction, use the same local-date lock in every public booking path, show optional slot selection and pending-until-confirmed status on public quote forms and their emails, queue an invitation only for callers that have not declared their appointment choice, keep booking links signed with the session secret and single-use after confirmation, and return only redacted appointment records from admin APIs.
 
 **Why:** A caller sharing an email to capture a project lead has not necessarily consented to a second contact channel; call consent is not email consent.
 

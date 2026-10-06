@@ -779,10 +779,10 @@ export async function sendQuoteConfirmationEmail(input: {
   ];
   const notes = input.notes?.trim() || "No additional notes.";
   const appointmentFollowUpHtml = input.appointmentFollowUp
-    ? `<div style="margin:20px 0;padding:16px;background:#fbfaf7;border:1px solid #ebe6dd;color:#756f67;font-size:13px;line-height:1.65"><strong style="color:#272822">Site visit follow-up</strong><br />Our team will call within the next 24 business hours to confirm your requested time or coordinate a visit. Calls are made Monday–Friday, 8:15 AM–5:00 PM Eastern. We do not call on weekends.</div>`
+    ? `<div style="margin:20px 0;padding:16px;background:#fbfaf7;border:1px solid #ebe6dd;color:#756f67;font-size:13px;line-height:1.65"><strong style="color:#272822">Site visit follow-up</strong><br />Your visit request is pending team review. Any proposed time remains unconfirmed until our team confirms the visit.</div>`
     : "";
   const appointmentFollowUpText = input.appointmentFollowUp
-    ? "Site visit follow-up: Our team will call within the next 24 business hours to confirm your requested time or coordinate a visit. Calls are made Monday–Friday, 8:15 AM–5:00 PM Eastern. We do not call on weekends."
+    ? "Site visit follow-up: Your visit request is pending team review. Any proposed time remains unconfirmed until our team confirms the visit."
     : "";
   const html = renderEmailShell(config, "Thank you for requesting a quote", `
     <p style="margin:0;color:#9b7040;font-size:10px;font-weight:bold;letter-spacing:2px;text-transform:uppercase">Project brief received</p>
@@ -969,10 +969,10 @@ export async function sendQuoteAppointmentConfirmationEmail(input: {
     ? `Your requested time is being held, ${escapeHtml(firstName)}.`
     : `You’re on the calendar, ${escapeHtml(firstName)}.`;
   const message = input.phoneConfirmationRequired
-    ? "We’ve held your requested Iron Transformation site visit time. Our team will call within the next 24 business hours to confirm it. Calls are made Monday–Friday, 8:15 AM–5:00 PM Eastern; we do not call on weekends."
+    ? "We’ve held your requested Iron Transformation site visit time while our team reviews it. The visit is not confirmed until our team confirms it."
     : `Your Iron Transformation site visit for ${escapeHtml(input.projectType)} is confirmed.`;
   const textMessage = input.phoneConfirmationRequired
-    ? "We’ve held your requested site visit time. Our team will call within the next 24 business hours to confirm it. Calls are made Monday–Friday, 8:15 AM–5:00 PM Eastern; we do not call on weekends."
+    ? "We’ve held your requested site visit time while our team reviews it. The visit is not confirmed until our team confirms it."
     : `Your Iron Transformation site visit for ${input.projectType} is confirmed.`;
   const html = renderEmailShell(config, emailTitle, `
     <p style="margin:0;color:#9b7040;font-size:10px;font-weight:bold;letter-spacing:2px;text-transform:uppercase">${eyebrow}</p>

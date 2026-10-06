@@ -1351,8 +1351,8 @@ export default function QuoteConfigurator() {
                     </div>
                     <p className="mt-2 text-sm leading-6 text-muted-foreground">
                       {isEs
-                        ? "Apartamos este horario para ti. Nuestro equipo te llamará dentro de las próximas 24 horas hábiles para confirmarlo, de lunes a viernes, de 8:15 a. m. a 5:00 p. m., hora del Este. No hacemos llamadas los fines de semana."
-                        : "We’ve held this time for you. Our team will call within the next 24 business hours to confirm it, Monday–Friday, 8:15 AM–5:00 PM Eastern. We do not make confirmation calls on weekends."}
+                        ? "Apartamos este horario para ti. La visita seguirá pendiente hasta que nuestro equipo la confirme."
+                        : "We’ve held this time for you. The visit will remain pending until our team confirms it."}
                     </p>
                   </div>
                 </div>
@@ -1368,8 +1368,8 @@ export default function QuoteConfigurator() {
                   {formData.fulfillmentOption === "fabrication_pickup"
                     ? (isEs ? "No solicitaste una visita al lugar. Nos comunicaremos contigo sobre el proyecto y la recogida." : "No site visit was requested. We will follow up about the project and workshop pickup.")
                     : (isEs
-                      ? "Nuestro equipo te llamará dentro de las próximas 24 horas hábiles para coordinar la visita, de lunes a viernes, de 8:15 a. m. a 5:00 p. m., hora del Este. No hacemos llamadas los fines de semana."
-                      : "Our team will call within the next 24 business hours to coordinate your visit, Monday–Friday, 8:15 AM–5:00 PM Eastern. We do not make calls on weekends.")}
+                      ? "Nuestro equipo dará seguimiento para coordinar la visita."
+                      : "Our team will follow up to coordinate your visit.")}
                 </p>
               </>
             )}
@@ -2123,8 +2123,8 @@ export default function QuoteConfigurator() {
                 </h2>
                 <p className="mt-5 max-w-xl text-sm leading-6 text-muted-foreground">
                   {isEs
-                    ? "Nuestro equipo te llamará dentro de las próximas 24 horas hábiles para coordinar la visita. Si propones un horario abajo, lo apartaremos al enviar la cotización y te llamaremos para confirmarlo. Llamamos de lunes a viernes, de 8:15 a. m. a 5:00 p. m., hora del Este; no hacemos llamadas los fines de semana."
-                    : "Our team will call within the next 24 business hours to coordinate your site visit. If you propose a time below, we’ll hold it when you submit the quote and call to confirm it. Calls are made Monday–Friday, 8:15 AM–5:00 PM Eastern; we do not call on weekends."}
+                    ? "Nuestro equipo dará seguimiento para coordinar la visita. Si propones un horario abajo, lo apartaremos al enviar la cotización; la visita seguirá pendiente hasta que nuestro equipo la confirme."
+                    : "Our team will follow up to coordinate your site visit. If you propose a time below, we’ll hold it when you submit the quote; the visit will remain pending until our team confirms it."}
                 </p>
 
                 {formData.fulfillmentOption === "fabrication_pickup" ? (
