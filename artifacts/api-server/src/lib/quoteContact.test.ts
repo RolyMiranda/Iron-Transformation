@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   getMissingQuoteLocationFields,
+  isValidQuoteContactEmail,
   isValidQuoteEmail,
   isValidQuotePhone,
   normalizeQuoteEmail,
@@ -22,6 +23,15 @@ test("normalizes optional quote email without inventing one", () => {
   assert.equal(isValidQuoteEmail("not-an-email"), false);
 });
 
+test("requires a valid email only when email reply is selected", () => {
+  assert.equal(isValidQuoteContactEmail("", false), true);
+  assert.equal(isValidQuoteContactEmail(undefined, false), true);
+  assert.equal(isValidQuoteContactEmail("customer@example.com", false), true);
+  assert.equal(isValidQuoteContactEmail("not-an-email", false), false);
+  assert.equal(isValidQuoteContactEmail("", true), false);
+  assert.equal(isValidQuoteContactEmail("customer@example.com", true), true);
+});
+
 test("allows the home quick-quote form to omit a full site address", () => {
   assert.deepEqual(
     getMissingQuoteLocationFields({ city: "Lakeland" }, true),
@@ -33,10 +43,14 @@ test("allows the home quick-quote form to omit a full site address", () => {
   );
 });
 
-test("requires complete location details for full quotes without legacy project details", () => {
+test("requires a city but accepts a quote without street address, state, or ZIP", () => {
   assert.deepEqual(
     getMissingQuoteLocationFields({ city: "Lakeland" }),
-    ["siteAddress", "siteState", "zipCode"],
+    [],
+  );
+  assert.deepEqual(
+    getMissingQuoteLocationFields({}),
+    ["city"],
   );
 });
 
@@ -48,5 +62,14 @@ test("preserves location compatibility for legacy quotes with project details", 
       finish: "Black",
     }),
     [],
+  );
+  assert.deepEqual(
+    getMissingQuoteLocationFields({
+      pageSource: "quote-configurator",
+      style: "Not sure",
+      material: "Steel",
+      finish: "Black",
+    }),
+    ["city"],
   );
 });

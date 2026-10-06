@@ -36,7 +36,7 @@ import { createOrderNumber } from "../lib/orderNumber";
 import { classifyQuoteSubmission } from "../lib/quoteSubmissionFilter";
 import {
   getMissingQuoteLocationFields,
-  isValidQuoteEmail,
+  isValidQuoteContactEmail,
   isValidQuotePhone,
   normalizeQuoteEmail,
   type QuoteLocationField,
@@ -310,10 +310,7 @@ const quoteContactBody = CreateQuoteBody.superRefine((data, context) => {
     data.pageSource === "home-studio",
   );
   const locationErrorMessages = {
-    siteAddress: "The project address is required.",
     city: "City is required.",
-    siteState: "State is required.",
-    zipCode: "A valid ZIP code is required.",
   } satisfies Record<QuoteLocationField, string>;
   for (const field of missingLocationFields) {
     context.addIssue({
@@ -325,9 +322,15 @@ const quoteContactBody = CreateQuoteBody.superRefine((data, context) => {
   if (data.fulfillmentOption !== undefined && !["installation", "fabrication_delivery", "fabrication_pickup"].includes(data.fulfillmentOption)) {
     context.addIssue({ code: z.ZodIssueCode.custom, path: ["fulfillmentOption"], message: "Choose installation, fabrication and delivery, or fabrication and workshop pickup." });
   }
-  const email = normalizeQuoteEmail(data.customerEmail);
-  if (!email || !isValidQuoteEmail(data.customerEmail)) {
-    context.addIssue({ code: z.ZodIssueCode.custom, path: ["customerEmail"], message: "A valid email address is required." });
+  const emailRequired = data.contactPreference === "email";
+  if (!isValidQuoteContactEmail(data.customerEmail, emailRequired)) {
+    context.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ["customerEmail"],
+      message: emailRequired
+        ? "A valid email address is required when email reply is selected."
+        : "Enter a valid email address or leave it blank.",
+    });
   }
 });
 

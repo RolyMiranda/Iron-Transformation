@@ -22,7 +22,13 @@ export function normalizeQuoteEmail(value: unknown): string | null {
   return email || null;
 }
 
-export type QuoteLocationField = "siteAddress" | "city" | "siteState" | "zipCode";
+export function isValidQuoteContactEmail(value: unknown, required: boolean): boolean {
+  const email = normalizeQuoteEmail(value);
+  if (!email) return !required;
+  return isValidQuoteEmail(email);
+}
+
+export type QuoteLocationField = "city";
 
 export function getMissingQuoteLocationFields(
   data: {
@@ -30,6 +36,7 @@ export function getMissingQuoteLocationFields(
     city?: string | null;
     siteState?: string | null;
     zipCode?: string | null;
+    pageSource?: string | null;
     style?: string | null;
     material?: string | null;
     finish?: string | null;
@@ -38,14 +45,9 @@ export function getMissingQuoteLocationFields(
 ): QuoteLocationField[] {
   if (allowIncompleteLocation) return [];
 
-  const hasLegacyProjectDetails = [data.style, data.material, data.finish]
+  const hasLegacyProjectDetails = !data.pageSource && [data.style, data.material, data.finish]
     .every((value) => typeof value === "string" && value.trim().length > 0);
   if (hasLegacyProjectDetails) return [];
 
-  const missing: QuoteLocationField[] = [];
-  if ((data.siteAddress ?? "").trim().length < 3) missing.push("siteAddress");
-  if (!(data.city ?? "").trim()) missing.push("city");
-  if ((data.siteState ?? "").trim().length < 2) missing.push("siteState");
-  if (!/^\d{5}(?:-\d{4})?$/.test((data.zipCode ?? "").trim())) missing.push("zipCode");
-  return missing;
+  return (data.city ?? "").trim() ? [] : ["city"];
 }

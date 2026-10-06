@@ -153,6 +153,19 @@ function quoteTimeLabel(value: string, timezone: string, locale: string) {
     .format(new Date(value));
 }
 
+const QUOTE_CONTACT_EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+function isValidQuoteContactEmail(value: string) {
+  const email = value.trim();
+  return email.length <= 254 && QUOTE_CONTACT_EMAIL_PATTERN.test(email);
+}
+
+function isValidQuoteContactPhone(value: string) {
+  const phone = value.trim();
+  const digits = phone.replace(/\D/g, "");
+  return /^[+\d().\-\s]+$/.test(phone) && digits.length >= 7 && digits.length <= 15;
+}
+
 function quoteImageSource(value: string) {
   if (/^(?:https?:|data:|blob:)/i.test(value)) return value;
   const base = import.meta.env.BASE_URL?.replace(/\/$/, "") || "";
@@ -312,7 +325,7 @@ export default function QuoteConfigurator() {
     customerPhone: "",
     siteAddress: "",
     city: "",
-    siteState: "FL",
+    siteState: "",
     zipCode: "",
     fulfillmentOption: "installation" as "installation" | "fabrication_delivery" | "fabrication_pickup",
     notes: "",
@@ -840,13 +853,16 @@ export default function QuoteConfigurator() {
   };
 
   const contactReady =
-    Boolean(formData.customerName.trim()) &&
-    /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.customerEmail.trim()) &&
-    Boolean(formData.customerPhone.trim()) &&
-    Boolean(formData.siteAddress.trim()) &&
+    formData.customerName.trim().length >= 2 &&
+    isValidQuoteContactPhone(formData.customerPhone) &&
+    (formData.contactPreference === "email"
+      ? isValidQuoteContactEmail(formData.customerEmail)
+      : !formData.customerEmail.trim() || isValidQuoteContactEmail(formData.customerEmail)) &&
     Boolean(formData.city.trim()) &&
-    Boolean(formData.siteState.trim()) &&
-    /^\d{5}(?:-\d{4})?$/.test(formData.zipCode.trim());
+    formData.projectType.trim().length >= 2 &&
+    (!formData.siteAddress.trim() || formData.siteAddress.trim().length >= 3) &&
+    (!formData.siteState.trim() || formData.siteState.trim().length >= 2) &&
+    (!formData.zipCode.trim() || /^\d{5}(?:-\d{4})?$/.test(formData.zipCode.trim()));
   const handleQuoteCallbackRequest = () => {
     setCallbackRequestError("");
     const name = formData.customerName.trim();
@@ -1111,14 +1127,14 @@ export default function QuoteConfigurator() {
           height: Number(formData.height) || undefined,
           sections: Number(formData.sections) || 1,
           customerName: formData.customerName,
-          customerEmail: formData.customerEmail.trim(),
+          customerEmail: formData.contactPreference === "email" ? formData.customerEmail.trim() : undefined,
           customerPhone: formData.customerPhone,
-          siteAddress: formData.siteAddress,
+          siteAddress: formData.siteAddress.trim() || undefined,
           imageUrls: uploadedPhotos.map((photo) => photo.url),
-          pageSource,
-          city: formData.city || undefined,
-          siteState: formData.siteState,
-          zipCode: formData.zipCode || undefined,
+          pageSource: pageSource ?? "quote-configurator",
+          city: formData.city.trim() || undefined,
+          siteState: formData.siteState.trim() || undefined,
+          zipCode: formData.zipCode.trim() || undefined,
           fulfillmentOption: formData.fulfillmentOption,
           contactPreference: formData.contactPreference,
           automatedVoiceCallConsent: formData.automatedVoiceCallConsent,
@@ -1269,7 +1285,9 @@ export default function QuoteConfigurator() {
       { label: t("quote.summary_finish"), value: selectedFinishColor?.hex ? `${formData.finish} (${selectedFinishColor.hex.toUpperCase()})` : formData.finish },
       { label: t("quote.summary_dimensions"), value: formData.width ? `${formData.width} ft × ${formData.height} ft` : t("quote.summary_to_confirm") },
       { label: t("quote.summary_sections"), value: formData.sections },
-      { label: t("quote.summary_location"), value: projectLocation || t("quote.summary_to_confirm") },
+      ...(projectLocation
+        ? [{ label: t("quote.summary_location"), value: projectLocation }]
+        : []),
       { label: isEs ? "Cómo continuar" : "Fulfillment", value: fulfillmentLabel },
       { label: isEs ? "Nombre" : "Name", value: formData.customerName },
       { label: isEs ? "Correo electrónico" : "Email", value: formData.customerEmail },
@@ -1281,7 +1299,7 @@ export default function QuoteConfigurator() {
       ...(formData.fulfillmentOption === "fabrication_pickup"
         ? [{ label: isEs ? "Visita al lugar" : "Site visit", value: isEs ? "No se necesita visita; coordinaremos el proyecto y la recogida en el taller." : "No site visit is needed; we will coordinate the project and workshop pickup." }]
         : []),
-    ];
+    ].filter(({ value }) => value !== "" && value !== null && value !== undefined);
     const quoteReceiptImages = [
       ...(selectedFence && isDirectFenceQuote
         ? selectedFenceImages.map((src) => ({ src: quoteImageSource(src), alt: `${selectedFenceName} · ${selectedFence.code}` }))
@@ -1838,11 +1856,11 @@ export default function QuoteConfigurator() {
               <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
                 <label className="block">
                   <span className="mb-2 block text-[10px] font-bold uppercase tracking-[0.15em] text-muted-foreground">{t("quote.contact_req_name")} *</span>
-                  <Input required value={formData.customerName} onChange={(event) => updateForm("customerName", event.target.value)} placeholder={t("quote.contact_name")} className={`h-12 rounded-none bg-[#f5f1e9] ${contactValidation && !formData.customerName.trim() ? "border-destructive" : "border-[#d8d0c2]"}`} />
+                  <Input required minLength={2} maxLength={160} aria-invalid={contactValidation && formData.customerName.trim().length < 2} value={formData.customerName} onChange={(event) => updateForm("customerName", event.target.value)} placeholder={t("quote.contact_name")} className="h-12 rounded-none" />
                 </label>
                 <label className="block">
                   <span className="mb-2 block text-[10px] font-bold uppercase tracking-[0.15em] text-muted-foreground">{t("quote.contact_req_phone")} *</span>
-                  <Input required type="tel" value={formData.customerPhone} onChange={(event) => updateForm("customerPhone", event.target.value)} placeholder="(813) 000-0000" className={`h-12 rounded-none bg-[#f5f1e9] ${contactValidation && !formData.customerPhone.trim() ? "border-destructive" : "border-[#d8d0c2]"}`} />
+                  <Input required type="tel" maxLength={40} aria-invalid={contactValidation && !isValidQuoteContactPhone(formData.customerPhone)} value={formData.customerPhone} onChange={(event) => updateForm("customerPhone", event.target.value)} placeholder="(813) 000-0000" className="h-12 rounded-none" />
                 </label>
                 <section className="border border-border bg-card p-5 sm:col-span-2 lg:col-span-3 sm:p-6" aria-labelledby="quote-callback-title">
                   <h3 id="quote-callback-title" className="text-sm font-bold text-foreground">{t("quote.callback_title")}</h3>
@@ -1876,81 +1894,106 @@ export default function QuoteConfigurator() {
                   {callbackRequestSent && <p className="mt-3 text-sm text-primary" role="status">{t("quote.callback_success")}</p>}
                 </section>
                 <label className="block">
-                  <span className="mb-2 block text-[10px] font-bold uppercase tracking-[0.15em] text-muted-foreground">{t("quote.contact_req_email")} *</span>
-                  <Input required type="email" value={formData.customerEmail} onChange={(event) => updateForm("customerEmail", event.target.value)} placeholder={t("quote.contact_email")} className={`h-12 rounded-none bg-[#f5f1e9] ${contactValidation && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.customerEmail.trim()) ? "border-destructive" : "border-[#d8d0c2]"}`} />
-                </label>
-                  <div className="relative block sm:col-span-2 lg:col-span-2">
-                    <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-                      <span className="text-[10px] font-bold uppercase tracking-[0.15em] text-muted-foreground">{isEs ? "Dirección de la obra" : "Project address"} *</span>
-                      <button
-                        type="button"
-                        onClick={handleUseLocation}
-                        disabled={locationLoading}
-                        className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.12em] text-primary hover:underline disabled:cursor-wait disabled:opacity-60"
-                      >
-                        {locationLoading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <LocateFixed className="h-3.5 w-3.5" />}
-                        {locationLoading ? (isEs ? "Buscando ubicación…" : "Finding location…") : (isEs ? "Usar mi ubicación" : "Use my location")}
-                      </button>
-                    </div>
-                    <Input
-                      required
-                      value={formData.siteAddress}
-                      onChange={(event) => {
-                        updateForm("siteAddress", event.target.value);
-                        setShowAddressSuggestions(true);
-                        setLocationMessage("");
-                        setLocationError("");
-                      }}
-                      onFocus={() => setShowAddressSuggestions(true)}
-                      onBlur={() => window.setTimeout(() => setShowAddressSuggestions(false), 150)}
-                      placeholder={isEs ? "Empieza a escribir la calle" : "Start typing the street address"}
-                      autoComplete="street-address"
-                      role="combobox"
-                      aria-autocomplete="list"
-                      aria-expanded={showAddressSuggestions && addressSuggestions.length > 0}
-                      className={`h-12 rounded-none bg-[#f5f1e9] ${contactValidation && !formData.siteAddress.trim() ? "border-destructive" : "border-[#d8d0c2]"}`}
-                    />
-                    {showAddressSuggestions && (addressSearchLoading || addressSuggestions.length > 0) && (
-                      <div className="absolute inset-x-0 top-full z-30 mt-1 overflow-hidden border border-[#d8d0c2] bg-[#f5f1e9] shadow-xl" role="listbox" aria-label={isEs ? "Direcciones sugeridas" : "Address suggestions"}>
-                        {addressSearchLoading && (
-                          <div className="flex items-center gap-2 px-4 py-3 text-xs text-muted-foreground">
-                            <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                            {isEs ? "Buscando direcciones…" : "Searching addresses…"}
-                          </div>
-                        )}
-                        {!addressSearchLoading && addressSuggestions.map((suggestion) => (
-                          <button
-                            key={suggestion.id}
-                            type="button"
-                            role="option"
-                            onMouseDown={(event) => event.preventDefault()}
-                            onClick={() => applyAddressSuggestion(suggestion)}
-                            className="block w-full border-b border-[#d8d0c2] px-4 py-3 text-left text-xs leading-5 text-foreground transition-colors last:border-b-0 hover:bg-[#e7e1d6]"
-                          >
-                            {suggestion.displayName}
-                          </button>
-                        ))}
-                      </div>
-                    )}
-                    <p className="mt-2 text-[10px] leading-4 text-muted-foreground">
-                      {isEs ? "Selecciona una sugerencia para completar ciudad, estado y ZIP." : "Select a suggestion to complete city, state, and ZIP."}
-                    </p>
-                    {locationMessage && <p className="mt-2 text-[10px] leading-4 text-emerald-700" role="status">{locationMessage}</p>}
-                    {locationError && <p className="mt-2 text-[10px] leading-4 text-destructive" role="alert">{locationError}</p>}
-                  </div>
-                 <label className="block sm:col-span-1 lg:col-span-1">
-                   <span className="mb-2 block text-[10px] font-bold uppercase tracking-[0.15em] text-muted-foreground">{isEs ? "Ciudad" : "City"} *</span>
-                   <Input value={formData.city} onChange={(event) => updateForm("city", event.target.value)} placeholder={t("quote.contact_city_ph")} autoComplete="address-level2" className="h-12 rounded-none border-[#d8d0c2] bg-[#f5f1e9]" />
-                </label>
-                 <label className="block">
-                   <span className="mb-2 block text-[10px] font-bold uppercase tracking-[0.15em] text-muted-foreground">{isEs ? "Estado" : "State"} *</span>
-                    <Input value={formData.siteState} onChange={(event) => updateForm("siteState", event.target.value)} placeholder="FL" autoComplete="address-level1" className="h-12 rounded-none border-[#d8d0c2] bg-[#f5f1e9]" />
-                 </label>
-                 <label className="block">
-                   <span className="mb-2 block text-[10px] font-bold uppercase tracking-[0.15em] text-muted-foreground">{isEs ? "ZIP de la obra" : "Project ZIP"} *</span>
-                    <Input required inputMode="numeric" value={formData.zipCode} onChange={(event) => updateForm("zipCode", event.target.value)} placeholder="33755" autoComplete="postal-code" className={`h-12 rounded-none bg-[#f5f1e9] ${contactValidation && !/^\d{5}(?:-\d{4})?$/.test(formData.zipCode.trim()) ? "border-destructive" : "border-[#d8d0c2]"}`} />
+                  <span className="mb-2 block text-[10px] font-bold uppercase tracking-[0.15em] text-muted-foreground">{t("quote.contact_city_label")} *</span>
+                  <Input required minLength={1} maxLength={120} aria-invalid={contactValidation && !formData.city.trim()} value={formData.city} onChange={(event) => updateForm("city", event.target.value)} placeholder={t("quote.contact_city_ph")} autoComplete="address-level2" className="h-12 rounded-none" />
                 </label>
               </div>
+
+               <Accordion type="single" collapsible className="mt-5">
+                 <AccordionItem value="optional-project-location" className="border-border">
+                   <AccordionTrigger className="text-xs font-bold uppercase tracking-[0.15em] text-foreground hover:text-primary">
+                     {t("quote.optional_location_toggle")}
+                   </AccordionTrigger>
+                   <AccordionContent className="space-y-5">
+                     <p className="text-sm leading-6 text-muted-foreground">{t("quote.optional_location_sub")}</p>
+                     <div className="relative">
+                       <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                         <label htmlFor="quote-project-address" className="text-[10px] font-bold uppercase tracking-[0.15em] text-muted-foreground">{t("quote.contact_address")}</label>
+                         <button
+                           type="button"
+                           onClick={handleUseLocation}
+                           disabled={locationLoading}
+                           className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary hover:underline disabled:cursor-wait disabled:opacity-60"
+                         >
+                           {locationLoading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <LocateFixed className="h-3.5 w-3.5" />}
+                           {locationLoading ? t("quote.location_searching") : t("quote.location_use_current")}
+                         </button>
+                       </div>
+                       <Input
+                         id="quote-project-address"
+                         maxLength={240}
+                         aria-invalid={contactValidation && Boolean(formData.siteAddress.trim()) && formData.siteAddress.trim().length < 3}
+                         value={formData.siteAddress}
+                         onChange={(event) => {
+                           updateForm("siteAddress", event.target.value);
+                           setShowAddressSuggestions(true);
+                           setLocationMessage("");
+                           setLocationError("");
+                         }}
+                         onFocus={() => setShowAddressSuggestions(true)}
+                         onBlur={() => window.setTimeout(() => setShowAddressSuggestions(false), 150)}
+                         placeholder={t("quote.location_address_placeholder")}
+                         autoComplete="street-address"
+                         role="combobox"
+                         aria-autocomplete="list"
+                         aria-expanded={showAddressSuggestions && addressSuggestions.length > 0}
+                         className="h-12 rounded-none"
+                       />
+                       {showAddressSuggestions && (addressSearchLoading || addressSuggestions.length > 0) && (
+                         <div className="absolute inset-x-0 top-full z-30 mt-1 overflow-hidden border border-border bg-popover text-popover-foreground shadow-lg" role="listbox" aria-label={t("quote.location_suggestions")}>
+                           {addressSearchLoading && (
+                             <div className="flex items-center gap-2 px-4 py-3 text-xs text-muted-foreground">
+                               <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                               {t("quote.location_searching")}
+                             </div>
+                           )}
+                           {!addressSearchLoading && addressSuggestions.map((suggestion) => (
+                             <button
+                               key={suggestion.id}
+                               type="button"
+                               role="option"
+                               onMouseDown={(event) => event.preventDefault()}
+                               onClick={() => applyAddressSuggestion(suggestion)}
+                               className="block w-full border-b border-border px-4 py-3 text-left text-xs leading-5 text-foreground transition-colors last:border-b-0 hover:bg-muted"
+                             >
+                               {suggestion.displayName}
+                             </button>
+                           ))}
+                         </div>
+                       )}
+                       <p className="mt-2 text-xs leading-5 text-muted-foreground">{t("quote.location_suggestion_help")}</p>
+                       {locationMessage && <p className="mt-2 text-xs leading-5 text-primary" role="status">{locationMessage}</p>}
+                       {locationError && <p className="mt-2 text-xs leading-5 text-destructive" role="alert">{locationError}</p>}
+                     </div>
+                     <div className="grid gap-5 sm:grid-cols-2">
+                       <label className="block">
+                         <span className="mb-2 block text-[10px] font-bold uppercase tracking-[0.15em] text-muted-foreground">{t("quote.contact_state")}</span>
+                         <Input maxLength={40} aria-invalid={contactValidation && Boolean(formData.siteState.trim()) && formData.siteState.trim().length < 2} value={formData.siteState} onChange={(event) => updateForm("siteState", event.target.value)} placeholder="FL" autoComplete="address-level1" className="h-12 rounded-none" />
+                       </label>
+                       <label className="block">
+                         <span className="mb-2 block text-[10px] font-bold uppercase tracking-[0.15em] text-muted-foreground">{t("quote.contact_zip")}</span>
+                         <Input maxLength={10} inputMode="numeric" aria-invalid={contactValidation && Boolean(formData.zipCode.trim()) && !/^\d{5}(?:-\d{4})?$/.test(formData.zipCode.trim())} value={formData.zipCode} onChange={(event) => updateForm("zipCode", event.target.value)} placeholder="33755" autoComplete="postal-code" className="h-12 rounded-none" />
+                       </label>
+                     </div>
+                   </AccordionContent>
+                 </AccordionItem>
+               </Accordion>
+
+               <div className="mt-6 flex flex-col gap-4 sm:flex-row sm:items-center">
+                 <span className="text-[10px] font-bold uppercase tracking-[0.15em] text-muted-foreground">{t("quote.s5_pref")}</span>
+                 <div className="flex items-center gap-4">
+                   <button type="button" aria-pressed={formData.contactPreference === "call"} onClick={() => { updateForm("contactPreference", "call"); updateForm("customerEmail", ""); }} className={`flex items-center gap-2 border px-4 py-2 text-xs font-bold uppercase tracking-wider transition-colors ${formData.contactPreference === "call" ? "border-primary bg-secondary text-primary" : "border-border text-muted-foreground hover:border-primary"}`}><Phone className="h-3.5 w-3.5" /> {t("quote.contact_call")}</button>
+                   <button type="button" aria-pressed={formData.contactPreference === "email"} onClick={() => updateForm("contactPreference", "email")} className={`flex items-center gap-2 border px-4 py-2 text-xs font-bold uppercase tracking-wider transition-colors ${formData.contactPreference === "email" ? "border-primary bg-secondary text-primary" : "border-border text-muted-foreground hover:border-primary"}`}><Mail className="h-3.5 w-3.5" /> {t("quote.contact_email_opt")}</button>
+                 </div>
+               </div>
+               {formData.contactPreference === "email" ? (
+                 <label className="mt-4 block max-w-xl">
+                   <span className="mb-2 block text-[10px] font-bold uppercase tracking-[0.15em] text-muted-foreground">{t("quote.contact_req_email")} *</span>
+                   <Input id="quote-customer-email" required type="email" maxLength={254} aria-invalid={contactValidation && !isValidQuoteContactEmail(formData.customerEmail)} value={formData.customerEmail} onChange={(event) => updateForm("customerEmail", event.target.value)} placeholder={t("quote.contact_email")} autoComplete="email" className="h-12 rounded-none" />
+                 </label>
+               ) : (
+                 <p className="mt-2 text-xs leading-5 text-muted-foreground">{t("quote.contact_call_desc")}</p>
+               )}
 
                <div className="mt-6 border border-[#d8d0c2] bg-[#f5f1e9] p-5">
                   <p className="text-[10px] font-bold uppercase tracking-[0.15em] text-muted-foreground">{isEs ? "¿Cómo quieres continuar?" : "How would you like to continue?"}</p>
@@ -1990,21 +2033,15 @@ export default function QuoteConfigurator() {
                    {serviceAreaLoading
                      ? (isEs ? "Calculando el área de servicio…" : "Checking the service area…")
                       : serviceAreaNotice
-                        ?? (isEs ? "Usaremos esta ubicación para confirmar el alcance y el desplazamiento." : "We will use this location to confirm scope and travel.")
+                        ?? (formData.zipCode.trim()
+                          ? t("quote.location_zip_notice")
+                          : t("quote.location_short_notice"))
                    }
                  </p>
                   )}
                </div>
 
               {contactValidation && !contactReady && <p className="mt-4 text-xs font-semibold text-destructive">{t("quote.contact_required")}</p>}
-
-              <div className="mt-8 flex flex-col gap-4 sm:flex-row sm:items-center">
-                <span className="text-[10px] font-bold uppercase tracking-[0.15em] text-muted-foreground">{t("quote.s5_pref")}</span>
-                <div className="flex items-center gap-4">
-                  <button type="button" onClick={() => updateForm("contactPreference", "call")} className={`flex items-center gap-2 border px-4 py-2 text-xs font-bold uppercase tracking-wider transition-colors ${formData.contactPreference === "call" ? "border-primary bg-[#e7e1d6] text-primary" : "border-[#d8d0c2] text-muted-foreground hover:border-primary"}`}><Phone className="h-3.5 w-3.5" /> {t("quote.contact_call")}</button>
-                  <button type="button" onClick={() => updateForm("contactPreference", "email")} className={`flex items-center gap-2 border px-4 py-2 text-xs font-bold uppercase tracking-wider transition-colors ${formData.contactPreference === "email" ? "border-primary bg-[#e7e1d6] text-primary" : "border-[#d8d0c2] text-muted-foreground hover:border-primary"}`}><Mail className="h-3.5 w-3.5" /> {t("quote.contact_email_opt")}</button>
-                </div>
-              </div>
 
               <div className="mt-12 border-t border-[#d8d0c2] pt-8">
                 <button
