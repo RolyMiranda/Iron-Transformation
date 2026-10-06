@@ -19,8 +19,8 @@ AI translation is authorized for the bounded call summary text only. Preserve th
 
 **How to apply:** Keep summary translation inputs bounded and isolated from transcripts and contact data, and retain the provider's original summary unchanged.
 
-For the admin callback queue, classify inbound calls with a known phone number and a recorded duration from 0 through 29 seconds as quick-call follow-up candidates. Keep the callback manual; do not start calls or send SMS automatically.
+For the admin callback queue, classify inbound calls with a known phone number and a recorded duration from 0 through 29 seconds as quick-call follow-up candidates. Keep calls without permission, with silence or an ambiguous answer, or with captured project details in the manual workflow. A clear affirmative to the opening transcript-and-callback permission question may create one callback about 30 minutes later when no lead details were captured. Recheck consent before dispatch, honor office hours, cancel on opt-out, never retry, and never let a callback trigger another callback.
 
-**Why:** The user chose a 30-second cutoff to collect callers who hang up quickly for later personal follow-up.
+**Why:** The user chose a 30-second cutoff for quick-call follow-up and approved one consent-gated callback for otherwise missed calls.
 
-**How to apply:** Use the all-history call list so older qualifying numbers remain available, and show the call duration and phone number in the admin panel.
+**How to apply:** Use the all-history call list so older qualifying numbers remain available; suppress a manual candidate only while an automatic callback exists. Keep caller identity out of logs and do not enable the external Vapi assistant without its configured target IDs and safeguards.

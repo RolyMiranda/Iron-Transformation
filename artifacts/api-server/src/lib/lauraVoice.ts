@@ -14,6 +14,14 @@ import { logger } from "./logger";
 import { createOrderNumber } from "./orderNumber";
 import { hasValidVoiceCallConsent, normalizeVapiPhone } from "./lauraVoiceRules";
 import { calculateVoiceCallDurationSeconds, extractVapiTranscript } from "./lauraVoiceArtifacts";
+import {
+  detectMissedCallCallbackConsent,
+  hasCapturedLauraVoiceLeadDetails,
+  MISSED_CALL_CALLBACK_FIRST_MESSAGE,
+  MISSED_CALL_CALLBACK_KEY_PREFIX,
+  MISSED_CALL_CALLBACK_DELAY_MS,
+  missedCallCallbackIdempotencyKey,
+} from "./lauraVoiceCallback";
 import { extractLauraVoiceLeadDraft } from "./lauraVoiceLeadDraft";
 import { translateLauraVoiceCallSummary } from "./lauraVoiceSummaryTranslation";
 import {
@@ -245,6 +253,85 @@ function parseToolParameters(toolCall: JsonRecord): JsonRecord {
     }
   }
   return asRecord(raw);
+}
+
+async function queueMissedCallCallback(
+  callRecord: typeof lauraVoiceCallsTable.$inferSelect,
+  message: JsonRecord,
+  config: LauraVoiceRuntimeConfig,
+) {
+  if (
+    callRecord.direction !== "inbound" ||
+    !callRecord.providerCallId ||
+    callRecord.deletedAt ||
+    callRecord.quoteId ||
+    hasCapturedLauraVoiceLeadDetails(callRecord.leadDraft)
+  ) return;
+
+  const consentLanguage = detectMissedCallCallbackConsent(message);
+  if (!consentLanguage || callRecord.automatedVoiceCallConsent === false) return;
+
+  let sourceCall = callRecord;
+  if (sourceCall.automatedVoiceCallConsent === null) {
+    const consentAt = new Date();
+    const [updated] = await db.update(lauraVoiceCallsTable).set({
+      automatedVoiceCallConsent: true,
+      automatedVoiceCallConsentAt: consentAt,
+      language: consentLanguage,
+      updatedAt: consentAt,
+    }).where(and(
+      eq(lauraVoiceCallsTable.id, sourceCall.id),
+      isNull(lauraVoiceCallsTable.automatedVoiceCallConsent),
+      isNull(lauraVoiceCallsTable.deletedAt),
+    )).returning();
+
+    if (updated) {
+      sourceCall = updated;
+    } else {
+      const [current] = await db.select().from(lauraVoiceCallsTable)
+        .where(eq(lauraVoiceCallsTable.id, sourceCall.id)).limit(1);
+      if (!current) return;
+      sourceCall = current;
+    }
+  }
+
+  if (
+    !hasValidVoiceCallConsent(
+      sourceCall.automatedVoiceCallConsent,
+      sourceCall.automatedVoiceCallConsentAt,
+    ) ||
+    sourceCall.quoteId ||
+    hasCapturedLauraVoiceLeadDetails(sourceCall.leadDraft)
+  ) return;
+
+  const sourceProviderCallId = sourceCall.providerCallId;
+  if (!sourceProviderCallId) return;
+  const phone = normalizeVapiPhone(sourceCall.phone);
+  if (!phone) return;
+  if (
+    !config.assistantEnabled ||
+    !config.inboundEnabled ||
+    !config.outboundEnabled ||
+    !config.transcriptStorageConfirmed ||
+    !config.apiKey ||
+    !config.assistantId ||
+    !config.phoneNumberId
+  ) return;
+
+  const callbackDueAt = new Date(
+    (sourceCall.endedAt ?? new Date()).getTime() + MISSED_CALL_CALLBACK_DELAY_MS,
+  );
+  await db.insert(lauraVoiceCallsTable).values({
+    idempotencyKey: missedCallCallbackIdempotencyKey(sourceProviderCallId),
+    callbackSourceCallId: sourceProviderCallId,
+    automatedVoiceCallConsent: true,
+    automatedVoiceCallConsentAt: sourceCall.automatedVoiceCallConsentAt,
+    direction: "outbound",
+    phone,
+    status: "queued",
+    language: consentLanguage,
+    nextAttemptAt: callbackDueAt,
+  }).onConflictDoNothing({ target: lauraVoiceCallsTable.idempotencyKey });
 }
 
 async function createVoiceLead(callRecordId: number, call: JsonRecord, params: JsonRecord) {
@@ -611,11 +698,36 @@ async function handleToolCall(
     case "requestHumanHandoff":
       return await transferCallToStaff(callRecord, call, config);
     case "optOutAutomatedCalls": {
-      if (!callRecord.quoteId) throw new Error("There is no follow-up call record to update.");
-      await db.update(quotesTable).set({
-        automatedVoiceCallConsent: false,
-        updatedAt: new Date(),
-      }).where(eq(quotesTable.id, callRecord.quoteId));
+      const optedOutAt = new Date();
+      const sourceProviderCallId = callRecord.direction === "inbound"
+        ? callRecord.providerCallId
+        : callRecord.callbackSourceCallId;
+      if (!callRecord.quoteId && !sourceProviderCallId) {
+        throw new Error("There is no follow-up call record to update.");
+      }
+      if (callRecord.quoteId) {
+        await db.update(quotesTable).set({
+          automatedVoiceCallConsent: false,
+          updatedAt: optedOutAt,
+        }).where(eq(quotesTable.id, callRecord.quoteId));
+      }
+      if (sourceProviderCallId) {
+        await db.update(lauraVoiceCallsTable).set({
+          automatedVoiceCallConsent: false,
+          updatedAt: optedOutAt,
+        }).where(eq(lauraVoiceCallsTable.providerCallId, sourceProviderCallId));
+        await db.update(lauraVoiceCallsTable).set({
+          status: "cancelled",
+          outcome: "customer_opted_out_of_calls",
+          nextAttemptAt: null,
+          endedAt: optedOutAt,
+          updatedAt: optedOutAt,
+        }).where(and(
+          eq(lauraVoiceCallsTable.callbackSourceCallId, sourceProviderCallId),
+          inArray(lauraVoiceCallsTable.status, ["queued", "starting"]),
+          isNull(lauraVoiceCallsTable.deletedAt),
+        ));
+      }
       await updateCallOutcome(callRecord.id, "customer_opted_out_of_calls");
       return { status: "opted_out", message: "Automated call follow-ups have been stopped." };
     }
@@ -689,7 +801,10 @@ export async function processVapiWebhookEvent(body: unknown) {
       (phoneNumberId && config.phoneNumberId && phoneNumberId !== config.phoneNumberId)
     ) return {};
     if (!config.transcriptStorageConfirmed) return {};
-    await upsertProviderCall(message);
+    const callRecord = await upsertProviderCall(message);
+    if (type === "end-of-call-report" && call.type === "inboundPhoneCall" && callRecord) {
+      await queueMissedCallCallback(callRecord, message, config);
+    }
     return {};
   }
   return {};
@@ -953,6 +1068,7 @@ async function listLauraVoiceCalls(limit: number | undefined, quickCallbacksOnly
     : isNull(lauraVoiceCallsTable.deletedAt);
   const query = db.select({
     id: lauraVoiceCallsTable.id,
+    providerCallId: lauraVoiceCallsTable.providerCallId,
     quoteId: lauraVoiceCallsTable.quoteId,
     direction: lauraVoiceCallsTable.direction,
     phone: lauraVoiceCallsTable.phone,
@@ -998,7 +1114,25 @@ async function listLauraVoiceCalls(limit: number | undefined, quickCallbacksOnly
   const rows = limit === undefined
     ? await query
     : await query.limit(Math.max(1, Math.min(100, limit)));
-  return rows.map((row) => {
+  let visibleRows = rows;
+  if (quickCallbacksOnly) {
+    const sourceCallIds = rows.flatMap((row) => row.providerCallId ? [row.providerCallId] : []);
+    if (sourceCallIds.length) {
+      const existingCallbacks = await db.select({
+        callbackSourceCallId: lauraVoiceCallsTable.callbackSourceCallId,
+      }).from(lauraVoiceCallsTable).where(and(
+        inArray(lauraVoiceCallsTable.callbackSourceCallId, sourceCallIds),
+        ne(lauraVoiceCallsTable.status, "failed"),
+      ));
+      const coveredCallIds = new Set(
+        existingCallbacks.flatMap((row) => row.callbackSourceCallId ? [row.callbackSourceCallId] : []),
+      );
+      visibleRows = rows.filter((row) =>
+        !row.providerCallId || !coveredCallIds.has(row.providerCallId),
+      );
+    }
+  }
+  return visibleRows.map((row) => {
     const leadDraft = row.leadDraft ?? {};
     const lead = {
       customerName: row.quoteCustomerName ?? leadDraft.customerName ?? null,
@@ -1091,16 +1225,45 @@ export async function processLauraVoiceOutboundQueue(now = new Date()) {
     )).returning();
     if (!claimed) continue;
 
-    const [quote] = candidate.quoteId
+    const isMissedCallCallback = candidate.idempotencyKey.startsWith(MISSED_CALL_CALLBACK_KEY_PREFIX);
+    const [quote] = !isMissedCallCallback && candidate.quoteId
       ? await db.select().from(quotesTable).where(eq(quotesTable.id, candidate.quoteId)).limit(1)
       : [];
-    if (!quote || !hasValidVoiceCallConsent(
+    let callbackSourceCall: typeof lauraVoiceCallsTable.$inferSelect | null = null;
+    if (isMissedCallCallback && candidate.callbackSourceCallId) {
+      const [source] = await db.select().from(lauraVoiceCallsTable)
+        .where(eq(lauraVoiceCallsTable.providerCallId, candidate.callbackSourceCallId)).limit(1);
+      callbackSourceCall = source ?? null;
+    }
+    const callbackSourceEligible = Boolean(
+      isMissedCallCallback &&
+      candidate.callbackSourceCallId &&
+      candidate.idempotencyKey === missedCallCallbackIdempotencyKey(candidate.callbackSourceCallId) &&
+      !candidate.quoteId &&
+      callbackSourceCall &&
+      callbackSourceCall.direction === "inbound" &&
+      !callbackSourceCall.deletedAt &&
+      !callbackSourceCall.quoteId &&
+      !hasCapturedLauraVoiceLeadDetails(callbackSourceCall.leadDraft) &&
+      candidate.automatedVoiceCallConsent === true &&
+      hasValidVoiceCallConsent(
+        candidate.automatedVoiceCallConsent,
+        candidate.automatedVoiceCallConsentAt,
+      ) &&
+      hasValidVoiceCallConsent(
+        callbackSourceCall.automatedVoiceCallConsent,
+        callbackSourceCall.automatedVoiceCallConsentAt,
+      )
+    );
+    const quoteConsentValid = Boolean(quote && hasValidVoiceCallConsent(
       quote.automatedVoiceCallConsent,
       quote.automatedVoiceCallConsentAt,
-    )) {
+    ));
+    if (isMissedCallCallback ? !callbackSourceEligible : !quoteConsentValid) {
       await db.update(lauraVoiceCallsTable).set({
         status: "cancelled",
-        outcome: "call_consent_missing",
+        outcome: isMissedCallCallback ? "missed_callback_source_ineligible" : "call_consent_missing",
+        nextAttemptAt: null,
         endedAt: new Date(),
         updatedAt: new Date(),
       }).where(and(
@@ -1109,7 +1272,8 @@ export async function processLauraVoiceOutboundQueue(now = new Date()) {
       ));
       continue;
     }
-    const phone = normalizeVapiPhone(quote.customerPhone ?? "");
+    const phoneSource = isMissedCallCallback ? callbackSourceCall?.phone : quote?.customerPhone;
+    const phone = normalizeVapiPhone(phoneSource ?? "");
     if (!phone) {
       await db.update(lauraVoiceCallsTable).set({
         status: "failed",
@@ -1123,7 +1287,49 @@ export async function processLauraVoiceOutboundQueue(now = new Date()) {
       continue;
     }
 
+    if (isMissedCallCallback && callbackSourceCall?.providerCallId) {
+      const [currentSource] = await db.select().from(lauraVoiceCallsTable)
+        .where(eq(lauraVoiceCallsTable.providerCallId, callbackSourceCall.providerCallId)).limit(1);
+      const stillConsented = Boolean(
+        currentSource &&
+        currentSource.direction === "inbound" &&
+        !currentSource.deletedAt &&
+        !currentSource.quoteId &&
+        !hasCapturedLauraVoiceLeadDetails(currentSource.leadDraft) &&
+        hasValidVoiceCallConsent(
+          currentSource.automatedVoiceCallConsent,
+          currentSource.automatedVoiceCallConsentAt,
+        )
+      );
+      if (!stillConsented) {
+        await db.update(lauraVoiceCallsTable).set({
+          status: "cancelled",
+          outcome: "customer_opted_out_of_calls",
+          nextAttemptAt: null,
+          endedAt: new Date(),
+          updatedAt: new Date(),
+        }).where(and(
+          eq(lauraVoiceCallsTable.id, claimed.id),
+          isNull(lauraVoiceCallsTable.deletedAt),
+        ));
+        continue;
+      }
+      callbackSourceCall = currentSource ?? null;
+    }
+
     try {
+      const customer: JsonRecord = { number: phone };
+      if (!isMissedCallCallback && quote) customer.name = quote.customerName;
+      const assistantOverrides = isMissedCallCallback
+        ? { firstMessage: MISSED_CALL_CALLBACK_FIRST_MESSAGE }
+        : {
+          variableValues: {
+            customerName: quote?.customerName,
+            projectType: quote?.projectType,
+            city: quote?.city ?? "",
+            followUpContext: quote?.notes ?? "",
+          },
+        };
       const response = await fetch(`${VAPI_API_URL}/call`, {
         method: "POST",
         headers: {
@@ -1134,18 +1340,16 @@ export async function processLauraVoiceOutboundQueue(now = new Date()) {
           type: "outboundPhoneCall",
           assistantId: config.assistantId,
           phoneNumberId: config.phoneNumberId,
-          customer: { number: phone, name: quote.customerName },
-          assistantOverrides: {
-            variableValues: {
-              customerName: quote.customerName,
-              projectType: quote.projectType,
-              city: quote.city ?? "",
-              followUpContext: quote.notes ?? "",
-            },
-          },
+          customer,
+          assistantOverrides,
           metadata: {
             lauraVoiceCallId: claimed.id,
-            source: "consented-quote-follow-up",
+            source: isMissedCallCallback
+              ? "consented-missed-call-callback"
+              : "consented-quote-follow-up",
+            ...(isMissedCallCallback && callbackSourceCall?.providerCallId
+              ? { originalCallId: callbackSourceCall.providerCallId }
+              : {}),
           },
         }),
         signal: AbortSignal.timeout(15_000),

@@ -36,6 +36,70 @@ function transcriptFromMessages(value: unknown): string | null {
   return lines.length ? limitTranscript(lines.join("\n")) : null;
 }
 
+export type VapiConversationMessage = {
+  role: "user" | "assistant";
+  content: string;
+};
+
+function normalizeConversationRole(value: unknown): VapiConversationMessage["role"] | null {
+  const role = nonEmptyString(value)
+    ?.normalize("NFD")
+    .replace(/\p{Diacritic}/gu, "")
+    .toLowerCase();
+  if (role && ["assistant", "bot", "laura", "mia"].includes(role)) return "assistant";
+  if (role && ["user", "customer", "client", "caller"].includes(role)) return "user";
+  return null;
+}
+
+function conversationMessagesFromArray(value: unknown): VapiConversationMessage[] {
+  if (!Array.isArray(value)) return [];
+  return value.flatMap((entry) => {
+    const item = asRecord(entry);
+    const role = normalizeConversationRole(item.role ?? item.speaker);
+    const content = nonEmptyString(item.content ?? item.message ?? item.text ?? item.transcript);
+    return role && content ? [{ role, content }] : [];
+  });
+}
+
+function conversationMessagesFromTranscript(value: unknown): VapiConversationMessage[] {
+  if (typeof value !== "string") return [];
+  return value.split(/\r?\n/).flatMap((line) => {
+    const match = line.trim().match(/^(user|customer|client|caller|assistant|bot|laura|m[ií]a)\s*:(.*)$/i);
+    if (!match) return [];
+    const role = normalizeConversationRole(match[1]);
+    const content = nonEmptyString(match[2]);
+    return role && content ? [{ role, content }] : [];
+  });
+}
+
+export function extractVapiConversationMessages(messageValue: unknown): VapiConversationMessage[] {
+  const message = asRecord(messageValue);
+  const call = asRecord(message.call);
+  const artifacts = [asRecord(message.artifact), asRecord(call.artifact)];
+  const messageArrays = [
+    message.messages,
+    artifacts[0].messages,
+    call.messages,
+    artifacts[1].messages,
+  ];
+  for (const value of messageArrays) {
+    const messages = conversationMessagesFromArray(value);
+    if (messages.length) return messages;
+  }
+
+  const transcripts = [
+    artifacts[0].transcript,
+    artifacts[1].transcript,
+    message.transcript,
+    call.transcript,
+  ];
+  for (const value of transcripts) {
+    const messages = conversationMessagesFromTranscript(value);
+    if (messages.length) return messages;
+  }
+  return [];
+}
+
 export function extractVapiTranscript(messageValue: unknown): string | null {
   const message = asRecord(messageValue);
   const call = asRecord(message.call);
@@ -48,6 +112,10 @@ export function extractVapiTranscript(messageValue: unknown): string | null {
     const messagesTranscript = transcriptFromMessages(artifact.messages);
     if (messagesTranscript) return messagesTranscript;
   }
+
+  const directMessagesTranscript = transcriptFromMessages(message.messages) ??
+    transcriptFromMessages(call.messages);
+  if (directMessagesTranscript) return directMessagesTranscript;
 
   const directTranscript = nonEmptyString(message.transcript ?? call.transcript);
   return directTranscript ? limitTranscript(directTranscript) : null;

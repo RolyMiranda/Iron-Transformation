@@ -1,0 +1,62 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import {
+  detectMissedCallCallbackConsent,
+  hasCapturedLauraVoiceLeadDetails,
+  MISSED_CALL_CONSENT_PROMPT,
+  missedCallCallbackIdempotencyKey,
+} from "./lauraVoiceCallback.ts";
+
+test("recognizes an explicit yes immediately after the required transcript-and-callback prompt", () => {
+  assert.equal(
+    detectMissedCallCallbackConsent({
+      artifact: {
+        messages: [
+          { role: "assistant", content: MISSED_CALL_CONSENT_PROMPT },
+          { role: "user", content: "Yes, please." },
+        ],
+      },
+    }),
+    "en",
+  );
+});
+
+test("does not treat an absent prompt, a no, or an ambiguous answer as consent", () => {
+  const answer = (assistant: string, user: string) => detectMissedCallCallbackConsent({
+    messages: [
+      { role: "assistant", content: assistant },
+      { role: "user", content: user },
+    ],
+  });
+
+  assert.equal(answer("Hi, how can I help?", "Yes"), null);
+  assert.equal(answer(MISSED_CALL_CONSENT_PROMPT, "No"), null);
+  assert.equal(answer(MISSED_CALL_CONSENT_PROMPT, "Maybe"), null);
+});
+
+test("does not schedule a callback after the caller provides project details", () => {
+  assert.equal(
+    detectMissedCallCallbackConsent({
+      artifact: {
+        transcript: [
+          `Assistant: ${MISSED_CALL_CONSENT_PROMPT}`,
+          "User: Yes",
+          "Assistant: How can I help with your project?",
+          "User: I need a new gate.",
+        ].join("\n"),
+      },
+    }),
+    null,
+  );
+});
+
+test("does not consider a consent-only response to be captured lead information", () => {
+  assert.equal(hasCapturedLauraVoiceLeadDetails(null), false);
+  assert.equal(hasCapturedLauraVoiceLeadDetails({}), false);
+  assert.equal(hasCapturedLauraVoiceLeadDetails({ phone: " " }), false);
+  assert.equal(hasCapturedLauraVoiceLeadDetails({ projectType: "gate" }), true);
+});
+
+test("creates a deterministic per-inbound-call idempotency key", () => {
+  assert.equal(missedCallCallbackIdempotencyKey("call-123"), "missed-call-callback:call-123");
+});

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   calculateVoiceCallDurationSeconds,
+  extractVapiConversationMessages,
   extractVapiTranscript,
 } from "./lauraVoiceArtifacts.ts";
 
@@ -48,6 +49,21 @@ test("supports transcript nested on the provider call and normalizes message arr
       },
     }),
     "Cliente: I need a quote.\nLaura: What kind of project?",
+  );
+});
+
+test("reads conversation messages directly from the Vapi end-of-call payload", () => {
+  assert.deepEqual(
+    extractVapiConversationMessages({
+      messages: [
+        { role: "assistant", content: "This call may be transcribed." },
+        { role: "user", message: "Yes." },
+      ],
+    }),
+    [
+      { role: "assistant", content: "This call may be transcribed." },
+      { role: "user", content: "Yes." },
+    ],
   );
 });
 

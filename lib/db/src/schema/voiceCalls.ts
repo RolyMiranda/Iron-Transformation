@@ -37,6 +37,9 @@ export const lauraVoiceCallsTable = pgTable(
     idempotencyKey: text("idempotency_key").notNull(),
     providerCallId: text("provider_call_id"),
     quoteId: integer("quote_id").references(() => quotesTable.id, { onDelete: "set null" }),
+    automatedVoiceCallConsent: boolean("automated_voice_call_consent"),
+    automatedVoiceCallConsentAt: timestamp("automated_voice_call_consent_at", { withTimezone: true }),
+    callbackSourceCallId: text("callback_source_call_id"),
     direction: text("direction").notNull(),
     phone: text("phone").notNull(),
     status: text("status").notNull(),
@@ -69,6 +72,7 @@ export const lauraVoiceCallsTable = pgTable(
     index("laura_voice_calls_status_next_attempt_idx").on(table.status, table.nextAttemptAt),
     index("laura_voice_calls_created_at_idx").on(table.createdAt),
     index("laura_voice_calls_follow_up_idx").on(table.followUpCompletedAt, table.followUpDueAt),
+    index("laura_voice_calls_callback_source_idx").on(table.callbackSourceCallId),
   ],
 );
 
