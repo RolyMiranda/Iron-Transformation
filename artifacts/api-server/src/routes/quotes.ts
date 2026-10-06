@@ -34,7 +34,13 @@ import { notifyAdmin } from "../lib/adminNotifications";
 import rateLimit from "express-rate-limit";
 import { createOrderNumber } from "../lib/orderNumber";
 import { classifyQuoteSubmission } from "../lib/quoteSubmissionFilter";
-import { isValidQuoteEmail, isValidQuotePhone, normalizeQuoteEmail } from "../lib/quoteContact";
+import {
+  getMissingQuoteLocationFields,
+  isValidQuoteEmail,
+  isValidQuotePhone,
+  normalizeQuoteEmail,
+  type QuoteLocationField,
+} from "../lib/quoteContact";
 import { auditActor, syncProjectDossierFromQuote } from "../lib/projectDossiers";
 import { callCompletion } from "../lib/aiProvider";
 import { sendLeadAlertSms } from "../lib/smsAlerts";
@@ -299,34 +305,26 @@ const quoteContactBody = CreateQuoteBody.superRefine((data, context) => {
     context.addIssue({ code: z.ZodIssueCode.custom, path: ["appointmentDate"], message: "A visit time cannot be included with this appointment preference." });
   }
 
-  const city = typeof data.city === "string" ? data.city.trim() : "";
-  const siteAddress = typeof data.siteAddress === "string" ? data.siteAddress.trim() : "";
-  const siteState = typeof data.siteState === "string" ? data.siteState.trim() : "";
-  const zipCode = typeof data.zipCode === "string" ? data.zipCode.trim() : "";
-  const hasLegacyProjectDetails = [data.style, data.material, data.finish]
-    .every((value) => typeof value === "string" && value.trim().length > 0);
-  if (siteAddress.length < 3 && !hasLegacyProjectDetails) {
-    context.addIssue({ code: z.ZodIssueCode.custom, path: ["siteAddress"], message: "The project address is required." });
-  }
-  if (!city && !hasLegacyProjectDetails) {
-    context.addIssue({ code: z.ZodIssueCode.custom, path: ["city"], message: "City is required." });
-  }
-  if (siteState.length < 2 && !hasLegacyProjectDetails) {
-    context.addIssue({ code: z.ZodIssueCode.custom, path: ["siteState"], message: "State is required." });
-  }
-  if (!/^\d{5}(?:-\d{4})?$/.test(zipCode) && !hasLegacyProjectDetails) {
-    context.addIssue({ code: z.ZodIssueCode.custom, path: ["zipCode"], message: "A valid ZIP code is required." });
+  const missingLocationFields = getMissingQuoteLocationFields(
+    data,
+    data.pageSource === "home-studio",
+  );
+  const locationErrorMessages = {
+    siteAddress: "The project address is required.",
+    city: "City is required.",
+    siteState: "State is required.",
+    zipCode: "A valid ZIP code is required.",
+  } satisfies Record<QuoteLocationField, string>;
+  for (const field of missingLocationFields) {
+    context.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: [field],
+      message: locationErrorMessages[field],
+    });
   }
   if (data.fulfillmentOption !== undefined && !["installation", "fabrication_delivery", "fabrication_pickup"].includes(data.fulfillmentOption)) {
     context.addIssue({ code: z.ZodIssueCode.custom, path: ["fulfillmentOption"], message: "Choose installation, fabrication and delivery, or fabrication and workshop pickup." });
   }
-  // Full quote submissions from older public producers did not always include
-  // city. Keep those records working while requiring city for the new short
-  // contact payload.
-  if (!city && !hasLegacyProjectDetails) {
-    context.addIssue({ code: z.ZodIssueCode.custom, path: ["city"], message: "City is required." });
-  }
-
   const email = normalizeQuoteEmail(data.customerEmail);
   if (!email || !isValidQuoteEmail(data.customerEmail)) {
     context.addIssue({ code: z.ZodIssueCode.custom, path: ["customerEmail"], message: "A valid email address is required." });

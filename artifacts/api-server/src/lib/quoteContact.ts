@@ -21,3 +21,31 @@ export function normalizeQuoteEmail(value: unknown): string | null {
   const email = value.trim().toLowerCase();
   return email || null;
 }
+
+export type QuoteLocationField = "siteAddress" | "city" | "siteState" | "zipCode";
+
+export function getMissingQuoteLocationFields(
+  data: {
+    siteAddress?: string | null;
+    city?: string | null;
+    siteState?: string | null;
+    zipCode?: string | null;
+    style?: string | null;
+    material?: string | null;
+    finish?: string | null;
+  },
+  allowIncompleteLocation = false,
+): QuoteLocationField[] {
+  if (allowIncompleteLocation) return [];
+
+  const hasLegacyProjectDetails = [data.style, data.material, data.finish]
+    .every((value) => typeof value === "string" && value.trim().length > 0);
+  if (hasLegacyProjectDetails) return [];
+
+  const missing: QuoteLocationField[] = [];
+  if ((data.siteAddress ?? "").trim().length < 3) missing.push("siteAddress");
+  if (!(data.city ?? "").trim()) missing.push("city");
+  if ((data.siteState ?? "").trim().length < 2) missing.push("siteState");
+  if (!/^\d{5}(?:-\d{4})?$/.test((data.zipCode ?? "").trim())) missing.push("zipCode");
+  return missing;
+}
