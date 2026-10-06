@@ -4,6 +4,8 @@ import { FullWidth } from './mockups/appointments/FullWidth';
 import { Current as CurrentAdminNavigation } from './mockups/admin-navigation/Current';
 import { Grouped } from './mockups/admin-navigation/Grouped';
 import { AllVisibleDropdown } from './mockups/admin-navigation/AllVisibleDropdown';
+import { Current as CurrentQuoteFlow } from './mockups/quote-flow/Current';
+import { FastStart as FastStartQuoteFlow } from './mockups/quote-flow/FastStart';
 
 const previews = {
   'appointments/Current': Current,
@@ -11,6 +13,8 @@ const previews = {
   'admin-navigation/Current': CurrentAdminNavigation,
   'admin-navigation/Grouped': Grouped,
   'admin-navigation/AllVisibleDropdown': AllVisibleDropdown,
+  'quote-flow/Current': CurrentQuoteFlow,
+  'quote-flow/FastStart': FastStartQuoteFlow,
 };
 
 function getPreviewPath() {

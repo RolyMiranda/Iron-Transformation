@@ -79,7 +79,7 @@
 - [Modelos Groq](groq-model-availability.md) — los IDs Llama pueden quedar inaccesibles sin aviso; el chat debe usar un modelo vigente y cerrar siempre el stream ante errores.
 - [Modelos Gemini directos](gemini-direct-models.md) — validar el modelo con la clave configurada; Google puede retirar IDs aunque sigan documentados en integraciones administradas.
 - [Bandeja de conversaciones](chat-conversation-inbox.md) — el chat público usa un token aleatorio; solo la lectura o respuesta administrativa limpia el pendiente del visitante.
-- [Intervenciones proactivas de Laura](laura-proactive-engagement.md) — usar intención local y contexto de página sin crear leads ni contactar fuera del sitio antes de una respuesta.
+- [Asistente pública Mía](laura-proactive-engagement.md) — el chat web usa Mía; se conservan identificadores internos históricos de Laura y la identidad telefónica.
 - [Revisión de cotizaciones](quote-review-workflow.md) — las nuevas solicitudes exigen teléfono, pero el histórico nullable se conserva y se marca como ficha incompleta.
 - [Seguimiento de cotizaciones](quote-follow-up-tracking.md) — mantener la cronología aparte del cierre/rechazo; las citas confirmadas sustituyen alertas manuales duplicadas.
 - [Marcadores de migraciones](schema-migration-markers.md) — las tablas auxiliares usadas por migraciones deben estar declaradas en Drizzle para evitar drops durante la validación.

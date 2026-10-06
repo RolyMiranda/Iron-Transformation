@@ -41,6 +41,7 @@ import {
 } from "lucide-react";
 import { Input } from "@workspace/iron-transformation-design-system/components/ui/input";
 import { Button } from "@workspace/iron-transformation-design-system/components/ui/button";
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@workspace/iron-transformation-design-system/components/ui/accordion";
 import { Checkbox } from "@workspace/iron-transformation-design-system/components/ui/checkbox";
 import { Label } from "@workspace/iron-transformation-design-system/components/ui/label";
 import PublicConsentFields from "@/components/PublicConsentFields";
@@ -49,6 +50,7 @@ import { useTranslation } from "react-i18next";
 import { useUpload } from "@workspace/object-storage-web";
 import { createAnalyticsFlowId, trackEvent, type AnalyticsEventName } from "@/lib/analytics";
 import { hasAnalyticsConsent } from "@/lib/cookieConsent";
+import { requestMiaChatOpen } from "@/lib/publicAssistantEvents";
 import { wasQuoteSubmissionFiltered } from "@/lib/quoteSubmission";
 import { clearQuoteDraft, QUOTE_DRAFT_STORAGE_KEY, readQuoteDraft, type QuoteDraft } from "@/components/QuoteRecoveryPrompt";
 import DesignLanguageExplorer, { type DesignLanguageId } from "@/components/DesignLanguageExplorer";
@@ -337,7 +339,6 @@ export default function QuoteConfigurator() {
     previewUrl?: string;
     isPdf?: boolean;
   }[]>([]);
-  const [showHelp, setShowHelp] = useState(false);
   const [showOptional, setShowOptional] = useState(false);
   const [contactValidation, setContactValidation] = useState(false);
   const [draftReady, setDraftReady] = useState(false);
@@ -1395,9 +1396,9 @@ export default function QuoteConfigurator() {
           <span className="flex items-center gap-2 text-foreground"><span className="h-1.5 w-1.5 rounded-full bg-emerald-600" /> {t("quote.concierge_label")}</span>
           <div className="hidden items-center gap-6 md:flex">
             <span className="flex items-center gap-2"><Clock3 className="h-3.5 w-3.5 text-primary" /> {t("quote.reply_time")}</span>
-            <button type="button" onClick={() => setShowHelp(true)} className="flex items-center gap-2 transition-colors hover:text-primary"><CircleHelp className="h-3.5 w-3.5" /> {t("quote.need_help")}</button>
+            <button type="button" onClick={requestMiaChatOpen} className="flex items-center gap-2 transition-colors hover:text-primary"><CircleHelp className="h-3.5 w-3.5" /> {isEs ? "Pregúntale a Mía" : "Ask Mía"}</button>
           </div>
-          <button type="button" onClick={() => setShowHelp(true)} className="flex h-8 w-8 items-center justify-center border border-border text-muted-foreground md:hidden" aria-label={t("quote.need_help")}><CircleHelp className="h-4 w-4" /></button>
+          <button type="button" onClick={requestMiaChatOpen} className="flex h-8 w-8 items-center justify-center border border-border text-muted-foreground md:hidden" aria-label={t("assistant.open")}><CircleHelp className="h-4 w-4" /></button>
         </div>
       </div>
 
@@ -1665,7 +1666,46 @@ export default function QuoteConfigurator() {
                 ))}
               </div>
 
-              <div className="mt-5 border border-[#d8d0c2] bg-[#e7e1d6] p-4 sm:p-5">
+              <div className="mt-5 hidden items-center justify-between gap-4 border-t border-[#d8d0c2] pt-5 xl:flex">
+                <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.15em] text-muted-foreground">
+                  <Clock3 className="h-4 w-4 text-primary" />
+                  {t("quote.time_note")}
+                </div>
+                <div className="flex items-center gap-3">
+                  <Button
+                    type="button"
+                    size="lg"
+                    className="h-14 rounded-none px-8 text-[11px] font-bold uppercase tracking-[0.12em]"
+                    onClick={scrollToContact}
+                    disabled={!formData.projectType}
+                  >
+                    {t("quote.continue_btn")} <ArrowRight className="ml-2 h-4 w-4" />
+                  </Button>
+                  <Button
+                    type="button"
+                    size="lg"
+                    variant="outline"
+                    className="h-14 rounded-none text-[11px] font-bold uppercase tracking-[0.12em]"
+                    onClick={requestMiaChatOpen}
+                  >
+                    <CircleHelp className="mr-2 h-4 w-4 text-primary" />
+                    {isEs ? "Pregúntale a Mía" : "Ask Mía"}
+                  </Button>
+                </div>
+              </div>
+
+              <Accordion type="single" collapsible className="mt-5 border border-border bg-card px-4 sm:px-5">
+                <AccordionItem value="optional-project-details" className="border-0">
+                  <AccordionTrigger className="text-left text-sm font-semibold hover:no-underline">
+                    {isEs ? "Agregar detalles opcionales del proyecto" : "Add optional project details"}
+                  </AccordionTrigger>
+                  <AccordionContent className="pb-5">
+                    <p className="mb-4 text-sm leading-6 text-muted-foreground">
+                      {isEs
+                        ? "Ayudan a personalizar la cotización, pero puedes continuar sin completarlos."
+                        : "These help tailor your quote, but you can continue without them."}
+                    </p>
+              <div className="border border-[#d8d0c2] bg-[#e7e1d6] p-4 sm:p-5">
                 <div className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#a07c5c]">
                   {isEs ? "¿Para qué tipo de proyecto es?" : "What kind of project is this for?"}
                 </div>
@@ -1783,20 +1823,9 @@ export default function QuoteConfigurator() {
                 )}
               </div>
 
-              <div className="mt-12 flex flex-col items-center justify-between gap-4 border-t border-[#d8d0c2] pt-8 sm:flex-row">
-                <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.15em] text-muted-foreground">
-                  <Clock3 className="h-4 w-4 text-primary" />
-                  {t("quote.time_note")}
-                </div>
-                <button
-                  type="button"
-                   onClick={scrollToContact}
-                  disabled={!formData.projectType}
-                  className="hidden h-14 w-full items-center justify-center bg-primary px-10 text-[11px] font-bold uppercase tracking-[0.15em] text-primary-foreground transition-all hover:bg-primary/90 disabled:opacity-50 xl:inline-flex xl:w-auto"
-                >
-                  {t("quote.continue_btn")} <ArrowRight className="ml-2 h-4 w-4" />
-                </button>
-              </div>
+                  </AccordionContent>
+                </AccordionItem>
+              </Accordion>
             </div>
           )}
 
@@ -2379,9 +2408,14 @@ export default function QuoteConfigurator() {
             >
               <div className="mx-auto flex max-w-[1640px] items-center gap-3">
                 {showProjectStep ? (
-                  <button type="button" onClick={() => setShowHelp(true)} className="inline-flex min-h-12 shrink-0 items-center justify-center gap-2 border border-border px-3 text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
+                  <button
+                    type="button"
+                    onClick={requestMiaChatOpen}
+                    aria-label={isEs ? "Abrir el chat con Mía" : "Open chat with Mía"}
+                    className="inline-flex min-h-12 shrink-0 items-center justify-center gap-2 border border-border px-3 text-[10px] font-bold uppercase tracking-widest text-muted-foreground"
+                  >
                     <CircleHelp className="h-4 w-4 text-primary" />
-                    <span>{t("quote.need_help")}</span>
+                    <span>Mía</span>
                   </button>
                 ) : (
                   <button type="button" onClick={handleQuoteBack} className="inline-flex min-h-12 min-w-12 shrink-0 items-center justify-center gap-2 border border-border px-3 text-[10px] font-bold uppercase tracking-widest text-muted-foreground" aria-label={quoteBackLabel}>

@@ -1,5 +1,5 @@
 /**
- * Laura — AI Secretary floating chat widget.
+ * Mía — public AI assistant floating chat widget.
  * Streams responses from the active AI provider via /api/chat (SSE).
  */
 import { useState, useRef, useEffect, useCallback } from "react";
@@ -15,12 +15,13 @@ import {
   getLauraRepeatVisitPrompt,
   type LauraPageContext,
 } from "@/lib/lauraPageContext";
+import { MIA_CHAT_OPEN_EVENT } from "@/lib/publicAssistantEvents";
 
 const BASE = import.meta.env.BASE_URL?.replace(/\/$/, "") || "";
 const PHONE = "+1 (813) 797-2316";
 const PHONE_TEL = "tel:+18137972316";
 
-function LauraAvatar() {
+function MiaAvatar() {
   return (
     <span className="relative inline-flex h-9 w-9 shrink-0 items-center justify-center bg-primary text-primary-foreground" aria-hidden="true">
       <span className="absolute inset-1 border border-primary-foreground/40 motion-safe:animate-pulse" />
@@ -40,11 +41,11 @@ interface Message {
 
 const GREETING_EN: Message = {
   role: "assistant",
-  content: "Hello! I'm Laura, virtual assistant for Iron Transformation. How can I help you today? I can answer questions about our services, pricing process, or schedule a free consultation. 😊",
+  content: "Hello! I'm Mía, virtual assistant for Iron Transformation. How can I help you today? I can answer questions about our services, pricing process, or schedule a free consultation. 😊",
 };
 const GREETING_ES: Message = {
   role: "assistant",
-  content: "¡Hola! Soy Laura, la asistente virtual de Iron Transformation. ¿Cómo puedo ayudarte? Puedo responder preguntas sobre nuestros servicios, el proceso de cotización o programar una consulta gratis. 😊",
+  content: "¡Hola! Soy Mía, la asistente virtual de Iron Transformation. ¿Cómo puedo ayudarte? Puedo responder preguntas sobre nuestros servicios, el proceso de cotización o programar una consulta gratis. 😊",
 };
 const CONVERSATION_STORAGE_KEY = "iron-transformation:laura-conversation";
 const PROACTIVE_LAST_SHOWN_KEY = "iron-transformation:laura-proactive-last-shown";
@@ -125,11 +126,12 @@ export default function AISecretary() {
   useEffect(() => {
     setProactiveVisible(false);
     setQuickReplies([]);
-    if (open || conversationId || window.localStorage.getItem(CONVERSATION_STORAGE_KEY)) return;
 
     const language = i18n.language.toLowerCase().startsWith("es") ? "es" : "en";
     const heading = document.querySelector("main h1")?.textContent ?? document.querySelector("h1")?.textContent;
     const context = getLauraPageContext(location, language, heading);
+    setPageContext(context);
+    if (open || conversationId || window.localStorage.getItem(CONVERSATION_STORAGE_KEY)) return;
     if (!context) return;
 
     const projectVisits = readProjectVisits();
@@ -384,7 +386,7 @@ export default function AISecretary() {
                 window.localStorage.setItem(CONVERSATION_STORAGE_KEY, data.conversationId);
               }
 
-              // Auto-show the lead form if Laura signalled it (only once per session)
+              // Auto-show the lead form if Mía signalled it (only once per session)
               if (data.showLeadForm && !leadFormTriggeredRef.current) {
                 leadFormTriggeredRef.current = true;
                 setShowLeadForm(true);
@@ -430,16 +432,39 @@ export default function AISecretary() {
     }
   };
 
-  const openChat = (source: "button" | "proactive") => {
+  const openChat = useCallback((source: "button" | "proactive" | "quote-help") => {
     setOpen(true);
     setProactiveVisible(false);
     setUnread(0);
     trackEvent("laura_chat_opened", {
       page_source: location,
       placement: source,
-      ...(pageContext ? { page_type: pageContext.pageType } : {}),
+      ...(source !== "quote-help" && pageContext ? { page_type: pageContext.pageType } : {}),
     });
-  };
+  }, [location, pageContext]);
+
+  useEffect(() => {
+    const handleQuoteHelpRequest = () => {
+      setPageContext(null);
+      if (!conversationId) {
+        setMessages([{
+          role: "assistant",
+          content: siteLanguage === "es"
+            ? "¡Hola! Soy Mía. Puedo ayudarte a elegir la opción más cercana o a entender qué detalles puedes dejar para después. ¿Qué tienes en mente?"
+            : "Hi, I'm Mía. I can help you choose the closest project type or decide what details can wait. What are you thinking about?",
+        }]);
+        setQuickReplies(siteLanguage === "es"
+          ? ["No sé cuál opción elegir", "Solo tengo una idea general", "¿Qué puedo dejar para después?"]
+          : ["I'm not sure which option to choose", "I only have a rough idea", "What can I leave for later?"]);
+      } else {
+        setQuickReplies([]);
+      }
+      openChat("quote-help");
+    };
+
+    window.addEventListener(MIA_CHAT_OPEN_EVENT, handleQuoteHelpRequest);
+    return () => window.removeEventListener(MIA_CHAT_OPEN_EVENT, handleQuoteHelpRequest);
+  }, [conversationId, openChat, siteLanguage]);
 
   const dismissProactivePrompt = () => {
     setProactiveVisible(false);
@@ -522,11 +547,11 @@ export default function AISecretary() {
           style={{ backgroundColor: "hsl(40 6% 10%)" }}>
           <div className="flex items-center gap-3">
             <div className="relative">
-              <LauraAvatar />
+              <MiaAvatar />
               <span className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 bg-green-400 border-2 border-[#1C1B19] rounded-full" />
             </div>
             <div>
-              <p className="text-sm font-semibold text-white">Laura</p>
+              <p className="text-sm font-semibold text-white">Mía</p>
               <p className="text-[10px] text-white/50 uppercase tracking-widest">Iron Transformation · AI Assistant</p>
             </div>
           </div>
@@ -731,10 +756,10 @@ export default function AISecretary() {
             <X className="h-3.5 w-3.5" />
           </button>
           <button type="button" onClick={() => openChat("proactive")} className="block w-full pr-5 text-left">
-            <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-primary">Laura · Iron Transformation</p>
+            <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-primary">Mía · Iron Transformation</p>
             <p className="mt-2 text-sm leading-5 text-foreground">{messages[0]?.content}</p>
             <span className="mt-3 inline-block text-[10px] font-bold uppercase tracking-widest text-primary">
-              {pageContext?.language === "es" ? "Responder a Laura" : "Reply to Laura"}
+              {pageContext?.language === "es" ? "Responder a Mía" : "Reply to Mía"}
             </span>
           </button>
         </div>
