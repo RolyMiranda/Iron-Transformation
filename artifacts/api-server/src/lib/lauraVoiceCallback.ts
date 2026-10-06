@@ -2,12 +2,16 @@ import { extractVapiConversationMessages } from "./lauraVoiceArtifacts.ts";
 
 export const MISSED_CALL_CALLBACK_DELAY_MS = 30 * 60_000;
 export const MISSED_CALL_CALLBACK_KEY_PREFIX = "missed-call-callback:";
+export const QUOTE_REQUEST_FOLLOW_UP_DELAY_MS = 5 * 60_000;
 
 export const MISSED_CALL_CONSENT_PROMPT =
   "Hi, this is Mía from Iron Transformation. This call may be transcribed. If we get disconnected before I can capture your project details, may I call you back once in about 30 minutes? Please say yes or no.";
 
 export const MISSED_CALL_CALLBACK_FIRST_MESSAGE =
   "Hi! This is Mía from Iron Transformation. We got your call a little while ago, but we weren't able to take your information. How can I help you today?";
+
+export const QUOTE_REQUEST_FOLLOW_UP_FIRST_MESSAGE =
+  "Hi, this is Mía, Iron Transformation's automated assistant. I'm calling about the quote request you just sent. Is now a good time for a few quick questions about your project?";
 
 function normalizeText(value: string): string {
   return value

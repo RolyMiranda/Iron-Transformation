@@ -19,6 +19,7 @@ import {
 } from "../lib/lauraHandoffRules";
 import { getLauraHandoffSettings, saveLauraHandoffSettings } from "../lib/lauraHandoff";
 import { afterHoursReply, isLauraOfficeHours } from "../lib/lauraOfficeHours";
+import { QUOTE_REQUEST_FOLLOW_UP_DELAY_MS } from "../lib/lauraVoiceCallback";
 import { SERVICE_AREA_SUMMARY_EN } from "@workspace/service-area";
 import {
   appendConversationMessage,
@@ -495,7 +496,7 @@ router.post("/chat/lead", publicLeadLimiter, async (req, res): Promise<void> => 
           phone: quote.customerPhone ?? "",
           status: "queued",
           language: "en",
-          nextAttemptAt: new Date(Date.now() + 5 * 60_000),
+          nextAttemptAt: new Date(Date.now() + QUOTE_REQUEST_FOLLOW_UP_DELAY_MS),
         }).onConflictDoNothing({ target: lauraVoiceCallsTable.idempotencyKey });
       }
       return { quote, order };

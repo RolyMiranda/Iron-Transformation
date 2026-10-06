@@ -4,8 +4,18 @@ import {
   detectMissedCallCallbackConsent,
   hasCapturedLauraVoiceLeadDetails,
   MISSED_CALL_CONSENT_PROMPT,
+  QUOTE_REQUEST_FOLLOW_UP_DELAY_MS,
+  QUOTE_REQUEST_FOLLOW_UP_FIRST_MESSAGE,
   missedCallCallbackIdempotencyKey,
 } from "./lauraVoiceCallback.ts";
+
+test("quote follow-up uses a five-minute delay and an explicit Mía qualification greeting", () => {
+  assert.equal(QUOTE_REQUEST_FOLLOW_UP_DELAY_MS, 5 * 60_000);
+  assert.match(QUOTE_REQUEST_FOLLOW_UP_FIRST_MESSAGE, /Mía/);
+  assert.match(QUOTE_REQUEST_FOLLOW_UP_FIRST_MESSAGE, /automated assistant/i);
+  assert.match(QUOTE_REQUEST_FOLLOW_UP_FIRST_MESSAGE, /quote request/i);
+  assert.match(QUOTE_REQUEST_FOLLOW_UP_FIRST_MESSAGE, /quick questions/i);
+});
 
 test("recognizes an explicit yes immediately after the required transcript-and-callback prompt", () => {
   assert.equal(

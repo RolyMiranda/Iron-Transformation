@@ -41,6 +41,7 @@ import { sendLeadAlertSms } from "../lib/smsAlerts";
 import { getQuoteColorPalette, saveQuoteColorPalette } from "../lib/quoteColorPalette";
 import { ObjectNotFoundError, ObjectStorageService } from "../lib/objectStorage";
 import { isLocalStorage, serveLocalObject } from "../lib/localStorage";
+import { QUOTE_REQUEST_FOLLOW_UP_DELAY_MS } from "../lib/lauraVoiceCallback";
 import {
   QUOTE_UPLOAD_TYPES,
   inspectStoredObject,
@@ -748,7 +749,7 @@ router.post("/quotes", publicQuoteLimiter, async (req, res): Promise<void> => {
         phone: quote.customerPhone ?? "",
         status: "queued",
         language: "en",
-        nextAttemptAt: new Date(Date.now() + 5 * 60_000),
+        nextAttemptAt: new Date(Date.now() + QUOTE_REQUEST_FOLLOW_UP_DELAY_MS),
       }).onConflictDoNothing({ target: lauraVoiceCallsTable.idempotencyKey });
     }
     let appointment: typeof quoteAppointmentsTable.$inferSelect | null = null;

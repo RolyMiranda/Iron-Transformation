@@ -20,6 +20,7 @@ import {
   MISSED_CALL_CALLBACK_FIRST_MESSAGE,
   MISSED_CALL_CALLBACK_KEY_PREFIX,
   MISSED_CALL_CALLBACK_DELAY_MS,
+  QUOTE_REQUEST_FOLLOW_UP_FIRST_MESSAGE,
   missedCallCallbackIdempotencyKey,
 } from "./lauraVoiceCallback";
 import { extractLauraVoiceLeadDraft } from "./lauraVoiceLeadDraft";
@@ -1323,6 +1324,7 @@ export async function processLauraVoiceOutboundQueue(now = new Date()) {
       const assistantOverrides = isMissedCallCallback
         ? { firstMessage: MISSED_CALL_CALLBACK_FIRST_MESSAGE }
         : {
+          firstMessage: QUOTE_REQUEST_FOLLOW_UP_FIRST_MESSAGE,
           variableValues: {
             customerName: quote?.customerName,
             projectType: quote?.projectType,

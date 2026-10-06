@@ -1,0 +1,46 @@
+# Despliegue en Replit — Paquete Vapi × irontransformation.com
+
+Todo lo de Vapi ya está configurado. Esto es lo que falta **en tu backend de Replit**.
+
+## Secrets (Replit → Secrets)
+| Secret | Valor |
+|---|---|
+| `VAPI_PRIVATE_KEY` | Tu Private Key de Vapi (ya la tienes) |
+| `VAPI_ASSISTANT_ID` | `12e3fbf7-4a64-43a3-98c6-5a70d770d5bb` (Mía) |
+| `VAPI_PHONE_NUMBER_ID` | `aa80cb47-ebb3-40f3-8087-378cea9d7e9a` |
+
+## Archivos (carpeta `vapi-replit/`)
+1. **`webhook-unificado.js`** — REEMPLAZA a `vapi-devolucion-llamadas.js`.
+   Monta: `app.post("/api/voice/vapi/webhook", vapiWebhook)` (usa `express.json()`).
+   Hace 3 cosas: ejecuta `guardar_lead` cuando Mía lo llama, guarda cada llamada
+   en cotizaciones, y programa la devolución a los 30 min si la llamada entrante
+   terminó sin datos. Adapta `guardarEnCotizaciones()` a tu base de datos.
+2. **`llamar-desde-web.js`** — Monta `app.post("/api/voice/vapi/llamar", llamarCliente)`.
+   Conéctalo al formulario "¿Prefieres que te llamemos?" (envía `{nombre, telefono}`).
+3. **`after-hours-scheduler.js`** — Ejecútalo cada 15 min (cron `*/15 * * * *` o
+   Scheduled Deployment). Cambia el número entre Mía y "Mía — Fuera de horario"
+   según la hora de Florida. No hace nada si ya está la asistente correcta.
+4. **`widget-habla-con-mia.html`** — Pégalo antes del `</body>` de tu página para
+   el botón "Habla con Mía" (voz desde el navegador, sin llamar).
+
+## En el dashboard de Vapi (dashboard.vapi.ai)
+- [ ] **Server → Secret**: pega el secreto del webhook (está en tus Replit Secrets).
+      Sin esto, el webhook funciona pero sin autenticar el origen.
+- [ ] Verifica que la asistente **Mía** tenga el Server URL
+      `https://irontransformation.com/api/voice/vapi/webhook`.
+
+## Pruebas (en este orden)
+1. **Llamada de prueba**: llama al (727) 955-9030, pide una cotización de un portón
+   y verifica que Mía guarde el lead (revisa los logs de Replit).
+2. **Buzón de voz**: no contestes una devolución y confirma que deja el mensaje.
+3. **Fuera de horario**: ejecuta el scheduler un sábado y llama para oír el
+   mensaje de oficina cerrada.
+4. **Widget web**: abre la página, pulsa "Habla con Mía" y habla 1 minuto.
+
+## Pendiente que requiere tu acción (no es técnico)
+- **Google Calendar**: para que Mía agende visitas, conecta tu Google Calendar
+  en Vapi (dashboard → Tools → google.calendar.event.create) con tu cuenta.
+  Sin esto, las visitas se siguen tomando como preferencias y tu equipo las
+  confirma en 24 horas hábiles (como ahora).
+- **Rotar la Private Key** en Vapi cuando terminen las pruebas, y actualizarla
+  en Replit Secrets.
