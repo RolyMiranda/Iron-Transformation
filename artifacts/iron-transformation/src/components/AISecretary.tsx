@@ -680,6 +680,7 @@ export default function AISecretary() {
                 />
                 <PublicConsentFields
                   idPrefix="laura"
+                  showAutomatedVoiceCallConsent
                   automatedVoiceCallConsent={lead.automatedVoiceCallConsent}
                   transactionalSmsConsent={lead.transactionalSmsConsent}
                   onAutomatedVoiceCallConsentChange={(checked) => setLead((p) => ({ ...p, automatedVoiceCallConsent: checked }))}

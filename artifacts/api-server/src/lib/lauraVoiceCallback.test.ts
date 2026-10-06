@@ -1,11 +1,14 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  canDispatchQuoteFollowUp,
+  CHAT_LEAD_FOLLOW_UP_KEY_PREFIX,
   detectMissedCallCallbackConsent,
   hasCapturedLauraVoiceLeadDetails,
   MISSED_CALL_CONSENT_PROMPT,
   QUOTE_REQUEST_FOLLOW_UP_DELAY_MS,
   QUOTE_REQUEST_FOLLOW_UP_FIRST_MESSAGE,
+  QUOTE_REQUEST_FOLLOW_UP_KEY_PREFIX,
   missedCallCallbackIdempotencyKey,
 } from "./lauraVoiceCallback.ts";
 
@@ -15,6 +18,14 @@ test("quote follow-up uses a five-minute delay and an explicit Mía qualificatio
   assert.match(QUOTE_REQUEST_FOLLOW_UP_FIRST_MESSAGE, /automated assistant/i);
   assert.match(QUOTE_REQUEST_FOLLOW_UP_FIRST_MESSAGE, /quote request/i);
   assert.match(QUOTE_REQUEST_FOLLOW_UP_FIRST_MESSAGE, /quick questions/i);
+});
+
+test("quote follow-ups do not require a checkbox; chat leads still require explicit consent", () => {
+  assert.equal(QUOTE_REQUEST_FOLLOW_UP_KEY_PREFIX, "quote:");
+  assert.equal(CHAT_LEAD_FOLLOW_UP_KEY_PREFIX, "chat-lead:");
+  assert.equal(canDispatchQuoteFollowUp("quote-request", false), true);
+  assert.equal(canDispatchQuoteFollowUp("chat-lead", false), false);
+  assert.equal(canDispatchQuoteFollowUp("chat-lead", true), true);
 });
 
 test("recognizes an explicit yes immediately after the required transcript-and-callback prompt", () => {

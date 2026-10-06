@@ -15,11 +15,14 @@ import { createOrderNumber } from "./orderNumber";
 import { hasValidVoiceCallConsent, normalizeVapiPhone } from "./lauraVoiceRules";
 import { calculateVoiceCallDurationSeconds, extractVapiTranscript } from "./lauraVoiceArtifacts";
 import {
+  canDispatchQuoteFollowUp,
+  CHAT_LEAD_FOLLOW_UP_KEY_PREFIX,
   detectMissedCallCallbackConsent,
   hasCapturedLauraVoiceLeadDetails,
   MISSED_CALL_CALLBACK_FIRST_MESSAGE,
   MISSED_CALL_CALLBACK_KEY_PREFIX,
   MISSED_CALL_CALLBACK_DELAY_MS,
+  QUOTE_REQUEST_FOLLOW_UP_KEY_PREFIX,
   QUOTE_REQUEST_FOLLOW_UP_FIRST_MESSAGE,
   missedCallCallbackIdempotencyKey,
 } from "./lauraVoiceCallback";
@@ -1230,6 +1233,11 @@ export async function processLauraVoiceOutboundQueue(now = new Date()) {
     const [quote] = !isMissedCallCallback && candidate.quoteId
       ? await db.select().from(quotesTable).where(eq(quotesTable.id, candidate.quoteId)).limit(1)
       : [];
+    const isChatLeadFollowUp = Boolean(
+      candidate.idempotencyKey.startsWith(CHAT_LEAD_FOLLOW_UP_KEY_PREFIX) ||
+      quote?.status === "chat-lead",
+    );
+    const isQuoteRequestFollowUp = candidate.idempotencyKey.startsWith(QUOTE_REQUEST_FOLLOW_UP_KEY_PREFIX);
     let callbackSourceCall: typeof lauraVoiceCallsTable.$inferSelect | null = null;
     if (isMissedCallCallback && candidate.callbackSourceCallId) {
       const [source] = await db.select().from(lauraVoiceCallsTable)
@@ -1256,14 +1264,25 @@ export async function processLauraVoiceOutboundQueue(now = new Date()) {
         callbackSourceCall.automatedVoiceCallConsentAt,
       )
     );
-    const quoteConsentValid = Boolean(quote && hasValidVoiceCallConsent(
-      quote.automatedVoiceCallConsent,
-      quote.automatedVoiceCallConsentAt,
-    ));
-    if (isMissedCallCallback ? !callbackSourceEligible : !quoteConsentValid) {
+    const quoteFollowUpAllowed = Boolean(
+      quote &&
+      (isChatLeadFollowUp || isQuoteRequestFollowUp) &&
+      canDispatchQuoteFollowUp(
+        isChatLeadFollowUp ? "chat-lead" : "quote-request",
+        hasValidVoiceCallConsent(
+          quote.automatedVoiceCallConsent,
+          quote.automatedVoiceCallConsentAt,
+        ),
+      ),
+    );
+    if (isMissedCallCallback ? !callbackSourceEligible : !quoteFollowUpAllowed) {
       await db.update(lauraVoiceCallsTable).set({
         status: "cancelled",
-        outcome: isMissedCallCallback ? "missed_callback_source_ineligible" : "call_consent_missing",
+        outcome: isMissedCallCallback
+          ? "missed_callback_source_ineligible"
+          : isChatLeadFollowUp
+            ? "call_consent_missing"
+            : "quote_follow_up_not_eligible",
         nextAttemptAt: null,
         endedAt: new Date(),
         updatedAt: new Date(),
@@ -1348,7 +1367,9 @@ export async function processLauraVoiceOutboundQueue(now = new Date()) {
             lauraVoiceCallId: claimed.id,
             source: isMissedCallCallback
               ? "consented-missed-call-callback"
-              : "consented-quote-follow-up",
+              : isChatLeadFollowUp
+                ? "consented-chat-lead-follow-up"
+                : "quote-request-follow-up",
             ...(isMissedCallCallback && callbackSourceCall?.providerCallId
               ? { originalCallId: callbackSourceCall.providerCallId }
               : {}),

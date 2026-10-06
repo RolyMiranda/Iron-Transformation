@@ -892,7 +892,7 @@
     "newReply": "New reply; disable notifications"
   },
   "consent": {
-    "optionalNotice": "Both options are optional and are not a condition of receiving a quote.",
+    "optionalNotice": "The options shown are optional and are not a condition of receiving a quote.",
     "automatedVoiceCall": "Optional: I agree to one automated voice call from Mía about this request, normally about five minutes after I submit it during office hours. If the scheduled time falls outside office hours, it waits until the next opening. This does not authorize SMS or marketing calls.",
     "transactionalSms": "Optional: I agree to receive transactional SMS messages about my quote or project. This is not a condition of receiving a quote."
   },

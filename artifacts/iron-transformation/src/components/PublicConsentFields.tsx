@@ -7,6 +7,7 @@ interface PublicConsentFieldsProps {
   transactionalSmsConsent: boolean;
   onAutomatedVoiceCallConsentChange: (checked: boolean) => void;
   onTransactionalSmsConsentChange: (checked: boolean) => void;
+  showAutomatedVoiceCallConsent?: boolean;
   className?: string;
   idPrefix?: string;
 }
@@ -16,6 +17,7 @@ export default function PublicConsentFields({
   transactionalSmsConsent,
   onAutomatedVoiceCallConsentChange,
   onTransactionalSmsConsentChange,
+  showAutomatedVoiceCallConsent = false,
   className = "",
   idPrefix = "public",
 }: PublicConsentFieldsProps) {
@@ -26,17 +28,19 @@ export default function PublicConsentFields({
       <p className="text-xs leading-5 text-muted-foreground">
         {t("consent.optionalNotice")}
       </p>
-      <div className="flex items-start gap-2">
-        <Checkbox
-          id={`${idPrefix}-automated-voice-call-consent`}
-          checked={automatedVoiceCallConsent}
-          onCheckedChange={(checked) => onAutomatedVoiceCallConsentChange(checked === true)}
-          data-testid={`${idPrefix}-checkbox-automated-voice-call-consent`}
-        />
-        <Label htmlFor={`${idPrefix}-automated-voice-call-consent`} className="cursor-pointer text-xs font-normal leading-5">
-          {t("consent.automatedVoiceCall")}
-        </Label>
-      </div>
+      {showAutomatedVoiceCallConsent && (
+        <div className="flex items-start gap-2">
+          <Checkbox
+            id={`${idPrefix}-automated-voice-call-consent`}
+            checked={automatedVoiceCallConsent}
+            onCheckedChange={(checked) => onAutomatedVoiceCallConsentChange(checked === true)}
+            data-testid={`${idPrefix}-checkbox-automated-voice-call-consent`}
+          />
+          <Label htmlFor={`${idPrefix}-automated-voice-call-consent`} className="cursor-pointer text-xs font-normal leading-5">
+            {t("consent.automatedVoiceCall")}
+          </Label>
+        </div>
+      )}
       <div className="flex items-start gap-2">
         <Checkbox
           id={`${idPrefix}-transactional-sms-consent`}

@@ -3,6 +3,15 @@ import { extractVapiConversationMessages } from "./lauraVoiceArtifacts.ts";
 export const MISSED_CALL_CALLBACK_DELAY_MS = 30 * 60_000;
 export const MISSED_CALL_CALLBACK_KEY_PREFIX = "missed-call-callback:";
 export const QUOTE_REQUEST_FOLLOW_UP_DELAY_MS = 5 * 60_000;
+export const QUOTE_REQUEST_FOLLOW_UP_KEY_PREFIX = "quote:";
+export const CHAT_LEAD_FOLLOW_UP_KEY_PREFIX = "chat-lead:";
+
+export function canDispatchQuoteFollowUp(
+  source: "quote-request" | "chat-lead",
+  hasValidConsent: boolean,
+): boolean {
+  return source === "quote-request" || hasValidConsent;
+}
 
 export const MISSED_CALL_CONSENT_PROMPT =
   "Hi, this is Mía from Iron Transformation. This call may be transcribed. If we get disconnected before I can capture your project details, may I call you back once in about 30 minutes? Please say yes or no.";

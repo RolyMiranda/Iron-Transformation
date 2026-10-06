@@ -19,7 +19,10 @@ import {
 } from "../lib/lauraHandoffRules";
 import { getLauraHandoffSettings, saveLauraHandoffSettings } from "../lib/lauraHandoff";
 import { afterHoursReply, isLauraOfficeHours } from "../lib/lauraOfficeHours";
-import { QUOTE_REQUEST_FOLLOW_UP_DELAY_MS } from "../lib/lauraVoiceCallback";
+import {
+  CHAT_LEAD_FOLLOW_UP_KEY_PREFIX,
+  QUOTE_REQUEST_FOLLOW_UP_DELAY_MS,
+} from "../lib/lauraVoiceCallback";
 import { SERVICE_AREA_SUMMARY_EN } from "@workspace/service-area";
 import {
   appendConversationMessage,
@@ -490,7 +493,7 @@ router.post("/chat/lead", publicLeadLimiter, async (req, res): Promise<void> => 
         .where(eq(quotesTable.id, quote.id));
       if (quote.automatedVoiceCallConsent === true && quote.automatedVoiceCallConsentAt) {
         await tx.insert(lauraVoiceCallsTable).values({
-          idempotencyKey: `quote:${quote.id}:laura-vapi-follow-up:v1`,
+          idempotencyKey: `${CHAT_LEAD_FOLLOW_UP_KEY_PREFIX}${quote.id}:laura-vapi-follow-up:v1`,
           quoteId: quote.id,
           direction: "outbound",
           phone: quote.customerPhone ?? "",

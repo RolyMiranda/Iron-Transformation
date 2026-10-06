@@ -11,7 +11,13 @@ Dynamic inbound selection requires the phone number's server webhook and no dire
 
 **Why:** Vapi's artifact retrieval surfaces include audio and packet-capture resources that are not needed for transcript-only call history.
 
-**How to apply:** Check current Vapi documentation before implementation. Recover missed webhooks from the admin-only `GET /call` list filtered by configured assistant and phone-number IDs, automatically every five minutes while transcript-only storage is confirmed; retain the manual sync as a fallback. Consume transcript text and metadata only. Never use recording, call-log, artifact-download, or PCAP endpoints for this flow. Keep live calls disabled until provider credentials and webhook authentication are configured. Do not persist call events or transcripts until an admin confirms transcript-only Vapi storage. Before routing a live number, confirm the effect on existing inbound calls, disable audio/log/packet artifacts while enabling transcript delivery, and require separate explicit consent for automated calls and SMS.
+**How to apply:** Check current Vapi documentation before implementation. Recover missed webhooks from the admin-only `GET /call` list filtered by configured assistant and phone-number IDs, automatically every five minutes while transcript-only storage is confirmed; retain the manual sync as a fallback. Consume transcript text and metadata only. Never use recording, call-log, artifact-download, or PCAP endpoints for this flow. Keep live calls disabled until provider credentials and webhook authentication are configured. Do not persist call events or transcripts until an admin confirms transcript-only Vapi storage. Before routing a live number, confirm the effect on existing inbound calls and disable audio/log/packet artifacts while enabling transcript delivery. Apply the consent distinctions below.
+
+For new public quote requests, the user approved one automated Mía follow-up call without a separate voice-call checkbox. Keep the existing explicit voice opt-in for chat-captured leads, the affirmative response for missed-call callbacks, and the separate opt-in for SMS.
+
+**Why:** The user chose to reduce friction on the public quote form while preserving separate permission rules for chat leads, missed calls, and text messages.
+
+**How to apply:** Queue a single quote follow-up five minutes after a new public quote request, subject to office hours and the existing outbound-call controls. Do not record a call opt-in as true when none was given, and do not broaden this rule to SMS or chat-captured leads.
 
 AI translation is authorized for the bounded call summary text only. Preserve the original summary; do not send the transcript, audio, or separate customer contact fields to the AI provider.
 
