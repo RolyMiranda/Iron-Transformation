@@ -520,6 +520,11 @@
   animation: page-enter 440ms cubic-bezier(.2,.75,.25,1) both;
 }
 
+.admin-route-transition {
+  position: relative;
+  animation: admin-route-enter 220ms ease-out both;
+}
+
 .page-transition__line {
   position: fixed;
   top: 0;
@@ -600,8 +605,13 @@
 }
 
 @keyframes page-enter {
-  from { opacity: 0; transform: translateY(8px); }
-  to { opacity: 1; transform: translateY(0); }
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes admin-route-enter {
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 
 @keyframes route-line {
@@ -631,6 +641,7 @@
   .brand-loader,
   .cookie-consent,
   .page-transition,
+  .admin-route-transition,
   .brand-loader__beam,
   .brand-loader__bracket,
   .brand-loader__progress,

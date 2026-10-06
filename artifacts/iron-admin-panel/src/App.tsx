@@ -442,7 +442,10 @@ function App() {
         </div>
       </div>
 
-      <main className="relative mx-auto max-w-[920px] px-4 pb-16 pt-[142px] sm:px-7">
+      <main
+        key={`${section}:${currentPage}`}
+        className="admin-panel-route-enter relative mx-auto max-w-[920px] px-4 pb-16 pt-[142px] sm:px-7"
+      >
         <div className="mb-9 flex items-end justify-between gap-6 sm:mb-11">
           <div>
             <p className="mb-3 font-mono text-[9px] font-bold uppercase tracking-[0.28em] text-[#c9a66b]">

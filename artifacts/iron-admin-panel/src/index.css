@@ -482,6 +482,10 @@
   .admin-card-enter {
     animation: card-enter 420ms ease-out both;
   }
+
+  .admin-panel-route-enter {
+    animation: admin-panel-route-enter 220ms ease-out both;
+  }
 }
 
 @keyframes card-enter {
@@ -492,5 +496,29 @@
   to {
     opacity: 1;
     transform: translateY(0);
+  }
+}
+
+@keyframes admin-panel-route-enter {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .admin-panel-route-enter,
+  .admin-card-enter {
+    animation: none !important;
+  }
+
+  .admin-card-enter {
+    transition: none !important;
+  }
+
+  .admin-card-enter:hover {
+    transform: none !important;
   }
 }
