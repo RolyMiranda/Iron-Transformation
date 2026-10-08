@@ -37,6 +37,13 @@ function appendQuery(target, search) {
   return target.includes("?") || !search ? target : `${target}${search}`;
 }
 
+function normalizeDynamicPath(pathname) {
+  const withoutIndex = pathname.replace(/\/index\.html$/i, "");
+  return withoutIndex.endsWith(".html")
+    ? withoutIndex.slice(0, -5) || "/"
+    : withoutIndex || "/";
+}
+
 function escapeHtml(value) {
   return value
     .replace(/&/g, "&amp;")
@@ -47,16 +54,23 @@ function escapeHtml(value) {
 }
 
 function seoSlugForPath(pathname) {
-  const clean = pathname.replace(/^\/+|\/+$/g, "");
+  const clean = normalizeDynamicPath(pathname).replace(/^\/+|\/+$/g, "");
   if (!clean) return "home";
   return clean.startsWith("review/") ? "review/:token" : clean;
 }
 
 function dynamicContentApiPath(pathname) {
-  const portfolioMatch = pathname.match(/^\/portfolio\/([^/]+)$/);
+  const normalizedPath = normalizeDynamicPath(pathname);
+  const portfolioMatch = normalizedPath.match(/^\/portfolio\/([^/]+)$/);
   if (portfolioMatch) return `/api/portfolio/${encodeURIComponent(portfolioMatch[1])}`;
-  const catalogMatch = pathname.match(/^\/catalog\/([^/]+)$/);
+  const catalogMatch = normalizedPath.match(/^\/catalog\/([^/]+)$/);
   if (catalogMatch) return `/api/products/${encodeURIComponent(catalogMatch[1])}`;
+  const gateMatch = normalizedPath.match(/^\/gates\/catalog\/([^/]+)$/);
+  if (gateMatch) return `/api/gate-catalog/${encodeURIComponent(gateMatch[1])}`;
+  const fenceMatch = normalizedPath.match(/^\/fencing\/catalog\/([^/]+)$/);
+  if (fenceMatch) return `/api/fence-catalog/${encodeURIComponent(fenceMatch[1])}`;
+  const stairRailingMatch = normalizedPath.match(/^\/(?:stairs|railings)\/catalog\/([^/]+)$/);
+  if (stairRailingMatch) return `/api/stair-railing-catalog/${encodeURIComponent(stairRailingMatch[1])}`;
   return null;
 }
 
@@ -90,6 +104,19 @@ function publicAssetUrl(value, canonical) {
   return `${origin}/${value.replace(/^\/+/, "")}`;
 }
 
+function productAvailabilityLabel(data) {
+  if (typeof data.inventoryQuantity === "number" && Number.isFinite(data.inventoryQuantity)) {
+    return data.inventoryQuantity <= 0 ? "Out of stock" : "In stock";
+  }
+  const normalized = String(data.availability || "").trim().toLowerCase().replace(/[\s-]+/g, "_");
+  if (["in_stock", "instock", "available"].includes(normalized)) return "In stock";
+  if (["out_of_stock", "sold_out", "unavailable"].includes(normalized)) return "Out of stock";
+  if (["pre_order", "preorder"].includes(normalized)) return "Pre-order";
+  if (["back_order", "backorder"].includes(normalized)) return "Back order";
+  if (normalized === "discontinued") return "Discontinued";
+  return null;
+}
+
 function stripProductOffers(markup) {
   try {
     const parsed = JSON.parse(markup);
@@ -108,7 +135,7 @@ function stripProductOffers(markup) {
 
 async function isUpcomingCatalogProduct(pathname) {
   const apiPath = dynamicContentApiPath(pathname);
-  if (!apiPath || !pathname.startsWith("/catalog/")) return false;
+  if (!apiPath || !normalizeDynamicPath(pathname).startsWith("/catalog/")) return false;
   try {
     const response = await fetch(`${apiOrigin}${apiPath}`, { signal: AbortSignal.timeout(750) });
     if (!response.ok) return false;
@@ -116,6 +143,82 @@ async function isUpcomingCatalogProduct(pathname) {
     return product?.isUpcoming === true;
   } catch {
     return false;
+  }
+}
+
+async function injectCatalogPageContent(body, pathname, canonical) {
+  const apiPath = dynamicContentApiPath(pathname);
+  if (!apiPath || apiPath.startsWith("/api/portfolio/")) return body;
+  try {
+    const response = await fetch(`${apiOrigin}${apiPath}`, { signal: AbortSignal.timeout(1_000) });
+    if (!response.ok) return body;
+    const data = await response.json();
+    const kind = apiPath.startsWith("/api/products/")
+      ? "product"
+      : apiPath.startsWith("/api/gate-catalog/")
+        ? "gate"
+        : apiPath.startsWith("/api/fence-catalog/")
+          ? "fence"
+          : "stair-railing";
+    const name = String(data.nameEn || data.name || "Custom ironwork design").trim();
+    const description = String(
+      data.descriptionEn
+        || data.description
+        || data.descriptionEs
+        || data.detailsEn
+        || data.detailsEs
+        || "",
+    ).trim();
+    const categoryLabel = kind === "product"
+      ? (data.isShopItem === true ? "Iron Transformation · Shop product" : "Iron Transformation · Product catalog")
+      : kind === "gate"
+        ? "Custom iron gate"
+        : kind === "fence"
+          ? "Custom iron fence"
+          : "Custom stair railing";
+    const lead = description
+      || (kind === "product"
+        ? `Explore ${name}, a ${String(data.category || "custom")} ironwork product from Iron Transformation.`
+        : `Explore the ${name} ${categoryLabel.toLowerCase()} design by Iron Transformation.`);
+    const imageValues = Array.isArray(data.imageUrls) ? data.imageUrls : [data.imageUrl];
+    const image = imageValues.find((value) => typeof value === "string" && value.trim());
+    const figure = image
+      ? `<figure class="seo-shell__project-image"><img src="${escapeHtml(publicAssetUrl(image, canonical))}" alt="${escapeHtml(name)}" width="1200" height="900" /><figcaption>${escapeHtml(name)}</figcaption></figure>`
+      : "";
+    const fields = kind === "product"
+      ? [
+          ["Category", data.category],
+          ["Style", data.style],
+          ["Material", data.material],
+          ["Finish", data.finish],
+          ["Specifications", data.specs],
+          ...(data.isShopItem === true && typeof data.sku === "string" ? [["SKU", data.sku]] : []),
+        ]
+      : [["Reference", data.code], ["Material", data.material]];
+    const visibleFields = fields.filter(([, value]) => typeof value === "string" && value.trim());
+    if (kind === "product" && data.isShopItem === true && data.isUpcoming !== true
+      && typeof data.price === "number" && Number.isFinite(data.price) && data.price > 0) {
+      visibleFields.push(["Price", new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(data.price)]);
+      const availability = productAvailabilityLabel(data);
+      if (availability) visibleFields.push(["Availability", availability]);
+    } else if (kind === "product" && data.isUpcoming === true) {
+      visibleFields.push(["Availability", "Coming soon"]);
+    }
+    const detailText = String(data.detailsEn || data.detailsEs || "").trim();
+    const fieldMarkup = visibleFields.length
+      ? `<section><h2>Product details</h2><dl>${visibleFields.map(([label, value]) => `<div><dt>${escapeHtml(label)}</dt><dd>${escapeHtml(String(value))}</dd></div>`).join("")}</dl></section>`
+      : "";
+    const detailsMarkup = detailText
+      ? `<section><h2>${kind === "gate" ? "Ornamental details" : "Design details"}</h2><p>${escapeHtml(detailText)}</p></section>`
+      : "";
+    let output = body.toString("utf8")
+      .replace(/<p class="seo-shell__eyebrow" data-seo-catalog-eyebrow>[\s\S]*?<\/p>/i, `<p class="seo-shell__eyebrow" data-seo-catalog-eyebrow>${escapeHtml(categoryLabel)}</p>`)
+      .replace(/<h1 data-seo-catalog-title>[\s\S]*?<\/h1>/i, `<h1 data-seo-catalog-title>${escapeHtml(name)}</h1>`)
+      .replace(/<p class="seo-shell__lead" data-seo-catalog-lead>[\s\S]*?<\/p>/i, `<p class="seo-shell__lead" data-seo-catalog-lead>${escapeHtml(lead)}</p>`);
+    output = output.replace("<div data-seo-catalog-content></div>", `${figure}${fieldMarkup}${detailsMarkup}`);
+    return Buffer.from(output, "utf8");
+  } catch {
+    return body;
   }
 }
 
@@ -161,7 +264,7 @@ async function injectRuntimeSeo(body, pathname, sharedImage) {
       const schemaBody = upcomingProduct ? stripProductOffers(cleanSchema) : cleanSchema;
       output = output.replace("</head>", `    <script type="application/ld+json" data-seo-database-schema="true">${schemaBody}</script>\n  </head>`);
     }
-    return Buffer.from(output, "utf8");
+    return injectCatalogPageContent(Buffer.from(output, "utf8"), pathname, metadata.canonical);
   } catch {
     return body;
   }
@@ -212,6 +315,10 @@ async function resolveStaticFile(pathname) {
   for (const candidate of candidates) {
     const resolved = await fileExists(candidate);
     if (resolved) return resolved;
+  }
+
+  if (dynamicContentApiPath(decodedPath)) {
+    return fileExists(path.join(publicDir, "index.html"));
   }
 
   // Match the existing static catch-all behavior for client-side routes.

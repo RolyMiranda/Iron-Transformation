@@ -340,6 +340,159 @@ function productDescription(
   return product.description?.trim() || null;
 }
 
+function seoImageUrl(value: string | null | undefined, siteUrl: string): string | null {
+  const image = value?.trim();
+  if (!image) return null;
+  if (/^https?:\/\//i.test(image)) return image;
+  const path = image.startsWith("objects/")
+    ? `/api/storage/${image}`
+    : image.startsWith("/")
+      ? image
+      : `/${image}`;
+  return new URL(path, `${siteUrl}/`).toString();
+}
+
+function absoluteSeoUrl(value: string, siteUrl: string): string {
+  try {
+    return new URL(value, `${siteUrl}/`).toString();
+  } catch {
+    return `${siteUrl}/`;
+  }
+}
+
+function safeJsonLd(value: unknown): string {
+  return JSON.stringify(value).replace(/</g, "\\u003c");
+}
+
+function applySeoPageOverrides(
+  defaults: Record<string, unknown>,
+  row?: typeof seoPagesTable.$inferSelect,
+): Record<string, unknown> {
+  const result = { ...defaults };
+  const fields = [
+    "metaTitle",
+    "metaDescription",
+    "ogTitle",
+    "ogDescription",
+    "ogImage",
+    "canonical",
+    "keywords",
+    "robotsDirective",
+  ] as const;
+  for (const field of fields) {
+    const value = row?.[field];
+    if (typeof value === "string" && value.trim()) result[field] = value.trim();
+  }
+  return result;
+}
+
+async function addEffectiveKeywordTargets(
+  metadata: Record<string, unknown>,
+  pageSlug: string,
+  language?: KeywordLanguage,
+): Promise<Record<string, unknown>> {
+  const targets = await effectiveKeywordTargets(pageSlug);
+  const localizedTargets = language
+    ? targets.filter((target) => target.language === language)
+    : targets;
+  if (localizedTargets.length) {
+    metadata.keywords = mergeKeywordLists(
+      metadata.keywords,
+      localizedTargets.map((target) => target.keyword).join(", "),
+    );
+  }
+  return metadata;
+}
+
+function customDesignProductSchema({
+  name,
+  description,
+  canonical,
+  images,
+  category,
+}: {
+  name: string;
+  description: string;
+  canonical: string;
+  images: Array<string | null | undefined>;
+  category: string;
+}) {
+  return safeJsonLd({
+    "@context": "https://schema.org",
+    "@type": "Product",
+    name,
+    description,
+    url: canonical,
+    image: images
+      .map((image) => seoImageUrl(image, new URL(canonical).origin))
+      .filter((image): image is string => Boolean(image)),
+    category,
+    brand: { "@type": "Brand", name: "Iron Transformation" },
+  });
+}
+
+function productOfferAvailability(product: typeof productsTable.$inferSelect): string | null {
+  if (product.inventoryQuantity != null) {
+    return `https://schema.org/${product.inventoryQuantity <= 0 ? "OutOfStock" : "InStock"}`;
+  }
+  const normalized = product.availability?.trim().toLowerCase().replace(/[\s-]+/g, "_");
+  const value = normalized === "in_stock" || normalized === "instock" || normalized === "available"
+    ? "InStock"
+    : normalized === "out_of_stock" || normalized === "sold_out" || normalized === "unavailable"
+      ? "OutOfStock"
+      : normalized === "preorder" || normalized === "pre_order"
+        ? "PreOrder"
+        : normalized === "backorder" || normalized === "back_order"
+          ? "BackOrder"
+          : normalized === "discontinued"
+            ? "Discontinued"
+            : null;
+  return value ? `https://schema.org/${value}` : null;
+}
+
+function catalogProductSchema(
+  product: typeof productsTable.$inferSelect,
+  description: string,
+  canonical: string,
+): string {
+  const siteUrl = new URL(canonical).origin;
+  const images = (product.imageUrls ?? [])
+    .map((image) => seoImageUrl(image, siteUrl))
+    .filter((image): image is string => Boolean(image));
+  const hasRealStorePrice = product.isShopItem
+    && !product.isUpcoming
+    && product.price != null
+    && Number.isFinite(product.price)
+    && product.price > 0;
+  const availability = productOfferAvailability(product);
+
+  return safeJsonLd({
+    "@context": "https://schema.org",
+    "@type": "Product",
+    name: product.name,
+    description,
+    url: canonical,
+    ...(images.length ? { image: images } : {}),
+    ...(product.category ? { category: product.category } : {}),
+    ...(product.sku?.trim() ? { sku: product.sku.trim() } : {}),
+    ...(product.brand?.trim() ? { brand: { "@type": "Brand", name: product.brand.trim() } } : {}),
+    ...(product.identifierExists && product.gtin?.trim() ? { gtin: product.gtin.trim() } : {}),
+    ...(product.mpn?.trim() ? { mpn: product.mpn.trim() } : {}),
+    ...(hasRealStorePrice ? {
+      offers: {
+        "@type": "Offer",
+        url: canonical,
+        priceCurrency: "USD",
+        price: Number(product.price).toFixed(2),
+        ...(availability ? { availability } : {}),
+        ...(product.condition?.toLowerCase() === "new"
+          ? { itemCondition: "https://schema.org/NewCondition" }
+          : {}),
+      },
+    } : {}),
+  });
+}
+
 async function buildSeoCatalog() {
   const [rows, products, projects, gates, fences, stairRailings] = await Promise.all([
     db.select().from(seoPagesTable),
@@ -519,6 +672,11 @@ const sitemapHandler = async (req: any, res: any): Promise<void> => {
     isActive: productsTable.isActive,
     isShopItem: productsTable.isShopItem,
   }).from(productsTable);
+  const gates = await db.select({
+    slug: gateCatalogTable.slug,
+    updatedAt: gateCatalogTable.updatedAt,
+    isActive: gateCatalogTable.isActive,
+  }).from(gateCatalogTable);
   const portfolio = await db.select({
     title: portfolioTable.title,
     slug: portfolioTable.slug,
@@ -534,6 +692,14 @@ const sitemapHandler = async (req: any, res: any): Promise<void> => {
     updatedAt: stairRailingCatalogTable.updatedAt,
     isActive: stairRailingCatalogTable.isActive,
   }).from(stairRailingCatalogTable);
+  const seoRows = await db.select({
+    slug: seoPagesTable.slug,
+    robotsDirective: seoPagesTable.robotsDirective,
+  }).from(seoPagesTable);
+  const seoRowsBySlug = new Map(seoRows.map((row) => [row.slug, row]));
+  const canIndexCatalogPage = (slug: string) =>
+    !seoRowsBySlug.get(slug)?.robotsDirective
+    || seoRowsBySlug.get(slug)?.robotsDirective?.trim().toLowerCase().startsWith("index");
 
   const now = new Date().toISOString().split("T")[0];
 
@@ -549,18 +715,6 @@ const sitemapHandler = async (req: any, res: any): Promise<void> => {
       loc: `${siteUrl}${entry.path}`,
       priority: entry.path === "/" ? "1.0" : entry.path === "/quote" ? "0.85" : "0.7",
       changefreq: entry.path === "/" ? "weekly" : "monthly",
-    })),
-    ...fences.filter((fence) => fence.isActive).map((fence) => ({
-      loc: `${siteUrl}/fencing/catalog/${fence.slug}`,
-      priority: "0.6",
-      changefreq: "monthly",
-      lastmod: fence.updatedAt?.toISOString().split("T")[0] ?? now,
-    })),
-    ...stairRailings.filter((design) => design.isActive).map((design) => ({
-      loc: `${siteUrl}/stairs/catalog/${design.slug}`,
-      priority: "0.6",
-      changefreq: "monthly",
-      lastmod: design.updatedAt?.toISOString().split("T")[0] ?? now,
     })),
   ];
 
@@ -580,14 +734,42 @@ const sitemapHandler = async (req: any, res: any): Promise<void> => {
       changefreq: "yearly",
     }));
 
-  const productUrls: SitemapUrl[] = settings?.shopEnabled !== false ? products
-    .filter((p) => p.isActive && p.isShopItem)
-    .map((p) => ({
-    loc: `${siteUrl}/catalog/${p.slug || slugify(p.name)}`,
-    priority: "0.7",
-    changefreq: "monthly",
-    lastmod: p.updatedAt?.toISOString().split("T")[0] ?? now,
-  })) : [];
+  const productUrls: SitemapUrl[] = [
+    ...products
+      .filter((product) => product.isActive
+        && (!product.isShopItem || settings?.shopEnabled !== false)
+        && canIndexCatalogPage(`catalog/${publicProductSlug(product)}`))
+      .map((product) => ({
+        loc: `${siteUrl}/catalog/${publicProductSlug(product)}`,
+        priority: "0.7",
+        changefreq: "monthly",
+        lastmod: product.updatedAt?.toISOString().split("T")[0] ?? now,
+      })),
+    ...gates
+      .filter((gate) => gate.isActive && canIndexCatalogPage(`gates/catalog/${gate.slug}`))
+      .map((gate) => ({
+        loc: `${siteUrl}/gates/catalog/${gate.slug}`,
+        priority: "0.6",
+        changefreq: "monthly",
+        lastmod: gate.updatedAt?.toISOString().split("T")[0] ?? now,
+      })),
+    ...fences
+      .filter((fence) => fence.isActive && canIndexCatalogPage(`fencing/catalog/${fence.slug}`))
+      .map((fence) => ({
+        loc: `${siteUrl}/fencing/catalog/${fence.slug}`,
+        priority: "0.6",
+        changefreq: "monthly",
+        lastmod: fence.updatedAt?.toISOString().split("T")[0] ?? now,
+      })),
+    ...stairRailings
+      .filter((design) => design.isActive && canIndexCatalogPage(`stairs/catalog/${design.slug}`))
+      .map((design) => ({
+        loc: `${siteUrl}/stairs/catalog/${design.slug}`,
+        priority: "0.6",
+        changefreq: "monthly",
+        lastmod: design.updatedAt?.toISOString().split("T")[0] ?? now,
+      })),
+  ];
 
   const portfolioUrls: SitemapUrl[] = portfolio.map((p) => ({
     loc: `${siteUrl}/portfolio/${p.slug || slugify(p.title)}`,
@@ -691,16 +873,80 @@ function normalizeSharedImage(value: string): string {
   return value.replace(/^https?:\/\/[^/]+/i, "").replace(/^\/+/, "/");
 }
 
+async function getCatalogProductSeoMetadata(
+  product: typeof productsTable.$inferSelect,
+  language?: KeywordLanguage,
+) {
+  const [settings] = await db.select().from(seoSettingsTable);
+  const canonicalSlug = `catalog/${publicProductSlug(product)}`;
+  const [seoRow] = await db.select().from(seoPagesTable)
+    .where(eq(seoPagesTable.slug, canonicalSlug))
+    .limit(1);
+  const siteUrl = normalizeSiteUrl(settings?.siteUrl || DEFAULT_BUSINESS_PROFILE.siteUrl);
+  const canonical = `${siteUrl}/catalog/${publicProductSlug(product)}`;
+  const localizedDescription = productDescription(product, language === "es" ? "es" : "en");
+  const attributes = [product.style, product.category, product.material]
+    .map((value) => value?.trim())
+    .filter((value): value is string => Boolean(value));
+  const fallbackDescription = product.isShopItem
+    ? `Explore ${product.name}${attributes.length ? `, a ${attributes.join(" ")} ironwork product` : " ironwork product"}. Review current availability and ordering details.`
+    : `${product.name}${attributes.length ? ` is a ${attributes.join(" ")} ironwork design` : " is a custom ironwork design"}. Request a project estimate from Iron Transformation.`;
+  const description = localizedDescription || fallbackDescription;
+  const firstImage = seoImageUrl(product.imageUrls?.[0], siteUrl);
+  const defaults = {
+    slug: canonicalSlug,
+    path: `/catalog/${publicProductSlug(product)}`,
+    pageTitle: product.name,
+    metaTitle: product.isShopItem
+      ? `${product.name} | Iron Transformation Shop`
+      : `${product.name} | Custom ${product.category} | Iron Transformation`,
+    metaDescription: description,
+    ogTitle: product.isShopItem
+      ? `${product.name} | Iron Transformation Shop`
+      : `${product.name} | Iron Transformation`,
+    ogDescription: description,
+    ogImage: firstImage,
+    ogUrl: canonical,
+    canonical,
+    robotsDirective: product.isActive ? "index, follow" : "noindex, nofollow",
+  };
+  const metadata = applySeoPageOverrides(defaults, seoRow);
+  const effectiveCanonical = absoluteSeoUrl(String(metadata.canonical || canonical), siteUrl);
+  metadata.canonical = effectiveCanonical;
+  metadata.ogUrl = absoluteSeoUrl(String(metadata.ogUrl || effectiveCanonical), siteUrl);
+  metadata.schemaMarkup = catalogProductSchema(product, description, effectiveCanonical);
+  return sanitizePublicSeoFields(
+    await addEffectiveKeywordTargets(metadata, canonicalSlug, language),
+    language,
+  );
+}
+
 async function getPublicSeoMetadata(rawSlug: string, sharedImage?: string, language?: KeywordLanguage) {
+  const catalogSlug = rawSlug.startsWith("catalog/") ? rawSlug.slice("catalog/".length) : "";
+  if (catalogSlug) {
+    let product: typeof productsTable.$inferSelect | undefined = isLegacyNumericSlug(catalogSlug)
+      ? await db.select().from(productsTable).where(eq(productsTable.id, Number(catalogSlug))).limit(1)
+        .then(([row]) => row)
+      : await db.select().from(productsTable).where(eq(productsTable.slug, catalogSlug)).limit(1)
+        .then(([row]) => row);
+    if (!product && !isLegacyNumericSlug(catalogSlug)) {
+      const candidates = await db.select().from(productsTable);
+      product = candidates.find((candidate) => publicProductSlug(candidate) === catalogSlug);
+    }
+    if (product) return getCatalogProductSeoMetadata(product, language);
+  }
+
   const stairRailingCatalogSlug = rawSlug.startsWith("stairs/catalog/")
     ? rawSlug.slice("stairs/catalog/".length)
     : rawSlug.startsWith("railings/catalog/")
       ? rawSlug.slice("railings/catalog/".length)
       : "";
   if (stairRailingCatalogSlug) {
-    const [[design], [settings]] = await Promise.all([
+    const canonicalSlug = `stairs/catalog/${stairRailingCatalogSlug}`;
+    const [[design], [settings], [seoRow]] = await Promise.all([
       db.select().from(stairRailingCatalogTable).where(eq(stairRailingCatalogTable.slug, stairRailingCatalogSlug)).limit(1),
       db.select().from(seoSettingsTable),
+      db.select().from(seoPagesTable).where(eq(seoPagesTable.slug, canonicalSlug)).limit(1),
     ]);
     if (!design?.isActive) throw new Error("SEO staircase railing page not found");
 
@@ -710,15 +956,12 @@ async function getPublicSeoMetadata(rawSlug: string, sharedImage?: string, langu
       ? design.nameEs || design.nameEn || design.name
       : design.nameEn || design.nameEs || design.name;
     const description = isSpanish
-      ? design.descriptionEs || design.descriptionEn || "Diseño de barandal de escalera a medida por Iron Transformation."
-      : design.descriptionEn || design.descriptionEs || "Custom staircase railing design by Iron Transformation.";
+      ? design.descriptionEs || design.descriptionEn || `Diseño de barandal de escalera ${designName} por Iron Transformation.`
+      : design.descriptionEn || design.descriptionEs || `${designName} custom stair railing design by Iron Transformation.`;
     const canonical = `${siteUrl}/stairs/catalog/${design.slug}`;
-    const image = design.imageUrl.startsWith("http")
-      ? design.imageUrl
-      : `${siteUrl}/${design.imageUrl.replace(/^\/+/, "")}`;
-
-    return sanitizePublicSeoFields({
-      slug: rawSlug,
+    const image = seoImageUrl(design.imageUrl, siteUrl);
+    const metadata = applySeoPageOverrides({
+      slug: canonicalSlug,
       path: `/stairs/catalog/${design.slug}`,
       pageTitle: designName,
       metaTitle: `${designName} | Custom Stair Railing | Iron Transformation`,
@@ -732,28 +975,32 @@ async function getPublicSeoMetadata(rawSlug: string, sharedImage?: string, langu
         ? "barandal de escalera de hierro, barandal a medida, herrería arquitectónica en Florida"
         : "custom iron staircase railing, iron stair handrail, custom stair railing Florida",
       robotsDirective: "index, follow",
-      schemaMarkup: JSON.stringify({
-        "@context": "https://schema.org",
-        "@type": "WebPage",
-        name: designName,
-        description,
-        url: canonical,
-        image,
-        about: {
-          "@type": "Thing",
-          name: isSpanish ? "Diseño de barandal de escalera a medida" : "Custom staircase railing design",
-        },
-      }),
-    }, language);
+    }, seoRow);
+    const effectiveCanonical = absoluteSeoUrl(String(metadata.canonical || canonical), siteUrl);
+    metadata.canonical = effectiveCanonical;
+    metadata.ogUrl = absoluteSeoUrl(String(metadata.ogUrl || effectiveCanonical), siteUrl);
+    metadata.schemaMarkup = customDesignProductSchema({
+      name: designName,
+      description,
+      canonical: effectiveCanonical,
+      images: [design.imageUrl],
+      category: isSpanish ? "Barandal de escalera a medida" : "Custom stair railing",
+    });
+    return sanitizePublicSeoFields(
+      await addEffectiveKeywordTargets(metadata, canonicalSlug, language),
+      language,
+    );
   }
 
   const fenceCatalogSlug = rawSlug.startsWith("fencing/catalog/")
     ? rawSlug.slice("fencing/catalog/".length)
     : "";
   if (fenceCatalogSlug) {
-    const [[fence], [settings]] = await Promise.all([
+    const canonicalSlug = `fencing/catalog/${fenceCatalogSlug}`;
+    const [[fence], [settings], [seoRow]] = await Promise.all([
       db.select().from(fenceCatalogTable).where(eq(fenceCatalogTable.slug, fenceCatalogSlug)).limit(1),
       db.select().from(seoSettingsTable),
+      db.select().from(seoPagesTable).where(eq(seoPagesTable.slug, canonicalSlug)).limit(1),
     ]);
     if (!fence?.isActive) throw new Error("SEO fence page not found");
 
@@ -763,15 +1010,12 @@ async function getPublicSeoMetadata(rawSlug: string, sharedImage?: string, langu
       ? fence.nameEs || fence.nameEn || fence.name
       : fence.nameEn || fence.nameEs || fence.name;
     const description = isSpanish
-      ? fence.descriptionEs || fence.descriptionEn || "Diseño de cerca personalizado por Iron Transformation."
-      : fence.descriptionEn || fence.descriptionEs || "Custom fence design by Iron Transformation.";
+      ? fence.descriptionEs || fence.descriptionEn || `Diseño de cerca ${fenceName} por Iron Transformation.`
+      : fence.descriptionEn || fence.descriptionEs || `${fenceName} custom fence design by Iron Transformation.`;
     const canonical = `${siteUrl}/fencing/catalog/${fence.slug}`;
-    const image = fence.imageUrl.startsWith("http")
-      ? fence.imageUrl
-      : `${siteUrl}/${fence.imageUrl.replace(/^\/+/, "")}`;
-
-    return sanitizePublicSeoFields({
-      slug: rawSlug,
+    const image = seoImageUrl(fence.imageUrl, siteUrl);
+    const metadata = applySeoPageOverrides({
+      slug: canonicalSlug,
       path: `/fencing/catalog/${fence.slug}`,
       pageTitle: fenceName,
       metaTitle: `${fenceName} | Custom Fence Design | Iron Transformation`,
@@ -785,28 +1029,32 @@ async function getPublicSeoMetadata(rawSlug: string, sharedImage?: string, langu
         ? "diseño de cerca de hierro, cercas ornamentales, cercas a medida en Florida"
         : "custom iron fence design, ornamental iron fence, custom fencing Florida",
       robotsDirective: "index, follow",
-      schemaMarkup: JSON.stringify({
-        "@context": "https://schema.org",
-        "@type": "WebPage",
-        name: fenceName,
-        description,
-        url: canonical,
-        image,
-        about: {
-          "@type": "Thing",
-          name: isSpanish ? "Diseño de cerca a medida" : "Custom fence design",
-        },
-      }),
-    }, language);
+    }, seoRow);
+    const effectiveCanonical = absoluteSeoUrl(String(metadata.canonical || canonical), siteUrl);
+    metadata.canonical = effectiveCanonical;
+    metadata.ogUrl = absoluteSeoUrl(String(metadata.ogUrl || effectiveCanonical), siteUrl);
+    metadata.schemaMarkup = customDesignProductSchema({
+      name: fenceName,
+      description,
+      canonical: effectiveCanonical,
+      images: [fence.imageUrl],
+      category: isSpanish ? "Cerca de hierro a medida" : "Custom iron fence",
+    });
+    return sanitizePublicSeoFields(
+      await addEffectiveKeywordTargets(metadata, canonicalSlug, language),
+      language,
+    );
   }
 
   const gateCatalogSlug = rawSlug.startsWith("gates/catalog/")
     ? rawSlug.slice("gates/catalog/".length)
     : "";
   if (gateCatalogSlug) {
-    const [[gate], [settings]] = await Promise.all([
+    const canonicalSlug = `gates/catalog/${gateCatalogSlug}`;
+    const [[gate], [settings], [seoRow]] = await Promise.all([
       db.select().from(gateCatalogTable).where(eq(gateCatalogTable.slug, gateCatalogSlug)).limit(1),
       db.select().from(seoSettingsTable),
+      db.select().from(seoPagesTable).where(eq(seoPagesTable.slug, canonicalSlug)).limit(1),
     ]);
     if (!gate?.isActive) throw new Error("SEO gate page not found");
 
@@ -815,16 +1063,16 @@ async function getPublicSeoMetadata(rawSlug: string, sharedImage?: string, langu
     const gateName = isSpanish
       ? gate.nameEs || gate.nameEn || gate.name
       : gate.nameEn || gate.nameEs || gate.name;
+    const localizedDetails = isSpanish
+      ? gate.detailsEs || gate.detailsEn
+      : gate.detailsEn || gate.detailsEs;
     const description = isSpanish
-      ? gate.descriptionEs || gate.descriptionEn || "Diseño de portón de hierro hecho a medida por Iron Transformation."
-      : gate.descriptionEn || gate.descriptionEs || "Custom iron gate design by Iron Transformation.";
+      ? gate.descriptionEs || gate.descriptionEn || localizedDetails || `Diseño de portón ${gateName} hecho a medida por Iron Transformation.`
+      : gate.descriptionEn || gate.descriptionEs || localizedDetails || `${gateName} custom iron gate design by Iron Transformation.`;
     const canonical = `${siteUrl}/gates/catalog/${gate.slug}`;
-    const image = gate.imageUrl.startsWith("http")
-      ? gate.imageUrl
-      : `${siteUrl}/${gate.imageUrl.replace(/^\/+/, "")}`;
-
-    return sanitizePublicSeoFields({
-      slug: rawSlug,
+    const image = seoImageUrl(gate.imageUrl, siteUrl);
+    const metadata = applySeoPageOverrides({
+      slug: canonicalSlug,
       path: `/gates/catalog/${gate.slug}`,
       pageTitle: gateName,
       metaTitle: `${gateName} | Custom Iron Gate | Iron Transformation`,
@@ -838,19 +1086,21 @@ async function getPublicSeoMetadata(rawSlug: string, sharedImage?: string, langu
         ? "portón de hierro a medida, portón ornamental, herrería en Florida"
         : "custom iron gate, ornamental iron gate, wrought iron gate Florida",
       robotsDirective: "index, follow",
-      schemaMarkup: JSON.stringify({
-        "@context": "https://schema.org",
-        "@type": "WebPage",
-        name: gateName,
-        description,
-        url: canonical,
-        image,
-        about: {
-          "@type": "Thing",
-          name: isSpanish ? "Portón de hierro a medida" : "Custom iron gate",
-        },
-      }),
-    }, language);
+    }, seoRow);
+    const effectiveCanonical = absoluteSeoUrl(String(metadata.canonical || canonical), siteUrl);
+    metadata.canonical = effectiveCanonical;
+    metadata.ogUrl = absoluteSeoUrl(String(metadata.ogUrl || effectiveCanonical), siteUrl);
+    metadata.schemaMarkup = customDesignProductSchema({
+      name: gateName,
+      description,
+      canonical: effectiveCanonical,
+      images: [gate.imageUrl, ...(gate.detailImageUrls ?? [])],
+      category: isSpanish ? "Portón de hierro a medida" : "Custom iron gate",
+    });
+    return sanitizePublicSeoFields(
+      await addEffectiveKeywordTargets(metadata, canonicalSlug, language),
+      language,
+    );
   }
 
   const [{ entries, bySlug }, [settings]] = await Promise.all([
@@ -890,46 +1140,6 @@ async function getPublicSeoMetadata(rawSlug: string, sharedImage?: string, langu
         metadata.metaDescription = localizedDescription;
         metadata.ogDescription = localizedDescription;
       }
-    }
-  }
-  const catalogSlug = rawSlug.startsWith("catalog/") ? rawSlug.slice("catalog/".length) : "";
-  if (catalogSlug) {
-    let product: typeof productsTable.$inferSelect | undefined = isLegacyNumericSlug(catalogSlug)
-      ? await db.select().from(productsTable).where(eq(productsTable.id, Number(catalogSlug))).limit(1)
-        .then(([row]) => row)
-      : await db.select().from(productsTable).where(eq(productsTable.slug, catalogSlug)).limit(1)
-        .then(([row]) => row);
-    if (!product && !isLegacyNumericSlug(catalogSlug)) {
-      const candidates = await db.select().from(productsTable);
-      product = candidates.find((candidate) => publicProductSlug(candidate) === catalogSlug);
-    }
-    if (product?.isActive) {
-      const productUrl = new URL(metadata.canonical);
-      productUrl.pathname = `/catalog/${publicProductSlug(product)}`;
-      metadata.canonical = productUrl.toString();
-      metadata.metaTitle = `${product.name} | Iron Transformation Shop`;
-      metadata.ogTitle = metadata.metaTitle;
-       metadata.metaDescription = productDescription(product, language === "es" ? "es" : "en") || `View ${product.name} from Iron Transformation and review ordering details.`;
-      metadata.ogDescription = metadata.metaDescription;
-      const firstImage = product.imageUrls?.[0];
-      if (firstImage) metadata.ogImage = firstImage;
-      metadata.schemaMarkup = JSON.stringify({
-        "@context": "https://schema.org",
-        "@type": "Product",
-        name: product.name,
-        description: metadata.metaDescription,
-        url: metadata.canonical,
-        image: product.imageUrls ?? [],
-        ...(product.price != null && !product.isUpcoming ? {
-          offers: {
-            "@type": "Offer",
-            priceCurrency: "USD",
-            price: product.price,
-            availability: product.isActive ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
-            url: metadata.canonical,
-          },
-        } : {}),
-      });
     }
   }
   const targetKeywords = await effectiveKeywordTargets(rawSlug);

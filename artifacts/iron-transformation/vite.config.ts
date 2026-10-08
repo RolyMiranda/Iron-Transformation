@@ -297,6 +297,19 @@ function publicAssetUrl(value: string, canonical?: string | null): string {
   return `${origin}/${value.replace(/^\/+/, "")}`;
 }
 
+function productAvailabilityLabel(data: Record<string, unknown>): string | null {
+  if (typeof data.inventoryQuantity === "number" && Number.isFinite(data.inventoryQuantity)) {
+    return data.inventoryQuantity <= 0 ? "Out of stock" : "In stock";
+  }
+  const normalized = String(data.availability || "").trim().toLowerCase().replace(/[\s-]+/g, "_");
+  if (["in_stock", "instock", "available"].includes(normalized)) return "In stock";
+  if (["out_of_stock", "sold_out", "unavailable"].includes(normalized)) return "Out of stock";
+  if (["pre_order", "preorder"].includes(normalized)) return "Pre-order";
+  if (["back_order", "backorder"].includes(normalized)) return "Back order";
+  if (normalized === "discontinued") return "Discontinued";
+  return null;
+}
+
 function stripProductOffers(markup: string): string {
   try {
     const parsed: unknown = JSON.parse(markup);
@@ -324,6 +337,92 @@ async function isUpcomingCatalogProduct(requestPath: string): Promise<boolean> {
     return product.isUpcoming === true;
   } catch {
     return false;
+  }
+}
+
+async function injectCatalogPageContent(
+  html: string,
+  requestPath: string,
+  canonical?: string | null,
+): Promise<string> {
+  const apiPath = dynamicContentApiPath(requestPath);
+  if (!apiPath || apiPath.startsWith("/api/portfolio/")) return html;
+  try {
+    const response = await fetch(`${apiOrigin}${apiPath}`, { signal: AbortSignal.timeout(1_000) });
+    if (!response.ok) return html;
+    const data = await response.json() as Record<string, unknown>;
+    const kind = apiPath.startsWith("/api/products/")
+      ? "product"
+      : apiPath.startsWith("/api/gate-catalog/")
+        ? "gate"
+        : apiPath.startsWith("/api/fence-catalog/")
+          ? "fence"
+          : "stair-railing";
+    const name = String(data.nameEn || data.name || "Custom ironwork design").trim();
+    const description = String(
+      data.descriptionEn
+        || data.description
+        || data.descriptionEs
+        || data.detailsEn
+        || data.detailsEs
+        || "",
+    ).trim();
+    const categoryLabel = kind === "product"
+      ? (data.isShopItem === true ? "Iron Transformation · Shop product" : "Iron Transformation · Product catalog")
+      : kind === "gate"
+        ? "Custom iron gate"
+        : kind === "fence"
+          ? "Custom iron fence"
+          : "Custom stair railing";
+    const localizedDescription = description
+      || (kind === "product"
+        ? `Explore ${name}, a ${String(data.category || "custom")} ironwork product from Iron Transformation.`
+        : `Explore the ${name} ${categoryLabel.toLowerCase()} design by Iron Transformation.`);
+    const imageValues = Array.isArray(data.imageUrls)
+      ? data.imageUrls
+      : [data.imageUrl];
+    const image = imageValues.find((value): value is string => typeof value === "string" && value.trim().length > 0);
+    const figure = image
+      ? `<figure class="seo-shell__project-image"><img src="${escapeHtml(publicAssetUrl(image, canonical))}" alt="${escapeHtml(name)}" width="1200" height="900" /><figcaption>${escapeHtml(name)}</figcaption></figure>`
+      : "";
+
+    const fields: Array<[string, unknown]> = kind === "product"
+      ? [
+          ["Category", data.category],
+          ["Style", data.style],
+          ["Material", data.material],
+          ["Finish", data.finish],
+          ["Specifications", data.specs],
+          ...(data.isShopItem === true && typeof data.sku === "string" ? [["SKU", data.sku] as [string, unknown]] : []),
+        ]
+      : [
+          ["Reference", data.code],
+          ["Material", data.material],
+        ];
+    const visibleFields = fields.filter(([, value]) => typeof value === "string" && value.trim());
+    if (kind === "product" && data.isShopItem === true && data.isUpcoming !== true
+      && typeof data.price === "number" && Number.isFinite(data.price) && data.price > 0) {
+      visibleFields.push(["Price", new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(data.price)]);
+      const availability = productAvailabilityLabel(data);
+      if (availability) visibleFields.push(["Availability", availability]);
+    } else if (kind === "product" && data.isUpcoming === true) {
+      visibleFields.push(["Availability", "Coming soon"]);
+    }
+    const details = String(data.detailsEn || data.detailsEs || "").trim();
+    const fieldMarkup = visibleFields.length
+      ? `<section><h2>Product details</h2><dl>${visibleFields.map(([label, value]) => `<div><dt>${escapeHtml(label)}</dt><dd>${escapeHtml(String(value))}</dd></div>`).join("")}</dl></section>`
+      : "";
+    const detailsMarkup = details
+      ? `<section><h2>${kind === "gate" ? "Ornamental details" : "Design details"}</h2><p>${escapeHtml(details)}</p></section>`
+      : "";
+    let output = html
+      .replace(/<p class="seo-shell__eyebrow" data-seo-catalog-eyebrow>[\s\S]*?<\/p>/i, `<p class="seo-shell__eyebrow" data-seo-catalog-eyebrow>${escapeHtml(categoryLabel)}</p>`)
+      .replace(/<h1 data-seo-catalog-title>[\s\S]*?<\/h1>/i, `<h1 data-seo-catalog-title>${escapeHtml(name)}</h1>`)
+      .replace(/<p class="seo-shell__lead" data-seo-catalog-lead>[\s\S]*?<\/p>/i, `<p class="seo-shell__lead" data-seo-catalog-lead>${escapeHtml(localizedDescription)}</p>`);
+    output = output.replace("<div data-seo-catalog-content></div>", `${figure}${fieldMarkup}${detailsMarkup}`);
+    return output;
+  } catch {
+    return html;
   }
 }
 
@@ -383,17 +482,36 @@ async function injectRuntimeSeo(html: string, requestPath: string): Promise<stri
       const schemaBody = upcomingProduct ? stripProductOffers(cleanSchema) : cleanSchema;
       output = output.replace("</head>", `    <script type="application/ld+json" data-seo-database-schema="true">${schemaBody}</script>\n  </head>`);
     }
-    return output;
+    return injectCatalogPageContent(output, requestPath, metadata.canonical);
   } catch {
     return html;
   }
 }
 
 async function dynamicPrerenderRoutes(): Promise<string[]> {
-  const [portfolioResult, fenceResult, stairRailingResult] = await Promise.allSettled([
+  const [
+    portfolioResult,
+    catalogProductsResult,
+    shopProductsResult,
+    gateResult,
+    fenceResult,
+    stairRailingResult,
+  ] = await Promise.allSettled([
     (async () => {
       const response = await fetch(`${apiOrigin}/data/portfolio`, { signal: AbortSignal.timeout(2_000) });
       return response.ok ? await response.json() as Array<{ slug?: string | null }> : [];
+    })(),
+    (async () => {
+      const response = await fetch(`${apiOrigin}/api/products?channel=catalog`, { signal: AbortSignal.timeout(2_000) });
+      return response.ok ? await response.json() as Array<{ slug?: string | null }> : [];
+    })(),
+    (async () => {
+      const response = await fetch(`${apiOrigin}/api/products?channel=shop`, { signal: AbortSignal.timeout(2_000) });
+      return response.ok ? await response.json() as Array<{ slug?: string | null }> : [];
+    })(),
+    (async () => {
+      const response = await fetch(`${apiOrigin}/api/gate-catalog`, { signal: AbortSignal.timeout(2_000) });
+      return response.ok ? await response.json() as { gates?: Array<{ slug?: string | null }> } : { gates: [] };
     })(),
     (async () => {
       const response = await fetch(`${apiOrigin}/api/fence-catalog`, { signal: AbortSignal.timeout(2_000) });
@@ -407,6 +525,14 @@ async function dynamicPrerenderRoutes(): Promise<string[]> {
   const routes: string[] = [];
   if (portfolioResult.status === "fulfilled") {
     routes.push(...portfolioResult.value.flatMap((project) => project.slug ? [`/portfolio/${project.slug}`] : []));
+  }
+  const products = [
+    ...(catalogProductsResult.status === "fulfilled" ? catalogProductsResult.value : []),
+    ...(shopProductsResult.status === "fulfilled" ? shopProductsResult.value : []),
+  ];
+  routes.push(...new Set(products.flatMap((product) => product.slug ? [`/catalog/${product.slug}`] : [])));
+  if (gateResult.status === "fulfilled") {
+    routes.push(...(gateResult.value.gates ?? []).flatMap((gate) => gate.slug ? [`/gates/catalog/${gate.slug}`] : []));
   }
   if (fenceResult.status === "fulfilled") {
     routes.push(...(fenceResult.value.designs ?? []).flatMap((design) => design.slug ? [`/fencing/catalog/${design.slug}`] : []));

@@ -18,6 +18,8 @@ type SeoPage = {
   showServiceIndex?: boolean;
   showCityIndex?: boolean;
   robots?: string;
+  catalogKind?: "product" | "gate" | "fence" | "stair-railing";
+  catalogSlug?: string;
 };
 
 const SERVICE_LINKS = [
@@ -614,6 +616,32 @@ function dynamicPage(pathname: string): SeoPage | null {
     };
   }
 
+  const catalogDesignMatch = pathname.match(/^\/(gates|fencing|stairs|railings)\/catalog\/([^/]+)$/i);
+  if (catalogDesignMatch) {
+    const [, routeCategory, rawSlug] = catalogDesignMatch;
+    const name = titleFromSlug(rawSlug);
+    const catalogKind = routeCategory === "gates"
+      ? "gate"
+      : routeCategory === "fencing"
+        ? "fence"
+        : "stair-railing";
+    const categoryCopy = catalogKind === "gate"
+      ? { label: "Custom iron gate", lead: `Explore the ${name} custom iron gate design, its images, and ornamental details. Request a project estimate for your property.` }
+      : catalogKind === "fence"
+        ? { label: "Custom iron fence", lead: `Explore the ${name} custom fence design, its images, and available details. Request a project estimate for your property.` }
+        : { label: "Custom stair railing", lead: `Explore the ${name} custom stair railing design, its images, and available details. Request a project estimate for your property.` };
+    return {
+      title: `${name} | ${categoryCopy.label} | Iron Transformation`,
+      description: categoryCopy.lead,
+      h1: name,
+      eyebrow: categoryCopy.label,
+      lead: categoryCopy.lead,
+      sections: [],
+      catalogKind,
+      catalogSlug: rawSlug,
+    };
+  }
+
   const productMatch = pathname.match(/^\/catalog\/([^/]+)$/i);
   if (productMatch) {
     const name = titleFromSlug(productMatch[1]);
@@ -622,10 +650,10 @@ function dynamicPage(pathname: string): SeoPage | null {
       description: `View the ${name} ironwork product from Iron Transformation and review ordering details.`,
       h1: name,
       eyebrow: "Iron Transformation · Product",
-      lead: "Review product details, availability, and ordering information for this ironwork piece.",
-      sections: [
-        { heading: "Ready-to-order ironwork", text: "This product belongs to the store collection. Larger or site-specific work follows a separate custom estimate process." },
-      ],
+      lead: `Review the materials, finish, and ordering details for ${name}.`,
+      sections: [],
+      catalogKind: "product",
+      catalogSlug: productMatch[1],
     };
   }
 
@@ -731,10 +759,11 @@ function renderShellMarkup(page: SeoPage, pathname: string, basePath: string): s
         </nav>
       </header>
       <main>
-        <article>
-          <p class="seo-shell__eyebrow">${escapeHtml(page.eyebrow)}</p>
-          <h1>${escapeHtml(page.h1)}</h1>
-          <p class="seo-shell__lead">${escapeHtml(page.lead)}</p>
+        <article${page.catalogKind ? ` data-seo-catalog-kind="${page.catalogKind}" data-seo-catalog-slug="${escapeHtml(page.catalogSlug ?? "")}"` : ""}>
+          <p class="seo-shell__eyebrow"${page.catalogKind ? " data-seo-catalog-eyebrow" : ""}>${escapeHtml(page.eyebrow)}</p>
+          <h1${page.catalogKind ? " data-seo-catalog-title" : ""}>${escapeHtml(page.h1)}</h1>
+          <p class="seo-shell__lead"${page.catalogKind ? " data-seo-catalog-lead" : ""}>${escapeHtml(page.lead)}</p>
+          ${page.catalogKind ? '<div data-seo-catalog-content></div>' : ""}
            ${page.image ? `
            <figure class="seo-shell__project-image">
              <img src="${sitePath(page.image)}" alt="${escapeHtml(page.h1)}" width="1200" height="900" />
@@ -819,7 +848,8 @@ const SEO_SHELL_STYLE = `
 export function renderSeoHtml(html: string, requestPath: string, basePath: string): string {
   const pathname = normalizePath(stripBase(requestPath || "/", basePath));
   const page = getSeoPage(pathname);
-  const canonical = routeUrl(pathname);
+  const canonicalPath = pathname.replace(/^\/railings\/catalog\//, "/stairs/catalog/");
+  const canonical = routeUrl(canonicalPath);
   const pageSchema = {
     "@context": "https://schema.org",
     "@type": pathname.startsWith("/services/") || SERVICE_FAQS[pathname] ? "Service" : pathname === "/portfolio" || pathname === "/catalog" ? "CollectionPage" : "WebPage",

@@ -746,6 +746,25 @@ from = "/portfolio/tampa-bay-grand-scrollwork-staircase/"
 to = "/portfolio/tampa-bay-grand-scrollwork-staircase/index.html"
 
 [[services.production.rewrites]]
+from = "/catalog/*"
+to = "/catalog/*/index.html"
+
+[[services.production.rewrites]]
+from = "/gates/catalog/*"
+to = "/gates/catalog/*/index.html"
+
+[[services.production.rewrites]]
+from = "/fencing/catalog/*"
+to = "/fencing/catalog/*/index.html"
+
+[[services.production.rewrites]]
+from = "/stairs/catalog/*"
+to = "/stairs/catalog/*/index.html"
+
+[[services.production.rewrites]]
+from = "/railings/catalog/*"
+to = "/railings/catalog/*/index.html"
+[[services.production.rewrites]]
 from = "/schedule/*"
 to = "/index.html"
 
