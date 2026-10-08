@@ -81,7 +81,7 @@
 - [Bandeja de conversaciones](chat-conversation-inbox.md) — el chat público usa un token aleatorio; solo la lectura o respuesta administrativa limpia el pendiente del visitante.
 - [Asistente pública Mía](laura-proactive-engagement.md) — el chat web usa Mía; se conservan identificadores internos históricos de Laura y la identidad telefónica.
 - [Revisión de cotizaciones](quote-review-workflow.md) — las nuevas solicitudes exigen teléfono, pero el histórico nullable se conserva y se marca como ficha incompleta.
-- [Seguimiento de cotizaciones](quote-follow-up-tracking.md) — mantener la cronología aparte del cierre/rechazo; las citas confirmadas sustituyen alertas manuales duplicadas.
+- [Etapas y seguimiento de cotizaciones](quote-follow-up-tracking.md) — el flujo comercial necesita etapas claras y seleccionables, separadas de aceptación y rechazo.
 - [Marcadores de migraciones](schema-migration-markers.md) — las tablas auxiliares usadas por migraciones deben estar declaradas en Drizzle para evitar drops durante la validación.
 - [Seguridad al sincronizar esquema](schema-push-safety.md) — si Drizzle propone borrar columnas ajenas, no forzar; aplicar solo la migración aditiva específica.
 - [Web Push y privacidad](web-push.md) — mantener payloads genéricos y no aplicar silencio por navegador a un envío push compartido.
