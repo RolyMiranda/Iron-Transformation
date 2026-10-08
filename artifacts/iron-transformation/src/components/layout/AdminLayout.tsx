@@ -96,6 +96,38 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
   }, [location, setLocation]);
 
   useEffect(() => {
+    if (authState !== "authenticated") return;
+    const eventSource = new EventSource(`${BASE}/api/project-dossiers/events`, {
+      withCredentials: true,
+    });
+    const announceConnection = (connected: boolean) => {
+      document.documentElement.dataset.projectDossierStreamConnected = String(connected);
+      window.dispatchEvent(new CustomEvent("admin:project-dossier-stream", {
+        detail: { connected, reconnected: connected },
+      }));
+    };
+    eventSource.onopen = () => announceConnection(true);
+    eventSource.onmessage = (message) => {
+      try {
+        const event = JSON.parse(message.data) as {
+          dossierId?: number;
+          changeType?: string;
+          emittedAt?: string;
+        };
+        if (!Number.isInteger(event.dossierId) || typeof event.changeType !== "string") return;
+        window.dispatchEvent(new CustomEvent("admin:project-dossier-change", { detail: event }));
+      } catch {
+        // Ignore malformed messages; the stream will continue and reconnect normally.
+      }
+    };
+    eventSource.onerror = () => announceConnection(false);
+    return () => {
+      eventSource.close();
+      announceConnection(false);
+    };
+  }, [authState]);
+
+  useEffect(() => {
     if (window.sessionStorage.getItem("iron-admin-just-authenticated") !== "1") return;
     window.sessionStorage.removeItem("iron-admin-just-authenticated");
     setShowConfetti(true);

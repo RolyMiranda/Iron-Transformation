@@ -10,6 +10,8 @@ import {
 } from "@workspace/db";
 import { recordProjectActivity, reserveProjectNumber } from "./projectDossiers";
 import type { ProjectAuditActor } from "./projectDossiers";
+import { publishProjectDossierChange } from "./projectDossierRealtime";
+import { nextProjectDossierUpdatedAt } from "./projectDossierVersion";
 import { logger } from "./logger";
 import { buildSafeProductionRow, dateCell, isCompletedInstallation } from "./googleSheetsSyncRules";
 
@@ -456,6 +458,7 @@ export async function syncGoogleSheetToProjectDossiers(input: {
     let dossier = existingLink
       ? dossiers.find((item) => item.id === existingLink.projectDossierId)
       : dossiers.find((item) => dossierMatch(item, group));
+    const wasExisting = Boolean(dossier);
     const nextStatus = group.status;
     const productionNotes = [
       `Google Sheets: ${group.lines.length} línea(s).`,
@@ -520,7 +523,7 @@ export async function syncGoogleSheetToProjectDossiers(input: {
         status: dossier.status === "lost" ? dossier.status : nextStatus,
         completionPercent: nextStatus === "complete" ? 100 : dossier.completionPercent,
         productionNotes,
-        updatedAt: new Date(),
+        updatedAt: nextProjectDossierUpdatedAt(),
       }).where(eq(projectDossiersTable.id, dossier.id)).returning();
       dossier = updatedDossier ?? dossier;
       updated += 1;
@@ -598,6 +601,13 @@ export async function syncGoogleSheetToProjectDossiers(input: {
         updatedAt: new Date(),
       },
     });
+
+    if (wasExisting) {
+      await publishProjectDossierChange({
+        dossierId: dossier.id,
+        changeType: "google_sheet_sync",
+      });
+    }
   }
 
   const summary: SheetSyncSummary = {

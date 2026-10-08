@@ -7,7 +7,9 @@ import {
   quotesTable,
 } from "@workspace/db";
 import type { AdminSession } from "../middleware/adminAuth";
+import { publishProjectDossierChange } from "./projectDossierRealtime";
 import { formatProjectNumber } from "./projectDossierRules";
+import { nextProjectDossierUpdatedAt } from "./projectDossierVersion";
 
 export type ProjectAuditActor = {
   id: number | null;
@@ -64,9 +66,12 @@ export async function ensureProjectDossierForQuote(
     if (orderId && existing.orderId !== orderId) {
       const [updated] = await db
         .update(projectDossiersTable)
-        .set({ orderId, updatedAt: new Date() })
+        .set({ orderId, updatedAt: nextProjectDossierUpdatedAt() })
         .where(eq(projectDossiersTable.id, existing.id))
         .returning();
+      if (updated) {
+        await publishProjectDossierChange({ dossierId: updated.id, changeType: "order_linked" });
+      }
       return updated ?? existing;
     }
     return existing;
@@ -156,7 +161,10 @@ export async function ensureProjectDossierForQuote(
       .returning();
   }
 
-  if (created) return created;
+  if (created) {
+    await publishProjectDossierChange({ dossierId: created.id, changeType: "dossier_created" });
+    return created;
+  }
   const [raceWinner] = await db
     .select()
     .from(projectDossiersTable)
@@ -183,6 +191,10 @@ export async function recordProjectActivity(input: {
     metadata: input.metadata ?? null,
     adminId: input.actor.id,
     adminName: input.actor.name,
+  });
+  await publishProjectDossierChange({
+    dossierId: input.projectDossierId,
+    changeType: input.action,
   });
 }
 
@@ -224,7 +236,7 @@ export async function syncProjectDossierFromQuote(
 
   await db
     .update(projectDossiersTable)
-    .set({ status: mappedStatus, updatedAt: new Date() })
+    .set({ status: mappedStatus, updatedAt: nextProjectDossierUpdatedAt() })
     .where(eq(projectDossiersTable.id, dossier.id));
   await recordProjectActivity({
     projectDossierId: dossier.id,

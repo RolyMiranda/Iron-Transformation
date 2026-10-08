@@ -120,6 +120,13 @@ type TableDraft = {
   productionNotes: string;
 };
 
+type DossierFormValues = {
+  notes: string;
+  status: string;
+  nextFollowUpAt: string;
+  constructionForm: Omit<TableDraft, "status">;
+};
+
 type ProductionLine = {
   id: number;
   sourceRowNumber: number;
@@ -197,6 +204,20 @@ function tableDraftFromItem(item: ProjectDossier): TableDraft {
   };
 }
 
+function dossierFormValuesFromItem(item: ProjectDossier): DossierFormValues {
+  const { status, ...constructionForm } = tableDraftFromItem(item);
+  return {
+    notes: item.internalNotes ?? "",
+    status,
+    nextFollowUpAt: formatDateTimeLocal(item.nextFollowUpAt),
+    constructionForm,
+  };
+}
+
+function sameDossierFormValues(left: DossierFormValues, right: DossierFormValues) {
+  return JSON.stringify(left) === JSON.stringify(right);
+}
+
 function productionLineDraftFromItem(line: ProductionLine): ProductionLineDraft {
   return {
     nom: line.nom ?? "",
@@ -225,9 +246,23 @@ async function requestJson<T>(path: string, init?: RequestInit): Promise<T> {
   });
   const payload = await response.json().catch(() => null);
   if (!response.ok) {
-    throw new Error((payload as { error?: string } | null)?.error ?? "No se pudo completar la operación.");
+    const error = new Error((payload as { error?: string } | null)?.error ?? "No se pudo completar la operación.") as Error & { status: number };
+    error.status = response.status;
+    throw error;
   }
   return payload as T;
+}
+
+function requestErrorMessage(error: unknown, fallback: string) {
+  if (error && typeof error === "object" && "data" in error) {
+    const data = (error as { data?: { error?: unknown } | null }).data;
+    if (typeof data?.error === "string" && data.error) return data.error;
+  }
+  return error instanceof Error && error.message ? error.message : fallback;
+}
+
+function isConflictError(error: unknown) {
+  return Boolean(error && typeof error === "object" && "status" in error && (error as { status?: number }).status === 409);
 }
 
 function formatDate(value: string | null | undefined, withTime = false) {
@@ -344,11 +379,17 @@ export default function AdminProjects() {
   const [manualFollowUp, setManualFollowUp] = useState("");
   const [manualNotes, setManualNotes] = useState("");
   const [tableDrafts, setTableDrafts] = useState<Record<number, TableDraft>>({});
+  const [tableDraftBaseUpdatedAts, setTableDraftBaseUpdatedAts] = useState<Record<number, string>>({});
   const [tableSavingId, setTableSavingId] = useState<number | null>(null);
   const [productionBoardRows, setProductionBoardRows] = useState<ProductionBoardRow[]>([]);
   const [productionBoardLoading, setProductionBoardLoading] = useState(false);
   const [productionLineDrafts, setProductionLineDrafts] = useState<Record<number, ProductionLineDraft>>({});
+  const [productionLineDraftBaseUpdatedAts, setProductionLineDraftBaseUpdatedAts] = useState<Record<number, string>>({});
   const [productionLineSavingId, setProductionLineSavingId] = useState<number | null>(null);
+  const [dossierBaseUpdatedAt, setDossierBaseUpdatedAt] = useState<string | null>(null);
+  const [dossierRemoteChange, setDossierRemoteChange] = useState(false);
+  const [realtimeConnected, setRealtimeConnected] = useState(false);
+  const dossierDraftBaselineRef = useRef<{ id: number; updatedAt: string; values: DossierFormValues } | null>(null);
   const [productionTableSearch, setProductionTableSearch] = useState("");
   const [productionTableStatus, setProductionTableStatus] = useState("");
   const [productionTableCity, setProductionTableCity] = useState("");
@@ -397,42 +438,44 @@ export default function AdminProjects() {
       .catch(() => undefined);
   }, []);
 
-  const { data: detail, isLoading: detailLoading } = useGetProjectDossier(selectedId!, {
+  const { data: detail, isLoading: detailLoading, refetch: refetchDetail } = useGetProjectDossier(selectedId!, {
     query: {
       enabled: !!selectedId && viewMode === "list",
       queryKey: getGetProjectDossierQueryKey(selectedId!)
     }
   });
 
-  const initializedForId = useRef<number | null>(null);
+  const applyDossierForm = useCallback((values: DossierFormValues) => {
+    setNotes(values.notes);
+    setStatus(values.status);
+    setNextFollowUpAt(values.nextFollowUpAt);
+    setConstructionForm(values.constructionForm);
+  }, []);
 
   useEffect(() => {
-    if (detail && initializedForId.current !== detail.id) {
-      initializedForId.current = detail.id;
-      setNotes(detail.internalNotes ?? "");
-      setStatus(detail.status);
-      setNextFollowUpAt(formatDateTimeLocal(detail.nextFollowUpAt));
-      setConstructionForm({
-        receivedDate: formatDateInput(detail.receivedDate),
-        workOrder: detail.workOrder ?? "",
-        finalDate: formatDateInput(detail.finalDate),
-        planNumber: detail.planNumber ?? "",
-        welder: detail.welder ?? "",
-        price: detail.price === null || detail.price === undefined ? "" : String(detail.price),
-        quantity: detail.quantity === null || detail.quantity === undefined ? "" : String(detail.quantity),
-        total: detail.total === null || detail.total === undefined ? "" : String(detail.total),
-        measurementStatus: detail.measurementStatus ?? "pending",
-        priority: detail.priority ?? "normal",
-        productionOwner: detail.productionOwner ?? "",
-        material: detail.material ?? detail.quote?.material ?? "",
-        finish: detail.finish ?? detail.quote?.finish ?? "",
-        plannedInstallDate: formatDateInput(detail.plannedInstallDate),
-        completionPercent: String(detail.completionPercent ?? 0),
-        blocker: detail.blocker ?? "",
-        productionNotes: detail.productionNotes ?? "",
-      });
+    if (!detail) return;
+    const incoming = dossierFormValuesFromItem(detail);
+    const baseline = dossierDraftBaselineRef.current;
+    if (!baseline || baseline.id !== detail.id) {
+      dossierDraftBaselineRef.current = { id: detail.id, updatedAt: detail.updatedAt, values: incoming };
+      setDossierBaseUpdatedAt(detail.updatedAt);
+      setDossierRemoteChange(false);
+      applyDossierForm(incoming);
+      return;
     }
-  }, [detail]);
+    if (baseline.updatedAt === detail.updatedAt) return;
+
+    const current: DossierFormValues = { notes, status, nextFollowUpAt, constructionForm };
+    if (!sameDossierFormValues(current, baseline.values)) {
+      setDossierRemoteChange(true);
+      return;
+    }
+
+    dossierDraftBaselineRef.current = { id: detail.id, updatedAt: detail.updatedAt, values: incoming };
+    setDossierBaseUpdatedAt(detail.updatedAt);
+    setDossierRemoteChange(false);
+    applyDossierForm(incoming);
+  }, [detail, notes, status, nextFollowUpAt, constructionForm, applyDossierForm]);
 
   const updateDossier = useUpdateProjectDossier();
   const createCall = useCreateProjectDossierCall();
@@ -534,30 +577,9 @@ export default function AdminProjects() {
   }, [filteredProductionItems, productionLines]);
 
   useEffect(() => {
-    setTableDrafts((current) => {
-      const next = { ...current };
-      for (const item of items) {
-        if (!next[item.id]) next[item.id] = tableDraftFromItem(item);
-      }
-      return next;
-    });
-  }, [items]);
-
-  useEffect(() => {
     if (!productionTableOpen) return;
     void loadProductionBoard();
   }, [loadProductionBoard, productionTableOpen]);
-
-  useEffect(() => {
-    setProductionLineDrafts((current) => {
-      const next = { ...current };
-      for (const row of productionLines) {
-        const line = row.productionLine;
-        if (!next[line.id]) next[line.id] = productionLineDraftFromItem(line);
-      }
-      return next;
-    });
-  }, [productionLines]);
 
   useEffect(() => {
     if (!productionTableOpen) return;
@@ -569,21 +591,70 @@ export default function AdminProjects() {
     };
   }, [productionTableOpen]);
 
+  const tableDraftConflictIds = Object.entries(tableDraftBaseUpdatedAts).filter(([rawId, baseUpdatedAt]) => {
+    const item = items.find((candidate) => candidate.id === Number(rawId));
+    return Boolean(item && item.updatedAt !== baseUpdatedAt);
+  }).map(([rawId]) => Number(rawId));
+  const productionLineDraftConflictIds = Object.entries(productionLineDraftBaseUpdatedAts).filter(([rawId, baseUpdatedAt]) => {
+    const row = productionBoardRows.find((candidate) => candidate.productionLine?.id === Number(rawId));
+    return Boolean(row && row.dossier.updatedAt !== baseUpdatedAt);
+  }).map(([rawId]) => Number(rawId));
+  const hasTableDraftConflict = tableDraftConflictIds.length > 0;
+  const hasProductionLineDraftConflict = productionLineDraftConflictIds.length > 0;
+  const hasUnsavedConflict = dossierRemoteChange || hasTableDraftConflict || hasProductionLineDraftConflict;
+
+  useEffect(() => {
+    const refreshOpenData = () => {
+      void refetchList();
+      if (selectedId) {
+        void queryClient.invalidateQueries({ queryKey: getGetProjectDossierQueryKey(selectedId) });
+      }
+      if (productionTableOpen) void loadProductionBoard();
+    };
+    const handleDossierChange = () => refreshOpenData();
+    const handleStreamStatus = (event: Event) => {
+      const connected = Boolean((event as CustomEvent<{ connected?: boolean }>).detail?.connected);
+      setRealtimeConnected(connected);
+      if (connected) refreshOpenData();
+    };
+
+    window.addEventListener("admin:project-dossier-change", handleDossierChange);
+    window.addEventListener("admin:project-dossier-stream", handleStreamStatus);
+    const alreadyConnected = document.documentElement.dataset.projectDossierStreamConnected === "true";
+    setRealtimeConnected(alreadyConnected);
+    if (alreadyConnected) refreshOpenData();
+    return () => {
+      window.removeEventListener("admin:project-dossier-change", handleDossierChange);
+      window.removeEventListener("admin:project-dossier-stream", handleStreamStatus);
+    };
+  }, [loadProductionBoard, productionTableOpen, queryClient, refetchList, selectedId]);
+
   const updateConstructionField = (key: keyof typeof constructionForm, value: string) => {
     setConstructionForm((current) => ({ ...current, [key]: value }));
   };
 
   const updateTableDraft = (id: number, key: keyof TableDraft, value: string) => {
+    const item = items.find((candidate) => candidate.id === id);
+    if (item) {
+      setTableDraftBaseUpdatedAts((current) => current[id] ? current : { ...current, [id]: item.updatedAt });
+    }
     setTableDrafts((current) => ({
       ...current,
-      [id]: { ...(current[id] ?? {} as TableDraft), [key]: value },
+      [id]: { ...(current[id] ?? (item ? tableDraftFromItem(item) : {} as TableDraft)), [key]: value },
     }));
   };
 
   const updateProductionLineDraft = (id: number, key: keyof ProductionLineDraft, value: string) => {
+    const row = productionBoardRows.find((candidate) => candidate.productionLine?.id === id);
+    if (row) {
+      setProductionLineDraftBaseUpdatedAts((current) => current[id] ? current : { ...current, [id]: row.dossier.updatedAt });
+    }
     setProductionLineDrafts((current) => ({
       ...current,
-      [id]: { ...(current[id] ?? {} as ProductionLineDraft), [key]: value },
+      [id]: {
+        ...(current[id] ?? (row?.productionLine ? productionLineDraftFromItem(row.productionLine) : {} as ProductionLineDraft)),
+        [key]: value,
+      },
     }));
   };
 
@@ -609,15 +680,26 @@ export default function AdminProjects() {
           quantity: draft.quantity === "" ? null : Number(draft.quantity),
           total: draft.total === "" ? null : Number(draft.total),
           process: draft.process.trim() || null,
-          updatedAt: row.dossier.updatedAt,
+          updatedAt: productionLineDraftBaseUpdatedAts[line.id] ?? row.dossier.updatedAt,
         }),
       });
-       setNotice(`Línea ${line.sourceRowNumber} actualizada. La exportación a Google Sheets solo se realiza para instalaciones completadas y omite datos del cliente.`);
+      setProductionLineDrafts((current) => {
+        const next = { ...current };
+        delete next[line.id];
+        return next;
+      });
+      setProductionLineDraftBaseUpdatedAts((current) => {
+        const next = { ...current };
+        delete next[line.id];
+        return next;
+      });
+      setNotice(`Línea ${line.sourceRowNumber} actualizada. La exportación a Google Sheets solo se realiza para instalaciones completadas y omite datos del cliente.`);
       queryClient.setQueryData(getGetProjectDossierQueryKey(row.dossier.id), updated.dossier);
       queryClient.invalidateQueries({ queryKey: getListProjectDossiersQueryKey() });
       await loadProductionBoard();
     } catch (caught: any) {
-      setError(caught instanceof Error ? caught.message : "No se pudo guardar la línea de producción.");
+      setError(requestErrorMessage(caught, "No se pudo guardar la línea de producción."));
+      if (isConflictError(caught)) void loadProductionBoard();
     } finally {
       setProductionLineSavingId(null);
     }
@@ -649,23 +731,93 @@ export default function AdminProjects() {
         completionPercent: draft.completionPercent === "" ? 0 : Number(draft.completionPercent),
         blocker: draft.blocker.trim() || null,
         productionNotes: draft.productionNotes.trim() || null,
-        updatedAt: item.updatedAt,
+        updatedAt: tableDraftBaseUpdatedAts[item.id] ?? item.updatedAt,
       },
     }, {
       onSuccess: (updated) => {
-        setTableDrafts((current) => ({ ...current, [item.id]: tableDraftFromItem(updated) }));
+        setTableDrafts((current) => {
+          const next = { ...current };
+          delete next[item.id];
+          return next;
+        });
+        setTableDraftBaseUpdatedAts((current) => {
+          const next = { ...current };
+          delete next[item.id];
+          return next;
+        });
         queryClient.setQueryData(getGetProjectDossierQueryKey(item.id), updated);
         queryClient.invalidateQueries({ queryKey: getListProjectDossiersQueryKey() });
+        const updatedValues = dossierFormValuesFromItem(updated);
         if (selectedId === item.id) {
+          dossierDraftBaselineRef.current = { id: item.id, updatedAt: updated.updatedAt, values: updatedValues };
+          setDossierBaseUpdatedAt(updated.updatedAt);
+          setDossierRemoteChange(false);
           setStatus(updated.status);
-          setConstructionForm(tableDraftFromItem(updated));
+          setConstructionForm(updatedValues.constructionForm);
         }
         setNotice(`Datos de construcción guardados para ${item.projectNumber}.`);
       },
       onError: (caught: any) => {
-        setError(caught?.message || "No se pudieron guardar los datos de esta fila.");
+        setError(requestErrorMessage(caught, "No se pudieron guardar los datos de esta fila."));
+        if (isConflictError(caught)) {
+          void refetchList();
+          if (selectedId === item.id) {
+            void queryClient.invalidateQueries({ queryKey: getGetProjectDossierQueryKey(item.id) });
+          }
+        }
       },
       onSettled: () => setTableSavingId(null),
+    });
+  };
+
+  const discardAndReloadDossier = async () => {
+    if (!detail || !window.confirm("Descartar el borrador de este expediente y cargar la versión actualizada?")) return;
+    setError("");
+    try {
+      const result = await refetchDetail();
+      if (!result.data) {
+        setError("No se pudo cargar la versión actualizada.");
+        return;
+      }
+      const values = dossierFormValuesFromItem(result.data);
+      dossierDraftBaselineRef.current = {
+        id: result.data.id,
+        updatedAt: result.data.updatedAt,
+        values,
+      };
+      setDossierBaseUpdatedAt(result.data.updatedAt);
+      setDossierRemoteChange(false);
+      applyDossierForm(values);
+    } catch (caught) {
+      setError(requestErrorMessage(caught, "No se pudo cargar la versión actualizada."));
+    }
+  };
+
+  const discardConflictingTableDrafts = () => {
+    if (!tableDraftConflictIds.length || !window.confirm("Descartar los borradores de las filas que cambiaron en otra sesión?")) return;
+    setTableDrafts((current) => {
+      const next = { ...current };
+      tableDraftConflictIds.forEach((id) => delete next[id]);
+      return next;
+    });
+    setTableDraftBaseUpdatedAts((current) => {
+      const next = { ...current };
+      tableDraftConflictIds.forEach((id) => delete next[id]);
+      return next;
+    });
+  };
+
+  const discardConflictingProductionLineDrafts = () => {
+    if (!productionLineDraftConflictIds.length || !window.confirm("Descartar los borradores de líneas que cambiaron en otra sesión?")) return;
+    setProductionLineDrafts((current) => {
+      const next = { ...current };
+      productionLineDraftConflictIds.forEach((id) => delete next[id]);
+      return next;
+    });
+    setProductionLineDraftBaseUpdatedAts((current) => {
+      const next = { ...current };
+      productionLineDraftConflictIds.forEach((id) => delete next[id]);
+      return next;
     });
   };
 
@@ -696,16 +848,25 @@ export default function AdminProjects() {
         completionPercent: constructionForm.completionPercent === "" ? 0 : Number(constructionForm.completionPercent),
         blocker: constructionForm.blocker.trim() || null,
         productionNotes: constructionForm.productionNotes.trim() || null,
-        updatedAt: detail.updatedAt,
+        updatedAt: dossierBaseUpdatedAt ?? detail.updatedAt,
       }
     }, {
       onSuccess: (updated) => {
+        const updatedValues = dossierFormValuesFromItem(updated);
+        dossierDraftBaselineRef.current = { id: detail.id, updatedAt: updated.updatedAt, values: updatedValues };
+        setDossierBaseUpdatedAt(updated.updatedAt);
+        setDossierRemoteChange(false);
         queryClient.setQueryData(getGetProjectDossierQueryKey(detail.id), updated);
         queryClient.invalidateQueries({ queryKey: getListProjectDossiersQueryKey() });
         setNotice(`Guardado correctamente.`);
       },
       onError: (err: any) => {
-        setError(err.message || err.error || "No se pudo guardar el expediente.");
+        setError(requestErrorMessage(err, "No se pudo guardar el expediente."));
+        if (isConflictError(err)) {
+          setDossierRemoteChange(true);
+          void queryClient.invalidateQueries({ queryKey: getGetProjectDossierQueryKey(detail.id) });
+          void refetchList();
+        }
       }
     });
   };
@@ -886,6 +1047,14 @@ export default function AdminProjects() {
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
+            <span
+              className={`inline-flex h-10 items-center gap-2 border px-3 text-[9px] font-bold uppercase tracking-widest ${realtimeConnected ? "border-primary/30 bg-primary/5 text-primary" : "border-border text-muted-foreground"}`}
+              aria-live="polite"
+              data-testid="dossier-realtime-status"
+            >
+              <span className={`h-1.5 w-1.5 ${realtimeConnected ? "bg-primary" : "bg-muted-foreground"}`} />
+              {realtimeConnected ? "En vivo" : "Reconectando"}
+            </span>
             <button
               type="button"
               onClick={() => setSheetSyncOpen((open) => !open)}
@@ -915,6 +1084,28 @@ export default function AdminProjects() {
 
         {error && <div className="border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-300">{error}</div>}
         {notice && <div className="border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-300">{notice}</div>}
+        {hasUnsavedConflict && (
+          <div role="alert" className="border border-primary/30 bg-primary/5 px-4 py-3 text-sm text-foreground">
+            <p>Un expediente cambió en otra sesión. Tus borradores siguen en pantalla; no se guardarán sobre una versión nueva.</p>
+            <div className="mt-3 flex flex-wrap gap-2">
+              {dossierRemoteChange && detail && (
+                <button type="button" onClick={() => void discardAndReloadDossier()} className="h-9 border border-primary px-3 text-[9px] font-bold uppercase tracking-widest text-primary hover:bg-primary/10">
+                  Descartar este borrador y recargar
+                </button>
+              )}
+              {hasTableDraftConflict && (
+                <button type="button" onClick={discardConflictingTableDrafts} className="h-9 border border-border px-3 text-[9px] font-bold uppercase tracking-widest text-muted-foreground hover:border-primary hover:text-primary">
+                  Descartar filas en conflicto
+                </button>
+              )}
+              {hasProductionLineDraftConflict && (
+                <button type="button" onClick={discardConflictingProductionLineDrafts} className="h-9 border border-border px-3 text-[9px] font-bold uppercase tracking-widest text-muted-foreground hover:border-primary hover:text-primary">
+                  Descartar líneas en conflicto
+                </button>
+              )}
+            </div>
+          </div>
+        )}
 
         {sheetSyncOpen && (
           <section className="border border-primary/30 bg-card p-5" data-testid="google-sheet-sync-panel">
@@ -1299,6 +1490,14 @@ export default function AdminProjects() {
               </div>
             ) : (
               <div className="space-y-5 animate-in fade-in slide-in-from-bottom-2 duration-300">
+                {dossierRemoteChange && (
+                  <div role="alert" className="border border-primary/30 bg-primary/5 px-4 py-3 text-sm text-foreground">
+                    Este expediente se actualizó en otra sesión. Tu texto local se conserva; al guardar, el servidor mostrará el conflicto en vez de reemplazar los cambios nuevos.
+                    <button type="button" onClick={() => void discardAndReloadDossier()} className="ml-3 border border-primary px-3 py-1.5 text-[9px] font-bold uppercase tracking-widest text-primary hover:bg-primary/10">
+                      Descartar borrador y recargar
+                    </button>
+                  </div>
+                )}
                 <div className="border border-border bg-card p-5 sm:p-6">
                   <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-start">
                     <div>

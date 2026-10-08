@@ -47,6 +47,11 @@ import {
   pushDossierToGoogleSheet,
   syncGoogleSheetToProjectDossiers,
 } from "../lib/googleSheetsSync";
+import {
+  publishProjectDossierChange,
+  subscribeProjectDossierChanges,
+} from "../lib/projectDossierRealtime";
+import { nextProjectDossierUpdatedAt, projectDossierUpdatedAtMatches } from "../lib/projectDossierVersion";
 
 const router: IRouter = Router();
 const objectStorageService = new ObjectStorageService();
@@ -253,6 +258,73 @@ async function findDossier(id: number) {
   return result ?? null;
 }
 
+router.get("/project-dossiers/events", adminAuth, async (req, res): Promise<void> => {
+  let streamReady = false;
+  let streamClosed = false;
+  let listenerError: Error | null = null;
+  let heartbeat: ReturnType<typeof setInterval> | undefined;
+  let unsubscribe: (() => void) | undefined;
+  const pendingEvents: Array<{ dossierId: number; changeType: string; emittedAt: string }> = [];
+  const sendEvent = (event: { dossierId: number; changeType: string; emittedAt: string }) => {
+    if (!res.destroyed && !res.writableEnded) {
+      res.write(`data: ${JSON.stringify(event)}\n\n`);
+    }
+  };
+  const closeStream = () => {
+    if (streamClosed) return;
+    streamClosed = true;
+    if (heartbeat) clearInterval(heartbeat);
+    unsubscribe?.();
+  };
+
+  try {
+    unsubscribe = await subscribeProjectDossierChanges((event) => {
+      if (streamReady) sendEvent(event);
+      else pendingEvents.push(event);
+    }, (error) => {
+      listenerError = error;
+      req.log.warn({ err: error }, "Project dossier event stream disconnected from PostgreSQL");
+      closeStream();
+      if (res.headersSent && !res.writableEnded) res.end();
+    });
+  } catch (error) {
+    req.log.error({ err: error }, "Could not subscribe to project dossier updates");
+    if (!res.headersSent) {
+      res.status(503).json({ error: "No se pudo abrir el canal de actualización de expedientes." });
+    }
+    return;
+  }
+
+  if (listenerError) {
+    if (!res.headersSent) {
+      res.status(503).json({ error: "No se pudo abrir el canal de actualización de expedientes." });
+    }
+    return;
+  }
+  if (res.destroyed || res.writableEnded) {
+    closeStream();
+    return;
+  }
+
+  res.status(200);
+  res.setHeader("Content-Type", "text/event-stream; charset=utf-8");
+  res.setHeader("Cache-Control", "no-cache, no-transform");
+  res.setHeader("Connection", "keep-alive");
+  res.setHeader("X-Accel-Buffering", "no");
+  res.flushHeaders();
+  res.write("retry: 5000\n\n");
+  streamReady = true;
+  pendingEvents.forEach(sendEvent);
+  heartbeat = setInterval(() => {
+    if (res.destroyed || res.writableEnded) {
+      closeStream();
+      return;
+    }
+    res.write(": keepalive\n\n");
+  }, 25_000);
+  res.on("close", closeStream);
+});
+
 router.get("/project-dossiers", adminAuth, async (req, res): Promise<void> => {
   await ensureAllProjectDossiers();
   const status = typeof req.query.status === "string" ? req.query.status : null;
@@ -424,67 +496,92 @@ router.patch("/project-dossiers/production-lines/:lineId", adminAuth, async (req
     return;
   }
 
-  if (parsed.data.updatedAt) {
-    const expected = new Date(parsed.data.updatedAt).getTime();
-    if (!Number.isFinite(expected) || Math.abs(lineResult.dossier.updatedAt.getTime() - expected) > 1000) {
-      res.status(409).json({ error: "Este expediente cambió en otra sesión. Recarga la tabla antes de guardar." });
-      return;
+  const expectedUpdatedAt = parsed.data.updatedAt ? new Date(parsed.data.updatedAt) : null;
+
+  if (expectedUpdatedAt && !Number.isFinite(expectedUpdatedAt.getTime())) {
+    res.status(409).json({ error: "La línea cambió en otra sesión. Tu borrador se conservó; recarga antes de guardar." });
+    return;
+  }
+
+  const saveResult = await db.transaction(async (tx) => {
+    const [lockedDossier] = await tx
+      .select()
+      .from(projectDossiersTable)
+      .where(eq(projectDossiersTable.id, lineResult.dossier.id))
+      .for("update");
+    if (!lockedDossier) return { kind: "missing" as const };
+    if (expectedUpdatedAt && lockedDossier.updatedAt.getTime() !== expectedUpdatedAt.getTime()) {
+      return { kind: "conflict" as const };
     }
-  }
 
-  const currentLine = lineResult.line;
-  const [updatedLine] = await db
-    .update(projectDossierProductionLinesTable)
-    .set({
-      nom: parsed.data.nom === undefined ? currentLine.nom : parsed.data.nom,
-      startedDate: parsed.data.startedDate === undefined ? currentLine.startedDate : parsed.data.startedDate ? new Date(parsed.data.startedDate) : null,
-      workOrder: parsed.data.workOrder === undefined ? currentLine.workOrder : parsed.data.workOrder,
-      finalDate: parsed.data.finalDate === undefined ? currentLine.finalDate : parsed.data.finalDate ? new Date(parsed.data.finalDate) : null,
-      customerName: parsed.data.customerName === undefined ? currentLine.customerName : parsed.data.customerName,
-      planNumber: parsed.data.planNumber === undefined ? currentLine.planNumber : parsed.data.planNumber,
-      itemName: parsed.data.itemName === undefined ? currentLine.itemName : parsed.data.itemName,
-      welder: parsed.data.welder === undefined ? currentLine.welder : parsed.data.welder,
-      price: parsed.data.price === undefined ? currentLine.price : parsed.data.price,
-      quantity: parsed.data.quantity === undefined ? currentLine.quantity : parsed.data.quantity,
-      total: parsed.data.total === undefined ? currentLine.total : parsed.data.total,
-      process: parsed.data.process === undefined ? currentLine.process : parsed.data.process,
-      updatedAt: new Date(),
-    })
-    .where(eq(projectDossierProductionLinesTable.id, lineId))
-    .returning();
-  if (!updatedLine) {
-    res.status(500).json({ error: "No se pudo actualizar la línea de producción." });
+    const [currentLine] = await tx
+      .select()
+      .from(projectDossierProductionLinesTable)
+      .where(and(
+        eq(projectDossierProductionLinesTable.id, lineId),
+        eq(projectDossierProductionLinesTable.projectDossierId, lockedDossier.id),
+      ))
+      .for("update");
+    if (!currentLine) return { kind: "missing" as const };
+
+    const [updatedLine] = await tx
+      .update(projectDossierProductionLinesTable)
+      .set({
+        nom: parsed.data.nom === undefined ? currentLine.nom : parsed.data.nom,
+        startedDate: parsed.data.startedDate === undefined ? currentLine.startedDate : parsed.data.startedDate ? new Date(parsed.data.startedDate) : null,
+        workOrder: parsed.data.workOrder === undefined ? currentLine.workOrder : parsed.data.workOrder,
+        finalDate: parsed.data.finalDate === undefined ? currentLine.finalDate : parsed.data.finalDate ? new Date(parsed.data.finalDate) : null,
+        customerName: parsed.data.customerName === undefined ? currentLine.customerName : parsed.data.customerName,
+        planNumber: parsed.data.planNumber === undefined ? currentLine.planNumber : parsed.data.planNumber,
+        itemName: parsed.data.itemName === undefined ? currentLine.itemName : parsed.data.itemName,
+        welder: parsed.data.welder === undefined ? currentLine.welder : parsed.data.welder,
+        price: parsed.data.price === undefined ? currentLine.price : parsed.data.price,
+        quantity: parsed.data.quantity === undefined ? currentLine.quantity : parsed.data.quantity,
+        total: parsed.data.total === undefined ? currentLine.total : parsed.data.total,
+        process: parsed.data.process === undefined ? currentLine.process : parsed.data.process,
+        updatedAt: new Date(),
+      })
+      .where(eq(projectDossierProductionLinesTable.id, lineId))
+      .returning();
+    if (!updatedLine) return { kind: "missing" as const };
+
+    const allLines = await tx
+      .select()
+      .from(projectDossierProductionLinesTable)
+      .where(eq(projectDossierProductionLinesTable.projectDossierId, lockedDossier.id));
+    const quantityValues = allLines.map((line) => line.quantity).filter((value): value is number => value !== null);
+    const totalValues = allLines.map((line) => line.total).filter((value): value is number => value !== null);
+    const nextStatus = productionStatusFromLines(allLines.map((line) => line.process));
+    const [updatedDossier] = await tx
+      .update(projectDossiersTable)
+      .set({
+        receivedDate: minProductionDate(allLines.map((line) => line.startedDate)) ?? lockedDossier.receivedDate,
+        workOrder: firstProductionValue(allLines.map((line) => line.workOrder)) ?? lockedDossier.workOrder,
+        finalDate: maxProductionDate(allLines.map((line) => line.finalDate)),
+        customerName: firstProductionValue(allLines.map((line) => line.customerName)) ?? lockedDossier.customerName,
+        planNumber: uniqueProductionValue(allLines.map((line) => line.planNumber)) ?? lockedDossier.planNumber,
+        welder: uniqueProductionValue(allLines.map((line) => line.welder)) ?? lockedDossier.welder,
+        quantity: quantityValues.length ? quantityValues.reduce((sum, value) => sum + value, 0) : null,
+        total: totalValues.length ? totalValues.reduce((sum, value) => sum + value, 0) : null,
+        status: lockedDossier.status === "lost" ? "lost" : nextStatus,
+        completionPercent: nextStatus === "complete" ? 100 : lockedDossier.completionPercent,
+        updatedAt: nextProjectDossierUpdatedAt(),
+      })
+      .where(eq(projectDossiersTable.id, lockedDossier.id))
+      .returning();
+    if (!updatedDossier) return { kind: "missing" as const };
+    return { kind: "saved" as const, updatedDossier, updatedLine };
+  });
+
+  if (saveResult.kind === "conflict") {
+    res.status(409).json({ error: "La línea cambió en otra sesión. Tu borrador se conservó; recarga antes de guardar." });
     return;
   }
-
-  const allLines = await db
-    .select()
-    .from(projectDossierProductionLinesTable)
-    .where(eq(projectDossierProductionLinesTable.projectDossierId, lineResult.dossier.id));
-  const quantityValues = allLines.map((line) => line.quantity).filter((value): value is number => value !== null);
-  const totalValues = allLines.map((line) => line.total).filter((value): value is number => value !== null);
-  const nextStatus = productionStatusFromLines(allLines.map((line) => line.process));
-  const [updatedDossier] = await db
-    .update(projectDossiersTable)
-    .set({
-      receivedDate: minProductionDate(allLines.map((line) => line.startedDate)) ?? lineResult.dossier.receivedDate,
-      workOrder: firstProductionValue(allLines.map((line) => line.workOrder)) ?? lineResult.dossier.workOrder,
-      finalDate: maxProductionDate(allLines.map((line) => line.finalDate)),
-      customerName: firstProductionValue(allLines.map((line) => line.customerName)) ?? lineResult.dossier.customerName,
-      planNumber: uniqueProductionValue(allLines.map((line) => line.planNumber)) ?? lineResult.dossier.planNumber,
-      welder: uniqueProductionValue(allLines.map((line) => line.welder)) ?? lineResult.dossier.welder,
-      quantity: quantityValues.length ? quantityValues.reduce((sum, value) => sum + value, 0) : null,
-      total: totalValues.length ? totalValues.reduce((sum, value) => sum + value, 0) : null,
-      status: lineResult.dossier.status === "lost" ? "lost" : nextStatus,
-      completionPercent: nextStatus === "complete" ? 100 : lineResult.dossier.completionPercent,
-      updatedAt: new Date(),
-    })
-    .where(eq(projectDossiersTable.id, lineResult.dossier.id))
-    .returning();
-  if (!updatedDossier) {
-    res.status(500).json({ error: "La línea se guardó, pero no se pudo actualizar el expediente." });
+  if (saveResult.kind === "missing") {
+    res.status(404).json({ error: "Production line not found" });
     return;
   }
+  const { updatedDossier, updatedLine } = saveResult;
 
   const actor = auditActor(await getAdminSession(req));
   await recordProjectActivity({
@@ -704,12 +801,14 @@ router.patch("/project-dossiers/:id", adminAuth, async (req, res): Promise<void>
     return;
   }
 
-  if (parsed.data.updatedAt) {
-    const expected = new Date(parsed.data.updatedAt).getTime();
-    if (!Number.isFinite(expected) || Math.abs(result.dossier.updatedAt.getTime() - expected) > 1000) {
-      res.status(409).json({ error: "Este expediente cambió en otra sesión. Recarga los datos antes de guardar." });
-      return;
-    }
+  const expectedUpdatedAt = parsed.data.updatedAt ? new Date(parsed.data.updatedAt) : null;
+  if (
+    expectedUpdatedAt &&
+    (!Number.isFinite(expectedUpdatedAt.getTime()) ||
+      result.dossier.updatedAt.getTime() !== expectedUpdatedAt.getTime())
+  ) {
+    res.status(409).json({ error: "Este expediente cambió en otra sesión. Tu borrador se conservó; recarga antes de guardar." });
+    return;
   }
 
   const session = await getAdminSession(req);
@@ -764,10 +863,21 @@ router.patch("/project-dossiers/:id", adminAuth, async (req, res): Promise<void>
       actionType: nextActionType,
       internalNotes: nextNotes,
       nextFollowUpAt,
-      updatedAt: new Date(),
+      updatedAt: nextProjectDossierUpdatedAt(),
     })
-    .where(eq(projectDossiersTable.id, id))
+    .where(expectedUpdatedAt
+      ? and(eq(projectDossiersTable.id, id), projectDossierUpdatedAtMatches(expectedUpdatedAt))
+      : eq(projectDossiersTable.id, id))
     .returning();
+  if (!updated) {
+    const current = await findDossier(id);
+    if (!current) {
+      res.status(404).json({ error: "Project dossier not found" });
+      return;
+    }
+    res.status(409).json({ error: "Este expediente cambió en otra sesión. Tu borrador se conservó; recarga antes de guardar." });
+    return;
+  }
 
   const changed: string[] = [];
   if (result.dossier.status !== updated.status) changed.push(`etapa: ${result.dossier.status} → ${updated.status}`);
@@ -782,6 +892,8 @@ router.patch("/project-dossiers/:id", adminAuth, async (req, res): Promise<void>
       actor,
       metadata: { changes: changed },
     });
+  } else {
+    await publishProjectDossierChange({ dossierId: id, changeType: "dossier_updated" });
   }
 
   res.json({
@@ -934,7 +1046,7 @@ router.post("/project-dossiers/:id/files", adminAuth, projectUploadLimiter, asyn
     uploadedByAdminId: actor.id,
     uploadedByName: actor.name,
   }).returning();
-  await db.update(projectDossiersTable).set({ updatedAt: new Date() }).where(eq(projectDossiersTable.id, id));
+  await db.update(projectDossiersTable).set({ updatedAt: nextProjectDossierUpdatedAt() }).where(eq(projectDossiersTable.id, id));
   await recordProjectActivity({
     projectDossierId: id,
     action: "file_uploaded",
