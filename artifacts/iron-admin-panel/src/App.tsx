@@ -45,7 +45,7 @@ import AdminAssistant from "@/components/admin-assistant";
 import { getAdminSession, logoutAdmin, type AdminAccount } from "@/lib/admin-api";
 import ConfettiCelebration from "@/components/confetti-celebration";
 
-type Section = "Negocio" | "Contenido" | "Sistema";
+type Section = "Comercial" | "Operaciones" | "Contenido" | "Sistema";
 type Severity = "error" | "success" | "info";
 
 type Destination = {
@@ -63,29 +63,33 @@ type Notification = {
 };
 
 const destinations: Record<Section, Destination[]> = {
-  Negocio: [
+  Comercial: [
     { title: "Dashboard", description: "Resumen del estudio", icon: LayoutDashboard },
-    { title: "Secretaria IA", description: "Resúmenes, agenda y borradores revisables", icon: Bot },
-    { title: "Cotizaciones", description: "Responde y convierte", icon: ClipboardList },
-    { title: "Órdenes", description: "Producción y entrega", icon: ShoppingCart },
+    { title: "Cotizaciones", description: "Responde, da seguimiento y convierte", icon: ClipboardList, path: "/admin/quotes" },
+    { title: "Agenda de visitas", description: "Solicitudes, confirmaciones y horarios", icon: ClipboardList, path: "/admin/appointments" },
+    { title: "Clientes", description: "Contactos y leads", icon: Users, path: "/admin/customers" },
+    { title: "Órdenes", description: "Pedidos de tienda y proyectos", icon: ShoppingCart, path: "/admin/orders" },
+    { title: "Secretaria IA", description: "Llamadas, nuevos leads y borradores revisables", icon: Bot, path: "/admin/laura" },
+    { title: "Reseñas", description: "Solicitudes, respuestas y reputación", icon: Star, path: "/admin/reviews" },
+    { title: "Publicaciones de trabajos", description: "Instalaciones reales y publicaciones en Google Business", icon: Map, path: "/admin/completed-projects" },
+    { title: "Analítica", description: "Adquisición, cotizaciones y conversiones", icon: BarChart3, path: "/admin/analytics" },
+    { title: "Marketing por correo", description: "Campañas y contactos suscritos", icon: Mail, path: "/admin/email-marketing" },
+    { title: "Google Ads", description: "Anuncios y llamadas registradas", icon: Target, path: "/admin/google-ads" },
+  ],
+  Operaciones: [
+    { title: "Centro de operaciones", description: "Producción, productos y catálogo", icon: LayoutDashboard },
     { title: "Expedientes", description: "Tabla central de producción", icon: ClipboardList },
-    { title: "Clientes", description: "Contactos y leads", icon: Users },
     { title: "Productos", description: "Catálogo activo", icon: Package },
     { title: "Catálogo de portones", description: "Diseños y detalles técnicos", icon: Wrench },
-    { title: "Portafolio", description: "Trabajos publicados", icon: Image },
-    { title: "Publicaciones de trabajos", description: "Instalaciones reales y publicaciones en Google Business", icon: Map, path: "/admin/completed-projects" },
-    { title: "Reseñas", description: "Solicitudes, sincronización y aprobación de reseñas de Google", icon: Star, path: "/admin/reviews" },
-    { title: "Analítica", description: "Métricas de adquisición", icon: BarChart3, path: "/admin/analytics" },
   ],
   Contenido: [
     { title: "Diapositivas", description: "Hero principal", icon: Layers },
     { title: "Galería de inicio", description: "Trabajos recientes", icon: ImageIcon },
     { title: "Páginas del sitio", description: "Portadas de servicios", icon: ImageIcon },
+    { title: "Portafolio", description: "Trabajos publicados", icon: Image },
     { title: "SEO", description: "Metadata y sitemap", icon: Search },
     { title: "Redes sociales", description: "Links y perfiles", icon: Share2 },
     { title: "Redirecciones", description: "301 y canónicas", icon: ArrowRightLeft },
-    { title: "Marketing por correo", description: "Campañas", icon: Mail },
-    { title: "Google Ads", description: "Laboratorio de anuncios y llamadas registradas", icon: Target, path: "/admin/google-ads" },
   ],
   Sistema: [
     { title: "Usuarios y acceso", description: "Administradores y editores", icon: UserCog },
@@ -130,7 +134,7 @@ function App() {
   const [adminAccount, setAdminAccount] = useState<AdminAccount | null>(null);
   const [authNotice, setAuthNotice] = useState("");
   const [loggingOut, setLoggingOut] = useState(false);
-  const [section, setSection] = useState<Section>("Negocio");
+  const [section, setSection] = useState<Section>("Comercial");
   const [currentPage, setCurrentPage] = useState("Dashboard");
   const [notifications, setNotifications] = useState(initialNotifications);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
@@ -162,7 +166,10 @@ function App() {
     if (hasFullAdminAccess) return destinations;
 
     return {
-      ...destinations,
+      Comercial: destinations.Comercial.filter(
+        (destination) => !SUPER_ADMIN_ONLY_DESTINATIONS.has(destination.title),
+      ),
+      Operaciones: destinations.Operaciones,
       Contenido: destinations.Contenido.filter(
         (destination) => !SUPER_ADMIN_ONLY_DESTINATIONS.has(destination.title),
       ),
@@ -213,11 +220,15 @@ function App() {
   };
 
   const navigateFromDashboard = (destination: string) => {
-    const target = visibleDestinations.Negocio.find((item) => item.title === destination);
-    if (!target) return;
-    setSection("Negocio");
-    setCurrentPage(target.title);
-    setFeedback(`${target.title} seleccionado`);
+    const targetSection = (Object.keys(visibleDestinations) as Section[]).find(
+      (item) => visibleDestinations[item].some((entry) => entry.title === destination),
+    );
+    const target = targetSection
+      ? visibleDestinations[targetSection].find((item) => item.title === destination)
+      : undefined;
+    if (!target || !targetSection) return;
+    setSection(targetSection);
+    chooseDestination(target);
   };
 
   const toggleLock = () => {
@@ -263,7 +274,7 @@ function App() {
               }
               setAdminAccount(session.account);
               if (session.account !== "master") {
-                setSection("Negocio");
+                setSection("Comercial");
                 setCurrentPage("Dashboard");
               }
               setAuthNotice("");
@@ -288,9 +299,9 @@ function App() {
       <div className="admin-grid pointer-events-none absolute inset-x-0 top-14 h-[520px] opacity-70" aria-hidden="true" />
 
       <header className="fixed inset-x-0 top-0 z-30 h-[58px] border-b border-[#38342e] bg-[#1a1714]/95 backdrop-blur-sm">
-        <div className="mx-auto flex h-full max-w-[1160px] items-center justify-between gap-3 px-4 sm:px-7">
+        <div className="mx-auto flex h-full max-w-[1160px] items-center justify-between gap-2 px-3 sm:gap-3 sm:px-7">
           <div className="shrink-0">
-            <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#f4ede3] sm:text-[13px]">
+            <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-[#f4ede3] sm:text-[13px] sm:tracking-[0.2em]">
               Iron Transformation
             </p>
             <p className="mt-0.5 hidden font-mono text-[8px] uppercase tracking-[0.18em] text-[#716a5f] sm:block">
@@ -298,23 +309,35 @@ function App() {
             </p>
           </div>
 
-          <nav className="flex h-full items-center gap-0.5 sm:gap-1" aria-label="Secciones principales">
-            {visibleSections.map((item) => (
-              <button
-                key={item}
-                type="button"
-                data-testid={`button-section-${item.toLowerCase()}`}
-                onClick={() => chooseSection(item)}
-                className={`rounded-full px-2.5 py-1.5 text-[9px] font-bold uppercase tracking-[0.12em] transition-colors sm:px-5 sm:text-[10px] sm:tracking-[0.2em] ${
-                  section === item
-                    ? "bg-[#c9a66b] text-[#1a1714]"
-                    : "text-[#8a8070] hover:bg-[#242321] hover:text-[#f4ede3]"
-                }`}
-                aria-current={section === item ? "page" : undefined}
-              >
-                {item}
-              </button>
-            ))}
+          <nav className="min-w-0" aria-label="Secciones principales">
+            <label className="sr-only" htmlFor="mobile-admin-section">Sección de administración</label>
+            <select
+              id="mobile-admin-section"
+              value={section}
+              onChange={(event) => chooseSection(event.target.value as Section)}
+              className="h-8 w-[112px] border border-[#38342e] bg-[#242321] px-2 text-[9px] font-bold uppercase tracking-[0.08em] text-[#c9a66b] sm:hidden"
+              data-testid="select-mobile-section"
+            >
+              {visibleSections.map((item) => <option key={item} value={item}>{item}</option>)}
+            </select>
+            <div className="hidden h-full items-center gap-0.5 sm:flex sm:gap-1">
+              {visibleSections.map((item) => (
+                <button
+                  key={item}
+                  type="button"
+                  data-testid={`button-section-${item.toLowerCase()}`}
+                  onClick={() => chooseSection(item)}
+                  className={`whitespace-nowrap rounded-full px-2.5 py-1.5 text-[9px] font-bold uppercase tracking-[0.12em] transition-colors sm:px-4 sm:text-[10px] sm:tracking-[0.16em] lg:px-5 lg:tracking-[0.2em] ${
+                    section === item
+                      ? "bg-[#c9a66b] text-[#1a1714]"
+                      : "text-[#8a8070] hover:bg-[#242321] hover:text-[#f4ede3]"
+                  }`}
+                  aria-current={section === item ? "page" : undefined}
+                >
+                  {item}
+                </button>
+              ))}
+            </div>
           </nav>
 
           <div className="relative flex shrink-0 items-center gap-1 sm:gap-3">
@@ -356,10 +379,12 @@ function App() {
               data-testid="button-exit"
               onClick={() => void handleExit()}
               disabled={loggingOut}
+              aria-label={loggingOut ? "Cerrando sesión" : "Salir"}
+              title={loggingOut ? "Cerrando sesión" : "Salir"}
               className="flex items-center gap-1.5 text-[9px] font-semibold uppercase tracking-[0.12em] text-[#8a8070] hover:text-[#f4ede3] disabled:cursor-wait disabled:opacity-50 sm:text-[10px] sm:tracking-[0.18em]"
             >
               <LogOut className="h-3.5 w-3.5 sm:hidden" strokeWidth={1.8} />
-              <span>{loggingOut ? "Cerrando..." : "Salir"}</span>
+              <span className="hidden sm:inline">{loggingOut ? "Cerrando..." : "Salir"}</span>
             </button>
             <button
               type="button"
@@ -438,7 +463,9 @@ function App() {
         <div className="mx-auto flex h-full max-w-[1160px] items-center px-4 font-mono text-[9px] uppercase tracking-[0.16em] sm:px-7 sm:text-[10px]">
           <span className="text-[#8a8070]" data-testid="text-breadcrumb-section">{section}</span>
           <ChevronRight className="mx-2 h-3 w-3 text-[#5d574e]" />
-          <span className="font-bold text-[#c9a66b]" data-testid="text-breadcrumb-destination">{currentPage}</span>
+          <span className="font-bold text-[#c9a66b]" data-testid="text-breadcrumb-destination">
+            {section === "Comercial" && currentPage === "Dashboard" ? "Resumen comercial" : currentPage}
+          </span>
         </div>
       </div>
 
@@ -449,13 +476,19 @@ function App() {
         <div className="mb-9 flex items-end justify-between gap-6 sm:mb-11">
           <div>
             <p className="mb-3 font-mono text-[9px] font-bold uppercase tracking-[0.28em] text-[#c9a66b]">
-              Centro de {section.toLowerCase()}
+              {section === "Comercial" && currentPage === "Dashboard"
+                ? "Centro comercial"
+                : `Centro de ${section.toLowerCase()}`}
             </p>
             <h1 className="text-[32px] font-medium tracking-[-0.04em] text-[#f4ede3] sm:text-[40px]" data-testid="text-section-heading">
-              {currentPage === "Dashboard" ? "Dashboard" : section}
+              {section === "Comercial" && currentPage === "Dashboard"
+                ? "Comercial"
+                : currentPage === "Dashboard" ? "Dashboard" : section}
             </h1>
             <p className="mt-3 max-w-md text-[13px] leading-6 text-[#8a8070]">
-              {currentPage === "Dashboard" ? "El siguiente paso recomendado y las señales comerciales más importantes de hoy." : "Selecciona un destino para continuar con las operaciones del estudio."}
+              {currentPage === "Dashboard"
+                ? "Oportunidades, clientes, visitas y seguimiento de ventas en un solo lugar."
+                : "Selecciona un destino para continuar con las operaciones del estudio."}
             </p>
           </div>
           <div className="hidden text-right sm:block">
@@ -468,7 +501,43 @@ function App() {
         </div>
 
         {currentPage === "Dashboard" ? (
-          <OperationsDashboard onNavigate={navigateFromDashboard} onSessionExpired={handleSessionExpired} />
+          <>
+            <OperationsDashboard onNavigate={navigateFromDashboard} onSessionExpired={handleSessionExpired} />
+            {section === "Comercial" && (
+              <section className="mt-10" aria-labelledby="commercial-shortcuts-title" data-testid="section-commercial-shortcuts">
+                <div className="mb-4">
+                  <h2 id="commercial-shortcuts-title" className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#c9a66b]">
+                    Accesos comerciales
+                  </h2>
+                  <p className="mt-2 text-[11px] text-[#8a8070]">
+                    Abre la herramienta para atender cada parte del proceso de venta.
+                  </p>
+                </div>
+                <div className="grid gap-2.5 sm:grid-cols-2 md:grid-cols-3">
+                  {visibleDestinations.Comercial
+                    .filter((destination) => destination.title !== "Dashboard")
+                    .map((destination, index) => {
+                      const Icon = destination.icon;
+                      return (
+                        <button
+                          key={destination.title}
+                          type="button"
+                          onClick={() => chooseDestination(destination)}
+                          className="admin-card-enter group relative min-h-[126px] border border-[#38342e] bg-[#242321] p-5 text-left transition-[transform,border-color,background-color] duration-200 hover:-translate-y-1 hover:border-[#c9a66b]/60"
+                          style={{ animationDelay: `${index * 35}ms` }}
+                          data-testid={`button-commercial-destination-${destination.title.toLowerCase().replaceAll(" ", "-")}`}
+                        >
+                          <Icon className="h-5 w-5 text-[#8a8070] transition-colors group-hover:text-[#c9a66b]" strokeWidth={1.55} />
+                          <span className="mt-6 block text-[13px] font-semibold text-[#f4ede3]">{destination.title}</span>
+                          <span className="mt-1 block text-[11px] text-[#8a8070]">{destination.description}</span>
+                          <ArrowRight className="absolute bottom-5 right-5 h-4 w-4 text-[#5d574e] transition-transform group-hover:translate-x-1 group-hover:text-[#c9a66b]" strokeWidth={1.5} />
+                        </button>
+                      );
+                    })}
+                </div>
+              </section>
+            )}
+          </>
         ) : currentPage === "Secretaria IA" ? (
           <AdminAssistant onSessionExpired={handleSessionExpired} />
         ) : currentPage === "Productos" ? (
