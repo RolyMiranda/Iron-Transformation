@@ -2303,6 +2303,7 @@ export const AnalyticsEventInputEventName = {
   checkout_payment_started: 'checkout_payment_started',
   checkout_completed: 'checkout_completed',
   catalog_filter_used: 'catalog_filter_used',
+  catalog_download: 'catalog_download',
   portfolio_filter_used: 'portfolio_filter_used',
 } as const;
 
@@ -2315,6 +2316,49 @@ export interface AnalyticsEventInput {
   /** @maxLength 100 */
   source?: string;
   metadata?: AnalyticsEventInputMetadata;
+}
+
+export type CatalogDownloadStatsItemCatalogId = typeof CatalogDownloadStatsItemCatalogId[keyof typeof CatalogDownloadStatsItemCatalogId];
+
+
+export const CatalogDownloadStatsItemCatalogId = {
+  'product-catalog': 'product-catalog',
+  'design-gallery': 'design-gallery',
+} as const;
+
+export interface CatalogDownloadStatsItem {
+  catalogId: CatalogDownloadStatsItemCatalogId;
+  /** @minimum 0 */
+  downloadsAllTime: number;
+  /** @minimum 0 */
+  downloadsLast30Days: number;
+  /** @nullable */
+  lastDownloadedAt: string | null;
+}
+
+export type CatalogDownloadRecentEventCatalogId = typeof CatalogDownloadRecentEventCatalogId[keyof typeof CatalogDownloadRecentEventCatalogId];
+
+
+export const CatalogDownloadRecentEventCatalogId = {
+  'product-catalog': 'product-catalog',
+  'design-gallery': 'design-gallery',
+} as const;
+
+export interface CatalogDownloadRecentEvent {
+  catalogId: CatalogDownloadRecentEventCatalogId;
+  createdAt: string;
+  /** @nullable */
+  pagePath: string | null;
+}
+
+export interface CatalogDownloadStatsResponse {
+  since: string;
+  windowDays: 30;
+  /** @minimum 0 */
+  totalDownloads: number;
+  catalogs: CatalogDownloadStatsItem[];
+  recent: CatalogDownloadRecentEvent[];
+  consentedOnly: true;
 }
 
 export type AnalyticsPresenceInputLocation = {

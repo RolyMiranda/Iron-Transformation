@@ -29,5 +29,6 @@ export const AnalyticsEventInputEventName = {
   checkout_payment_started: 'checkout_payment_started',
   checkout_completed: 'checkout_completed',
   catalog_filter_used: 'catalog_filter_used',
+  catalog_download: 'catalog_download',
   portfolio_filter_used: 'portfolio_filter_used',
 } as const;

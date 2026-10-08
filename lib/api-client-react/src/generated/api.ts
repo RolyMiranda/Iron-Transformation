@@ -39,6 +39,7 @@ import type {
   CatalogCrossReferencesResponse,
   CatalogDesignAnalysisInput,
   CatalogDesignSuggestions,
+  CatalogDownloadStatsResponse,
   CheckoutInput,
   ClientUploadConfirmInput,
   ClientUploadLinkAdmin,
@@ -8624,6 +8625,83 @@ export function useGetAnalyticsSummary<TData = Awaited<ReturnType<typeof getAnal
  ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
 
   const queryOptions = getGetAnalyticsSummaryQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetCatalogDownloadStatsUrl = () => {
+
+
+
+
+  return `/api/analytics/catalog-downloads`
+}
+
+/**
+ * @summary Get consented catalog-download totals and recent timestamps
+ */
+export const getCatalogDownloadStats = async ( options?: Parameters<typeof customFetch>[1]): Promise<CatalogDownloadStatsResponse> => {
+
+  return customFetch<CatalogDownloadStatsResponse>(getGetCatalogDownloadStatsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetCatalogDownloadStatsQueryKey = () => {
+    return [
+    `/api/analytics/catalog-downloads`
+    ] as const;
+    }
+
+
+export const getGetCatalogDownloadStatsQueryOptions = <TData = Awaited<ReturnType<typeof getCatalogDownloadStats>>, TError = ErrorType<void>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getCatalogDownloadStats>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetCatalogDownloadStatsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getCatalogDownloadStats>>> = ({ signal }) => getCatalogDownloadStats({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getCatalogDownloadStats>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetCatalogDownloadStatsQueryResult = NonNullable<Awaited<ReturnType<typeof getCatalogDownloadStats>>>
+export type GetCatalogDownloadStatsQueryError = ErrorType<void>
+
+
+/**
+ * @summary Get consented catalog-download totals and recent timestamps
+ */
+
+export function useGetCatalogDownloadStats<TData = Awaited<ReturnType<typeof getCatalogDownloadStats>>, TError = ErrorType<void>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getCatalogDownloadStats>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetCatalogDownloadStatsQueryOptions(options)
 
   const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
 

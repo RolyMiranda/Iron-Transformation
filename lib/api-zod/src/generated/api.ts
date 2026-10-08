@@ -4290,7 +4290,7 @@ export const createAnalyticsEventBodySourceMax = 100;
 
 
 export const CreateAnalyticsEventBody = zod.object({
-  "eventName": zod.enum(['page_view', 'quote_started', 'quote_step_completed', 'quote_step_viewed', 'quote_activity', 'quote_validation_failed', 'quote_submit_attempted', 'quote_submit_failed', 'quote_submission_filtered', 'quote_submitted', 'phone_click', 'whatsapp_click', 'portfolio_view', 'product_view', 'product_added_to_cart', 'checkout_started', 'checkout_payment_started', 'checkout_completed', 'catalog_filter_used', 'portfolio_filter_used']),
+  "eventName": zod.enum(['page_view', 'quote_started', 'quote_step_completed', 'quote_step_viewed', 'quote_activity', 'quote_validation_failed', 'quote_submit_attempted', 'quote_submit_failed', 'quote_submission_filtered', 'quote_submitted', 'phone_click', 'whatsapp_click', 'portfolio_view', 'product_view', 'product_added_to_cart', 'checkout_started', 'checkout_payment_started', 'checkout_completed', 'catalog_filter_used', 'catalog_download', 'portfolio_filter_used']),
   "pagePath": zod.string().max(createAnalyticsEventBodyPagePathMax).optional(),
   "source": zod.string().max(createAnalyticsEventBodySourceMax).optional(),
   "metadata": zod.record(zod.string(), zod.union([zod.string(),zod.number(),zod.boolean()]).nullable()).optional()
@@ -4330,6 +4330,36 @@ export const UpdateVisitorPresenceResponse = zod.void()
  * @summary Get the last 30 days of conversion events
  */
 export const GetAnalyticsSummaryResponse = zod.record(zod.string(), zod.unknown())
+
+
+/**
+ * @summary Get consented catalog-download totals and recent timestamps
+ */
+export const getCatalogDownloadStatsResponseTotalDownloadsMin = 0;
+
+export const getCatalogDownloadStatsResponseCatalogsItemDownloadsAllTimeMin = 0;
+
+export const getCatalogDownloadStatsResponseCatalogsItemDownloadsLast30DaysMin = 0;
+
+
+
+export const GetCatalogDownloadStatsResponse = zod.object({
+  "since": zod.coerce.date(),
+  "windowDays": zod.literal(30),
+  "totalDownloads": zod.int().min(getCatalogDownloadStatsResponseTotalDownloadsMin),
+  "catalogs": zod.array(zod.object({
+  "catalogId": zod.enum(['product-catalog', 'design-gallery']),
+  "downloadsAllTime": zod.int().min(getCatalogDownloadStatsResponseCatalogsItemDownloadsAllTimeMin),
+  "downloadsLast30Days": zod.int().min(getCatalogDownloadStatsResponseCatalogsItemDownloadsLast30DaysMin),
+  "lastDownloadedAt": zod.coerce.date().nullable()
+})),
+  "recent": zod.array(zod.object({
+  "catalogId": zod.enum(['product-catalog', 'design-gallery']),
+  "createdAt": zod.coerce.date(),
+  "pagePath": zod.string().nullable()
+})),
+  "consentedOnly": zod.literal(true)
+})
 
 
 /**

@@ -2200,6 +2200,21 @@ paths:
                 type: object
                 additionalProperties: true
 
+  /analytics/catalog-downloads:
+    get:
+      operationId: getCatalogDownloadStats
+      tags: [analytics]
+      summary: Get consented catalog-download totals and recent timestamps
+      responses:
+        "200":
+          description: Catalog download counts and recent events
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CatalogDownloadStatsResponse"
+        "401":
+          description: Authentication required
+
   /analytics/quote-funnel:
     get:
       operationId: getQuoteFunnelAnalytics
@@ -5610,6 +5625,7 @@ components:
             - checkout_payment_started
             - checkout_completed
             - catalog_filter_used
+            - catalog_download
             - portfolio_filter_used
         pagePath:
           type: string
@@ -5622,6 +5638,61 @@ components:
           additionalProperties:
             type: [string, number, boolean, "null"]
       required: [eventName]
+
+    CatalogDownloadStatsResponse:
+      type: object
+      properties:
+        since:
+          type: string
+          format: date-time
+        windowDays:
+          type: number
+          const: 30
+        totalDownloads:
+          type: number
+          minimum: 0
+        catalogs:
+          type: array
+          items:
+            $ref: "#/components/schemas/CatalogDownloadStatsItem"
+        recent:
+          type: array
+          items:
+            $ref: "#/components/schemas/CatalogDownloadRecentEvent"
+        consentedOnly:
+          type: boolean
+          const: true
+      required: [since, windowDays, totalDownloads, catalogs, recent, consentedOnly]
+
+    CatalogDownloadStatsItem:
+      type: object
+      properties:
+        catalogId:
+          type: string
+          enum: [product-catalog, design-gallery]
+        downloadsAllTime:
+          type: number
+          minimum: 0
+        downloadsLast30Days:
+          type: number
+          minimum: 0
+        lastDownloadedAt:
+          type: [string, "null"]
+          format: date-time
+      required: [catalogId, downloadsAllTime, downloadsLast30Days, lastDownloadedAt]
+
+    CatalogDownloadRecentEvent:
+      type: object
+      properties:
+        catalogId:
+          type: string
+          enum: [product-catalog, design-gallery]
+        createdAt:
+          type: string
+          format: date-time
+        pagePath:
+          type: [string, "null"]
+      required: [catalogId, createdAt, pagePath]
 
     AnalyticsPresenceInput:
       type: object
