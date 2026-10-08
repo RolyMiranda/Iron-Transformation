@@ -152,14 +152,14 @@ export default function QuoteFollowUpPanel({
       <div className="mb-4">
         <p className="text-[10px] font-bold uppercase tracking-widest text-primary">Seguimiento comercial</p>
         <p className="mt-1 text-xs text-muted-foreground">
-          Estado, visitas y notas internas en una cronología. Las notas no se envían al cliente.
+          Cambia la etapa desde la lista o aquí cuando también necesites guardar una fecha de visita o una nota interna. Las notas no se envían al cliente.
         </p>
       </div>
 
       <Form {...form}>
         <form onSubmit={onSubmit} className="grid gap-4 border border-border bg-background p-4 sm:grid-cols-2" noValidate>
           <div>
-            <Label htmlFor={`follow-up-status-${quoteId}`}>Estado de seguimiento</Label>
+            <Label htmlFor={`follow-up-status-${quoteId}`}>Etapa comercial</Label>
             <select
               id={`follow-up-status-${quoteId}`}
               {...form.register("followUpStatus")}

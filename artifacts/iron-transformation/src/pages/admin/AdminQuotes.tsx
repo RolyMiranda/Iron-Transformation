@@ -15,8 +15,15 @@ import {
 import { Button } from "@workspace/iron-transformation-design-system/components/ui/button";
 import GoogleVoiceActions from "@/components/admin/GoogleVoiceActions";
 import { QuoteFinishDisplay } from "@/components/admin/QuoteFinishDisplay";
+import QuoteCommercialStageControl from "@/components/admin/QuoteCommercialStageControl";
 import QuoteFollowUpPanel from "@/components/admin/QuoteFollowUpPanel";
-import { formatDateTimeInTimeZone, quoteFollowUpStatusLabels } from "@/lib/quoteFollowUp";
+import {
+  formatDateTimeInTimeZone,
+  getQuoteCommercialStage,
+  quoteCommercialStageLabels,
+  quoteFollowUpStatusLabels,
+  QUOTE_COMMERCIAL_STAGES,
+} from "@/lib/quoteFollowUp";
 
 const BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
 type QuoteChatMessage = NonNullable<Quote["chatHistory"]>[number];
@@ -28,15 +35,15 @@ function quoteAttachmentUrl(quoteId: number, index: number, storedUrl: string): 
   return /^https:\/\//i.test(storedUrl) ? storedUrl : "#";
 }
 
+const reviewedStatuses = new Set(["reviewed", "accepted", "rejected"]);
+
 const statusLabels: Record<string, string> = {
   "chat-lead": "Lead de Laura",
-  pending: "Pendiente",
-  reviewed: "Recibida",
+  pending: "Por revisar",
+  reviewed: "Revisión registrada",
   accepted: "Aceptada",
   rejected: "Rechazada",
 };
-
-const reviewedStatuses = new Set(["reviewed", "accepted", "rejected"]);
 
 function statusColor(status: string) {
   if (status === "pending") return "bg-yellow-500/10 text-yellow-500";
@@ -472,7 +479,7 @@ function QuoteChatHistory({ quote, history }: { quote: Quote; history: QuoteChat
 
 export default function AdminQuotes() {
   const [statusFilter, setStatusFilter] = useState<string>("");
-  const { data: quotes, isLoading } = useListQuotes({ status: statusFilter || undefined });
+  const { data: quotes, isLoading } = useListQuotes();
   const { data: appointmentConfig } = useGetQuoteAppointmentConfig();
   const appointmentTimezone = appointmentConfig?.timezone || "America/New_York";
   const updateQuote = useUpdateQuote();
@@ -624,20 +631,23 @@ export default function AdminQuotes() {
   };
 
   // chat-lead quotes sorted first so admin sees new Laura leads at the top
-  const sorted = quotes
+  const allQuotes = quotes
     ? [...quotes].sort((a, b) => {
         if (a.status === "chat-lead" && b.status !== "chat-lead") return -1;
         if (b.status === "chat-lead" && a.status !== "chat-lead") return 1;
         return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
       })
     : [];
+  const sorted = statusFilter
+    ? allQuotes.filter((quote) => getQuoteCommercialStage(quote.status, quote.followUpStatus) === statusFilter)
+    : allQuotes;
   const selectedMobileQuote = expandedQuote === null
     ? null
     : sorted.find((quote) => quote.id === expandedQuote) ?? null;
   const selectedMobileHistory = selectedMobileQuote?.chatHistory ?? [];
-  const awaitingReviewCount = sorted.filter((quote) => quote.status === "pending" || quote.status === "chat-lead").length;
-  const reviewedCount = sorted.filter((quote) => Boolean(quote.reviewedAt) || reviewedStatuses.has(quote.status)).length;
-  const incompleteCount = sorted.filter((quote) => !quote.customerPhone).length;
+  const awaitingReviewCount = allQuotes.filter((quote) => quote.status === "pending" || quote.status === "chat-lead").length;
+  const reviewedCount = allQuotes.filter((quote) => Boolean(quote.reviewedAt) || reviewedStatuses.has(quote.status)).length;
+  const incompleteCount = allQuotes.filter((quote) => !quote.customerPhone).length;
 
   return (
     <div className="space-y-8">
@@ -687,20 +697,21 @@ export default function AdminQuotes() {
 
       <div className="bg-card border border-border">
         <div className="p-4 border-b border-border flex items-center justify-between gap-4">
-          <div className="flex gap-4">
+          <div className="flex flex-wrap items-center gap-3">
+            <span className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
+              Filtrar por etapa comercial
+            </span>
             <select
               className="h-10 px-3 bg-background border border-border rounded-none text-xs font-bold uppercase tracking-widest outline-none"
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
-              aria-label="Filtrar cotizaciones por estado"
+              aria-label="Filtrar cotizaciones por etapa comercial"
               data-testid="select-quotes-status-filter"
             >
-              <option value="">Todos los estados</option>
-              <option value="chat-lead">Leads de Laura</option>
-              <option value="pending">Pendiente</option>
-              <option value="reviewed">Recibida</option>
-              <option value="accepted">Aceptada</option>
-              <option value="rejected">Rechazada</option>
+              <option value="">Todas las etapas</option>
+              {QUOTE_COMMERCIAL_STAGES.map((stage) => (
+                <option key={stage} value={stage}>{quoteCommercialStageLabels[stage]}</option>
+              ))}
             </select>
           </div>
         </div>
@@ -801,32 +812,43 @@ export default function AdminQuotes() {
                             </button>
                           )}
                         </td>
-                        <td className="px-6 py-4">
-                           <div className={`mb-2 inline-flex px-2 py-1 text-[9px] font-bold uppercase tracking-widest ${reviewedStatuses.has(quote.status) ? "bg-emerald-500/10 text-emerald-500" : "bg-amber-500/10 text-amber-500"}`}>
-                             {reviewedStatuses.has(quote.status) ? "Revisión registrada" : "Requiere revisión"}
-                           </div>
-                           <select
-                             value={quote.status}
-                              onChange={(e) => void handleStatusChange(quote, e.target.value)}
-                             className={`text-[10px] uppercase tracking-widest font-bold px-2 py-1 outline-none border-0 ${statusColor(quote.status)}`}
-                           >
-                             <option value="chat-lead">Lead de Laura</option>
-                             <option value="pending">Pendiente</option>
-                              <option value="reviewed">Recibida</option>
-                             <option value="accepted">Aceptada</option>
-                             <option value="rejected">Rechazada</option>
-                          </select>
-                            <div className="mt-3 border-l-2 border-primary/50 pl-2">
-                              <p className="text-[9px] font-bold uppercase tracking-wider text-muted-foreground">Seguimiento</p>
-                              <p className="mt-1 text-xs font-semibold text-primary">
-                                {quoteFollowUpStatusLabels[(quote.followUpStatus ?? "needs_review") as keyof typeof quoteFollowUpStatusLabels] ?? "Por revisar"}
-                              </p>
-                              {quote.followUpStatus === "visit_scheduled" && quote.followUpVisitAt && (
-                                <p className="mt-1 text-[10px] text-muted-foreground">
-                                  {formatDateTimeInTimeZone(quote.followUpVisitAt, appointmentTimezone)}
-                                </p>
-                              )}
-                            </div>
+                        <td className="min-w-64 px-6 py-4">
+                          <div className="mb-3 flex flex-wrap items-center gap-2">
+                            <span className={`inline-flex px-2 py-1 text-[9px] font-bold uppercase tracking-widest ${reviewedStatuses.has(quote.status) ? "bg-emerald-500/10 text-emerald-500" : "bg-amber-500/10 text-amber-500"}`}>
+                              {reviewedStatuses.has(quote.status) ? "Revisión registrada" : "Requiere revisión"}
+                            </span>
+                            {quote.status === "chat-lead" && (
+                              <span className="inline-flex border border-primary/30 px-2 py-1 text-[9px] font-bold uppercase tracking-widest text-primary">
+                                Lead de Laura
+                              </span>
+                            )}
+                          </div>
+                          <label className="block text-[9px] font-bold uppercase tracking-[0.14em] text-muted-foreground">
+                            Revisión de la solicitud
+                            <select
+                              value={reviewedStatuses.has(quote.status) ? "reviewed" : "pending"}
+                              onChange={(event) => void handleStatusChange(quote, event.target.value)}
+                              disabled={quote.status === "accepted" || quote.status === "rejected"}
+                              aria-label={`Revisión de la solicitud de ${quote.customerName}`}
+                              data-testid={`select-quote-review-status-${quote.id}`}
+                              className="mt-1.5 h-9 w-full border border-border bg-background px-2 text-xs font-medium text-foreground outline-none focus:border-primary disabled:cursor-not-allowed disabled:opacity-60"
+                            >
+                              <option value="pending">Por revisar</option>
+                              <option value="reviewed">Revisión registrada</option>
+                            </select>
+                          </label>
+                          <div className="mt-3">
+                            <QuoteCommercialStageControl
+                              quote={quote}
+                              timezone={appointmentTimezone}
+                              onDecisionChange={handleStatusChange}
+                            />
+                          </div>
+                          {quote.followUpStatus === "visit_scheduled" && quote.followUpVisitAt && (
+                            <p className="mt-2 text-[10px] text-muted-foreground">
+                              Visita: {formatDateTimeInTimeZone(quote.followUpVisitAt, appointmentTimezone)}
+                            </p>
+                          )}
                            {(quote.status === "reviewed" || quote.status === "accepted") && (
                              <button
                                type="button"
@@ -931,25 +953,32 @@ export default function AdminQuotes() {
                     Recibida {new Date(selectedMobileQuote.createdAt).toLocaleDateString("es-US", { day: "numeric", month: "short", year: "numeric" })}
                   </p>
                 </div>
-                <span className={`shrink-0 px-2 py-1 text-[9px] font-bold uppercase tracking-[0.1em] ${statusColor(selectedMobileQuote.status)}`}>
-                  {statusLabels[selectedMobileQuote.status] ?? selectedMobileQuote.status}
+                <span className={`shrink-0 px-2 py-1 text-[9px] font-bold uppercase tracking-[0.1em] ${reviewedStatuses.has(selectedMobileQuote.status) ? "bg-emerald-500/10 text-emerald-500" : "bg-amber-500/10 text-amber-500"}`}>
+                  {reviewedStatuses.has(selectedMobileQuote.status) ? "Revisión registrada" : "Requiere revisión"}
                 </span>
               </div>
 
               <label className="mt-4 block text-[9px] font-bold uppercase tracking-[0.16em] text-muted-foreground">
-                Estado de la cotización
+                Revisión de la solicitud
                 <select
-                  value={selectedMobileQuote.status}
+                  value={reviewedStatuses.has(selectedMobileQuote.status) ? "reviewed" : "pending"}
                   onChange={(event) => void handleStatusChange(selectedMobileQuote, event.target.value)}
-                  className={`mt-2 h-11 w-full border border-border px-3 text-xs font-bold uppercase tracking-widest outline-none ${statusColor(selectedMobileQuote.status)}`}
-                  aria-label={`Estado de la cotización de ${selectedMobileQuote.customerName}`}
-                  data-testid={`select-mobile-quote-status-${selectedMobileQuote.id}`}
+                  disabled={selectedMobileQuote.status === "accepted" || selectedMobileQuote.status === "rejected"}
+                  className="mt-2 h-11 w-full border border-border bg-background px-3 text-xs font-bold uppercase tracking-widest outline-none focus:border-primary disabled:cursor-not-allowed disabled:opacity-60"
+                  aria-label={`Revisión de la solicitud de ${selectedMobileQuote.customerName}`}
+                  data-testid={`select-mobile-quote-review-status-${selectedMobileQuote.id}`}
                 >
-                  {Object.entries(statusLabels).map(([value, label]) => (
-                    <option key={value} value={value}>{label}</option>
-                  ))}
+                  <option value="pending">Por revisar</option>
+                  <option value="reviewed">Revisión registrada</option>
                 </select>
               </label>
+              <div className="mt-4">
+                <QuoteCommercialStageControl
+                  quote={selectedMobileQuote}
+                  timezone={appointmentTimezone}
+                  onDecisionChange={handleStatusChange}
+                />
+              </div>
 
               {selectedMobileQuote.status === "rejected" && (
                 <Button

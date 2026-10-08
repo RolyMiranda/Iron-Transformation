@@ -7,8 +7,6 @@ El seguimiento comercial de una cotización debe vivir separado del estado de ci
 
 La administración necesita etapas comerciales adicionales, claras y seleccionables donde se trabajan las cotizaciones; no basta con repetir los estados básicos de revisión ni con ocultar las etapas en otra sección.
 
-**Why:** Rechazar puede activar eliminación automática; reutilizar ese estado para llamadas, visitas o precios pendientes podría interrumpir ese comportamiento. Las alertas globales también deben minimizar datos del cliente y una cita confirmada debe prevalecer sobre una visita manual duplicada.
+**Why:** Rechazar puede activar eliminación automática, así que no debe confundirse con avances comerciales. El usuario ha reiterado que necesita más estados útiles, visibles y fáciles de usar en las cotizaciones.
 
-**Why:** El usuario ha reiterado que necesita más estados útiles para las cotizaciones y que los controles actuales no dejan claro dónde usarlos.
-
-**How to apply:** Mantener aceptación y rechazo separados del seguimiento comercial. Al ampliar etapas, hacerlas visibles y seleccionables en el flujo principal de administración de cotizaciones, con nombres que indiquen cuándo usar cada una.
+**How to apply:** Mantener aceptación y rechazo separados del seguimiento comercial, y asegurar que las citas confirmadas prevalezcan sobre visitas manuales duplicadas. Al ampliar etapas, hacerlas visibles y seleccionables en el flujo principal, con nombres que indiquen cuándo usar cada una. Minimizar datos del cliente en alertas globales.

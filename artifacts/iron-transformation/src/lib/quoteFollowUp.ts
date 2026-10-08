@@ -11,16 +11,42 @@ export const QUOTE_FOLLOW_UP_STATUSES = [
 ] as const;
 
 export const quoteFollowUpStatusLabels: Record<(typeof QUOTE_FOLLOW_UP_STATUSES)[number], string> = {
-  needs_review: "Por revisar",
+  needs_review: "Nueva / por contactar",
   contacted: "Contactado",
   visit_scheduled: "Visita programada",
-  visited: "Visitado",
-  awaiting_final_price: "En espera de precio final",
-  price_sent: "Precio enviado",
-  awaiting_customer: "En espera del cliente",
+  visited: "Visita realizada",
+  awaiting_final_price: "Precio en preparación",
+  price_sent: "Cotización enviada",
+  awaiting_customer: "Esperando respuesta",
   follow_up: "Seguimiento pendiente",
-  closed: "Cerrada",
+  closed: "Seguimiento concluido",
 };
+
+export const QUOTE_COMMERCIAL_STAGES = [
+  ...QUOTE_FOLLOW_UP_STATUSES,
+  "accepted",
+  "rejected",
+] as const;
+
+export type QuoteCommercialStage = (typeof QUOTE_COMMERCIAL_STAGES)[number];
+
+export const quoteCommercialStageLabels: Record<QuoteCommercialStage, string> = {
+  ...quoteFollowUpStatusLabels,
+  accepted: "Aceptada",
+  rejected: "Rechazada",
+};
+
+const quoteFollowUpStatusSet = new Set<string>(QUOTE_FOLLOW_UP_STATUSES);
+
+export function getQuoteCommercialStage(
+  status: string,
+  followUpStatus: string | null | undefined,
+): QuoteCommercialStage {
+  if (status === "accepted" || status === "rejected") return status;
+  return followUpStatus && quoteFollowUpStatusSet.has(followUpStatus)
+    ? followUpStatus as QuoteCommercialStage
+    : "needs_review";
+}
 
 const DEFAULT_TIME_ZONE = "America/New_York";
 
