@@ -1,6 +1,11 @@
 import { Router, type IRouter } from "express";
 import { eq, ilike, and, asc, desc, gte, lte, sql, type SQL } from "drizzle-orm";
-import { db, productsTable, reviewRequestsTable } from "@workspace/db";
+import {
+  db,
+  MERCHANT_CENTER_PICKUP_SLA_VALUES,
+  productsTable,
+  reviewRequestsTable,
+} from "@workspace/db";
 import { ListProductsQueryParams, GetProductParams } from "@workspace/api-zod";
 import { z } from "zod";
 import { adminAuth, isAdminRequest } from "../middleware/adminAuth";
@@ -56,6 +61,7 @@ const ProductBody = z.object({
   isShopItem: z.boolean().optional().default(false),
   isUpcoming: z.boolean().optional().default(false),
   pickupOnly: z.boolean().optional().default(false),
+  pickupSla: z.enum(MERCHANT_CENTER_PICKUP_SLA_VALUES).optional().nullable(),
   inventoryQuantity: z.number().int().nonnegative().optional().nullable(),
   shippingPackageType: z.string().optional().nullable(),
   shippingWeightOz: z.number().nonnegative().optional().nullable(),
@@ -95,6 +101,18 @@ function shopReadinessError(product: {
     !product.descriptionEn?.trim() && "descriptionEn",
   ].filter(Boolean);
   return missing.length ? `Shop products require: ${missing.join(", ")}` : null;
+}
+
+function pickupSlaValidationError(product: {
+  isShopItem?: boolean;
+  isUpcoming?: boolean;
+  pickupOnly?: boolean;
+  pickupSla?: string | null;
+}) {
+  if (product.pickupSla != null && (product.isUpcoming || !product.isShopItem || !product.pickupOnly)) {
+    return "A pickup timeframe can only be set for a pickup-only shop product that is not upcoming.";
+  }
+  return null;
 }
 
 function productFieldValidationError(product: {
@@ -280,6 +298,11 @@ router.post("/products", adminAuth, async (req, res): Promise<void> => {
     return;
   }
   const productPayload = normalizeUpcomingProduct(body.data);
+  const pickupSlaError = pickupSlaValidationError(productPayload);
+  if (pickupSlaError) {
+    res.status(400).json({ error: pickupSlaError });
+    return;
+  }
   const fieldValidationError = productFieldValidationError(productPayload);
   if (fieldValidationError) {
     res.status(400).json({ error: fieldValidationError });
@@ -332,9 +355,19 @@ router.patch("/products/:id", adminAuth, async (req, res): Promise<void> => {
     return;
   }
   const mergedProduct = { ...existing, ...body.data };
+  const pickupSlaError = body.data.pickupSla != null
+    ? pickupSlaValidationError(mergedProduct)
+    : null;
+  if (pickupSlaError) {
+    res.status(400).json({ error: pickupSlaError });
+    return;
+  }
   const productPayload = normalizeUpcomingProduct(body.data.isUpcoming || existing.isUpcoming
     ? { ...body.data, isUpcoming: mergedProduct.isUpcoming }
     : body.data);
+  if (mergedProduct.isUpcoming || !mergedProduct.isShopItem || !mergedProduct.pickupOnly) {
+    productPayload.pickupSla = null;
+  }
   const fieldValidationError = productFieldValidationError(mergedProduct);
   if (fieldValidationError) {
     res.status(400).json({ error: fieldValidationError });

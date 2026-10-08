@@ -41,6 +41,17 @@ function englishProductSpecs(specs: string | null | undefined) {
     .replace(/\bpulgada\b/gi, "in");
 }
 
+const pickupSlaLabels: Record<string, { en: string; es: string }> = {
+  same_day: { en: "the same day", es: "el mismo día" },
+  next_day: { en: "the next day", es: "el día siguiente" },
+  "2-day": { en: "within 2 days", es: "en 2 días" },
+  "3-day": { en: "within 3 days", es: "en 3 días" },
+  "4-day": { en: "within 4 days", es: "en 4 días" },
+  "5-day": { en: "within 5 days", es: "en 5 días" },
+  "6-day": { en: "within 6 days", es: "en 6 días" },
+  "multi-week": { en: "within multiple weeks", es: "en varias semanas" },
+};
+
 type ProductReview = {
   id: number;
   customerName: string;
@@ -152,6 +163,7 @@ export default function ProductDetail() {
   const isUpcoming = product?.isUpcoming === true;
   const isOutOfStock = !isUpcoming && product?.inventoryQuantity != null && product.inventoryQuantity <= 0;
   const isSpanish = i18n.language.toLowerCase().startsWith("es");
+  const pickupSlaLabel = product?.pickupSla ? pickupSlaLabels[product.pickupSla] : undefined;
   const localizedProductDescription = product?.descriptionEn || product?.descriptionEs
     ? (isSpanish ? (product.descriptionEs || product.descriptionEn) : (product.descriptionEn || product.descriptionEs))
     : product?.id === 53
@@ -411,9 +423,16 @@ export default function ProductDetail() {
                     <Truck className="w-4 h-4" /> {product.pickupOnly ? "Workshop pickup" : "Shipping information"}
                 </div>
                 {product.pickupOnly ? (
+                  <>
                   <p className="text-sm text-muted-foreground">
                     Request the item online, then coordinate a pickup time at the Iron Transformation workshop. Payment is made when you collect it; no delivery address or shipping fee is required.
                   </p>
+                  {pickupSlaLabel && (
+                    <p className="mt-2 text-sm font-medium text-foreground" data-testid="pickup-sla">
+                      {isSpanish ? `Plazo de recogida: ${pickupSlaLabel.es}.` : `Pickup ready: ${pickupSlaLabel.en}.`}
+                    </p>
+                  )}
+                  </>
                 ) : <div className="grid grid-cols-2 gap-y-4 text-sm">
                   {product.shippingPackageType && (
                     <div>

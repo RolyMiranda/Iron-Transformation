@@ -168,6 +168,8 @@ export * from './productDescriptionResponseLanguage';
 export * from './productInput';
 export * from './productInputAvailability';
 export * from './productInputCondition';
+export * from './productInputPickupSla';
+export * from './productPickupSla';
 export * from './productTechnicalSpecs';
 export * from './productTechnicalSpecsAdditionalMeasurementsItem';
 export * from './productTechnicalSpecsDimensions';

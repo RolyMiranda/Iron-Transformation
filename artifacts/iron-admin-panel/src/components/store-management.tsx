@@ -2,6 +2,19 @@ import { useCallback, useEffect, useMemo, useState, type ChangeEvent, type FormE
 import { Archive, Check, Edit3, ImagePlus, Plus, RefreshCw, Save, Store, Upload, X } from "lucide-react";
 import { adminApiUrl } from "@/lib/admin-api";
 
+type PickupSla = "same_day" | "next_day" | "2-day" | "3-day" | "4-day" | "5-day" | "6-day" | "multi-week";
+
+const PICKUP_SLA_OPTIONS: { value: PickupSla; label: string }[] = [
+  { value: "same_day", label: "El mismo día" },
+  { value: "next_day", label: "Al día siguiente" },
+  { value: "2-day", label: "En 2 días" },
+  { value: "3-day", label: "En 3 días" },
+  { value: "4-day", label: "En 4 días" },
+  { value: "5-day", label: "En 5 días" },
+  { value: "6-day", label: "En 6 días" },
+  { value: "multi-week", label: "En varias semanas" },
+];
+
 type Product = {
   id: number;
   name: string;
@@ -19,6 +32,7 @@ type Product = {
   isFeatured: boolean;
   isShopItem: boolean;
   pickupOnly: boolean;
+  pickupSla?: PickupSla | null;
   inventoryQuantity?: number | null;
   slug?: string | null;
   sku?: string | null; brand?: string | null; gtin?: string | null; mpn?: string | null;
@@ -47,6 +61,7 @@ type ProductDraft = {
   isActive: boolean;
   isShopItem: boolean;
   pickupOnly: boolean;
+  pickupSla: PickupSla | "";
   isFeatured: boolean;
   sku: string; brand: string; gtin: string; mpn: string; identifierExists: boolean; condition: string; availability: string;
   googleProductCategory: string; productType: string; merchantShippingLabel: string; descriptionEn: string; descriptionEs: string;
@@ -68,6 +83,7 @@ const emptyDraft: ProductDraft = {
   isActive: true,
   isShopItem: true,
   pickupOnly: true,
+  pickupSla: "",
   isFeatured: false,
   sku: "", brand: "Iron Transformation", gtin: "", mpn: "", identifierExists: false, condition: "new", availability: "in_stock",
   googleProductCategory: "", productType: "", merchantShippingLabel: "", descriptionEn: "", descriptionEs: "",
@@ -103,6 +119,7 @@ function draftFromProduct(product: Product): ProductDraft {
     isActive: product.isActive,
     isShopItem: product.isShopItem,
     pickupOnly: product.pickupOnly,
+    pickupSla: product.pickupSla ?? "",
     isFeatured: product.isFeatured,
     sku: product.sku ?? "", brand: product.brand ?? "", gtin: product.gtin ?? "", mpn: product.mpn ?? "",
     identifierExists: product.identifierExists, condition: product.condition ?? "new", availability: product.availability ?? "in_stock",
@@ -267,6 +284,7 @@ export default function StoreManagement({ onSessionExpired }: StoreManagementPro
       isActive: draft.isActive,
       isShopItem: draft.isShopItem,
       pickupOnly: draft.pickupOnly,
+      pickupSla: draft.isShopItem && draft.pickupOnly ? draft.pickupSla || null : null,
       isFeatured: draft.isFeatured,
       sku: draft.sku.trim() || null, brand: draft.brand.trim() || null, gtin: draft.gtin.trim() || null, mpn: draft.mpn.trim() || null,
       identifierExists: draft.identifierExists, condition: draft.condition, availability: draft.availability,
@@ -412,6 +430,24 @@ export default function StoreManagement({ onSessionExpired }: StoreManagementPro
                <label><span className="mb-1 block text-[9px] uppercase text-[#8a8070]">Condición</span><select value={draft.condition} onChange={e => updateDraft("condition", e.target.value)} className="w-full border border-[#38342e] bg-[#1e1b18] px-3 py-2 text-[#f4ede3]"><option value="new">new</option><option value="refurbished">refurbished</option><option value="used">used</option></select></label>
                <label><span className="mb-1 block text-[9px] uppercase text-[#8a8070]">Disponibilidad</span><select value={draft.availability} onChange={e => updateDraft("availability", e.target.value)} className="w-full border border-[#38342e] bg-[#1e1b18] px-3 py-2 text-[#f4ede3]"><option value="in_stock">in_stock</option><option value="out_of_stock">out_of_stock</option><option value="preorder">preorder</option></select></label>
              </div>
+              {draft.isShopItem && draft.pickupOnly && (
+                <label className="mt-3 block">
+                  <span className="mb-1 block text-[9px] uppercase tracking-[0.12em] text-[#8a8070]">Plazo de recogida por producto (opcional)</span>
+                  <select
+                    value={draft.pickupSla}
+                    onChange={(event) => updateDraft("pickupSla", event.target.value as PickupSla | "")}
+                    className="w-full border border-[#38342e] bg-[#1e1b18] px-3 py-2 text-[12px] text-[#f4ede3]"
+                  >
+                    <option value="">Usar política general de Merchant Center</option>
+                    {PICKUP_SLA_OPTIONS.map((option) => (
+                      <option key={option.value} value={option.value}>{option.value} · {option.label}</option>
+                    ))}
+                  </select>
+                  <span className="mt-1 block text-[10px] leading-4 text-[#8a8070]">
+                    Deja vacío para usar la política general de Merchant Center. Cualquier promesa (general o por producto) debe coincidir con la página o el checkout.
+                  </span>
+                </label>
+              )}
              <label className="mt-3 flex items-center gap-2 text-[11px] text-[#f4ede3]"><input type="checkbox" checked={draft.identifierExists} onChange={e => updateDraft("identifierExists", e.target.checked)} className="accent-[#c9a66b]" /> identifier_exists</label>
              {draft.isShopItem && <p className="mt-3 text-[10px] text-[#8a8070]">Faltan: {[!draft.sku.trim() && "SKU", !draft.brand.trim() && "marca", numberOrNull(draft.price) == null && "precio", !draft.imageUrls.trim() && "imagen", !draft.descriptionEn.trim() && "descripción inglesa"].filter(Boolean).join(", ") || "ningún campo base"}.</p>}
            </div>

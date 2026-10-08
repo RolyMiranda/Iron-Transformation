@@ -7,6 +7,7 @@
  */
 import type { ProductAvailability } from './productAvailability';
 import type { ProductCondition } from './productCondition';
+import type { ProductPickupSla } from './productPickupSla';
 import type { ProductTechnicalSpecs } from './productTechnicalSpecs';
 
 export interface Product {
@@ -33,6 +34,8 @@ export interface Product {
   /** Public coming-soon preview; active previews are visible in Shop but cannot be purchased. */
   isUpcoming: boolean;
   pickupOnly: boolean;
+  /** @nullable */
+  pickupSla?: ProductPickupSla;
   /** @nullable */
   inventoryQuantity?: number | null;
   /** @nullable */

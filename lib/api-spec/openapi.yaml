@@ -3813,6 +3813,10 @@ components:
           default: false
           description: Public coming-soon preview; checkout is blocked until converted to a sale product.
         pickupOnly: { type: boolean, default: false }
+        pickupSla:
+          type: ["string", "null"]
+          enum: [same_day, next_day, "2-day", "3-day", "4-day", "5-day", "6-day", multi-week, null]
+          description: Optional product-level pickup time override; must match the website promise. When null, Merchant Center's local pickup policy can apply.
         inventoryQuantity: { type: ["number", "null"], minimum: 0 }
         shippingPackageType: { type: ["string", "null"] }
         shippingWeightOz: { type: ["number", "null"], minimum: 0 }
@@ -3903,6 +3907,9 @@ components:
           description: Public coming-soon preview; active previews are visible in Shop but cannot be purchased.
         pickupOnly:
           type: boolean
+        pickupSla:
+          type: ["string", "null"]
+          enum: [same_day, next_day, "2-day", "3-day", "4-day", "5-day", "6-day", multi-week, null]
         inventoryQuantity:
           type: ["number", "null"]
         shippingPackageType:

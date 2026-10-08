@@ -7,6 +7,7 @@
  */
 import type { ProductInputAvailability } from './productInputAvailability';
 import type { ProductInputCondition } from './productInputCondition';
+import type { ProductInputPickupSla } from './productInputPickupSla';
 import type { ProductTechnicalSpecs } from './productTechnicalSpecs';
 
 export interface ProductInput {
@@ -43,6 +44,11 @@ export interface ProductInput {
   /** Public coming-soon preview; checkout is blocked until converted to a sale product. */
   isUpcoming?: boolean;
   pickupOnly?: boolean;
+  /**
+     * Optional product-level pickup time override; must match the website promise. When null, Merchant Center's local pickup policy can apply.
+     * @nullable
+     */
+  pickupSla?: ProductInputPickupSla;
   /**
      * @minimum 0
      * @nullable

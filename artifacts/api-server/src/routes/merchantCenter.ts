@@ -2,9 +2,11 @@ import { Router, type IRouter } from "express";
 import { and, eq } from "drizzle-orm";
 import {
   db,
+  MERCHANT_CENTER_PICKUP_SLA_VALUES,
   productsTable,
   seoPagesTable,
   seoSettingsTable,
+  type MerchantCenterPickupSla,
 } from "@workspace/db";
 import { publicProductSlug } from "../lib/seoSlug";
 
@@ -12,6 +14,7 @@ const router: IRouter = Router();
 const DEFAULT_SITE_URL = "https://irontransformation.com";
 const VALID_CONDITIONS = new Set(["new", "refurbished", "used"]);
 const VALID_AVAILABILITIES = new Set(["in_stock", "out_of_stock", "preorder", "backorder"]);
+const VALID_PICKUP_SLAS = new Set(MERCHANT_CENTER_PICKUP_SLA_VALUES);
 
 type FeedProduct = {
   id: string;
@@ -20,6 +23,8 @@ type FeedProduct = {
   link: string;
   imageLink: string;
   additionalImageLinks: string[];
+  pickupOnly: boolean;
+  pickupSla?: MerchantCenterPickupSla;
   price: string;
   availability: string;
   condition: string;
@@ -122,6 +127,7 @@ function toFeedProduct(
   const availability = product.availability?.trim().toLowerCase() ?? "";
   if (!sku || sku.length > 50 || !brand || !title || !description) return null;
   if (!VALID_CONDITIONS.has(condition) || !VALID_AVAILABILITIES.has(availability)) return null;
+  if (product.pickupSla && (!product.pickupOnly || !VALID_PICKUP_SLAS.has(product.pickupSla))) return null;
 
   const gtin = product.gtin?.trim() || "";
   const mpn = product.mpn?.trim() || "";
@@ -154,6 +160,8 @@ function toFeedProduct(
     link,
     imageLink: imageLinks[0],
     additionalImageLinks: imageLinks.slice(1, 11),
+    pickupOnly: product.pickupOnly,
+    ...(product.pickupSla ? { pickupSla: product.pickupSla } : {}),
     price: `${product.price.toFixed(2)} USD`,
     availability: feedAvailability,
     condition,
@@ -183,7 +191,8 @@ function renderItem(product: FeedProduct): string {
     ["g:identifier_exists", product.identifierExists ? "yes" : "no"],
     ...(product.gtin ? [["g:gtin", product.gtin]] : []),
     ...(product.mpn ? [["g:mpn", product.mpn]] : []),
-    ["g:included_destination", "Free_listings"],
+    ["g:included_destination", product.pickupOnly ? "Free_local_listings" : "Free_listings"],
+    ...(product.pickupSla ? [["g:pickup_sla", product.pickupSla]] : []),
     ...(product.googleProductCategory
       ? [["g:google_product_category", product.googleProductCategory]]
       : []),

@@ -479,6 +479,23 @@ export type OrnamentTechnicalSheet = OrnamentTechnicalSheetInput & {
   updatedAt: string;
 }, 'pieceType' | 'units' | 'dimensions' | 'additionalMeasurements' | 'materials' | 'finishes' | 'processes' | 'hardware' | 'imageUrls' | 'isActive'>>;
 
+/**
+ * @nullable
+ */
+export type ProductPickupSla = typeof ProductPickupSla[keyof typeof ProductPickupSla] | null;
+
+
+export const ProductPickupSla = {
+  same_day: 'same_day',
+  next_day: 'next_day',
+  '2-day': '2-day',
+  '3-day': '3-day',
+  '4-day': '4-day',
+  '5-day': '5-day',
+  '6-day': '6-day',
+  'multi-week': 'multi-week',
+} as const;
+
 export type ProductCondition = typeof ProductCondition[keyof typeof ProductCondition];
 
 
@@ -572,6 +589,8 @@ export interface Product {
   /** Public coming-soon preview; active previews are visible in Shop but cannot be purchased. */
   isUpcoming: boolean;
   pickupOnly: boolean;
+  /** @nullable */
+  pickupSla?: ProductPickupSla;
   /** @nullable */
   inventoryQuantity?: number | null;
   /** @nullable */
@@ -756,6 +775,24 @@ export interface ErrorResponse {
   error: string;
 }
 
+/**
+ * Optional product-level pickup time override; must match the website promise. When null, Merchant Center's local pickup policy can apply.
+ * @nullable
+ */
+export type ProductInputPickupSla = typeof ProductInputPickupSla[keyof typeof ProductInputPickupSla] | null;
+
+
+export const ProductInputPickupSla = {
+  same_day: 'same_day',
+  next_day: 'next_day',
+  '2-day': '2-day',
+  '3-day': '3-day',
+  '4-day': '4-day',
+  '5-day': '5-day',
+  '6-day': '6-day',
+  'multi-week': 'multi-week',
+} as const;
+
 export type ProductInputCondition = typeof ProductInputCondition[keyof typeof ProductInputCondition];
 
 
@@ -809,6 +846,11 @@ export interface ProductInput {
   /** Public coming-soon preview; checkout is blocked until converted to a sale product. */
   isUpcoming?: boolean;
   pickupOnly?: boolean;
+  /**
+     * Optional product-level pickup time override; must match the website promise. When null, Merchant Center's local pickup policy can apply.
+     * @nullable
+     */
+  pickupSla?: ProductInputPickupSla;
   /**
      * @minimum 0
      * @nullable

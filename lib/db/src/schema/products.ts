@@ -2,6 +2,18 @@ import { pgTable, text, serial, timestamp, boolean, real, jsonb, uniqueIndex, in
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod/v4";
 
+export const MERCHANT_CENTER_PICKUP_SLA_VALUES = [
+  "same_day",
+  "next_day",
+  "2-day",
+  "3-day",
+  "4-day",
+  "5-day",
+  "6-day",
+  "multi-week",
+] as const;
+export type MerchantCenterPickupSla = typeof MERCHANT_CENTER_PICKUP_SLA_VALUES[number];
+
 export type ProductTechnicalSpecs = {
   units?: "in" | "cm" | "mm";
   pieceType?: string;
@@ -44,6 +56,7 @@ export const productsTable = pgTable("products", {
   isShopItem: boolean("is_shop_item").notNull().default(false),
   isUpcoming: boolean("is_upcoming").notNull().default(false),
   pickupOnly: boolean("pickup_only").notNull().default(false),
+  pickupSla: text("pickup_sla").$type<MerchantCenterPickupSla>(),
   inventoryQuantity: integer("inventory_quantity"),
   shippingPackageType: text("shipping_package_type"),
   shippingWeightOz: real("shipping_weight_oz"),
