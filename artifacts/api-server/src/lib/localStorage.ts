@@ -47,6 +47,22 @@ export async function getLocalObjectMetadata(objectPath: string): Promise<{ size
   return { size: info.size, contentType: metadata?.contentType };
 }
 
+export async function getLocalObjectExportSource(objectPath: string): Promise<{
+  size: number;
+  contentType: string;
+  openStream: () => ReturnType<typeof createReadStream>;
+}> {
+  const objectId = objectPath.replace(/^\/objects\//, "");
+  const target = filePath(objectId);
+  const info = await stat(target);
+  const metadata = await readMetadata(`${target}.json`);
+  return {
+    size: info.size,
+    contentType: metadata?.contentType || contentTypes[extname(target).toLowerCase()] || "application/octet-stream",
+    openStream: () => createReadStream(target),
+  };
+}
+
 export async function deleteLocalObjectPath(objectPath: string): Promise<void> {
   const objectId = objectPath.replace(/^\/objects\//, "");
   const target = filePath(objectId);
