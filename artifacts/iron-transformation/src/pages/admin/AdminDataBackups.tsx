@@ -1,13 +1,13 @@
 import { useRef, useState } from "react";
 import { AlertTriangle, CheckCircle2, Download, FileJson, LockKeyhole, Upload } from "lucide-react";
 import { useLocation } from "wouter";
-import { Button } from "@/components/ui/button";
+import { Button } from "@workspace/iron-transformation-design-system/components/ui/button";
 
 const BASE = import.meta.env.BASE_URL?.replace(/\/$/, "") || "";
 
-function filenameFromHeader(value: string | null) {
+function filenameFromHeader(value: string | null, fallback = "iron-transformation-data-backup.json") {
   const match = value?.match(/filename="([^"]+)"/i);
-  return match?.[1] || "iron-transformation-data-backup.json";
+  return match?.[1] || fallback;
 }
 
 const BACKUP_SECTIONS = [
@@ -66,6 +66,54 @@ export default function AdminDataBackups() {
     } catch (downloadError) {
       setStatus("error");
       setError(downloadError instanceof Error ? downloadError.message : "No se pudo descargar el respaldo.");
+    } finally {
+      setDownloadGroup(null);
+    }
+  }
+
+  async function downloadCatalogExport() {
+    setStatus("downloading");
+    setDownloadGroup("catalogs");
+    setError("");
+    setNotice("");
+
+    try {
+      const response = await fetch(`${BASE}/api/admin/catalog-export`, {
+        credentials: "include",
+        cache: "no-store",
+      });
+
+      if (response.status === 401) {
+        setStatus("idle");
+        setLocation("/admin/login");
+        return;
+      }
+      if (!response.ok) {
+        const result = await response.json().catch(() => ({})) as {
+          error?: string;
+          missingAssets?: Array<{ catalog?: string; record?: string; field?: string; reason?: string }>;
+        };
+        const firstMissing = result.missingAssets?.[0];
+        const detail = firstMissing
+          ? ` ${firstMissing.catalog ?? "Catálogo"} / ${firstMissing.record ?? "registro"} — ${firstMissing.field ?? "imagen"}: ${firstMissing.reason ?? "no disponible"}.`
+          : "";
+        throw new Error(`${result.error ?? "No se pudo preparar el ZIP de catálogos."}${detail}`);
+      }
+
+      const blob = await response.blob();
+      const objectUrl = URL.createObjectURL(blob);
+      const anchor = document.createElement("a");
+      anchor.href = objectUrl;
+      anchor.download = filenameFromHeader(response.headers.get("content-disposition"), "iron-transformation-catalogs.zip");
+      document.body.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
+      window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
+      setNotice("El ZIP con todos los catálogos e imágenes se descargó correctamente.");
+      setStatus("success");
+    } catch (downloadError) {
+      setStatus("error");
+      setError(downloadError instanceof Error ? downloadError.message : "No se pudo descargar el ZIP de catálogos.");
     } finally {
       setDownloadGroup(null);
     }
@@ -154,6 +202,32 @@ export default function AdminDataBackups() {
           <span>{notice || "El respaldo se descargó correctamente. Guárdalo en un lugar privado y seguro."}</span>
         </div>
       )}
+
+      <section className="flex flex-col gap-6 border border-primary/30 bg-card p-6 sm:flex-row sm:items-center sm:justify-between sm:p-8" data-testid="catalog-export-card">
+        <div className="flex items-start gap-4">
+          <div className="flex h-11 w-11 shrink-0 items-center justify-center bg-primary/10 text-primary">
+            <Download className="h-5 w-5" />
+          </div>
+          <div>
+            <p className="text-xs font-bold uppercase tracking-[0.2em] text-primary">Archivo ZIP</p>
+            <h2 className="mt-2 text-xl font-bold">Descargar todos los catálogos e imágenes</h2>
+            <p className="mt-2 max-w-3xl text-sm leading-6 text-muted-foreground">
+              Productos, puertas y opciones, portones, cercas, barandales y fichas técnicas. Incluye registros activos e inactivos.
+            </p>
+          </div>
+        </div>
+        <Button
+          type="button"
+          onClick={() => void downloadCatalogExport()}
+          disabled={downloadGroup !== null || status === "importing"}
+          className="h-11 shrink-0 gap-2 rounded-none px-5 text-xs font-bold uppercase tracking-widest"
+          data-testid="button-download-catalogs-zip"
+          aria-busy={status === "downloading" && downloadGroup === "catalogs"}
+        >
+          <Download className="h-4 w-4" />
+          {downloadGroup === "catalogs" ? "Preparando ZIP…" : "Descargar ZIP"}
+        </Button>
+      </section>
 
       <div className="grid gap-6 lg:grid-cols-2">
         <section className="border border-primary/30 bg-card p-6 sm:p-8">
