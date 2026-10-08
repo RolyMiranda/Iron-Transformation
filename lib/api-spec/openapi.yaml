@@ -2967,6 +2967,50 @@ paths:
         "504":
           description: AI analysis timed out
 
+  /admin/catalog-export:
+    get:
+      operationId: exportAdminCatalogs
+      tags: [admin]
+      summary: Export all catalog records and images as a ZIP
+      responses:
+        "200":
+          description: ZIP containing catalog JSON files and their referenced images
+          content:
+            application/zip:
+              schema:
+                type: string
+                format: binary
+        "401":
+          description: Authentication required
+        "403":
+          description: Full administrator access required
+        "424":
+          description: One or more catalog images could not be included
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [error, missingCount, missingAssets]
+                properties:
+                  error: { type: string }
+                  missingCount: { type: integer }
+                  missingAssets:
+                    type: array
+                    items:
+                      type: object
+                      required: [catalog, record, field, reason]
+                      properties:
+                        catalog: { type: string }
+                        record: { type: string }
+                        field: { type: string }
+                        reason: { type: string }
+        "500":
+          description: The catalog archive could not be generated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
   /fence-catalog/{slug}:
     get:
       operationId: getFenceCatalogDesign

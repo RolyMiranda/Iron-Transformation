@@ -55,6 +55,7 @@ import type {
   DirectWorkerInput,
   ErrorEnvelope,
   ErrorResponse,
+  ExportAdminCatalogs424,
   FenceCatalogDesign,
   FenceCatalogInput,
   FenceCatalogListResponse,
@@ -11216,6 +11217,83 @@ export const useAnalyzeAdminCatalogDesign = <TError = ErrorType<void>,
       > => {
       return useMutation(getAnalyzeAdminCatalogDesignMutationOptions(options));
     }
+
+export const getExportAdminCatalogsUrl = () => {
+
+
+
+
+  return `/api/admin/catalog-export`
+}
+
+/**
+ * @summary Export all catalog records and images as a ZIP
+ */
+export const exportAdminCatalogs = async ( options?: Parameters<typeof customFetch>[1]): Promise<Blob> => {
+
+  return customFetch<Blob>(getExportAdminCatalogsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getExportAdminCatalogsQueryKey = () => {
+    return [
+    `/api/admin/catalog-export`
+    ] as const;
+    }
+
+
+export const getExportAdminCatalogsQueryOptions = <TData = Awaited<ReturnType<typeof exportAdminCatalogs>>, TError = ErrorType<void | ExportAdminCatalogs424 | ErrorResponse>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof exportAdminCatalogs>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getExportAdminCatalogsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof exportAdminCatalogs>>> = ({ signal }) => exportAdminCatalogs({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof exportAdminCatalogs>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ExportAdminCatalogsQueryResult = NonNullable<Awaited<ReturnType<typeof exportAdminCatalogs>>>
+export type ExportAdminCatalogsQueryError = ErrorType<void | ExportAdminCatalogs424 | ErrorResponse>
+
+
+/**
+ * @summary Export all catalog records and images as a ZIP
+ */
+
+export function useExportAdminCatalogs<TData = Awaited<ReturnType<typeof exportAdminCatalogs>>, TError = ErrorType<void | ExportAdminCatalogs424 | ErrorResponse>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof exportAdminCatalogs>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getExportAdminCatalogsQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
 
 export const getGetFenceCatalogDesignUrl = (slug: string,) => {
 

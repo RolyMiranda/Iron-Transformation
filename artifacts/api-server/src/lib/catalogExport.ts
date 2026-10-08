@@ -2,7 +2,8 @@ import { createReadStream } from "node:fs";
 import { stat } from "node:fs/promises";
 import { basename, extname, resolve, sep } from "node:path";
 import { Readable } from "node:stream";
-import { asc, db, doorModelsTable, doorOptionsTable, fenceCatalogTable, gateCatalogTable, ornamentTechnicalSheetsTable, productsTable, stairRailingCatalogTable } from "@workspace/db";
+import { asc } from "drizzle-orm";
+import { db, doorModelsTable, doorOptionsTable, fenceCatalogTable, gateCatalogTable, ornamentTechnicalSheetsTable, productsTable, stairRailingCatalogTable } from "@workspace/db";
 import { ObjectNotFoundError, ObjectStorageService } from "./objectStorage";
 import { getLocalObjectExportSource, isLocalStorage } from "./localStorage";
 
@@ -18,19 +19,22 @@ export type CatalogExportMissingAsset = {
 };
 
 export class CatalogExportAssetError extends Error {
-  constructor(readonly missingAssets: CatalogExportMissingAsset[]) {
+  readonly missingAssets: CatalogExportMissingAsset[];
+
+  constructor(missingAssets: CatalogExportMissingAsset[]) {
     super(`No se pudo exportar el ZIP: ${missingAssets.length} imagen(es) no están disponibles.`);
     this.name = "CatalogExportAssetError";
+    this.missingAssets = missingAssets;
   }
 }
 
 export type CatalogArchiveEntry =
   | { name: string; content: string | Buffer }
-  | { name: string; openStream: () => NodeJS.ReadableStream };
+  | { name: string; openStream: () => Readable };
 
 type ResolvedImage = {
   size: number;
-  openStream: () => NodeJS.ReadableStream;
+  openStream: () => Readable;
 };
 
 type ImageTask = {

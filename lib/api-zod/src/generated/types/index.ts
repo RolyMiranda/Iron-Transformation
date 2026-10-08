@@ -72,6 +72,8 @@ export * from './directWorkerInputSpecialtiesItem';
 export * from './directWorkerInputStatus';
 export * from './errorEnvelope';
 export * from './errorResponse';
+export * from './exportAdminCatalogs424';
+export * from './exportAdminCatalogs424MissingAssetsItem';
 export * from './fenceCatalogAdminInputError';
 export * from './fenceCatalogDesign';
 export * from './fenceCatalogInput';

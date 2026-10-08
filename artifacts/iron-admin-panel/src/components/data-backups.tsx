@@ -9,7 +9,17 @@ type DataBackupsProps = {
 async function downloadAdminFile(path: string, fallbackName: string) {
   const response = await fetch(adminApiUrl(path), { credentials: "include", cache: "no-store" });
   if (response.status === 401) throw new Error("SESSION_EXPIRED");
-  if (!response.ok) throw new Error("No se pudo generar la copia de seguridad.");
+  if (!response.ok) {
+    const payload = await response.json().catch(() => ({})) as {
+      error?: string;
+      missingAssets?: Array<{ catalog?: string; record?: string; field?: string; reason?: string }>;
+    };
+    const firstMissing = payload.missingAssets?.[0];
+    const detail = firstMissing
+      ? ` ${firstMissing.catalog ?? "Catálogo"} / ${firstMissing.record ?? "registro"} — ${firstMissing.field ?? "imagen"}: ${firstMissing.reason ?? "no disponible"}.`
+      : "";
+    throw new Error(`${payload.error ?? "No se pudo generar la copia de seguridad."}${detail}`);
+  }
   const blob = await response.blob();
   const contentDisposition = response.headers.get("content-disposition") ?? "";
   const filename = contentDisposition.match(/filename="([^"]+)"/)?.[1] ?? fallbackName;
@@ -34,7 +44,7 @@ const BACKUP_SECTIONS = [
 export default function DataBackups({ onSessionExpired }: DataBackupsProps) {
   const fileInput = useRef<HTMLInputElement>(null);
   const sectionFileInput = useRef<HTMLInputElement>(null);
-  const [busy, setBusy] = useState<"download" | "import" | null>(null);
+  const [busy, setBusy] = useState<"download" | "import" | "catalog-export" | null>(null);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [downloadGroup, setDownloadGroup] = useState<string | null>(null);
@@ -56,6 +66,29 @@ export default function DataBackups({ onSessionExpired }: DataBackupsProps) {
         return;
       }
       setError(downloadError instanceof Error ? downloadError.message : "No se pudo descargar la copia.");
+    } finally {
+      setBusy(null);
+      setDownloadGroup(null);
+    }
+  };
+
+  const downloadCatalogArchive = async () => {
+    setBusy("catalog-export");
+    setDownloadGroup("catalogs");
+    setError("");
+    setNotice("");
+    try {
+      await downloadAdminFile(
+        "/admin/catalog-export",
+        "iron-transformation-catalogs.zip",
+      );
+      setNotice("El ZIP de catálogos e imágenes se descargó correctamente.");
+    } catch (downloadError) {
+      if (downloadError instanceof Error && downloadError.message === "SESSION_EXPIRED") {
+        onSessionExpired();
+        return;
+      }
+      setError(downloadError instanceof Error ? downloadError.message : "No se pudo descargar el ZIP de catálogos.");
     } finally {
       setBusy(null);
       setDownloadGroup(null);
@@ -144,6 +177,28 @@ export default function DataBackups({ onSessionExpired }: DataBackupsProps) {
           {busy === "import" && <RefreshCw className="ml-3 inline h-3.5 w-3.5 animate-spin text-[#c9a66b]" />}
         </section>
       </div>
+       <section className="border border-[#c9a66b]/45 bg-[#292722] p-5 sm:p-6" data-testid="catalog-export">
+         <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
+           <div className="max-w-2xl">
+             <p className="text-[9px] font-bold uppercase tracking-[0.2em] text-[#c9a66b]">Archivo ZIP</p>
+             <h3 className="mt-2 text-lg font-medium text-[#f4ede3]">Exportar todos los catálogos</h3>
+             <p className="mt-2 text-[12px] leading-5 text-[#8a8070]">
+               Incluye productos, puertas y opciones, portones, cercas, barandales y fichas técnicas de ornamentos.
+               Exporta registros activos e inactivos, con sus imágenes organizadas por diseño.
+             </p>
+           </div>
+           <button
+             type="button"
+             onClick={() => void downloadCatalogArchive()}
+             disabled={busy !== null}
+             className="inline-flex shrink-0 items-center justify-center gap-2 bg-[#c9a66b] px-4 py-3 text-[10px] font-bold uppercase tracking-[0.16em] text-[#1a1714] hover:bg-[#d8bb84] disabled:cursor-wait disabled:opacity-50"
+             data-testid="button-export-catalogs-zip"
+           >
+             {busy === "catalog-export" ? <RefreshCw className="h-3.5 w-3.5 animate-spin" /> : <Download className="h-3.5 w-3.5" />}
+             {busy === "catalog-export" ? "Preparando ZIP..." : "Descargar ZIP"}
+           </button>
+         </div>
+       </section>
        <section className="border border-[#38342e] bg-[#242321] p-5 sm:p-6">
          <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
            <div>

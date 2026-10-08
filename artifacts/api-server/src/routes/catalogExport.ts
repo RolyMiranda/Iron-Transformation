@@ -1,4 +1,4 @@
-import archiver from "archiver";
+import { ZipArchive } from "archiver";
 import { Router, type IRouter } from "express";
 import { fullAdminAuth } from "../middleware/adminAuth";
 import { CatalogExportAssetError, prepareCatalogExport } from "../lib/catalogExport";
@@ -8,7 +8,7 @@ const router: IRouter = Router();
 router.get("/admin/catalog-export", fullAdminAuth, async (req, res): Promise<void> => {
   try {
     const prepared = await prepareCatalogExport();
-    const archive = archiver("zip", { zlib: { level: 6 } });
+    const archive = new ZipArchive({ zlib: { level: 6 } });
     const filename = `iron-transformation-catalogs-${prepared.generatedAt.slice(0, 10)}.zip`;
 
     res.status(200);
@@ -17,14 +17,20 @@ router.get("/admin/catalog-export", fullAdminAuth, async (req, res): Promise<voi
     res.setHeader("Cache-Control", "private, no-store");
     res.setHeader("X-Content-Type-Options", "nosniff");
 
-    archive.on("warning", (error) => {
-      req.log.error({ err: error }, "Catalog ZIP contains a media read warning; aborting the incomplete archive");
+    const failArchive = (error: Error) => {
+      req.log.error({ err: error }, "Catalog ZIP generation failed");
       archive.abort();
-      if (res.headersSent) res.destroy(error);
+      if (res.headersSent) {
+        res.destroy(error);
+      } else {
+        res.status(500).json({ error: "No se pudo preparar la exportación de catálogos." });
+      }
+    };
+    archive.on("warning", (error) => {
+      failArchive(error);
     });
     archive.on("error", (error) => {
-      req.log.error({ err: error }, "Catalog ZIP generation failed");
-      if (res.headersSent) res.destroy(error);
+      failArchive(error);
     });
     res.on("close", () => {
       if (!res.writableEnded) archive.abort();

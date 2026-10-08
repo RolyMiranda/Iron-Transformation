@@ -3676,6 +3676,19 @@ export type ConfirmClientUpload200 = {
   success: boolean;
 };
 
+export type ExportAdminCatalogs424MissingAssetsItem = {
+  catalog: string;
+  record: string;
+  field: string;
+  reason: string;
+};
+
+export type ExportAdminCatalogs424 = {
+  error: string;
+  missingCount: number;
+  missingAssets: ExportAdminCatalogs424MissingAssetsItem[];
+};
+
 export type GetCatalogCrossReferencesParams = {
 sourceType: GetCatalogCrossReferencesSourceType;
 /**

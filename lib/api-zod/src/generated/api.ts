@@ -5037,6 +5037,12 @@ export const AnalyzeAdminCatalogDesignResponse = zod.object({
 
 
 /**
+ * @summary Export all catalog records and images as a ZIP
+ */
+export const ExportAdminCatalogsResponse = zod.unknown()
+
+
+/**
  * @summary Get an active fence design
  */
 export const GetFenceCatalogDesignParams = zod.object({
