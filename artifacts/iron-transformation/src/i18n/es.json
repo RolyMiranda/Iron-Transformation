@@ -79,7 +79,8 @@
     "reviews": "reseñas",
     "bbb_accreditation": "Empresa acreditada por BBB",
     "bbb_profile": "Ver nuestro perfil en BBB",
-    "catalog_download": "Catálogo 2026 (PDF en inglés)"
+    "catalog_download": "Catálogo de productos 2026 (PDF en inglés)",
+    "design_gallery_download": "Galería de diseños 2026 (PDF en inglés)"
   },
   "cookies": {
     "aria_label": "Preferencias de cookies",
@@ -304,6 +305,10 @@
     "pdf_title": "Explora los 45 diseños en un solo catálogo.",
     "pdf_description": "Descarga la edición de 60 páginas en inglés con puertas de entrada, portones, cercas, barandas y ornamentos.",
     "pdf_button": "Descargar PDF en inglés",
+    "gallery_pdf_eyebrow": "Galería de diseños 2026",
+    "gallery_pdf_title": "Encuentra una dirección para tu proyecto.",
+    "gallery_pdf_description": "Explora 119 referencias para puertas de entrada, portones, cercas y barandas. Esta galería de 40 páginas en inglés complementa nuestro Catálogo de productos codificados.",
+    "gallery_pdf_button": "Descargar galería en inglés",
     "banner_title": "¿Buscas ornamentos o accesorios pequeños?",
     "banner_sub": "Tenemos piezas decorativas listas para comprar y enviar.",
     "banner_btn": "Ir a la Tienda",

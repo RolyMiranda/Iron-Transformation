@@ -111,3 +111,4 @@
 - [Imágenes del catálogo de barandales](stair-railing-catalog-images.md) — los archivos por diseño son imágenes de catálogo con ornamentos y detalles, no planos privados.
 - [Cambios de salida Orval](orval-generated-header-churn.md) — la versión actual cambia muchos archivos generados; distingue el ruido de encabezados de cambios reales en el cliente.
 - [Proveedor de voz Vapi](vapi-voice-provider.md) — cotizaciones nuevas generan una llamada a los cinco minutos; chat, callbacks perdidos y SMS mantienen sus permisos separados.
+- [Limpieza de PyMuPDF temporal](temporary-pymupdf-cleanup.md) — retirar PyMuPDF puede dejar dependencias Nix añadidas en `.replit`; limpiar ambos niveles.

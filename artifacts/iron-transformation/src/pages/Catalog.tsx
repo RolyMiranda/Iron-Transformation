@@ -8,7 +8,7 @@ import { useSEO } from "@/hooks/useSEO";
 import { useTranslation } from "react-i18next";
 import { SERVICE_AREA_SUMMARY_EN } from "@workspace/service-area";
 import { productPath } from "@/lib/seoPaths";
-import { PRODUCT_CATALOG_DOWNLOAD_NAME, PRODUCT_CATALOG_DOWNLOAD_URL } from "@/lib/productCatalogDownload";
+import { PRODUCT_CATALOG_DOWNLOADS } from "@/lib/productCatalogDownload";
 import { ImagePreview } from "@/components/ImagePreview";
 import { trackEvent } from "@/lib/analytics";
 
@@ -48,24 +48,38 @@ export default function Catalog() {
         </div>
 
         <section
-          className="mb-10 grid gap-5 border border-primary/30 bg-card p-6 md:grid-cols-[minmax(0,1fr)_auto] md:items-center"
+          className="mb-10 grid grid-cols-1 gap-5 md:grid-cols-2"
           data-testid="public-product-catalog-download"
         >
-          <div>
-            <p className="text-xs font-bold uppercase tracking-widest text-primary">{t("catalog.pdf_eyebrow")}</p>
-            <h2 className="mt-2 text-xl font-display font-bold uppercase tracking-tight">{t("catalog.pdf_title")}</h2>
-            <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">{t("catalog.pdf_description")}</p>
-          </div>
-          <Button
-            asChild
-            className="min-h-11 w-full justify-self-start rounded-none px-5 text-xs font-bold uppercase tracking-widest sm:w-fit md:justify-self-end"
-            data-testid="button-download-product-catalog"
-          >
-            <a href={PRODUCT_CATALOG_DOWNLOAD_URL} download={PRODUCT_CATALOG_DOWNLOAD_NAME}>
-              <Download aria-hidden="true" />
-              {t("catalog.pdf_button")}
-            </a>
-          </Button>
+          {PRODUCT_CATALOG_DOWNLOADS.map((catalog) => (
+            <article
+              key={catalog.id}
+              className="flex h-full min-w-0 flex-col justify-between gap-6 border border-primary/30 bg-card p-6"
+              data-testid={`public-${catalog.id}-download`}
+            >
+              <div className="min-w-0">
+                <p className="text-xs font-bold uppercase tracking-widest text-primary">
+                  {t(`${catalog.pageTranslationPrefix}_eyebrow`)}
+                </p>
+                <h2 className="mt-2 text-xl font-display font-bold uppercase tracking-tight">
+                  {t(`${catalog.pageTranslationPrefix}_title`)}
+                </h2>
+                <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">
+                  {t(`${catalog.pageTranslationPrefix}_description`)}
+                </p>
+              </div>
+              <Button
+                asChild
+                className="min-h-11 w-full justify-center rounded-none px-5 text-center text-xs font-bold leading-tight tracking-widest whitespace-normal sm:w-fit sm:justify-start"
+                data-testid={`button-download-${catalog.id}`}
+              >
+                <a href={catalog.href} download={catalog.downloadName}>
+                  <Download aria-hidden="true" />
+                  {t(`${catalog.pageTranslationPrefix}_button`)}
+                </a>
+              </Button>
+            </article>
+          ))}
         </section>
 
         {/* Shop banner */}

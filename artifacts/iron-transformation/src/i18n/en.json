@@ -79,7 +79,8 @@
     ,"reviews": "reviews",
     "bbb_accreditation": "BBB Accredited Business",
     "bbb_profile": "View our BBB profile",
-    "catalog_download": "2026 Product Catalog (English PDF)"
+    "catalog_download": "2026 Product Catalog (English PDF)",
+    "design_gallery_download": "2026 Design Gallery (English PDF)"
   },
   "cookies": {
     "aria_label": "Cookie preferences",
@@ -304,6 +305,10 @@
     "pdf_title": "Explore all 45 designs in one catalog.",
     "pdf_description": "Download the 60-page English edition featuring entry doors, gates, fences, stair railings and ornaments.",
     "pdf_button": "Download English PDF",
+    "gallery_pdf_eyebrow": "2026 Design Gallery",
+    "gallery_pdf_title": "Find a direction for your project.",
+    "gallery_pdf_description": "Browse 119 design references for doors, gates, fences and railings. This 40-page English gallery complements our coded Product Catalog.",
+    "gallery_pdf_button": "Download English Gallery PDF",
     "banner_title": "Looking for ornaments or small accessories?",
     "banner_sub": "We have decorative pieces ready to buy and ship.",
     "banner_btn": "Go to Shop",
