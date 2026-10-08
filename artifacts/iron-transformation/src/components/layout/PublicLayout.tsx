@@ -13,6 +13,7 @@ import { hasAnalyticsConsent, requestCookiePreferences } from "@/lib/cookieConse
 import { useShopStatus } from "@/hooks/useShopStatus";
 import QuoteRecoveryPrompt from "@/components/QuoteRecoveryPrompt";
 import { resolveBrandAssetUrl, useBrandSettings } from "@/context/BrandSettingsContext";
+import { PRODUCT_CATALOG_DOWNLOAD_NAME, PRODUCT_CATALOG_DOWNLOAD_URL } from "@/lib/productCatalogDownload";
 const BASE = import.meta.env.BASE_URL?.replace(/\/$/, "") || "";
 
 const DAY_ABBR: Record<string, string> = {
@@ -632,6 +633,15 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
                  <li><Link href="/portfolio" className="hover:text-primary transition-colors">{t("nav.projects")}</Link></li>
                 <li><Link href="/services" className="hover:text-primary transition-colors">{t("nav.serviceAreas")}</Link></li>
                 {shopEnabled && <li><Link href="/shop" className="hover:text-primary transition-colors">{t("nav.shop")}</Link></li>}
+                 <li>
+                   <a
+                     href={PRODUCT_CATALOG_DOWNLOAD_URL}
+                     download={PRODUCT_CATALOG_DOWNLOAD_NAME}
+                     className="hover:text-primary transition-colors"
+                   >
+                     {t("footer.catalog_download")}
+                   </a>
+                 </li>
                 <li><Link href="/fencing" className="hover:text-primary transition-colors">{t("nav.services_fencing")}</Link></li>
                 <li><Link href="/railings" className="hover:text-primary transition-colors">{t("nav.services_railings")}</Link></li>
                 <li><Link href="/iron-doors" className="hover:text-primary transition-colors">{t("nav.services_doors")}</Link></li>

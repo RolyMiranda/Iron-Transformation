@@ -1,12 +1,14 @@
 import { useState } from "react";
 import { Link } from "wouter";
 import { useListProducts } from "@workspace/api-client-react";
-import { Input } from "@/components/ui/input";
-import { Search, ArrowRight, CalendarCheck, ShoppingBag } from "lucide-react";
+import { Button } from "@workspace/iron-transformation-design-system/components/ui/button";
+import { Input } from "@workspace/iron-transformation-design-system/components/ui/input";
+import { Search, ArrowRight, CalendarCheck, ShoppingBag, Download } from "lucide-react";
 import { useSEO } from "@/hooks/useSEO";
 import { useTranslation } from "react-i18next";
 import { SERVICE_AREA_SUMMARY_EN } from "@workspace/service-area";
 import { productPath } from "@/lib/seoPaths";
+import { PRODUCT_CATALOG_DOWNLOAD_NAME, PRODUCT_CATALOG_DOWNLOAD_URL } from "@/lib/productCatalogDownload";
 import { ImagePreview } from "@/components/ImagePreview";
 import { trackEvent } from "@/lib/analytics";
 
@@ -44,6 +46,27 @@ export default function Catalog() {
           <h1 className="text-4xl sm:text-5xl md:text-7xl font-display font-bold uppercase tracking-tighter mb-6">{t("catalog.title")}</h1>
           <p className="text-muted-foreground text-xl max-w-2xl font-light">{t("catalog.subtitle")}</p>
         </div>
+
+        <section
+          className="mb-10 grid gap-5 border border-primary/30 bg-card p-6 md:grid-cols-[minmax(0,1fr)_auto] md:items-center"
+          data-testid="public-product-catalog-download"
+        >
+          <div>
+            <p className="text-xs font-bold uppercase tracking-widest text-primary">{t("catalog.pdf_eyebrow")}</p>
+            <h2 className="mt-2 text-xl font-display font-bold uppercase tracking-tight">{t("catalog.pdf_title")}</h2>
+            <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">{t("catalog.pdf_description")}</p>
+          </div>
+          <Button
+            asChild
+            className="min-h-11 w-full justify-self-start rounded-none px-5 text-xs font-bold uppercase tracking-widest sm:w-fit md:justify-self-end"
+            data-testid="button-download-product-catalog"
+          >
+            <a href={PRODUCT_CATALOG_DOWNLOAD_URL} download={PRODUCT_CATALOG_DOWNLOAD_NAME}>
+              <Download aria-hidden="true" />
+              {t("catalog.pdf_button")}
+            </a>
+          </Button>
+        </section>
 
         {/* Shop banner */}
         <div className="flex flex-col gap-4 bg-card border border-border p-5 mb-10 sm:flex-row sm:items-center sm:justify-between">

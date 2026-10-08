@@ -78,7 +78,8 @@
     ,"license": "Florida license"
     ,"reviews": "reviews",
     "bbb_accreditation": "BBB Accredited Business",
-    "bbb_profile": "View our BBB profile"
+    "bbb_profile": "View our BBB profile",
+    "catalog_download": "2026 Product Catalog (English PDF)"
   },
   "cookies": {
     "aria_label": "Cookie preferences",
@@ -299,6 +300,10 @@
     "label": "Custom Projects",
     "title": "Catalog",
     "subtitle": "Every project starts with a free quote. We explore your space, review the details, and combine CNC precision with hand-finished fabrication before presenting a clear scope — no cost, no commitment.",
+    "pdf_eyebrow": "2026 Product Catalog",
+    "pdf_title": "Explore all 45 designs in one catalog.",
+    "pdf_description": "Download the 60-page English edition featuring entry doors, gates, fences, stair railings and ornaments.",
+    "pdf_button": "Download English PDF",
     "banner_title": "Looking for ornaments or small accessories?",
     "banner_sub": "We have decorative pieces ready to buy and ship.",
     "banner_btn": "Go to Shop",

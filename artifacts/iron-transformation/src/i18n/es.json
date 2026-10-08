@@ -78,7 +78,8 @@
     "license": "Licencia de Florida",
     "reviews": "reseñas",
     "bbb_accreditation": "Empresa acreditada por BBB",
-    "bbb_profile": "Ver nuestro perfil en BBB"
+    "bbb_profile": "Ver nuestro perfil en BBB",
+    "catalog_download": "Catálogo 2026 (PDF en inglés)"
   },
   "cookies": {
     "aria_label": "Preferencias de cookies",
@@ -299,6 +300,10 @@
     "label": "Proyectos a Medida",
     "title": "Catálogo",
     "subtitle": "Cada proyecto comienza con una cotización gratis. Revisamos tu espacio y combinamos precisión CNC con fabricación terminada a mano antes de presentar un alcance claro — sin costo, sin compromiso.",
+    "pdf_eyebrow": "Catálogo de productos 2026",
+    "pdf_title": "Explora los 45 diseños en un solo catálogo.",
+    "pdf_description": "Descarga la edición de 60 páginas en inglés con puertas de entrada, portones, cercas, barandas y ornamentos.",
+    "pdf_button": "Descargar PDF en inglés",
     "banner_title": "¿Buscas ornamentos o accesorios pequeños?",
     "banner_sub": "Tenemos piezas decorativas listas para comprar y enviar.",
     "banner_btn": "Ir a la Tienda",
