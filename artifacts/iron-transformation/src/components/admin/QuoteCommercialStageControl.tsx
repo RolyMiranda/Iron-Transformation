@@ -107,7 +107,7 @@ export default function QuoteCommercialStageControl({
   return (
     <div className="min-w-44 space-y-1.5">
       <label className="block text-[9px] font-bold uppercase tracking-[0.14em] text-muted-foreground">
-        Etapa comercial
+        Avance de la solicitud
         <select
           value={stage}
           onChange={(event) => handleStageChange(event.target.value)}
@@ -123,10 +123,10 @@ export default function QuoteCommercialStageControl({
         </select>
       </label>
       <p id={`quote-stage-help-${quote.id}`} className="text-[10px] leading-4 text-muted-foreground">
-        Marca el paso actual: contacto, visita, precio o respuesta.
+        Indica el paso actual: contactar, visitar, preparar el precio o esperar respuesta.
       </p>
       <p className="text-[10px] leading-4 text-muted-foreground">
-        Si eliges Rechazada, la app pedirá confirmación y eliminará la solicitud.
+          Si eliges Rechazada, se pedirá confirmación y la solicitud se eliminará.
       </p>
       {isTerminal && (
         <p className="text-[10px] leading-4 text-muted-foreground">

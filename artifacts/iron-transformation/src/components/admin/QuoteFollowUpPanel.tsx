@@ -148,18 +148,18 @@ export default function QuoteFollowUpPanel({
   });
 
   return (
-    <section className="min-w-0 border-t border-border pt-6" data-testid={`quote-follow-up-${quoteId}`}>
+    <section className="min-w-0 border border-border bg-card p-4 sm:p-5" data-testid={`quote-follow-up-${quoteId}`}>
       <div className="mb-4">
-        <p className="text-[10px] font-bold uppercase tracking-widest text-primary">Seguimiento comercial</p>
-        <p className="mt-1 text-xs text-muted-foreground">
-          Cambia la etapa desde la lista o aquí cuando también necesites guardar una fecha de visita o una nota interna. Las notas no se envían al cliente.
+        <p className="text-sm font-bold text-foreground">Qué sigue con esta solicitud</p>
+        <p className="mt-1 max-w-3xl text-xs leading-5 text-muted-foreground">
+          Aquí actualizas el paso, registras una visita o dejas una nota para el equipo. No envía mensajes al cliente y se guarda sin recargar la página.
         </p>
       </div>
 
       <Form {...form}>
-        <form onSubmit={onSubmit} className="grid min-w-0 gap-4 border border-border bg-background p-4 sm:grid-cols-2" noValidate>
+        <form onSubmit={onSubmit} className="grid min-w-0 gap-4 border border-border bg-background p-4" noValidate>
           <div className="min-w-0">
-            <Label htmlFor={`follow-up-status-${quoteId}`}>Etapa comercial</Label>
+            <Label htmlFor={`follow-up-status-${quoteId}`}>Paso actual</Label>
             <select
               id={`follow-up-status-${quoteId}`}
               {...form.register("followUpStatus")}
@@ -194,8 +194,8 @@ export default function QuoteFollowUpPanel({
             </div>
           )}
 
-          <div className="min-w-0 sm:col-span-2">
-            <Label htmlFor={`follow-up-note-${quoteId}`}>Nota de esta actualización</Label>
+          <div className="min-w-0">
+            <Label htmlFor={`follow-up-note-${quoteId}`}>Nota para el equipo (opcional)</Label>
             <Textarea
               id={`follow-up-note-${quoteId}`}
               {...form.register("note")}
@@ -210,17 +210,17 @@ export default function QuoteFollowUpPanel({
             )}
           </div>
 
-          <div className="flex min-w-0 flex-wrap items-center gap-3 sm:col-span-2">
+          <div className="flex min-w-0 flex-wrap items-center gap-3">
             <Button type="submit" disabled={createUpdate.isPending || isUnchanged} data-testid={`button-save-follow-up-${quoteId}`}>
               {createUpdate.isPending ? "Guardando…" : "Registrar actualización"}
             </Button>
             <span className="min-w-0 break-words text-[10px] text-muted-foreground">
-              Cada cambio queda fechado y visible en el historial.
+              Cada cambio queda guardado en esta solicitud.
             </span>
           </div>
           {form.formState.errors.root?.message && (
             <p
-              className={`break-words text-xs sm:col-span-2 ${form.formState.errors.root.type === "success" ? "text-emerald-600" : "text-destructive"}`}
+              className={`break-words text-xs ${form.formState.errors.root.type === "success" ? "text-emerald-600" : "text-destructive"}`}
               role="status"
             >
               {form.formState.errors.root.message}
@@ -230,7 +230,8 @@ export default function QuoteFollowUpPanel({
       </Form>
 
       <div className="mt-5">
-        <h3 className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Historial de seguimiento</h3>
+        <h3 className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Actividad anterior</h3>
+        <p className="mt-1 text-xs text-muted-foreground">Cambios de etapa, visitas y notas guardadas.</p>
         {historyQuery.isLoading && appointmentsQuery.isLoading ? (
           <p className="mt-3 text-sm text-muted-foreground">Cargando historial…</p>
         ) : historyQuery.isError && appointmentsQuery.isError ? (

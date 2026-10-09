@@ -250,13 +250,13 @@ function QuoteDetails({
           </button>
         </div>
       )}
-      <div className="grid min-w-0 gap-8 xl:grid-cols-[1.1fr_.9fr]">
-        <section className="min-w-0">
+      <div className="min-w-0 space-y-6">
+        <section className="min-w-0 border border-border bg-card p-4 sm:p-5">
           <div className="mb-4 flex items-center gap-2">
             <div className="flex h-8 w-8 items-center justify-center bg-primary/15 text-primary"><MessageSquare className="h-4 w-4" /></div>
-            <div>
-              <p className="text-[10px] font-bold uppercase tracking-widest text-primary">Lo que quiere el cliente</p>
-              <p className="mt-1 text-xs text-muted-foreground">Brief recibido desde el formulario</p>
+            <div className="min-w-0">
+              <p className="text-[10px] font-bold uppercase tracking-widest text-primary">Cotización recibida</p>
+              <p className="mt-1 text-xs text-muted-foreground">Lo que pidió el cliente para preparar el precio.</p>
             </div>
           </div>
           <div className="grid grid-cols-1 gap-px border border-border bg-border sm:grid-cols-2 xl:grid-cols-4">
@@ -346,12 +346,12 @@ function QuoteDetails({
           )}
         </section>
 
-        <section className="min-w-0">
+        <section className="min-w-0 border border-border bg-card p-4 sm:p-5">
           <div className="mb-4 flex items-center gap-2">
             <div className="flex h-8 w-8 items-center justify-center bg-secondary text-primary"><Clock3 className="h-4 w-4" /></div>
-            <div>
-              <p className="text-[10px] font-bold uppercase tracking-widest text-primary">Contacto y revisión</p>
-              <p className="mt-1 text-xs text-muted-foreground">Información para dar seguimiento</p>
+            <div className="min-w-0">
+              <p className="text-[10px] font-bold uppercase tracking-widest text-primary">Contacto y llamadas</p>
+              <p className="mt-1 text-xs text-muted-foreground">Usa Google Voice para llamar o enviar mensajes; la llamada no se registra aquí.</p>
             </div>
           </div>
           <div className="border border-border bg-background p-4">
@@ -380,7 +380,10 @@ function QuoteDetails({
                  <div className="min-w-0"><dt className="text-[9px] font-bold uppercase tracking-wider text-muted-foreground">Preferencia</dt><dd className="mt-1 break-words">{quote.contactPreference || "Email"}</dd></div>
               </div>
             </dl>
-            <GoogleVoiceActions phone={quote.customerPhone} />
+            <div className="mt-4 border-t border-border pt-4">
+              <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Llamar o enviar un mensaje</p>
+              <GoogleVoiceActions phone={quote.customerPhone} />
+            </div>
           </div>
            {(quote.serviceZone || quote.travelMiles != null || quote.travelMinutes != null || quote.plannedVisits != null) && (
              <div className="mt-4 border border-primary/25 bg-primary/5 p-4">
@@ -413,11 +416,11 @@ function QuoteDetails({
         timezone={timezone}
       />
 
-      <section className="border-t border-border pt-6">
+      <section className="border border-border bg-card p-4 sm:p-5">
         <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <p className="text-[10px] font-bold uppercase tracking-widest text-primary">Notas internas</p>
-            <p className="mt-1 text-xs text-muted-foreground">Solo visibles para administradores. No se envían al cliente automáticamente.</p>
+            <p className="text-[10px] font-bold uppercase tracking-widest text-primary">Notas para el equipo</p>
+            <p className="mt-1 text-xs text-muted-foreground">Solo las ve el equipo; no se envían al cliente.</p>
           </div>
           <button type="button" onClick={() => { void onSaveNotes(quote.id, adminNotes).then((saved) => { if (saved) setNotesSaved(true); }); }} disabled={isSavingNotes} className="inline-flex h-10 items-center justify-center gap-2 border border-primary px-4 text-[10px] font-bold uppercase tracking-widest text-primary transition-colors hover:bg-primary/10 disabled:opacity-50">
             <Save className="h-3.5 w-3.5" /> {isSavingNotes ? "Guardando…" : "Guardar notas"}
@@ -427,11 +430,11 @@ function QuoteDetails({
         {notesSaved && <p className="mt-3 text-xs font-semibold text-emerald-500">Notas internas guardadas.</p>}
       </section>
 
-      <section className="border-t border-border pt-6">
+      <section className="border border-border bg-card p-4 sm:p-5">
         <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <p className="text-[10px] font-bold uppercase tracking-widest text-primary">Contactar al cliente</p>
-            <p className="mt-1 text-xs text-muted-foreground">Elige el idioma y la plantilla antes de enviarla.</p>
+            <p className="text-[10px] font-bold uppercase tracking-widest text-primary">Enviar correo al cliente</p>
+            <p className="mt-1 text-xs text-muted-foreground">Revisa el idioma y el mensaje antes de enviarlo.</p>
           </div>
           <button type="button" onClick={resetEmailTemplate} className="text-[10px] font-bold uppercase tracking-widest text-primary hover:underline">Restablecer plantilla</button>
         </div>
@@ -824,7 +827,10 @@ export default function AdminQuotes() {
                             )}
                           </div>
                           <label className="block text-[9px] font-bold uppercase tracking-[0.14em] text-muted-foreground">
-                            Revisión de la solicitud
+                            ¿Ya revisaste los datos?
+                            <span className="mt-1 block text-[9px] font-normal normal-case leading-4 tracking-normal text-muted-foreground">
+                              Esto solo marca si abriste y revisaste la solicitud.
+                            </span>
                             <select
                               value={reviewedStatuses.has(quote.status) ? "reviewed" : "pending"}
                               onChange={(event) => void handleStatusChange(quote, event.target.value)}
@@ -959,7 +965,10 @@ export default function AdminQuotes() {
               </div>
 
               <label className="mt-4 block text-[9px] font-bold uppercase tracking-[0.16em] text-muted-foreground">
-                Revisión de la solicitud
+                ¿Ya revisaste los datos?
+                <span className="mt-1 block text-[9px] font-normal normal-case leading-4 tracking-normal text-muted-foreground">
+                  Esto solo marca si abriste y revisaste la solicitud.
+                </span>
                 <select
                   value={reviewedStatuses.has(selectedMobileQuote.status) ? "reviewed" : "pending"}
                   onChange={(event) => void handleStatusChange(selectedMobileQuote, event.target.value)}
