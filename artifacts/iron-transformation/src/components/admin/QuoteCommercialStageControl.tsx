@@ -126,7 +126,7 @@ export default function QuoteCommercialStageControl({
         Indica el paso actual: contactar, visitar, preparar el precio o esperar respuesta.
       </p>
       <p className="text-[10px] leading-4 text-muted-foreground">
-          Si eliges Rechazada, se pedirá confirmación y la solicitud se eliminará.
+        Si eliges Rechazada, se pedirá confirmación y la solicitud se eliminará.
       </p>
       {isTerminal && (
         <p className="text-[10px] leading-4 text-muted-foreground">

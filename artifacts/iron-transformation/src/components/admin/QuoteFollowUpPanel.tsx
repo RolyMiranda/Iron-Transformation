@@ -238,7 +238,7 @@ export default function QuoteFollowUpPanel({
           <p className="mt-3 text-sm text-destructive" role="alert">No se pudo cargar el historial.</p>
         ) : timelineEntries.length === 0 ? (
           <p className="mt-3 border border-dashed border-border px-4 py-5 text-sm text-muted-foreground">
-            Aún no hay actualizaciones. Registra aquí llamadas, visitas, precios y próximos pasos.
+            Todavía no hay actividad. Después de llamar, anota aquí el resultado; también puedes registrar visitas y cambios de precio.
           </p>
         ) : (
           <ol className="mt-3 min-w-0 space-y-3">

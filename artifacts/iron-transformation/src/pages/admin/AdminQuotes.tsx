@@ -255,8 +255,8 @@ function QuoteDetails({
           <div className="mb-4 flex items-center gap-2">
             <div className="flex h-8 w-8 items-center justify-center bg-primary/15 text-primary"><MessageSquare className="h-4 w-4" /></div>
             <div className="min-w-0">
-              <p className="text-[10px] font-bold uppercase tracking-widest text-primary">Cotización recibida</p>
-              <p className="mt-1 text-xs text-muted-foreground">Lo que pidió el cliente para preparar el precio.</p>
+              <p className="text-[10px] font-bold uppercase tracking-widest text-primary">Solicitud de cotización</p>
+              <p className="mt-1 text-xs text-muted-foreground">Lo que pidió el cliente para que prepares el precio.</p>
             </div>
           </div>
           <div className="grid grid-cols-1 gap-px border border-border bg-border sm:grid-cols-2 xl:grid-cols-4">
@@ -348,10 +348,12 @@ function QuoteDetails({
 
         <section className="min-w-0 border border-border bg-card p-4 sm:p-5">
           <div className="mb-4 flex items-center gap-2">
-            <div className="flex h-8 w-8 items-center justify-center bg-secondary text-primary"><Clock3 className="h-4 w-4" /></div>
+            <div className="flex h-8 w-8 items-center justify-center bg-secondary text-primary"><Phone className="h-4 w-4" /></div>
             <div className="min-w-0">
               <p className="text-[10px] font-bold uppercase tracking-widest text-primary">Contacto y llamadas</p>
-              <p className="mt-1 text-xs text-muted-foreground">Usa Google Voice para llamar o enviar mensajes; la llamada no se registra aquí.</p>
+              <p className="mt-1 text-xs text-muted-foreground">
+                Google Voice se abre aparte y la llamada no se guarda automáticamente. Para anotar el resultado, usa la nota de “Qué sigue”.
+              </p>
             </div>
           </div>
           <div className="border border-border bg-background p-4">
@@ -383,6 +385,16 @@ function QuoteDetails({
             <div className="mt-4 border-t border-border pt-4">
               <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Llamar o enviar un mensaje</p>
               <GoogleVoiceActions phone={quote.customerPhone} />
+            </div>
+          </div>
+        </section>
+
+        <section className="min-w-0 border border-border bg-card p-4 sm:p-5">
+          <div className="mb-4 flex items-center gap-2">
+            <div className="flex h-8 w-8 items-center justify-center bg-secondary text-primary"><CheckCircle2 className="h-4 w-4" /></div>
+            <div className="min-w-0">
+              <p className="text-[10px] font-bold uppercase tracking-widest text-primary">Revisión y planificación</p>
+              <p className="mt-1 text-xs text-muted-foreground">La revisión marca si el equipo comprobó los datos; el avance se actualiza en “Qué sigue”.</p>
             </div>
           </div>
            {(quote.serviceZone || quote.travelMiles != null || quote.travelMinutes != null || quote.plannedVisits != null) && (
