@@ -45,3 +45,78 @@ export function extractLauraVoiceLeadDraft(value: unknown): LauraVoiceLeadDraft 
 
   return Object.values(draft).some(Boolean) ? draft : null;
 }
+
+function titleCaseFirst(value: string): string {
+  const trimmed = value.trim();
+  return trimmed ? `${trimmed[0].toLocaleUpperCase()}${trimmed.slice(1)}` : "";
+}
+
+function extractNamedValue(text: string, patterns: RegExp[]): string | undefined {
+  for (const pattern of patterns) {
+    const match = text.match(pattern);
+    const value = match?.[1]?.trim().replace(/\s+/g, " ");
+    if (value && value.length <= 120) return value;
+  }
+  return undefined;
+}
+
+/**
+ * Infer only values explicitly stated in a provider-generated summary/transcript.
+ * This is a local fallback for the review form; it does not persist data or use
+ * an AI service. Structured Vapi fields remain the source of truth.
+ */
+export function inferLauraVoiceLeadDraftFromText(text: string): Partial<LauraVoiceLeadDraft> {
+  const normalized = text.replace(/\s+/g, " ").trim();
+  if (!normalized) return {};
+
+  const customerName = extractNamedValue(normalized, [
+    /\b(?:el usuario|la usuaria|el cliente|la clienta)\s*,?\s*([^,.;]{2,100}?)\s*,?\s*(?=(?:llam[oó]|solicit[oó]|pidi[oó]|contact[oó]|called|requested|contacted)(?:\s|$))/iu,
+    /\b(?:the user|the caller|the customer)\s*,?\s*([^,.;]{2,100}?)\s*,?\s*(?=(?:called|requested|contacted|asked)\b)/i,
+    /\b(?:mi nombre es|me llamo|my name is|this is)\s+([\p{L}][\p{L}'’.-]*(?:\s+[\p{L}][\p{L}'’.-]*){0,3})/iu,
+  ]);
+
+  const rawProjectType = extractNamedValue(normalized, [
+    /\b(?:presupuesto|cotizaci[oó]n|estimado|estimate|quote)\s+(?:para|de|for)\s+(?:(?:un[oa]?|el|la|los|las|a|an|the)\s+)?([^,.;]{2,120})/i,
+  ]);
+  const cleanedProjectType = rawProjectType
+    ?.split(/\s+(?:con medidas|proporcion[oó]|proporcionando|indic[oó]|indicando|ubicaci[oó]n|location|located|because|due to|at|in)\b/i)[0]
+    ?.trim()
+    .replace(/^(?:un[oa]?|el|la|los|las|a|an|the)\s+/i, "");
+  const fallbackProjectType = normalized.match(
+    /\b(barandillas?|pasamanos|railing|railings|handrails?|port[oó]nes?|gates?|cercas?|cercados?|fences?|iron doors?|puertas? de hierro)\b/i,
+  )?.[0];
+  const projectType = cleanedProjectType
+    ? titleCaseFirst(cleanedProjectType.slice(0, 160))
+    : fallbackProjectType
+      ? titleCaseFirst(fallbackProjectType)
+      : undefined;
+
+  const rawCity = extractNamedValue(normalized, [
+    /(?:ubicaci[oó]n(?:\s+(?:del|de la)\s+(?:trabajo|proyecto))?|ciudad|city|location(?:\s+(?:of\s+)?(?:the\s+)?(?:work|project))?|project location|job site)\s*(?:es|is|en|in|:|,|-)?\s*([\p{L}][\p{L}'’.-]*(?:\s+[\p{L}][\p{L}'’.-]*){0,2})/iu,
+  ]);
+  const city = rawCity
+    ?.replace(/\s+(?:Florida|FL)$/i, "")
+    .trim()
+    .replace(/[.,;:]+$/g, "")
+    .slice(0, 120);
+
+  const addressSuffix = "(?:street|st\\.?|avenue|ave\\.?|road|rd\\.?|drive|dr\\.?|boulevard|blvd\\.?|lane|ln\\.?|court|ct\\.?|way|parkway|pkwy\\.?|highway|hwy\\.?|calle|avenida)";
+  const siteAddress = normalized.match(
+    new RegExp(`\\b\\d{1,6}\\s+(?:[\\p{L}0-9.'’-]+\\s+){0,6}${addressSuffix}(?:\\s+(?:apt|unit|suite|#)\\s*[\\w-]+)?`, "iu"),
+  )?.[0]?.trim();
+  const zipCode = normalized.match(
+    /\b(?:zip(?:\s*code)?|postal code|c[oó]digo postal)\s*(?:is|es|:|#)?\s*(\d{5}(?:-\d{4})?)\b/i,
+  )?.[1];
+  const siteState = normalized.match(
+    /\b(?:estado|state)\s*(?:es|is|:)?\s*(Florida|FL|Georgia|GA|Alabama|AL|South Carolina|SC|North Carolina|NC)\b/i,
+  )?.[1];
+
+  return {
+    ...(customerName ? { customerName: customerName.slice(0, 120) } : {}),
+    ...(projectType ? { projectType: projectType.slice(0, 160) } : {}),
+    ...(siteAddress ? { siteAddress: siteAddress.slice(0, 300) } : {}),
+    ...(city ? { city } : {}),
+    ...(siteState ? { siteState } : {}),
+    ...(zipCode ? { zipCode } : {}),
+  };
+}

@@ -26,7 +26,7 @@ import {
   QUOTE_REQUEST_FOLLOW_UP_FIRST_MESSAGE,
   missedCallCallbackIdempotencyKey,
 } from "./lauraVoiceCallback";
-import { extractLauraVoiceLeadDraft } from "./lauraVoiceLeadDraft";
+import { extractLauraVoiceLeadDraft, inferLauraVoiceLeadDraftFromText } from "./lauraVoiceLeadDraft";
 import { translateLauraVoiceCallSummary } from "./lauraVoiceSummaryTranslation";
 import {
   extractLauraVoiceAppointmentProposal,
@@ -1138,14 +1138,17 @@ async function listLauraVoiceCalls(limit: number | undefined, quickCallbacksOnly
   }
   return visibleRows.map((row) => {
     const leadDraft = row.leadDraft ?? {};
+    const inferredLeadDraft = inferLauraVoiceLeadDraftFromText(
+      [row.summaryEs, row.summary, row.transcript].filter(Boolean).join("\n"),
+    );
     const lead = {
-      customerName: row.quoteCustomerName ?? leadDraft.customerName ?? null,
-      projectType: row.quoteProjectType ?? leadDraft.projectType ?? null,
+      customerName: row.quoteCustomerName ?? leadDraft.customerName ?? inferredLeadDraft.customerName ?? null,
+      projectType: row.quoteProjectType ?? leadDraft.projectType ?? inferredLeadDraft.projectType ?? null,
       phone: row.quoteCustomerPhone ?? leadDraft.phone ?? row.phone,
-      siteAddress: row.quoteSiteAddress ?? leadDraft.siteAddress ?? null,
-      city: row.quoteCity ?? leadDraft.city ?? null,
-      siteState: row.quoteSiteState ?? leadDraft.siteState ?? null,
-      zipCode: row.quoteZipCode ?? leadDraft.zipCode ?? null,
+      siteAddress: row.quoteSiteAddress ?? leadDraft.siteAddress ?? inferredLeadDraft.siteAddress ?? null,
+      city: row.quoteCity ?? leadDraft.city ?? inferredLeadDraft.city ?? null,
+      siteState: row.quoteSiteState ?? leadDraft.siteState ?? inferredLeadDraft.siteState ?? null,
+      zipCode: row.quoteZipCode ?? leadDraft.zipCode ?? inferredLeadDraft.zipCode ?? null,
       notes: cleanVoiceLeadNotes(row.quoteNotes) ?? leadDraft.notes ?? null,
     };
     const hasLeadDetails = Boolean(

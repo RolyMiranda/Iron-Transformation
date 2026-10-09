@@ -25,6 +25,12 @@ AI translation is authorized for the bounded call summary text only. Preserve th
 
 **How to apply:** Keep summary translation inputs bounded and isolated from transcripts and contact data, and retain the provider's original summary unchanged.
 
+When creating a quote from a call, prefer linked quote and structured Vapi fields; a local fallback may extract only explicit details from the summary or transcript. Keep inferred values editable and persist them only after admin confirmation. Never send transcripts or contact fields to AI for this prefill.
+
+**Why:** The admin needs less manual re-entry without turning ambiguous call text into unreviewed customer data or expanding external data sharing.
+
+**How to apply:** Leave unknown fields blank, prioritize structured values over text extraction, and show the complete editable quote form before saving.
+
 For the admin callback queue, classify inbound calls with a known phone number and a recorded duration from 0 through 29 seconds as quick-call follow-up candidates. Keep calls without permission, with silence or an ambiguous answer, or with captured project details in the manual workflow. A clear affirmative to the opening transcript-and-callback permission question may create one callback about 30 minutes later when no lead details were captured. Recheck consent before dispatch, honor office hours, cancel on opt-out, never retry, and never let a callback trigger another callback.
 
 **Why:** The user chose a 30-second cutoff for quick-call follow-up and approved one consent-gated callback for otherwise missed calls.

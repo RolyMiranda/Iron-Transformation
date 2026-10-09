@@ -226,7 +226,7 @@ function QuoteDetails({
   };
 
   return (
-    <div className="space-y-8">
+    <div className="min-w-0 space-y-8">
       {(quote.status === "reviewed" || quote.status === "accepted") && (
         <div className="flex flex-col justify-between gap-4 border-2 border-primary/40 bg-primary/10 p-5 sm:flex-row sm:items-center">
           <div className="flex items-start gap-3">
@@ -250,8 +250,8 @@ function QuoteDetails({
           </button>
         </div>
       )}
-      <div className="grid gap-8 xl:grid-cols-[1.1fr_.9fr]">
-        <section>
+      <div className="grid min-w-0 gap-8 xl:grid-cols-[1.1fr_.9fr]">
+        <section className="min-w-0">
           <div className="mb-4 flex items-center gap-2">
             <div className="flex h-8 w-8 items-center justify-center bg-primary/15 text-primary"><MessageSquare className="h-4 w-4" /></div>
             <div>
@@ -259,7 +259,7 @@ function QuoteDetails({
               <p className="mt-1 text-xs text-muted-foreground">Brief recibido desde el formulario</p>
             </div>
           </div>
-          <div className="grid grid-cols-2 gap-px border border-border bg-border sm:grid-cols-4">
+          <div className="grid grid-cols-1 gap-px border border-border bg-border sm:grid-cols-2 xl:grid-cols-4">
             {[
               ["Servicio", quote.projectType],
               ["Estilo", quote.style],
@@ -271,9 +271,9 @@ function QuoteDetails({
               ["Ubicación", [quote.siteAddress, quote.city, quote.siteState, quote.zipCode].filter(Boolean).join(", ") || "Por confirmar"],
               ["Modalidad", quote.fulfillmentOption === "fabrication_pickup" ? "Fabricación y recogida en taller" : quote.fulfillmentOption === "fabrication_delivery" ? "Fabricación y entrega" : "Medición e instalación"],
             ].map(([label, value]) => (
-              <div key={label} className="bg-background px-3 py-3">
+              <div key={label} className="min-w-0 bg-background px-3 py-3">
                 <dt className="text-[9px] font-bold uppercase tracking-wider text-muted-foreground">{label}</dt>
-                <dd className="mt-1 text-sm font-semibold">
+                <dd className="mt-1 min-w-0 break-words text-sm font-semibold">
                   {label === "Acabado"
                     ? <QuoteFinishDisplay finish={quote.finish} colorHex={quote.finishColorHex} testId={`quote-finish-display-${quote.id}`} />
                     : value || "—"}
@@ -283,7 +283,7 @@ function QuoteDetails({
           </div>
           <div className="mt-5 border border-primary/25 bg-primary/5 p-4">
             <p className="text-[10px] font-bold uppercase tracking-widest text-primary">Notas del cliente</p>
-            <p className="mt-2 whitespace-pre-wrap text-sm leading-6">{quote.notes || "El cliente no agregó notas adicionales."}</p>
+            <p className="mt-2 break-words whitespace-pre-wrap text-sm leading-6">{quote.notes || "El cliente no agregó notas adicionales."}</p>
           </div>
           {(quote.gateCatalogCode || quote.gateCatalogName) && (
             <div className="mt-5 border-2 border-primary/35 bg-primary/10 p-4">
@@ -293,7 +293,7 @@ function QuoteDetails({
                 </div>
                 <div>
                   <p className="text-[10px] font-bold uppercase tracking-widest text-primary">Modelo de portón seleccionado</p>
-                  <p className="mt-1 text-lg font-bold">{quote.gateCatalogName || "Modelo del catálogo"}</p>
+                  <p className="mt-1 break-words text-lg font-bold">{quote.gateCatalogName || "Modelo del catálogo"}</p>
                   {quote.gateCatalogCode && <p className="mt-1 font-mono text-[10px] font-bold uppercase tracking-[0.15em] text-muted-foreground">{quote.gateCatalogCode}</p>}
                   <p className="mt-2 text-xs leading-5 text-muted-foreground">El cliente eligió este modelo como referencia para preparar la cotización.</p>
                 </div>
@@ -308,7 +308,7 @@ function QuoteDetails({
                 </div>
                 <div>
                   <p className="text-[10px] font-bold uppercase tracking-widest text-primary">Diseño de cerca seleccionado</p>
-                  <p className="mt-1 text-lg font-bold">{quote.fenceCatalogName || "Diseño del catálogo"}</p>
+                  <p className="mt-1 break-words text-lg font-bold">{quote.fenceCatalogName || "Diseño del catálogo"}</p>
                   {quote.fenceCatalogCode && <p className="mt-1 font-mono text-[10px] font-bold uppercase tracking-[0.15em] text-muted-foreground">{quote.fenceCatalogCode}</p>}
                   <p className="mt-2 text-xs leading-5 text-muted-foreground">El cliente eligió este diseño como referencia para preparar la cotización.</p>
                 </div>
@@ -323,7 +323,7 @@ function QuoteDetails({
                 </div>
                 <div>
                   <p className="text-[10px] font-bold uppercase tracking-widest text-primary">Barandal de escalera seleccionado</p>
-                  <p className="mt-1 text-lg font-bold">{quote.stairRailingCatalogName || "Diseño del catálogo"}</p>
+                  <p className="mt-1 break-words text-lg font-bold">{quote.stairRailingCatalogName || "Diseño del catálogo"}</p>
                   {quote.stairRailingCatalogCode && <p className="mt-1 font-mono text-[10px] font-bold uppercase tracking-[0.15em] text-muted-foreground">{quote.stairRailingCatalogCode}</p>}
                   <p className="mt-2 text-xs leading-5 text-muted-foreground">El cliente eligió este diseño como referencia para preparar la cotización.</p>
                 </div>
@@ -346,7 +346,7 @@ function QuoteDetails({
           )}
         </section>
 
-        <section>
+        <section className="min-w-0">
           <div className="mb-4 flex items-center gap-2">
             <div className="flex h-8 w-8 items-center justify-center bg-secondary text-primary"><Clock3 className="h-4 w-4" /></div>
             <div>
@@ -355,29 +355,29 @@ function QuoteDetails({
             </div>
           </div>
           <div className="border border-border bg-background p-4">
-            <div className="flex items-start justify-between gap-4 border-b border-border pb-4">
-              <div>
-                <p className="text-lg font-bold">{quote.customerName}</p>
+            <div className="flex min-w-0 items-start justify-between gap-3 border-b border-border pb-4">
+              <div className="min-w-0 flex-1">
+                <p className="break-words text-lg font-bold">{quote.customerName}</p>
                 {quote.customerEmail
                   ? <a href={`mailto:${quote.customerEmail}`} className="mt-1 block break-all text-sm text-primary hover:underline">{quote.customerEmail}</a>
                   : <p className="mt-1 text-sm text-muted-foreground">Sin correo · contactar por teléfono</p>}
               </div>
-              <div className={`shrink-0 px-2 py-1 text-[9px] font-bold uppercase tracking-wider ${statusColor(quote.status)}`}>
+              <div className={`max-w-[45%] shrink-0 break-words px-2 py-1 text-center text-[9px] font-bold uppercase leading-4 tracking-wider ${statusColor(quote.status)}`}>
                 {statusLabels[quote.status] ?? quote.status}
               </div>
             </div>
             <dl className="mt-4 space-y-3 text-sm">
               <div className="flex items-start gap-3">
                 <Phone className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
-                <div><dt className="text-[9px] font-bold uppercase tracking-wider text-muted-foreground">Teléfono</dt><dd className="mt-1">{quote.customerPhone ? <a href={`tel:${quote.customerPhone}`} className="font-semibold hover:text-primary">{quote.customerPhone}</a> : <span className="font-semibold text-destructive">Falta teléfono</span>}</dd></div>
+                <div className="min-w-0"><dt className="text-[9px] font-bold uppercase tracking-wider text-muted-foreground">Teléfono</dt><dd className="mt-1 break-words">{quote.customerPhone ? <a href={`tel:${quote.customerPhone}`} className="break-all font-semibold hover:text-primary">{quote.customerPhone}</a> : <span className="font-semibold text-destructive">Falta teléfono</span>}</dd></div>
               </div>
               <div className="flex items-start gap-3">
                 <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
-                 <div><dt className="text-[9px] font-bold uppercase tracking-wider text-muted-foreground">Ubicación</dt><dd className="mt-1">{[quote.siteAddress, quote.city, quote.siteState, quote.zipCode].filter(Boolean).join(", ") || "No indicada"}</dd></div>
+                 <div className="min-w-0"><dt className="text-[9px] font-bold uppercase tracking-wider text-muted-foreground">Ubicación</dt><dd className="mt-1 break-words">{[quote.siteAddress, quote.city, quote.siteState, quote.zipCode].filter(Boolean).join(", ") || "No indicada"}</dd></div>
               </div>
               <div className="flex items-start gap-3">
                 <Mail className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
-                <div><dt className="text-[9px] font-bold uppercase tracking-wider text-muted-foreground">Preferencia</dt><dd className="mt-1">{quote.contactPreference || "Email"}</dd></div>
+                 <div className="min-w-0"><dt className="text-[9px] font-bold uppercase tracking-wider text-muted-foreground">Preferencia</dt><dd className="mt-1 break-words">{quote.contactPreference || "Email"}</dd></div>
               </div>
             </dl>
             <GoogleVoiceActions phone={quote.customerPhone} />
@@ -385,12 +385,12 @@ function QuoteDetails({
            {(quote.serviceZone || quote.travelMiles != null || quote.travelMinutes != null || quote.plannedVisits != null) && (
              <div className="mt-4 border border-primary/25 bg-primary/5 p-4">
                <p className="text-[10px] font-bold uppercase tracking-widest text-primary">Desplazamiento interno</p>
-               <dl className="mt-3 grid grid-cols-2 gap-3 text-sm">
-                 <div><dt className="text-[9px] uppercase tracking-wider text-muted-foreground">Zona</dt><dd className="mt-1 font-semibold">{quote.serviceZone === "local" ? "Local · sin cargo de desplazamiento" : quote.serviceZone === "extended" ? "Fuera del área local · incluido en precio final" : "Por confirmar"}</dd></div>
-                 <div><dt className="text-[9px] uppercase tracking-wider text-muted-foreground">Viaje por carretera</dt><dd className="mt-1 font-semibold">{quote.travelMiles != null ? `${quote.travelMiles} mi` : "Por confirmar"}</dd></div>
-                 <div><dt className="text-[9px] uppercase tracking-wider text-muted-foreground">Tiempo estimado</dt><dd className="mt-1 font-semibold">{quote.travelMinutes != null ? `${quote.travelMinutes} min` : "Por confirmar"}</dd></div>
-                 <div><dt className="text-[9px] uppercase tracking-wider text-muted-foreground">Visitas previstas</dt><dd className="mt-1 font-semibold">{quote.plannedVisits ?? "Por confirmar"}</dd></div>
-                 <div className="col-span-2"><dt className="text-[9px] uppercase tracking-wider text-muted-foreground">Desplazamiento</dt><dd className="mt-1 font-semibold">{quote.serviceZone === "extended" ? "Incluido en el precio final" : quote.serviceZone === "local" ? "Sin cargo" : "Por confirmar"}</dd></div>
+                <dl className="mt-3 grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">
+                  <div className="min-w-0"><dt className="text-[9px] uppercase tracking-wider text-muted-foreground">Zona</dt><dd className="mt-1 break-words font-semibold">{quote.serviceZone === "local" ? "Local · sin cargo de desplazamiento" : quote.serviceZone === "extended" ? "Fuera del área local · incluido en precio final" : "Por confirmar"}</dd></div>
+                  <div className="min-w-0"><dt className="text-[9px] uppercase tracking-wider text-muted-foreground">Viaje por carretera</dt><dd className="mt-1 break-words font-semibold">{quote.travelMiles != null ? `${quote.travelMiles} mi` : "Por confirmar"}</dd></div>
+                  <div className="min-w-0"><dt className="text-[9px] uppercase tracking-wider text-muted-foreground">Tiempo estimado</dt><dd className="mt-1 break-words font-semibold">{quote.travelMinutes != null ? `${quote.travelMinutes} min` : "Por confirmar"}</dd></div>
+                  <div className="min-w-0"><dt className="text-[9px] uppercase tracking-wider text-muted-foreground">Visitas previstas</dt><dd className="mt-1 break-words font-semibold">{quote.plannedVisits ?? "Por confirmar"}</dd></div>
+                  <div className="min-w-0 sm:col-span-2"><dt className="text-[9px] uppercase tracking-wider text-muted-foreground">Desplazamiento</dt><dd className="mt-1 break-words font-semibold">{quote.serviceZone === "extended" ? "Incluido en el precio final" : quote.serviceZone === "local" ? "Sin cargo" : "Por confirmar"}</dd></div>
                </dl>
              </div>
            )}
@@ -455,13 +455,13 @@ function QuoteDetails({
 
 function QuoteChatHistory({ quote, history }: { quote: Quote; history: QuoteChatMessage[] }) {
   return (
-    <div className="space-y-2 overflow-y-auto pr-2">
-      <p className="mb-3 text-[10px] font-bold uppercase tracking-widest text-blue-400">
+    <div className="min-w-0 space-y-2 overflow-y-auto pr-2">
+      <p className="mb-3 break-words text-[10px] font-bold uppercase tracking-widest text-blue-400">
         Historial de chat de Laura — {quote.customerName}
       </p>
       {history.map((msg, idx) => (
-        <div key={idx} className={`flex ${msg.role === "user" ? "justify-end" : "justify-start"}`}>
-          <div className={`max-w-[85%] whitespace-pre-wrap rounded-none border px-3 py-2 text-xs ${
+        <div key={idx} className={`flex min-w-0 ${msg.role === "user" ? "justify-end" : "justify-start"}`}>
+          <div className={`min-w-0 max-w-[85%] break-words whitespace-pre-wrap rounded-none border px-3 py-2 text-xs ${
             msg.role === "user"
               ? "border-primary/30 bg-primary/20 text-foreground"
               : "border-border bg-card text-muted-foreground"
@@ -650,7 +650,7 @@ export default function AdminQuotes() {
   const incompleteCount = allQuotes.filter((quote) => !quote.customerPhone).length;
 
   return (
-    <div className="space-y-8">
+    <div className="min-w-0 space-y-8">
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
           <h1 className="text-3xl font-display font-bold uppercase tracking-tight">Solicitudes de cotización</h1>
@@ -695,14 +695,14 @@ export default function AdminQuotes() {
         </div>
       </div>
 
-      <div className="bg-card border border-border">
-        <div className="p-4 border-b border-border flex items-center justify-between gap-4">
-          <div className="flex flex-wrap items-center gap-3">
+      <div className="min-w-0 overflow-hidden border border-border bg-card">
+        <div className="flex flex-col items-stretch gap-3 border-b border-border p-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex min-w-0 flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3">
             <span className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
               Filtrar por etapa comercial
             </span>
             <select
-              className="h-10 px-3 bg-background border border-border rounded-none text-xs font-bold uppercase tracking-widest outline-none"
+              className="h-10 w-full max-w-full border border-border bg-background px-3 text-xs font-bold uppercase tracking-widest outline-none sm:w-auto"
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
               aria-label="Filtrar cotizaciones por etapa comercial"
@@ -716,7 +716,7 @@ export default function AdminQuotes() {
           </div>
         </div>
 
-        <div className="hidden overflow-x-auto sm:block">
+        <div className="hidden min-w-0 overflow-x-auto sm:block">
           <table className="w-full text-sm text-left">
             <thead className="text-xs uppercase tracking-widest text-muted-foreground border-b border-border bg-background/50">
               <tr>
@@ -930,9 +930,9 @@ export default function AdminQuotes() {
           </table>
         </div>
 
-        <div className="sm:hidden" data-testid="mobile-quotes-view">
+        <div className="min-w-0 sm:hidden" data-testid="mobile-quotes-view">
           {selectedMobileQuote ? (
-            <section className="p-4" data-testid={`mobile-quote-detail-view-${selectedMobileQuote.id}`}>
+            <section className="min-w-0 p-4" data-testid={`mobile-quote-detail-view-${selectedMobileQuote.id}`}>
               <button
                 type="button"
                 onClick={() => {
@@ -944,16 +944,16 @@ export default function AdminQuotes() {
               >
                 <ArrowLeft className="h-4 w-4" /> Volver a cotizaciones
               </button>
-              <div className="flex items-start justify-between gap-3 border-b border-border pb-4">
-                <div className="min-w-0">
-                  <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-primary">{selectedMobileQuote.projectType}</p>
+              <div className="flex min-w-0 items-start justify-between gap-3 border-b border-border pb-4">
+                <div className="min-w-0 flex-1">
+                  <p className="break-words text-[10px] font-bold uppercase tracking-[0.18em] text-primary">{selectedMobileQuote.projectType}</p>
                   <h2 className="mt-1 break-words text-2xl font-display font-bold leading-tight">{selectedMobileQuote.customerName}</h2>
-                  <p className="mt-2 break-words text-sm text-muted-foreground">{selectedMobileQuote.style} · {selectedMobileQuote.material}</p>
+                  <p className="mt-2 break-words text-sm text-muted-foreground">{selectedMobileQuote.style || "Estilo por confirmar"} · {selectedMobileQuote.material || "Material por confirmar"}</p>
                   <p className="mt-1 text-[10px] uppercase tracking-wider text-muted-foreground/70">
                     Recibida {new Date(selectedMobileQuote.createdAt).toLocaleDateString("es-US", { day: "numeric", month: "short", year: "numeric" })}
                   </p>
                 </div>
-                <span className={`shrink-0 px-2 py-1 text-[9px] font-bold uppercase tracking-[0.1em] ${reviewedStatuses.has(selectedMobileQuote.status) ? "bg-emerald-500/10 text-emerald-500" : "bg-amber-500/10 text-amber-500"}`}>
+                <span className={`max-w-[45%] shrink-0 break-words px-2 py-1 text-center text-[9px] font-bold uppercase leading-4 tracking-[0.1em] ${reviewedStatuses.has(selectedMobileQuote.status) ? "bg-emerald-500/10 text-emerald-500" : "bg-amber-500/10 text-amber-500"}`}>
                   {reviewedStatuses.has(selectedMobileQuote.status) ? "Revisión registrada" : "Requiere revisión"}
                 </span>
               </div>
@@ -1039,7 +1039,7 @@ export default function AdminQuotes() {
               )}
             </section>
           ) : (
-          <div className="divide-y divide-border" data-testid="mobile-quotes-list">
+          <div className="min-w-0 divide-y divide-border" data-testid="mobile-quotes-list">
           {isLoading ? (
             <div className="px-4 py-10 text-center text-sm text-muted-foreground" data-testid="state-mobile-quotes-loading">
               Cargando cotizaciones…
@@ -1051,14 +1051,14 @@ export default function AdminQuotes() {
           ) : (
             sorted.map((quote) => {
               return (
-                <article key={quote.id} className="p-4" data-testid={`mobile-quote-card-${quote.id}`}>
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="min-w-0">
-                      <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-primary">{quote.projectType}</p>
-                      <h2 className="mt-1 truncate text-lg font-display font-bold leading-tight">{quote.customerName}</h2>
-                      <p className="mt-1 truncate text-xs text-muted-foreground">{quote.style} · {quote.material}</p>
+                <article key={quote.id} className="min-w-0 space-y-3 p-4" data-testid={`mobile-quote-card-${quote.id}`}>
+                  <div className="flex min-w-0 items-start justify-between gap-3">
+                    <div className="min-w-0 flex-1">
+                      <p className="break-words text-[10px] font-bold uppercase tracking-[0.18em] text-primary">{quote.projectType}</p>
+                      <h2 className="mt-1 break-words text-lg font-display font-bold leading-tight">{quote.customerName}</h2>
+                      <p className="mt-1 break-words text-xs text-muted-foreground">{quote.style || "Estilo por confirmar"} · {quote.material || "Material por confirmar"}</p>
                     </div>
-                    <span className={`shrink-0 px-2 py-1 text-[9px] font-bold uppercase tracking-[0.1em] ${statusColor(quote.status)}`}>
+                    <span className={`max-w-[45%] shrink-0 break-words px-2 py-1 text-center text-[9px] font-bold uppercase leading-4 tracking-[0.1em] ${statusColor(quote.status)}`}>
                       {statusLabels[quote.status] ?? quote.status}
                     </span>
                   </div>
@@ -1070,8 +1070,8 @@ export default function AdminQuotes() {
                       className="flex min-h-11 w-full items-center justify-between border border-primary/40 px-3 text-left text-[10px] font-bold uppercase tracking-[0.16em] text-primary transition-colors hover:bg-primary/[0.08]"
                       data-testid={`button-mobile-quote-details-${quote.id}`}
                     >
-                      <span>Abrir datos de la cotización</span>
-                      <ChevronDown className="h-4 w-4" />
+                      <span className="min-w-0 break-words">Abrir datos de la cotización</span>
+                      <ChevronDown className="h-4 w-4 shrink-0" />
                     </button>
                   </div>
 

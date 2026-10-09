@@ -148,7 +148,7 @@ export default function QuoteFollowUpPanel({
   });
 
   return (
-    <section className="border-t border-border pt-6" data-testid={`quote-follow-up-${quoteId}`}>
+    <section className="min-w-0 border-t border-border pt-6" data-testid={`quote-follow-up-${quoteId}`}>
       <div className="mb-4">
         <p className="text-[10px] font-bold uppercase tracking-widest text-primary">Seguimiento comercial</p>
         <p className="mt-1 text-xs text-muted-foreground">
@@ -157,8 +157,8 @@ export default function QuoteFollowUpPanel({
       </div>
 
       <Form {...form}>
-        <form onSubmit={onSubmit} className="grid gap-4 border border-border bg-background p-4 sm:grid-cols-2" noValidate>
-          <div>
+        <form onSubmit={onSubmit} className="grid min-w-0 gap-4 border border-border bg-background p-4 sm:grid-cols-2" noValidate>
+          <div className="min-w-0">
             <Label htmlFor={`follow-up-status-${quoteId}`}>Etapa comercial</Label>
             <select
               id={`follow-up-status-${quoteId}`}
@@ -173,7 +173,7 @@ export default function QuoteFollowUpPanel({
           </div>
 
           {(selectedStatus === "visit_scheduled" || selectedStatus === "visited") && (
-            <div>
+            <div className="min-w-0">
               <Label htmlFor={`follow-up-visit-at-${quoteId}`}>
                 {selectedStatus === "visit_scheduled" ? "Fecha y hora de la visita" : "Fecha de la visita"}
               </Label>
@@ -181,7 +181,7 @@ export default function QuoteFollowUpPanel({
                 id={`follow-up-visit-at-${quoteId}`}
                 type="datetime-local"
                 {...form.register("visitAt")}
-                className="mt-1.5"
+                className="mt-1.5 w-full min-w-0"
                 aria-invalid={Boolean(form.formState.errors.visitAt)}
                 data-testid={`input-follow-up-visit-at-${quoteId}`}
               />
@@ -194,7 +194,7 @@ export default function QuoteFollowUpPanel({
             </div>
           )}
 
-          <div className="sm:col-span-2">
+          <div className="min-w-0 sm:col-span-2">
             <Label htmlFor={`follow-up-note-${quoteId}`}>Nota de esta actualización</Label>
             <Textarea
               id={`follow-up-note-${quoteId}`}
@@ -210,17 +210,17 @@ export default function QuoteFollowUpPanel({
             )}
           </div>
 
-          <div className="flex flex-wrap items-center gap-3 sm:col-span-2">
+          <div className="flex min-w-0 flex-wrap items-center gap-3 sm:col-span-2">
             <Button type="submit" disabled={createUpdate.isPending || isUnchanged} data-testid={`button-save-follow-up-${quoteId}`}>
               {createUpdate.isPending ? "Guardando…" : "Registrar actualización"}
             </Button>
-            <span className="text-[10px] text-muted-foreground">
+            <span className="min-w-0 break-words text-[10px] text-muted-foreground">
               Cada cambio queda fechado y visible en el historial.
             </span>
           </div>
           {form.formState.errors.root?.message && (
             <p
-              className={`text-xs sm:col-span-2 ${form.formState.errors.root.type === "success" ? "text-emerald-600" : "text-destructive"}`}
+              className={`break-words text-xs sm:col-span-2 ${form.formState.errors.root.type === "success" ? "text-emerald-600" : "text-destructive"}`}
               role="status"
             >
               {form.formState.errors.root.message}
@@ -240,7 +240,7 @@ export default function QuoteFollowUpPanel({
             Aún no hay actualizaciones. Registra aquí llamadas, visitas, precios y próximos pasos.
           </p>
         ) : (
-          <ol className="mt-3 space-y-3">
+          <ol className="mt-3 min-w-0 space-y-3">
             {timelineEntries.map((entry) => {
               if (entry.kind === "appointment") {
                 const { appointment } = entry;
@@ -253,43 +253,43 @@ export default function QuoteFollowUpPanel({
                       ? "Visita reprogramada"
                       : `Cita · ${appointment.status}`;
                 return (
-                  <li key={entry.key} className="border-l-2 border-primary/50 bg-secondary/30 px-4 py-3">
+                  <li key={entry.key} className="min-w-0 border-l-2 border-primary/50 bg-secondary/30 px-4 py-3">
                     <div className="flex flex-wrap items-start justify-between gap-2">
-                      <p className="text-sm font-semibold">{appointmentLabel}</p>
-                      <time className="text-[10px] text-muted-foreground" dateTime={entry.createdAt}>
+                      <p className="min-w-0 break-words text-sm font-semibold">{appointmentLabel}</p>
+                      <time className="max-w-full break-words text-right text-[10px] text-muted-foreground" dateTime={entry.createdAt}>
                         {formatDateTimeInTimeZone(entry.createdAt, timezone)}
                       </time>
                     </div>
-                    <p className="mt-2 text-xs font-medium text-primary">
+                    <p className="mt-2 break-words text-xs font-medium text-primary">
                       Visita: {formatDateTimeInTimeZone(appointment.appointmentStart!, timezone)}
                     </p>
                     {appointment.failureReason && (
-                      <p className="mt-2 text-xs text-destructive">{appointment.failureReason}</p>
+                      <p className="mt-2 break-words text-xs text-destructive">{appointment.failureReason}</p>
                     )}
                   </li>
                 );
               }
               const { update } = entry;
               return (
-                <li key={entry.key} className="border-l-2 border-primary/50 bg-secondary/30 px-4 py-3">
+                <li key={entry.key} className="min-w-0 border-l-2 border-primary/50 bg-secondary/30 px-4 py-3">
                   <div className="flex flex-wrap items-start justify-between gap-2">
-                    <p className="text-sm font-semibold">
+                    <p className="min-w-0 break-words text-sm font-semibold">
                       {update.previousFollowUpStatus
                         ? `${quoteFollowUpStatusLabels[update.previousFollowUpStatus as QuoteFollowUpStatus] ?? update.previousFollowUpStatus} → `
                         : ""}
                       {quoteFollowUpStatusLabels[update.followUpStatus as QuoteFollowUpStatus] ?? update.followUpStatus}
                     </p>
-                    <time className="text-[10px] text-muted-foreground" dateTime={update.createdAt}>
+                    <time className="max-w-full break-words text-right text-[10px] text-muted-foreground" dateTime={update.createdAt}>
                       {formatDateTimeInTimeZone(update.createdAt, timezone)}
                     </time>
                   </div>
-                  {update.recordedBy && <p className="mt-1 text-[10px] text-muted-foreground">Registrado por {update.recordedBy}</p>}
+                  {update.recordedBy && <p className="mt-1 break-words text-[10px] text-muted-foreground">Registrado por {update.recordedBy}</p>}
                   {update.visitAt && (
-                    <p className="mt-2 text-xs font-medium text-primary">
+                    <p className="mt-2 break-words text-xs font-medium text-primary">
                       Visita: {formatDateTimeInTimeZone(update.visitAt, timezone)}
                     </p>
                   )}
-                  {update.note && <p className="mt-2 whitespace-pre-wrap text-sm leading-6">{update.note}</p>}
+                  {update.note && <p className="mt-2 break-words whitespace-pre-wrap text-sm leading-6">{update.note}</p>}
                 </li>
               );
             })}

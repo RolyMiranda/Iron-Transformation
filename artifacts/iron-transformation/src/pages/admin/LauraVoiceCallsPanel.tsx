@@ -13,7 +13,6 @@ import {
   Search,
   Star,
   Trash2,
-  UserRound,
 } from "lucide-react";
 import { Link } from "wouter";
 import {
@@ -42,6 +41,7 @@ import { Checkbox } from "@workspace/iron-transformation-design-system/component
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@workspace/iron-transformation-design-system/components/ui/dialog";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@workspace/iron-transformation-design-system/components/ui/form";
 import { Input } from "@workspace/iron-transformation-design-system/components/ui/input";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@workspace/iron-transformation-design-system/components/ui/tabs";
 import { Textarea } from "@workspace/iron-transformation-design-system/components/ui/textarea";
 
 const INITIAL_CALLS_VISIBLE = 8;
@@ -148,14 +148,10 @@ function hasQuoteSuggestionDetails(call: LauraVoiceCall) {
   const phoneDigits = phone.replace(/\D/g, "");
   const hasValidPhone = /^\+?[0-9().\-\s]+$/.test(phone) && phoneDigits.length >= 7 && phoneDigits.length <= 15;
   const projectType = fieldValue(lead?.projectType);
-  const siteAddress = fieldValue(lead?.siteAddress);
-  const zipCode = fieldValue(lead?.zipCode);
 
   return name.length >= 2 &&
     hasValidPhone &&
-    projectType.length >= 2 &&
-    siteAddress.length > 0 &&
-    /^\d{5}(?:-\d{4})?$/.test(zipCode);
+    projectType.length >= 2;
 }
 
 export default function LauraVoiceCallsPanel() {
@@ -191,6 +187,7 @@ export default function LauraVoiceCallsPanel() {
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [quoteCall, setQuoteCall] = useState<LauraVoiceCall | null>(null);
+  const [selectedCallId, setSelectedCallId] = useState<number | null>(null);
   const [followUpCall, setFollowUpCall] = useState<LauraVoiceCall | null>(null);
   const [followUpDueAt, setFollowUpDueAt] = useState("");
   const [notice, setNotice] = useState("");
@@ -199,6 +196,14 @@ export default function LauraVoiceCallsPanel() {
   const activeCalls = filter === "quick-callbacks" ? quickCallbackCalls : calls;
   const activeCallQuery = filter === "quick-callbacks" ? quickCallbackQuery : callQuery;
   const callIdSet = useMemo(() => new Set(activeCalls.map((call) => call.id)), [activeCalls]);
+  const selectedCall = useMemo(
+    () => selectedCallId === null
+      ? null
+      : calls.find((call) => call.id === selectedCallId) ??
+        quickCallbackCalls.find((call) => call.id === selectedCallId) ??
+        null,
+    [calls, quickCallbackCalls, selectedCallId],
+  );
   const quoteForm = useForm<QuoteFormValues>({
     resolver: zodResolver(quoteSchema),
     defaultValues: {
@@ -401,6 +406,7 @@ export default function LauraVoiceCallsPanel() {
   };
 
   const openFollowUpForm = (call: LauraVoiceCall) => {
+    setSelectedCallId(null);
     setFollowUpCall(call);
     setFollowUpDueAt(toLocalDateTimeInput(call.followUpDueAt));
     setActionError("");
@@ -476,9 +482,10 @@ export default function LauraVoiceCallsPanel() {
 
   const openQuoteForm = (call: LauraVoiceCall) => {
     const lead = call.lead;
+    setSelectedCallId(null);
     quoteForm.reset({
       customerName: fieldValue(lead?.customerName),
-      customerPhone: fieldValue(lead?.phone) || fieldValue(call.phone),
+      customerPhone: fieldValue(lead?.phone) || (call.phone === "unknown" ? "" : fieldValue(call.phone)),
       projectType: fieldValue(lead?.projectType),
       notes: fieldValue(lead?.notes) || fieldValue(call.summaryEs) || fieldValue(call.summary),
       siteAddress: fieldValue(lead?.siteAddress),
@@ -688,18 +695,21 @@ export default function LauraVoiceCallsPanel() {
               </Button>
             </div>
           ) : (
-            <div className="space-y-3">
+            <div className="grid gap-3 lg:grid-cols-2">
               {visibleCalls.map((call) => {
                 const lead = call.lead;
-                const location = [lead?.city, lead?.siteState, lead?.zipCode].filter(Boolean).join(", ");
-                const phoneToCall = (lead?.phone || call.phone).replace(/[^\d+]/g, "");
-                const quickCallback = isQuickCallbackCall(call);
+                const location = [lead?.city, lead?.siteState].filter(Boolean).join(", ");
                 const canSuggestQuote = hasQuoteSuggestionDetails(call);
                 const pendingFollowUp = Boolean(call.followUpDueAt && !call.followUpCompletedAt);
+                const title = fieldValue(lead?.customerName) ||
+                  (call.phone !== "unknown" ? call.phone : `Llamada ${call.id}`);
+                const summary = fieldValue(call.summaryEs) ||
+                  fieldValue(call.summary) ||
+                  "Todavía no hay un resumen disponible.";
                 return (
-                  <article key={call.id} className="border border-border bg-card p-4 md:p-5" data-testid={`card-laura-call-${call.id}`}>
-                    <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-                      <div className="flex items-start gap-3">
+                  <article key={call.id} className="flex h-full flex-col border border-border bg-card p-4" data-testid={`card-laura-call-${call.id}`}>
+                    <div className="flex items-start gap-3">
+                      <div className="pt-1">
                         <Checkbox
                           checked={selectedIds.includes(call.id)}
                           onCheckedChange={(checked) => setSelectedIds((current) => checked === true
@@ -708,191 +718,61 @@ export default function LauraVoiceCallsPanel() {
                           aria-label={`Seleccionar llamada ${call.id}`}
                           data-testid={`checkbox-select-call-${call.id}`}
                         />
-                        <div className="min-w-0">
-                          <div className="flex flex-wrap items-center gap-2">
-                            <h3 className="font-semibold">{lead?.customerName || call.phone}</h3>
-                            <Badge variant="outline">{call.direction === "outbound" ? "Saliente" : "Entrante"}</Badge>
-                            <Badge variant="secondary">{statusLabel(call.status)}</Badge>
-                            {call.isImportant && <Badge>Importante</Badge>}
-                            {call.reviewedAt
-                              ? <Badge variant="outline">Revisada</Badge>
-                              : <Badge variant="secondary">Sin revisar</Badge>}
-                          </div>
-                          <p className="mt-1 text-xs text-muted-foreground">
-                            {call.phone} · {formatDate(call.startedAt ?? call.createdAt) ?? "Fecha pendiente"}
-                          </p>
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <h3 className="truncate font-semibold" title={title}>{title}</h3>
+                          <Badge variant="outline">{call.direction === "outbound" ? "Saliente" : "Entrante"}</Badge>
+                          <Badge variant="secondary">{statusLabel(call.status)}</Badge>
+                        </div>
+                        <p className="mt-1 text-xs text-muted-foreground">
+                          {call.phone === "unknown" ? "Teléfono no disponible" : call.phone}
+                          {" · "}{formatDate(call.startedAt ?? call.createdAt) ?? "Fecha pendiente"}
+                          {" · "}{formatDuration(call.durationSeconds)}
+                        </p>
+                        <div className="mt-2 flex flex-wrap gap-1.5">
+                          {lead?.projectType && <Badge variant="outline">{lead.projectType}</Badge>}
+                          {location && <Badge variant="outline"><MapPin className="mr-1 h-3 w-3" aria-hidden="true" />{location}</Badge>}
+                          {call.isImportant && <Badge>Importante</Badge>}
+                          {call.reviewedAt
+                            ? <Badge variant="outline">Revisada</Badge>
+                            : <Badge variant="secondary">Sin revisar</Badge>}
+                          {pendingFollowUp && <Badge variant="secondary">Seguimiento pendiente</Badge>}
+                          {call.quoteId && <Badge variant="outline">Cotización vinculada</Badge>}
+                          {!call.quoteId && canSuggestQuote && <Badge>Datos listos</Badge>}
                         </div>
                       </div>
-                      <div className="flex items-center gap-1 self-end sm:self-auto">
-                        <span className="mr-2 inline-flex items-center gap-1 text-xs text-muted-foreground">
-                          <Clock3 className="h-3.5 w-3.5" aria-hidden="true" />{formatDuration(call.durationSeconds)}
-                        </span>
+                      <div className="flex shrink-0 items-center gap-0.5">
                         <Button type="button" variant="ghost" size="icon" aria-label={call.isImportant ? "Quitar importancia" : "Marcar importante"} title={call.isImportant ? "Quitar importancia" : "Marcar importante"} onClick={() => toggleImportant(call)} disabled={manageCalls.isPending} data-testid={`button-toggle-important-${call.id}`}>
                           <Star className={`h-4 w-4 ${call.isImportant ? "fill-primary text-primary" : ""}`} aria-hidden="true" />
                         </Button>
                         <Button type="button" variant="ghost" size="icon" aria-label={call.reviewedAt ? "Marcar pendiente de revisión" : "Marcar revisada"} title={call.reviewedAt ? "Marcar pendiente de revisión" : "Marcar revisada"} onClick={() => toggleReviewed(call)} disabled={manageCalls.isPending} data-testid={`button-toggle-reviewed-${call.id}`}>
                           <Check className={`h-4 w-4 ${call.reviewedAt ? "text-primary" : ""}`} aria-hidden="true" />
                         </Button>
-                      </div>
                     </div>
-
-                    <div className="mt-4 grid gap-3 border-t border-border pt-3 md:grid-cols-2">
-                      {lead?.customerName && (
-                        <div className="flex items-start gap-2 text-sm">
-                          <UserRound className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
-                          <div><p className="text-xs text-muted-foreground">Cliente</p><p className="font-medium">{lead.customerName}</p></div>
-                        </div>
-                      )}
-                      {lead?.projectType && (
-                        <div className="flex items-start gap-2 text-sm">
-                          <PhoneCall className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
-                          <div><p className="text-xs text-muted-foreground">Solicitud</p><p className="font-medium">{lead.projectType}</p></div>
-                        </div>
-                      )}
-                      {lead?.phone && (
-                        <div className="flex items-start gap-2 text-sm">
-                          <PhoneCall className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
-                          <div><p className="text-xs text-muted-foreground">Teléfono del cliente</p><p className="font-medium">{lead.phone}</p></div>
-                        </div>
-                      )}
-                      {(lead?.siteAddress || location) && (
-                        <div className="flex items-start gap-2 text-sm">
-                          <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
-                          <div>
-                            <p className="text-xs text-muted-foreground">Dirección / zona del proyecto</p>
-                            <p className="font-medium">{[lead?.siteAddress, location].filter(Boolean).join(", ")}</p>
-                          </div>
-                        </div>
-                      )}
-                      {lead?.notes && (
-                        <div className="text-sm sm:col-span-2">
-                          <p className="text-xs text-muted-foreground">Detalles de la solicitud</p>
-                          <p className="mt-1 whitespace-pre-wrap font-medium">{lead.notes}</p>
-                        </div>
-                      )}
                     </div>
-
-                    <p className="mt-3 text-xs text-muted-foreground">
-                      Inicio: {formatDate(call.startedAt) ?? "pendiente"} · Fin: {formatDate(call.endedAt) ?? "pendiente"} · Idioma: {call.language} · Intentos: {call.attempts}
-                    </p>
-                    {call.summaryEs ? (
-                      <div className="mt-3 border-l-2 border-primary bg-background p-3">
-                        <p className="text-xs font-semibold uppercase tracking-widest text-primary">Resumen en español</p>
-                        <p className="mt-1 text-sm">{call.summaryEs}</p>
-                      </div>
-                    ) : call.summary ? (
-                      <div className="mt-3 border-l-2 border-border bg-background p-3">
-                        <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">Resumen original</p>
-                        <p className="mt-1 text-sm">{call.summary}</p>
-                        <p className="mt-2 text-xs text-muted-foreground">
-                          {translateSummaries.isPending
-                            ? "Preparando resumen en español…"
-                            : translationErrors.includes(call.id)
-                              ? "No se pudo traducir automáticamente."
-                              : "Se intentará traducir este resumen al español."}
-                        </p>
-                        {(translationErrors.includes(call.id) || !translateSummaries.isPending) && (
-                          <Button type="button" variant="outline" size="sm" className="mt-2" onClick={() => translateCalls([call.id])} disabled={translateSummaries.isPending} data-testid={`button-retry-call-translation-${call.id}`}>
-                            <Languages className="mr-2 h-4 w-4" aria-hidden="true" />Reintentar traducción
-                          </Button>
-                        )}
-                      </div>
-                    ) : (
-                      <p className="mt-3 text-sm text-muted-foreground">No hay un resumen disponible para esta llamada.</p>
+                    <p className="mt-3 line-clamp-2 min-h-10 text-sm text-muted-foreground">{summary}</p>
+                    {call.followUpDueAt && (
+                      <p className="mt-1 text-xs text-muted-foreground">
+                        {call.followUpCompletedAt
+                          ? `Seguimiento completado · ${formatLocalDate(call.followUpDueAt) ?? "sin fecha"}`
+                          : `Seguimiento pendiente · ${formatLocalDate(call.followUpDueAt) ?? "fecha no válida"}`}
+                      </p>
                     )}
-                    {call.summaryEs && call.summary && (
-                      <details className="mt-2 border border-border">
-                        <summary className="cursor-pointer px-3 py-2 text-xs font-semibold" data-testid={`disclosure-original-summary-${call.id}`}>Ver resumen original</summary>
-                        <p className="border-t border-border px-3 py-3 text-sm text-muted-foreground">{call.summary}</p>
-                      </details>
-                    )}
-                    {call.outcome && <p className="mt-2 text-xs text-muted-foreground">Resultado: {call.outcome}</p>}
-
-                    {call.proposedAppointment && call.appointment?.status !== "booked" && (
-                      <div className="mt-3 border border-border bg-background p-3 text-sm">
-                        <p className="flex items-center gap-2 font-semibold"><CalendarClock className="h-4 w-4 text-primary" aria-hidden="true" />Horario propuesto, sin confirmar</p>
-                        <p className="mt-1 text-muted-foreground">
-                          {formatProposedDate(call.proposedAppointment.date)}
-                          {call.proposedAppointment.startTime ? ` · ${call.proposedAppointment.startTime}` : " · hora por confirmar"}
-                          {call.proposedAppointment.timezone ? ` · ${call.proposedAppointment.timezone}` : ""}
-                        </p>
-                      </div>
-                    )}
-
-                    {!call.quoteId && canSuggestQuote && (
-                      <aside className="mt-3 flex flex-col gap-3 border border-primary bg-muted p-3 text-sm sm:flex-row sm:items-center sm:justify-between" aria-label="Sugerencia para crear una cotización" data-testid={`quote-suggestion-call-${call.id}`}>
-                        <div>
-                          <p className="font-semibold">La llamada tiene los datos para preparar una cotización.</p>
-                          <p className="mt-1 text-muted-foreground">Revisa la información y confirma antes de crearla.</p>
-                        </div>
-                        <Button type="button" size="sm" onClick={() => openQuoteForm(call)} data-testid={`button-create-quote-call-${call.id}`}>
-                          Revisar y crear cotización
-                        </Button>
-                      </aside>
-                    )}
-
-                    <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
-                      {phoneToCall && (
-                        <Button type="button" variant="outline" size="sm" asChild data-testid={`button-call-customer-${call.id}`}>
-                          <a href={`tel:${phoneToCall}`} aria-label={`Llamar a ${lead?.customerName || phoneToCall}`}>
-                            <PhoneCall className="mr-2 h-4 w-4" aria-hidden="true" />Llamar
-                          </a>
-                        </Button>
-                      )}
+                    <div className="mt-auto flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3">
+                      <Button type="button" variant="outline" size="sm" onClick={() => setSelectedCallId(call.id)} data-testid={`button-view-call-${call.id}`}>
+                        Ver llamada
+                      </Button>
                       {call.quoteId ? (
                         <Link href="/admin/quotes" className="inline-flex items-center gap-1 text-sm font-semibold text-primary hover:underline" data-testid={`link-quote-call-${call.id}`}>
                           Cotización #{call.quoteId} <ArrowRight className="h-3 w-3" aria-hidden="true" />
                         </Link>
-                      ) : !canSuggestQuote ? (
-                        <Button type="button" variant="outline" size="sm" onClick={() => openQuoteForm(call)} data-testid={`button-create-quote-call-${call.id}`}>
+                      ) : (
+                        <Button type="button" size="sm" onClick={() => openQuoteForm(call)} data-testid={`button-create-quote-call-${call.id}`}>
                           Crear cotización
-                        </Button>
-                      ) : null}
-                      {call.appointment ? (
-                        <div className="text-xs text-muted-foreground">
-                          <p className="font-semibold text-foreground">Cita: {appointmentStatusLabel(call.appointment.status)}</p>
-                          <p className="mt-1">
-                            {formatDate(call.appointment.appointmentStart, call.appointment.timezone) ?? "Horario pendiente"}
-                            {` · ${call.appointment.durationMinutes} min · ${call.appointment.timezone}`}
-                          </p>
-                          {call.appointment.calendarEventUrl && (
-                            <a className="mt-1 inline-block text-primary underline" href={call.appointment.calendarEventUrl} target="_blank" rel="noreferrer" data-testid={`link-calendar-event-${call.id}`}>
-                              Abrir evento de calendario
-                            </a>
-                          )}
-                        </div>
-                      ) : call.quoteId ? (
-                        <p className="text-xs text-muted-foreground">Todavía no hay una cita registrada para esta cotización.</p>
-                      ) : null}
-                      <Button type="button" variant="outline" size="sm" onClick={() => openFollowUpForm(call)} data-testid={`button-schedule-follow-up-${call.id}`}>
-                        <CalendarClock className="mr-2 h-4 w-4" aria-hidden="true" />
-                        {quickCallback
-                          ? call.followUpDueAt ? "Cambiar devolución de llamada" : "Programar devolución de llamada"
-                          : call.followUpDueAt ? "Cambiar seguimiento" : "Programar seguimiento"}
-                      </Button>
-                      {pendingFollowUp && (
-                        <Button type="button" variant="secondary" size="sm" onClick={() => completeFollowUp(call)} disabled={manageCalls.isPending} data-testid={`button-complete-follow-up-${call.id}`}>
-                          <CheckCheck className="mr-2 h-4 w-4" aria-hidden="true" />Completar seguimiento
                         </Button>
                       )}
                     </div>
-                    {call.followUpDueAt && (
-                      <p className="mt-2 flex items-center gap-2 text-xs text-muted-foreground" data-testid={`status-follow-up-${call.id}`}>
-                        <CalendarClock className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
-                        {call.followUpCompletedAt
-                          ? `Seguimiento completado · vencía ${formatLocalDate(call.followUpDueAt) ?? "sin fecha"}`
-                          : `Seguimiento pendiente · ${formatLocalDate(call.followUpDueAt) ?? "fecha no válida"}`}
-                      </p>
-                    )}
-
-                    {call.transcript ? (
-                      <details className="mt-3 border border-border">
-                        <summary className="cursor-pointer px-3 py-2 text-xs font-semibold uppercase tracking-widest" data-testid={`disclosure-call-transcript-${call.id}`}>Ver transcripción</summary>
-                        <pre className="whitespace-pre-wrap break-words border-t border-border px-3 py-3 text-sm font-sans">{call.transcript}</pre>
-                      </details>
-                    ) : call.endedAt ? (
-                      <p className="mt-2 text-xs text-muted-foreground">Vapi no envió una transcripción para esta llamada.</p>
-                    ) : null}
                   </article>
                 );
               })}
@@ -918,50 +798,302 @@ export default function LauraVoiceCallsPanel() {
         </AlertDialogContent>
       </AlertDialog>
 
-      <Dialog open={quoteCall !== null} onOpenChange={(open) => { if (!open && !createQuote.isPending) setQuoteCall(null); }}>
-        <DialogContent className="max-h-screen overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle>Crear cotización desde la llamada</DialogTitle>
-            <DialogDescription>Revisa y edita los datos reconocidos antes de continuar. La dirección es opcional y solo se incluye si se proporcionó.</DialogDescription>
-          </DialogHeader>
-          <Form {...quoteForm}>
-            <form className="space-y-4" onSubmit={quoteForm.handleSubmit(submitQuote)}>
-              <div className="grid gap-4 sm:grid-cols-2">
-                {([
-                  ["customerName", "Nombre del cliente"],
-                  ["customerPhone", "Teléfono"],
-                  ["projectType", "Tipo de proyecto"],
-                  ["siteAddress", "Dirección del proyecto (opcional)"],
-                  ["city", "Ciudad (opcional)"],
-                  ["siteState", "Estado (opcional)"],
-                  ["zipCode", "Código postal (opcional)"],
-                ] as const).map(([name, label]) => (
-                  <FormField
-                    key={name}
-                    control={quoteForm.control}
-                    name={name}
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>{label}</FormLabel>
-                        <FormControl><Input {...field} value={field.value ?? ""} data-testid={`input-quote-${name}`} /></FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                ))}
-                <FormField
-                  control={quoteForm.control}
-                  name="notes"
-                  render={({ field }) => (
-                    <FormItem className="sm:col-span-2">
-                      <FormLabel>Notas</FormLabel>
-                      <FormControl><Textarea {...field} value={field.value ?? ""} rows={4} data-testid="textarea-quote-notes" /></FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
+      <Dialog
+        open={selectedCall !== null}
+        onOpenChange={(open) => { if (!open) setSelectedCallId(null); }}
+      >
+        {selectedCall && (
+          <DialogContent className="flex max-h-[90dvh] max-w-3xl flex-col gap-0 overflow-hidden p-0" data-testid={`dialog-call-details-${selectedCall.id}`}>
+            <DialogHeader className="shrink-0 border-b border-border px-6 py-5 pr-12 text-left">
+              <DialogTitle className="text-lg">
+                {selectedCall.lead?.customerName ||
+                  (selectedCall.lead?.phone && selectedCall.lead.phone !== "unknown"
+                    ? selectedCall.lead.phone
+                    : selectedCall.phone !== "unknown"
+                      ? selectedCall.phone
+                      : `Llamada ${selectedCall.id}`)}
+              </DialogTitle>
+              <DialogDescription>
+                {selectedCall.direction === "outbound" ? "Llamada saliente" : "Llamada entrante"}
+                {" · "}{formatDate(selectedCall.startedAt ?? selectedCall.createdAt) ?? "Fecha pendiente"}
+                {" · "}{formatDuration(selectedCall.durationSeconds)}
+              </DialogDescription>
+            </DialogHeader>
+            <Tabs defaultValue="summary" className="flex min-h-0 flex-1 flex-col">
+              <div className="shrink-0 border-b border-border px-6 py-3">
+                <TabsList>
+                  <TabsTrigger value="summary">Resumen y datos</TabsTrigger>
+                  <TabsTrigger value="transcript">Transcripción</TabsTrigger>
+                </TabsList>
               </div>
-              <DialogFooter>
+              <TabsContent value="summary" className="m-0 min-h-0 flex-1 overflow-y-auto px-6 py-5">
+                <div className="space-y-5">
+                  <section>
+                    <h3 className="mb-2 text-sm font-semibold">Datos reconocidos de la llamada</h3>
+                    <dl className="grid gap-x-6 gap-y-3 border border-border bg-background p-4 sm:grid-cols-2">
+                      {([
+                        ["Nombre", selectedCall.lead?.customerName],
+                        ["Teléfono", selectedCall.lead?.phone || (selectedCall.phone === "unknown" ? null : selectedCall.phone)],
+                        ["Tipo de proyecto", selectedCall.lead?.projectType],
+                        ["Dirección", selectedCall.lead?.siteAddress],
+                        ["Ciudad", selectedCall.lead?.city],
+                        ["Estado", selectedCall.lead?.siteState],
+                        ["Código postal", selectedCall.lead?.zipCode],
+                      ] as const).filter(([, value]) => Boolean(value)).map(([label, value]) => (
+                        <div key={label} className="min-w-0">
+                          <dt className="text-xs text-muted-foreground">{label}</dt>
+                          <dd className="mt-0.5 break-words text-sm font-medium">{value}</dd>
+                        </div>
+                      ))}
+                      {!selectedCall.lead?.customerName &&
+                        !selectedCall.lead?.projectType &&
+                        !selectedCall.lead?.siteAddress &&
+                        !selectedCall.lead?.city &&
+                        !selectedCall.lead?.siteState &&
+                        !selectedCall.lead?.zipCode &&
+                        (!selectedCall.lead?.phone || selectedCall.lead.phone === "unknown") &&
+                        selectedCall.phone === "unknown" && (
+                          <div className="sm:col-span-2">
+                            <dt className="text-xs text-muted-foreground">Datos de la llamada</dt>
+                            <dd className="mt-0.5 text-sm text-muted-foreground">No se reconocieron datos adicionales.</dd>
+                          </div>
+                        )}
+                    </dl>
+                  </section>
+
+                  <section>
+                    <h3 className="mb-2 text-sm font-semibold">Resumen</h3>
+                    {selectedCall.summaryEs ? (
+                      <div className="border-l-2 border-primary bg-background p-4">
+                        <p className="whitespace-pre-wrap text-sm">{selectedCall.summaryEs}</p>
+                      </div>
+                    ) : selectedCall.summary ? (
+                      <div className="border-l-2 border-border bg-background p-4">
+                        <p className="whitespace-pre-wrap text-sm">{selectedCall.summary}</p>
+                        <p className="mt-3 text-xs text-muted-foreground">
+                          {translateSummaries.isPending
+                            ? "Preparando resumen en español…"
+                            : translationErrors.includes(selectedCall.id)
+                              ? "No se pudo traducir automáticamente."
+                              : "El resumen original está disponible; puedes intentar traducirlo."}
+                        </p>
+                        {!translateSummaries.isPending && (
+                          <Button type="button" variant="outline" size="sm" className="mt-2" onClick={() => translateCalls([selectedCall.id])} data-testid={`button-retry-call-translation-${selectedCall.id}`}>
+                            <Languages className="mr-2 h-4 w-4" aria-hidden="true" />Reintentar traducción
+                          </Button>
+                        )}
+                      </div>
+                    ) : (
+                      <p className="border border-border bg-background p-4 text-sm text-muted-foreground">
+                        No hay un resumen disponible para esta llamada.
+                      </p>
+                    )}
+                    {selectedCall.summaryEs && selectedCall.summary && (
+                      <details className="mt-2 border border-border">
+                        <summary className="cursor-pointer px-3 py-2 text-xs font-semibold" data-testid={`disclosure-original-summary-${selectedCall.id}`}>
+                          Ver resumen original
+                        </summary>
+                        <p className="whitespace-pre-wrap border-t border-border px-3 py-3 text-sm text-muted-foreground">
+                          {selectedCall.summary}
+                        </p>
+                      </details>
+                    )}
+                  </section>
+
+                  {selectedCall.lead?.notes && (
+                    <section>
+                      <h3 className="mb-2 text-sm font-semibold">Notas de la solicitud</h3>
+                      <p className="whitespace-pre-wrap border border-border bg-background p-4 text-sm">{selectedCall.lead.notes}</p>
+                    </section>
+                  )}
+
+                  <section className="grid gap-3 sm:grid-cols-2">
+                    <div className="border border-border p-3 text-xs text-muted-foreground">
+                      <p>Inicio: {formatDate(selectedCall.startedAt) ?? "pendiente"}</p>
+                      <p className="mt-1">Fin: {formatDate(selectedCall.endedAt) ?? "pendiente"}</p>
+                      <p className="mt-1">Idioma: {selectedCall.language} · Intentos: {selectedCall.attempts}</p>
+                      {selectedCall.outcome && <p className="mt-1">Resultado: {selectedCall.outcome}</p>}
+                    </div>
+                    {selectedCall.proposedAppointment && selectedCall.appointment?.status !== "booked" && (
+                      <div className="border border-border bg-background p-3 text-sm">
+                        <p className="flex items-center gap-2 font-semibold">
+                          <CalendarClock className="h-4 w-4 text-primary" aria-hidden="true" />
+                          Horario propuesto, sin confirmar
+                        </p>
+                        <p className="mt-1 text-muted-foreground">
+                          {formatProposedDate(selectedCall.proposedAppointment.date)}
+                          {selectedCall.proposedAppointment.startTime ? ` · ${selectedCall.proposedAppointment.startTime}` : " · hora por confirmar"}
+                          {selectedCall.proposedAppointment.timezone ? ` · ${selectedCall.proposedAppointment.timezone}` : ""}
+                        </p>
+                      </div>
+                    )}
+                    {selectedCall.appointment && (
+                      <div className="border border-border p-3 text-sm">
+                        <p className="font-semibold">Cita: {appointmentStatusLabel(selectedCall.appointment.status)}</p>
+                        <p className="mt-1 text-muted-foreground">
+                          {formatDate(selectedCall.appointment.appointmentStart, selectedCall.appointment.timezone) ?? "Horario pendiente"}
+                          {` · ${selectedCall.appointment.durationMinutes} min · ${selectedCall.appointment.timezone}`}
+                        </p>
+                        {selectedCall.appointment.calendarEventUrl && (
+                          <a className="mt-2 inline-block text-primary underline" href={selectedCall.appointment.calendarEventUrl} target="_blank" rel="noreferrer" data-testid={`link-calendar-event-${selectedCall.id}`}>
+                            Abrir evento de calendario
+                          </a>
+                        )}
+                      </div>
+                    )}
+                    {selectedCall.followUpDueAt && (
+                      <div className="border border-border p-3 text-sm">
+                        <p className="flex items-center gap-2 font-semibold">
+                          <CalendarClock className="h-4 w-4 text-primary" aria-hidden="true" />
+                          {selectedCall.followUpCompletedAt ? "Seguimiento completado" : "Seguimiento pendiente"}
+                        </p>
+                        <p className="mt-1 text-muted-foreground">{formatLocalDate(selectedCall.followUpDueAt) ?? "Fecha no válida"}</p>
+                      </div>
+                    )}
+                  </section>
+                </div>
+              </TabsContent>
+              <TabsContent value="transcript" className="m-0 min-h-0 flex-1 overflow-y-auto px-6 py-5">
+                {selectedCall.transcript ? (
+                  <pre className="whitespace-pre-wrap break-words border border-border bg-background p-4 text-sm font-sans">
+                    {selectedCall.transcript}
+                  </pre>
+                ) : (
+                  <p className="border border-border bg-background p-4 text-sm text-muted-foreground">
+                    {selectedCall.endedAt
+                      ? "Vapi no envió una transcripción para esta llamada."
+                      : "La transcripción todavía no está disponible."}
+                  </p>
+                )}
+              </TabsContent>
+            </Tabs>
+            <DialogFooter className="shrink-0 flex-row flex-wrap justify-between gap-2 border-t border-border px-6 py-4">
+              <div className="flex flex-wrap gap-2">
+                {(selectedCall.lead?.phone || selectedCall.phone) !== "unknown" && (
+                  <Button type="button" variant="outline" size="sm" asChild data-testid={`button-call-customer-${selectedCall.id}`}>
+                    <a
+                      href={`tel:${(selectedCall.lead?.phone || selectedCall.phone).replace(/[^\d+]/g, "")}`}
+                      aria-label={`Llamar a ${selectedCall.lead?.customerName || selectedCall.phone}`}
+                    >
+                      <PhoneCall className="mr-2 h-4 w-4" aria-hidden="true" />Llamar
+                    </a>
+                  </Button>
+                )}
+                <Button type="button" variant="outline" size="sm" onClick={() => openFollowUpForm(selectedCall)} data-testid={`button-schedule-follow-up-${selectedCall.id}`}>
+                  <CalendarClock className="mr-2 h-4 w-4" aria-hidden="true" />
+                  {isQuickCallbackCall(selectedCall)
+                    ? selectedCall.followUpDueAt ? "Cambiar devolución" : "Programar devolución"
+                    : selectedCall.followUpDueAt ? "Cambiar seguimiento" : "Programar seguimiento"}
+                </Button>
+                {selectedCall.followUpDueAt && !selectedCall.followUpCompletedAt && (
+                  <Button type="button" variant="secondary" size="sm" onClick={() => completeFollowUp(selectedCall)} disabled={manageCalls.isPending} data-testid={`button-complete-follow-up-${selectedCall.id}`}>
+                    <CheckCheck className="mr-2 h-4 w-4" aria-hidden="true" />Completar
+                  </Button>
+                )}
+              </div>
+              {selectedCall.quoteId ? (
+                <Link href="/admin/quotes" className="inline-flex items-center gap-1 text-sm font-semibold text-primary hover:underline" data-testid={`link-quote-call-${selectedCall.id}`}>
+                  Cotización #{selectedCall.quoteId} <ArrowRight className="h-3 w-3" aria-hidden="true" />
+                </Link>
+              ) : (
+                <Button type="button" size="sm" onClick={() => openQuoteForm(selectedCall)} data-testid={`button-create-quote-call-${selectedCall.id}`}>
+                  Crear cotización
+                </Button>
+              )}
+            </DialogFooter>
+          </DialogContent>
+        )}
+      </Dialog>
+
+      <Dialog open={quoteCall !== null} onOpenChange={(open) => { if (!open && !createQuote.isPending) setQuoteCall(null); }}>
+        <DialogContent className="flex max-h-[90dvh] max-w-2xl flex-col gap-0 overflow-hidden p-0">
+          <Form {...quoteForm}>
+            <form className="flex min-h-0 flex-1 flex-col" onSubmit={quoteForm.handleSubmit(submitQuote)}>
+              <DialogHeader className="shrink-0 border-b border-border px-6 py-5 pr-12 text-left">
+                <DialogTitle>Crear cotización desde la llamada</DialogTitle>
+                <DialogDescription>
+                  Los campos se completan con la información reconocida de esta llamada. Revisa y corrige los datos antes de crearla; la ubicación es opcional.
+                </DialogDescription>
+              </DialogHeader>
+              <div className="min-h-0 flex-1 space-y-5 overflow-y-auto px-6 py-5">
+                <p className="border border-border bg-background p-3 text-xs text-muted-foreground">
+                  Se priorizan los datos estructurados y se completan con información explícita del resumen o la transcripción. Las inferencias quedan editables y no se guardan hasta confirmar.
+                </p>
+                <section>
+                  <h3 className="mb-3 text-sm font-semibold">Contacto</h3>
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    {([
+                      ["customerName", "Nombre del cliente"],
+                      ["customerPhone", "Teléfono"],
+                    ] as const).map(([name, label]) => (
+                      <FormField
+                        key={name}
+                        control={quoteForm.control}
+                        name={name}
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>{label}</FormLabel>
+                            <FormControl><Input {...field} value={field.value ?? ""} data-testid={`input-quote-${name}`} /></FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                    ))}
+                  </div>
+                </section>
+                <section>
+                  <h3 className="mb-3 text-sm font-semibold">Proyecto</h3>
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <FormField
+                      control={quoteForm.control}
+                      name="projectType"
+                      render={({ field }) => (
+                        <FormItem className="sm:col-span-2">
+                          <FormLabel>Tipo de proyecto</FormLabel>
+                          <FormControl><Input {...field} value={field.value ?? ""} data-testid="input-quote-projectType" /></FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={quoteForm.control}
+                      name="notes"
+                      render={({ field }) => (
+                        <FormItem className="sm:col-span-2">
+                          <FormLabel>Notas</FormLabel>
+                          <FormControl><Textarea {...field} value={field.value ?? ""} rows={4} data-testid="textarea-quote-notes" /></FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </div>
+                </section>
+                <section>
+                  <h3 className="mb-3 text-sm font-semibold">Ubicación (opcional)</h3>
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    {([
+                      ["siteAddress", "Dirección del proyecto"],
+                      ["city", "Ciudad"],
+                      ["siteState", "Estado"],
+                      ["zipCode", "Código postal"],
+                    ] as const).map(([name, label]) => (
+                      <FormField
+                        key={name}
+                        control={quoteForm.control}
+                        name={name}
+                        render={({ field }) => (
+                          <FormItem className={name === "siteAddress" ? "sm:col-span-2" : undefined}>
+                            <FormLabel>{label}</FormLabel>
+                            <FormControl><Input {...field} value={field.value ?? ""} data-testid={`input-quote-${name}`} /></FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                    ))}
+                  </div>
+                </section>
+              </div>
+              <DialogFooter className="shrink-0 border-t border-border px-6 py-4">
                 <Button type="button" variant="outline" onClick={() => setQuoteCall(null)} disabled={createQuote.isPending} data-testid="button-cancel-call-quote">Cancelar</Button>
                 <Button type="submit" disabled={createQuote.isPending} data-testid="button-submit-call-quote">
                   {createQuote.isPending ? "Creando cotización…" : "Crear cotización"}

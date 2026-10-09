@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { extractLauraVoiceLeadDraft } from "./lauraVoiceLeadDraft.ts";
+import {
+  extractLauraVoiceLeadDraft,
+  inferLauraVoiceLeadDraftFromText,
+} from "./lauraVoiceLeadDraft.ts";
 
 test("extracts only customer and project fields from structured Vapi data", () => {
   const draft = extractLauraVoiceLeadDraft({
@@ -57,4 +60,28 @@ test("bounds stored lead-draft strings to the schema limits", () => {
   assert.equal(draft?.city?.length, 120);
   assert.equal(draft?.siteState?.length, 100);
   assert.equal(draft?.zipCode?.length, 20);
+});
+
+test("infers only explicit quote details from a Spanish call summary", () => {
+  const inferred = inferLauraVoiceLeadDraftFromText(
+    "El usuario, DecoDeco, llamó a Iron Transformation para solicitar un presupuesto para una barandilla, proporcionó medidas específicas en milímetros (143, 2856, 4294, 5473), indicando que la ubicación del trabajo es Orlando.",
+  );
+
+  assert.deepEqual(inferred, {
+    customerName: "DecoDeco",
+    projectType: "Barandilla",
+    city: "Orlando",
+  });
+});
+
+test("extracts labeled address details without guessing absent values", () => {
+  const inferred = inferLauraVoiceLeadDraftFromText(
+    "The caller requested a quote for a steel gate at 12 Oak Street, city Orlando, state FL, ZIP code 32801.",
+  );
+
+  assert.equal(inferred.siteAddress, "12 Oak Street");
+  assert.equal(inferred.city, "Orlando");
+  assert.equal(inferred.siteState, "FL");
+  assert.equal(inferred.zipCode, "32801");
+  assert.equal(inferLauraVoiceLeadDraftFromText("The caller asked about a project.").customerName, undefined);
 });
