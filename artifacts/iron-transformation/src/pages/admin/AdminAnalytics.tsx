@@ -1,4 +1,4 @@
-import { useGetAnalyticsSummary, useGetLiveAnalytics } from "@workspace/api-client-react";
+import { useGetAnalyticsSummary, useGetCatalogDownloadStats, useGetLiveAnalytics } from "@workspace/api-client-react";
 import { useAdminAccess } from "@/context/AdminAccessContext";
 import { Activity, BarChart3, Eye, FileText, MapPin, MessageCircle, MessageSquare, Phone, RefreshCw, Send, Users, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
@@ -55,6 +55,28 @@ const LOCATION_LABELS: Record<string, string> = {
   florida_other: "Otras zonas de Florida",
 };
 
+const CATALOG_DOWNLOAD_LABELS = {
+  "product-catalog": "Catálogo de productos 2026",
+  "design-gallery": "Galería de diseño 2026",
+} as const;
+
+function formatDownloadTimestamp(value: string | null) {
+  if (!value) return "Sin descargas registradas";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "Fecha no disponible";
+  return new Intl.DateTimeFormat("es-US", {
+    dateStyle: "medium",
+    timeStyle: "short",
+  }).format(date);
+}
+
+function formatDownloadSource(path: string | null) {
+  if (!path) return "Página no identificada";
+  if (path === "/") return "Inicio";
+  if (path === "/catalog") return "Página Catálogo";
+  return path;
+}
+
 function formatPagePath(path: string) {
   if (path === "/") return "Inicio";
   return path.replace(/\/+$/, "") || "Inicio";
@@ -95,6 +117,7 @@ export default function AdminAnalytics() {
       staleTime: 0,
     },
   });
+  const catalogDownloadsQuery = useGetCatalogDownloadStats();
   const summary = (data ?? {}) as Record<string, unknown>;
   const live = liveQuery.data;
   const previousActiveVisitors = useRef<number | null>(null);
@@ -152,8 +175,9 @@ export default function AdminAnalytics() {
           onClick={() => {
             void liveQuery.refetch();
             setFunnelReloadKey((current) => current + 1);
+            void catalogDownloadsQuery.refetch();
           }}
-          disabled={liveQuery.isFetching || funnelLoading}
+          disabled={liveQuery.isFetching || funnelLoading || catalogDownloadsQuery.isFetching}
           className="inline-flex min-h-10 items-center justify-center gap-2 border border-border bg-card px-4 text-xs font-bold uppercase tracking-widest text-foreground transition-colors hover:border-primary hover:text-primary disabled:opacity-60"
           data-testid="button-refresh-live-analytics"
         >
@@ -250,6 +274,96 @@ export default function AdminAnalytics() {
           ))}
         </div>
       )}
+
+      <section className="border border-border bg-card p-5 sm:p-6" aria-labelledby="catalog-downloads-heading" data-testid="catalog-download-statistics">
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+          <div>
+            <h2 id="catalog-downloads-heading" className="text-sm font-bold uppercase tracking-widest">Descargas de catálogos</h2>
+            <p className="mt-1 max-w-3xl text-xs leading-5 text-muted-foreground">
+              Cuenta los clics en los enlaces de descarga de la página Catálogo y el pie del sitio.
+              Solo registra visitas que aceptaron analítica; no guarda identidad ni confirma si el PDF se guardó en el dispositivo.
+              El historial comienza con este cambio y no incluye clics anteriores.
+            </p>
+          </div>
+          <span className="shrink-0 text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
+            Últimos {catalogDownloadsQuery.data?.windowDays ?? 30} días + total
+          </span>
+        </div>
+
+        {catalogDownloadsQuery.isLoading ? (
+          <p className="mt-5 border border-border/80 bg-secondary/30 p-4 text-sm text-muted-foreground" role="status">
+            Cargando estadísticas de descargas…
+          </p>
+        ) : catalogDownloadsQuery.isError ? (
+          <p className="mt-5 border border-destructive/35 bg-destructive/[0.08] p-4 text-sm text-destructive" role="alert">
+            No se pudieron cargar las estadísticas de descargas. Actualiza la página o vuelve a intentarlo.
+          </p>
+        ) : (
+          <>
+            <div className="mt-5 grid gap-4 sm:grid-cols-2">
+              {(catalogDownloadsQuery.data?.catalogs ?? []).map((catalog) => (
+                <article key={catalog.catalogId} className="border border-border/80 bg-secondary/30 p-4" data-testid={`catalog-download-${catalog.catalogId}`}>
+                  <h3 className="text-xs font-bold uppercase tracking-widest text-foreground">
+                    {CATALOG_DOWNLOAD_LABELS[catalog.catalogId]}
+                  </h3>
+                  <div className="mt-4 grid grid-cols-2 gap-4">
+                    <div>
+                      <p className="font-mono text-3xl font-bold text-primary" data-testid={`catalog-download-all-time-${catalog.catalogId}`}>
+                        {catalog.downloadsAllTime.toLocaleString("es-US")}
+                      </p>
+                      <p className="mt-1 text-[10px] uppercase tracking-widest text-muted-foreground">Total</p>
+                    </div>
+                    <div>
+                      <p className="font-mono text-3xl font-bold text-foreground" data-testid={`catalog-download-30d-${catalog.catalogId}`}>
+                        {catalog.downloadsLast30Days.toLocaleString("es-US")}
+                      </p>
+                      <p className="mt-1 text-[10px] uppercase tracking-widest text-muted-foreground">Últimos 30 días</p>
+                    </div>
+                  </div>
+                  <p className="mt-4 border-t border-border/80 pt-3 text-xs text-muted-foreground">
+                    Último clic: <span className="font-medium text-foreground">{formatDownloadTimestamp(catalog.lastDownloadedAt)}</span>
+                  </p>
+                </article>
+              ))}
+            </div>
+
+            <div className="mt-6 border-t border-border pt-5">
+              <div className="mb-3 flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
+                <h3 className="text-xs font-bold uppercase tracking-widest">Actividad reciente</h3>
+                <span className="text-[10px] uppercase tracking-widest text-muted-foreground">
+                  Total combinado: {Number(catalogDownloadsQuery.data?.totalDownloads ?? 0).toLocaleString("es-US")}
+                </span>
+              </div>
+              {(catalogDownloadsQuery.data?.recent ?? []).length === 0 ? (
+                <p className="border border-border/80 bg-secondary/30 p-4 text-sm text-muted-foreground">
+                  Todavía no hay clics de descarga registrados con consentimiento de analítica.
+                </p>
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="w-full min-w-[520px] border-collapse text-left text-xs">
+                    <thead>
+                      <tr className="border-b border-border text-[10px] uppercase tracking-widest text-muted-foreground">
+                        <th scope="col" className="py-2 pr-4 font-bold">Catálogo</th>
+                        <th scope="col" className="py-2 pr-4 font-bold">Fecha y hora local</th>
+                        <th scope="col" className="py-2 font-bold">Página</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {catalogDownloadsQuery.data?.recent.map((event, index) => (
+                        <tr key={`${event.createdAt}-${event.catalogId}-${index}`} className="border-b border-border/70 last:border-0">
+                          <td className="py-3 pr-4 font-medium text-foreground">{CATALOG_DOWNLOAD_LABELS[event.catalogId]}</td>
+                          <td className="py-3 pr-4 text-muted-foreground">{formatDownloadTimestamp(event.createdAt)}</td>
+                          <td className="py-3 text-muted-foreground">{formatDownloadSource(event.pagePath)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+          </>
+        )}
+      </section>
 
       <div className="border border-border bg-card p-6">
         <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-start">

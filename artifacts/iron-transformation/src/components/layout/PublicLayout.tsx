@@ -5,7 +5,7 @@ import { Menu, X, ArrowRight, Search, ShoppingCart, Facebook, Instagram, Youtube
 import { useState, useEffect, useRef } from "react";
 import { useCart } from "@/context/CartContext";
 import { useTranslation } from "react-i18next";
-import { configureGoogleAdsTracking, sendVisitorPresence, trackEvent } from "@/lib/analytics";
+import { configureGoogleAdsTracking, sendVisitorPresence, trackCatalogDownload, trackEvent } from "@/lib/analytics";
 import AISecretary from "@/components/AISecretary";
 import SessionReplayRecorder from "@/components/SessionReplayRecorder";
 import PageTransition from "@/components/PageTransition";
@@ -638,6 +638,7 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
                       <a
                         href={catalog.href}
                         download={catalog.downloadName}
+                        onClick={() => trackCatalogDownload(catalog.id)}
                         className="hover:text-primary transition-colors"
                       >
                         {t(catalog.footerTranslationKey)}

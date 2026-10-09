@@ -10,7 +10,7 @@ import { SERVICE_AREA_SUMMARY_EN } from "@workspace/service-area";
 import { productPath } from "@/lib/seoPaths";
 import { PRODUCT_CATALOG_DOWNLOADS } from "@/lib/productCatalogDownload";
 import { ImagePreview } from "@/components/ImagePreview";
-import { trackEvent } from "@/lib/analytics";
+import { trackCatalogDownload, trackEvent } from "@/lib/analytics";
 
 export default function Catalog() {
   const { t } = useTranslation();
@@ -73,7 +73,11 @@ export default function Catalog() {
                 className="min-h-11 w-full justify-center rounded-none px-5 text-center text-xs font-bold leading-tight tracking-widest whitespace-normal sm:w-fit sm:justify-start"
                 data-testid={`button-download-${catalog.id}`}
               >
-                <a href={catalog.href} download={catalog.downloadName}>
+                <a
+                  href={catalog.href}
+                  download={catalog.downloadName}
+                  onClick={() => trackCatalogDownload(catalog.id)}
+                >
                   <Download aria-hidden="true" />
                   {t(`${catalog.pageTranslationPrefix}_button`)}
                 </a>

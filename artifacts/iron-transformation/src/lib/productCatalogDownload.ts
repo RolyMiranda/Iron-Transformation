@@ -19,3 +19,5 @@ export const PRODUCT_CATALOG_DOWNLOADS = [
     footerTranslationKey: "footer.design_gallery_download",
   },
 ] as const;
+
+export type ProductCatalogDownloadId = typeof PRODUCT_CATALOG_DOWNLOADS[number]["id"];

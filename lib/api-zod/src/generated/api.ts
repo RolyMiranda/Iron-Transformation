@@ -4346,11 +4346,11 @@ export const getCatalogDownloadStatsResponseCatalogsItemDownloadsLast30DaysMin =
 export const GetCatalogDownloadStatsResponse = zod.object({
   "since": zod.coerce.date(),
   "windowDays": zod.literal(30),
-  "totalDownloads": zod.int().min(getCatalogDownloadStatsResponseTotalDownloadsMin),
+  "totalDownloads": zod.number().min(getCatalogDownloadStatsResponseTotalDownloadsMin),
   "catalogs": zod.array(zod.object({
   "catalogId": zod.enum(['product-catalog', 'design-gallery']),
-  "downloadsAllTime": zod.int().min(getCatalogDownloadStatsResponseCatalogsItemDownloadsAllTimeMin),
-  "downloadsLast30Days": zod.int().min(getCatalogDownloadStatsResponseCatalogsItemDownloadsLast30DaysMin),
+  "downloadsAllTime": zod.number().min(getCatalogDownloadStatsResponseCatalogsItemDownloadsAllTimeMin),
+  "downloadsLast30Days": zod.number().min(getCatalogDownloadStatsResponseCatalogsItemDownloadsLast30DaysMin),
   "lastDownloadedAt": zod.coerce.date().nullable()
 })),
   "recent": zod.array(zod.object({

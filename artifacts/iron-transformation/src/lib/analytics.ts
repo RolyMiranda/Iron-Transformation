@@ -26,6 +26,7 @@ export type AnalyticsEventName =
   | "laura_chat_opened";
 
 import { hasAnalyticsConsent } from "@/lib/cookieConsent";
+import type { ProductCatalogDownloadId } from "@/lib/productCatalogDownload";
 
 type AnalyticsValue = string | number | boolean;
 type AnalyticsMetadata = Record<string, AnalyticsValue | null>;
@@ -314,6 +315,24 @@ export function trackEvent(
         // a phone number or other direct identifier in public analytics.
         session_id: getPresenceSessionId(),
       },
+    }),
+  }).catch(() => undefined);
+}
+
+export function trackCatalogDownload(catalogId: ProductCatalogDownloadId) {
+  // Keep catalog-download counts under the same optional-analytics consent
+  // gate as the rest of the site's public analytics.
+  if (!hasAnalyticsConsent()) return;
+
+  void fetch(`${BASE}/api/analytics/events`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    credentials: "include",
+    keepalive: true,
+    body: JSON.stringify({
+      eventName: "catalog_download",
+      pagePath: window.location.pathname,
+      metadata: { catalog_id: catalogId },
     }),
   }).catch(() => undefined);
 }

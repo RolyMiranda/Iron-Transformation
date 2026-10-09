@@ -1,8 +1,9 @@
 import { Router, type IRouter } from "express";
-import { and, gte, inArray, lt, sql } from "drizzle-orm";
+import { and, desc, eq, gte, inArray, lt, sql } from "drizzle-orm";
 import { db, analyticsEventsTable, visitorPresenceTable } from "@workspace/db";
 import { adminAuth } from "../middleware/adminAuth";
 import { z } from "zod";
+import { GetCatalogDownloadStatsResponse } from "@workspace/api-zod";
 import { aggregateQuoteFunnel, type QuoteFunnelEventName } from "../lib/analyticsFunnel";
 import rateLimit from "express-rate-limit";
 import {
@@ -16,6 +17,10 @@ import { sanitizeQuoteMetadata, sanitizeQuotePagePath } from "../lib/analyticsEv
 import { hasAcceptedAnalyticsConsent } from "../lib/analyticsConsent";
 
 const router: IRouter = Router();
+const CATALOG_DOWNLOAD_IDS = ["product-catalog", "design-gallery"] as const;
+type CatalogDownloadId = typeof CATALOG_DOWNLOAD_IDS[number];
+const catalogDownloadIdSet = new Set<string>(CATALOG_DOWNLOAD_IDS);
+const catalogIdExpression = sql<string>`${analyticsEventsTable.metadata}->>'catalog_id'`;
 
 const presenceLimiter = rateLimit({
   windowMs: 60_000,
@@ -62,6 +67,7 @@ const AnalyticsEventBody = z.object({
     "checkout_payment_started",
     "checkout_completed",
     "catalog_filter_used",
+    "catalog_download",
     "portfolio_filter_used",
   ]),
   pagePath: z.string().max(300).optional(),
@@ -78,6 +84,14 @@ router.post("/analytics/events", async (req, res): Promise<void> => {
   const parsed = AnalyticsEventBody.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: parsed.error.message });
+    return;
+  }
+  if (
+    parsed.data.eventName === "catalog_download" &&
+    (typeof parsed.data.metadata?.catalog_id !== "string" ||
+      !catalogDownloadIdSet.has(parsed.data.metadata.catalog_id))
+  ) {
+    res.status(400).json({ error: "A valid catalog ID is required for download events." });
     return;
   }
   const isQuoteFunnelEvent = QUOTE_FUNNEL_EVENT_NAMES.has(parsed.data.eventName as QuoteFunnelEventName);
@@ -132,6 +146,61 @@ router.get("/analytics/summary", adminAuth, async (_req, res): Promise<void> => 
     .groupBy(analyticsEventsTable.eventName);
   const summary = Object.fromEntries(rows.map((row) => [row.eventName, Number(row.count)]));
   res.json({ since: since.toISOString(), ...summary });
+});
+
+router.get("/analytics/catalog-downloads", adminAuth, async (_req, res): Promise<void> => {
+  const since = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
+  const countRows = await db
+    .select({
+      catalogId: catalogIdExpression,
+      downloadsAllTime: sql<number>`count(*)::int`,
+      downloadsLast30Days: sql<number>`count(*) filter (where ${analyticsEventsTable.createdAt} >= ${since})::int`,
+      lastDownloadedAt: sql<Date | null>`max(${analyticsEventsTable.createdAt})`,
+    })
+    .from(analyticsEventsTable)
+    .where(and(
+      eq(analyticsEventsTable.eventName, "catalog_download"),
+      inArray(catalogIdExpression, [...CATALOG_DOWNLOAD_IDS]),
+    ))
+    .groupBy(catalogIdExpression);
+
+  const recentRows = await db
+    .select({
+      catalogId: catalogIdExpression,
+      createdAt: analyticsEventsTable.createdAt,
+      pagePath: analyticsEventsTable.pagePath,
+    })
+    .from(analyticsEventsTable)
+    .where(and(
+      eq(analyticsEventsTable.eventName, "catalog_download"),
+      inArray(catalogIdExpression, [...CATALOG_DOWNLOAD_IDS]),
+    ))
+    .orderBy(desc(analyticsEventsTable.createdAt))
+    .limit(50);
+
+  const countsById = new Map(countRows.map((row) => [row.catalogId, row]));
+  const catalogs = CATALOG_DOWNLOAD_IDS.map((catalogId) => {
+    const row = countsById.get(catalogId);
+    return {
+      catalogId,
+      downloadsAllTime: Number(row?.downloadsAllTime ?? 0),
+      downloadsLast30Days: Number(row?.downloadsLast30Days ?? 0),
+      lastDownloadedAt: row?.lastDownloadedAt?.toISOString() ?? null,
+    };
+  });
+
+  res.json(GetCatalogDownloadStatsResponse.parse({
+    since: since.toISOString(),
+    windowDays: 30,
+    totalDownloads: catalogs.reduce((total, catalog) => total + catalog.downloadsAllTime, 0),
+    catalogs,
+    recent: recentRows.map((row) => ({
+      catalogId: row.catalogId as CatalogDownloadId,
+      createdAt: row.createdAt.toISOString(),
+      pagePath: row.pagePath,
+    })),
+    consentedOnly: true,
+  }));
 });
 
 router.get("/analytics/quote-funnel", adminAuth, async (_req, res): Promise<void> => {
