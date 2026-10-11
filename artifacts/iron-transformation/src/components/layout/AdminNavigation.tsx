@@ -1,6 +1,5 @@
 import { useMemo } from "react";
 import { Link } from "wouter";
-import { Menu } from "lucide-react";
 import {
   NavigationMenu,
   NavigationMenuContent,
@@ -24,6 +23,44 @@ type AdminNavigationProps = {
   mode: "desktop" | "mobile";
   onNavigate?: () => void;
 };
+
+const DESKTOP_NAVBAR_MENUS: {
+  value: string;
+  label: string;
+  groups: { section: SectionId; group: string }[];
+}[] = [
+  {
+    value: "summary",
+    label: "Resumen y actividad",
+    groups: [
+      { section: "Negocio", group: "Resumen y actividad" },
+      { section: "Negocio", group: "Clientes y ventas" },
+      { section: "Negocio", group: "Portafolio y reputación" },
+    ],
+  },
+  {
+    value: "production",
+    label: "Producción y entrega",
+    groups: [{ section: "Negocio", group: "Producción y entrega" }],
+  },
+  {
+    value: "public-site",
+    label: "Sitio público",
+    groups: [
+      { section: "Contenido", group: "Sitio público" },
+      { section: "Contenido", group: "Visibilidad y campañas" },
+    ],
+  },
+  {
+    value: "administration",
+    label: "Administración",
+    groups: [
+      { section: "Sistema", group: "Administración" },
+      { section: "Sistema", group: "Configuración" },
+      { section: "Sistema", group: "Operación técnica" },
+    ],
+  },
+];
 
 function RouteLink({
   route,
@@ -121,78 +158,61 @@ function RouteGroup({
   );
 }
 
-function DesktopSection({
-  section,
+function DesktopDropdown({
+  menu,
   routes,
   location,
 }: {
-  section: SectionId;
+  menu: (typeof DESKTOP_NAVBAR_MENUS)[number];
   routes: AdminRouteConfig[];
   location: string;
 }) {
-  const sectionRoutes = routes.filter((route) => route.section === section);
-  if (sectionRoutes.length === 0) return null;
-  const isBusiness = section === "Negocio";
+  const menuRoutes = routes.filter((route) =>
+    menu.groups.some(
+      (group) => route.section === group.section && route.group === group.group,
+    ),
+  );
+  if (menuRoutes.length === 0) return null;
+  const isActive = menuRoutes.some((route) => isActiveAdminRoute(location, route.href));
 
   return (
-    <section
-      className={`min-w-0 px-4 py-4 first:pl-5 last:pr-5 ${isBusiness ? "sm:col-span-2 lg:col-span-2" : ""}`}
-      aria-labelledby={`admin-desktop-${section}`}
-    >
-      <header className="mb-3 flex items-center justify-between gap-2 border-b border-border pb-3">
-        <h2
-          id={`admin-desktop-${section}`}
-          className="text-xs font-bold uppercase tracking-wider text-foreground"
-        >
-          {section}
-        </h2>
-        <span className="font-mono text-xs text-muted-foreground">
-          {sectionRoutes.length.toString().padStart(2, "0")}
-          <span className="sr-only"> destinos</span>
-        </span>
-      </header>
-      <div className={isBusiness ? "grid grid-cols-2 gap-x-5" : "space-y-0"}>
-        {isBusiness ? (
-          <>
-            <div>
-              {ADMIN_NAV_GROUPS[section].slice(0, 2).map((group) => (
-                <RouteGroup
-                  key={group}
-                  section={section}
-                  group={group}
-                  routes={routes}
-                  location={location}
-                  mode="desktop"
-                />
-              ))}
-            </div>
-            <div>
-              {ADMIN_NAV_GROUPS[section].slice(2).map((group) => (
-                <RouteGroup
-                  key={group}
-                  section={section}
-                  group={group}
-                  routes={routes}
-                  location={location}
-                  mode="desktop"
-                />
-              ))}
-            </div>
-          </>
-        ) : (
-          ADMIN_NAV_GROUPS[section].map((group) => (
-            <RouteGroup
-              key={group}
-              section={section}
-              group={group}
-              routes={routes}
-              location={location}
-              mode="desktop"
-            />
-          ))
-        )}
-      </div>
-    </section>
+    <NavigationMenuItem value={menu.value}>
+      <NavigationMenuTrigger
+        className={`h-9 rounded-none border-b-2 px-2.5 text-[10px] font-bold uppercase tracking-wide sm:px-3 ${
+          isActive
+            ? "border-primary text-foreground"
+            : "border-transparent text-muted-foreground"
+        }`}
+        data-testid={`button-admin-menu-${menu.value}`}
+      >
+        {menu.label}
+      </NavigationMenuTrigger>
+      <NavigationMenuContent className="z-[70] max-h-[calc(100dvh-4.5rem)] w-[min(92vw,36rem)] overflow-y-auto">
+        <div className="border border-border bg-popover p-3 text-popover-foreground shadow-lg sm:p-4">
+          <header className="mb-3 flex items-center justify-between gap-3 border-b border-border px-2 pb-3">
+            <h2 className="text-xs font-bold uppercase tracking-wider text-foreground">
+              {menu.label}
+            </h2>
+            <span className="font-mono text-[10px] text-muted-foreground">
+              {menuRoutes.length.toString().padStart(2, "0")}
+              <span className="sr-only"> destinos</span>
+            </span>
+          </header>
+          <div className={menu.groups.length > 1 ? "grid grid-cols-1 gap-x-4 sm:grid-cols-2" : "grid grid-cols-1"}>
+            {menu.groups.map(({ section, group }) => (
+              <RouteGroup
+                key={`${section}-${group}`}
+                section={section}
+                group={group}
+                routes={menuRoutes}
+                location={location}
+                mode="desktop"
+              />
+            ))}
+          </div>
+        </div>
+      </NavigationMenuContent>
+    </NavigationMenuItem>
   );
 }
 
@@ -204,44 +224,17 @@ function DesktopNavigation({
   routes: AdminRouteConfig[];
 }) {
   return (
-    <nav className="hidden sm:block" aria-label="Navegación administrativa">
-      <NavigationMenu className="absolute inset-x-0 top-0 z-30 flex h-14 w-full max-w-none items-center justify-start">
-        <NavigationMenuList className="ml-44 flex w-full flex-1 list-none items-center justify-start space-x-0">
-          <NavigationMenuItem value="admin-destinations">
-            <NavigationMenuTrigger
-              className="h-10 gap-2 px-4"
-              data-testid="button-admin-destination-menu"
-            >
-              <Menu className="h-4 w-4" aria-hidden="true" />
-              Menú
-              <span className="font-mono text-xs text-muted-foreground">{routes.length}</span>
-            </NavigationMenuTrigger>
-            <NavigationMenuContent className="max-h-[calc(100dvh-3.5rem)] w-screen overflow-y-auto md:w-screen">
-              <div className="w-full border-y border-border bg-popover text-popover-foreground shadow-lg">
-                <div className="flex items-center justify-between gap-4 border-b border-border px-5 py-3">
-                  <div>
-                    <p className="text-sm font-semibold">Todos los destinos</p>
-                    <p className="mt-1 text-xs text-muted-foreground">
-                      Secciones y grupos completos, siempre visibles.
-                    </p>
-                  </div>
-                  <span className="shrink-0 font-mono text-xs uppercase tracking-wide text-muted-foreground">
-                    Acceso administrativo
-                  </span>
-                </div>
-                <div className="grid grid-cols-1 divide-y divide-border sm:grid-cols-2 sm:divide-x sm:divide-y-0 lg:grid-cols-4">
-                  {ADMIN_SECTIONS.map((section) => (
-                    <DesktopSection
-                      key={section}
-                      section={section}
-                      routes={routes}
-                      location={location}
-                    />
-                  ))}
-                </div>
-              </div>
-            </NavigationMenuContent>
-          </NavigationMenuItem>
+    <nav className="hidden min-w-0 flex-1 lg:block" aria-label="Navegación administrativa">
+      <NavigationMenu className="relative z-10 flex h-14 w-full max-w-none items-center justify-center">
+        <NavigationMenuList className="flex w-full flex-1 list-none items-center justify-center gap-0">
+          {DESKTOP_NAVBAR_MENUS.map((menu) => (
+            <DesktopDropdown
+              key={menu.value}
+              menu={menu}
+              routes={routes}
+              location={location}
+            />
+          ))}
         </NavigationMenuList>
       </NavigationMenu>
     </nav>

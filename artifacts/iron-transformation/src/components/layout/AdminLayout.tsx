@@ -265,7 +265,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
 
           <AdminNavigation location={location} routes={visibleRoutes} mode="desktop" />
 
-          <div className="relative z-40 min-w-0 flex-1 sm:hidden" aria-live="polite">
+          <div className="relative z-40 min-w-0 flex-1 xl:hidden" aria-live="polite">
             <p className="truncate text-[9px] font-bold uppercase tracking-[0.22em] text-primary">Panel privado</p>
             <p className="truncate text-xs font-semibold">{activeRoute.label}</p>
           </div>
@@ -301,7 +301,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
               <kbd className="hidden border border-border px-1 py-0.5 font-mono text-[9px] text-muted-foreground md:inline">⌘K</kbd>
             </Button>
             {isMasterAdmin && (
-              <span className="hidden sm:block">
+              <span className="hidden xl:block">
                 <AdminLiveVisitorsWidget />
               </span>
             )}
@@ -311,7 +311,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
             <AdminNotifications />
             <Link
               href="/"
-              className="hidden text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground hover:text-foreground transition-colors sm:block"
+              className="hidden text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground hover:text-foreground transition-colors xl:block"
               data-testid="link-exit-admin"
             >
               Salir
@@ -319,7 +319,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
             <button
               type="button"
               onClick={handleLogout}
-              className="hidden h-8 w-8 items-center justify-center border border-border text-muted-foreground transition-colors hover:border-primary hover:text-primary sm:flex"
+              className="hidden h-8 w-8 items-center justify-center border border-border text-muted-foreground transition-colors hover:border-primary hover:text-primary xl:flex"
               aria-label="Cerrar sesión"
               data-testid="button-admin-logout"
             >
@@ -331,7 +331,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
                 if (mobileMenuOpen) closeMobileMenu(true);
                 else openMobileMenu(event);
               }}
-              className="flex h-8 w-8 items-center justify-center border border-border text-muted-foreground transition-colors hover:border-primary hover:text-primary sm:hidden"
+              className="flex h-8 w-8 items-center justify-center border border-border text-muted-foreground transition-colors hover:border-primary hover:text-primary xl:hidden"
               aria-label={mobileMenuOpen ? "Cerrar menú de administración" : "Abrir menú de administración"}
               aria-expanded={mobileMenuOpen}
               aria-controls={mobileMenuOpen ? "admin-mobile-navigation" : undefined}
@@ -344,7 +344,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
       </header>
 
       {mobileMenuOpen && (
-        <div className="fixed inset-x-0 bottom-0 top-[calc(3.5rem+env(safe-area-inset-top))] z-[60] sm:hidden">
+        <div className="fixed inset-x-0 bottom-0 top-[calc(3.5rem+env(safe-area-inset-top))] z-[60] xl:hidden">
           <button
             type="button"
             className="absolute inset-0 w-full bg-black/45"
