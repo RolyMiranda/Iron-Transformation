@@ -30,6 +30,8 @@ import {
 } from "@workspace/api-client-react";
 import { Badge } from "@workspace/iron-transformation-design-system/components/ui/badge";
 import { Button } from "@workspace/iron-transformation-design-system/components/ui/button";
+import { Card } from "@workspace/iron-transformation-design-system/components/ui/card";
+import { Skeleton } from "@workspace/iron-transformation-design-system/components/ui/skeleton";
 import { useAdminAccess } from "../../context/AdminAccessContext";
 import PendingQuotesAlert from "../../components/admin/PendingQuotesAlert";
 import LauraVoiceCallsPanel from "./LauraVoiceCallsPanel";
@@ -40,6 +42,17 @@ type QuoteFunnel = {
     submitted: number;
     conversionRatePercent: number | null;
   };
+};
+
+type DashboardTimelineItem = {
+  id: string;
+  kind: "quote" | "dossier" | "appointment" | "order";
+  date: string;
+  title: string;
+  customer: string;
+  context: string;
+  status: string;
+  href: string;
 };
 
 const BASE = import.meta.env.BASE_URL?.replace(/\/$/, "") || "";
@@ -123,10 +136,6 @@ function sourceLabel(source?: string | null) {
   if (source === "sofia-chat") return "Laura IA";
   if (source === "home-studio") return "Sitio web";
   return source?.replace(/[-_]/g, " ") || "Origen no indicado";
-}
-
-function Skeleton({ className }: { className: string }) {
-  return <div className={`animate-pulse bg-secondary ${className}`} aria-hidden="true" />;
 }
 
 function SectionHeading({
@@ -443,6 +452,51 @@ export default function AdminDashboard() {
       .sort((left, right) => Date.parse(left.createdAt) - Date.parse(right.createdAt)),
     [orderQuery.data],
   );
+  const timelineItems = useMemo<DashboardTimelineItem[]>(() => [
+    ...pendingQuotes.map((quote) => ({
+      id: `quote-${quote.id}`,
+      kind: "quote" as const,
+      date: quote.followUpVisitAt ?? quote.createdAt,
+      title: quote.projectType || "Cotización",
+      customer: displayName(quote.customerName),
+      context: quote.city || sourceLabel(quote.pageSource),
+      status: label(quote.followUpStatus ?? quote.status),
+      href: `/admin/quotes?quoteId=${quote.id}`,
+    })),
+    ...activeDossiers.map((dossier) => ({
+      id: `dossier-${dossier.id}`,
+      kind: "dossier" as const,
+      date: dossier.nextFollowUpAt ?? dossier.updatedAt,
+      title: dossier.projectTitle || dossier.projectNumber,
+      customer: displayName(dossier.customerName),
+      context: dossier.projectNumber,
+      status: label(dossier.status),
+      href: `/admin/projects?projectId=${dossier.id}`,
+    })),
+    ...bookedAppointments.map((appointment) => ({
+      id: `appointment-${appointment.id}`,
+      kind: "appointment" as const,
+      date: appointment.appointmentStart as string,
+      title: appointment.quote.projectType || "Visita de sitio",
+      customer: displayName(appointment.quote.customerName),
+      context: appointment.quote.city || "Agenda comercial",
+      status: label(appointment.status),
+      href: `/admin/appointments?quoteId=${appointment.quote.id}`,
+    })),
+    ...activeOrders.map((order) => ({
+      id: `order-${order.id}`,
+      kind: "order" as const,
+      date: order.createdAt,
+      title: order.orderNumber,
+      customer: displayName(order.customerName),
+      context: order.orderType === "shop" ? `Envío · ${label(order.shippingStatus)}` : "Orden de proyecto",
+      status: order.orderType === "shop" ? `Pago · ${label(order.paymentStatus)}` : label(order.status),
+      href: `/admin/orders?orderId=${order.id}`,
+    })),
+  ]
+    .filter((item) => !Number.isNaN(Date.parse(item.date)))
+    .sort((left, right) => Date.parse(left.date) - Date.parse(right.date))
+    .slice(0, 8), [activeDossiers, activeOrders, bookedAppointments, pendingQuotes]);
   const visibleQuotes = pendingQuotes.slice(0, 4);
   const visibleDossiers = activeDossiers.slice(0, 4);
   const visibleAppointments = bookedAppointments.slice(0, 4);
@@ -501,27 +555,51 @@ export default function AdminDashboard() {
   ];
 
   return (
-    <div className="admin-dashboard space-y-8" data-testid="dashboard-operations">
-      <header className="flex flex-col justify-between gap-5 border-b border-border pb-7 md:flex-row md:items-end">
+    <Card className="admin-dashboard space-y-6 border-border bg-card/70 p-3 sm:space-y-7 sm:p-5 lg:p-7" data-testid="dashboard-operations">
+      <header className="flex flex-col justify-between gap-4 border-b border-border pb-5 md:flex-row md:items-end">
         <div>
-          <p className="text-xs font-bold uppercase tracking-widest text-primary">Centro de operaciones</p>
-          <h1 className="mt-2 text-3xl font-semibold leading-tight tracking-tight md:text-5xl">Panel de operaciones</h1>
-          <p className="mt-3 max-w-xl text-sm leading-6 text-muted-foreground">
+          <p className="text-xs font-bold uppercase tracking-widest text-primary">Centro de operaciones · Clearwater</p>
+          <h1 className="mt-1 text-2xl font-semibold leading-tight tracking-tight md:text-4xl">Panel de operaciones</h1>
+          <p className="mt-2 max-w-xl text-sm leading-6 text-muted-foreground">
             El siguiente trabajo, desde la primera consulta hasta el taller y la entrega.
           </p>
         </div>
-        <div className="text-left text-xs uppercase leading-5 tracking-wider text-muted-foreground md:text-right">
-          <strong className="block text-foreground">Iron Transformation</strong>
-          Clearwater · Florida<br />Operaciones privadas
+        <div className="flex items-center gap-2 text-xs uppercase leading-5 tracking-wider text-muted-foreground md:text-right">
+          <span className="h-2 w-2 shrink-0 rounded-full bg-primary" aria-hidden="true" />
+          <span><strong className="text-foreground">Iron Transformation</strong><br />Taller · Florida</span>
         </div>
       </header>
 
+      <nav className="flex gap-2 overflow-x-auto pb-1" aria-label="Accesos principales de operaciones" data-testid="dashboard-pill-navigation">
+        <Link href="/admin" className="inline-flex shrink-0 items-center gap-2 rounded-full border border-primary bg-primary px-4 py-2 text-xs font-bold text-primary-foreground" aria-current="page" data-testid="pill-dashboard-home">
+          <Hammer className="h-3.5 w-3.5" aria-hidden="true" /> Operaciones
+        </Link>
+        <Link href="/admin/quotes" className="inline-flex shrink-0 items-center gap-2 rounded-full border border-border bg-background px-4 py-2 text-xs font-bold text-foreground hover:border-primary" data-testid="pill-dashboard-quotes">
+          <Clock3 className="h-3.5 w-3.5" aria-hidden="true" /> Cotizaciones
+        </Link>
+        <Link href="/admin/projects" className="inline-flex shrink-0 items-center gap-2 rounded-full border border-border bg-background px-4 py-2 text-xs font-bold text-foreground hover:border-primary" data-testid="pill-dashboard-projects">
+          <FolderKanban className="h-3.5 w-3.5 text-primary" aria-hidden="true" /> Proyectos
+        </Link>
+        <Link href="/admin/appointments" className="inline-flex shrink-0 items-center gap-2 rounded-full border border-border bg-background px-4 py-2 text-xs font-bold text-foreground hover:border-primary" data-testid="pill-dashboard-appointments">
+          <CalendarDays className="h-3.5 w-3.5 text-primary" aria-hidden="true" /> Visitas
+        </Link>
+        <Link href="/admin/orders" className="inline-flex shrink-0 items-center gap-2 rounded-full border border-border bg-background px-4 py-2 text-xs font-bold text-foreground hover:border-primary" data-testid="pill-dashboard-orders">
+          <Package className="h-3.5 w-3.5 text-primary" aria-hidden="true" /> Órdenes
+        </Link>
+        <Link href="/admin/analytics" className="inline-flex shrink-0 items-center gap-2 rounded-full border border-border bg-background px-4 py-2 text-xs font-bold text-foreground hover:border-primary" data-testid="pill-dashboard-analytics">
+          <TrendingUp className="h-3.5 w-3.5 text-primary" aria-hidden="true" /> Analítica
+        </Link>
+      </nav>
+
       <section className="space-y-3" aria-labelledby="dashboard-summary-heading">
-        <div>
+        <div className="flex items-end justify-between gap-3">
+          <div>
           <p className="text-xs font-bold uppercase tracking-widest text-primary">Visión general</p>
-          <h2 id="dashboard-summary-heading" className="mt-1 text-xl font-semibold tracking-tight">Resumen de operaciones</h2>
+          <h2 id="dashboard-summary-heading" className="mt-1 text-lg font-semibold tracking-tight">Resumen de operaciones</h2>
+          </div>
+          <span className="hidden text-xs text-muted-foreground sm:inline">En vivo · colas operativas</span>
         </div>
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 2xl:grid-cols-5">
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-5">
           {metrics.map((metric) => {
             const Icon = metric.icon;
             const hasAttention = metric.notification && metric.value !== null && Number(metric.value) > 0;
@@ -529,15 +607,15 @@ export default function AdminDashboard() {
               <Link
                 key={metric.testId}
                 href={metric.href}
-                className="flex min-h-32 flex-col justify-between gap-4 border border-border border-t-2 border-t-primary bg-card/60 p-4 transition-colors hover:border-primary md:p-5"
+                className="flex min-h-24 flex-col justify-between gap-3 border border-border border-t-2 border-t-primary bg-background/70 p-3 transition-colors hover:border-primary sm:p-4"
                 data-testid={`card-dashboard-stat-${metric.testId}`}
               >
                 <span className="flex items-start justify-between gap-3">
-                  <span className="text-xs font-bold uppercase leading-5 tracking-wider text-muted-foreground">{metric.label}</span>
+                  <span className="text-xs font-bold uppercase leading-4 tracking-wider text-muted-foreground">{metric.label}</span>
                   <Icon className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
                 </span>
                 <span className="flex items-end justify-between gap-2">
-                  <span className="text-xs leading-5 text-muted-foreground">{metric.note}</span>
+                  <span className="text-xs leading-4 text-muted-foreground">{metric.note}</span>
                   <Badge
                     variant={hasAttention ? "default" : "secondary"}
                     className="shrink-0 font-mono text-sm tabular-nums"
@@ -556,7 +634,66 @@ export default function AdminDashboard() {
       <PendingQuotesAlert embedded />
       {isFullAdmin && <LauraVoiceCallsPanel />}
 
-      <section aria-labelledby="dashboard-queue-heading">
+      <section aria-labelledby="dashboard-timeline-heading" data-testid="dashboard-follow-up-timeline">
+        <div className="mb-4 flex flex-col gap-2 border-b border-border pb-3 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <p className="text-xs font-bold uppercase tracking-widest text-primary">Seguimiento conectado</p>
+            <h2 id="dashboard-timeline-heading" className="mt-1 text-xl font-semibold tracking-tight md:text-2xl">Próximos movimientos</h2>
+            <p className="mt-1 text-xs leading-5 text-muted-foreground">Cotizaciones, visitas, expedientes y órdenes con sus fechas y estados actuales.</p>
+          </div>
+          <Badge variant="outline" className="w-fit font-mono tabular-nums">{timelineItems.length} en línea</Badge>
+        </div>
+        {quoteQuery.isLoading || dossierQuery.isLoading || appointmentQuery.isLoading || orderQuery.isLoading ? (
+          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4" data-testid="state-dashboard-timeline-loading">
+            {[1, 2, 3, 4].map((item) => <Skeleton key={item} className="h-36 w-full rounded-md" />)}
+          </div>
+        ) : timelineItems.length ? (
+          <div className="relative grid gap-3 sm:grid-cols-2 xl:grid-cols-4" data-testid="list-dashboard-timeline">
+            <div className="absolute left-8 right-8 top-3 hidden h-px bg-border xl:block" aria-hidden="true" />
+            {timelineItems.map((item) => {
+              const Icon = item.kind === "quote" ? Clock3 : item.kind === "dossier" ? FolderKanban : item.kind === "appointment" ? CalendarDays : Package;
+              const kindLabel = item.kind === "quote" ? "Cotización" : item.kind === "dossier" ? "Expediente" : item.kind === "appointment" ? "Visita confirmada" : "Orden activa";
+              return (
+                <Link
+                  key={item.id}
+                  href={item.href}
+                  className="group relative flex min-h-36 flex-col gap-2 border border-border bg-background/90 p-4 pt-7 transition-colors hover:border-primary"
+                  data-testid={`card-dashboard-timeline-${item.id}`}
+                >
+                  <span className="absolute left-4 top-3 z-10 grid h-6 w-6 place-items-center border border-primary bg-card text-primary xl:left-1/2 xl:-translate-x-1/2" aria-hidden="true">
+                    <Icon className="h-3 w-3" />
+                  </span>
+                  <span className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-bold uppercase tracking-wider text-primary">{kindLabel}</span>
+                    <ArrowRight className="h-3.5 w-3.5 text-muted-foreground group-hover:text-primary" aria-hidden="true" />
+                  </span>
+                  <strong className="truncate text-sm">{item.title}</strong>
+                  <span className="truncate text-xs text-muted-foreground">{item.customer}{item.context ? ` · ${item.context}` : ""}</span>
+                  <span className="mt-auto flex flex-wrap items-center justify-between gap-2 border-t border-border pt-2">
+                    <span className="font-mono text-xs text-muted-foreground">{formatDate(item.date, true)}</span>
+                    <Badge variant="secondary">{item.status}</Badge>
+                  </span>
+                </Link>
+              );
+            })}
+          </div>
+        ) : quoteQuery.isError || dossierQuery.isError || appointmentQuery.isError || orderQuery.isError ? (
+          <div className="flex flex-col items-start gap-3 border border-border bg-background/70 p-5" data-testid="state-dashboard-timeline-error">
+            <p className="text-sm text-muted-foreground">No hay elementos cargados para la línea de seguimiento. Abre las listas detalladas para reintentar las áreas con error.</p>
+            <Button type="button" variant="outline" size="sm" onClick={() => setShowQueueDetails(true)} data-testid="button-open-dashboard-timeline-details">
+              Abrir listas detalladas <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </Button>
+          </div>
+        ) : (
+          <div className="border border-border bg-background/70 p-6 text-center" data-testid="state-dashboard-timeline-empty">
+            <CheckCircle2 className="mx-auto h-6 w-6 text-primary" aria-hidden="true" />
+            <p className="mt-2 text-sm font-semibold">Todo despejado por ahora</p>
+            <p className="mt-1 text-xs text-muted-foreground">El seguimiento aparecerá aquí cuando haya una cotización, visita, expediente activo u orden pendiente.</p>
+          </div>
+        )}
+      </section>
+
+      <section id="dashboard-queue-details-section" aria-labelledby="dashboard-queue-heading">
         <div className="mb-5 flex flex-col gap-2 border-b border-border pb-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <p className="text-xs font-bold uppercase tracking-widest text-primary">Prioridades del equipo</p>
@@ -736,21 +873,21 @@ export default function AdminDashboard() {
         </div>
         <aside>
           <SectionHeading eyebrow="Accesos directos" title="Operación" />
-          <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-1">
-            <Link href="/admin/quotes" className="flex items-center gap-3 border border-border bg-card/50 p-4 hover:border-primary" data-testid="link-dashboard-quotes">
-              <Clock3 className="h-4 w-4 text-primary" aria-hidden="true" /><span className="text-xs font-bold uppercase tracking-wider">Cotizaciones</span><ArrowRight className="ml-auto h-4 w-4 text-muted-foreground" aria-hidden="true" />
+          <div className="flex flex-wrap gap-2">
+            <Link href="/admin/quotes" className="flex items-center gap-2 rounded-full border border-border bg-background px-3 py-2 text-xs font-bold uppercase tracking-wider hover:border-primary" data-testid="link-dashboard-quotes">
+              <Clock3 className="h-4 w-4 text-primary" aria-hidden="true" /><span>Cotizaciones</span>
             </Link>
-            <Link href="/admin/appointments" className="flex items-center gap-3 border border-border bg-card/50 p-4 hover:border-primary" data-testid="link-dashboard-appointments">
-              <CalendarDays className="h-4 w-4 text-primary" aria-hidden="true" /><span className="text-xs font-bold uppercase tracking-wider">Visitas de sitio</span><ArrowRight className="ml-auto h-4 w-4 text-muted-foreground" aria-hidden="true" />
+            <Link href="/admin/appointments" className="flex items-center gap-2 rounded-full border border-border bg-background px-3 py-2 text-xs font-bold uppercase tracking-wider hover:border-primary" data-testid="link-dashboard-appointments">
+              <CalendarDays className="h-4 w-4 text-primary" aria-hidden="true" /><span>Visitas</span>
             </Link>
-            <Link href="/admin/projects" className="flex items-center gap-3 border border-border bg-card/50 p-4 hover:border-primary" data-testid="link-dashboard-projects">
-              <FolderKanban className="h-4 w-4 text-primary" aria-hidden="true" /><span className="text-xs font-bold uppercase tracking-wider">Expedientes</span><ArrowRight className="ml-auto h-4 w-4 text-muted-foreground" aria-hidden="true" />
+            <Link href="/admin/projects" className="flex items-center gap-2 rounded-full border border-border bg-background px-3 py-2 text-xs font-bold uppercase tracking-wider hover:border-primary" data-testid="link-dashboard-projects">
+              <FolderKanban className="h-4 w-4 text-primary" aria-hidden="true" /><span>Expedientes</span>
             </Link>
-            <Link href="/admin/orders" className="flex items-center gap-3 border border-border bg-card/50 p-4 hover:border-primary" data-testid="link-dashboard-orders">
-              <Package className="h-4 w-4 text-primary" aria-hidden="true" /><span className="text-xs font-bold uppercase tracking-wider">Órdenes</span><ArrowRight className="ml-auto h-4 w-4 text-muted-foreground" aria-hidden="true" />
+            <Link href="/admin/orders" className="flex items-center gap-2 rounded-full border border-border bg-background px-3 py-2 text-xs font-bold uppercase tracking-wider hover:border-primary" data-testid="link-dashboard-orders">
+              <Package className="h-4 w-4 text-primary" aria-hidden="true" /><span>Órdenes</span>
             </Link>
-            <Link href="/admin/customers" className="flex items-center gap-3 border border-border bg-card/50 p-4 hover:border-primary sm:col-span-2 xl:col-span-1" data-testid="link-dashboard-customers">
-              <Users className="h-4 w-4 text-primary" aria-hidden="true" /><span className="text-xs font-bold uppercase tracking-wider">Clientes</span><ArrowRight className="ml-auto h-4 w-4 text-muted-foreground" aria-hidden="true" />
+            <Link href="/admin/customers" className="flex items-center gap-2 rounded-full border border-border bg-background px-3 py-2 text-xs font-bold uppercase tracking-wider hover:border-primary" data-testid="link-dashboard-customers">
+              <Users className="h-4 w-4 text-primary" aria-hidden="true" /><span>Clientes</span>
             </Link>
           </div>
         </aside>
@@ -803,6 +940,6 @@ export default function AdminDashboard() {
           </Button>
         </div>
       )}
-    </div>
+    </Card>
   );
 }
