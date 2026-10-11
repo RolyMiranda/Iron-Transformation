@@ -11,6 +11,22 @@ import {
   TrendingUp,
   Users,
 } from "lucide-react";
+import { Badge } from "@workspace/iron-transformation-design-system/components/ui/badge";
+import { Button } from "@workspace/iron-transformation-design-system/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+} from "@workspace/iron-transformation-design-system/components/ui/card";
+import {
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@workspace/iron-transformation-design-system/components/ui/empty";
+import { Skeleton } from "@workspace/iron-transformation-design-system/components/ui/skeleton";
 import { adminApiUrl } from "@/lib/admin-api";
 
 type AdminStats = {
@@ -113,31 +129,38 @@ function MetricCard({
   value,
   detail,
   icon: Icon,
-  accent = "text-[#c9a66b]",
 }: {
   label: string;
   value: string;
   detail: string;
   icon: typeof FileText;
-  accent?: string;
 }) {
   return (
-    <div className="border border-[#38342e] bg-[#242321] p-4">
-      <div className="flex items-start justify-between gap-3">
-        <p className="max-w-[150px] text-[9px] font-bold uppercase tracking-[0.15em] text-[#8a8070]">{label}</p>
-        <Icon className={`h-4 w-4 ${accent}`} strokeWidth={1.6} />
-      </div>
-      <p className="mt-5 text-2xl font-medium tracking-[-0.04em] text-[#f4ede3]">{value}</p>
-      <p className="mt-1 text-[10px] leading-4 text-[#716a5f]">{detail}</p>
-    </div>
+    <Card className="min-w-0 border-border bg-card shadow-none">
+      <CardContent className="p-4">
+        <div className="flex items-start justify-between gap-3">
+          <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{label}</p>
+          <Icon className="h-4 w-4 shrink-0 text-primary" strokeWidth={1.7} aria-hidden="true" />
+        </div>
+        <p className="mt-4 font-mono text-2xl font-bold tracking-tight text-card-foreground" data-testid={`metric-${label.toLowerCase().replaceAll(" ", "-")}`}>{value}</p>
+        <p className="mt-1 text-xs leading-5 text-muted-foreground">{detail}</p>
+      </CardContent>
+    </Card>
   );
 }
 
 function LoadingBlock() {
   return (
-    <div className="space-y-3" data-testid="dashboard-loading">
+    <div className="space-y-3" data-testid="dashboard-loading" aria-label="Cargando cotizaciones">
       {[0, 1, 2].map((item) => (
-        <div key={item} className="h-[68px] animate-pulse border border-[#38342e] bg-[#292722]" />
+        <div key={item} className="flex items-center gap-3 rounded-md border border-border p-3">
+          <Skeleton className="h-9 w-9 rounded-md" />
+          <div className="flex-1 space-y-2">
+            <Skeleton className="h-4 w-2/5" />
+            <Skeleton className="h-3 w-3/5" />
+          </div>
+          <Skeleton className="h-3 w-16" />
+        </div>
       ))}
     </div>
   );
@@ -197,169 +220,193 @@ export default function OperationsDashboard({ onNavigate, onSessionExpired }: Op
   );
 
   const pendingCount = (data?.quotes ?? []).filter((quote) => pendingStatuses.has(quote.status)).length;
-  const conversion = data?.funnel.sessions.conversionRatePercent === null || data?.funnel.sessions.conversionRatePercent === undefined
-    ? "—"
-    : `${data.funnel.sessions.conversionRatePercent}%`;
+  const conversion =
+    data?.funnel.sessions.conversionRatePercent === null ||
+    data?.funnel.sessions.conversionRatePercent === undefined
+      ? "—"
+      : `${data.funnel.sessions.conversionRatePercent}%`;
   const oldestQuote = [...(data?.quotes ?? [])]
     .filter((quote) => pendingStatuses.has(quote.status))
     .sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime())[0];
 
+  const acquisitionMetrics = [
+    ["Teléfono", data?.analytics.phone_click ?? 0],
+    ["WhatsApp", data?.analytics.whatsapp_click ?? 0],
+    ["Portafolio", data?.analytics.portfolio_view ?? 0],
+    ["Sesiones con inicio", data?.funnel.sessions.started ?? 0],
+    ["Pasos (eventos)", data?.funnel.steps.events ?? 0],
+    ["Envíos (eventos)", data?.funnel.sends.events ?? 0],
+  ] as const;
+
   return (
     <div className="space-y-5" data-testid="operations-dashboard">
-      <section className="border border-[#c9a66b]/45 bg-[#292722] p-5 sm:p-6">
-        <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
-          <div>
-            <p className="text-[9px] font-bold uppercase tracking-[0.22em] text-[#c9a66b]">Centro de control diario</p>
-            <h2 className="mt-2 max-w-xl text-2xl font-medium tracking-[-0.04em] text-[#f4ede3]">
-              Tu siguiente movimiento, sin revisar todo el panel.
-            </h2>
-            <p className="mt-2 max-w-xl text-[12px] leading-5 text-[#8a8070]">
-              Oportunidades pendientes primero; adquisición y actividad comercial en una sola vista.
-            </p>
+      <Card className="overflow-hidden border-primary/40 bg-card shadow-none">
+        <CardContent className="p-5 sm:p-6">
+          <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-start">
+            <div className="max-w-2xl">
+              <Badge variant="outline" className="border-primary/50 text-primary">Centro de control diario</Badge>
+              <h2 className="mt-3 text-2xl font-semibold tracking-tight text-card-foreground sm:text-3xl">
+                Tu siguiente movimiento, sin revisar todo el panel.
+              </h2>
+              <p className="mt-2 text-sm leading-6 text-muted-foreground">
+                Oportunidades pendientes primero; adquisición y actividad comercial en una sola vista.
+              </p>
+            </div>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => void loadDashboard(true)}
+              disabled={refreshing || loading}
+              className="shrink-0 border-primary/50 text-primary"
+              data-testid="button-refresh-dashboard"
+              aria-label={refreshing ? "Actualizando dashboard" : "Actualizar dashboard"}
+            >
+              <RefreshCw className={refreshing ? "animate-spin" : ""} aria-hidden="true" />
+              Actualizar
+            </Button>
           </div>
-          <button
-            type="button"
-            onClick={() => void loadDashboard(true)}
-            disabled={refreshing || loading}
-            className="inline-flex shrink-0 items-center justify-center gap-2 border border-[#5d574e] px-3 py-2 text-[9px] font-bold uppercase tracking-[0.16em] text-[#c9a66b] transition-colors hover:border-[#c9a66b] disabled:cursor-wait disabled:opacity-50"
-            data-testid="button-refresh-dashboard"
-          >
-            <RefreshCw className={`h-3.5 w-3.5 ${refreshing ? "animate-spin" : ""}`} strokeWidth={1.7} />
-            Actualizar
-          </button>
-        </div>
-        <div className="mt-5 flex flex-col gap-3 border-t border-[#38342e] pt-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-center gap-2 text-[11px] text-[#f4ede3]">
-            <CircleAlert className="h-4 w-4 text-[#c9a66b]" strokeWidth={1.6} />
-            {loading ? "Revisando oportunidades..." : pendingCount > 0 ? `${pendingCount} oportunidad${pendingCount === 1 ? "" : "es"} necesitan atención` : "No hay oportunidades pendientes"}
+
+          <div className="mt-5 flex flex-col gap-3 border-t border-border pt-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-center gap-2 text-sm" role="status" aria-live="polite">
+              <CircleAlert className="h-4 w-4 shrink-0 text-primary" strokeWidth={1.7} aria-hidden="true" />
+              <span>{loading ? "Revisando oportunidades..." : pendingCount > 0 ? `${pendingCount} oportunidad${pendingCount === 1 ? "" : "es"} necesitan atención` : "No hay oportunidades pendientes"}</span>
+            </div>
+            <Button
+              type="button"
+              variant="link"
+              size="sm"
+              onClick={() => onNavigate("Cotizaciones")}
+              className="self-start px-0 sm:self-auto"
+              data-testid="button-dashboard-quotes"
+            >
+              Abrir cotizaciones <ArrowRight aria-hidden="true" />
+            </Button>
           </div>
-          <button
-            type="button"
-            onClick={() => onNavigate("Cotizaciones")}
-            className="inline-flex items-center gap-1 text-[9px] font-bold uppercase tracking-[0.14em] text-[#c9a66b] hover:text-[#f4ede3]"
-            data-testid="button-dashboard-quotes"
-          >
-            Abrir cotizaciones <ArrowRight className="h-3 w-3" />
-          </button>
-        </div>
-      </section>
+        </CardContent>
+      </Card>
 
       {error && (
-        <div className="flex flex-col gap-3 border border-[#b84b43]/60 bg-[#3a211f] px-4 py-3 text-[11px] leading-5 text-[#e18a82] sm:flex-row sm:items-center sm:justify-between" role="alert" data-testid="dashboard-error">
+        <div className="flex flex-col gap-3 rounded-md border border-destructive/50 bg-destructive/10 px-4 py-3 text-sm text-destructive-foreground sm:flex-row sm:items-center sm:justify-between" role="alert" data-testid="dashboard-error">
           <span>{error}</span>
-          <button type="button" onClick={() => void loadDashboard()} className="self-start font-bold uppercase tracking-[0.12em] text-[#f1a49c] hover:text-[#f4ede3] sm:self-auto">
+          <Button type="button" variant="outline" size="sm" onClick={() => void loadDashboard()} className="self-start sm:self-auto" data-testid="button-retry-dashboard">
             Reintentar
-          </button>
+          </Button>
         </div>
       )}
 
-      <section className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4" aria-label="Resumen comercial">
+      <section className="grid grid-cols-1 gap-3 md:grid-cols-3 xl:grid-cols-6" aria-label="Resumen comercial">
         <MetricCard label="Cotizaciones pendientes" value={loading ? "—" : String(data?.stats.pendingQuotes ?? 0)} detail="Solicitudes esperando respuesta" icon={FileText} />
-        <MetricCard label="Leads de Laura" value={loading ? "—" : String(data?.stats.chatLeads ?? 0)} detail="Conversaciones listas para seguir" icon={Users} accent="text-[#8fba93]" />
-        <MetricCard label="Proyectos activos" value={loading ? "—" : String(data?.stats.activeProjects ?? 0)} detail="Trabajos antes de instalación" icon={Hammer} accent="text-[#82a9bd]" />
-        <MetricCard label="Conversión de sesión" value={loading ? "—" : conversion} detail="Cohorte consentida · inicio → envío" icon={TrendingUp} accent="text-[#c9a66b]" />
+        <MetricCard label="Leads de Laura" value={loading ? "—" : String(data?.stats.chatLeads ?? 0)} detail="Conversaciones listas para seguir" icon={Users} />
+        <MetricCard label="Proyectos activos" value={loading ? "—" : String(data?.stats.activeProjects ?? 0)} detail="Trabajos antes de instalación" icon={Hammer} />
+        <MetricCard label="Clientes" value={loading ? "—" : String(data?.stats.totalCustomers ?? 0)} detail="Contactos registrados" icon={Users} />
+        <MetricCard label="Proyectos completados" value={loading ? "—" : String(data?.stats.completedProjects ?? 0)} detail="Trabajos finalizados" icon={CheckCircle2} />
+        <MetricCard label="Conversión de sesión" value={loading ? "—" : conversion} detail="Cohorte consentida · inicio → envío" icon={TrendingUp} />
       </section>
 
-      <div className="grid gap-5 lg:grid-cols-[1.35fr_0.95fr]">
-        <section className="border border-[#38342e] bg-[#242321] p-5 sm:p-6">
-          <div className="mb-5 flex items-end justify-between gap-4">
+      <div className="grid gap-5 lg:grid-cols-[1.4fr_1fr]">
+        <Card className="min-w-0 border-border bg-card shadow-none">
+          <CardHeader className="flex-row items-end justify-between gap-4 space-y-0 p-5 sm:p-6">
             <div>
-              <p className="text-[9px] font-bold uppercase tracking-[0.2em] text-[#c9a66b]">No dejar para después</p>
-              <h2 className="mt-1 text-lg font-medium tracking-[-0.03em] text-[#f4ede3]">Seguimiento prioritario</h2>
+              <Badge variant="outline" className="border-primary/50 text-primary">No dejar para después</Badge>
+              <CardTitle className="mt-2 text-xl">Seguimiento prioritario</CardTitle>
             </div>
-            <span className="font-mono text-[9px] uppercase tracking-[0.12em] text-[#716a5f]">Máx. 5</span>
-          </div>
-
-          {loading ? (
-            <LoadingBlock />
-          ) : priorityQuotes.length === 0 ? (
-            <div className="border border-dashed border-[#5d574e] px-5 py-9 text-center" data-testid="dashboard-empty-quotes">
-              <CheckCircle2 className="mx-auto h-5 w-5 text-[#6d9a73]" strokeWidth={1.5} />
-              <p className="mt-3 text-[12px] text-[#8a8070]">La bandeja está al día.</p>
-            </div>
-          ) : (
-            <div className="space-y-2">
-              {priorityQuotes.map((quote) => (
-                <button
+            <span className="shrink-0 font-mono text-xs text-muted-foreground">Máx. 5</span>
+          </CardHeader>
+          <CardContent className="space-y-3 px-5 pb-5 pt-0 sm:px-6 sm:pb-6">
+            {loading ? (
+              <LoadingBlock />
+            ) : priorityQuotes.length === 0 ? (
+              <Empty className="min-h-48 border border-dashed border-border p-6" data-testid="dashboard-empty-quotes">
+                <EmptyHeader>
+                  <EmptyMedia variant="icon"><CheckCircle2 className="text-chart-3" aria-hidden="true" /></EmptyMedia>
+                  <EmptyTitle>La bandeja está al día.</EmptyTitle>
+                  <EmptyDescription>No hay oportunidades que requieran seguimiento ahora.</EmptyDescription>
+                </EmptyHeader>
+              </Empty>
+            ) : (
+              priorityQuotes.map((quote) => (
+                <Button
                   key={quote.id}
                   type="button"
+                  variant="outline"
                   onClick={() => onNavigate("Cotizaciones")}
-                  className="group flex w-full items-start gap-3 border border-[#38342e] bg-[#1e1b18] p-3 text-left transition-colors hover:border-[#c9a66b]/60"
+                  className="group flex h-auto w-full items-start justify-start gap-3 whitespace-normal rounded-md border-border bg-background p-3 text-left transition-colors hover:border-primary/60"
                   data-testid={`dashboard-quote-${quote.id}`}
+                  aria-label={`Abrir cotizaciones, ${quote.customerName}, ${quote.projectType}`}
                 >
-                  <span className={`mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center ${quote.status === "chat-lead" ? "bg-[#29433a] text-[#8fba93]" : "bg-[#3a3021] text-[#c9a66b]"}`}>
-                    {quote.status === "chat-lead" ? <Users className="h-3.5 w-3.5" strokeWidth={1.7} /> : <FileText className="h-3.5 w-3.5" strokeWidth={1.7} />}
+                  <span className={`mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-md ${quote.status === "chat-lead" ? "bg-chart-3/15 text-chart-3" : "bg-primary/15 text-primary"}`}>
+                    {quote.status === "chat-lead" ? <Users className="h-4 w-4" aria-hidden="true" /> : <FileText className="h-4 w-4" aria-hidden="true" />}
                   </span>
                   <span className="min-w-0 flex-1">
-                    <span className="flex items-center justify-between gap-3">
-                      <span className="truncate text-[12px] font-semibold text-[#f4ede3]">{quote.customerName}</span>
-                      <span className="shrink-0 font-mono text-[9px] text-[#c9a66b]">{formatQuoteAge(quote.createdAt)}</span>
+                    <span className="flex items-start justify-between gap-3">
+                      <span className="truncate text-sm font-semibold text-foreground">{quote.customerName}</span>
+                      <span className="shrink-0 font-mono text-xs text-primary">{formatQuoteAge(quote.createdAt)}</span>
                     </span>
-                    <span className="mt-1 block truncate text-[10px] text-[#8a8070]">
+                    <span className="mt-1 block truncate text-xs font-normal text-muted-foreground">
                       {quote.projectType}{quote.city ? ` · ${quote.city}` : ""} · {sourceLabel(quote.pageSource)}
                     </span>
                   </span>
-                  <ArrowRight className="mt-2 h-3.5 w-3.5 shrink-0 text-[#5d574e] transition-transform group-hover:translate-x-1 group-hover:text-[#c9a66b]" strokeWidth={1.5} />
-                </button>
-              ))}
-            </div>
-          )}
-        </section>
+                  <ArrowRight className="mt-2 h-4 w-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-1 group-hover:text-primary" aria-hidden="true" />
+                </Button>
+              ))
+            )}
+          </CardContent>
+        </Card>
 
         <div className="space-y-5">
-          <section className="border border-[#38342e] bg-[#242321] p-5 sm:p-6">
-            <div className="flex items-start justify-between gap-4">
+          <Card className="border-border bg-card shadow-none">
+            <CardHeader className="flex-row items-start justify-between gap-4 space-y-0 p-5 sm:p-6">
               <div>
-                <p className="text-[9px] font-bold uppercase tracking-[0.2em] text-[#c9a66b]">Señales de adquisición</p>
-                <h2 className="mt-1 text-lg font-medium tracking-[-0.03em] text-[#f4ede3]">Últimos 30 días</h2>
+                <Badge variant="outline" className="border-primary/50 text-primary">Señales de adquisición</Badge>
+                <CardTitle className="mt-2 text-xl">Últimos 30 días</CardTitle>
               </div>
-              <BarChart3 className="h-4 w-4 text-[#c9a66b]" strokeWidth={1.6} />
-            </div>
-            <div className="mt-5 grid grid-cols-2 gap-3">
-              {[
-                ["Teléfono", data?.analytics.phone_click ?? 0],
-                ["WhatsApp", data?.analytics.whatsapp_click ?? 0],
-                ["Portafolio", data?.analytics.portfolio_view ?? 0],
-                ["Sesiones con inicio", data?.funnel.sessions.started ?? 0],
-                ["Pasos (eventos)", data?.funnel.steps.events ?? 0],
-                ["Envíos (eventos)", data?.funnel.sends.events ?? 0],
-              ].map(([label, value]) => (
-                <div key={String(label)} className="border border-[#38342e] px-3 py-3">
-                  <p className="font-mono text-[9px] uppercase tracking-[0.1em] text-[#716a5f]">{label}</p>
-                  <p className="mt-2 text-lg font-medium text-[#f4ede3]">{loading ? "—" : String(value)}</p>
-                </div>
-              ))}
-            </div>
-            <div className="mt-4 space-y-1 text-[10px] leading-4 text-[#716a5f]">
-              <p>
-                {loading
-                  ? "Calculando cohorte consentida…"
-                  : `${data?.funnel.sessions.submitted ?? 0} sesiones con envío · ${data?.funnel.sends.sessions ?? 0} sesiones registraron envíos.`}
-              </p>
-              <p>
-                Muestra de {data?.funnel.sampleSize.consentedSessions ?? 0} sesiones con consentimiento; no representa todos los visitantes ni leads.
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={() => onNavigate("Analítica")}
-              className="mt-5 inline-flex items-center gap-1 text-[9px] font-bold uppercase tracking-[0.14em] text-[#c9a66b] hover:text-[#f4ede3]"
-              data-testid="button-dashboard-analytics"
-            >
-              Ver analítica completa <ArrowRight className="h-3 w-3" />
-            </button>
-          </section>
+              <BarChart3 className="mt-1 h-5 w-5 text-primary" strokeWidth={1.7} aria-hidden="true" />
+            </CardHeader>
+            <CardContent className="px-5 pb-5 pt-0 sm:px-6 sm:pb-6">
+              <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+                {acquisitionMetrics.map(([label, value]) => (
+                  <div key={label} className="rounded-md border border-border bg-background p-3">
+                    <p className="font-mono text-xs leading-4 text-muted-foreground">{label}</p>
+                    <p className="mt-2 font-mono text-lg font-bold text-foreground">{loading ? "—" : String(value)}</p>
+                  </div>
+                ))}
+              </div>
+              <div className="mt-4 space-y-2 text-xs leading-5 text-muted-foreground">
+                <p>
+                  {loading
+                    ? "Calculando cohorte consentida…"
+                    : `${data?.funnel.sessions.submitted ?? 0} sesiones con envío · ${data?.funnel.sends.sessions ?? 0} sesiones registraron envíos.`}
+                </p>
+                <p>
+                  Muestra de {data?.funnel.sampleSize.consentedSessions ?? 0} sesiones con consentimiento; no representa todos los visitantes ni leads.
+                </p>
+              </div>
+              <Button
+                type="button"
+                variant="link"
+                size="sm"
+                onClick={() => onNavigate("Analítica")}
+                className="mt-4 px-0"
+                data-testid="button-dashboard-analytics"
+              >
+                Ver analítica completa <ArrowRight aria-hidden="true" />
+              </Button>
+            </CardContent>
+          </Card>
 
-          <section className="border border-[#38342e] bg-[#242321] p-5 sm:p-6">
-            <div className="flex items-center gap-2">
-              <Clock3 className="h-4 w-4 text-[#c9a66b]" strokeWidth={1.6} />
-              <p className="text-[9px] font-bold uppercase tracking-[0.2em] text-[#c9a66b]">Ritmo sugerido</p>
-            </div>
-            <p className="mt-3 text-[12px] leading-5 text-[#f4ede3]">
-              {oldestQuote ? `Responde primero la solicitud más antigua (${formatQuoteAge(oldestQuote.createdAt)}).` : "Con la bandeja al día, dedica el próximo bloque a clientes y reseñas."}
-            </p>
-            <p className="mt-2 text-[10px] leading-4 text-[#716a5f]">Una respuesta rápida mantiene vivo el impulso del primer contacto.</p>
-          </section>
+          <Card className="border-border bg-card shadow-none">
+            <CardContent className="p-5 sm:p-6">
+              <div className="flex items-center gap-2">
+                <Clock3 className="h-4 w-4 text-primary" strokeWidth={1.7} aria-hidden="true" />
+                <Badge variant="outline" className="border-primary/50 text-primary">Ritmo sugerido</Badge>
+              </div>
+              <p className="mt-3 text-sm leading-6 text-card-foreground">
+                {oldestQuote ? `Responde primero la solicitud más antigua (${formatQuoteAge(oldestQuote.createdAt)}).` : "Con la bandeja al día, dedica el próximo bloque a clientes y reseñas."}
+              </p>
+              <p className="mt-2 text-xs leading-5 text-muted-foreground">Una respuesta rápida mantiene vivo el impulso del primer contacto.</p>
+            </CardContent>
+          </Card>
         </div>
       </div>
     </div>

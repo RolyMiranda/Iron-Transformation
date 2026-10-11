@@ -44,6 +44,8 @@ import SitePageManagement from "@/components/site-page-management";
 import AdminAssistant from "@/components/admin-assistant";
 import { getAdminSession, logoutAdmin, type AdminAccount } from "@/lib/admin-api";
 import ConfettiCelebration from "@/components/confetti-celebration";
+import { Button } from "@workspace/iron-transformation-design-system/components/ui/button";
+import { Card } from "@workspace/iron-transformation-design-system/components/ui/card";
 
 type Section = "Comercial" | "Operaciones" | "Contenido" | "Sistema";
 type Severity = "error" | "success" | "info";
@@ -295,7 +297,7 @@ function App() {
     <>
       <QuoteAlertSound />
       {showConfetti && <ConfettiCelebration onDone={dismissConfetti} />}
-      <div className="admin-noise relative min-h-[100dvh] overflow-hidden bg-[#1a1714] text-[#f4ede3]">
+      <div className="dark admin-noise relative min-h-[100dvh] overflow-hidden bg-background text-foreground">
       <div className="admin-grid pointer-events-none absolute inset-x-0 top-14 h-[520px] opacity-70" aria-hidden="true" />
 
       <header className="fixed inset-x-0 top-0 z-30 h-[58px] border-b border-[#38342e] bg-[#1a1714]/95 backdrop-blur-sm">
@@ -471,7 +473,7 @@ function App() {
 
       <main
         key={`${section}:${currentPage}`}
-        className="admin-panel-route-enter relative mx-auto max-w-[920px] px-4 pb-16 pt-[142px] sm:px-7"
+        className={`admin-panel-route-enter relative mx-auto px-4 pb-16 pt-[142px] sm:px-7 ${currentPage === "Dashboard" ? "max-w-6xl" : "max-w-[920px]"}`}
       >
         <div className="mb-9 flex items-end justify-between gap-6 sm:mb-11">
           <div>
@@ -504,34 +506,39 @@ function App() {
           <>
             <OperationsDashboard onNavigate={navigateFromDashboard} onSessionExpired={handleSessionExpired} />
             {section === "Comercial" && (
-              <section className="mt-10" aria-labelledby="commercial-shortcuts-title" data-testid="section-commercial-shortcuts">
-                <div className="mb-4">
-                  <h2 id="commercial-shortcuts-title" className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#c9a66b]">
-                    Accesos comerciales
-                  </h2>
-                  <p className="mt-2 text-[11px] text-[#8a8070]">
-                    Abre la herramienta para atender cada parte del proceso de venta.
-                  </p>
+              <section className="mt-8" aria-labelledby="commercial-shortcuts-title" data-testid="section-commercial-shortcuts">
+                <div className="mb-4 flex flex-col justify-between gap-2 sm:flex-row sm:items-end">
+                  <div>
+                    <h2 id="commercial-shortcuts-title" className="text-sm font-semibold uppercase tracking-wide text-primary">
+                      Accesos comerciales
+                    </h2>
+                    <p className="mt-1 text-sm text-muted-foreground">
+                      Abre la herramienta para atender cada parte del proceso de venta.
+                    </p>
+                  </div>
                 </div>
-                <div className="grid gap-2.5 sm:grid-cols-2 md:grid-cols-3">
+                <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
                   {visibleDestinations.Comercial
                     .filter((destination) => destination.title !== "Dashboard")
-                    .map((destination, index) => {
+                    .map((destination) => {
                       const Icon = destination.icon;
                       return (
-                        <button
-                          key={destination.title}
-                          type="button"
-                          onClick={() => chooseDestination(destination)}
-                          className="admin-card-enter group relative min-h-[126px] border border-[#38342e] bg-[#242321] p-5 text-left transition-[transform,border-color,background-color] duration-200 hover:-translate-y-1 hover:border-[#c9a66b]/60"
-                          style={{ animationDelay: `${index * 35}ms` }}
-                          data-testid={`button-commercial-destination-${destination.title.toLowerCase().replaceAll(" ", "-")}`}
-                        >
-                          <Icon className="h-5 w-5 text-[#8a8070] transition-colors group-hover:text-[#c9a66b]" strokeWidth={1.55} />
-                          <span className="mt-6 block text-[13px] font-semibold text-[#f4ede3]">{destination.title}</span>
-                          <span className="mt-1 block text-[11px] text-[#8a8070]">{destination.description}</span>
-                          <ArrowRight className="absolute bottom-5 right-5 h-4 w-4 text-[#5d574e] transition-transform group-hover:translate-x-1 group-hover:text-[#c9a66b]" strokeWidth={1.5} />
-                        </button>
+                        <Card key={destination.title} className="border-border bg-card shadow-none">
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            onClick={() => chooseDestination(destination)}
+                            className="h-full min-h-24 w-full justify-start whitespace-normal p-4 text-left"
+                            data-testid={`button-commercial-destination-${destination.title.toLowerCase().replaceAll(" ", "-")}`}
+                          >
+                            <span className="flex min-w-0 flex-1 flex-col items-start gap-2">
+                              <Icon className="h-5 w-5 text-primary" strokeWidth={1.6} aria-hidden="true" />
+                              <span className="text-sm font-semibold">{destination.title}</span>
+                              <span className="text-xs font-normal leading-5 text-muted-foreground">{destination.description}</span>
+                            </span>
+                            <ArrowRight className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                          </Button>
+                        </Card>
                       );
                     })}
                 </div>
