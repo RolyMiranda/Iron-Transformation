@@ -45,7 +45,7 @@ import AdminAssistant from "@/components/admin-assistant";
 import { getAdminSession, logoutAdmin, type AdminAccount } from "@/lib/admin-api";
 import ConfettiCelebration from "@/components/confetti-celebration";
 import { Button } from "@workspace/iron-transformation-design-system/components/ui/button";
-import { Card } from "@workspace/iron-transformation-design-system/components/ui/card";
+import { Card, CardContent } from "@workspace/iron-transformation-design-system/components/ui/card";
 
 type Section = "Comercial" | "Operaciones" | "Contenido" | "Sistema";
 type Severity = "error" | "success" | "info";
@@ -475,28 +475,29 @@ function App() {
         key={`${section}:${currentPage}`}
         className={`admin-panel-route-enter relative mx-auto px-4 pb-16 pt-[142px] sm:px-7 ${currentPage === "Dashboard" ? "max-w-6xl" : "max-w-[920px]"}`}
       >
-        <div className="mb-9 flex items-end justify-between gap-6 sm:mb-11">
+        <div className={currentPage === "Dashboard" ? "rounded-xl border border-border bg-card p-4 shadow-sm sm:p-6" : ""}>
+        <div className={`flex items-end justify-between gap-4 ${currentPage === "Dashboard" ? "mb-4" : "mb-9 sm:mb-11"}`}>
           <div>
-            <p className="mb-3 font-mono text-[9px] font-bold uppercase tracking-[0.28em] text-[#c9a66b]">
+            <p className="mb-2 font-mono text-[9px] font-bold uppercase tracking-[0.2em] text-primary">
               {section === "Comercial" && currentPage === "Dashboard"
                 ? "Centro comercial"
                 : `Centro de ${section.toLowerCase()}`}
             </p>
-            <h1 className="text-[32px] font-medium tracking-[-0.04em] text-[#f4ede3] sm:text-[40px]" data-testid="text-section-heading">
+            <h1 className={`${currentPage === "Dashboard" ? "text-2xl sm:text-3xl" : "text-[32px] sm:text-[40px]"} font-medium tracking-tight text-foreground`} data-testid="text-section-heading">
               {section === "Comercial" && currentPage === "Dashboard"
                 ? "Comercial"
                 : currentPage === "Dashboard" ? "Dashboard" : section}
             </h1>
-            <p className="mt-3 max-w-md text-[13px] leading-6 text-[#8a8070]">
+            <p className={`max-w-md text-sm leading-5 text-muted-foreground ${currentPage === "Dashboard" ? "mt-1" : "mt-3 leading-6"}`}>
               {currentPage === "Dashboard"
                 ? "Oportunidades, clientes, visitas y seguimiento de ventas en un solo lugar."
                 : "Selecciona un destino para continuar con las operaciones del estudio."}
             </p>
           </div>
           <div className="hidden text-right sm:block">
-            <p className="font-mono text-[9px] uppercase tracking-[0.16em] text-[#5d574e]">Estado de sesión</p>
-            <p className="mt-2 flex items-center justify-end gap-2 text-[10px] uppercase tracking-[0.12em] text-[#c9a66b]" data-testid="status-feedback">
-              <span className={`h-1.5 w-1.5 rounded-full ${locked ? "bg-[#c9a66b]" : "bg-[#6d9a73]"}`} />
+            <p className="font-mono text-xs uppercase tracking-wide text-muted-foreground">Estado de sesión</p>
+            <p className="mt-2 flex items-center justify-end gap-2 text-xs uppercase tracking-wide text-primary" data-testid="status-feedback">
+              <span className={`h-1.5 w-1.5 rounded-full ${locked ? "bg-primary" : "bg-chart-3"}`} />
               {locked ? "Protegido" : feedback}
             </p>
           </div>
@@ -506,42 +507,44 @@ function App() {
           <>
             <OperationsDashboard onNavigate={navigateFromDashboard} onSessionExpired={handleSessionExpired} />
             {section === "Comercial" && (
-              <section className="mt-8" aria-labelledby="commercial-shortcuts-title" data-testid="section-commercial-shortcuts">
-                <div className="mb-4 flex flex-col justify-between gap-2 sm:flex-row sm:items-end">
-                  <div>
-                    <h2 id="commercial-shortcuts-title" className="text-sm font-semibold uppercase tracking-wide text-primary">
-                      Accesos comerciales
-                    </h2>
-                    <p className="mt-1 text-sm text-muted-foreground">
-                      Abre la herramienta para atender cada parte del proceso de venta.
-                    </p>
-                  </div>
-                </div>
-                <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
-                  {visibleDestinations.Comercial
-                    .filter((destination) => destination.title !== "Dashboard")
-                    .map((destination) => {
-                      const Icon = destination.icon;
-                      return (
-                        <Card key={destination.title} className="border-border bg-card shadow-none">
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            onClick={() => chooseDestination(destination)}
-                            className="h-full min-h-24 w-full justify-start whitespace-normal p-4 text-left"
-                            data-testid={`button-commercial-destination-${destination.title.toLowerCase().replaceAll(" ", "-")}`}
-                          >
-                            <span className="flex min-w-0 flex-1 flex-col items-start gap-2">
-                              <Icon className="h-5 w-5 text-primary" strokeWidth={1.6} aria-hidden="true" />
-                              <span className="text-sm font-semibold">{destination.title}</span>
-                              <span className="text-xs font-normal leading-5 text-muted-foreground">{destination.description}</span>
-                            </span>
-                            <ArrowRight className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-                          </Button>
-                        </Card>
-                      );
-                    })}
-                </div>
+              <section className="mt-4" aria-labelledby="commercial-shortcuts-title" data-testid="section-commercial-shortcuts">
+                <Card className="border-border bg-card shadow-none">
+                  <CardContent className="p-3 sm:px-4">
+                    <div className="mb-2 flex items-center justify-between gap-3">
+                      <div>
+                        <h2 id="commercial-shortcuts-title" className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                          Navegación rápida
+                        </h2>
+                        <p className="mt-0.5 text-xs text-muted-foreground">
+                          Herramientas comerciales
+                        </p>
+                      </div>
+                      <ArrowRight className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+                    </div>
+                    <div className="flex gap-2 overflow-x-auto pb-1" role="group" aria-label="Accesos comerciales">
+                      {visibleDestinations.Comercial
+                        .filter((destination) => destination.title !== "Dashboard")
+                        .map((destination) => {
+                          const Icon = destination.icon;
+                          return (
+                            <Button
+                              key={destination.title}
+                              type="button"
+                              variant="outline"
+                              onClick={() => chooseDestination(destination)}
+                              className="min-h-9 shrink-0 rounded-full px-3"
+                              title={destination.description}
+                              aria-label={`${destination.title}: ${destination.description}`}
+                              data-testid={`button-commercial-destination-${destination.title.toLowerCase().replaceAll(" ", "-")}`}
+                            >
+                              <Icon className="h-4 w-4 text-primary" strokeWidth={1.6} aria-hidden="true" />
+                              <span className="text-xs font-medium">{destination.title}</span>
+                            </Button>
+                          );
+                        })}
+                    </div>
+                  </CardContent>
+                </Card>
               </section>
             )}
           </>
@@ -597,6 +600,7 @@ function App() {
           <p className="font-mono text-[9px] uppercase tracking-[0.16em] text-[#5d574e]">
             {locked ? "Acceso protegido" : "Sesión de operaciones activa"}
           </p>
+        </div>
         </div>
       </main>
 

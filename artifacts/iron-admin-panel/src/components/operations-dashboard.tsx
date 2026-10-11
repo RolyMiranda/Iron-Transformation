@@ -136,14 +136,17 @@ function MetricCard({
   icon: typeof FileText;
 }) {
   return (
-    <Card className="min-w-0 border-border bg-card shadow-none">
-      <CardContent className="p-4">
-        <div className="flex items-start justify-between gap-3">
-          <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{label}</p>
+    <Card className="min-w-0 border-border bg-background shadow-none">
+      <CardContent className="p-3">
+        <div className="flex items-center justify-between gap-2">
+          <p className="text-xs font-medium text-muted-foreground">{label}</p>
           <Icon className="h-4 w-4 shrink-0 text-primary" strokeWidth={1.7} aria-hidden="true" />
         </div>
-        <p className="mt-4 font-mono text-2xl font-bold tracking-tight text-card-foreground" data-testid={`metric-${label.toLowerCase().replaceAll(" ", "-")}`}>{value}</p>
-        <p className="mt-1 text-xs leading-5 text-muted-foreground">{detail}</p>
+        <div className="mt-2 flex items-baseline justify-between gap-2">
+          <p className="font-mono text-xl font-bold tracking-tight text-card-foreground" data-testid={`metric-${label.toLowerCase().replaceAll(" ", "-")}`}>{value}</p>
+          <p className="hidden text-xs text-muted-foreground xl:block">{detail}</p>
+        </div>
+        <p className="mt-1 text-xs leading-5 text-muted-foreground xl:hidden">{detail}</p>
       </CardContent>
     </Card>
   );
@@ -153,8 +156,8 @@ function LoadingBlock() {
   return (
     <div className="space-y-3" data-testid="dashboard-loading" aria-label="Cargando cotizaciones">
       {[0, 1, 2].map((item) => (
-        <div key={item} className="flex items-center gap-3 rounded-md border border-border p-3">
-          <Skeleton className="h-9 w-9 rounded-md" />
+        <div key={item} className="flex items-center gap-3 rounded-xl border border-border p-3">
+          <Skeleton className="h-9 w-9 rounded-full" />
           <div className="flex-1 space-y-2">
             <Skeleton className="h-4 w-2/5" />
             <Skeleton className="h-3 w-3/5" />
@@ -239,18 +242,15 @@ export default function OperationsDashboard({ onNavigate, onSessionExpired }: Op
   ] as const;
 
   return (
-    <div className="space-y-5" data-testid="operations-dashboard">
-      <Card className="overflow-hidden border-primary/40 bg-card shadow-none">
-        <CardContent className="p-5 sm:p-6">
-          <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-start">
-            <div className="max-w-2xl">
-              <Badge variant="outline" className="border-primary/50 text-primary">Centro de control diario</Badge>
-              <h2 className="mt-3 text-2xl font-semibold tracking-tight text-card-foreground sm:text-3xl">
-                Tu siguiente movimiento, sin revisar todo el panel.
+    <div className="space-y-4" data-testid="operations-dashboard">
+      <Card className="overflow-hidden border-border bg-card shadow-none">
+        <CardContent className="p-4 sm:p-5">
+          <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+            <div className="min-w-0">
+              <Badge variant="outline" className="rounded-full border-primary/50 text-primary">Resumen comercial</Badge>
+              <h2 className="mt-2 text-lg font-semibold tracking-tight text-card-foreground sm:text-xl">
+                Tu operación, de un vistazo.
               </h2>
-              <p className="mt-2 text-sm leading-6 text-muted-foreground">
-                Oportunidades pendientes primero; adquisición y actividad comercial en una sola vista.
-              </p>
             </div>
             <Button
               type="button"
@@ -258,7 +258,7 @@ export default function OperationsDashboard({ onNavigate, onSessionExpired }: Op
               size="sm"
               onClick={() => void loadDashboard(true)}
               disabled={refreshing || loading}
-              className="shrink-0 border-primary/50 text-primary"
+              className="shrink-0 rounded-full border-primary/50 text-primary"
               data-testid="button-refresh-dashboard"
               aria-label={refreshing ? "Actualizando dashboard" : "Actualizar dashboard"}
             >
@@ -266,8 +266,7 @@ export default function OperationsDashboard({ onNavigate, onSessionExpired }: Op
               Actualizar
             </Button>
           </div>
-
-          <div className="mt-5 flex flex-col gap-3 border-t border-border pt-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="mt-4 flex flex-col gap-2 border-t border-border pt-3 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-center gap-2 text-sm" role="status" aria-live="polite">
               <CircleAlert className="h-4 w-4 shrink-0 text-primary" strokeWidth={1.7} aria-hidden="true" />
               <span>{loading ? "Revisando oportunidades..." : pendingCount > 0 ? `${pendingCount} oportunidad${pendingCount === 1 ? "" : "es"} necesitan atención` : "No hay oportunidades pendientes"}</span>
@@ -277,7 +276,7 @@ export default function OperationsDashboard({ onNavigate, onSessionExpired }: Op
               variant="link"
               size="sm"
               onClick={() => onNavigate("Cotizaciones")}
-              className="self-start px-0 sm:self-auto"
+              className="self-start rounded-full px-3 sm:self-auto"
               data-testid="button-dashboard-quotes"
             >
               Abrir cotizaciones <ArrowRight aria-hidden="true" />
@@ -295,7 +294,7 @@ export default function OperationsDashboard({ onNavigate, onSessionExpired }: Op
         </div>
       )}
 
-      <section className="grid grid-cols-1 gap-3 md:grid-cols-3 xl:grid-cols-6" aria-label="Resumen comercial">
+      <section className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-6" aria-label="Resumen comercial">
         <MetricCard label="Cotizaciones pendientes" value={loading ? "—" : String(data?.stats.pendingQuotes ?? 0)} detail="Solicitudes esperando respuesta" icon={FileText} />
         <MetricCard label="Leads de Laura" value={loading ? "—" : String(data?.stats.chatLeads ?? 0)} detail="Conversaciones listas para seguir" icon={Users} />
         <MetricCard label="Proyectos activos" value={loading ? "—" : String(data?.stats.activeProjects ?? 0)} detail="Trabajos antes de instalación" icon={Hammer} />
@@ -304,20 +303,20 @@ export default function OperationsDashboard({ onNavigate, onSessionExpired }: Op
         <MetricCard label="Conversión de sesión" value={loading ? "—" : conversion} detail="Cohorte consentida · inicio → envío" icon={TrendingUp} />
       </section>
 
-      <div className="grid gap-5 lg:grid-cols-[1.4fr_1fr]">
+      <div className="grid gap-4 lg:grid-cols-[1.4fr_1fr]">
         <Card className="min-w-0 border-border bg-card shadow-none">
-          <CardHeader className="flex-row items-end justify-between gap-4 space-y-0 p-5 sm:p-6">
+          <CardHeader className="flex-row items-end justify-between gap-4 space-y-0 p-4 sm:p-5">
             <div>
-              <Badge variant="outline" className="border-primary/50 text-primary">No dejar para después</Badge>
-              <CardTitle className="mt-2 text-xl">Seguimiento prioritario</CardTitle>
+              <Badge variant="outline" className="rounded-full border-primary/50 text-primary">Cotizaciones activas</Badge>
+              <CardTitle className="mt-2 text-lg">Seguimiento prioritario</CardTitle>
             </div>
-            <span className="shrink-0 font-mono text-xs text-muted-foreground">Máx. 5</span>
+            <span className="shrink-0 font-mono text-xs text-muted-foreground">Hasta 5</span>
           </CardHeader>
-          <CardContent className="space-y-3 px-5 pb-5 pt-0 sm:px-6 sm:pb-6">
+          <CardContent className="px-4 pb-4 pt-0 sm:px-5 sm:pb-5">
             {loading ? (
               <LoadingBlock />
             ) : priorityQuotes.length === 0 ? (
-              <Empty className="min-h-48 border border-dashed border-border p-6" data-testid="dashboard-empty-quotes">
+              <Empty className="min-h-40 rounded-xl border border-dashed border-border p-6" data-testid="dashboard-empty-quotes">
                 <EmptyHeader>
                   <EmptyMedia variant="icon"><CheckCircle2 className="text-chart-3" aria-hidden="true" /></EmptyMedia>
                   <EmptyTitle>La bandeja está al día.</EmptyTitle>
@@ -325,48 +324,55 @@ export default function OperationsDashboard({ onNavigate, onSessionExpired }: Op
                 </EmptyHeader>
               </Empty>
             ) : (
-              priorityQuotes.map((quote) => (
-                <Button
-                  key={quote.id}
-                  type="button"
-                  variant="outline"
-                  onClick={() => onNavigate("Cotizaciones")}
-                  className="group flex h-auto w-full items-start justify-start gap-3 whitespace-normal rounded-md border-border bg-background p-3 text-left transition-colors hover:border-primary/60"
-                  data-testid={`dashboard-quote-${quote.id}`}
-                  aria-label={`Abrir cotizaciones, ${quote.customerName}, ${quote.projectType}`}
-                >
-                  <span className={`mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-md ${quote.status === "chat-lead" ? "bg-chart-3/15 text-chart-3" : "bg-primary/15 text-primary"}`}>
-                    {quote.status === "chat-lead" ? <Users className="h-4 w-4" aria-hidden="true" /> : <FileText className="h-4 w-4" aria-hidden="true" />}
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="flex items-start justify-between gap-3">
-                      <span className="truncate text-sm font-semibold text-foreground">{quote.customerName}</span>
-                      <span className="shrink-0 font-mono text-xs text-primary">{formatQuoteAge(quote.createdAt)}</span>
-                    </span>
-                    <span className="mt-1 block truncate text-xs font-normal text-muted-foreground">
-                      {quote.projectType}{quote.city ? ` · ${quote.city}` : ""} · {sourceLabel(quote.pageSource)}
-                    </span>
-                  </span>
-                  <ArrowRight className="mt-2 h-4 w-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-1 group-hover:text-primary" aria-hidden="true" />
-                </Button>
-              ))
+              <div className="relative space-y-2" aria-label="Cotizaciones pendientes ordenadas por prioridad">
+                <div className="absolute bottom-4 left-4 top-4 w-px bg-border" aria-hidden="true" />
+                {priorityQuotes.map((quote, index) => (
+                  <div key={quote.id} className="relative flex items-stretch gap-3">
+                    <div className="z-10 flex w-8 shrink-0 justify-center pt-4" aria-hidden="true">
+                      <span className={`flex h-3 w-3 items-center justify-center rounded-full ring-4 ring-card ${quote.status === "chat-lead" ? "bg-chart-3" : "bg-primary"}`} />
+                    </div>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={() => onNavigate("Cotizaciones")}
+                      className="group flex h-auto min-w-0 flex-1 items-start justify-start gap-3 whitespace-normal rounded-xl border-border bg-background p-3 text-left transition-colors hover:border-primary/60"
+                      data-testid={`dashboard-quote-${quote.id}`}
+                      aria-label={`Abrir cotizaciones, ${quote.customerName}, ${quote.projectType}, prioridad ${index + 1}`}
+                    >
+                      <span className={`mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full ${quote.status === "chat-lead" ? "bg-chart-3/15 text-chart-3" : "bg-primary/15 text-primary"}`}>
+                        {quote.status === "chat-lead" ? <Users className="h-4 w-4" aria-hidden="true" /> : <FileText className="h-4 w-4" aria-hidden="true" />}
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="flex items-start justify-between gap-3">
+                          <span className="truncate text-sm font-semibold text-foreground">{quote.customerName}</span>
+                          <span className="shrink-0 font-mono text-xs text-primary">{formatQuoteAge(quote.createdAt)}</span>
+                        </span>
+                        <span className="mt-1 block truncate text-xs font-normal text-muted-foreground">
+                          {quote.projectType}{quote.city ? ` · ${quote.city}` : ""} · {sourceLabel(quote.pageSource)}
+                        </span>
+                      </span>
+                      <ArrowRight className="mt-2 h-4 w-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-1 group-hover:text-primary" aria-hidden="true" />
+                    </Button>
+                  </div>
+                ))}
+              </div>
             )}
           </CardContent>
         </Card>
 
-        <div className="space-y-5">
+        <div className="space-y-4">
           <Card className="border-border bg-card shadow-none">
-            <CardHeader className="flex-row items-start justify-between gap-4 space-y-0 p-5 sm:p-6">
+            <CardHeader className="flex-row items-start justify-between gap-4 space-y-0 p-4 sm:p-5">
               <div>
-                <Badge variant="outline" className="border-primary/50 text-primary">Señales de adquisición</Badge>
-                <CardTitle className="mt-2 text-xl">Últimos 30 días</CardTitle>
+                <Badge variant="outline" className="rounded-full border-primary/50 text-primary">Adquisición</Badge>
+                <CardTitle className="mt-2 text-lg">Últimos 30 días</CardTitle>
               </div>
               <BarChart3 className="mt-1 h-5 w-5 text-primary" strokeWidth={1.7} aria-hidden="true" />
             </CardHeader>
-            <CardContent className="px-5 pb-5 pt-0 sm:px-6 sm:pb-6">
-              <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+            <CardContent className="px-4 pb-4 pt-0 sm:px-5 sm:pb-5">
+              <div className="grid grid-cols-2 gap-2">
                 {acquisitionMetrics.map(([label, value]) => (
-                  <div key={label} className="rounded-md border border-border bg-background p-3">
+                  <div key={label} className="rounded-xl border border-border bg-background p-3">
                     <p className="font-mono text-xs leading-4 text-muted-foreground">{label}</p>
                     <p className="mt-2 font-mono text-lg font-bold text-foreground">{loading ? "—" : String(value)}</p>
                   </div>
@@ -378,16 +384,14 @@ export default function OperationsDashboard({ onNavigate, onSessionExpired }: Op
                     ? "Calculando cohorte consentida…"
                     : `${data?.funnel.sessions.submitted ?? 0} sesiones con envío · ${data?.funnel.sends.sessions ?? 0} sesiones registraron envíos.`}
                 </p>
-                <p>
-                  Muestra de {data?.funnel.sampleSize.consentedSessions ?? 0} sesiones con consentimiento; no representa todos los visitantes ni leads.
-                </p>
+                <p>Muestra de {data?.funnel.sampleSize.consentedSessions ?? 0} sesiones con consentimiento; no representa todos los visitantes ni leads.</p>
               </div>
               <Button
                 type="button"
                 variant="link"
                 size="sm"
                 onClick={() => onNavigate("Analítica")}
-                className="mt-4 px-0"
+                className="mt-3 rounded-full px-3"
                 data-testid="button-dashboard-analytics"
               >
                 Ver analítica completa <ArrowRight aria-hidden="true" />
@@ -396,10 +400,10 @@ export default function OperationsDashboard({ onNavigate, onSessionExpired }: Op
           </Card>
 
           <Card className="border-border bg-card shadow-none">
-            <CardContent className="p-5 sm:p-6">
+            <CardContent className="p-4 sm:p-5">
               <div className="flex items-center gap-2">
                 <Clock3 className="h-4 w-4 text-primary" strokeWidth={1.7} aria-hidden="true" />
-                <Badge variant="outline" className="border-primary/50 text-primary">Ritmo sugerido</Badge>
+                <Badge variant="outline" className="rounded-full border-primary/50 text-primary">Ritmo sugerido</Badge>
               </div>
               <p className="mt-3 text-sm leading-6 text-card-foreground">
                 {oldestQuote ? `Responde primero la solicitud más antigua (${formatQuoteAge(oldestQuote.createdAt)}).` : "Con la bandeja al día, dedica el próximo bloque a clientes y reseñas."}
