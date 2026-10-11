@@ -304,6 +304,113 @@
   --ring: 38 57% 50%;
 }
 
+.admin-shell {
+  background-color: hsl(var(--sidebar));
+  box-shadow: inset 0 0 0 1px hsl(var(--primary) / .42);
+}
+
+.admin-shell-topbar {
+  background-color: hsl(var(--sidebar));
+  border-bottom: 0;
+}
+
+.admin-shell-topbar-inner {
+  position: relative;
+  width: calc(100% - 1rem);
+  border: 1px solid hsl(var(--border));
+  border-top: 0;
+  border-radius: 0 0 1.5rem 1.5rem;
+  background-color: hsl(var(--card));
+  box-shadow: 0 0 0 1px hsl(var(--primary) / .16);
+}
+
+.admin-shell-crumbbar {
+  inset-inline: 1rem;
+  border: 1px solid hsl(var(--border));
+  border-top: 0;
+  border-radius: 0 0 1.25rem 1.25rem;
+  background-color: hsl(var(--card) / .96);
+}
+
+.admin-shell-workspace {
+  margin: 0 .5rem .75rem;
+  border: 1px solid hsl(var(--border));
+  border-radius: 1.5rem;
+  background-color: hsl(var(--background));
+  box-shadow: 0 1rem 2.5rem hsl(var(--sidebar) / .12);
+}
+
+.admin-shell-frame {
+  padding: .5rem;
+  border-radius: 1.75rem;
+  background-color: hsl(var(--card) / .56);
+}
+
+.admin-shell-pill-nav {
+  position: relative;
+  isolation: isolate;
+  border: 1px solid hsl(var(--border));
+  border-radius: 1.25rem;
+  background-color: hsl(var(--card));
+}
+
+.admin-shell-pill-nav::before {
+  position: absolute;
+  z-index: 0;
+  top: 50%;
+  right: 1.5rem;
+  left: 1.5rem;
+  height: 1px;
+  background-color: hsl(var(--border));
+  content: "";
+  pointer-events: none;
+}
+
+.admin-shell-pill-nav a {
+  position: relative;
+  z-index: 1;
+  border-radius: 9999px;
+  background-color: hsl(var(--card));
+}
+
+.admin-shell-pill-nav a[aria-current="page"] {
+  background-color: hsl(var(--primary));
+  color: hsl(var(--primary-foreground));
+}
+
+.admin-route-surface {
+  margin-top: .5rem;
+  border: 1px solid hsl(var(--border) / .72);
+  border-radius: 1.5rem;
+  background-color: hsl(var(--card) / .72);
+}
+
+@media (min-width: 640px) {
+  .admin-shell-topbar-inner {
+    width: calc(100% - 2rem);
+    border-radius: 0 0 1.75rem 1.75rem;
+  }
+
+  .admin-shell-workspace {
+    margin: 0 1rem 1rem;
+    border-radius: 2.25rem;
+  }
+
+  .admin-shell-frame {
+    padding: .75rem;
+    border-radius: 2rem;
+  }
+
+  .admin-shell-pill-nav {
+    border-radius: 1.5rem;
+  }
+
+  .admin-route-surface {
+    margin-top: .75rem;
+    border-radius: 1.75rem;
+  }
+}
+
 .admin-shell input,
 .admin-shell textarea,
 .admin-shell select {

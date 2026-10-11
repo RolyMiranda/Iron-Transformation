@@ -247,8 +247,8 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
       {showConfetti && <AdminConfettiCelebration onDone={dismissConfetti} />}
       <div className="admin-shell min-h-dvh bg-background text-foreground">
       {/* ── Top Navbar ─────────────────────────────────────────────── */}
-      <header className="fixed inset-x-0 top-0 z-50 h-[calc(3.5rem+env(safe-area-inset-top))] border-b border-border bg-card/95 pt-[env(safe-area-inset-top)] backdrop-blur-sm">
-        <div className="mx-auto flex h-14 min-w-0 max-w-screen-2xl items-center justify-between gap-2 px-3 sm:gap-4 sm:px-6">
+      <header className="admin-shell-topbar fixed inset-x-0 top-0 z-50 h-[calc(3.5rem+env(safe-area-inset-top))] border-b border-border bg-card/95 pt-[env(safe-area-inset-top)] backdrop-blur-sm">
+        <div className="admin-shell-topbar-inner mx-auto flex h-14 min-w-0 max-w-screen-2xl items-center justify-between gap-2 px-3 sm:gap-4 sm:px-6">
           {/* Wordmark */}
           <Link
             href="/admin"
@@ -402,7 +402,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
       )}
 
       {/* ── Breadcrumb bar ─────────────────────────────────────────── */}
-      <div className="fixed inset-x-0 top-14 z-20 hidden h-9 border-b border-border bg-background/80 backdrop-blur-sm sm:block">
+      <div className="admin-shell-crumbbar fixed inset-x-0 top-14 z-20 hidden h-9 border-b border-border bg-background/80 backdrop-blur-sm sm:block">
         <div className="mx-auto flex h-full max-w-screen-2xl items-center px-4 sm:px-6">
           <span className="text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
             {activeSection}
@@ -420,11 +420,11 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
         tabIndex={-1}
         className="admin-shell-content pt-[calc(3.5rem+env(safe-area-inset-top))] sm:pt-[92px]"
       >
-        <div className="min-w-0 px-4 py-5 pb-[calc(7rem+env(safe-area-inset-bottom))] sm:px-6 sm:py-8 sm:pb-8 md:px-10">
+        <div className="admin-shell-workspace min-w-0 px-4 py-5 pb-[calc(7rem+env(safe-area-inset-bottom))] sm:px-6 sm:py-8 sm:pb-8 md:px-10">
           <div className={`mx-auto w-full ${location === "/admin/appointments" ? "max-w-none" : "max-w-6xl"}`}>
-            <div className="border border-border bg-card/40">
+            <div className="admin-shell-frame border border-border bg-card/40">
               <nav
-                className="flex min-w-0 items-center gap-2 overflow-x-auto border-b border-border bg-card/70 px-3 py-3 sm:px-4"
+                className="admin-shell-pill-nav flex min-w-0 items-center gap-2 overflow-x-auto border-b border-border bg-card/70 px-3 py-3 sm:px-4"
                 aria-label="Accesos principales del panel"
                 data-testid="admin-shell-pill-navigation"
               >
@@ -455,7 +455,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
                   );
                 })}
               </nav>
-              <div className="min-w-0 px-3 py-4 sm:px-5 sm:py-6">
+              <div className="admin-route-surface min-w-0 px-3 py-4 sm:px-5 sm:py-6">
                 <div key={location} className="admin-route-transition">
                   {children}
                 </div>
