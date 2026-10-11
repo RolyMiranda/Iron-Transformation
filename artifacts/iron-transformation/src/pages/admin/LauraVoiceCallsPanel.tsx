@@ -5,6 +5,7 @@ import {
   CalendarClock,
   Check,
   CheckCheck,
+  ChevronDown,
   Clock3,
   Languages,
   MapPin,
@@ -184,6 +185,7 @@ export default function LauraVoiceCallsPanel() {
   const [filter, setFilter] = useState<CallFilter>("attention");
   const [search, setSearch] = useState("");
   const [showAll, setShowAll] = useState(false);
+  const [showAdditionalFilters, setShowAdditionalFilters] = useState(false);
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [quoteCall, setQuoteCall] = useState<LauraVoiceCall | null>(null);
@@ -546,6 +548,10 @@ export default function LauraVoiceCallsPanel() {
     { id: "proposed", label: "Cita propuesta" },
     { id: "all", label: "Todas" },
   ];
+  const primaryFilterIds = new Set<CallFilter>(["attention", "unreviewed", "all"]);
+  const primaryFilterOptions = filterOptions.filter((option) => primaryFilterIds.has(option.id));
+  const additionalFilterOptions = filterOptions.filter((option) => !primaryFilterIds.has(option.id));
+  const activeAdditionalFilter = additionalFilterOptions.find((option) => option.id === filter);
 
   return (
     <section id="dashboard-laura-calls" className="scroll-mt-24 space-y-4" aria-labelledby="dashboard-laura-calls-title" data-testid="dashboard-laura-calls">
@@ -577,20 +583,23 @@ export default function LauraVoiceCallsPanel() {
       {notice && <div className="border border-border bg-card p-3 text-sm" role="status" data-testid="status-laura-calls-result">{notice}</div>}
 
       {hasLoadedCalls && calls.length > 0 && (
-        <dl className="grid grid-cols-1 gap-2 sm:grid-cols-3" aria-label="Resumen de llamadas recientes" data-testid="summary-laura-calls">
-          <div className="border border-border bg-card px-4 py-3">
-            <dt className="text-xs text-muted-foreground">Sin revisar</dt>
-            <dd className="mt-1 text-2xl font-semibold tabular-nums">{unreviewedCount}</dd>
-          </div>
-          <div className="border border-border bg-card px-4 py-3">
-            <dt className="text-xs text-muted-foreground">Seguimientos pendientes</dt>
-            <dd className="mt-1 text-2xl font-semibold tabular-nums">{pendingFollowUpCount}</dd>
-          </div>
-          <div className="border border-border bg-card px-4 py-3">
-            <dt className="text-xs text-muted-foreground">Con cotización</dt>
-            <dd className="mt-1 text-2xl font-semibold tabular-nums">{quotedCount}</dd>
-          </div>
-        </dl>
+        <section className="space-y-2" aria-labelledby="summary-laura-calls-heading">
+          <p id="summary-laura-calls-heading" className="text-xs font-bold uppercase tracking-widest text-muted-foreground">Estado de llamadas</p>
+          <dl className="grid grid-cols-1 gap-2 sm:grid-cols-3" aria-label="Resumen de llamadas recientes" data-testid="summary-laura-calls">
+            <div className="border border-border bg-card px-3 py-2.5">
+              <dt className="text-xs text-muted-foreground">Sin revisar</dt>
+              <dd className="mt-1 text-xl font-semibold tabular-nums">{unreviewedCount}</dd>
+            </div>
+            <div className="border border-border bg-card px-3 py-2.5">
+              <dt className="text-xs text-muted-foreground">Seguimientos pendientes</dt>
+              <dd className="mt-1 text-xl font-semibold tabular-nums">{pendingFollowUpCount}</dd>
+            </div>
+            <div className="border border-border bg-card px-3 py-2.5">
+              <dt className="text-xs text-muted-foreground">Con cotización</dt>
+              <dd className="mt-1 text-xl font-semibold tabular-nums">{quotedCount}</dd>
+            </div>
+          </dl>
+        </section>
       )}
 
       {activeCallQuery.isLoading ? (
@@ -610,22 +619,28 @@ export default function LauraVoiceCallsPanel() {
         </div>
       ) : (
         <>
-          <div className="space-y-3 border border-border bg-card p-3 md:p-4">
+          <section aria-labelledby="calls-inbox-heading" className="space-y-3 border border-border bg-card p-3 md:p-4">
             <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-              <div className="relative w-full md:max-w-sm">
-                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-                <Input value={search} onChange={(event) => { setSearch(event.target.value); setSelectedIds([]); }} placeholder="Buscar nombre, teléfono o solicitud" aria-label="Buscar llamadas" data-testid="input-search-laura-calls" className="pl-9" />
+              <div>
+                <p className="text-xs font-bold uppercase tracking-widest text-muted-foreground">Bandeja telefónica</p>
+                <h3 id="calls-inbox-heading" className="mt-1 text-lg font-semibold">Llamadas para revisar</h3>
               </div>
-              <p className="font-mono text-xs text-muted-foreground" aria-live="polite">{filteredCalls.length} de {activeCalls.length} llamadas</p>
+              <div className="flex w-full flex-col gap-2 sm:flex-row md:w-auto md:items-center">
+                <div className="relative w-full md:w-72">
+                  <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+                  <Input value={search} onChange={(event) => { setSearch(event.target.value); setSelectedIds([]); }} placeholder="Buscar nombre, teléfono o solicitud" aria-label="Buscar llamadas" data-testid="input-search-laura-calls" className="pl-9" />
+                </div>
+                <p className="shrink-0 font-mono text-xs text-muted-foreground" aria-live="polite">{filteredCalls.length} de {activeCalls.length} llamadas</p>
+              </div>
             </div>
-            <div className="flex flex-wrap gap-2" aria-label="Filtrar llamadas">
-              {filterOptions.map((option) => (
+            <div className="flex flex-wrap items-center gap-2 border-t border-border pt-3" aria-label="Filtrar llamadas">
+              {primaryFilterOptions.map((option) => (
                 <Button
                   key={option.id}
                   type="button"
                   size="sm"
                   variant={filter === option.id ? "default" : "outline"}
-                  onClick={() => { setFilter(option.id); setSelectedIds([]); }}
+                  onClick={() => { setFilter(option.id); setSelectedIds([]); setShowAdditionalFilters(false); }}
                   aria-pressed={filter === option.id}
                   data-testid={`button-filter-calls-${option.id}`}
                 >
@@ -633,7 +648,37 @@ export default function LauraVoiceCallsPanel() {
                   {option.id === "all" ? ` (${calls.length})` : ""}
                 </Button>
               ))}
+              <Button
+                type="button"
+                size="sm"
+                variant={activeAdditionalFilter ? "secondary" : "outline"}
+                onClick={() => setShowAdditionalFilters((current) => !current)}
+                aria-expanded={showAdditionalFilters}
+                aria-controls="additional-call-filters"
+                data-testid="button-toggle-additional-call-filters"
+              >
+                {activeAdditionalFilter ? `Más filtros · ${activeAdditionalFilter.label}` : "Más filtros"}
+                <ChevronDown className={`ml-2 h-4 w-4 transition-transform ${showAdditionalFilters ? "rotate-180" : ""}`} aria-hidden="true" />
+              </Button>
             </div>
+            {showAdditionalFilters && (
+              <div id="additional-call-filters" className="flex flex-wrap gap-2 border-t border-border pt-3" aria-label="Filtros adicionales">
+                {additionalFilterOptions.map((option) => (
+                  <Button
+                    key={option.id}
+                    type="button"
+                    size="sm"
+                    variant={filter === option.id ? "default" : "outline"}
+                    onClick={() => { setFilter(option.id); setSelectedIds([]); setShowAdditionalFilters(false); }}
+                    aria-pressed={filter === option.id}
+                    data-testid={`button-filter-calls-${option.id}`}
+                  >
+                    {option.label}
+                    {option.id === "quick-callbacks" && quickCallbackQuery.isSuccess ? ` (${quickCallbackCalls.length})` : ""}
+                  </Button>
+                ))}
+              </div>
+            )}
             {filter === "quick-callbacks" && (
               <p className="border-t border-border pt-3 text-sm text-muted-foreground" data-testid="description-quick-callbacks">
                 Llamadas entrantes finalizadas en menos de 30 segundos, recopiladas del historial sincronizado. Puedes revisar el número y programar una devolución; no se realizan llamadas ni mensajes automáticos.
@@ -683,7 +728,7 @@ export default function LauraVoiceCallsPanel() {
                 )}
               </div>
             </div>
-          </div>
+          </section>
 
           {filteredCalls.length === 0 ? (
             <div className="border border-border bg-card p-5 text-sm text-muted-foreground" data-testid="state-dashboard-laura-calls-no-results">

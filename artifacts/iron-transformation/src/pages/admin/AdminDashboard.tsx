@@ -30,6 +30,7 @@ import {
 import { Badge } from "@workspace/iron-transformation-design-system/components/ui/badge";
 import { Button } from "@workspace/iron-transformation-design-system/components/ui/button";
 import { useAdminAccess } from "../../context/AdminAccessContext";
+import PendingQuotesAlert from "../../components/admin/PendingQuotesAlert";
 import LauraVoiceCallsPanel from "./LauraVoiceCallsPanel";
 
 type QuoteFunnel = {
@@ -500,28 +501,35 @@ export default function AdminDashboard() {
         </div>
       </header>
 
-      <section className="grid grid-cols-2 gap-2 lg:grid-cols-4" aria-label="Resumen de operaciones">
-        {metrics.map((metric) => {
-          const Icon = metric.icon;
-          return (
-            <Link
-              key={metric.testId}
-              href={metric.href}
-              className="border border-border border-t-2 border-t-primary bg-card/60 p-4 transition-colors hover:border-primary md:p-5"
-              data-testid={`card-dashboard-stat-${metric.testId}`}
-            >
-              <span className="flex items-center justify-between gap-2 text-xs font-bold uppercase tracking-wider text-muted-foreground">
-                {metric.label}<Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-              </span>
-              {metric.value === null
-                ? <Skeleton className="mt-4 h-8 w-16" />
-                : <strong className="mt-4 block font-mono text-2xl font-bold tabular-nums md:text-3xl" data-testid={`value-dashboard-${metric.testId}`}>{metric.value}</strong>}
-              <span className="mt-1 block text-xs leading-5 text-muted-foreground">{metric.note}</span>
-            </Link>
-          );
-        })}
+      <section className="space-y-3" aria-labelledby="dashboard-summary-heading">
+        <div>
+          <p className="text-xs font-bold uppercase tracking-widest text-primary">Visión general</p>
+          <h2 id="dashboard-summary-heading" className="mt-1 text-xl font-semibold tracking-tight">Resumen de operaciones</h2>
+        </div>
+        <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
+          {metrics.map((metric) => {
+            const Icon = metric.icon;
+            return (
+              <Link
+                key={metric.testId}
+                href={metric.href}
+                className="border border-border border-t-2 border-t-primary bg-card/60 p-4 transition-colors hover:border-primary md:p-5"
+                data-testid={`card-dashboard-stat-${metric.testId}`}
+              >
+                <span className="flex items-center justify-between gap-2 text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                  {metric.label}<Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                </span>
+                {metric.value === null
+                  ? <Skeleton className="mt-4 h-8 w-16" />
+                  : <strong className="mt-4 block font-mono text-2xl font-bold tabular-nums md:text-3xl" data-testid={`value-dashboard-${metric.testId}`}>{metric.value}</strong>}
+                <span className="mt-1 block text-xs leading-5 text-muted-foreground">{metric.note}</span>
+              </Link>
+            );
+          })}
+        </div>
       </section>
 
+      <PendingQuotesAlert embedded />
       {isFullAdmin && <LauraVoiceCallsPanel />}
 
       <section aria-labelledby="dashboard-queue-heading">
