@@ -94,6 +94,7 @@ export function Sectioned() {
   const [activeFilter, setActiveFilter] = useState("attention");
   const [search, setSearch] = useState("");
   const [showAdditionalFilters, setShowAdditionalFilters] = useState(false);
+  const [callsExpanded, setCallsExpanded] = useState(false);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [notice, setNotice] = useState("");
   const [showPendingQuotes, setShowPendingQuotes] = useState(true);
@@ -190,43 +191,40 @@ export function Sectioned() {
         </section>
 
         <section aria-labelledby="calls-title" className="space-y-4">
-          <div className="flex flex-col gap-4 border border-border bg-card p-5 md:flex-row md:items-center md:justify-between">
+          <article className="flex flex-col gap-4 border border-border bg-card p-4 md:flex-row md:items-center md:justify-between md:p-5">
             <div className="flex items-start gap-3">
               <span className="grid h-10 w-10 shrink-0 place-items-center border border-border bg-background text-primary">
                 <PhoneCall className="h-4 w-4" aria-hidden="true" />
               </span>
-              <div>
+              <div className="min-w-0">
                 <p className="text-xs font-bold uppercase tracking-widest text-primary">Actividad telefónica</p>
                 <h2 id="calls-title" className="mt-1 text-xl font-semibold tracking-tight">Llamadas de Laura</h2>
-                <p className="mt-1 text-sm text-muted-foreground">Revisa necesidades, registra cotizaciones y da seguimiento a cada llamada.</p>
-                <p className="mt-1 text-xs text-muted-foreground">Las llamadas finalizadas se sincronizan automáticamente cada 5 minutos.</p>
+                <p className="mt-1 text-sm text-muted-foreground">Resumen de llamadas y tareas pendientes.</p>
+                <div className="mt-3 flex flex-wrap gap-2" aria-label="Notificaciones de llamadas">
+                  <Badge variant="default">89 sin revisar</Badge>
+                  <Badge variant="secondary">0 seguimientos</Badge>
+                  <Badge variant="default">5 con cotización</Badge>
+                </div>
               </div>
             </div>
-          </div>
-
-          <section aria-label="Resumen de llamadas" className="space-y-3">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-xs font-bold uppercase tracking-widest text-muted-foreground">Estado de llamadas</p>
-                <h3 className="mt-1 font-semibold">Resumen reciente</h3>
-              </div>
-              <p className="font-mono text-xs text-muted-foreground">90 llamadas</p>
+            <div className="flex flex-wrap gap-2">
+              <Button variant="outline" size="sm" onClick={() => setNotice("Sincronización con Vapi solicitada.")}>
+                <RefreshCw className="mr-2 h-4 w-4" aria-hidden="true" />Sincronizar
+              </Button>
+              <Button variant="outline" size="sm" onClick={() => setNotice("La vista se actualizó.")}>
+                <RefreshCw className="mr-2 h-4 w-4" aria-hidden="true" />Actualizar
+              </Button>
+              <Button
+                size="sm"
+                onClick={() => setCallsExpanded((current) => !current)}
+                aria-expanded={callsExpanded}
+                aria-controls="calls-details"
+              >
+                {callsExpanded ? "Ocultar llamadas" : "Ver bandeja"}
+                <ChevronDown className={`ml-2 h-4 w-4 transition-transform ${callsExpanded ? "rotate-180" : ""}`} aria-hidden="true" />
+              </Button>
             </div>
-            <dl className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-              <div className="border border-border bg-card px-4 py-3">
-                <dt className="text-sm text-muted-foreground">Sin revisar</dt>
-                <dd className="mt-1 font-mono text-2xl font-semibold tabular-nums">89</dd>
-              </div>
-              <div className="border border-border bg-card px-4 py-3">
-                <dt className="text-sm text-muted-foreground">Seguimientos pendientes</dt>
-                <dd className="mt-1 font-mono text-2xl font-semibold tabular-nums">0</dd>
-              </div>
-              <div className="border border-border bg-card px-4 py-3">
-                <dt className="text-sm text-muted-foreground">Con cotización</dt>
-                <dd className="mt-1 font-mono text-2xl font-semibold tabular-nums">5</dd>
-              </div>
-            </dl>
-          </section>
+          </article>
 
           {showPendingQuotes && (
             <Alert className="border-primary/40 bg-card">
@@ -244,7 +242,7 @@ export function Sectioned() {
             </Alert>
           )}
 
-          <section aria-labelledby="call-list-title" className="space-y-4">
+          {callsExpanded && <section id="calls-details" aria-labelledby="call-list-title" className="space-y-4">
             <div className="flex flex-col gap-3 border border-border bg-card p-4">
               <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
                 <div>
@@ -345,7 +343,7 @@ export function Sectioned() {
                 ))}
               </div>
             )}
-          </section>
+          </section>}
         </section>
 
         <footer className="flex justify-end border-t border-border pt-4">

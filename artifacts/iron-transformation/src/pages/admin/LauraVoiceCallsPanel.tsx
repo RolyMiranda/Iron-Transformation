@@ -186,6 +186,7 @@ export default function LauraVoiceCallsPanel() {
   const [search, setSearch] = useState("");
   const [showAll, setShowAll] = useState(false);
   const [showAdditionalFilters, setShowAdditionalFilters] = useState(false);
+  const [detailsOpen, setDetailsOpen] = useState(false);
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [quoteCall, setQuoteCall] = useState<LauraVoiceCall | null>(null);
@@ -555,19 +556,30 @@ export default function LauraVoiceCallsPanel() {
 
   return (
     <section id="dashboard-laura-calls" className="scroll-mt-24 space-y-4" aria-labelledby="dashboard-laura-calls-title" data-testid="dashboard-laura-calls">
-      <div className="flex flex-col gap-3 border border-border bg-card p-4 md:flex-row md:items-center md:justify-between md:p-5">
+      <article className="border border-border bg-card p-4 md:p-5">
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex items-start gap-3">
           <span className="grid h-10 w-10 shrink-0 place-items-center border border-border bg-background text-primary">
             <PhoneCall className="h-4 w-4" aria-hidden="true" />
           </span>
-          <div>
+          <div className="min-w-0">
             <p className="text-xs font-bold uppercase tracking-widest text-primary">Actividad telefónica</p>
-            <h2 id="dashboard-laura-calls-title" className="mt-1 text-xl font-semibold tracking-tight md:text-2xl">Llamadas de Laura</h2>
-            <p className="mt-1 text-sm text-muted-foreground">Revisa necesidades, registra cotizaciones y da seguimiento a cada llamada.</p>
-            <p className="mt-1 text-xs text-muted-foreground">Con Vapi configurado, las llamadas finalizadas se sincronizan automáticamente cada 5 minutos.</p>
+            <h2 id="dashboard-laura-calls-title" className="mt-1 text-xl font-semibold tracking-tight">Llamadas de Laura</h2>
+            <p className="mt-1 text-sm text-muted-foreground">Resumen de llamadas y tareas pendientes.</p>
+            <div className="mt-3 flex flex-wrap gap-2" aria-label="Notificaciones de llamadas">
+              <Badge variant={unreviewedCount > 0 ? "default" : "secondary"} data-testid="badge-laura-calls-unreviewed">
+                {hasLoadedCalls ? unreviewedCount : "—"} sin revisar
+              </Badge>
+              <Badge variant={pendingFollowUpCount > 0 ? "default" : "secondary"} data-testid="badge-laura-calls-follow-up">
+                {hasLoadedCalls ? pendingFollowUpCount : "—"} seguimientos pendientes
+              </Badge>
+              <Badge variant={quotedCount > 0 ? "default" : "secondary"} data-testid="badge-laura-calls-quoted">
+                {hasLoadedCalls ? quotedCount : "—"} con cotización
+              </Badge>
+            </div>
           </div>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2 lg:justify-end">
           <Button type="button" variant="outline" size="sm" onClick={handleSync} disabled={syncCalls.isPending} data-testid="button-sync-laura-calls">
             <RefreshCw className={`mr-2 h-4 w-4 ${syncCalls.isPending ? "animate-spin" : ""}`} aria-hidden="true" />
             {syncCalls.isPending ? "Consultando Vapi…" : "Sincronizar con Vapi"}
@@ -576,32 +588,26 @@ export default function LauraVoiceCallsPanel() {
             <RefreshCw className={`mr-2 h-4 w-4 ${callQuery.isFetching || quickCallbackQuery.isFetching ? "animate-spin" : ""}`} aria-hidden="true" />
             Actualizar
           </Button>
+          <Button
+            type="button"
+            size="sm"
+            variant={detailsOpen ? "secondary" : "default"}
+            onClick={() => setDetailsOpen((current) => !current)}
+            aria-expanded={detailsOpen}
+            aria-controls="dashboard-laura-calls-details"
+            data-testid="button-toggle-laura-calls-details"
+          >
+            {detailsOpen ? "Ocultar llamadas" : "Ver bandeja"}
+            <ChevronDown className={`ml-2 h-4 w-4 transition-transform ${detailsOpen ? "rotate-180" : ""}`} aria-hidden="true" />
+          </Button>
         </div>
       </div>
+      </article>
 
       {actionError && <div className="border border-destructive/50 bg-card p-3 text-sm text-destructive" role="alert" data-testid="status-laura-calls-error">{actionError}</div>}
       {notice && <div className="border border-border bg-card p-3 text-sm" role="status" data-testid="status-laura-calls-result">{notice}</div>}
 
-      {hasLoadedCalls && calls.length > 0 && (
-        <section className="space-y-2" aria-labelledby="summary-laura-calls-heading">
-          <p id="summary-laura-calls-heading" className="text-xs font-bold uppercase tracking-widest text-muted-foreground">Estado de llamadas</p>
-          <dl className="grid grid-cols-1 gap-2 sm:grid-cols-3" aria-label="Resumen de llamadas recientes" data-testid="summary-laura-calls">
-            <div className="border border-border bg-card px-3 py-2.5">
-              <dt className="text-xs text-muted-foreground">Sin revisar</dt>
-              <dd className="mt-1 text-xl font-semibold tabular-nums">{unreviewedCount}</dd>
-            </div>
-            <div className="border border-border bg-card px-3 py-2.5">
-              <dt className="text-xs text-muted-foreground">Seguimientos pendientes</dt>
-              <dd className="mt-1 text-xl font-semibold tabular-nums">{pendingFollowUpCount}</dd>
-            </div>
-            <div className="border border-border bg-card px-3 py-2.5">
-              <dt className="text-xs text-muted-foreground">Con cotización</dt>
-              <dd className="mt-1 text-xl font-semibold tabular-nums">{quotedCount}</dd>
-            </div>
-          </dl>
-        </section>
-      )}
-
+      <div id="dashboard-laura-calls-details" className={detailsOpen ? "space-y-4" : "hidden"}>
       {activeCallQuery.isLoading ? (
         <div className="space-y-3" aria-label="Cargando llamadas" data-testid="state-dashboard-laura-calls-loading">
           {[0, 1, 2].map((item) => <div key={item} className="h-32 animate-pulse border border-border bg-card" />)}
@@ -825,6 +831,7 @@ export default function LauraVoiceCallsPanel() {
           )}
         </>
       )}
+      </div>
 
       <AlertDialog open={deleteOpen} onOpenChange={setDeleteOpen}>
         <AlertDialogContent>
