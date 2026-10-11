@@ -8,6 +8,7 @@ import {
   Search,
   X,
   MoreHorizontal,
+  LayoutDashboard,
 } from "lucide-react";
 import { Button } from "@workspace/iron-transformation-design-system/components/ui/button";
 import AdminNotifications from "@/components/admin/AdminNotifications";
@@ -250,8 +251,9 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
         <div className="mx-auto flex h-14 min-w-0 max-w-screen-2xl items-center justify-between gap-2 px-3 sm:gap-4 sm:px-6">
           {/* Wordmark */}
           <Link
-            href="/"
+            href="/admin"
             className="relative z-40 min-w-0 shrink-0 text-[11px] font-semibold uppercase tracking-[0.2em] text-foreground transition-colors hover:text-primary sm:text-[12px] sm:tracking-[0.22em]"
+            aria-label="Ir al inicio del panel de administración"
             data-testid="link-admin-logo"
           >
             <img
@@ -270,6 +272,20 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
 
           {/* Right actions */}
           <div className="relative z-40 flex shrink-0 items-center gap-1 sm:gap-2">
+            {location !== "/admin" && (
+              <Button
+                asChild
+                variant="outline"
+                size="sm"
+                className="h-8 gap-2 px-2 text-xs sm:px-3"
+                data-testid="link-admin-dashboard-home"
+              >
+                <Link href="/admin" aria-label="Volver al dashboard de administración">
+                  <LayoutDashboard className="h-4 w-4" aria-hidden="true" />
+                  <span className="hidden sm:inline">Dashboard</span>
+                </Link>
+              </Button>
+            )}
             <Button
               type="button"
               variant="outline"
@@ -406,8 +422,44 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
       >
         <div className="min-w-0 px-4 py-5 pb-[calc(7rem+env(safe-area-inset-bottom))] sm:px-6 sm:py-8 sm:pb-8 md:px-10">
           <div className={`mx-auto w-full ${location === "/admin/appointments" ? "max-w-none" : "max-w-6xl"}`}>
-            <div key={location} className="admin-route-transition">
-              {children}
+            <div className="border border-border bg-card/40">
+              <nav
+                className="flex min-w-0 items-center gap-2 overflow-x-auto border-b border-border bg-card/70 px-3 py-3 sm:px-4"
+                aria-label="Accesos principales del panel"
+                data-testid="admin-shell-pill-navigation"
+              >
+                {[
+                  { href: "/admin", label: "Dashboard" },
+                  { href: "/admin/quotes", label: "Cotizaciones" },
+                  { href: "/admin/appointments", label: "Visitas" },
+                  { href: "/admin/orders", label: "Órdenes" },
+                  { href: "/admin/projects", label: "Expedientes" },
+                ].map((item) => {
+                  const route = visibleRoutes.find((candidate) => candidate.href === item.href);
+                  if (!route) return null;
+                  const isActive = isActiveAdminRoute(location, item.href);
+                  const Icon = route.icon;
+                  return (
+                    <Button
+                      key={item.href}
+                      asChild
+                      size="sm"
+                      variant={isActive ? "default" : "outline"}
+                      className="h-8 shrink-0 gap-2 px-3 text-xs"
+                    >
+                      <Link href={item.href} aria-current={isActive ? "page" : undefined}>
+                        <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+                        {item.label}
+                      </Link>
+                    </Button>
+                  );
+                })}
+              </nav>
+              <div className="min-w-0 px-3 py-4 sm:px-5 sm:py-6">
+                <div key={location} className="admin-route-transition">
+                  {children}
+                </div>
+              </div>
             </div>
           </div>
         </div>
