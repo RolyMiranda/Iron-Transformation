@@ -187,7 +187,7 @@ function DesktopDropdown({
       >
         {menu.label}
       </NavigationMenuTrigger>
-      <NavigationMenuContent className="z-[70] max-h-[calc(100dvh-4.5rem)] w-[min(92vw,36rem)] overflow-y-auto">
+      <NavigationMenuContent className="z-[70] !w-[min(92vw,36rem)] !min-w-[min(92vw,36rem)] max-h-[calc(100dvh-4.5rem)] overflow-y-auto">
         <div className="border border-border bg-popover p-3 text-popover-foreground shadow-lg sm:p-4">
           <header className="mb-3 flex items-center justify-between gap-3 border-b border-border px-2 pb-3">
             <h2 className="text-xs font-bold uppercase tracking-wider text-foreground">
