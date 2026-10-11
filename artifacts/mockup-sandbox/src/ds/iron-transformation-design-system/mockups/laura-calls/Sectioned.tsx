@@ -9,6 +9,7 @@ import {
   Check,
   CheckCheck,
   ChevronDown,
+  CalendarDays,
   Clock3,
   FolderKanban,
   Package,
@@ -21,10 +22,11 @@ import {
 } from "lucide-react";
 
 const dashboardMetrics = [
-  { label: "Cotizaciones por revisar", value: "4", note: "Leads nuevos y solicitudes pendientes", icon: Clock3 },
-  { label: "Expedientes activos", value: "21", note: "Proyectos abiertos en seguimiento", icon: FolderKanban },
-  { label: "Órdenes por atender", value: "45", note: "Tienda y proyectos, con estados separados", icon: Package },
-  { label: "Clientes", value: "33", note: "Registros de clientes", icon: Users },
+  { label: "Cotizaciones por revisar", value: "4", note: "Leads nuevos y solicitudes pendientes", icon: Clock3, attention: true },
+  { label: "Expedientes activos", value: "21", note: "Proyectos abiertos en seguimiento", icon: FolderKanban, attention: false },
+  { label: "Órdenes por atender", value: "45", note: "Tienda y proyectos, con estados separados", icon: Package, attention: true },
+  { label: "Visitas confirmadas", value: "3", note: "Próximas citas en la agenda", icon: CalendarDays, attention: false },
+  { label: "Clientes", value: "33", note: "Registros de clientes", icon: Users, attention: false },
 ];
 
 const filters = [
@@ -95,6 +97,7 @@ export function Sectioned() {
   const [search, setSearch] = useState("");
   const [showAdditionalFilters, setShowAdditionalFilters] = useState(false);
   const [callsExpanded, setCallsExpanded] = useState(false);
+  const [showAreaDetails, setShowAreaDetails] = useState(false);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [notice, setNotice] = useState("");
   const [showPendingQuotes, setShowPendingQuotes] = useState(true);
@@ -151,14 +154,7 @@ export function Sectioned() {
             <h1 className="mt-2 text-3xl font-semibold tracking-tight">Panel de operaciones</h1>
             <p className="mt-2 text-sm text-muted-foreground">Iron Transformation · Operaciones privadas</p>
           </div>
-          <div className="flex flex-wrap gap-2">
-            <Button variant="outline" size="sm" onClick={() => setNotice("Sincronización con Vapi solicitada.")}>
-              <RefreshCw className="mr-2 h-4 w-4" aria-hidden="true" />Sincronizar con Vapi
-            </Button>
-            <Button variant="outline" size="sm" onClick={() => setNotice("La vista se actualizó.")}>
-              <RefreshCw className="mr-2 h-4 w-4" aria-hidden="true" />Actualizar
-            </Button>
-          </div>
+          <p className="text-xs uppercase tracking-wider text-muted-foreground">Operaciones privadas · Clearwater, Florida</p>
         </header>
 
         {notice && (
@@ -176,15 +172,17 @@ export function Sectioned() {
             </div>
             <p className="text-xs text-muted-foreground">Indicadores de operaciones</p>
           </div>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-            {dashboardMetrics.map(({ label, value, note, icon: Icon }) => (
-              <article key={label} className="border border-border border-t-2 border-t-primary bg-card p-4">
-                <div className="flex items-center justify-between gap-3">
-                  <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">{label}</p>
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 2xl:grid-cols-5">
+            {dashboardMetrics.map(({ label, value, note, icon: Icon, attention }) => (
+              <article key={label} className="flex min-h-32 flex-col justify-between gap-4 border border-border border-t-2 border-t-primary bg-card p-4">
+                <div className="flex items-start justify-between gap-3">
+                  <p className="text-xs font-bold uppercase leading-5 tracking-wider text-muted-foreground">{label}</p>
                   <Icon className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
                 </div>
-                <p className="mt-3 font-mono text-2xl font-bold tabular-nums">{value}</p>
-                <p className="mt-1 text-xs leading-5 text-muted-foreground">{note}</p>
+                <div className="flex items-end justify-between gap-2">
+                  <p className="text-xs leading-5 text-muted-foreground">{note}</p>
+                  <Badge variant={attention ? "default" : "secondary"} className="shrink-0 font-mono text-sm tabular-nums">{value}</Badge>
+                </div>
               </article>
             ))}
           </div>
@@ -344,6 +342,28 @@ export function Sectioned() {
               </div>
             )}
           </section>}
+        </section>
+
+        <section aria-labelledby="area-details-title" className="space-y-3">
+          <div className="flex items-center justify-between gap-3 border-b border-border pb-3">
+            <div>
+              <p className="text-xs font-bold uppercase tracking-widest text-primary">Prioridades del equipo</p>
+              <h2 id="area-details-title" className="mt-1 text-xl font-semibold">Detalles por área</h2>
+            </div>
+            <Button variant="outline" size="sm" onClick={() => setShowAreaDetails((current) => !current)} aria-expanded={showAreaDetails} aria-controls="area-details">
+              {showAreaDetails ? "Ocultar detalles" : "Ver listas detalladas"}
+              <ChevronDown className={`ml-2 h-4 w-4 transition-transform ${showAreaDetails ? "rotate-180" : ""}`} aria-hidden="true" />
+            </Button>
+          </div>
+          <div id="area-details" className={showAreaDetails ? "grid gap-2 sm:grid-cols-2 lg:grid-cols-3" : "hidden"}>
+            {dashboardMetrics.map(({ label, value, icon: Icon }) => (
+              <article key={label} className="flex items-center gap-3 border border-border bg-card p-4">
+                <Icon className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+                <span className="flex-1 text-sm font-medium">{label}</span>
+                <Badge variant="secondary">{value}</Badge>
+              </article>
+            ))}
+          </div>
         </section>
 
         <footer className="flex justify-end border-t border-border pt-4">

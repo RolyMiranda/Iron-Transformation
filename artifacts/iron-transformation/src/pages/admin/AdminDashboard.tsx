@@ -5,6 +5,7 @@ import {
   Bell,
   CalendarDays,
   CheckCircle2,
+  ChevronDown,
   CircleAlert,
   Clock3,
   FolderKanban,
@@ -355,6 +356,7 @@ export default function AdminDashboard() {
   const [quoteFunnelLoading, setQuoteFunnelLoading] = useState(true);
   const [quoteFunnelError, setQuoteFunnelError] = useState(false);
   const [funnelAttempt, setFunnelAttempt] = useState(0);
+  const [showQueueDetails, setShowQueueDetails] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -453,27 +455,39 @@ export default function AdminDashboard() {
   const metrics = [
     {
       label: "Cotizaciones por revisar",
-      value: quoteQuery.isLoading ? null : String(pendingQuotes.length),
+      value: quoteQuery.isLoading ? null : quoteQuery.isError ? "—" : String(pendingQuotes.length),
       note: "Leads nuevos y solicitudes pendientes",
       icon: Clock3,
       href: "/admin/quotes",
       testId: "quotes",
+      notification: true,
     },
     {
       label: "Expedientes activos",
-      value: dossierQuery.isLoading ? null : String(activeDossiers.length),
+      value: dossierQuery.isLoading ? null : dossierQuery.isError ? "—" : String(activeDossiers.length),
       note: "Proyectos abiertos en seguimiento",
       icon: FolderKanban,
       href: "/admin/projects",
       testId: "dossiers",
+      notification: false,
     },
     {
       label: "Órdenes por atender",
-      value: orderQuery.isLoading ? null : String(activeOrders.length),
+      value: orderQuery.isLoading ? null : orderQuery.isError ? "—" : String(activeOrders.length),
       note: "Tienda y proyectos, con estados separados",
       icon: Package,
       href: "/admin/orders",
       testId: "orders",
+      notification: true,
+    },
+    {
+      label: "Visitas confirmadas",
+      value: appointmentQuery.isLoading ? null : appointmentQuery.isError ? "—" : String(bookedAppointments.length),
+      note: "Próximas citas en la agenda",
+      icon: CalendarDays,
+      href: "/admin/appointments",
+      testId: "appointments",
+      notification: false,
     },
     {
       label: "Clientes",
@@ -482,6 +496,7 @@ export default function AdminDashboard() {
       icon: Users,
       href: "/admin/customers",
       testId: "customers",
+      notification: false,
     },
   ];
 
@@ -506,23 +521,32 @@ export default function AdminDashboard() {
           <p className="text-xs font-bold uppercase tracking-widest text-primary">Visión general</p>
           <h2 id="dashboard-summary-heading" className="mt-1 text-xl font-semibold tracking-tight">Resumen de operaciones</h2>
         </div>
-        <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 2xl:grid-cols-5">
           {metrics.map((metric) => {
             const Icon = metric.icon;
+            const hasAttention = metric.notification && metric.value !== null && Number(metric.value) > 0;
             return (
               <Link
                 key={metric.testId}
                 href={metric.href}
-                className="border border-border border-t-2 border-t-primary bg-card/60 p-4 transition-colors hover:border-primary md:p-5"
+                className="flex min-h-32 flex-col justify-between gap-4 border border-border border-t-2 border-t-primary bg-card/60 p-4 transition-colors hover:border-primary md:p-5"
                 data-testid={`card-dashboard-stat-${metric.testId}`}
               >
-                <span className="flex items-center justify-between gap-2 text-xs font-bold uppercase tracking-wider text-muted-foreground">
-                  {metric.label}<Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <span className="flex items-start justify-between gap-3">
+                  <span className="text-xs font-bold uppercase leading-5 tracking-wider text-muted-foreground">{metric.label}</span>
+                  <Icon className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
                 </span>
-                {metric.value === null
-                  ? <Skeleton className="mt-4 h-8 w-16" />
-                  : <strong className="mt-4 block font-mono text-2xl font-bold tabular-nums md:text-3xl" data-testid={`value-dashboard-${metric.testId}`}>{metric.value}</strong>}
-                <span className="mt-1 block text-xs leading-5 text-muted-foreground">{metric.note}</span>
+                <span className="flex items-end justify-between gap-2">
+                  <span className="text-xs leading-5 text-muted-foreground">{metric.note}</span>
+                  <Badge
+                    variant={hasAttention ? "default" : "secondary"}
+                    className="shrink-0 font-mono text-sm tabular-nums"
+                    aria-label={`${metric.value ?? "Cargando"} ${metric.label.toLocaleLowerCase()}`}
+                    data-testid={`value-dashboard-${metric.testId}`}
+                  >
+                    {metric.value ?? "…"}
+                  </Badge>
+                </span>
               </Link>
             );
           })}
@@ -536,12 +560,23 @@ export default function AdminDashboard() {
         <div className="mb-5 flex flex-col gap-2 border-b border-border pb-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <p className="text-xs font-bold uppercase tracking-widest text-primary">Prioridades del equipo</p>
-            <h2 id="dashboard-queue-heading" className="mt-1 text-2xl font-semibold tracking-tight md:text-3xl">Cola de trabajo</h2>
+            <h2 id="dashboard-queue-heading" className="mt-1 text-2xl font-semibold tracking-tight md:text-3xl">Detalles por área</h2>
           </div>
-          <p className="text-xs text-muted-foreground">Cada proceso conserva su propio estado y destino.</p>
+          <Button
+            type="button"
+            variant={showQueueDetails ? "secondary" : "outline"}
+            size="sm"
+            onClick={() => setShowQueueDetails((current) => !current)}
+            aria-expanded={showQueueDetails}
+            aria-controls="dashboard-queue-details"
+            data-testid="button-toggle-dashboard-queue"
+          >
+            {showQueueDetails ? "Ocultar detalles" : "Ver listas detalladas"}
+            <ChevronDown className={`ml-2 h-4 w-4 transition-transform ${showQueueDetails ? "rotate-180" : ""}`} aria-hidden="true" />
+          </Button>
         </div>
 
-        <div className="grid gap-6 xl:grid-cols-2">
+        <div id="dashboard-queue-details" className={showQueueDetails ? "grid gap-6 xl:grid-cols-2" : "hidden"}>
           <section className="min-w-0 border border-border bg-card/50" aria-label="Cotizaciones entrantes">
             <div className="flex items-center justify-between border-b border-border p-4">
               <div>
@@ -657,53 +692,46 @@ export default function AdminDashboard() {
       <section className="grid gap-7 xl:grid-cols-2">
         <div>
           <SectionHeading eyebrow="Señales de desempeño" title="Actividad" href="/admin/analytics" action="Abrir analítica" />
-          <div className="border-t border-border">
-            <div className="border-b border-border py-4">
-              <div className="flex gap-3">
-                <Bell className="mt-0.5 h-4 w-4 text-primary" aria-hidden="true" />
-                <div>
-                  <strong className="block text-sm">Trabajo pendiente</strong>
-                  <p className="mt-1 text-xs leading-5 text-muted-foreground" data-testid="text-dashboard-queue-summary">
-                    {pendingQuotes.length + activeDossiers.length + bookedAppointments.length + activeOrders.length} elementos en cotizaciones, expedientes, agenda y órdenes.
-                  </p>
-                </div>
+          <div className="grid gap-3 sm:grid-cols-3">
+            <article className="flex min-h-32 flex-col justify-between border border-border bg-card/50 p-4" data-testid="card-dashboard-activity-queue">
+              <div className="flex items-center justify-between gap-3">
+                <strong className="text-sm">Trabajo pendiente</strong>
+                <Bell className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
               </div>
-            </div>
-            <div className="border-b border-border py-4">
-              <div className="flex gap-3">
-                <TrendingUp className="mt-0.5 h-4 w-4 text-primary" aria-hidden="true" />
-                <div>
-                  <strong className="block text-sm">Señal del escaparate</strong>
-                  <p className="mt-1 text-xs leading-5 text-muted-foreground" data-testid="text-dashboard-quote-submissions">
-                    {analyticsQuery.isLoading
-                      ? "Calculando actividad…"
-                      : analyticsQuery.isError
-                        ? "No se pudo cargar la señal del escaparate."
-                        : `${quoteSubmissions} cotizaciones enviadas en el periodo.`}
-                  </p>
-                </div>
+              <Badge variant="default" className="w-fit font-mono text-sm tabular-nums" data-testid="text-dashboard-queue-summary">
+                {pendingQuotes.length + activeDossiers.length + bookedAppointments.length + activeOrders.length}
+              </Badge>
+              <p className="text-xs leading-5 text-muted-foreground">Elementos en cotizaciones, expedientes, agenda y órdenes.</p>
+            </article>
+            <article className="flex min-h-32 flex-col justify-between border border-border bg-card/50 p-4" data-testid="card-dashboard-activity-submissions">
+              <div className="flex items-center justify-between gap-3">
+                <strong className="text-sm">Cotizaciones enviadas</strong>
+                <TrendingUp className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
               </div>
-            </div>
-            <div className="py-4">
-              <div className="flex gap-3">
-                <TrendingUp className="mt-0.5 h-4 w-4 text-primary" aria-hidden="true" />
-                <div>
-                  <strong className="block text-sm">Conversión de sesión</strong>
-                  <p className="mt-1 text-xs leading-5 text-muted-foreground" data-testid="text-dashboard-funnel-conversion">
-                    {quoteFunnelLoading
-                      ? "Calculando sesiones consentidas…"
-                      : quoteFunnelError
-                        ? "No se pudo cargar la conversión."
-                        : `${conversion} de inicio a envío, en sesiones consentidas.`}
-                  </p>
-                  {quoteFunnelError && (
-                    <Button type="button" variant="outline" size="sm" className="mt-2" onClick={() => setFunnelAttempt((attempt) => attempt + 1)} data-testid="button-retry-dashboard-funnel">
-                      Reintentar
-                    </Button>
-                  )}
-                </div>
+              <Badge variant="secondary" className="w-fit font-mono text-sm tabular-nums" data-testid="text-dashboard-quote-submissions">
+                {analyticsQuery.isLoading ? "…" : analyticsQuery.isError ? "—" : quoteSubmissions}
+              </Badge>
+              <p className="text-xs leading-5 text-muted-foreground">
+                {analyticsQuery.isError ? "Señal del escaparate no disponible." : "En el periodo seleccionado."}
+              </p>
+            </article>
+            <article className="flex min-h-32 flex-col justify-between border border-border bg-card/50 p-4" data-testid="card-dashboard-activity-conversion">
+              <div className="flex items-center justify-between gap-3">
+                <strong className="text-sm">Conversión de sesión</strong>
+                <TrendingUp className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
               </div>
-            </div>
+              <Badge variant="secondary" className="w-fit font-mono text-sm tabular-nums" data-testid="text-dashboard-funnel-conversion">
+                {quoteFunnelLoading ? "…" : quoteFunnelError ? "—" : conversion}
+              </Badge>
+              <p className="text-xs leading-5 text-muted-foreground">
+                {quoteFunnelError ? "No se pudo cargar la conversión." : "De inicio a envío, en sesiones consentidas."}
+              </p>
+              {quoteFunnelError && (
+                <Button type="button" variant="outline" size="sm" className="mt-2" onClick={() => setFunnelAttempt((attempt) => attempt + 1)} data-testid="button-retry-dashboard-funnel">
+                  Reintentar
+                </Button>
+              )}
+            </article>
           </div>
         </div>
         <aside>
