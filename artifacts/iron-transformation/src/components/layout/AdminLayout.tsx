@@ -26,7 +26,7 @@ import {
   ADMIN_ROUTE_CONFIG,
   getActiveAdminRoute,
   isActiveAdminRoute,
-  MOBILE_PRIMARY_ROUTES,
+  MOBILE_PRIMARY_ROUTE_HREFS,
 } from "./adminNavigationConfig";
 
 export { ADMIN_ROUTE_CONFIG } from "./adminNavigationConfig";
@@ -216,6 +216,10 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
   const visibleRoutes = useMemo(
     () => ADMIN_ROUTE_CONFIG.filter((route) => isFullAdmin || !route.masterOnly),
     [isFullAdmin],
+  );
+  const mobilePrimaryRoutes = useMemo(
+    () => visibleRoutes.filter((route) => MOBILE_PRIMARY_ROUTE_HREFS.has(route.href)),
+    [visibleRoutes],
   );
 
   const handleLogout = async () => {
@@ -470,8 +474,11 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
         aria-label="Navegación principal móvil"
         data-testid="mobile-bottom-navigation"
       >
-        <div className="mx-auto grid h-16 max-w-lg grid-cols-5">
-          {MOBILE_PRIMARY_ROUTES.map((route) => {
+        <div
+          className="mx-auto grid h-16 max-w-lg"
+          style={{ gridTemplateColumns: `repeat(${mobilePrimaryRoutes.length + 1}, minmax(0, 1fr))` }}
+        >
+          {mobilePrimaryRoutes.map((route) => {
             const Icon = route.icon;
             const isActive = isActiveAdminRoute(location, route.href);
             return (
