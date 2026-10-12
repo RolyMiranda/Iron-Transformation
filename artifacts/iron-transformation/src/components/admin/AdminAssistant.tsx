@@ -46,6 +46,28 @@ function timeGreeting() {
   return "Hola Rolando, buenas noches.";
 }
 
+function normalizeAssistantReply(value: string): string {
+  let text = value.trim();
+  for (let depth = 0; depth < 4; depth += 1) {
+    text = text.replace(/^(?:assistant\s+)?reply\s*[:=]?\s*(?=\{)/i, "").trim();
+    const start = text.indexOf("{");
+    const end = text.lastIndexOf("}");
+    if (start >= 0 && end > start) {
+      try {
+        const parsed: unknown = JSON.parse(text.slice(start, end + 1));
+        if (parsed && typeof parsed === "object" && "reply" in parsed && typeof parsed.reply === "string") {
+          text = parsed.reply.trim();
+          continue;
+        }
+      } catch {
+        // Keep the original text when it is not a JSON-wrapped assistant response.
+      }
+    }
+    return text.replace(/^(?:assistant\s+)?reply\s*:\s*/i, "").trim();
+  }
+  return text;
+}
+
 export default function AdminAssistant() {
   const [location, setLocation] = useLocation();
   const [open, setOpen] = useState(false);
@@ -93,11 +115,13 @@ export default function AdminAssistant() {
       });
       const payload = await response.json().catch(() => null) as AssistantResult & { error?: string } | null;
       if (!response.ok) throw new Error(payload?.error || "No se pudo consultar a la secretaria.");
-      setResult(payload as AssistantResult);
-      setMessages((current) => [...current, { role: "assistant", content: payload?.reply ?? "" }]);
+      const reply = normalizeAssistantReply(payload?.reply ?? "");
+      if (!reply) throw new Error("La secretaria devolvió una respuesta vacía.");
+      const normalizedPayload = { ...payload, reply } as AssistantResult;
+      setResult(normalizedPayload);
+      setMessages((current) => [...current, { role: "assistant", content: reply }]);
       setInput("");
-      if (speakReply && payload?.reply) {
-        const reply = payload.reply.trim();
+      if (speakReply) {
         const alreadyGreets = reply.toLocaleLowerCase().startsWith("hola rolando");
         speak(includeGreeting && !alreadyGreets ? `${timeGreeting()} ${reply}` : reply);
       }
