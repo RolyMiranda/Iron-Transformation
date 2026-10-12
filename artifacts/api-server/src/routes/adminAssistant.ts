@@ -1,16 +1,19 @@
 import { Router, type IRouter } from "express";
-import { and, desc, eq, gte, isNotNull, ne, sql } from "drizzle-orm";
+import { and, desc, eq, gte, inArray, isNotNull, isNull, ne, sql } from "drizzle-orm";
 import { z } from "zod";
 import {
   db,
   chatConversationsTable,
   customersTable,
+  lauraVoiceCallsTable,
+  quoteFollowUpUpdatesTable,
   quoteAppointmentsTable,
   quotesTable,
 } from "@workspace/db";
 import { adminAuth } from "../middleware/adminAuth";
 import { callCompletion } from "../lib/aiProvider";
 import { listConversationMessages } from "../lib/chatConversations";
+import { listQuickCallbackLauraVoiceCalls } from "../lib/lauraVoice";
 
 const router: IRouter = Router();
 
@@ -119,7 +122,24 @@ function redactContactDetails(value: string | null | undefined, maxLength = 360)
 
 async function loadAssistantContext() {
   const now = new Date();
-  const [pendingQuoteCount, unreadConversationCount, upcomingAppointmentCount, quotes, customers, conversations, appointments] =
+  const getLocalDateKey = (instant: Date, requestedTimeZone: string) => {
+    let timeZone = requestedTimeZone || "America/New_York";
+    try {
+      new Intl.DateTimeFormat("en-US", { timeZone }).format(instant);
+    } catch {
+      timeZone = "America/New_York";
+    }
+    const parts = new Intl.DateTimeFormat("en-US", {
+      timeZone,
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    }).formatToParts(instant);
+    const values = Object.fromEntries(parts.map((part) => [part.type, part.value]));
+    return `${values.year}-${values.month}-${values.day}`;
+  };
+  const recentCallsSince = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+  const [pendingQuoteCount, unreadConversationCount, upcomingAppointmentCount, quotes, agingQuotes, customers, conversations, appointments, recentCallCount, recentCalls, quickCallbacks] =
     await Promise.all([
       db.select({ count: sql<number>`count(*)::int` })
         .from(quotesTable)
@@ -143,6 +163,23 @@ async function loadAssistantContext() {
       })
         .from(quotesTable)
         .orderBy(desc(quotesTable.createdAt))
+        .limit(12),
+      db.select({
+        id: quotesTable.id,
+        projectType: quotesTable.projectType,
+        city: quotesTable.city,
+        status: quotesTable.status,
+        followUpStatus: quotesTable.followUpStatus,
+        createdAt: quotesTable.createdAt,
+        reviewedAt: quotesTable.reviewedAt,
+      })
+        .from(quotesTable)
+        .where(and(
+          ne(quotesTable.status, "accepted"),
+          ne(quotesTable.status, "rejected"),
+          ne(quotesTable.followUpStatus, "closed"),
+        ))
+        .orderBy(quotesTable.createdAt)
         .limit(12),
       db.select({
         name: customersTable.name,
@@ -184,8 +221,56 @@ async function loadAssistantContext() {
           ne(quoteAppointmentsTable.status, "cancelled"),
         ))
         .orderBy(quoteAppointmentsTable.appointmentStart)
-        .limit(10),
+        .limit(100),
+      db.select({ count: sql<number>`count(*)::int` })
+        .from(lauraVoiceCallsTable)
+        .where(and(
+          isNull(lauraVoiceCallsTable.deletedAt),
+          gte(lauraVoiceCallsTable.startedAt, recentCallsSince),
+        )),
+      db.select({
+        direction: lauraVoiceCallsTable.direction,
+        status: lauraVoiceCallsTable.status,
+        outcome: lauraVoiceCallsTable.outcome,
+        summary: lauraVoiceCallsTable.summary,
+        summaryEs: lauraVoiceCallsTable.summaryEs,
+        startedAt: lauraVoiceCallsTable.startedAt,
+        durationSeconds: lauraVoiceCallsTable.durationSeconds,
+        followUpDueAt: lauraVoiceCallsTable.followUpDueAt,
+        followUpCompletedAt: lauraVoiceCallsTable.followUpCompletedAt,
+      })
+        .from(lauraVoiceCallsTable)
+        .where(and(
+          isNull(lauraVoiceCallsTable.deletedAt),
+          gte(lauraVoiceCallsTable.startedAt, recentCallsSince),
+        ))
+        .orderBy(desc(lauraVoiceCallsTable.startedAt))
+        .limit(5),
+      listQuickCallbackLauraVoiceCalls(),
     ]);
+  const agingQuoteIds = agingQuotes.map((quote) => quote.id);
+  const quoteStageUpdates = agingQuoteIds.length
+    ? await db.select({
+      quoteId: quoteFollowUpUpdatesTable.quoteId,
+      previousStatus: quoteFollowUpUpdatesTable.previousFollowUpStatus,
+      status: quoteFollowUpUpdatesTable.followUpStatus,
+      changedAt: quoteFollowUpUpdatesTable.createdAt,
+    })
+      .from(quoteFollowUpUpdatesTable)
+      .where(inArray(quoteFollowUpUpdatesTable.quoteId, agingQuoteIds))
+      .orderBy(desc(quoteFollowUpUpdatesTable.createdAt))
+    : [];
+  const latestStageChange = new Map<number, Date>();
+  for (const update of quoteStageUpdates) {
+    if (update.previousStatus && update.previousStatus !== update.status && !latestStageChange.has(update.quoteId)) {
+      latestStageChange.set(update.quoteId, update.changedAt);
+    }
+  }
+  const todayAppointments = appointments.filter((appointment) =>
+    appointment.appointmentStart
+    && getLocalDateKey(appointment.appointmentStart, appointment.timezone || "America/New_York")
+      === getLocalDateKey(now, appointment.timezone || "America/New_York"),
+  );
 
   const recentConversations = await Promise.all(conversations.map(async (conversation) => {
     const messages = await listConversationMessages(conversation.id, 20);
@@ -210,6 +295,8 @@ async function loadAssistantContext() {
       unreadConversations: Number(unreadConversationCount[0]?.count ?? 0),
       upcomingAppointments: Number(upcomingAppointmentCount[0]?.count ?? 0),
     },
+    referenceTime: now,
+    businessTimeZone: "America/New_York",
     scopeNote: "Listas de contexto limitadas a los registros recientes mostrados; los contadores reflejan el total actual.",
     recentQuotes: quotes.map((quote) => ({
       customer: redactContactDetails(quote.customerName, 100),
@@ -217,6 +304,27 @@ async function loadAssistantContext() {
       project: redactContactDetails(quote.projectType, 120),
       status: quote.status,
       createdAt: quote.createdAt,
+    })),
+    agingQuotes: agingQuotes.map((quote) => ({
+      project: redactContactDetails(quote.projectType, 120),
+      city: redactContactDetails(quote.city, 100) || null,
+      status: quote.status,
+      commercialStage: quote.followUpStatus,
+      receivedAt: quote.createdAt,
+      statusSince: quote.status === "pending" || quote.status === "chat-lead"
+        ? quote.createdAt
+        : quote.reviewedAt ?? quote.createdAt,
+      daysSinceReceived: Math.max(0, Math.floor((now.getTime() - quote.createdAt.getTime()) / 86_400_000)),
+      daysInStatus: Math.max(0, Math.floor((now.getTime() - (
+        quote.status === "pending" || quote.status === "chat-lead"
+          ? quote.createdAt
+          : quote.reviewedAt ?? quote.createdAt
+      ).getTime()) / 86_400_000)),
+      reviewedAt: quote.reviewedAt,
+      commercialStageChangedAt: latestStageChange.get(quote.id) ?? null,
+      daysInCommercialStage: latestStageChange.has(quote.id)
+        ? Math.max(0, Math.floor((now.getTime() - latestStageChange.get(quote.id)!.getTime()) / 86_400_000))
+        : null,
     })),
     recentCustomers: customers.map((customer) => ({
       name: redactContactDetails(customer.name, 100),
@@ -235,6 +343,33 @@ async function loadAssistantContext() {
       city: redactContactDetails(appointment.city, 100) || null,
       project: redactContactDetails(appointment.projectType, 120),
     })),
+    todayAppointments: todayAppointments.map((appointment) => ({
+      startsAt: appointment.appointmentStart,
+      timezone: appointment.timezone,
+      customer: redactContactDetails(appointment.customerName, 100),
+      city: redactContactDetails(appointment.city, 100) || null,
+      project: redactContactDetails(appointment.projectType, 120),
+    })),
+    recentCallCount: Number(recentCallCount[0]?.count ?? 0),
+    recentCalls: recentCalls.map((call) => ({
+      direction: call.direction,
+      status: call.status,
+      outcome: redactContactDetails(call.outcome, 120) || null,
+      summary: redactContactDetails(call.summaryEs || call.summary, 240) || null,
+      startedAt: call.startedAt,
+      durationSeconds: call.durationSeconds,
+      followUpDueAt: call.followUpDueAt,
+      followUpCompleted: Boolean(call.followUpCompletedAt),
+    })),
+    missedCallsWithoutDetails: quickCallbacks
+      .filter((call) => !call.lead)
+      .slice(0, 8)
+      .map((call) => ({
+        status: call.status,
+        startedAt: call.startedAt,
+        durationSeconds: call.durationSeconds,
+        followUpDueAt: call.followUpDueAt,
+      })),
   };
 }
 
@@ -265,6 +400,12 @@ router.post("/admin/assistant", adminAuth, async (req, res): Promise<void> => {
           "Cuando prepares una respuesta para un cliente, redacta solo el texto del borrador en draftReply; nunca lo envíes.",
           "Cuando pidan un cambio administrativo, explica en proposedChange qué se propone y que aún no se aplicó. No afirmes que se guardó.",
           "Al resumir agenda o pendientes, distingue los contadores totales de las listas recientes limitadas.",
+          "En un saludo o informe diario, usa todayAppointments para mencionar solamente las citas y visitas de hoy; no presentes upcomingAppointments como si fueran de hoy.",
+          "En el informe diario, revisa missedCallsWithoutDetails como llamadas entrantes cortas que necesitan revisión o devolución; no afirmes que ya se llamó ni propongas una devolución automática.",
+          "En agingQuotes, prioriza las cotizaciones abiertas más antiguas. Indica cuántos días han pasado desde que se recibieron, su estatus y etapa comercial actual, y los días en el estatus o etapa solo cuando estén disponibles.",
+          "No infieras cuándo cambió una etapa comercial a partir de otras actualizaciones. Si commercialStageChangedAt es null o daysInCommercialStage es null, di que no hay un cambio de etapa registrado con fecha. No confundas el estatus de revisión con la etapa comercial.",
+          "Para el saludo de apertura, usa un tono ameno, cercano y profesional; agrupa los pendientes por citas de hoy, llamadas que requieren revisión y cotizaciones abiertas. Si una categoría está vacía, dilo de forma natural y no rellenes con otros registros.",
+          "Para llamadas recientes usa solo los resúmenes breves y metadatos entregados en adminDataContext. Nunca solicites ni menciones teléfonos, transcripciones, grabaciones o identificadores.",
           "Usa únicamente las rutas del listado proporcionado. Nunca inventes rutas.",
           "Responde en el idioma del mensaje más reciente, de forma clara y práctica.",
           "Devuelve JSON puro, sin markdown, con esta forma:",
