@@ -34,6 +34,7 @@ import AdminPortfolio from '@/pages/admin/AdminPortfolio';
 import AdminQuotes from '@/pages/admin/AdminQuotes';
 import AdminAppointments from '@/pages/AdminAppointments';
 import AdminLaura from '@/pages/admin/AdminLaura';
+import AdminLauraCalls from '@/pages/admin/AdminLauraCalls';
 import AdminOrders from '@/pages/admin/AdminOrders';
 import AdminProductionColors from '@/pages/admin/AdminProductionColors';
 import AdminProjects from '@/pages/admin/AdminProjects';
@@ -101,6 +102,7 @@ const MASTER_ONLY_ADMIN_ROUTES = new Set([
   '/admin/maintenance',
   '/admin/backups',
   '/admin/brand-configurator',
+  '/admin/laura-calls',
 ]);
 
 function FullAdminRoute({ path, children }: { path: string; children: React.ReactNode }) {
@@ -167,6 +169,9 @@ function Router() {
       </Route>
       <Route path="/admin/laura">
         {() => <LayoutWrapper path="/admin"><AdminLaura /></LayoutWrapper>}
+      </Route>
+      <Route path="/admin/laura-calls">
+        {() => <LayoutWrapper path="/admin"><FullAdminRoute path="/admin/laura-calls"><AdminLauraCalls /></FullAdminRoute></LayoutWrapper>}
       </Route>
       <Route path="/admin/orders">
         {() => <LayoutWrapper path="/admin"><AdminOrders /></LayoutWrapper>}

@@ -155,7 +155,13 @@ function hasQuoteSuggestionDetails(call: LauraVoiceCall) {
     projectType.length >= 2;
 }
 
-export default function LauraVoiceCallsPanel() {
+export default function LauraVoiceCallsPanel({
+  initialFilter = "attention",
+  initiallyExpanded = false,
+}: {
+  initialFilter?: CallFilter;
+  initiallyExpanded?: boolean;
+} = {}) {
   const queryClient = useQueryClient();
   const callQuery = useListLauraVoiceCalls(CALL_QUERY_PARAMS, {
     query: {
@@ -182,11 +188,11 @@ export default function LauraVoiceCallsPanel() {
   const translationPending = translateSummaries.isPending;
   const createQuote = useCreateLauraVoiceCallQuote();
   const autoTranslateAttempted = useRef(new Map<number, string>());
-  const [filter, setFilter] = useState<CallFilter>("attention");
+  const [filter, setFilter] = useState<CallFilter>(initialFilter);
   const [search, setSearch] = useState("");
   const [showAll, setShowAll] = useState(false);
   const [showAdditionalFilters, setShowAdditionalFilters] = useState(false);
-  const [detailsOpen, setDetailsOpen] = useState(false);
+  const [detailsOpen, setDetailsOpen] = useState(initiallyExpanded);
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [quoteCall, setQuoteCall] = useState<LauraVoiceCall | null>(null);
