@@ -68,29 +68,6 @@ function normalizeAssistantReply(value: string): string {
   return text;
 }
 
-function chooseSpanishVoice(voices: SpeechSynthesisVoice[]): SpeechSynthesisVoice | null {
-  const spanishVoices = voices.filter((voice) => /^es(?:-|$)/i.test(voice.lang));
-  const feminineVoiceName = /\b(helena|sabina|dalia|laura|luc[ií]a|paulina|m[oó]nica|elena|sof[ií]a|andrea|mar[ií]a|camila|valentina|isabela|paloma|carmen|martha|ang[eé]lica|ana|female|feminine)\b/i;
-  const localeRank = (lang: string) => {
-    const normalized = lang.toLowerCase();
-    if (normalized === "es-us") return 4;
-    if (normalized === "es-mx") return 3;
-    if (normalized === "es-419") return 2;
-    if (normalized === "es-es") return 1;
-    return 0;
-  };
-
-  return spanishVoices
-    .map((voice) => ({
-      voice,
-      score:
-        (feminineVoiceName.test(voice.name) ? 100 : 0)
-        + (/natural|online/i.test(voice.name) ? 20 : 0)
-        + localeRank(voice.lang) * 5,
-    }))
-    .sort((a, b) => b.score - a.score)[0]?.voice ?? null;
-}
-
 export default function AdminAssistant() {
   const [location, setLocation] = useLocation();
   const [open, setOpen] = useState(false);
@@ -109,37 +86,54 @@ export default function AdminAssistant() {
   const recognitionRef = useRef<BrowserRecognition | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const transcriptRef = useRef("");
-  const spanishVoiceRef = useRef<SpeechSynthesisVoice | null>(null);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const audioUrlRef = useRef<string | null>(null);
 
-  useEffect(() => {
-    if (!("speechSynthesis" in window)) return;
-    const refreshSpanishVoice = () => {
-      spanishVoiceRef.current = chooseSpanishVoice(window.speechSynthesis.getVoices());
-    };
-    refreshSpanishVoice();
-    window.speechSynthesis.addEventListener("voiceschanged", refreshSpanishVoice);
-    return () => window.speechSynthesis.removeEventListener("voiceschanged", refreshSpanishVoice);
+  const stopSpeech = useCallback(() => {
+    audioRef.current?.pause();
+    audioRef.current = null;
+    if (audioUrlRef.current) URL.revokeObjectURL(audioUrlRef.current);
+    audioUrlRef.current = null;
+    setSpeaking(false);
   }, []);
 
-  const speak = useCallback((text: string) => {
-    if (!("speechSynthesis" in window) || typeof SpeechSynthesisUtterance === "undefined") return;
-    const voice = spanishVoiceRef.current ?? chooseSpanishVoice(window.speechSynthesis.getVoices());
-    if (!voice) {
-      setError("La voz fluida en español aún no está conectada al servidor. No necesitas instalar nada en tu dispositivo.");
-      setSpeaking(false);
-      return;
+  const speak = useCallback(async (text: string) => {
+    stopSpeech();
+    setSpeaking(true);
+    try {
+      const response = await fetch(`${BASE}/api/admin/assistant/speech`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ text: normalizeAssistantReply(text) }),
+      });
+      if (!response.ok) {
+        const payload = await response.json().catch(() => null) as { error?: string } | null;
+        throw new Error(payload?.error || "No se pudo generar la respuesta hablada.");
+      }
+
+      const audioUrl = URL.createObjectURL(await response.blob());
+      audioUrlRef.current = audioUrl;
+      const audio = new Audio(audioUrl);
+      audioRef.current = audio;
+      const clearAudio = () => {
+        if (audioRef.current === audio) audioRef.current = null;
+        if (audioUrlRef.current === audioUrl) {
+          URL.revokeObjectURL(audioUrl);
+          audioUrlRef.current = null;
+        }
+        setSpeaking(false);
+      };
+      audio.onended = clearAudio;
+      audio.onerror = clearAudio;
+      await audio.play();
+    } catch (speechError) {
+      stopSpeech();
+      setError(speechError instanceof Error
+        ? speechError.message
+        : "No se pudo generar la respuesta hablada.");
     }
-    window.speechSynthesis.cancel();
-    const utterance = new SpeechSynthesisUtterance(text);
-    utterance.voice = voice;
-    utterance.lang = voice.lang;
-    utterance.rate = 0.98;
-    utterance.pitch = 1.02;
-    utterance.onstart = () => setSpeaking(true);
-    utterance.onend = () => setSpeaking(false);
-    utterance.onerror = () => setSpeaking(false);
-    window.speechSynthesis.speak(utterance);
-  }, []);
+  }, [stopSpeech]);
 
   const ask = useCallback(async (prompt = input, speakReply = true, updateInput = true, includeGreeting = false) => {
     const message = prompt.trim();
@@ -200,7 +194,8 @@ export default function AdminAssistant() {
   useEffect(() => () => {
     transcriptRef.current = "";
     recognitionRef.current?.stop();
-    if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+    audioRef.current?.pause();
+    if (audioUrlRef.current) URL.revokeObjectURL(audioUrlRef.current);
   }, []);
 
   const toggleListening = () => {

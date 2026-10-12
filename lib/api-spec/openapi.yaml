@@ -2619,6 +2619,32 @@ paths:
         "503":
           description: AI provider unavailable
 
+  /admin/assistant/speech:
+    post:
+      operationId: generateAdminAssistantSpeech
+      tags: [admin]
+      summary: Generate spoken audio for an admin assistant response
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AdminAssistantSpeechInput"
+      responses:
+        "200":
+          description: Generated WAV audio
+          content:
+            audio/wav:
+              schema:
+                type: string
+                format: binary
+        "400":
+          description: Invalid speech text
+        "401":
+          description: Authentication required
+        "503":
+          description: Gemini TTS unavailable
+
   /storage/uploads/request-url:
     post:
       tags: [Storage]
@@ -3922,6 +3948,15 @@ components:
           type: string
           enum: [high, medium, low]
       required: [reply, suggestedPath, suggestedLabel, confidence]
+
+    AdminAssistantSpeechInput:
+      type: object
+      properties:
+        text:
+          type: string
+          minLength: 1
+          maxLength: 1400
+      required: [text]
 
     Product:
       type: object

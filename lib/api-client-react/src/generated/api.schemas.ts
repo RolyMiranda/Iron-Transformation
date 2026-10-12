@@ -930,6 +930,14 @@ export interface AdminAssistantResponse {
   confidence: AdminAssistantResponseConfidence;
 }
 
+export interface AdminAssistantSpeechInput {
+  /**
+     * @minLength 1
+     * @maxLength 1400
+     */
+  text: string;
+}
+
 export type ProductDescriptionInputLanguage = typeof ProductDescriptionInputLanguage[keyof typeof ProductDescriptionInputLanguage];
 
 

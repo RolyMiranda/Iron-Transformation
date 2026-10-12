@@ -4786,6 +4786,20 @@ export const AskAdminAssistantResponse = zod.object({
 
 
 /**
+ * @summary Generate spoken audio for an admin assistant response
+ */
+export const generateAdminAssistantSpeechBodyTextMax = 1400;
+
+
+
+export const GenerateAdminAssistantSpeechBody = zod.object({
+  "text": zod.string().min(1).max(generateAdminAssistantSpeechBodyTextMax)
+})
+
+export const GenerateAdminAssistantSpeechResponse = zod.unknown()
+
+
+/**
  * @summary Request a presigned URL for file upload
  */
 export const RequestUploadUrlBody = zod.object({

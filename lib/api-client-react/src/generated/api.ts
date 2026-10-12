@@ -23,6 +23,7 @@ import type {
   AddressSuggestion,
   AdminAssistantRequest,
   AdminAssistantResponse,
+  AdminAssistantSpeechInput,
   AdminFenceCatalogDesign,
   AdminFenceCatalogListResponse,
   AdminStairRailingCatalogDesign,
@@ -10052,6 +10053,94 @@ export const useAskAdminAssistant = <TError = ErrorType<void>,
         TContext
       > => {
       return useMutation(getAskAdminAssistantMutationOptions(options));
+    }
+
+export const getGenerateAdminAssistantSpeechUrl = () => {
+
+
+
+
+  return `/api/admin/assistant/speech`
+}
+
+/**
+ * @summary Generate spoken audio for an admin assistant response
+ */
+export const generateAdminAssistantSpeech = async (adminAssistantSpeechInput: AdminAssistantSpeechInput, options?: Parameters<typeof customFetch>[1]): Promise<Blob> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<Blob>(getGenerateAdminAssistantSpeechUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(adminAssistantSpeechInput)
+  }
+);}
+
+
+
+
+
+export const getGenerateAdminAssistantSpeechMutationKey = () => ['generateAdminAssistantSpeech'] as const;
+
+export const getGenerateAdminAssistantSpeechMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof generateAdminAssistantSpeech>>, TError,GenerateAdminAssistantSpeechMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof generateAdminAssistantSpeech>>, TError,GenerateAdminAssistantSpeechMutationVariables, TContext> => {
+
+const mutationKey = getGenerateAdminAssistantSpeechMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof generateAdminAssistantSpeech>>, GenerateAdminAssistantSpeechMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  generateAdminAssistantSpeech(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type GenerateAdminAssistantSpeechMutationResult = NonNullable<Awaited<ReturnType<typeof generateAdminAssistantSpeech>>>
+    export type GenerateAdminAssistantSpeechMutationBody = BodyType<AdminAssistantSpeechInput>
+    export type GenerateAdminAssistantSpeechMutationError = ErrorType<void>
+    export type GenerateAdminAssistantSpeechMutationVariables = {data: BodyType<AdminAssistantSpeechInput>}
+
+    /**
+ * @summary Generate spoken audio for an admin assistant response
+ */
+export const useGenerateAdminAssistantSpeech = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof generateAdminAssistantSpeech>>, TError,GenerateAdminAssistantSpeechMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof generateAdminAssistantSpeech>>,
+        TError,
+        GenerateAdminAssistantSpeechMutationVariables,
+        TContext
+      > => {
+      return useMutation(getGenerateAdminAssistantSpeechMutationOptions(options));
     }
 
 export const getRequestUploadUrlUrl = () => {

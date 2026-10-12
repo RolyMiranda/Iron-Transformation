@@ -10,8 +10,9 @@ import {
   quoteAppointmentsTable,
   quotesTable,
 } from "@workspace/db";
+import { GenerateAdminAssistantSpeechBody } from "@workspace/api-zod";
 import { adminAuth } from "../middleware/adminAuth";
-import { callCompletion } from "../lib/aiProvider";
+import { callCompletion, generateAssistantSpeech } from "../lib/aiProvider";
 import { listConversationMessages } from "../lib/chatConversations";
 import { listQuickCallbackLauraVoiceCalls } from "../lib/lauraVoice";
 
@@ -459,6 +460,32 @@ router.post("/admin/assistant", adminAuth, async (req, res): Promise<void> => {
     req.log.error({ err: error }, "Admin assistant request failed");
     res.status(503).json({
       error: "La secretaria no está disponible. Revisa la configuración del proveedor de IA en Sistema → Configuración de APIs.",
+    });
+  }
+});
+
+router.post("/admin/assistant/speech", adminAuth, async (req, res): Promise<void> => {
+  const parsed = GenerateAdminAssistantSpeechBody.safeParse(req.body);
+  const text = parsed.success ? parsed.data.text.trim() : "";
+  if (!text) {
+    res.status(400).json({ error: "No hay texto válido para convertir en voz." });
+    return;
+  }
+
+  try {
+    const audio = await generateAssistantSpeech(text);
+    res
+      .status(200)
+      .set({
+        "Content-Type": "audio/wav",
+        "Cache-Control": "private, no-store",
+        "X-Content-Type-Options": "nosniff",
+      })
+      .send(audio);
+  } catch (error) {
+    req.log.error({ err: error }, "Admin assistant speech generation failed");
+    res.status(503).json({
+      error: "No se pudo generar el audio con Gemini. La respuesta sigue disponible como texto.",
     });
   }
 });

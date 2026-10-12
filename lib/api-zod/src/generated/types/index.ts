@@ -10,6 +10,7 @@ export * from './addressSuggestion';
 export * from './adminAssistantRequest';
 export * from './adminAssistantResponse';
 export * from './adminAssistantResponseConfidence';
+export * from './adminAssistantSpeechInput';
 export * from './adminFenceCatalogDesign';
 export * from './adminFenceCatalogListResponse';
 export * from './adminStairRailingCatalogDesign';

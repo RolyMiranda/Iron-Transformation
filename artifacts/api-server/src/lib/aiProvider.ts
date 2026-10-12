@@ -263,3 +263,68 @@ export async function callCompletion(
 
   throw new Error(`Unknown AI provider: ${provider}`);
 }
+
+export async function generateAssistantSpeech(text: string): Promise<Buffer> {
+  const apiKey = (await getSetting("gemini_api_key")) ?? process.env.GEMINI_API_KEY;
+  if (!apiKey) throw new Error("Gemini API key not configured.");
+
+  const response = await fetch(
+    "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash-lite-tts:generateContent",
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "x-goog-api-key": apiKey,
+      },
+      body: JSON.stringify({
+        contents: [{
+          role: "user",
+          parts: [{
+            text,
+            speech_metadata: {
+              style: "Voz femenina adulta, cálida y cercana. Español latino neutro, pronunciación clara y ritmo conversacional natural, con tono profesional.",
+            },
+          }],
+        }],
+        generationConfig: {
+          responseModalities: ["AUDIO"],
+          speechConfig: {
+            voiceConfig: {
+              prebuiltVoiceConfig: { voiceName: "Kore" },
+            },
+          },
+        },
+      }),
+      signal: AbortSignal.timeout(45_000),
+    },
+  );
+
+  if (!response.ok) {
+    throw new Error(`Gemini TTS returned HTTP ${response.status}`);
+  }
+
+  const payload: unknown = await response.json();
+  if (!payload || typeof payload !== "object" || !("candidates" in payload)) {
+    throw new Error("Gemini TTS returned an invalid response.");
+  }
+
+  const candidates = (payload as {
+    candidates?: Array<{
+      content?: {
+        parts?: Array<{ inlineData?: { data?: string; mimeType?: string } }>;
+      };
+    }>;
+  }).candidates;
+  const audioPart = candidates?.[0]?.content?.parts?.find(
+    (part) => typeof part.inlineData?.data === "string",
+  )?.inlineData;
+
+  if (!audioPart?.data) throw new Error("Gemini TTS response did not contain audio.");
+
+  const audio = Buffer.from(audioPart.data, "base64");
+  if (audio.length < 44 || audio.toString("ascii", 0, 4) !== "RIFF") {
+    throw new Error(`Gemini TTS returned an unsupported audio format (${audioPart.mimeType ?? "unknown"}).`);
+  }
+
+  return audio;
+}
