@@ -125,7 +125,7 @@ export default function AdminAssistant() {
     if (!("speechSynthesis" in window) || typeof SpeechSynthesisUtterance === "undefined") return;
     const voice = spanishVoiceRef.current ?? chooseSpanishVoice(window.speechSynthesis.getVoices());
     if (!voice) {
-      setError("Este dispositivo no tiene una voz en español disponible. Instala una voz en español en los ajustes del dispositivo.");
+      setError("La voz fluida en español aún no está conectada al servidor. No necesitas instalar nada en tu dispositivo.");
       setSpeaking(false);
       return;
     }
