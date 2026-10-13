@@ -682,6 +682,479 @@
   animation: cookie-rise-mobile 520ms cubic-bezier(.2,.75,.25,1) both;
 }
 
+/* Compact operational workspace. Keep the desktop chrome and page layouts
+   intact; on phones, let the admin content use the full viewport width. */
+@media (max-width: 639px) {
+  .admin-shell {
+    overflow-x: clip;
+    box-shadow: none;
+  }
+
+  .admin-shell-topbar-inner {
+    width: 100%;
+    border: 0;
+    border-bottom: 1px solid hsl(var(--border));
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  .admin-shell-workspace {
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+    background-color: hsl(var(--background));
+    box-shadow: none;
+  }
+
+  .admin-shell-frame {
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+  }
+
+  .admin-route-surface {
+    margin-top: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+  }
+
+  .admin-shell-workspace {
+    padding-bottom: calc(10.5rem + env(safe-area-inset-bottom));
+  }
+
+  .admin-route-transition,
+  .admin-route-transition > *,
+  .admin-route-transition section,
+  .admin-route-transition article {
+    min-width: 0;
+  }
+
+  .admin-route-transition h1 {
+    font-size: 1.5rem;
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+  }
+
+  .admin-route-transition header:has(h1) {
+    gap: 0.75rem;
+    padding-bottom: 1rem;
+  }
+
+  .admin-route-transition header:has(h1) p {
+    line-height: 1.5;
+  }
+
+  .admin-route-transition .space-y-8 > :not([hidden]):not(:last-child) {
+    margin-block-start: 0;
+    margin-block-end: 1.5rem;
+  }
+
+  .admin-route-transition > .space-y-10 > :not([hidden]):not(:last-child) {
+    margin-block-start: 0;
+    margin-block-end: 1.5rem;
+  }
+
+  .admin-route-transition > .space-y-6 > :not([hidden]):not(:last-child) {
+    margin-block-start: 0;
+    margin-block-end: 1.25rem;
+  }
+
+  .admin-route-transition input,
+  .admin-route-transition select,
+  .admin-route-transition textarea {
+    max-width: 100%;
+    min-width: 0;
+  }
+
+  .admin-route-transition [role="tablist"] {
+    max-width: 100%;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+  }
+
+  .admin-route-transition .overflow-x-auto {
+    max-width: 100%;
+    overscroll-behavior-x: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  /* Dense operational records remain tables, but scroll as a contained rail
+     instead of compressing columns until the labels become unreadable. */
+  .admin-shell-workspace[data-admin-path="/admin/customers"] table,
+  .admin-shell-workspace[data-admin-path="/admin/orders"] table,
+  .admin-shell-workspace[data-admin-path="/admin/reviews"] table,
+  .admin-shell-workspace[data-admin-path="/admin/redirects"] table,
+  .admin-shell-workspace[data-admin-path="/admin/analytics"] table,
+  .admin-shell-workspace[data-admin-path="/admin/google-ads"] table,
+  .admin-shell-workspace[data-admin-path="/admin/portfolio"] table,
+  .admin-shell-workspace[data-admin-path="/admin/projects"] table,
+  .admin-shell-workspace[data-admin-path="/admin/quotes"] table,
+  .admin-shell-workspace[data-admin-path="/admin/email-marketing"] table {
+    min-width: 38rem;
+  }
+
+  .admin-shell-workspace:is(
+    [data-admin-path="/admin/orders"],
+    [data-admin-path="/admin/reviews"],
+    [data-admin-path="/admin/redirects"],
+    [data-admin-path="/admin/analytics"],
+    [data-admin-path="/admin/google-ads"],
+    [data-admin-path="/admin/portfolio"],
+    [data-admin-path="/admin/projects"],
+    [data-admin-path="/admin/quotes"],
+    [data-admin-path="/admin/email-marketing"]
+  ) .admin-route-transition div:has(> table) {
+    max-width: 100%;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .admin-shell-workspace[data-admin-path="/admin/customers"] th,
+  .admin-shell-workspace[data-admin-path="/admin/customers"] td,
+  .admin-shell-workspace[data-admin-path="/admin/orders"] th,
+  .admin-shell-workspace[data-admin-path="/admin/orders"] td,
+  .admin-shell-workspace[data-admin-path="/admin/reviews"] th,
+  .admin-shell-workspace[data-admin-path="/admin/reviews"] td,
+  .admin-shell-workspace[data-admin-path="/admin/redirects"] th,
+  .admin-shell-workspace[data-admin-path="/admin/redirects"] td,
+  .admin-shell-workspace[data-admin-path="/admin/analytics"] th,
+  .admin-shell-workspace[data-admin-path="/admin/analytics"] td,
+  .admin-shell-workspace[data-admin-path="/admin/google-ads"] th,
+  .admin-shell-workspace[data-admin-path="/admin/google-ads"] td,
+  .admin-shell-workspace[data-admin-path="/admin/portfolio"] th,
+  .admin-shell-workspace[data-admin-path="/admin/portfolio"] td,
+  .admin-shell-workspace[data-admin-path="/admin/projects"] th,
+  .admin-shell-workspace[data-admin-path="/admin/projects"] td,
+  .admin-shell-workspace[data-admin-path="/admin/quotes"] th,
+  .admin-shell-workspace[data-admin-path="/admin/quotes"] td,
+  .admin-shell-workspace[data-admin-path="/admin/email-marketing"] th,
+  .admin-shell-workspace[data-admin-path="/admin/email-marketing"] td {
+    padding-inline: 0.75rem;
+  }
+
+  .admin-dashboard.space-y-6 > :not([hidden]):not(:last-child) {
+    margin-block-start: 0;
+    margin-block-end: 1.25rem;
+  }
+
+  /* Group navigation and the repeated catalog/content tiles into two-up
+     workspaces, while keeping larger prose editors and action forms stacked. */
+  .admin-shell-workspace:is(
+    [data-admin-path="/admin/negocio"],
+    [data-admin-path="/admin/contenido"],
+    [data-admin-path="/admin/sistema"]
+  ) [class~="sm:grid-cols-2"],
+  .admin-shell-workspace:is(
+    [data-admin-path="/admin/negocio"],
+    [data-admin-path="/admin/contenido"],
+    [data-admin-path="/admin/sistema"]
+  ) [class~="sm:grid-cols-3"],
+  .admin-shell-workspace:is(
+    [data-admin-path="/admin/door-catalog"],
+    [data-admin-path="/admin/fence-catalog"],
+    [data-admin-path="/admin/gate-catalog"],
+    [data-admin-path="/admin/stair-railing-catalog"],
+    [data-admin-path="/admin/home-gallery"],
+    [data-admin-path="/admin/marketing-posts"],
+    [data-admin-path="/admin/reels"],
+    [data-admin-path="/admin/technical-sheets"]
+  ) [class~="sm:grid-cols-2"] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .admin-shell-workspace:is(
+    [data-admin-path="/admin/negocio"],
+    [data-admin-path="/admin/contenido"],
+    [data-admin-path="/admin/sistema"]
+  ) [class~="sm:grid-cols-2"],
+  .admin-shell-workspace:is(
+    [data-admin-path="/admin/door-catalog"],
+    [data-admin-path="/admin/fence-catalog"],
+    [data-admin-path="/admin/gate-catalog"],
+    [data-admin-path="/admin/stair-railing-catalog"],
+    [data-admin-path="/admin/home-gallery"],
+    [data-admin-path="/admin/marketing-posts"],
+    [data-admin-path="/admin/reels"]
+  ) [class~="sm:grid-cols-2"] {
+    gap: 0.625rem;
+  }
+
+  .admin-shell-workspace:is(
+    [data-admin-path="/admin/negocio"],
+    [data-admin-path="/admin/contenido"],
+    [data-admin-path="/admin/sistema"]
+  ) a[class*="min-h-[190px]"] {
+    min-height: 10rem;
+    padding: 1rem;
+  }
+
+  .admin-shell-workspace[data-admin-path="/admin/door-catalog"] [class~="lg:grid-cols-2"] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .admin-shell-workspace:is(
+    [data-admin-path="/admin/appointments"],
+    [data-admin-path="/admin/analytics"],
+    [data-admin-path="/admin/api-configuration"],
+    [data-admin-path="/admin/backups"],
+    [data-admin-path="/admin/brand-configurator"],
+    [data-admin-path="/admin/connections"],
+    [data-admin-path="/admin/direct-workers"],
+    [data-admin-path="/admin/door-catalog"],
+    [data-admin-path="/admin/email-marketing"],
+    [data-admin-path="/admin/fence-catalog"],
+    [data-admin-path="/admin/gate-catalog"],
+    [data-admin-path="/admin/google-ads"],
+    [data-admin-path="/admin/home-gallery"],
+    [data-admin-path="/admin/marketing-posts"],
+    [data-admin-path="/admin/projects"],
+    [data-admin-path="/admin/quotes"],
+    [data-admin-path="/admin/reels"],
+    [data-admin-path="/admin/reviews"],
+    [data-admin-path="/admin/redirects"],
+    [data-admin-path="/admin/stair-railing-catalog"],
+    [data-admin-path="/admin/technical-sheets"],
+    [data-admin-path="/admin/users"]
+  ) [class~="sm:grid-cols-2"],
+  .admin-shell-workspace:is(
+    [data-admin-path="/admin/api-configuration"],
+    [data-admin-path="/admin/connections"],
+    [data-admin-path="/admin/direct-workers"],
+    [data-admin-path="/admin/email-marketing"],
+    [data-admin-path="/admin/google-ads"],
+    [data-admin-path="/admin/hero"],
+    [data-admin-path="/admin/maintenance"],
+    [data-admin-path="/admin/projects"],
+    [data-admin-path="/admin/redirects"],
+    [data-admin-path="/admin/social"],
+    [data-admin-path="/admin/technical-sheets"],
+    [data-admin-path="/admin/users"]
+  ) [class~="md:grid-cols-2"] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .admin-shell-workspace:is(
+    [data-admin-path="/admin/connections"],
+    [data-admin-path="/admin/social"]
+  ) [class~="md:grid-cols-3"] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .admin-shell-workspace[data-admin-path="/admin/production-colors"] [data-testid^="row-quote-finish-"] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: end;
+    gap: 0.75rem;
+  }
+
+  .admin-shell-workspace[data-admin-path="/admin/production-colors"] [data-testid^="row-quote-finish-"] > label:nth-child(3) {
+    grid-column: 1;
+  }
+
+  .admin-shell-workspace[data-admin-path="/admin/production-colors"] [data-testid^="row-quote-finish-"] > label:nth-child(4) {
+    grid-column: 2;
+  }
+
+  .admin-shell-workspace[data-admin-path="/admin/production-colors"] [data-testid^="row-quote-finish-"] > button {
+    grid-column: 2;
+    justify-self: end;
+  }
+
+  /* Small operational totals read as paired metrics rather than a long strip. */
+  .admin-shell-workspace[data-admin-path="/admin/analytics"] [class~="grid-cols-1"][class~="sm:grid-cols-2"],
+  .admin-shell-workspace[data-admin-path="/admin/email-marketing"] [class~="md:grid-cols-3"],
+  .admin-shell-workspace[data-admin-path="/admin/completed-projects"] [class~="grid-cols-2"],
+  .admin-shell-workspace[data-admin-path="/admin/quotes"] [class~="grid-cols-1"][class~="sm:grid-cols-2"] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .admin-shell-workspace[data-admin-path="/admin/analytics"] [class~="grid-cols-1"][class~="sm:grid-cols-2"],
+  .admin-shell-workspace[data-admin-path="/admin/email-marketing"] [class~="md:grid-cols-3"],
+  .admin-shell-workspace[data-admin-path="/admin/completed-projects"] [class~="grid-cols-2"],
+  .admin-shell-workspace[data-admin-path="/admin/quotes"] [class~="grid-cols-1"][class~="sm:grid-cols-2"] {
+    gap: 0.625rem;
+  }
+
+  /* Customer rows become compact, labeled records on phones; keep all five
+     fields and action controls available without a sideways table. */
+  .admin-shell-workspace[data-admin-path="/admin/customers"] table {
+    display: block;
+    width: 100%;
+    min-width: 0;
+  }
+
+  .admin-shell-workspace[data-admin-path="/admin/customers"] thead,
+  .admin-shell-workspace[data-admin-path="/admin/customers"] tbody {
+    display: block;
+  }
+
+  .admin-shell-workspace[data-admin-path="/admin/customers"] thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+  }
+
+  .admin-shell-workspace[data-admin-path="/admin/customers"] tbody tr[data-testid^="row-customer-"] {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.35rem 0.75rem;
+    margin: 0.625rem;
+    border: 1px solid hsl(var(--border));
+    background: hsl(var(--card));
+    padding: 0.75rem;
+  }
+
+  .admin-shell-workspace[data-admin-path="/admin/customers"] tbody tr[data-testid^="row-customer-"] td {
+    display: block;
+    min-width: 0;
+    border: 0;
+    padding: 0.25rem;
+    overflow-wrap: anywhere;
+  }
+
+  .admin-shell-workspace[data-admin-path="/admin/customers"] tbody tr[data-testid^="row-customer-"] td:nth-child(1),
+  .admin-shell-workspace[data-admin-path="/admin/customers"] tbody tr[data-testid^="row-customer-"] td:nth-child(2),
+  .admin-shell-workspace[data-admin-path="/admin/customers"] tbody tr[data-testid^="row-customer-"] td:nth-child(5) {
+    grid-column: 1 / -1;
+  }
+
+  .admin-shell-workspace[data-admin-path="/admin/customers"] tbody tr[data-testid^="row-customer-"] td:nth-child(1)::before,
+  .admin-shell-workspace[data-admin-path="/admin/customers"] tbody tr[data-testid^="row-customer-"] td:nth-child(2)::before,
+  .admin-shell-workspace[data-admin-path="/admin/customers"] tbody tr[data-testid^="row-customer-"] td:nth-child(3)::before,
+  .admin-shell-workspace[data-admin-path="/admin/customers"] tbody tr[data-testid^="row-customer-"] td:nth-child(4)::before {
+    display: block;
+    margin-bottom: 0.25rem;
+    color: hsl(var(--muted-foreground));
+    font-size: 0.625rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .admin-shell-workspace[data-admin-path="/admin/customers"] tbody tr[data-testid^="row-customer-"] td:nth-child(1)::before { content: "Cliente"; }
+  .admin-shell-workspace[data-admin-path="/admin/customers"] tbody tr[data-testid^="row-customer-"] td:nth-child(2)::before { content: "Contacto"; }
+  .admin-shell-workspace[data-admin-path="/admin/customers"] tbody tr[data-testid^="row-customer-"] td:nth-child(3)::before { content: "Etapa"; }
+  .admin-shell-workspace[data-admin-path="/admin/customers"] tbody tr[data-testid^="row-customer-"] td:nth-child(4)::before { content: "Origen"; }
+
+  .admin-shell-workspace[data-admin-path="/admin/customers"] tbody tr[data-testid^="row-customer-"] td:nth-child(5) > div {
+    justify-content: flex-start;
+  }
+
+  .admin-shell-workspace[data-admin-path="/admin/customers"] tbody tr:not([data-testid]) td {
+    display: block;
+  }
+
+  .admin-shell-workspace[data-admin-path="/admin/customers"] tbody tr:not([data-testid]) {
+    display: block;
+  }
+
+  .admin-shell-workspace[data-admin-path="/admin/seo"] [class~="grid-cols-[220px_1fr]"] {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.75rem;
+  }
+
+  .admin-shell-workspace[data-admin-path="/admin/seo"] nav.divide-y {
+    max-height: 12rem;
+  }
+
+  .admin-shell-workspace[data-admin-path="/admin/seo"] > .admin-route-transition > div > div.flex.gap-1 {
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    white-space: nowrap;
+  }
+
+  .admin-shell-workspace[data-admin-path="/admin/hiring"] .admin-route-transition > [class~="h-[calc(100vh-140px)]"] {
+    height: auto;
+    min-height: 0;
+  }
+
+  .admin-shell-workspace[data-admin-path="/admin/hiring"] .admin-route-transition > [class~="h-[calc(100vh-140px)]"] > div:first-child {
+    max-height: 23rem;
+  }
+
+  .admin-shell-workspace[data-admin-path="/admin/hiring"] .admin-route-transition > [class~="h-[calc(100vh-140px)]"] > div:last-child {
+    min-height: 24rem;
+    flex: none;
+    overflow: visible;
+  }
+
+  .admin-shell-workspace[data-admin-path="/admin/direct-workers"] .admin-route-transition > div.space-y-6 > [class~="min-h-[650px]"] {
+    min-height: 0;
+  }
+
+  .admin-shell-workspace[data-admin-path="/admin/direct-workers"] .admin-route-transition > div.space-y-6 > [class~="min-h-[650px]"] > aside {
+    max-height: 18rem;
+    overflow-y: auto;
+  }
+
+  .admin-shell-workspace[data-admin-path="/admin/laura"] .admin-route-transition [class~="min-h-[520px]"] {
+    min-height: 0;
+  }
+
+  .admin-shell-workspace[data-admin-path="/admin/laura"] .admin-route-transition [class~="min-h-[520px]"] > :first-child {
+    max-height: 17rem;
+    overflow-y: auto;
+  }
+
+  .admin-shell-workspace[data-admin-path="/admin/technical-sheets"] .admin-route-transition form [class~="md:grid-cols-2"] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .admin-shell-workspace[data-admin-path="/admin/hero"] .admin-route-transition [class~="md:grid-cols-2"] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .admin-shell-workspace[data-admin-path="/admin/projects"] .admin-route-transition [class~="lg:grid-cols-4"] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .admin-shell-workspace[data-admin-path="/admin/client-uploads"] .admin-route-transition > .space-y-8 > div.bg-card,
+  .admin-shell-workspace[data-admin-path="/admin/client-uploads"] .admin-route-transition > .space-y-8 > div.border {
+    padding: 1rem;
+  }
+
+  .admin-shell-workspace[data-admin-path="/admin/backups"] .admin-route-transition section {
+    padding: 1rem;
+  }
+
+  .admin-shell-workspace[data-admin-path="/admin/install"] .admin-route-transition section {
+    min-width: 0;
+  }
+
+  .admin-shell-workspace[data-admin-path="/admin/brand-configurator"] .admin-route-transition [class~="lg:grid-cols-2"] {
+    gap: 1rem;
+  }
+
+  .admin-shell-workspace[data-admin-path="/admin/appointments"] .admin-route-transition [data-testid^="card-appointment-"] {
+    padding: 0.875rem;
+  }
+
+  .admin-shell-workspace[data-admin-path="/admin/appointments"] .admin-route-transition [data-testid^="card-appointment-"] > div {
+    min-width: 0;
+  }
+
+  .admin-shell-workspace[data-admin-path="/admin/site-content"] .admin-route-transition [class~="sm:grid-cols-3"],
+  .admin-shell-workspace[data-admin-path="/admin/marketing-posts"] .admin-route-transition [class~="sm:grid-cols-3"] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .admin-shell-workspace[data-admin-path="/admin/site-content"] .admin-route-transition [class~="sm:grid-cols-3"],
+  .admin-shell-workspace[data-admin-path="/admin/marketing-posts"] .admin-route-transition [class~="sm:grid-cols-3"] {
+    gap: 0.625rem;
+  }
+
+  .admin-shell-workspace[data-admin-path="/admin/social"] .admin-route-transition [class~="grid-cols-1"][class~="md:grid-cols-3"] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+}
+
 @media (min-width: 640px) {
   .cookie-consent {
     animation-name: cookie-rise;

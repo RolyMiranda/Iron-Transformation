@@ -333,7 +333,10 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
         tabIndex={-1}
         className="admin-shell-content pt-[calc(3.5rem+env(safe-area-inset-top))] sm:pt-[92px]"
       >
-        <div className="admin-shell-workspace min-w-0 px-4 py-5 pb-[calc(7rem+env(safe-area-inset-bottom))] sm:px-6 sm:py-8 sm:pb-8 md:px-10">
+        <div
+          className="admin-shell-workspace min-w-0 px-4 py-5 pb-[calc(7rem+env(safe-area-inset-bottom))] sm:px-6 sm:py-8 sm:pb-8 md:px-10"
+          data-admin-path={location.split("?")[0]}
+        >
           <div className={`mx-auto w-full ${location === "/admin/appointments" ? "max-w-none" : "max-w-6xl"}`}>
             <div className="admin-shell-frame border border-border bg-card/40">
               <nav
