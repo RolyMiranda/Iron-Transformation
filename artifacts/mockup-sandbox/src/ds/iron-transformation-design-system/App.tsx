@@ -8,6 +8,8 @@ import { Current as CurrentQuoteFlow } from './mockups/quote-flow/Current';
 import { FastStart as FastStartQuoteFlow } from './mockups/quote-flow/FastStart';
 import { Current as CurrentLauraCalls } from './mockups/laura-calls/Current';
 import { Sectioned as SectionedLauraCalls } from './mockups/laura-calls/Sectioned';
+import { Current as CurrentMobileAdmin } from './mockups/mobile-admin/Current';
+import { MobileDashboard } from './mockups/mobile-admin/MobileDashboard';
 
 const previews = {
   'appointments/Current': Current,
@@ -19,6 +21,8 @@ const previews = {
   'quote-flow/FastStart': FastStartQuoteFlow,
   'laura-calls/Current': CurrentLauraCalls,
   'laura-calls/Sectioned': SectionedLauraCalls,
+  'mobile-admin/Current': CurrentMobileAdmin,
+  'mobile-admin/MobileDashboard': MobileDashboard,
 };
 
 function getPreviewPath() {

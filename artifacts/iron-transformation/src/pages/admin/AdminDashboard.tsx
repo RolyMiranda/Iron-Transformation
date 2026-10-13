@@ -556,21 +556,21 @@ export default function AdminDashboard() {
 
   return (
     <Card className="admin-dashboard space-y-6 border-border bg-card/70 p-3 sm:space-y-7 sm:p-5 lg:p-7" data-testid="dashboard-operations">
-      <header className="flex flex-col justify-between gap-4 border-b border-border pb-5 md:flex-row md:items-end">
+      <header className="flex items-start justify-between gap-3 border-b border-border pb-4 sm:gap-4 sm:pb-5 md:items-end">
         <div>
           <p className="text-xs font-bold uppercase tracking-widest text-primary">Centro de operaciones · Clearwater</p>
           <h1 className="mt-1 text-2xl font-semibold leading-tight tracking-tight md:text-4xl">Panel de operaciones</h1>
-          <p className="mt-2 max-w-xl text-sm leading-6 text-muted-foreground">
+          <p className="mt-2 hidden max-w-xl text-sm leading-6 text-muted-foreground sm:block">
             El siguiente trabajo, desde la primera consulta hasta el taller y la entrega.
           </p>
         </div>
-        <div className="flex items-center gap-2 text-xs uppercase leading-5 tracking-wider text-muted-foreground md:text-right">
+        <div className="hidden items-center gap-2 text-xs uppercase leading-5 tracking-wider text-muted-foreground sm:flex md:text-right">
           <span className="h-2 w-2 shrink-0 rounded-full bg-primary" aria-hidden="true" />
           <span><strong className="text-foreground">Iron Transformation</strong><br />Taller · Florida</span>
         </div>
       </header>
 
-      <nav className="flex gap-2 overflow-x-auto pb-1" aria-label="Accesos principales de operaciones" data-testid="dashboard-pill-navigation">
+      <nav className="hidden gap-2 overflow-x-auto pb-1 sm:flex" aria-label="Accesos principales de operaciones" data-testid="dashboard-pill-navigation">
         <Link href="/admin" className="inline-flex shrink-0 items-center gap-2 rounded-full border border-primary bg-primary px-4 py-2 text-xs font-bold text-primary-foreground" aria-current="page" data-testid="pill-dashboard-home">
           <Hammer className="h-3.5 w-3.5" aria-hidden="true" /> Operaciones
         </Link>
@@ -607,7 +607,7 @@ export default function AdminDashboard() {
               <Link
                 key={metric.testId}
                 href={metric.href}
-                className="flex min-h-24 flex-col justify-between gap-3 border border-border border-t-2 border-t-primary bg-background/70 p-3 transition-colors hover:border-primary sm:p-4"
+                className="flex min-h-28 flex-col justify-between gap-3 border border-border border-t-2 border-t-primary bg-background/70 p-3 transition-colors hover:border-primary last:col-span-2 sm:min-h-24 sm:p-4 sm:last:col-span-1"
                 data-testid={`card-dashboard-stat-${metric.testId}`}
               >
                 <span className="flex items-start justify-between gap-3">
@@ -615,15 +615,15 @@ export default function AdminDashboard() {
                   <Icon className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
                 </span>
                 <span className="flex items-end justify-between gap-2">
-                  <span className="text-xs leading-4 text-muted-foreground">{metric.note}</span>
-                  <Badge
-                    variant={hasAttention ? "default" : "secondary"}
-                    className="shrink-0 font-mono text-sm tabular-nums"
+                  <span className="min-w-0 text-xs leading-4 text-muted-foreground">{metric.note}</span>
+                  <span
+                    className={`shrink-0 font-mono text-2xl font-bold leading-none tabular-nums sm:text-sm ${hasAttention ? "text-primary" : "text-foreground"}`}
+                    role="status"
                     aria-label={`${metric.value ?? "Cargando"} ${metric.label.toLocaleLowerCase()}`}
                     data-testid={`value-dashboard-${metric.testId}`}
                   >
                     {metric.value ?? "…"}
-                  </Badge>
+                  </span>
                 </span>
               </Link>
             );

@@ -379,7 +379,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
       </main>
 
       <nav
-        className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-card/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-sm sm:hidden"
+        className="fixed inset-x-0 bottom-0 z-40 border-t border-sidebar-border bg-sidebar pb-[env(safe-area-inset-bottom)] text-sidebar-foreground sm:hidden"
         aria-label="Navegación principal móvil"
         data-testid="mobile-bottom-navigation"
       >
@@ -395,12 +395,12 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
                 key={route.href}
                 href={route.href}
                 className={`flex min-w-0 flex-col items-center justify-center gap-1 px-1 text-[9px] font-bold uppercase tracking-[0.08em] transition-colors ${
-                  isActive ? "text-primary" : "text-muted-foreground"
+                  isActive ? "text-sidebar-primary" : "text-sidebar-foreground/70"
                 }`}
                 aria-current={isActive ? "page" : undefined}
                 data-testid={`mobile-tab-${route.href.split("/").pop() || "dashboard"}`}
               >
-                <span className={`flex h-7 w-9 items-center justify-center ${isActive ? "bg-primary/[0.12]" : ""}`}>
+                <span className={`flex h-7 w-9 items-center justify-center ${isActive ? "bg-sidebar-accent" : ""}`}>
                   <Icon className="h-[17px] w-[17px]" aria-hidden="true" />
                 </span>
                 <span className="max-w-full truncate">{route.mobilePrimaryLabel ?? route.label}</span>
@@ -411,14 +411,14 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
             type="button"
             onClick={openMobileMenu}
             className={`flex min-w-0 flex-col items-center justify-center gap-1 px-1 text-[9px] font-bold uppercase tracking-[0.08em] transition-colors ${
-              mobileMenuOpen ? "text-primary" : "text-muted-foreground"
+              mobileMenuOpen ? "text-sidebar-primary" : "text-sidebar-foreground/70"
             }`}
             aria-label="Abrir más secciones"
             aria-expanded={mobileMenuOpen}
             aria-controls={mobileMenuOpen ? "admin-mobile-navigation" : undefined}
             data-testid="mobile-tab-more"
           >
-            <span className={`flex h-7 w-9 items-center justify-center ${mobileMenuOpen ? "bg-primary/[0.12]" : ""}`}>
+            <span className={`flex h-7 w-9 items-center justify-center ${mobileMenuOpen ? "bg-sidebar-accent" : ""}`}>
               <MoreHorizontal className="h-[19px] w-[19px]" aria-hidden="true" />
             </span>
             <span>Más</span>
