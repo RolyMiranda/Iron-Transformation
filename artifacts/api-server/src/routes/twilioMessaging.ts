@@ -8,7 +8,7 @@ const router: IRouter = Router();
 const messageBody = z.object({
   quoteId: z.number().int().positive(),
   appointmentId: z.number().int().positive().nullable().optional(),
-  channel: z.enum(["sms", "mms", "whatsapp"]),
+  channel: z.enum(["sms", "mms"]),
   body: z.string().trim().min(1).max(1400),
   mediaUrl: z.string().url().optional().nullable(),
   scheduledAt: z.string().datetime().optional().nullable(),

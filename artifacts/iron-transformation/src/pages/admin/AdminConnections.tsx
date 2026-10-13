@@ -40,7 +40,7 @@ async function api(path: string, init?: RequestInit) {
 function TwilioMessagingPanel() {
   const [quoteId, setQuoteId] = useState("");
   const [appointmentId, setAppointmentId] = useState("");
-  const [channel, setChannel] = useState<"sms" | "mms" | "whatsapp">("sms");
+  const [channel, setChannel] = useState<"sms" | "mms">("sms");
   const [body, setBody] = useState("");
   const [mediaUrl, setMediaUrl] = useState("");
   const [scheduledAt, setScheduledAt] = useState("");
@@ -107,7 +107,7 @@ function TwilioMessagingPanel() {
         </div>
         <label className="space-y-2 text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Canal
           <select value={channel} onChange={(event) => setChannel(event.target.value as typeof channel)} className="mt-2 h-11 w-full rounded-none border border-border bg-background px-3 text-sm font-normal text-foreground">
-            <option value="sms">SMS</option><option value="mms">MMS con imagen</option><option value="whatsapp">WhatsApp</option>
+            <option value="sms">SMS</option><option value="mms">MMS con imagen</option>
           </select>
         </label>
         <div className="space-y-2">
@@ -119,7 +119,6 @@ function TwilioMessagingPanel() {
           <Label htmlFor="twilio-body">Mensaje</Label>
           <textarea id="twilio-body" required maxLength={1400} value={body} onChange={(event) => setBody(event.target.value)} className="min-h-28 w-full border border-border bg-background p-3 text-sm" />
         </div>
-        {channel === "whatsapp" && <p className="text-xs text-muted-foreground md:col-span-2">WhatsApp requiere un remitente aprobado configurado en TWILIO_WHATSAPP_FROM. La API rechazará el envío si falta.</p>}
         <div className="md:col-span-2"><Button type="submit" disabled={busy} className="rounded-none uppercase tracking-widest">{busy ? "Procesando…" : scheduledAt ? "Programar recordatorio" : "Enviar mensaje"}</Button></div>
       </form>
       <div className="border-t border-border pt-5">

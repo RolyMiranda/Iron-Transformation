@@ -1548,6 +1548,13 @@ const MIGRATIONS: { name: string; sql: string }[] = [
           CREATE INDEX IF NOT EXISTS twilio_messages_status_schedule_idx
             ON twilio_messages(status, scheduled_at);`,
   },
+  {
+    name: "cancel_queued_twilio_whatsapp_messages",
+    sql: `UPDATE twilio_messages
+          SET status='cancelled',
+              failure_reason=COALESCE(failure_reason,'Canal WhatsApp retirado.')
+          WHERE channel='whatsapp' AND status='queued';`,
+  },
 ];
 
 export async function runStartupMigrations(): Promise<void> {

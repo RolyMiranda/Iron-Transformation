@@ -2,7 +2,7 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 import { pool } from "@workspace/db";
 import { logger } from "./logger";
 
-type Channel = "sms" | "mms" | "whatsapp";
+type Channel = "sms" | "mms";
 type Outgoing = { id: number; quote_id: number | null; appointment_id: number | null; to_phone: string; channel: Channel; body: string; media_url: string | null };
 
 export function phoneDigits(phone: string) { return phone.replace(/\D/g, ""); }
@@ -22,16 +22,31 @@ export function isValidTwilioSignature(url: string, params: Record<string, unkno
 
 export async function checkTwilioMessageConsent(phone: string, quoteId: number | null) {
   const digits = phoneDigits(phone);
-  const optOut = await pool.query("SELECT 1 FROM twilio_sms_preferences WHERE phone_digits = $1 LIMIT 1", [digits]);
-  if (optOut.rowCount) return { ok: false, reason: "Este número solicitó no recibir mensajes (STOP)." };
   if (quoteId == null) return { ok: false, reason: "Selecciona una cotización con consentimiento SMS explícito." };
-  const consent = await pool.query(
-    `SELECT 1 FROM quotes
+  const consent = await pool.query<{ transactional_sms_consent_at: Date }>(
+    `SELECT transactional_sms_consent_at FROM quotes
      WHERE id = $1 AND transactional_sms_consent = TRUE AND transactional_sms_consent_at IS NOT NULL
        AND regexp_replace(COALESCE(customer_phone, ''), '[^0-9]', '', 'g') = $2 LIMIT 1`,
     [quoteId, digits],
   );
-  return consent.rowCount ? { ok: true as const } : { ok: false, reason: "La cotización no registra consentimiento SMS para este teléfono." };
+  if (!consent.rows[0]) return { ok: false, reason: "La cotización no registra consentimiento SMS para este teléfono." };
+
+  const optOut = await pool.query<{ opted_out_at: Date }>(
+    "SELECT opted_out_at FROM twilio_sms_preferences WHERE phone_digits = $1 LIMIT 1",
+    [digits],
+  );
+  const optOutAt = optOut.rows[0]?.opted_out_at;
+  if (optOutAt) {
+    if (consent.rows[0].transactional_sms_consent_at <= optOutAt) {
+      return { ok: false, reason: "Este número solicitó no recibir mensajes (STOP)." };
+    }
+    const cleared = await pool.query(
+      "DELETE FROM twilio_sms_preferences WHERE phone_digits = $1 AND opted_out_at = $2 RETURNING id",
+      [digits, optOutAt],
+    );
+    if (!cleared.rowCount) return { ok: false, reason: "Este número solicitó no recibir mensajes (STOP)." };
+  }
+  return { ok: true as const };
 }
 
 async function send(row: Outgoing) {
@@ -54,18 +69,9 @@ async function send(row: Outgoing) {
   const apiKeySid = process.env.TWILIO_API_KEY_SID?.trim();
   const apiKeySecret = process.env.TWILIO_API_KEY_SECRET?.trim();
   const smsFrom = process.env.TWILIO_FROM_NUMBER?.trim();
-  const whatsappFrom = process.env.TWILIO_WHATSAPP_FROM?.trim();
   if (!accountSid || !apiKeySid || !apiKeySecret) throw new Error("La conexión de Twilio no está completamente configurada.");
-  let from: string;
-  if (row.channel === "whatsapp") {
-    if (!whatsappFrom) throw new Error("Configura un remitente de WhatsApp aprobado en TWILIO_WHATSAPP_FROM.");
-    from = whatsappFrom;
-  } else {
-    if (!smsFrom) throw new Error("Configura TWILIO_FROM_NUMBER para SMS/MMS.");
-    from = smsFrom;
-  }
-  const to = row.channel === "whatsapp" ? `whatsapp:${row.to_phone}` : row.to_phone;
-  const params = new URLSearchParams({ To: to, From: row.channel === "whatsapp" && !from.startsWith("whatsapp:") ? `whatsapp:${from}` : from, Body: row.body });
+  if (!smsFrom) throw new Error("Configura TWILIO_FROM_NUMBER para SMS/MMS.");
+  const params = new URLSearchParams({ To: row.to_phone, From: smsFrom, Body: row.body });
   if (row.channel === "mms" && row.media_url) params.set("MediaUrl", row.media_url);
   const response = await fetch(`https://api.twilio.com/2010-04-01/Accounts/${encodeURIComponent(accountSid)}/Messages.json`, {
     method: "POST",
@@ -97,7 +103,7 @@ export async function startTwilioMessagePoller() {
   const run = async () => {
     const due = await pool.query<Outgoing>(
       `UPDATE twilio_messages SET status='sending'
-       WHERE id IN (SELECT id FROM twilio_messages WHERE status='queued' AND scheduled_at <= NOW()
+       WHERE id IN (SELECT id FROM twilio_messages WHERE status='queued' AND channel IN ('sms','mms') AND scheduled_at <= NOW()
        ORDER BY scheduled_at LIMIT 20 FOR UPDATE SKIP LOCKED) RETURNING *`,
     );
     await Promise.all(due.rows.map(dispatchTwilioMessage));
