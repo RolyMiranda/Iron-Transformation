@@ -84,6 +84,26 @@ function formatDate(value: string | null, timeZone = "America/New_York") {
   return new Intl.DateTimeFormat("es-US", { dateStyle: "medium", timeStyle: "short", timeZone }).format(date);
 }
 
+function callDayKey(value: string | null) {
+  if (!value || Number.isNaN(new Date(value).getTime())) return "fecha-pendiente";
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: "America/New_York",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(new Date(value));
+  const get = (type: Intl.DateTimeFormatPartTypes) => parts.find((part) => part.type === type)?.value ?? "";
+  return `${get("year")}-${get("month")}-${get("day")}`;
+}
+
+function callDayLabel(value: string | null) {
+  if (!value || Number.isNaN(new Date(value).getTime())) return "Fecha pendiente";
+  return new Intl.DateTimeFormat("es-US", {
+    dateStyle: "full",
+    timeZone: "America/New_York",
+  }).format(new Date(value));
+}
+
 function formatLocalDate(value: string | null) {
   return formatDate(value, Intl.DateTimeFormat().resolvedOptions().timeZone || "America/New_York");
 }
@@ -280,18 +300,23 @@ export default function LauraVoiceCallsPanel({
       ].filter(Boolean).join(" ").toLocaleLowerCase();
       return searchable.includes(term);
     });
-    if (filter !== "attention") return filtered;
     return filtered.sort((left, right) => {
-      const leftDue = left.followUpDueAt && !left.followUpCompletedAt ? Date.parse(left.followUpDueAt) : null;
-      const rightDue = right.followUpDueAt && !right.followUpCompletedAt ? Date.parse(right.followUpDueAt) : null;
-      if (leftDue !== null && rightDue !== null && leftDue !== rightDue) return leftDue - rightDue;
-      if (leftDue !== null) return -1;
-      if (rightDue !== null) return 1;
-      const leftUnreviewed = !left.reviewedAt;
-      const rightUnreviewed = !right.reviewedAt;
-      if (leftUnreviewed !== rightUnreviewed) return leftUnreviewed ? -1 : 1;
-      if (left.isImportant !== right.isImportant) return left.isImportant ? -1 : 1;
-      return Date.parse(right.createdAt) - Date.parse(left.createdAt);
+      const leftDate = left.startedAt ?? left.createdAt;
+      const rightDate = right.startedAt ?? right.createdAt;
+      const dayOrder = callDayKey(rightDate).localeCompare(callDayKey(leftDate));
+      if (dayOrder !== 0) return dayOrder;
+      if (filter === "attention") {
+        const leftDue = left.followUpDueAt && !left.followUpCompletedAt ? Date.parse(left.followUpDueAt) : null;
+        const rightDue = right.followUpDueAt && !right.followUpCompletedAt ? Date.parse(right.followUpDueAt) : null;
+        if (leftDue !== null && rightDue !== null && leftDue !== rightDue) return leftDue - rightDue;
+        if (leftDue !== null) return -1;
+        if (rightDue !== null) return 1;
+        const leftUnreviewed = !left.reviewedAt;
+        const rightUnreviewed = !right.reviewedAt;
+        if (leftUnreviewed !== rightUnreviewed) return leftUnreviewed ? -1 : 1;
+        if (left.isImportant !== right.isImportant) return left.isImportant ? -1 : 1;
+      }
+      return Date.parse(rightDate) - Date.parse(leftDate);
     });
   }, [activeCalls, callDataBucket, filter, search]);
   const unreviewedCount = calls.filter((call) => !call.reviewedAt).length;
@@ -301,6 +326,21 @@ export default function LauraVoiceCallsPanel({
     () => showAll ? filteredCalls : filteredCalls.slice(0, INITIAL_CALLS_VISIBLE),
     [filteredCalls, showAll],
   );
+  const visibleCallGroups = useMemo(() => {
+    const groups = new Map<string, { key: string; label: string; calls: LauraVoiceCall[] }>();
+    for (const call of visibleCalls) {
+      const date = call.startedAt ?? call.createdAt;
+      const key = callDayKey(date);
+      const group = groups.get(key) ?? {
+        key,
+        label: callDayLabel(date),
+        calls: [],
+      };
+      group.calls.push(call);
+      groups.set(key, group);
+    }
+    return Array.from(groups.values());
+  }, [visibleCalls]);
   const visibleIds = useMemo(() => visibleCalls.map((call) => call.id), [visibleCalls]);
   const allVisibleSelected = visibleIds.length > 0 && visibleIds.every((id) => selectedIds.includes(id));
   const visibleSelectionState = allVisibleSelected
@@ -806,8 +846,15 @@ export default function LauraVoiceCallsPanel({
               </Button>
             </div>
           ) : (
-            <div className="grid gap-3 lg:grid-cols-2">
-              {visibleCalls.map((call) => {
+            <div className="space-y-4">
+              {visibleCallGroups.map((group) => (
+                <section key={group.key} className="space-y-3" data-testid={`call-day-group-${group.key}`}>
+                  <div className="flex flex-wrap items-center justify-between gap-2 border border-border bg-card px-4 py-3">
+                    <h3 className="text-xs font-bold uppercase tracking-widest">{group.label}</h3>
+                    <span className="font-mono text-[10px] text-muted-foreground">{group.calls.length} llamada{group.calls.length === 1 ? "" : "s"}</span>
+                  </div>
+                  <div className="grid gap-3 lg:grid-cols-2">
+                    {group.calls.map((call) => {
                 const lead = call.lead;
                 const location = [lead?.city, lead?.siteState].filter(Boolean).join(", ");
                 const canSuggestQuote = hasQuoteSuggestionDetails(call);
@@ -885,8 +932,11 @@ export default function LauraVoiceCallsPanel({
                       )}
                     </div>
                   </article>
-                );
-              })}
+                    );
+                    })}
+                  </div>
+                </section>
+              ))}
             </div>
           )}
         </>

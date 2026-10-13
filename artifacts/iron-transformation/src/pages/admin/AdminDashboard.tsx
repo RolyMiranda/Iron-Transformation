@@ -132,10 +132,12 @@ function label(value: string | null | undefined) {
   return labels[value] ?? value.replace(/[-_]/g, " ");
 }
 
-function sourceLabel(source?: string | null) {
-  if (source === "sofia-chat") return "Laura IA";
-  if (source === "home-studio") return "Sitio web";
-  return source?.replace(/[-_]/g, " ") || "Origen no indicado";
+function sourceLabel(source?: string | null, status?: string) {
+  const normalizedSource = source?.toLocaleLowerCase() ?? "";
+  if (normalizedSource.includes("vapi-call") || normalizedSource.includes("phone-call")) return "Llamada telefónica";
+  if (status === "chat-lead" || normalizedSource.includes("chat")) return "Chat con Laura";
+  if (!normalizedSource || normalizedSource === "home-studio") return "Formulario web";
+  return source!.replace(/[-_]/g, " ");
 }
 
 function SectionHeading({
@@ -239,7 +241,7 @@ function QuoteRow({ quote }: { quote: Quote }) {
           {quote.projectType}{quote.city ? ` · ${quote.city}` : ""}
         </span>
       </span>
-      <Badge variant="outline" className="hidden shrink-0 sm:inline-flex">{sourceLabel(quote.pageSource)}</Badge>
+      <Badge variant="outline" className="hidden shrink-0 sm:inline-flex">{sourceLabel(quote.pageSource, quote.status)}</Badge>
       <ArrowRight className="h-4 w-4 shrink-0 text-muted-foreground group-hover:text-primary" aria-hidden="true" />
     </Link>
   );

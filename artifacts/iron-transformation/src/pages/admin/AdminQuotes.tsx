@@ -13,6 +13,7 @@ import {
   AlertDialogTitle,
 } from "@workspace/iron-transformation-design-system/components/ui/alert-dialog";
 import { Button } from "@workspace/iron-transformation-design-system/components/ui/button";
+import { Badge } from "@workspace/iron-transformation-design-system/components/ui/badge";
 import GoogleVoiceActions from "@/components/admin/GoogleVoiceActions";
 import { QuoteFinishDisplay } from "@/components/admin/QuoteFinishDisplay";
 import QuoteCommercialStageControl from "@/components/admin/QuoteCommercialStageControl";
@@ -36,6 +37,37 @@ function quoteAttachmentUrl(quoteId: number, index: number, storedUrl: string): 
 }
 
 const reviewedStatuses = new Set(["reviewed", "accepted", "rejected"]);
+
+function quoteOrigin(quote: Quote) {
+  const source = quote.pageSource?.toLocaleLowerCase() ?? "";
+  if (source.includes("vapi-call") || source.includes("phone-call")) {
+    return { key: "call", label: "Llamada telefónica" };
+  }
+  if (quote.status === "chat-lead" || source.includes("chat")) {
+    return { key: "chat", label: "Chat con Laura" };
+  }
+  return { key: "form", label: "Formulario web" };
+}
+
+function dateKeyInTimeZone(value: string, timeZone: string) {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "fecha-pendiente";
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(date);
+  const get = (type: Intl.DateTimeFormatPartTypes) => parts.find((part) => part.type === type)?.value ?? "";
+  return `${get("year")}-${get("month")}-${get("day")}`;
+}
+
+function dayLabelInTimeZone(value: string, timeZone: string) {
+  const date = new Date(value);
+  return Number.isNaN(date.getTime())
+    ? "Fecha pendiente"
+    : new Intl.DateTimeFormat("es-US", { dateStyle: "full", timeZone }).format(date);
+}
 
 const statusLabels: Record<string, string> = {
   "chat-lead": "Lead de Laura",
@@ -494,6 +526,7 @@ function QuoteChatHistory({ quote, history }: { quote: Quote; history: QuoteChat
 
 export default function AdminQuotes() {
   const [statusFilter, setStatusFilter] = useState<string>("");
+  const [originFilter, setOriginFilter] = useState("all");
   const { data: quotes, isLoading } = useListQuotes();
   const { data: appointmentConfig } = useGetQuoteAppointmentConfig();
   const appointmentTimezone = appointmentConfig?.timezone || "America/New_York";
@@ -645,17 +678,27 @@ export default function AdminQuotes() {
     }
   };
 
-  // chat-lead quotes sorted first so admin sees new Laura leads at the top
   const allQuotes = quotes
-    ? [...quotes].sort((a, b) => {
-        if (a.status === "chat-lead" && b.status !== "chat-lead") return -1;
-        if (b.status === "chat-lead" && a.status !== "chat-lead") return 1;
-        return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
-      })
+    ? [...quotes].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
     : [];
-  const sorted = statusFilter
-    ? allQuotes.filter((quote) => getQuoteCommercialStage(quote.status, quote.followUpStatus) === statusFilter)
-    : allQuotes;
+  const sorted = allQuotes.filter((quote) =>
+    (!statusFilter || getQuoteCommercialStage(quote.status, quote.followUpStatus) === statusFilter) &&
+    (originFilter === "all" || quoteOrigin(quote).key === originFilter),
+  );
+  const quoteDayGroups = sorted.reduce<Array<{ key: string; label: string; quotes: Quote[] }>>((groups, quote) => {
+    const key = dateKeyInTimeZone(quote.createdAt, appointmentTimezone);
+    let group = groups.at(-1);
+    if (!group || group.key !== key) {
+      group = {
+        key,
+        label: key === "fecha-pendiente" ? "Fecha pendiente" : dayLabelInTimeZone(quote.createdAt, appointmentTimezone),
+        quotes: [],
+      };
+      groups.push(group);
+    }
+    group.quotes.push(quote);
+    return groups;
+  }, []);
   const selectedMobileQuote = expandedQuote === null
     ? null
     : sorted.find((quote) => quote.id === expandedQuote) ?? null;
@@ -728,6 +771,18 @@ export default function AdminQuotes() {
                 <option key={stage} value={stage}>{quoteCommercialStageLabels[stage]}</option>
               ))}
             </select>
+            <select
+              className="h-10 w-full max-w-full border border-border bg-background px-3 text-xs font-bold uppercase tracking-widest outline-none sm:w-auto"
+              value={originFilter}
+              onChange={(event) => setOriginFilter(event.target.value)}
+              aria-label="Filtrar cotizaciones por origen"
+              data-testid="select-quotes-origin-filter"
+            >
+              <option value="all">Todos los orígenes</option>
+              <option value="call">Llamadas</option>
+              <option value="form">Formularios web</option>
+              <option value="chat">Chat con Laura</option>
+            </select>
           </div>
         </div>
 
@@ -747,7 +802,17 @@ export default function AdminQuotes() {
               ) : sorted.length === 0 ? (
                 <tr><td colSpan={4} className="px-6 py-8 text-center text-muted-foreground">No se encontraron cotizaciones.</td></tr>
               ) : (
-                sorted.map(quote => {
+                quoteDayGroups.map((group) => (
+                  <Fragment key={group.key}>
+                    <tr className="bg-secondary/60">
+                      <td colSpan={4} className="px-6 py-3">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <span className="text-xs font-bold uppercase tracking-widest">{group.label}</span>
+                          <span className="font-mono text-[10px] text-muted-foreground">{group.quotes.length} cotización{group.quotes.length === 1 ? "" : "es"}</span>
+                        </div>
+                      </td>
+                    </tr>
+                    {group.quotes.map((quote) => {
                   const history = quote.chatHistory ?? [];
                   const isExpanded = expandedChat === quote.id;
                   const isDetailsExpanded = expandedQuote === quote.id;
@@ -773,6 +838,7 @@ export default function AdminQuotes() {
                           <div className="text-[10px] text-muted-foreground/50 mt-1">
                             {new Date(quote.createdAt).toLocaleDateString("en-US", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })}
                           </div>
+                          <Badge variant="outline" className="mt-2">{quoteOrigin(quote).label}</Badge>
                         </td>
                         <td
                           className="cursor-pointer px-6 py-4"
@@ -942,7 +1008,9 @@ export default function AdminQuotes() {
                       )}
                     </Fragment>
                   );
-                })
+                    })}
+                  </Fragment>
+                ))
               )}
             </tbody>
           </table>
@@ -1070,7 +1138,15 @@ export default function AdminQuotes() {
               No se encontraron cotizaciones.
             </div>
           ) : (
-            sorted.map((quote) => {
+            quoteDayGroups.map((group) => (
+              <Fragment key={`mobile-${group.key}`}>
+                <div className="border-y border-border bg-background px-4 py-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="text-xs font-bold uppercase tracking-widest">{group.label}</p>
+                    <span className="font-mono text-[10px] text-muted-foreground">{group.quotes.length} cotización{group.quotes.length === 1 ? "" : "es"}</span>
+                  </div>
+                </div>
+                {group.quotes.map((quote) => {
               return (
                 <article key={quote.id} className="min-w-0 space-y-3 p-4" data-testid={`mobile-quote-card-${quote.id}`}>
                   <div className="flex min-w-0 items-start justify-between gap-3">
@@ -1098,11 +1174,14 @@ export default function AdminQuotes() {
 
                   <div className="mt-3 text-[10px] uppercase tracking-wider text-muted-foreground/70">
                     Recibida {new Date(quote.createdAt).toLocaleDateString("es-US", { day: "numeric", month: "short", year: "numeric" })}
+                    <Badge variant="outline" className="ml-2">{quoteOrigin(quote).label}</Badge>
                   </div>
 
                 </article>
-              );
-            })
+                );
+              })}
+              </Fragment>
+            ))
           )}
           </div>
           )}
