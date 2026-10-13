@@ -49,6 +49,7 @@ import catalogCrossReferencesRouter from "./catalogCrossReferences";
 import catalogExportRouter from "./catalogExport";
 import sessionReplayRouter from "./sessionReplay";
 import voiceRouter from "./voice";
+import twilioMessagingRouter from "./twilioMessaging";
 
 const router: IRouter = Router();
 
@@ -71,6 +72,7 @@ router.use(catalogCrossReferencesRouter);
 router.use(catalogExportRouter);
 router.use(appointmentsRouter);
 router.use(voiceRouter);
+router.use(twilioMessagingRouter);
 router.use(ornamentTechnicalSheetsRouter);
 router.use(portfolioRouter);
 router.use(quotesRouter);

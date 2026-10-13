@@ -394,7 +394,7 @@ paths:
         - name: id
           in: path
           required: true
-          schema: { type: integer }
+          schema: { type: number }
       requestBody:
         required: true
         content:
@@ -3424,8 +3424,109 @@ paths:
         "404":
           description: Plan not found
 
+  /admin/twilio-messages:
+    get:
+      operationId: listAdminTwilioMessages
+      tags: [admin]
+      summary: List recent Twilio messages and scheduled reminders
+      responses:
+        "200":
+          description: Recent messages
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/TwilioMessage"
+        "401":
+          description: Authentication required
+    post:
+      operationId: sendAdminTwilioMessage
+      tags: [admin]
+      summary: Send or schedule a consent-checked Twilio message
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TwilioMessageInput"
+      responses:
+        "202":
+          description: Message accepted or queued
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TwilioMessageReceipt"
+        "400":
+          description: Invalid message or appointment
+        "401":
+          description: Authentication required
+        "403":
+          description: Required consent is missing
+        "409":
+          description: The number has opted out
+
+  /admin/twilio-messages/{id}:
+    delete:
+      operationId: cancelAdminTwilioMessage
+      tags: [admin]
+      summary: Cancel a scheduled Twilio message that has not started
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        "200":
+          description: Message cancelled
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TwilioMessageCancellation"
+        "401":
+          description: Authentication required
+        "409":
+          description: Message is no longer queued
+
 components:
   schemas:
+    TwilioMessage:
+      type: object
+      required: [id, quoteId, appointmentId, toPhone, channel, body, mediaUrl, status, scheduledAt, sentAt, failureReason, createdAt]
+      properties:
+        id: { type: number }
+        quoteId: { type: ["number", "null"] }
+        appointmentId: { type: ["number", "null"] }
+        toPhone: { type: string }
+        channel: { type: string, enum: [sms, mms, whatsapp] }
+        body: { type: string }
+        mediaUrl: { type: ["string", "null"] }
+        status: { type: string }
+        scheduledAt: { type: ["string", "null"], format: date-time }
+        sentAt: { type: ["string", "null"], format: date-time }
+        failureReason: { type: ["string", "null"] }
+        createdAt: { type: string, format: date-time }
+    TwilioMessageInput:
+      type: object
+      required: [quoteId, channel, body]
+      properties:
+        quoteId: { type: number }
+        appointmentId: { type: ["number", "null"] }
+        channel: { type: string, enum: [sms, mms, whatsapp] }
+        body: { type: string, minLength: 1, maxLength: 1400 }
+        mediaUrl: { type: ["string", "null"] }
+        scheduledAt: { type: ["string", "null"], format: date-time }
+    TwilioMessageReceipt:
+      type: object
+      required: [id, status]
+      properties:
+        id: { type: number }
+        status: { type: string }
+    TwilioMessageCancellation:
+      type: object
+      required: [cancelled]
+      properties:
+        cancelled: { type: boolean }
     CatalogCrossReference:
       type: object
       required: [id, type, slug, title, titleEn, titleEs, category, imageUrl, material, href, matchAttribute, matchValue]

@@ -1521,6 +1521,33 @@ const MIGRATIONS: { name: string; sql: string }[] = [
           CREATE INDEX IF NOT EXISTS quote_follow_up_updates_quote_created_idx
             ON quote_follow_up_updates(quote_id, created_at);`,
   },
+  {
+    name: "add_twilio_messaging_and_global_sms_opt_out",
+    sql: `CREATE TABLE IF NOT EXISTS twilio_sms_preferences (
+            id SERIAL PRIMARY KEY,
+            phone_digits TEXT NOT NULL UNIQUE,
+            opted_out_at TIMESTAMPTZ NOT NULL,
+            source TEXT NOT NULL,
+            updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+          );
+          CREATE TABLE IF NOT EXISTS twilio_messages (
+            id SERIAL PRIMARY KEY,
+            quote_id INTEGER,
+            appointment_id INTEGER,
+            to_phone TEXT NOT NULL,
+            channel TEXT NOT NULL,
+            body TEXT NOT NULL,
+            media_url TEXT,
+            status TEXT NOT NULL DEFAULT 'queued',
+            scheduled_at TIMESTAMPTZ,
+            sent_at TIMESTAMPTZ,
+            provider_message_id TEXT,
+            failure_reason TEXT,
+            created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+          );
+          CREATE INDEX IF NOT EXISTS twilio_messages_status_schedule_idx
+            ON twilio_messages(status, scheduled_at);`,
+  },
 ];
 
 export async function runStartupMigrations(): Promise<void> {

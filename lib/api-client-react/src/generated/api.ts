@@ -168,6 +168,10 @@ import type {
   StoreProductUpsertResult,
   Testimonial,
   TrackOrderParams,
+  TwilioMessage,
+  TwilioMessageCancellation,
+  TwilioMessageInput,
+  TwilioMessageReceipt,
   UpdateShippingConfig200,
   UploadConfirmationRequest,
   UploadConfirmationResponse,
@@ -12765,4 +12769,243 @@ export function useDownloadStairRailingConstructionPlan<TData = Awaited<ReturnTy
 
 
 
+
+export const getListAdminTwilioMessagesUrl = () => {
+
+
+
+
+  return `/api/admin/twilio-messages`
+}
+
+/**
+ * @summary List recent Twilio messages and scheduled reminders
+ */
+export const listAdminTwilioMessages = async ( options?: Parameters<typeof customFetch>[1]): Promise<TwilioMessage[]> => {
+
+  return customFetch<TwilioMessage[]>(getListAdminTwilioMessagesUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListAdminTwilioMessagesQueryKey = () => {
+    return [
+    `/api/admin/twilio-messages`
+    ] as const;
+    }
+
+
+export const getListAdminTwilioMessagesQueryOptions = <TData = Awaited<ReturnType<typeof listAdminTwilioMessages>>, TError = ErrorType<void>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listAdminTwilioMessages>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListAdminTwilioMessagesQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listAdminTwilioMessages>>> = ({ signal }) => listAdminTwilioMessages({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listAdminTwilioMessages>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListAdminTwilioMessagesQueryResult = NonNullable<Awaited<ReturnType<typeof listAdminTwilioMessages>>>
+export type ListAdminTwilioMessagesQueryError = ErrorType<void>
+
+
+/**
+ * @summary List recent Twilio messages and scheduled reminders
+ */
+
+export function useListAdminTwilioMessages<TData = Awaited<ReturnType<typeof listAdminTwilioMessages>>, TError = ErrorType<void>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listAdminTwilioMessages>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListAdminTwilioMessagesQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getSendAdminTwilioMessageUrl = () => {
+
+
+
+
+  return `/api/admin/twilio-messages`
+}
+
+/**
+ * @summary Send or schedule a consent-checked Twilio message
+ */
+export const sendAdminTwilioMessage = async (twilioMessageInput: TwilioMessageInput, options?: Parameters<typeof customFetch>[1]): Promise<TwilioMessageReceipt> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<TwilioMessageReceipt>(getSendAdminTwilioMessageUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(twilioMessageInput)
+  }
+);}
+
+
+
+
+
+export const getSendAdminTwilioMessageMutationKey = () => ['sendAdminTwilioMessage'] as const;
+
+export const getSendAdminTwilioMessageMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof sendAdminTwilioMessage>>, TError,SendAdminTwilioMessageMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof sendAdminTwilioMessage>>, TError,SendAdminTwilioMessageMutationVariables, TContext> => {
+
+const mutationKey = getSendAdminTwilioMessageMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof sendAdminTwilioMessage>>, SendAdminTwilioMessageMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  sendAdminTwilioMessage(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SendAdminTwilioMessageMutationResult = NonNullable<Awaited<ReturnType<typeof sendAdminTwilioMessage>>>
+    export type SendAdminTwilioMessageMutationBody = BodyType<TwilioMessageInput>
+    export type SendAdminTwilioMessageMutationError = ErrorType<void>
+    export type SendAdminTwilioMessageMutationVariables = {data: BodyType<TwilioMessageInput>}
+
+    /**
+ * @summary Send or schedule a consent-checked Twilio message
+ */
+export const useSendAdminTwilioMessage = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof sendAdminTwilioMessage>>, TError,SendAdminTwilioMessageMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof sendAdminTwilioMessage>>,
+        TError,
+        SendAdminTwilioMessageMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSendAdminTwilioMessageMutationOptions(options));
+    }
+
+export const getCancelAdminTwilioMessageUrl = (id: number,) => {
+
+
+
+
+  return `/api/admin/twilio-messages/${id}`
+}
+
+/**
+ * @summary Cancel a scheduled Twilio message that has not started
+ */
+export const cancelAdminTwilioMessage = async (id: number, options?: Parameters<typeof customFetch>[1]): Promise<TwilioMessageCancellation> => {
+
+  return customFetch<TwilioMessageCancellation>(getCancelAdminTwilioMessageUrl(id),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getCancelAdminTwilioMessageMutationKey = () => ['cancelAdminTwilioMessage'] as const;
+
+export const getCancelAdminTwilioMessageMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof cancelAdminTwilioMessage>>, TError,CancelAdminTwilioMessageMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof cancelAdminTwilioMessage>>, TError,CancelAdminTwilioMessageMutationVariables, TContext> => {
+
+const mutationKey = getCancelAdminTwilioMessageMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof cancelAdminTwilioMessage>>, CancelAdminTwilioMessageMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  cancelAdminTwilioMessage(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CancelAdminTwilioMessageMutationResult = NonNullable<Awaited<ReturnType<typeof cancelAdminTwilioMessage>>>
+
+    export type CancelAdminTwilioMessageMutationError = ErrorType<void>
+    export type CancelAdminTwilioMessageMutationVariables = {id: number}
+
+    /**
+ * @summary Cancel a scheduled Twilio message that has not started
+ */
+export const useCancelAdminTwilioMessage = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof cancelAdminTwilioMessage>>, TError,CancelAdminTwilioMessageMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof cancelAdminTwilioMessage>>,
+        TError,
+        CancelAdminTwilioMessageMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCancelAdminTwilioMessageMutationOptions(options));
+    }
 

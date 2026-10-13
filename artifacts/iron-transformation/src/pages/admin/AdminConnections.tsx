@@ -8,6 +8,7 @@ import { Switch } from "@workspace/iron-transformation-design-system/components/
 const BASE = import.meta.env.BASE_URL?.replace(/\/$/, "") || "";
 
 type Setting = { key: string; label: string; category: string; isSecret: boolean; value: string | null; isSet: boolean };
+type TwilioMessage = { id: number; quoteId: number | null; appointmentId: number | null; toPhone: string; channel: string; body: string; status: string; scheduledAt: string | null; sentAt: string | null; failureReason: string | null };
 type Status = {
   activeAiProvider: string;
   providers: Record<string, { configured: boolean }>;
@@ -34,6 +35,104 @@ async function api(path: string, init?: RequestInit) {
   const data = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(data.error || "No se pudo completar la solicitud.");
   return data;
+}
+
+function TwilioMessagingPanel() {
+  const [quoteId, setQuoteId] = useState("");
+  const [appointmentId, setAppointmentId] = useState("");
+  const [channel, setChannel] = useState<"sms" | "mms" | "whatsapp">("sms");
+  const [body, setBody] = useState("");
+  const [mediaUrl, setMediaUrl] = useState("");
+  const [scheduledAt, setScheduledAt] = useState("");
+  const [messages, setMessages] = useState<TwilioMessage[]>([]);
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState("");
+
+  const loadMessages = async () => {
+    try { setMessages(await api("/api/admin/twilio-messages")); }
+    catch (error) { setNotice(error instanceof Error ? error.message : "No se pudo cargar el historial."); }
+  };
+  useEffect(() => { void loadMessages(); }, []);
+
+  const submit = async (event: React.FormEvent) => {
+    event.preventDefault();
+    setBusy(true);
+    setNotice("");
+    try {
+      const result = await api("/api/admin/twilio-messages", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          quoteId: Number(quoteId),
+          appointmentId: appointmentId ? Number(appointmentId) : undefined,
+          channel,
+          body,
+          mediaUrl: channel === "mms" ? mediaUrl || undefined : undefined,
+          scheduledAt: scheduledAt ? new Date(scheduledAt).toISOString() : undefined,
+        }),
+      });
+      setNotice(result.status === "queued" ? "Recordatorio guardado y programado." : "Mensaje aceptado para envío.");
+      setBody("");
+      setMediaUrl("");
+      setScheduledAt("");
+      await loadMessages();
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "No se pudo enviar el mensaje.");
+    } finally { setBusy(false); }
+  };
+
+  const cancel = async (id: number) => {
+    try {
+      await api(`/api/admin/twilio-messages/${id}`, { method: "DELETE" });
+      setNotice("Recordatorio cancelado.");
+      await loadMessages();
+    } catch (error) { setNotice(error instanceof Error ? error.message : "No se pudo cancelar."); }
+  };
+
+  return (
+    <section className="space-y-5 border border-border bg-card p-6">
+      <div>
+        <h2 className="font-bold uppercase tracking-widest">Mensajes Twilio</h2>
+        <p className="mt-1 max-w-3xl text-sm text-muted-foreground">Envíos manuales y recordatorios persistentes. Solo se habilitan para una cotización con consentimiento SMS explícito; las bajas STOP se aplican globalmente.</p>
+      </div>
+      {notice && <p role="status" className="border border-primary/30 bg-primary/5 px-4 py-3 text-sm">{notice}</p>}
+      <form onSubmit={submit} className="grid gap-4 md:grid-cols-2">
+        <div className="space-y-2">
+          <Label htmlFor="twilio-quote">ID de cotización con consentimiento</Label>
+          <Input id="twilio-quote" type="number" min="1" required value={quoteId} onChange={(event) => setQuoteId(event.target.value)} className="h-11 rounded-none" />
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor="twilio-appointment">ID de cita confirmada (para recordatorios)</Label>
+          <Input id="twilio-appointment" type="number" min="1" value={appointmentId} onChange={(event) => setAppointmentId(event.target.value)} className="h-11 rounded-none" />
+        </div>
+        <label className="space-y-2 text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Canal
+          <select value={channel} onChange={(event) => setChannel(event.target.value as typeof channel)} className="mt-2 h-11 w-full rounded-none border border-border bg-background px-3 text-sm font-normal text-foreground">
+            <option value="sms">SMS</option><option value="mms">MMS con imagen</option><option value="whatsapp">WhatsApp</option>
+          </select>
+        </label>
+        <div className="space-y-2">
+          <Label htmlFor="twilio-schedule">Programar (opcional)</Label>
+          <Input id="twilio-schedule" type="datetime-local" value={scheduledAt} onChange={(event) => setScheduledAt(event.target.value)} className="h-11 rounded-none" />
+        </div>
+        {channel === "mms" && <div className="space-y-2 md:col-span-2"><Label htmlFor="twilio-media">URL HTTPS pública de la imagen</Label><Input id="twilio-media" type="url" value={mediaUrl} onChange={(event) => setMediaUrl(event.target.value)} required className="h-11 rounded-none" /></div>}
+        <div className="space-y-2 md:col-span-2">
+          <Label htmlFor="twilio-body">Mensaje</Label>
+          <textarea id="twilio-body" required maxLength={1400} value={body} onChange={(event) => setBody(event.target.value)} className="min-h-28 w-full border border-border bg-background p-3 text-sm" />
+        </div>
+        {channel === "whatsapp" && <p className="text-xs text-muted-foreground md:col-span-2">WhatsApp requiere un remitente aprobado configurado en TWILIO_WHATSAPP_FROM. La API rechazará el envío si falta.</p>}
+        <div className="md:col-span-2"><Button type="submit" disabled={busy} className="rounded-none uppercase tracking-widest">{busy ? "Procesando…" : scheduledAt ? "Programar recordatorio" : "Enviar mensaje"}</Button></div>
+      </form>
+      <div className="border-t border-border pt-5">
+        <div className="mb-3 flex items-center justify-between"><h3 className="text-xs font-bold uppercase tracking-widest">Actividad reciente</h3><Button type="button" variant="outline" onClick={() => void loadMessages()} className="rounded-none">Actualizar</Button></div>
+        {messages.length === 0 ? <p className="text-sm text-muted-foreground">Todavía no hay mensajes.</p> : <div className="space-y-2">
+          {messages.map((item) => <article key={item.id} className="flex flex-col gap-2 border border-border bg-background p-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="min-w-0"><p className="text-xs font-semibold uppercase">{item.channel} · {item.status} · cotización #{item.quoteId}</p><p className="mt-1 truncate text-sm">{item.body}</p><p className="mt-1 text-xs text-muted-foreground">{item.scheduledAt ? `Programado: ${new Date(item.scheduledAt).toLocaleString()}` : item.sentAt ? `Enviado: ${new Date(item.sentAt).toLocaleString()}` : item.failureReason ?? item.toPhone}</p></div>
+            {item.status === "queued" && <Button type="button" variant="outline" onClick={() => void cancel(item.id)} className="rounded-none">Cancelar</Button>}
+          </article>)}
+        </div>}
+      </div>
+    </section>
+  );
 }
 
 export default function AdminConnections() {
@@ -108,6 +207,7 @@ export default function AdminConnections() {
         <p className="mt-2 max-w-2xl text-sm text-muted-foreground">Administra las integraciones activas. Google Voice sigue siendo manual; Laura por teléfono usa Vapi y permanece desactivada hasta que la configures.</p>
       </header>
       {message && <p className="border border-primary/30 bg-primary/5 px-4 py-3 text-sm">{message}</p>}
+      <TwilioMessagingPanel />
 
       <section className="grid gap-4 md:grid-cols-3">
         {[

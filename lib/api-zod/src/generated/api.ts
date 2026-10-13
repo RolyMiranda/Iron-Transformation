@@ -591,7 +591,7 @@ export const DeleteProductResponse = zod.void()
  * @summary Generate a product description with AI
  */
 export const GenerateProductDescriptionParams = zod.object({
-  "id": zod.coerce.number().int()
+  "id": zod.coerce.number()
 })
 
 export const GenerateProductDescriptionBody = zod.object({
@@ -5614,5 +5614,59 @@ export const DownloadStairRailingConstructionPlanParams = zod.object({
 })
 
 export const DownloadStairRailingConstructionPlanResponse = zod.unknown()
+
+
+/**
+ * @summary List recent Twilio messages and scheduled reminders
+ */
+export const ListAdminTwilioMessagesResponseItem = zod.object({
+  "id": zod.number(),
+  "quoteId": zod.number().nullable(),
+  "appointmentId": zod.number().nullable(),
+  "toPhone": zod.string(),
+  "channel": zod.enum(['sms', 'mms', 'whatsapp']),
+  "body": zod.string(),
+  "mediaUrl": zod.string().nullable(),
+  "status": zod.string(),
+  "scheduledAt": zod.coerce.date().nullable(),
+  "sentAt": zod.coerce.date().nullable(),
+  "failureReason": zod.string().nullable(),
+  "createdAt": zod.coerce.date()
+})
+export const ListAdminTwilioMessagesResponse = zod.array(ListAdminTwilioMessagesResponseItem)
+
+
+/**
+ * @summary Send or schedule a consent-checked Twilio message
+ */
+export const sendAdminTwilioMessageBodyBodyMax = 1400;
+
+
+
+export const SendAdminTwilioMessageBody = zod.object({
+  "quoteId": zod.number(),
+  "appointmentId": zod.number().nullish(),
+  "channel": zod.enum(['sms', 'mms', 'whatsapp']),
+  "body": zod.string().min(1).max(sendAdminTwilioMessageBodyBodyMax),
+  "mediaUrl": zod.string().nullish(),
+  "scheduledAt": zod.coerce.date().nullish()
+})
+
+export const SendAdminTwilioMessageResponse = zod.object({
+  "id": zod.number(),
+  "status": zod.string()
+})
+
+
+/**
+ * @summary Cancel a scheduled Twilio message that has not started
+ */
+export const CancelAdminTwilioMessageParams = zod.object({
+  "id": zod.coerce.number().int()
+})
+
+export const CancelAdminTwilioMessageResponse = zod.object({
+  "cancelled": zod.boolean()
+})
 
 

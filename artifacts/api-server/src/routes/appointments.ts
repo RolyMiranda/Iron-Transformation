@@ -3,6 +3,7 @@ import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { db, quoteAppointmentsTable, quotesTable } from "@workspace/db";
 import { adminAuth } from "../middleware/adminAuth";
+import { cancelScheduledAppointmentMessages } from "../lib/twilioMessaging";
 import {
   bookPublicAppointment,
   getQuoteAppointmentAvailability,
@@ -231,6 +232,7 @@ router.patch("/admin/appointments/:appointmentId", adminAuth, async (req, res): 
   }
   try {
     await rescheduleQuoteAppointment(appointmentId, parsed.data.date, parsed.data.startTime);
+    await cancelScheduledAppointmentMessages(appointmentId);
     const row = (await listQuoteAppointments()).find((item) => item.appointment.id === appointmentId);
     if (!row) {
       res.status(404).json({ error: "La cita ya no está disponible." });
@@ -254,6 +256,7 @@ router.delete("/admin/appointments/:appointmentId", adminAuth, async (req, res):
   }
   try {
     const row = await cancelQuoteAppointment(appointmentId);
+    await cancelScheduledAppointmentMessages(appointmentId);
     res.json(serializeAppointment(row));
   } catch (error) {
     const message = error instanceof Error ? error.message : "No se pudo cancelar la cita.";

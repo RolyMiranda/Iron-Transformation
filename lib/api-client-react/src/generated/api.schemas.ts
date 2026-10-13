@@ -5,6 +5,70 @@
  * Iron Transformation API
  * OpenAPI spec version: 0.1.0
  */
+export type TwilioMessageChannel = typeof TwilioMessageChannel[keyof typeof TwilioMessageChannel];
+
+
+export const TwilioMessageChannel = {
+  sms: 'sms',
+  mms: 'mms',
+  whatsapp: 'whatsapp',
+} as const;
+
+export interface TwilioMessage {
+  id: number;
+  /** @nullable */
+  quoteId: number | null;
+  /** @nullable */
+  appointmentId: number | null;
+  toPhone: string;
+  channel: TwilioMessageChannel;
+  body: string;
+  /** @nullable */
+  mediaUrl: string | null;
+  status: string;
+  /** @nullable */
+  scheduledAt: string | null;
+  /** @nullable */
+  sentAt: string | null;
+  /** @nullable */
+  failureReason: string | null;
+  createdAt: string;
+}
+
+export type TwilioMessageInputChannel = typeof TwilioMessageInputChannel[keyof typeof TwilioMessageInputChannel];
+
+
+export const TwilioMessageInputChannel = {
+  sms: 'sms',
+  mms: 'mms',
+  whatsapp: 'whatsapp',
+} as const;
+
+export interface TwilioMessageInput {
+  quoteId: number;
+  /** @nullable */
+  appointmentId?: number | null;
+  channel: TwilioMessageInputChannel;
+  /**
+     * @minLength 1
+     * @maxLength 1400
+     */
+  body: string;
+  /** @nullable */
+  mediaUrl?: string | null;
+  /** @nullable */
+  scheduledAt?: string | null;
+}
+
+export interface TwilioMessageReceipt {
+  id: number;
+  status: string;
+}
+
+export interface TwilioMessageCancellation {
+  cancelled: boolean;
+}
+
 export type CatalogCrossReferenceType = typeof CatalogCrossReferenceType[keyof typeof CatalogCrossReferenceType];
 
 
