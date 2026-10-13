@@ -1,0 +1,770 @@
+# Código completo — Backend Iron Transformation (Replit)
+
+Todo el código listo para copiar a tu aplicación desplegada en Replit.
+Cada archivo va con su nombre: créalo igual en tu proyecto y pega el contenido.
+
+## Secrets (Replit → Secrets) — pégalos una sola vez
+
+| Secret | Valor / dónde conseguirlo |
+|---|---|
+| `VAPI_PRIVATE_KEY` | Tu Private Key de Vapi |
+| `VAPI_ASSISTANT_ID` | `12e3fbf7-4a64-43a3-98c6-5a70d770d5bb` |
+| `VAPI_PHONE_NUMBER_ID` | `8f6086e4-dfbb-4ed5-8653-c9a8f9e2f642` |
+| `TWILIO_ACCOUNT_SID` | Twilio console → página principal |
+| `TWILIO_AUTH_TOKEN` | Twilio console → página principal (dale a "show") |
+| `TWILIO_PHONE_NUMBER` | `+14176743747` |
+| `MIRANDA_CELULAR` | `+18636127558` |
+
+Opcionales: `TEXTBACK_SMS=true` (SMS a llamadas perdidas), `TEXTBACK_MENSAJE`
+(texto propio), `WHATSAPP_AUTORESPUESTA=true` (respuesta automática en WhatsApp).
+
+> Las claves reales NO están escritas en este código: viven en Secrets.
+
+Instalación: `npm install express` · Arranque: `node server.js`
+
+---
+
+## Archivo: `package.json`
+
+```json
+{"dependencies":{"express":"^4.19.2"},"description":"Backend de Iron Transformation: voz (Vapi) + mensajería (Twilio SMS/MMS/WhatsApp) + recordatorios","engines":{"node":">=18"},"main":"server.js","name":"iron-transformation-backend","scripts":{"start":"node server.js"},"version":"1.0.0"}
+```
+
+---
+
+## Archivo: `twilio-mensajeria.js`
+
+```js
+// Twilio — mensajería para Iron Transformation
+// ============================================================================
+// Funciones para enviar SMS, MMS y WhatsApp desde el número de Twilio
+// (+1 417 674-3747) usando la API REST de Twilio (sin SDK, solo fetch).
+//
+// Requiere en Replit Secrets:
+//   TWILIO_ACCOUNT_SID   -> tu Account SID (Twilio console, página principal)
+//   TWILIO_AUTH_TOKEN    -> tu Auth Token (Twilio console, página principal)
+//   TWILIO_PHONE_NUMBER  -> +14176743747 (tu número de Twilio)
+//   MIRANDA_CELULAR      -> +18636127558 (tu celular, para avisos)
+//
+// NOTA: los valores reales van en Replit Secrets, NUNCA escritos en el código.
+// ============================================================================
+
+function credenciales() {
+  const sid = process.env.TWILIO_ACCOUNT_SID;
+  const token = process.env.TWILIO_AUTH_TOKEN;
+  if (!sid || !token) throw new Error("Faltan TWILIO_ACCOUNT_SID / TWILIO_AUTH_TOKEN en Secrets.");
+  return { sid, token };
+}
+
+function telefonoValido(t) {
+  if (typeof t !== "string") return false;
+  const d = t.replace(/\D/g, "");
+  return d.length >= 10 && d.length <= 15;
+}
+
+function normalizarTelefono(t) {
+  let d = t.replace(/\D/g, "");
+  if (d.length === 10) d = "1" + d; // EE.UU. sin código de país
+  return "+" + d;
+}
+
+async function twilioPost(path, params) {
+  const { sid, token } = credenciales();
+  const r = await fetch(`https://api.twilio.com/2010-04-01/Accounts/${sid}${path}`, {
+    method: "POST",
+    headers: {
+      Authorization: "Basic " + Buffer.from(`${sid}:${token}`).toString("base64"),
+      "Content-Type": "application/x-www-form-urlencoded",
+    },
+    body: new URLSearchParams(params),
+  });
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) {
+    throw new Error(`Twilio ${r.status}: ${data.message || JSON.stringify(data).slice(0, 200)}`);
+  }
+  return data;
+}
+
+// Envía un SMS desde tu número de Twilio.
+async function enviarSMS(telefono, mensaje) {
+  if (!telefonoValido(telefono)) throw new Error("Teléfono inválido: " + telefono);
+  if (!mensaje || !mensaje.trim()) throw new Error("Mensaje vacío.");
+  const from = process.env.TWILIO_PHONE_NUMBER || "+14176743747";
+  const data = await twilioPost("/Messages.json", {
+    From: from,
+    To: normalizarTelefono(telefono),
+    Body: mensaje.trim().slice(0, 1500),
+  });
+  console.log("SMS enviado a", telefono, "sid:", data.sid);
+  return data.sid;
+}
+
+// Envía un MMS con foto (mediaUrl debe ser una URL pública https).
+async function enviarMMS(telefono, mensaje, mediaUrl) {
+  if (!telefonoValido(telefono)) throw new Error("Teléfono inválido: " + telefono);
+  if (!/^https:\/\//.test(mediaUrl || "")) throw new Error("mediaUrl debe ser https pública.");
+  const from = process.env.TWILIO_PHONE_NUMBER || "+14176743747";
+  const data = await twilioPost("/Messages.json", {
+    From: from,
+    To: normalizarTelefono(telefono),
+    Body: (mensaje || "").slice(0, 1500),
+    MediaUrl: mediaUrl,
+  });
+  console.log("MMS enviado a", telefono, "sid:", data.sid);
+  return data.sid;
+}
+
+// Envía un WhatsApp desde tu número (el número debe estar habilitado para
+// WhatsApp en la consola de Twilio: Messaging → Try it out → WhatsApp).
+async function enviarWhatsApp(telefono, mensaje) {
+  if (!telefonoValido(telefono)) throw new Error("Teléfono inválido: " + telefono);
+  if (!mensaje || !mensaje.trim()) throw new Error("Mensaje vacío.");
+  const numero = (process.env.TWILIO_PHONE_NUMBER || "+14176743747").replace(/\D/g, "");
+  const data = await twilioPost("/Messages.json", {
+    From: `whatsapp:+${numero}`,
+    To: `whatsapp:${normalizarTelefono(telefono)}`,
+    Body: mensaje.trim().slice(0, 1500),
+  });
+  console.log("WhatsApp enviado a", telefono, "sid:", data.sid);
+  return data.sid;
+}
+
+// Aviso interno a Miranda cuando entra una cotización en la web.
+async function avisarAMiranda(texto) {
+  const destino = process.env.MIRANDA_CELULAR;
+  if (!destino) throw new Error("Falta MIRANDA_CELULAR en Secrets.");
+  return enviarSMS(destino, texto);
+}
+
+module.exports = { enviarSMS, enviarMMS, enviarWhatsApp, avisarAMiranda, telefonoValido };
+```
+
+---
+
+## Archivo: `recordatorios.js`
+
+```js
+// Recordatorios de visitas por SMS — Iron Transformation
+// ============================================================================
+// Programa recordatorios que se envían solos a la hora indicada.
+// POST /api/recordatorios { nombre, telefono, fechaHora, mensaje }
+//   fechaHora: ISO con zona, ej. "2026-10-14T10:00:00-04:00"
+//   mensaje:   texto del SMS (si se omite, se genera uno estándar)
+// GET  /api/recordatorios            -> lista los programados
+// DELETE /api/recordatorios/:id      -> cancela uno
+//
+// NOTA: viven en memoria; si el Repl se reinicia se pierden. Para visitas
+// críticas, confírmalos en tu calendario además del SMS.
+//
+// Requiere: twilio-mensajeria.js (mismo folder).
+// ============================================================================
+
+const { enviarSMS, telefonoValido } = require("./twilio-mensajeria");
+
+const recordatorios = new Map(); // id -> { timeout, datos }
+let contador = 0;
+
+function mensajeEstandar(nombre, fechaHora) {
+  const f = new Date(fechaHora);
+  const fecha = f.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
+  const hora = f.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+  const saludo = nombre ? `Hi ${nombre}, ` : "Hi, ";
+  return `${saludo}this is Mia from Iron Transformation reminding you of your visit ${fecha} at ${hora}. Reply here if you need to reschedule.`;
+}
+
+function programarRecordatorio({ nombre, telefono, fechaHora, mensaje }) {
+  if (!telefonoValido(telefono)) throw new Error("Teléfono inválido.");
+  const cuando = new Date(fechaHora);
+  if (isNaN(cuando.getTime())) throw new Error("fechaHora inválida (usa ISO, ej. 2026-10-14T10:00:00-04:00).");
+  const ms = cuando.getTime() - Date.now();
+  if (ms <= 0) throw new Error("La fecha/hora ya pasó.");
+  if (ms > 2147483647) throw new Error("Máximo ~24 días en el futuro por recordatorio.");
+
+  const id = `rec-${Date.now()}-${++contador}`;
+  const texto = (mensaje && mensaje.trim()) || mensajeEstandar(nombre, fechaHora);
+  const datos = { id, nombre: nombre || null, telefono, fechaHora: cuando.toISOString(), mensaje: texto };
+
+  const timeout = setTimeout(async () => {
+    try {
+      await enviarSMS(telefono, texto);
+      console.log("Recordatorio enviado a", telefono, id);
+    } catch (e) {
+      console.error("Error enviando recordatorio", id, e.message);
+    }
+    recordatorios.delete(id);
+  }, ms);
+  // No mantener vivo el proceso solo por el timer en entornos serverless.
+  if (timeout.unref) timeout.unref();
+
+  recordatorios.set(id, { timeout, datos });
+  console.log("Recordatorio programado:", id, "para", datos.fechaHora);
+  return datos;
+}
+
+function listarRecordatorios() {
+  return [...recordatorios.values()].map((r) => r.datos);
+}
+
+function cancelarRecordatorio(id) {
+  const r = recordatorios.get(id);
+  if (!r) return false;
+  clearTimeout(r.timeout);
+  recordatorios.delete(id);
+  return true;
+}
+
+module.exports = { programarRecordatorio, listarRecordatorios, cancelarRecordatorio };
+```
+
+---
+
+## Archivo: `server.js`
+
+```js
+// Servidor unificado — Iron Transformation (Replit)
+// ============================================================================
+// Un solo servidor Express que monta TODO:
+//
+//  Voz (Vapi):
+//    POST /api/voice/vapi/webhook   -> webhook de Mía (leads, reportes,
+//                                      devolución 30 min + text-back SMS)
+//    POST /api/voice/vapi/llamar    -> "Te llamamos" desde la web
+//
+//  Mensajería (Twilio, número +1 417 674-3747):
+//    POST /api/sms/enviar           { telefono, mensaje }
+//    POST /api/sms/aviso-cotizacion { nombre, telefono, email, producto, detalles }
+//                                    -> te avisa a tu celular al instante
+//    POST /api/mms/enviar           { telefono, mensaje, mediaUrl }
+//    POST /api/whatsapp/enviar      { telefono, mensaje }
+//    POST /api/whatsapp/webhook     -> webhook de WhatsApp entrante (Twilio)
+//
+//  Recordatorios de visitas:
+//    POST   /api/recordatorios      { nombre, telefono, fechaHora, mensaje? }
+//    GET    /api/recordatorios
+//    DELETE /api/recordatorios/:id
+//
+//    GET    /api/salud              -> health check
+//
+// Secrets necesarios (Replit → Secrets):
+//   VAPI_PRIVATE_KEY, VAPI_ASSISTANT_ID, VAPI_PHONE_NUMBER_ID,
+//   TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, TWILIO_PHONE_NUMBER, MIRANDA_CELULAR
+// Opcionales:
+//   TEXTBACK_SMS=true/false            (SMS inmediato a llamadas perdidas)
+//   TEXTBACK_MENSAJE                   (texto del text-back; ver default abajo)
+//   WHATSAPP_AUTORESPUESTA=true/false  (respuesta automática en WhatsApp)
+//
+// Instalación: npm install express   (Node 18+)
+// Arranque:   node server.js
+// ============================================================================
+
+const express = require("express");
+const { vapiWebhook } = require("./webhook-unificado");
+const { llamarCliente } = require("./llamar-desde-web");
+const { enviarSMS, enviarMMS, enviarWhatsApp, avisarAMiranda, telefonoValido } = require("./twilio-mensajeria");
+const { programarRecordatorio, listarRecordatorios, cancelarRecordatorio } = require("./recordatorios");
+
+const app = express();
+app.use(express.json());
+app.use(express.urlencoded({ extended: false })); // webhooks de Twilio vienen en form
+
+// --- Voz ---
+app.post("/api/voice/vapi/webhook", vapiWebhook);
+app.post("/api/voice/vapi/llamar", llamarCliente);
+
+// --- SMS genérico ---
+app.post("/api/sms/enviar", async (req, res) => {
+  const { telefono, mensaje } = req.body || {};
+  if (!telefonoValido(telefono)) return res.status(400).json({ ok: false, error: "Teléfono inválido." });
+  if (!mensaje || !mensaje.trim()) return res.status(400).json({ ok: false, error: "Mensaje vacío." });
+  try {
+    const sid = await enviarSMS(telefono, mensaje);
+    res.json({ ok: true, sid });
+  } catch (e) {
+    console.error("Error /api/sms/enviar:", e.message);
+    res.status(502).json({ ok: false, error: e.message });
+  }
+});
+
+// --- Aviso instantáneo a Miranda cuando entra una cotización en la web ---
+// La web llama aquí al guardar el formulario: { nombre, telefono, email, producto, detalles }
+app.post("/api/sms/aviso-cotizacion", async (req, res) => {
+  const { nombre, telefono, email, producto, detalles } = req.body || {};
+  const lineas = [
+    "Nueva cotización web — Iron Transformation",
+    nombre ? `Nombre: ${nombre}` : null,
+    telefono ? `Tel: ${telefono}` : null,
+    email ? `Email: ${email}` : null,
+    producto ? `Producto: ${producto}` : null,
+    detalles ? `Detalles: ${detalles}` : null,
+  ].filter(Boolean);
+  try {
+    const sid = await avisarAMiranda(lineas.join("\n"));
+    console.log("Aviso de cotización enviado a Miranda.");
+    res.json({ ok: true, sid });
+  } catch (e) {
+    console.error("Error aviso-cotizacion:", e.message);
+    res.status(502).json({ ok: false, error: e.message });
+  }
+});
+
+// --- MMS (fotos de trabajos/diseños) ---
+app.post("/api/mms/enviar", async (req, res) => {
+  const { telefono, mensaje, mediaUrl } = req.body || {};
+  if (!telefonoValido(telefono)) return res.status(400).json({ ok: false, error: "Teléfono inválido." });
+  if (!mediaUrl) return res.status(400).json({ ok: false, error: "Falta mediaUrl (https pública)." });
+  try {
+    const sid = await enviarMMS(telefono, mensaje || "", mediaUrl);
+    res.json({ ok: true, sid });
+  } catch (e) {
+    console.error("Error /api/mms/enviar:", e.message);
+    res.status(502).json({ ok: false, error: e.message });
+  }
+});
+
+// --- WhatsApp saliente ---
+app.post("/api/whatsapp/enviar", async (req, res) => {
+  const { telefono, mensaje } = req.body || {};
+  if (!telefonoValido(telefono)) return res.status(400).json({ ok: false, error: "Teléfono inválido." });
+  if (!mensaje || !mensaje.trim()) return res.status(400).json({ ok: false, error: "Mensaje vacío." });
+  try {
+    const sid = await enviarWhatsApp(telefono, mensaje);
+    res.json({ ok: true, sid });
+  } catch (e) {
+    console.error("Error /api/whatsapp/enviar:", e.message);
+    res.status(502).json({ ok: false, error: e.message });
+  }
+});
+
+// --- WhatsApp entrante (configura esta URL en Twilio: Messaging → WhatsApp) ---
+app.post("/api/whatsapp/webhook", async (req, res) => {
+  const de = req.body.From || "";
+  const texto = req.body.Body || "";
+  console.log("WhatsApp entrante de", de, ":", texto.slice(0, 200));
+  // TODO: guárdalo en tu base de datos / cotizaciones aquí.
+  res.type("text/xml");
+  if (process.env.WHATSAPP_AUTORESPUESTA === "true") {
+    res.send(`<Response><Message>Thanks for messaging Iron Transformation! We got your message and will get back to you shortly. For faster help call us at (813) 797-2316.</Message></Response>`);
+  } else {
+    res.send("<Response></Response>");
+  }
+});
+
+// --- Recordatorios de visitas ---
+app.post("/api/recordatorios", (req, res) => {
+  try {
+    const datos = programarRecordatorio(req.body || {});
+    res.json({ ok: true, recordatorio: datos });
+  } catch (e) {
+    res.status(400).json({ ok: false, error: e.message });
+  }
+});
+app.get("/api/recordatorios", (req, res) => res.json({ ok: true, recordatorios: listarRecordatorios() }));
+app.delete("/api/recordatorios/:id", (req, res) => {
+  if (cancelarRecordatorio(req.params.id)) return res.json({ ok: true });
+  res.status(404).json({ ok: false, error: "No existe." });
+});
+
+// --- Salud ---
+app.get("/api/salud", (req, res) => res.json({ ok: true, servicio: "iron-transformation", fecha: new Date().toISOString() }));
+
+const PORT = process.env.PORT || 3000;
+app.listen(PORT, () => console.log(`Iron Transformation backend en puerto ${PORT}`));
+```
+
+---
+
+## Archivo: `webhook-unificado.js`
+
+```js
+// Webhook unificado de Vapi — Iron Transformation
+// ============================================================================
+// REEMPLAZA a vapi-devolucion-llamadas.js (incluye su lógica mejorada).
+// Monta UNA sola vez: app.post("/api/voice/vapi/webhook", vapiWebhook)
+//
+// Atiende tres mensajes de Vapi:
+//   1. tool-calls        -> ejecuta guardar_lead y guarda el lead en cotizaciones
+//   2. end-of-call-report-> guarda resumen+transcripción en cotizaciones y, si la
+//                          llamada entrante terminó SIN datos capturados, programa
+//                          la devolución a los 30 minutos (aprobado por Miranda)
+//                          + text-back SMS opcional.
+//
+// Requiere en Replit Secrets:
+//   VAPI_PRIVATE_KEY, VAPI_ASSISTANT_ID, VAPI_PHONE_NUMBER_ID
+// Opcional: DATABASE_URL (o adapta guardarEnCotizaciones a tu base de datos),
+//   TEXTBACK_SMS=true, TEXTBACK_MENSAJE (requiere twilio-mensajeria.js).
+//
+// NOTA DE SEGURIDAD: la verificación del secreto del webhook está marcada como
+// TODO abajo. Pega primero el secreto en dashboard.vapi.ai → Mía → Server →
+// Secret y confirma el formato exacto del header antes de activarla.
+// ============================================================================
+
+const CALLBACK_DELAY_MINUTES = 30;
+// Mensaje aprobado por Miranda el 2026-10-13 para devoluciones y campañas.
+const CALLBACK_FIRST_MESSAGE =
+  "Hi! This is Mia from Iron Transformation. I'm calling back about your earlier contact — I saw you were interested in our services. I'd love to help with your project. What are you looking for?";
+
+// Text-back SMS inmediato a llamadas perdidas (opcional, ver TEXTBACK_SMS).
+// Texto mostrado a Miranda antes de activarse; cámbialo con TEXTBACK_MENSAJE.
+const TEXTBACK_DEFAULT =
+  "Hi, this is Mia from Iron Transformation — sorry we missed your call. " +
+  "Reply here or call us at (813) 797-2316 and we'll help you right away.";
+
+// --- Adapta esta función a tu base de datos (Supabase, Postgres, etc.) ---
+async function guardarEnCotizaciones(lead) {
+  // lead = { callId, nombre, telefono, producto, medidas, ciudad, mejor_horario,
+  //          idioma, resumen, transcripcion, tipo: 'inbound'|'outbound', fecha }
+  console.log("LEAD PARA COTIZACIONES:", JSON.stringify(lead, null, 2));
+  // TODO: INSERT INTO cotizaciones (...) VALUES (...)
+}
+
+// ¿Se llamó a guardar_lead durante la llamada? (señal más fiable de que hay datos)
+function leadFueGuardado(msg) {
+  const lists = [];
+  if (Array.isArray(msg.toolCalls)) lists.push(msg.toolCalls);
+  if (Array.isArray(msg.toolCallList)) lists.push(msg.toolCallList);
+  const messages = Array.isArray(msg.messages) ? msg.messages : [];
+  for (const m of messages) {
+    if (m && typeof m.tool_calls !== "undefined") lists.push(m.tool_calls);
+    if (m && m.role === "tool_call" && m.name) lists.push([{ name: m.name }]);
+  }
+  return lists.flat().some((t) => {
+    const n = (t && (t.name || t.functionName || "")) || "";
+    return n.toLowerCase().includes("guardar_lead");
+  });
+}
+
+// Respaldo: ¿el cliente habló algo sustantivo? (evita contar un simple "hello")
+function clienteHabloSustantivo(msg) {
+  const messages = Array.isArray(msg.messages) ? msg.messages : [];
+  let turnos = 0;
+  for (const m of messages) {
+    if (m && m.role === "user" && typeof m.message === "string" && m.message.trim().length > 3) {
+      turnos++;
+      if (turnos >= 2) return true;
+    }
+  }
+  return false;
+}
+
+async function programarDevolucion(customerNumber, originalCallId) {
+  const earliestAt = new Date(Date.now() + CALLBACK_DELAY_MINUTES * 60 * 1000).toISOString();
+  const r = await fetch("https://api.vapi.ai/call", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${process.env.VAPI_PRIVATE_KEY}`,
+      "Content-Type": "application/json",
+      "User-Agent": "Mozilla/5.0 (compatible; IronTransformationBot/1.0)",
+    },
+    body: JSON.stringify({
+      assistantId: process.env.VAPI_ASSISTANT_ID,
+      phoneNumberId: process.env.VAPI_PHONE_NUMBER_ID,
+      customer: { number: customerNumber },
+      schedulePlan: { earliestAt },
+      assistantOverrides: { firstMessage: CALLBACK_FIRST_MESSAGE },
+      metadata: { callback: "no-info-retry", originalCallId },
+    }),
+  });
+  if (!r.ok) console.error("Vapi callback error:", r.status, await r.text());
+  else console.log("Devolución programada para", customerNumber, "a las", earliestAt);
+}
+
+async function vapiWebhook(req, res) {
+  // TODO: verificación del secreto del webhook (ver nota arriba).
+  // const secreto = process.env.VAPI_WEBHOOK_SECRET;
+  // if (secreto && req.headers["x-vapi-secret"] !== secreto) return res.sendStatus(401);
+
+  const msg = req.body && req.body.message;
+  // Los mensajes que requieren respuesta (tool-calls) deben responderse rápido.
+  if (msg && msg.type === "tool-calls") {
+    const results = [];
+    for (const tc of msg.toolCallList || []) {
+      const fn = tc.function || {};
+      if (fn.name === "guardar_lead") {
+        try {
+          const a = typeof fn.arguments === "string" ? JSON.parse(fn.arguments) : fn.arguments;
+          await guardarEnCotizaciones({
+            callId: (msg.call || {}).id,
+            nombre: a.nombre, telefono: a.telefono, producto: a.producto,
+            medidas: a.medidas, ciudad: a.ciudad, mejor_horario: a.mejor_horario,
+            idioma: a.idioma, resumen: a.resumen,
+            tipo: (msg.call || {}).type, fecha: new Date().toISOString(),
+            origen: "guardar_lead",
+          });
+          results.push({ toolCallId: tc.id, result: "Lead guardado correctamente." });
+        } catch (e) {
+          console.error("Error guardando lead:", e);
+          results.push({ toolCallId: tc.id, result: "Hubo un problema guardando, pero continúa atendiendo al cliente con normalidad." });
+        }
+      } else {
+        results.push({ toolCallId: tc.id, result: "Herramienta no reconocida." });
+      }
+    }
+    return res.json({ results });
+  }
+
+  // El resto de mensajes son informativos: responde 200 de inmediato.
+  res.json({});
+  if (!msg || msg.type !== "end-of-call-report") return;
+
+  const call = msg.call || {};
+  const transcripcion =
+    (msg.artifact && msg.artifact.transcript) || (msg.transcript) || "";
+
+  // Guarda siempre el reporte en cotizaciones.
+  await guardarEnCotizaciones({
+    callId: call.id,
+    nombre: null, telefono: (call.customer || {}).number,
+    resumen: msg.summary || msg.analysis || null,
+    transcripcion,
+    tipo: call.type, fecha: new Date().toISOString(),
+    origen: "end-of-call-report",
+    duracionSeg: msg.durationSeconds || null,
+  }).catch((e) => console.error("Error guardando reporte:", e));
+
+  // Devolución a los 30 min: solo entrantes, sin datos capturados, y nunca
+  // reintentar las propias devoluciones (evita bucles).
+  if (call.type !== "inboundPhoneCall") return;
+  const customerNumber = call.customer && call.customer.number;
+  if (!customerNumber) return;
+  if ((call.metadata && call.metadata.callback) || leadFueGuardado(msg)) return;
+  if (clienteHabloSustantivo(msg)) return;
+
+  // Text-back SMS inmediato a llamadas perdidas sin datos (opcional).
+  // Actívalo con TEXTBACK_SMS=true en Replit Secrets. No reemplaza la
+  // devolución de voz de los 30 minutos; son complementarios.
+  if (process.env.TEXTBACK_SMS === "true") {
+    try {
+      const { enviarSMS } = require("./twilio-mensajeria");
+      const texto = process.env.TEXTBACK_MENSAJE || TEXTBACK_DEFAULT;
+      enviarSMS(customerNumber, texto).catch((e) =>
+        console.error("Error text-back SMS:", e.message)
+      );
+    } catch (e) {
+      console.error("Error text-back SMS:", e.message);
+    }
+  }
+
+  programarDevolucion(customerNumber, call.id).catch((e) =>
+    console.error("Error programando devolución:", e)
+  );
+}
+
+module.exports = { vapiWebhook };
+```
+
+---
+
+## Archivo: `llamar-desde-web.js`
+
+```js
+// "Te llamamos" — llamada saliente inmediata desde irontransformation.com
+// ============================================================================
+// Qué hace: el formulario "¿Prefieres que te llamemos?" de la web envía
+// { nombre, telefono } a POST /api/voice/vapi/llamar y Mía llama al cliente
+// en ese momento para calificarlo (speed-to-lead).
+//
+// Monta: app.post("/api/voice/vapi/llamar", llamarCliente)
+//
+// Requiere en Replit Secrets:
+//   VAPI_PRIVATE_KEY, VAPI_ASSISTANT_ID, VAPI_PHONE_NUMBER_ID
+//
+// Recomendado: validar el teléfono y limitar a 1 llamada por número cada
+// 24 horas para evitar abusos del formulario.
+// ============================================================================
+
+const MIA_FIRST_MESSAGE_COTIZACION =
+  "Hi! This is Mía from Iron Transformation. I saw you requested a quote on our website — do you have a minute so I can help you with that?";
+
+function telefonoValido(t) {
+  if (typeof t !== "string") return false;
+  const digitos = t.replace(/\D/g, "");
+  return digitos.length >= 10 && digitos.length <= 15;
+}
+
+async function llamarCliente(req, res) {
+  const { nombre, telefono } = req.body || {};
+  if (!telefonoValido(telefono)) {
+    return res.status(400).json({ ok: false, error: "Teléfono inválido." });
+  }
+
+  try {
+    const r = await fetch("https://api.vapi.ai/call", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${process.env.VAPI_PRIVATE_KEY}`,
+        "Content-Type": "application/json",
+        "User-Agent": "Mozilla/5.0 (compatible; IronTransformationBot/1.0)",
+      },
+      body: JSON.stringify({
+        assistantId: process.env.VAPI_ASSISTANT_ID,
+        phoneNumberId: process.env.VAPI_PHONE_NUMBER_ID,
+        customer: { number: telefono, name: nombre || undefined },
+        assistantOverrides: { firstMessage: MIA_FIRST_MESSAGE_COTIZACION },
+        metadata: { origen: "web-te-llamamos", nombre: nombre || null },
+      }),
+    });
+    const data = await r.json().catch(() => ({}));
+    if (!r.ok) {
+      console.error("Vapi llamar error:", r.status, data);
+      return res.status(502).json({ ok: false, error: "No se pudo iniciar la llamada." });
+    }
+    console.log("Llamada web iniciada a", telefono, "callId:", data.id);
+    return res.json({ ok: true, callId: data.id });
+  } catch (e) {
+    console.error("Error llamando al cliente:", e);
+    return res.status(500).json({ ok: false, error: "Error interno." });
+  }
+}
+
+module.exports = { llamarCliente };
+```
+
+---
+
+## Archivo: `after-hours-scheduler.js`
+
+(Ejecútalo cada 15 min con cron `*/15 * * * *` o como Scheduled Deployment.)
+
+```js
+// Scheduler fuera de horario — Iron Transformation (Vapi)
+// ============================================================================
+// Qué hace: cambia la asistente asignada al número (727) 955-9030 según la hora
+// en Florida (America/New_York):
+//   - Lun–Vie 8:15 a.m.–5:00 p.m. ET -> Mía (horario normal)
+//   - Resto                            -> Mía — Fuera de horario
+//
+// Ejecútalo cada 15 minutos (cron en Replit: "*/15 * * * *") o como
+// Scheduled Deployment. Es idempotente: solo llama a la API si hay cambio.
+//
+// Requiere en Replit Secrets:
+//   VAPI_PRIVATE_KEY
+// ============================================================================
+
+const MIA_ID = "12e3fbf7-4a64-43a3-98c6-5a70d770d5bb";
+const MIA_AFTER_HOURS_ID = "997f0998-7387-499e-9351-739c27811926";
+const PHONE_NUMBER_ID = "aa80cb47-ebb3-40f3-8087-378cea9d7e9a";
+
+// Horario de oficina en minutos desde la medianoche (ET): 8:15 = 495, 17:00 = 1020
+const APERTURA_MIN = 8 * 60 + 15;
+const CIERRE_MIN = 17 * 60;
+
+function asistenteParaAhora(date = new Date()) {
+  const partes = new Intl.DateTimeFormat("en-US", {
+    timeZone: "America/New_York",
+    weekday: "short", hour: "numeric", minute: "numeric", hour12: false,
+  }).formatToParts(date);
+  const get = (t) => partes.find((p) => p.type === t).value;
+  const dia = get("weekday"); // Mon..Sun
+  const minutos = parseInt(get("hour"), 10) * 60 + parseInt(get("minute"), 10);
+  const esLaborable = ["Mon", "Tue", "Wed", "Thu", "Fri"].includes(dia);
+  const enHorario = esLaborable && minutos >= APERTURA_MIN && minutos < CIERRE_MIN;
+  return enHorario ? MIA_ID : MIA_AFTER_HOURS_ID;
+}
+
+async function vapi(path, method, body) {
+  const r = await fetch(`https://api.vapi.ai${path}`, {
+    method,
+    headers: {
+      Authorization: `Bearer ${process.env.VAPI_PRIVATE_KEY}`,
+      "Content-Type": "application/json",
+      "User-Agent": "Mozilla/5.0 (compatible; IronTransformationBot/1.0)",
+    },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  if (!r.ok) throw new Error(`Vapi ${method} ${path}: ${r.status} ${await r.text()}`);
+  return r.json();
+}
+
+async function main() {
+  const objetivo = asistenteParaAhora();
+  const numero = await vapi(`/phone-number/${PHONE_NUMBER_ID}`, "GET");
+  if (numero.assistantId === objetivo) {
+    console.log("Sin cambio: ya está la asistente correcta.");
+    return;
+  }
+  await vapi(`/phone-number/${PHONE_NUMBER_ID}`, "PATCH", { assistantId: objetivo });
+  console.log(
+    `Número cambiado a: ${objetivo === MIA_ID ? "Mía (horario)" : "Mía — Fuera de horario"}`
+  );
+}
+
+if (require.main === module) {
+  main().catch((e) => { console.error(e); process.exit(1); });
+}
+
+module.exports = { asistenteParaAhora, main };
+```
+
+---
+
+## Archivo: `widget-habla-con-mia.html`
+
+(Pégalo antes del `</body>` de tu página web.)
+
+```html
+<!-- Botón "Habla con Mía" — irontransformation.com
+     Pégalo antes del </body> de tu página (o como componente en Replit).
+     Usa la Public Key (es pública, no hay riesgo en exponerla).
+     Al hacer clic, el visitante habla con Mía desde el navegador, sin llamar. -->
+<div id="mia-widget" style="position:fixed;bottom:24px;right:24px;z-index:9999;font-family:inherit;">
+  <button id="mia-btn" style="background:#111827;color:#fff;border:none;border-radius:9999px;padding:14px 22px;font-size:15px;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.25);">
+    🎙️ Habla con Mía
+  </button>
+  <div id="mia-status" style="display:none;margin-top:8px;background:#fff;color:#111827;border-radius:12px;padding:10px 14px;font-size:13px;box-shadow:0 4px 14px rgba(0,0,0,.15);max-width:260px;">
+    <span id="mia-status-text">Conectando…</span><br>
+    <button id="mia-hangup" style="margin-top:8px;background:#b91c1c;color:#fff;border:none;border-radius:8px;padding:6px 14px;font-size:13px;cursor:pointer;">Colgar</button>
+  </div>
+</div>
+
+<script src="https://unpkg.com/@vapi-ai/web@latest/dist/vapi.js"></script>
+<script>
+  (function () {
+    var PUBLIC_KEY = "82b8fe6f-6508-4f40-8e8e-c0afaab27fb8";
+    var ASSISTANT_ID = "12e3fbf7-4a64-43a3-98c6-5a70d770d5bb"; // Mía
+    var vapi = new Vapi(PUBLIC_KEY);
+    var btn = document.getElementById("mia-btn");
+    var status = document.getElementById("mia-status");
+    var statusText = document.getElementById("mia-status-text");
+    var hangup = document.getElementById("mia-hangup");
+    var enLlamada = false;
+
+    function setStatus(t) { statusText.textContent = t; }
+
+    btn.addEventListener("click", async function () {
+      if (enLlamada) return;
+      try {
+        setStatus("Conectando con Mía…");
+        status.style.display = "block";
+        await vapi.start(ASSISTANT_ID);
+      } catch (e) {
+        setStatus("No se pudo conectar. Llámanos al (813) 797-2316.");
+        console.error(e);
+      }
+    });
+
+    hangup.addEventListener("click", function () { vapi.stop(); });
+
+    vapi.on("call-start", function () { enLlamada = true; setStatus("Hablando con Mía…"); });
+    vapi.on("call-end", function () {
+      enLlamada = false; status.style.display = "none"; setStatus("Conectando…");
+    });
+    vapi.on("speech-start", function () { if (enLlamada) setStatus("Mía está hablando…"); });
+    vapi.on("speech-end", function () { if (enLlamada) setStatus("Te escucha…"); });
+    vapi.on("error", function (e) {
+      console.error(e); setStatus("Hubo un problema. Llámanos al (813) 797-2316.");
+    });
+  })();
+</script>
+```
+
+---
+
+## Orden de pruebas
+
+1. `POST /api/sms/enviar` a tu propio celular → confirma que llega desde el 417.
+2. Simula un envío del formulario web a `/api/sms/aviso-cotizacion` → SMS en tu celular.
+3. Llama al (727) 955-9030, pide cotización de un portón → Mía guarda el lead.
+4. No contestes una devolución → confirma el mensaje de voz.
+5. Ejecuta el scheduler un sábado → mensaje de oficina cerrada.
+
+*Fin del documento. Si un texto al cliente no te gusta, dime y lo cambio antes de que lo despliegues.*
