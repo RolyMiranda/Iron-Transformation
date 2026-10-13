@@ -1,5 +1,6 @@
 import { Router, type IRouter } from "express";
 import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
+import { ImportLedInquiryContactsBody, ImportLedInquiryContactsResponse } from "@workspace/api-zod";
 import {
   db,
   marketingCampaignRecipientsTable,
@@ -411,6 +412,46 @@ router.get("/email-marketing/overview", adminAuth, async (_req, res): Promise<vo
     automation,
     leadRadar,
   });
+});
+
+router.post("/email-marketing/led-inquiries/import", adminAuth, async (req, res): Promise<void> => {
+  const parsed = ImportLedInquiryContactsBody.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: "Paste up to 100 valid name-and-email rows." });
+    return;
+  }
+  const normalized = parsed.data.contacts.map((contact) => ({
+    name: contact.name.trim(),
+    email: contact.email.trim().toLowerCase(),
+  }));
+  if (normalized.some((contact) => !contact.name || !z.string().email().safeParse(contact.email).success)) {
+    res.status(400).json({ error: "Each row needs a valid name and email address." });
+    return;
+  }
+  const contacts = [...new Map(normalized.map((contact) => [contact.email, contact])).values()];
+  const emails = contacts.map((contact) => contact.email);
+  const existing = emails.length
+    ? await db.select({ email: marketingContactsTable.email }).from(marketingContactsTable)
+      .where(inArray(marketingContactsTable.email, emails))
+    : [];
+  const existingEmails = new Set(existing.map((contact) => contact.email.toLowerCase()));
+  await db.insert(marketingContactsTable).values(contacts.map((contact) => ({
+    ...contact,
+    source: "led-inquiry-form",
+    consentStatus: "unknown",
+    consentSource: "admin-identified-inbound-form",
+    notes: "LED form inquiry; newsletter consent is not assumed.",
+    researchGroup: "other",
+    isActive: true,
+  }))).onConflictDoUpdate({
+    target: marketingContactsTable.email,
+    set: { source: "led-inquiry-form", updatedAt: new Date() },
+  });
+  res.json(ImportLedInquiryContactsResponse.parse({
+    total: contacts.length,
+    imported: contacts.filter((contact) => !existingEmails.has(contact.email)).length,
+    updated: contacts.filter((contact) => existingEmails.has(contact.email)).length,
+  }));
 });
 
 router.post("/email-marketing/led-inquiries/send", adminAuth, async (req, res): Promise<void> => {

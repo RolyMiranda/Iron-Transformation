@@ -87,6 +87,8 @@ import type {
   LauraVoiceCallTranslateSummariesRequest,
   LauraVoiceCallTranslateSummariesResult,
   LeadInput,
+  LedInquiryImportInput,
+  LedInquiryImportResult,
   ListAddressSuggestionsParams,
   ListGoogleAppointmentEventsParams,
   ListGoogleBusinessProfileAccounts200,
@@ -13007,5 +13009,93 @@ export const useCancelAdminTwilioMessage = <TError = ErrorType<void>,
         TContext
       > => {
       return useMutation(getCancelAdminTwilioMessageMutationOptions(options));
+    }
+
+export const getImportLedInquiryContactsUrl = () => {
+
+
+
+
+  return `/api/email-marketing/led-inquiries/import`
+}
+
+/**
+ * @summary Import LED inquiry contacts without changing newsletter consent
+ */
+export const importLedInquiryContacts = async (ledInquiryImportInput: LedInquiryImportInput, options?: Parameters<typeof customFetch>[1]): Promise<LedInquiryImportResult> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<LedInquiryImportResult>(getImportLedInquiryContactsUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(ledInquiryImportInput)
+  }
+);}
+
+
+
+
+
+export const getImportLedInquiryContactsMutationKey = () => ['importLedInquiryContacts'] as const;
+
+export const getImportLedInquiryContactsMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof importLedInquiryContacts>>, TError,ImportLedInquiryContactsMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof importLedInquiryContacts>>, TError,ImportLedInquiryContactsMutationVariables, TContext> => {
+
+const mutationKey = getImportLedInquiryContactsMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof importLedInquiryContacts>>, ImportLedInquiryContactsMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  importLedInquiryContacts(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ImportLedInquiryContactsMutationResult = NonNullable<Awaited<ReturnType<typeof importLedInquiryContacts>>>
+    export type ImportLedInquiryContactsMutationBody = BodyType<LedInquiryImportInput>
+    export type ImportLedInquiryContactsMutationError = ErrorType<void>
+    export type ImportLedInquiryContactsMutationVariables = {data: BodyType<LedInquiryImportInput>}
+
+    /**
+ * @summary Import LED inquiry contacts without changing newsletter consent
+ */
+export const useImportLedInquiryContacts = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof importLedInquiryContacts>>, TError,ImportLedInquiryContactsMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof importLedInquiryContacts>>,
+        TError,
+        ImportLedInquiryContactsMutationVariables,
+        TContext
+      > => {
+      return useMutation(getImportLedInquiryContactsMutationOptions(options));
     }
 

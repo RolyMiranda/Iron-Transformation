@@ -51,7 +51,7 @@ logical_id = "8f5a8f83-dfee-467b-ba4c-5f22bd9d4b0f"
 [[outputs]]
 id = "uLEcmwr7Bz0SJE_f1irIO"
 uri = "file://documents/propuesta-google-ads-iron-transformation-es.html"
-type = "text"
+type = "html"
 title = "Propuesta Google Ads Iron Transformation — web"
 description = "Versión HTML navegable del plan completo de campañas Google Ads."
 logical_id = "e1f769cc-15a1-4cf7-a50d-2a96c9aaf523"
@@ -88,3 +88,17 @@ type = "pdf"
 title = "Descargar PDF final · Campañas y grupos de anuncios"
 description = "Versión ampliada de 29 páginas con la estructura completa de Google Ads: campañas, grupos de anuncios, keywords, RSA, landings, assets, presupuestos diarios, imágenes y promociones."
 logical_id = "d5ab120a-85e4-40e4-895b-6f42918e1ba6"
+
+[[outputs]]
+id = "wmoZhXhRMz7A39OozzrQy"
+uri = "file://generated-artifacts/led-inquiry-contacts.csv"
+type = "table"
+title = "LED inquiry contacts CSV"
+description = "CSV with the 27 LED inquiry contacts, ready to upload in Admin → Email Marketing → LED inquiries in the published app."
+logical_id = "2a4c99c3-c127-4ee3-8a9f-6ef77c0e288f"
+content_hash = "sha256:ffbc6eb1ee848ffef1be64bcd901c66ed60aaa09e8efa4f1b72d99c03ba37080"
+size = 1155
+mtime_ms = 1791905153263
+storage_uri = "gcs://replit-rams-assets-worf/rams/assets/repl:6dba2fe5-1717-4e6e-b05e-86cba465094a/2a4c99c3-c127-4ee3-8a9f-6ef77c0e288f/a4208756-b57f-4148-89e5-7909dc151b13"
+storage_version_token = "1791905191537893"
+content_type = "text/csv"

@@ -134,6 +134,21 @@ function emailTemplatePreviewDocument(html: string): string {
   const policy = "default-src 'none'; img-src https: data:; style-src 'unsafe-inline'; font-src https: data:; media-src 'none'; connect-src 'none'; form-action 'none'; base-uri 'none'";
   return `<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${policy}"></head><body>${html}</body></html>`;
 }
+function parseLedInquiryImport(value: string) {
+  const contacts: Array<{ name: string; email: string }> = [];
+  const invalidLines: string[] = [];
+  const lines = value.replace(/^\uFEFF/, "").split(/\r?\n/).map((item) => item.trim()).filter(Boolean);
+  for (const [index, line] of lines.entries()) {
+    if (index === 0 && /^(name|full name|nombre)\s*,\s*(email|correo)$/i.test(line.replaceAll('"', ""))) continue;
+    const dashMatch = line.match(/^(.+?)\s*[—–]\s*(.+)$/);
+    const csvMatch = line.match(/^\s*(?:"((?:[^"]|"")*)"|([^,]*))\s*,\s*(?:"((?:[^"]|"")*)"|([^,]*))\s*$/);
+    const name = (dashMatch?.[1] ?? csvMatch?.[1] ?? csvMatch?.[2] ?? "").replaceAll('""', '"').replace(/^["']|["']$/g, "").trim();
+    const email = (dashMatch?.[2] ?? csvMatch?.[3] ?? csvMatch?.[4] ?? "").replaceAll('""', '"').replace(/^["']|["']$/g, "").trim();
+    if (!name || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) invalidLines.push(line);
+    else contacts.push({ name, email });
+  }
+  return { contacts, invalidLines };
+}
 const CONTACT_GROUP_LABELS: Record<Contact["researchGroup"], string> = {
   builders: "Constructores",
   contractors: "Contratistas y remodeladores",
@@ -242,6 +257,8 @@ export default function AdminEmailMarketing() {
   const [radarBulkResult, setRadarBulkResult] = useState<RadarBulkResult | null>(null);
   const [ledSelectedIds, setLedSelectedIds] = useState<number[]>([]);
   const [ledSending, setLedSending] = useState(false);
+  const [ledImportText, setLedImportText] = useState("");
+  const [ledImporting, setLedImporting] = useState(false);
 
   const load = async () => {
     setLoading(true);
@@ -579,6 +596,35 @@ export default function AdminEmailMarketing() {
       toast({ title: "Could not send LED follow-up", description: error instanceof Error ? error.message : "Check the email provider and try again.", variant: "destructive" });
     } finally {
       setLedSending(false);
+    }
+  };
+
+  const importLedFollowups = async () => {
+    const parsed = parseLedInquiryImport(ledImportText);
+    if (parsed.invalidLines.length || !parsed.contacts.length) {
+      toast({
+        title: "Check the contact list",
+        description: parsed.invalidLines.length
+          ? `${parsed.invalidLines.length} line(s) need the format Name — email.`
+          : "Paste at least one contact in the format Name — email.",
+        variant: "destructive",
+      });
+      return;
+    }
+    if (!confirm(`Import ${parsed.contacts.length} LED inquiry contact(s) into this environment? This will not send email or subscribe them to the newsletter.`)) return;
+    setLedImporting(true);
+    try {
+      const result = await requestJSON("/api/email-marketing/led-inquiries/import", {
+        method: "POST",
+        body: JSON.stringify({ contacts: parsed.contacts }),
+      });
+      setLedImportText("");
+      toast({ title: "Contacts imported", description: `${result.imported} added, ${result.updated} already-existing contacts linked to LED inquiries.` });
+      await load();
+    } catch (error) {
+      toast({ title: "Import failed", description: error instanceof Error ? error.message : "Check the contact list and try again.", variant: "destructive" });
+    } finally {
+      setLedImporting(false);
     }
   };
 
@@ -1012,6 +1058,35 @@ export default function AdminEmailMarketing() {
         <div className="flex gap-3 border border-primary/30 bg-primary/5 p-4 text-sm leading-6">
           <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-primary" />
           <p>This is kept separate from newsletter consent. Contacts remain unsubscribed or unknown as recorded; bounced, inactive, and opted-out addresses are blocked. Each person gets a separate message with an unsubscribe link.</p>
+        </div>
+        <div className="grid gap-4 border border-border bg-card p-5 md:grid-cols-[minmax(0,1fr)_auto] md:items-end">
+          <Field label="Import contacts into this environment">
+            <Textarea
+              data-testid="textarea-led-contact-import"
+              value={ledImportText}
+              onChange={(event) => setLedImportText(event.target.value)}
+              placeholder={"Paste contacts, one per line: Name — email, or upload a CSV with name,email columns."}
+              className="min-h-28 rounded-none font-mono text-xs"
+            />
+            <div className="flex flex-wrap items-center gap-3">
+              <Input
+                type="file"
+                accept=".csv,text/csv"
+                data-testid="input-led-contact-csv"
+                onChange={async (event) => {
+                  const file = event.currentTarget.files?.[0];
+                  if (!file) return;
+                  setLedImportText(await file.text());
+                  event.currentTarget.value = "";
+                }}
+                className="max-w-sm rounded-none text-xs"
+              />
+              <span className="text-xs text-muted-foreground">CSV needs name and email columns. Import saves contacts here only; it never sends or subscribes them.</span>
+            </div>
+          </Field>
+          <Button type="button" onClick={() => void importLedFollowups()} disabled={ledImporting || !ledImportText.trim()} className="rounded-none uppercase tracking-widest text-xs font-bold gap-2">
+            <Plus className="h-4 w-4" />{ledImporting ? "Importing…" : "Import contacts"}
+          </Button>
         </div>
         <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(300px,0.8fr)]">
           <div className="overflow-hidden border border-border bg-card">

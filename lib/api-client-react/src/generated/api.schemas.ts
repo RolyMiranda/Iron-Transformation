@@ -5,6 +5,30 @@
  * Iron Transformation API
  * OpenAPI spec version: 0.1.0
  */
+export interface LedInquiryContactInput {
+  /**
+     * @minLength 1
+     * @maxLength 160
+     */
+  name: string;
+  /** @maxLength 254 */
+  email: string;
+}
+
+export interface LedInquiryImportInput {
+  /**
+     * @minItems 1
+     * @maxItems 100
+     */
+  contacts: LedInquiryContactInput[];
+}
+
+export interface LedInquiryImportResult {
+  total: number;
+  imported: number;
+  updated: number;
+}
+
 export type TwilioMessageChannel = typeof TwilioMessageChannel[keyof typeof TwilioMessageChannel];
 
 

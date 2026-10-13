@@ -5670,3 +5670,28 @@ export const CancelAdminTwilioMessageResponse = zod.object({
 })
 
 
+/**
+ * @summary Import LED inquiry contacts without changing newsletter consent
+ */
+export const importLedInquiryContactsBodyContactsItemNameMax = 160;
+
+export const importLedInquiryContactsBodyContactsItemEmailMax = 254;
+
+export const importLedInquiryContactsBodyContactsMax = 100;
+
+
+
+export const ImportLedInquiryContactsBody = zod.object({
+  "contacts": zod.array(zod.object({
+  "name": zod.string().min(1).max(importLedInquiryContactsBodyContactsItemNameMax),
+  "email": zod.string().max(importLedInquiryContactsBodyContactsItemEmailMax)
+})).min(1).max(importLedInquiryContactsBodyContactsMax)
+})
+
+export const ImportLedInquiryContactsResponse = zod.object({
+  "total": zod.number(),
+  "imported": zod.number(),
+  "updated": zod.number()
+})
+
+

@@ -3488,8 +3488,54 @@ paths:
         "409":
           description: Message is no longer queued
 
+  /email-marketing/led-inquiries/import:
+    post:
+      operationId: importLedInquiryContacts
+      tags: [admin]
+      summary: Import LED inquiry contacts without changing newsletter consent
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LedInquiryImportInput"
+      responses:
+        "200":
+          description: Contacts imported or linked to the LED inquiry source
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LedInquiryImportResult"
+        "400":
+          description: Invalid contact list
+        "401":
+          description: Authentication required
+
 components:
   schemas:
+    LedInquiryContactInput:
+      type: object
+      required: [name, email]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 160 }
+        email: { type: string, maxLength: 254 }
+    LedInquiryImportInput:
+      type: object
+      required: [contacts]
+      properties:
+        contacts:
+          type: array
+          minItems: 1
+          maxItems: 100
+          items:
+            $ref: "#/components/schemas/LedInquiryContactInput"
+    LedInquiryImportResult:
+      type: object
+      required: [total, imported, updated]
+      properties:
+        total: { type: number }
+        imported: { type: number }
+        updated: { type: number }
     TwilioMessage:
       type: object
       required: [id, quoteId, appointmentId, toPhone, channel, body, mediaUrl, status, scheduledAt, sentAt, failureReason, createdAt]

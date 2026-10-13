@@ -20,3 +20,4 @@ attached_assets
 
 # Downloadable project archives are not runtime files.
 *.zip
+/generated-artifacts/
