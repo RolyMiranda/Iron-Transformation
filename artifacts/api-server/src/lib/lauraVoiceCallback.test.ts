@@ -4,8 +4,11 @@ import {
   canDispatchQuoteFollowUp,
   CHAT_LEAD_FOLLOW_UP_KEY_PREFIX,
   detectMissedCallCallbackConsent,
+  detectMissedCallCallbackRefusal,
   hasCapturedLauraVoiceLeadDetails,
+  hasMinimumLauraVoiceLeadDetails,
   MISSED_CALL_CONSENT_PROMPT,
+  MISSED_CALL_CALLBACK_DELAY_MS,
   QUOTE_REQUEST_FOLLOW_UP_DELAY_MS,
   QUOTE_REQUEST_FOLLOW_UP_FIRST_MESSAGE,
   QUOTE_REQUEST_FOLLOW_UP_KEY_PREFIX,
@@ -42,6 +45,10 @@ test("recognizes an explicit yes immediately after the required transcript-and-c
   );
 });
 
+test("missed-call callbacks are scheduled ten seconds after the inbound call ends", () => {
+  assert.equal(MISSED_CALL_CALLBACK_DELAY_MS, 10_000);
+});
+
 test("does not treat an absent prompt, a no, or an ambiguous answer as consent", () => {
   const answer = (assistant: string, user: string) => detectMissedCallCallbackConsent({
     messages: [
@@ -53,6 +60,23 @@ test("does not treat an absent prompt, a no, or an ambiguous answer as consent",
   assert.equal(answer("Hi, how can I help?", "Yes"), null);
   assert.equal(answer(MISSED_CALL_CONSENT_PROMPT, "No"), null);
   assert.equal(answer(MISSED_CALL_CONSENT_PROMPT, "Maybe"), null);
+});
+
+test("detects a direct refusal so a callback is not placed", () => {
+  for (const response of ["No", "No thanks.", "No gracias.", "No me llames."]) {
+    assert.equal(detectMissedCallCallbackRefusal({
+      messages: [
+        { role: "assistant", content: MISSED_CALL_CONSENT_PROMPT },
+        { role: "user", content: response },
+      ],
+    }), true);
+  }
+  assert.equal(detectMissedCallCallbackRefusal({
+    messages: [{ role: "user", content: "Please do not call me back." }],
+  }), true);
+  assert.equal(detectMissedCallCallbackRefusal({
+    messages: [{ role: "user", content: "I need help with a gate." }],
+  }), false);
 });
 
 test("does not schedule a callback after the caller provides project details", () => {
@@ -76,6 +100,13 @@ test("does not consider a consent-only response to be captured lead information"
   assert.equal(hasCapturedLauraVoiceLeadDetails({}), false);
   assert.equal(hasCapturedLauraVoiceLeadDetails({ phone: " " }), false);
   assert.equal(hasCapturedLauraVoiceLeadDetails({ projectType: "gate" }), true);
+});
+
+test("a missed-call callback is only suppressed when the minimum lead details were captured", () => {
+  assert.equal(hasMinimumLauraVoiceLeadDetails(null), false);
+  assert.equal(hasMinimumLauraVoiceLeadDetails({ customerName: "Ada" }), false);
+  assert.equal(hasMinimumLauraVoiceLeadDetails({ projectType: "gate" }), false);
+  assert.equal(hasMinimumLauraVoiceLeadDetails({ customerName: "Ada", projectType: "gate" }), true);
 });
 
 test("creates a deterministic per-inbound-call idempotency key", () => {

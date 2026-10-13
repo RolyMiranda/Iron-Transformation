@@ -19,11 +19,11 @@ Keep separate Vapi phone-number IDs for inbound and outbound when changing only 
 
 **How to apply:** When the admin selects a different outbound number, persist it separately and leave the inbound setting unchanged. Verify both IDs are included in call-history synchronization.
 
-For new public quote requests, the user approved one automated Mía follow-up call without a separate voice-call checkbox. Keep the existing explicit voice opt-in for chat-captured leads, the affirmative response for missed-call callbacks, and the separate opt-in for SMS.
+For new public quote requests, the user approved one automated Mía follow-up call without a separate voice-call checkbox. Missed inbound calls with a known phone and no minimum lead details (customer name plus project type) get one automatic callback 10 seconds after the call ends, even if the caller could not give permission. An explicit refusal or call opt-out blocks it; do not mark unknown consent as true. Keep chat-lead voice consent and SMS opt-in separate.
 
-**Why:** The user chose to reduce friction on the public quote form while preserving separate permission rules for chat leads, missed calls, and text messages.
+**Why:** On October 13, 2026, the user explicitly changed the missed-call callback policy to a 10-second automatic callback even when the caller could not provide permission, while still preserving explicit refusals and opt-outs.
 
-**How to apply:** Queue a single quote follow-up five minutes after a new public quote request, subject to office hours and the existing outbound-call controls. Do not record a call opt-in as true when none was given, and do not broaden this rule to SMS or chat-captured leads.
+**How to apply:** Keep quote-request follow-ups at five minutes, subject to office hours and existing outbound-call controls. For missed calls, use an idempotency key per inbound provider call, recheck for a quote, sufficient details, deletion, and opt-out immediately before dispatch, never retry, and never let an outbound callback trigger another callback. Dispatch through the configured Vapi outbound phone ID (which must be the Twilio line); honor weekday office hours, and do not broaden this rule to SMS or chat-captured leads.
 
 AI translation is authorized for the bounded call summary text only. Preserve the original summary; do not send the transcript, audio, or separate customer contact fields to the AI provider.
 
@@ -37,8 +37,8 @@ When creating a quote from a call, prefer linked quote and structured Vapi field
 
 **How to apply:** Leave unknown fields blank, prioritize structured values over text extraction, and show the complete editable quote form before saving.
 
-For the admin callback queue, classify inbound calls with a known phone number and a recorded duration from 0 through 29 seconds as quick-call follow-up candidates. Keep calls without permission, with silence or an ambiguous answer, or with captured project details in the manual workflow. A clear affirmative to the opening transcript-and-callback permission question may create one callback about 30 minutes later when no lead details were captured. Recheck consent before dispatch, honor office hours, cancel on opt-out, never retry, and never let a callback trigger another callback.
+For the admin callback queue, continue classifying inbound calls with a known phone number and a recorded duration from 0 through 29 seconds as quick-call follow-up candidates; automatic callback eligibility is instead based on whether the name and project type are both captured.
 
-**Why:** The user chose a 30-second cutoff for quick-call follow-up and approved one consent-gated callback for otherwise missed calls.
+**Why:** The 30-second classification helps admins find brief calls, while the user's automatic callback rule targets missing minimum lead information rather than duration alone.
 
-**How to apply:** Use the all-history call list so older qualifying numbers remain available; suppress a manual candidate only while an automatic callback exists. Keep caller identity out of logs and do not enable the external Vapi assistant without its configured target IDs and safeguards.
+**How to apply:** Use the all-history call list so older qualifying numbers remain available. Keep caller identity out of logs and do not enable the external Vapi assistant without its configured target IDs and safeguards.

@@ -1,6 +1,7 @@
 import { extractVapiConversationMessages } from "./lauraVoiceArtifacts.ts";
+import { extractLauraVoiceLeadDraft } from "./lauraVoiceLeadDraft.ts";
 
-export const MISSED_CALL_CALLBACK_DELAY_MS = 30 * 60_000;
+export const MISSED_CALL_CALLBACK_DELAY_MS = 10_000;
 export const MISSED_CALL_CALLBACK_KEY_PREFIX = "missed-call-callback:";
 export const QUOTE_REQUEST_FOLLOW_UP_DELAY_MS = 5 * 60_000;
 export const QUOTE_REQUEST_FOLLOW_UP_KEY_PREFIX = "quote:";
@@ -18,6 +19,8 @@ export const MISSED_CALL_CONSENT_PROMPT =
 
 export const MISSED_CALL_CALLBACK_FIRST_MESSAGE =
   "Hi! This is Mía from Iron Transformation. We got your call a little while ago, but we weren't able to take your information. How can I help you today?";
+export const MISSED_CALL_CALLBACK_FIRST_MESSAGE_ES =
+  "Hola, habla Mía de Iron Transformation. Vimos que intentaste llamarnos, pero no alcanzamos a tomar tus datos. ¿En qué podemos ayudarte?";
 
 export const QUOTE_REQUEST_FOLLOW_UP_FIRST_MESSAGE =
   "Hi, this is Mía, Iron Transformation's automated assistant. I'm calling about the quote request you just sent. Is now a good time for a few quick questions about your project?";
@@ -112,11 +115,33 @@ export function detectMissedCallCallbackConsent(message: unknown): "en" | "es" |
   return consentPromptLanguage(conversation[promptIndex].content);
 }
 
+export function detectMissedCallCallbackRefusal(message: unknown): boolean {
+  const conversation = extractVapiConversationMessages(message);
+  const optOutPattern = /\b(?:do not call me|don't call me|stop calling me|no me llames|no me llamen|no me vuelva a llamar|no quiero que me llamen)\b/i;
+  if (conversation.some((item) => item.role === "user" && optOutPattern.test(normalizeText(item.content)))) {
+    return true;
+  }
+  const promptIndex = conversation.findIndex((item) =>
+    item.role === "assistant" && consentPromptLanguage(item.content) !== null,
+  );
+  if (promptIndex < 0) return false;
+  const response = conversation.find((item, index) => index > promptIndex && item.role === "user");
+  if (!response) return false;
+  return new Set(["no", "no thanks", "no thank you", "no gracias", "no por favor", "ahora no"]).has(
+    normalizeText(response.content),
+  );
+}
+
 export function hasCapturedLauraVoiceLeadDetails(value: unknown): boolean {
   if (typeof value !== "object" || value === null || Array.isArray(value)) return false;
   return Object.values(value as Record<string, unknown>).some(
     (item) => typeof item === "string" && item.trim().length > 0,
   );
+}
+
+export function hasMinimumLauraVoiceLeadDetails(value: unknown): boolean {
+  const draft = extractLauraVoiceLeadDraft(value);
+  return Boolean(draft?.customerName && draft.projectType);
 }
 
 export function missedCallCallbackIdempotencyKey(providerCallId: string): string {
