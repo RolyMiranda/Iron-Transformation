@@ -8,6 +8,7 @@ import { db, systemSettingsTable } from "@workspace/db";
 import { fullAdminAuth } from "../middleware/adminAuth";
 import { invalidateSettingsCache } from "../lib/aiProvider";
 import { getEmailConfig, getEmailConfigIssue } from "../lib/emailMarketing";
+import { getLauraVoiceRuntimeConfig } from "../lib/lauraVoice";
 
 const router: IRouter = Router();
 
@@ -190,6 +191,55 @@ router.patch("/connections/settings", fullAdminAuth, async (req, res): Promise<v
   }
   invalidateSettingsCache();
   res.json({ ok: true, updated: updates.map(({ key }) => key) });
+});
+
+router.get("/connections/vapi-phone-number", fullAdminAuth, async (req, res): Promise<void> => {
+  const config = await getLauraVoiceRuntimeConfig();
+  if (!config.apiKey || !config.phoneNumberId) {
+    res.status(409).json({ error: "Configura la clave privada de Vapi y el Phone Number ID." });
+    return;
+  }
+
+  let response: Response;
+  try {
+    response = await fetch(`https://api.vapi.ai/phone-number/${encodeURIComponent(config.phoneNumberId)}`, {
+      headers: {
+        Authorization: `Bearer ${config.apiKey}`,
+        Accept: "application/json",
+      },
+      signal: AbortSignal.timeout(10_000),
+    });
+  } catch (error) {
+    req.log.warn({ err: error }, "Vapi phone number lookup failed");
+    res.status(502).json({ error: "No fue posible consultar el número asignado en Vapi." });
+    return;
+  }
+
+  if (!response.ok) {
+    req.log.warn({ statusCode: response.status }, "Vapi phone number lookup was rejected");
+    res.status(response.status === 404 ? 404 : 502).json({
+      error: response.status === 404
+        ? "Vapi no encontró el Phone Number ID configurado."
+        : "Vapi rechazó la consulta del número telefónico.",
+    });
+    return;
+  }
+
+  const payload: unknown = await response.json().catch(() => null);
+  const phone = typeof payload === "object" && payload !== null && !Array.isArray(payload)
+    ? payload as Record<string, unknown>
+    : {};
+  if (typeof phone.number !== "string" || !phone.number.trim()) {
+    req.log.warn("Vapi phone number lookup returned no number");
+    res.status(502).json({ error: "Vapi no devolvió un número telefónico para ese ID." });
+    return;
+  }
+
+  res.json({
+    number: phone.number.trim(),
+    provider: typeof phone.provider === "string" ? phone.provider : "unknown",
+    status: typeof phone.status === "string" ? phone.status : null,
+  });
 });
 
 router.get("/connections/status", fullAdminAuth, async (_req, res): Promise<void> => {

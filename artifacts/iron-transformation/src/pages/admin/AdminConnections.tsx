@@ -9,6 +9,7 @@ const BASE = import.meta.env.BASE_URL?.replace(/\/$/, "") || "";
 
 type Setting = { key: string; label: string; category: string; isSecret: boolean; value: string | null; isSet: boolean };
 type TwilioMessage = { id: number; quoteId: number | null; appointmentId: number | null; toPhone: string; channel: string; body: string; status: string; scheduledAt: string | null; sentAt: string | null; failureReason: string | null };
+type VapiPhoneNumber = { number: string; provider: string; status: string | null };
 type Status = {
   activeAiProvider: string;
   providers: Record<string, { configured: boolean }>;
@@ -141,6 +142,8 @@ export default function AdminConnections() {
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
   const [showSecrets, setShowSecrets] = useState<Record<string, boolean>>({});
+  const [vapiPhoneNumber, setVapiPhoneNumber] = useState<VapiPhoneNumber | null>(null);
+  const [vapiPhoneNumberError, setVapiPhoneNumberError] = useState("");
 
   const load = async () => {
     try {
@@ -150,6 +153,15 @@ export default function AdminConnections() {
       ]);
       setSettings(nextSettings);
       setStatus(nextStatus);
+      setVapiPhoneNumber(null);
+      setVapiPhoneNumberError("");
+      if (nextStatus.voiceAssistant.phoneNumberConfigured) {
+        try {
+          setVapiPhoneNumber(await api("/api/connections/vapi-phone-number"));
+        } catch (error) {
+          setVapiPhoneNumberError(error instanceof Error ? error.message : "No se pudo consultar Vapi.");
+        }
+      }
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "No se pudo cargar la configuración.");
     }
@@ -279,6 +291,13 @@ export default function AdminConnections() {
           {field("voice_vapi_assistant_id", "ID del asistente Iron Transformation Receptionist")}
           {field("voice_vapi_phone_number_id", "ID del número configurado en Vapi")}
           {field("voice_transfer_number", "+1… · número del taller para transferencias")}
+        </div>
+
+        <div className="mt-4 border border-border bg-background p-4">
+          <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Número telefónico conectado en Vapi</p>
+          {vapiPhoneNumber
+            ? <p className="mt-2 font-mono text-sm font-semibold">{vapiPhoneNumber.number}<span className="ml-2 font-sans text-xs font-normal text-muted-foreground">{vapiPhoneNumber.provider}{vapiPhoneNumber.status ? ` · ${vapiPhoneNumber.status}` : ""}</span></p>
+            : <p className="mt-2 text-sm text-muted-foreground">{vapiPhoneNumberError || (status?.voiceAssistant.phoneNumberConfigured ? "Consultando Vapi…" : "Configura el Phone Number ID y la clave privada de Vapi.")}</p>}
         </div>
 
         <div className="mt-5 grid gap-2 border border-border bg-background p-4 text-sm sm:grid-cols-2">
