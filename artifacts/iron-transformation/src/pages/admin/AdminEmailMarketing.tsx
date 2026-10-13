@@ -178,6 +178,7 @@ async function requestJSON(path: string, options?: RequestInit) {
   const response = await fetch(`${BASE}${path}`, {
     ...options,
     credentials: "include",
+    cache: options?.cache ?? "no-store",
     headers: { "Content-Type": "application/json", ...(options?.headers ?? {}) },
   });
   const data = await response.json().catch(() => ({}));
@@ -989,7 +990,7 @@ export default function AdminEmailMarketing() {
       </section>
 
        <div className="flex flex-wrap border-b border-border gap-x-6 gap-y-3">
-          {(["contacts", "templates", "campaigns", "radar", "led"] as const).map(tab => <button type="button" data-testid={`tab-email-${tab}`} key={tab} onClick={() => setActiveTab(tab)} className={`pb-3 text-xs uppercase tracking-widest font-bold border-b-2 transition-colors ${activeTab === tab ? "border-primary text-primary" : "border-transparent text-muted-foreground hover:text-foreground"}`}>{tab === "contacts" ? "Contactos" : tab === "templates" ? "Plantillas" : tab === "campaigns" ? "Campañas" : tab === "radar" ? `Lead Radar${radarQueueItems.length ? ` · ${radarQueueItems.length}` : ""}` : `LED inquiries · ${ledInquiryContacts.length}`}</button>)}
+          {(["contacts", "templates", "campaigns", "radar", "led"] as const).map(tab => <button type="button" data-testid={`tab-email-${tab}`} key={tab} onClick={() => { setActiveTab(tab); if (tab === "led") void load(); }} className={`pb-3 text-xs uppercase tracking-widest font-bold border-b-2 transition-colors ${activeTab === tab ? "border-primary text-primary" : "border-transparent text-muted-foreground hover:text-foreground"}`}>{tab === "contacts" ? "Contactos" : tab === "templates" ? "Plantillas" : tab === "campaigns" ? "Campañas" : tab === "radar" ? `Lead Radar${radarQueueItems.length ? ` · ${radarQueueItems.length}` : ""}` : `LED inquiries · ${ledInquiryContacts.length}`}</button>)}
       </div>
 
       {activeTab === "led" && <section className="space-y-5" data-testid="section-led-inquiries">
@@ -999,9 +1000,14 @@ export default function AdminEmailMarketing() {
             <h2 className="mt-2 text-3xl font-bold tracking-tight">LED form contacts</h2>
             <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">A personal English follow-up for people identified as having contacted Iron Transformation through the LED inquiry form. Messages go individually, never as a group-visible email.</p>
           </div>
-          <Button type="button" onClick={() => void sendLedFollowups()} disabled={ledSending || !ledSelectedIds.length || !data?.email.ready} className="rounded-none uppercase tracking-widest text-xs font-bold gap-2">
-            <Send className="h-4 w-4" />{ledSending ? "Sending…" : `Send selected (${ledSelectedIds.length})`}
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button type="button" variant="outline" onClick={() => void load()} disabled={loading} className="rounded-none uppercase tracking-widest text-xs font-bold gap-2">
+              <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />Refresh contacts
+            </Button>
+            <Button type="button" onClick={() => void sendLedFollowups()} disabled={ledSending || !ledSelectedIds.length || !data?.email.ready} className="rounded-none uppercase tracking-widest text-xs font-bold gap-2">
+              <Send className="h-4 w-4" />{ledSending ? "Sending…" : `Send selected (${ledSelectedIds.length})`}
+            </Button>
+          </div>
         </div>
         <div className="flex gap-3 border border-primary/30 bg-primary/5 p-4 text-sm leading-6">
           <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-primary" />
