@@ -28,6 +28,7 @@ type Status = {
     webhookSecretConfigured: boolean;
     assistantConfigured: boolean;
     phoneNumberConfigured: boolean;
+    outboundPhoneNumberConfigured: boolean;
     transferNumberConfigured: boolean;
   };
 };
@@ -144,6 +145,9 @@ export default function AdminConnections() {
   const [showSecrets, setShowSecrets] = useState<Record<string, boolean>>({});
   const [vapiPhoneNumber, setVapiPhoneNumber] = useState<VapiPhoneNumber | null>(null);
   const [vapiPhoneNumberError, setVapiPhoneNumberError] = useState("");
+  const [connectingTwilioNumber, setConnectingTwilioNumber] = useState(false);
+  const [twilioNumberNotice, setTwilioNumberNotice] = useState("");
+  const [twilioTargetNumber, setTwilioTargetNumber] = useState("4176743747");
 
   const load = async () => {
     try {
@@ -155,7 +159,7 @@ export default function AdminConnections() {
       setStatus(nextStatus);
       setVapiPhoneNumber(null);
       setVapiPhoneNumberError("");
-      if (nextStatus.voiceAssistant.phoneNumberConfigured) {
+      if (nextStatus.voiceAssistant.outboundPhoneNumberConfigured) {
         try {
           setVapiPhoneNumber(await api("/api/connections/vapi-phone-number"));
         } catch (error) {
@@ -167,6 +171,26 @@ export default function AdminConnections() {
     }
   };
   useEffect(() => { void load(); }, []);
+
+  const useTwilioNumberForOutbound = async () => {
+    setConnectingTwilioNumber(true);
+    setTwilioNumberNotice("");
+    try {
+      const result = await api("/api/connections/vapi-phone-number/use-twilio", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ phoneNumber: twilioTargetNumber }),
+      });
+      setTwilioNumberNotice("Las llamadas salientes de Vapi ahora usarán la línea Twilio conectada.");
+      setVapiPhoneNumber(result);
+      setVapiPhoneNumberError("");
+      await load();
+    } catch (error) {
+      setTwilioNumberNotice(error instanceof Error ? error.message : "No se pudo conectar la línea Twilio.");
+    } finally {
+      setConnectingTwilioNumber(false);
+    }
+  };
 
   const byKey = useMemo(() => Object.fromEntries(settings.map((item) => [item.key, item])), [settings]);
   const valueFor = (key: string) => edits[key] ?? byKey[key]?.value ?? "";
@@ -298,6 +322,19 @@ export default function AdminConnections() {
           {vapiPhoneNumber
             ? <p className="mt-2 font-mono text-sm font-semibold">{vapiPhoneNumber.number}<span className="ml-2 font-sans text-xs font-normal text-muted-foreground">{vapiPhoneNumber.provider}{vapiPhoneNumber.status ? ` · ${vapiPhoneNumber.status}` : ""}</span></p>
             : <p className="mt-2 text-sm text-muted-foreground">{vapiPhoneNumberError || (status?.voiceAssistant.phoneNumberConfigured ? "Consultando Vapi…" : "Configura el Phone Number ID y la clave privada de Vapi.")}</p>}
+          {twilioNumberNotice && <p role="status" className="mt-3 text-sm text-muted-foreground">{twilioNumberNotice}</p>}
+          {status?.voiceAssistant.vapiApiKeyConfigured && (
+            <div className="mt-4">
+              <Label htmlFor="vapi-twilio-number">Número Twilio ya registrado en Vapi</Label>
+              <div className="mt-2 flex flex-col gap-3 sm:flex-row">
+                <Input id="vapi-twilio-number" type="tel" value={twilioTargetNumber} onChange={(event) => setTwilioTargetNumber(event.target.value)} className="h-11 rounded-none sm:max-w-xs" />
+                <Button type="button" variant="outline" disabled={connectingTwilioNumber} onClick={() => void useTwilioNumberForOutbound()} className="rounded-none uppercase tracking-widest">
+                  {connectingTwilioNumber ? "Conectando…" : "Usar para llamadas salientes"}
+                </Button>
+              </div>
+              <p className="mt-2 text-xs text-muted-foreground">Busca exactamente ese número como línea Twilio de Vapi y actualiza solo el ID de llamadas salientes. Las llamadas entrantes y SMS no cambian; el límite diario de Vapi sigue igual.</p>
+            </div>
+          )}
         </div>
 
         <div className="mt-5 grid gap-2 border border-border bg-background p-4 text-sm sm:grid-cols-2">
@@ -307,6 +344,7 @@ export default function AdminConnections() {
             ["Transcripción de texto configurada", status?.voiceAssistant.transcriptStorageConfirmed],
             ["Assistant ID configurado", status?.voiceAssistant.assistantConfigured],
             ["Phone Number ID configurado", status?.voiceAssistant.phoneNumberConfigured],
+            ["Phone Number ID saliente configurado", status?.voiceAssistant.outboundPhoneNumberConfigured],
             ["Número humano de transferencia", status?.voiceAssistant.transferNumberConfigured],
           ].map(([label, configured]) => (
             <p key={String(label)} className="flex items-center gap-2 text-muted-foreground">

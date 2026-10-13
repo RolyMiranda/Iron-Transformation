@@ -59,6 +59,7 @@ export type LauraVoiceRuntimeConfig = {
   transferNumber: string;
   assistantId: string;
   phoneNumberId: string;
+  outboundPhoneNumberId: string;
   apiKey: string;
   webhookSecret: string;
 };
@@ -90,6 +91,8 @@ export async function getLauraVoiceRuntimeConfig(): Promise<LauraVoiceRuntimeCon
     transferNumber: settings.voice_transfer_number ?? "",
     assistantId: settings.voice_vapi_assistant_id ?? process.env.VAPI_ASSISTANT_ID ?? "",
     phoneNumberId: settings.voice_vapi_phone_number_id ?? process.env.VAPI_PHONE_NUMBER_ID ?? "",
+    outboundPhoneNumberId: settings.voice_vapi_outbound_phone_number_id ??
+      settings.voice_vapi_phone_number_id ?? process.env.VAPI_PHONE_NUMBER_ID ?? "",
     apiKey: process.env.VAPI_PRIVATE_KEY ?? "",
     webhookSecret: process.env.VAPI_WEBHOOK_SECRET ?? "",
   };
@@ -319,7 +322,7 @@ async function queueMissedCallCallback(
     !config.transcriptStorageConfirmed ||
     !config.apiKey ||
     !config.assistantId ||
-    !config.phoneNumberId
+    !config.outboundPhoneNumberId
   ) return;
 
   const callbackDueAt = new Date(
@@ -746,13 +749,14 @@ async function processToolCalls(message: JsonRecord) {
   const config = await getLauraVoiceRuntimeConfig();
   const receivedAssistantId = stringValue(call.assistantId, 255);
   const receivedPhoneNumberId = stringValue(call.phoneNumberId, 255);
+  const isOutbound = call.type === "outboundPhoneCall";
+  const expectedPhoneNumberId = isOutbound ? config.outboundPhoneNumberId : config.phoneNumberId;
   const integrationMatches =
     (!receivedAssistantId || !config.assistantId || receivedAssistantId === config.assistantId) &&
-    (!receivedPhoneNumberId || !config.phoneNumberId || receivedPhoneNumberId === config.phoneNumberId);
+    (!receivedPhoneNumberId || !expectedPhoneNumberId || receivedPhoneNumberId === expectedPhoneNumberId);
   const callRecord = integrationMatches && config.transcriptStorageConfirmed
     ? await upsertProviderCall(message)
     : null;
-  const isOutbound = call.type === "outboundPhoneCall";
   const voiceAllowed = config.assistantEnabled &&
     config.transcriptStorageConfirmed &&
     (isOutbound ? config.outboundEnabled : config.inboundEnabled);
@@ -800,9 +804,12 @@ export async function processVapiWebhookEvent(body: unknown) {
     const call = asRecord(message.call);
     const assistantId = stringValue(call.assistantId, 255);
     const phoneNumberId = stringValue(call.phoneNumberId, 255);
+    const expectedPhoneNumberId = call.type === "outboundPhoneCall"
+      ? config.outboundPhoneNumberId
+      : config.phoneNumberId;
     if (
       (assistantId && config.assistantId && assistantId !== config.assistantId) ||
-      (phoneNumberId && config.phoneNumberId && phoneNumberId !== config.phoneNumberId)
+      (phoneNumberId && expectedPhoneNumberId && phoneNumberId !== expectedPhoneNumberId)
     ) return {};
     if (!config.transcriptStorageConfirmed) return {};
     const callRecord = await upsertProviderCall(message);
@@ -835,46 +842,40 @@ async function performRecentLauraVoiceCallSync() {
   if (!config.apiKey) {
     throw new LauraVoiceCallSyncError(409, "Configura la conexión privada de Vapi antes de sincronizar llamadas.");
   }
-  if (!config.assistantId || !config.phoneNumberId) {
+  const phoneNumberIds = [...new Set([config.phoneNumberId, config.outboundPhoneNumberId].filter(Boolean))];
+  if (!config.assistantId || phoneNumberIds.length === 0) {
     throw new LauraVoiceCallSyncError(
       409,
       "Guarda el Assistant ID y el Phone Number ID en Conexiones antes de sincronizar llamadas.",
     );
   }
 
-  const params = new URLSearchParams({
-    assistantId: config.assistantId,
-    phoneNumberId: config.phoneNumberId,
-    limit: "100",
-  });
-  let response: Response;
-  try {
-    response = await fetch(`${VAPI_API_URL}/call?${params.toString()}`, {
-      headers: {
-        Authorization: `Bearer ${config.apiKey}`,
-        Accept: "application/json",
-      },
-      signal: AbortSignal.timeout(15_000),
-    });
-  } catch (error) {
-    logger.warn({ err: error }, "Vapi call list request failed");
-    throw new LauraVoiceCallSyncError(502, "No fue posible consultar la lista de llamadas de Vapi.");
-  }
-
-  if (!response.ok) {
-    logger.warn({ statusCode: response.status }, "Vapi call list request was rejected");
-    throw new LauraVoiceCallSyncError(502, "Vapi rechazó la consulta de llamadas.");
-  }
-
-  let providerCalls: unknown;
-  try {
-    providerCalls = await response.json();
-  } catch (error) {
-    logger.warn({ err: error }, "Vapi returned an unreadable call list response");
-    throw new LauraVoiceCallSyncError(502, "Vapi devolvió una respuesta de llamadas no válida.");
-  }
-  if (!Array.isArray(providerCalls)) {
-    throw new LauraVoiceCallSyncError(502, "Vapi devolvió una respuesta de llamadas no válida.");
+  const providerCalls: unknown[] = [];
+  for (const phoneNumberId of phoneNumberIds) {
+    const params = new URLSearchParams({ assistantId: config.assistantId, phoneNumberId, limit: "100" });
+    let response: Response;
+    try {
+      response = await fetch(`${VAPI_API_URL}/call?${params.toString()}`, {
+        headers: { Authorization: `Bearer ${config.apiKey}`, Accept: "application/json" },
+        signal: AbortSignal.timeout(15_000),
+      });
+    } catch (error) {
+      logger.warn({ err: error }, "Vapi call list request failed");
+      throw new LauraVoiceCallSyncError(502, "No fue posible consultar la lista de llamadas de Vapi.");
+    }
+    if (!response.ok) {
+      logger.warn({ statusCode: response.status }, "Vapi call list request was rejected");
+      throw new LauraVoiceCallSyncError(502, "Vapi rechazó la consulta de llamadas.");
+    }
+    let batch: unknown;
+    try {
+      batch = await response.json();
+    } catch (error) {
+      logger.warn({ err: error }, "Vapi returned an unreadable call list response");
+      throw new LauraVoiceCallSyncError(502, "Vapi devolvió una respuesta de llamadas no válida.");
+    }
+    if (!Array.isArray(batch)) throw new LauraVoiceCallSyncError(502, "Vapi devolvió una respuesta de llamadas no válida.");
+    providerCalls.push(...batch);
   }
 
   let syncedCount = 0;
@@ -886,7 +887,7 @@ async function performRecentLauraVoiceCallSync() {
       !callId ||
       (callType !== "inboundPhoneCall" && callType !== "outboundPhoneCall") ||
       stringValue(providerCall.status, 80) !== "ended" ||
-      stringValue(providerCall.phoneNumberId, 255) !== config.phoneNumberId ||
+      !phoneNumberIds.includes(stringValue(providerCall.phoneNumberId, 255) ?? "") ||
       stringValue(providerCall.assistantId, 255) !== config.assistantId
     ) continue;
 
@@ -929,7 +930,7 @@ export function startLauraVoiceCallSyncPoller(): void {
         !config.transcriptStorageConfirmed ||
         !config.apiKey ||
         !config.assistantId ||
-        !config.phoneNumberId
+        !(config.phoneNumberId || config.outboundPhoneNumberId)
       ) return;
 
       const result = await syncRecentLauraVoiceCalls();
@@ -1208,7 +1209,7 @@ export async function processLauraVoiceOutboundQueue(now = new Date()) {
     !config.transcriptStorageConfirmed ||
     !config.apiKey ||
     !config.assistantId ||
-    !config.phoneNumberId ||
+    !config.outboundPhoneNumberId ||
     !isLauraOfficeHours(now)
   ) return 0;
 
@@ -1363,7 +1364,7 @@ export async function processLauraVoiceOutboundQueue(now = new Date()) {
         body: JSON.stringify({
           type: "outboundPhoneCall",
           assistantId: config.assistantId,
-          phoneNumberId: config.phoneNumberId,
+          phoneNumberId: config.outboundPhoneNumberId,
           customer,
           assistantOverrides,
           metadata: {

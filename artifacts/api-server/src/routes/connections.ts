@@ -40,6 +40,7 @@ const SETTING_DEFINITIONS = [
   ["voice_transfer_number", "Laura human transfer number", "voice", false],
   ["voice_vapi_assistant_id", "Vapi assistant ID", "voice", false],
   ["voice_vapi_phone_number_id", "Vapi phone number ID", "voice", false],
+  ["voice_vapi_outbound_phone_number_id", "Vapi outbound phone number ID", "voice", false],
   ["shipping_mode", "Shipping fulfillment mode", "shipping", false],
   ["shipping_provider", "Shipping provider", "shipping", false],
   ["shipping_api_key", "Shippo API Key", "shipping", true],
@@ -104,6 +105,7 @@ router.patch("/connections/settings", fullAdminAuth, async (req, res): Promise<v
     "voice_transcription_storage_confirmed",
     "voice_vapi_assistant_id",
     "voice_vapi_phone_number_id",
+    "voice_vapi_outbound_phone_number_id",
     "voice_transfer_number",
   ]);
   if (Object.keys(body).some((key) => voiceKeys.has(key))) {
@@ -134,7 +136,7 @@ router.patch("/connections/settings", fullAdminAuth, async (req, res): Promise<v
       if (
         !process.env.VAPI_WEBHOOK_SECRET ||
         !(effective.voice_vapi_assistant_id || process.env.VAPI_ASSISTANT_ID) ||
-        !(effective.voice_vapi_phone_number_id || process.env.VAPI_PHONE_NUMBER_ID)
+        !(effective.voice_vapi_phone_number_id || effective.voice_vapi_outbound_phone_number_id || process.env.VAPI_PHONE_NUMBER_ID)
       ) {
         res.status(400).json({ error: "Configura el secreto del webhook, el Assistant ID y el Phone Number ID antes de activar Laura." });
         return;
@@ -195,14 +197,14 @@ router.patch("/connections/settings", fullAdminAuth, async (req, res): Promise<v
 
 router.get("/connections/vapi-phone-number", fullAdminAuth, async (req, res): Promise<void> => {
   const config = await getLauraVoiceRuntimeConfig();
-  if (!config.apiKey || !config.phoneNumberId) {
-    res.status(409).json({ error: "Configura la clave privada de Vapi y el Phone Number ID." });
+  if (!config.apiKey || !config.outboundPhoneNumberId) {
+    res.status(409).json({ error: "Configura la clave privada de Vapi y el Phone Number ID saliente." });
     return;
   }
 
   let response: Response;
   try {
-    response = await fetch(`https://api.vapi.ai/phone-number/${encodeURIComponent(config.phoneNumberId)}`, {
+    response = await fetch(`https://api.vapi.ai/phone-number/${encodeURIComponent(config.outboundPhoneNumberId)}`, {
       headers: {
         Authorization: `Bearer ${config.apiKey}`,
         Accept: "application/json",
@@ -242,6 +244,89 @@ router.get("/connections/vapi-phone-number", fullAdminAuth, async (req, res): Pr
   });
 });
 
+router.post("/connections/vapi-phone-number/use-twilio", fullAdminAuth, async (req, res): Promise<void> => {
+  const config = await getLauraVoiceRuntimeConfig();
+  const requestedNumber = typeof req.body?.phoneNumber === "string" ? req.body.phoneNumber.trim() : "";
+  const digits = requestedNumber.replace(/\D/g, "");
+  const targetNumber = digits.length === 10 ? `1${digits}` : digits.length === 11 && digits.startsWith("1") ? digits : "";
+  if (!targetNumber) {
+    res.status(400).json({ error: "Escribe un teléfono de EE. UU. válido de 10 dígitos." });
+    return;
+  }
+  if (!config.apiKey) {
+    res.status(409).json({ error: "Configura la clave privada de Vapi." });
+    return;
+  }
+
+  let response: Response;
+  try {
+    response = await fetch("https://api.vapi.ai/phone-number?limit=100", {
+      headers: {
+        Authorization: `Bearer ${config.apiKey}`,
+        Accept: "application/json",
+      },
+      signal: AbortSignal.timeout(10_000),
+    });
+  } catch (error) {
+    req.log.warn({ err: error }, "Vapi phone number list request failed");
+    res.status(502).json({ error: "No fue posible consultar los números registrados en Vapi." });
+    return;
+  }
+
+  if (!response.ok) {
+    req.log.warn({ statusCode: response.status }, "Vapi phone number list request was rejected");
+    res.status(502).json({ error: "Vapi rechazó la consulta de números telefónicos." });
+    return;
+  }
+
+  const payload: unknown = await response.json().catch(() => null);
+  const numbers = Array.isArray(payload) ? payload.filter(
+    (value): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value),
+  ) : [];
+  const matches = numbers.filter((item) =>
+    item.provider === "twilio" &&
+    typeof item.number === "string" &&
+    (item.number.replace(/\D/g, "").length === 10
+      ? `1${item.number.replace(/\D/g, "")}`
+      : item.number.replace(/\D/g, "")) === targetNumber,
+  );
+  if (matches.length !== 1) {
+    req.log.warn({ matchCount: matches.length }, "Configured Twilio sender did not match one Vapi Twilio number");
+    res.status(409).json({
+      error: matches.length
+        ? "Vapi tiene más de un registro para ese número; no se cambió la línea."
+        : "Ese número no aparece como línea Twilio registrada en Vapi. No se cambió la línea.",
+    });
+    return;
+  }
+
+  const selected = matches[0]!;
+  if (typeof selected.id !== "string" || !selected.id || (selected.status && selected.status !== "active")) {
+    res.status(409).json({ error: "El número coincidente de Twilio en Vapi no está activo; no se cambió la línea." });
+    return;
+  }
+
+  const settingKey = "voice_vapi_outbound_phone_number_id";
+  const [existing] = await db.select().from(systemSettingsTable).where(eq(systemSettingsTable.key, settingKey));
+  if (existing) {
+    await db.update(systemSettingsTable).set({ value: selected.id }).where(eq(systemSettingsTable.key, settingKey));
+  } else {
+    await db.insert(systemSettingsTable).values({
+      key: settingKey,
+      value: selected.id,
+      label: "Vapi outbound phone number ID",
+      category: "voice",
+      isSecret: false,
+    });
+  }
+
+  res.json({
+    number: typeof selected.number === "string" ? selected.number : null,
+    provider: "twilio",
+    status: typeof selected.status === "string" ? selected.status : null,
+  });
+});
+
 router.get("/connections/status", fullAdminAuth, async (_req, res): Promise<void> => {
   const rows = await db.select().from(systemSettingsTable);
   const byKey = Object.fromEntries(rows.map((row) => [row.key, row.value]));
@@ -271,6 +356,11 @@ router.get("/connections/status", fullAdminAuth, async (_req, res): Promise<void
         webhookSecretConfigured: Boolean(process.env.VAPI_WEBHOOK_SECRET),
         assistantConfigured: Boolean(byKey.voice_vapi_assistant_id || process.env.VAPI_ASSISTANT_ID),
         phoneNumberConfigured: Boolean(byKey.voice_vapi_phone_number_id || process.env.VAPI_PHONE_NUMBER_ID),
+        outboundPhoneNumberConfigured: Boolean(
+          byKey.voice_vapi_outbound_phone_number_id ||
+          byKey.voice_vapi_phone_number_id ||
+          process.env.VAPI_PHONE_NUMBER_ID,
+        ),
         transferNumberConfigured: Boolean(byKey.voice_transfer_number),
     },
     googleVoice: {

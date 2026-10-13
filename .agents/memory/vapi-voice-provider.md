@@ -13,6 +13,12 @@ Dynamic inbound selection requires the phone number's server webhook and no dire
 
 **How to apply:** Check current Vapi documentation before implementation. Recover missed webhooks from the admin-only `GET /call` list filtered by configured assistant and phone-number IDs, automatically every five minutes while transcript-only storage is confirmed; retain the manual sync as a fallback. Consume transcript text and metadata only. Never use recording, call-log, artifact-download, or PCAP endpoints for this flow. Keep live calls disabled until provider credentials and webhook authentication are configured. Do not persist call events or transcripts until an admin confirms transcript-only Vapi storage. Before routing a live number, confirm the effect on existing inbound calls and disable audio/log/packet artifacts while enabling transcript delivery. Apply the consent distinctions below.
 
+Keep separate Vapi phone-number IDs for inbound and outbound when changing only the outbound caller ID. Call-event validation and recovery must accept the correct ID for each direction, and outbound requests must use the outbound ID.
+
+**Why:** A shared ID is also used to validate inbound webhooks; replacing it for outbound calls can silently exclude calls arriving on the previous Vapi number.
+
+**How to apply:** When the admin selects a different outbound number, persist it separately and leave the inbound setting unchanged. Verify both IDs are included in call-history synchronization.
+
 For new public quote requests, the user approved one automated Mía follow-up call without a separate voice-call checkbox. Keep the existing explicit voice opt-in for chat-captured leads, the affirmative response for missed-call callbacks, and the separate opt-in for SMS.
 
 **Why:** The user chose to reduce friction on the public quote form while preserving separate permission rules for chat leads, missed calls, and text messages.
