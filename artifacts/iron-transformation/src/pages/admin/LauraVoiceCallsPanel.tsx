@@ -155,6 +155,25 @@ function hasQuoteSuggestionDetails(call: LauraVoiceCall) {
     projectType.length >= 2;
 }
 
+function hasCustomerInformation(call: LauraVoiceCall) {
+  const lead = call.lead;
+  const leadValues = [
+    lead?.customerName,
+    lead?.projectType,
+    lead?.phone,
+    lead?.siteAddress,
+    lead?.city,
+    lead?.siteState,
+    lead?.zipCode,
+    lead?.notes,
+  ];
+  if (leadValues.some((value) => fieldValue(value) && fieldValue(value).toLowerCase() !== "unknown")) {
+    return true;
+  }
+  const callPhone = fieldValue(call.phone);
+  return callPhone !== "" && callPhone.toLowerCase() !== "unknown";
+}
+
 export default function LauraVoiceCallsPanel({
   initialFilter = "attention",
   initiallyExpanded = false,
@@ -193,6 +212,7 @@ export default function LauraVoiceCallsPanel({
   const [showAll, setShowAll] = useState(false);
   const [showAdditionalFilters, setShowAdditionalFilters] = useState(false);
   const [detailsOpen, setDetailsOpen] = useState(initiallyExpanded);
+  const [callDataBucket, setCallDataBucket] = useState<"with-info" | "no-data">("with-info");
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [quoteCall, setQuoteCall] = useState<LauraVoiceCall | null>(null);
@@ -204,6 +224,8 @@ export default function LauraVoiceCallsPanel({
   const [translationErrors, setTranslationErrors] = useState<number[]>([]);
   const activeCalls = filter === "quick-callbacks" ? quickCallbackCalls : calls;
   const activeCallQuery = filter === "quick-callbacks" ? quickCallbackQuery : callQuery;
+  const callsWithCustomerInfo = activeCalls.filter(hasCustomerInformation);
+  const callsWithoutCustomerInfo = activeCalls.length - callsWithCustomerInfo.length;
   const callIdSet = useMemo(() => new Set(activeCalls.map((call) => call.id)), [activeCalls]);
   const selectedCall = useMemo(
     () => selectedCallId === null
@@ -230,6 +252,8 @@ export default function LauraVoiceCallsPanel({
   const filteredCalls = useMemo(() => {
     const term = search.trim().toLocaleLowerCase();
     const filtered = activeCalls.filter((call) => {
+      if (callDataBucket === "with-info" && !hasCustomerInformation(call)) return false;
+      if (callDataBucket === "no-data" && hasCustomerInformation(call)) return false;
       const hasPendingFollowUp = Boolean(call.followUpDueAt && !call.followUpCompletedAt);
       if (filter === "attention" && call.reviewedAt && !hasPendingFollowUp && !call.isImportant) return false;
       if (filter === "unreviewed" && call.reviewedAt) return false;
@@ -269,7 +293,7 @@ export default function LauraVoiceCallsPanel({
       if (left.isImportant !== right.isImportant) return left.isImportant ? -1 : 1;
       return Date.parse(right.createdAt) - Date.parse(left.createdAt);
     });
-  }, [activeCalls, filter, search]);
+  }, [activeCalls, callDataBucket, filter, search]);
   const unreviewedCount = calls.filter((call) => !call.reviewedAt).length;
   const pendingFollowUpCount = calls.filter((call) => call.followUpDueAt && !call.followUpCompletedAt).length;
   const quotedCount = calls.filter((call) => call.quoteId !== null).length;
@@ -644,6 +668,36 @@ export default function LauraVoiceCallsPanel({
                 </div>
                 <p className="shrink-0 font-mono text-xs text-muted-foreground" aria-live="polite">{filteredCalls.length} de {activeCalls.length} llamadas</p>
               </div>
+            </div>
+            <div
+              className="grid grid-cols-2 gap-2 border-t border-border pt-3"
+              role="group"
+              aria-label="Separar llamadas por información del cliente"
+            >
+              <Button
+                type="button"
+                size="sm"
+                variant={callDataBucket === "with-info" ? "default" : "outline"}
+                onClick={() => { setCallDataBucket("with-info"); setSelectedIds([]); }}
+                aria-pressed={callDataBucket === "with-info"}
+                data-testid="button-call-data-with-info"
+                className="h-auto min-h-11 justify-between whitespace-normal py-2 text-left"
+              >
+                <span>Con información</span>
+                <Badge variant={callDataBucket === "with-info" ? "secondary" : "outline"}>{callsWithCustomerInfo.length}</Badge>
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                variant={callDataBucket === "no-data" ? "default" : "outline"}
+                onClick={() => { setCallDataBucket("no-data"); setSelectedIds([]); }}
+                aria-pressed={callDataBucket === "no-data"}
+                data-testid="button-call-data-no-info"
+                className="h-auto min-h-11 justify-between whitespace-normal py-2 text-left"
+              >
+                <span>Sin datos</span>
+                <Badge variant={callDataBucket === "no-data" ? "secondary" : "outline"}>{callsWithoutCustomerInfo}</Badge>
+              </Button>
             </div>
             <div className="flex flex-wrap items-center gap-2 border-t border-border pt-3" aria-label="Filtrar llamadas">
               {primaryFilterOptions.map((option) => (

@@ -1348,7 +1348,7 @@ export default function AdminProjects() {
         )}
 
         <div className="grid gap-5 xl:grid-cols-[340px_minmax(0,1fr)]">
-          <aside className="border border-border bg-card flex flex-col max-h-[780px]">
+          <aside className={`border border-border bg-card flex flex-col max-h-[780px] ${selectedId || viewMode === "create_manual" ? "hidden xl:flex" : "flex"}`}>
             <div className="border-b border-border p-4 shrink-0">
               <div className="relative">
                 <Search className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
@@ -1406,6 +1406,21 @@ export default function AdminProjects() {
           </aside>
 
           <section className="min-w-0">
+            {(selectedId || viewMode === "create_manual") && (
+              <button
+                type="button"
+                onClick={() => {
+                  setSelectedId(null);
+                  setViewMode("list");
+                  setTab("summary");
+                }}
+                className="mb-4 inline-flex min-h-11 items-center gap-2 border border-border px-3 text-xs font-bold uppercase tracking-wider text-muted-foreground hover:border-primary hover:text-primary xl:hidden"
+                data-testid="button-mobile-back-to-project-list"
+              >
+                <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+                Volver a expedientes
+              </button>
+            )}
             {viewMode === "create_manual" ? (
               <div className="space-y-5 animate-in fade-in slide-in-from-bottom-2 duration-300">
                 <div className="flex items-center justify-between border-b border-border pb-4">

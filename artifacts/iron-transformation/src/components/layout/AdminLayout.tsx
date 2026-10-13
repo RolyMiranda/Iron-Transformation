@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link, useLocation } from "wouter";
 import {
   Lock,
@@ -11,6 +11,13 @@ import {
   LayoutDashboard,
 } from "lucide-react";
 import { Button } from "@workspace/iron-transformation-design-system/components/ui/button";
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+} from "@workspace/iron-transformation-design-system/components/ui/sheet";
 import AdminNotifications from "@/components/admin/AdminNotifications";
 import AdminGlobalSearch from "@/components/admin/AdminGlobalSearch";
 import AdminPushNotifications from "@/components/admin/AdminPushNotifications";
@@ -44,26 +51,13 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [adminSearchOpen, setAdminSearchOpen] = useState(false);
   const [showConfetti, setShowConfetti] = useState(false);
-  const mobileMenuDialogRef = useRef<HTMLElement | null>(null);
-  const mobileMenuCloseButtonRef = useRef<HTMLButtonElement | null>(null);
-  const mobileMenuOpenerRef = useRef<HTMLElement | null>(null);
   const mainContentRef = useRef<HTMLElement | null>(null);
   const previousLocationRef = useRef(location);
-  const wasMobileMenuOpenRef = useRef(false);
-  const suppressMobileMenuFocusRestoreRef = useRef(false);
 
-  const openMobileMenu = (event: ReactMouseEvent<HTMLButtonElement>) => {
-    mobileMenuOpenerRef.current = event.currentTarget;
-    setMobileMenuOpen(true);
-  };
-
-  const closeMobileMenu = (restoreFocus = true) => {
-    suppressMobileMenuFocusRestoreRef.current = !restoreFocus;
-    setMobileMenuOpen(false);
-  };
+  const openMobileMenu = () => setMobileMenuOpen(true);
 
   const handleMobileNavigation = () => {
-    closeMobileMenu(false);
+    setMobileMenuOpen(false);
     window.requestAnimationFrame(() => mainContentRef.current?.focus());
   };
 
@@ -137,11 +131,8 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (previousLocationRef.current === location) return;
     previousLocationRef.current = location;
-    if (!mobileMenuOpen) return;
-    suppressMobileMenuFocusRestoreRef.current = true;
     setMobileMenuOpen(false);
-    window.requestAnimationFrame(() => mainContentRef.current?.focus());
-  }, [location, mobileMenuOpen]);
+  }, [location]);
 
   useEffect(() => {
     const handleSearchShortcut = (event: KeyboardEvent) => {
@@ -153,62 +144,6 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
     document.addEventListener("keydown", handleSearchShortcut);
     return () => document.removeEventListener("keydown", handleSearchShortcut);
   }, []);
-
-  useEffect(() => {
-    if (!mobileMenuOpen) {
-      if (wasMobileMenuOpenRef.current) {
-        wasMobileMenuOpenRef.current = false;
-        if (suppressMobileMenuFocusRestoreRef.current) {
-          suppressMobileMenuFocusRestoreRef.current = false;
-        } else {
-          window.requestAnimationFrame(() => mobileMenuOpenerRef.current?.focus());
-        }
-      }
-      return;
-    }
-
-    wasMobileMenuOpenRef.current = true;
-    const previousOverflow = document.body.style.overflow;
-    const dialog = mobileMenuDialogRef.current;
-    const closeOnEscapeAndTrapFocus = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        event.preventDefault();
-        closeMobileMenu(true);
-        return;
-      }
-      if (event.key !== "Tab" || !dialog) return;
-
-      const focusableElements = Array.from(
-        dialog.querySelectorAll<HTMLElement>(
-          'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])',
-        ),
-      ).filter((element) => element.getClientRects().length > 0);
-      const firstFocusable = focusableElements[0];
-      const lastFocusable = focusableElements[focusableElements.length - 1];
-      if (!firstFocusable || !lastFocusable) {
-        event.preventDefault();
-        mobileMenuCloseButtonRef.current?.focus();
-        return;
-      }
-      if (event.shiftKey && document.activeElement === firstFocusable) {
-        event.preventDefault();
-        lastFocusable.focus();
-      } else if (!event.shiftKey && document.activeElement === lastFocusable) {
-        event.preventDefault();
-        firstFocusable.focus();
-      } else if (!dialog.contains(document.activeElement)) {
-        event.preventDefault();
-        (event.shiftKey ? lastFocusable : firstFocusable).focus();
-      }
-    };
-    document.body.style.overflow = "hidden";
-    mobileMenuCloseButtonRef.current?.focus();
-    document.addEventListener("keydown", closeOnEscapeAndTrapFocus);
-    return () => {
-      document.body.style.overflow = previousOverflow;
-      document.removeEventListener("keydown", closeOnEscapeAndTrapFocus);
-    };
-  }, [mobileMenuOpen]);
 
   const activeRoute = useMemo(() => getActiveAdminRoute(location), [location]);
 
@@ -331,10 +266,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
             </button>
             <button
               type="button"
-              onClick={(event) => {
-                if (mobileMenuOpen) closeMobileMenu(true);
-                else openMobileMenu(event);
-              }}
+              onClick={() => setMobileMenuOpen((open) => !open)}
               className="flex h-8 w-8 items-center justify-center border border-border text-muted-foreground transition-colors hover:border-primary hover:text-primary xl:hidden"
               aria-label={mobileMenuOpen ? "Cerrar menú de administración" : "Abrir menú de administración"}
               aria-expanded={mobileMenuOpen}
@@ -347,63 +279,40 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
         </div>
       </header>
 
-      {mobileMenuOpen && (
-        <div className="fixed inset-x-0 bottom-0 top-[calc(3.5rem+env(safe-area-inset-top))] z-[60] xl:hidden">
-          <button
-            type="button"
-            className="absolute inset-0 w-full bg-black/45"
-            onClick={() => closeMobileMenu(true)}
-            aria-label="Cerrar menú de administración"
+      <Sheet open={mobileMenuOpen} onOpenChange={setMobileMenuOpen}>
+        <SheetContent
+          id="admin-mobile-navigation"
+          side="left"
+          className="z-[60] flex h-full flex-col gap-0 overflow-hidden border-r border-border bg-card p-0 xl:hidden"
+          aria-label="Navegación del panel"
+        >
+          <SheetHeader className="shrink-0 border-b border-border px-5 py-4 pr-12 text-left">
+            <p className="text-[10px] font-bold uppercase tracking-[0.28em] text-primary">Panel privado</p>
+            <SheetTitle className="mt-1 text-sm font-semibold">Navegación</SheetTitle>
+            <SheetDescription className="sr-only">Todas las áreas administrativas disponibles para tu cuenta.</SheetDescription>
+          </SheetHeader>
+          <AdminNavigation
+            location={location}
+            routes={visibleRoutes}
+            mode="mobile"
+            onNavigate={handleMobileNavigation}
           />
-          <aside
-            id="admin-mobile-navigation"
-            ref={mobileMenuDialogRef}
-            className="absolute inset-0 flex flex-col overflow-hidden border-t border-border bg-card shadow-2xl"
-            role="dialog"
-            aria-labelledby="admin-mobile-navigation-title"
-            aria-modal="true"
-          >
-            <div className="flex items-center justify-between border-b border-border px-5 py-4">
-              <div>
-                <p className="text-[10px] font-bold uppercase tracking-[0.28em] text-primary">Panel privado</p>
-                <p id="admin-mobile-navigation-title" className="mt-1 text-sm font-semibold text-foreground">Navegación</p>
-              </div>
-              <button
-                type="button"
-                ref={mobileMenuCloseButtonRef}
-                onClick={() => closeMobileMenu(true)}
-                className="flex h-8 w-8 items-center justify-center border border-border text-muted-foreground hover:border-primary hover:text-primary"
-                aria-label="Cerrar menú"
-                data-testid="button-close-mobile-navigation"
-              >
-                <X className="h-4 w-4" aria-hidden="true" />
-              </button>
-            </div>
-
-            <AdminNavigation
-              location={location}
-              routes={visibleRoutes}
-              mode="mobile"
-              onNavigate={handleMobileNavigation}
-            />
-
-            <div className="border-t border-border px-5 py-4">
-              <button
-                type="button"
-                onClick={() => void handleLogout()}
-                className="flex min-h-11 w-full items-center gap-3 px-3 text-sm text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
-                data-testid="button-mobile-admin-logout"
-              >
-                <LogOut className="h-4 w-4" />
-                <span>Cerrar sesión</span>
-              </button>
-              <p className="mt-3 px-3 text-[11px] leading-5 text-muted-foreground">
-                Instala el panel desde Sistema → Operación técnica → Instalar app para recibir avisos y abrirlo como una aplicación.
-              </p>
-            </div>
-          </aside>
-        </div>
-      )}
+          <div className="shrink-0 border-t border-border px-5 py-4">
+            <button
+              type="button"
+              onClick={() => void handleLogout()}
+              className="flex min-h-11 w-full items-center gap-3 px-3 text-sm text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
+              data-testid="button-mobile-admin-logout"
+            >
+              <LogOut className="h-4 w-4" />
+              <span>Cerrar sesión</span>
+            </button>
+            <p className="mt-3 px-3 text-[11px] leading-5 text-muted-foreground">
+              Instala el panel desde Sistema → Operación técnica → Instalar app para recibir avisos y abrirlo como una aplicación.
+            </p>
+          </div>
+        </SheetContent>
+      </Sheet>
 
       {/* ── Breadcrumb bar ─────────────────────────────────────────── */}
       <div className="admin-shell-crumbbar fixed inset-x-0 top-14 z-20 hidden h-9 border-b border-border bg-background/80 backdrop-blur-sm sm:block">
@@ -428,7 +337,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
           <div className={`mx-auto w-full ${location === "/admin/appointments" ? "max-w-none" : "max-w-6xl"}`}>
             <div className="admin-shell-frame border border-border bg-card/40">
               <nav
-                className="admin-shell-pill-nav flex min-w-0 items-center gap-2 overflow-x-auto border-b border-border bg-card/70 px-3 py-3 sm:px-4"
+                className="admin-shell-pill-nav hidden min-w-0 items-center gap-2 overflow-x-auto border-b border-border bg-card/70 px-3 py-3 sm:flex sm:px-4"
                 aria-label="Accesos principales del panel"
                 data-testid="admin-shell-pill-navigation"
               >

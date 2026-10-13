@@ -68,7 +68,7 @@ export const ADMIN_NAV_GROUPS: Record<SectionId, readonly string[]> = {
 export const ADMIN_ROUTE_CONFIG: AdminRouteConfig[] = [
   { href: "/admin", label: "Dashboard", section: "Negocio", group: "Resumen y actividad", icon: LayoutDashboard, mobilePrimaryLabel: "Inicio", description: "Revisa prioridades, actividad reciente y el avance general del estudio.", actionLabel: "Ver resumen" },
   { href: "/admin/negocio", label: "Vista general", section: "Negocio", group: "Resumen y actividad", icon: LayoutDashboard, description: "Abre el índice central de las áreas de negocio.", actionLabel: "Ver áreas" },
-  { href: "/admin/quotes", label: "Cotizaciones", section: "Negocio", group: "Clientes y ventas", icon: ClipboardList, mobilePrimaryLabel: "Cotizaciones", description: "Revisa solicitudes, responde al cliente y avanza oportunidades.", actionLabel: "Revisar solicitudes" },
+  { href: "/admin/quotes", label: "Cotizaciones", section: "Negocio", group: "Clientes y ventas", icon: ClipboardList, mobilePrimaryLabel: "Cotiz.", description: "Revisa solicitudes, responde al cliente y avanza oportunidades.", actionLabel: "Revisar solicitudes" },
   { href: "/admin/appointments", label: "Visitas de sitio", section: "Negocio", group: "Clientes y ventas", icon: CalendarDays, description: "Gestiona invitaciones, reservas y cambios de las visitas de sitio.", actionLabel: "Gestionar visitas" },
   { href: "/admin/laura", label: "Laura IA", section: "Negocio", group: "Clientes y ventas", icon: MessageCircle, mobilePrimaryLabel: "Laura", description: "Lee conversaciones y revisa llamadas que necesitan seguimiento.", actionLabel: "Abrir conversaciones" },
   { href: "/admin/laura-calls", label: "Llamadas nuevas", section: "Negocio", group: "Clientes y ventas", icon: PhoneCall, masterOnly: true, mobilePrimaryLabel: "Llamadas", description: "Abre directamente la bandeja de llamadas que todavía no se han revisado.", actionLabel: "Revisar llamadas" },
@@ -110,8 +110,16 @@ export const ADMIN_ROUTE_CONFIG: AdminRouteConfig[] = [
   { href: "/admin/brand-configurator", label: "Configurador de marca", section: "Sistema", group: "Configuración", icon: Palette, masterOnly: true, description: "Administra nombre, logotipos y favicon del sitio y el panel.", actionLabel: "Editar identidad" },
 ];
 
-export const MOBILE_PRIMARY_ROUTES = ADMIN_ROUTE_CONFIG.filter((route) => route.mobilePrimaryLabel);
-export const MOBILE_PRIMARY_ROUTE_HREFS = new Set(MOBILE_PRIMARY_ROUTES.map((route) => route.href));
+// Keep the fixed mobile rail focused on the five day-to-day destinations.
+// Every other route remains available in the "Más" sheet.
+export const MOBILE_PRIMARY_ROUTE_HREFS = new Set([
+  "/admin",
+  "/admin/quotes",
+  "/admin/appointments",
+  "/admin/laura-calls",
+  "/admin/orders",
+]);
+export const MOBILE_PRIMARY_ROUTES = ADMIN_ROUTE_CONFIG.filter((route) => MOBILE_PRIMARY_ROUTE_HREFS.has(route.href));
 
 export function isActiveAdminRoute(location: string, href: string) {
   return location === href || (href !== "/admin" && location.startsWith(`${href}/`));
