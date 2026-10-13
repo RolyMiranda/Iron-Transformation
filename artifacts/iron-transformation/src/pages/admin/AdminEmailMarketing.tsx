@@ -5,10 +5,10 @@ import {
   RefreshCw, Save, Search, Send, ShieldCheck, Trash2, UserCheck, UserRound, UserX, Users,
   X, XCircle,
 } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
-import { useToast } from "@/hooks/use-toast";
+import { Button } from "@workspace/iron-transformation-design-system/components/ui/button";
+import { Input } from "@workspace/iron-transformation-design-system/components/ui/input";
+import { Textarea } from "@workspace/iron-transformation-design-system/components/ui/textarea";
+import { useToast } from "@workspace/iron-transformation-design-system/hooks/use-toast";
 
 const BASE = import.meta.env.BASE_URL?.replace(/\/$/, "") || "";
 const RESEND_DOMAIN = "irontransformation.com";
@@ -22,6 +22,7 @@ type Contact = {
   phone: string | null; city: string | null; state: string; source: string; sourceUrl: string | null;
   researchGroup: "builders" | "contractors" | "architecture_design" | "other";
   consentStatus: "subscribed" | "unknown" | "unsubscribed"; consentSource: string | null;
+  isActive?: boolean; deliverabilityStatus?: DeliverabilityStatus;
   notes?: string | null; createdAt: string;
 };
 type Template = { id: number; name: string; subject: string; preheader: string | null; htmlBody: string; textBody: string | null; category: string; isSystem: boolean };
@@ -92,6 +93,7 @@ type Automation = {
 };
 type Overview = {
   contacts: Contact[];
+  ledFollowups: Record<string, string>;
   templates: Template[];
   campaigns: Campaign[];
   email: {
@@ -193,7 +195,7 @@ export default function AdminEmailMarketing() {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
-  const [activeTab, setActiveTab] = useState<"contacts" | "templates" | "campaigns" | "radar">("contacts");
+  const [activeTab, setActiveTab] = useState<"contacts" | "templates" | "campaigns" | "radar" | "led">("contacts");
   const [contactForm, setContactForm] = useState(emptyContact);
   const [contactOpen, setContactOpen] = useState(false);
   const [contactGroupFilter, setContactGroupFilter] = useState<Contact["researchGroup"] | "all">("all");
@@ -237,6 +239,8 @@ export default function AdminEmailMarketing() {
   const [radarSelectedIds, setRadarSelectedIds] = useState<number[]>([]);
   const [radarBulkBusy, setRadarBulkBusy] = useState(false);
   const [radarBulkResult, setRadarBulkResult] = useState<RadarBulkResult | null>(null);
+  const [ledSelectedIds, setLedSelectedIds] = useState<number[]>([]);
+  const [ledSending, setLedSending] = useState(false);
 
   const load = async () => {
     setLoading(true);
@@ -257,6 +261,7 @@ export default function AdminEmailMarketing() {
       );
        setData({
          ...overview,
+         ledFollowups: overview.ledFollowups ?? {},
          leadRadar: {
            ...EMPTY_RADAR,
            ...(overview.leadRadar ?? {}),
@@ -266,6 +271,14 @@ export default function AdminEmailMarketing() {
          },
        });
        setRadarSelectedIds((current) => current.filter((id) => overview.leadRadar?.queue?.some((contact: RadarContact) => contact.id === id)));
+       setLedSelectedIds((current) => {
+         const eligible = (overview.contacts as Contact[])
+           .filter((contact) => contact.source === "led-inquiry-form" && contact.isActive !== false &&
+             contact.deliverabilityStatus !== "bounced" && contact.consentStatus !== "unsubscribed" &&
+             !overview.ledFollowups?.[String(contact.id)])
+           .map((contact) => contact.id);
+         return current.length ? current.filter((id) => eligible.includes(id)) : eligible;
+       });
        setAutomationForm({
          enabled: overview.automation.config.enabled,
          frequency: overview.automation.config.frequency,
@@ -334,6 +347,15 @@ export default function AdminEmailMarketing() {
   const leadRadar = data?.leadRadar ?? EMPTY_RADAR;
   const radarCounts = leadRadar.counts ?? {};
   const radarQueueItems = leadRadar.queue ?? [];
+  const ledInquiryContacts = useMemo(
+    () => (data?.contacts ?? []).filter((contact) => contact.source === "led-inquiry-form"),
+    [data],
+  );
+  const eligibleLedContacts = ledInquiryContacts.filter(
+    (contact) => contact.isActive !== false && contact.deliverabilityStatus !== "bounced" &&
+      contact.consentStatus !== "unsubscribed" &&
+      !data?.ledFollowups?.[String(contact.id)],
+  );
   const radarQueue = useMemo(() => {
     const query = radarSearch.trim().toLowerCase();
     return radarQueueItems.filter((contact) => {
@@ -537,6 +559,26 @@ export default function AdminEmailMarketing() {
       const result = await requestJSON(`/api/email-marketing/campaigns/${campaign.id}/send`, { method: "POST" });
        toast({ title: "Campaña procesada", description: `${result.sent} enviados, ${result.failed} fallidos.` }); await load();
      } catch (error) { toast({ title: "Campaña bloqueada", description: error instanceof Error ? error.message : "Verifica primero el proveedor de correo y el consentimiento.", variant: "destructive" }); }
+  };
+
+  const sendLedFollowups = async () => {
+    if (!ledSelectedIds.length || !confirm(`Send the prepared English follow-up individually to ${ledSelectedIds.length} LED inquiry contact(s)?`)) return;
+    setLedSending(true);
+    try {
+      const result = await requestJSON("/api/email-marketing/led-inquiries/send", {
+        method: "POST",
+        body: JSON.stringify({ contactIds: ledSelectedIds }),
+      });
+      const sent = result.results.filter((row: { status: string }) => row.status === "sent").length;
+      const failed = result.results.filter((row: { status: string }) => row.status === "failed").length;
+      const blocked = result.results.filter((row: { status: string }) => row.status === "blocked").length;
+      toast({ title: "LED follow-up processed", description: `${sent} sent, ${failed} failed, ${blocked} already sent.` });
+      await load();
+    } catch (error) {
+      toast({ title: "Could not send LED follow-up", description: error instanceof Error ? error.message : "Check the email provider and try again.", variant: "destructive" });
+    } finally {
+      setLedSending(false);
+    }
   };
 
   const useTemplate = (template: Template) => {
@@ -947,8 +989,61 @@ export default function AdminEmailMarketing() {
       </section>
 
        <div className="flex flex-wrap border-b border-border gap-x-6 gap-y-3">
-          {(["contacts", "templates", "campaigns", "radar"] as const).map(tab => <button type="button" data-testid={`tab-email-${tab}`} key={tab} onClick={() => setActiveTab(tab)} className={`pb-3 text-xs uppercase tracking-widest font-bold border-b-2 transition-colors ${activeTab === tab ? "border-primary text-primary" : "border-transparent text-muted-foreground hover:text-foreground"}`}>{tab === "contacts" ? "Contactos" : tab === "templates" ? "Plantillas" : tab === "campaigns" ? "Campañas" : `Lead Radar${radarQueueItems.length ? ` · ${radarQueueItems.length}` : ""}`}</button>)}
+          {(["contacts", "templates", "campaigns", "radar", "led"] as const).map(tab => <button type="button" data-testid={`tab-email-${tab}`} key={tab} onClick={() => setActiveTab(tab)} className={`pb-3 text-xs uppercase tracking-widest font-bold border-b-2 transition-colors ${activeTab === tab ? "border-primary text-primary" : "border-transparent text-muted-foreground hover:text-foreground"}`}>{tab === "contacts" ? "Contactos" : tab === "templates" ? "Plantillas" : tab === "campaigns" ? "Campañas" : tab === "radar" ? `Lead Radar${radarQueueItems.length ? ` · ${radarQueueItems.length}` : ""}` : `LED inquiries · ${ledInquiryContacts.length}`}</button>)}
       </div>
+
+      {activeTab === "led" && <section className="space-y-5" data-testid="section-led-inquiries">
+        <div className="flex flex-col gap-4 border border-border bg-card p-5 lg:flex-row lg:items-end lg:justify-between">
+          <div>
+            <p className="text-[10px] font-bold uppercase tracking-[0.25em] text-primary">Customer-requested follow-up</p>
+            <h2 className="mt-2 text-3xl font-bold tracking-tight">LED form contacts</h2>
+            <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">A personal English follow-up for people identified as having contacted Iron Transformation through the LED inquiry form. Messages go individually, never as a group-visible email.</p>
+          </div>
+          <Button type="button" onClick={() => void sendLedFollowups()} disabled={ledSending || !ledSelectedIds.length || !data?.email.ready} className="rounded-none uppercase tracking-widest text-xs font-bold gap-2">
+            <Send className="h-4 w-4" />{ledSending ? "Sending…" : `Send selected (${ledSelectedIds.length})`}
+          </Button>
+        </div>
+        <div className="flex gap-3 border border-primary/30 bg-primary/5 p-4 text-sm leading-6">
+          <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-primary" />
+          <p>This is kept separate from newsletter consent. Contacts remain unsubscribed or unknown as recorded; bounced, inactive, and opted-out addresses are blocked. Each person gets a separate message with an unsubscribe link.</p>
+        </div>
+        <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(300px,0.8fr)]">
+          <div className="overflow-hidden border border-border bg-card">
+            <div className="flex items-center justify-between border-b border-border p-4">
+              <div><h3 className="font-bold">Recipients</h3><p className="text-xs text-muted-foreground">{eligibleLedContacts.length} eligible · {ledInquiryContacts.length - eligibleLedContacts.length} already sent or opted out</p></div>
+              <Button type="button" variant="outline" size="sm" onClick={() => setLedSelectedIds(ledSelectedIds.length === eligibleLedContacts.length ? [] : eligibleLedContacts.map((contact) => contact.id))}>
+                {ledSelectedIds.length === eligibleLedContacts.length ? "Clear selection" : "Select all eligible"}
+              </Button>
+            </div>
+            <div className="max-h-[520px] divide-y divide-border overflow-y-auto">
+              {ledInquiryContacts.length === 0 ? <p className="p-6 text-sm text-muted-foreground">No LED form contacts have been imported yet.</p> : ledInquiryContacts.map((contact) => {
+                const sentAt = data?.ledFollowups?.[String(contact.id)];
+                const optedOut = contact.consentStatus === "unsubscribed" || contact.isActive === false || contact.deliverabilityStatus === "bounced";
+                return <label key={contact.id} className="flex items-start gap-3 p-4 hover:bg-muted/40">
+                  <input type="checkbox" className="mt-1" checked={ledSelectedIds.includes(contact.id)} disabled={Boolean(sentAt) || optedOut} onChange={(event) => setLedSelectedIds((current) => event.target.checked ? [...current, contact.id] : current.filter((id) => id !== contact.id))} />
+                  <span className="min-w-0 flex-1"><span className="block font-semibold">{contact.name || "Contact"}</span><span className="block break-all text-sm text-muted-foreground">{contact.email}</span></span>
+                  <span className="shrink-0 text-right text-[10px] uppercase tracking-wider text-muted-foreground">{sentAt ? `Sent ${formatRadarDate(sentAt)}` : contact.deliverabilityStatus === "bounced" ? "Bounced" : optedOut ? "Unsubscribed" : "Ready"}</span>
+                </label>;
+              })}
+            </div>
+          </div>
+          <div className="space-y-4 border border-border bg-card p-5">
+            <div><p className="text-[10px] font-bold uppercase tracking-widest text-primary">Prepared email · English</p><h3 className="mt-2 text-xl font-bold">Let’s bring your ironwork project to life</h3></div>
+            <div className="space-y-3 text-sm leading-6 text-muted-foreground">
+              <p>Hi [First name], thanks for reaching out. We’d love to help create custom ironwork that suits your home, style, and space.</p>
+              <p>Explore the full catalog, gates, railings, and fencing, then share a few details through the free quote form. Our team can help compare designs, measurements, and finishes—no pressure, just thoughtful guidance.</p>
+              <ul className="list-inside list-disc space-y-1 text-primary">
+                <li><a href="https://irontransformation.com/catalog" target="_blank" rel="noreferrer">Full catalog</a></li>
+                <li><a href="https://irontransformation.com/gates" target="_blank" rel="noreferrer">Custom gates</a></li>
+                <li><a href="https://irontransformation.com/railings" target="_blank" rel="noreferrer">Iron railings</a></li>
+                <li><a href="https://irontransformation.com/fencing" target="_blank" rel="noreferrer">Iron fencing</a></li>
+                <li><a href="https://irontransformation.com/quote" target="_blank" rel="noreferrer">Free quote form</a></li>
+              </ul>
+            </div>
+            {!data?.email.ready && <p className="border border-amber-500/30 bg-amber-500/5 p-3 text-xs text-amber-800">Email is not ready to send: {data?.email.missing.join(" ") || "check provider settings"}.</p>}
+          </div>
+        </div>
+      </section>}
 
       {activeTab === "radar" && <section className="space-y-5" data-testid="section-lead-radar">
         <div className="flex flex-col gap-4 border border-border bg-card p-5 lg:flex-row lg:items-end lg:justify-between">

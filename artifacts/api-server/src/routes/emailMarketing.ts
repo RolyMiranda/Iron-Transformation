@@ -38,6 +38,15 @@ import {
 const router: IRouter = Router();
 const OPEN_PIXEL = Buffer.from("R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=", "base64");
 
+function escapeHtml(value: unknown): string {
+  return String(value ?? "")
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#039;");
+}
+
 router.post("/email-marketing/webhooks/resend", async (req, res): Promise<void> => {
   const rawBody = (req as typeof req & { rawBody?: Buffer }).rawBody;
   const webhookSecret = await getResendWebhookSecret();
@@ -369,8 +378,19 @@ router.get("/email-marketing/overview", adminAuth, async (_req, res): Promise<vo
   const readiness = getEmailReadiness(config, domainStatus);
   const automation = await getMarketingAutomationOverview();
   const leadRadar = await getLeadRadarOverview();
+  const ledFollowupEvents = await db.select({
+    contactId: marketingLeadRadarEventsTable.contactId,
+    createdAt: marketingLeadRadarEventsTable.createdAt,
+  }).from(marketingLeadRadarEventsTable)
+    .where(eq(marketingLeadRadarEventsTable.eventType, "led_inquiry_followup_sent"))
+    .orderBy(desc(marketingLeadRadarEventsTable.createdAt));
+  const ledFollowups = new Map<number, string>();
+  for (const event of ledFollowupEvents) {
+    if (!ledFollowups.has(event.contactId)) ledFollowups.set(event.contactId, event.createdAt.toISOString());
+  }
   res.json({
     contacts: contacts.map(serializeDates),
+    ledFollowups: Object.fromEntries(ledFollowups),
     templates: templates.map(serializeDates),
     campaigns: campaigns.map(serializeDates),
     email: {
@@ -391,6 +411,108 @@ router.get("/email-marketing/overview", adminAuth, async (_req, res): Promise<vo
     automation,
     leadRadar,
   });
+});
+
+router.post("/email-marketing/led-inquiries/send", adminAuth, async (req, res): Promise<void> => {
+  const parsed = z.object({
+    contactIds: z.array(z.number().int().positive()).min(1).max(50),
+  }).safeParse(req.body);
+  if (!parsed.success) { res.status(400).json({ error: parsed.error.message }); return; }
+
+  const config = await getEmailConfig();
+  const domainStatus = config.provider === "resend" ? await getResendDomainStatus(config.domain) : undefined;
+  const readiness = getEmailReadiness(config, domainStatus);
+  if (!readiness.ready) {
+    res.status(400).json({ error: readiness.missing.join(" ") });
+    return;
+  }
+
+  const contactIds = [...new Set(parsed.data.contactIds)];
+  const contacts = await db.select().from(marketingContactsTable)
+    .where(and(
+      inArray(marketingContactsTable.id, contactIds),
+      eq(marketingContactsTable.source, "led-inquiry-form"),
+      eq(marketingContactsTable.isActive, true),
+      sql`${marketingContactsTable.consentStatus} <> 'unsubscribed'`,
+      sql`${marketingContactsTable.deliverabilityStatus} <> 'bounced'`,
+    ));
+  if (contacts.length !== contactIds.length) {
+    res.status(400).json({ error: "One or more selected LED inquiry contacts are inactive, unsubscribed, bounced, or unavailable." });
+    return;
+  }
+
+  const siteUrl = config.siteUrl!.replace(/\/$/, "");
+  const addressFooter = config.businessAddress
+    ? `<p>Iron Transformation · ${escapeHtml(config.businessAddress)}</p>`
+    : "";
+  const results: Array<{ contactId: number; status: "sent" | "blocked" | "failed"; message?: string }> = [];
+
+  for (const contact of contacts) {
+    const [alreadySent] = await db.select({ id: marketingLeadRadarEventsTable.id })
+      .from(marketingLeadRadarEventsTable)
+      .where(and(
+        eq(marketingLeadRadarEventsTable.contactId, contact.id),
+        eq(marketingLeadRadarEventsTable.eventType, "led_inquiry_followup_sent"),
+      )).limit(1);
+    if (alreadySent) {
+      results.push({ contactId: contact.id, status: "blocked", message: "A follow-up was already sent." });
+      continue;
+    }
+
+    const name = contact.name?.trim().split(/\s+/)[0] || "there";
+    const unsubscribeUrl = `${siteUrl}/api/email-marketing/unsubscribe/${getUnsubscribeToken(contact.email)}`;
+    const safeName = escapeHtml(name);
+    const subject = "Let’s bring your ironwork project to life";
+    const html = `<div style="font-family:Arial,sans-serif;color:#242220;line-height:1.65;max-width:640px;margin:auto">
+      <p>Hi ${safeName},</p>
+      <p>Thanks for reaching out to Iron Transformation. We’d love to help bring your project to life with custom ironwork designed around your home, your style, and the way you use the space.</p>
+      <p>Our team can help you compare options, talk through measurements and finishes, and shape a design that feels right before you commit. Every project starts with a personal conversation and a free quote.</p>
+      <p><strong>Explore the possibilities:</strong></p>
+      <ul>
+        <li><a href="${siteUrl}/catalog">Browse the full catalog</a></li>
+        <li><a href="${siteUrl}/gates">Explore custom gates</a></li>
+        <li><a href="${siteUrl}/railings">See iron railings</a></li>
+        <li><a href="${siteUrl}/fencing">Explore iron fencing</a></li>
+      </ul>
+      <p><a href="${siteUrl}/quote">Tell us a little more and request your free quote</a></p>
+      <p>Have questions or a photo to share? Just reply to this email. We’ll be happy to help you find the right direction—no pressure, just thoughtful guidance from our team.</p>
+      <p>Warmly,<br/>The Iron Transformation Team</p>
+      <div style="font-size:12px;color:#666;border-top:1px solid #ddd;margin-top:24px;padding-top:14px">
+        ${addressFooter}<p><a href="${unsubscribeUrl}">Unsubscribe from marketing emails</a></p>
+      </div>
+    </div>`;
+    const text = `Hi ${name},\n\nThanks for reaching out to Iron Transformation. We’d love to help bring your project to life with custom ironwork designed around your home, your style, and the way you use the space.\n\nOur team can help you compare options, talk through measurements and finishes, and shape a design that feels right before you commit. Every project starts with a personal conversation and a free quote.\n\nExplore the possibilities:\nFull catalog: ${siteUrl}/catalog\nCustom gates: ${siteUrl}/gates\nIron railings: ${siteUrl}/railings\nIron fencing: ${siteUrl}/fencing\nRequest your free quote: ${siteUrl}/quote\n\nHave questions or a photo to share? Just reply to this email. We’ll be happy to help you find the right direction—no pressure, just thoughtful guidance from our team.\n\nWarmly,\nThe Iron Transformation Team${config.businessAddress ? `\n\nIron Transformation · ${config.businessAddress}` : ""}\n\nUnsubscribe from marketing emails: ${unsubscribeUrl}`;
+    try {
+      const result = await sendMarketingEmail({
+        to: contact.email,
+        recipientName: contact.name,
+        subject,
+        html,
+        text,
+        idempotencyKey: `led-inquiry-followup:${contact.id}`,
+      });
+      const sentAt = new Date();
+      await db.insert(marketingLeadRadarEventsTable).values({
+        contactId: contact.id,
+        eventType: "led_inquiry_followup_sent",
+        subject,
+        providerMessageId: result.messageId,
+        createdAt: sentAt,
+      });
+      await db.update(marketingContactsTable).set({
+        lastContactedAt: sentAt,
+        updatedAt: sentAt,
+      }).where(eq(marketingContactsTable.id, contact.id));
+      results.push({ contactId: contact.id, status: "sent" });
+    } catch (error) {
+      results.push({
+        contactId: contact.id,
+        status: "failed",
+        message: error instanceof Error ? error.message : "Email could not be sent.",
+      });
+    }
+  }
+  res.json({ results });
 });
 
 router.get("/email-marketing/radar", adminAuth, async (_req, res): Promise<void> => {
