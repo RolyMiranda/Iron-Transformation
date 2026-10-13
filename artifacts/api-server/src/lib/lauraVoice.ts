@@ -28,7 +28,7 @@ import {
   QUOTE_REQUEST_FOLLOW_UP_FIRST_MESSAGE,
   missedCallCallbackIdempotencyKey,
 } from "./lauraVoiceCallback";
-import { extractLauraVoiceLeadDraft, inferLauraVoiceLeadDraftFromText } from "./lauraVoiceLeadDraft";
+import { extractLauraVoiceLeadDraft, inferLauraVoiceLeadDraftFromText, normalizeLauraVoiceCustomerName } from "./lauraVoiceLeadDraft";
 import { translateLauraVoiceCallSummary } from "./lauraVoiceSummaryTranslation";
 import {
   extractLauraVoiceAppointmentProposal,
@@ -361,7 +361,7 @@ async function queueMissedCallCallback(
 }
 
 async function createVoiceLead(callRecordId: number, call: JsonRecord, params: JsonRecord) {
-  const name = stringValue(params.customerName ?? params.name, 120);
+  const name = normalizeLauraVoiceCustomerName(stringValue(params.customerName ?? params.name, 120));
   const projectType = stringValue(params.projectType ?? params.service, 160);
   const city = stringValue(params.city, 120);
   const siteAddress = stringValue(params.siteAddress ?? params.address, 300);
@@ -1162,7 +1162,7 @@ async function listLauraVoiceCalls(limit: number | undefined, quickCallbacksOnly
       [row.summaryEs, row.summary, row.transcript].filter(Boolean).join("\n"),
     );
     const lead = {
-      customerName: row.quoteCustomerName ?? leadDraft.customerName ?? inferredLeadDraft.customerName ?? null,
+      customerName: normalizeLauraVoiceCustomerName(row.quoteCustomerName) ?? normalizeLauraVoiceCustomerName(leadDraft.customerName) ?? inferredLeadDraft.customerName ?? null,
       projectType: row.quoteProjectType ?? leadDraft.projectType ?? inferredLeadDraft.projectType ?? null,
       phone: row.quoteCustomerPhone ?? leadDraft.phone ?? row.phone,
       siteAddress: row.quoteSiteAddress ?? leadDraft.siteAddress ?? inferredLeadDraft.siteAddress ?? null,

@@ -18,6 +18,16 @@ function firstString(records: JsonRecord[], keys: string[], maxLength: number): 
   return undefined;
 }
 
+export function normalizeLauraVoiceCustomerName(value: string | null | undefined): string | undefined {
+  const name = value?.trim().replace(/[.,;:!?]+$/g, "").replace(/\s+/g, " ");
+  if (!name || name.length > 120) return undefined;
+  if (!/^[\p{L}][\p{L}'’.-]*(?:\s+[\p{L}][\p{L}'’.-]*){0,3}$/u.test(name)) return undefined;
+  if (/^(?:how|what|where|when|why|can|could|would|do|does|is|are|i|we|you|looking|calling|the|hello|hi)\b/i.test(name)) {
+    return undefined;
+  }
+  return name;
+}
+
 export function extractLauraVoiceLeadDraft(value: unknown): LauraVoiceLeadDraft | null {
   const root = asRecord(value);
   const records = [
@@ -29,7 +39,7 @@ export function extractLauraVoiceLeadDraft(value: unknown): LauraVoiceLeadDraft 
   const address = asRecord(root.address);
 
   const draft: LauraVoiceLeadDraft = {
-    customerName: firstString(records, ["customerName", "customer_name", "callerName", "caller_name", "name"], 120),
+    customerName: normalizeLauraVoiceCustomerName(firstString(records, ["customerName", "customer_name", "callerName", "caller_name", "name"], 120)),
     projectType: firstString(records, ["projectType", "project_type", "requestedService", "requested_service", "service"], 160),
     phone: firstString(records, ["customerPhone", "customer_phone", "phoneNumber", "phone_number", "phone"], 40),
     notes: firstString(records, ["projectDetails", "project_details", "whatTheyWant", "what_they_want", "requestDetails", "request_details", "notes", "request"], 4_500),
@@ -70,10 +80,11 @@ export function inferLauraVoiceLeadDraftFromText(text: string): Partial<LauraVoi
   if (!normalized) return {};
 
   const customerName = extractNamedValue(normalized, [
-    /\b(?:el usuario|la usuaria|el cliente|la clienta)\s*,?\s*([^,.;]{2,100}?)\s*,?\s*(?=(?:llam[oó]|solicit[oó]|pidi[oó]|contact[oó]|called|requested|contacted)(?:\s|$))/iu,
-    /\b(?:the user|the caller|the customer)\s*,?\s*([^,.;]{2,100}?)\s*,?\s*(?=(?:called|requested|contacted|asked)\b)/i,
+    /\b(?:el usuario|la usuaria|el cliente|la clienta)\s*,?\s*([\p{L}][\p{L}'’.-]*(?:\s+[\p{L}][\p{L}'’.-]*){0,3})\s*,?\s*(?=(?:llam[oó]|solicit[oó]|pidi[oó]|contact[oó])(?:\s|$))/iu,
+    /\b(?:the caller|the customer|the user)(?:'s name)?\s+(?:is|:)\s*([\p{L}][\p{L}'’.-]*(?:\s+[\p{L}][\p{L}'’.-]*){0,3})/iu,
     /\b(?:mi nombre es|me llamo|my name is|this is)\s+([\p{L}][\p{L}'’.-]*(?:\s+[\p{L}][\p{L}'’.-]*){0,3})/iu,
   ]);
+  const validCustomerName = normalizeLauraVoiceCustomerName(customerName);
 
   const rawProjectType = extractNamedValue(normalized, [
     /\b(?:presupuesto|cotizaci[oó]n|estimado|estimate|quote)\s+(?:para|de|for)\s+(?:(?:un[oa]?|el|la|los|las|a|an|the)\s+)?([^,.;]{2,120})/i,
@@ -112,7 +123,7 @@ export function inferLauraVoiceLeadDraftFromText(text: string): Partial<LauraVoi
   )?.[1];
 
   return {
-    ...(customerName ? { customerName: customerName.slice(0, 120) } : {}),
+    ...(validCustomerName ? { customerName: validCustomerName } : {}),
     ...(projectType ? { projectType: projectType.slice(0, 160) } : {}),
     ...(siteAddress ? { siteAddress: siteAddress.slice(0, 300) } : {}),
     ...(city ? { city } : {}),

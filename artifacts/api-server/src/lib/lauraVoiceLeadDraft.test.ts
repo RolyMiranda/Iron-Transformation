@@ -74,6 +74,21 @@ test("infers only explicit quote details from a Spanish call summary", () => {
   });
 });
 
+test("does not mistake a caller's question for their name", () => {
+  assert.equal(
+    inferLauraVoiceLeadDraftFromText("The caller asked: How I can get a quote for a gate.").customerName,
+    undefined,
+  );
+  assert.equal(
+    extractLauraVoiceLeadDraft({ customerName: "How I can" })?.customerName,
+    undefined,
+  );
+  assert.equal(
+    inferLauraVoiceLeadDraftFromText("The caller's name is Jordan Lee.").customerName,
+    "Jordan Lee",
+  );
+});
+
 test("extracts labeled address details without guessing absent values", () => {
   const inferred = inferLauraVoiceLeadDraftFromText(
     "The caller requested a quote for a steel gate at 12 Oak Street, city Orlando, state FL, ZIP code 32801.",

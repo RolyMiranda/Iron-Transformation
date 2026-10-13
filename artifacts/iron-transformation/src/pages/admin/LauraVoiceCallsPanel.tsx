@@ -232,7 +232,7 @@ export default function LauraVoiceCallsPanel({
   const [showAll, setShowAll] = useState(false);
   const [showAdditionalFilters, setShowAdditionalFilters] = useState(false);
   const [detailsOpen, setDetailsOpen] = useState(initiallyExpanded);
-  const [callDataBucket, setCallDataBucket] = useState<"with-info" | "no-data">("with-info");
+  const [callDataBucket, setCallDataBucket] = useState<"all" | "with-info" | "no-data">("all");
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [quoteCall, setQuoteCall] = useState<LauraVoiceCall | null>(null);
@@ -612,14 +612,14 @@ export default function LauraVoiceCallsPanel({
     { id: "attention", label: "Requieren atención" },
     { id: "unreviewed", label: "Sin revisar" },
     { id: "follow-up", label: "Seguimientos" },
-    { id: "quick-callbacks", label: quickCallbackQuery.isSuccess ? `Llamadas cortas (<30 s) (${quickCallbackCalls.length})` : "Llamadas cortas (<30 s)" },
+    { id: "quick-callbacks", label: quickCallbackQuery.isSuccess ? `Devoluciones cortas (<30 s) (${quickCallbackCalls.length})` : "Devoluciones cortas (<30 s)" },
     { id: "quoted", label: "Con cotización" },
     { id: "important", label: "Importantes" },
     { id: "missing-quote", label: "Sin cotización" },
     { id: "proposed", label: "Cita propuesta" },
     { id: "all", label: "Todas" },
   ];
-  const primaryFilterIds = new Set<CallFilter>(["attention", "unreviewed", "all"]);
+  const primaryFilterIds = new Set<CallFilter>(["attention", "unreviewed", "follow-up", "all"]);
   const primaryFilterOptions = filterOptions.filter((option) => primaryFilterIds.has(option.id));
   const additionalFilterOptions = filterOptions.filter((option) => !primaryFilterIds.has(option.id));
   const activeAdditionalFilter = additionalFilterOptions.find((option) => option.id === filter);
@@ -634,8 +634,8 @@ export default function LauraVoiceCallsPanel({
           </span>
           <div className="min-w-0">
             <p className="text-xs font-bold uppercase tracking-widest text-primary">Actividad telefónica</p>
-            <h2 id="dashboard-laura-calls-title" className="mt-1 text-xl font-semibold tracking-tight">Llamadas de Laura</h2>
-            <p className="mt-1 text-sm text-muted-foreground">Resumen de llamadas y tareas pendientes.</p>
+            <h2 id="dashboard-laura-calls-title" className="mt-1 text-xl font-semibold tracking-tight">Bandeja de llamadas</h2>
+            <p className="mt-1 text-sm text-muted-foreground">Revisa cada llamada, consulta sus datos y registra el siguiente paso.</p>
             <div className="mt-3 flex flex-wrap gap-2" aria-label="Notificaciones de llamadas">
               <Badge variant={unreviewedCount > 0 ? "default" : "secondary"} data-testid="badge-laura-calls-unreviewed">
                 {hasLoadedCalls ? unreviewedCount : "—"} sin revisar
@@ -699,7 +699,7 @@ export default function LauraVoiceCallsPanel({
             <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
               <div>
                 <p className="text-xs font-bold uppercase tracking-widest text-muted-foreground">Bandeja telefónica</p>
-                <h3 id="calls-inbox-heading" className="mt-1 text-lg font-semibold">Llamadas para revisar</h3>
+                <h3 id="calls-inbox-heading" className="mt-1 text-lg font-semibold">Registro de llamadas</h3>
               </div>
               <div className="flex w-full flex-col gap-2 sm:flex-row md:w-auto md:items-center">
                 <div className="relative w-full md:w-72">
@@ -709,37 +709,7 @@ export default function LauraVoiceCallsPanel({
                 <p className="shrink-0 font-mono text-xs text-muted-foreground" aria-live="polite">{filteredCalls.length} de {activeCalls.length} llamadas</p>
               </div>
             </div>
-            <div
-              className="grid grid-cols-2 gap-2 border-t border-border pt-3"
-              role="group"
-              aria-label="Separar llamadas por información del cliente"
-            >
-              <Button
-                type="button"
-                size="sm"
-                variant={callDataBucket === "with-info" ? "default" : "outline"}
-                onClick={() => { setCallDataBucket("with-info"); setSelectedIds([]); }}
-                aria-pressed={callDataBucket === "with-info"}
-                data-testid="button-call-data-with-info"
-                className="h-auto min-h-11 justify-between whitespace-normal py-2 text-left"
-              >
-                <span>Con información</span>
-                <Badge variant={callDataBucket === "with-info" ? "secondary" : "outline"}>{callsWithCustomerInfo.length}</Badge>
-              </Button>
-              <Button
-                type="button"
-                size="sm"
-                variant={callDataBucket === "no-data" ? "default" : "outline"}
-                onClick={() => { setCallDataBucket("no-data"); setSelectedIds([]); }}
-                aria-pressed={callDataBucket === "no-data"}
-                data-testid="button-call-data-no-info"
-                className="h-auto min-h-11 justify-between whitespace-normal py-2 text-left"
-              >
-                <span>Sin datos</span>
-                <Badge variant={callDataBucket === "no-data" ? "secondary" : "outline"}>{callsWithoutCustomerInfo}</Badge>
-              </Button>
-            </div>
-            <div className="flex flex-wrap items-center gap-2 border-t border-border pt-3" aria-label="Filtrar llamadas">
+            <div className="flex flex-wrap items-center gap-2 border-t border-border pt-3" role="group" aria-label="Filtros principales de llamadas">
               {primaryFilterOptions.map((option) => (
                 <Button
                   key={option.id}
@@ -768,21 +738,37 @@ export default function LauraVoiceCallsPanel({
               </Button>
             </div>
             {showAdditionalFilters && (
-              <div id="additional-call-filters" className="flex flex-wrap gap-2 border-t border-border pt-3" aria-label="Filtros adicionales">
-                {additionalFilterOptions.map((option) => (
-                  <Button
-                    key={option.id}
-                    type="button"
-                    size="sm"
-                    variant={filter === option.id ? "default" : "outline"}
-                    onClick={() => { setFilter(option.id); setSelectedIds([]); setShowAdditionalFilters(false); }}
-                    aria-pressed={filter === option.id}
-                    data-testid={`button-filter-calls-${option.id}`}
+              <div id="additional-call-filters" className="flex flex-col gap-3 border-t border-border pt-3 sm:flex-row sm:items-end sm:justify-between" aria-label="Filtros adicionales">
+                <label className="grid gap-1.5 text-xs font-medium text-muted-foreground">
+                  Mostrar llamadas
+                  <select
+                    value={callDataBucket}
+                    onChange={(event) => { setCallDataBucket(event.target.value as typeof callDataBucket); setSelectedIds([]); }}
+                    className="h-9 min-w-48 border border-input bg-background px-3 text-sm text-foreground"
+                    aria-label="Filtrar por datos del cliente"
+                    data-testid="select-call-data-bucket"
                   >
-                    {option.label}
-                    {option.id === "quick-callbacks" && quickCallbackQuery.isSuccess ? ` (${quickCallbackCalls.length})` : ""}
-                  </Button>
-                ))}
+                    <option value="all">Con o sin datos ({activeCalls.length})</option>
+                    <option value="with-info">Con datos ({callsWithCustomerInfo.length})</option>
+                    <option value="no-data">Sin datos ({callsWithoutCustomerInfo})</option>
+                  </select>
+                </label>
+                <div className="flex flex-wrap gap-2">
+                  {additionalFilterOptions.map((option) => (
+                    <Button
+                      key={option.id}
+                      type="button"
+                      size="sm"
+                      variant={filter === option.id ? "default" : "outline"}
+                      onClick={() => { setFilter(option.id); setSelectedIds([]); setShowAdditionalFilters(false); }}
+                      aria-pressed={filter === option.id}
+                      data-testid={`button-filter-calls-${option.id}`}
+                    >
+                      {option.label}
+                      {option.id === "quick-callbacks" && quickCallbackQuery.isSuccess ? ` (${quickCallbackCalls.length})` : ""}
+                    </Button>
+                  ))}
+                </div>
               </div>
             )}
             {filter === "quick-callbacks" && (
@@ -891,13 +877,10 @@ export default function LauraVoiceCallsPanel({
                         <div className="mt-2 flex flex-wrap gap-1.5">
                           {lead?.projectType && <Badge variant="outline">{lead.projectType}</Badge>}
                           {location && <Badge variant="outline"><MapPin className="mr-1 h-3 w-3" aria-hidden="true" />{location}</Badge>}
-                          {call.isImportant && <Badge>Importante</Badge>}
                           {call.reviewedAt
                             ? <Badge variant="outline">Revisada</Badge>
-                            : <Badge variant="secondary">Sin revisar</Badge>}
+                            : <Badge variant="secondary">Requiere revisión</Badge>}
                           {pendingFollowUp && <Badge variant="secondary">Seguimiento pendiente</Badge>}
-                          {call.quoteId && <Badge variant="outline">Cotización vinculada</Badge>}
-                          {!call.quoteId && canSuggestQuote && <Badge>Datos listos</Badge>}
                         </div>
                       </div>
                       <div className="flex shrink-0 items-center gap-0.5">
@@ -909,7 +892,11 @@ export default function LauraVoiceCallsPanel({
                         </Button>
                     </div>
                     </div>
-                    <p className="mt-3 line-clamp-2 min-h-10 text-sm text-muted-foreground">{summary}</p>
+                    <div className="mt-3 grid gap-2 border-t border-border pt-3 sm:grid-cols-2">
+                      <p className="text-sm"><span className="block text-xs font-semibold uppercase tracking-wide text-muted-foreground">Solicitud</span>{lead?.projectType || "Aún no identificada"}</p>
+                      {location && <p className="text-sm"><span className="block text-xs font-semibold uppercase tracking-wide text-muted-foreground">Ubicación</span>{location}</p>}
+                    </div>
+                    <p className="mt-3 line-clamp-3 text-sm leading-6 text-foreground">{summary}</p>
                     {call.followUpDueAt && (
                       <p className="mt-1 text-xs text-muted-foreground">
                         {call.followUpCompletedAt
@@ -927,7 +914,7 @@ export default function LauraVoiceCallsPanel({
                         </Link>
                       ) : (
                         <Button type="button" size="sm" onClick={() => openQuoteForm(call)} data-testid={`button-create-quote-call-${call.id}`}>
-                          Crear cotización
+                          {canSuggestQuote ? "Revisar y crear cotización" : "Completar datos y crear cotización"}
                         </Button>
                       )}
                     </div>
