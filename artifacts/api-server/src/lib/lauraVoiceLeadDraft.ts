@@ -22,6 +22,10 @@ export function normalizeLauraVoiceCustomerName(value: string | null | undefined
   const name = value?.trim().replace(/[.,;:!?]+$/g, "").replace(/\s+/g, " ");
   if (!name || name.length > 120) return undefined;
   if (!/^[\p{L}][\p{L}'’.-]*(?:\s+[\p{L}][\p{L}'’.-]*){0,3}$/u.test(name)) return undefined;
+  if (/\b(?:how\s+can\s+i|how\s+may\s+i|what\s+can\s+i|thanks?\s+for\s+calling|thank\s+you\s+for\s+calling)\b/i.test(name) ||
+    /\b(?:this\s+is|soy)\s+(?:m[ií]a|laura)\b/i.test(name)) {
+    return undefined;
+  }
   if (/^(?:how|what|where|when|why|can|could|would|do|does|is|are|i|we|you|looking|calling|the|hello|hi)\b/i.test(name)) {
     return undefined;
   }

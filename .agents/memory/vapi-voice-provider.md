@@ -42,3 +42,9 @@ For the admin callback queue, continue classifying inbound calls with a known ph
 **Why:** The 30-second classification helps admins find brief calls, while the user's automatic callback rule targets missing minimum lead information rather than duration alone.
 
 **How to apply:** Use the all-history call list so older qualifying numbers remain available. Keep caller identity out of logs and do not enable the external Vapi assistant without its configured target IDs and safeguards.
+
+Never accept an assistant greeting such as “Mía. How can I…” as the caller's name. Filter assistant self-introductions and question fragments before displaying caller names; leave the transcript unchanged and fall back to the caller's phone or a neutral call label.
+
+**Why:** Vapi analysis can mistakenly place the assistant's opening line in the caller-name field, which then becomes the admin call title.
+
+**How to apply:** Validate names at the shared normalization boundary and cover both the assistant's name plus greeting and plain question fragments in tests.
