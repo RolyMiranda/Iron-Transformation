@@ -380,7 +380,7 @@ function HomePageImages({
       }];
 
   const heroOverride = readContentImage(content, "heroImageUrl");
-  const heroSlides = (heroQuery.data?.length ? heroQuery.data : HERO_FALLBACK_SLIDES)
+  const heroSlides = (heroQuery.data ?? (heroQuery.isError ? HERO_FALLBACK_SLIDES : []))
     .filter((slide) => slide.isActive !== false)
     .sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0));
   const heroImages = heroSlides

@@ -253,10 +253,14 @@ export default function Home() {
     queryKey: ["/api/hero-slides"],
     queryFn: () => fetch(`${BASE}/api/hero-slides`).then((response) => response.json()),
     staleTime: 60_000,
+    refetchInterval: 30_000,
   });
-  const slides = apiSlides?.length ? apiSlides : FALLBACK_SLIDES;
+  // An empty successful response means the admin intentionally removed every
+  // slide. Keep the fallback only while the API has not returned data.
+  const slides = apiSlides ?? FALLBACK_SLIDES;
 
   useEffect(() => {
+    if (slideIdx >= slides.length) setSlideIdx(0);
     const current = slides[slideIdx % slides.length];
     if (slides.length < 2 || current?.mediaType === "video") return;
     let transition: number | undefined;
@@ -273,17 +277,21 @@ export default function Home() {
     };
   }, [slideIdx, slides]);
 
-  const currentSlide = slides[slideIdx % slides.length] ?? FALLBACK_SLIDES[0];
+  const currentSlide = slides.length ? slides[slideIdx % slides.length] : null;
   const fallbackSlide = FALLBACK_SLIDES[slideIdx % FALLBACK_SLIDES.length];
-  const heroSlideSlogan = removeServiceAreaClaim(isEs ? currentSlide.sloganEs : currentSlide.sloganEn)
-    || (isEs ? fallbackSlide.sloganEs : fallbackSlide.sloganEn);
+  const heroSlideSlogan = currentSlide
+    ? removeServiceAreaClaim(isEs ? currentSlide.sloganEs : currentSlide.sloganEn)
+      || (isEs ? fallbackSlide.sloganEs : fallbackSlide.sloganEn)
+    : "";
   const configuredHeroImage = typeof homeContent.heroImageUrl === "string" && homeContent.heroImageUrl
     ? homeContent.heroImageUrl
     : "";
   // Keep the editorial slide copy, but lead with the clean completed gate installation
   // instead of the legacy composite artwork in the first stored slide.
-  const isVideoSlide = currentSlide.mediaType === "video";
-  const currentImage = isVideoSlide ? "" : (configuredHeroImage || (slideIdx === 0 ? FEATURED_PORTON_IMAGE : currentSlide.imageUrl || FALLBACK_HERO));
+  const isVideoSlide = currentSlide?.mediaType === "video";
+  const currentImage = isVideoSlide || !currentSlide
+    ? ""
+    : configuredHeroImage || currentSlide.imageUrl || FALLBACK_HERO;
   const advanceHeroSlide = () => {
     if (slides.length < 2) return;
     setSlideVisible(false);
@@ -815,7 +823,7 @@ export default function Home() {
             </div>
           </div>
              <div className="relative min-h-[390px] overflow-hidden border-t border-[#d7d0c4] bg-[#4c4d46] sm:min-h-[480px] xl:min-h-0 xl:border-l xl:border-t-0">
-             {isVideoSlide ? (
+             {currentSlide && isVideoSlide ? (
                <video
                  key={currentSlide.id}
                  src={currentSlide.imageUrl}
@@ -827,15 +835,15 @@ export default function Home() {
                  className="absolute inset-0 h-full w-full bg-[#e8e1d7] object-cover transition-opacity duration-500"
                  style={{ opacity: slideVisible ? 1 : 0 }}
                />
-             ) : (
-               <img src={currentImage ?? FALLBACK_HERO} alt={t("studio_home.hero_image_alt")} width={1122} height={1402} decoding="async" fetchPriority="high" className="absolute inset-0 h-full w-full bg-[#e8e1d7] object-contain grayscale-[18%] contrast-[1.06] transition-opacity duration-500" style={{ opacity: slideVisible ? 1 : 0 }} />
-             )}
+              ) : currentSlide ? (
+               <img src={currentImage} alt={t("studio_home.hero_image_alt")} width={1122} height={1402} decoding="async" fetchPriority="high" className="absolute inset-0 h-full w-full bg-[#e8e1d7] object-contain grayscale-[18%] contrast-[1.06] transition-opacity duration-500" style={{ opacity: slideVisible ? 1 : 0 }} />
+              ) : null}
             <div className="absolute inset-0 bg-gradient-to-t from-[#292a26]/80 via-transparent to-[#292a26]/10" />
             <div className="absolute left-6 top-6 border border-[#eee8dd]/45 px-3 py-2 text-[9px] font-bold uppercase tracking-[0.19em] text-[#f2eee6] sm:left-10 sm:top-10">{t("studio_home.hero_image_label")}</div>
             <div className="absolute bottom-6 left-5 right-5 flex items-end justify-between gap-4 sm:bottom-10 sm:left-10 sm:right-10">
               <div className="max-w-[280px] text-[#f2eee6]">
                 <div className="mb-2 flex items-center gap-2 text-[9px] font-bold uppercase tracking-[0.2em] text-[#e5a05e]"><MapPin className="h-3.5 w-3.5" /> {t("studio_home.hero_location")}</div>
-                <div className="text-[27px] font-semibold leading-none tracking-[-0.04em]" style={{ fontFamily: "Georgia, serif" }}>{heroSlideSlogan}</div>
+                {heroSlideSlogan && <div className="text-[27px] font-semibold leading-none tracking-[-0.04em]" style={{ fontFamily: "Georgia, serif" }}>{heroSlideSlogan}</div>}
               </div>
               <div className="border border-[#eee8dd]/45 bg-[#292a26]/70 px-3 py-2 text-right text-[#f2eee6] sm:px-4 sm:py-3"><div className="text-[22px] font-semibold text-[#e5a05e]" style={{ fontFamily: "Georgia, serif" }}>01</div><div className="mt-1 text-[8px] uppercase tracking-[0.16em] text-[#d7d0c4]">{t("studio_home.hero_image_badge")}</div></div>
             </div>

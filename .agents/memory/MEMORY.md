@@ -13,7 +13,7 @@
 - [Fulfillment de la tienda](store-fulfillment.md) — el despacho inicial es manual con transportista y tracking; las tarifas y etiquetas automáticas requieren elegir un proveedor externo.
 - [Comunicaciones Google Voice](google-voice-manual.md) — Google Voice es manual; no automatizar SMS, llamadas ni estados mediante scraping o navegador.
 - [Estados en checkout](checkout-state-normalization.md) — aceptar nombres completos de estados en formularios y normalizarlos a códigos USPS antes de validar envíos y pagos.
-- [Heroes administrables](hero-admin-data.md) — un fallback visual en Home no crea registros; si el contenido debe editarse desde administración, hay que persistir esos defaults en `hero_slides`.
+- [Heroes administrables](hero-admin-data.md) — `[]` del API confirma que no hay slides; no activar fallbacks en ese caso porque volverían a mostrar contenido eliminado.
 - [Home editorial del estudio](home-studio-editorial.md) — la Home usa la dirección quiet-industrial del mockup, pero conserva las fuentes reales de heroes, galería, portfolio, tienda, cotizaciones y mapa.
 - [Formulario rápido primero](home-quote-first.md) — en el primer viewport de la Home, la tarjeta de cotización debe aparecer completa antes del titular y del contenido editorial.
 - [Tipografía funcional legible](functional-typography.md) — reservar la serif decorativa para titulares editoriales grandes; navegación, tarjetas, resultados y textos de conversión usan sans de alto contraste.

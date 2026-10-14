@@ -257,6 +257,12 @@ export default function AdminHero() {
   const { toast } = useToast();
   const [adding, setAdding] = useState(false);
   const [editing, setEditing] = useState<HeroSlide | null>(null);
+  const refreshHeroSlides = async () => {
+    await Promise.all([
+      qc.invalidateQueries({ queryKey: ["/api/hero-slides/all"] }),
+      qc.invalidateQueries({ queryKey: ["/api/hero-slides"] }),
+    ]);
+  };
 
   const { data: slides = [], isLoading, error } = useQuery<HeroSlide[]>({
     queryKey: ["/api/hero-slides/all"],
@@ -270,19 +276,19 @@ export default function AdminHero() {
 
   const create = useMutation({
     mutationFn: (data: SlideFormData) => postJSON("/api/hero-slides", data),
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ["/api/hero-slides/all"] }); setAdding(false); toast({ title: "Slide created" }); },
+    onSuccess: async () => { await refreshHeroSlides(); setAdding(false); toast({ title: "Slide created" }); },
     onError: (e: any) => toast({ title: "Error", description: e.message, variant: "destructive" }),
   });
 
   const update = useMutation({
     mutationFn: ({ id, data }: { id: number; data: Partial<SlideFormData> }) => patchJSON(`/api/hero-slides/${id}`, data),
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ["/api/hero-slides/all"] }); setEditing(null); toast({ title: "Slide updated" }); },
+    onSuccess: async () => { await refreshHeroSlides(); setEditing(null); toast({ title: "Slide updated" }); },
     onError: (e: any) => toast({ title: "Error", description: e.message, variant: "destructive" }),
   });
 
   const remove = useMutation({
     mutationFn: (id: number) => deleteJSON(`/api/hero-slides/${id}`),
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ["/api/hero-slides/all"] }); toast({ title: "Slide deleted" }); },
+    onSuccess: async () => { await refreshHeroSlides(); toast({ title: "Slide deleted" }); },
     onError: (e: any) => toast({ title: "Error", description: e.message, variant: "destructive" }),
   });
 
@@ -299,7 +305,7 @@ export default function AdminHero() {
     const reordered = [...slides];
     [reordered[idx - 1], reordered[idx]] = [reordered[idx], reordered[idx - 1]];
     postJSON("/api/hero-slides/reorder", reordered.map((s, i) => ({ id: s.id, sortOrder: i })))
-      .then(() => qc.invalidateQueries({ queryKey: ["/api/hero-slides/all"] }));
+      .then(refreshHeroSlides);
   };
 
   const moveDown = (idx: number) => {
@@ -307,7 +313,7 @@ export default function AdminHero() {
     const reordered = [...slides];
     [reordered[idx], reordered[idx + 1]] = [reordered[idx + 1], reordered[idx]];
     postJSON("/api/hero-slides/reorder", reordered.map((s, i) => ({ id: s.id, sortOrder: i })))
-      .then(() => qc.invalidateQueries({ queryKey: ["/api/hero-slides/all"] }));
+      .then(refreshHeroSlides);
   };
 
   return (
