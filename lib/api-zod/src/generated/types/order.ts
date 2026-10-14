@@ -66,4 +66,6 @@ export interface Order {
   /** @nullable */
   deliveredAt?: Date | null;
   createdAt: string;
+  /** @nullable */
+  archivedAt?: Date | null;
 }

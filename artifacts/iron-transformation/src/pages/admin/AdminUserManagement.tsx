@@ -148,6 +148,12 @@ export default function AdminUserManagement() {
             <p className="mt-3 max-w-2xl text-sm leading-6 text-muted-foreground">
               Crea cuentas para tu equipo y decide quién puede administrar configuraciones del sistema.
             </p>
+            <div className="mt-4 border border-border bg-background/70 p-3 text-sm leading-5" role="note" data-testid="admin-access-security-guidance">
+              <strong className="block">Recomendación de seguridad</strong>
+              <span className="text-muted-foreground">
+                Usa una cuenta individual para cada persona y reserva el acceso maestro para emergencias. El panel permite cuentas individuales, pero aún no ofrece verificación en dos pasos; conviene añadir MFA antes de depender de estas cuentas para datos reales de clientes.
+              </span>
+            </div>
           </div>
           {editingId !== null && (
             <Button type="button" variant="outline" onClick={startCreate} className="rounded-none">

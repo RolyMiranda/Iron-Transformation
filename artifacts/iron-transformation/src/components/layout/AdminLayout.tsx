@@ -339,38 +339,6 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
         >
           <div className={`mx-auto w-full ${location === "/admin/appointments" ? "max-w-none" : "max-w-6xl"}`}>
             <div className="admin-shell-frame border border-border bg-card/40">
-              <nav
-                className="admin-shell-pill-nav hidden min-w-0 items-center gap-2 overflow-x-auto border-b border-border bg-card/70 px-3 py-3 sm:flex sm:px-4"
-                aria-label="Accesos principales del panel"
-                data-testid="admin-shell-pill-navigation"
-              >
-                {[
-                  { href: "/admin", label: "Dashboard" },
-                  { href: "/admin/quotes", label: "Cotizaciones" },
-                  { href: "/admin/appointments", label: "Visitas" },
-                  { href: "/admin/orders", label: "Órdenes" },
-                  { href: "/admin/projects", label: "Expedientes" },
-                ].map((item) => {
-                  const route = visibleRoutes.find((candidate) => candidate.href === item.href);
-                  if (!route) return null;
-                  const isActive = isActiveAdminRoute(location, item.href);
-                  const Icon = route.icon;
-                  return (
-                    <Button
-                      key={item.href}
-                      asChild
-                      size="sm"
-                      variant={isActive ? "default" : "outline"}
-                      className="h-8 shrink-0 gap-2 px-3 text-xs"
-                    >
-                      <Link href={item.href} aria-current={isActive ? "page" : undefined}>
-                        <Icon className="h-3.5 w-3.5" aria-hidden="true" />
-                        {item.label}
-                      </Link>
-                    </Button>
-                  );
-                })}
-              </nav>
               <div className="admin-route-surface min-w-0 px-3 py-4 sm:px-5 sm:py-6">
                 <div key={location} className="admin-route-transition">
                   {children}

@@ -107,6 +107,7 @@ import type {
   MarketingPostOrder,
   MarketingPostUpdate,
   Order,
+  OrderArchiveUpdate,
   OrderShippingUpdate,
   OrderStatusUpdate,
   OrnamentImageAnalysisInput,
@@ -7475,6 +7476,95 @@ export const useUpdateOrderStatus = <TError = ErrorType<unknown>,
         TContext
       > => {
       return useMutation(getUpdateOrderStatusMutationOptions(options));
+    }
+
+export const getSetOrderArchivedUrl = (id: number,) => {
+
+
+
+
+  return `/api/orders/${id}/archive`
+}
+
+/**
+ * @summary Archive or restore an order
+ */
+export const setOrderArchived = async (id: number,
+    orderArchiveUpdate: OrderArchiveUpdate, options?: Parameters<typeof customFetch>[1]): Promise<Order> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<Order>(getSetOrderArchivedUrl(id),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(orderArchiveUpdate)
+  }
+);}
+
+
+
+
+
+export const getSetOrderArchivedMutationKey = () => ['setOrderArchived'] as const;
+
+export const getSetOrderArchivedMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setOrderArchived>>, TError,SetOrderArchivedMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof setOrderArchived>>, TError,SetOrderArchivedMutationVariables, TContext> => {
+
+const mutationKey = getSetOrderArchivedMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof setOrderArchived>>, SetOrderArchivedMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  setOrderArchived(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SetOrderArchivedMutationResult = NonNullable<Awaited<ReturnType<typeof setOrderArchived>>>
+    export type SetOrderArchivedMutationBody = BodyType<OrderArchiveUpdate>
+    export type SetOrderArchivedMutationError = ErrorType<unknown>
+    export type SetOrderArchivedMutationVariables = {id: number;data: BodyType<OrderArchiveUpdate>}
+
+    /**
+ * @summary Archive or restore an order
+ */
+export const useSetOrderArchived = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setOrderArchived>>, TError,SetOrderArchivedMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof setOrderArchived>>,
+        TError,
+        SetOrderArchivedMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSetOrderArchivedMutationOptions(options));
     }
 
 export const getGetPaymentConfigUrl = () => {

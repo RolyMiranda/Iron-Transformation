@@ -1,6 +1,7 @@
 import { createCipheriv, createDecipheriv, createHash, randomBytes } from "node:crypto";
-import { db, systemSettingsTable } from "@workspace/db";
-import { eq } from "drizzle-orm";
+import { db, googleAdsNativeLeadsTable, systemSettingsTable } from "@workspace/db";
+import { desc, eq, gte, lt } from "drizzle-orm";
+import { logger } from "./logger";
 
 export const GOOGLE_ADS_API_VERSION = process.env.GOOGLE_ADS_API_VERSION || "v22";
 const GOOGLE_ADS_SCOPE = "https://www.googleapis.com/auth/adwords";
@@ -19,6 +20,9 @@ const SETTING_KEYS = {
   phoneConversionActionId: "google_ads_phone_conversion_action_id",
   offlineConversionActionId: "google_ads_offline_conversion_action_id",
   connectedAt: "google_ads_connected_at",
+  leadStatuses: "google_ads_lead_statuses",
+  leadLastSync: "google_ads_leads_last_sync",
+  leadSyncError: "google_ads_leads_sync_error",
 } as const;
 
 export type GoogleAdsConfig = {
@@ -514,6 +518,192 @@ export async function getGoogleAdsCalls(
       allConversions: numberValue(metrics.allConversions),
     };
   }).filter((call) => call.resourceName);
+}
+
+export type GoogleAdsLeadFormSubmission = {
+  id: string;
+  resourceName: string;
+  submittedAt: string | null;
+  campaignId: string | null;
+  campaignName: string | null;
+  campaignStatus: string | null;
+  name: string | null;
+  email: string | null;
+  phone: string | null;
+};
+
+export async function getGoogleAdsLeadFormSubmissions(customerId: string): Promise<GoogleAdsLeadFormSubmission[]> {
+  const loginCustomerId = await getSetting(SETTING_KEYS.loginCustomerId);
+  const startDate = isoDateDaysAgo(30);
+  const rows = await searchStream(customerId, `
+    SELECT
+      lead_form_submission_data.id,
+      lead_form_submission_data.resource_name,
+      lead_form_submission_data.submission_date_time,
+      lead_form_submission_data.lead_form_submission_fields,
+      campaign.id,
+      campaign.name,
+      campaign.status
+    FROM lead_form_submission_data
+    WHERE lead_form_submission_data.submission_date_time >= '${startDate} 00:00:00'
+    ORDER BY lead_form_submission_data.submission_date_time DESC
+    LIMIT 500
+  `, loginCustomerId);
+
+  return rows.map((row) => {
+    const submission = row.leadFormSubmissionData || {};
+    const fields = Array.isArray(submission.leadFormSubmissionFields) ? submission.leadFormSubmissionFields : [];
+    const fieldValue = (types: string[]) => {
+      const value = fields.find((field: any) => types.includes(String(field.fieldType || "").toUpperCase()))?.fieldValue;
+      return value ? String(value).slice(0, 500) : null;
+    };
+    const fullName = fieldValue(["FULL_NAME"]) ||
+      [fieldValue(["FIRST_NAME"]), fieldValue(["LAST_NAME"])].filter(Boolean).join(" ") ||
+      null;
+    return {
+      id: String(submission.id || submission.resourceName || ""),
+      resourceName: String(submission.resourceName || ""),
+      submittedAt: submission.submissionDateTime ? String(submission.submissionDateTime) : null,
+      campaignId: row.campaign?.id ? String(row.campaign.id) : null,
+      campaignName: row.campaign?.name ? String(row.campaign.name) : null,
+      campaignStatus: row.campaign?.status ? String(row.campaign.status) : null,
+      name: fullName,
+      email: fieldValue(["EMAIL"]),
+      phone: fieldValue(["PHONE_NUMBER"]),
+    };
+  }).filter((submission) => submission.id);
+}
+
+export async function getCachedGoogleAdsLeadForms(): Promise<GoogleAdsLeadFormSubmission[]> {
+  const rows = await db.select().from(googleAdsNativeLeadsTable)
+    .where(gte(googleAdsNativeLeadsTable.submittedAt, new Date(Date.now() - 30 * 24 * 60 * 60 * 1000)))
+    .orderBy(desc(googleAdsNativeLeadsTable.submittedAt))
+    .limit(500);
+  return rows.map((row) => {
+    const contact = JSON.parse(decryptSecret(row.contactDataEncrypted)) as {
+      name: string | null;
+      email: string | null;
+      phone: string | null;
+    };
+    return {
+      id: row.id,
+      resourceName: row.resourceName,
+      submittedAt: row.submittedAt.toISOString(),
+      campaignId: row.campaignId,
+      campaignName: row.campaignName,
+      campaignStatus: row.campaignStatus,
+      ...contact,
+    };
+  });
+}
+
+export async function getGoogleAdsLeadSyncMetadata(): Promise<{ lastSyncedAt: string | null; error: string | null }> {
+  const [lastSyncedAt, error] = await Promise.all([
+    getSetting(SETTING_KEYS.leadLastSync),
+    getSetting(SETTING_KEYS.leadSyncError),
+  ]);
+  return { lastSyncedAt, error };
+}
+
+export async function synchronizeGoogleAdsLeadForms(): Promise<number | null> {
+  const ads = await getGoogleAdsStatus();
+  if (!ads.connected || !ads.customerId) return null;
+
+  const submissions = await getGoogleAdsLeadFormSubmissions(ads.customerId);
+  const syncedAt = new Date();
+  for (const lead of submissions) {
+    if (!lead.resourceName || !lead.submittedAt) continue;
+    const parsedDate = new Date(lead.submittedAt.replace(" ", "T"));
+    if (Number.isNaN(parsedDate.getTime())) continue;
+    const contactDataEncrypted = encryptSecret(JSON.stringify({
+      name: lead.name,
+      email: lead.email,
+      phone: lead.phone,
+    }));
+    await db.insert(googleAdsNativeLeadsTable).values({
+      id: lead.id,
+      resourceName: lead.resourceName,
+      submittedAt: parsedDate,
+      campaignId: lead.campaignId,
+      campaignName: lead.campaignName,
+      campaignStatus: lead.campaignStatus,
+      contactDataEncrypted,
+      lastSyncedAt: syncedAt,
+    }).onConflictDoUpdate({
+      target: googleAdsNativeLeadsTable.id,
+      set: {
+        resourceName: lead.resourceName,
+        submittedAt: parsedDate,
+        campaignId: lead.campaignId,
+        campaignName: lead.campaignName,
+        campaignStatus: lead.campaignStatus,
+        contactDataEncrypted,
+        lastSyncedAt: syncedAt,
+      },
+    });
+  }
+
+  const retentionLimit = new Date(syncedAt.getTime() - 30 * 24 * 60 * 60 * 1000);
+  await db.delete(googleAdsNativeLeadsTable)
+    .where(lt(googleAdsNativeLeadsTable.submittedAt, retentionLimit));
+  await setSetting(SETTING_KEYS.leadLastSync, syncedAt.toISOString(), "Google Ads leads last sync");
+  await setSetting(SETTING_KEYS.leadSyncError, null, "Google Ads leads sync error");
+  return submissions.length;
+}
+
+let googleAdsLeadPollerStarted = false;
+let googleAdsLeadSyncInProgress = false;
+export function startGoogleAdsLeadSyncPoller(): void {
+  if (googleAdsLeadPollerStarted) return;
+  googleAdsLeadPollerStarted = true;
+
+  const syncIfDue = async () => {
+    if (googleAdsLeadSyncInProgress) return;
+    googleAdsLeadSyncInProgress = true;
+    try {
+      const lastSync = await getSetting(SETTING_KEYS.leadLastSync);
+      const lastSyncTime = lastSync ? new Date(lastSync).getTime() : 0;
+      if (Number.isFinite(lastSyncTime) && Date.now() - lastSyncTime < 24 * 60 * 60 * 1000) return;
+      const syncedCount = await synchronizeGoogleAdsLeadForms();
+      if (syncedCount !== null) logger.info({ count: syncedCount }, "Google Ads lead forms synchronized");
+    } catch (error) {
+      const message = error instanceof Error ? error.message.slice(0, 500) : "Google Ads lead sync failed";
+      await setSetting(SETTING_KEYS.leadSyncError, message, "Google Ads leads sync error").catch(() => undefined);
+      logger.error({ err: error }, "Google Ads lead synchronization failed");
+    } finally {
+      googleAdsLeadSyncInProgress = false;
+    }
+  };
+
+  void syncIfDue();
+  const timer = setInterval(() => void syncIfDue(), 60 * 60 * 1000);
+  timer.unref();
+  logger.info({ intervalMs: 60 * 60 * 1000 }, "Google Ads lead synchronization poller started");
+}
+
+export type GoogleAdsLeadStatus = "new" | "contacted" | "quoted" | "discarded";
+
+export async function getGoogleAdsLeadStatuses(): Promise<Record<string, GoogleAdsLeadStatus>> {
+  const raw = await getSetting(SETTING_KEYS.leadStatuses);
+  if (!raw) return {};
+  try {
+    const value = JSON.parse(raw);
+    if (!value || typeof value !== "object" || Array.isArray(value)) return {};
+    return Object.fromEntries(
+      Object.entries(value).filter(([, status]) =>
+        ["new", "contacted", "quoted", "discarded"].includes(String(status)),
+      ),
+    ) as Record<string, GoogleAdsLeadStatus>;
+  } catch {
+    return {};
+  }
+}
+
+export async function saveGoogleAdsLeadStatus(source: "google_form" | "website_quote", id: string, status: GoogleAdsLeadStatus): Promise<void> {
+  const statuses = await getGoogleAdsLeadStatuses();
+  statuses[`${source}:${id}`] = status;
+  const entries = Object.entries(statuses).slice(-2000);
+  await setSetting(SETTING_KEYS.leadStatuses, JSON.stringify(Object.fromEntries(entries)), "Google Ads lead statuses");
 }
 
 export async function mutateGoogleAds(customerId: string, operations: Array<Record<string, unknown>>) {

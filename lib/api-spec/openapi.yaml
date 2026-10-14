@@ -1908,6 +1908,30 @@ paths:
               schema:
                 $ref: "#/components/schemas/Order"
 
+  /orders/{id}/archive:
+    patch:
+      operationId: setOrderArchived
+      tags: [orders]
+      summary: Archive or restore an order
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: number }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OrderArchiveUpdate"
+      responses:
+        "200":
+          description: Updated order
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Order"
+
   # ── Payments ────────────────────────────────────────────────────────────────
   /payments/config:
     get:
@@ -5460,7 +5484,17 @@ components:
           format: date-time
         createdAt:
           type: string
+        archivedAt:
+          type: ["string", "null"]
+          format: date-time
       required: [id, orderNumber, customerName, customerEmail, total, balanceDue, status, orderType, fulfillmentMethod, items, shippingStatus, createdAt]
+
+    OrderArchiveUpdate:
+      type: object
+      properties:
+        archived:
+          type: boolean
+      required: [archived]
 
     PaymentConfig:
       type: object

@@ -2467,7 +2467,8 @@ export const DownloadQuotesBackupResponse = zod.object({
   "shippingNotes": zod.string().nullish(),
   "shippedAt": zod.coerce.date().nullish(),
   "deliveredAt": zod.coerce.date().nullish(),
-  "createdAt": zod.string()
+  "createdAt": zod.string(),
+  "archivedAt": zod.coerce.date().nullish()
 })),
   "chatConversations": zod.array(zod.record(zod.string(), zod.unknown())),
   "chatMessages": zod.array(zod.record(zod.string(), zod.unknown())),
@@ -3838,7 +3839,8 @@ export const ListOrdersResponseItem = zod.object({
   "shippingNotes": zod.string().nullish(),
   "shippedAt": zod.coerce.date().nullish(),
   "deliveredAt": zod.coerce.date().nullish(),
-  "createdAt": zod.string()
+  "createdAt": zod.string(),
+  "archivedAt": zod.coerce.date().nullish()
 })
 export const ListOrdersResponse = zod.array(ListOrdersResponseItem)
 
@@ -3887,7 +3889,8 @@ export const TrackOrderResponse = zod.object({
   "shippingNotes": zod.string().nullish(),
   "shippedAt": zod.coerce.date().nullish(),
   "deliveredAt": zod.coerce.date().nullish(),
-  "createdAt": zod.string()
+  "createdAt": zod.string(),
+  "archivedAt": zod.coerce.date().nullish()
 })
 
 
@@ -3947,7 +3950,8 @@ export const UpdateOrderShippingResponse = zod.object({
   "shippingNotes": zod.string().nullish(),
   "shippedAt": zod.coerce.date().nullish(),
   "deliveredAt": zod.coerce.date().nullish(),
-  "createdAt": zod.string()
+  "createdAt": zod.string(),
+  "archivedAt": zod.coerce.date().nullish()
 })
 
 
@@ -3998,7 +4002,60 @@ export const UpdateOrderStatusResponse = zod.object({
   "shippingNotes": zod.string().nullish(),
   "shippedAt": zod.coerce.date().nullish(),
   "deliveredAt": zod.coerce.date().nullish(),
-  "createdAt": zod.string()
+  "createdAt": zod.string(),
+  "archivedAt": zod.coerce.date().nullish()
+})
+
+
+/**
+ * @summary Archive or restore an order
+ */
+export const SetOrderArchivedParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const SetOrderArchivedBody = zod.object({
+  "archived": zod.boolean()
+})
+
+export const SetOrderArchivedResponse = zod.object({
+  "id": zod.number(),
+  "orderNumber": zod.string(),
+  "quoteId": zod.number().nullish(),
+  "customerName": zod.string(),
+  "customerEmail": zod.string().nullable(),
+  "customerPhone": zod.string().nullish(),
+  "address": zod.string().nullish(),
+  "city": zod.string().nullish(),
+  "state": zod.string().nullish(),
+  "zip": zod.string().nullish(),
+  "subtotal": zod.number().optional(),
+  "tax": zod.number().optional(),
+  "paymentStatus": zod.string().optional(),
+  "checkoutReference": zod.string().nullish(),
+  "shippingRateId": zod.string().nullish(),
+  "shippingService": zod.string().nullish(),
+  "shippingLabelUrl": zod.string().nullish(),
+  "total": zod.number(),
+  "balanceDue": zod.number(),
+  "status": zod.string(),
+  "orderType": zod.string(),
+  "fulfillmentMethod": zod.string(),
+  "items": zod.array(zod.record(zod.string(), zod.unknown())),
+  "shippingStatus": zod.string(),
+  "shippingCarrier": zod.string().nullish(),
+  "shippingTrackingNumber": zod.string().nullish(),
+  "shippingTrackingUrl": zod.string().nullish(),
+  "shippingPackageType": zod.string().nullish(),
+  "shippingWeightOz": zod.number().nullish(),
+  "shippingLengthIn": zod.number().nullish(),
+  "shippingWidthIn": zod.number().nullish(),
+  "shippingHeightIn": zod.number().nullish(),
+  "shippingNotes": zod.string().nullish(),
+  "shippedAt": zod.coerce.date().nullish(),
+  "deliveredAt": zod.coerce.date().nullish(),
+  "createdAt": zod.string(),
+  "archivedAt": zod.coerce.date().nullish()
 })
 
 
@@ -4169,7 +4226,8 @@ export const BuyShippingLabelResponse = zod.object({
   "shippingNotes": zod.string().nullish(),
   "shippedAt": zod.coerce.date().nullish(),
   "deliveredAt": zod.coerce.date().nullish(),
-  "createdAt": zod.string()
+  "createdAt": zod.string(),
+  "archivedAt": zod.coerce.date().nullish()
 }),
   "transaction": zod.record(zod.string(), zod.unknown())
 })

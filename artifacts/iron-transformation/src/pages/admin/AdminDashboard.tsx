@@ -11,6 +11,7 @@ import {
   FolderKanban,
   Hammer,
   Package,
+  PhoneCall,
   RefreshCw,
   TrendingUp,
   Users,
@@ -23,6 +24,9 @@ import {
   useListProjectDossiers,
   useListQuoteAppointments,
   useListQuotes,
+  getListLauraVoiceCallsQueryKey,
+  useListLauraVoiceCalls,
+  type LauraVoiceCall,
   type Order,
   type ProjectDossier,
   type Quote,
@@ -35,6 +39,7 @@ import { Skeleton } from "@workspace/iron-transformation-design-system/component
 import { useAdminAccess } from "../../context/AdminAccessContext";
 import PendingQuotesAlert from "../../components/admin/PendingQuotesAlert";
 import LauraVoiceCallsPanel from "./LauraVoiceCallsPanel";
+import GoogleAdsLeadsPanel from "./GoogleAdsLeadsPanel";
 
 type QuoteFunnel = {
   sessions: {
@@ -80,6 +85,12 @@ function formatDate(value: string | null | undefined, withTime = false) {
   }).format(date);
 }
 
+function startOfLocalDay(timestamp = Date.now()) {
+  const date = new Date(timestamp);
+  date.setHours(0, 0, 0, 0);
+  return date.getTime();
+}
+
 function ageLabel(createdAt: string) {
   const timestamp = new Date(createdAt).getTime();
   if (!Number.isFinite(timestamp)) return "Fecha no disponible";
@@ -112,6 +123,20 @@ function label(value: string | null | undefined) {
     production: "Producción",
     installation: "Instalación",
     complete: "Completado",
+    installed: "Instalada",
+    "in-fabrication": "En fabricación",
+    "deposit-paid": "Depósito pagado",
+    "measurement-scheduled": "Medición programada",
+    "ready-for-install": "Lista para instalación",
+    quoted: "Cotizada",
+    packed: "Empacado",
+    exception: "Incidencia",
+    fulfilled: "Completado",
+    picked_up: "Recogido",
+    new: "Nuevo",
+    qualified: "Calificado",
+    won: "Ganado",
+    lost: "Perdido",
     blocked: "Bloqueado",
     fabrication: "Fabricación",
     welding: "Soldadura",
@@ -361,6 +386,20 @@ export default function AdminDashboard() {
   const dossierQuery = useListProjectDossiers();
   const appointmentQuery = useListQuoteAppointments();
   const orderQuery = useListOrders();
+  const voiceCallParams = { limit: 100 };
+  const voiceCallsQuery = useListLauraVoiceCalls(voiceCallParams, {
+    query: {
+      queryKey: getListLauraVoiceCallsQueryKey(voiceCallParams),
+      refetchInterval: 30_000,
+    },
+  });
+  const callbackParams = { filter: "quick-callbacks" } as const;
+  const callbacksQuery = useListLauraVoiceCalls(callbackParams, {
+    query: {
+      queryKey: getListLauraVoiceCallsQueryKey(callbackParams),
+      refetchInterval: 30_000,
+    },
+  });
   const pipelineQuery = useGetProjectPipeline();
   const analyticsQuery = useGetAnalyticsSummary();
   const [quoteFunnel, setQuoteFunnel] = useState<QuoteFunnel | null>(null);
@@ -368,6 +407,10 @@ export default function AdminDashboard() {
   const [quoteFunnelError, setQuoteFunnelError] = useState(false);
   const [funnelAttempt, setFunnelAttempt] = useState(0);
   const [showQueueDetails, setShowQueueDetails] = useState(false);
+  const [quoteFromDate, setQuoteFromDate] = useState("");
+  const [quoteToDate, setQuoteToDate] = useState("");
+  const [quoteStatusFilter, setQuoteStatusFilter] = useState("all");
+  const [quoteSourceFilter, setQuoteSourceFilter] = useState("all");
 
   useEffect(() => {
     let active = true;
@@ -423,7 +466,8 @@ export default function AdminDashboard() {
       .filter((appointment) =>
         appointment.status === "booked" &&
         Boolean(appointment.appointmentStart) &&
-        !Number.isNaN(Date.parse(appointment.appointmentStart as string)))
+        !Number.isNaN(Date.parse(appointment.appointmentStart as string)) &&
+        Date.parse(appointment.appointmentStart as string) >= startOfLocalDay())
       .sort((left, right) =>
         Date.parse(left.appointmentStart ?? "") - Date.parse(right.appointmentStart ?? "")),
     [appointmentQuery.data],
@@ -450,7 +494,7 @@ export default function AdminDashboard() {
   );
   const activeOrders = useMemo(
     () => (orderQuery.data ?? [])
-      .filter((order) => order.orderType === "shop" ? !shopOrderIsComplete(order) : !projectOrderIsComplete(order))
+      .filter((order) => !order.archivedAt && (order.orderType === "shop" ? !shopOrderIsComplete(order) : !projectOrderIsComplete(order)))
       .sort((left, right) => Date.parse(left.createdAt) - Date.parse(right.createdAt)),
     [orderQuery.data],
   );
@@ -496,13 +540,55 @@ export default function AdminDashboard() {
       href: `/admin/orders?orderId=${order.id}`,
     })),
   ]
-    .filter((item) => !Number.isNaN(Date.parse(item.date)))
+    .filter((item) => !Number.isNaN(Date.parse(item.date)) && Date.parse(item.date) >= startOfLocalDay())
     .sort((left, right) => Date.parse(left.date) - Date.parse(right.date))
     .slice(0, 8), [activeDossiers, activeOrders, bookedAppointments, pendingQuotes]);
   const visibleQuotes = pendingQuotes.slice(0, 4);
   const visibleDossiers = activeDossiers.slice(0, 4);
   const visibleAppointments = bookedAppointments.slice(0, 4);
   const visibleOrders = activeOrders.slice(0, 4);
+  const startOfToday = new Date(startOfLocalDay());
+  const startOfTomorrow = new Date(startOfToday);
+  startOfTomorrow.setDate(startOfTomorrow.getDate() + 1);
+  const quotesToReview = (quoteQuery.data ?? []).filter((quote) => ["pending", "chat-lead"].includes(quote.status));
+  const appointmentsToday = bookedAppointments.filter((appointment) => {
+    const time = Date.parse(appointment.appointmentStart ?? "");
+    return time >= startOfToday.getTime() && time < startOfTomorrow.getTime();
+  });
+  const overdueQuoteFollowUps = pendingQuotes.filter((quote) =>
+    ["follow_up", "awaiting_customer", "price_sent", "awaiting_final_price"].includes(quote.followUpStatus ?? "") &&
+    Boolean(quote.followUpVisitAt) &&
+    Date.parse(quote.followUpVisitAt ?? "") < startOfToday.getTime() &&
+    !bookedQuoteIds.has(quote.id),
+  );
+  const overdueDossierFollowUps = activeDossiers.filter((dossier) =>
+    Boolean(dossier.nextFollowUpAt) &&
+    Date.parse(dossier.nextFollowUpAt ?? "") < startOfToday.getTime() &&
+    !(dossier.quoteId !== null && bookedQuoteIds.has(dossier.quoteId)),
+  );
+  const overdueFollowUps = overdueQuoteFollowUps.length + overdueDossierFollowUps.length;
+  const todayStart = startOfToday.getTime();
+  const tomorrowStart = startOfTomorrow.getTime();
+  const todayQuotes = (quoteQuery.data ?? []).filter((quote) => {
+    const timestamp = Date.parse(quote.createdAt);
+    return timestamp >= todayStart && timestamp < tomorrowStart;
+  });
+  const todayCalls = (voiceCallsQuery.data ?? []).filter((call) => {
+    const timestamp = Date.parse(call.startedAt ?? call.createdAt);
+    return timestamp >= todayStart && timestamp < tomorrowStart;
+  });
+  const recentQuoteSources = [...new Set((quoteQuery.data ?? []).map((quote) => quote.pageSource).filter((source): source is string => Boolean(source)))].sort();
+  const recentQuotes = (quoteQuery.data ?? [])
+    .filter((quote) => {
+      const createdAt = new Date(quote.createdAt);
+      if (quoteFromDate && createdAt < new Date(`${quoteFromDate}T00:00:00`)) return false;
+      if (quoteToDate && createdAt >= new Date(`${quoteToDate}T23:59:59.999`)) return false;
+      if (quoteStatusFilter !== "all" && quote.status !== quoteStatusFilter) return false;
+      if (quoteSourceFilter !== "all" && quote.pageSource !== quoteSourceFilter) return false;
+      return true;
+    })
+    .sort((left, right) => Date.parse(right.createdAt) - Date.parse(left.createdAt))
+    .slice(0, 8);
   const quoteSubmissions = Number(analyticsQuery.data?.quote_submitted ?? 0);
   const conversion = quoteFunnel?.sessions.conversionRatePercent == null
     ? "—"
@@ -572,32 +658,123 @@ export default function AdminDashboard() {
         </div>
       </header>
 
-      <nav className="hidden gap-2 overflow-x-auto pb-1 sm:flex" aria-label="Accesos principales de operaciones" data-testid="dashboard-pill-navigation">
-        <Link href="/admin" className="inline-flex shrink-0 items-center gap-2 rounded-full border border-primary bg-primary px-4 py-2 text-xs font-bold text-primary-foreground" aria-current="page" data-testid="pill-dashboard-home">
-          <Hammer className="h-3.5 w-3.5" aria-hidden="true" /> Operaciones
-        </Link>
-        <Link href="/admin/quotes" className="inline-flex shrink-0 items-center gap-2 rounded-full border border-border bg-background px-4 py-2 text-xs font-bold text-foreground hover:border-primary" data-testid="pill-dashboard-quotes">
-          <Clock3 className="h-3.5 w-3.5" aria-hidden="true" /> Cotizaciones
-        </Link>
-        <Link href="/admin/projects" className="inline-flex shrink-0 items-center gap-2 rounded-full border border-border bg-background px-4 py-2 text-xs font-bold text-foreground hover:border-primary" data-testid="pill-dashboard-projects">
-          <FolderKanban className="h-3.5 w-3.5 text-primary" aria-hidden="true" /> Proyectos
-        </Link>
-        <Link href="/admin/appointments" className="inline-flex shrink-0 items-center gap-2 rounded-full border border-border bg-background px-4 py-2 text-xs font-bold text-foreground hover:border-primary" data-testid="pill-dashboard-appointments">
-          <CalendarDays className="h-3.5 w-3.5 text-primary" aria-hidden="true" /> Visitas
-        </Link>
-        <Link href="/admin/orders" className="inline-flex shrink-0 items-center gap-2 rounded-full border border-border bg-background px-4 py-2 text-xs font-bold text-foreground hover:border-primary" data-testid="pill-dashboard-orders">
-          <Package className="h-3.5 w-3.5 text-primary" aria-hidden="true" /> Órdenes
-        </Link>
-        <Link href="/admin/analytics" className="inline-flex shrink-0 items-center gap-2 rounded-full border border-border bg-background px-4 py-2 text-xs font-bold text-foreground hover:border-primary" data-testid="pill-dashboard-analytics">
-          <TrendingUp className="h-3.5 w-3.5 text-primary" aria-hidden="true" /> Analítica
-        </Link>
-      </nav>
+      <section className="space-y-3 border border-primary/30 bg-primary/5 p-4 sm:p-5" aria-labelledby="dashboard-today-heading" data-testid="dashboard-today-focus">
+        <div className="flex items-center justify-between gap-3">
+          <div>
+            <p className="text-xs font-bold uppercase tracking-widest text-primary">Prioridad del día</p>
+            <h2 id="dashboard-today-heading" className="mt-1 text-xl font-semibold">Pendientes de hoy</h2>
+          </div>
+          <span className="text-xs text-muted-foreground">{formatDate(new Date().toISOString())}</span>
+        </div>
+        <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-5">
+          {[
+            { label: "Llamadas de hoy", value: voiceCallsQuery.isLoading ? "…" : voiceCallsQuery.isError ? "—" : todayCalls.length, href: "#dashboard-call-queue", detail: "Abrir llamadas y seguimientos" },
+            { label: "Cotizaciones de hoy", value: quoteQuery.isLoading ? "…" : quoteQuery.isError ? "—" : todayQuotes.length, href: "/admin/quotes", detail: "Solicitudes recibidas hoy" },
+            { label: "Cotizaciones por revisar", value: quoteQuery.isLoading ? "…" : quoteQuery.isError ? "—" : quotesToReview.length, href: "/admin/quotes", detail: "Solicitudes nuevas" },
+            { label: "Visitas de hoy", value: appointmentQuery.isLoading ? "…" : appointmentQuery.isError ? "—" : appointmentsToday.length, href: "/admin/appointments", detail: "Citas confirmadas para hoy" },
+            { label: "Seguimientos vencidos", value: quoteQuery.isLoading || dossierQuery.isLoading ? "…" : quoteQuery.isError || dossierQuery.isError ? "—" : overdueFollowUps, href: "/admin/quotes", detail: "Cotizaciones y expedientes atrasados" },
+          ].map((item) => (
+            item.href.startsWith("#") ? (
+              <a key={item.label} href={item.href} className="flex min-h-20 items-center justify-between gap-3 border border-border bg-card p-3 hover:border-primary" data-testid={`today-item-${item.label.toLocaleLowerCase().replaceAll(" ", "-")}`}>
+                <span><strong className="block text-sm">{item.label}</strong><span className="text-xs text-muted-foreground">{item.detail}</span></span>
+                <span className="font-mono text-2xl font-bold tabular-nums text-primary">{item.value}</span>
+              </a>
+            ) : <Link key={item.label} href={item.href} className="flex min-h-20 items-center justify-between gap-3 border border-border bg-card p-3 hover:border-primary" data-testid={`today-item-${item.label.toLocaleLowerCase().replaceAll(" ", "-")}`}>
+              <span><strong className="block text-sm">{item.label}</strong><span className="text-xs text-muted-foreground">{item.detail}</span></span>
+              <span className="font-mono text-2xl font-bold tabular-nums text-primary">{item.value}</span>
+            </Link>
+          ))}
+        </div>
+      </section>
+
+      <PendingQuotesAlert embedded />
+      <GoogleAdsLeadsPanel />
+
+      <section className="space-y-3 border border-border bg-card/50" aria-labelledby="dashboard-callbacks-heading" data-testid="dashboard-callbacks">
+        <div className="flex items-center justify-between gap-3 border-b border-border p-4">
+          <div>
+            <p className="text-xs font-bold uppercase tracking-widest text-primary">Atención telefónica</p>
+            <h2 id="dashboard-callbacks-heading" className="mt-1 text-lg font-semibold">Llamadas que requieren devolución</h2>
+            <p className="mt-1 text-xs text-muted-foreground">Llamadas entrantes cortas identificadas para seguimiento; confirma el contexto en el registro antes de llamar.</p>
+          </div>
+          <Badge variant={callbacksQuery.isError ? "destructive" : "secondary"}>{callbacksQuery.isLoading ? "…" : callbacksQuery.isError ? "Error" : callbacksQuery.data?.length ?? 0}</Badge>
+        </div>
+        {callbacksQuery.isError ? (
+          <ErrorState message="No se pudieron cargar las llamadas para devolver." onRetry={() => void callbacksQuery.refetch()} testId="state-dashboard-callbacks-error" />
+        ) : (callbacksQuery.data?.length ?? 0) === 0 && !callbacksQuery.isLoading ? (
+          <p className="p-4 text-sm text-muted-foreground">No hay llamadas cortas pendientes de devolución.</p>
+        ) : (
+          <div className="divide-y divide-border">
+            {(callbacksQuery.data ?? []).slice(0, 5).map((call: LauraVoiceCall) => {
+              const phone = call.phone?.trim() ?? "";
+              const tel = phone.replace(/[^\d+]/g, "");
+              return (
+                <div key={call.id} className="flex flex-wrap items-center justify-between gap-3 p-4" data-testid={`row-dashboard-callback-${call.id}`}>
+                  <div className="min-w-0">
+                    <strong className="block truncate text-sm">{phone || "Teléfono no disponible"}</strong>
+                    <span className="mt-1 block text-xs text-muted-foreground">{formatDate(call.startedAt ?? call.createdAt, true)} · {call.summaryEs || call.summary || "Llamada entrante breve"}</span>
+                  </div>
+                  {tel && <a href={`tel:${tel}`} className="inline-flex h-9 items-center gap-2 border border-primary px-3 text-xs font-bold uppercase tracking-wider text-primary hover:bg-primary/10" aria-label={`Llamar a ${phone}`}>
+                    <PhoneCall className="h-4 w-4" aria-hidden="true" /> Devolver llamada
+                  </a>}
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </section>
+
+      <section className="space-y-3 border border-border bg-card/50" aria-labelledby="dashboard-recent-quotes-heading" data-testid="dashboard-recent-quotes">
+        <div className="flex flex-col gap-3 border-b border-border p-4">
+          <div>
+            <p className="text-xs font-bold uppercase tracking-widest text-primary">Entrada comercial</p>
+            <h2 id="dashboard-recent-quotes-heading" className="mt-1 text-lg font-semibold">Cotizaciones recientes</h2>
+          </div>
+          <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
+            <label className="text-xs font-semibold text-muted-foreground">Desde
+              <input type="date" value={quoteFromDate} onChange={(event) => setQuoteFromDate(event.target.value)} className="mt-1 h-9 w-full border border-input bg-background px-2 text-sm text-foreground" />
+            </label>
+            <label className="text-xs font-semibold text-muted-foreground">Hasta
+              <input type="date" value={quoteToDate} onChange={(event) => setQuoteToDate(event.target.value)} className="mt-1 h-9 w-full border border-input bg-background px-2 text-sm text-foreground" />
+            </label>
+            <label className="text-xs font-semibold text-muted-foreground">Estado
+              <select value={quoteStatusFilter} onChange={(event) => setQuoteStatusFilter(event.target.value)} className="mt-1 h-9 w-full border border-input bg-background px-2 text-sm text-foreground">
+                <option value="all">Todos los estados</option>
+                {[...new Set((quoteQuery.data ?? []).map((quote) => quote.status))].sort().map((status) => <option key={status} value={status}>{label(status)}</option>)}
+              </select>
+            </label>
+            <label className="text-xs font-semibold text-muted-foreground">Origen
+              <select value={quoteSourceFilter} onChange={(event) => setQuoteSourceFilter(event.target.value)} className="mt-1 h-9 w-full border border-input bg-background px-2 text-sm text-foreground">
+                <option value="all">Todos los orígenes</option>
+                {recentQuoteSources.map((source) => <option key={source} value={source}>{sourceLabel(source)}</option>)}
+              </select>
+            </label>
+          </div>
+        </div>
+        {quoteQuery.isLoading ? <div className="p-4"><Skeleton className="h-24 w-full" /></div> : quoteQuery.isError ? (
+          <ErrorState message="No se pudieron cargar las cotizaciones." onRetry={() => void quoteQuery.refetch()} testId="state-dashboard-recent-quotes-error" />
+        ) : recentQuotes.length === 0 ? (
+          <p className="p-4 text-sm text-muted-foreground">No hay cotizaciones que coincidan con estos filtros.</p>
+        ) : (
+          <div className="divide-y divide-border">
+            {recentQuotes.map((quote) => (
+              <Link key={quote.id} href={`/admin/quotes?quoteId=${quote.id}`} className="flex flex-wrap items-center justify-between gap-3 p-4 hover:bg-secondary/50" data-testid={`row-dashboard-recent-quote-${quote.id}`}>
+                <span className="min-w-0">
+                  <strong className="block truncate text-sm">{displayName(quote.customerName)} · {quote.projectType || "Cotización"}</strong>
+                  <span className="mt-1 block text-xs text-muted-foreground">{formatDate(quote.createdAt, true)} · {sourceLabel(quote.pageSource, quote.status)}{quote.city ? ` · ${quote.city}` : ""}</span>
+                </span>
+                <Badge variant="outline">{label(quote.followUpStatus ?? quote.status)}</Badge>
+              </Link>
+            ))}
+          </div>
+        )}
+      </section>
 
       <section className="space-y-3" aria-labelledby="dashboard-summary-heading">
         <div className="flex items-end justify-between gap-3">
           <div>
-          <p className="text-xs font-bold uppercase tracking-widest text-primary">Visión general</p>
-          <h2 id="dashboard-summary-heading" className="mt-1 text-lg font-semibold tracking-tight">Resumen de operaciones</h2>
+          <p className="text-xs font-bold uppercase tracking-widest text-muted-foreground">Referencia</p>
+          <h2 id="dashboard-summary-heading" className="mt-1 text-lg font-semibold tracking-tight">Indicadores generales</h2>
           </div>
           <span className="hidden text-xs text-muted-foreground sm:inline">En vivo · colas operativas</span>
         </div>
@@ -633,8 +810,7 @@ export default function AdminDashboard() {
         </div>
       </section>
 
-      <PendingQuotesAlert embedded />
-      {isFullAdmin && <LauraVoiceCallsPanel />}
+      {isFullAdmin && <div id="dashboard-call-queue"><LauraVoiceCallsPanel /></div>}
 
       <section aria-labelledby="dashboard-timeline-heading" data-testid="dashboard-follow-up-timeline">
         <div className="mb-4 flex flex-col gap-2 border-b border-border pb-3 sm:flex-row sm:items-end sm:justify-between">

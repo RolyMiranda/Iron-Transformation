@@ -13,6 +13,7 @@ export * from "./orders";
 export * from "./customers";
 export * from "./reviews";
 export * from "./seo";
+export * from "./googleAdsLeads";
 export * from "./seoAgent";
 export * from "./seoKeywords";
 export * from "./social";

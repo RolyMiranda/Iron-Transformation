@@ -1,20 +1,26 @@
 import { randomBytes } from "node:crypto";
 import { Router, type IRouter } from "express";
 import { z } from "zod";
-import { fullAdminAuth } from "../middleware/adminAuth";
+import { db, quotesTable } from "@workspace/db";
+import { and, desc, gte, ilike, isNotNull, or } from "drizzle-orm";
+import { adminAuth, fullAdminAuth } from "../middleware/adminAuth";
 import { callCompletion } from "../lib/aiProvider";
 import {
   completeGoogleAdsOAuth,
   createGoogleAdsAuthorizationUrl,
   disconnectGoogleAds,
+  getCachedGoogleAdsLeadForms,
   getCampaignPerformance,
   getGoogleAdsCalls,
+  getGoogleAdsLeadSyncMetadata,
+  getGoogleAdsLeadStatuses,
   getGoogleAdsStatus,
   isGoogleAdsConfigured,
   listAccessibleGoogleAdsAccounts,
   mutateGoogleAds,
   saveGoogleAdsCredentials,
   saveGoogleAdsConversionSettings,
+  saveGoogleAdsLeadStatus,
   saveGoogleAdsSettings,
 } from "../lib/googleAds";
 
@@ -27,6 +33,11 @@ const googleAdsCredentialsSchema = z.object({
   developerToken: z.string().trim().max(500).optional(),
 }).refine((value) => Boolean(value.clientId || value.clientSecret || value.developerToken), {
   message: "Escribe al menos una credencial antes de guardar.",
+});
+const googleAdsLeadStatusSchema = z.object({
+  source: z.enum(["google_form", "website_quote"]),
+  id: z.string().trim().min(1).max(500),
+  status: z.enum(["new", "contacted", "quoted", "discarded"]),
 });
 
 function frontendRedirect(req: any, query: string): string {
@@ -268,6 +279,81 @@ router.get("/google-ads/calls", fullAdminAuth, async (req, res): Promise<void> =
     });
   } catch (error) {
     res.status(502).json({ error: error instanceof Error ? error.message : "Google Ads no pudo devolver las llamadas." });
+  }
+});
+
+router.get("/google-ads/leads", adminAuth, async (req, res): Promise<void> => {
+  const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
+  const statusMap = await getGoogleAdsLeadStatuses();
+  const websiteRows = await db.select({
+    id: quotesTable.id,
+    createdAt: quotesTable.createdAt,
+    customerName: quotesTable.customerName,
+    customerEmail: quotesTable.customerEmail,
+    customerPhone: quotesTable.customerPhone,
+    projectType: quotesTable.projectType,
+    pageSource: quotesTable.pageSource,
+    utmSource: quotesTable.utmSource,
+    utmCampaign: quotesTable.utmCampaign,
+  }).from(quotesTable)
+    .where(and(
+      gte(quotesTable.createdAt, thirtyDaysAgo),
+      or(
+        isNotNull(quotesTable.gclid),
+        isNotNull(quotesTable.gbraid),
+        isNotNull(quotesTable.wbraid),
+        ilike(quotesTable.utmSource, "%google%"),
+        ilike(quotesTable.pageSource, "%google-ads%"),
+      ),
+    ))
+    .orderBy(desc(quotesTable.createdAt))
+    .limit(500);
+  const websiteLeads = websiteRows.map((lead) => ({
+    ...lead,
+    source: "website_quote" as const,
+    status: statusMap[`website_quote:${lead.id}`] || "new",
+  }));
+
+  let nativeForms: Awaited<ReturnType<typeof getCachedGoogleAdsLeadForms>> = [];
+  let nativeError: string | null = null;
+  let nativeSyncedAt: string | null = null;
+  try {
+    const ads = await getGoogleAdsStatus();
+    nativeForms = await getCachedGoogleAdsLeadForms();
+    const sync = await getGoogleAdsLeadSyncMetadata();
+    nativeSyncedAt = sync.lastSyncedAt;
+    if (!ads.connected) nativeError = "Google Ads no está conectado.";
+    else if (!ads.customerId) nativeError = "Selecciona una cuenta de Google Ads para consultar formularios nativos.";
+    else nativeError = sync.error;
+  } catch (error) {
+    nativeError = error instanceof Error ? error.message : "No se pudieron consultar los formularios nativos.";
+  }
+
+  res.json({
+    fetchedAt: new Date().toISOString(),
+    nativeSyncedAt,
+    nativeForms: nativeForms.map((lead) => ({
+      ...lead,
+      source: "google_form" as const,
+      status: statusMap[`google_form:${lead.id}`] || "new",
+    })),
+    websiteQuotes: websiteLeads,
+    nativeError,
+  });
+});
+
+router.patch("/google-ads/leads/status", adminAuth, async (req, res): Promise<void> => {
+  const parsed = googleAdsLeadStatusSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: "El origen, identificador o estado del lead no es válido." });
+    return;
+  }
+  try {
+    await saveGoogleAdsLeadStatus(parsed.data.source, parsed.data.id, parsed.data.status);
+    res.json({ ok: true, ...parsed.data });
+  } catch (error) {
+    req.log.error({ err: error }, "Could not update Google Ads lead status");
+    res.status(500).json({ error: "No se pudo guardar el estado del lead." });
   }
 });
 

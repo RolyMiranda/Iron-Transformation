@@ -2,7 +2,7 @@ import { Router, type IRouter } from "express";
 import { createHash } from "node:crypto";
 import { db, quotesTable, ordersTable, customersTable } from "@workspace/db";
 import { adminUsersTable } from "@workspace/db";
-import { and, eq, count, ne, desc } from "drizzle-orm";
+import { and, eq, count, ne, desc, isNull } from "drizzle-orm";
 import rateLimit from "express-rate-limit";
 import { z } from "zod";
 import { adminAuth, fullAdminAuth, getAdminSession } from "../middleware/adminAuth";
@@ -276,7 +276,7 @@ router.get("/admin/stats", adminAuth, async (_req, res): Promise<void> => {
   const [activeProjectsResult] = await db
     .select({ count: count() })
     .from(ordersTable)
-    .where(ne(ordersTable.status, "installed"));
+    .where(and(ne(ordersTable.status, "installed"), isNull(ordersTable.archivedAt)));
 
   const [totalCustomersResult] = await db
     .select({ count: count() })
@@ -290,7 +290,7 @@ router.get("/admin/stats", adminAuth, async (_req, res): Promise<void> => {
   const [completedProjectsResult] = await db
     .select({ count: count() })
     .from(ordersTable)
-    .where(eq(ordersTable.status, "installed"));
+    .where(and(eq(ordersTable.status, "installed"), isNull(ordersTable.archivedAt)));
 
   res.json({
     pendingQuotes: pendingQuotesResult?.count ?? 0,
@@ -302,7 +302,7 @@ router.get("/admin/stats", adminAuth, async (_req, res): Promise<void> => {
 });
 
 router.get("/admin/pipeline", adminAuth, async (_req, res): Promise<void> => {
-  const orders = await db.select().from(ordersTable);
+  const orders = await db.select().from(ordersTable).where(isNull(ordersTable.archivedAt));
   const stageMap = new Map<string, { count: number }>();
   const stages = ["quoted", "deposit-paid", "measurement-scheduled", "in-fabrication", "ready-for-install", "installed"];
   for (const s of stages) stageMap.set(s, { count: 0 });

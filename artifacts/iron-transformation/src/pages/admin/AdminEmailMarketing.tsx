@@ -1093,23 +1093,23 @@ export default function AdminEmailMarketing() {
             <div className="flex items-center justify-between border-b border-border p-4">
               <div><h3 className="font-bold">Recipients</h3><p className="text-xs text-muted-foreground">{eligibleLedContacts.length} eligible · {ledInquiryContacts.length - eligibleLedContacts.length} already sent or opted out</p></div>
               <Button type="button" variant="outline" size="sm" onClick={() => setLedSelectedIds(ledSelectedIds.length === eligibleLedContacts.length ? [] : eligibleLedContacts.map((contact) => contact.id))}>
-                {ledSelectedIds.length === eligibleLedContacts.length ? "Clear selection" : "Select all eligible"}
+                {ledSelectedIds.length === eligibleLedContacts.length ? "Limpiar selección" : "Seleccionar todos los aptos"}
               </Button>
             </div>
             <div className="max-h-[520px] divide-y divide-border overflow-y-auto">
-              {ledInquiryContacts.length === 0 ? <p className="p-6 text-sm text-muted-foreground">No LED form contacts have been imported yet.</p> : ledInquiryContacts.map((contact) => {
+              {ledInquiryContacts.length === 0 ? <p className="p-6 text-sm text-muted-foreground">Aún no hay contactos del formulario LED importados.</p> : ledInquiryContacts.map((contact) => {
                 const sentAt = data?.ledFollowups?.[String(contact.id)];
                 const optedOut = contact.consentStatus === "unsubscribed" || contact.isActive === false || contact.deliverabilityStatus === "bounced";
                 return <label key={contact.id} className="flex items-start gap-3 p-4 hover:bg-muted/40">
                   <input type="checkbox" className="mt-1" checked={ledSelectedIds.includes(contact.id)} disabled={Boolean(sentAt) || optedOut} onChange={(event) => setLedSelectedIds((current) => event.target.checked ? [...current, contact.id] : current.filter((id) => id !== contact.id))} />
-                  <span className="min-w-0 flex-1"><span className="block font-semibold">{contact.name || "Contact"}</span><span className="block break-all text-sm text-muted-foreground">{contact.email}</span></span>
-                  <span className="shrink-0 text-right text-[10px] uppercase tracking-wider text-muted-foreground">{sentAt ? `Sent ${formatRadarDate(sentAt)}` : contact.deliverabilityStatus === "bounced" ? "Bounced" : optedOut ? "Unsubscribed" : "Ready"}</span>
+                  <span className="min-w-0 flex-1"><span className="block font-semibold">{contact.name || "Contacto"}</span><span className="block break-all text-sm text-muted-foreground">{contact.email}</span></span>
+                  <span className="shrink-0 text-right text-[10px] uppercase tracking-wider text-muted-foreground">{sentAt ? `Enviado ${formatRadarDate(sentAt)}` : contact.deliverabilityStatus === "bounced" ? "Rebotado" : optedOut ? "Dado de baja" : "Listo"}</span>
                 </label>;
               })}
             </div>
           </div>
           <div className="space-y-4 border border-border bg-card p-5">
-            <div><p className="text-[10px] font-bold uppercase tracking-widest text-primary">Prepared email · English</p><h3 className="mt-2 text-xl font-bold">Let’s bring your ironwork project to life</h3></div>
+            <div><p className="text-[10px] font-bold uppercase tracking-widest text-primary">Correo preparado · inglés</p><h3 className="mt-2 text-xl font-bold">Let’s bring your ironwork project to life</h3></div>
             <div className="space-y-3 text-sm leading-6 text-muted-foreground">
               <p>Hi [First name], thanks for reaching out. We’d love to help create custom ironwork that suits your home, style, and space.</p>
               <p>Explore the full catalog, gates, railings, and fencing, then share a few details through the free quote form. Our team can help compare designs, measurements, and finishes—no pressure, just thoughtful guidance.</p>
@@ -1121,7 +1121,7 @@ export default function AdminEmailMarketing() {
                 <li><a href="https://irontransformation.com/quote" target="_blank" rel="noreferrer">Free quote form</a></li>
               </ul>
             </div>
-            {!data?.email.ready && <p className="border border-amber-500/30 bg-amber-500/5 p-3 text-xs text-amber-800">Email is not ready to send: {data?.email.missing.join(" ") || "check provider settings"}.</p>}
+            {!data?.email.ready && <p className="border border-amber-500/30 bg-amber-500/5 p-3 text-xs text-amber-800">El correo no está listo para enviarse: {data?.email.missing.join(" ") || "revisa la configuración del proveedor"}.</p>}
           </div>
         </div>
       </section>}

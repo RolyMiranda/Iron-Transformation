@@ -627,6 +627,10 @@ router.post("/quotes", publicQuoteLimiter, async (req, res): Promise<void> => {
   const customerEmail = normalizeQuoteEmail(input.customerEmail);
   const contactPreference = input.contactPreference?.trim().toLowerCase() || (customerEmail ? "email" : "phone");
   const { finishColorId: _finishColorId, ...quoteInput } = input;
+  const attributionHeader = (key: string) => {
+    const value = req.get(`x-${key}`);
+    return value?.trim().slice(0, 500) || null;
+  };
   const quoteData = {
     ...quoteInput,
     customerName: input.customerName.trim(),
@@ -655,6 +659,14 @@ router.post("/quotes", publicQuoteLimiter, async (req, res): Promise<void> => {
     transactionalSmsConsentAt: input.transactionalSmsConsent ? new Date() : null,
     fulfillmentOption: input.fulfillmentOption ?? "installation",
     pageSource: input.pageSource?.trim() || null,
+    utmSource: attributionHeader("utm-source"),
+    utmMedium: attributionHeader("utm-medium"),
+    utmCampaign: attributionHeader("utm-campaign"),
+    utmTerm: attributionHeader("utm-term"),
+    utmContent: attributionHeader("utm-content"),
+    gclid: attributionHeader("gclid"),
+    gbraid: attributionHeader("gbraid"),
+    wbraid: attributionHeader("wbraid"),
     imageUrls: verifiedAttachmentPaths,
   };
   const appointmentDate = input.appointmentDate || null;

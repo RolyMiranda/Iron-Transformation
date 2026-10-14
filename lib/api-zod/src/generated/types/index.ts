@@ -151,6 +151,7 @@ export * from './marketingPostOrder';
 export * from './marketingPostUpdate';
 export * from './marketingPostUpdateLanguage';
 export * from './order';
+export * from './orderArchiveUpdate';
 export * from './orderItemsItem';
 export * from './orderShippingUpdate';
 export * from './orderShippingUpdateShippingStatus';

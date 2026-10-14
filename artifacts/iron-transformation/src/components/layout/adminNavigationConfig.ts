@@ -60,13 +60,13 @@ export const SECTION_HUBS: Record<SectionId, string> = {
 };
 
 export const ADMIN_NAV_GROUPS: Record<SectionId, readonly string[]> = {
-  Negocio: ["Resumen y actividad", "Clientes y ventas", "Producción y entrega", "Portafolio y reputación"],
+  Negocio: ["Resumen y actividad", "Clientes y ventas", "Producción y entrega", "Catálogos", "Portafolio y reputación"],
   Contenido: ["Sitio público", "Visibilidad y campañas"],
-  Sistema: ["Administración", "Configuración", "Operación técnica"],
+  Sistema: ["Administración", "Ajustes"],
 };
 
 export const ADMIN_ROUTE_CONFIG: AdminRouteConfig[] = [
-  { href: "/admin", label: "Dashboard", section: "Negocio", group: "Resumen y actividad", icon: LayoutDashboard, mobilePrimaryLabel: "Inicio", description: "Revisa prioridades, actividad reciente y el avance general del estudio.", actionLabel: "Ver resumen" },
+  { href: "/admin", label: "Hoy", section: "Negocio", group: "Resumen y actividad", icon: LayoutDashboard, mobilePrimaryLabel: "Inicio", description: "Revisa prioridades, actividad reciente y el avance general del estudio.", actionLabel: "Ver resumen" },
   { href: "/admin/negocio", label: "Vista general", section: "Negocio", group: "Resumen y actividad", icon: LayoutDashboard, description: "Abre el índice central de las áreas de negocio.", actionLabel: "Ver áreas" },
   { href: "/admin/quotes", label: "Cotizaciones", section: "Negocio", group: "Clientes y ventas", icon: ClipboardList, mobilePrimaryLabel: "Cotiz.", description: "Revisa solicitudes, responde al cliente y avanza oportunidades.", actionLabel: "Revisar solicitudes" },
   { href: "/admin/appointments", label: "Visitas de sitio", section: "Negocio", group: "Clientes y ventas", icon: CalendarDays, description: "Gestiona invitaciones, reservas y cambios de las visitas de sitio.", actionLabel: "Gestionar visitas" },
@@ -77,12 +77,12 @@ export const ADMIN_ROUTE_CONFIG: AdminRouteConfig[] = [
   { href: "/admin/projects", label: "Expedientes", section: "Negocio", group: "Producción y entrega", icon: FolderKanban, description: "Consulta expedientes, seguimiento y líneas de fabricación importadas.", actionLabel: "Abrir tablero" },
   { href: "/admin/customers", label: "Clientes", section: "Negocio", group: "Clientes y ventas", icon: Users, description: "Consulta contactos y relaciones verificables con cotizaciones, órdenes y expedientes.", actionLabel: "Ver clientes" },
   { href: "/admin/client-uploads", label: "Recepción de archivos", section: "Negocio", group: "Clientes y ventas", icon: UploadCloud, description: "Genera enlaces protegidos para recibir fotos y documentos de clientes.", actionLabel: "Abrir recepción" },
-  { href: "/admin/products", label: "Productos y adornos", section: "Negocio", group: "Producción y entrega", icon: Package, description: "Administra productos, fichas técnicas y disponibilidad de tienda.", actionLabel: "Abrir catálogo" },
-  { href: "/admin/door-catalog", label: "Catálogo comercial de puertas", section: "Negocio", group: "Producción y entrega", icon: DoorOpen, description: "Configura modelos, opciones e importes persistidos del configurador de puertas.", actionLabel: "Abrir catálogo" },
-  { href: "/admin/gate-catalog", label: "Catálogo de portones", section: "Negocio", group: "Producción y entrega", icon: Fence, description: "Administra los diseños, imágenes y detalles cotizables de portones.", actionLabel: "Abrir catálogo" },
-  { href: "/admin/fence-catalog", label: "Catálogo de cercas", section: "Negocio", group: "Producción y entrega", icon: Fence, description: "Administra diseños, imágenes y planos privados de cercas.", actionLabel: "Abrir catálogo" },
-  { href: "/admin/stair-railing-catalog", label: "Catálogo de barandales", section: "Negocio", group: "Producción y entrega", icon: Columns3, description: "Administra diseños, imágenes de catálogo y planos privados de barandales.", actionLabel: "Abrir catálogo" },
-  { href: "/admin/technical-sheets", label: "Fichas de ornamentos", section: "Negocio", group: "Producción y entrega", icon: Ruler, description: "Analiza y administra fichas técnicas antes de ofrecerlas como productos.", actionLabel: "Abrir fichas" },
+  { href: "/admin/products", label: "Productos y adornos", section: "Negocio", group: "Catálogos", icon: Package, description: "Administra productos, fichas técnicas y disponibilidad de tienda.", actionLabel: "Abrir catálogo" },
+  { href: "/admin/door-catalog", label: "Puertas", section: "Negocio", group: "Catálogos", icon: DoorOpen, description: "Configura modelos, opciones e importes persistidos del configurador de puertas.", actionLabel: "Abrir catálogo" },
+  { href: "/admin/gate-catalog", label: "Portones", section: "Negocio", group: "Catálogos", icon: Fence, description: "Administra los diseños, imágenes y detalles cotizables de portones.", actionLabel: "Abrir catálogo" },
+  { href: "/admin/fence-catalog", label: "Cercas", section: "Negocio", group: "Catálogos", icon: Fence, description: "Administra diseños, imágenes y planos privados de cercas.", actionLabel: "Abrir catálogo" },
+  { href: "/admin/stair-railing-catalog", label: "Barandales", section: "Negocio", group: "Catálogos", icon: Columns3, description: "Administra diseños, imágenes de catálogo y planos privados de barandales.", actionLabel: "Abrir catálogo" },
+  { href: "/admin/technical-sheets", label: "Ornamentos", section: "Negocio", group: "Catálogos", icon: Ruler, description: "Analiza y administra fichas técnicas antes de ofrecerlas como productos.", actionLabel: "Abrir fichas" },
   { href: "/admin/portfolio", label: "Portafolio", section: "Negocio", group: "Portafolio y reputación", icon: ImageIcon, description: "Publica instalaciones terminadas para demostrar el trabajo del estudio.", actionLabel: "Gestionar trabajos" },
   { href: "/admin/completed-projects", label: "Publicaciones de trabajos", section: "Negocio", group: "Portafolio y reputación", icon: Map, description: "Gestiona publicaciones de instalaciones reales y su presencia en el mapa.", actionLabel: "Gestionar publicaciones" },
   { href: "/admin/reviews", label: "Reseñas", section: "Negocio", group: "Portafolio y reputación", icon: Star, description: "Controla solicitudes de reseña y campañas posteriores a la entrega.", actionLabel: "Gestionar reseñas" },
@@ -102,12 +102,12 @@ export const ADMIN_ROUTE_CONFIG: AdminRouteConfig[] = [
   { href: "/admin/google-ads", label: "Google Ads", section: "Contenido", group: "Visibilidad y campañas", icon: Target, masterOnly: true, description: "Revisa la conexión y las herramientas de adquisición pagada.", actionLabel: "Abrir Google Ads" },
   { href: "/admin/sistema", label: "Vista general", section: "Sistema", group: "Administración", icon: Settings2, description: "Abre el índice central de administración y servicios.", actionLabel: "Ver áreas" },
   { href: "/admin/users", label: "Usuarios y acceso", section: "Sistema", group: "Administración", icon: UserCog, masterOnly: true, description: "Administra cuentas, roles y acceso al panel.", actionLabel: "Gestionar usuarios" },
-  { href: "/admin/api-configuration", label: "Config. de APIs", section: "Sistema", group: "Configuración", icon: Settings2, masterOnly: true, description: "Configura servicios externos usados por el sitio y el panel.", actionLabel: "Configurar APIs" },
-  { href: "/admin/install", label: "Instalar app", section: "Sistema", group: "Operación técnica", icon: Smartphone, description: "Instala el panel como aplicación en dispositivos compatibles.", actionLabel: "Ver instalación" },
-  { href: "/admin/maintenance", label: "Mantenimiento", section: "Sistema", group: "Operación técnica", icon: Wrench, masterOnly: true, description: "Controla la pausa pública y el estado del sitio.", actionLabel: "Ver mantenimiento" },
-  { href: "/admin/connections", label: "Conexiones", section: "Sistema", group: "Configuración", icon: Plug, masterOnly: true, description: "Consulta el estado de las integraciones conectadas.", actionLabel: "Revisar conexiones" },
-  { href: "/admin/backups", label: "Copias de seguridad", section: "Sistema", group: "Operación técnica", icon: Download, masterOnly: true, description: "Exporta datos y configuraciones no secretas para migraciones.", actionLabel: "Descargar respaldo" },
-  { href: "/admin/brand-configurator", label: "Configurador de marca", section: "Sistema", group: "Configuración", icon: Palette, masterOnly: true, description: "Administra nombre, logotipos y favicon del sitio y el panel.", actionLabel: "Editar identidad" },
+  { href: "/admin/api-configuration", label: "APIs", section: "Sistema", group: "Ajustes", icon: Settings2, masterOnly: true, description: "Configura servicios externos usados por el sitio y el panel.", actionLabel: "Configurar APIs" },
+  { href: "/admin/install", label: "Instalar app", section: "Sistema", group: "Ajustes", icon: Smartphone, description: "Instala el panel como aplicación en dispositivos compatibles.", actionLabel: "Ver instalación" },
+  { href: "/admin/maintenance", label: "Mantenimiento", section: "Sistema", group: "Ajustes", icon: Wrench, masterOnly: true, description: "Controla la pausa pública y el estado del sitio.", actionLabel: "Ver mantenimiento" },
+  { href: "/admin/connections", label: "Conexiones", section: "Sistema", group: "Ajustes", icon: Plug, masterOnly: true, description: "Consulta el estado de las integraciones conectadas.", actionLabel: "Revisar conexiones" },
+  { href: "/admin/backups", label: "Copias de seguridad", section: "Sistema", group: "Ajustes", icon: Download, masterOnly: true, description: "Exporta datos y configuraciones no secretas para migraciones.", actionLabel: "Descargar respaldo" },
+  { href: "/admin/brand-configurator", label: "Marca", section: "Sistema", group: "Ajustes", icon: Palette, masterOnly: true, description: "Administra nombre, logotipos y favicon del sitio y el panel.", actionLabel: "Editar identidad" },
 ];
 
 // Keep the fixed mobile rail focused on the five day-to-day destinations.

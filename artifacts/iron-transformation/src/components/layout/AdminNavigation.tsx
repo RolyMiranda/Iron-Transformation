@@ -30,37 +30,30 @@ const DESKTOP_NAVBAR_MENUS: {
   groups: { section: SectionId; group: string }[];
 }[] = [
   {
-    value: "summary",
-    label: "Resumen y actividad",
+    value: "catalogs",
+    label: "Catálogos",
+    groups: [{ section: "Negocio", group: "Catálogos" }],
+  },
+  {
+    value: "more",
+    label: "Más áreas",
     groups: [
       { section: "Negocio", group: "Resumen y actividad" },
       { section: "Negocio", group: "Clientes y ventas" },
+      { section: "Negocio", group: "Producción y entrega" },
       { section: "Negocio", group: "Portafolio y reputación" },
-    ],
-  },
-  {
-    value: "production",
-    label: "Producción y entrega",
-    groups: [{ section: "Negocio", group: "Producción y entrega" }],
-  },
-  {
-    value: "public-site",
-    label: "Sitio público",
-    groups: [
       { section: "Contenido", group: "Sitio público" },
       { section: "Contenido", group: "Visibilidad y campañas" },
     ],
   },
   {
-    value: "administration",
-    label: "Administración",
-    groups: [
-      { section: "Sistema", group: "Administración" },
-      { section: "Sistema", group: "Configuración" },
-      { section: "Sistema", group: "Operación técnica" },
-    ],
+    value: "settings",
+    label: "Ajustes",
+    groups: [{ section: "Sistema", group: "Administración" }, { section: "Sistema", group: "Ajustes" }],
   },
 ];
+
+const DAILY_ROUTE_HREFS = new Set(["/admin", "/admin/quotes", "/admin/appointments", "/admin/orders", "/admin/customers"]);
 
 function RouteLink({
   route,
@@ -168,7 +161,7 @@ function DesktopDropdown({
   location: string;
 }) {
   const menuRoutes = routes.filter((route) =>
-    menu.groups.some(
+    !DAILY_ROUTE_HREFS.has(route.href) && menu.groups.some(
       (group) => route.section === group.section && route.group === group.group,
     ),
   );
@@ -227,6 +220,33 @@ function DesktopNavigation({
     <nav className="hidden min-w-0 flex-1 lg:block" aria-label="Navegación administrativa">
       <NavigationMenu className="relative z-10 flex h-14 w-full max-w-none items-center justify-center">
         <NavigationMenuList className="flex w-full flex-1 list-none items-center justify-center gap-0">
+          {[
+            { href: "/admin", label: "Hoy" },
+            { href: "/admin/quotes", label: "Cotizaciones" },
+            { href: "/admin/appointments", label: "Visitas" },
+            { href: "/admin/orders", label: "Órdenes" },
+            { href: "/admin/customers", label: "Clientes" },
+          ].map((item) => {
+            const route = routes.find((candidate) => candidate.href === item.href);
+            if (!route) return null;
+            const isActive = isActiveAdminRoute(location, item.href);
+            return (
+              <NavigationMenuItem key={item.href} value={item.href}>
+                <NavigationMenuLink asChild>
+                  <Link
+                    href={item.href}
+                    aria-current={isActive ? "page" : undefined}
+                    className={`flex h-9 items-center border-b-2 px-2 text-[10px] font-bold uppercase tracking-wide transition-colors xl:px-2.5 ${
+                      isActive ? "border-primary text-foreground" : "border-transparent text-muted-foreground hover:text-foreground"
+                    }`}
+                    data-testid={`desktop-tab-${item.href.split("/").pop() || "today"}`}
+                  >
+                    {item.label}
+                  </Link>
+                </NavigationMenuLink>
+              </NavigationMenuItem>
+            );
+          })}
           {DESKTOP_NAVBAR_MENUS.map((menu) => (
             <DesktopDropdown
               key={menu.value}

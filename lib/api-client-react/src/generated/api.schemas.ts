@@ -1956,6 +1956,8 @@ export interface Order {
   /** @nullable */
   deliveredAt?: string | null;
   createdAt: string;
+  /** @nullable */
+  archivedAt?: string | null;
 }
 
 export interface QuoteBackup {
@@ -2116,6 +2118,10 @@ export interface QuoteAppointment {
   createdAt: string;
   updatedAt: string;
   quote: QuoteAppointmentQuote;
+}
+
+export interface OrderArchiveUpdate {
+  archived: boolean;
 }
 
 export interface PaymentConfig {

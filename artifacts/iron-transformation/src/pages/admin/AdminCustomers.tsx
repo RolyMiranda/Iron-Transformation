@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useLocation } from "wouter";
 import { useListCustomers } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
-import { Plus, Mail, Phone, Pencil, Trash2, Filter, History } from "lucide-react";
+import { Plus, Mail, Phone, Pencil, Trash2, Filter, History, ExternalLink } from "lucide-react";
 import { Badge } from "@workspace/iron-transformation-design-system/components/ui/badge";
 import { Button } from "@workspace/iron-transformation-design-system/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
@@ -11,6 +11,15 @@ import CustomerTimelinePanel from "@/components/admin/CustomerTimelinePanel";
 
 const BASE = import.meta.env.BASE_URL?.replace(/\/$/, "") || "";
 const CALLBACK_REQUEST_SOURCE = "quote-callback-request";
+const CUSTOMER_STAGE_LABELS: Record<string, string> = {
+  new: "Nuevo",
+  contacted: "Contactado",
+  qualified: "Calificado",
+  quoted: "Cotizado",
+  won: "Ganado",
+  lost: "Perdido",
+  client: "Cliente",
+};
 
 function hasQuoteCallbackRequest(source?: string | null) {
   return source?.split(",").some((item) => item.trim() === CALLBACK_REQUEST_SOURCE) ?? false;
@@ -148,7 +157,18 @@ export default function AdminCustomers() {
                   <tr key={customer.id} className="hover:bg-secondary/50 transition-colors" data-testid={`row-customer-${customer.id}`}>
                     <td className="px-6 py-4">
                       <div className="font-bold">{customer.name}</div>
-                      <div className="text-xs text-muted-foreground mt-1 truncate max-w-[200px]">{customer.address || '-'}</div>
+                        {customer.address ? (
+                          <a
+                            href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(customer.address)}`}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="mt-1 inline-flex max-w-[220px] items-center gap-1 truncate text-xs text-muted-foreground hover:text-primary"
+                            aria-label={`Abrir dirección de ${customer.name} en Google Maps`}
+                            data-testid={`link-customer-map-${customer.id}`}
+                          >
+                            <span className="truncate">{customer.address}</span><ExternalLink className="h-3 w-3 shrink-0" aria-hidden="true" />
+                          </a>
+                        ) : <div className="mt-1 text-xs text-muted-foreground">Sin dirección</div>}
                     </td>
                     <td className="px-6 py-4 space-y-1">
                       <div className="flex items-center gap-2 text-muted-foreground">
@@ -171,9 +191,9 @@ export default function AdminCustomers() {
                         }`}
                       >
                         {["new", "contacted", "qualified", "quoted", "won", "lost"].map((stage) => (
-                          <option key={stage} value={stage}>{stage}</option>
+                          <option key={stage} value={stage}>{CUSTOMER_STAGE_LABELS[stage]}</option>
                         ))}
-                        <option value="client">client</option>
+                        <option value="client">Cliente</option>
                       </select>
                       {customer.notes && <div className="text-[10px] text-muted-foreground mt-2 max-w-[180px] truncate" title={customer.notes}>{customer.notes}</div>}
                     </td>

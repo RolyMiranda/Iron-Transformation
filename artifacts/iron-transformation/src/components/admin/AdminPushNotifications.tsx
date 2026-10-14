@@ -8,6 +8,7 @@ type PushStatus = "idle" | "working" | "enabled" | "denied" | "unsupported" | "e
 export default function AdminPushNotifications() {
   const { toast } = useToast();
   const [status, setStatus] = useState<PushStatus>("idle");
+  const [showPermissionHelp, setShowPermissionHelp] = useState(false);
 
   useEffect(() => {
     if (!("Notification" in window) || !("serviceWorker" in navigator) || !("PushManager" in window)) {
@@ -65,6 +66,7 @@ export default function AdminPushNotifications() {
   }
 
   return (
+    <div className="flex flex-wrap items-center gap-2">
     <button
       type="button"
       onClick={() => void enable()}
@@ -76,5 +78,29 @@ export default function AdminPushNotifications() {
       {status === "working" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Bell className="h-4 w-4" />}
       <span className="hidden sm:inline">{status === "denied" ? "Avisos bloqueados" : "Activar avisos"}</span>
     </button>
+    {status === "denied" && (
+      <button
+        type="button"
+        onClick={() => setShowPermissionHelp((open) => !open)}
+        aria-expanded={showPermissionHelp}
+        aria-controls="admin-push-permission-help"
+        className="text-xs font-semibold text-primary underline underline-offset-2"
+        data-testid="button-admin-push-help"
+      >
+        {showPermissionHelp ? "Ocultar guía" : "Cómo activarlos"}
+      </button>
+    )}
+    {showPermissionHelp && status === "denied" && (
+      <div id="admin-push-permission-help" className="basis-full border border-border bg-card p-3 text-xs leading-5 text-foreground sm:max-w-md" role="note">
+        <strong className="block">Permite avisos para este sitio</strong>
+        <ol className="mt-1 list-inside list-decimal text-muted-foreground">
+          <li>Abre los ajustes o permisos del sitio desde el navegador.</li>
+          <li>Cambia <strong className="text-foreground">Notificaciones</strong> a <strong className="text-foreground">Permitir</strong>.</li>
+          <li>Recarga el panel y vuelve a pulsar “Activar avisos”.</li>
+        </ol>
+        <p className="mt-2 text-muted-foreground">En iPhone, primero agrega el sitio a la pantalla de inicio y abre esa app para habilitar avisos.</p>
+      </div>
+    )}
+    </div>
   );
 }

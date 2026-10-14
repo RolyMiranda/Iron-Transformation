@@ -1,12 +1,25 @@
 import { Fragment, useEffect, useState } from "react";
 import { Link } from "wouter";
-import { useListOrders, useListProjectDossiers, useUpdateOrderStatus, useUpdateOrderShipping, type OrderShippingUpdate } from "@workspace/api-client-react";
-import { PackageCheck, Save, Truck, ExternalLink } from "lucide-react";
+import { useListOrders, useListProjectDossiers, useSetOrderArchived, useUpdateOrderStatus, useUpdateOrderShipping, type OrderShippingUpdate } from "@workspace/api-client-react";
+import { PackageCheck, Save, Truck, ExternalLink, Archive, ArchiveRestore } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
+import { Button } from "@workspace/iron-transformation-design-system/components/ui/button";
 
 const BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
 
 type OrderShippingInput = OrderShippingUpdate;
+const PROJECT_STATUS_LABELS: Record<string, string> = {
+  quoted: "Cotizada",
+  "deposit-paid": "Depósito pagado",
+  "measurement-scheduled": "Medición programada",
+  "in-fabrication": "En fabricación",
+  "ready-for-install": "Lista para instalación",
+  installed: "Instalada",
+  complete: "Completada",
+  completed: "Completada",
+  cancelled: "Cancelada",
+  canceled: "Cancelada",
+};
 
 const EMPTY_SHIPPING: OrderShippingInput = {
   shippingStatus: "pending",
@@ -38,6 +51,7 @@ function isPickupExpired(order: any) {
 export default function AdminOrders() {
   const { data: orders, isLoading } = useListOrders();
   const { data: projectDossiers } = useListProjectDossiers();
+  const archiveOrder = useSetOrderArchived();
   const updateOrder = useUpdateOrderStatus();
   const updateShipping = useUpdateOrderShipping();
   const queryClient = useQueryClient();
@@ -45,6 +59,12 @@ export default function AdminOrders() {
   const [shipping, setShipping] = useState<OrderShippingInput>(EMPTY_SHIPPING);
   const [labelBuying, setLabelBuying] = useState<number | null>(null);
   const [pickupPaymentId, setPickupPaymentId] = useState<number | null>(null);
+  const [showInstalled, setShowInstalled] = useState(false);
+  const [showArchived, setShowArchived] = useState(false);
+  const visibleOrders = (orders ?? []).filter((order) =>
+    (showArchived || !order.archivedAt) &&
+    (showInstalled || order.orderType === "shop" || order.status !== "installed"),
+  );
 
   useEffect(() => {
     const requestedId = Number(new URLSearchParams(window.location.search).get("orderId"));
@@ -139,16 +159,50 @@ export default function AdminOrders() {
     }
   };
 
+  const handleArchiveToggle = (order: any) => {
+    const archived = !order.archivedAt;
+    if (archived && !window.confirm(`¿Archivar la orden ${order.orderNumber}? Se podrá restaurar después.`)) return;
+    archiveOrder.mutate(
+      { id: order.id, data: { archived } },
+      {
+        onSuccess: () => queryClient.invalidateQueries({ queryKey: ["/api/orders"] }),
+        onError: (error) => window.alert(error instanceof Error ? error.message : "No se pudo actualizar el archivo de la orden."),
+      },
+    );
+  };
+
   const setShippingField = <K extends keyof OrderShippingInput>(key: K, value: OrderShippingInput[K]) => {
     setShipping((current) => ({ ...current, [key]: value }));
   };
 
   return (
     <div className="space-y-8">
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-3xl font-display font-bold uppercase tracking-tight">Órdenes activas</h1>
           <p className="text-muted-foreground">Una sola bandeja para órdenes de tienda y proyectos nacidos de una cotización.</p>
+        </div>
+        <div className="flex flex-wrap gap-2 self-start sm:self-auto">
+          <button
+            type="button"
+            onClick={() => setShowInstalled((current) => !current)}
+            aria-pressed={showInstalled}
+            className="inline-flex h-9 items-center gap-2 border border-border px-3 text-xs font-semibold hover:border-primary"
+            data-testid="button-toggle-installed-orders"
+          >
+            <ArchiveRestore className="h-4 w-4" aria-hidden="true" />
+            {showInstalled ? "Ocultar instaladas" : "Ver instaladas"}
+          </button>
+          <button
+            type="button"
+            onClick={() => setShowArchived((current) => !current)}
+            aria-pressed={showArchived}
+            className="inline-flex h-9 items-center gap-2 border border-border px-3 text-xs font-semibold hover:border-primary"
+            data-testid="button-toggle-archived-orders"
+          >
+            <Archive className="h-4 w-4" aria-hidden="true" />
+            {showArchived ? "Ocultar archivadas" : "Ver archivadas"}
+          </button>
         </div>
       </div>
 
@@ -165,10 +219,10 @@ export default function AdminOrders() {
             <tbody className="divide-y divide-border">
               {isLoading ? (
                 <tr><td colSpan={3} className="px-6 py-8 text-center text-muted-foreground">Cargando órdenes...</td></tr>
-              ) : orders?.length === 0 ? (
-                <tr><td colSpan={3} className="px-6 py-8 text-center text-muted-foreground">No se encontraron órdenes.</td></tr>
+              ) : visibleOrders.length === 0 ? (
+                <tr><td colSpan={3} className="px-6 py-8 text-center text-muted-foreground">{showInstalled || showArchived ? "No se encontraron órdenes." : "No hay órdenes activas. Las órdenes instaladas y archivadas están ocultas en esta vista."}</td></tr>
               ) : (
-                orders?.map((order) => {
+                visibleOrders.map((order) => {
                   const linkedDossier = order.orderType === "shop"
                     ? undefined
                     : projectDossiers?.items.find((dossier) => dossier.orderId === order.id);
@@ -179,6 +233,7 @@ export default function AdminOrders() {
                         <div className="font-bold">{order.orderNumber ?? `ORD-${String(order.id).padStart(4, "0")}`}</div>
                         <div className="text-primary font-bold text-xs uppercase tracking-widest mt-1">{order.customerName}</div>
                         <div className="text-muted-foreground mt-1">{order.city || order.address || "Sin dirección"}</div>
+                        {order.archivedAt && <div className="mt-2 text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Archivada</div>}
                         <div className={`text-[10px] uppercase tracking-widest font-bold mt-2 ${order.orderType === "shop" ? "text-blue-400" : "text-primary"}`}>
                           {order.orderType === "shop" ? "Origen · Tienda" : "Origen · Cotización"}
                         </div>
@@ -188,7 +243,7 @@ export default function AdminOrders() {
                             className="mt-2 inline-flex text-xs font-semibold text-primary hover:underline"
                             data-testid={`link-order-dossier-${order.id}`}
                           >
-                            Expediente {linkedDossier.projectNumber} · {linkedDossier.status}
+                            Expediente {linkedDossier.projectNumber} · {PROJECT_STATUS_LABELS[linkedDossier.status] ?? linkedDossier.status.replace(/[-_]/g, " ")}
                           </Link>
                         )}
                         {order.quoteId && (
@@ -200,12 +255,22 @@ export default function AdminOrders() {
                           <span className="inline-flex items-center gap-2 text-[10px] uppercase tracking-widest font-bold px-3 py-1.5 bg-primary/10 text-primary border border-primary/20">
                             <Truck className="w-3.5 h-3.5" /> {order.fulfillmentMethod === "pickup"
                               ? (isPickupExpired(order) ? "Recogida vencida" : "Recogida en taller · Pago al recoger")
-                              : (order.shippingStatus || "pendiente")}
+                              : ({
+                                pending: "Pendiente",
+                                processing: "Procesando",
+                                packed: "Empacado",
+                                shipped: "Enviado",
+                                delivered: "Entregado",
+                                exception: "Incidencia",
+                                picked_up: "Recogido",
+                                fulfilled: "Completado",
+                              }[order.shippingStatus ?? ""] || "Pendiente")}
                           </span>
                         ) : (
                           <select
                             value={order.status}
                             onChange={(e) => handleStatusChange(order, e.target.value)}
+                            disabled={Boolean(order.archivedAt)}
                             className={`text-[10px] uppercase tracking-widest font-bold px-3 py-1.5 outline-none border-0 ${
                               order.status === "installed" ? "bg-secondary text-muted-foreground" : "bg-primary/10 text-primary border border-primary/20"
                             }`}
@@ -235,7 +300,7 @@ export default function AdminOrders() {
                               ) : (
                                 <button
                                   onClick={() => markPickupPaid(order)}
-                                  disabled={pickupPaymentId === order.id || isPickupExpired(order)}
+                                  disabled={pickupPaymentId === order.id || isPickupExpired(order) || Boolean(order.archivedAt)}
                                   className="text-[10px] text-primary uppercase tracking-widest font-bold border border-primary/40 px-2 py-1 disabled:opacity-50"
                                 >
                                   {pickupPaymentId === order.id ? "Guardando..." : "Marcar cobrado"}
@@ -243,13 +308,25 @@ export default function AdminOrders() {
                               )}
                             </div>
                           ) : (
-                            <button onClick={() => openShipping(order)} className="p-2 text-muted-foreground hover:text-primary transition-colors inline-flex items-center gap-2 text-xs font-bold uppercase tracking-widest">
+                             <button onClick={() => openShipping(order)} disabled={Boolean(order.archivedAt)} className="p-2 text-muted-foreground hover:text-primary transition-colors inline-flex items-center gap-2 text-xs font-bold uppercase tracking-widest disabled:opacity-40">
                                <Truck className="w-4 h-4" /> {shippingOrderId === order.id ? "Cerrar" : "Envío"}
                             </button>
                           )
                         ) : (
                             <span className="text-xs text-muted-foreground uppercase tracking-widest">Proyecto</span>
                         )}
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          className="mt-2"
+                          disabled={archiveOrder.isPending}
+                          onClick={() => handleArchiveToggle(order)}
+                          data-testid={`button-${order.archivedAt ? "restore" : "archive"}-order-${order.id}`}
+                        >
+                          {order.archivedAt ? <ArchiveRestore aria-hidden="true" /> : <Archive aria-hidden="true" />}
+                          {order.archivedAt ? "Restaurar" : "Archivar"}
+                        </Button>
                       </td>
                     </tr>
                     {shippingOrderId === order.id && order.orderType === "shop" && (
@@ -284,7 +361,7 @@ export default function AdminOrders() {
                                   <option>FedEx</option>
                                   <option>DHL eCommerce</option>
                                   <option>OnTrac</option>
-                                  <option>Other</option>
+                                   <option>Otro</option>
                                 </select>
                               </label>
                               <label className="space-y-2 text-xs uppercase tracking-widest font-bold">
@@ -321,7 +398,7 @@ export default function AdminOrders() {
                                  <Save className="w-4 h-4" /> {updateShipping.isPending ? "Guardando..." : "Guardar envío"}
                               </button>
                             </div>
-                            {order.shippingRateId && !order.shippingLabelUrl && (
+                            {order.shippingRateId && !order.shippingLabelUrl && !order.archivedAt && (
                               <button
                                 onClick={() => buyLabel(order)}
                                 disabled={labelBuying === order.id}

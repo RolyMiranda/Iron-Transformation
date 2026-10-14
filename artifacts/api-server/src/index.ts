@@ -9,6 +9,7 @@ import { startQuoteAppointmentPoller } from "./lib/quoteAppointments";
 import { startLauraVoiceCallSyncPoller, startLauraVoiceOutboundPoller } from "./lib/lauraVoice";
 import { startQuoteAbandonmentPoller } from "./lib/quoteAbandonmentNotifier";
 import { startTwilioMessagePoller } from "./lib/twilioMessaging";
+import { startGoogleAdsLeadSyncPoller } from "./lib/googleAds";
 
 // PORT defaults to 3000 so the server starts on any host without extra config.
 // Override with the PORT environment variable (recommended for production).
@@ -30,6 +31,7 @@ function startBackgroundServices() {
     startQuoteCleanupPoller();
     startMarketingAutomationPoller();
     startGoogleSheetSyncPoller();
+    startGoogleAdsLeadSyncPoller();
     startQuoteAppointmentPoller();
     startLauraVoiceOutboundPoller();
     startLauraVoiceCallSyncPoller();

@@ -1,11 +1,13 @@
 import { Router, type IRouter } from "express";
-import { eq, and, or } from "drizzle-orm";
+import { eq, and, or, isNull } from "drizzle-orm";
 import { db, ordersTable } from "@workspace/db";
 import {
   UpdateOrderStatusParams,
   UpdateOrderStatusBody,
+  SetOrderArchivedParams,
+  SetOrderArchivedBody,
 } from "@workspace/api-zod";
-import { adminAuth } from "../middleware/adminAuth";
+import { adminAuth, fullAdminAuth } from "../middleware/adminAuth";
 import { z } from "zod";
 import { expirePickupOrders, isPickupOrderExpired } from "../lib/pickupOrders";
 
@@ -35,6 +37,7 @@ const serializeOrder = (order: typeof ordersTable.$inferSelect) => ({
   deliveredAt: order.deliveredAt?.toISOString() ?? null,
   pickupReadyAt: order.pickupReadyAt?.toISOString() ?? null,
   pickupExpiresAt: order.pickupExpiresAt?.toISOString() ?? null,
+  archivedAt: order.archivedAt?.toISOString() ?? null,
 });
 
 // ── Admin-only: order management ──────────────────────────────────────────
@@ -62,6 +65,25 @@ router.patch("/orders/:id/status", adminAuth, async (req, res): Promise<void> =>
   const [order] = await db
     .update(ordersTable)
     .set({ status: parsed.data.status })
+    .where(and(eq(ordersTable.id, params.data.id), isNull(ordersTable.archivedAt)))
+    .returning();
+  if (!order) {
+    res.status(404).json({ error: "Order not found" });
+    return;
+  }
+  res.json(serializeOrder(order));
+});
+
+router.patch("/orders/:id/archive", fullAdminAuth, async (req, res): Promise<void> => {
+  const params = SetOrderArchivedParams.safeParse(req.params);
+  const parsed = SetOrderArchivedBody.safeParse(req.body);
+  if (!params.success || !parsed.success) {
+    res.status(400).json({ error: "Invalid order archive update" });
+    return;
+  }
+  const [order] = await db
+    .update(ordersTable)
+    .set({ archivedAt: parsed.data.archived ? new Date() : null })
     .where(eq(ordersTable.id, params.data.id))
     .returning();
   if (!order) {
@@ -83,7 +105,7 @@ router.patch("/orders/:id/pickup-payment", adminAuth, async (req, res): Promise<
   const [existingOrder] = await db
     .select()
     .from(ordersTable)
-    .where(eq(ordersTable.id, params.data.id))
+    .where(and(eq(ordersTable.id, params.data.id), isNull(ordersTable.archivedAt)))
     .limit(1);
   if (!existingOrder) {
     res.status(404).json({ error: "Order not found" });
@@ -122,7 +144,7 @@ router.patch("/orders/:id/shipping", adminAuth, async (req, res): Promise<void> 
   const [existingOrder] = await db
     .select({ orderType: ordersTable.orderType })
     .from(ordersTable)
-    .where(eq(ordersTable.id, params.data.id));
+    .where(and(eq(ordersTable.id, params.data.id), isNull(ordersTable.archivedAt)));
   if (!existingOrder) {
     res.status(404).json({ error: "Order not found" });
     return;
@@ -147,7 +169,7 @@ router.patch("/orders/:id/shipping", adminAuth, async (req, res): Promise<void> 
       ...(shippedAt !== undefined ? { shippedAt } : {}),
       ...(deliveredAt !== undefined ? { deliveredAt } : {}),
     })
-    .where(eq(ordersTable.id, params.data.id))
+    .where(and(eq(ordersTable.id, params.data.id), isNull(ordersTable.archivedAt)))
     .returning();
   if (!order) {
     res.status(404).json({ error: "Order not found" });
@@ -201,6 +223,7 @@ router.get("/orders/track", async (req, res): Promise<void> => {
       ),
       eq(ordersTable.customerEmail, email),
       eq(ordersTable.orderType, "shop"),
+      isNull(ordersTable.archivedAt),
     ));
   if (!order) {
     res.status(404).json({ error: "Order not found" });

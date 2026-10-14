@@ -113,3 +113,4 @@
 - [Proveedor de voz Vapi](vapi-voice-provider.md) — cotizaciones nuevas generan una llamada a los cinco minutos; chat, callbacks perdidos y SMS mantienen sus permisos separados.
 - [Limpieza de PyMuPDF temporal](temporary-pymupdf-cleanup.md) — retirar PyMuPDF puede dejar dependencias Nix añadidas en `.replit`; limpiar ambos niveles.
 - [Organización del dashboard administrativo](admin-dashboard-structure.md) — separar la información y evitar que indicadores, filtros y avisos compitan visualmente.
+- [Atribución de leads web](google-ads-web-attribution.md) — capturar parámetros de campaña invisibles en cotizaciones nuevas y mantenerlas separadas de formularios nativos.
