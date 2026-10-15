@@ -4,6 +4,7 @@ import { ArrowLeft, ArrowRight, Check, ChevronLeft, ChevronRight, Expand, Loader
 import { Link } from "wouter";
 import { useTranslation } from "react-i18next";
 import CatalogCrossReferences from "@/components/CatalogCrossReferences";
+import { Button } from "@workspace/iron-transformation-design-system/components/ui/button";
 
 const BASE = import.meta.env.BASE_URL?.replace(/\/$/, "") || "";
 
@@ -138,102 +139,120 @@ export default function DoorConfiguratorSection({ compact = false }: { compact?:
     <>
     <section
       id={compact ? "home-door-shop" : "door-configurator"}
-      className={`border-y border-[#d7d0c4] ${compact ? "bg-[#292a26] text-[#f2eee6]" : "bg-[#e8e1d7] text-[#292a26]"}`}
+      className={`border-y border-border ${compact ? "bg-foreground text-background" : "bg-background text-foreground"}`}
       data-testid={compact ? "section-home-door-shop" : "section-door-configurator"}
     >
       <div className="mx-auto max-w-[1480px] px-5 py-16 sm:px-8 lg:px-12 lg:py-24">
-        <div className="grid gap-10 lg:grid-cols-[0.82fr_1.18fr] lg:items-start">
+        <div className="space-y-10">
           <div>
-            <div className={`text-[10px] font-bold uppercase tracking-[0.24em] ${compact ? "text-[#e5a05e]" : "text-[#a27250]"}`}>
+            <div className="text-[10px] font-bold uppercase tracking-[0.24em] text-primary">
               {isSpanish ? "Puertas disponibles · configura tu entrada" : "Doors available · configure your entrance"}
             </div>
-            <h2 className="mt-5 max-w-xl text-5xl font-semibold leading-[0.92] tracking-[-0.07em] sm:text-7xl" style={{ fontFamily: "Georgia, 'Times New Roman', serif" }}>
-              {isSpanish ? <>Elige la puerta.{" "}<em className={`font-normal ${compact ? "text-[#e5a05e]" : "text-[#c87c3e]"}`}>Define el vidrio.</em></> : <>Choose the door.{" "}<em className={`font-normal ${compact ? "text-[#e5a05e]" : "text-[#c87c3e]"}`}>Define the glass.</em></>}
+            <h2 className="mt-5 max-w-xl font-display text-5xl font-semibold leading-[0.92] tracking-[-0.07em] sm:text-7xl">
+              {isSpanish ? <>Elige la puerta.{" "}<em className="font-normal text-primary">Define el vidrio.</em></> : <>Choose the door.{" "}<em className="font-normal text-primary">Define the glass.</em></>}
             </h2>
-            <p className={`mt-6 max-w-lg text-sm leading-7 ${compact ? "text-[#b9b5aa]" : "text-[#68645d]"}`}>
+            <p className={`mt-6 max-w-lg text-sm leading-7 ${compact ? "text-background/75" : "text-muted-foreground"}`}>
               {isSpanish
-                ? "Selecciona un diseño y el tipo de cristal. El precio se actualiza con la combinación guardada en nuestro catálogo."
-                : "Select a design and glass specification. The price updates from the combination saved in our catalog."}
+                ? "Elige un diseño y especifica el cristal. El precio aparece cuando se hayan configurado los precios del catálogo."
+                : "Choose a design and glass specification. Pricing appears once catalog prices are configured."}
             </p>
-            <div className={`mt-8 border-t pt-5 text-[10px] font-bold uppercase tracking-[0.16em] ${compact ? "border-[#5d5f56] text-[#aaa69b]" : "border-[#cfc6b8] text-[#777067]"}`}>
-              <span className={compact ? "text-[#e5a05e]" : "text-[#c87c3e]"}>01</span> {isSpanish ? "modelo" : "model"}
+            <div className={`mt-8 border-t border-border pt-5 text-[10px] font-bold uppercase tracking-[0.16em] ${compact ? "text-background/75" : "text-muted-foreground"}`}>
+              <span className="text-primary">01</span> {isSpanish ? "modelo" : "model"}
               <span className="mx-3 opacity-50">/</span>
-              <span className={compact ? "text-[#e5a05e]" : "text-[#c87c3e]"}>02</span> {isSpanish ? "cristal" : "glass"}
+              <span className="text-primary">02</span> {isSpanish ? "cristal" : "glass"}
               <span className="mx-3 opacity-50">/</span>
-              <span className={compact ? "text-[#e5a05e]" : "text-[#c87c3e]"}>03</span> {isSpanish ? "precio" : "price"}
+              <span className="text-primary">03</span> {isSpanish ? "precio" : "price"}
             </div>
           </div>
 
-          <div className={`border p-3 sm:p-5 ${compact ? "border-[#5d5f56] bg-[#343630]" : "border-[#d0c7b9] bg-[#f2eee6]"}`}>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4" aria-label={isSpanish ? "Modelos de puertas disponibles" : "Available door models"}>
+            {catalog?.doors.map((door, index) => (
+              <Button
+                key={door.id}
+                type="button"
+                variant={door.id === selectedDoorId ? "secondary" : "outline"}
+                aria-pressed={door.id === selectedDoorId}
+                onClick={() => setSelectedDoorId(door.id)}
+                className="h-auto min-h-0 w-full flex-col items-stretch gap-0 p-0 text-left whitespace-normal"
+              >
+                <span className="relative block aspect-[4/3] w-full overflow-hidden bg-secondary/40">
+                  {door.imageUrls[0] && <img src={imageUrl(door.imageUrls[0])} alt="" className="h-full w-full object-cover transition-transform duration-500 hover:scale-105" />}
+                  <span className="absolute left-3 top-3 bg-background/90 px-2 py-1 font-mono text-[10px] uppercase tracking-wider text-foreground">
+                    {String(index + 1).padStart(2, "0")} / {door.doorType === "single" ? (isSpanish ? "Individual" : "Single") : (isSpanish ? "Doble" : "Double")}
+                  </span>
+                </span>
+                <span className="flex min-h-14 items-center justify-between gap-3 p-4">
+                  <span className="text-xs font-bold uppercase tracking-wide">{door.name}</span>
+                  {door.id === selectedDoorId && <Check className="h-4 w-4 shrink-0 text-primary" />}
+                </span>
+              </Button>
+            ))}
+          </div>
+
+          <div className="border border-border bg-card p-3 text-card-foreground sm:p-5">
             {loading ? (
-              <div className="flex min-h-[360px] items-center justify-center text-sm text-[#777067]"><Loader2 className="mr-2 h-5 w-5 animate-spin" /> {isSpanish ? "Cargando catálogo…" : "Loading catalog…"}</div>
+              <div className="flex min-h-[360px] items-center justify-center text-sm text-muted-foreground"><Loader2 className="mr-2 h-5 w-5 animate-spin" /> {isSpanish ? "Cargando catálogo…" : "Loading catalog…"}</div>
             ) : (
               <>
                 <div className="grid gap-5 md:grid-cols-[0.92fr_1.08fr]">
                   <div>
-                    <div className="group relative aspect-[4/5] overflow-hidden bg-[#c4bdb1]">
+                    <div className="group relative aspect-[4/5] overflow-hidden bg-muted">
                       {selectedImage && <img src={imageUrl(selectedImage)} alt={`${selectedDoor?.name ?? "Custom iron door"}${selectedImageIndex > 0 ? " detail" : ""}`} className="h-full w-full object-cover" />}
                       {selectedDoor && selectedDoor.imageUrls.length > 1 && (
                         <>
-                          <button type="button" onClick={() => moveImage(-1)} aria-label={isSpanish ? "Imagen anterior" : "Previous image"} className="absolute left-3 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center bg-[#292a26]/90 text-[#f2eee6] transition-opacity lg:opacity-0 lg:group-hover:opacity-100 focus:opacity-100">
+                          <Button type="button" variant="secondary" size="icon" onClick={() => moveImage(-1)} aria-label={isSpanish ? "Imagen anterior" : "Previous image"} className="absolute left-3 top-1/2 -translate-y-1/2 transition-opacity lg:opacity-0 lg:group-hover:opacity-100 focus:opacity-100">
                             <ChevronLeft className="h-4 w-4" />
-                          </button>
-                          <button type="button" onClick={() => moveImage(1)} aria-label={isSpanish ? "Imagen siguiente" : "Next image"} className="absolute right-3 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center bg-[#292a26]/90 text-[#f2eee6] transition-opacity lg:opacity-0 lg:group-hover:opacity-100 focus:opacity-100">
+                          </Button>
+                          <Button type="button" variant="secondary" size="icon" onClick={() => moveImage(1)} aria-label={isSpanish ? "Imagen siguiente" : "Next image"} className="absolute right-3 top-1/2 -translate-y-1/2 transition-opacity lg:opacity-0 lg:group-hover:opacity-100 focus:opacity-100">
                             <ChevronRight className="h-4 w-4" />
-                          </button>
+                          </Button>
                         </>
                       )}
                       {selectedImage && (
-                        <button type="button" onClick={() => setPreviewOpen(true)} className="absolute bottom-3 right-3 inline-flex items-center gap-2 bg-[#292a26]/90 px-3 py-2 text-[9px] font-bold uppercase tracking-[0.14em] text-[#f2eee6] transition-opacity lg:opacity-0 lg:group-hover:opacity-100 focus:opacity-100">
+                        <Button type="button" variant="secondary" onClick={() => setPreviewOpen(true)} className="absolute bottom-3 right-3 gap-2 text-[9px] uppercase tracking-[0.14em] transition-opacity lg:opacity-0 lg:group-hover:opacity-100 focus:opacity-100">
                           <Expand className="h-3.5 w-3.5" /> {isSpanish ? "Ver imagen" : "View image"}
-                        </button>
+                        </Button>
                       )}
-                    <div className="absolute left-4 top-4 bg-[#292a26] px-3 py-2 text-[9px] font-bold uppercase tracking-[0.16em] text-[#f2eee6]">
+                    <div className="absolute left-4 top-4 bg-foreground px-3 py-2 text-[9px] font-bold uppercase tracking-[0.16em] text-background">
                       {selectedDoor?.doorType === "single" ? (isSpanish ? "Puerta individual" : "Single door") : (isSpanish ? "Puerta doble" : "Double door")}
                     </div>
                     </div>
                     {selectedDoor && selectedDoor.imageUrls.length > 1 && (
                       <div className="mt-3 grid grid-cols-4 gap-2">
                         {selectedDoor.imageUrls.map((url, index) => (
-                          <button key={url} type="button" onClick={() => setSelectedImageIndex(index)} aria-label={`${isSpanish ? "Ver imagen" : "View image"} ${index + 1}`} className={`relative aspect-[4/3] overflow-hidden border-2 transition-colors ${index === selectedImageIndex ? "border-[#c87c3e]" : compact ? "border-[#5d5f56]" : "border-[#d0c7b9]"}`}>
+                          <button key={url} type="button" onClick={() => setSelectedImageIndex(index)} aria-label={`${isSpanish ? "Ver imagen" : "View image"} ${index + 1}`} className={`relative aspect-[4/3] overflow-hidden border-2 transition-colors ${index === selectedImageIndex ? "border-primary" : "border-border"}`}>
                             <img src={imageUrl(url)} alt="" className="h-full w-full object-cover" />
-                            {index > 0 && <span className="absolute bottom-1 left-1 bg-[#292a26]/85 px-1.5 py-1 text-[8px] font-bold uppercase tracking-[0.1em] text-[#f2eee6]">{isSpanish ? "Detalle" : "Detail"}</span>}
+                            {index > 0 && <span className="absolute bottom-1 left-1 bg-foreground/85 px-1.5 py-1 text-[8px] font-bold uppercase tracking-[0.1em] text-background">{isSpanish ? "Detalle" : "Detail"}</span>}
                           </button>
                         ))}
                       </div>
                     )}
                   </div>
                   <div className="flex flex-col">
-                    <div className="text-[9px] font-bold uppercase tracking-[0.18em] text-[#c87c3e]">{isSpanish ? "01 / Diseño" : "01 / Door design"}</div>
-                    <div className="mt-3 grid gap-2">
-                      {catalog?.doors.map((door) => (
-                        <button key={door.id} type="button" onClick={() => setSelectedDoorId(door.id)} className={`flex items-center justify-between gap-3 border px-4 py-3 text-left text-xs font-bold uppercase tracking-[0.08em] transition-colors ${door.id === selectedDoorId ? "border-[#c87c3e] bg-[#c87c3e] text-[#292a26]" : compact ? "border-[#5d5f56] text-[#f2eee6] hover:border-[#e5a05e]" : "border-[#d0c7b9] text-[#292a26] hover:border-[#c87c3e]"}`}>
-                          <span>{door.name}</span>
-                          {door.id === selectedDoorId && <Check className="h-4 w-4 shrink-0" />}
-                        </button>
-                      ))}
-                    </div>
-                    {selectedDoor && <p className={`mt-4 text-xs leading-5 ${compact ? "text-[#b9b5aa]" : "text-[#68645d]"}`}>{isSpanish ? selectedDoor.descriptionEs ?? selectedDoor.descriptionEn : selectedDoor.descriptionEn ?? selectedDoor.descriptionEs}</p>}
+                    <div className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-primary">{isSpanish ? "Tu modelo" : "Your model"}</div>
+                    {selectedDoor && <h3 className="mt-2 font-display text-2xl font-semibold tracking-tight">{selectedDoor.name}</h3>}
+                    {selectedDoor && <p className="mt-2 text-sm leading-6 text-muted-foreground">{isSpanish ? selectedDoor.descriptionEs ?? selectedDoor.descriptionEn : selectedDoor.descriptionEn ?? selectedDoor.descriptionEs}</p>}
 
-                    <div className="mt-7 text-[9px] font-bold uppercase tracking-[0.18em] text-[#c87c3e]">{isSpanish ? "02 / Tipo y espesor del cristal" : "02 / Glass type and thickness"}</div>
-                    <div className="mt-3 grid gap-2">
+                    <div className="mt-7 font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-primary">{isSpanish ? "Cristal y espesor" : "Glass and thickness"}</div>
+                    <div className="mt-3 grid gap-3 lg:grid-cols-3">
                       {glassByType.map(([type, options]) => (
-                        <div key={type} className={`border px-3 py-3 ${compact ? "border-[#5d5f56]" : "border-[#d0c7b9]"}`}>
-                          <span className={`text-xs font-bold uppercase tracking-[0.08em] ${compact ? "text-[#f2eee6]" : "text-[#292a26]"}`}>{type}</span>
-                          <div className="mt-2 grid gap-2 sm:grid-cols-2">
+                        <div key={type} className="border border-border px-3 py-3">
+                          <span className="text-xs font-bold uppercase tracking-[0.08em]">{type}</span>
+                          <div className="mt-3 grid gap-2">
                             {options.map((option) => {
                               const selected = option.id === selectedGlassId;
                               return (
-                                <button
+                                <Button
                                   key={option.id}
                                   type="button"
+                                  variant={selected ? "secondary" : "outline"}
                                   onClick={() => setSelectedGlassId(option.id)}
                                   aria-pressed={selected}
-                                  className={`flex min-h-10 items-center justify-between gap-3 border px-3 py-2 text-left text-[11px] font-bold transition-colors ${selected ? compact ? "border-[#e5a05e] bg-[#e5a05e] text-[#292a26]" : "border-[#c87c3e] bg-[#c87c3e] text-[#292a26]" : compact ? "border-[#77786e] text-[#f2eee6] hover:border-[#e5a05e]" : "border-[#d0c7b9] text-[#292a26] hover:border-[#c87c3e]"}`}
+                                  className="h-auto min-h-10 w-full justify-between gap-3 whitespace-normal text-left text-[11px]"
                                 >
                                   <span>{option.thickness ?? option.name}</span>
                                   {selected && <Check className="h-3.5 w-3.5 shrink-0" />}
-                                </button>
+                                </Button>
                               );
                             })}
                           </div>
@@ -243,46 +262,49 @@ export default function DoorConfiguratorSection({ compact = false }: { compact?:
 
                     {catalog?.ornaments.length ? (
                       <>
-                        <div className="mt-7 text-[9px] font-bold uppercase tracking-[0.18em] text-[#c87c3e]">
+                        <div className="mt-7 font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-primary">
                           {isSpanish ? "03 / Detalles ornamentales" : "03 / Ornamental details"}
                         </div>
                         <div className="mt-3 grid gap-2">
                           {catalog.ornaments.map((option) => {
                             const selected = selectedOrnamentIds.includes(option.id);
                             return (
-                              <button
+                              <Button
                                 key={option.id}
                                 type="button"
+                                variant={selected ? "secondary" : "outline"}
                                 aria-pressed={selected}
                                 onClick={() => setSelectedOrnamentIds((current) => selected
                                   ? current.filter((id) => id !== option.id)
                                   : [...current, option.id])}
-                                className={`flex min-h-10 items-center justify-between gap-3 border px-3 py-2 text-left text-[11px] font-bold transition-colors ${selected ? compact ? "border-[#e5a05e] bg-[#e5a05e] text-[#292a26]" : "border-[#c87c3e] bg-[#c87c3e] text-[#292a26]" : compact ? "border-[#77786e] text-[#f2eee6] hover:border-[#e5a05e]" : "border-[#d0c7b9] text-[#292a26] hover:border-[#c87c3e]"}`}
+                                className="h-auto min-h-10 w-full justify-between gap-3 whitespace-normal text-left text-[11px]"
                               >
                                 <span>
                                   {isSpanish ? option.name : option.name}
                                   {option.priceAdjustment != null ? ` · ${money(option.priceAdjustment)}` : ""}
                                 </span>
                                 {selected && <Check className="h-3.5 w-3.5 shrink-0" />}
-                              </button>
+                              </Button>
                             );
                           })}
                         </div>
                       </>
                     ) : null}
 
-                    <div className={`mt-7 flex items-end justify-between gap-4 border-t pt-5 ${compact ? "border-[#5d5f56]" : "border-[#d0c7b9]"}`}>
+                    <div className="mt-7 flex items-end justify-between gap-4 border-t border-border pt-5">
                       <div>
-                        <div className={`text-[9px] font-bold uppercase tracking-[0.16em] ${compact ? "text-[#aaa69b]" : "text-[#777067]"}`}>{isSpanish ? "Precio estimado" : "Estimated price"}</div>
-                        <div className={`mt-1 text-3xl font-semibold tracking-[-0.04em] ${compact ? "text-[#f2eee6]" : "text-[#292a26]"}`} style={{ fontFamily: "Georgia, serif" }}>
+                        <div className="text-[9px] font-bold uppercase tracking-[0.16em] text-muted-foreground">{isSpanish ? "Precio estimado" : "Estimated price"}</div>
+                        <div className="mt-1 font-display text-3xl font-semibold tracking-[-0.04em]">
                           {quoteLoading ? "…" : quote?.priceConfigured ? money(quote.price) : (isSpanish ? "Por configurar" : "To be configured")}
                         </div>
                       </div>
-                      <Link href={selectedDoor && selectedGlass ? `/quote?service=iron-doors&door_id=${selectedDoor.id}&glass_option_id=${selectedGlass.id}${selectedOrnamentIds.map((id) => `&ornament_option_id=${id}`).join("")}&page_source=door-configurator` : "/quote?service=iron-doors"} className={`inline-flex min-h-11 items-center gap-2 px-4 text-[9px] font-bold uppercase tracking-[0.14em] ${compact ? "bg-[#e5a05e] text-[#292a26]" : "bg-[#292a26] text-[#f2eee6]"}`}>
-                        {isSpanish ? "Cotizar esta puerta" : "Quote this door"} <ArrowRight className="h-3.5 w-3.5" />
-                      </Link>
+                      <Button asChild variant={compact ? "secondary" : "default"} className="min-h-11 gap-2 text-[9px] uppercase tracking-[0.14em]">
+                        <Link href={selectedDoor && selectedGlass ? `/quote?service=iron-doors&door_id=${selectedDoor.id}&glass_option_id=${selectedGlass.id}${selectedOrnamentIds.map((id) => `&ornament_option_id=${id}`).join("")}&page_source=door-configurator` : "/quote?service=iron-doors"}>
+                          {isSpanish ? "Cotizar esta puerta" : "Quote this door"} <ArrowRight className="h-3.5 w-3.5" />
+                        </Link>
+                      </Button>
                     </div>
-                    {!quote?.priceConfigured && <p className={`mt-3 text-[10px] leading-4 ${compact ? "text-[#aaa69b]" : "text-[#777067]"}`}>{isSpanish ? "El administrador debe completar los precios base y ajustes antes de mostrar un total." : "An admin must complete the base and option prices before a total is shown."}</p>}
+                    {!quote?.priceConfigured && <p className="mt-3 text-[10px] leading-4 text-muted-foreground">{isSpanish ? "El administrador debe completar los precios base y ajustes antes de mostrar un total." : "An admin must complete the base and option prices before a total is shown."}</p>}
                   </div>
                 </div>
               </>
@@ -292,7 +314,7 @@ export default function DoorConfiguratorSection({ compact = false }: { compact?:
       </div>
       {previewOpen && selectedDoor && selectedImage && typeof document !== "undefined" && createPortal(
         <div
-          className="fixed inset-0 z-[9999] flex items-center justify-center bg-[#171815]/95 p-5 sm:p-10"
+          className="fixed inset-0 z-[9999] flex items-center justify-center bg-foreground/95 p-5 text-background sm:p-10"
           role="dialog"
           aria-modal="true"
           aria-label={isSpanish ? "Vista previa de la puerta" : "Door image preview"}
@@ -300,17 +322,17 @@ export default function DoorConfiguratorSection({ compact = false }: { compact?:
             if (event.target === event.currentTarget) setPreviewOpen(false);
           }}
         >
-          <button type="button" onClick={() => setPreviewOpen(false)} aria-label={isSpanish ? "Cerrar vista previa" : "Close preview"} className="absolute right-5 top-5 z-20 flex h-11 w-11 items-center justify-center border border-[#77786e] bg-[#292a26] text-[#f2eee6] transition-colors hover:border-[#e5a05e] hover:text-[#e5a05e]">
+          <Button type="button" variant="secondary" size="icon" onClick={() => setPreviewOpen(false)} aria-label={isSpanish ? "Cerrar vista previa" : "Close preview"} className="absolute right-5 top-5 z-20">
             <X className="h-5 w-5" />
-          </button>
+          </Button>
           <div className="relative z-10 flex max-h-[calc(100dvh-2.5rem)] w-full max-w-6xl flex-col items-center gap-4">
             <div className="flex min-h-0 w-full flex-1 items-center justify-center">
               <img src={imageUrl(selectedImage)} alt={`${selectedDoor.name}${selectedImageIndex > 0 ? " detail" : ""}`} className="block max-h-[calc(100dvh-6rem)] max-w-full object-contain" />
             </div>
-            <div className="flex shrink-0 items-center gap-4 text-[#f2eee6]">
-              {selectedDoor.imageUrls.length > 1 && <button type="button" onClick={() => moveImage(-1)} aria-label={isSpanish ? "Imagen anterior" : "Previous image"} className="flex h-10 w-10 items-center justify-center border border-[#77786e] hover:border-[#e5a05e]"><ArrowLeft className="h-4 w-4" /></button>}
+            <div className="flex shrink-0 items-center gap-4 text-background">
+              {selectedDoor.imageUrls.length > 1 && <Button type="button" variant="secondary" size="icon" onClick={() => moveImage(-1)} aria-label={isSpanish ? "Imagen anterior" : "Previous image"}><ArrowLeft className="h-4 w-4" /></Button>}
               <span className="text-center text-[10px] font-bold uppercase tracking-[0.18em]">{selectedDoor.name} · {selectedImageIndex + 1} / {selectedDoor.imageUrls.length}</span>
-              {selectedDoor.imageUrls.length > 1 && <button type="button" onClick={() => moveImage(1)} aria-label={isSpanish ? "Imagen siguiente" : "Next image"} className="flex h-10 w-10 items-center justify-center border border-[#77786e] hover:border-[#e5a05e]"><ChevronRight className="h-4 w-4" /></button>}
+              {selectedDoor.imageUrls.length > 1 && <Button type="button" variant="secondary" size="icon" onClick={() => moveImage(1)} aria-label={isSpanish ? "Imagen siguiente" : "Next image"}><ChevronRight className="h-4 w-4" /></Button>}
             </div>
           </div>
         </div>,
