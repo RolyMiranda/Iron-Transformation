@@ -15,6 +15,6 @@ El 16 de octubre de 2026, una captura del usuario mostró la base de Producción
 
 **Why:** La base de Producción contiene datos operativos; sincronizar desde Desarrollo podría sustituirlos. El fallo de publicación por endpoint deshabilitado no significa que la base esté vacía ni que el API use el mismo endpoint que muestra Database.
 
-También existe un secreto compartido `DATABASE_URL`. La documentación de Replit advierte que puede sobrescribir el URL gestionado por plataforma; su valor no se ha leído. Esto puede explicar que el panel muestre datos mientras el API de producción recibe “endpoint disabled”.
+El usuario confirmó que el secreto compartido `DATABASE_URL` es la conexión que la app siempre ha usado y que no lo ha cambiado. No sugerir eliminarlo ni modificarlo sin autorización explícita.
 
-**How to apply:** No sincronizar ni reemplazar los datos de Producción. Diagnosticar por separado la conexión usada por el API publicado y la disponibilidad del endpoint; si la app debe usar la base gestionada de Replit, resolver el override compartido sin exponer su valor.
+**How to apply:** No sincronizar ni reemplazar los datos de Producción. Diagnosticar por separado la disponibilidad del endpoint y la conexión publicada, manteniendo intacto `DATABASE_URL` salvo autorización explícita.
