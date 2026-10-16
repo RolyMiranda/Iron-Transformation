@@ -16,6 +16,7 @@ export * from "./seo";
 export * from "./googleAdsLeads";
 export * from "./seoAgent";
 export * from "./seoKeywords";
+export * from "./seoContentDrafts";
 export * from "./social";
 export * from "./analytics";
 export * from "./hero";

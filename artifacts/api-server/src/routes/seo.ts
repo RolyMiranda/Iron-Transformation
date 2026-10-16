@@ -1,4 +1,5 @@
 import { Router, type IRouter } from "express";
+import { createHash } from "node:crypto";
 import { and, desc, eq } from "drizzle-orm";
 import { z } from "zod";
 import {
@@ -14,6 +15,8 @@ import {
   seoChangeLogTable,
   seoKeywordTargetsTable,
   sitePagesTable,
+  seoContentDraftVersionsTable,
+  type SeoContentSnapshot,
   gateCatalogTable,
   fenceCatalogTable,
   stairRailingCatalogTable,
@@ -21,6 +24,7 @@ import {
   type SeoKeywordTarget,
 } from "@workspace/db";
 import { adminAuth } from "../middleware/adminAuth";
+import { PAGE_CATALOG } from "./siteContent";
 import { streamCompletion, callCompletion } from "../lib/aiProvider";
 import { isLegacyNumericSlug, publicProductSlug, slugify } from "../lib/seoSlug";
 import {
@@ -1260,6 +1264,323 @@ router.get("/seo/public-settings", async (_req, res): Promise<void> => {
 });
 
 // ── Admin: all SEO management endpoints (require auth) ────────────────────
+
+const SeoContentSnapshotSchema = z.object({
+  content: z.record(z.string(), z.unknown()),
+  seoTitleEn: z.string().nullable(),
+  seoTitleEs: z.string().nullable(),
+  seoDescriptionEn: z.string().nullable(),
+  seoDescriptionEs: z.string().nullable(),
+});
+
+const SeoContentDraftInputSchema = z.object({
+  pageSlug: z.string().trim().min(1).max(180),
+  title: z.string().trim().min(1).max(180),
+  content: z.record(z.string(), z.unknown()),
+  seoTitleEn: z.string().max(300).nullable().optional(),
+  seoTitleEs: z.string().max(300).nullable().optional(),
+  seoDescriptionEn: z.string().max(1000).nullable().optional(),
+  seoDescriptionEs: z.string().max(1000).nullable().optional(),
+  evidence: z.array(z.string().trim().min(4).max(1000)).min(1).max(20),
+});
+
+const SeoContentDraftUpdateSchema = SeoContentDraftInputSchema.omit({ pageSlug: true }).partial().strict();
+const MAX_SEO_DRAFT_BYTES = 350_000;
+
+function stableJson(value: unknown): string {
+  if (Array.isArray(value)) return `[${value.map(stableJson).join(",")}]`;
+  if (value && typeof value === "object") {
+    const entries = Object.entries(value as Record<string, unknown>)
+      .sort(([left], [right]) => left.localeCompare(right));
+    return `{${entries.map(([key, nested]) => `${JSON.stringify(key)}:${stableJson(nested)}`).join(",")}}`;
+  }
+  return JSON.stringify(value) ?? "null";
+}
+
+function seoSnapshotHash(snapshot: SeoContentSnapshot): string {
+  return createHash("sha256").update(stableJson(snapshot)).digest("hex");
+}
+
+function snapshotFromSitePage(page: typeof sitePagesTable.$inferSelect): SeoContentSnapshot {
+  return {
+    content: page.content ?? {},
+    seoTitleEn: page.seoTitleEn,
+    seoTitleEs: page.seoTitleEs,
+    seoDescriptionEn: page.seoDescriptionEn,
+    seoDescriptionEs: page.seoDescriptionEs,
+  };
+}
+
+function snapshotFromDraft(draft: {
+  content: Record<string, unknown>;
+  seoTitleEn: string | null;
+  seoTitleEs: string | null;
+  seoDescriptionEn: string | null;
+  seoDescriptionEs: string | null;
+}): SeoContentSnapshot {
+  return {
+    content: draft.content,
+    seoTitleEn: draft.seoTitleEn,
+    seoTitleEs: draft.seoTitleEs,
+    seoDescriptionEn: draft.seoDescriptionEn,
+    seoDescriptionEs: draft.seoDescriptionEs,
+  };
+}
+
+function draftTooLarge(snapshot: SeoContentSnapshot): boolean {
+  return Buffer.byteLength(stableJson(snapshot), "utf8") > MAX_SEO_DRAFT_BYTES;
+}
+
+router.get("/seo/content-drafts", adminAuth, async (req, res): Promise<void> => {
+  const rawSlug = req.query.pageSlug;
+  if (rawSlug !== undefined && typeof rawSlug !== "string") {
+    res.status(400).json({ error: "El identificador de página no es válido." });
+    return;
+  }
+  const drafts = await db.select().from(seoContentDraftVersionsTable)
+    .where(typeof rawSlug === "string" && rawSlug.trim()
+      ? eq(seoContentDraftVersionsTable.pageSlug, rawSlug.trim())
+      : undefined)
+    .orderBy(desc(seoContentDraftVersionsTable.createdAt));
+  res.json(drafts);
+});
+
+router.post("/seo/content-drafts", adminAuth, async (req, res): Promise<void> => {
+  const parsed = SeoContentDraftInputSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: "El borrador SEO no es válido.", details: parsed.error.flatten() });
+    return;
+  }
+  const pageEntry = PAGE_CATALOG.find((entry) => entry.slug === parsed.data.pageSlug);
+  if (!pageEntry || SERVICE_CITY_PAGE_BY_SLUG.get(parsed.data.pageSlug)?.active === false) {
+    res.status(400).json({ error: "La página no está disponible para publicación." });
+    return;
+  }
+  const [livePage] = await db.select().from(sitePagesTable)
+    .where(eq(sitePagesTable.slug, parsed.data.pageSlug)).limit(1);
+  if (!livePage || !livePage.isActive) {
+    res.status(409).json({ error: "Guarda y activa primero la página en Páginas del sitio." });
+    return;
+  }
+  const contentSnapshot = snapshotFromDraft({
+    content: parsed.data.content,
+    seoTitleEn: parsed.data.seoTitleEn ?? null,
+    seoTitleEs: parsed.data.seoTitleEs ?? null,
+    seoDescriptionEn: parsed.data.seoDescriptionEn ?? null,
+    seoDescriptionEs: parsed.data.seoDescriptionEs ?? null,
+  });
+  if (draftTooLarge(contentSnapshot)) {
+    res.status(413).json({ error: "El contenido supera el límite de tamaño del borrador." });
+    return;
+  }
+  const [latest] = await db.select({ version: seoContentDraftVersionsTable.version })
+    .from(seoContentDraftVersionsTable)
+    .where(eq(seoContentDraftVersionsTable.pageSlug, parsed.data.pageSlug))
+    .orderBy(desc(seoContentDraftVersionsTable.version))
+    .limit(1);
+  const baseSnapshot = snapshotFromSitePage(livePage);
+  const [created] = await db.insert(seoContentDraftVersionsTable).values({
+    pageSlug: parsed.data.pageSlug,
+    version: (latest?.version ?? 0) + 1,
+    status: "draft",
+    title: parsed.data.title,
+    ...contentSnapshot,
+    evidence: parsed.data.evidence,
+    baseSnapshot,
+    baseHash: seoSnapshotHash(baseSnapshot),
+    contentHash: seoSnapshotHash(contentSnapshot),
+  }).returning();
+  res.status(201).json(created);
+});
+
+router.patch("/seo/content-drafts/:id", adminAuth, async (req, res): Promise<void> => {
+  const id = Number(req.params.id);
+  const parsed = SeoContentDraftUpdateSchema.safeParse(req.body);
+  if (!Number.isInteger(id) || !parsed.success || Object.keys(parsed.data).length === 0) {
+    res.status(400).json({ error: "La actualización del borrador no es válida." });
+    return;
+  }
+  const [current] = await db.select().from(seoContentDraftVersionsTable)
+    .where(eq(seoContentDraftVersionsTable.id, id));
+  if (!current) {
+    res.status(404).json({ error: "Borrador no encontrado." });
+    return;
+  }
+  if (current.status !== "draft") {
+    res.status(409).json({ error: "Esta versión ya no se puede editar; crea una versión nueva." });
+    return;
+  }
+  const next = {
+    title: parsed.data.title ?? current.title,
+    content: parsed.data.content ?? current.content,
+    seoTitleEn: Object.hasOwn(parsed.data, "seoTitleEn") ? parsed.data.seoTitleEn ?? null : current.seoTitleEn,
+    seoTitleEs: Object.hasOwn(parsed.data, "seoTitleEs") ? parsed.data.seoTitleEs ?? null : current.seoTitleEs,
+    seoDescriptionEn: Object.hasOwn(parsed.data, "seoDescriptionEn") ? parsed.data.seoDescriptionEn ?? null : current.seoDescriptionEn,
+    seoDescriptionEs: Object.hasOwn(parsed.data, "seoDescriptionEs") ? parsed.data.seoDescriptionEs ?? null : current.seoDescriptionEs,
+    evidence: parsed.data.evidence ?? current.evidence,
+  };
+  const contentSnapshot = snapshotFromDraft(next);
+  if (draftTooLarge(contentSnapshot)) {
+    res.status(413).json({ error: "El contenido supera el límite de tamaño del borrador." });
+    return;
+  }
+  const [updated] = await db.update(seoContentDraftVersionsTable)
+    .set({ ...next, contentHash: seoSnapshotHash(contentSnapshot) })
+    .where(and(
+      eq(seoContentDraftVersionsTable.id, id),
+      eq(seoContentDraftVersionsTable.status, "draft"),
+      eq(seoContentDraftVersionsTable.contentHash, current.contentHash),
+    ))
+    .returning();
+  if (!updated) {
+    res.status(409).json({ error: "El borrador cambió durante la edición; vuelve a cargar la versión." });
+    return;
+  }
+  res.json(updated);
+});
+
+router.post("/seo/content-drafts/:id/approve", adminAuth, async (req, res): Promise<void> => {
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id)) {
+    res.status(400).json({ error: "ID de borrador no válido." });
+    return;
+  }
+  const [draft] = await db.select().from(seoContentDraftVersionsTable)
+    .where(eq(seoContentDraftVersionsTable.id, id));
+  if (!draft) {
+    res.status(404).json({ error: "Borrador no encontrado." });
+    return;
+  }
+  if (draft.status !== "draft" || !draft.evidence.length) {
+    res.status(409).json({ error: "Solo se puede aprobar un borrador editable con evidencia." });
+    return;
+  }
+  const snapshot = snapshotFromDraft(draft);
+  if (seoSnapshotHash(snapshot) !== draft.contentHash) {
+    res.status(409).json({ error: "El borrador cambió; actualízalo antes de aprobarlo." });
+    return;
+  }
+  const [approved] = await db.update(seoContentDraftVersionsTable)
+    .set({ status: "approved", approvedAt: new Date() })
+    .where(and(
+      eq(seoContentDraftVersionsTable.id, id),
+      eq(seoContentDraftVersionsTable.status, "draft"),
+      eq(seoContentDraftVersionsTable.contentHash, draft.contentHash),
+    ))
+    .returning();
+  if (!approved) {
+    res.status(409).json({ error: "El borrador cambió durante la aprobación; vuelve a cargarlo." });
+    return;
+  }
+  res.json(approved);
+});
+
+router.post("/seo/content-drafts/:id/publish", adminAuth, async (req, res): Promise<void> => {
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id)) {
+    res.status(400).json({ error: "ID de borrador no válido." });
+    return;
+  }
+  try {
+    const published = await db.transaction(async (tx) => {
+      const [draft] = await tx.select().from(seoContentDraftVersionsTable)
+        .where(eq(seoContentDraftVersionsTable.id, id));
+      if (!draft) throw new Error("Borrador no encontrado.");
+      if (draft.status !== "approved") throw new Error("El borrador necesita aprobación explícita.");
+      const [latest] = await tx.select({ id: seoContentDraftVersionsTable.id })
+        .from(seoContentDraftVersionsTable)
+        .where(eq(seoContentDraftVersionsTable.pageSlug, draft.pageSlug))
+        .orderBy(desc(seoContentDraftVersionsTable.version))
+        .limit(1);
+      if (latest?.id !== draft.id) throw new Error("Existe una versión más reciente; publica la última versión aprobada.");
+      const [livePage] = await tx.select().from(sitePagesTable)
+        .where(eq(sitePagesTable.slug, draft.pageSlug)).limit(1);
+      if (!livePage || !livePage.isActive) throw new Error("La página ya no está activa.");
+      const currentSnapshot = snapshotFromSitePage(livePage);
+      if (seoSnapshotHash(currentSnapshot) !== draft.baseHash) {
+        throw new Error("El contenido público cambió desde que se creó este borrador. Crea una versión nueva.");
+      }
+      const nextSnapshot = snapshotFromDraft(draft);
+      if (seoSnapshotHash(nextSnapshot) !== draft.contentHash) {
+        throw new Error("El contenido del borrador cambió desde su aprobación.");
+      }
+      const [updatedPage] = await tx.update(sitePagesTable).set({
+        content: nextSnapshot.content,
+        seoTitleEn: nextSnapshot.seoTitleEn,
+        seoTitleEs: nextSnapshot.seoTitleEs,
+        seoDescriptionEn: nextSnapshot.seoDescriptionEn,
+        seoDescriptionEs: nextSnapshot.seoDescriptionEs,
+        updatedAt: new Date(),
+      }).where(and(
+        eq(sitePagesTable.id, livePage.id),
+        eq(sitePagesTable.updatedAt, livePage.updatedAt),
+      )).returning({ id: sitePagesTable.id });
+      if (!updatedPage) throw new Error("La página cambió durante la publicación; no se sobrescribió.");
+      const [updated] = await tx.update(seoContentDraftVersionsTable)
+        .set({ status: "published", publishedAt: new Date() })
+        .where(and(
+          eq(seoContentDraftVersionsTable.id, draft.id),
+          eq(seoContentDraftVersionsTable.status, "approved"),
+        ))
+        .returning();
+      if (!updated) throw new Error("El estado de aprobación cambió; no se publicó.");
+      return updated;
+    });
+    res.json(published);
+  } catch (error: any) {
+    const message = error?.message || "No se pudo publicar el borrador.";
+    res.status(message === "Borrador no encontrado." ? 404 : 409).json({ error: message });
+  }
+});
+
+router.post("/seo/content-drafts/:id/rollback", adminAuth, async (req, res): Promise<void> => {
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id)) {
+    res.status(400).json({ error: "ID de borrador no válido." });
+    return;
+  }
+  try {
+    const rolledBack = await db.transaction(async (tx) => {
+      const [draft] = await tx.select().from(seoContentDraftVersionsTable)
+        .where(eq(seoContentDraftVersionsTable.id, id));
+      if (!draft) throw new Error("Borrador no encontrado.");
+      if (draft.status !== "published") throw new Error("Solo se puede revertir una versión publicada.");
+      const [livePage] = await tx.select().from(sitePagesTable)
+        .where(eq(sitePagesTable.slug, draft.pageSlug)).limit(1);
+      if (!livePage) throw new Error("La página pública ya no existe.");
+      const currentSnapshot = snapshotFromSitePage(livePage);
+      if (seoSnapshotHash(currentSnapshot) !== draft.contentHash) {
+        throw new Error("La página cambió después de esta publicación; no se aplicó la reversión.");
+      }
+      const baseSnapshot = SeoContentSnapshotSchema.parse(draft.baseSnapshot);
+      const [updatedPage] = await tx.update(sitePagesTable).set({
+        content: baseSnapshot.content,
+        seoTitleEn: baseSnapshot.seoTitleEn,
+        seoTitleEs: baseSnapshot.seoTitleEs,
+        seoDescriptionEn: baseSnapshot.seoDescriptionEn,
+        seoDescriptionEs: baseSnapshot.seoDescriptionEs,
+        updatedAt: new Date(),
+      }).where(and(
+        eq(sitePagesTable.id, livePage.id),
+        eq(sitePagesTable.updatedAt, livePage.updatedAt),
+      )).returning({ id: sitePagesTable.id });
+      if (!updatedPage) throw new Error("La página cambió durante la reversión; no se sobrescribió.");
+      const [updated] = await tx.update(seoContentDraftVersionsTable)
+        .set({ status: "rolled_back", rolledBackAt: new Date() })
+        .where(and(
+          eq(seoContentDraftVersionsTable.id, draft.id),
+          eq(seoContentDraftVersionsTable.status, "published"),
+        ))
+        .returning();
+      if (!updated) throw new Error("El estado de publicación cambió; no se revirtió.");
+      return updated;
+    });
+    res.json(rolledBack);
+  } catch (error: any) {
+    const message = error?.message || "No se pudo revertir el contenido.";
+    res.status(message === "Borrador no encontrado." ? 404 : 409).json({ error: message });
+  }
+});
 
 router.get("/seo/pages", adminAuth, async (_req, res): Promise<void> => {
   const { entries, bySlug } = await buildSeoCatalog();

@@ -101,6 +101,7 @@ import type {
   ListProductsParams,
   ListProjectDossiersParams,
   ListQuotesParams,
+  ListSeoContentDraftsParams,
   ManualProjectDossierInput,
   MarketingPost,
   MarketingPostInput,
@@ -154,6 +155,9 @@ import type {
   SearchAdminRecords200,
   SearchAdminRecordsParams,
   SendQuoteReviewEmail200,
+  SeoContentDraft,
+  SeoContentDraftInput,
+  SeoContentDraftUpdate,
   ShippingConfig,
   ShippingConfigInput,
   ShippingLabelInput,
@@ -4125,6 +4129,489 @@ export const useSaveSiteContentPage = <TError = ErrorType<ErrorResponse>,
         TContext
       > => {
       return useMutation(getSaveSiteContentPageMutationOptions(options));
+    }
+
+export const getListSeoContentDraftsUrl = (params?: ListSeoContentDraftsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/seo/content-drafts?${stringifiedParams}` : `/api/seo/content-drafts`
+}
+
+/**
+ * @summary List SEO content draft versions
+ */
+export const listSeoContentDrafts = async (params?: ListSeoContentDraftsParams, options?: Parameters<typeof customFetch>[1]): Promise<SeoContentDraft[]> => {
+
+  return customFetch<SeoContentDraft[]>(getListSeoContentDraftsUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListSeoContentDraftsQueryKey = (params?: ListSeoContentDraftsParams,) => {
+    return [
+    `/api/seo/content-drafts`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getListSeoContentDraftsQueryOptions = <TData = Awaited<ReturnType<typeof listSeoContentDrafts>>, TError = ErrorType<unknown>>(params?: ListSeoContentDraftsParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listSeoContentDrafts>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListSeoContentDraftsQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listSeoContentDrafts>>> = ({ signal }) => listSeoContentDrafts(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listSeoContentDrafts>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListSeoContentDraftsQueryResult = NonNullable<Awaited<ReturnType<typeof listSeoContentDrafts>>>
+export type ListSeoContentDraftsQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary List SEO content draft versions
+ */
+
+export function useListSeoContentDrafts<TData = Awaited<ReturnType<typeof listSeoContentDrafts>>, TError = ErrorType<unknown>>(
+ params?: ListSeoContentDraftsParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listSeoContentDrafts>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListSeoContentDraftsQueryOptions(params,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getCreateSeoContentDraftUrl = () => {
+
+
+
+
+  return `/api/seo/content-drafts`
+}
+
+/**
+ * @summary Create a versioned SEO content draft
+ */
+export const createSeoContentDraft = async (seoContentDraftInput: SeoContentDraftInput, options?: Parameters<typeof customFetch>[1]): Promise<SeoContentDraft> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<SeoContentDraft>(getCreateSeoContentDraftUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(seoContentDraftInput)
+  }
+);}
+
+
+
+
+
+export const getCreateSeoContentDraftMutationKey = () => ['createSeoContentDraft'] as const;
+
+export const getCreateSeoContentDraftMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createSeoContentDraft>>, TError,CreateSeoContentDraftMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createSeoContentDraft>>, TError,CreateSeoContentDraftMutationVariables, TContext> => {
+
+const mutationKey = getCreateSeoContentDraftMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createSeoContentDraft>>, CreateSeoContentDraftMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  createSeoContentDraft(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateSeoContentDraftMutationResult = NonNullable<Awaited<ReturnType<typeof createSeoContentDraft>>>
+    export type CreateSeoContentDraftMutationBody = BodyType<SeoContentDraftInput>
+    export type CreateSeoContentDraftMutationError = ErrorType<ErrorResponse>
+    export type CreateSeoContentDraftMutationVariables = {data: BodyType<SeoContentDraftInput>}
+
+    /**
+ * @summary Create a versioned SEO content draft
+ */
+export const useCreateSeoContentDraft = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createSeoContentDraft>>, TError,CreateSeoContentDraftMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof createSeoContentDraft>>,
+        TError,
+        CreateSeoContentDraftMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCreateSeoContentDraftMutationOptions(options));
+    }
+
+export const getUpdateSeoContentDraftUrl = (id: number,) => {
+
+
+
+
+  return `/api/seo/content-drafts/${id}`
+}
+
+/**
+ * @summary Update an editable draft version
+ */
+export const updateSeoContentDraft = async (id: number,
+    seoContentDraftUpdate: SeoContentDraftUpdate, options?: Parameters<typeof customFetch>[1]): Promise<SeoContentDraft> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<SeoContentDraft>(getUpdateSeoContentDraftUrl(id),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(seoContentDraftUpdate)
+  }
+);}
+
+
+
+
+
+export const getUpdateSeoContentDraftMutationKey = () => ['updateSeoContentDraft'] as const;
+
+export const getUpdateSeoContentDraftMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateSeoContentDraft>>, TError,UpdateSeoContentDraftMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateSeoContentDraft>>, TError,UpdateSeoContentDraftMutationVariables, TContext> => {
+
+const mutationKey = getUpdateSeoContentDraftMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateSeoContentDraft>>, UpdateSeoContentDraftMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  updateSeoContentDraft(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateSeoContentDraftMutationResult = NonNullable<Awaited<ReturnType<typeof updateSeoContentDraft>>>
+    export type UpdateSeoContentDraftMutationBody = BodyType<SeoContentDraftUpdate>
+    export type UpdateSeoContentDraftMutationError = ErrorType<ErrorResponse>
+    export type UpdateSeoContentDraftMutationVariables = {id: number;data: BodyType<SeoContentDraftUpdate>}
+
+    /**
+ * @summary Update an editable draft version
+ */
+export const useUpdateSeoContentDraft = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateSeoContentDraft>>, TError,UpdateSeoContentDraftMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof updateSeoContentDraft>>,
+        TError,
+        UpdateSeoContentDraftMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdateSeoContentDraftMutationOptions(options));
+    }
+
+export const getApproveSeoContentDraftUrl = (id: number,) => {
+
+
+
+
+  return `/api/seo/content-drafts/${id}/approve`
+}
+
+/**
+ * @summary Approve a draft for explicit publication
+ */
+export const approveSeoContentDraft = async (id: number, options?: Parameters<typeof customFetch>[1]): Promise<SeoContentDraft> => {
+
+  return customFetch<SeoContentDraft>(getApproveSeoContentDraftUrl(id),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getApproveSeoContentDraftMutationKey = () => ['approveSeoContentDraft'] as const;
+
+export const getApproveSeoContentDraftMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof approveSeoContentDraft>>, TError,ApproveSeoContentDraftMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof approveSeoContentDraft>>, TError,ApproveSeoContentDraftMutationVariables, TContext> => {
+
+const mutationKey = getApproveSeoContentDraftMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof approveSeoContentDraft>>, ApproveSeoContentDraftMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  approveSeoContentDraft(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ApproveSeoContentDraftMutationResult = NonNullable<Awaited<ReturnType<typeof approveSeoContentDraft>>>
+
+    export type ApproveSeoContentDraftMutationError = ErrorType<ErrorResponse>
+    export type ApproveSeoContentDraftMutationVariables = {id: number}
+
+    /**
+ * @summary Approve a draft for explicit publication
+ */
+export const useApproveSeoContentDraft = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof approveSeoContentDraft>>, TError,ApproveSeoContentDraftMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof approveSeoContentDraft>>,
+        TError,
+        ApproveSeoContentDraftMutationVariables,
+        TContext
+      > => {
+      return useMutation(getApproveSeoContentDraftMutationOptions(options));
+    }
+
+export const getPublishSeoContentDraftUrl = (id: number,) => {
+
+
+
+
+  return `/api/seo/content-drafts/${id}/publish`
+}
+
+/**
+ * @summary Publish an approved draft after checking its base version
+ */
+export const publishSeoContentDraft = async (id: number, options?: Parameters<typeof customFetch>[1]): Promise<SeoContentDraft> => {
+
+  return customFetch<SeoContentDraft>(getPublishSeoContentDraftUrl(id),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getPublishSeoContentDraftMutationKey = () => ['publishSeoContentDraft'] as const;
+
+export const getPublishSeoContentDraftMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof publishSeoContentDraft>>, TError,PublishSeoContentDraftMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof publishSeoContentDraft>>, TError,PublishSeoContentDraftMutationVariables, TContext> => {
+
+const mutationKey = getPublishSeoContentDraftMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof publishSeoContentDraft>>, PublishSeoContentDraftMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  publishSeoContentDraft(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PublishSeoContentDraftMutationResult = NonNullable<Awaited<ReturnType<typeof publishSeoContentDraft>>>
+
+    export type PublishSeoContentDraftMutationError = ErrorType<ErrorResponse>
+    export type PublishSeoContentDraftMutationVariables = {id: number}
+
+    /**
+ * @summary Publish an approved draft after checking its base version
+ */
+export const usePublishSeoContentDraft = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof publishSeoContentDraft>>, TError,PublishSeoContentDraftMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof publishSeoContentDraft>>,
+        TError,
+        PublishSeoContentDraftMutationVariables,
+        TContext
+      > => {
+      return useMutation(getPublishSeoContentDraftMutationOptions(options));
+    }
+
+export const getRollbackSeoContentDraftUrl = (id: number,) => {
+
+
+
+
+  return `/api/seo/content-drafts/${id}/rollback`
+}
+
+/**
+ * @summary Restore the exact content snapshot that preceded publication
+ */
+export const rollbackSeoContentDraft = async (id: number, options?: Parameters<typeof customFetch>[1]): Promise<SeoContentDraft> => {
+
+  return customFetch<SeoContentDraft>(getRollbackSeoContentDraftUrl(id),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getRollbackSeoContentDraftMutationKey = () => ['rollbackSeoContentDraft'] as const;
+
+export const getRollbackSeoContentDraftMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof rollbackSeoContentDraft>>, TError,RollbackSeoContentDraftMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof rollbackSeoContentDraft>>, TError,RollbackSeoContentDraftMutationVariables, TContext> => {
+
+const mutationKey = getRollbackSeoContentDraftMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof rollbackSeoContentDraft>>, RollbackSeoContentDraftMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  rollbackSeoContentDraft(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RollbackSeoContentDraftMutationResult = NonNullable<Awaited<ReturnType<typeof rollbackSeoContentDraft>>>
+
+    export type RollbackSeoContentDraftMutationError = ErrorType<ErrorResponse>
+    export type RollbackSeoContentDraftMutationVariables = {id: number}
+
+    /**
+ * @summary Restore the exact content snapshot that preceded publication
+ */
+export const useRollbackSeoContentDraft = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof rollbackSeoContentDraft>>, TError,RollbackSeoContentDraftMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof rollbackSeoContentDraft>>,
+        TError,
+        RollbackSeoContentDraftMutationVariables,
+        TContext
+      > => {
+      return useMutation(getRollbackSeoContentDraftMutationOptions(options));
     }
 
 export const getListMarketingPostsUrl = () => {

@@ -1381,6 +1381,109 @@ export interface SitePageInput {
   projects?: SitePageProjectInput[];
 }
 
+export type SeoContentSnapshotContent = { [key: string]: unknown };
+
+export interface SeoContentSnapshot {
+  content: SeoContentSnapshotContent;
+  /** @nullable */
+  seoTitleEn: string | null;
+  /** @nullable */
+  seoTitleEs: string | null;
+  /** @nullable */
+  seoDescriptionEn: string | null;
+  /** @nullable */
+  seoDescriptionEs: string | null;
+}
+
+export type SeoContentDraftStatus = typeof SeoContentDraftStatus[keyof typeof SeoContentDraftStatus];
+
+
+export const SeoContentDraftStatus = {
+  draft: 'draft',
+  approved: 'approved',
+  published: 'published',
+  rejected: 'rejected',
+  rolled_back: 'rolled_back',
+} as const;
+
+export type SeoContentDraftContent = { [key: string]: unknown };
+
+export interface SeoContentDraft {
+  id: number;
+  pageSlug: string;
+  version: number;
+  status: SeoContentDraftStatus;
+  title: string;
+  content: SeoContentDraftContent;
+  /** @nullable */
+  seoTitleEn: string | null;
+  /** @nullable */
+  seoTitleEs: string | null;
+  /** @nullable */
+  seoDescriptionEn: string | null;
+  /** @nullable */
+  seoDescriptionEs: string | null;
+  evidence: string[];
+  baseSnapshot: SeoContentSnapshot;
+  baseHash: string;
+  contentHash: string;
+  createdAt: string;
+  /** @nullable */
+  approvedAt: string | null;
+  /** @nullable */
+  publishedAt: string | null;
+  /** @nullable */
+  rolledBackAt: string | null;
+}
+
+export type SeoContentDraftInputContent = { [key: string]: unknown };
+
+export interface SeoContentDraftInput {
+  /** @minLength 1 */
+  pageSlug: string;
+  /** @minLength 1 */
+  title: string;
+  content: SeoContentDraftInputContent;
+  /** @nullable */
+  seoTitleEn?: string | null;
+  /** @nullable */
+  seoTitleEs?: string | null;
+  /** @nullable */
+  seoDescriptionEn?: string | null;
+  /** @nullable */
+  seoDescriptionEs?: string | null;
+  /**
+     * @minItems 1
+     * @maxItems 20
+     * @items.minLength 4
+     * @items.maxLength 1000
+     */
+  evidence: string[];
+}
+
+export type SeoContentDraftUpdateContent = { [key: string]: unknown };
+
+export interface SeoContentDraftUpdate {
+  /** @minLength 1 */
+  title?: string;
+  content?: SeoContentDraftUpdateContent;
+  /** @nullable */
+  seoTitleEn?: string | null;
+  /** @nullable */
+  seoTitleEs?: string | null;
+  /** @nullable */
+  seoDescriptionEn?: string | null;
+  /** @nullable */
+  seoDescriptionEs?: string | null;
+  /**
+     * @minItems 1
+     * @maxItems 20
+     * @items.minLength 4
+     * @items.maxLength 1000
+     */
+  evidence?: string[];
+}
+
 export type MarketingPostLanguage = typeof MarketingPostLanguage[keyof typeof MarketingPostLanguage];
 
 
@@ -3693,6 +3796,10 @@ limit?: number;
 
 export type ListGoogleBusinessProfilePosts200 = {
   posts: GoogleBusinessProfilePost[];
+};
+
+export type ListSeoContentDraftsParams = {
+pageSlug?: string;
 };
 
 export type ListQuotesParams = {

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import {
   AlertTriangle,
   ArrowDownToLine,
@@ -7,7 +8,10 @@ import {
   CircleDot,
   Clock3,
   FileSearch,
+  FileText,
   Globe2,
+  GitBranch,
+  History as HistoryIcon,
   KeyRound,
   LoaderCircle,
   Pencil,
@@ -30,6 +34,25 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Skeleton } from "@workspace/iron-transformation-design-system/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@workspace/iron-transformation-design-system/components/ui/tabs";
 import { Textarea } from "@workspace/iron-transformation-design-system/components/ui/textarea";
+import {
+  getGetSiteContentPageAdminQueryKey,
+  getListSeoContentDraftsQueryKey,
+  getListSiteContentPagesQueryKey,
+  useApproveSeoContentDraft,
+  useCreateSeoContentDraft,
+  useGetSiteContentPageAdmin,
+  useListSeoContentDrafts,
+  useListSiteContentPages,
+  usePublishSeoContentDraft,
+  useRollbackSeoContentDraft,
+  useUpdateSeoContentDraft,
+} from "@workspace/api-client-react";
+import type {
+  SeoContentDraft,
+  SeoContentDraftInput,
+  SeoContentDraftUpdate,
+  SiteContentPageSummary,
+} from "@workspace/api-client-react";
 
 type SeoPage = {
   slug: string;
@@ -138,6 +161,16 @@ type TargetForm = {
   city: string;
 };
 
+type DraftEditor = {
+  title: string;
+  contentJson: string;
+  evidenceText: string;
+  seoTitleEn: string;
+  seoTitleEs: string;
+  seoDescriptionEn: string;
+  seoDescriptionEs: string;
+};
+
 const PAGE_FIELDS: Array<{ key: keyof SeoPage; label: string; multiline?: boolean }> = [
   { key: "pageTitle", label: "Nombre de página" },
   { key: "metaTitle", label: "Meta title" },
@@ -188,8 +221,25 @@ function dateLabel(value?: string | null): string {
     : date.toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
 }
 
+function apiErrorStatus(value: unknown): number | undefined {
+  return value && typeof value === "object" && "status" in value
+    ? Number((value as { status?: unknown }).status)
+    : undefined;
+}
+
+function apiErrorMessage(value: unknown): string {
+  if (value && typeof value === "object" && "data" in value) {
+    const data = (value as { data?: unknown }).data;
+    if (data && typeof data === "object" && "error" in data) {
+      const message = (data as { error?: unknown }).error;
+      if (typeof message === "string" && message.trim()) return message;
+    }
+  }
+  return value instanceof Error ? value.message : "No se pudo completar la operación.";
+}
+
 function statusClass(status: string): string {
-  if (["approved", "applied", "completed", "success"].includes(status)) return "border-chart-3/60 bg-chart-3/10 text-chart-3";
+  if (["approved", "applied", "published", "completed", "success"].includes(status)) return "border-chart-3/60 bg-chart-3/10 text-chart-3";
   if (["rejected", "failed", "error"].includes(status)) return "border-destructive/60 bg-destructive/10 text-destructive";
   return "border-primary/50 bg-muted text-primary";
 }
@@ -217,6 +267,27 @@ function SeoLoading() {
 }
 
 export default function SeoAutopilotManagement({ onSessionExpired }: { onSessionExpired: () => void }) {
+  const queryClient = useQueryClient();
+  const siteContentPagesQuery = useListSiteContentPages();
+  const eligibleContentPages = useMemo(
+    () => (siteContentPagesQuery.data ?? []).filter((page) => page.configured && page.isActive),
+    [siteContentPagesQuery.data],
+  );
+  const [draftPageSlug, setDraftPageSlug] = useState("");
+  const draftListQuery = useListSeoContentDrafts(undefined, {
+    query: { queryKey: getListSeoContentDraftsQueryKey() },
+  });
+  const pageAdminQuery = useGetSiteContentPageAdmin(draftPageSlug, {
+    query: {
+      enabled: Boolean(draftPageSlug),
+      queryKey: getGetSiteContentPageAdminQueryKey(draftPageSlug),
+    },
+  });
+  const createDraftMutation = useCreateSeoContentDraft();
+  const updateDraftMutation = useUpdateSeoContentDraft();
+  const approveDraftMutation = useApproveSeoContentDraft();
+  const publishDraftMutation = usePublishSeoContentDraft();
+  const rollbackDraftMutation = useRollbackSeoContentDraft();
   const [pages, setPages] = useState<SeoPage[]>([]);
   const [settings, setSettings] = useState<AgentSettings | null>(null);
   const [runs, setRuns] = useState<AgentRun[]>([]);
@@ -235,6 +306,12 @@ export default function SeoAutopilotManagement({ onSessionExpired }: { onSession
   const [suggestionPage, setSuggestionPage] = useState("");
   const [suggestionLanguage, setSuggestionLanguage] = useState<"en" | "es">("en");
   const [suggestions, setSuggestions] = useState<Recommendation[]>([]);
+  const [draftEditor, setDraftEditor] = useState<DraftEditor | null>(null);
+  const [selectedDraftId, setSelectedDraftId] = useState<number | null>(null);
+  const [draftEditorDirty, setDraftEditorDirty] = useState(false);
+  const [draftError, setDraftError] = useState("");
+  const [draftNotice, setDraftNotice] = useState("");
+  const [draftBusyAction, setDraftBusyAction] = useState("");
 
   const handleError = useCallback((reason: unknown) => {
     if (reason instanceof Error && (reason as Error & { status?: number }).status === 401) {
@@ -282,6 +359,225 @@ export default function SeoAutopilotManagement({ onSessionExpired }: { onSession
   const targets = strategy?.targets ?? [];
   const activeTargets = targets.filter((target) => target.isActive);
   const proposals = strategy?.proposals ?? [];
+  const draftRows = draftListQuery.data ?? [];
+  const visibleDrafts = useMemo(
+    () => draftPageSlug ? draftRows.filter((draft) => draft.pageSlug === draftPageSlug) : draftRows,
+    [draftPageSlug, draftRows],
+  );
+  const selectedDraft = draftRows.find((draft) => draft.id === selectedDraftId) ?? null;
+  const latestDraftVersion = useMemo(() => {
+    const versions = new Map<string, number>();
+    for (const draft of draftRows) versions.set(draft.pageSlug, Math.max(versions.get(draft.pageSlug) ?? 0, draft.version));
+    return versions;
+  }, [draftRows]);
+  const selectedDraftIsLatest = selectedDraft
+    ? latestDraftVersion.get(selectedDraft.pageSlug) === selectedDraft.version
+    : false;
+  const draftPageConfiguredActive = eligibleContentPages.some((page) => page.slug === draftPageSlug);
+
+  useEffect(() => {
+    if (eligibleContentPages.length === 0) {
+      if (draftPageSlug) setDraftPageSlug("");
+      return;
+    }
+    if (!eligibleContentPages.some((page) => page.slug === draftPageSlug)) {
+      setDraftPageSlug(eligibleContentPages[0].slug);
+      setDraftEditor(null);
+      setSelectedDraftId(null);
+      setDraftEditorDirty(false);
+    }
+  }, [draftPageSlug, eligibleContentPages]);
+
+  useEffect(() => {
+    const queryError = siteContentPagesQuery.error ?? draftListQuery.error ?? pageAdminQuery.error;
+    if (!queryError) return;
+    if (apiErrorStatus(queryError) === 401) {
+      setSessionExpired(true);
+      onSessionExpired();
+    }
+  }, [siteContentPagesQuery.error, draftListQuery.error, pageAdminQuery.error, onSessionExpired]);
+
+  const refreshDraftWorkflow = async (pageSlug = draftPageSlug) => {
+    const invalidations = [
+      queryClient.invalidateQueries({ queryKey: getListSeoContentDraftsQueryKey() }),
+      queryClient.invalidateQueries({ queryKey: getListSiteContentPagesQueryKey() }),
+    ];
+    if (pageSlug) invalidations.push(queryClient.invalidateQueries({ queryKey: getGetSiteContentPageAdminQueryKey(pageSlug) }));
+    await Promise.all(invalidations);
+  };
+
+  const handleDraftError = (reason: unknown) => {
+    if (apiErrorStatus(reason) === 401) {
+      setSessionExpired(true);
+      onSessionExpired();
+      return;
+    }
+    setDraftError(apiErrorMessage(reason));
+    setDraftNotice("");
+  };
+
+  const openDraftForEditing = (draft: SeoContentDraft) => {
+    if (draftEditorDirty && !window.confirm("Hay cambios locales sin guardar. ¿Descartarlos y abrir esta versión?")) return;
+    setSelectedDraftId(draft.id);
+    setDraftEditor({
+      title: draft.title,
+      contentJson: JSON.stringify(draft.content ?? {}, null, 2),
+      evidenceText: draft.evidence.join("\n"),
+      seoTitleEn: draft.seoTitleEn ?? "",
+      seoTitleEs: draft.seoTitleEs ?? "",
+      seoDescriptionEn: draft.seoDescriptionEn ?? "",
+      seoDescriptionEs: draft.seoDescriptionEs ?? "",
+    });
+    setDraftEditorDirty(false);
+    setDraftError("");
+    setDraftNotice("");
+  };
+
+  const startNewDraftVersion = (sourceDraft?: SeoContentDraft) => {
+    const page = pageAdminQuery.data?.page;
+    if (!draftPageConfiguredActive || !page || !pageAdminQuery.data?.configured || !page.isActive) {
+      setDraftError("Selecciona una página configurada y activa en Páginas del sitio antes de crear una versión.");
+      return;
+    }
+    if (draftEditorDirty && !window.confirm("Hay cambios locales sin guardar. ¿Descartarlos y empezar una nueva versión?")) return;
+    const priorVersion = latestDraftVersion.get(draftPageSlug);
+    setSelectedDraftId(null);
+    setDraftEditor({
+      title: `Versión editorial ${priorVersion ? priorVersion + 1 : 1} · ${sourceDraft?.title ?? page.nameEn}`,
+      contentJson: JSON.stringify(sourceDraft?.content ?? page.content ?? {}, null, 2),
+      evidenceText: sourceDraft?.evidence.join("\n") ?? "",
+      seoTitleEn: sourceDraft?.seoTitleEn ?? page.seoTitleEn ?? "",
+      seoTitleEs: sourceDraft?.seoTitleEs ?? page.seoTitleEs ?? "",
+      seoDescriptionEn: sourceDraft?.seoDescriptionEn ?? page.seoDescriptionEn ?? "",
+      seoDescriptionEs: sourceDraft?.seoDescriptionEs ?? page.seoDescriptionEs ?? "",
+    });
+    setDraftEditorDirty(true);
+    setDraftError("");
+    setDraftNotice("Nueva versión local iniciada desde el contenido configurado actual. Guarda el borrador para crear su registro.");
+  };
+
+  const updateDraftEditor = (field: keyof DraftEditor, value: string) => {
+    setDraftEditor((current) => current ? { ...current, [field]: value } : current);
+    setDraftEditorDirty(true);
+    setDraftError("");
+    setDraftNotice("");
+  };
+
+  const parseDraftContent = (source: string): Record<string, unknown> => {
+    let value: unknown;
+    try {
+      value = JSON.parse(source);
+    } catch {
+      throw new Error("El contenido debe ser JSON válido antes de guardar.");
+    }
+    if (!value || typeof value !== "object" || Array.isArray(value)) {
+      throw new Error("El contenido debe ser un objeto JSON, no una lista ni un valor simple.");
+    }
+    return value as Record<string, unknown>;
+  };
+
+  const saveEditorialDraft = async () => {
+    if (!draftEditor || !draftPageConfiguredActive) return;
+    const evidence = textList(draftEditor.evidenceText);
+    if (!draftEditor.title.trim()) {
+      setDraftError("Escribe un título para esta versión.");
+      return;
+    }
+    if (evidence.length < 1 || evidence.length > 20 || evidence.some((note) => note.length < 4 || note.length > 1000)) {
+      setDraftError("Incluye de 1 a 20 notas de evidencia. Cada nota debe tener entre 4 y 1000 caracteres.");
+      return;
+    }
+    let content: Record<string, unknown>;
+    try {
+      content = parseDraftContent(draftEditor.contentJson);
+    } catch (reason) {
+      setDraftError(reason instanceof Error ? reason.message : "JSON inválido.");
+      return;
+    }
+    setDraftBusyAction("save");
+    setDraftError("");
+    setDraftNotice("");
+    const editable = {
+      title: draftEditor.title.trim(),
+      content,
+      seoTitleEn: draftEditor.seoTitleEn.trim() || null,
+      seoTitleEs: draftEditor.seoTitleEs.trim() || null,
+      seoDescriptionEn: draftEditor.seoDescriptionEn.trim() || null,
+      seoDescriptionEs: draftEditor.seoDescriptionEs.trim() || null,
+      evidence,
+    };
+    try {
+      const saved = selectedDraftId
+        ? await updateDraftMutation.mutateAsync({ id: selectedDraftId, data: editable satisfies SeoContentDraftUpdate })
+        : await createDraftMutation.mutateAsync({ data: { pageSlug: draftPageSlug, ...editable } satisfies SeoContentDraftInput });
+      setSelectedDraftId(saved.id);
+      setDraftEditor({
+        title: saved.title,
+        contentJson: JSON.stringify(saved.content, null, 2),
+        evidenceText: saved.evidence.join("\n"),
+        seoTitleEn: saved.seoTitleEn ?? "",
+        seoTitleEs: saved.seoTitleEs ?? "",
+        seoDescriptionEn: saved.seoDescriptionEn ?? "",
+        seoDescriptionEs: saved.seoDescriptionEs ?? "",
+      });
+      setDraftEditorDirty(false);
+      await refreshDraftWorkflow(saved.pageSlug);
+      setDraftNotice(`Borrador v${saved.version} guardado. Aún requiere aprobación explícita.`);
+    } catch (reason) {
+      handleDraftError(reason);
+    } finally {
+      setDraftBusyAction("");
+    }
+  };
+
+  const approveEditorialDraft = async (draft: SeoContentDraft) => {
+    if (draft.status !== "draft" || draft.evidence.length < 1 || draftEditorDirty) return;
+    setDraftBusyAction(`approve-${draft.id}`);
+    setDraftError("");
+    setDraftNotice("");
+    try {
+      const approved = await approveDraftMutation.mutateAsync({ id: draft.id });
+      await refreshDraftWorkflow(approved.pageSlug);
+      setDraftNotice(`Versión v${approved.version} aprobada. La publicación sigue siendo una acción separada.`);
+    } catch (reason) {
+      handleDraftError(reason);
+    } finally {
+      setDraftBusyAction("");
+    }
+  };
+
+  const publishEditorialDraft = async (draft: SeoContentDraft) => {
+    if (draft.status !== "approved" || latestDraftVersion.get(draft.pageSlug) !== draft.version) return;
+    setDraftBusyAction(`publish-${draft.id}`);
+    setDraftError("");
+    setDraftNotice("");
+    try {
+      const published = await publishDraftMutation.mutateAsync({ id: draft.id });
+      await refreshDraftWorkflow(published.pageSlug);
+      setDraftNotice(`Versión v${published.version} publicada explícitamente.`);
+    } catch (reason) {
+      handleDraftError(reason);
+    } finally {
+      setDraftBusyAction("");
+    }
+  };
+
+  const rollbackEditorialDraft = async (draft: SeoContentDraft) => {
+    if (draft.status !== "published") return;
+    if (!window.confirm(`¿Revertir la versión publicada v${draft.version} de ${draft.pageSlug}? El servidor solo la revertirá si el contenido actual coincide con el hash publicado.`)) return;
+    setDraftBusyAction(`rollback-${draft.id}`);
+    setDraftError("");
+    setDraftNotice("");
+    try {
+      const rolledBack = await rollbackDraftMutation.mutateAsync({ id: draft.id });
+      await refreshDraftWorkflow(rolledBack.pageSlug);
+      setDraftNotice(`Publicación v${rolledBack.version} revertida explícitamente.`);
+    } catch (reason) {
+      handleDraftError(reason);
+    } finally {
+      setDraftBusyAction("");
+    }
+  };
 
   const runRequest = async <T,>(key: string, fn: () => Promise<T>, success?: (result: T) => void | Promise<void>, message?: string) => {
     setBusyKey(key);
@@ -480,6 +776,7 @@ export default function SeoAutopilotManagement({ onSessionExpired }: { onSession
           <TabsTrigger value="inventory" className="rounded-none border-b-2 border-transparent px-3 py-2 text-[10px] font-bold uppercase tracking-[0.12em] text-muted-foreground data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:text-primary data-[state=active]:shadow-none"><FileSearch className="mr-1.5 h-3.5 w-3.5" />Páginas</TabsTrigger>
           <TabsTrigger value="agent" className="rounded-none border-b-2 border-transparent px-3 py-2 text-[10px] font-bold uppercase tracking-[0.12em] text-muted-foreground data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:text-primary data-[state=active]:shadow-none"><Sparkles className="mr-1.5 h-3.5 w-3.5" />Agente</TabsTrigger>
           <TabsTrigger value="keywords" className="rounded-none border-b-2 border-transparent px-3 py-2 text-[10px] font-bold uppercase tracking-[0.12em] text-muted-foreground data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:text-primary data-[state=active]:shadow-none"><KeyRound className="mr-1.5 h-3.5 w-3.5" />Keywords</TabsTrigger>
+          <TabsTrigger value="drafts" className="rounded-none border-b-2 border-transparent px-3 py-2 text-[10px] font-bold uppercase tracking-[0.12em] text-muted-foreground data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:text-primary data-[state=active]:shadow-none"><FileText className="mr-1.5 h-3.5 w-3.5" />Borradores editoriales</TabsTrigger>
         </TabsList>
 
         <TabsContent value="inventory" className="mt-4">
@@ -746,6 +1043,185 @@ export default function SeoAutopilotManagement({ onSessionExpired }: { onSession
               {proposals.length > 0 && <div className="mt-4 border-t border-border pt-3"><p className="mb-2 text-[9px] font-bold uppercase tracking-[0.13em] text-muted-foreground">Propuestas previas de estrategia</p><div className="flex flex-wrap gap-2">{proposals.slice(0, 12).map((item) => <div key={item.id} className="flex items-center gap-2 border border-border px-2.5 py-2 text-[10px] text-foreground"><span>{item.proposedValue || item.title}</span>{item.status !== "applied" && item.status !== "rejected" && <Button type="button" variant="outline" size="sm" onClick={() => void saveProposal(item)} disabled={busyKey === `proposal-${item.id}`} data-testid={`button-save-old-proposal-${item.id}`}>Guardar</Button>}</div>)}</div></div>}
             </CardContent>
           </Card>
+        </TabsContent>
+
+        <TabsContent value="drafts" className="mt-4 space-y-4">
+          <Card className={panelClass}>
+            <CardContent className="p-4 sm:p-5">
+              <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
+                <div className="flex items-start gap-3">
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center border border-primary/40 bg-muted text-primary"><GitBranch className="h-4 w-4" /></div>
+                  <div>
+                    <p className="font-mono text-[9px] font-bold uppercase tracking-[0.15em] text-primary">Contenido editorial · versiones</p>
+                    <h3 className="mt-1 text-sm font-semibold text-foreground">Borradores completos con control de publicación</h3>
+                    <p className="mt-1 max-w-3xl text-[10px] leading-4 text-muted-foreground">Cada versión contiene contenido JSON, metadata SEO y notas de evidencia. Guardar, aprobar, publicar y revertir son acciones separadas; no se ejecuta ninguna automáticamente.</p>
+                  </div>
+                </div>
+                <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                  <label className="min-w-48">
+                    <span className="mb-1 block text-[9px] font-bold uppercase tracking-[0.13em] text-muted-foreground">Página configurada y activa</span>
+                    <Select
+                      value={draftPageSlug}
+                      onValueChange={(slug) => {
+                        if (draftEditorDirty && !window.confirm("Hay cambios locales sin guardar. ¿Descartarlos al cambiar de página?")) return;
+                        setDraftPageSlug(slug);
+                        setDraftEditor(null);
+                        setSelectedDraftId(null);
+                        setDraftEditorDirty(false);
+                        setDraftError("");
+                        setDraftNotice("");
+                      }}
+                      disabled={eligibleContentPages.length === 0}
+                    >
+                      <SelectTrigger className={fieldInputClass} data-testid="select-editorial-draft-page"><SelectValue placeholder="Selecciona una página" /></SelectTrigger>
+                      <SelectContent>{eligibleContentPages.map((page: SiteContentPageSummary) => <SelectItem key={page.slug} value={page.slug}>{page.nameEn} · {page.canonicalPath}</SelectItem>)}</SelectContent>
+                    </Select>
+                  </label>
+                  <Button type="button" onClick={() => startNewDraftVersion()} disabled={!draftPageConfiguredActive || pageAdminQuery.isLoading || !pageAdminQuery.data?.page} data-testid="button-new-editorial-draft">
+                    <Plus className="h-4 w-4" />Nueva versión
+                  </Button>
+                </div>
+              </div>
+              {siteContentPagesQuery.isLoading && <div className="mt-4 grid gap-2 sm:grid-cols-2"><Skeleton className="h-10 bg-muted" /><Skeleton className="h-10 bg-muted" /></div>}
+              {siteContentPagesQuery.isError && apiErrorStatus(siteContentPagesQuery.error) !== 401 && (
+                <div className="mt-4"><ErrorNotice message={apiErrorMessage(siteContentPagesQuery.error)} retry={() => void siteContentPagesQuery.refetch()} /></div>
+              )}
+              {draftListQuery.isError && apiErrorStatus(draftListQuery.error) !== 401 && (
+                <div className="mt-4"><ErrorNotice message={apiErrorMessage(draftListQuery.error)} retry={() => void draftListQuery.refetch()} /></div>
+              )}
+              {eligibleContentPages.length === 0 && !siteContentPagesQuery.isLoading && (
+                <div className="mt-4 flex items-start gap-3 border border-dashed border-border bg-muted p-4">
+                  <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+                  <div><p className="text-xs font-semibold text-foreground">No hay páginas elegibles para borradores</p><p className="mt-1 text-[10px] leading-4 text-muted-foreground">Configura y activa una página en Páginas del sitio antes de crear contenido editorial.</p></div>
+                </div>
+              )}
+              {draftNotice && <div className="mt-4 flex items-start gap-2 border border-chart-3/60 bg-chart-3/10 px-3 py-2 text-[10px] leading-4 text-chart-3" role="status"><Check className="mt-0.5 h-4 w-4 shrink-0" />{draftNotice}</div>}
+              {draftError && <div className="mt-4"><ErrorNotice message={draftError} retry={draftListQuery.isError ? () => void draftListQuery.refetch() : undefined} /></div>}
+            </CardContent>
+          </Card>
+
+          {draftPageSlug && pageAdminQuery.isLoading && <div className="grid gap-3 lg:grid-cols-2"><Skeleton className="h-64 bg-muted" /><Skeleton className="h-64 bg-muted" /></div>}
+          {draftPageSlug && pageAdminQuery.isError && apiErrorStatus(pageAdminQuery.error) !== 401 && <ErrorNotice message={apiErrorMessage(pageAdminQuery.error)} retry={() => void pageAdminQuery.refetch()} />}
+          {draftPageSlug && pageAdminQuery.data && (!pageAdminQuery.data.configured || !pageAdminQuery.data.page || !pageAdminQuery.data.page.isActive) && (
+            <div className="border border-primary/40 bg-muted p-4 text-[10px] leading-4 text-foreground">Esta página no está configurada y activa. Configúrala y actívala en Páginas del sitio para preparar, aprobar o publicar una versión.</div>
+          )}
+
+          <div className="grid gap-4 xl:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
+            <Card className={panelClass}>
+              <CardContent className="p-4">
+                <div className="mb-3 flex items-center justify-between gap-2">
+                  <div><p className="font-mono text-[9px] uppercase tracking-[0.15em] text-primary">Historial versionado</p><h3 className="mt-1 text-sm font-semibold text-foreground">Borradores y publicaciones</h3></div>
+                  <Badge variant="outline" className="border-border text-muted-foreground">{visibleDrafts.length} versiones</Badge>
+                </div>
+                {draftListQuery.isLoading ? (
+                  <div className="space-y-2"><Skeleton className="h-24 bg-muted" /><Skeleton className="h-24 bg-muted" /><Skeleton className="h-24 bg-muted" /></div>
+                ) : visibleDrafts.length === 0 ? (
+                  <div className="border border-dashed border-border px-4 py-10 text-center">
+                    <HistoryIcon className="mx-auto h-5 w-5 text-muted-foreground" />
+                    <p className="mt-2 text-xs font-semibold text-foreground">No hay versiones registradas</p>
+                    <p className="mt-1 text-[10px] leading-4 text-muted-foreground">Inicia una nueva versión desde el contenido de la página activa. La evidencia debe ser verificable y se guarda con cada versión.</p>
+                  </div>
+                ) : (
+                  <div className="max-h-96 space-y-3 overflow-y-auto pr-1">
+                    {visibleDrafts.map((draft) => {
+                      const pageEligible = eligibleContentPages.some((page) => page.slug === draft.pageSlug);
+                      const isLatest = latestDraftVersion.get(draft.pageSlug) === draft.version;
+                      const isEditing = selectedDraftId === draft.id;
+                      return (
+                        <article key={draft.id} className={`border p-3 ${isEditing ? "border-primary/60 bg-muted/50" : "border-border bg-background"}`} data-testid={`card-editorial-draft-${draft.id}`}>
+                          <div className="flex flex-wrap items-start justify-between gap-2">
+                            <div className="min-w-0">
+                              <div className="flex flex-wrap items-center gap-1.5">
+                                <Badge variant="outline" className={statusClass(draft.status)}>{draft.status.replaceAll("_", " ")}</Badge>
+                                <Badge variant="outline" className="border-border text-muted-foreground">v{draft.version}</Badge>
+                                {isLatest && <Badge variant="outline" className="border-primary/50 text-primary">latest</Badge>}
+                              </div>
+                              <h4 className="mt-2 text-xs font-semibold text-foreground">{draft.title}</h4>
+                              <p className="mt-1 font-mono text-[9px] text-muted-foreground">{draft.pageSlug} · #{draft.id} · creada {dateLabel(draft.createdAt)}</p>
+                            </div>
+                            {!pageEligible && <Badge variant="outline" className="border-destructive/50 text-destructive">página no activa</Badge>}
+                          </div>
+                          <div className="mt-3 grid gap-2 sm:grid-cols-2">
+                            <div className="border-l border-border pl-2"><p className="text-[8px] font-bold uppercase tracking-[0.12em] text-muted-foreground">Base hash</p><p className="mt-1 break-all font-mono text-[9px] text-foreground">{draft.baseHash}</p></div>
+                            <div className="border-l border-border pl-2"><p className="text-[8px] font-bold uppercase tracking-[0.12em] text-muted-foreground">Contenido hash</p><p className="mt-1 break-all font-mono text-[9px] text-foreground">{draft.contentHash}</p></div>
+                          </div>
+                          <div className="mt-3 border-t border-border pt-2">
+                            <p className="text-[8px] font-bold uppercase tracking-[0.12em] text-muted-foreground">Evidencia · {draft.evidence.length} notas</p>
+                            <ul className="mt-1 space-y-1">{draft.evidence.map((note, index) => <li key={`${draft.id}-${index}`} className="text-[10px] leading-4 text-foreground">• {note}</li>)}</ul>
+                          </div>
+                          <div className="mt-3 flex flex-wrap gap-1.5 border-t border-border pt-3">
+                            {draft.status === "draft" && pageEligible && <Button type="button" variant="outline" size="sm" onClick={() => openDraftForEditing(draft)} data-testid={`button-edit-editorial-draft-${draft.id}`}><Pencil className="h-3.5 w-3.5" />Editar borrador</Button>}
+                            {draft.status !== "draft" && pageEligible && <Button type="button" variant="outline" size="sm" onClick={() => {
+                              if (draft.pageSlug !== draftPageSlug) {
+                                setDraftError("Selecciona la página de esta versión antes de crear una versión derivada.");
+                                return;
+                              }
+                              startNewDraftVersion(draft);
+                            }} disabled={pageAdminQuery.isLoading || !pageAdminQuery.data?.page} data-testid={`button-new-version-from-${draft.id}`}><Plus className="h-3.5 w-3.5" />Nueva versión basada aquí</Button>}
+                            {draft.status === "draft" && <Button type="button" size="sm" onClick={() => void approveEditorialDraft(draft)} disabled={!pageEligible || draftEditorDirty && selectedDraftId === draft.id || draft.evidence.length < 1 || draftBusyAction === `approve-${draft.id}`} data-testid={`button-approve-editorial-draft-${draft.id}`}>
+                              {draftBusyAction === `approve-${draft.id}` ? <LoaderCircle className="h-3.5 w-3.5 animate-spin" /> : <Check className="h-3.5 w-3.5" />}Aprobar versión
+                            </Button>}
+                            {draft.status === "approved" && <Button type="button" size="sm" onClick={() => void publishEditorialDraft(draft)} disabled={!pageEligible || !isLatest || draftBusyAction === `publish-${draft.id}`} data-testid={`button-publish-editorial-draft-${draft.id}`}>
+                              {draftBusyAction === `publish-${draft.id}` ? <LoaderCircle className="h-3.5 w-3.5 animate-spin" /> : <ArrowDownToLine className="h-3.5 w-3.5" />}Publicar versión aprobada
+                            </Button>}
+                            {draft.status === "published" && <Button type="button" variant="outline" size="sm" onClick={() => void rollbackEditorialDraft(draft)} disabled={!pageEligible || draftBusyAction === `rollback-${draft.id}`} data-testid={`button-rollback-editorial-draft-${draft.id}`}>
+                              {draftBusyAction === `rollback-${draft.id}` ? <LoaderCircle className="h-3.5 w-3.5 animate-spin" /> : <RotateCcw className="h-3.5 w-3.5" />}Revertir publicación
+                            </Button>}
+                          </div>
+                          {draft.status === "approved" && !isLatest && <p className="mt-2 text-[9px] leading-4 text-primary">Existe una versión posterior. Crea y aprueba la versión más reciente antes de publicar.</p>}
+                          {draft.status !== "draft" && <p className="mt-2 text-[9px] leading-4 text-muted-foreground">Las versiones aprobadas y publicadas son inmutables. Para cambiar contenido, crea una versión nueva.</p>}
+                        </article>
+                      );
+                    })}
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+
+            <Card className={panelClass}>
+              <CardContent className="p-4">
+                <div className="mb-3 flex items-start justify-between gap-2">
+                  <div><p className="font-mono text-[9px] uppercase tracking-[0.15em] text-primary">Editor de versión</p><h3 className="mt-1 text-sm font-semibold text-foreground">{selectedDraftId ? `Editar borrador #${selectedDraftId}` : "Nueva versión editorial"}</h3></div>
+                  {draftEditor && <Button type="button" variant="ghost" size="icon" onClick={() => {
+                    if (draftEditorDirty && !window.confirm("Descartar los cambios locales sin guardar?")) return;
+                    setDraftEditor(null);
+                    setSelectedDraftId(null);
+                    setDraftEditorDirty(false);
+                  }} aria-label="Cerrar editor de borrador" data-testid="button-close-draft-editor"><X className="h-4 w-4" /></Button>}
+                </div>
+                {!draftEditor ? (
+                  <div className="border border-dashed border-border px-4 py-10 text-center">
+                    <FileText className="mx-auto h-5 w-5 text-muted-foreground" />
+                    <p className="mt-2 text-xs font-semibold text-foreground">Selecciona una versión editable o crea una nueva</p>
+                    <p className="mt-1 text-[10px] leading-4 text-muted-foreground">El contenido JSON y los campos SEO se mantienen localmente hasta que guardes.</p>
+                  </div>
+                ) : (
+                  <div className="space-y-3">
+                    {draftEditorDirty && <div className="border border-primary/40 bg-muted px-3 py-2 text-[10px] text-foreground" role="status">Cambios locales sin guardar. Actualizar datos no reemplaza este contenido.</div>}
+                    <label className="block"><span className="mb-1.5 block text-[9px] font-bold uppercase tracking-[0.13em] text-muted-foreground">Título de versión</span><Input value={draftEditor.title} onChange={(event) => updateDraftEditor("title", event.target.value)} maxLength={180} className={fieldInputClass} data-testid="input-editorial-draft-title" /></label>
+                    <label className="block">
+                      <span className="mb-1.5 block text-[9px] font-bold uppercase tracking-[0.13em] text-muted-foreground">Contenido completo · objeto JSON</span>
+                      <Textarea value={draftEditor.contentJson} onChange={(event) => updateDraftEditor("contentJson", event.target.value)} rows={14} spellCheck={false} className={`${fieldInputClass} font-mono text-[10px]`} data-testid="input-editorial-draft-content" />
+                      <span className="mt-1 block text-[9px] leading-4 text-muted-foreground">Editor JSON heterogéneo. Conserva las claves existentes al editar; el contenido no se escribe en la página pública hasta publicar.</span>
+                    </label>
+                    <div className="grid gap-2 sm:grid-cols-2">
+                      <label><span className="mb-1 block text-[9px] font-bold uppercase tracking-[0.12em] text-muted-foreground">SEO title EN</span><Input value={draftEditor.seoTitleEn} onChange={(event) => updateDraftEditor("seoTitleEn", event.target.value)} maxLength={300} className={fieldInputClass} data-testid="input-draft-seo-title-en" /></label>
+                      <label><span className="mb-1 block text-[9px] font-bold uppercase tracking-[0.12em] text-muted-foreground">SEO title ES</span><Input value={draftEditor.seoTitleEs} onChange={(event) => updateDraftEditor("seoTitleEs", event.target.value)} maxLength={300} className={fieldInputClass} data-testid="input-draft-seo-title-es" /></label>
+                      <label><span className="mb-1 block text-[9px] font-bold uppercase tracking-[0.12em] text-muted-foreground">SEO description EN</span><Textarea value={draftEditor.seoDescriptionEn} onChange={(event) => updateDraftEditor("seoDescriptionEn", event.target.value)} maxLength={1000} rows={3} className={fieldInputClass} data-testid="input-draft-seo-description-en" /></label>
+                      <label><span className="mb-1 block text-[9px] font-bold uppercase tracking-[0.12em] text-muted-foreground">SEO description ES</span><Textarea value={draftEditor.seoDescriptionEs} onChange={(event) => updateDraftEditor("seoDescriptionEs", event.target.value)} maxLength={1000} rows={3} className={fieldInputClass} data-testid="input-draft-seo-description-es" /></label>
+                    </div>
+                    <label className="block"><span className="mb-1.5 block text-[9px] font-bold uppercase tracking-[0.13em] text-muted-foreground">Evidencia · 1–20 notas, una por línea</span><Textarea value={draftEditor.evidenceText} onChange={(event) => updateDraftEditor("evidenceText", event.target.value)} rows={4} placeholder="Indica la fuente verificable que respalda este cambio" className={fieldInputClass} data-testid="input-editorial-draft-evidence" /></label>
+                    <div className="flex flex-col justify-between gap-2 border-t border-border pt-3 sm:flex-row sm:items-center">
+                      <p className="text-[9px] leading-4 text-muted-foreground">Aprobar congela esta versión. Publicar solo aplica la última versión aprobada cuando el contenido base coincide.</p>
+                      <Button type="button" onClick={() => void saveEditorialDraft()} disabled={!draftEditorDirty || !draftPageConfiguredActive || draftBusyAction === "save"} data-testid="button-save-editorial-draft">
+                        {draftBusyAction === "save" ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}{selectedDraftId ? "Guardar cambios" : "Guardar borrador"}
+                      </Button>
+                    </div>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          </div>
         </TabsContent>
       </Tabs>
     </section>

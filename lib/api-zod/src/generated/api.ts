@@ -1835,6 +1835,251 @@ export const SaveSiteContentPageResponse = zod.object({
 
 
 /**
+ * @summary List SEO content draft versions
+ */
+export const ListSeoContentDraftsQueryParams = zod.object({
+  "pageSlug": zod.coerce.string().optional()
+})
+
+export const ListSeoContentDraftsResponseItem = zod.object({
+  "id": zod.number(),
+  "pageSlug": zod.string(),
+  "version": zod.number(),
+  "status": zod.enum(['draft', 'approved', 'published', 'rejected', 'rolled_back']),
+  "title": zod.string(),
+  "content": zod.record(zod.string(), zod.unknown()),
+  "seoTitleEn": zod.string().nullable(),
+  "seoTitleEs": zod.string().nullable(),
+  "seoDescriptionEn": zod.string().nullable(),
+  "seoDescriptionEs": zod.string().nullable(),
+  "evidence": zod.array(zod.string()),
+  "baseSnapshot": zod.object({
+  "content": zod.record(zod.string(), zod.unknown()),
+  "seoTitleEn": zod.string().nullable(),
+  "seoTitleEs": zod.string().nullable(),
+  "seoDescriptionEn": zod.string().nullable(),
+  "seoDescriptionEs": zod.string().nullable()
+}),
+  "baseHash": zod.string(),
+  "contentHash": zod.string(),
+  "createdAt": zod.coerce.date(),
+  "approvedAt": zod.coerce.date().nullable(),
+  "publishedAt": zod.coerce.date().nullable(),
+  "rolledBackAt": zod.coerce.date().nullable()
+})
+export const ListSeoContentDraftsResponse = zod.array(ListSeoContentDraftsResponseItem)
+
+
+/**
+ * @summary Create a versioned SEO content draft
+ */
+
+
+export const createSeoContentDraftBodyEvidenceItemMin = 4;
+export const createSeoContentDraftBodyEvidenceItemMax = 1000;
+
+export const createSeoContentDraftBodyEvidenceMax = 20;
+
+
+
+export const CreateSeoContentDraftBody = zod.object({
+  "pageSlug": zod.string().min(1),
+  "title": zod.string().min(1),
+  "content": zod.record(zod.string(), zod.unknown()),
+  "seoTitleEn": zod.string().nullish(),
+  "seoTitleEs": zod.string().nullish(),
+  "seoDescriptionEn": zod.string().nullish(),
+  "seoDescriptionEs": zod.string().nullish(),
+  "evidence": zod.array(zod.string().min(createSeoContentDraftBodyEvidenceItemMin).max(createSeoContentDraftBodyEvidenceItemMax)).min(1).max(createSeoContentDraftBodyEvidenceMax)
+})
+
+export const CreateSeoContentDraftResponse = zod.object({
+  "id": zod.number(),
+  "pageSlug": zod.string(),
+  "version": zod.number(),
+  "status": zod.enum(['draft', 'approved', 'published', 'rejected', 'rolled_back']),
+  "title": zod.string(),
+  "content": zod.record(zod.string(), zod.unknown()),
+  "seoTitleEn": zod.string().nullable(),
+  "seoTitleEs": zod.string().nullable(),
+  "seoDescriptionEn": zod.string().nullable(),
+  "seoDescriptionEs": zod.string().nullable(),
+  "evidence": zod.array(zod.string()),
+  "baseSnapshot": zod.object({
+  "content": zod.record(zod.string(), zod.unknown()),
+  "seoTitleEn": zod.string().nullable(),
+  "seoTitleEs": zod.string().nullable(),
+  "seoDescriptionEn": zod.string().nullable(),
+  "seoDescriptionEs": zod.string().nullable()
+}),
+  "baseHash": zod.string(),
+  "contentHash": zod.string(),
+  "createdAt": zod.coerce.date(),
+  "approvedAt": zod.coerce.date().nullable(),
+  "publishedAt": zod.coerce.date().nullable(),
+  "rolledBackAt": zod.coerce.date().nullable()
+})
+
+
+/**
+ * @summary Update an editable draft version
+ */
+export const UpdateSeoContentDraftParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+
+export const updateSeoContentDraftBodyEvidenceItemMin = 4;
+export const updateSeoContentDraftBodyEvidenceItemMax = 1000;
+
+export const updateSeoContentDraftBodyEvidenceMax = 20;
+
+
+
+export const UpdateSeoContentDraftBody = zod.object({
+  "title": zod.string().min(1).optional(),
+  "content": zod.record(zod.string(), zod.unknown()).optional(),
+  "seoTitleEn": zod.string().nullish(),
+  "seoTitleEs": zod.string().nullish(),
+  "seoDescriptionEn": zod.string().nullish(),
+  "seoDescriptionEs": zod.string().nullish(),
+  "evidence": zod.array(zod.string().min(updateSeoContentDraftBodyEvidenceItemMin).max(updateSeoContentDraftBodyEvidenceItemMax)).min(1).max(updateSeoContentDraftBodyEvidenceMax).optional()
+})
+
+export const UpdateSeoContentDraftResponse = zod.object({
+  "id": zod.number(),
+  "pageSlug": zod.string(),
+  "version": zod.number(),
+  "status": zod.enum(['draft', 'approved', 'published', 'rejected', 'rolled_back']),
+  "title": zod.string(),
+  "content": zod.record(zod.string(), zod.unknown()),
+  "seoTitleEn": zod.string().nullable(),
+  "seoTitleEs": zod.string().nullable(),
+  "seoDescriptionEn": zod.string().nullable(),
+  "seoDescriptionEs": zod.string().nullable(),
+  "evidence": zod.array(zod.string()),
+  "baseSnapshot": zod.object({
+  "content": zod.record(zod.string(), zod.unknown()),
+  "seoTitleEn": zod.string().nullable(),
+  "seoTitleEs": zod.string().nullable(),
+  "seoDescriptionEn": zod.string().nullable(),
+  "seoDescriptionEs": zod.string().nullable()
+}),
+  "baseHash": zod.string(),
+  "contentHash": zod.string(),
+  "createdAt": zod.coerce.date(),
+  "approvedAt": zod.coerce.date().nullable(),
+  "publishedAt": zod.coerce.date().nullable(),
+  "rolledBackAt": zod.coerce.date().nullable()
+})
+
+
+/**
+ * @summary Approve a draft for explicit publication
+ */
+export const ApproveSeoContentDraftParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const ApproveSeoContentDraftResponse = zod.object({
+  "id": zod.number(),
+  "pageSlug": zod.string(),
+  "version": zod.number(),
+  "status": zod.enum(['draft', 'approved', 'published', 'rejected', 'rolled_back']),
+  "title": zod.string(),
+  "content": zod.record(zod.string(), zod.unknown()),
+  "seoTitleEn": zod.string().nullable(),
+  "seoTitleEs": zod.string().nullable(),
+  "seoDescriptionEn": zod.string().nullable(),
+  "seoDescriptionEs": zod.string().nullable(),
+  "evidence": zod.array(zod.string()),
+  "baseSnapshot": zod.object({
+  "content": zod.record(zod.string(), zod.unknown()),
+  "seoTitleEn": zod.string().nullable(),
+  "seoTitleEs": zod.string().nullable(),
+  "seoDescriptionEn": zod.string().nullable(),
+  "seoDescriptionEs": zod.string().nullable()
+}),
+  "baseHash": zod.string(),
+  "contentHash": zod.string(),
+  "createdAt": zod.coerce.date(),
+  "approvedAt": zod.coerce.date().nullable(),
+  "publishedAt": zod.coerce.date().nullable(),
+  "rolledBackAt": zod.coerce.date().nullable()
+})
+
+
+/**
+ * @summary Publish an approved draft after checking its base version
+ */
+export const PublishSeoContentDraftParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const PublishSeoContentDraftResponse = zod.object({
+  "id": zod.number(),
+  "pageSlug": zod.string(),
+  "version": zod.number(),
+  "status": zod.enum(['draft', 'approved', 'published', 'rejected', 'rolled_back']),
+  "title": zod.string(),
+  "content": zod.record(zod.string(), zod.unknown()),
+  "seoTitleEn": zod.string().nullable(),
+  "seoTitleEs": zod.string().nullable(),
+  "seoDescriptionEn": zod.string().nullable(),
+  "seoDescriptionEs": zod.string().nullable(),
+  "evidence": zod.array(zod.string()),
+  "baseSnapshot": zod.object({
+  "content": zod.record(zod.string(), zod.unknown()),
+  "seoTitleEn": zod.string().nullable(),
+  "seoTitleEs": zod.string().nullable(),
+  "seoDescriptionEn": zod.string().nullable(),
+  "seoDescriptionEs": zod.string().nullable()
+}),
+  "baseHash": zod.string(),
+  "contentHash": zod.string(),
+  "createdAt": zod.coerce.date(),
+  "approvedAt": zod.coerce.date().nullable(),
+  "publishedAt": zod.coerce.date().nullable(),
+  "rolledBackAt": zod.coerce.date().nullable()
+})
+
+
+/**
+ * @summary Restore the exact content snapshot that preceded publication
+ */
+export const RollbackSeoContentDraftParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const RollbackSeoContentDraftResponse = zod.object({
+  "id": zod.number(),
+  "pageSlug": zod.string(),
+  "version": zod.number(),
+  "status": zod.enum(['draft', 'approved', 'published', 'rejected', 'rolled_back']),
+  "title": zod.string(),
+  "content": zod.record(zod.string(), zod.unknown()),
+  "seoTitleEn": zod.string().nullable(),
+  "seoTitleEs": zod.string().nullable(),
+  "seoDescriptionEn": zod.string().nullable(),
+  "seoDescriptionEs": zod.string().nullable(),
+  "evidence": zod.array(zod.string()),
+  "baseSnapshot": zod.object({
+  "content": zod.record(zod.string(), zod.unknown()),
+  "seoTitleEn": zod.string().nullable(),
+  "seoTitleEs": zod.string().nullable(),
+  "seoDescriptionEn": zod.string().nullable(),
+  "seoDescriptionEs": zod.string().nullable()
+}),
+  "baseHash": zod.string(),
+  "contentHash": zod.string(),
+  "createdAt": zod.coerce.date(),
+  "approvedAt": zod.coerce.date().nullable(),
+  "publishedAt": zod.coerce.date().nullable(),
+  "rolledBackAt": zod.coerce.date().nullable()
+})
+
+
+/**
  * @summary List active visual marketing publications
  */
 export const ListMarketingPostsResponseItem = zod.object({

@@ -1555,6 +1555,32 @@ const MIGRATIONS: { name: string; sql: string }[] = [
               failure_reason=COALESCE(failure_reason,'Canal WhatsApp retirado.')
           WHERE channel='whatsapp' AND status='queued';`,
   },
+  {
+    name: "add_seo_content_draft_versions",
+    sql: `CREATE TABLE IF NOT EXISTS seo_content_draft_versions (
+            id SERIAL PRIMARY KEY,
+            page_slug TEXT NOT NULL,
+            version INTEGER NOT NULL,
+            status TEXT NOT NULL DEFAULT 'draft',
+            title TEXT NOT NULL,
+            content JSONB NOT NULL DEFAULT '{}'::jsonb,
+            seo_title_en TEXT,
+            seo_title_es TEXT,
+            seo_description_en TEXT,
+            seo_description_es TEXT,
+            evidence JSONB NOT NULL DEFAULT '[]'::jsonb,
+            base_snapshot JSONB NOT NULL,
+            base_hash TEXT NOT NULL,
+            content_hash TEXT NOT NULL,
+            created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+            approved_at TIMESTAMPTZ,
+            published_at TIMESTAMPTZ,
+            rolled_back_at TIMESTAMPTZ,
+            CONSTRAINT seo_content_draft_versions_page_version_unique UNIQUE (page_slug, version)
+          );
+          CREATE INDEX IF NOT EXISTS seo_content_draft_versions_page_created_idx
+            ON seo_content_draft_versions(page_slug, created_at DESC);`,
+  },
 ];
 
 export async function runStartupMigrations(): Promise<void> {
