@@ -41,6 +41,7 @@ import ProjectProductionBoard from "@/components/project-production-board";
 import AdminUserManagement from "@/components/admin-user-management";
 import GateCatalogManagement from "@/components/gate-catalog-management";
 import SitePageManagement from "@/components/site-page-management";
+import SeoAutopilotManagement from "@/components/seo-autopilot-management";
 import AdminAssistant from "@/components/admin-assistant";
 import { getAdminSession, logoutAdmin, type AdminAccount } from "@/lib/admin-api";
 import ConfettiCelebration from "@/components/confetti-celebration";
@@ -562,6 +563,8 @@ function App() {
           <GateCatalogManagement onSessionExpired={handleSessionExpired} />
         ) : currentPage === "Páginas del sitio" ? (
           <SitePageManagement onSessionExpired={handleSessionExpired} />
+        ) : currentPage === "SEO" ? (
+          <SeoAutopilotManagement onSessionExpired={handleSessionExpired} />
         ) : (
           <div className={`grid gap-2.5 ${section === "Sistema" ? "grid-cols-1 sm:grid-cols-3" : "grid-cols-1 sm:grid-cols-2 md:grid-cols-3"}`} data-testid="grid-destinations">
             {visibleDestinations[section].map((destination, index) => {

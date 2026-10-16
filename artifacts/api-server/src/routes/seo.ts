@@ -2345,8 +2345,8 @@ async function saveKeywordRecommendation(id: number) {
   if (!recommendation || recommendation.kind !== "keyword_suggestion") {
     throw new Error("La propuesta de keyword no existe.");
   }
-  if (recommendation.status === "rejected") {
-    throw new Error("La propuesta fue rechazada.");
+  if (recommendation.status !== "approved") {
+    throw new Error("La propuesta requiere aprobación explícita antes de guardarse.");
   }
   const evidence = recommendation.evidence ?? {};
   const language = KEYWORD_LANGUAGES.includes(evidence.language as KeywordLanguage)
@@ -2666,16 +2666,6 @@ ${agentSettings.aiRules || "Usa solo hechos comprobables del negocio y no invent
         proposedValue: recommendation.proposedValue,
         evidence: recommendation.evidence,
       }).returning();
-      if (
-        saved
-        && agentSettings.autonomyMode !== "suggest"
-        && recommendation.riskLevel === "low"
-        && recommendation.pageSlug
-        && recommendation.field
-        && AGENT_EDITABLE_FIELDS.includes(recommendation.field as AgentEditableField)
-      ) {
-        await applySeoRecommendation(saved.id);
-      }
     }
 
     const findings = {
@@ -2724,6 +2714,9 @@ ${agentSettings.aiRules || "Usa solo hechos comprobables del negocio y no invent
 async function applySeoRecommendation(id: number) {
   const [recommendation] = await db.select().from(seoRecommendationsTable).where(eq(seoRecommendationsTable.id, id));
   if (!recommendation) throw new Error("La recomendación no existe.");
+  if (recommendation.status !== "approved") {
+    throw new Error("La recomendación requiere aprobación explícita antes de aplicarse.");
+  }
   if (recommendation.kind === "keyword_suggestion") {
     return (await saveKeywordRecommendation(id)).recommendation;
   }
@@ -2853,8 +2846,7 @@ router.post("/seo/agent/recommendations/apply-all", adminAuth, async (_req, res)
   const recommendations = await db.select()
     .from(seoRecommendationsTable)
     .orderBy(seoRecommendationsTable.id);
-  const actionable = recommendations.filter((recommendation) =>
-    recommendation.status === "pending" || recommendation.status === "approved");
+  const actionable = recommendations.filter((recommendation) => recommendation.status === "approved");
   const results: Array<Record<string, unknown>> = [];
 
   for (const recommendation of actionable) {
@@ -2906,8 +2898,8 @@ router.post("/seo/agent/recommendations/:id/apply", adminAuth, async (req, res):
       res.status(404).json({ error: "Recomendación no encontrada." });
       return;
     }
-    if (recommendation.status === "rejected") {
-      res.status(409).json({ error: "La recomendación fue rechazada." });
+    if (recommendation.status !== "approved") {
+      res.status(409).json({ error: "La recomendación requiere aprobación explícita antes de aplicarse." });
       return;
     }
     const applied = await applySeoRecommendation(id);
