@@ -1,7 +1,8 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { ArrowRight, ArrowUpRight } from "lucide-react";
 import { Link } from "wouter";
 import { useTranslation } from "react-i18next";
+import { getHomeGateRotationSlot, selectHomeGateModels } from "@/lib/gateCatalogRotation";
 
 const BASE = import.meta.env.BASE_URL?.replace(/\/$/, "") || "";
 
@@ -24,13 +25,18 @@ export default function GateCatalogPromoSection() {
   const { i18n } = useTranslation();
   const isSpanish = i18n.language?.startsWith("es");
   const [gates, setGates] = useState<GateCatalogItem[]>([]);
+  const [activeRotationSlot, setActiveRotationSlot] = useState(() => getHomeGateRotationSlot());
+  const visibleGates = useMemo(
+    () => selectHomeGateModels(gates, activeRotationSlot),
+    [activeRotationSlot, gates],
+  );
 
   useEffect(() => {
     let active = true;
     fetch(`${BASE}/api/gate-catalog`)
       .then((response) => response.ok ? response.json() : Promise.reject(new Error("Catalog unavailable")))
       .then((payload: { gates?: GateCatalogItem[] }) => {
-        if (active) setGates((payload.gates ?? []).slice(0, 3));
+        if (active) setGates(payload.gates ?? []);
       })
       .catch(() => {
         if (active) setGates([]);
@@ -40,7 +46,15 @@ export default function GateCatalogPromoSection() {
     };
   }, []);
 
-  if (gates.length === 0) return null;
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      const nextSlot = getHomeGateRotationSlot();
+      setActiveRotationSlot((currentSlot) => currentSlot === nextSlot ? currentSlot : nextSlot);
+    }, 30_000);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  if (visibleGates.length === 0) return null;
   const gateName = (gate: GateCatalogItem) => isSpanish ? gate.nameEs ?? gate.nameEn ?? gate.name : gate.nameEn ?? gate.nameEs ?? gate.name;
 
   return (
@@ -61,16 +75,21 @@ export default function GateCatalogPromoSection() {
             </h2>
             <p className="mt-6 max-w-md text-[13px] leading-6 text-[#c8c2b8]">
               {isSpanish
-                ? "Explora una colección de diseños de portones con códigos únicos. Elige el modelo que te interesa y envíanos sus medidas, acabado y automatización."
-                : "Browse a collection of gate designs with unique catalog codes. Choose the model you like, then send us its dimensions, finish, and automation needs."}
+                  ? "Explora diseños de portones con códigos únicos. La selección destacada cambia cada dos horas; el catálogo completo sigue disponible."
+                  : "Browse gate designs with unique catalog codes. The featured selection changes every two hours; the full catalog is always available."}
             </p>
+              <p className="mt-3 font-mono text-[9px] uppercase tracking-[0.14em] text-[#aaa69b]" data-testid="text-home-gate-rotation">
+                {isSpanish
+                  ? `${visibleGates.length} diseños destacados · rotación cada 2 horas`
+                  : `${visibleGates.length} featured designs · rotates every 2 hours`}
+              </p>
             <Link href="/gates#gate-catalog" className="mt-7 inline-flex items-center gap-2 border-b border-[#e5a05e] pb-2 text-[10px] font-bold uppercase tracking-[0.17em] text-[#e5a05e] hover:text-white">
-              {isSpanish ? "Ver los 8 diseños" : "View all 8 designs"} <ArrowUpRight className="h-3.5 w-3.5" />
+                {isSpanish ? "Ver catálogo completo" : "Explore the full catalog"} <ArrowUpRight className="h-3.5 w-3.5" />
             </Link>
           </div>
 
-          <div className="grid gap-3 sm:grid-cols-3">
-            {gates.map((gate) => (
+            <div className="grid gap-3 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4">
+              {visibleGates.map((gate) => (
               <article key={gate.id} className="group overflow-hidden border border-[#5a5b53] bg-[#292a26]" data-testid={`card-home-gate-catalog-${gate.id}`}>
                 <Link href={`/gates/catalog/${gate.slug}`} className="block">
                   <div className="relative aspect-[4/3] overflow-hidden bg-[#f2eee6] p-2">
@@ -79,7 +98,7 @@ export default function GateCatalogPromoSection() {
                   </div>
                   <div className="p-4">
                     <div className="text-[9px] font-bold uppercase tracking-[0.15em] text-[#e5a05e]">{gate.material ?? (isSpanish ? "Diseño a medida" : "Custom design")}</div>
-                    <h3 className="mt-2 min-h-12 text-xl leading-tight" style={{ fontFamily: "Georgia, serif" }}>{gateName(gate)}</h3>
+                    <h3 className="mt-2 min-h-12 text-base leading-tight sm:text-lg" style={{ fontFamily: "Georgia, serif" }}>{gateName(gate)}</h3>
                     <div className="mt-4 inline-flex items-center gap-2 text-[9px] font-bold uppercase tracking-[0.15em] text-[#c8c2b8] group-hover:text-[#e5a05e]">
                       {isSpanish ? "Cotizar este diseño" : "Quote this design"} <ArrowRight className="h-3.5 w-3.5" />
                     </div>
