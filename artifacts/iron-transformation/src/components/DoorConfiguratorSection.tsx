@@ -176,7 +176,7 @@ export default function DoorConfiguratorSection({ compact = false }: { compact?:
                 className="h-auto min-h-0 w-full flex-col items-stretch gap-0 p-0 text-left whitespace-normal"
               >
                 <span className="relative block aspect-[4/3] w-full overflow-hidden bg-secondary/40">
-                  {door.imageUrls[0] && <img src={imageUrl(door.imageUrls[0])} alt="" className="h-full w-full object-cover transition-transform duration-500 hover:scale-105" />}
+                  {door.imageUrls[0] && <img src={imageUrl(door.imageUrls[0])} alt="" className="h-full w-full object-contain" />}
                   <span className="absolute left-3 top-3 bg-background/90 px-2 py-1 font-mono text-[10px] uppercase tracking-wider text-foreground">
                     {String(index + 1).padStart(2, "0")} / {door.doorType === "single" ? (isSpanish ? "Individual" : "Single") : (isSpanish ? "Doble" : "Double")}
                   </span>
@@ -197,7 +197,7 @@ export default function DoorConfiguratorSection({ compact = false }: { compact?:
                 <div className="grid gap-5 md:grid-cols-[0.92fr_1.08fr]">
                   <div>
                     <div className="group relative aspect-[4/5] overflow-hidden bg-muted">
-                      {selectedImage && <img src={imageUrl(selectedImage)} alt={`${selectedDoor?.name ?? "Custom iron door"}${selectedImageIndex > 0 ? " detail" : ""}`} className="h-full w-full object-cover" />}
+                      {selectedImage && <img src={imageUrl(selectedImage)} alt={`${selectedDoor?.name ?? "Custom iron door"}${selectedImageIndex > 0 ? " detail" : ""}`} className="h-full w-full object-contain" />}
                       {selectedDoor && selectedDoor.imageUrls.length > 1 && (
                         <>
                           <Button type="button" variant="secondary" size="icon" onClick={() => moveImage(-1)} aria-label={isSpanish ? "Imagen anterior" : "Previous image"} className="absolute left-3 top-1/2 -translate-y-1/2 transition-opacity lg:opacity-0 lg:group-hover:opacity-100 focus:opacity-100">
