@@ -40,6 +40,7 @@ import DataBackups from "@/components/data-backups";
 import ProjectProductionBoard from "@/components/project-production-board";
 import AdminUserManagement from "@/components/admin-user-management";
 import GateCatalogManagement from "@/components/gate-catalog-management";
+import GateDesigner from "@/components/gate-designer";
 import SitePageManagement from "@/components/site-page-management";
 import SeoAutopilotManagement from "@/components/seo-autopilot-management";
 import AdminAssistant from "@/components/admin-assistant";
@@ -84,6 +85,7 @@ const destinations: Record<Section, Destination[]> = {
     { title: "Expedientes", description: "Tabla central de producción", icon: ClipboardList },
     { title: "Productos", description: "Catálogo activo", icon: Package },
     { title: "Catálogo de portones", description: "Diseños y detalles técnicos", icon: Wrench },
+    { title: "Diseñador CAD", description: "Planos paramétricos y exportación DXF", icon: Wrench },
   ],
   Contenido: [
     { title: "Diapositivas", description: "Hero principal", icon: Layers },
@@ -109,6 +111,7 @@ const SUPER_ADMIN_ONLY_DESTINATIONS = new Set([
   "Mantenimiento",
   "Conexiones",
   "Copias de seguridad",
+  "Diseñador CAD",
 ]);
 
 const initialNotifications: Notification[] = [
@@ -561,6 +564,8 @@ function App() {
           <AdminUserManagement onSessionExpired={handleSessionExpired} />
         ) : currentPage === "Catálogo de portones" ? (
           <GateCatalogManagement onSessionExpired={handleSessionExpired} />
+        ) : currentPage === "Diseñador CAD" && hasFullAdminAccess ? (
+          <GateDesigner />
         ) : currentPage === "Páginas del sitio" ? (
           <SitePageManagement onSessionExpired={handleSessionExpired} />
         ) : currentPage === "SEO" ? (
