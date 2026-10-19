@@ -3726,6 +3726,57 @@ export interface DirectWorkerDocumentAnalysis {
   idCountry: string | null;
 }
 
+export type AdminGateDesignerModelVersion = typeof AdminGateDesignerModelVersion[keyof typeof AdminGateDesignerModelVersion];
+
+
+export const AdminGateDesignerModelVersion = {
+  NUMBER_1: 1,
+} as const;
+
+export type AdminGateDesignerModelUnit = typeof AdminGateDesignerModelUnit[keyof typeof AdminGateDesignerModelUnit];
+
+
+export const AdminGateDesignerModelUnit = {
+  in: 'in',
+  mm: 'mm',
+} as const;
+
+export interface AdminGateDesignerModel {
+  version: AdminGateDesignerModelVersion;
+  /**
+     * @minLength 1
+     * @maxLength 120
+     */
+  name: string;
+  /** @exclusiveMinimum 0 */
+  width: number;
+  /** @exclusiveMinimum 0 */
+  height: number;
+  /** @exclusiveMinimum 0 */
+  frame: number;
+  /** @exclusiveMinimum 0 */
+  picket: number;
+  /** @exclusiveMinimum 0 */
+  spacing: number;
+  unit: AdminGateDesignerModelUnit;
+}
+
+export interface AdminGateDesignerDesignInput {
+  model: AdminGateDesignerModel;
+}
+
+export type AdminGateDesignerDesign = AdminGateDesignerModel & {
+  id: string;
+};
+
+export interface AdminGateDesignerDesignList {
+  designs: AdminGateDesignerDesign[];
+}
+
+export interface AdminGateDesignerDesignResponse {
+  design: AdminGateDesignerDesign;
+}
+
 export type ListProductsParams = {
 search?: string;
 category?: string;

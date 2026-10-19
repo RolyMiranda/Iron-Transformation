@@ -26,6 +26,9 @@ import type {
   AdminAssistantSpeechInput,
   AdminFenceCatalogDesign,
   AdminFenceCatalogListResponse,
+  AdminGateDesignerDesignInput,
+  AdminGateDesignerDesignList,
+  AdminGateDesignerDesignResponse,
   AdminStairRailingCatalogDesign,
   AdminStairRailingCatalogListResponse,
   AdminStats,
@@ -216,6 +219,334 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   }
   return result;
 };
+
+export const getListAdminGateDesignerDesignsUrl = () => {
+
+
+
+
+  return `/api/admin/gate-designer/designs`
+}
+
+/**
+ * @summary List saved gate designer models
+ */
+export const listAdminGateDesignerDesigns = async ( options?: Parameters<typeof customFetch>[1]): Promise<AdminGateDesignerDesignList> => {
+
+  return customFetch<AdminGateDesignerDesignList>(getListAdminGateDesignerDesignsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListAdminGateDesignerDesignsQueryKey = () => {
+    return [
+    `/api/admin/gate-designer/designs`
+    ] as const;
+    }
+
+
+export const getListAdminGateDesignerDesignsQueryOptions = <TData = Awaited<ReturnType<typeof listAdminGateDesignerDesigns>>, TError = ErrorType<void>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listAdminGateDesignerDesigns>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListAdminGateDesignerDesignsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listAdminGateDesignerDesigns>>> = ({ signal }) => listAdminGateDesignerDesigns({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listAdminGateDesignerDesigns>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListAdminGateDesignerDesignsQueryResult = NonNullable<Awaited<ReturnType<typeof listAdminGateDesignerDesigns>>>
+export type ListAdminGateDesignerDesignsQueryError = ErrorType<void>
+
+
+/**
+ * @summary List saved gate designer models
+ */
+
+export function useListAdminGateDesignerDesigns<TData = Awaited<ReturnType<typeof listAdminGateDesignerDesigns>>, TError = ErrorType<void>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listAdminGateDesignerDesigns>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListAdminGateDesignerDesignsQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getCreateAdminGateDesignerDesignUrl = () => {
+
+
+
+
+  return `/api/admin/gate-designer/designs`
+}
+
+/**
+ * @summary Save a gate designer model
+ */
+export const createAdminGateDesignerDesign = async (adminGateDesignerDesignInput: AdminGateDesignerDesignInput, options?: Parameters<typeof customFetch>[1]): Promise<AdminGateDesignerDesignResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<AdminGateDesignerDesignResponse>(getCreateAdminGateDesignerDesignUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(adminGateDesignerDesignInput)
+  }
+);}
+
+
+
+
+
+export const getCreateAdminGateDesignerDesignMutationKey = () => ['createAdminGateDesignerDesign'] as const;
+
+export const getCreateAdminGateDesignerDesignMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createAdminGateDesignerDesign>>, TError,CreateAdminGateDesignerDesignMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createAdminGateDesignerDesign>>, TError,CreateAdminGateDesignerDesignMutationVariables, TContext> => {
+
+const mutationKey = getCreateAdminGateDesignerDesignMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createAdminGateDesignerDesign>>, CreateAdminGateDesignerDesignMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  createAdminGateDesignerDesign(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateAdminGateDesignerDesignMutationResult = NonNullable<Awaited<ReturnType<typeof createAdminGateDesignerDesign>>>
+    export type CreateAdminGateDesignerDesignMutationBody = BodyType<AdminGateDesignerDesignInput>
+    export type CreateAdminGateDesignerDesignMutationError = ErrorType<void>
+    export type CreateAdminGateDesignerDesignMutationVariables = {data: BodyType<AdminGateDesignerDesignInput>}
+
+    /**
+ * @summary Save a gate designer model
+ */
+export const useCreateAdminGateDesignerDesign = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createAdminGateDesignerDesign>>, TError,CreateAdminGateDesignerDesignMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof createAdminGateDesignerDesign>>,
+        TError,
+        CreateAdminGateDesignerDesignMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCreateAdminGateDesignerDesignMutationOptions(options));
+    }
+
+export const getUpdateAdminGateDesignerDesignUrl = (id: number,) => {
+
+
+
+
+  return `/api/admin/gate-designer/designs/${id}`
+}
+
+/**
+ * @summary Update a saved gate designer model
+ */
+export const updateAdminGateDesignerDesign = async (id: number,
+    adminGateDesignerDesignInput: AdminGateDesignerDesignInput, options?: Parameters<typeof customFetch>[1]): Promise<AdminGateDesignerDesignResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<AdminGateDesignerDesignResponse>(getUpdateAdminGateDesignerDesignUrl(id),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(adminGateDesignerDesignInput)
+  }
+);}
+
+
+
+
+
+export const getUpdateAdminGateDesignerDesignMutationKey = () => ['updateAdminGateDesignerDesign'] as const;
+
+export const getUpdateAdminGateDesignerDesignMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateAdminGateDesignerDesign>>, TError,UpdateAdminGateDesignerDesignMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateAdminGateDesignerDesign>>, TError,UpdateAdminGateDesignerDesignMutationVariables, TContext> => {
+
+const mutationKey = getUpdateAdminGateDesignerDesignMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateAdminGateDesignerDesign>>, UpdateAdminGateDesignerDesignMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  updateAdminGateDesignerDesign(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateAdminGateDesignerDesignMutationResult = NonNullable<Awaited<ReturnType<typeof updateAdminGateDesignerDesign>>>
+    export type UpdateAdminGateDesignerDesignMutationBody = BodyType<AdminGateDesignerDesignInput>
+    export type UpdateAdminGateDesignerDesignMutationError = ErrorType<void>
+    export type UpdateAdminGateDesignerDesignMutationVariables = {id: number;data: BodyType<AdminGateDesignerDesignInput>}
+
+    /**
+ * @summary Update a saved gate designer model
+ */
+export const useUpdateAdminGateDesignerDesign = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateAdminGateDesignerDesign>>, TError,UpdateAdminGateDesignerDesignMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof updateAdminGateDesignerDesign>>,
+        TError,
+        UpdateAdminGateDesignerDesignMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdateAdminGateDesignerDesignMutationOptions(options));
+    }
+
+export const getDeleteAdminGateDesignerDesignUrl = (id: number,) => {
+
+
+
+
+  return `/api/admin/gate-designer/designs/${id}`
+}
+
+/**
+ * @summary Delete a saved gate designer model
+ */
+export const deleteAdminGateDesignerDesign = async (id: number, options?: Parameters<typeof customFetch>[1]): Promise<void> => {
+
+  return customFetch<void>(getDeleteAdminGateDesignerDesignUrl(id),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getDeleteAdminGateDesignerDesignMutationKey = () => ['deleteAdminGateDesignerDesign'] as const;
+
+export const getDeleteAdminGateDesignerDesignMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteAdminGateDesignerDesign>>, TError,DeleteAdminGateDesignerDesignMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteAdminGateDesignerDesign>>, TError,DeleteAdminGateDesignerDesignMutationVariables, TContext> => {
+
+const mutationKey = getDeleteAdminGateDesignerDesignMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteAdminGateDesignerDesign>>, DeleteAdminGateDesignerDesignMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  deleteAdminGateDesignerDesign(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteAdminGateDesignerDesignMutationResult = NonNullable<Awaited<ReturnType<typeof deleteAdminGateDesignerDesign>>>
+
+    export type DeleteAdminGateDesignerDesignMutationError = ErrorType<void>
+    export type DeleteAdminGateDesignerDesignMutationVariables = {id: number}
+
+    /**
+ * @summary Delete a saved gate designer model
+ */
+export const useDeleteAdminGateDesignerDesign = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteAdminGateDesignerDesign>>, TError,DeleteAdminGateDesignerDesignMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof deleteAdminGateDesignerDesign>>,
+        TError,
+        DeleteAdminGateDesignerDesignMutationVariables,
+        TContext
+      > => {
+      return useMutation(getDeleteAdminGateDesignerDesignMutationOptions(options));
+    }
 
 export const getCreateWelderApplicationUrl = () => {
 

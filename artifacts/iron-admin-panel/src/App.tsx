@@ -565,7 +565,7 @@ function App() {
         ) : currentPage === "Catálogo de portones" ? (
           <GateCatalogManagement onSessionExpired={handleSessionExpired} />
         ) : currentPage === "Diseñador CAD" && hasFullAdminAccess ? (
-          <GateDesigner />
+          <GateDesigner onSessionExpired={handleSessionExpired} />
         ) : currentPage === "Páginas del sitio" ? (
           <SitePageManagement onSessionExpired={handleSessionExpired} />
         ) : currentPage === "SEO" ? (

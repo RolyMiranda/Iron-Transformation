@@ -14,6 +14,17 @@ import { logger } from "./logger";
 
 const MIGRATIONS: { name: string; sql: string }[] = [
   {
+    name: "create_admin_gate_designer_designs",
+    sql: `CREATE TABLE IF NOT EXISTS gate_designer_designs (
+      id SERIAL PRIMARY KEY,
+      name TEXT NOT NULL,
+      model_version INTEGER NOT NULL DEFAULT 1,
+      model JSONB NOT NULL,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );`,
+  },
+  {
     name: "add_portfolio_map_neighborhood",
     sql: `ALTER TABLE portfolio_projects
             ADD COLUMN IF NOT EXISTS map_neighborhood TEXT,

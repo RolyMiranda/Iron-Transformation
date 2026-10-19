@@ -1,8 +1,8 @@
 import { Router, type IRouter } from "express";
 import { asc, eq, or, sql } from "drizzle-orm";
-import { db, gateCatalogTable } from "@workspace/db";
+import { db, gateCatalogTable, gateDesignerDesignsTable } from "@workspace/db";
 import { z } from "zod";
-import { adminAuth } from "../middleware/adminAuth";
+import { adminAuth, fullAdminAuth } from "../middleware/adminAuth";
 import { slugify } from "../lib/seoSlug";
 import { nextSequentialCatalogCode } from "../lib/catalogCodes";
 import { GoogleGenerativeAI } from "@google/generative-ai";
@@ -41,6 +41,22 @@ const GateDesignAnalysisBody = z.object({
     mimeType: z.enum(["image/jpeg", "image/png", "image/webp", "image/heic", "image/heif"]),
   })).min(1).max(6),
 });
+const GateDesignerModel = z.object({
+  version: z.literal(1),
+  name: z.string().trim().min(1).max(120),
+  width: z.number().positive(),
+  height: z.number().positive(),
+  frame: z.number().positive(),
+  picket: z.number().positive(),
+  spacing: z.number().positive(),
+  unit: z.enum(["in", "mm"]),
+}).strict().superRefine((model, context) => {
+  const maxWidth = model.unit === "mm" ? 30_000 : 1_000;
+  const maxHeight = model.unit === "mm" ? 10_000 : 240;
+  if (model.width > maxWidth) context.addIssue({ code: z.ZodIssueCode.custom, path: ["width"], message: "Width is outside the supported range." });
+  if (model.height > maxHeight) context.addIssue({ code: z.ZodIssueCode.custom, path: ["height"], message: "Height is outside the supported range." });
+});
+const GateDesignerDesignInput = z.object({ model: GateDesignerModel });
 
 function aluminumizeText(value: string, language: "en" | "es"): string {
   if (language === "es") {
@@ -626,6 +642,65 @@ router.delete("/admin/gate-catalog/:id", adminAuth, async (req, res): Promise<vo
     return;
   }
   await db.delete(gateCatalogTable).where(eq(gateCatalogTable.id, params.data.id));
+  res.sendStatus(204);
+});
+
+router.get("/admin/gate-designer/designs", fullAdminAuth, async (_req, res): Promise<void> => {
+  const rows = await db.select().from(gateDesignerDesignsTable).orderBy(asc(gateDesignerDesignsTable.updatedAt));
+  res.json({
+    designs: rows.map((row) => ({ ...(row.model as z.infer<typeof GateDesignerModel>), id: String(row.id), name: row.name })),
+  });
+});
+
+router.post("/admin/gate-designer/designs", fullAdminAuth, async (req, res): Promise<void> => {
+  const parsed = GateDesignerDesignInput.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.message });
+    return;
+  }
+  const [row] = await db.insert(gateDesignerDesignsTable).values({
+    name: parsed.data.model.name,
+    modelVersion: parsed.data.model.version,
+    model: parsed.data.model,
+  }).returning();
+  res.status(201).json({ design: { ...parsed.data.model, id: String(row.id) } });
+});
+
+router.put("/admin/gate-designer/designs/:id", fullAdminAuth, async (req, res): Promise<void> => {
+  const id = z.coerce.number().int().positive().safeParse(req.params.id);
+  const parsed = GateDesignerDesignInput.safeParse(req.body);
+  if (!id.success) {
+    res.status(400).json({ error: id.error.message });
+    return;
+  }
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.message });
+    return;
+  }
+  const [row] = await db.update(gateDesignerDesignsTable).set({
+    name: parsed.data.model.name,
+    modelVersion: parsed.data.model.version,
+    model: parsed.data.model,
+    updatedAt: new Date(),
+  }).where(eq(gateDesignerDesignsTable.id, id.data)).returning();
+  if (!row) {
+    res.status(404).json({ error: "Saved design not found." });
+    return;
+  }
+  res.json({ design: { ...parsed.data.model, id: String(row.id) } });
+});
+
+router.delete("/admin/gate-designer/designs/:id", fullAdminAuth, async (req, res): Promise<void> => {
+  const id = z.coerce.number().int().positive().safeParse(req.params.id);
+  if (!id.success) {
+    res.status(400).json({ error: id.error.message });
+    return;
+  }
+  const [row] = await db.delete(gateDesignerDesignsTable).where(eq(gateDesignerDesignsTable.id, id.data)).returning({ id: gateDesignerDesignsTable.id });
+  if (!row) {
+    res.status(404).json({ error: "Saved design not found." });
+    return;
+  }
   res.sendStatus(204);
 });
 

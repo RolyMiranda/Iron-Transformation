@@ -44,7 +44,99 @@ tags:
     description: Automatic public catalog references based on explicit catalog attributes.
   - name: catalog-ai
     description: Admin-only AI suggestions for product and design catalog content.
+  - name: gate-designer
+    description: Full-admin-only parametric gate design drafts.
 paths:
+  /admin/gate-designer/designs:
+    get:
+      operationId: listAdminGateDesignerDesigns
+      tags: [gate-designer]
+      summary: List saved gate designer models
+      responses:
+        "200":
+          description: Saved designs
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminGateDesignerDesignList"
+        "401":
+          description: Authentication required
+        "403":
+          description: Full administrator access required
+    post:
+      operationId: createAdminGateDesignerDesign
+      tags: [gate-designer]
+      summary: Save a gate designer model
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AdminGateDesignerDesignInput"
+      responses:
+        "201":
+          description: Saved design
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminGateDesignerDesignResponse"
+        "400":
+          description: Invalid model
+        "401":
+          description: Authentication required
+        "403":
+          description: Full administrator access required
+  /admin/gate-designer/designs/{id}:
+    put:
+      operationId: updateAdminGateDesignerDesign
+      tags: [gate-designer]
+      summary: Update a saved gate designer model
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AdminGateDesignerDesignInput"
+      responses:
+        "200":
+          description: Updated design
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminGateDesignerDesignResponse"
+        "400":
+          description: Invalid model
+        "401":
+          description: Authentication required
+        "403":
+          description: Full administrator access required
+        "404":
+          description: Design not found
+    delete:
+      operationId: deleteAdminGateDesignerDesign
+      tags: [gate-designer]
+      summary: Delete a saved gate designer model
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Design deleted
+        "401":
+          description: Authentication required
+        "403":
+          description: Full administrator access required
+        "404":
+          description: Design not found
   /hiring/welder-applications:
     post:
       operationId: createWelderApplication
@@ -7349,3 +7441,62 @@ components:
           type: ["string", "null"]
         idCountry:
           type: ["string", "null"]
+
+    AdminGateDesignerModel:
+      type: object
+      additionalProperties: false
+      required: [version, name, width, height, frame, picket, spacing, unit]
+      properties:
+        version:
+          type: integer
+          enum: [1]
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        width:
+          type: number
+          exclusiveMinimum: 0
+        height:
+          type: number
+          exclusiveMinimum: 0
+        frame:
+          type: number
+          exclusiveMinimum: 0
+        picket:
+          type: number
+          exclusiveMinimum: 0
+        spacing:
+          type: number
+          exclusiveMinimum: 0
+        unit:
+          type: string
+          enum: [in, mm]
+    AdminGateDesignerDesignInput:
+      type: object
+      required: [model]
+      properties:
+        model:
+          $ref: "#/components/schemas/AdminGateDesignerModel"
+    AdminGateDesignerDesign:
+      allOf:
+        - $ref: "#/components/schemas/AdminGateDesignerModel"
+        - type: object
+          required: [id]
+          properties:
+            id:
+              type: string
+    AdminGateDesignerDesignList:
+      type: object
+      required: [designs]
+      properties:
+        designs:
+          type: array
+          items:
+            $ref: "#/components/schemas/AdminGateDesignerDesign"
+    AdminGateDesignerDesignResponse:
+      type: object
+      required: [design]
+      properties:
+        design:
+          $ref: "#/components/schemas/AdminGateDesignerDesign"

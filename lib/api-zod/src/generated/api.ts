@@ -9,6 +9,173 @@ import * as zod from 'zod';
 
 
 /**
+ * @summary List saved gate designer models
+ */
+export const listAdminGateDesignerDesignsResponseDesignsItemOneNameMax = 120;
+
+export const listAdminGateDesignerDesignsResponseDesignsItemOneWidthExclusiveMin = 0;
+
+export const listAdminGateDesignerDesignsResponseDesignsItemOneHeightExclusiveMin = 0;
+
+export const listAdminGateDesignerDesignsResponseDesignsItemOneFrameExclusiveMin = 0;
+
+export const listAdminGateDesignerDesignsResponseDesignsItemOnePicketExclusiveMin = 0;
+
+export const listAdminGateDesignerDesignsResponseDesignsItemOneSpacingExclusiveMin = 0;
+
+
+
+export const ListAdminGateDesignerDesignsResponse = zod.object({
+  "designs": zod.array(zod.object({
+  "version": zod.literal(1),
+  "name": zod.string().min(1).max(listAdminGateDesignerDesignsResponseDesignsItemOneNameMax),
+  "width": zod.number().gt(listAdminGateDesignerDesignsResponseDesignsItemOneWidthExclusiveMin),
+  "height": zod.number().gt(listAdminGateDesignerDesignsResponseDesignsItemOneHeightExclusiveMin),
+  "frame": zod.number().gt(listAdminGateDesignerDesignsResponseDesignsItemOneFrameExclusiveMin),
+  "picket": zod.number().gt(listAdminGateDesignerDesignsResponseDesignsItemOnePicketExclusiveMin),
+  "spacing": zod.number().gt(listAdminGateDesignerDesignsResponseDesignsItemOneSpacingExclusiveMin),
+  "unit": zod.enum(['in', 'mm'])
+}).and(zod.object({
+  "id": zod.string()
+})))
+})
+
+
+/**
+ * @summary Save a gate designer model
+ */
+export const createAdminGateDesignerDesignBodyModelNameMax = 120;
+
+export const createAdminGateDesignerDesignBodyModelWidthExclusiveMin = 0;
+
+export const createAdminGateDesignerDesignBodyModelHeightExclusiveMin = 0;
+
+export const createAdminGateDesignerDesignBodyModelFrameExclusiveMin = 0;
+
+export const createAdminGateDesignerDesignBodyModelPicketExclusiveMin = 0;
+
+export const createAdminGateDesignerDesignBodyModelSpacingExclusiveMin = 0;
+
+
+
+export const CreateAdminGateDesignerDesignBody = zod.object({
+  "model": zod.object({
+  "version": zod.literal(1),
+  "name": zod.string().min(1).max(createAdminGateDesignerDesignBodyModelNameMax),
+  "width": zod.number().gt(createAdminGateDesignerDesignBodyModelWidthExclusiveMin),
+  "height": zod.number().gt(createAdminGateDesignerDesignBodyModelHeightExclusiveMin),
+  "frame": zod.number().gt(createAdminGateDesignerDesignBodyModelFrameExclusiveMin),
+  "picket": zod.number().gt(createAdminGateDesignerDesignBodyModelPicketExclusiveMin),
+  "spacing": zod.number().gt(createAdminGateDesignerDesignBodyModelSpacingExclusiveMin),
+  "unit": zod.enum(['in', 'mm'])
+})
+})
+
+export const createAdminGateDesignerDesignResponseDesignOneNameMax = 120;
+
+export const createAdminGateDesignerDesignResponseDesignOneWidthExclusiveMin = 0;
+
+export const createAdminGateDesignerDesignResponseDesignOneHeightExclusiveMin = 0;
+
+export const createAdminGateDesignerDesignResponseDesignOneFrameExclusiveMin = 0;
+
+export const createAdminGateDesignerDesignResponseDesignOnePicketExclusiveMin = 0;
+
+export const createAdminGateDesignerDesignResponseDesignOneSpacingExclusiveMin = 0;
+
+
+
+export const CreateAdminGateDesignerDesignResponse = zod.object({
+  "design": zod.object({
+  "version": zod.literal(1),
+  "name": zod.string().min(1).max(createAdminGateDesignerDesignResponseDesignOneNameMax),
+  "width": zod.number().gt(createAdminGateDesignerDesignResponseDesignOneWidthExclusiveMin),
+  "height": zod.number().gt(createAdminGateDesignerDesignResponseDesignOneHeightExclusiveMin),
+  "frame": zod.number().gt(createAdminGateDesignerDesignResponseDesignOneFrameExclusiveMin),
+  "picket": zod.number().gt(createAdminGateDesignerDesignResponseDesignOnePicketExclusiveMin),
+  "spacing": zod.number().gt(createAdminGateDesignerDesignResponseDesignOneSpacingExclusiveMin),
+  "unit": zod.enum(['in', 'mm'])
+}).and(zod.object({
+  "id": zod.string()
+}))
+})
+
+
+/**
+ * @summary Update a saved gate designer model
+ */
+export const UpdateAdminGateDesignerDesignParams = zod.object({
+  "id": zod.coerce.number().int()
+})
+
+export const updateAdminGateDesignerDesignBodyModelNameMax = 120;
+
+export const updateAdminGateDesignerDesignBodyModelWidthExclusiveMin = 0;
+
+export const updateAdminGateDesignerDesignBodyModelHeightExclusiveMin = 0;
+
+export const updateAdminGateDesignerDesignBodyModelFrameExclusiveMin = 0;
+
+export const updateAdminGateDesignerDesignBodyModelPicketExclusiveMin = 0;
+
+export const updateAdminGateDesignerDesignBodyModelSpacingExclusiveMin = 0;
+
+
+
+export const UpdateAdminGateDesignerDesignBody = zod.object({
+  "model": zod.object({
+  "version": zod.literal(1),
+  "name": zod.string().min(1).max(updateAdminGateDesignerDesignBodyModelNameMax),
+  "width": zod.number().gt(updateAdminGateDesignerDesignBodyModelWidthExclusiveMin),
+  "height": zod.number().gt(updateAdminGateDesignerDesignBodyModelHeightExclusiveMin),
+  "frame": zod.number().gt(updateAdminGateDesignerDesignBodyModelFrameExclusiveMin),
+  "picket": zod.number().gt(updateAdminGateDesignerDesignBodyModelPicketExclusiveMin),
+  "spacing": zod.number().gt(updateAdminGateDesignerDesignBodyModelSpacingExclusiveMin),
+  "unit": zod.enum(['in', 'mm'])
+})
+})
+
+export const updateAdminGateDesignerDesignResponseDesignOneNameMax = 120;
+
+export const updateAdminGateDesignerDesignResponseDesignOneWidthExclusiveMin = 0;
+
+export const updateAdminGateDesignerDesignResponseDesignOneHeightExclusiveMin = 0;
+
+export const updateAdminGateDesignerDesignResponseDesignOneFrameExclusiveMin = 0;
+
+export const updateAdminGateDesignerDesignResponseDesignOnePicketExclusiveMin = 0;
+
+export const updateAdminGateDesignerDesignResponseDesignOneSpacingExclusiveMin = 0;
+
+
+
+export const UpdateAdminGateDesignerDesignResponse = zod.object({
+  "design": zod.object({
+  "version": zod.literal(1),
+  "name": zod.string().min(1).max(updateAdminGateDesignerDesignResponseDesignOneNameMax),
+  "width": zod.number().gt(updateAdminGateDesignerDesignResponseDesignOneWidthExclusiveMin),
+  "height": zod.number().gt(updateAdminGateDesignerDesignResponseDesignOneHeightExclusiveMin),
+  "frame": zod.number().gt(updateAdminGateDesignerDesignResponseDesignOneFrameExclusiveMin),
+  "picket": zod.number().gt(updateAdminGateDesignerDesignResponseDesignOnePicketExclusiveMin),
+  "spacing": zod.number().gt(updateAdminGateDesignerDesignResponseDesignOneSpacingExclusiveMin),
+  "unit": zod.enum(['in', 'mm'])
+}).and(zod.object({
+  "id": zod.string()
+}))
+})
+
+
+/**
+ * @summary Delete a saved gate designer model
+ */
+export const DeleteAdminGateDesignerDesignParams = zod.object({
+  "id": zod.coerce.number().int()
+})
+
+export const DeleteAdminGateDesignerDesignResponse = zod.void()
+
+
+/**
  * @summary Submit an application for the welder opening
  */
 export const CreateWelderApplicationBody = zod.object({
