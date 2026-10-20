@@ -3730,7 +3730,17 @@ export type AdminGateDesignerModelVersion = typeof AdminGateDesignerModelVersion
 
 
 export const AdminGateDesignerModelVersion = {
-  NUMBER_1: 1,
+  NUMBER_2: 2,
+} as const;
+
+export type AdminGateDesignerModelProductType = typeof AdminGateDesignerModelProductType[keyof typeof AdminGateDesignerModelProductType];
+
+
+export const AdminGateDesignerModelProductType = {
+  gate: 'gate',
+  fence: 'fence',
+  railing: 'railing',
+  door: 'door',
 } as const;
 
 export type AdminGateDesignerModelUnit = typeof AdminGateDesignerModelUnit[keyof typeof AdminGateDesignerModelUnit];
@@ -3741,6 +3751,22 @@ export const AdminGateDesignerModelUnit = {
   mm: 'mm',
 } as const;
 
+export type AdminGateDesignerModelGateLeaves = typeof AdminGateDesignerModelGateLeaves[keyof typeof AdminGateDesignerModelGateLeaves];
+
+
+export const AdminGateDesignerModelGateLeaves = {
+  NUMBER_1: 1,
+  NUMBER_2: 2,
+} as const;
+
+export type AdminGateDesignerModelTopProfile = typeof AdminGateDesignerModelTopProfile[keyof typeof AdminGateDesignerModelTopProfile];
+
+
+export const AdminGateDesignerModelTopProfile = {
+  flat: 'flat',
+  arched: 'arched',
+} as const;
+
 export interface AdminGateDesignerModel {
   version: AdminGateDesignerModelVersion;
   /**
@@ -3748,6 +3774,7 @@ export interface AdminGateDesignerModel {
      * @maxLength 120
      */
   name: string;
+  productType: AdminGateDesignerModelProductType;
   /** @exclusiveMinimum 0 */
   width: number;
   /** @exclusiveMinimum 0 */
@@ -3759,6 +3786,17 @@ export interface AdminGateDesignerModel {
   /** @exclusiveMinimum 0 */
   spacing: number;
   unit: AdminGateDesignerModelUnit;
+  gateLeaves: AdminGateDesignerModelGateLeaves;
+  topProfile: AdminGateDesignerModelTopProfile;
+  /** @minimum 0 */
+  archRise: number;
+  /**
+     * @minimum 1
+     * @maximum 20
+     */
+  sections: number;
+  /** Vertical rise from the left end to the right end of a sloped railing. */
+  railingRise: number;
 }
 
 export interface AdminGateDesignerAIRequest {

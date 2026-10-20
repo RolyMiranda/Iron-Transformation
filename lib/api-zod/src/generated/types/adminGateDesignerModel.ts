@@ -5,6 +5,9 @@
  * Iron Transformation API
  * OpenAPI spec version: 0.1.0
  */
+import type { AdminGateDesignerModelGateLeaves } from './adminGateDesignerModelGateLeaves';
+import type { AdminGateDesignerModelProductType } from './adminGateDesignerModelProductType';
+import type { AdminGateDesignerModelTopProfile } from './adminGateDesignerModelTopProfile';
 import type { AdminGateDesignerModelUnit } from './adminGateDesignerModelUnit';
 import type { AdminGateDesignerModelVersion } from './adminGateDesignerModelVersion';
 
@@ -15,6 +18,7 @@ export interface AdminGateDesignerModel {
      * @maxLength 120
      */
   name: string;
+  productType: AdminGateDesignerModelProductType;
   /** @exclusiveMinimum 0 */
   width: number;
   /** @exclusiveMinimum 0 */
@@ -26,4 +30,15 @@ export interface AdminGateDesignerModel {
   /** @exclusiveMinimum 0 */
   spacing: number;
   unit: AdminGateDesignerModelUnit;
+  gateLeaves: AdminGateDesignerModelGateLeaves;
+  topProfile: AdminGateDesignerModelTopProfile;
+  /** @minimum 0 */
+  archRise: number;
+  /**
+     * @minimum 1
+     * @maximum 20
+     */
+  sections: number;
+  /** Vertical rise from the left end to the right end of a sloped railing. */
+  railingRise: number;
 }

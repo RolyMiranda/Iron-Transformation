@@ -26,19 +26,30 @@ export const proposeAdminGateDesignerEditBodyCurrentModelPicketExclusiveMin = 0;
 
 export const proposeAdminGateDesignerEditBodyCurrentModelSpacingExclusiveMin = 0;
 
+export const proposeAdminGateDesignerEditBodyCurrentModelArchRiseMin = 0;
+
+export const proposeAdminGateDesignerEditBodyCurrentModelSectionsMax = 20;
+export const proposeAdminGateDesignerEditBodyCurrentModelSectionsMultipleOf = 1;
+
 
 
 export const ProposeAdminGateDesignerEditBody = zod.object({
   "prompt": zod.string().min(proposeAdminGateDesignerEditBodyPromptMin).max(proposeAdminGateDesignerEditBodyPromptMax),
   "currentModel": zod.object({
-  "version": zod.literal(1),
+  "version": zod.literal(2),
   "name": zod.string().min(1).max(proposeAdminGateDesignerEditBodyCurrentModelNameMax),
+  "productType": zod.enum(['gate', 'fence', 'railing', 'door']),
   "width": zod.number().gt(proposeAdminGateDesignerEditBodyCurrentModelWidthExclusiveMin),
   "height": zod.number().gt(proposeAdminGateDesignerEditBodyCurrentModelHeightExclusiveMin),
   "frame": zod.number().gt(proposeAdminGateDesignerEditBodyCurrentModelFrameExclusiveMin),
   "picket": zod.number().gt(proposeAdminGateDesignerEditBodyCurrentModelPicketExclusiveMin),
   "spacing": zod.number().gt(proposeAdminGateDesignerEditBodyCurrentModelSpacingExclusiveMin),
-  "unit": zod.enum(['in', 'mm'])
+  "unit": zod.enum(['in', 'mm']),
+  "gateLeaves": zod.union([zod.literal(1),zod.literal(2)]),
+  "topProfile": zod.enum(['flat', 'arched']),
+  "archRise": zod.number().min(proposeAdminGateDesignerEditBodyCurrentModelArchRiseMin),
+  "sections": zod.number().min(1).max(proposeAdminGateDesignerEditBodyCurrentModelSectionsMax).multipleOf(proposeAdminGateDesignerEditBodyCurrentModelSectionsMultipleOf),
+  "railingRise": zod.number().describe('Vertical rise from the left end to the right end of a sloped railing.')
 })
 })
 
@@ -54,20 +65,31 @@ export const proposeAdminGateDesignerEditResponseProposedModelPicketExclusiveMin
 
 export const proposeAdminGateDesignerEditResponseProposedModelSpacingExclusiveMin = 0;
 
+export const proposeAdminGateDesignerEditResponseProposedModelArchRiseMin = 0;
+
+export const proposeAdminGateDesignerEditResponseProposedModelSectionsMax = 20;
+export const proposeAdminGateDesignerEditResponseProposedModelSectionsMultipleOf = 1;
+
 export const proposeAdminGateDesignerEditResponseSummaryMax = 500;
 
 
 
 export const ProposeAdminGateDesignerEditResponse = zod.object({
   "proposedModel": zod.object({
-  "version": zod.literal(1),
+  "version": zod.literal(2),
   "name": zod.string().min(1).max(proposeAdminGateDesignerEditResponseProposedModelNameMax),
+  "productType": zod.enum(['gate', 'fence', 'railing', 'door']),
   "width": zod.number().gt(proposeAdminGateDesignerEditResponseProposedModelWidthExclusiveMin),
   "height": zod.number().gt(proposeAdminGateDesignerEditResponseProposedModelHeightExclusiveMin),
   "frame": zod.number().gt(proposeAdminGateDesignerEditResponseProposedModelFrameExclusiveMin),
   "picket": zod.number().gt(proposeAdminGateDesignerEditResponseProposedModelPicketExclusiveMin),
   "spacing": zod.number().gt(proposeAdminGateDesignerEditResponseProposedModelSpacingExclusiveMin),
-  "unit": zod.enum(['in', 'mm'])
+  "unit": zod.enum(['in', 'mm']),
+  "gateLeaves": zod.union([zod.literal(1),zod.literal(2)]),
+  "topProfile": zod.enum(['flat', 'arched']),
+  "archRise": zod.number().min(proposeAdminGateDesignerEditResponseProposedModelArchRiseMin),
+  "sections": zod.number().min(1).max(proposeAdminGateDesignerEditResponseProposedModelSectionsMax).multipleOf(proposeAdminGateDesignerEditResponseProposedModelSectionsMultipleOf),
+  "railingRise": zod.number().describe('Vertical rise from the left end to the right end of a sloped railing.')
 }),
   "summary": zod.string().min(1).max(proposeAdminGateDesignerEditResponseSummaryMax)
 })
@@ -88,18 +110,29 @@ export const listAdminGateDesignerDesignsResponseDesignsItemOnePicketExclusiveMi
 
 export const listAdminGateDesignerDesignsResponseDesignsItemOneSpacingExclusiveMin = 0;
 
+export const listAdminGateDesignerDesignsResponseDesignsItemOneArchRiseMin = 0;
+
+export const listAdminGateDesignerDesignsResponseDesignsItemOneSectionsMax = 20;
+export const listAdminGateDesignerDesignsResponseDesignsItemOneSectionsMultipleOf = 1;
+
 
 
 export const ListAdminGateDesignerDesignsResponse = zod.object({
   "designs": zod.array(zod.object({
-  "version": zod.literal(1),
+  "version": zod.literal(2),
   "name": zod.string().min(1).max(listAdminGateDesignerDesignsResponseDesignsItemOneNameMax),
+  "productType": zod.enum(['gate', 'fence', 'railing', 'door']),
   "width": zod.number().gt(listAdminGateDesignerDesignsResponseDesignsItemOneWidthExclusiveMin),
   "height": zod.number().gt(listAdminGateDesignerDesignsResponseDesignsItemOneHeightExclusiveMin),
   "frame": zod.number().gt(listAdminGateDesignerDesignsResponseDesignsItemOneFrameExclusiveMin),
   "picket": zod.number().gt(listAdminGateDesignerDesignsResponseDesignsItemOnePicketExclusiveMin),
   "spacing": zod.number().gt(listAdminGateDesignerDesignsResponseDesignsItemOneSpacingExclusiveMin),
-  "unit": zod.enum(['in', 'mm'])
+  "unit": zod.enum(['in', 'mm']),
+  "gateLeaves": zod.union([zod.literal(1),zod.literal(2)]),
+  "topProfile": zod.enum(['flat', 'arched']),
+  "archRise": zod.number().min(listAdminGateDesignerDesignsResponseDesignsItemOneArchRiseMin),
+  "sections": zod.number().min(1).max(listAdminGateDesignerDesignsResponseDesignsItemOneSectionsMax).multipleOf(listAdminGateDesignerDesignsResponseDesignsItemOneSectionsMultipleOf),
+  "railingRise": zod.number().describe('Vertical rise from the left end to the right end of a sloped railing.')
 }).and(zod.object({
   "id": zod.string()
 })))
@@ -121,18 +154,29 @@ export const createAdminGateDesignerDesignBodyModelPicketExclusiveMin = 0;
 
 export const createAdminGateDesignerDesignBodyModelSpacingExclusiveMin = 0;
 
+export const createAdminGateDesignerDesignBodyModelArchRiseMin = 0;
+
+export const createAdminGateDesignerDesignBodyModelSectionsMax = 20;
+export const createAdminGateDesignerDesignBodyModelSectionsMultipleOf = 1;
+
 
 
 export const CreateAdminGateDesignerDesignBody = zod.object({
   "model": zod.object({
-  "version": zod.literal(1),
+  "version": zod.literal(2),
   "name": zod.string().min(1).max(createAdminGateDesignerDesignBodyModelNameMax),
+  "productType": zod.enum(['gate', 'fence', 'railing', 'door']),
   "width": zod.number().gt(createAdminGateDesignerDesignBodyModelWidthExclusiveMin),
   "height": zod.number().gt(createAdminGateDesignerDesignBodyModelHeightExclusiveMin),
   "frame": zod.number().gt(createAdminGateDesignerDesignBodyModelFrameExclusiveMin),
   "picket": zod.number().gt(createAdminGateDesignerDesignBodyModelPicketExclusiveMin),
   "spacing": zod.number().gt(createAdminGateDesignerDesignBodyModelSpacingExclusiveMin),
-  "unit": zod.enum(['in', 'mm'])
+  "unit": zod.enum(['in', 'mm']),
+  "gateLeaves": zod.union([zod.literal(1),zod.literal(2)]),
+  "topProfile": zod.enum(['flat', 'arched']),
+  "archRise": zod.number().min(createAdminGateDesignerDesignBodyModelArchRiseMin),
+  "sections": zod.number().min(1).max(createAdminGateDesignerDesignBodyModelSectionsMax).multipleOf(createAdminGateDesignerDesignBodyModelSectionsMultipleOf),
+  "railingRise": zod.number().describe('Vertical rise from the left end to the right end of a sloped railing.')
 })
 })
 
@@ -148,18 +192,29 @@ export const createAdminGateDesignerDesignResponseDesignOnePicketExclusiveMin = 
 
 export const createAdminGateDesignerDesignResponseDesignOneSpacingExclusiveMin = 0;
 
+export const createAdminGateDesignerDesignResponseDesignOneArchRiseMin = 0;
+
+export const createAdminGateDesignerDesignResponseDesignOneSectionsMax = 20;
+export const createAdminGateDesignerDesignResponseDesignOneSectionsMultipleOf = 1;
+
 
 
 export const CreateAdminGateDesignerDesignResponse = zod.object({
   "design": zod.object({
-  "version": zod.literal(1),
+  "version": zod.literal(2),
   "name": zod.string().min(1).max(createAdminGateDesignerDesignResponseDesignOneNameMax),
+  "productType": zod.enum(['gate', 'fence', 'railing', 'door']),
   "width": zod.number().gt(createAdminGateDesignerDesignResponseDesignOneWidthExclusiveMin),
   "height": zod.number().gt(createAdminGateDesignerDesignResponseDesignOneHeightExclusiveMin),
   "frame": zod.number().gt(createAdminGateDesignerDesignResponseDesignOneFrameExclusiveMin),
   "picket": zod.number().gt(createAdminGateDesignerDesignResponseDesignOnePicketExclusiveMin),
   "spacing": zod.number().gt(createAdminGateDesignerDesignResponseDesignOneSpacingExclusiveMin),
-  "unit": zod.enum(['in', 'mm'])
+  "unit": zod.enum(['in', 'mm']),
+  "gateLeaves": zod.union([zod.literal(1),zod.literal(2)]),
+  "topProfile": zod.enum(['flat', 'arched']),
+  "archRise": zod.number().min(createAdminGateDesignerDesignResponseDesignOneArchRiseMin),
+  "sections": zod.number().min(1).max(createAdminGateDesignerDesignResponseDesignOneSectionsMax).multipleOf(createAdminGateDesignerDesignResponseDesignOneSectionsMultipleOf),
+  "railingRise": zod.number().describe('Vertical rise from the left end to the right end of a sloped railing.')
 }).and(zod.object({
   "id": zod.string()
 }))
@@ -185,18 +240,29 @@ export const updateAdminGateDesignerDesignBodyModelPicketExclusiveMin = 0;
 
 export const updateAdminGateDesignerDesignBodyModelSpacingExclusiveMin = 0;
 
+export const updateAdminGateDesignerDesignBodyModelArchRiseMin = 0;
+
+export const updateAdminGateDesignerDesignBodyModelSectionsMax = 20;
+export const updateAdminGateDesignerDesignBodyModelSectionsMultipleOf = 1;
+
 
 
 export const UpdateAdminGateDesignerDesignBody = zod.object({
   "model": zod.object({
-  "version": zod.literal(1),
+  "version": zod.literal(2),
   "name": zod.string().min(1).max(updateAdminGateDesignerDesignBodyModelNameMax),
+  "productType": zod.enum(['gate', 'fence', 'railing', 'door']),
   "width": zod.number().gt(updateAdminGateDesignerDesignBodyModelWidthExclusiveMin),
   "height": zod.number().gt(updateAdminGateDesignerDesignBodyModelHeightExclusiveMin),
   "frame": zod.number().gt(updateAdminGateDesignerDesignBodyModelFrameExclusiveMin),
   "picket": zod.number().gt(updateAdminGateDesignerDesignBodyModelPicketExclusiveMin),
   "spacing": zod.number().gt(updateAdminGateDesignerDesignBodyModelSpacingExclusiveMin),
-  "unit": zod.enum(['in', 'mm'])
+  "unit": zod.enum(['in', 'mm']),
+  "gateLeaves": zod.union([zod.literal(1),zod.literal(2)]),
+  "topProfile": zod.enum(['flat', 'arched']),
+  "archRise": zod.number().min(updateAdminGateDesignerDesignBodyModelArchRiseMin),
+  "sections": zod.number().min(1).max(updateAdminGateDesignerDesignBodyModelSectionsMax).multipleOf(updateAdminGateDesignerDesignBodyModelSectionsMultipleOf),
+  "railingRise": zod.number().describe('Vertical rise from the left end to the right end of a sloped railing.')
 })
 })
 
@@ -212,18 +278,29 @@ export const updateAdminGateDesignerDesignResponseDesignOnePicketExclusiveMin = 
 
 export const updateAdminGateDesignerDesignResponseDesignOneSpacingExclusiveMin = 0;
 
+export const updateAdminGateDesignerDesignResponseDesignOneArchRiseMin = 0;
+
+export const updateAdminGateDesignerDesignResponseDesignOneSectionsMax = 20;
+export const updateAdminGateDesignerDesignResponseDesignOneSectionsMultipleOf = 1;
+
 
 
 export const UpdateAdminGateDesignerDesignResponse = zod.object({
   "design": zod.object({
-  "version": zod.literal(1),
+  "version": zod.literal(2),
   "name": zod.string().min(1).max(updateAdminGateDesignerDesignResponseDesignOneNameMax),
+  "productType": zod.enum(['gate', 'fence', 'railing', 'door']),
   "width": zod.number().gt(updateAdminGateDesignerDesignResponseDesignOneWidthExclusiveMin),
   "height": zod.number().gt(updateAdminGateDesignerDesignResponseDesignOneHeightExclusiveMin),
   "frame": zod.number().gt(updateAdminGateDesignerDesignResponseDesignOneFrameExclusiveMin),
   "picket": zod.number().gt(updateAdminGateDesignerDesignResponseDesignOnePicketExclusiveMin),
   "spacing": zod.number().gt(updateAdminGateDesignerDesignResponseDesignOneSpacingExclusiveMin),
-  "unit": zod.enum(['in', 'mm'])
+  "unit": zod.enum(['in', 'mm']),
+  "gateLeaves": zod.union([zod.literal(1),zod.literal(2)]),
+  "topProfile": zod.enum(['flat', 'arched']),
+  "archRise": zod.number().min(updateAdminGateDesignerDesignResponseDesignOneArchRiseMin),
+  "sections": zod.number().min(1).max(updateAdminGateDesignerDesignResponseDesignOneSectionsMax).multipleOf(updateAdminGateDesignerDesignResponseDesignOneSectionsMultipleOf),
+  "railingRise": zod.number().describe('Vertical rise from the left end to the right end of a sloped railing.')
 }).and(zod.object({
   "id": zod.string()
 }))

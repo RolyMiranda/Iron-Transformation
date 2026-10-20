@@ -44,20 +44,43 @@ const GateDesignAnalysisBody = z.object({
   })).min(1).max(6),
 });
 const GateDesignerModel = z.object({
-  version: z.literal(1),
+  version: z.literal(2),
   name: z.string().trim().min(1).max(120),
+  productType: z.enum(["gate", "fence", "railing", "door"]),
   width: z.number().positive(),
   height: z.number().positive(),
   frame: z.number().positive(),
   picket: z.number().positive(),
   spacing: z.number().positive(),
   unit: z.enum(["in", "mm"]),
+  gateLeaves: z.union([z.literal(1), z.literal(2)]),
+  topProfile: z.enum(["flat", "arched"]),
+  archRise: z.number().min(0),
+  sections: z.number().int().min(1).max(20),
+  railingRise: z.number(),
 }).strict().superRefine((model, context) => {
   const maxWidth = model.unit === "mm" ? 30_000 : 1_000;
   const maxHeight = model.unit === "mm" ? 10_000 : 240;
   if (model.width > maxWidth) context.addIssue({ code: z.ZodIssueCode.custom, path: ["width"], message: "Width is outside the supported range." });
   if (model.height > maxHeight) context.addIssue({ code: z.ZodIssueCode.custom, path: ["height"], message: "Height is outside the supported range." });
+  if (model.archRise > model.height * 0.45) context.addIssue({ code: z.ZodIssueCode.custom, path: ["archRise"], message: "Arch rise is too high." });
+  if (Math.abs(model.railingRise) > model.height * 2) context.addIssue({ code: z.ZodIssueCode.custom, path: ["railingRise"], message: "Railing rise is outside the supported range." });
+  if (model.productType !== "gate" && model.gateLeaves !== 1) {
+    context.addIssue({ code: z.ZodIssueCode.custom, path: ["gateLeaves"], message: "Only gates can have two leaves." });
+  }
+  if ((model.productType === "fence" || model.productType === "railing") && (model.topProfile !== "flat" || model.archRise !== 0)) {
+    context.addIssue({ code: z.ZodIssueCode.custom, path: ["topProfile"], message: "Arches are supported only for gates and doors." });
+  }
+  if (model.productType !== "railing" && model.railingRise !== 0) context.addIssue({ code: z.ZodIssueCode.custom, path: ["railingRise"], message: "Only railings can have a slope." });
 });
+function upgradeGateDesignerModel(value: Record<string, unknown>) {
+  if (value.version === 2) return value;
+  return {
+    version: 2, name: value.name, productType: "gate", width: value.width, height: value.height,
+    frame: value.frame, picket: value.picket, spacing: value.spacing, unit: value.unit,
+    gateLeaves: 1, topProfile: "flat", archRise: 0, sections: 1, railingRise: 0,
+  };
+}
 const GateDesignerDesignInput = z.object({ model: GateDesignerModel });
 
 function aluminumizeText(value: string, language: "en" | "es"): string {
@@ -663,7 +686,7 @@ router.post("/admin/gate-designer/assist", fullAdminAuth, async (req, res): Prom
       model: "gemini-3.6-flash",
       generationConfig: { responseMimeType: "application/json", temperature: 0.2 },
     });
-    const result = await model.generateContent(`Eres un asistente técnico para diseñar portones ornamentales. Propón cambios al modelo paramétrico; NO dibujes ni inventes geometría o cumplimiento normativo.
+     const result = await model.generateContent(`Eres un asistente técnico para diseñar portones, cercas y barandales. Propón un modelo paramétrico completo; NO inventes cumplimiento normativo ni cálculo estructural.
 
 El administrador pidió: ${body.data.prompt}
 
@@ -671,7 +694,9 @@ Modelo actual:
 ${JSON.stringify(body.data.currentModel)}
 
 Reglas:
-- Devuelve el modelo completo en JSON, con exactamente los campos version, name, width, height, frame, picket, spacing y unit.
+- Devuelve exactamente los campos version=2, name, productType (gate|fence|railing|door), width, height, frame, picket, spacing, unit (in|mm), gateLeaves (1|2), topProfile (flat|arched), archRise, sections (entero 1-20) y railingRise.
+- Usa gateLeaves/topProfile/archRise solo para portones; para fence y railing usa gateLeaves=1, topProfile=flat, archRise=0. Usa railingRise=0 salvo para barandales inclinados.
+- Para cercas, sections es el número de paños. Para portones dobles usa dos hojas iguales.
 - Mantén los valores no mencionados por el administrador.
 - Las medidas numéricas deben estar en la unidad indicada por unit ("in" o "mm"). Convierte las unidades expresadas en la solicitud antes de devolver los números.
 - No cambies la unidad del modelo salvo que se solicite explícitamente.
@@ -680,7 +705,7 @@ Reglas:
 - Si falta una medida, conserva el valor actual en vez de inventarla.
 - No afirmes cumplimiento de códigos, seguridad estructural ni capacidad de herrajes.
 
-Devuelve solamente este objeto JSON: {"proposedModel":{"version":1,"name":"...","width":0,"height":0,"frame":0,"picket":0,"spacing":0,"unit":"in"},"summary":"..."}`);
+Devuelve solamente este objeto JSON: {"proposedModel":{"version":2,"name":"...","productType":"gate","width":0,"height":0,"frame":0,"picket":0,"spacing":0,"unit":"in","gateLeaves":1,"topProfile":"flat","archRise":0,"sections":1,"railingRise":0},"summary":"..."}`);
     const text = result.response.text();
     const parsedJson = JSON.parse(text);
     const generated = ProposeAdminGateDesignerEditResponse.safeParse(parsedJson);
@@ -703,7 +728,7 @@ Devuelve solamente este objeto JSON: {"proposedModel":{"version":1,"name":"...",
 router.get("/admin/gate-designer/designs", fullAdminAuth, async (_req, res): Promise<void> => {
   const rows = await db.select().from(gateDesignerDesignsTable).orderBy(asc(gateDesignerDesignsTable.updatedAt));
   res.json({
-    designs: rows.map((row) => ({ ...(row.model as z.infer<typeof GateDesignerModel>), id: String(row.id), name: row.name })),
+    designs: rows.map((row) => ({ ...upgradeGateDesignerModel(row.model as Record<string, unknown>), id: String(row.id), name: row.name })),
   });
 });
 

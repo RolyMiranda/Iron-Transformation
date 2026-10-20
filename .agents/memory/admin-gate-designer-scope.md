@@ -7,4 +7,4 @@ El diseñador se desarrolla como una herramienta de fabricación por fases, no c
 
 **Why:** El usuario aclaró explícitamente que el producto pedido es un diseñador de portones con IA, conforme a la guía completa, no solo un configurador geométrico básico.
 
-**How to apply:** Mantener geometría y listas de corte deterministas y editables; separar los alcances implementados de los pendientes; mantener autenticación de administrador general en el servidor para los datos guardados y exportaciones privadas.
+**How to apply:** Dar soporte explícito a portones dobles y arqueados, puertas, cercas y barandales/pasamanos. Mantener geometría y listas de corte deterministas y editables; separar los alcances implementados de los pendientes; mantener autenticación de administrador general en el servidor para los datos guardados y exportaciones privadas.
