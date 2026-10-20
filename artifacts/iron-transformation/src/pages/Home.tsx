@@ -605,7 +605,7 @@ export default function Home() {
                </Link>
                 <Link
                   href="/quote"
-                  className="ml-4 inline-flex min-h-12 items-center justify-center gap-2 bg-primary px-5 text-[10px] font-bold uppercase tracking-[0.16em] text-primary-foreground transition-colors hover:bg-primary/90"
+                  className="inline-flex min-h-12 items-center justify-center gap-2 bg-primary px-5 text-[10px] font-bold uppercase tracking-[0.16em] text-primary-foreground transition-colors hover:bg-primary/90"
                   data-testid="link-home-hero-quote"
                 >
                   {isEs ? "Obtener presupuesto gratis" : "Get a free estimate"}
