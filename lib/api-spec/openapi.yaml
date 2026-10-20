@@ -7471,11 +7471,11 @@ components:
     AdminGateDesignerModel:
       type: object
       additionalProperties: false
-      required: [version, name, productType, width, height, frame, picket, spacing, unit, gateLeaves, topProfile, archRise, sections, railingRise]
+      required: [version, name, productType, width, height, frame, picket, spacing, unit, gateLeaves, topProfile, archRise, sections, railingRise, visualStyle, roundMotif, roundMotifPlacement]
       properties:
         version:
           type: integer
-          enum: [2]
+          enum: [3]
         name:
           type: string
           minLength: 1
@@ -7518,6 +7518,15 @@ components:
         railingRise:
           type: number
           description: Vertical rise from the left end to the right end of a sloped railing.
+        visualStyle:
+          type: string
+          enum: [minimal, standard]
+        roundMotif:
+          type: string
+          enum: [none, circle]
+        roundMotifPlacement:
+          type: string
+          enum: [panel, between_pickets]
     AdminGateDesignerAIRequest:
       type: object
       additionalProperties: false

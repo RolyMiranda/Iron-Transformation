@@ -7,7 +7,7 @@ import { Textarea } from "@workspace/iron-transformation-design-system/component
 
 type Design = {
   id: string;
-  version: 2;
+  version: 3;
   name: string;
   productType: "gate" | "fence" | "railing" | "door";
   width: number;
@@ -21,6 +21,9 @@ type Design = {
   archRise: number;
   sections: number;
   railingRise: number;
+  visualStyle: "minimal" | "standard";
+  roundMotif: "none" | "circle";
+  roundMotifPlacement: "panel" | "between_pickets";
 };
 
 const BASE = import.meta.env.BASE_URL?.replace(/\/$/, "") || "";
@@ -56,12 +59,14 @@ function buildGeometry(design: Design) {
   const picket = clamp(design.picket, 0.25, 4);
   const polygons: Point[][] = [];
   const lines: [Point, Point][] = [];
+  const circles: { cx: number; cy: number; r: number }[] = [];
   const pieces: { part: string; length: number; qty: number }[] = [];
   const rect = (x: number, y: number, w: number, h: number) => polygons.push([{ x, y }, { x: x + w, y }, { x: x + w, y: y + h }, { x, y: y + h }]);
-  const count = Math.max(0, Math.ceil((width - 2 * frame + picket) / Math.max(design.spacing, picket + 0.1)) - 1);
+  const spacingFor = (span: number) => Math.max(design.spacing, design.visualStyle === "minimal" ? span / 8 : 0, picket + 0.1);
+  const count = Math.max(0, Math.ceil((width - 2 * frame + picket) / spacingFor(width)) - 1);
   const gap = count ? (width - 2 * frame - count * picket) / (count + 1) : width - 2 * frame;
   const topY = (x: number) => design.topProfile === "arched" && (design.productType === "gate" || design.productType === "door")
-    ? design.archRise * (1 - 4 * (x / width) * (1 - x / width))
+    ? -design.archRise * (1 - 4 * (x / width) * (1 - x / width))
     : 0;
   const curvedLength = (left: number, right: number) => {
     let length = 0;
@@ -106,25 +111,44 @@ function buildGeometry(design: Design) {
       });
       const lowerCurve = curve.map((point) => ({ ...point, y: point.y + frame }));
       polygons.push([...curve, ...lowerCurve.reverse()]);
-      const n = Math.max(0, Math.ceil((span - 2 * frame + picket) / Math.max(design.spacing, picket + 0.1)) - 1);
+      const n = Math.max(0, Math.ceil((span - 2 * frame + picket) / spacingFor(span)) - 1);
       const free = span - 2 * frame - n * picket;
       const localGap = n ? free / (n + 1) : 0;
+      const picketCenters: number[] = [];
+      const barLengths: number[] = [];
       for (let i = 0; i < n; i++) {
         const x = left + frame + localGap + i * (picket + localGap);
-        const top = Math.max(frame, topY(x + picket / 2) + frame);
+        const top = Math.max(0, topY(x + picket / 2) + frame);
         rect(x, top, picket, height - frame - top);
+        barLengths.push(Math.max(0, height - frame - top));
+        picketCenters.push(x + picket / 2);
       }
+      let motifCount = 0;
+      if (design.roundMotif === "circle" && design.roundMotifPlacement === "panel") {
+        const radius = Math.min(span * 0.09, height * 0.12);
+        circles.push({ cx: left + span / 2, cy: height * 0.56, r: radius });
+        motifCount = 1;
+      } else if (design.roundMotif === "circle" && design.roundMotifPlacement === "between_pickets") {
+        for (let i = 0; i < picketCenters.length - 1; i++) {
+          const radius = Math.min(localGap * 0.32, height * 0.08);
+          if (radius > 0) {
+            circles.push({ cx: (picketCenters[i] + picketCenters[i + 1]) / 2, cy: height * 0.56, r: radius });
+            motifCount++;
+          }
+        }
+      }
+      if (motifCount) pieces.push({ part: design.roundMotifPlacement === "panel" ? "Aro decorativo dentro del paño" : "Aros entre barrotes", length: circles.slice(-motifCount).reduce((sum, circle) => sum + Math.PI * 2 * circle.r, 0), qty: motifCount });
       if (design.productType === "fence") rect(right - frame, 0, frame, height);
       if (design.productType === "gate" && leaves === 2) rect(width / 2 - frame / 2, topY(width / 2), frame, height - topY(width / 2));
-      if (design.productType !== "fence") pieces.push({ part: "Postes de marco", length: height - (design.topProfile === "arched" ? design.archRise : 0), qty: 2 });
+      if (barLengths.length) for (const length of barLengths) pieces.push({ part: "Barrotes", length, qty: 1 });
+      if (design.productType !== "fence") pieces.push({ part: "Postes de marco", length: height, qty: 2 });
       pieces.push({ part: design.topProfile === "arched" ? "Riel superior arqueado" : "Riel superior", length: design.topProfile === "arched" ? curvedLength(left + frame, right - frame) : span - 2 * frame, qty: 1 });
       pieces.push({ part: "Riel inferior", length: span - 2 * frame, qty: 1 });
-      if (n) pieces.push({ part: "Barrotes", length: height - frame - design.archRise, qty: n });
     }
     if (design.productType === "fence") pieces.push({ part: "Postes", length: height, qty: sections + 1 });
   }
   const totalBars = pieces.filter((piece) => piece.part === "Barrotes").reduce((sum, piece) => sum + piece.qty, 0);
-  return { width, height, frame, picket, count: totalBars, gap, pieces, polygons, lines, minY: -Math.abs(design.railingRise), maxY: height + Math.abs(design.railingRise) };
+  return { width, height, frame, picket, count: totalBars, gap, pieces, polygons, lines, circles, minY: design.topProfile === "arched" ? -design.archRise : -Math.abs(design.railingRise), maxY: height + Math.abs(design.railingRise) };
 }
 
 function optimizeStock(pieces: ReturnType<typeof buildGeometry>["pieces"], unit: Design["unit"]) {
@@ -148,7 +172,8 @@ function buildSvg(geometry: ReturnType<typeof buildGeometry>, unit: Design["unit
   const viewBox = `${-padding} ${geometry.minY - padding} ${geometry.width + 2 * padding} ${geometry.maxY - geometry.minY + 2 * padding}`;
   const polygons = geometry.polygons.map((points) => `<polygon points="${points.map(({ x, y }) => `${x},${y}`).join(" ")}" fill="#34352f"/>`).join("");
   const lines = geometry.lines.map(([a, b]) => `<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}"/>`).join("");
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${viewBox}" role="img" aria-label="Plano paramétrico"><g fill="none" stroke="#34352f" stroke-width="${geometry.frame * 0.6}">${lines}</g>${polygons}<g fill="none" stroke="#615d54" stroke-width="${Math.max(geometry.width * 0.002, 0.18)}"><line x1="0" y1="${geometry.height + padding * 0.12}" x2="${geometry.width}" y2="${geometry.height + padding * 0.12}"/></g><g fill="#444" font-family="sans-serif" font-size="${textSize}"><text x="${geometry.width / 2}" y="${geometry.height + padding * 0.1}" text-anchor="middle">${formatDimension(geometry.width, unit)}</text><text x="${geometry.width / 2}" y="${geometry.minY - padding * 0.04}" text-anchor="middle">${formatDimension(geometry.height, unit)}</text></g></svg>`;
+  const circles = geometry.circles.map(({ cx, cy, r }) => `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="#34352f" stroke-width="${geometry.frame * 0.45}"/>`).join("");
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${viewBox}" role="img" aria-label="Plano paramétrico"><g fill="none" stroke="#34352f" stroke-width="${geometry.frame * 0.6}">${lines}</g>${polygons}${circles}<g fill="none" stroke="#615d54" stroke-width="${Math.max(geometry.width * 0.002, 0.18)}"><line x1="0" y1="${geometry.height + padding * 0.12}" x2="${geometry.width}" y2="${geometry.height + padding * 0.12}"/></g><g fill="#444" font-family="sans-serif" font-size="${textSize}"><text x="${geometry.width / 2}" y="${geometry.height + padding * 0.1}" text-anchor="middle">${formatDimension(geometry.width, unit)}</text><text x="${geometry.width / 2}" y="${geometry.minY - padding * 0.04}" text-anchor="middle">${formatDimension(geometry.height, unit)}</text></g></svg>`;
 }
 
 function buildDxf(design: Design, geometry: ReturnType<typeof buildGeometry>) {
@@ -158,7 +183,8 @@ function buildDxf(design: Design, geometry: ReturnType<typeof buildGeometry>) {
     return `0\nLWPOLYLINE\n8\n${design.productType.toUpperCase()}\n90\n${points.length}\n70\n1\n${points.map(({ x, y }) => `10\n${(x * scale).toFixed(4)}\n20\n${(y * scale).toFixed(4)}\n`).join("")}`;
   }).join("");
   const lineEntities = geometry.lines.map(([a, b]) => `0\nLWPOLYLINE\n8\n${design.productType.toUpperCase()}\n90\n2\n70\n0\n10\n${(a.x * scale).toFixed(4)}\n20\n${(a.y * scale).toFixed(4)}\n10\n${(b.x * scale).toFixed(4)}\n20\n${(b.y * scale).toFixed(4)}\n`).join("");
-  const entities = polyEntities + lineEntities;
+  const circleEntities = geometry.circles.map(({ cx, cy, r }) => `0\nCIRCLE\n8\nORNAMENT\n10\n${(cx * scale).toFixed(4)}\n20\n${(cy * scale).toFixed(4)}\n40\n${(r * scale).toFixed(4)}\n`).join("");
+  const entities = polyEntities + lineEntities + circleEntities;
   return `0\nSECTION\n2\nHEADER\n9\n$INSUNITS\n70\n${design.unit === "mm" ? 4 : 1}\n0\nENDSEC\n0\nSECTION\n2\nENTITIES\n${entities}0\nENDSEC\n0\nEOF\n`;
 }
 
@@ -174,7 +200,7 @@ function printPlan(design: Design, geometry: ReturnType<typeof buildGeometry>) {
 export default function AdminGateDesigner() {
   const [, setLocation] = useLocation();
   const handleSessionExpired = useCallback(() => setLocation(`/admin/login?returnTo=${encodeURIComponent("/admin/gate-designer")}`), [setLocation]);
-  const [design, setDesign] = useState<Design>({ id: "", version: 2, name: "Nuevo diseño", productType: "gate", width: 144, height: 60, frame: 2, picket: 0.75, spacing: 4.75, unit: "in", gateLeaves: 1, topProfile: "flat", archRise: 0, sections: 1, railingRise: 0 });
+  const [design, setDesign] = useState<Design>({ id: "", version: 3, name: "Nuevo diseño", productType: "gate", width: 144, height: 60, frame: 2, picket: 0.75, spacing: 4.75, unit: "in", gateLeaves: 1, topProfile: "flat", archRise: 0, sections: 1, railingRise: 0, visualStyle: "minimal", roundMotif: "none", roundMotifPlacement: "panel" });
   const [saved, setSaved] = useState<Design[]>([]);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
@@ -204,8 +230,11 @@ export default function AdminGateDesigner() {
       const factor = current.unit === "in" ? 25.4 : 1 / 25.4;
       return { ...current, unit: value as Design["unit"], width: current.width * factor, height: current.height * factor, frame: current.frame * factor, picket: current.picket * factor, spacing: current.spacing * factor, archRise: current.archRise * factor, railingRise: current.railingRise * factor };
     }
-    if (key === "productType") return { ...current, productType: value as Design["productType"], gateLeaves: 1, topProfile: "flat", archRise: 0, sections: 1, railingRise: 0 };
+    if (key === "productType") return { ...current, productType: value as Design["productType"], gateLeaves: 1, topProfile: "flat", archRise: 0, sections: 1, railingRise: 0, roundMotif: value === "railing" ? "none" : current.roundMotif };
     if (key === "topProfile") return { ...current, topProfile: value as Design["topProfile"], archRise: value === "flat" ? 0 : Math.max(current.archRise, current.height * 0.12) };
+    if (key === "visualStyle") return { ...current, visualStyle: value as Design["visualStyle"] };
+    if (key === "roundMotif") return { ...current, roundMotif: value as Design["roundMotif"] };
+    if (key === "roundMotifPlacement") return { ...current, roundMotifPlacement: value as Design["roundMotifPlacement"] };
     if (key === "name") return { ...current, name: value };
     if (key === "gateLeaves") return { ...current, gateLeaves: Number(value) as 1 | 2 };
     return { ...current, [key]: Number(value) };
@@ -213,7 +242,7 @@ export default function AdminGateDesigner() {
 
   const proposeWithAi = async () => {
     if (aiPrompt.trim().length < 2) {
-      setError("Describe qué portón quieres crear o qué cambio quieres hacer.");
+      setError("Describe qué diseño quieres crear o qué cambio quieres hacer.");
       return;
     }
     setAiBusy(true); setError(""); setProposal(null);
@@ -273,7 +302,7 @@ export default function AdminGateDesigner() {
           {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
           <section className="space-y-3 rounded-md border border-border p-4" aria-label="Diseño asistido por IA">
             <label className="text-sm font-medium" htmlFor="gate-designer-ai-prompt">Diseñar o modificar con IA</label>
-            <Textarea id="gate-designer-ai-prompt" value={aiPrompt} onChange={(event) => setAiPrompt(event.target.value)} maxLength={1200} placeholder="Ej.: Portón doble arqueado de 14 × 6 pies; cerca de 3 paños; barandal de 8 pies con 10 pulgadas de subida." />
+            <Textarea id="gate-designer-ai-prompt" value={aiPrompt} onChange={(event) => setAiPrompt(event.target.value)} maxLength={1200} placeholder="Ej.: Portón minimalista con un aro dentro del panel; portón doble con círculos entre barrotes y arco superior." />
             <Button onClick={() => void proposeWithAi()} disabled={aiBusy}><Sparkles className="mr-2 h-4 w-4" />{aiBusy ? "Preparando propuesta…" : "Generar propuesta con IA"}</Button>
             {proposal && <div className="space-y-3 rounded-md bg-secondary p-3" role="status">
               <p className="text-sm">{proposal.summary}</p>
@@ -290,6 +319,17 @@ export default function AdminGateDesigner() {
                 <option value="gate">Portón</option><option value="door">Puerta</option><option value="fence">Cerca / verja</option><option value="railing">Barandal / pasamanos</option>
               </select>
             </label>
+            <label className="space-y-1 text-xs text-muted-foreground">Estilo visual
+              <select className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground" value={design.visualStyle} onChange={(event) => update("visualStyle", event.target.value)}><option value="minimal">Minimalista</option><option value="standard">Estándar</option></select>
+            </label>
+            {design.productType !== "railing" && <>
+              <label className="space-y-1 text-xs text-muted-foreground">Dibujo redondo
+                <select className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground" value={design.roundMotif} onChange={(event) => update("roundMotif", event.target.value)}><option value="none">Ninguno</option><option value="circle">Aros / círculos</option></select>
+              </label>
+              {design.roundMotif !== "none" && <label className="space-y-1 text-xs text-muted-foreground">Ubicación del dibujo
+                <select className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground" value={design.roundMotifPlacement} onChange={(event) => update("roundMotifPlacement", event.target.value)}><option value="panel">Dentro del panel</option><option value="between_pickets">Entre los barrotes</option></select>
+              </label>}
+            </>}
             {(design.productType === "gate" || design.productType === "door") && <>
               {design.productType === "gate" &&
               <label className="space-y-1 text-xs text-muted-foreground">Hojas
@@ -309,7 +349,7 @@ export default function AdminGateDesigner() {
               <input className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground" type="number" step={design.unit === "in" ? 0.125 : 1} value={design.railingRise} onChange={(event) => update("railingRise", event.target.value)} />
             </label>}
             {([
-              ["name", "Nombre", design.name], ["width", design.productType === "gate" ? "Ancho total" : "Longitud total", design.width],
+              ["name", "Nombre", design.name], ["width", design.productType === "gate" || design.productType === "door" ? "Ancho total" : "Longitud total", design.width],
               ["height", "Alto", design.height], ["frame", "Marco", design.frame],
               ["picket", "Ancho de barrote", design.picket], ["spacing", "Separación máxima centro a centro", design.spacing],
             ] as const).map(([key, label, value]) => (
@@ -335,7 +375,7 @@ export default function AdminGateDesigner() {
       <div className="grid gap-5 xl:grid-cols-[1.5fr_1fr]">
         <Card><CardHeader><CardTitle>Elevación frontal · escala relativa</CardTitle></CardHeader><CardContent><div className="overflow-auto rounded-md border border-border bg-background p-4"><div className="mx-auto max-w-3xl" dangerouslySetInnerHTML={{ __html: buildSvg(geometry, design.unit) }} /></div></CardContent></Card>
         <Card><CardHeader><CardTitle>Lista de corte</CardTitle></CardHeader><CardContent className="space-y-3 text-sm">
-          <p>{design.productType === "gate" ? `Portón de ${design.gateLeaves} hoja(s) · ${design.topProfile === "arched" ? "perfil arqueado" : "perfil recto"}` : design.productType === "fence" ? `Cerca de ${design.sections} paño(s)` : `Barandal inclinado · subida ${formatDimension(design.railingRise, design.unit)}`} · elementos verticales: {geometry.count} · luz estimada: {formatDimension(geometry.gap, design.unit)}</p>
+          <p>{design.productType === "gate" ? `Portón de ${design.gateLeaves} hoja(s)` : design.productType === "door" ? "Puerta" : design.productType === "fence" ? `Cerca de ${design.sections} paño(s)` : `Barandal inclinado · subida ${formatDimension(design.railingRise, design.unit)}`} · {design.topProfile === "arched" ? "arco superior" : "perfil recto"} · {design.roundMotif === "circle" ? design.roundMotifPlacement === "panel" ? "círculo dentro del panel" : "círculos entre barrotes" : "sin decoración redonda"} · elementos verticales: {geometry.count} · luz estimada: {formatDimension(geometry.gap, design.unit)}</p>
           <div className="overflow-x-auto"><table className="w-full text-left text-xs"><thead><tr className="border-b"><th className="py-2">Pieza</th><th>Longitud</th><th>Cant.</th></tr></thead><tbody>{geometry.pieces.map((piece) => <tr className="border-b" key={piece.part}><td className="py-2">{piece.part}</td><td>{formatDimension(piece.length, design.unit)}</td><td>{piece.qty}</td></tr>)}</tbody></table></div>
           <div className="rounded-md border border-border p-3 text-xs">Optimización estimada: {stock.barCount} barras de {formatDimension(stock.stockLength, design.unit)} · desperdicio {formatDimension(stock.waste, design.unit)} · kerf {formatDimension(stock.kerf, design.unit)}{stock.oversized ? ` · ${stock.oversized} cortes exceden el stock` : ""}</div>
           <p className="text-xs text-muted-foreground">El DXF 2D es importable en versiones compatibles de SketchUp y SolidWorks, pero no genera archivos nativos SKP/SLDPRT ni cálculo estructural certificado.</p>

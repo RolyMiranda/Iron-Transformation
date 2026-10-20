@@ -10,5 +10,5 @@ export type AdminGateDesignerModelVersion = typeof AdminGateDesignerModelVersion
 
 
 export const AdminGateDesignerModelVersion = {
-  NUMBER_2: 2,
+  NUMBER_3: 3,
 } as const;

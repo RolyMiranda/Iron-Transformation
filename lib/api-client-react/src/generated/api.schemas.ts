@@ -3730,7 +3730,7 @@ export type AdminGateDesignerModelVersion = typeof AdminGateDesignerModelVersion
 
 
 export const AdminGateDesignerModelVersion = {
-  NUMBER_2: 2,
+  NUMBER_3: 3,
 } as const;
 
 export type AdminGateDesignerModelProductType = typeof AdminGateDesignerModelProductType[keyof typeof AdminGateDesignerModelProductType];
@@ -3767,6 +3767,30 @@ export const AdminGateDesignerModelTopProfile = {
   arched: 'arched',
 } as const;
 
+export type AdminGateDesignerModelVisualStyle = typeof AdminGateDesignerModelVisualStyle[keyof typeof AdminGateDesignerModelVisualStyle];
+
+
+export const AdminGateDesignerModelVisualStyle = {
+  minimal: 'minimal',
+  standard: 'standard',
+} as const;
+
+export type AdminGateDesignerModelRoundMotif = typeof AdminGateDesignerModelRoundMotif[keyof typeof AdminGateDesignerModelRoundMotif];
+
+
+export const AdminGateDesignerModelRoundMotif = {
+  none: 'none',
+  circle: 'circle',
+} as const;
+
+export type AdminGateDesignerModelRoundMotifPlacement = typeof AdminGateDesignerModelRoundMotifPlacement[keyof typeof AdminGateDesignerModelRoundMotifPlacement];
+
+
+export const AdminGateDesignerModelRoundMotifPlacement = {
+  panel: 'panel',
+  between_pickets: 'between_pickets',
+} as const;
+
 export interface AdminGateDesignerModel {
   version: AdminGateDesignerModelVersion;
   /**
@@ -3797,6 +3821,9 @@ export interface AdminGateDesignerModel {
   sections: number;
   /** Vertical rise from the left end to the right end of a sloped railing. */
   railingRise: number;
+  visualStyle: AdminGateDesignerModelVisualStyle;
+  roundMotif: AdminGateDesignerModelRoundMotif;
+  roundMotifPlacement: AdminGateDesignerModelRoundMotifPlacement;
 }
 
 export interface AdminGateDesignerAIRequest {

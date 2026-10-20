@@ -44,7 +44,7 @@ const GateDesignAnalysisBody = z.object({
   })).min(1).max(6),
 });
 const GateDesignerModel = z.object({
-  version: z.literal(2),
+  version: z.literal(3),
   name: z.string().trim().min(1).max(120),
   productType: z.enum(["gate", "fence", "railing", "door"]),
   width: z.number().positive(),
@@ -58,6 +58,9 @@ const GateDesignerModel = z.object({
   archRise: z.number().min(0),
   sections: z.number().int().min(1).max(20),
   railingRise: z.number(),
+  visualStyle: z.enum(["minimal", "standard"]),
+  roundMotif: z.enum(["none", "circle", "ring"]),
+  roundMotifPlacement: z.enum(["panel", "between_pickets"]),
 }).strict().superRefine((model, context) => {
   const maxWidth = model.unit === "mm" ? 30_000 : 1_000;
   const maxHeight = model.unit === "mm" ? 10_000 : 240;
@@ -72,13 +75,18 @@ const GateDesignerModel = z.object({
     context.addIssue({ code: z.ZodIssueCode.custom, path: ["topProfile"], message: "Arches are supported only for gates and doors." });
   }
   if (model.productType !== "railing" && model.railingRise !== 0) context.addIssue({ code: z.ZodIssueCode.custom, path: ["railingRise"], message: "Only railings can have a slope." });
+  if (model.productType === "railing" && model.roundMotif !== "none") {
+    context.addIssue({ code: z.ZodIssueCode.custom, path: ["roundMotif"], message: "Round ornaments are supported only for gates, doors, and fences." });
+  }
 });
 function upgradeGateDesignerModel(value: Record<string, unknown>) {
-  if (value.version === 2) return value;
+  if (value.version === 3) return value;
+  if (value.version === 2) return { ...value, version: 3, visualStyle: "standard", roundMotif: "none", roundMotifPlacement: "panel" };
   return {
-    version: 2, name: value.name, productType: "gate", width: value.width, height: value.height,
+    version: 3, name: value.name, productType: "gate", width: value.width, height: value.height,
     frame: value.frame, picket: value.picket, spacing: value.spacing, unit: value.unit,
     gateLeaves: 1, topProfile: "flat", archRise: 0, sections: 1, railingRise: 0,
+    visualStyle: "standard", roundMotif: "none", roundMotifPlacement: "panel",
   };
 }
 const GateDesignerDesignInput = z.object({ model: GateDesignerModel });
@@ -686,7 +694,7 @@ router.post("/admin/gate-designer/assist", fullAdminAuth, async (req, res): Prom
       model: "gemini-3.6-flash",
       generationConfig: { responseMimeType: "application/json", temperature: 0.2 },
     });
-     const result = await model.generateContent(`Eres un asistente técnico para diseñar portones, cercas y barandales. Propón un modelo paramétrico completo; NO inventes cumplimiento normativo ni cálculo estructural.
+     const result = await model.generateContent(`Eres un asistente técnico para diseñar portones, puertas, cercas y barandales. Propón un modelo paramétrico completo y sigue literalmente la ubicación y forma que describe el administrador; NO inventes cumplimiento normativo ni cálculo estructural.
 
 El administrador pidió: ${body.data.prompt}
 
@@ -694,9 +702,13 @@ Modelo actual:
 ${JSON.stringify(body.data.currentModel)}
 
 Reglas:
-- Devuelve exactamente los campos version=2, name, productType (gate|fence|railing|door), width, height, frame, picket, spacing, unit (in|mm), gateLeaves (1|2), topProfile (flat|arched), archRise, sections (entero 1-20) y railingRise.
-- Usa gateLeaves/topProfile/archRise solo para portones; para fence y railing usa gateLeaves=1, topProfile=flat, archRise=0. Usa railingRise=0 salvo para barandales inclinados.
+- Devuelve exactamente los campos version=3, name, productType (gate|fence|railing|door), width, height, frame, picket, spacing, unit (in|mm), gateLeaves (1|2), topProfile (flat|arched), archRise, sections (entero 1-20), railingRise, visualStyle (minimal|standard), roundMotif (none|circle|ring) y roundMotifPlacement (panel|between_pickets).
+- Usa gateLeaves/topProfile/archRise solo para portones y puertas; para fence y railing usa gateLeaves=1, topProfile=flat, archRise=0. Usa railingRise=0 salvo para barandales inclinados.
 - Para cercas, sections es el número de paños. Para portones dobles usa dos hojas iguales.
+- Distingue estrictamente las ubicaciones: "adentro", "dentro del panel" o "en el interior" significa roundMotifPlacement=panel; "entre los piques", "entre barrotes" o "entre pickets" significa roundMotifPlacement=between_pickets. Nunca intercambies estas ubicaciones.
+- "Arco superior", "parte superior arqueada" o "curva arriba" significa topProfile=arched con archRise positivo; esto NO significa colocar círculos dentro ni entre barrotes. Si pide ambas cosas, aplica ambas de forma independiente.
+- Si pide dibujos/círculos redondos sin indicar ubicación, usa panel como ubicación predeterminada. Usa roundMotif=none si no pide decoración redonda.
+- "Minimalista" significa visualStyle=minimal: reduce el número de barrotes y evita decoración extra; conserva cualquier círculo o arco que haya pedido expresamente. Para estilo no especificado, conserva el actual.
 - Mantén los valores no mencionados por el administrador.
 - Las medidas numéricas deben estar en la unidad indicada por unit ("in" o "mm"). Convierte las unidades expresadas en la solicitud antes de devolver los números.
 - No cambies la unidad del modelo salvo que se solicite explícitamente.
@@ -705,7 +717,7 @@ Reglas:
 - Si falta una medida, conserva el valor actual en vez de inventarla.
 - No afirmes cumplimiento de códigos, seguridad estructural ni capacidad de herrajes.
 
-Devuelve solamente este objeto JSON: {"proposedModel":{"version":2,"name":"...","productType":"gate","width":0,"height":0,"frame":0,"picket":0,"spacing":0,"unit":"in","gateLeaves":1,"topProfile":"flat","archRise":0,"sections":1,"railingRise":0},"summary":"..."}`);
+Devuelve solamente este objeto JSON: {"proposedModel":{"version":3,"name":"...","productType":"gate","width":0,"height":0,"frame":0,"picket":0,"spacing":0,"unit":"in","gateLeaves":1,"topProfile":"flat","archRise":0,"sections":1,"railingRise":0,"visualStyle":"minimal","roundMotif":"none","roundMotifPlacement":"panel"},"summary":"..."}`);
     const text = result.response.text();
     const parsedJson = JSON.parse(text);
     const generated = ProposeAdminGateDesignerEditResponse.safeParse(parsedJson);

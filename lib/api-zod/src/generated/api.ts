@@ -36,7 +36,7 @@ export const proposeAdminGateDesignerEditBodyCurrentModelSectionsMultipleOf = 1;
 export const ProposeAdminGateDesignerEditBody = zod.object({
   "prompt": zod.string().min(proposeAdminGateDesignerEditBodyPromptMin).max(proposeAdminGateDesignerEditBodyPromptMax),
   "currentModel": zod.object({
-  "version": zod.literal(2),
+  "version": zod.literal(3),
   "name": zod.string().min(1).max(proposeAdminGateDesignerEditBodyCurrentModelNameMax),
   "productType": zod.enum(['gate', 'fence', 'railing', 'door']),
   "width": zod.number().gt(proposeAdminGateDesignerEditBodyCurrentModelWidthExclusiveMin),
@@ -49,7 +49,10 @@ export const ProposeAdminGateDesignerEditBody = zod.object({
   "topProfile": zod.enum(['flat', 'arched']),
   "archRise": zod.number().min(proposeAdminGateDesignerEditBodyCurrentModelArchRiseMin),
   "sections": zod.number().min(1).max(proposeAdminGateDesignerEditBodyCurrentModelSectionsMax).multipleOf(proposeAdminGateDesignerEditBodyCurrentModelSectionsMultipleOf),
-  "railingRise": zod.number().describe('Vertical rise from the left end to the right end of a sloped railing.')
+  "railingRise": zod.number().describe('Vertical rise from the left end to the right end of a sloped railing.'),
+  "visualStyle": zod.enum(['minimal', 'standard']),
+  "roundMotif": zod.enum(['none', 'circle']),
+  "roundMotifPlacement": zod.enum(['panel', 'between_pickets'])
 })
 })
 
@@ -76,7 +79,7 @@ export const proposeAdminGateDesignerEditResponseSummaryMax = 500;
 
 export const ProposeAdminGateDesignerEditResponse = zod.object({
   "proposedModel": zod.object({
-  "version": zod.literal(2),
+  "version": zod.literal(3),
   "name": zod.string().min(1).max(proposeAdminGateDesignerEditResponseProposedModelNameMax),
   "productType": zod.enum(['gate', 'fence', 'railing', 'door']),
   "width": zod.number().gt(proposeAdminGateDesignerEditResponseProposedModelWidthExclusiveMin),
@@ -89,7 +92,10 @@ export const ProposeAdminGateDesignerEditResponse = zod.object({
   "topProfile": zod.enum(['flat', 'arched']),
   "archRise": zod.number().min(proposeAdminGateDesignerEditResponseProposedModelArchRiseMin),
   "sections": zod.number().min(1).max(proposeAdminGateDesignerEditResponseProposedModelSectionsMax).multipleOf(proposeAdminGateDesignerEditResponseProposedModelSectionsMultipleOf),
-  "railingRise": zod.number().describe('Vertical rise from the left end to the right end of a sloped railing.')
+  "railingRise": zod.number().describe('Vertical rise from the left end to the right end of a sloped railing.'),
+  "visualStyle": zod.enum(['minimal', 'standard']),
+  "roundMotif": zod.enum(['none', 'circle']),
+  "roundMotifPlacement": zod.enum(['panel', 'between_pickets'])
 }),
   "summary": zod.string().min(1).max(proposeAdminGateDesignerEditResponseSummaryMax)
 })
@@ -119,7 +125,7 @@ export const listAdminGateDesignerDesignsResponseDesignsItemOneSectionsMultipleO
 
 export const ListAdminGateDesignerDesignsResponse = zod.object({
   "designs": zod.array(zod.object({
-  "version": zod.literal(2),
+  "version": zod.literal(3),
   "name": zod.string().min(1).max(listAdminGateDesignerDesignsResponseDesignsItemOneNameMax),
   "productType": zod.enum(['gate', 'fence', 'railing', 'door']),
   "width": zod.number().gt(listAdminGateDesignerDesignsResponseDesignsItemOneWidthExclusiveMin),
@@ -132,7 +138,10 @@ export const ListAdminGateDesignerDesignsResponse = zod.object({
   "topProfile": zod.enum(['flat', 'arched']),
   "archRise": zod.number().min(listAdminGateDesignerDesignsResponseDesignsItemOneArchRiseMin),
   "sections": zod.number().min(1).max(listAdminGateDesignerDesignsResponseDesignsItemOneSectionsMax).multipleOf(listAdminGateDesignerDesignsResponseDesignsItemOneSectionsMultipleOf),
-  "railingRise": zod.number().describe('Vertical rise from the left end to the right end of a sloped railing.')
+  "railingRise": zod.number().describe('Vertical rise from the left end to the right end of a sloped railing.'),
+  "visualStyle": zod.enum(['minimal', 'standard']),
+  "roundMotif": zod.enum(['none', 'circle']),
+  "roundMotifPlacement": zod.enum(['panel', 'between_pickets'])
 }).and(zod.object({
   "id": zod.string()
 })))
@@ -163,7 +172,7 @@ export const createAdminGateDesignerDesignBodyModelSectionsMultipleOf = 1;
 
 export const CreateAdminGateDesignerDesignBody = zod.object({
   "model": zod.object({
-  "version": zod.literal(2),
+  "version": zod.literal(3),
   "name": zod.string().min(1).max(createAdminGateDesignerDesignBodyModelNameMax),
   "productType": zod.enum(['gate', 'fence', 'railing', 'door']),
   "width": zod.number().gt(createAdminGateDesignerDesignBodyModelWidthExclusiveMin),
@@ -176,7 +185,10 @@ export const CreateAdminGateDesignerDesignBody = zod.object({
   "topProfile": zod.enum(['flat', 'arched']),
   "archRise": zod.number().min(createAdminGateDesignerDesignBodyModelArchRiseMin),
   "sections": zod.number().min(1).max(createAdminGateDesignerDesignBodyModelSectionsMax).multipleOf(createAdminGateDesignerDesignBodyModelSectionsMultipleOf),
-  "railingRise": zod.number().describe('Vertical rise from the left end to the right end of a sloped railing.')
+  "railingRise": zod.number().describe('Vertical rise from the left end to the right end of a sloped railing.'),
+  "visualStyle": zod.enum(['minimal', 'standard']),
+  "roundMotif": zod.enum(['none', 'circle']),
+  "roundMotifPlacement": zod.enum(['panel', 'between_pickets'])
 })
 })
 
@@ -201,7 +213,7 @@ export const createAdminGateDesignerDesignResponseDesignOneSectionsMultipleOf = 
 
 export const CreateAdminGateDesignerDesignResponse = zod.object({
   "design": zod.object({
-  "version": zod.literal(2),
+  "version": zod.literal(3),
   "name": zod.string().min(1).max(createAdminGateDesignerDesignResponseDesignOneNameMax),
   "productType": zod.enum(['gate', 'fence', 'railing', 'door']),
   "width": zod.number().gt(createAdminGateDesignerDesignResponseDesignOneWidthExclusiveMin),
@@ -214,7 +226,10 @@ export const CreateAdminGateDesignerDesignResponse = zod.object({
   "topProfile": zod.enum(['flat', 'arched']),
   "archRise": zod.number().min(createAdminGateDesignerDesignResponseDesignOneArchRiseMin),
   "sections": zod.number().min(1).max(createAdminGateDesignerDesignResponseDesignOneSectionsMax).multipleOf(createAdminGateDesignerDesignResponseDesignOneSectionsMultipleOf),
-  "railingRise": zod.number().describe('Vertical rise from the left end to the right end of a sloped railing.')
+  "railingRise": zod.number().describe('Vertical rise from the left end to the right end of a sloped railing.'),
+  "visualStyle": zod.enum(['minimal', 'standard']),
+  "roundMotif": zod.enum(['none', 'circle']),
+  "roundMotifPlacement": zod.enum(['panel', 'between_pickets'])
 }).and(zod.object({
   "id": zod.string()
 }))
@@ -249,7 +264,7 @@ export const updateAdminGateDesignerDesignBodyModelSectionsMultipleOf = 1;
 
 export const UpdateAdminGateDesignerDesignBody = zod.object({
   "model": zod.object({
-  "version": zod.literal(2),
+  "version": zod.literal(3),
   "name": zod.string().min(1).max(updateAdminGateDesignerDesignBodyModelNameMax),
   "productType": zod.enum(['gate', 'fence', 'railing', 'door']),
   "width": zod.number().gt(updateAdminGateDesignerDesignBodyModelWidthExclusiveMin),
@@ -262,7 +277,10 @@ export const UpdateAdminGateDesignerDesignBody = zod.object({
   "topProfile": zod.enum(['flat', 'arched']),
   "archRise": zod.number().min(updateAdminGateDesignerDesignBodyModelArchRiseMin),
   "sections": zod.number().min(1).max(updateAdminGateDesignerDesignBodyModelSectionsMax).multipleOf(updateAdminGateDesignerDesignBodyModelSectionsMultipleOf),
-  "railingRise": zod.number().describe('Vertical rise from the left end to the right end of a sloped railing.')
+  "railingRise": zod.number().describe('Vertical rise from the left end to the right end of a sloped railing.'),
+  "visualStyle": zod.enum(['minimal', 'standard']),
+  "roundMotif": zod.enum(['none', 'circle']),
+  "roundMotifPlacement": zod.enum(['panel', 'between_pickets'])
 })
 })
 
@@ -287,7 +305,7 @@ export const updateAdminGateDesignerDesignResponseDesignOneSectionsMultipleOf = 
 
 export const UpdateAdminGateDesignerDesignResponse = zod.object({
   "design": zod.object({
-  "version": zod.literal(2),
+  "version": zod.literal(3),
   "name": zod.string().min(1).max(updateAdminGateDesignerDesignResponseDesignOneNameMax),
   "productType": zod.enum(['gate', 'fence', 'railing', 'door']),
   "width": zod.number().gt(updateAdminGateDesignerDesignResponseDesignOneWidthExclusiveMin),
@@ -300,7 +318,10 @@ export const UpdateAdminGateDesignerDesignResponse = zod.object({
   "topProfile": zod.enum(['flat', 'arched']),
   "archRise": zod.number().min(updateAdminGateDesignerDesignResponseDesignOneArchRiseMin),
   "sections": zod.number().min(1).max(updateAdminGateDesignerDesignResponseDesignOneSectionsMax).multipleOf(updateAdminGateDesignerDesignResponseDesignOneSectionsMultipleOf),
-  "railingRise": zod.number().describe('Vertical rise from the left end to the right end of a sloped railing.')
+  "railingRise": zod.number().describe('Vertical rise from the left end to the right end of a sloped railing.'),
+  "visualStyle": zod.enum(['minimal', 'standard']),
+  "roundMotif": zod.enum(['none', 'circle']),
+  "roundMotifPlacement": zod.enum(['panel', 'between_pickets'])
 }).and(zod.object({
   "id": zod.string()
 }))

@@ -7,9 +7,12 @@
  */
 import type { AdminGateDesignerModelGateLeaves } from './adminGateDesignerModelGateLeaves';
 import type { AdminGateDesignerModelProductType } from './adminGateDesignerModelProductType';
+import type { AdminGateDesignerModelRoundMotif } from './adminGateDesignerModelRoundMotif';
+import type { AdminGateDesignerModelRoundMotifPlacement } from './adminGateDesignerModelRoundMotifPlacement';
 import type { AdminGateDesignerModelTopProfile } from './adminGateDesignerModelTopProfile';
 import type { AdminGateDesignerModelUnit } from './adminGateDesignerModelUnit';
 import type { AdminGateDesignerModelVersion } from './adminGateDesignerModelVersion';
+import type { AdminGateDesignerModelVisualStyle } from './adminGateDesignerModelVisualStyle';
 
 export interface AdminGateDesignerModel {
   version: AdminGateDesignerModelVersion;
@@ -41,4 +44,7 @@ export interface AdminGateDesignerModel {
   sections: number;
   /** Vertical rise from the left end to the right end of a sloped railing. */
   railingRise: number;
+  visualStyle: AdminGateDesignerModelVisualStyle;
+  roundMotif: AdminGateDesignerModelRoundMotif;
+  roundMotifPlacement: AdminGateDesignerModelRoundMotifPlacement;
 }
