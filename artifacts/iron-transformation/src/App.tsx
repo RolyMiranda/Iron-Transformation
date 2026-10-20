@@ -62,6 +62,7 @@ import AdminDataBackups from '@/pages/admin/AdminDataBackups';
 import AdminBrandConfigurator from '@/pages/admin/AdminBrandConfigurator';
 import AdminDoorCatalog from '@/pages/admin/AdminDoorCatalog';
 import AdminGateCatalog from '@/pages/admin/AdminGateCatalog';
+import AdminGateDesigner from '@/pages/admin/AdminGateDesigner';
 import GateCatalogDetail from '@/pages/GateCatalogDetail';
 import FenceCatalogDetail from '@/pages/FenceCatalogDetail';
 import AdminFenceCatalog from '@/pages/admin/AdminFenceCatalog';
@@ -103,6 +104,7 @@ const MASTER_ONLY_ADMIN_ROUTES = new Set([
   '/admin/backups',
   '/admin/brand-configurator',
   '/admin/laura-calls',
+  '/admin/gate-designer',
 ]);
 
 function FullAdminRoute({ path, children }: { path: string; children: React.ReactNode }) {
@@ -148,6 +150,9 @@ function Router() {
       </Route>
       <Route path="/admin/gate-catalog">
         {() => <LayoutWrapper path="/admin"><AdminGateCatalog /></LayoutWrapper>}
+      </Route>
+      <Route path="/admin/gate-designer">
+        {() => <LayoutWrapper path="/admin"><FullAdminRoute path="/admin/gate-designer"><AdminGateDesigner /></FullAdminRoute></LayoutWrapper>}
       </Route>
       <Route path="/admin/fence-catalog">
         {() => <LayoutWrapper path="/admin"><AdminFenceCatalog /></LayoutWrapper>}
