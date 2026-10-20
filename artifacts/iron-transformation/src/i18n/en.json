@@ -575,7 +575,7 @@
     "material_not_sure": "Not sure — help me choose",
     "material_not_sure_desc": "Our team can recommend the right material for your project.",
     "measurements_not_sure": "I don't know the measurements; please help me measure",
-    "next_steps_explainer": "If you submit during office hours and authorize an automated call, Mía may call in about 5 minutes. If you submit after hours, she may call during the next office hours; without that permission, our team will follow up during office hours. We determine pricing after reviewing the work type, design, material, measurements, finish, ZIP, and whether you need installation, delivery, or pickup. Any travel is included in the final proposal.",
+    "next_steps_explainer": "After you submit, our automated assistant will make one follow-up call about 5 minutes later during office hours. If you submit after hours, the call will come during the next office hours. We determine pricing after reviewing the work type, design, material, measurements, finish, ZIP, and whether you need installation, delivery, or pickup. Any travel is included in the final proposal.",
     "schedule_after_submit": "Schedule a visit now (optional)",
     "contact_req_name": "Name",
     "contact_req_email": "Email",
@@ -933,6 +933,7 @@
   "consent": {
     "optionalNotice": "The options shown are optional and are not a condition of receiving a quote.",
     "automatedVoiceCall": "Optional: I agree to one automated voice call from Mía about this request, normally about five minutes after I submit it during office hours. If the scheduled time falls outside office hours, it waits until the next opening. This does not authorize SMS or marketing calls.",
+    "quoteFollowUpCallNotice": "After you submit a quote request, our automated assistant will make one follow-up call about five minutes later during office hours. Requests submitted after hours are called at the next opening.",
     "transactionalSms": "Optional: I agree to receive transactional SMS messages about my quote or project. This is not a condition of receiving a quote."
   },
   "appointment": {

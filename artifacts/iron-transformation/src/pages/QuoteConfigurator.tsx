@@ -333,7 +333,6 @@ export default function QuoteConfigurator() {
     fulfillmentOption: "installation" as "installation" | "fabrication_delivery" | "fabrication_pickup",
     notes: "",
     contactPreference: "call" as ContactPreference,
-    automatedVoiceCallConsent: false,
     transactionalSmsConsent: false,
     quickRequestMode: false,
     quickProjectType: "",
@@ -733,7 +732,7 @@ export default function QuoteConfigurator() {
           step,
           formData: Object.fromEntries(
             Object.entries(formData).filter(([key]) =>
-              key !== "automatedVoiceCallConsent" && key !== "transactionalSmsConsent",
+              key !== "transactionalSmsConsent",
             ),
           ),
           uploadedPhotos: uploadedPhotos.map(({ name, url }) => ({ name, url })),
@@ -1215,7 +1214,6 @@ export default function QuoteConfigurator() {
           zipCode: formData.zipCode.trim() || undefined,
           fulfillmentOption: formData.fulfillmentOption,
           contactPreference: formData.contactPreference,
-          automatedVoiceCallConsent: formData.automatedVoiceCallConsent,
           transactionalSmsConsent: formData.transactionalSmsConsent,
           appointmentDate: shouldBookVisit ? visitDate : undefined,
           appointmentStartTime: shouldBookVisit ? visitStartTime : undefined,
@@ -2181,9 +2179,7 @@ export default function QuoteConfigurator() {
               <PublicConsentFields
                 idPrefix="quote-configurator"
                 className="mt-5 border-b border-border pb-5"
-                automatedVoiceCallConsent={formData.automatedVoiceCallConsent}
                 transactionalSmsConsent={formData.transactionalSmsConsent}
-                onAutomatedVoiceCallConsentChange={(checked) => updateForm("automatedVoiceCallConsent", checked)}
                 onTransactionalSmsConsentChange={(checked) => updateForm("transactionalSmsConsent", checked)}
               />
 

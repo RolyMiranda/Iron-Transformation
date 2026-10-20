@@ -3,21 +3,23 @@ import { Label } from "@workspace/iron-transformation-design-system/components/u
 import { useTranslation } from "react-i18next";
 
 interface PublicConsentFieldsProps {
-  automatedVoiceCallConsent: boolean;
+  automatedVoiceCallConsent?: boolean;
   transactionalSmsConsent: boolean;
-  onAutomatedVoiceCallConsentChange: (checked: boolean) => void;
+  onAutomatedVoiceCallConsentChange?: (checked: boolean) => void;
   onTransactionalSmsConsentChange: (checked: boolean) => void;
   showAutomatedVoiceCallConsent?: boolean;
+  showAutomatedVoiceCallNotice?: boolean;
   className?: string;
   idPrefix?: string;
 }
 
 export default function PublicConsentFields({
-  automatedVoiceCallConsent,
+  automatedVoiceCallConsent = false,
   transactionalSmsConsent,
-  onAutomatedVoiceCallConsentChange,
+  onAutomatedVoiceCallConsentChange = () => {},
   onTransactionalSmsConsentChange,
   showAutomatedVoiceCallConsent = false,
+  showAutomatedVoiceCallNotice = false,
   className = "",
   idPrefix = "public",
 }: PublicConsentFieldsProps) {
@@ -28,6 +30,11 @@ export default function PublicConsentFields({
       <p className="text-xs leading-5 text-muted-foreground">
         {t("consent.optionalNotice")}
       </p>
+      {showAutomatedVoiceCallNotice && (
+        <p className="text-xs leading-5 text-muted-foreground">
+          {t("consent.quoteFollowUpCallNotice")}
+        </p>
+      )}
       {showAutomatedVoiceCallConsent && (
         <div className="flex items-start gap-2">
           <Checkbox

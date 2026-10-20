@@ -628,6 +628,7 @@ export default function BulkOrnamentOrder() {
                />
                <PublicConsentFields
                  idPrefix="bulk-ornament"
+                  showAutomatedVoiceCallNotice
                  automatedVoiceCallConsent={automatedVoiceCallConsent}
                  transactionalSmsConsent={transactionalSmsConsent}
                  onAutomatedVoiceCallConsentChange={setAutomatedVoiceCallConsent}

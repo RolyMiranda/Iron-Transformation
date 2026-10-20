@@ -740,6 +740,7 @@ export default function Home() {
                       </div>
                       <PublicConsentFields
                         idPrefix="home"
+                        showAutomatedVoiceCallNotice
                         automatedVoiceCallConsent={quickQuote.automatedVoiceCallConsent}
                         transactionalSmsConsent={quickQuote.transactionalSmsConsent}
                         onAutomatedVoiceCallConsentChange={(checked) => setQuickQuote((current) => ({ ...current, automatedVoiceCallConsent: checked }))}

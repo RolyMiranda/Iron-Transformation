@@ -823,17 +823,15 @@ router.post("/quotes", publicQuoteLimiter, async (req, res): Promise<void> => {
       .update(quotesTable)
       .set({ orderId: order.id, updatedAt: new Date() })
       .where(eq(quotesTable.id, quote.id));
-    if (quote.automatedVoiceCallConsent === true && quote.automatedVoiceCallConsentAt) {
-      await tx.insert(lauraVoiceCallsTable).values({
-        idempotencyKey: `${QUOTE_REQUEST_FOLLOW_UP_KEY_PREFIX}${quote.id}:laura-vapi-follow-up:v1`,
-        quoteId: quote.id,
-        direction: "outbound",
-        phone: quote.customerPhone ?? "",
-        status: "queued",
-        language: "en",
-        nextAttemptAt: new Date(Date.now() + QUOTE_REQUEST_FOLLOW_UP_DELAY_MS),
-      }).onConflictDoNothing({ target: lauraVoiceCallsTable.idempotencyKey });
-    }
+    await tx.insert(lauraVoiceCallsTable).values({
+      idempotencyKey: `${QUOTE_REQUEST_FOLLOW_UP_KEY_PREFIX}${quote.id}:laura-vapi-follow-up:v1`,
+      quoteId: quote.id,
+      direction: "outbound",
+      phone: quote.customerPhone ?? "",
+      status: "queued",
+      language: "en",
+      nextAttemptAt: new Date(Date.now() + QUOTE_REQUEST_FOLLOW_UP_DELAY_MS),
+    }).onConflictDoNothing({ target: lauraVoiceCallsTable.idempotencyKey });
     let appointment: typeof quoteAppointmentsTable.$inferSelect | null = null;
     if (appointmentDate && appointmentStartTime && appointmentConfig && appointmentBounds) {
       await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${appointmentDate}))`);
