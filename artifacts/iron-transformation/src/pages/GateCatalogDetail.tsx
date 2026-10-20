@@ -128,7 +128,12 @@ export default function GateCatalogDetail() {
   const goToImage = (direction: number) => {
     setActiveImage((current) => (current + direction + images.length) % images.length);
   };
-  const materialLabel = isSpanish ? "Aluminio" : "Aluminum";
+  const rawMaterial = gate.material?.trim();
+  const materialLabel = !rawMaterial
+    ? (isSpanish ? "Material por confirmar" : "Material to confirm")
+    : isSpanish && rawMaterial.toLowerCase() === "aluminum"
+      ? "Aluminio"
+      : rawMaterial;
 
   return (
     <main className="bg-[#f2eee6] text-[#292a26]">
@@ -173,6 +178,9 @@ export default function GateCatalogDetail() {
             <div>
               <div className="font-mono text-[11px] font-bold tracking-[0.2em] text-[#c87c3e]">{gate.code}</div>
               <h1 className="mt-5 max-w-xl text-5xl leading-[0.92] tracking-[-0.06em] sm:text-7xl" style={{ fontFamily: "Georgia, serif" }}>{gateName}</h1>
+              <Link href={`/quote?service=gates&gate_code=${encodeURIComponent(gate.code)}&gate_name=${encodeURIComponent(gateName)}&page_source=gate-design-sheet`} className="mt-5 inline-flex min-h-12 items-center justify-center gap-2 bg-primary px-5 text-[10px] font-bold uppercase tracking-[0.15em] text-primary-foreground hover:bg-primary/90">
+                {isSpanish ? "Obtener presupuesto gratis" : "Get a free estimate"} <ArrowRight className="h-4 w-4" />
+              </Link>
               <div className="mt-7 h-px w-16 bg-[#c87c3e]" />
               <p className="mt-7 max-w-xl text-[16px] leading-7 text-[#68645d]">{description}</p>
 
@@ -203,9 +211,6 @@ export default function GateCatalogDetail() {
                 <li className="flex items-start gap-3"><Check className="mt-0.5 h-4 w-4 shrink-0 text-[#c87c3e]" />{isSpanish ? "El acabado de aluminio y el sistema de apertura se definen para cada propiedad." : "The aluminum finish and opening system are specified for each property."}</li>
               </ul>
 
-              <Link href={`/quote?service=gates&gate_code=${encodeURIComponent(gate.code)}&gate_name=${encodeURIComponent(gateName)}&page_source=gate-design-sheet`} className="mt-9 inline-flex min-h-14 items-center justify-center gap-3 bg-[#292a26] px-7 text-[10px] font-bold uppercase tracking-[0.17em] text-[#f2eee6] hover:bg-[#41423c]">
-                {isSpanish ? "Cotizar este portón" : "Quote this gate"} <ArrowRight className="h-4 w-4 text-[#e5a05e]" />
-              </Link>
             </div>
           </div>
         </div>

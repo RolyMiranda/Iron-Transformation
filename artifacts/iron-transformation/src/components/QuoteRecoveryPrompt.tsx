@@ -1,8 +1,7 @@
-import { ArrowRight, Phone, X } from "lucide-react";
+import { ArrowRight, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useLocation } from "wouter";
 import { useTranslation } from "react-i18next";
-import { trackEvent } from "@/lib/analytics";
 
 export const QUOTE_DRAFT_STORAGE_KEY = "iron-transformation.quote-draft";
 const QUOTE_RECOVERY_DISMISSED_KEY = "iron-transformation.quote-recovery-dismissed";
@@ -55,13 +54,16 @@ export function clearQuoteDraft() {
 }
 
 export default function QuoteRecoveryPrompt() {
-  const [, setLocation] = useLocation();
+  const [location, setLocation] = useLocation();
   const { i18n } = useTranslation();
   const isSpanish = i18n.language?.startsWith("es");
   const [draft, setDraft] = useState<QuoteDraft | null>(null);
+  const [formActive, setFormActive] = useState(false);
 
   useEffect(() => {
-    if (window.location.pathname === "/quote") return;
+    setDraft(null);
+    setFormActive(false);
+    if (location === "/quote" || location === "/checkout" || location.startsWith("/admin")) return;
     const storedDraft = readQuoteDraft();
     if (!storedDraft) return;
     try {
@@ -69,11 +71,22 @@ export default function QuoteRecoveryPrompt() {
     } catch {
       // Continue when session storage is unavailable.
     }
-    const timer = window.setTimeout(() => setDraft(storedDraft), 10_000);
-    return () => window.clearTimeout(timer);
-  }, []);
+    const syncFormFocus = () => setFormActive(Boolean(document.activeElement?.closest("form")));
+    const syncFormFocusAfterBlur = () => window.setTimeout(syncFormFocus, 0);
+    document.addEventListener("focusin", syncFormFocus);
+    document.addEventListener("focusout", syncFormFocusAfterBlur);
+    const timer = window.setTimeout(() => {
+      syncFormFocus();
+      if (!document.activeElement?.closest("form")) setDraft(storedDraft);
+    }, 10_000);
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener("focusin", syncFormFocus);
+      document.removeEventListener("focusout", syncFormFocusAfterBlur);
+    };
+  }, [location]);
 
-  if (!draft) return null;
+  if (!draft || formActive) return null;
 
   const dismiss = () => {
     try {
@@ -90,36 +103,16 @@ export default function QuoteRecoveryPrompt() {
   };
 
   return (
-    <div className="fixed inset-x-4 bottom-24 z-[65] sm:inset-x-auto sm:bottom-6 sm:left-6 sm:w-[min(440px,calc(100vw-3rem))]" role="dialog" aria-labelledby="quote-recovery-title">
-      <div className="border border-[#c98a51] bg-[#252722] p-5 text-[#f3eee4] shadow-[0_20px_60px_rgba(0,0,0,.3)]">
-        <div className="flex items-start justify-between gap-4">
-          <div>
-            <div className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#df9353]">
-              {isSpanish ? "Tu idea sigue aquí" : "Your idea is still here"}
-            </div>
-            <h2 id="quote-recovery-title" className="mt-2 font-display text-2xl font-bold leading-none">
-              {isSpanish ? "No la dejes a medias." : "Do not leave it unfinished."}
-            </h2>
-          </div>
-          <button type="button" onClick={dismiss} className="text-[#aaa89e] transition-colors hover:text-white" aria-label={isSpanish ? "Cerrar aviso" : "Close reminder"}>
-            <X className="h-5 w-5" />
-          </button>
-        </div>
-        <p className="mt-3 text-sm leading-5 text-[#c4c0b6]">
-          {isSpanish
-            ? "Guardamos tu avance de la cotización en este navegador. Puedes continuar donde lo dejaste o hablar directamente con el estudio."
-            : "We saved your quote progress in this browser. Continue where you left off or speak directly with the studio."}
+    <div className="fixed inset-x-3 bottom-[calc(5.25rem+env(safe-area-inset-bottom))] z-[65] sm:inset-x-auto sm:bottom-5 sm:right-5 sm:w-[min(470px,calc(100vw-2.5rem))]" role="region" aria-labelledby="quote-recovery-title">
+      <div className="flex items-center gap-3 border border-border bg-background p-3 text-foreground shadow-lg">
+        <p id="quote-recovery-title" className="min-w-0 flex-1 text-xs leading-5">
+          {isSpanish ? "Tu cotización quedó guardada en este navegador." : "Your estimate is saved in this browser."}
         </p>
-        <div className="mt-5 grid gap-2 sm:grid-cols-[1fr_auto]">
-          <button type="button" onClick={resume} className="inline-flex h-11 items-center justify-center gap-2 bg-[#df9353] px-4 text-[10px] font-bold uppercase tracking-[0.14em] text-[#252722] transition-colors hover:bg-[#edaa70]">
-            {isSpanish ? "Continuar cotización" : "Continue quote"} <ArrowRight className="h-4 w-4" />
-          </button>
-          <a href="tel:+18137972316" onClick={() => { trackEvent("phone_click", { page_source: "quote-recovery", placement: "call_cta" }); setDraft(null); }} className="inline-flex h-11 items-center justify-center gap-2 border border-[#6b6c62] px-4 text-[10px] font-bold uppercase tracking-[0.14em] text-[#f3eee4] transition-colors hover:border-[#df9353] hover:text-[#df9353]">
-            <Phone className="h-3.5 w-3.5" /> {isSpanish ? "Llámanos" : "Call us"}
-          </a>
-        </div>
-        <button type="button" onClick={dismiss} className="mt-3 w-full text-center text-[10px] uppercase tracking-[0.14em] text-[#96968b] hover:text-[#f3eee4]">
-          {isSpanish ? "Ahora no" : "Not now"}
+        <button type="button" onClick={resume} className="inline-flex min-h-10 shrink-0 items-center gap-1 border border-primary px-3 text-[10px] font-bold uppercase tracking-wide text-primary hover:bg-primary/10">
+          {isSpanish ? "Continuar" : "Resume"} <ArrowRight className="h-3.5 w-3.5" />
+        </button>
+        <button type="button" onClick={dismiss} className="inline-flex h-10 w-10 shrink-0 items-center justify-center text-muted-foreground hover:text-foreground" aria-label={isSpanish ? "Cerrar aviso" : "Close reminder"}>
+            <X className="h-5 w-5" />
         </button>
       </div>
     </div>

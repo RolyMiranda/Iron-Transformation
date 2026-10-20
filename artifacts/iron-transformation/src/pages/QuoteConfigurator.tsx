@@ -568,6 +568,7 @@ export default function QuoteConfigurator() {
         setFormData((previous) => ({
           ...previous,
           projectType: initialProjectType,
+          material: gate.material?.trim() || previous.material,
           gateCatalogCode: gate.code,
           gateCatalogName: gate.name,
           style: gate.name,
@@ -819,12 +820,12 @@ export default function QuoteConfigurator() {
   const quoteStepLabels = isDirectQuote
     ? [
         { step: 2, label: t("quote.step_contact_final") },
-        { step: 3, label: isEs ? "Visita" : "Site visit" },
+        { step: 3, label: isEs ? "Opcional" : "Optional" },
       ]
     : [
         { step: 1, label: t("quote.step_project") },
         { step: 2, label: t("quote.step_contact_final") },
-        { step: 3, label: isEs ? "Visita" : "Site visit" },
+        { step: 3, label: isEs ? "Opcional" : "Optional" },
       ];
   const quoteBackLabel = step === 3
     ? (isEs ? "Volver a contacto" : "Back to contact")
@@ -1018,19 +1019,6 @@ export default function QuoteConfigurator() {
     });
   };
 
-  const continueToVisit = () => {
-    setContactValidation(true);
-    if (!contactReady) {
-      trackQuoteEvent("quote_validation_failed", { stage: "contact", step: 2, project_type: projectId });
-      return;
-    }
-    trackQuoteEvent("quote_step_completed", { stage: "contact", step: 2, project_type: projectId });
-    setSubmitError("");
-    setVisitError("");
-    setStep(3);
-    requestAnimationFrame(() => window.scrollTo({ top: 0, behavior: "smooth" }));
-  };
-
   const handlePhotoUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const files = event.target.files;
     if (!files) return;
@@ -1053,12 +1041,8 @@ export default function QuoteConfigurator() {
 
   const handleSubmit = (event: React.FormEvent) => {
     event.preventDefault();
-    if (step === 2) {
-      continueToVisit();
-      return;
-    }
-    if (step !== 3) return;
-    if (quoteColorPaletteQuery.isError || !selectedFinishColor) {
+    if (step !== 2 && step !== 3) return;
+    if (step === 3 && (quoteColorPaletteQuery.isError || !selectedFinishColor)) {
       trackQuoteEvent("quote_validation_failed", { stage: "project", step: 1, project_type: projectId });
       setSubmitError(isEs
         ? "No pudimos confirmar el acabado. Vuelve al paso de materiales y carga la paleta antes de enviar."
@@ -1088,7 +1072,7 @@ export default function QuoteConfigurator() {
       setStep(2);
       return;
     }
-    const shouldBookVisit = visitPlan === "book" && formData.fulfillmentOption !== "fabrication_pickup";
+    const shouldBookVisit = step === 3 && visitPlan === "book" && formData.fulfillmentOption !== "fabrication_pickup";
     if (shouldBookVisit && !selectedVisitSlot) {
       trackQuoteEvent("quote_validation_failed", { stage: "visit", step: 3, project_type: projectId });
       setVisitError(
@@ -1104,7 +1088,7 @@ export default function QuoteConfigurator() {
 
     const finalStyle = formData.style || t("quote.style_not_sure");
 
-    trackQuoteEvent("quote_submit_attempted", { stage: "submission", step: 3, project_type: projectId });
+    trackQuoteEvent("quote_submit_attempted", { stage: "submission", step, project_type: projectId });
     createQuote.mutate(
       {
         data: {
@@ -1143,7 +1127,7 @@ export default function QuoteConfigurator() {
           appointmentStartTime: shouldBookVisit ? visitStartTime : undefined,
           appointmentPreference: shouldBookVisit
             ? "book"
-            : formData.fulfillmentOption === "fabrication_pickup"
+            : step === 2 || formData.fulfillmentOption === "fabrication_pickup"
               ? "not_required"
               : "coordinate",
           notes: [
@@ -1205,13 +1189,13 @@ export default function QuoteConfigurator() {
           if (wasFiltered) {
             trackQuoteEvent("quote_submission_filtered", {
               stage: "submission",
-              step: 3,
+              step,
               project_type: projectId,
             });
           } else {
             trackQuoteEvent("quote_submitted", {
               stage: "submission",
-              step: 3,
+              step,
               project_type: projectId,
               appointment_booked: shouldBookVisit && Boolean(selectedVisitSlot),
             });
@@ -1228,7 +1212,7 @@ export default function QuoteConfigurator() {
           setStep(4);
         },
         onError: (error) => {
-          trackQuoteEvent("quote_submit_failed", { stage: "submit_error", step: 3, project_type: projectId });
+          trackQuoteEvent("quote_submit_failed", { stage: "submit_error", step, project_type: projectId });
           if ((error as { status?: number }).status === 409 && shouldBookVisit) {
             setVisitStartTime("");
             setVisitError(isEs ? "Alguien acaba de reservar esa hora. Actualizamos los horarios; elige otra." : "Someone just booked that time. We refreshed the schedule; choose another.");
@@ -1379,16 +1363,16 @@ export default function QuoteConfigurator() {
             ) : (
               <>
                 <div className="text-xs font-bold uppercase tracking-widest text-muted-foreground">
-                  {formData.fulfillmentOption === "fabrication_pickup"
-                    ? (isEs ? "Recogida en el taller" : "Workshop pickup")
-                    : (isEs ? "Visita por coordinar" : "Visit to coordinate")}
+                      {formData.fulfillmentOption === "fabrication_pickup"
+                        ? (isEs ? "Recogida en el taller" : "Workshop pickup")
+                        : (isEs ? "Visita opcional" : "Optional site visit")}
                 </div>
                 <p className="mt-2 text-sm leading-6 text-foreground">
                   {formData.fulfillmentOption === "fabrication_pickup"
                     ? (isEs ? "No solicitaste una visita al lugar. Nos comunicaremos contigo sobre el proyecto y la recogida." : "No site visit was requested. We will follow up about the project and workshop pickup.")
                     : (isEs
-                      ? "Nuestro equipo dará seguimiento para coordinar la visita."
-                      : "Our team will follow up to coordinate your visit.")}
+                      ? "Si necesitas compartir fotos, medidas o coordinar una visita, puedes hacerlo como paso opcional después de recibir esta confirmación."
+                      : "If you would like to share photos, measurements, or coordinate a visit, those are optional next steps after this confirmation.")}
                 </p>
               </>
             )}
@@ -1427,8 +1411,8 @@ export default function QuoteConfigurator() {
           <p className="mt-5 text-xs leading-5 text-muted-foreground">{t("quote.brief_sub")}</p>
           <div className="mt-14 space-y-7">
             {(isDirectDoorQuote || isDirectGateQuote
-              ? [["01", isEs ? "Contacto" : "Contact details"], ["02", isEs ? "Visita" : "Site visit"]]
-              : [["01", t("quote.step_project")], ["02", t("quote.step_contact_final")], ["03", isEs ? "Visita" : "Site visit"]]
+              ? [["01", isEs ? "Contacto" : "Contact details"], ["02", isEs ? "Opcional" : "Optional details"]]
+              : [["01", t("quote.step_project")], ["02", t("quote.step_contact_final")], ["03", isEs ? "Opcional" : "Optional details"]]
             ).map(([number, label], index) => (
               <button key={number} type="button" onClick={() => {
                 if (index === 0) {
@@ -1862,10 +1846,10 @@ export default function QuoteConfigurator() {
                   <span className="mb-2 block text-[10px] font-bold uppercase tracking-[0.15em] text-muted-foreground">{t("quote.contact_req_phone")} *</span>
                   <Input required type="tel" maxLength={40} aria-invalid={contactValidation && !isValidQuoteContactPhone(formData.customerPhone)} value={formData.customerPhone} onChange={(event) => updateForm("customerPhone", event.target.value)} placeholder="(813) 000-0000" className="h-12 rounded-none" />
                 </label>
-                <section className="border border-border bg-card p-5 sm:col-span-2 lg:col-span-3 sm:p-6" aria-labelledby="quote-callback-title">
-                  <h3 id="quote-callback-title" className="text-sm font-bold text-foreground">{t("quote.callback_title")}</h3>
-                  <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">{t("quote.callback_description")}</p>
-                  <div className="mt-4 flex items-start gap-3">
+                <section className="order-last border border-border bg-card p-3 sm:col-span-2 lg:col-span-3" aria-labelledby="quote-callback-title">
+                  <h3 id="quote-callback-title" className="text-xs font-bold text-foreground">{t("quote.callback_title")}</h3>
+                  <p className="mt-1 max-w-2xl text-xs leading-5 text-muted-foreground">{t("quote.callback_description")}</p>
+                  <div className="mt-2 flex items-start gap-3">
                     <Checkbox
                       id="quote-callback-consent"
                       checked={callbackConsent}
@@ -1881,7 +1865,7 @@ export default function QuoteConfigurator() {
                   </div>
                   <Button
                     type="button"
-                    className="mt-5 rounded-none"
+                    className="mt-2 min-h-9 rounded-none"
                     disabled={createQuoteCallbackRequest.isPending || callbackRequestSent}
                     onClick={handleQuoteCallbackRequest}
                   >
@@ -2164,13 +2148,12 @@ export default function QuoteConfigurator() {
                     <CheckCircle2 className="h-4 w-4 text-emerald-600" />
                     {t("quote.privacy_note")}
                   </div>
-                  <button
-                    type="button"
-                    onClick={continueToVisit}
-                    disabled={isUploading}
+                    <button
+                    type="submit"
+                    disabled={createQuote.isPending || isUploading || (isDirectFenceQuote && (fenceSelection.isLoading || !selectedFence)) || (isDirectStairRailingQuote && (stairRailingSelection.isLoading || !selectedStairRailing))}
                     className="hidden h-14 w-full items-center justify-center bg-primary px-10 text-[11px] font-bold uppercase tracking-[0.15em] text-primary-foreground transition-all hover:bg-primary/90 disabled:opacity-50 xl:inline-flex xl:w-auto"
                   >
-                    {isEs ? "Proponer horario de visita" : "Propose a visit time"}
+                    {createQuote.isPending ? t("quote.submitting") : t("quote.submit_btn")}
                     <ArrowRight className="ml-2 h-4 w-4" />
                   </button>
                 </div>
@@ -2182,15 +2165,15 @@ export default function QuoteConfigurator() {
             {showAppointmentStep && (
               <section id="quote-appointment-section" className="mt-12 scroll-mt-24 animate-[fadein_.35s_ease-out]">
                 <div className="flex items-center gap-3 text-[10px] font-bold uppercase tracking-[0.18em] text-[#a07c5c]">
-                  <CalendarDays className="h-4 w-4" /> {isEs ? "PASO 03 / 03 · VISITA" : "STEP 03 / 03 · SITE VISIT"}
+                  <CalendarDays className="h-4 w-4" /> {isEs ? "PASO 03 / 03 · OPCIONAL" : "STEP 03 / 03 · OPTIONAL"}
                 </div>
                 <h2 className="mt-4 max-w-2xl font-display text-5xl font-bold leading-[0.95] tracking-[-0.065em] sm:text-6xl">
-                  {isEs ? <>Propón cuándo <em className="font-normal text-primary">te visitamos.</em></> : <>Suggest when <em className="font-normal text-primary">we visit.</em></>}
+                  {isEs ? <>Detalles opcionales para <em className="font-normal text-primary">tu presupuesto.</em></> : <>Optional details for <em className="font-normal text-primary">your estimate.</em></>}
                 </h2>
                 <p className="mt-5 max-w-xl text-sm leading-6 text-muted-foreground">
                   {isEs
-                    ? "Nuestro equipo dará seguimiento para coordinar la visita. Si propones un horario abajo, lo apartaremos al enviar la cotización; la visita seguirá pendiente hasta que nuestro equipo la confirme."
-                    : "Our team will follow up to coordinate your site visit. If you propose a time below, we’ll hold it when you submit the quote; the visit will remain pending until our team confirms it."}
+                    ? "Ya puedes solicitar tu presupuesto sin medidas, fotos ni visita. Si quieres, agrega detalles o propón un horario; cualquier visita seguirá pendiente hasta que nuestro equipo la confirme."
+                    : "You can request your estimate without measurements, photos, or a visit. Add details or propose a time only if you wish; any visit remains pending until our team confirms it."}
                 </p>
 
                 {formData.fulfillmentOption === "fabrication_pickup" ? (
@@ -2467,8 +2450,8 @@ export default function QuoteConfigurator() {
                   </button>
                 )}
                 {showContactStep && (
-                  <button type="button" onClick={continueToVisit} disabled={isUploading} className="inline-flex min-h-12 min-w-0 flex-1 items-center justify-center gap-2 bg-primary px-3 text-center text-[10px] font-bold uppercase tracking-[0.12em] text-primary-foreground disabled:opacity-50">
-                    <span>{isEs ? "Proponer horario de visita" : "Propose a visit time"}</span>
+                  <button type="submit" form="quote-configurator-form" disabled={createQuote.isPending || isUploading || (isDirectFenceQuote && (fenceSelection.isLoading || !selectedFence)) || (isDirectStairRailingQuote && (stairRailingSelection.isLoading || !selectedStairRailing))} className="inline-flex min-h-12 min-w-0 flex-1 items-center justify-center gap-2 bg-primary px-3 text-center text-[10px] font-bold uppercase tracking-[0.12em] text-primary-foreground disabled:opacity-50">
+                    <span>{createQuote.isPending ? t("quote.submitting") : t("quote.submit_btn")}</span>
                     <ArrowRight className="h-4 w-4 shrink-0" />
                   </button>
                 )}

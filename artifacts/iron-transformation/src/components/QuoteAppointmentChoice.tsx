@@ -120,12 +120,12 @@ export function QuoteAppointmentChoice({
     >
       <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.16em] text-primary">
         <CalendarDays className="h-4 w-4" />
-        <h3 id={titleId}>{isSpanish ? "Visita al lugar" : "Site visit"}</h3>
+        <h3 id={titleId}>{isSpanish ? "Visita al lugar (opcional)" : "Site visit (optional)"}</h3>
       </div>
       <p className="mt-3 text-xs leading-5 text-muted-foreground">
         {isSpanish
-          ? "Puedes proponer un horario abajo; lo apartaremos al enviar la cotización, pero la visita seguirá pendiente hasta que nuestro equipo la confirme."
-          : "You can propose a time below; we’ll hold it when you submit the quote, but the visit will remain pending until our team confirms it."}
+          ? "Solicitar un presupuesto no requiere visita. Si propones una hora, quedará pendiente hasta que nuestro equipo la confirme."
+          : "A site visit is not required to request an estimate. Any time you propose remains pending until our team confirms it."}
       </p>
 
       <div className="mt-4">

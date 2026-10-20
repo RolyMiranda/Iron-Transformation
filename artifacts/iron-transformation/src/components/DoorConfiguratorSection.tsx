@@ -231,6 +231,15 @@ export default function DoorConfiguratorSection({ compact = false }: { compact?:
                   <div className="flex flex-col">
                     <div className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-primary">{isSpanish ? "Tu modelo" : "Your model"}</div>
                     {selectedDoor && <h3 className="mt-2 font-display text-2xl font-semibold tracking-tight">{selectedDoor.name}</h3>}
+                    {selectedDoor && (
+                      <Button asChild className="mt-4 min-h-10 gap-2 text-[9px] uppercase tracking-[0.12em]">
+                        <Link href={selectedGlass
+                          ? `/quote?service=iron-doors&door_id=${selectedDoor.id}&glass_option_id=${selectedGlass.id}${selectedOrnamentIds.map((id) => `&ornament_option_id=${id}`).join("")}&page_source=door-configurator`
+                          : "/quote?service=iron-doors"}>
+                          {isSpanish ? "Presupuesto gratis" : "Free estimate"} <ArrowRight className="h-3.5 w-3.5" />
+                        </Link>
+                      </Button>
+                    )}
                     {selectedDoor && <p className="mt-2 text-sm leading-6 text-muted-foreground">{isSpanish ? selectedDoor.descriptionEs ?? selectedDoor.descriptionEn : selectedDoor.descriptionEn ?? selectedDoor.descriptionEs}</p>}
 
                     <div className="mt-7 font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-primary">{isSpanish ? "Cristal y espesor" : "Glass and thickness"}</div>
@@ -291,20 +300,19 @@ export default function DoorConfiguratorSection({ compact = false }: { compact?:
                       </>
                     ) : null}
 
-                    <div className="mt-7 flex items-end justify-between gap-4 border-t border-border pt-5">
-                      <div>
-                        <div className="text-[9px] font-bold uppercase tracking-[0.16em] text-muted-foreground">{isSpanish ? "Precio estimado" : "Estimated price"}</div>
-                        <div className="mt-1 font-display text-3xl font-semibold tracking-[-0.04em]">
-                          {quoteLoading ? "…" : quote?.priceConfigured ? money(quote.price) : (isSpanish ? "Por configurar" : "To be configured")}
+                    <div className="mt-7 border-t border-border pt-5">
+                      {quote?.priceConfigured && quote.price != null ? (
+                        <div className="mb-4">
+                          <div className="text-[9px] font-bold uppercase tracking-[0.16em] text-muted-foreground">{isSpanish ? "Precio estimado" : "Estimated price"}</div>
+                          <div className="mt-1 font-display text-3xl font-semibold tracking-[-0.04em]">{money(quote.price)}</div>
                         </div>
-                      </div>
-                      <Button asChild variant={compact ? "secondary" : "default"} className="min-h-11 gap-2 text-[9px] uppercase tracking-[0.14em]">
-                        <Link href={selectedDoor && selectedGlass ? `/quote?service=iron-doors&door_id=${selectedDoor.id}&glass_option_id=${selectedGlass.id}${selectedOrnamentIds.map((id) => `&ornament_option_id=${id}`).join("")}&page_source=door-configurator` : "/quote?service=iron-doors"}>
-                          {isSpanish ? "Cotizar esta puerta" : "Quote this door"} <ArrowRight className="h-3.5 w-3.5" />
-                        </Link>
-                      </Button>
+                      ) : (
+                        <p className="mb-4 max-w-md text-sm leading-6 text-muted-foreground">
+                          {isSpanish ? "Solicita un presupuesto gratuito para este diseño. Confirmaremos el precio según las medidas y opciones de tu proyecto." : "Request a free estimate for this design. We’ll confirm pricing based on your project’s measurements and options."}
+                        </p>
+                      )}
+                      {quoteLoading && <p className="text-xs text-muted-foreground">{isSpanish ? "Consultando precio…" : "Checking price…"}</p>}
                     </div>
-                    {!quote?.priceConfigured && <p className="mt-3 text-[10px] leading-4 text-muted-foreground">{isSpanish ? "El administrador debe completar los precios base y ajustes antes de mostrar un total." : "An admin must complete the base and option prices before a total is shown."}</p>}
                   </div>
                 </div>
               </>

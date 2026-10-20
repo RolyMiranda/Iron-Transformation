@@ -416,7 +416,7 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
 
              <Link href="/quote" onClick={() => trackEvent("quote_started", { page_source: location, placement: "desktop_header" })} className="inline-flex">
                <div className="flex items-center gap-2 whitespace-nowrap bg-primary hover:bg-primary/90 text-primary-foreground h-10 px-5 rounded-none uppercase tracking-widest text-xs font-bold transition-colors">
-                {t("nav.getQuote")} <ArrowRight className="w-3.5 h-3.5" />
+                {i18n.language.startsWith("es") ? "Presupuesto gratis" : "Free estimate"} <ArrowRight className="w-3.5 h-3.5" />
               </div>
             </Link>
           </nav>
@@ -427,6 +427,13 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
               <Search className="h-5 w-5" />
             </Link>
             <LangSwitcher />
+            <Link
+              href="/quote"
+              onClick={() => trackEvent("quote_started", { page_source: location, placement: "mobile_header" })}
+              className="inline-flex min-h-10 items-center justify-center gap-1 bg-primary px-3 text-[9px] font-bold uppercase tracking-wide text-primary-foreground"
+            >
+              {i18n.language.startsWith("es") ? "Cotizar" : "Estimate"}
+            </Link>
             {shopEnabled && <Link href="/cart" className="relative inline-flex items-center justify-center w-10 h-10 text-foreground/80 hover:text-primary transition-colors">
               <ShoppingCart className="w-5 h-5" />
               {itemCount > 0 && (

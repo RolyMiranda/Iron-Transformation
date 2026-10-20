@@ -19,8 +19,6 @@ import {
 import { useCreateQuote, useGetPublicMapSettings, useGetSiteContentPage, useListMarketingPosts, useListPortfolio, useListPublishedMapProjects, useListTestimonials, type MarketingPost, type Product } from "@workspace/api-client-react";
 import {
   DEFAULT_QUOTE_APPOINTMENT_SELECTION,
-  isQuoteAppointmentSelectionReady,
-  QuoteAppointmentChoice,
   quoteAppointmentPayload,
   type QuoteAppointmentSelection,
 } from "@/components/QuoteAppointmentChoice";
@@ -228,7 +226,7 @@ export default function Home() {
   });
   const [quickQuoteSent, setQuickQuoteSent] = useState(false);
   const [quickQuoteError, setQuickQuoteError] = useState("");
-  const [appointmentSelection, setAppointmentSelection] = useState<QuoteAppointmentSelection>(DEFAULT_QUOTE_APPOINTMENT_SELECTION);
+  const appointmentSelection: QuoteAppointmentSelection = DEFAULT_QUOTE_APPOINTMENT_SELECTION;
   const createQuote = useCreateQuote();
   const [managedImageAlts, setManagedImageAlts] = useState<Record<string, string>>({});
 
@@ -534,12 +532,7 @@ export default function Home() {
   const handleQuickQuote = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setQuickQuoteError("");
-    if (!isQuoteAppointmentSelectionReady(appointmentSelection)) {
-      trackQuickQuoteEvent("quote_validation_failed", { stage: "visit", step: 1 });
-      setQuickQuoteError(isEs ? "Elige un horario disponible o quita la propuesta para enviar sin horario." : "Choose an available time or remove the proposal to submit without a preferred time.");
-      return;
-    }
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(quickQuote.email.trim())) {
+    if (quickQuote.contactPreference === "email" && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(quickQuote.email.trim())) {
       trackQuickQuoteEvent("quote_validation_failed", { stage: "contact", step: 1 });
       setQuickQuoteError(isEs ? "Un correo electrónico válido es requerido." : "A valid email is required.");
       return;
@@ -549,7 +542,7 @@ export default function Home() {
       {
         data: {
           customerName: quickQuote.name.trim(),
-          customerEmail: quickQuote.email.trim(),
+          customerEmail: quickQuote.contactPreference === "email" ? quickQuote.email.trim() : undefined,
           customerPhone: quickQuote.phone.trim(),
           city: quickQuote.city.trim() || undefined,
           projectType: quickQuote.project,
@@ -578,12 +571,6 @@ export default function Home() {
     );
   };
 
-  const openQuote = () => {
-    window.setTimeout(() => {
-      document.getElementById("quote")?.scrollIntoView({ behavior: "smooth", block: "start" });
-    }, 0);
-  };
-
   return (
     <div className="w-full bg-[#f2eee6] pb-[calc(4.5rem+env(safe-area-inset-bottom))] text-[#292a26] xl:pb-0">
       <section id="top" className="scroll-mt-20 border-b border-[#d7d0c4] pt-20">
@@ -602,6 +589,13 @@ export default function Home() {
                 {heroTitle2}
               </h1>
               <p className="mt-8 max-w-[410px] text-[15px] leading-7 text-[#68645d]">{heroSub}</p>
+              <p className="mt-3 max-w-[440px] text-sm leading-6 text-muted-foreground">
+                {isEs
+                  ? "Fabricamos e instalamos portones y barandales a medida."
+                  : "We fabricate and install custom gates and railings."}
+                {" "}
+                {isEs ? SERVICE_AREA_SUMMARY_ES : SERVICE_AREA_SUMMARY_EN}
+              </p>
                <Link
                  href="/gates"
                   className="mt-7 inline-flex min-h-12 items-center justify-center gap-3 bg-[#292a26] px-5 text-[10px] font-bold uppercase tracking-[0.16em] text-[#f2eee6] transition-colors hover:bg-[#41423c]"
@@ -609,18 +603,24 @@ export default function Home() {
                >
                   {isEs ? "Explorar nuestros portones" : "Explore our gates"} <ArrowUpRight className="h-3.5 w-3.5 text-[#e5a05e]" />
                </Link>
-                <a
-                  href="#quote"
-                  onClick={(event) => {
-                    event.preventDefault();
-                    openQuote();
-                  }}
-                  className="ml-4 inline-flex min-h-12 items-center gap-2 text-[10px] font-bold uppercase tracking-[0.16em] text-[#292a26] transition-colors hover:text-[#c87c3e]"
+                <Link
+                  href="/quote"
+                  className="ml-4 inline-flex min-h-12 items-center justify-center gap-2 bg-primary px-5 text-[10px] font-bold uppercase tracking-[0.16em] text-primary-foreground transition-colors hover:bg-primary/90"
                   data-testid="link-home-hero-quote"
                 >
-                  {isEs ? "Cuéntanos tu proyecto" : "Tell us about your project"}
-                  <ArrowRight className="h-3.5 w-3.5 text-[#c87c3e]" />
-                </a>
+                  {isEs ? "Obtener presupuesto gratis" : "Get a free estimate"}
+                  <ArrowRight className="h-3.5 w-3.5" />
+                </Link>
+                {publicSettings?.googleReviewsUrl && publicSettings.googleReviewsRating && publicSettings.googleReviewsCount && (
+                  <a
+                    href={publicSettings.googleReviewsUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="mt-3 inline-flex min-h-10 items-center gap-2 text-xs font-semibold text-foreground underline decoration-primary/60 underline-offset-4 hover:text-primary"
+                  >
+                    {isEs ? "Opiniones de Google" : "Google reviews"} · {publicSettings.googleReviewsRating}/5 · {publicSettings.googleReviewsCount}
+                  </a>
+                )}
                  <div id="quote" className="order-last mt-8 max-w-[500px] scroll-mt-28">
                   <form
                     onSubmit={handleQuickQuote}
@@ -639,7 +639,7 @@ export default function Home() {
                         {isEs ? "Solicitud enviada" : "Request sent"}
                       </p>
                       <p className="mt-2 text-xs text-[#68645d]">
-                        {isEs ? "Recibimos tu solicitud. El siguiente paso para la visita aparece abajo." : "We received your request. Your site-visit next step is below."}
+                          {isEs ? "Recibimos tu solicitud. Las fotos, medidas y una visita son opcionales; nuestro equipo te indicará cómo compartirlas." : "We received your request. Photos, measurements, and a site visit are optional; our team will let you know how to share them."}
                       </p>
                       <QuoteSubmissionSummary
                         className="mt-4"
@@ -685,8 +685,8 @@ export default function Home() {
                       </div>
                       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                         <label className="block">
-                          <span className="mb-1 block text-[10px] font-bold uppercase tracking-widest text-[#68645d]">{isEs ? "Ciudad (opcional)" : "City (optional)"}</span>
-                          <input type="text" autoComplete="address-level2" value={quickQuote.city} onFocus={handleFormInteraction} onChange={e => setQuickQuote({...quickQuote, city: e.target.value})} className="h-11 w-full border border-[#d7d0c4] bg-[#f2eee6] px-3 text-base" />
+                           <span className="mb-1 block text-[10px] font-bold uppercase tracking-widest text-[#68645d]">{isEs ? "Ciudad *" : "City *"}</span>
+                           <input required type="text" autoComplete="address-level2" value={quickQuote.city} onFocus={handleFormInteraction} onChange={e => setQuickQuote({...quickQuote, city: e.target.value})} className="h-11 w-full border border-[#d7d0c4] bg-[#f2eee6] px-3 text-base" />
                         </label>
                         <div className="block">
                           <span className="mb-1 block text-[10px] font-bold uppercase tracking-widest text-[#68645d]">{isEs ? "Tipo de proyecto *" : "Project type *"}</span>
@@ -721,7 +721,7 @@ export default function Home() {
                       
                       <div className="pt-0">
                         <div className="mb-2 flex flex-wrap items-center gap-1 sm:gap-3">
-                          <span className="text-[10px] font-bold uppercase tracking-widest text-[#68645d]">{isEs ? "Preferencia:" : "Preference:"}</span>
+                          <span className="text-[10px] font-bold uppercase tracking-widest text-[#68645d]">{isEs ? "¿Cómo prefieres que te contactemos?" : "How should we contact you?"}</span>
                           <label className="flex min-h-11 items-center gap-2 px-2 text-xs text-[#292a26]">
                             <input type="radio" checked={quickQuote.contactPreference === 'call'} onChange={() => setQuickQuote({...quickQuote, contactPreference: 'call'})} />
                             {isEs ? "Llamada" : "Call"}
@@ -731,16 +731,13 @@ export default function Home() {
                             {isEs ? "Email" : "Email"}
                           </label>
                         </div>
-                        <label className="block">
-                          <span className="mb-1.5 block text-[10px] font-bold uppercase tracking-widest text-[#68645d]">Email *</span>
-                          <input required type="email" autoComplete="email" inputMode="email" value={quickQuote.email} onFocus={handleFormInteraction} onChange={e => setQuickQuote({...quickQuote, email: e.target.value})} className="h-11 w-full bg-[#f2eee6] border border-[#d7d0c4] px-3 text-base" />
-                        </label>
+                        {quickQuote.contactPreference === "email" && (
+                          <label className="block">
+                            <span className="mb-1.5 block text-[10px] font-bold uppercase tracking-widest text-[#68645d]">{isEs ? "Correo electrónico *" : "Email *"}</span>
+                            <input required type="email" autoComplete="email" inputMode="email" value={quickQuote.email} onFocus={handleFormInteraction} onChange={e => setQuickQuote({...quickQuote, email: e.target.value})} className="h-11 w-full bg-[#f2eee6] border border-[#d7d0c4] px-3 text-base" />
+                          </label>
+                        )}
                       </div>
-                      <QuoteAppointmentChoice
-                        compact
-                        selection={appointmentSelection}
-                        onChange={setAppointmentSelection}
-                      />
                       <PublicConsentFields
                         idPrefix="home"
                         automatedVoiceCallConsent={quickQuote.automatedVoiceCallConsent}
@@ -752,8 +749,8 @@ export default function Home() {
                       {quickQuoteError && <p className="text-[11px] text-red-600 font-bold">{quickQuoteError}</p>}
                       
                       <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(150px,0.82fr)] sm:items-stretch">
-                        <button type="submit" disabled={createQuote.isPending || !isQuoteAppointmentSelectionReady(appointmentSelection)} className="flex min-h-12 h-full w-full items-center justify-center gap-2 bg-[#292a26] px-3 text-[10px] font-bold uppercase tracking-[0.12em] text-[#f2eee6] transition-colors hover:bg-[#41423c] active:scale-[0.99] disabled:opacity-50">
-                          {createQuote.isPending ? (isEs ? "Enviando..." : "Sending...") : (isEs ? "Enviar detalles" : "Send project details")}
+                        <button type="submit" disabled={createQuote.isPending} className="flex min-h-12 h-full w-full items-center justify-center gap-2 bg-[#292a26] px-3 text-[10px] font-bold uppercase tracking-[0.12em] text-[#f2eee6] transition-colors hover:bg-[#41423c] active:scale-[0.99] disabled:opacity-50">
+                          {createQuote.isPending ? (isEs ? "Enviando..." : "Sending...") : (isEs ? "Obtener mi presupuesto gratis" : "Get my free estimate")}
                           {!createQuote.isPending && <ArrowRight className="h-4 w-4 shrink-0 text-[#e5a05e]" />}
                         </button>
                       </div>
