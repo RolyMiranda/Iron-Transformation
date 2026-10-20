@@ -931,6 +931,15 @@ Devuelve solamente este objeto JSON: {"proposedModel":{"version":3,"name":"...",
       res.status(413).json({ error: "Los archivos ya procesados superarían el límite de 12 MB; usa menos planos o comprímelos." });
       return;
     }
+    const providerStatus = error && typeof error === "object" && "status" in error
+      ? Number(error.status)
+      : error && typeof error === "object" && "statusCode" in error
+        ? Number(error.statusCode)
+        : 0;
+    if (providerStatus === 429) {
+      res.status(429).json({ error: "Gemini agotó la cuota disponible. No es un error de tu descripción; inténtalo cuando se restablezca la cuota." });
+      return;
+    }
     req.log.error({ err: error }, "Gate designer AI proposal failed");
     res.status(502).json({ error: "No se pudo generar la propuesta. Revisa la solicitud e inténtalo de nuevo." });
   }
