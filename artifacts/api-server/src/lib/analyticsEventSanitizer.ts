@@ -54,7 +54,7 @@ export function sanitizeQuoteMetadata(
       continue;
     }
     if (key === "flow_type") {
-      if (typeof value === "string" && ["standard", "direct", "home_quick"].includes(value)) sanitized[key] = value;
+      if (typeof value === "string" && ["standard", "direct", "home_quick", "quick_quote"].includes(value)) sanitized[key] = value;
       continue;
     }
     if (key === "step") {

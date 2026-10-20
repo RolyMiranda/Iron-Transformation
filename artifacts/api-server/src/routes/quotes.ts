@@ -315,7 +315,7 @@ const quoteContactBody = CreateQuoteBody.superRefine((data, context) => {
 
   const missingLocationFields = getMissingQuoteLocationFields(
     data,
-    data.pageSource === "home-studio",
+    data.pageSource === "home-studio" || data.pageSource === "quote-quick",
   );
   const locationErrorMessages = {
     city: "City is required.",
@@ -326,6 +326,9 @@ const quoteContactBody = CreateQuoteBody.superRefine((data, context) => {
       path: [field],
       message: locationErrorMessages[field],
     });
+  }
+  if (data.pageSource === "quote-quick" && !/^\d{5}(?:-\d{4})?$/.test(data.zipCode?.trim() ?? "")) {
+    context.addIssue({ code: z.ZodIssueCode.custom, path: ["zipCode"], message: "A valid ZIP code is required for a quick quote." });
   }
   if (data.fulfillmentOption !== undefined && !["installation", "fabrication_delivery", "fabrication_pickup"].includes(data.fulfillmentOption)) {
     context.addIssue({ code: z.ZodIssueCode.custom, path: ["fulfillmentOption"], message: "Choose installation, fabrication and delivery, or fabrication and workshop pickup." });
@@ -820,15 +823,17 @@ router.post("/quotes", publicQuoteLimiter, async (req, res): Promise<void> => {
       .update(quotesTable)
       .set({ orderId: order.id, updatedAt: new Date() })
       .where(eq(quotesTable.id, quote.id));
-    await tx.insert(lauraVoiceCallsTable).values({
-      idempotencyKey: `${QUOTE_REQUEST_FOLLOW_UP_KEY_PREFIX}${quote.id}:laura-vapi-follow-up:v1`,
-      quoteId: quote.id,
-      direction: "outbound",
-      phone: quote.customerPhone ?? "",
-      status: "queued",
-      language: "en",
-      nextAttemptAt: new Date(Date.now() + QUOTE_REQUEST_FOLLOW_UP_DELAY_MS),
-    }).onConflictDoNothing({ target: lauraVoiceCallsTable.idempotencyKey });
+    if (quote.automatedVoiceCallConsent === true && quote.automatedVoiceCallConsentAt) {
+      await tx.insert(lauraVoiceCallsTable).values({
+        idempotencyKey: `${QUOTE_REQUEST_FOLLOW_UP_KEY_PREFIX}${quote.id}:laura-vapi-follow-up:v1`,
+        quoteId: quote.id,
+        direction: "outbound",
+        phone: quote.customerPhone ?? "",
+        status: "queued",
+        language: "en",
+        nextAttemptAt: new Date(Date.now() + QUOTE_REQUEST_FOLLOW_UP_DELAY_MS),
+      }).onConflictDoNothing({ target: lauraVoiceCallsTable.idempotencyKey });
+    }
     let appointment: typeof quoteAppointmentsTable.$inferSelect | null = null;
     if (appointmentDate && appointmentStartTime && appointmentConfig && appointmentBounds) {
       await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${appointmentDate}))`);
@@ -970,6 +975,28 @@ router.post("/quotes", publicQuoteLimiter, async (req, res): Promise<void> => {
   }
 
   let customerEmailNotification: { sent: boolean; messageId?: string } = { sent: false };
+  let appointmentBookingToken: string | null = null;
+  if (!appointment && input.fulfillmentOption !== "fabrication_pickup") {
+    try {
+      const bookingConfig = appointmentConfig ?? await getQuoteAppointmentConfig();
+      if (bookingConfig.enabled) {
+        const token = createBookingToken(quote.id);
+        await db.insert(quoteAppointmentsTable).values({
+          quoteId: quote.id,
+          bookingTokenHash: createBookingTokenHash(token),
+          inviteScheduledAt: new Date(),
+          timezone: bookingConfig.timezone,
+          durationMinutes: bookingConfig.durationMinutes,
+          calendarId: "internal",
+          status: "skipped",
+          failureReason: "Self-service scheduling link shown after quote submission.",
+        }).onConflictDoNothing({ target: quoteAppointmentsTable.quoteId });
+        appointmentBookingToken = token;
+      }
+    } catch (error) {
+      req.log.error({ err: error, quoteId: quote.id }, "Quote booking link could not be prepared");
+    }
+  }
   if (quote.customerEmail) {
     try {
       const result = await sendQuoteConfirmationEmail({
@@ -984,13 +1011,6 @@ router.post("/quotes", publicQuoteLimiter, async (req, res): Promise<void> => {
       customerEmailNotification = { sent: true, messageId: result.messageId };
     } catch (error) {
       req.log.error({ err: error, quoteId: quote.id }, "Customer quote confirmation email failed");
-    }
-    if (!appointment && !input.appointmentPreference) {
-      try {
-        await queueQuoteAppointment(quote.id);
-      } catch (error) {
-        req.log.error({ err: error, quoteId: quote.id }, "Legacy quote appointment invitation could not be queued");
-      }
     }
   }
   if (appointment?.appointmentStart && quote.customerEmail) {
@@ -1017,6 +1037,7 @@ router.post("/quotes", publicQuoteLimiter, async (req, res): Promise<void> => {
     createdAt: quote.createdAt.toISOString(),
     emailNotification,
     customerEmailNotification,
+    appointmentBookingToken,
   });
 });
 

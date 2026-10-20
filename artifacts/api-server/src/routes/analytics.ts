@@ -31,6 +31,9 @@ const presenceLimiter = rateLimit({
 });
 
 const QUOTE_FUNNEL_EVENT_NAMES = new Set<QuoteFunnelEventName>([
+  "quote_cta_clicked",
+  "quote_form_loaded",
+  "quote_first_response",
   "quote_started",
   "quote_step_completed",
   "quote_submitted",
@@ -49,6 +52,9 @@ async function removeExpiredPresence(now = Date.now()): Promise<void> {
 const AnalyticsEventBody = z.object({
   eventName: z.enum([
     "page_view",
+    "quote_cta_clicked",
+    "quote_form_loaded",
+    "quote_first_response",
     "quote_started",
     "quote_submitted",
     "quote_step_completed",
@@ -207,6 +213,9 @@ router.get("/analytics/quote-funnel", adminAuth, async (_req, res): Promise<void
   const since = new Date();
   since.setDate(since.getDate() - 30);
   const funnelEventNames: QuoteFunnelEventName[] = [
+    "quote_cta_clicked",
+    "quote_form_loaded",
+    "quote_first_response",
     "quote_started",
     "quote_step_completed",
     "quote_submitted",

@@ -114,6 +114,20 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
   const [analyticsConsent, setAnalyticsConsent] = useState(() => hasAnalyticsConsent());
 
   useEffect(() => {
+    const trackQuoteEntryClick = (event: MouseEvent) => {
+      if (!(event.target instanceof Element)) return;
+      const anchor = event.target.closest<HTMLAnchorElement>("a[href]");
+      if (!anchor) return;
+      const targetPath = new URL(anchor.href, window.location.href).pathname.replace(/\/+$/, "");
+      if (targetPath.endsWith("/quote")) {
+        trackEvent("quote_cta_clicked");
+      }
+    };
+    document.addEventListener("click", trackQuoteEntryClick, true);
+    return () => document.removeEventListener("click", trackQuoteEntryClick, true);
+  }, []);
+
+  useEffect(() => {
     fetch(`${BASE}/api/social/public`)
       .then((response) => (response.ok ? response.json() : null))
       .then((data) => {

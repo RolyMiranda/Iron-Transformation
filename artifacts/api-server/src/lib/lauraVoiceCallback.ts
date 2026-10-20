@@ -11,7 +11,7 @@ export function canDispatchQuoteFollowUp(
   source: "quote-request" | "chat-lead",
   hasValidConsent: boolean,
 ): boolean {
-  return source === "quote-request" || hasValidConsent;
+  return hasValidConsent;
 }
 
 export const MISSED_CALL_CONSENT_PROMPT =

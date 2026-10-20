@@ -248,6 +248,9 @@ export default function QuoteConfigurator() {
               : t("quote.type_gate");
 
   const [step, setStep] = useState(isDirectDoorQuote || isDirectGateQuote || isDirectFenceQuote || isDirectStairRailingQuote ? 2 : 1);
+  const [isQuickRequest, setIsQuickRequest] = useState(false);
+  const [quickProjectType, setQuickProjectType] = useState("");
+  const [appointmentBookingPath, setAppointmentBookingPath] = useState("");
   const [, setLocation] = useLocation();
   const createQuote = useCreateQuote();
   const createQuoteCallbackRequest = useCreateQuoteCallbackRequest();
@@ -332,6 +335,8 @@ export default function QuoteConfigurator() {
     contactPreference: "call" as ContactPreference,
     automatedVoiceCallConsent: false,
     transactionalSmsConsent: false,
+    quickRequestMode: false,
+    quickProjectType: "",
   });
   const [callbackConsent, setCallbackConsent] = useState(false);
   const [callbackRequestSent, setCallbackRequestSent] = useState(false);
@@ -359,6 +364,7 @@ export default function QuoteConfigurator() {
     isPdf?: boolean;
   }[]>([]);
   const [showOptional, setShowOptional] = useState(false);
+  const [measurementsUnknown, setMeasurementsUnknown] = useState(false);
   const [contactValidation, setContactValidation] = useState(false);
   const [draftReady, setDraftReady] = useState(false);
   const [draftSyncState, setDraftSyncState] = useState<"idle" | "saving" | "saved" | "error">("idle");
@@ -670,6 +676,8 @@ export default function QuoteConfigurator() {
       setStep(draft.step);
       setProjectId(draft.projectId);
       setContextId(draft.contextId);
+      setIsQuickRequest(draft.formData.quickRequestMode === true);
+      setQuickProjectType(typeof draft.formData.quickProjectType === "string" ? draft.formData.quickProjectType : "");
       setFormData((previous) => ({
         ...previous,
         ...Object.fromEntries(Object.entries(draft.formData).filter(([key]) => key in previous)),
@@ -799,6 +807,7 @@ export default function QuoteConfigurator() {
     { id: t("quote.mat_iron"), descKey: "quote.mat_iron_desc" },
     { id: t("quote.mat_aluminum"), descKey: "quote.mat_aluminum_desc" },
     { id: t("quote.mat_steel"), descKey: "quote.mat_steel_desc" },
+    { id: t("quote.material_not_sure"), descKey: "quote.material_not_sure_desc" },
   ];
 
   const CONTEXTS: { id: BriefContext; icon: string; title: string; caption: string }[] = [
@@ -809,7 +818,8 @@ export default function QuoteConfigurator() {
 
   const selectedContext = CONTEXTS.find((item) => item.id === contextId) ?? CONTEXTS[0];
   const isDirectQuote = isDirectDoorQuote || isDirectGateQuote || isDirectFenceQuote || isDirectStairRailingQuote;
-  const quoteFlowType = isDirectQuote ? "direct" : "standard";
+  const quoteFlowType = isQuickRequest ? "quick_quote" : isDirectQuote ? "direct" : "standard";
+  const firstResponseTracked = useRef(false);
   const trackQuoteEvent = useMemo(
     () => (eventName: AnalyticsEventName, metadata: Record<string, string | number | boolean> = {}) => {
       const eventMetadata = {
@@ -846,8 +856,23 @@ export default function QuoteConfigurator() {
       project_type: projectId,
     });
   };
+  const handleFirstResponse = () => {
+    if (!firstResponseTracked.current) {
+      firstResponseTracked.current = true;
+      trackQuoteEvent("quote_first_response", {
+        stage: quoteStageForStep(step),
+        step,
+        project_type: projectId,
+      });
+    }
+    handleInteraction();
+  };
   const initialQuoteStep = useRef(step).current;
   useEffect(() => {
+    trackQuoteEvent("quote_form_loaded", {
+      stage: quoteStageForStep(initialQuoteStep),
+      step: initialQuoteStep,
+    });
     trackQuoteEvent("quote_started", {
       stage: quoteStageForStep(initialQuoteStep),
       step: initialQuoteStep,
@@ -863,20 +888,16 @@ export default function QuoteConfigurator() {
   }, [projectId, step, trackQuoteEvent]);
   const isFreeStairRailingQuote = isStairsQuote && projectId === "balcony" && !isDirectStairRailingQuote;
   const progress = isDirectQuote
-    ? (step === 3 ? "02 / 02" : "01 / 02")
-    : (["01 / 03", "02 / 03", "03 / 03"][step - 1] ?? "03 / 03");
+    ? "01 / 01"
+    : (step === 1 ? "01 / 02" : "02 / 02");
   const showProjectStep = !isDirectQuote && step === 1;
   const showContactStep = step === 2;
   const showAppointmentStep = step === 3;
   const quoteStepLabels = isDirectQuote
-    ? [
-        { step: 2, label: t("quote.step_contact_final") },
-        { step: 3, label: isEs ? "Opcional" : "Optional" },
-      ]
+    ? [{ step: 2, label: t("quote.step_contact_final") }]
     : [
         { step: 1, label: t("quote.step_project") },
         { step: 2, label: t("quote.step_contact_final") },
-        { step: 3, label: isEs ? "Opcional" : "Optional" },
       ];
   const quoteBackLabel = step === 3
     ? (isEs ? "Volver a contacto" : "Back to contact")
@@ -907,11 +928,15 @@ export default function QuoteConfigurator() {
   const contactReady =
     formData.customerName.trim().length >= 2 &&
     isValidQuoteContactPhone(formData.customerPhone) &&
-    (formData.contactPreference === "email"
+    (isQuickRequest
+      ? (!formData.customerEmail.trim() || isValidQuoteContactEmail(formData.customerEmail))
+      : formData.contactPreference === "email"
       ? isValidQuoteContactEmail(formData.customerEmail)
       : !formData.customerEmail.trim() || isValidQuoteContactEmail(formData.customerEmail)) &&
-    Boolean(formData.city.trim()) &&
-    formData.projectType.trim().length >= 2 &&
+    (isQuickRequest
+      ? /^\d{5}(?:-\d{4})?$/.test(formData.zipCode.trim())
+      : Boolean(formData.city.trim())) &&
+    (isQuickRequest ? quickProjectType.trim().length >= 2 : formData.projectType.trim().length >= 2) &&
     (!formData.siteAddress.trim() || formData.siteAddress.trim().length >= 3) &&
     (!formData.siteState.trim() || formData.siteState.trim().length >= 2) &&
     (!formData.zipCode.trim() || /^\d{5}(?:-\d{4})?$/.test(formData.zipCode.trim()));
@@ -1119,8 +1144,8 @@ export default function QuoteConfigurator() {
 
   const handleSubmit = (event: React.FormEvent) => {
     event.preventDefault();
-    if (step !== 2 && step !== 3) return;
-    if (step === 3 && (quoteColorPaletteQuery.isError || !selectedFinishColor)) {
+    if (step !== 2) return;
+    if (!isQuickRequest && (quoteColorPaletteQuery.isError || !selectedFinishColor)) {
       trackQuoteEvent("quote_validation_failed", { stage: "project", step: 1, project_type: projectId });
       setSubmitError(isEs
         ? "No pudimos confirmar el acabado. Vuelve al paso de materiales y carga la paleta antes de enviar."
@@ -1150,27 +1175,18 @@ export default function QuoteConfigurator() {
       setStep(2);
       return;
     }
-    const shouldBookVisit = step === 3 && visitPlan === "book" && formData.fulfillmentOption !== "fabrication_pickup";
-    if (shouldBookVisit && !selectedVisitSlot) {
-      trackQuoteEvent("quote_validation_failed", { stage: "visit", step: 3, project_type: projectId });
-      setVisitError(
-        appointmentAvailability.isError || availableVisitDays.length === 0
-          ? (isEs ? "No hay horarios disponibles. Quita la propuesta para enviar sin horario; nuestro equipo te llamará para coordinar la visita." : "There are no available times. Remove the proposal to submit without a preferred time; our team will call to coordinate the visit.")
-          : (isEs ? "Selecciona una hora disponible o quita la propuesta para enviar sin horario." : "Select an available time or remove the proposal to submit without a preferred time."),
-      );
-      return;
-    }
+    const shouldBookVisit = false;
     const contactLabel =
       formData.contactPreference === "call" ? t("quote.contact_call") : t("quote.contact_email_opt");
     const contextLabel = selectedContext.title;
 
-    const finalStyle = formData.style || t("quote.style_not_sure");
+    const finalStyle = isQuickRequest ? t("quote.style_not_sure") : formData.style || t("quote.style_not_sure");
 
     trackQuoteEvent("quote_submit_attempted", { stage: "submission", step, project_type: projectId });
     createQuote.mutate(
       {
         data: {
-          projectType: formData.projectType,
+          projectType: isQuickRequest ? quickProjectType : formData.projectType,
           gateCatalogCode: gateSelection?.code ?? selectedGateModel?.code ?? (formData.gateCatalogCode || undefined),
           gateCatalogName: gateSelection?.name ?? selectedGateModel?.name ?? (formData.gateCatalogName || undefined),
           fenceCatalogCode: isDirectFenceQuote ? (fenceSelection.data?.code ?? (formData.fenceCatalogCode || undefined)) : undefined,
@@ -1189,12 +1205,12 @@ export default function QuoteConfigurator() {
           height: Number(formData.height) || undefined,
           sections: Number(formData.sections) || 1,
           customerName: formData.customerName,
-          customerEmail: formData.contactPreference === "email" ? formData.customerEmail.trim() : undefined,
+          customerEmail: isQuickRequest || formData.contactPreference === "email" ? formData.customerEmail.trim() || undefined : undefined,
           customerPhone: formData.customerPhone,
           siteAddress: formData.siteAddress.trim() || undefined,
           imageUrls: uploadedPhotos.map((photo) => photo.url),
-          pageSource: pageSource ?? "quote-configurator",
-          city: formData.city.trim() || undefined,
+          pageSource: isQuickRequest ? "quote-quick" : pageSource ?? "quote-configurator",
+          city: isQuickRequest ? undefined : formData.city.trim() || undefined,
           siteState: formData.siteState.trim() || undefined,
           zipCode: formData.zipCode.trim() || undefined,
           fulfillmentOption: formData.fulfillmentOption,
@@ -1203,13 +1219,10 @@ export default function QuoteConfigurator() {
           transactionalSmsConsent: formData.transactionalSmsConsent,
           appointmentDate: shouldBookVisit ? visitDate : undefined,
           appointmentStartTime: shouldBookVisit ? visitStartTime : undefined,
-          appointmentPreference: shouldBookVisit
-            ? "book"
-            : step === 2 || formData.fulfillmentOption === "fabrication_pickup"
-              ? "not_required"
-              : "coordinate",
+          appointmentPreference: formData.fulfillmentOption === "fabrication_pickup" ? "not_required" : "coordinate",
           notes: [
             formData.notes,
+            measurementsUnknown ? "Measurements need to be confirmed with the customer." : "",
             selectedFence && isDirectFenceQuote
               ? [
                   `Selected fence design: ${selectedFenceName}`,
@@ -1273,6 +1286,12 @@ export default function QuoteConfigurator() {
               project_type: projectId,
             });
           } else {
+            const bookingToken = (response as typeof response & { appointmentBookingToken?: string | null }).appointmentBookingToken;
+            setAppointmentBookingPath(
+              typeof bookingToken === "string" && bookingToken
+                ? `${import.meta.env.BASE_URL || "/"}book?token=${encodeURIComponent(bookingToken)}`
+                : "",
+            );
             trackQuoteEvent("quote_submitted", {
               stage: "submission",
               step,
@@ -1454,6 +1473,11 @@ export default function QuoteConfigurator() {
                       ? "Si necesitas compartir fotos, medidas o coordinar una visita, puedes hacerlo como paso opcional después de recibir esta confirmación."
                       : "If you would like to share photos, measurements, or coordinate a visit, those are optional next steps after this confirmation.")}
                 </p>
+                {appointmentBookingPath && formData.fulfillmentOption !== "fabrication_pickup" && (
+                  <a href={appointmentBookingPath} className="mt-4 inline-flex min-h-11 items-center gap-2 border border-primary px-4 py-2 text-xs font-bold uppercase tracking-wider text-primary hover:bg-primary/10" data-testid="link-schedule-after-quote">
+                    <CalendarCheck className="h-4 w-4" />{t("quote.schedule_after_submit")}<ArrowRight className="h-4 w-4" />
+                  </a>
+                )}
               </>
             )}
           </div>
@@ -1484,37 +1508,22 @@ export default function QuoteConfigurator() {
         </div>
       </div>
 
-      <form id="quote-configurator-form" onSubmit={handleSubmit} onFocusCapture={handleInteraction} onChangeCapture={handleInteraction} noValidate className="mx-auto grid min-h-[calc(100vh-9rem)] max-w-[1640px] grid-cols-1 xl:grid-cols-[220px_minmax(0,1fr)_330px]">
+      <form id="quote-configurator-form" onSubmit={handleSubmit} onFocusCapture={handleInteraction} onChangeCapture={handleFirstResponse} noValidate className="mx-auto grid min-h-[calc(100vh-9rem)] max-w-[1640px] grid-cols-1 xl:grid-cols-[220px_minmax(0,1fr)_330px]">
         <aside className="hidden border-r border-[#d8d0c2] bg-[#e9e3d8] px-8 py-12 xl:block">
           <div className="text-[9px] font-bold uppercase tracking-[0.24em] text-[#a07c5c]">{t("quote.brief_label")}</div>
           <h1 className="mt-5 max-w-[150px] font-display text-4xl font-bold leading-[0.92] tracking-[-0.06em]">{t("quote.brief_title")}</h1>
           <p className="mt-5 text-xs leading-5 text-muted-foreground">{t("quote.brief_sub")}</p>
           <div className="mt-14 space-y-7">
-            {(isDirectDoorQuote || isDirectGateQuote
-              ? [["01", isEs ? "Contacto" : "Contact details"], ["02", isEs ? "Opcional" : "Optional details"]]
-              : [["01", t("quote.step_project")], ["02", t("quote.step_contact_final")], ["03", isEs ? "Opcional" : "Optional details"]]
-            ).map(([number, label], index) => (
-              <button key={number} type="button" onClick={() => {
-                if (index === 0) {
-                  setStep(isDirectQuote ? 2 : 1);
+            {quoteStepLabels.map(({ step: stepNumber, label }, index) => (
+              <button key={stepNumber} type="button" onClick={() => {
+                setStep(stepNumber);
+                if (stepNumber === 2) {
+                  document.getElementById("quote-contact-section")?.scrollIntoView({ behavior: "smooth", block: "start" });
+                } else {
                   window.scrollTo({ top: 0, behavior: "smooth" });
-                  return;
                 }
-                if (index === 1 && !isDirectQuote) {
-                  setStep(2);
-                  document.getElementById("quote-contact-section")?.scrollIntoView({ behavior: "smooth", block: "start" });
-                  return;
-                }
-                if (!contactReady) {
-                  setContactValidation(true);
-                  setStep(2);
-                  document.getElementById("quote-contact-section")?.scrollIntoView({ behavior: "smooth", block: "start" });
-                  return;
-                }
-                setStep(3);
-                window.scrollTo({ top: 0, behavior: "smooth" });
-              }} className={`group flex w-full items-start gap-3 text-left ${step === (isDirectQuote ? index + 2 : index + 1) ? "text-foreground" : "text-[#9c9588]"}`}>
-                <span className={`flex h-7 w-7 shrink-0 items-center justify-center border text-[10px] font-bold ${step === (isDirectQuote ? index + 2 : index + 1) ? "border-primary bg-primary text-primary-foreground" : "border-[#cfc5b6]"}`}>{number}</span>
+              }} className={`group flex w-full items-start gap-3 text-left ${step === stepNumber ? "text-foreground" : "text-[#9c9588]"}`}>
+                <span className={`flex h-7 w-7 shrink-0 items-center justify-center border text-[10px] font-bold ${step === stepNumber ? "border-primary bg-primary text-primary-foreground" : "border-[#cfc5b6]"}`}>{String(index + 1).padStart(2, "0")}</span>
                 <span className="pt-1 text-[10px] font-bold uppercase tracking-[0.15em]">{label}</span>
               </button>
             ))}
@@ -1531,8 +1540,8 @@ export default function QuoteConfigurator() {
             <div className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#a07c5c]">{t("quote.quieter_way")}</div>
             <div className="font-mono text-[11px] font-bold tracking-[0.14em] text-muted-foreground">{progress}</div>
           </div>
-          <div className="mt-3 h-[3px] w-full bg-[#d8d0c2]"><div className={`h-full bg-primary transition-all duration-500 ${isDirectQuote ? (step === 2 ? "w-1/2" : "w-full") : step === 1 ? "w-1/3" : step === 2 ? "w-2/3" : "w-full"}`} /></div>
-          <div className={`mt-3 grid gap-2 xl:hidden ${isDirectQuote ? "grid-cols-2" : "grid-cols-3"}`} aria-label={isEs ? "Pasos de cotización" : "Quote steps"}>
+          <div className="mt-3 h-[3px] w-full bg-[#d8d0c2]"><div className={`h-full bg-primary transition-all duration-500 ${step === 1 ? "w-1/2" : "w-full"}`} /></div>
+          <div className={`mt-3 grid gap-2 xl:hidden ${quoteStepLabels.length === 1 ? "grid-cols-1" : "grid-cols-2"}`} aria-label={isEs ? "Pasos de cotización" : "Quote steps"}>
             {quoteStepLabels.map(({ step: stepNumber, label }, index) => {
               const active = step === stepNumber;
               const completed = step > stepNumber;
@@ -1734,7 +1743,7 @@ export default function QuoteConfigurator() {
               </div>
               <div className="mt-8 grid grid-cols-2 gap-3 xl:grid-cols-3">
                 {PROJECTS.map((project) => (
-                  <button key={project.id} type="button" onClick={() => chooseProject(project)} className={`group relative overflow-hidden border text-left transition-all duration-300 hover:-translate-y-1 ${projectId === project.id ? "border-primary bg-[#f5f1e9] shadow-[6px_6px_0_#dca56f]" : "border-[#d5ccbe] bg-[#e7e1d6]"}`}>
+                  <button key={project.id} type="button" onClick={() => { handleFirstResponse(); chooseProject(project); }} className={`group relative overflow-hidden border text-left transition-all duration-300 hover:-translate-y-1 ${projectId === project.id ? "border-primary bg-[#f5f1e9] shadow-[6px_6px_0_#dca56f]" : "border-[#d5ccbe] bg-[#e7e1d6]"}`}>
                     <div className="relative h-32 overflow-hidden bg-secondary sm:h-36">
                       <img src={project.image} alt={project.title} width={900} height={700} loading="lazy" decoding="async" className={`h-full w-full object-cover transition-all duration-500 ${projectId === project.id ? "scale-105 saturate-[.9]" : "grayscale-[35%] opacity-80 group-hover:grayscale-0 group-hover:opacity-100"}`} />
                       <div className="absolute left-2.5 top-2.5 flex h-6 w-6 items-center justify-center bg-[#f5f1e9] text-[9px] font-bold text-primary">{project.number}</div>
@@ -1746,6 +1755,28 @@ export default function QuoteConfigurator() {
                     </div>
                   </button>
                 ))}
+              </div>
+              <div className="mt-6 border border-border bg-card p-5">
+                <div className="text-xs font-bold uppercase tracking-widest text-primary">{t("quote.quick_request_title")}</div>
+                <p className="mt-2 text-sm leading-6 text-muted-foreground">{t("quote.quick_request_sub")}</p>
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="mt-4 min-h-11 rounded-none"
+                  onClick={() => {
+                    setIsQuickRequest(true);
+                    updateForm("quickRequestMode", true);
+                    setQuickProjectType("");
+                    updateForm("quickProjectType", "");
+                    updateForm("projectType", "");
+                    setStep(2);
+                    setContactValidation(false);
+                    window.setTimeout(() => document.getElementById("quote-contact-section")?.scrollIntoView({ behavior: "smooth", block: "start" }), 0);
+                  }}
+                  data-testid="button-quick-quote"
+                >
+                  {t("quote.quick_request_button")} <ArrowRight className="ml-2 h-4 w-4" />
+                </Button>
               </div>
 
               <div className="mt-5 hidden items-center justify-between gap-4 border-t border-[#d8d0c2] pt-5 xl:flex">
@@ -1914,8 +1945,8 @@ export default function QuoteConfigurator() {
             {showContactStep && (
              <div id="quote-contact-section" className="mt-12 scroll-mt-24 animate-[fadein_.35s_ease-out]">
               <div className="flex items-center gap-3 text-[10px] font-bold uppercase tracking-[0.18em] text-[#a07c5c]"><Mail className="h-4 w-4" /> {t("quote.contact_eyebrow")}</div>
-              <h2 className="mt-4 max-w-2xl font-display text-4xl font-bold leading-[0.95] tracking-[-0.065em] sm:text-5xl lg:text-6xl">{t("quote.contact_title_1")}<br /><em className="font-normal text-primary">{t("quote.contact_title_2")}</em></h2>
-              <p className="mt-5 max-w-lg text-sm leading-6 text-muted-foreground">{t("quote.contact_sub")}</p>
+               <h2 className="mt-4 max-w-2xl font-display text-4xl font-bold leading-[0.95] tracking-[-0.065em] sm:text-5xl lg:text-6xl">{isQuickRequest ? t("quote.quick_request_title") : <>{t("quote.contact_title_1")}<br /><em className="font-normal text-primary">{t("quote.contact_title_2")}</em></>}</h2>
+               <p className="mt-5 max-w-lg text-sm leading-6 text-muted-foreground">{isQuickRequest ? t("quote.quick_request_sub") : t("quote.contact_sub")}</p>
               <div className="mt-5 border border-border bg-card px-4 py-3 text-xs leading-5 text-muted-foreground" role="note">
                 {t("quote.draft_saved_notice")}
                 {draftSyncState !== "idle" && (
@@ -1926,6 +1957,27 @@ export default function QuoteConfigurator() {
               </div>
 
               <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+                {isQuickRequest && (
+                  <label className="block">
+                    <span className="mb-2 block text-[10px] font-bold uppercase tracking-[0.15em] text-muted-foreground">{t("quote.quick_request_work_type")} *</span>
+                    <select
+                      value={PROJECTS.find((project) => project.title === quickProjectType)?.id ?? ""}
+                      onChange={(event) => {
+                        const selected = PROJECTS.find((project) => project.id === event.target.value);
+                        if (selected) {
+                          setQuickProjectType(selected.title);
+                          updateForm("quickProjectType", selected.title);
+                          chooseProject(selected);
+                        }
+                      }}
+                      className="h-12 w-full border border-input bg-background px-3 text-sm text-foreground"
+                      data-testid="select-quick-quote-type"
+                    >
+                      <option value="">{t("quote.quick_request_work_type")}…</option>
+                      {PROJECTS.map((project) => <option key={project.id} value={project.id}>{project.title}</option>)}
+                    </select>
+                  </label>
+                )}
                 <label className="block">
                   <span className="mb-2 block text-[10px] font-bold uppercase tracking-[0.15em] text-muted-foreground">{t("quote.contact_req_name")} *</span>
                   <Input required minLength={2} maxLength={160} aria-invalid={contactValidation && formData.customerName.trim().length < 2} value={formData.customerName} onChange={(event) => updateForm("customerName", event.target.value)} placeholder={t("quote.contact_name")} className="h-12 rounded-none" />
@@ -1934,7 +1986,7 @@ export default function QuoteConfigurator() {
                   <span className="mb-2 block text-[10px] font-bold uppercase tracking-[0.15em] text-muted-foreground">{t("quote.contact_req_phone")} *</span>
                   <Input required type="tel" maxLength={40} aria-invalid={contactValidation && !isValidQuoteContactPhone(formData.customerPhone)} value={formData.customerPhone} onChange={(event) => updateForm("customerPhone", event.target.value)} placeholder="(813) 000-0000" className="h-12 rounded-none" />
                 </label>
-                <section className="order-last border border-border bg-card p-3 sm:col-span-2 lg:col-span-3" aria-labelledby="quote-callback-title">
+                {!isQuickRequest && <section className="order-last border border-border bg-card p-3 sm:col-span-2 lg:col-span-3" aria-labelledby="quote-callback-title">
                   <h3 id="quote-callback-title" className="text-xs font-bold text-foreground">{t("quote.callback_title")}</h3>
                   <p className="mt-1 max-w-2xl text-xs leading-5 text-muted-foreground">{t("quote.callback_description")}</p>
                   <div className="mt-2 flex items-start gap-3">
@@ -1964,14 +2016,18 @@ export default function QuoteConfigurator() {
                   </Button>
                   {callbackRequestError && <p className="mt-3 text-sm text-destructive" role="alert">{callbackRequestError}</p>}
                   {callbackRequestSent && <p className="mt-3 text-sm text-primary" role="status">{t("quote.callback_success")}</p>}
-                </section>
-                <label className="block">
+                </section>}
+                {!isQuickRequest && <label className="block">
                   <span className="mb-2 block text-[10px] font-bold uppercase tracking-[0.15em] text-muted-foreground">{t("quote.contact_city_label")} *</span>
                   <Input required minLength={1} maxLength={120} aria-invalid={contactValidation && !formData.city.trim()} value={formData.city} onChange={(event) => updateForm("city", event.target.value)} placeholder={t("quote.contact_city_ph")} autoComplete="address-level2" className="h-12 rounded-none" />
-                </label>
+                </label>}
+                {isQuickRequest && <label className="block">
+                  <span className="mb-2 block text-[10px] font-bold uppercase tracking-[0.15em] text-muted-foreground">{t("quote.quick_request_zip")} *</span>
+                  <Input required maxLength={10} inputMode="numeric" aria-invalid={contactValidation && !/^\d{5}(?:-\d{4})?$/.test(formData.zipCode.trim())} value={formData.zipCode} onChange={(event) => updateForm("zipCode", event.target.value)} placeholder="33755" autoComplete="postal-code" className="h-12 rounded-none" data-testid="input-quick-quote-zip" />
+                </label>}
               </div>
 
-               <Accordion type="single" collapsible className="mt-5">
+               {!isQuickRequest && <Accordion type="single" collapsible className="mt-5">
                  <AccordionItem value="optional-project-location" className="border-border">
                    <AccordionTrigger className="text-xs font-bold uppercase tracking-[0.15em] text-foreground hover:text-primary">
                      {t("quote.optional_location_toggle")}
@@ -2049,16 +2105,21 @@ export default function QuoteConfigurator() {
                      </div>
                    </AccordionContent>
                  </AccordionItem>
-               </Accordion>
+               </Accordion>}
 
-               <div className="mt-6 flex flex-col gap-4 sm:flex-row sm:items-center">
+                {!isQuickRequest && <div className="mt-6 flex flex-col gap-4 sm:flex-row sm:items-center">
                  <span className="text-[10px] font-bold uppercase tracking-[0.15em] text-muted-foreground">{t("quote.s5_pref")}</span>
                  <div className="flex items-center gap-4">
                    <button type="button" aria-pressed={formData.contactPreference === "call"} onClick={() => { updateForm("contactPreference", "call"); updateForm("customerEmail", ""); }} className={`flex items-center gap-2 border px-4 py-2 text-xs font-bold uppercase tracking-wider transition-colors ${formData.contactPreference === "call" ? "border-primary bg-secondary text-primary" : "border-border text-muted-foreground hover:border-primary"}`}><Phone className="h-3.5 w-3.5" /> {t("quote.contact_call")}</button>
                    <button type="button" aria-pressed={formData.contactPreference === "email"} onClick={() => updateForm("contactPreference", "email")} className={`flex items-center gap-2 border px-4 py-2 text-xs font-bold uppercase tracking-wider transition-colors ${formData.contactPreference === "email" ? "border-primary bg-secondary text-primary" : "border-border text-muted-foreground hover:border-primary"}`}><Mail className="h-3.5 w-3.5" /> {t("quote.contact_email_opt")}</button>
                  </div>
-               </div>
-               {formData.contactPreference === "email" ? (
+                </div>}
+                {isQuickRequest ? (
+                  <label className="mt-4 block max-w-xl">
+                    <span className="mb-2 block text-[10px] font-bold uppercase tracking-[0.15em] text-muted-foreground">{t("quote.quick_request_email_optional")}</span>
+                    <Input type="email" maxLength={254} aria-invalid={contactValidation && Boolean(formData.customerEmail.trim()) && !isValidQuoteContactEmail(formData.customerEmail)} value={formData.customerEmail} onChange={(event) => updateForm("customerEmail", event.target.value)} placeholder={t("quote.contact_email")} autoComplete="email" className="h-12 rounded-none" data-testid="input-quick-quote-email" />
+                  </label>
+                ) : formData.contactPreference === "email" ? (
                  <label className="mt-4 block max-w-xl">
                    <span className="mb-2 block text-[10px] font-bold uppercase tracking-[0.15em] text-muted-foreground">{t("quote.contact_req_email")} *</span>
                    <Input id="quote-customer-email" required type="email" maxLength={254} aria-invalid={contactValidation && !isValidQuoteContactEmail(formData.customerEmail)} value={formData.customerEmail} onChange={(event) => updateForm("customerEmail", event.target.value)} placeholder={t("quote.contact_email")} autoComplete="email" className="h-12 rounded-none" />
@@ -2113,7 +2174,18 @@ export default function QuoteConfigurator() {
                   )}
                </div>
 
-              {contactValidation && !contactReady && <p className="mt-4 text-xs font-semibold text-destructive">{t("quote.contact_required")}</p>}
+              {contactValidation && !contactReady && <p className="mt-4 text-xs font-semibold text-destructive">{t(isQuickRequest ? "quote.quick_contact_required" : "quote.contact_required")}</p>}
+              <div className="mt-5 border border-border bg-card p-4 text-xs leading-5 text-muted-foreground" role="note" data-testid="quote-next-steps">
+                {t("quote.next_steps_explainer")}
+              </div>
+              <PublicConsentFields
+                idPrefix="quote-configurator"
+                className="mt-5 border-b border-border pb-5"
+                automatedVoiceCallConsent={formData.automatedVoiceCallConsent}
+                transactionalSmsConsent={formData.transactionalSmsConsent}
+                onAutomatedVoiceCallConsentChange={(checked) => updateForm("automatedVoiceCallConsent", checked)}
+                onTransactionalSmsConsentChange={(checked) => updateForm("transactionalSmsConsent", checked)}
+              />
 
               <div className="mt-12 border-t border-[#d8d0c2] pt-8">
                 <button
@@ -2203,11 +2275,17 @@ export default function QuoteConfigurator() {
                         selectedId={formData.style === t("quote.style_not_sure") ? "" : formData.style}
                         onSelect={(id: DesignLanguageId) => selectStyle(id)}
                       />
+                      <button type="button" className="mt-3 border border-border px-3 py-2 text-xs text-muted-foreground hover:border-primary hover:text-primary" aria-pressed={formData.style === t("quote.style_not_sure")} onClick={() => updateForm("style", t("quote.style_not_sure"))} data-testid="button-design-unknown">
+                        {t("quote.style_not_sure")}
+                      </button>
                     </div>
 
                     <div className="grid gap-3 sm:grid-cols-2">
-                      <label className="block"><span className="mb-2 block text-[10px] font-bold uppercase tracking-[0.15em] text-muted-foreground">{t("quote.s4_width")}</span><Input type="number" min="0" value={formData.width} onChange={(event) => updateForm("width", event.target.value)} placeholder="20" className="h-12 rounded-none border-[#d8d0c2] bg-[#e7e1d6]" /></label>
-                      <label className="block"><span className="mb-2 block text-[10px] font-bold uppercase tracking-[0.15em] text-muted-foreground">{t("quote.s4_height")}</span><Input type="number" min="0" value={formData.height} onChange={(event) => updateForm("height", event.target.value)} placeholder="4" className="h-12 rounded-none border-[#d8d0c2] bg-[#e7e1d6]" /></label>
+                      <label className="block"><span className="mb-2 block text-[10px] font-bold uppercase tracking-[0.15em] text-muted-foreground">{t("quote.s4_width")}</span><Input type="number" min="0" value={formData.width} onChange={(event) => { setMeasurementsUnknown(false); updateForm("width", event.target.value); }} placeholder="20" className="h-12 rounded-none border-[#d8d0c2] bg-[#e7e1d6]" /></label>
+                      <label className="block"><span className="mb-2 block text-[10px] font-bold uppercase tracking-[0.15em] text-muted-foreground">{t("quote.s4_height")}</span><Input type="number" min="0" value={formData.height} onChange={(event) => { setMeasurementsUnknown(false); updateForm("height", event.target.value); }} placeholder="4" className="h-12 rounded-none border-[#d8d0c2] bg-[#e7e1d6]" /></label>
+                      <button type="button" className={`mt-3 border px-3 py-2 text-xs ${measurementsUnknown ? "border-primary bg-primary/10 text-primary" : "border-border text-muted-foreground"}`} aria-pressed={measurementsUnknown} onClick={() => { setMeasurementsUnknown(true); updateForm("width", ""); updateForm("height", ""); }} data-testid="button-measurements-unknown">
+                        {t("quote.measurements_not_sure")}
+                      </button>
                     </div>
 
                     <div>
@@ -2385,14 +2463,6 @@ export default function QuoteConfigurator() {
                 {visitError && <p className="mt-4 text-xs font-bold text-destructive" role="alert">{visitError}</p>}
                 {submitError && <p className="mt-4 text-xs font-bold text-destructive" role="alert">{submitError}</p>}
 
-                <PublicConsentFields
-                  idPrefix="quote-configurator"
-                  className="mt-8 border-t border-[#d8d0c2] pt-8"
-                  automatedVoiceCallConsent={formData.automatedVoiceCallConsent}
-                  transactionalSmsConsent={formData.transactionalSmsConsent}
-                  onAutomatedVoiceCallConsentChange={(checked) => updateForm("automatedVoiceCallConsent", checked)}
-                  onTransactionalSmsConsentChange={(checked) => updateForm("transactionalSmsConsent", checked)}
-                />
                 <div className="mt-10 flex flex-col gap-4 border-t border-[#d8d0c2] pt-8 sm:flex-row sm:items-center sm:justify-between">
                   <p className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.15em] text-muted-foreground">
                     <CheckCircle2 className="h-4 w-4 text-emerald-600" /> {t("quote.privacy_note")}

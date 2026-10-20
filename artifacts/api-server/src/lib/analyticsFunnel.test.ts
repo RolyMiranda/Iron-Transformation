@@ -16,6 +16,23 @@ function event(
   };
 }
 
+test("counts each quote journey milestone by event and unique consented session", () => {
+  const metrics = aggregateQuoteFunnel([
+    event("quote_cta_clicked", "session-a", "2026-02-01T10:00:00.000Z"),
+    event("quote_form_loaded", "session-a", "2026-02-01T10:00:01.000Z"),
+    event("quote_first_response", "session-a", "2026-02-01T10:00:10.000Z"),
+    event("quote_submitted", "session-a", "2026-02-01T10:01:00.000Z"),
+    event("quote_cta_clicked", "session-b", "2026-02-01T11:00:00.000Z"),
+  ]);
+
+  assert.deepEqual(metrics.journey, {
+    clicked: { events: 2, sessions: 2 },
+    loaded: { events: 1, sessions: 1 },
+    responded: { events: 1, sessions: 1 },
+    submitted: { events: 1, sessions: 1 },
+  });
+});
+
 test("deduplicates starts per consented session and flow while preserving steps and sends", () => {
   const metrics = aggregateQuoteFunnel([
     event("quote_started", "session-a", "2026-01-01T10:00:00.000Z"),

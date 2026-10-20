@@ -1,6 +1,9 @@
 import { createHash } from "node:crypto";
 
 export type QuoteFunnelEventName =
+  | "quote_cta_clicked"
+  | "quote_form_loaded"
+  | "quote_first_response"
   | "quote_started"
   | "quote_step_completed"
   | "quote_submitted"
@@ -64,6 +67,12 @@ export type QuoteAbandonedFlow = {
 };
 
 export type QuoteFunnelMetrics = {
+  journey: {
+    clicked: { events: number; sessions: number };
+    loaded: { events: number; sessions: number };
+    responded: { events: number; sessions: number };
+    submitted: { events: number; sessions: number };
+  };
   starts: {
     events: number;
     flows: number;
@@ -272,6 +281,13 @@ export function aggregateQuoteFunnel(
   let stepEvents = 0;
   let sendEvents = 0;
   let eventsWithoutSession = 0;
+  const journeyEvents = { clicked: 0, loaded: 0, responded: 0, submitted: 0 };
+  const journeySessions = {
+    clicked: new Set<string>(),
+    loaded: new Set<string>(),
+    responded: new Set<string>(),
+    submitted: new Set<string>(),
+  };
 
   const orderedEvents = [...events].sort((first, second) => {
     const firstTime = eventTime(first) ?? 0;
@@ -288,6 +304,14 @@ export function aggregateQuoteFunnel(
     }
 
     const timestamp = eventTime(event);
+    const milestone = event.eventName === "quote_cta_clicked" ? "clicked"
+      : event.eventName === "quote_form_loaded" ? "loaded"
+        : event.eventName === "quote_first_response" ? "responded"
+          : event.eventName === "quote_submitted" ? "submitted" : null;
+    if (milestone) {
+      journeyEvents[milestone] += 1;
+      if (sessionId) journeySessions[milestone].add(sessionId);
+    }
     if (event.eventName === "quote_started") {
       startEvents += 1;
       if (!sessionId || timestamp === null) continue;
@@ -421,6 +445,12 @@ export function aggregateQuoteFunnel(
     }));
 
   return {
+    journey: {
+      clicked: { events: journeyEvents.clicked, sessions: journeySessions.clicked.size },
+      loaded: { events: journeyEvents.loaded, sessions: journeySessions.loaded.size },
+      responded: { events: journeyEvents.responded, sessions: journeySessions.responded.size },
+      submitted: { events: journeyEvents.submitted, sessions: journeySessions.submitted.size },
+    },
     starts: {
       events: startEvents,
       flows: [...startedFlows.values()].reduce((count, flows) => count + flows.size, 0),

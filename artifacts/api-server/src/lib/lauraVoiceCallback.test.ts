@@ -23,10 +23,11 @@ test("quote follow-up uses a five-minute delay and an explicit Mía qualificatio
   assert.match(QUOTE_REQUEST_FOLLOW_UP_FIRST_MESSAGE, /quick questions/i);
 });
 
-test("quote follow-ups do not require a checkbox; chat leads still require explicit consent", () => {
+test("automated quote and chat follow-ups both require explicit consent", () => {
   assert.equal(QUOTE_REQUEST_FOLLOW_UP_KEY_PREFIX, "quote:");
   assert.equal(CHAT_LEAD_FOLLOW_UP_KEY_PREFIX, "chat-lead:");
-  assert.equal(canDispatchQuoteFollowUp("quote-request", false), true);
+  assert.equal(canDispatchQuoteFollowUp("quote-request", false), false);
+  assert.equal(canDispatchQuoteFollowUp("quote-request", true), true);
   assert.equal(canDispatchQuoteFollowUp("chat-lead", false), false);
   assert.equal(canDispatchQuoteFollowUp("chat-lead", true), true);
 });

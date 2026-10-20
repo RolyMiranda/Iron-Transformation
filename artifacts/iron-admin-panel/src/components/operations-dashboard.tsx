@@ -47,6 +47,12 @@ type AnalyticsSummary = {
 };
 
 type QuoteFunnel = {
+  journey: {
+    clicked: { events: number; sessions: number };
+    loaded: { events: number; sessions: number };
+    responded: { events: number; sessions: number };
+    submitted: { events: number; sessions: number };
+  };
   sessions: {
     started: number;
     submitted: number;
@@ -240,6 +246,12 @@ export default function OperationsDashboard({ onNavigate, onSessionExpired }: Op
     ["Pasos (eventos)", data?.funnel.steps.events ?? 0],
     ["Envíos (eventos)", data?.funnel.sends.events ?? 0],
   ] as const;
+  const quoteJourneyMetrics = [
+    ["Clic en cotizar", data?.funnel.journey.clicked.sessions ?? 0],
+    ["Formulario cargado", data?.funnel.journey.loaded.sessions ?? 0],
+    ["Primera respuesta", data?.funnel.journey.responded.sessions ?? 0],
+    ["Envío correcto", data?.funnel.journey.submitted.sessions ?? 0],
+  ] as const;
 
   return (
     <div className="space-y-4" data-testid="operations-dashboard">
@@ -378,6 +390,16 @@ export default function OperationsDashboard({ onNavigate, onSessionExpired }: Op
                   </div>
                 ))}
               </div>
+              <h3 className="mt-5 text-xs font-semibold text-card-foreground">Recorrido de cotización · sesiones</h3>
+              <div className="mt-2 grid grid-cols-2 gap-2" data-testid="quote-conversion-journey">
+                {quoteJourneyMetrics.map(([label, value]) => (
+                  <div key={label} className="rounded-xl border border-border bg-background p-3">
+                    <p className="font-mono text-xs leading-4 text-muted-foreground">{label}</p>
+                    <p className="mt-2 font-mono text-lg font-bold text-foreground">{loading ? "—" : String(value)}</p>
+                  </div>
+                ))}
+              </div>
+              <p className="mt-2 text-xs text-muted-foreground">Solo incluye sesiones con consentimiento de analítica.</p>
               <div className="mt-4 space-y-2 text-xs leading-5 text-muted-foreground">
                 <p>
                   {loading

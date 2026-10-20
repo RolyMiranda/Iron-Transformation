@@ -1,6 +1,9 @@
 export type AnalyticsEventName =
   | "page_view"
   | "quote_started"
+  | "quote_cta_clicked"
+  | "quote_form_loaded"
+  | "quote_first_response"
   | "quote_submitted"
   | "quote_step_completed"
   | "quote_step_viewed"
@@ -44,6 +47,9 @@ const PRESENCE_SESSION_KEY = "it-visitor-presence-session";
 const PRESENCE_LOCATION_KEY = "it-visitor-presence-location";
 const LOCATION_LOOKUP_URL = "https://ipapi.co/json/";
 const QUOTE_FUNNEL_EVENTS = new Set<AnalyticsEventName>([
+  "quote_cta_clicked",
+  "quote_form_loaded",
+  "quote_first_response",
   "quote_started",
   "quote_step_completed",
   "quote_submitted",
