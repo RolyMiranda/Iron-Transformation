@@ -6180,9 +6180,28 @@ components:
           type: string
           minLength: 7
           maxLength: 40
+        email:
+          type: string
+          pattern: '^[^\s@]+@[^\s@]+\.[^\s@]+$'
+          maxLength: 254
+        city:
+          type: string
+          maxLength: 120
+        address:
+          type: string
+          maxLength: 300
+        state:
+          type: string
+          maxLength: 40
+        zip:
+          type: string
+          maxLength: 12
         projectType:
           type: string
           maxLength: 160
+        draftDetails:
+          type: string
+          maxLength: 6000
         callbackConsent:
           type: boolean
         consentLanguage:

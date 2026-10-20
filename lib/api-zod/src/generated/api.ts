@@ -4915,14 +4915,34 @@ export const createQuoteCallbackRequestBodyNameMax = 120;
 export const createQuoteCallbackRequestBodyPhoneMin = 7;
 export const createQuoteCallbackRequestBodyPhoneMax = 40;
 
+export const createQuoteCallbackRequestBodyEmailMax = 254;
+
+
+export const createQuoteCallbackRequestBodyEmailRegExp = new RegExp('^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$');
+export const createQuoteCallbackRequestBodyCityMax = 120;
+
+export const createQuoteCallbackRequestBodyAddressMax = 300;
+
+export const createQuoteCallbackRequestBodyStateMax = 40;
+
+export const createQuoteCallbackRequestBodyZipMax = 12;
+
 export const createQuoteCallbackRequestBodyProjectTypeMax = 160;
+
+export const createQuoteCallbackRequestBodyDraftDetailsMax = 6000;
 
 
 
 export const CreateQuoteCallbackRequestBody = zod.object({
   "name": zod.string().min(createQuoteCallbackRequestBodyNameMin).max(createQuoteCallbackRequestBodyNameMax),
   "phone": zod.string().min(createQuoteCallbackRequestBodyPhoneMin).max(createQuoteCallbackRequestBodyPhoneMax),
+  "email": zod.string().max(createQuoteCallbackRequestBodyEmailMax).regex(createQuoteCallbackRequestBodyEmailRegExp).optional(),
+  "city": zod.string().max(createQuoteCallbackRequestBodyCityMax).optional(),
+  "address": zod.string().max(createQuoteCallbackRequestBodyAddressMax).optional(),
+  "state": zod.string().max(createQuoteCallbackRequestBodyStateMax).optional(),
+  "zip": zod.string().max(createQuoteCallbackRequestBodyZipMax).optional(),
   "projectType": zod.string().max(createQuoteCallbackRequestBodyProjectTypeMax).optional(),
+  "draftDetails": zod.string().max(createQuoteCallbackRequestBodyDraftDetailsMax).optional(),
   "callbackConsent": zod.boolean(),
   "consentLanguage": zod.enum(['en', 'es'])
 })

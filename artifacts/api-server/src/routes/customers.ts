@@ -10,6 +10,7 @@ import {
   quoteAppointmentsTable,
 } from "@workspace/db";
 import { CreateQuoteCallbackRequestBody, CreateQuoteCallbackRequestResponse } from "@workspace/api-zod";
+import { notifyAdmin } from "../lib/adminNotifications";
 import { adminAuth } from "../middleware/adminAuth";
 import { isValidQuotePhone } from "../lib/quoteContact";
 import { z } from "zod";
@@ -274,6 +275,12 @@ router.post("/customers/quote-callback", quoteCallbackLimiter, async (req, res):
   const name = body.data.name.trim().replace(/\s+/g, " ");
   const phone = body.data.phone.trim();
   const projectType = body.data.projectType?.trim().replace(/\s+/g, " ");
+  const email = body.data.email?.trim().toLowerCase();
+  const city = body.data.city?.trim();
+  const address = body.data.address?.trim();
+  const state = body.data.state?.trim();
+  const zip = body.data.zip?.trim();
+  const draftDetails = body.data.draftDetails?.trim().slice(0, 6000);
   if (name.length < 2 || !isValidQuotePhone(phone)) {
     res.status(400).json({ error: "A valid name and phone number are required." });
     return;
@@ -285,13 +292,19 @@ router.post("/customers/quote-callback", quoteCallbackLimiter, async (req, res):
 
   const requestedAt = new Date();
   const consentCopy = body.data.consentLanguage === "es"
-    ? "Acepto que Iron Transformation me llame manualmente para ayudarme a completar esta cotización. Esta autorización no incluye llamadas automatizadas ni SMS promocionales."
-    : "I agree to receive a manual phone call from Iron Transformation to help me complete this quote. This does not authorize automated calls or promotional SMS.";
+    ? "Autorizo una llamada manual y que el equipo use los detalles de mi borrador para ayudarme con esta cotización. Esto no autoriza llamadas automatizadas ni SMS promocionales."
+    : "I agree to a manual phone call and to share my draft details with the team to help complete this estimate. This does not authorize automated calls or promotional SMS.";
   const callbackNote = [
     `Solicitud de llamada manual para completar una cotización de ${name}.`,
     `Consentimiento (${body.data.consentLanguage}): “${consentCopy}”`,
     `Fecha de solicitud: ${requestedAt.toISOString()}`,
     projectType ? `Proyecto: ${projectType}` : "",
+    city ? `Ciudad: ${city}` : "",
+    address ? `Dirección: ${address}` : "",
+    state ? `Estado: ${state}` : "",
+    zip ? `Código postal: ${zip}` : "",
+    email ? `Correo compartido: ${email}` : "",
+    draftDetails ? `Borrador compartido:\n${draftDetails}` : "",
   ].filter(Boolean).join("\n");
   const callbackSource = "quote-callback-request";
   const phoneDigits = phone.replace(/\D/g, "");
@@ -302,6 +315,7 @@ router.post("/customers/quote-callback", quoteCallbackLimiter, async (req, res):
     .orderBy(desc(customersTable.updatedAt))
     .limit(1);
 
+  let customerId: number;
   if (existing) {
     const sources = new Set(
       (existing.source ?? "").split(",").map((source) => source.trim()).filter(Boolean),
@@ -313,22 +327,48 @@ router.post("/customers/quote-callback", quoteCallbackLimiter, async (req, res):
       .set({
         name,
         phone,
-        isLead: existing.isLead,
-        leadStatus: existing.isLead && existing.leadStatus !== "won" ? "new" : existing.leadStatus,
+        email: existing.email || email || null,
+        address: existing.address || address || null,
+        city: existing.city || city || null,
+        state: existing.state || state || null,
+        zip: existing.zip || zip || null,
+        isLead: true,
+        leadStatus: "new",
         source: Array.from(sources).join(", "),
         notes: [previousNotes, callbackNote].filter(Boolean).join("\n\n"),
         updatedAt: requestedAt,
       })
       .where(eq(customersTable.id, existing.id));
+    customerId = existing.id;
   } else {
-    await db.insert(customersTable).values({
+    const [created] = await db.insert(customersTable).values({
       name,
       phone,
+      email: email ?? null,
+      address: address ?? null,
+      city: city ?? null,
+      state: state ?? null,
+      zip: zip ?? null,
       isLead: true,
       leadStatus: "new",
       source: callbackSource,
       notes: callbackNote,
+    }).returning({ id: customersTable.id });
+    customerId = created.id;
+  }
+
+  try {
+    await notifyAdmin({
+      type: "quote_callback_requested",
+      title: "Solicitud para terminar una cotización",
+      body: "Un cliente autorizó una llamada manual. Abre el registro para revisar su borrador y devolver la llamada.",
+      entityType: "customer",
+      entityId: customerId,
+      href: `/admin/customers?customerId=${customerId}`,
+      metadata: { projectType: projectType ?? null, source: callbackSource },
     });
+  } catch (error) {
+    req.log.error({ err: error }, "Quote callback was saved but admin notification failed");
   }
 
   res.status(201).json(CreateQuoteCallbackRequestResponse.parse({ accepted: true }));

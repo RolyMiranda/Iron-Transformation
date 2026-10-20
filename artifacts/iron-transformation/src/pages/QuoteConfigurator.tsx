@@ -891,7 +891,32 @@ export default function QuoteConfigurator() {
         data: {
           name,
           phone,
+          ...(isValidQuoteContactEmail(formData.customerEmail) ? { email: formData.customerEmail.trim() } : {}),
+          ...(formData.city.trim() ? { city: formData.city.trim() } : {}),
+          ...(formData.siteAddress.trim() ? { address: formData.siteAddress.trim() } : {}),
+          ...(formData.siteState.trim() ? { state: formData.siteState.trim() } : {}),
+          ...(formData.zipCode.trim() ? { zip: formData.zipCode.trim() } : {}),
           projectType: formData.projectType.trim() || undefined,
+          draftDetails: [
+            `Servicio: ${projectId}`,
+            `Proyecto: ${formData.projectType.trim()}`,
+            formData.gateCatalogName ? `Modelo de portón: ${formData.gateCatalogName}` : "",
+            formData.fenceCatalogName ? `Diseño de cerca: ${formData.fenceCatalogName}` : "",
+            formData.stairRailingCatalogName ? `Diseño de barandal: ${formData.stairRailingCatalogName}` : "",
+            formData.style.trim() ? `Estilo: ${formData.style.trim()}` : "",
+            formData.material.trim() ? `Material: ${formData.material.trim()}` : "",
+            formData.finish.trim() ? `Acabado: ${formData.finish.trim()}` : "",
+            formData.width.trim() || formData.height.trim()
+              ? `Medidas: ${formData.width.trim() || "—"} × ${formData.height.trim() || "—"}`
+              : "",
+            formData.sections.trim() ? `Secciones: ${formData.sections.trim()}` : "",
+            `Preferencia de contacto: ${formData.contactPreference === "email" ? "email" : "llamada"}`,
+            formData.customerEmail.trim() && !isValidQuoteContactEmail(formData.customerEmail)
+              ? `Correo escrito (revisar): ${formData.customerEmail.trim()}`
+              : "",
+            `Entrega: ${formData.fulfillmentOption}`,
+            formData.notes.trim() ? `Notas del cliente: ${formData.notes.trim()}` : "",
+          ].filter(Boolean).join("\n").slice(0, 6000),
           callbackConsent: true,
           consentLanguage: isEs ? "es" : "en",
         },

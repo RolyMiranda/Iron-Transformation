@@ -195,7 +195,16 @@ export default function AdminCustomers() {
                         ))}
                         <option value="client">Cliente</option>
                       </select>
-                      {customer.notes && <div className="text-[10px] text-muted-foreground mt-2 max-w-[180px] truncate" title={customer.notes}>{customer.notes}</div>}
+                      {customer.notes && (
+                        <details className="mt-2 max-w-[240px] text-xs">
+                          <summary className="cursor-pointer font-medium text-primary">
+                            {hasQuoteCallbackRequest(customer.source) ? "Ver borrador compartido" : "Ver notas"}
+                          </summary>
+                          <div className="mt-2 max-h-48 overflow-auto whitespace-pre-wrap break-words border border-border bg-background p-3 text-muted-foreground">
+                            {customer.notes}
+                          </div>
+                        </details>
+                      )}
                     </td>
                     <td className="px-6 py-4">
                       <div className="space-y-1">

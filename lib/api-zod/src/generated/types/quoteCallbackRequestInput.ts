@@ -18,8 +18,23 @@ export interface QuoteCallbackRequestInput {
      * @maxLength 40
      */
   phone: string;
+  /**
+     * @maxLength 254
+     * @pattern ^[^\s@]+@[^\s@]+\.[^\s@]+$
+     */
+  email?: string;
+  /** @maxLength 120 */
+  city?: string;
+  /** @maxLength 300 */
+  address?: string;
+  /** @maxLength 40 */
+  state?: string;
+  /** @maxLength 12 */
+  zip?: string;
   /** @maxLength 160 */
   projectType?: string;
+  /** @maxLength 6000 */
+  draftDetails?: string;
   callbackConsent: boolean;
   consentLanguage: QuoteCallbackRequestInputConsentLanguage;
 }
