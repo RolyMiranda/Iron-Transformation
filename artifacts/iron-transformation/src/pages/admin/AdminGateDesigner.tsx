@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useLocation } from "wouter";
-import { Download, Save, Trash2 } from "lucide-react";
+import { Download, Save, Sparkles, Trash2 } from "lucide-react";
 import { Button } from "@workspace/iron-transformation-design-system/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@workspace/iron-transformation-design-system/components/ui/card";
+import { Textarea } from "@workspace/iron-transformation-design-system/components/ui/textarea";
 
 type Design = {
   id: string;
@@ -114,6 +115,9 @@ export default function AdminGateDesigner() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [aiPrompt, setAiPrompt] = useState("");
+  const [aiBusy, setAiBusy] = useState(false);
+  const [proposal, setProposal] = useState<{ proposedModel: Omit<Design, "id">; summary: string } | null>(null);
   const geometry = useMemo(() => buildGeometry(design), [design]);
   const stock = useMemo(() => optimizeStock(geometry.pieces, design.unit), [geometry.pieces, design.unit]);
 
@@ -138,6 +142,31 @@ export default function AdminGateDesigner() {
     }
     return { ...current, [key]: key === "name" ? value : Number(value) };
   });
+
+  const proposeWithAi = async () => {
+    if (aiPrompt.trim().length < 2) {
+      setError("Describe qué portón quieres crear o qué cambio quieres hacer.");
+      return;
+    }
+    setAiBusy(true); setError(""); setProposal(null);
+    try {
+      const { id: _id, ...currentModel } = design;
+      const response = await fetch(apiUrl("/admin/gate-designer/assist"), {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ prompt: aiPrompt.trim(), currentModel }),
+      });
+      if (response.status === 401) { handleSessionExpired(); return; }
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(payload.error ?? "No se pudo generar la propuesta con IA.");
+      setProposal(payload as { proposedModel: Omit<Design, "id">; summary: string });
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "No se pudo generar la propuesta con IA.");
+    } finally {
+      setAiBusy(false);
+    }
+  };
 
   const save = async () => {
     setSaving(true); setError("");
@@ -172,8 +201,21 @@ export default function AdminGateDesigner() {
       <Card>
         <CardHeader><CardTitle>Diseñador paramétrico de portones</CardTitle></CardHeader>
         <CardContent className="space-y-4">
-          <p className="text-sm text-muted-foreground">Diseño 2D de portón rectangular con dimensiones, lista de corte y exportaciones. No sustituye una revisión estructural ni normativa.</p>
+          <p className="text-sm text-muted-foreground">Describe el diseño o el cambio. La IA propone un modelo; revisa y aprueba la propuesta antes de que cambie el plano. No sustituye una revisión estructural ni normativa.</p>
           {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+          <section className="space-y-3 rounded-md border border-border p-4" aria-label="Diseño asistido por IA">
+            <label className="text-sm font-medium" htmlFor="gate-designer-ai-prompt">Diseñar o modificar con IA</label>
+            <Textarea id="gate-designer-ai-prompt" value={aiPrompt} onChange={(event) => setAiPrompt(event.target.value)} maxLength={1200} placeholder="Ej.: Portón de 14 pies de ancho por 5 de alto, marco de 2 pulgadas y barrotes separados máximo 4.75 pulgadas." />
+            <Button onClick={() => void proposeWithAi()} disabled={aiBusy}><Sparkles className="mr-2 h-4 w-4" />{aiBusy ? "Preparando propuesta…" : "Generar propuesta con IA"}</Button>
+            {proposal && <div className="space-y-3 rounded-md bg-secondary p-3" role="status">
+              <p className="text-sm">{proposal.summary}</p>
+              <p className="text-xs text-muted-foreground">El modelo actual no cambia hasta que apruebes esta propuesta.</p>
+              <div className="flex flex-wrap gap-2">
+                <Button onClick={() => { setDesign({ ...proposal.proposedModel, id: design.id }); setProposal(null); }}>Aplicar propuesta al plano</Button>
+                <Button variant="outline" onClick={() => setProposal(null)}>Descartar</Button>
+              </div>
+            </div>}
+          </section>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {([
               ["name", "Nombre", design.name], ["width", "Ancho de apertura", design.width],

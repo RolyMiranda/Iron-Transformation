@@ -769,6 +769,14 @@ from = "/schedule/*"
 to = "/index.html"
 
 [[services.production.rewrites]]
+from = "/admin/gate-designer"
+to = "/index.html"
+
+[[services.production.rewrites]]
+from = "/admin/gate-designer/"
+to = "/index.html"
+
+[[services.production.rewrites]]
 from = "/*"
 to = "/index.html"
 

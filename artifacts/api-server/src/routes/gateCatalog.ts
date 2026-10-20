@@ -11,6 +11,8 @@ import Groq from "groq-sdk";
 import {
   AnalyzeAdminCatalogDesignBody,
   AnalyzeAdminCatalogDesignResponse,
+  ProposeAdminGateDesignerEditBody,
+  ProposeAdminGateDesignerEditResponse,
 } from "@workspace/api-zod";
 
 const router: IRouter = Router();
@@ -643,6 +645,59 @@ router.delete("/admin/gate-catalog/:id", adminAuth, async (req, res): Promise<vo
   }
   await db.delete(gateCatalogTable).where(eq(gateCatalogTable.id, params.data.id));
   res.sendStatus(204);
+});
+
+router.post("/admin/gate-designer/assist", fullAdminAuth, async (req, res): Promise<void> => {
+  const body = ProposeAdminGateDesignerEditBody.safeParse(req.body);
+  if (!body.success) {
+    res.status(400).json({ error: body.error.message });
+    return;
+  }
+  const apiKey = process.env.GEMINI_API_KEY;
+  if (!apiKey) {
+    res.status(503).json({ error: "El asistente de diseño no está configurado." });
+    return;
+  }
+  try {
+    const model = new GoogleGenerativeAI(apiKey).getGenerativeModel({
+      model: "gemini-3.6-flash",
+      generationConfig: { responseMimeType: "application/json", temperature: 0.2 },
+    });
+    const result = await model.generateContent(`Eres un asistente técnico para diseñar portones ornamentales. Propón cambios al modelo paramétrico; NO dibujes ni inventes geometría o cumplimiento normativo.
+
+El administrador pidió: ${body.data.prompt}
+
+Modelo actual:
+${JSON.stringify(body.data.currentModel)}
+
+Reglas:
+- Devuelve el modelo completo en JSON, con exactamente los campos version, name, width, height, frame, picket, spacing y unit.
+- Mantén los valores no mencionados por el administrador.
+- Las medidas numéricas deben estar en la unidad indicada por unit ("in" o "mm"). Convierte las unidades expresadas en la solicitud antes de devolver los números.
+- No cambies la unidad del modelo salvo que se solicite explícitamente.
+- Mantén dimensiones positivas y dentro de rangos habituales de fabricación; no excedas width 1000 in / 30000 mm ni height 240 in / 10000 mm.
+- name debe ser breve y descriptivo. summary explica en español qué cambiaste.
+- Si falta una medida, conserva el valor actual en vez de inventarla.
+- No afirmes cumplimiento de códigos, seguridad estructural ni capacidad de herrajes.
+
+Devuelve solamente este objeto JSON: {"proposedModel":{"version":1,"name":"...","width":0,"height":0,"frame":0,"picket":0,"spacing":0,"unit":"in"},"summary":"..."}`);
+    const text = result.response.text();
+    const parsedJson = JSON.parse(text);
+    const generated = ProposeAdminGateDesignerEditResponse.safeParse(parsedJson);
+    if (!generated.success) {
+      res.status(502).json({ error: "La IA devolvió una propuesta con formato inválido." });
+      return;
+    }
+    const validatedModel = GateDesignerModel.safeParse(generated.data.proposedModel);
+    if (!validatedModel.success) {
+      res.status(422).json({ error: "La propuesta excede los rangos admitidos; ajusta la solicitud." });
+      return;
+    }
+    res.json({ ...generated.data, proposedModel: validatedModel.data });
+  } catch (error) {
+    req.log.error({ err: error }, "Gate designer AI proposal failed");
+    res.status(502).json({ error: "No se pudo generar la propuesta. Revisa la solicitud e inténtalo de nuevo." });
+  }
 });
 
 router.get("/admin/gate-designer/designs", fullAdminAuth, async (_req, res): Promise<void> => {

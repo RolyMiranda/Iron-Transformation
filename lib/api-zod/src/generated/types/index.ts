@@ -13,6 +13,8 @@ export * from './adminAssistantResponseConfidence';
 export * from './adminAssistantSpeechInput';
 export * from './adminFenceCatalogDesign';
 export * from './adminFenceCatalogListResponse';
+export * from './adminGateDesignerAIRequest';
+export * from './adminGateDesignerAIResponse';
 export * from './adminGateDesignerDesign';
 export * from './adminGateDesignerDesignInput';
 export * from './adminGateDesignerDesignList';

@@ -47,6 +47,32 @@ tags:
   - name: gate-designer
     description: Full-admin-only parametric gate design drafts.
 paths:
+  /admin/gate-designer/assist:
+    post:
+      operationId: proposeAdminGateDesignerEdit
+      tags: [gate-designer]
+      summary: Propose validated changes to a parametric gate design using AI
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AdminGateDesignerAIRequest"
+      responses:
+        "200":
+          description: Proposed model changes for administrator approval
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminGateDesignerAIResponse"
+        "400":
+          description: Invalid prompt or model
+        "401":
+          description: Authentication required
+        "403":
+          description: Full administrator access required
+        "503":
+          description: AI service unavailable
   /admin/gate-designer/designs:
     get:
       operationId: listAdminGateDesignerDesigns
@@ -7472,6 +7498,28 @@ components:
         unit:
           type: string
           enum: [in, mm]
+    AdminGateDesignerAIRequest:
+      type: object
+      additionalProperties: false
+      required: [prompt, currentModel]
+      properties:
+        prompt:
+          type: string
+          minLength: 2
+          maxLength: 1200
+        currentModel:
+          $ref: "#/components/schemas/AdminGateDesignerModel"
+    AdminGateDesignerAIResponse:
+      type: object
+      additionalProperties: false
+      required: [proposedModel, summary]
+      properties:
+        proposedModel:
+          $ref: "#/components/schemas/AdminGateDesignerModel"
+        summary:
+          type: string
+          minLength: 1
+          maxLength: 500
     AdminGateDesignerDesignInput:
       type: object
       required: [model]

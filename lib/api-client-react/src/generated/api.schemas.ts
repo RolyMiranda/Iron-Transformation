@@ -3761,6 +3761,24 @@ export interface AdminGateDesignerModel {
   unit: AdminGateDesignerModelUnit;
 }
 
+export interface AdminGateDesignerAIRequest {
+  /**
+     * @minLength 2
+     * @maxLength 1200
+     */
+  prompt: string;
+  currentModel: AdminGateDesignerModel;
+}
+
+export interface AdminGateDesignerAIResponse {
+  proposedModel: AdminGateDesignerModel;
+  /**
+     * @minLength 1
+     * @maxLength 500
+     */
+  summary: string;
+}
+
 export interface AdminGateDesignerDesignInput {
   model: AdminGateDesignerModel;
 }

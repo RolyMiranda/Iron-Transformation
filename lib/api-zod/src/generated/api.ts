@@ -9,6 +9,71 @@ import * as zod from 'zod';
 
 
 /**
+ * @summary Propose validated changes to a parametric gate design using AI
+ */
+export const proposeAdminGateDesignerEditBodyPromptMin = 2;
+export const proposeAdminGateDesignerEditBodyPromptMax = 1200;
+
+export const proposeAdminGateDesignerEditBodyCurrentModelNameMax = 120;
+
+export const proposeAdminGateDesignerEditBodyCurrentModelWidthExclusiveMin = 0;
+
+export const proposeAdminGateDesignerEditBodyCurrentModelHeightExclusiveMin = 0;
+
+export const proposeAdminGateDesignerEditBodyCurrentModelFrameExclusiveMin = 0;
+
+export const proposeAdminGateDesignerEditBodyCurrentModelPicketExclusiveMin = 0;
+
+export const proposeAdminGateDesignerEditBodyCurrentModelSpacingExclusiveMin = 0;
+
+
+
+export const ProposeAdminGateDesignerEditBody = zod.object({
+  "prompt": zod.string().min(proposeAdminGateDesignerEditBodyPromptMin).max(proposeAdminGateDesignerEditBodyPromptMax),
+  "currentModel": zod.object({
+  "version": zod.literal(1),
+  "name": zod.string().min(1).max(proposeAdminGateDesignerEditBodyCurrentModelNameMax),
+  "width": zod.number().gt(proposeAdminGateDesignerEditBodyCurrentModelWidthExclusiveMin),
+  "height": zod.number().gt(proposeAdminGateDesignerEditBodyCurrentModelHeightExclusiveMin),
+  "frame": zod.number().gt(proposeAdminGateDesignerEditBodyCurrentModelFrameExclusiveMin),
+  "picket": zod.number().gt(proposeAdminGateDesignerEditBodyCurrentModelPicketExclusiveMin),
+  "spacing": zod.number().gt(proposeAdminGateDesignerEditBodyCurrentModelSpacingExclusiveMin),
+  "unit": zod.enum(['in', 'mm'])
+})
+})
+
+export const proposeAdminGateDesignerEditResponseProposedModelNameMax = 120;
+
+export const proposeAdminGateDesignerEditResponseProposedModelWidthExclusiveMin = 0;
+
+export const proposeAdminGateDesignerEditResponseProposedModelHeightExclusiveMin = 0;
+
+export const proposeAdminGateDesignerEditResponseProposedModelFrameExclusiveMin = 0;
+
+export const proposeAdminGateDesignerEditResponseProposedModelPicketExclusiveMin = 0;
+
+export const proposeAdminGateDesignerEditResponseProposedModelSpacingExclusiveMin = 0;
+
+export const proposeAdminGateDesignerEditResponseSummaryMax = 500;
+
+
+
+export const ProposeAdminGateDesignerEditResponse = zod.object({
+  "proposedModel": zod.object({
+  "version": zod.literal(1),
+  "name": zod.string().min(1).max(proposeAdminGateDesignerEditResponseProposedModelNameMax),
+  "width": zod.number().gt(proposeAdminGateDesignerEditResponseProposedModelWidthExclusiveMin),
+  "height": zod.number().gt(proposeAdminGateDesignerEditResponseProposedModelHeightExclusiveMin),
+  "frame": zod.number().gt(proposeAdminGateDesignerEditResponseProposedModelFrameExclusiveMin),
+  "picket": zod.number().gt(proposeAdminGateDesignerEditResponseProposedModelPicketExclusiveMin),
+  "spacing": zod.number().gt(proposeAdminGateDesignerEditResponseProposedModelSpacingExclusiveMin),
+  "unit": zod.enum(['in', 'mm'])
+}),
+  "summary": zod.string().min(1).max(proposeAdminGateDesignerEditResponseSummaryMax)
+})
+
+
+/**
  * @summary List saved gate designer models
  */
 export const listAdminGateDesignerDesignsResponseDesignsItemOneNameMax = 120;
