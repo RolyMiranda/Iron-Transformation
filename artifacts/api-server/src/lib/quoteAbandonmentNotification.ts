@@ -1,25 +1,24 @@
-import { aggregateQuoteFunnel, type QuoteFunnelEvent } from "./analyticsFunnel.ts";
 import type { AdminNotificationInput } from "./adminNotifications";
 
-export function buildQuoteAbandonmentNotifications(
-  events: readonly QuoteFunnelEvent[],
-  now = Date.now(),
-): AdminNotificationInput[] {
-  const consentedEvents = events.filter((event) => event.metadata?.consentVerified === true);
-  const metrics = aggregateQuoteFunnel(consentedEvents, {
-    now,
-    // The default report limit is for display. Notifications must cover every
-    // eligible flow returned by this scan so older records cannot starve newer ones.
-    recordLimit: consentedEvents.length,
-  });
+export const QUOTE_DRAFT_IDLE_MS = 30 * 60 * 1000;
+export const QUOTE_DRAFT_RETENTION_MS = 30 * 24 * 60 * 60 * 1000;
 
-  return metrics.abandonment.records.map((flow) => ({
+export function shouldNotifyQuoteDraft(
+  updatedAt: Date | string,
+  notifiedAt: Date | string | null,
+  now = Date.now(),
+): boolean {
+  return notifiedAt === null && now - new Date(updatedAt).getTime() >= QUOTE_DRAFT_IDLE_MS;
+}
+
+export function buildQuoteDraftAbandonmentNotification(draftId: number): AdminNotificationInput {
+  return {
     type: "quote_abandoned",
-    title: "Intento de cotización sin actividad",
-    body: `Un intento de cotización con consentimiento lleva ${metrics.abandonment.idleThresholdMinutes} minutos o más sin actividad. Revisa el embudo anónimo.`,
+    title: "Borrador de cotización sin enviar",
+    body: "Hay un borrador guardado hace más de 30 minutos. Revisa las solicitudes de cotización.",
     severity: "warning",
-    href: "/admin/analytics",
-    metadata: { anonymousId: flow.anonymousId },
-    dedupeKey: `quote_abandoned:${flow.anonymousId}`,
-  }));
+    href: "/admin/quotes",
+    metadata: { draftId },
+    dedupeKey: `quote_draft_abandoned:${draftId}`,
+  };
 }

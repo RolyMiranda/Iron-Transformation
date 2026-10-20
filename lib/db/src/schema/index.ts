@@ -8,6 +8,7 @@ export * from "./ornamentTechnicalSheets";
 export * from "./portfolio";
 export * from "./portfolioCollections";
 export * from "./quotes";
+export * from "./quoteDrafts";
 export * from "./quoteFollowUpUpdates";
 export * from "./voiceCalls";
 export * from "./orders";

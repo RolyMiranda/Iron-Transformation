@@ -9,6 +9,7 @@ import {
   customersTable,
   ordersTable,
   quotesTable,
+  quoteDraftsTable,
   quoteFollowUpUpdatesTable,
   quoteAppointmentsTable,
   lauraVoiceCallsTable,
@@ -130,6 +131,13 @@ const publicQuoteLimiter = rateLimit({
   standardHeaders: true,
   legacyHeaders: false,
   message: { error: "Too many quote requests. Please try again shortly." },
+});
+const publicQuoteDraftLimiter = rateLimit({
+  windowMs: 10 * 60 * 1000,
+  limit: 120,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: "Too many draft updates. Please try again shortly." },
 });
 const publicRecommendationLimiter = rateLimit({
   windowMs: 10 * 60 * 1000,
@@ -579,6 +587,61 @@ router.put("/admin/quotes/color-palette", adminAuth, async (req, res): Promise<v
   }
 });
 
+const quoteDraftBodySchema = z.object({
+  flowId: z.string().uuid(),
+  projectId: z.enum(["gate", "rail", "door", "fence", "balcony", "ornament"]),
+  contextId: z.enum(["home", "builder", "commercial"]),
+  step: z.number().int().min(1).max(3),
+  formData: z.record(z.string(), z.union([z.string().max(6000), z.boolean()]))
+    .refine((value) => Object.keys(value).length <= 40),
+  uploadedPhotos: z.array(z.object({
+    name: z.string().trim().max(200),
+    url: z.string().trim().max(2000),
+  })).max(10).default([]),
+});
+
+router.post("/quotes/drafts", publicQuoteDraftLimiter, async (req, res): Promise<void> => {
+  const parsed = quoteDraftBodySchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: "Invalid quote draft." });
+    return;
+  }
+  const [draft] = await db.insert(quoteDraftsTable).values({
+    ...parsed.data,
+    updatedAt: new Date(),
+  }).onConflictDoUpdate({
+    target: quoteDraftsTable.flowId,
+    set: {
+      projectId: parsed.data.projectId,
+      contextId: parsed.data.contextId,
+      step: parsed.data.step,
+      formData: parsed.data.formData,
+      uploadedPhotos: parsed.data.uploadedPhotos,
+      updatedAt: new Date(),
+    },
+  }).returning({ id: quoteDraftsTable.id });
+  res.json({ saved: Boolean(draft) });
+});
+
+router.delete("/quotes/drafts/:flowId", publicQuoteLimiter, async (req, res): Promise<void> => {
+  const flowId = z.string().uuid().safeParse(req.params.flowId);
+  if (!flowId.success) {
+    res.status(400).json({ error: "Invalid quote draft." });
+    return;
+  }
+  await db.delete(quoteDraftsTable).where(eq(quoteDraftsTable.flowId, flowId.data));
+  res.status(204).end();
+});
+
+router.get("/quotes/drafts", adminAuth, async (_req, res): Promise<void> => {
+  const cutoff = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
+  const drafts = await db.select().from(quoteDraftsTable)
+    .where(gte(quoteDraftsTable.updatedAt, cutoff))
+    .orderBy(desc(quoteDraftsTable.updatedAt))
+    .limit(100);
+  res.json({ drafts });
+});
+
 router.post("/quotes", publicQuoteLimiter, async (req, res): Promise<void> => {
   const parsed = quoteContactBody.safeParse(req.body);
   if (!parsed.success) {
@@ -1024,6 +1087,15 @@ router.get("/quotes/:id/attachments/:index", adminAuth, async (req, res): Promis
     req.log.error({ err: error, quoteId, index }, "Failed to serve quote attachment");
     res.status(500).json({ error: "Failed to serve quote attachment" });
   }
+});
+
+router.get("/quotes/drafts", adminAuth, async (_req, res): Promise<void> => {
+  const cutoff = new Date(Date.now() - 60 * 24 * 60 * 60 * 1000);
+  const drafts = await db.select().from(quoteDraftsTable)
+    .where(gte(quoteDraftsTable.updatedAt, cutoff))
+    .orderBy(desc(quoteDraftsTable.updatedAt))
+    .limit(100);
+  res.json({ drafts });
 });
 
 router.get("/quotes", adminAuth, async (req, res): Promise<void> => {

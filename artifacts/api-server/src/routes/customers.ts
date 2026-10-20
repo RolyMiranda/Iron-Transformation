@@ -292,8 +292,8 @@ router.post("/customers/quote-callback", quoteCallbackLimiter, async (req, res):
 
   const requestedAt = new Date();
   const consentCopy = body.data.consentLanguage === "es"
-    ? "Autorizo una llamada manual y que el equipo use los detalles de mi borrador para ayudarme con esta cotización. Esto no autoriza llamadas automatizadas ni SMS promocionales."
-    : "I agree to a manual phone call and to share my draft details with the team to help complete this estimate. This does not authorize automated calls or promotional SMS.";
+    ? "Autorizo una llamada manual sobre esta cotización. Esto no autoriza llamadas automatizadas ni SMS promocionales."
+    : "I agree to a manual phone call about this estimate. This does not authorize automated calls or promotional SMS.";
   const callbackNote = [
     `Solicitud de llamada manual para completar una cotización de ${name}.`,
     `Consentimiento (${body.data.consentLanguage}): “${consentCopy}”`,

@@ -7,8 +7,10 @@ Treat every report row as one anonymous quote attempt, not an identified person.
 
 Never return or persist contact details, form responses, notes, photos or photo counts, upload paths, raw errors, or customer-specific paths in this analytics report. Keep consent gating and historical conversion metrics separate from the abandonment trail.
 
-A voluntary callback request belongs in the CRM only after explicit consent for a manual phone call. The fast path collects no email and does not authorize automated calls or SMS; never link the request to an abandonment attempt with a flow ID.
+Separately from analytics, the quote configurator saves a server-side draft as soon as the visitor starts the form, including entered contact details. The form tells visitors about this before collecting contact information. Admins can view drafts, abandoned drafts trigger a generic alert after 30 minutes, and drafts expire after 30 days. This storage is not consent to call.
 
-**Why:** Admins need to see where a quote attempt stopped, but the report is operational analytics—not a customer record or a follow-up lead list.
+A voluntary callback still requires explicit consent for a manual phone call. That consent does not authorize automated calls or SMS; never link callback consent or customer records to the anonymous analytics trail with a flow ID.
 
-**How to apply:** When changing quote funnel capture, aggregation, or admin display, preserve anonymous per-flow grouping and the allowlist boundary; do not add a join to quote/customer records. If callback conversion is measured separately, use only an aggregate event with no PII or shared flow ID.
+**Why:** The user wants every started quote form saved for staff follow-up, while analytics remains anonymous and callback permission remains distinct from draft storage.
+
+**How to apply:** When changing quote funnel capture or reporting, preserve anonymous per-flow grouping and never join analytics to quote drafts or customers. Keep server-side draft storage, its customer notice, admin visibility, 30-minute generic alert, and 30-day expiry separate from callback consent.

@@ -28,6 +28,13 @@ import {
 
 const BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
 type QuoteChatMessage = NonNullable<Quote["chatHistory"]>[number];
+type QuoteDraftRecord = {
+  id: number;
+  projectId: string;
+  step: number;
+  formData: Record<string, string | boolean>;
+  updatedAt: string;
+};
 
 function quoteAttachmentUrl(quoteId: number, index: number, storedUrl: string): string {
   if (storedUrl.includes("/objects/")) {
@@ -543,6 +550,27 @@ export default function AdminQuotes() {
   const [quotePendingDeletion, setQuotePendingDeletion] = useState<Quote | null>(null);
   const [deletingQuoteId, setDeletingQuoteId] = useState<number | null>(null);
   const [deleteQuoteError, setDeleteQuoteError] = useState<string | null>(null);
+  const [quoteDrafts, setQuoteDrafts] = useState<QuoteDraftRecord[]>([]);
+
+  useEffect(() => {
+    let active = true;
+    const loadDrafts = async () => {
+      try {
+        const response = await fetch(`${BASE}/api/quotes/drafts`, { credentials: "include", cache: "no-store" });
+        if (!response.ok) return;
+        const payload = await response.json() as { drafts?: QuoteDraftRecord[] };
+        if (active) setQuoteDrafts(payload.drafts ?? []);
+      } catch {
+        // Drafts are optional to the rest of the quote-management screen.
+      }
+    };
+    void loadDrafts();
+    const interval = window.setInterval(() => void loadDrafts(), 60_000);
+    return () => {
+      active = false;
+      window.clearInterval(interval);
+    };
+  }, []);
 
   useEffect(() => {
     const requestedId = Number(new URLSearchParams(window.location.search).get("quoteId"));
@@ -733,6 +761,42 @@ export default function AdminQuotes() {
         </div>
       </div>
       {dossierMessage && <div className="border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive">{dossierMessage}</div>}
+
+      <section className="border border-border bg-card" aria-labelledby="quote-drafts-heading" data-testid="quote-drafts">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-3">
+          <div>
+            <h2 id="quote-drafts-heading" className="text-xs font-bold uppercase tracking-[0.14em]">Borradores guardados</h2>
+            <p className="mt-1 text-xs text-muted-foreground">Solicitudes en curso, guardadas automáticamente aunque no se hayan enviado.</p>
+          </div>
+          <span className="border border-border px-2 py-1 text-xs font-bold tabular-nums">{quoteDrafts.length}</span>
+        </div>
+        {quoteDrafts.length === 0 ? (
+          <p className="px-4 py-5 text-sm text-muted-foreground">No hay borradores recientes.</p>
+        ) : (
+          <div className="divide-y divide-border">
+            {quoteDrafts.map((draft) => {
+              const form = draft.formData;
+              const name = typeof form.customerName === "string" ? form.customerName.trim() : "";
+              const phone = typeof form.customerPhone === "string" ? form.customerPhone.trim() : "";
+              const city = typeof form.city === "string" ? form.city.trim() : "";
+              const project = typeof form.projectType === "string" ? form.projectType.trim() : draft.projectId;
+              return (
+                <div key={draft.id} className="grid gap-2 px-4 py-3 sm:grid-cols-[1fr_auto] sm:items-center">
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-semibold">{name || "Nombre pendiente"} · {project || "Proyecto pendiente"}</p>
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      {[phone, city].filter(Boolean).join(" · ") || "Contacto pendiente"}
+                    </p>
+                  </div>
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+                    {formatDateTimeInTimeZone(draft.updatedAt, appointmentTimezone)}
+                  </p>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </section>
 
       <div className="grid gap-px border border-border bg-border sm:grid-cols-2 xl:grid-cols-4">
         <div className="bg-card px-5 py-4">

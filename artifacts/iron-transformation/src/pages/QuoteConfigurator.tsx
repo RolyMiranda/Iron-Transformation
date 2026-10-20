@@ -361,6 +361,7 @@ export default function QuoteConfigurator() {
   const [showOptional, setShowOptional] = useState(false);
   const [contactValidation, setContactValidation] = useState(false);
   const [draftReady, setDraftReady] = useState(false);
+  const [draftSyncState, setDraftSyncState] = useState<"idle" | "saving" | "saved" | "error">("idle");
   const [submitError, setSubmitError] = useState("");
   const [doorSelection, setDoorSelection] = useState<DoorCatalogSelection | null>(null);
   const [doorSelectionLoading, setDoorSelectionLoading] = useState(isDirectDoorQuote);
@@ -687,6 +688,7 @@ export default function QuoteConfigurator() {
     if (!hasProgress) return;
     const draft: QuoteDraft = {
       version: 1,
+      flowId: quoteFlowId,
       savedAt: Date.now(),
       step,
       projectId,
@@ -701,7 +703,50 @@ export default function QuoteConfigurator() {
     }
   }, [draftReady, step, projectId, contextId, formData, uploadedPhotos, initialProjectId]);
 
-  const quoteFlowId = useMemo(() => createAnalyticsFlowId(), []);
+  const quoteFlowId = useMemo(() => readQuoteDraft()?.flowId || createAnalyticsFlowId(), []);
+  const serverDraftUrl = `${import.meta.env.BASE_URL?.replace(/\/$/, "") || ""}/api/quotes/drafts`;
+  useEffect(() => {
+    const hasProgress =
+      step > 1 ||
+      projectId !== initialProjectId ||
+      Boolean(formData.style || formData.width || formData.height || formData.customerName || formData.customerEmail || formData.customerPhone || formData.city || formData.zipCode || formData.notes || uploadedPhotos.length);
+    if (!draftReady || step === 4 || !hasProgress) return;
+
+    const timer = window.setTimeout(() => {
+      setDraftSyncState("saving");
+      void fetch(serverDraftUrl, {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          flowId: quoteFlowId,
+          projectId,
+          contextId,
+          step,
+          formData: Object.fromEntries(
+            Object.entries(formData).filter(([key]) =>
+              key !== "automatedVoiceCallConsent" && key !== "transactionalSmsConsent",
+            ),
+          ),
+          uploadedPhotos: uploadedPhotos.map(({ name, url }) => ({ name, url })),
+        }),
+      })
+        .then((response) => {
+          if (!response.ok) throw new Error("Draft save failed");
+          setDraftSyncState("saved");
+        })
+        .catch(() => setDraftSyncState("error"));
+    }, 800);
+
+    return () => window.clearTimeout(timer);
+  }, [contextId, draftReady, formData, initialProjectId, projectId, quoteFlowId, serverDraftUrl, step, uploadedPhotos]);
+
+  const removeServerQuoteDraft = () => {
+    void fetch(`${serverDraftUrl}/${encodeURIComponent(quoteFlowId)}`, {
+      method: "DELETE",
+      credentials: "include",
+    }).catch(() => undefined);
+  };
   const lastQuoteActivityAt = useRef(0);
   const quoteStartedTracked = useRef(false);
 
@@ -923,6 +968,8 @@ export default function QuoteConfigurator() {
       },
       {
         onSuccess: () => {
+          removeServerQuoteDraft();
+          clearQuoteDraft();
           setCallbackRequestSent(true);
           setCallbackRequestError("");
         },
@@ -1216,6 +1263,8 @@ export default function QuoteConfigurator() {
       },
       {
         onSuccess: (response) => {
+          removeServerQuoteDraft();
+          clearQuoteDraft();
           const wasFiltered = wasQuoteSubmissionFiltered(response);
           if (wasFiltered) {
             trackQuoteEvent("quote_submission_filtered", {
@@ -1867,6 +1916,14 @@ export default function QuoteConfigurator() {
               <div className="flex items-center gap-3 text-[10px] font-bold uppercase tracking-[0.18em] text-[#a07c5c]"><Mail className="h-4 w-4" /> {t("quote.contact_eyebrow")}</div>
               <h2 className="mt-4 max-w-2xl font-display text-4xl font-bold leading-[0.95] tracking-[-0.065em] sm:text-5xl lg:text-6xl">{t("quote.contact_title_1")}<br /><em className="font-normal text-primary">{t("quote.contact_title_2")}</em></h2>
               <p className="mt-5 max-w-lg text-sm leading-6 text-muted-foreground">{t("quote.contact_sub")}</p>
+              <div className="mt-5 border border-border bg-card px-4 py-3 text-xs leading-5 text-muted-foreground" role="note">
+                {t("quote.draft_saved_notice")}
+                {draftSyncState !== "idle" && (
+                  <span className="mt-1 block" role="status">
+                    {t(`quote.draft_sync_${draftSyncState}`)}
+                  </span>
+                )}
+              </div>
 
               <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
                 <label className="block">

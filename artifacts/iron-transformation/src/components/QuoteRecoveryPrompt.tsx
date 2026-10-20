@@ -8,6 +8,7 @@ const QUOTE_RECOVERY_DISMISSED_KEY = "iron-transformation.quote-recovery-dismiss
 
 export interface QuoteDraft {
   version: 1;
+  flowId?: string;
   savedAt: number;
   step: number;
   projectId: string;
@@ -33,6 +34,7 @@ export function readQuoteDraft(): QuoteDraft | null {
     }
     return {
       version: 1,
+      flowId: typeof draft.flowId === "string" ? draft.flowId : "",
       savedAt: draft.savedAt,
       step: Math.min(3, Math.max(1, draft.step || 1)),
       projectId: draft.projectId,
