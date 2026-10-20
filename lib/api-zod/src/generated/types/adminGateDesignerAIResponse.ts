@@ -5,6 +5,7 @@
  * Iron Transformation API
  * OpenAPI spec version: 0.1.0
  */
+import type { AdminGateDesignerAIResponseSourcesItem } from './adminGateDesignerAIResponseSourcesItem';
 import type { AdminGateDesignerModel } from './adminGateDesignerModel';
 
 export interface AdminGateDesignerAIResponse {
@@ -14,4 +15,6 @@ export interface AdminGateDesignerAIResponse {
      * @maxLength 500
      */
   summary: string;
+  /** @maxItems 8 */
+  sources: AdminGateDesignerAIResponseSourcesItem[];
 }

@@ -25,6 +25,7 @@ type Design = {
   roundMotif: "none" | "circle";
   roundMotifPlacement: "panel" | "between_pickets";
 };
+type Reference = { id: number; filename: string; contentType: string; projectNumber: string; supported: boolean };
 
 const BASE = import.meta.env.BASE_URL?.replace(/\/$/, "") || "";
 const apiUrl = (path: string) => `${BASE}/api${path}`;
@@ -226,12 +227,14 @@ export default function AdminGateDesigner() {
   const handleSessionExpired = useCallback(() => setLocation(`/admin/login?returnTo=${encodeURIComponent("/admin/gate-designer")}`), [setLocation]);
   const [design, setDesign] = useState<Design>({ id: "", version: 3, name: "Nuevo diseño", productType: "gate", width: 144, height: 60, frame: 2, picket: 0.75, spacing: 4.75, unit: "in", gateLeaves: 1, topProfile: "flat", archRise: 0, sections: 1, railingRise: 0, visualStyle: "minimal", roundMotif: "none", roundMotifPlacement: "panel" });
   const [saved, setSaved] = useState<Design[]>([]);
+  const [references, setReferences] = useState<Reference[]>([]);
+  const [selectedReferenceIds, setSelectedReferenceIds] = useState<number[]>([]);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [aiPrompt, setAiPrompt] = useState("");
   const [aiBusy, setAiBusy] = useState(false);
-  const [proposal, setProposal] = useState<{ proposedModel: Omit<Design, "id">; summary: string } | null>(null);
+  const [proposal, setProposal] = useState<{ proposedModel: Omit<Design, "id">; summary: string; sources: { title: string; url: string }[] } | null>(null);
   const geometry = useMemo(() => buildGeometry(design), [design]);
   const stock = useMemo(() => optimizeStock(geometry.pieces, design.unit), [geometry.pieces, design.unit]);
 
@@ -246,6 +249,13 @@ export default function AdminGateDesigner() {
       .then((payload) => { if (mounted && payload) setSaved(payload.designs); })
       .catch((reason) => { if (mounted) setError(reason instanceof Error ? reason.message : "No se pudieron cargar los diseños."); })
       .finally(() => { if (mounted) setLoading(false); });
+    fetch(apiUrl("/admin/gate-designer/references"), { credentials: "include", cache: "no-store" })
+      .then(async (response) => {
+        if (!response.ok) return null;
+        return response.json() as Promise<{ references: Reference[] }>;
+      })
+      .then((payload) => { if (mounted && payload) setReferences(payload.references); })
+      .catch(() => {});
     return () => { mounted = false; };
   }, [handleSessionExpired]);
 
@@ -276,12 +286,12 @@ export default function AdminGateDesigner() {
         method: "POST",
         credentials: "include",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ prompt: aiPrompt.trim(), currentModel }),
+        body: JSON.stringify({ prompt: aiPrompt.trim(), currentModel, referenceIds: selectedReferenceIds }),
       });
       if (response.status === 401) { handleSessionExpired(); return; }
       const payload = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(payload.error ?? "No se pudo generar la propuesta con IA.");
-      setProposal(payload as { proposedModel: Omit<Design, "id">; summary: string });
+      setProposal(payload as { proposedModel: Omit<Design, "id">; summary: string; sources: { title: string; url: string }[] });
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "No se pudo generar la propuesta con IA.");
     } finally {
@@ -327,9 +337,20 @@ export default function AdminGateDesigner() {
           <section className="space-y-3 rounded-md border border-border p-4" aria-label="Diseño asistido por IA">
             <label className="text-sm font-medium" htmlFor="gate-designer-ai-prompt">Diseñar o modificar con IA</label>
             <Textarea id="gate-designer-ai-prompt" value={aiPrompt} onChange={(event) => setAiPrompt(event.target.value)} maxLength={1200} placeholder="Ej.: Portón minimalista con un aro dentro del panel; portón doble con círculos entre barrotes y arco superior." />
+            <div className="space-y-2 rounded-md border border-border p-3">
+              <p className="text-sm font-medium">Planos de referencia del taller</p>
+              {references.length === 0
+                ? <p className="text-xs text-muted-foreground">No hay archivos disponibles. <a className="underline underline-offset-2" href={`${BASE}/admin/projects`}>Sube planos en Expedientes</a> y márcalos como Plano o Documento.</p>
+                : <div className="max-h-40 space-y-1 overflow-y-auto">{references.map((reference) => <label key={reference.id} className="flex items-start gap-2 text-xs">
+                    <input type="checkbox" checked={selectedReferenceIds.includes(reference.id)} disabled={!reference.supported || (!selectedReferenceIds.includes(reference.id) && selectedReferenceIds.length >= 4)} onChange={(event) => setSelectedReferenceIds((current) => event.target.checked ? [...current, reference.id] : current.filter((id) => id !== reference.id))} />
+                    <span>{reference.filename} · expediente {reference.projectNumber} · {reference.contentType}{!reference.supported && " · convierte a PDF o DXF para usarlo"}</span>
+                  </label>)}</div>}
+              <p className="text-xs text-muted-foreground">La IA lee PDF, imágenes, DXF, RTF y texto; convierte DWG con LibreDWG y extrae planos compatibles de ZIP. Otros formatos se conservan en Expedientes y aparecen desactivados.</p>
+            </div>
             <Button onClick={() => void proposeWithAi()} disabled={aiBusy}><Sparkles className="mr-2 h-4 w-4" />{aiBusy ? "Preparando propuesta…" : "Generar propuesta con IA"}</Button>
             {proposal && <div className="space-y-3 rounded-md bg-secondary p-3" role="status">
               <p className="text-sm">{proposal.summary}</p>
+              {proposal.sources.length > 0 && <div className="space-y-1 text-xs"><p className="font-medium">Referencias consultadas en Internet</p>{proposal.sources.map((source) => <a key={source.url} href={source.url} target="_blank" rel="noreferrer" className="block underline underline-offset-2">{source.title}</a>)}</div>}
               <p className="text-xs text-muted-foreground">El modelo actual no cambia hasta que apruebes esta propuesta.</p>
               <div className="flex flex-wrap gap-2">
                 <Button onClick={() => { setDesign({ ...proposal.proposedModel, id: design.id }); setProposal(null); }}>Aplicar propuesta al plano</Button>

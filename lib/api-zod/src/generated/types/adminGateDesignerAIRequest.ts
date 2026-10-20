@@ -14,4 +14,9 @@ export interface AdminGateDesignerAIRequest {
      */
   prompt: string;
   currentModel: AdminGateDesignerModel;
+  /**
+     * @maxItems 4
+     * @items.minimum 1
+     */
+  referenceIds?: number[];
 }

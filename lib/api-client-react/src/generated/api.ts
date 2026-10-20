@@ -31,6 +31,7 @@ import type {
   AdminGateDesignerDesignInput,
   AdminGateDesignerDesignList,
   AdminGateDesignerDesignResponse,
+  AdminGateDesignerReferenceList,
   AdminStairRailingCatalogDesign,
   AdminStairRailingCatalogListResponse,
   AdminStats,
@@ -264,7 +265,7 @@ return customFetch<AdminGateDesignerAIResponse>(getProposeAdminGateDesignerEditU
 
 export const getProposeAdminGateDesignerEditMutationKey = () => ['proposeAdminGateDesignerEdit'] as const;
 
-export const getProposeAdminGateDesignerEditMutationOptions = <TError = ErrorType<void>,
+export const getProposeAdminGateDesignerEditMutationOptions = <TError = ErrorType<unknown>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof proposeAdminGateDesignerEdit>>, TError,ProposeAdminGateDesignerEditMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
 ): UseMutationOptions<Awaited<ReturnType<typeof proposeAdminGateDesignerEdit>>, TError,ProposeAdminGateDesignerEditMutationVariables, TContext> => {
 
@@ -293,13 +294,13 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type ProposeAdminGateDesignerEditMutationResult = NonNullable<Awaited<ReturnType<typeof proposeAdminGateDesignerEdit>>>
     export type ProposeAdminGateDesignerEditMutationBody = BodyType<AdminGateDesignerAIRequest>
-    export type ProposeAdminGateDesignerEditMutationError = ErrorType<void>
+    export type ProposeAdminGateDesignerEditMutationError = ErrorType<unknown>
     export type ProposeAdminGateDesignerEditMutationVariables = {data: BodyType<AdminGateDesignerAIRequest>}
 
     /**
  * @summary Propose validated changes to a parametric gate design using AI
  */
-export const useProposeAdminGateDesignerEdit = <TError = ErrorType<void>,
+export const useProposeAdminGateDesignerEdit = <TError = ErrorType<unknown>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof proposeAdminGateDesignerEdit>>, TError,ProposeAdminGateDesignerEditMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
  ): UseMutationResult<
         Awaited<ReturnType<typeof proposeAdminGateDesignerEdit>>,
@@ -309,6 +310,77 @@ export const useProposeAdminGateDesignerEdit = <TError = ErrorType<void>,
       > => {
       return useMutation(getProposeAdminGateDesignerEditMutationOptions(options));
     }
+
+export const getListAdminGateDesignerReferencesUrl = () => {
+
+
+
+
+  return `/api/admin/gate-designer/references`
+}
+
+export const listAdminGateDesignerReferences = async ( options?: Parameters<typeof customFetch>[1]): Promise<AdminGateDesignerReferenceList> => {
+
+  return customFetch<AdminGateDesignerReferenceList>(getListAdminGateDesignerReferencesUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListAdminGateDesignerReferencesQueryKey = () => {
+    return [
+    `/api/admin/gate-designer/references`
+    ] as const;
+    }
+
+
+export const getListAdminGateDesignerReferencesQueryOptions = <TData = Awaited<ReturnType<typeof listAdminGateDesignerReferences>>, TError = ErrorType<void>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listAdminGateDesignerReferences>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListAdminGateDesignerReferencesQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listAdminGateDesignerReferences>>> = ({ signal }) => listAdminGateDesignerReferences({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listAdminGateDesignerReferences>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListAdminGateDesignerReferencesQueryResult = NonNullable<Awaited<ReturnType<typeof listAdminGateDesignerReferences>>>
+export type ListAdminGateDesignerReferencesQueryError = ErrorType<void>
+
+
+
+export function useListAdminGateDesignerReferences<TData = Awaited<ReturnType<typeof listAdminGateDesignerReferences>>, TError = ErrorType<void>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listAdminGateDesignerReferences>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListAdminGateDesignerReferencesQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
 
 export const getListAdminGateDesignerDesignsUrl = () => {
 

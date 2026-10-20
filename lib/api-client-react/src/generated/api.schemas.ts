@@ -3833,7 +3833,25 @@ export interface AdminGateDesignerAIRequest {
      */
   prompt: string;
   currentModel: AdminGateDesignerModel;
+  /**
+     * @maxItems 4
+     * @items.minimum 1
+     */
+  referenceIds?: number[];
 }
+
+export type AdminGateDesignerAIResponseSourcesItem = {
+  /**
+     * @minLength 1
+     * @maxLength 200
+     */
+  title: string;
+  /**
+     * @maxLength 2048
+     * @pattern ^https?://
+     */
+  url: string;
+};
 
 export interface AdminGateDesignerAIResponse {
   proposedModel: AdminGateDesignerModel;
@@ -3842,6 +3860,20 @@ export interface AdminGateDesignerAIResponse {
      * @maxLength 500
      */
   summary: string;
+  /** @maxItems 8 */
+  sources: AdminGateDesignerAIResponseSourcesItem[];
+}
+
+export interface AdminGateDesignerReference {
+  id: number;
+  filename: string;
+  contentType: string;
+  projectNumber: string;
+  supported: boolean;
+}
+
+export interface AdminGateDesignerReferenceList {
+  references: AdminGateDesignerReference[];
 }
 
 export interface AdminGateDesignerDesignInput {

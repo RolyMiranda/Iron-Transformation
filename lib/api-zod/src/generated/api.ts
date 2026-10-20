@@ -31,6 +31,10 @@ export const proposeAdminGateDesignerEditBodyCurrentModelArchRiseMin = 0;
 export const proposeAdminGateDesignerEditBodyCurrentModelSectionsMax = 20;
 export const proposeAdminGateDesignerEditBodyCurrentModelSectionsMultipleOf = 1;
 
+export const proposeAdminGateDesignerEditBodyReferenceIdsItemMultipleOf = 1;
+
+export const proposeAdminGateDesignerEditBodyReferenceIdsMax = 4;
+
 
 
 export const ProposeAdminGateDesignerEditBody = zod.object({
@@ -53,7 +57,8 @@ export const ProposeAdminGateDesignerEditBody = zod.object({
   "visualStyle": zod.enum(['minimal', 'standard']),
   "roundMotif": zod.enum(['none', 'circle']),
   "roundMotifPlacement": zod.enum(['panel', 'between_pickets'])
-})
+}),
+  "referenceIds": zod.array(zod.number().min(1).multipleOf(proposeAdminGateDesignerEditBodyReferenceIdsItemMultipleOf)).max(proposeAdminGateDesignerEditBodyReferenceIdsMax).optional()
 })
 
 export const proposeAdminGateDesignerEditResponseProposedModelNameMax = 120;
@@ -74,6 +79,14 @@ export const proposeAdminGateDesignerEditResponseProposedModelSectionsMax = 20;
 export const proposeAdminGateDesignerEditResponseProposedModelSectionsMultipleOf = 1;
 
 export const proposeAdminGateDesignerEditResponseSummaryMax = 500;
+
+export const proposeAdminGateDesignerEditResponseSourcesItemTitleMax = 200;
+
+export const proposeAdminGateDesignerEditResponseSourcesItemUrlMax = 2048;
+
+
+export const proposeAdminGateDesignerEditResponseSourcesItemUrlRegExp = new RegExp('^https?:/');
+export const proposeAdminGateDesignerEditResponseSourcesMax = 8;
 
 
 
@@ -97,7 +110,26 @@ export const ProposeAdminGateDesignerEditResponse = zod.object({
   "roundMotif": zod.enum(['none', 'circle']),
   "roundMotifPlacement": zod.enum(['panel', 'between_pickets'])
 }),
-  "summary": zod.string().min(1).max(proposeAdminGateDesignerEditResponseSummaryMax)
+  "summary": zod.string().min(1).max(proposeAdminGateDesignerEditResponseSummaryMax),
+  "sources": zod.array(zod.object({
+  "title": zod.string().min(1).max(proposeAdminGateDesignerEditResponseSourcesItemTitleMax),
+  "url": zod.string().max(proposeAdminGateDesignerEditResponseSourcesItemUrlMax).regex(proposeAdminGateDesignerEditResponseSourcesItemUrlRegExp)
+})).max(proposeAdminGateDesignerEditResponseSourcesMax)
+})
+
+
+export const listAdminGateDesignerReferencesResponseReferencesItemIdMultipleOf = 1;
+
+
+
+export const ListAdminGateDesignerReferencesResponse = zod.object({
+  "references": zod.array(zod.object({
+  "id": zod.number().multipleOf(listAdminGateDesignerReferencesResponseReferencesItemIdMultipleOf),
+  "filename": zod.string(),
+  "contentType": zod.string(),
+  "projectNumber": zod.string(),
+  "supported": zod.boolean()
+}))
 })
 
 

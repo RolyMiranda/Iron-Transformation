@@ -65,6 +65,17 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/AdminGateDesignerAIResponse"
+  /admin/gate-designer/references:
+    get:
+      operationId: listAdminGateDesignerReferences
+      tags: [gate-designer]
+      responses:
+        "200":
+          description: Existing private shop plans available as design references
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminGateDesignerReferenceList"
         "400":
           description: Invalid prompt or model
         "401":
@@ -7538,10 +7549,17 @@ components:
           maxLength: 1200
         currentModel:
           $ref: "#/components/schemas/AdminGateDesignerModel"
+        referenceIds:
+          type: array
+          maxItems: 4
+          items:
+            type: number
+            multipleOf: 1
+            minimum: 1
     AdminGateDesignerAIResponse:
       type: object
       additionalProperties: false
-      required: [proposedModel, summary]
+      required: [proposedModel, summary, sources]
       properties:
         proposedModel:
           $ref: "#/components/schemas/AdminGateDesignerModel"
@@ -7549,6 +7567,46 @@ components:
           type: string
           minLength: 1
           maxLength: 500
+        sources:
+          type: array
+          maxItems: 8
+          items:
+            type: object
+            additionalProperties: false
+            required: [title, url]
+            properties:
+              title:
+                type: string
+                minLength: 1
+                maxLength: 200
+              url:
+                type: string
+                maxLength: 2048
+                pattern: "^https?://"
+    AdminGateDesignerReference:
+      type: object
+      additionalProperties: false
+      required: [id, filename, contentType, projectNumber, supported]
+      properties:
+        id:
+          type: number
+          multipleOf: 1
+        filename:
+          type: string
+        contentType:
+          type: string
+        projectNumber:
+          type: string
+        supported:
+          type: boolean
+    AdminGateDesignerReferenceList:
+      type: object
+      required: [references]
+      properties:
+        references:
+          type: array
+          items:
+            $ref: "#/components/schemas/AdminGateDesignerReference"
     AdminGateDesignerDesignInput:
       type: object
       required: [model]
