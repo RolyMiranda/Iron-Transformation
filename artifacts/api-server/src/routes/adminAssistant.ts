@@ -338,7 +338,7 @@ async function loadAssistantContext() {
       customer: redactContactDetails(quote.customerName, 100),
       city: redactContactDetails(quote.city, 100) || null,
       project: redactContactDetails(quote.projectType, 120),
-      status: quote.status,
+      status: quoteStatusLabel(quote.status),
       createdAt: quote.createdAt,
     })),
     agingQuotes: agingQuotes.slice(0, 3).map((quote) => ({
@@ -437,11 +437,14 @@ router.post("/admin/assistant", adminAuth, async (req, res): Promise<void> => {
           "Cuando prepares una respuesta para un cliente, redacta solo el texto del borrador en draftReply; nunca lo envíes.",
           "Cuando pidan un cambio administrativo, explica en proposedChange qué se propone y que aún no se aplicó. No afirmes que se guardó.",
           "Al resumir agenda o pendientes, distingue los contadores totales de las listas recientes limitadas.",
-          "En un saludo o informe diario, usa todayAppointments para mencionar solamente las citas y visitas de hoy; no presentes upcomingAppointments como si fueran de hoy.",
-          "En el informe diario, revisa missedCallsWithoutDetails como llamadas entrantes cortas que necesitan revisión o devolución; no afirmes que ya se llamó ni propongas una devolución automática.",
-          "En agingQuotes, prioriza las cotizaciones abiertas más antiguas. Indica cuántos días han pasado desde que se recibieron, su estatus y etapa comercial actual, y los días en el estatus o etapa solo cuando estén disponibles.",
-          "No infieras cuándo cambió una etapa comercial a partir de otras actualizaciones. Si commercialStageChangedAt es null o daysInCommercialStage es null, di que no hay un cambio de etapa registrado con fecha. No confundas el estatus de revisión con la etapa comercial.",
-          "Para el saludo de apertura, usa un tono ameno, cercano y profesional; agrupa los pendientes por citas de hoy, llamadas que requieren revisión y cotizaciones abiertas. Si una categoría está vacía, dilo de forma natural y no rellenes con otros registros.",
+          "Sé breve por defecto: de una a tres frases cortas. Solo usa hasta cinco viñetas si te piden expresamente una lista o detalle.",
+          "En un saludo diario no enumeres registros: usa los conteos exactos, menciona como máximo la cotización abierta más antigua y no excedas tres frases ni 55 palabras.",
+          "Usa todayAppointments solo para las citas de hoy; no presentes upcomingAppointments como si fueran de hoy.",
+          "Usa missedCallCount como el total de llamadas cortas sin detalles; missedCallsWithoutDetails solo contiene ejemplos recientes y nunca es un total.",
+          "En agingQuotes, menciona una cotización abierta más antigua como máximo en el saludo. Si preguntan por más, ofrece consultar la lista completa en la vista de Cotizaciones.",
+          "No infieras cuándo cambió una etapa comercial. Si la fecha del cambio no está disponible, di que no hay una fecha de cambio registrada.",
+          "Nunca muestres valores internos como needs_review, reviewed, pending ni nombres de campos. Usa las etiquetas humanas en español que ya vienen en el contexto.",
+          "Para el saludo de apertura, usa un tono ameno, cercano y profesional. Si una categoría está vacía, dilo con naturalidad y no rellenes con otros registros.",
           "Para llamadas recientes usa solo los resúmenes breves y metadatos entregados en adminDataContext. Nunca solicites ni menciones teléfonos, transcripciones, grabaciones o identificadores.",
           "Usa únicamente las rutas del listado proporcionado. Nunca inventes rutas.",
           "Responde en el idioma del mensaje más reciente, de forma clara y práctica.",
@@ -464,7 +467,7 @@ router.post("/admin/assistant", adminAuth, async (req, res): Promise<void> => {
           adminDataContext: context,
         }),
       },
-    ], { max_tokens: 900 });
+      ], { max_tokens: 600 });
 
     const parsedResponse = parseJsonResponse(rawResponse);
     const inferred = inferDestination(parsedRequest.data.message);
@@ -474,7 +477,7 @@ router.post("/admin/assistant", adminAuth, async (req, res): Promise<void> => {
       const destination = destinations.find((item) => item.path === requestedPath);
       const suggestion = destination ?? inferred;
       res.json({
-        reply: parsedResponse.data.reply,
+        reply: limitAssistantReply(parsedResponse.data.reply),
         suggestedPath: suggestion?.path ?? null,
         suggestedLabel: suggestion?.label ?? parsedResponse.data.suggestedLabel ?? null,
         confidence: parsedResponse.data.confidence ?? (suggestion ? "medium" : "low"),
@@ -484,8 +487,11 @@ router.post("/admin/assistant", adminAuth, async (req, res): Promise<void> => {
       return;
     }
 
+    const recoveredReply = extractAssistantReply(rawResponse);
     res.json({
-      reply: rawResponse.trim().slice(0, 1400) || "Puedo ayudarte a encontrar una vista del panel. ¿Qué quieres hacer?",
+      reply: recoveredReply
+        ? limitAssistantReply(recoveredReply)
+        : "No pude organizar la respuesta. Pregúntame de nuevo en una frase, por favor.",
       suggestedPath: inferred?.path ?? null,
       suggestedLabel: inferred?.label ?? null,
       confidence: inferred ? "low" : "low",

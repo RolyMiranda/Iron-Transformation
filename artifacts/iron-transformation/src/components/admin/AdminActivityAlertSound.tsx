@@ -14,13 +14,14 @@ function getAudioContextConstructor() {
     || (window as Window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
 }
 
-function playAdminActivityAlert(context: AudioContext, type: "quote_created" | "voice_call_new", delaySeconds = 0) {
+function playAdminActivityAlert(context: AudioContext, type: "quote_created" | "voice_call_new" | "voice_call_lead", delaySeconds = 0) {
   if (context.state === "suspended") void context.resume();
 
   const oscillator = context.createOscillator();
   const gain = context.createGain();
   const now = context.currentTime + delaySeconds;
-  const [firstFrequency, secondFrequency] = type === "voice_call_new" ? [880, 1174] : [523, 659];
+  const isCallAlert = type === "voice_call_new" || type === "voice_call_lead";
+  const [firstFrequency, secondFrequency] = isCallAlert ? [880, 1174] : [523, 659];
 
   oscillator.type = "sine";
   oscillator.frequency.setValueAtTime(firstFrequency, now);
@@ -66,7 +67,9 @@ export default function AdminActivityAlertSound() {
 
         const payload = await response.json() as { notifications?: AdminAlertNotification[] };
         const notifications = (payload.notifications ?? []).filter((notification) =>
-          notification.type === "quote_created" || notification.type === "voice_call_new",
+          notification.type === "quote_created"
+          || notification.type === "voice_call_new"
+          || notification.type === "voice_call_lead",
         );
         const newNotifications = notifications.filter((notification) =>
           !seenNotificationIds.current.has(String(notification.id)),
@@ -80,7 +83,9 @@ export default function AdminActivityAlertSound() {
         }
 
         notificationIds.forEach((id) => seenNotificationIds.current.add(id));
-        const hasNewCall = newNotifications.some((notification) => notification.type === "voice_call_new");
+        const hasNewCall = newNotifications.some((notification) =>
+          notification.type === "voice_call_new" || notification.type === "voice_call_lead",
+        );
         const hasNewQuote = newNotifications.some((notification) => notification.type === "quote_created");
         const preferences = readAdminAlertPreferences();
         if (isWithinAdminQuietHours(preferences)) return;

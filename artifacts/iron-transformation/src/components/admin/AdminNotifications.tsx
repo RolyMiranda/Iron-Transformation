@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Bell, CheckCheck, ChevronRight, CircleAlert, Inbox, Loader2, Mail, MessageCircle, PhoneCall, RefreshCw, ClipboardList, Settings2, X, type LucideIcon } from "lucide-react";
+import { Bell, CheckCheck, ChevronRight, CircleAlert, FileText, Inbox, Loader2, Mail, MessageCircle, PhoneCall, RefreshCw, ClipboardList, Settings2, X, type LucideIcon } from "lucide-react";
 import { Link } from "wouter";
 import { Button } from "@workspace/iron-transformation-design-system/components/ui/button";
 import { Checkbox } from "@workspace/iron-transformation-design-system/components/ui/checkbox";
@@ -53,6 +53,33 @@ function notificationTone(severity: string) {
     return "border-l-amber-700 bg-amber-950/[0.04] text-amber-900";
   }
   return "border-l-primary bg-primary/[0.04] text-foreground";
+}
+
+function getNotificationKind(notification: AdminNotification): {
+  label: string;
+  icon: LucideIcon;
+  tone: string;
+} | null {
+  const source = notification.metadata?.source;
+  if (notification.type === "voice_call_lead" || (notification.type === "chat_lead" && source === "laura-vapi-call")) {
+    return { label: "LEAD DE LLAMADA", icon: PhoneCall, tone: "border-primary/30 bg-primary/10 text-primary" };
+  }
+  if (notification.type === "voice_call_new") {
+    return { label: "LLAMADA ENTRANTE", icon: PhoneCall, tone: "border-primary/30 bg-primary/10 text-primary" };
+  }
+  if (notification.type === "quote_created") {
+    return { label: "FORMULARIO ENVIADO", icon: ClipboardList, tone: "border-border bg-secondary text-foreground" };
+  }
+  if (notification.type === "quote_abandoned") {
+    return { label: "INTENTO SIN ENVIAR", icon: FileText, tone: "border-destructive/30 bg-destructive/5 text-destructive" };
+  }
+  if (notification.type === "quote_callback_requested") {
+    return { label: "SOLICITÓ LLAMADA", icon: PhoneCall, tone: "border-primary/30 bg-primary/5 text-primary" };
+  }
+  if (notification.type === "chat_lead") {
+    return { label: "LEAD POR CHAT", icon: MessageCircle, tone: "border-muted-foreground/30 bg-muted text-muted-foreground" };
+  }
+  return null;
 }
 
 function formatTime(value: string) {
@@ -425,7 +452,8 @@ export default function AdminNotifications() {
           ) : (
             <div className="max-h-[min(430px,60vh)] overflow-y-auto max-sm:min-h-0 max-sm:flex-1 max-sm:max-h-none" data-testid="list-notifications">
               {notifications.map((notification) => {
-                const NotificationIcon = CATEGORY_META[notification.category ?? activeCategory]?.icon ?? activeMeta.icon;
+                const notificationKind = getNotificationKind(notification);
+                const NotificationIcon = notificationKind?.icon ?? CATEGORY_META[notification.category ?? activeCategory]?.icon ?? activeMeta.icon;
                 const canOpenEmailDetails = notification.type === "email_sent"
                   && typeof notification.metadata?.text === "string";
                 const content = (
@@ -434,7 +462,14 @@ export default function AdminNotifications() {
                       <NotificationIcon className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
                       <div className="min-w-0 flex-1">
                         <div className="flex items-start justify-between gap-3">
-                          <p className="text-xs font-bold leading-4">{notification.title}</p>
+                          <div className="min-w-0">
+                            {notificationKind && (
+                              <span className={`mb-1 inline-flex border px-1.5 py-0.5 text-[8px] font-bold uppercase tracking-[0.12em] ${notificationKind.tone}`}>
+                                {notificationKind.label}
+                              </span>
+                            )}
+                            <p className="text-xs font-bold leading-4">{notification.title}</p>
+                          </div>
                           {!notification.readAt && <span className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-primary" />}
                         </div>
                         <p className="mt-1 text-xs leading-4 text-muted-foreground">{notification.body}</p>

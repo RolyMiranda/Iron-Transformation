@@ -184,7 +184,7 @@ export default function AdminAssistant() {
     setOpen(true);
     const greeting = timeGreeting();
     void ask(
-      `Saluda a Rolando de forma amena, cercana y profesional. Empieza exactamente con "${greeting}". Después, en pocas frases, menciona las visitas de cotización programadas para hoy, las llamadas entrantes cortas que necesitan revisión porque no se reunieron detalles y las cotizaciones abiertas más antiguas. Para cada cotización indica cuántos días lleva desde que se recibió, su estatus y etapa comercial actual, y cuánto tiempo lleva en esa etapa si existe un cambio registrado. No inventes información; si una categoría está vacía, dilo con naturalidad.`,
+      `Saluda a Rolando de forma amena, cercana y profesional. Empieza exactamente con "${greeting}". En máximo tres frases y 55 palabras, resume cuántas visitas hay hoy, cuántas llamadas cortas requieren revisión y cuántas cotizaciones siguen abiertas. Menciona solo la cotización abierta más antigua con su proyecto, ciudad y días desde que se recibió. No enumeres otras cotizaciones ni uses nombres internos de estados. Si una categoría está vacía, dilo naturalmente y no inventes información.`,
       true,
       false,
       true,
