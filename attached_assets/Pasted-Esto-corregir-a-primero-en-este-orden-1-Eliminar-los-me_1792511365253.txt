@@ -1,0 +1,30 @@
+Esto corregiría primero, en este orden:
+1. Eliminar los mensajes de configuración pendientes.
+   En la portada, el configurador de puertas permite elegir modelo y cristal, pero termina mostrando “To be configured” y una instrucción para que el administrador complete los precios. El visitante invierte tiempo y no recibe el resultado esperado. Ocultaría ese cálculo hasta tener precios, dejando un botón claro para solicitar presupuesto.
+2. Corregir la contradicción entre aluminio y hierro.
+   Lo comprobé con el [modelo Gate 0012024](https://irontransformation.com/quote?service=gates&gate_code=Gate%200012024&gate_name=Modern%20Vertical%20Slat%20Swing%20Gate&page_source=gate-design-sheet): la selección muestra Aluminum, pero el resumen indica Solid Iron. Esto puede hacer que el cliente dude de qué está solicitando.
+3. Pedir la cotización antes de proponer una visita.
+   En el cotizador, el botón principal dice “Propose a visit time”. Una persona que busca orientación sobre precio puede interpretarlo como tener que recibir a un vendedor. Cambiaría el recorrido a:
+   - Nombre, contacto, ciudad y tipo de trabajo.
+   - Botón “Get my free estimate”.
+   - Después de confirmar la recepción, ofrecer fotos, medidas y visita opcional.
+   El bloque grande para solicitar una devolución de llamada también interrumpe el formulario antes de terminar los datos. Lo convertiría en una alternativa discreta.
+4. Unificar los formularios.
+   En la portada el correo es obligatorio incluso seleccionando llamada; en el cotizador solo se necesita si se elige respuesta por email. Usaría las mismas reglas en todas las páginas: un medio de contacto obligatorio, con las opciones adicionales claramente identificadas.
+5. Dar protagonismo visual a “Free Estimate”.
+   La portada destaca “Explore our gates”. En la vista de escritorio que revisé, el encabezado muestra buscador, carrito y menú, mientras cotizar queda dentro de la navegación. Pondría un botón visible y permanente de “Get a Free Estimate”. En cada ficha lo situaría junto al nombre del modelo, antes de los detalles técnicos.
+6. Evitar que el recordatorio tape otros formularios.
+   Después de iniciar una cotización y seguir navegando, apareció el aviso para retomarla sobre el formulario de portones. Lo sustituiría por una franja pequeña y lo ocultaría cuando el visitante ya esté rellenando otra solicitud.
+La comparación ayuda a ver qué podemos aprovechar:
+Empresa	Qué comunica mejor	Qué aplicaría en Iron Transformation
+KSM Gates	Presenta formulario completo, cotización gratuita y expectativa de respuesta desde la primera pantalla.	Hacer visible cómo empezar y qué ocurre después. [KSM Gates](https://ksmgates.com/?utm_source=chatgpt.com)
+All Metals Custom — Clearwater	Mantiene un botón de cotización destacado y navegación sencilla.	Reducir las acciones que compiten con solicitar presupuesto. [All Metals Custom](https://allmetalscustom.com/?utm_source=chatgpt.com)
+Vilo Fence	Organiza la entrada por material y distingue instalación de compra de materiales.	Guiar al cliente con elecciones comprensibles. Su propuesta de precios instantáneos requiere un sistema distinto al trabajo totalmente personalizado. [Vilo Fence](https://vilofence.com/?utm_source=chatgpt.com)
+
+
+Visualmente, haría estos cambios:
+- Una portada más corta: foto de una instalación propia, propuesta clara y formulario breve; después proyectos terminados, proceso, reseñas y preguntas frecuentes. Los catálogos extensos quedarían en sus páginas.
+- Texto más fácil de leer: conservar crema, negro y dorado; aumentar el contraste de textos secundarios, etiquetas y campos. Reservar la tipografía decorativa para títulos.
+- Más confianza cerca del botón: acercar el enlace BBB que ya tienen, reseñas con acceso a su fuente y fotografías del taller/equipo.
+- Catálogo más fácil de elegir: filtros por moderno, ornamental, privacidad y tipo de apertura; botón para pedir ayuda cuando el cliente aún no sabe qué modelo quiere.
+- Mensaje inicial más concreto: explicar desde arriba que fabrican e instalan portones y barandas a medida, indicar materiales y zona atendida. El eslogan actual puede acompañar esa información.
