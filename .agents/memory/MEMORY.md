@@ -116,3 +116,4 @@
 - [Organización del dashboard administrativo](admin-dashboard-structure.md) — separar la información y evitar que indicadores, filtros y avisos compitan visualmente.
 - [Atribución de leads web](google-ads-web-attribution.md) — capturar parámetros de campaña invisibles en cotizaciones nuevas y mantenerlas separadas de formularios nativos.
 - [Alcance del diseñador CAD admin](admin-gate-designer-scope.md) — completar la guía paramétrica por fases dentro de `/admin`, exclusivamente para el administrador general; no presentar un prototipo como alcance completo.
+- [Conversión de referencias DWG](libredwg-review.md) — revisar el DXF convertido contra el DWG original; LibreDWG puede omitir entidades y no certifica geometría.

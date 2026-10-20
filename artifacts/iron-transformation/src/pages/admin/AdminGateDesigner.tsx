@@ -345,7 +345,7 @@ export default function AdminGateDesigner() {
                     <input type="checkbox" checked={selectedReferenceIds.includes(reference.id)} disabled={!reference.supported || (!selectedReferenceIds.includes(reference.id) && selectedReferenceIds.length >= 4)} onChange={(event) => setSelectedReferenceIds((current) => event.target.checked ? [...current, reference.id] : current.filter((id) => id !== reference.id))} />
                     <span>{reference.filename} · expediente {reference.projectNumber} · {reference.contentType}{!reference.supported && " · convierte a PDF o DXF para usarlo"}</span>
                   </label>)}</div>}
-              <p className="text-xs text-muted-foreground">La IA lee PDF, imágenes, DXF, RTF y texto; convierte DWG con LibreDWG y extrae planos compatibles de ZIP. Otros formatos se conservan en Expedientes y aparecen desactivados.</p>
+              <p className="text-xs text-muted-foreground">La IA lee PDF, imágenes, DXF, RTF y texto; convierte DWG con LibreDWG y extrae planos compatibles de ZIP. La conversión DWG puede omitir entidades: compárala con el original antes de fabricar. Otros formatos se conservan en Expedientes y aparecen desactivados.</p>
             </div>
             <Button onClick={() => void proposeWithAi()} disabled={aiBusy}><Sparkles className="mr-2 h-4 w-4" />{aiBusy ? "Preparando propuesta…" : "Generar propuesta con IA"}</Button>
             {proposal && <div className="space-y-3 rounded-md bg-secondary p-3" role="status">
