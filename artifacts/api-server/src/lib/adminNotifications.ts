@@ -1,18 +1,15 @@
 import { and, desc, eq, inArray, isNull } from "drizzle-orm";
 import { adminNotificationsTable, db } from "@workspace/db";
 import { sendAdminPushForNotification } from "./pushNotifications";
+import {
+  ADMIN_NOTIFICATION_CATEGORIES,
+  getAdminNotificationCategory,
+  type AdminNotificationCategory,
+  type AdminNotificationFilter,
+} from "./adminNotificationCategories";
 
-export const ADMIN_NOTIFICATION_CATEGORIES = ["general", "calls", "quotes", "laura", "email"] as const;
-export type AdminNotificationCategory = (typeof ADMIN_NOTIFICATION_CATEGORIES)[number];
-export type AdminNotificationFilter = AdminNotificationCategory | "all";
-
-export function getAdminNotificationCategory(type: string): AdminNotificationCategory {
-  if (type.startsWith("voice_call_")) return "calls";
-  if (type === "chat_question" || type === "chat_handoff_requested" || type === "chat_after_hours") return "laura";
-  if (type === "quote_created" || type === "chat_lead" || type.startsWith("quote_")) return "quotes";
-  if (type.startsWith("email_") || type.startsWith("marketing_")) return "email";
-  return "general";
-}
+export { ADMIN_NOTIFICATION_CATEGORIES, getAdminNotificationCategory };
+export type { AdminNotificationCategory, AdminNotificationFilter };
 
 export type AdminNotificationInput = {
   type: string;
@@ -62,15 +59,23 @@ export async function listAdminNotifications(limit = 25, category: AdminNotifica
     db.select().from(adminNotificationsTable)
       .orderBy(desc(adminNotificationsTable.createdAt))
       .limit(500),
-    db.select({ id: adminNotificationsTable.id, type: adminNotificationsTable.type })
+    db.select({
+      id: adminNotificationsTable.id,
+      type: adminNotificationsTable.type,
+      metadata: adminNotificationsTable.metadata,
+    })
       .from(adminNotificationsTable)
       .where(isNull(adminNotificationsTable.readAt)),
   ]);
   const notifications = category === "all"
     ? allNotifications.slice(0, safeLimit)
-    : allNotifications.filter((notification) => getAdminNotificationCategory(notification.type) === category).slice(0, safeLimit);
+    : allNotifications.filter((notification) =>
+      getAdminNotificationCategory(notification.type, notification.metadata) === category,
+    ).slice(0, safeLimit);
   const unreadByCategory = ADMIN_NOTIFICATION_CATEGORIES.reduce<Record<AdminNotificationCategory, number>>((counts, item) => {
-    counts[item] = unread.filter((notification) => getAdminNotificationCategory(notification.type) === item).length;
+    counts[item] = unread.filter((notification) =>
+      getAdminNotificationCategory(notification.type, notification.metadata) === item,
+    ).length;
     return counts;
   }, { general: 0, calls: 0, quotes: 0, laura: 0, email: 0 });
 
@@ -98,11 +103,15 @@ export async function markAllAdminNotificationsRead(category: AdminNotificationF
     return result.length;
   }
 
-  const unread = await db.select({ id: adminNotificationsTable.id, type: adminNotificationsTable.type })
+  const unread = await db.select({
+    id: adminNotificationsTable.id,
+    type: adminNotificationsTable.type,
+    metadata: adminNotificationsTable.metadata,
+  })
     .from(adminNotificationsTable)
     .where(isNull(adminNotificationsTable.readAt));
   const ids = unread
-    .filter((notification) => getAdminNotificationCategory(notification.type) === category)
+    .filter((notification) => getAdminNotificationCategory(notification.type, notification.metadata) === category)
     .map((notification) => notification.id);
   if (!ids.length) return 0;
 

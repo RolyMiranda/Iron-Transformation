@@ -19,7 +19,7 @@ router.get("/admin/notifications", adminAuth, async (req, res): Promise<void> =>
   res.json({
     notifications: notifications.map((notification) => ({
       ...notification,
-      category: getAdminNotificationCategory(notification.type),
+      category: getAdminNotificationCategory(notification.type, notification.metadata),
       createdAt: notification.createdAt.toISOString(),
       readAt: notification.readAt?.toISOString() ?? null,
     })),

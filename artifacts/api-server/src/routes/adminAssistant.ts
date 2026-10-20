@@ -15,6 +15,7 @@ import { adminAuth } from "../middleware/adminAuth";
 import { callCompletion, generateAssistantSpeech } from "../lib/aiProvider";
 import { listConversationMessages } from "../lib/chatConversations";
 import { listQuickCallbackLauraVoiceCalls } from "../lib/lauraVoice";
+import { extractAssistantReply, limitAssistantReply } from "../lib/adminAssistantReply";
 
 const router: IRouter = Router();
 
@@ -121,6 +122,32 @@ function redactContactDetails(value: string | null | undefined, maxLength = 360)
     .slice(0, maxLength);
 }
 
+function quoteStatusLabel(status: string): string {
+  const labels: Record<string, string> = {
+    "chat-lead": "lead recibido por chat",
+    pending: "por revisar",
+    reviewed: "revisión registrada",
+    accepted: "aceptada",
+    rejected: "rechazada",
+  };
+  return labels[status] ?? "estado registrado";
+}
+
+function quoteCommercialStageLabel(stage: string | null): string {
+  const labels: Record<string, string> = {
+    needs_review: "nueva / por contactar",
+    contacted: "contactado",
+    visit_scheduled: "visita programada",
+    visited: "visita realizada",
+    awaiting_final_price: "precio en preparación",
+    price_sent: "cotización enviada",
+    awaiting_customer: "esperando respuesta",
+    follow_up: "seguimiento pendiente",
+    closed: "seguimiento concluido",
+  };
+  return stage ? labels[stage] ?? "sin etapa identificada" : "sin etapa identificada";
+}
+
 async function loadAssistantContext() {
   const now = new Date();
   const getLocalDateKey = (instant: Date, requestedTimeZone: string) => {
@@ -140,11 +167,18 @@ async function loadAssistantContext() {
     return `${values.year}-${values.month}-${values.day}`;
   };
   const recentCallsSince = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
-  const [pendingQuoteCount, unreadConversationCount, upcomingAppointmentCount, quotes, agingQuotes, customers, conversations, appointments, recentCallCount, recentCalls, quickCallbacks] =
+  const [pendingQuoteCount, openQuoteCount, unreadConversationCount, upcomingAppointmentCount, quotes, agingQuotes, customers, conversations, appointments, recentCallCount, recentCalls, quickCallbacks] =
     await Promise.all([
       db.select({ count: sql<number>`count(*)::int` })
         .from(quotesTable)
         .where(eq(quotesTable.status, "pending")),
+      db.select({ count: sql<number>`count(*)::int` })
+        .from(quotesTable)
+        .where(and(
+          ne(quotesTable.status, "accepted"),
+          ne(quotesTable.status, "rejected"),
+          ne(quotesTable.followUpStatus, "closed"),
+        )),
       db.select({ count: sql<number>`count(*)::int` })
         .from(chatConversationsTable)
         .where(eq(chatConversationsTable.adminUnread, true)),
@@ -293,6 +327,7 @@ async function loadAssistantContext() {
   return {
     counts: {
       pendingQuotes: Number(pendingQuoteCount[0]?.count ?? 0),
+      openQuotes: Number(openQuoteCount[0]?.count ?? 0),
       unreadConversations: Number(unreadConversationCount[0]?.count ?? 0),
       upcomingAppointments: Number(upcomingAppointmentCount[0]?.count ?? 0),
     },
@@ -306,11 +341,11 @@ async function loadAssistantContext() {
       status: quote.status,
       createdAt: quote.createdAt,
     })),
-    agingQuotes: agingQuotes.map((quote) => ({
+    agingQuotes: agingQuotes.slice(0, 3).map((quote) => ({
       project: redactContactDetails(quote.projectType, 120),
       city: redactContactDetails(quote.city, 100) || null,
-      status: quote.status,
-      commercialStage: quote.followUpStatus,
+      status: quoteStatusLabel(quote.status),
+      commercialStage: quoteCommercialStageLabel(quote.followUpStatus),
       receivedAt: quote.createdAt,
       statusSince: quote.status === "pending" || quote.status === "chat-lead"
         ? quote.createdAt
@@ -352,7 +387,7 @@ async function loadAssistantContext() {
       project: redactContactDetails(appointment.projectType, 120),
     })),
     recentCallCount: Number(recentCallCount[0]?.count ?? 0),
-    recentCalls: recentCalls.map((call) => ({
+    recentCalls: recentCalls.slice(0, 3).map((call) => ({
       direction: call.direction,
       status: call.status,
       outcome: redactContactDetails(call.outcome, 120) || null,
@@ -362,9 +397,10 @@ async function loadAssistantContext() {
       followUpDueAt: call.followUpDueAt,
       followUpCompleted: Boolean(call.followUpCompletedAt),
     })),
+    missedCallCount: quickCallbacks.filter((call) => !call.lead).length,
     missedCallsWithoutDetails: quickCallbacks
       .filter((call) => !call.lead)
-      .slice(0, 8)
+      .slice(0, 3)
       .map((call) => ({
         status: call.status,
         startedAt: call.startedAt,

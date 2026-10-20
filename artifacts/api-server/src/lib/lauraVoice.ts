@@ -484,8 +484,8 @@ async function createVoiceLead(callRecordId: number, call: JsonRecord, params: J
   await prepareQuoteAppointmentForVoice(result.quote.id);
   if (result.created) {
     await notifyAdmin({
-      type: "chat_lead",
-      title: "Nuevo lead telefónico capturado por Laura",
+      type: "voice_call_lead",
+      title: "Nuevo lead de llamada",
       body: `${result.quote.customerName} pidió seguimiento para ${result.quote.projectType}${result.quote.city ? ` en ${result.quote.city}` : ""}.`,
       severity: "success",
       href: "/admin/quotes",

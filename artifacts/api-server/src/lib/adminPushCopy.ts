@@ -4,6 +4,13 @@ export type AdminPushCopy = {
 };
 
 export function getAdminPushCopy(type: string): AdminPushCopy {
+  if (type === "voice_call_lead") {
+    return {
+      title: "Lead de llamada · Laura",
+      body: "Un cliente pidió seguimiento tras una llamada. Abre la sección Llamadas.",
+    };
+  }
+
   if (type.startsWith("voice_call_")) {
     return {
       title: "Llamada nueva · Laura",
