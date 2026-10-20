@@ -15,7 +15,7 @@ import {
   getLauraRepeatVisitPrompt,
   type LauraPageContext,
 } from "@/lib/lauraPageContext";
-import { MIA_CHAT_OPEN_EVENT } from "@/lib/publicAssistantEvents";
+import { MIA_CHAT_OPEN_EVENT, type MiaQuoteHelpContext } from "@/lib/publicAssistantEvents";
 
 const BASE = import.meta.env.BASE_URL?.replace(/\/$/, "") || "";
 const PHONE = "+1 (813) 797-2316";
@@ -56,6 +56,39 @@ const REPEAT_PROJECT_COOLDOWN_MS = 14 * 24 * 60 * 60 * 1000;
 
 type ProjectVisitRecord = { count: number; lastVisitAt: number; promptedAt?: number };
 type ProjectVisitRegistry = Record<string, ProjectVisitRecord>;
+
+const MIA_QUOTE_PROJECT_LABELS: Record<MiaQuoteHelpContext["project"], { en: string; es: string }> = {
+  gate: { en: "gate", es: "portón" },
+  rail: { en: "railing", es: "barandal" },
+  door: { en: "iron door", es: "puerta de hierro" },
+  fence: { en: "fence", es: "cerca" },
+  balcony: { en: "stair or balcony railing", es: "barandal de escalera o balcón" },
+  ornament: { en: "ornamental metalwork", es: "herrería ornamental" },
+  custom: { en: "custom metalwork", es: "herrería a medida" },
+};
+const MIA_QUOTE_STEP_LABELS: Record<MiaQuoteHelpContext["step"], { en: string; es: string }> = {
+  project: { en: "project selection", es: "selección del proyecto" },
+  contact: { en: "contact details", es: "datos de contacto" },
+  optional: { en: "optional project details", es: "detalles opcionales" },
+};
+
+function isMiaQuoteHelpContext(value: unknown): value is MiaQuoteHelpContext {
+  if (!value || typeof value !== "object") return false;
+  const context = value as Record<string, unknown>;
+  return ["gate", "rail", "door", "fence", "balcony", "ornament", "custom"].includes(String(context.project))
+    && ["project", "contact", "optional"].includes(String(context.step));
+}
+
+function miaQuoteHelpPageContext(context: MiaQuoteHelpContext, language: "en" | "es"): LauraPageContext {
+  const service = MIA_QUOTE_PROJECT_LABELS[context.project][language];
+  const step = MIA_QUOTE_STEP_LABELS[context.step][language];
+  return {
+    pagePath: "/quote",
+    pageType: "service",
+    subject: `${service} quote · ${step}`,
+    language,
+  };
+}
 
 function readProjectVisits(): ProjectVisitRegistry {
   try {
@@ -432,34 +465,57 @@ export default function AISecretary() {
     }
   };
 
-  const openChat = useCallback((source: "button" | "proactive" | "quote-help") => {
+  const openChat = useCallback((source: "button" | "proactive" | "quote-help", quoteHelp?: MiaQuoteHelpContext) => {
     setOpen(true);
     setProactiveVisible(false);
     setUnread(0);
     trackEvent("laura_chat_opened", {
-      page_source: location,
+      page_source: quoteHelp ? "/quote" : location,
       placement: source,
       ...(source !== "quote-help" && pageContext ? { page_type: pageContext.pageType } : {}),
+      ...(quoteHelp ? { quote_service: quoteHelp.project, quote_step: quoteHelp.step } : {}),
     });
   }, [location, pageContext]);
 
   useEffect(() => {
-    const handleQuoteHelpRequest = () => {
-      setPageContext(null);
+    const handleQuoteHelpRequest = (event: Event) => {
+      const detail = (event as CustomEvent<unknown>).detail;
+      const context = isMiaQuoteHelpContext(detail) ? detail : undefined;
       if (!conversationId) {
-        setMessages([{
-          role: "assistant",
-          content: siteLanguage === "es"
-            ? "¡Hola! Soy Mía. Puedo ayudarte a elegir la opción más cercana o a entender qué detalles puedes dejar para después. ¿Qué tienes en mente?"
-            : "Hi, I'm Mía. I can help you choose the closest project type or decide what details can wait. What are you thinking about?",
-        }]);
-        setQuickReplies(siteLanguage === "es"
-          ? ["No sé cuál opción elegir", "Solo tengo una idea general", "¿Qué puedo dejar para después?"]
-          : ["I'm not sure which option to choose", "I only have a rough idea", "What can I leave for later?"]);
+        if (context) {
+          const service = MIA_QUOTE_PROJECT_LABELS[context.project][siteLanguage];
+          const step = MIA_QUOTE_STEP_LABELS[context.step][siteLanguage];
+          setPageContext(miaQuoteHelpPageContext(context, siteLanguage));
+          setMessages([{
+            role: "assistant",
+            content: siteLanguage === "es"
+              ? `Veo que estás preparando una cotización de ${service} y estás en ${step}. Puedo aclarar tus dudas; no tienes que compartir aquí los datos del formulario. ¿Qué te ayudaría a continuar?`
+              : `I see you’re preparing a ${service} estimate and are at ${step}. I can answer questions; you don’t need to share your form details here. What would help you continue?`,
+          }]);
+          setQuickReplies(siteLanguage === "es"
+            ? ["Ayúdame a elegir", "¿Qué datos son opcionales?", "¿Cómo pido una llamada?"]
+            : ["Help me choose", "Which details are optional?", "How do I request a call?"]);
+        } else {
+          setPageContext(null);
+          setMessages([{
+            role: "assistant",
+            content: siteLanguage === "es"
+              ? "¡Hola! Soy Mía. Puedo ayudarte a elegir la opción más cercana o a entender qué detalles puedes dejar para después. ¿Qué tienes en mente?"
+              : "Hi, I'm Mía. I can help you choose the closest project type or decide what details can wait. What are you thinking about?",
+          }]);
+          setQuickReplies(siteLanguage === "es"
+            ? ["No sé cuál opción elegir", "Solo tengo una idea general", "¿Qué puedo dejar para después?"]
+            : ["I'm not sure which option to choose", "I only have a rough idea", "What can I leave for later?"]);
+        }
       } else {
+        if (context) {
+          setPageContext(miaQuoteHelpPageContext(context, siteLanguage));
+        } else {
+          setPageContext(null);
+        }
         setQuickReplies([]);
       }
-      openChat("quote-help");
+      openChat("quote-help", context);
     };
 
     window.addEventListener(MIA_CHAT_OPEN_EVENT, handleQuoteHelpRequest);

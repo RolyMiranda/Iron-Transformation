@@ -50,7 +50,7 @@ import { useTranslation } from "react-i18next";
 import { useUpload } from "@workspace/object-storage-web";
 import { createAnalyticsFlowId, trackEvent, type AnalyticsEventName } from "@/lib/analytics";
 import { hasAnalyticsConsent } from "@/lib/cookieConsent";
-import { requestMiaChatOpen } from "@/lib/publicAssistantEvents";
+import { requestMiaChatOpen, type MiaQuoteHelpProject, type MiaQuoteHelpStep } from "@/lib/publicAssistantEvents";
 import { wasQuoteSubmissionFiltered } from "@/lib/quoteSubmission";
 import { clearQuoteDraft, QUOTE_DRAFT_STORAGE_KEY, readQuoteDraft, type QuoteDraft } from "@/components/QuoteRecoveryPrompt";
 import DesignLanguageExplorer, { type DesignLanguageId } from "@/components/DesignLanguageExplorer";
@@ -346,6 +346,12 @@ export default function QuoteConfigurator() {
     });
   }, [availableFinishColors, i18n.language]);
   const selectedFinishColor = availableFinishColors.find((color) => color.id === formData.finishColorId) ?? null;
+  const openQuoteHelp = () => {
+    const projects: MiaQuoteHelpProject[] = ["gate", "rail", "door", "fence", "balcony", "ornament", "custom"];
+    const project = projects.find((item) => item === projectId) ?? "custom";
+    const helpStep: MiaQuoteHelpStep = step === 1 ? "project" : step === 2 ? "contact" : "optional";
+    requestMiaChatOpen({ project, step: helpStep });
+  };
   const [uploadedPhotos, setUploadedPhotos] = useState<{
     name: string;
     url: string;
@@ -1398,9 +1404,9 @@ export default function QuoteConfigurator() {
           <span className="flex items-center gap-2 text-foreground"><span className="h-1.5 w-1.5 rounded-full bg-emerald-600" /> {t("quote.concierge_label")}</span>
           <div className="hidden items-center gap-6 md:flex">
             <span className="flex items-center gap-2"><Clock3 className="h-3.5 w-3.5 text-primary" /> {t("quote.reply_time")}</span>
-            <button type="button" onClick={requestMiaChatOpen} className="flex items-center gap-2 transition-colors hover:text-primary"><CircleHelp className="h-3.5 w-3.5" /> {isEs ? "Pregúntale a Mía" : "Ask Mía"}</button>
+            <button type="button" onClick={openQuoteHelp} className="flex items-center gap-2 transition-colors hover:text-primary"><CircleHelp className="h-3.5 w-3.5" /> {isEs ? "¿Necesitas ayuda?" : "Need help?"}</button>
           </div>
-          <button type="button" onClick={requestMiaChatOpen} className="flex h-8 w-8 items-center justify-center border border-border text-muted-foreground md:hidden" aria-label={t("assistant.open")}><CircleHelp className="h-4 w-4" /></button>
+          <button type="button" onClick={openQuoteHelp} className="flex h-8 w-8 items-center justify-center border border-border text-muted-foreground md:hidden" aria-label={t("assistant.open")}><CircleHelp className="h-4 w-4" /></button>
         </div>
       </div>
 
@@ -1688,7 +1694,7 @@ export default function QuoteConfigurator() {
                     size="lg"
                     variant="outline"
                     className="h-14 rounded-none text-[11px] font-bold uppercase tracking-[0.12em]"
-                    onClick={requestMiaChatOpen}
+                    onClick={openQuoteHelp}
                   >
                     <CircleHelp className="mr-2 h-4 w-4 text-primary" />
                     {isEs ? "Pregúntale a Mía" : "Ask Mía"}
@@ -2430,7 +2436,7 @@ export default function QuoteConfigurator() {
                 {showProjectStep ? (
                   <button
                     type="button"
-                    onClick={requestMiaChatOpen}
+                    onClick={openQuoteHelp}
                     aria-label={isEs ? "Abrir el chat con Mía" : "Open chat with Mía"}
                     className="inline-flex min-h-12 shrink-0 items-center justify-center gap-2 border border-border px-3 text-[10px] font-bold uppercase tracking-widest text-muted-foreground"
                   >
