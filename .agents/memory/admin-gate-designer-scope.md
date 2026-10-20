@@ -14,3 +14,9 @@ El significado de las instrucciones visuales debe conservarse de forma explícit
 **Why:** El usuario señaló que el diseñador debe seguir la ubicación que describe, en vez de tratar “adentro”, “entre los piques” y “arcos superiores” como equivalentes.
 
 **How to apply:** Representar cada característica como un campo distinto del modelo validado y generar su geometría por separado; si la ubicación no se indica, aplicar solo una regla predeterminada claramente definida.
+
+El usuario quiere que el diseñador profesional use planos y diseños modernos públicos de Internet como referencias, permita importar todos los formatos disponibles y entregue plano 2D, modelo 3D editable y lista de corte.
+
+**Why:** Es el alcance que el usuario confirmó para convertir el prototipo paramétrico en una herramienta profesional de diseño.
+
+**How to apply:** No afirmar que el diseñador ya aprende de fuentes externas hasta agregar importación de planos y búsqueda web con fuentes visibles; mantener la validación estructural certificada fuera del alcance de la IA.

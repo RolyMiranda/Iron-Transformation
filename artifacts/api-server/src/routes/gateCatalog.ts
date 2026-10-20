@@ -59,7 +59,7 @@ const GateDesignerModel = z.object({
   sections: z.number().int().min(1).max(20),
   railingRise: z.number(),
   visualStyle: z.enum(["minimal", "standard"]),
-  roundMotif: z.enum(["none", "circle", "ring"]),
+  roundMotif: z.enum(["none", "circle"]),
   roundMotifPlacement: z.enum(["panel", "between_pickets"]),
 }).strict().superRefine((model, context) => {
   const maxWidth = model.unit === "mm" ? 30_000 : 1_000;
@@ -702,7 +702,7 @@ Modelo actual:
 ${JSON.stringify(body.data.currentModel)}
 
 Reglas:
-- Devuelve exactamente los campos version=3, name, productType (gate|fence|railing|door), width, height, frame, picket, spacing, unit (in|mm), gateLeaves (1|2), topProfile (flat|arched), archRise, sections (entero 1-20), railingRise, visualStyle (minimal|standard), roundMotif (none|circle|ring) y roundMotifPlacement (panel|between_pickets).
+- Devuelve exactamente los campos version=3, name, productType (gate|fence|railing|door), width, height, frame, picket, spacing, unit (in|mm), gateLeaves (1|2), topProfile (flat|arched), archRise, sections (entero 1-20), railingRise, visualStyle (minimal|standard), roundMotif (none|circle) y roundMotifPlacement (panel|between_pickets).
 - Usa gateLeaves/topProfile/archRise solo para portones y puertas; para fence y railing usa gateLeaves=1, topProfile=flat, archRise=0. Usa railingRise=0 salvo para barandales inclinados.
 - Para cercas, sections es el número de paños. Para portones dobles usa dos hojas iguales.
 - Distingue estrictamente las ubicaciones: "adentro", "dentro del panel" o "en el interior" significa roundMotifPlacement=panel; "entre los piques", "entre barrotes" o "entre pickets" significa roundMotifPlacement=between_pickets. Nunca intercambies estas ubicaciones.

@@ -188,6 +188,30 @@ function buildDxf(design: Design, geometry: ReturnType<typeof buildGeometry>) {
   return `0\nSECTION\n2\nHEADER\n9\n$INSUNITS\n70\n${design.unit === "mm" ? 4 : 1}\n0\nENDSEC\n0\nSECTION\n2\nENTITIES\n${entities}0\nENDSEC\n0\nEOF\n`;
 }
 
+function buildScad(geometry: ReturnType<typeof buildGeometry>, unit: Design["unit"]) {
+  const polygons = geometry.polygons.map((shape) => `[${shape.map(({ x, y }) => `[${x.toFixed(3)},${y.toFixed(3)}]`).join(",")}]`).join(",\n");
+  const circles = geometry.circles.map(({ cx, cy, r }) => `[${cx.toFixed(3)},${cy.toFixed(3)},${r.toFixed(3)}]`).join(",");
+  const depth = Math.max(geometry.frame, 1);
+  return `// Modelo paramétrico editable generado desde el diseñador Iron Transformation
+// Unidades: ${unit}; validar medidas antes de fabricar.
+depth = ${depth.toFixed(3)};
+ring_wall = ${Math.max(0.25, geometry.frame * 0.2).toFixed(3)};
+front_profiles = [${polygons}];
+round_motifs = [${circles}];
+
+for (profile = front_profiles)
+  linear_extrude(height=depth) polygon(points=profile);
+
+for (motif = round_motifs)
+  translate([motif[0], motif[1], 0])
+    linear_extrude(height=depth)
+      difference() {
+        circle(r=motif[2], $fn=64);
+        circle(r=max(0.1, motif[2]-ring_wall), $fn=64);
+      }
+`;
+}
+
 function printPlan(design: Design, geometry: ReturnType<typeof buildGeometry>) {
   const printWindow = window.open("", "_blank");
   if (!printWindow) return false;
@@ -366,6 +390,7 @@ export default function AdminGateDesigner() {
           <div className="flex flex-wrap gap-2">
             <Button onClick={() => void save()} disabled={saving}><Save className="mr-2 h-4 w-4" />{saving ? "Guardando…" : "Guardar diseño"}</Button>
             <Button variant="outline" onClick={() => saveFile("porton.dxf", buildDxf(design, geometry), "application/dxf")}><Download className="mr-2 h-4 w-4" />DXF · CAD</Button>
+            <Button variant="outline" onClick={() => saveFile("porton-parametrico.scad", buildScad(geometry, design.unit), "text/plain")}><Download className="mr-2 h-4 w-4" />Modelo 3D editable · SCAD</Button>
             <Button variant="outline" onClick={() => saveFile("porton.svg", buildSvg(geometry, design.unit), "image/svg+xml")}><Download className="mr-2 h-4 w-4" />SVG · plano</Button>
             <Button variant="outline" onClick={() => saveFile("lista-corte.csv", `Pieza,Longitud (${design.unit}),Cantidad\n${geometry.pieces.map((piece) => `${piece.part},${piece.length.toFixed(2)},${piece.qty}`).join("\n")}\n`, "text/csv")}><Download className="mr-2 h-4 w-4" />Lista de corte CSV</Button>
             <Button variant="outline" onClick={() => { if (!printPlan(design, geometry)) setError("Permite las ventanas emergentes para imprimir o guardar el plano como PDF."); }}><Download className="mr-2 h-4 w-4" />Imprimir / PDF</Button>
