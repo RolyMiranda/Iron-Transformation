@@ -11,6 +11,8 @@ import {
   TranslateLauraVoiceCallSummariesResponse,
   UpdateLauraVoiceCallFollowUpBody,
   UpdateLauraVoiceCallFollowUpResponse,
+  StartManualQuoteVoiceCallParams,
+  StartManualQuoteVoiceCallResponse,
 } from "@workspace/api-zod";
 import { fullAdminAuth } from "../middleware/adminAuth";
 import {
@@ -22,6 +24,8 @@ import {
   processVapiWebhookEvent,
   syncRecentLauraVoiceCalls,
   updateLauraVoiceCallFollowUp,
+  startManualQuoteVoiceCall,
+  LauraManualQuoteCallError,
   LauraVoiceCallQuoteError,
   LauraVoiceCallSyncError,
 } from "../lib/lauraVoice";
@@ -31,6 +35,25 @@ import {
 } from "../lib/lauraVoiceRules";
 
 const router: IRouter = Router();
+
+router.post("/admin/quotes/:quoteId/voice-call", fullAdminAuth, async (req, res): Promise<void> => {
+  const params = StartManualQuoteVoiceCallParams.safeParse(req.params);
+  if (!params.success || !Number.isSafeInteger(params.data.quoteId)) {
+    res.status(400).json({ error: "El identificador de cotización no es válido." });
+    return;
+  }
+  try {
+    const result = await startManualQuoteVoiceCall(params.data.quoteId);
+    res.status(202).json(StartManualQuoteVoiceCallResponse.parse(result));
+  } catch (error) {
+    if (error instanceof LauraManualQuoteCallError) {
+      res.status(error.statusCode).json({ error: error.message });
+      return;
+    }
+    req.log.error({ err: error }, "Could not start manual Vapi call for quote");
+    res.status(500).json({ error: "No se pudo iniciar la llamada de Mía." });
+  }
+});
 
 router.post("/voice/vapi/webhook", async (req, res): Promise<void> => {
   const config = await getLauraVoiceRuntimeConfig();

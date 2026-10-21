@@ -49,10 +49,6 @@ import { getQuoteColorPalette, saveQuoteColorPalette } from "../lib/quoteColorPa
 import { ObjectNotFoundError, ObjectStorageService } from "../lib/objectStorage";
 import { isLocalStorage, serveLocalObject } from "../lib/localStorage";
 import {
-  QUOTE_REQUEST_FOLLOW_UP_DELAY_MS,
-  QUOTE_REQUEST_FOLLOW_UP_KEY_PREFIX,
-} from "../lib/lauraVoiceCallback";
-import {
   QUOTE_UPLOAD_TYPES,
   inspectStoredObject,
   normalizeStoredObjectPath,
@@ -823,15 +819,6 @@ router.post("/quotes", publicQuoteLimiter, async (req, res): Promise<void> => {
       .update(quotesTable)
       .set({ orderId: order.id, updatedAt: new Date() })
       .where(eq(quotesTable.id, quote.id));
-    await tx.insert(lauraVoiceCallsTable).values({
-      idempotencyKey: `${QUOTE_REQUEST_FOLLOW_UP_KEY_PREFIX}${quote.id}:laura-vapi-follow-up:v1`,
-      quoteId: quote.id,
-      direction: "outbound",
-      phone: quote.customerPhone ?? "",
-      status: "queued",
-      language: "en",
-      nextAttemptAt: new Date(Date.now() + QUOTE_REQUEST_FOLLOW_UP_DELAY_MS),
-    }).onConflictDoNothing({ target: lauraVoiceCallsTable.idempotencyKey });
     let appointment: typeof quoteAppointmentsTable.$inferSelect | null = null;
     if (appointmentDate && appointmentStartTime && appointmentConfig && appointmentBounds) {
       await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${appointmentDate}))`);

@@ -92,6 +92,7 @@ import type {
   LauraVoiceCallSyncResult,
   LauraVoiceCallTranslateSummariesRequest,
   LauraVoiceCallTranslateSummariesResult,
+  LauraVoiceManualQuoteCallResult,
   LeadInput,
   LedInquiryImportInput,
   LedInquiryImportResult,
@@ -10371,6 +10372,81 @@ export function useListLauraVoiceCalls<TData = Awaited<ReturnType<typeof listLau
 
 
 
+
+export const getStartManualQuoteVoiceCallUrl = (quoteId: number,) => {
+
+
+
+
+  return `/api/admin/quotes/${quoteId}/voice-call`
+}
+
+/**
+ * Full administrator access is required. This endpoint starts one outbound Mía call only after an explicit administrator action.
+ * @summary Start a Vapi call for a quote at the administrator's request
+ */
+export const startManualQuoteVoiceCall = async (quoteId: number, options?: Parameters<typeof customFetch>[1]): Promise<LauraVoiceManualQuoteCallResult> => {
+
+  return customFetch<LauraVoiceManualQuoteCallResult>(getStartManualQuoteVoiceCallUrl(quoteId),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getStartManualQuoteVoiceCallMutationKey = () => ['startManualQuoteVoiceCall'] as const;
+
+export const getStartManualQuoteVoiceCallMutationOptions = <TError = ErrorType<void | ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof startManualQuoteVoiceCall>>, TError,StartManualQuoteVoiceCallMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof startManualQuoteVoiceCall>>, TError,StartManualQuoteVoiceCallMutationVariables, TContext> => {
+
+const mutationKey = getStartManualQuoteVoiceCallMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof startManualQuoteVoiceCall>>, StartManualQuoteVoiceCallMutationVariables> = (props) => {
+          const {quoteId} = props ?? {};
+
+          return  startManualQuoteVoiceCall(quoteId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type StartManualQuoteVoiceCallMutationResult = NonNullable<Awaited<ReturnType<typeof startManualQuoteVoiceCall>>>
+
+    export type StartManualQuoteVoiceCallMutationError = ErrorType<void | ErrorResponse>
+    export type StartManualQuoteVoiceCallMutationVariables = {quoteId: number}
+
+    /**
+ * @summary Start a Vapi call for a quote at the administrator's request
+ */
+export const useStartManualQuoteVoiceCall = <TError = ErrorType<void | ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof startManualQuoteVoiceCall>>, TError,StartManualQuoteVoiceCallMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof startManualQuoteVoiceCall>>,
+        TError,
+        StartManualQuoteVoiceCallMutationVariables,
+        TContext
+      > => {
+      return useMutation(getStartManualQuoteVoiceCallMutationOptions(options));
+    }
 
 export const getSyncLauraVoiceCallsUrl = () => {
 

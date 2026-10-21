@@ -1929,7 +1929,7 @@ export const StartGoogleBusinessProfileOAuthResponse = zod.void()
 
 
 export const PublishGoogleBusinessProfileProjectParams = zod.object({
-  "projectId": zod.coerce.number().int().min(1)
+  "projectId": zod.coerce.number().min(1)
 })
 
 export const PublishGoogleBusinessProfileProjectResponse = zod.unknown()
@@ -5267,6 +5267,24 @@ export const ListLauraVoiceCallsResponseItem = zod.object({
 }),zod.null()])
 })
 export const ListLauraVoiceCallsResponse = zod.array(ListLauraVoiceCallsResponseItem)
+
+
+/**
+ * Full administrator access is required. This endpoint starts one outbound Mía call only after an explicit administrator action.
+ * @summary Start a Vapi call for a quote at the administrator's request
+ */
+
+
+
+export const StartManualQuoteVoiceCallParams = zod.object({
+  "quoteId": zod.coerce.number().int().min(1)
+})
+
+export const StartManualQuoteVoiceCallResponse = zod.object({
+  "callId": zod.number(),
+  "status": zod.string(),
+  "phone": zod.string()
+})
 
 
 /**

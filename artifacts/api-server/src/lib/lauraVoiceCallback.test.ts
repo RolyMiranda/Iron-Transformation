@@ -8,28 +8,27 @@ import {
   hasCapturedLauraVoiceLeadDetails,
   hasMinimumLauraVoiceLeadDetails,
   MISSED_CALL_CONSENT_PROMPT,
-  MISSED_CALL_CALLBACK_DELAY_MS,
-  QUOTE_REQUEST_FOLLOW_UP_DELAY_MS,
   QUOTE_REQUEST_FOLLOW_UP_FIRST_MESSAGE,
   QUOTE_REQUEST_FOLLOW_UP_KEY_PREFIX,
   missedCallCallbackIdempotencyKey,
 } from "./lauraVoiceCallback.ts";
 
-test("quote follow-up uses a five-minute delay and an explicit Mía qualification greeting", () => {
-  assert.equal(QUOTE_REQUEST_FOLLOW_UP_DELAY_MS, 5 * 60_000);
+test("admin-initiated quote calls use a transparent Mía qualification greeting", () => {
   assert.match(QUOTE_REQUEST_FOLLOW_UP_FIRST_MESSAGE, /Mía/);
   assert.match(QUOTE_REQUEST_FOLLOW_UP_FIRST_MESSAGE, /automated assistant/i);
   assert.match(QUOTE_REQUEST_FOLLOW_UP_FIRST_MESSAGE, /quote request/i);
   assert.match(QUOTE_REQUEST_FOLLOW_UP_FIRST_MESSAGE, /quick questions/i);
+  assert.doesNotMatch(QUOTE_REQUEST_FOLLOW_UP_FIRST_MESSAGE, /just sent/i);
 });
 
-test("quote requests trigger one follow-up without a separate checkbox; chat leads need consent", () => {
+test("automated quote and chat follow-ups are disabled; explicit admin calls remain allowed", () => {
   assert.equal(QUOTE_REQUEST_FOLLOW_UP_KEY_PREFIX, "quote:");
   assert.equal(CHAT_LEAD_FOLLOW_UP_KEY_PREFIX, "chat-lead:");
-  assert.equal(canDispatchQuoteFollowUp("quote-request", false), true);
-  assert.equal(canDispatchQuoteFollowUp("quote-request", true), true);
+  assert.equal(canDispatchQuoteFollowUp("quote-request", false), false);
+  assert.equal(canDispatchQuoteFollowUp("quote-request", true), false);
   assert.equal(canDispatchQuoteFollowUp("chat-lead", false), false);
-  assert.equal(canDispatchQuoteFollowUp("chat-lead", true), true);
+  assert.equal(canDispatchQuoteFollowUp("chat-lead", true), false);
+  assert.equal(canDispatchQuoteFollowUp("manual-admin", false), true);
 });
 
 test("recognizes an explicit yes immediately after the required transcript-and-callback prompt", () => {
@@ -44,10 +43,6 @@ test("recognizes an explicit yes immediately after the required transcript-and-c
     }),
     "en",
   );
-});
-
-test("missed-call callbacks are scheduled ten seconds after the inbound call ends", () => {
-  assert.equal(MISSED_CALL_CALLBACK_DELAY_MS, 10_000);
 });
 
 test("does not treat an absent prompt, a no, or an ambiguous answer as consent", () => {

@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useState } from "react";
-import { useDeleteQuote, useGetQuoteAppointmentConfig, useListQuotes, useSendQuoteReviewEmail, useUpdateQuote, type Quote } from "@workspace/api-client-react";
-import { AlertCircle, ArrowLeft, CheckCircle2, ChevronDown, ChevronUp, Clock3, Download, Eye, FileText, FolderKanban, Image as ImageIcon, Mail, MapPin, MessageSquare, Phone, Save, Send, Trash2 } from "lucide-react";
+import { useDeleteQuote, useGetQuoteAppointmentConfig, useListQuotes, useSendQuoteReviewEmail, useStartManualQuoteVoiceCall, useUpdateQuote, type Quote } from "@workspace/api-client-react";
+import { AlertCircle, ArrowLeft, CheckCircle2, ChevronDown, ChevronUp, Clock3, Download, Eye, FileText, FolderKanban, Image as ImageIcon, Mail, MapPin, MessageSquare, Phone, PhoneCall, Save, Send, Trash2 } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   AlertDialog,
@@ -283,6 +283,8 @@ function QuoteDetails({
   onCreateProjectDossier: (quote: Quote) => Promise<void>;
   isCreatingProjectDossier: boolean;
 }) {
+  const startVoiceCall = useStartManualQuoteVoiceCall();
+  const [voiceCallNotice, setVoiceCallNotice] = useState("");
   const [adminNotes, setAdminNotes] = useState(quote.adminNotes ?? "");
   const [emailTemplateId, setEmailTemplateId] = useState<ReviewEmailTemplateId>("reviewed");
   const [emailLanguage, setEmailLanguage] = useState<ReviewEmailLanguage>("es");
@@ -486,7 +488,28 @@ function QuoteDetails({
             </dl>
             <div className="mt-4 border-t border-border pt-4">
               <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Llamar o enviar un mensaje</p>
-              <GoogleVoiceActions phone={quote.customerPhone} />
+              <div className="mt-3 flex flex-wrap gap-2">
+                <Button
+                  type="button"
+                  size="sm"
+                  disabled={!quote.customerPhone || startVoiceCall.isPending}
+                  onClick={() => {
+                    setVoiceCallNotice("");
+                    startVoiceCall.mutate({ quoteId: quote.id }, {
+                      onSuccess: () => setVoiceCallNotice("Mía inició la llamada. Revisa el historial de llamadas para ver el resultado."),
+                      onError: (error) => setVoiceCallNotice(error instanceof Error ? error.message : "No se pudo iniciar la llamada de Mía."),
+                    });
+                  }}
+                  data-testid={`button-call-mia-${quote.id}`}
+                >
+                  <PhoneCall className="mr-2 h-4 w-4" aria-hidden="true" />
+                  {startVoiceCall.isPending ? "Iniciando…" : "Llamar con Mía"}
+                </Button>
+                <GoogleVoiceActions phone={quote.customerPhone} />
+              </div>
+              {voiceCallNotice && (
+                <p role="status" className="mt-2 text-xs text-muted-foreground">{voiceCallNotice}</p>
+              )}
             </div>
           </div>
         </section>

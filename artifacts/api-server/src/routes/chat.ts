@@ -20,8 +20,6 @@ import {
 import { getLauraHandoffSettings, saveLauraHandoffSettings } from "../lib/lauraHandoff";
 import { afterHoursReply, isLauraOfficeHours } from "../lib/lauraOfficeHours";
 import {
-  CHAT_LEAD_FOLLOW_UP_KEY_PREFIX,
-  QUOTE_REQUEST_FOLLOW_UP_DELAY_MS,
 } from "../lib/lauraVoiceCallback";
 import { SERVICE_AREA_SUMMARY_EN } from "@workspace/service-area";
 import {
@@ -491,17 +489,6 @@ router.post("/chat/lead", publicLeadLimiter, async (req, res): Promise<void> => 
         .update(quotesTable)
         .set({ orderId: order.id, updatedAt: new Date() })
         .where(eq(quotesTable.id, quote.id));
-      if (quote.automatedVoiceCallConsent === true && quote.automatedVoiceCallConsentAt) {
-        await tx.insert(lauraVoiceCallsTable).values({
-          idempotencyKey: `${CHAT_LEAD_FOLLOW_UP_KEY_PREFIX}${quote.id}:laura-vapi-follow-up:v1`,
-          quoteId: quote.id,
-          direction: "outbound",
-          phone: quote.customerPhone ?? "",
-          status: "queued",
-          language: "en",
-          nextAttemptAt: new Date(Date.now() + QUOTE_REQUEST_FOLLOW_UP_DELAY_MS),
-        }).onConflictDoNothing({ target: lauraVoiceCallsTable.idempotencyKey });
-      }
       return { quote, order };
     });
 

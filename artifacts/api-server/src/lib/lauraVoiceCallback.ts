@@ -6,12 +6,13 @@ export const MISSED_CALL_CALLBACK_KEY_PREFIX = "missed-call-callback:";
 export const QUOTE_REQUEST_FOLLOW_UP_DELAY_MS = 5 * 60_000;
 export const QUOTE_REQUEST_FOLLOW_UP_KEY_PREFIX = "quote:";
 export const CHAT_LEAD_FOLLOW_UP_KEY_PREFIX = "chat-lead:";
+export const ADMIN_MANUAL_QUOTE_CALL_KEY_PREFIX = "admin-manual-quote:";
 
 export function canDispatchQuoteFollowUp(
-  source: "quote-request" | "chat-lead",
-  hasValidConsent: boolean,
+  source: "quote-request" | "chat-lead" | "manual-admin",
+  _hasValidConsent: boolean,
 ): boolean {
-  return source === "quote-request" || hasValidConsent;
+  return source === "manual-admin";
 }
 
 export const MISSED_CALL_CONSENT_PROMPT =
@@ -23,7 +24,7 @@ export const MISSED_CALL_CALLBACK_FIRST_MESSAGE_ES =
   "Hola, habla Mía de Iron Transformation. Vimos que intentaste llamarnos, pero no alcanzamos a tomar tus datos. ¿En qué podemos ayudarte?";
 
 export const QUOTE_REQUEST_FOLLOW_UP_FIRST_MESSAGE =
-  "Hi, this is Mía, Iron Transformation's automated assistant. I'm calling about the quote request you just sent. Is now a good time for a few quick questions about your project?";
+  "Hi, this is Mía, Iron Transformation's automated assistant. I'm calling about your quote request. Is now a good time for a few quick questions about your project?";
 
 function normalizeText(value: string): string {
   return value

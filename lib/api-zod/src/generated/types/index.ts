@@ -138,6 +138,7 @@ export * from './lauraVoiceCallQuoteResult';
 export * from './lauraVoiceCallSyncResult';
 export * from './lauraVoiceCallTranslateSummariesRequest';
 export * from './lauraVoiceCallTranslateSummariesResult';
+export * from './lauraVoiceManualQuoteCallResult';
 export * from './leadInput';
 export * from './ledInquiryContactInput';
 export * from './ledInquiryImportInput';

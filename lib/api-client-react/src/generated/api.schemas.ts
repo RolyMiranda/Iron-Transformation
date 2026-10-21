@@ -2925,6 +2925,12 @@ export interface LauraVoiceCallFollowUpResponse {
   updated: boolean;
 }
 
+export interface LauraVoiceManualQuoteCallResult {
+  callId: number;
+  status: string;
+  phone: string;
+}
+
 export interface LauraVoiceCallQuoteRequest {
   /**
      * @minLength 2

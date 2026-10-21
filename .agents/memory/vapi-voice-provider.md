@@ -19,11 +19,11 @@ Keep separate Vapi phone-number IDs for inbound and outbound when changing only 
 
 **How to apply:** When the admin selects a different outbound number, persist it separately and leave the inbound setting unchanged. Verify both IDs are included in call-history synchronization.
 
-For public quote requests, place one automated follow-up call about five minutes after submission without a separate automated-call checkbox. Do not record checkbox consent as true when it was not given. Keep manual callback and SMS consent separate. Missed inbound calls with a known phone and no minimum lead details (customer name plus project type) get one automatic callback 10 seconds after the call ends, even if the caller could not give permission. An explicit refusal or call opt-out blocks it; do not mark unknown consent as true.
+Never initiate an outbound Vapi call automatically. Quote submissions, chat leads, and missed inbound calls must not schedule calls. An administrator explicitly starts Mía from the quote detail when they decide to call; retain the phone requirement and do not add a customer-facing checkbox for this admin action. SMS consent remains separate.
 
-**Why:** The user clarified that submitting a quote request should trigger one automated follow-up call without asking for a separate automated-call permission; SMS and manual-callback consent remain separate.
+**Why:** The user clarified that Mía should call only when the team directs her to, and asked for a manual call button in administration.
 
-**How to apply:** Queue one quote-request follow-up per submitted quote, dispatch after five minutes during office hours, and do not set voice-consent fields to true unless an actual consent was given. For missed calls, use an idempotency key per inbound provider call, recheck for a quote, sufficient details, deletion, and opt-out immediately before dispatch, never retry, and never let an outbound callback trigger another callback. Dispatch through the configured Vapi outbound phone ID (which must be the Twilio line); honor weekday office hours, and do not broaden missed-call consent rules to SMS or chat-captured leads.
+**How to apply:** Keep outbound queue processing restricted to explicit admin actions, cancel legacy automatic queue items, and call through the configured Vapi outbound phone ID only after an admin request. The server must require full admin authentication and validate the quote phone and outbound configuration. Never start calls from quote submission, chat, drafts, or missed-call webhooks.
 
 AI translation is authorized for the bounded call summary text only. Preserve the original summary; do not send the transcript, audio, or separate customer contact fields to the AI provider.
 
@@ -37,11 +37,11 @@ When creating a quote from a call, prefer linked quote and structured Vapi field
 
 **How to apply:** Leave unknown fields blank, prioritize structured values over text extraction, and show the complete editable quote form before saving.
 
-For the admin callback queue, continue classifying inbound calls with a known phone number and a recorded duration from 0 through 29 seconds as quick-call follow-up candidates; automatic callback eligibility is instead based on whether the name and project type are both captured.
+For the admin callback queue, classify inbound calls with a known phone number and a recorded duration from 0 through 29 seconds as short-call review candidates. This is a manual review filter, not automatic callback eligibility.
 
-**Why:** The 30-second classification helps admins find brief calls, while the user's automatic callback rule targets missing minimum lead information rather than duration alone.
+**Why:** Mía only makes outbound calls after an administrator explicitly initiates one.
 
-**How to apply:** Use the all-history call list so older qualifying numbers remain available. Keep caller identity out of logs and do not enable the external Vapi assistant without its configured target IDs and safeguards.
+**How to apply:** Keep the short-call filter available for staff review, and keep caller identity out of logs. Never turn a filter, consent signal, missed-call webhook, or queue item into an automatic call.
 
 Never accept an assistant greeting such as “Mía. How can I…” as the caller's name. Filter assistant self-introductions and question fragments before displaying caller names; leave the transcript unchanged and fall back to the caller's phone or a neutral call label.
 

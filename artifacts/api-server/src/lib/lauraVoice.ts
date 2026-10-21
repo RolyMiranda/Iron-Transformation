@@ -1,4 +1,5 @@
 import { and, asc, desc, eq, gte, inArray, isNull, lte, lt, ne, sql } from "drizzle-orm";
+import { randomUUID } from "node:crypto";
 import {
   customersTable,
   db,
@@ -16,6 +17,7 @@ import { hasValidVoiceCallConsent, normalizeVapiPhone } from "./lauraVoiceRules"
 import { calculateVoiceCallDurationSeconds, extractVapiTranscript } from "./lauraVoiceArtifacts";
 import {
   canDispatchQuoteFollowUp,
+  ADMIN_MANUAL_QUOTE_CALL_KEY_PREFIX,
   CHAT_LEAD_FOLLOW_UP_KEY_PREFIX,
   detectMissedCallCallbackConsent,
   detectMissedCallCallbackRefusal,
@@ -103,6 +105,98 @@ export async function getLauraVoiceRuntimeConfig(): Promise<LauraVoiceRuntimeCon
     apiKey: process.env.VAPI_PRIVATE_KEY ?? "",
     webhookSecret: process.env.VAPI_WEBHOOK_SECRET ?? "",
   };
+}
+
+export class LauraManualQuoteCallError extends Error {
+  constructor(public statusCode: number, message: string) {
+    super(message);
+    this.name = "LauraManualQuoteCallError";
+  }
+}
+
+export async function startManualQuoteVoiceCall(quoteId: number) {
+  const [quote] = await db.select().from(quotesTable).where(eq(quotesTable.id, quoteId)).limit(1);
+  if (!quote) throw new LauraManualQuoteCallError(404, "No se encontró la cotización.");
+  const config = await getLauraVoiceRuntimeConfig();
+  if (
+    !config.assistantEnabled ||
+    !config.outboundEnabled ||
+    !config.transcriptStorageConfirmed ||
+    !config.apiKey ||
+    !config.assistantId ||
+    !config.outboundPhoneNumberId
+  ) {
+    throw new LauraManualQuoteCallError(409, "La conexión de llamadas salientes de Mía no está lista.");
+  }
+  if (!isLauraOfficeHours(new Date())) {
+    throw new LauraManualQuoteCallError(409, "Mía solo puede llamar durante el horario de atención.");
+  }
+  const phone = normalizeVapiPhone(quote.customerPhone ?? "");
+  if (!phone) throw new LauraManualQuoteCallError(409, "La cotización no tiene un teléfono válido.");
+  const [activeCall] = await db.select({ id: lauraVoiceCallsTable.id }).from(lauraVoiceCallsTable)
+    .where(and(
+      eq(lauraVoiceCallsTable.quoteId, quoteId),
+      eq(lauraVoiceCallsTable.direction, "outbound"),
+      inArray(lauraVoiceCallsTable.status, ["starting", "queued", "ringing", "in-progress"]),
+      isNull(lauraVoiceCallsTable.deletedAt),
+    )).limit(1);
+  if (activeCall) throw new LauraManualQuoteCallError(409, "Ya hay una llamada de Mía iniciándose para esta cotización.");
+
+  const [record] = await db.insert(lauraVoiceCallsTable).values({
+    idempotencyKey: `admin-manual-quote:${quoteId}:${randomUUID()}`,
+    quoteId,
+    direction: "outbound",
+    phone,
+    status: "starting",
+    language: "en",
+  }).returning({ id: lauraVoiceCallsTable.id });
+  try {
+    const response = await fetch(`${VAPI_API_URL}/call`, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${config.apiKey}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        type: "outboundPhoneCall",
+        assistantId: config.assistantId,
+        phoneNumberId: config.outboundPhoneNumberId,
+        customer: { number: phone, name: quote.customerName },
+        assistantOverrides: {
+          firstMessage: QUOTE_REQUEST_FOLLOW_UP_FIRST_MESSAGE,
+          variableValues: {
+            customerName: quote.customerName,
+            projectType: quote.projectType,
+            city: quote.city ?? "",
+            followUpContext: quote.notes ?? "",
+          },
+        },
+        metadata: { lauraVoiceCallId: record.id, source: "admin-manual-quote-call" },
+      }),
+      signal: AbortSignal.timeout(15_000),
+    });
+    if (!response.ok) throw new LauraManualQuoteCallError(502, "Vapi rechazó la llamada.");
+    const payload = asRecord(await response.json());
+    const providerCallId = stringValue(payload.id, 255);
+    if (!providerCallId) throw new LauraManualQuoteCallError(502, "Vapi no devolvió el identificador de llamada.");
+    const status = stringValue(payload.status, 80) ?? "queued";
+    await db.update(lauraVoiceCallsTable).set({
+      providerCallId,
+      status,
+      startedAt: new Date(),
+      updatedAt: new Date(),
+    }).where(eq(lauraVoiceCallsTable.id, record.id));
+    return { callId: record.id, status, phone };
+  } catch (error) {
+    await db.update(lauraVoiceCallsTable).set({
+      status: "failed",
+      outcome: error instanceof LauraManualQuoteCallError ? "vapi_request_failed" : "dispatch_error",
+      endedAt: new Date(),
+      updatedAt: new Date(),
+    }).where(eq(lauraVoiceCallsTable.id, record.id));
+    if (error instanceof LauraManualQuoteCallError) throw error;
+    throw new LauraManualQuoteCallError(502, "No se pudo iniciar la llamada con Mía.");
+  }
 }
 
 async function getCallRecord(callId: number) {
@@ -833,7 +927,6 @@ export async function processVapiWebhookEvent(body: unknown) {
     if (!config.transcriptStorageConfirmed) return {};
     const callRecord = await upsertProviderCall(message);
     if (type === "end-of-call-report" && call.type === "inboundPhoneCall" && callRecord) {
-      await queueMissedCallCallback(callRecord, message, config);
     }
     return {};
   }
@@ -1232,11 +1325,25 @@ export async function processLauraVoiceOutboundQueue(now = new Date()) {
     !isLauraOfficeHours(now)
   ) return 0;
 
+  await db.update(lauraVoiceCallsTable).set({
+    status: "cancelled",
+    outcome: "automatic_outbound_disabled",
+    nextAttemptAt: null,
+    endedAt: now,
+    updatedAt: now,
+  }).where(and(
+    eq(lauraVoiceCallsTable.direction, "outbound"),
+    eq(lauraVoiceCallsTable.status, "queued"),
+    isNull(lauraVoiceCallsTable.deletedAt),
+    sql`${lauraVoiceCallsTable.idempotencyKey} NOT LIKE ${`${ADMIN_MANUAL_QUOTE_CALL_KEY_PREFIX}%`}`,
+  ));
+
   const candidates = await db.select().from(lauraVoiceCallsTable).where(and(
     eq(lauraVoiceCallsTable.direction, "outbound"),
     eq(lauraVoiceCallsTable.status, "queued"),
     lte(lauraVoiceCallsTable.nextAttemptAt, now),
     isNull(lauraVoiceCallsTable.deletedAt),
+    sql`${lauraVoiceCallsTable.idempotencyKey} LIKE ${`${ADMIN_MANUAL_QUOTE_CALL_KEY_PREFIX}%`}`,
   )).orderBy(asc(lauraVoiceCallsTable.nextAttemptAt)).limit(10);
 
   let dispatched = 0;
@@ -1260,7 +1367,8 @@ export async function processLauraVoiceOutboundQueue(now = new Date()) {
       candidate.idempotencyKey.startsWith(CHAT_LEAD_FOLLOW_UP_KEY_PREFIX) ||
       quote?.status === "chat-lead",
     );
-    const isQuoteRequestFollowUp = candidate.idempotencyKey.startsWith(QUOTE_REQUEST_FOLLOW_UP_KEY_PREFIX);
+    const isManualAdminQuoteCall = candidate.idempotencyKey.startsWith(ADMIN_MANUAL_QUOTE_CALL_KEY_PREFIX);
+    const isQuoteRequestFollowUp = isManualAdminQuoteCall;
     let callbackSourceCall: typeof lauraVoiceCallsTable.$inferSelect | null = null;
     if (isMissedCallCallback && candidate.callbackSourceCallId) {
       const [source] = await db.select().from(lauraVoiceCallsTable)
@@ -1283,13 +1391,7 @@ export async function processLauraVoiceOutboundQueue(now = new Date()) {
     const quoteFollowUpAllowed = Boolean(
       quote &&
       (isChatLeadFollowUp || isQuoteRequestFollowUp) &&
-      canDispatchQuoteFollowUp(
-        isChatLeadFollowUp ? "chat-lead" : "quote-request",
-        hasValidVoiceCallConsent(
-          quote.automatedVoiceCallConsent,
-          quote.automatedVoiceCallConsentAt,
-        ),
-      ),
+      canDispatchQuoteFollowUp("manual-admin", false),
     );
     if (isMissedCallCallback ? !callbackSourceEligible : !quoteFollowUpAllowed) {
       await db.update(lauraVoiceCallsTable).set({

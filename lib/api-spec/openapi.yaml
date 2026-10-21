@@ -952,7 +952,7 @@ paths:
         - name: projectId
           in: path
           required: true
-          schema: { type: integer, minimum: 1 }
+          schema: { type: number, minimum: 1 }
       responses:
         "200":
           description: Project published
@@ -2666,6 +2666,37 @@ paths:
                 type: array
                 items:
                   $ref: "#/components/schemas/LauraVoiceCall"
+        "403":
+          description: Full administrator access required
+
+  /admin/quotes/{quoteId}/voice-call:
+    post:
+      operationId: startManualQuoteVoiceCall
+      tags: [admin]
+      summary: Start a Vapi call for a quote at the administrator's request
+      description: Full administrator access is required. This endpoint starts one outbound Mía call only after an explicit administrator action.
+      parameters:
+        - name: quoteId
+          in: path
+          required: true
+          schema: { type: integer, minimum: 1 }
+      responses:
+        "202":
+          description: Vapi accepted the manual call request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LauraVoiceManualQuoteCallResult"
+        "400":
+          description: Invalid quote ID
+        "404":
+          description: Quote not found
+        "409":
+          description: Outbound Vapi is disabled, the phone is invalid, or a call is already in progress
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
         "403":
           description: Full administrator access required
 
@@ -6723,6 +6754,14 @@ components:
       properties:
         updated: { type: boolean }
       required: [updated]
+
+    LauraVoiceManualQuoteCallResult:
+      type: object
+      properties:
+        callId: { type: number }
+        status: { type: string }
+        phone: { type: string }
+      required: [callId, status, phone]
 
     LauraVoiceCallQuoteRequest:
       type: object
