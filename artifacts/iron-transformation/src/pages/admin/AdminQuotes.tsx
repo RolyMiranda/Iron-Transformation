@@ -1377,9 +1377,18 @@ export default function AdminQuotes() {
             </DialogDescription>
           </DialogHeader>
           {selectedQuoteDraft && (() => {
+            const form = selectedQuoteDraft.formData;
+            const contactPhone = typeof form.customerPhone === "string" ? form.customerPhone.trim() : "";
+            const contactEmail = typeof form.customerEmail === "string" ? form.customerEmail.trim() : "";
+            const contactPreference = typeof form.contactPreference === "string" ? form.contactPreference.trim().toLowerCase() : "";
+            const preferredContactLabel = contactPreference.includes("email")
+              ? "Correo electrónico"
+              : contactPreference
+                ? "Llamada telefónica"
+                : "No indicada";
             const entries = Object.entries(selectedQuoteDraft.formData)
               .map(([key, value]) => ({ key, value: formatQuoteDraftFieldValue(value) }))
-              .filter(({ value }) => value.length > 0);
+              .filter(({ key, value }) => value.length > 0 && !["customerPhone", "customerEmail", "contactPreference"].includes(key));
             const photos = selectedQuoteDraft.uploadedPhotos ?? [];
             return (
               <div className="space-y-5">
@@ -1401,6 +1410,36 @@ export default function AdminQuotes() {
                     <dd className="mt-1 text-sm font-medium">{formatDateTimeInTimeZone(selectedQuoteDraft.updatedAt, appointmentTimezone)}</dd>
                   </div>
                 </dl>
+                <section className="border border-primary/30 bg-primary/5 p-4" aria-label="Información para contactar">
+                  <h3 className="text-[10px] font-bold uppercase tracking-wider text-primary">Cómo contactar</h3>
+                  <p className="mt-1 text-xs text-muted-foreground">Preferencia indicada: {preferredContactLabel}</p>
+                  {contactPhone || contactEmail ? (
+                    <div className="mt-3 flex flex-wrap gap-2">
+                      {contactPhone && (
+                        <a
+                          href={`tel:${contactPhone}`}
+                          className="inline-flex min-h-10 items-center gap-2 border border-primary px-3 py-2 text-sm font-semibold text-primary hover:bg-primary/10"
+                        >
+                          <Phone className="h-4 w-4" />
+                          Llamar · {contactPhone}
+                        </a>
+                      )}
+                      {contactEmail && (
+                        <a
+                          href={`mailto:${contactEmail}`}
+                          className="inline-flex min-h-10 items-center gap-2 border border-primary px-3 py-2 text-sm font-semibold text-primary hover:bg-primary/10"
+                        >
+                          <Mail className="h-4 w-4" />
+                          Escribir · {contactEmail}
+                        </a>
+                      )}
+                    </div>
+                  ) : (
+                    <p className="mt-3 text-sm font-medium">
+                      Este borrador todavía no contiene teléfono ni correo electrónico. Aunque indique una preferencia de contacto, aún no hay un medio para llamar o escribir.
+                    </p>
+                  )}
+                </section>
                 {entries.length > 0 ? (
                   <dl className="grid gap-4 sm:grid-cols-2">
                     {entries.map(({ key, value }) => (
