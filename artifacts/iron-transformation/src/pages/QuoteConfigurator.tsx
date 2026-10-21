@@ -29,7 +29,6 @@ import {
   LocateFixed,
   Loader2,
   Mail,
-  MapPin,
   Minus,
   Phone,
   Plus,
@@ -41,7 +40,6 @@ import {
 import { Input } from "@workspace/iron-transformation-design-system/components/ui/input";
 import { Button } from "@workspace/iron-transformation-design-system/components/ui/button";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@workspace/iron-transformation-design-system/components/ui/accordion";
-import PublicConsentFields from "@/components/PublicConsentFields";
 import { useSEO } from "@/hooks/useSEO";
 import { useTranslation } from "react-i18next";
 import { useUpload } from "@workspace/object-storage-web";
@@ -111,16 +109,6 @@ type GateModelRecommendation = {
   material?: string | null;
   imageUrl: string;
   description?: string | null;
-};
-
-type QuoteServiceArea = {
-  serviceZone: "local" | "extended";
-  straightLineMiles: number | null;
-  travelMiles: number | null;
-  travelMinutes: number | null;
-  plannedVisits: number;
-  travelCharge: number | null;
-  routeSource: string;
 };
 
 type AddressSuggestion = {
@@ -265,7 +253,7 @@ export default function QuoteConfigurator() {
   const appointmentAvailability = useGetPublicQuoteAppointmentAvailability({
     query: {
       queryKey: getGetPublicQuoteAppointmentAvailabilityQueryKey(),
-      enabled: step === 3 && visitPlan === "book",
+      enabled: visitPlan === "book",
       refetchOnWindowFocus: true,
       staleTime: 0,
     },
@@ -329,7 +317,6 @@ export default function QuoteConfigurator() {
     fulfillmentOption: "installation" as "installation" | "fabrication_delivery" | "fabrication_pickup",
     notes: "",
     contactPreference: "call" as ContactPreference,
-    transactionalSmsConsent: false,
     quickRequestMode: false,
     quickProjectType: "",
   });
@@ -355,8 +342,8 @@ export default function QuoteConfigurator() {
     previewUrl?: string;
     isPdf?: boolean;
   }[]>([]);
-  const [showOptional, setShowOptional] = useState(false);
   const [measurementsUnknown, setMeasurementsUnknown] = useState(false);
+  const [showOptional, setShowOptional] = useState(true);
   const [contactValidation, setContactValidation] = useState(false);
   const [draftReady, setDraftReady] = useState(false);
   const [draftSyncState, setDraftSyncState] = useState<"idle" | "saving" | "saved" | "error">("idle");
@@ -427,32 +414,12 @@ export default function QuoteConfigurator() {
   const [gateModelRecommendations, setGateModelRecommendations] = useState<GateModelRecommendation[]>([]);
   const [selectedGateModel, setSelectedGateModel] = useState<GateModelRecommendation | null>(null);
   const [recommendationsLoading, setRecommendationsLoading] = useState(false);
-  const [serviceArea, setServiceArea] = useState<QuoteServiceArea | null>(null);
-  const [serviceAreaLoading, setServiceAreaLoading] = useState(false);
   const [addressSuggestions, setAddressSuggestions] = useState<AddressSuggestion[]>([]);
   const [addressSearchLoading, setAddressSearchLoading] = useState(false);
   const [showAddressSuggestions, setShowAddressSuggestions] = useState(false);
   const [locationLoading, setLocationLoading] = useState(false);
   const [locationMessage, setLocationMessage] = useState("");
   const [locationError, setLocationError] = useState("");
-
-  useEffect(() => {
-    const zipCode = formData.zipCode.trim();
-    if (!/^\d{5}(?:-\d{4})?$/.test(zipCode)) {
-      setServiceArea(null);
-      setServiceAreaLoading(false);
-      return;
-    }
-    let active = true;
-    setServiceAreaLoading(true);
-    const base = import.meta.env.BASE_URL?.replace(/\/$/, "") || "";
-    fetch(`${base}/api/quotes/service-area?zipCode=${encodeURIComponent(zipCode)}&fulfillmentOption=${formData.fulfillmentOption}`)
-      .then((response) => response.ok ? response.json() as Promise<QuoteServiceArea> : Promise.reject(new Error("service area unavailable")))
-      .then((result) => { if (active) setServiceArea(result); })
-      .catch(() => { if (active) setServiceArea(null); })
-      .finally(() => { if (active) setServiceAreaLoading(false); });
-    return () => { active = false; };
-  }, [formData.zipCode, formData.fulfillmentOption]);
 
   useEffect(() => {
     const query = formData.siteAddress.trim();
@@ -485,43 +452,6 @@ export default function QuoteConfigurator() {
       controller.abort();
     };
   }, [formData.siteAddress, i18n.language]);
-
-  const serviceAreaNotice = serviceArea?.serviceZone === "extended"
-    ? formData.fulfillmentOption === "installation"
-      ? (isEs
-        ? "Parece que esta dirección está fuera del área de cotización gratuita en sitio. Con gusto revisamos el proyecto; el desplazamiento de la medición e instalación se contempla en la propuesta final."
-        : "This address appears to be outside our free on-site quote area. We would be glad to review the project; travel for measurement and installation will be included in the final proposal.")
-      : formData.fulfillmentOption === "fabrication_delivery"
-        ? (isEs
-          ? "Parece que esta dirección está fuera del área de cotización gratuita para entrega. Podemos preparar la fabricación y contemplar el desplazamiento de entrega en la propuesta final."
-          : "This address appears to be outside our free delivery quote area. We can prepare the fabrication and include delivery travel in the final proposal.")
-        : (isEs
-          ? "Parece que esta dirección está fuera del área de cotización gratuita en sitio. También puedes elegir fabricación y recoger tu proyecto en nuestro taller."
-          : "This address appears to be outside our free on-site quote area. You can also choose fabrication and collect your project from our workshop.")
-    : serviceArea?.serviceZone === "local"
-      ? formData.fulfillmentOption === "installation"
-        ? (isEs ? "Estás dentro del área local. La visita de medición y el montaje no llevan cargo por desplazamiento." : "You are inside the local area. The measurement visit and installation have no travel charge.")
-        : formData.fulfillmentOption === "fabrication_delivery"
-          ? (isEs ? "Estás dentro del área local. La entrega no lleva cargo por desplazamiento." : "You are inside the local area. Delivery has no travel charge.")
-          : (isEs ? "También puedes elegir fabricación y recogida en nuestro taller." : "You can also choose fabrication and workshop pickup.")
-      : null;
-
-  const serviceAreaDetails = serviceArea?.serviceZone === "extended"
-    ? formData.fulfillmentOption === "fabrication_pickup"
-      ? (isEs
-        ? "Sin visita a la propiedad ni entrega: fabricamos en el taller y coordinamos la recogida."
-        : "No property visit or delivery: we fabricate at the workshop and coordinate pickup.")
-      : [
-        serviceArea.travelMiles != null
-          ? `${isEs ? "Recorrido estimado" : "Estimated road trip"}: ${serviceArea.travelMiles} mi`
-          : "",
-        serviceArea.travelMinutes != null
-          ? `${isEs ? "Tiempo estimado" : "Estimated time"}: ${serviceArea.travelMinutes} min`
-          : "",
-        `${isEs ? "Visitas previstas" : "Planned visits"}: ${serviceArea.plannedVisits}`,
-        isEs ? "El desplazamiento se incluirá en el precio final." : "Travel will be included in the final price.",
-      ].filter(Boolean).join(" · ")
-    : "";
 
   useEffect(() => {
     if (!isDirectDoorQuote) {
@@ -723,11 +653,7 @@ export default function QuoteConfigurator() {
           projectId,
           contextId,
           step,
-          formData: Object.fromEntries(
-            Object.entries(formData).filter(([key]) =>
-              key !== "transactionalSmsConsent",
-            ),
-          ),
+          formData,
           uploadedPhotos: uploadedPhotos.map(({ name, url }) => ({ name, url })),
         }),
       })
@@ -879,43 +805,10 @@ export default function QuoteConfigurator() {
     });
   }, [projectId, step, trackQuoteEvent]);
   const isFreeStairRailingQuote = isStairsQuote && projectId === "balcony" && !isDirectStairRailingQuote;
-  const progress = isDirectQuote
-    ? "01 / 01"
-    : (step === 1 ? "01 / 02" : "02 / 02");
-  const showProjectStep = !isDirectQuote && step === 1;
-  const showContactStep = step === 2;
-  const showAppointmentStep = step === 3;
-  const quoteStepLabels = isDirectQuote
-    ? [{ step: 2, label: t("quote.step_contact_final") }]
-    : [
-        { step: 1, label: t("quote.step_project") },
-        { step: 2, label: t("quote.step_contact_final") },
-      ];
-  const quoteBackLabel = step === 3
-    ? (isEs ? "Volver a contacto" : "Back to contact")
-    : isDirectDoorQuote
-      ? (isEs ? "Cambiar puerta" : "Change door")
-      : isDirectGateQuote
-        ? (isEs ? "Cambiar portón" : "Change gate")
-        : isDirectStairRailingQuote
-          ? (isEs ? "Cambiar barandal" : "Change railing")
-          : t("quote.btn_back");
-  const handleQuoteBack = () => {
-    if (step === 3) {
-      setStep(2);
-      document.getElementById("quote-contact-section")?.scrollIntoView({ behavior: "smooth", block: "start" });
-    } else if (isDirectDoorQuote) {
-      setLocation("/iron-doors#door-configurator");
-    } else if (isDirectGateQuote) {
-      setLocation("/gates#gate-catalog");
-    } else if (isDirectFenceQuote) {
-      setLocation("/fencing#fence-catalog");
-    } else if (isDirectStairRailingQuote) {
-      setLocation("/stairs#stair-railing-catalog");
-    } else {
-      setStep((current) => Math.max(1, current - 1));
-    }
-  };
+  const progress = "01 / 01";
+  const showProjectStep = !isDirectQuote;
+  const showContactStep = true;
+  const showAppointmentStep = false;
 
   const contactReady =
     formData.customerName.trim().length >= 2 &&
@@ -1038,19 +931,6 @@ export default function QuoteConfigurator() {
     });
   };
 
-  const scrollToContact = () => {
-    handleInteraction();
-    trackQuoteEvent("quote_step_completed", {
-      step: 1,
-      stage: "project",
-      project_type: projectId,
-    });
-    setStep(2);
-    requestAnimationFrame(() => {
-      document.getElementById("quote-contact-section")?.scrollIntoView({ behavior: "smooth", block: "start" });
-    });
-  };
-
   const handlePhotoUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const files = event.target.files;
     if (!files) return;
@@ -1073,7 +953,6 @@ export default function QuoteConfigurator() {
 
   const handleSubmit = (event: React.FormEvent) => {
     event.preventDefault();
-    if (step !== 2) return;
     if (!isQuickRequest && (quoteColorPaletteQuery.isError || !selectedFinishColor)) {
       trackQuoteEvent("quote_validation_failed", { stage: "project", step: 1, project_type: projectId });
       setSubmitError(isEs
@@ -1144,12 +1023,14 @@ export default function QuoteConfigurator() {
           zipCode: formData.zipCode.trim() || undefined,
           fulfillmentOption: formData.fulfillmentOption,
           contactPreference: formData.contactPreference,
-          transactionalSmsConsent: formData.transactionalSmsConsent,
           appointmentDate: shouldBookVisit ? visitDate : undefined,
           appointmentStartTime: shouldBookVisit ? visitStartTime : undefined,
           appointmentPreference: formData.fulfillmentOption === "fabrication_pickup" ? "not_required" : "coordinate",
           notes: [
             formData.notes,
+            isEs
+              ? "El cliente no indicó si necesita instalación, entrega o recogida en el taller; confirmar antes de preparar la propuesta."
+              : "The customer has not specified installation, delivery, or workshop pickup; confirm before preparing the proposal.",
             measurementsUnknown ? "Measurements need to be confirmed with the customer." : "",
             selectedFence && isDirectFenceQuote
               ? [
@@ -1271,11 +1152,6 @@ export default function QuoteConfigurator() {
         : selectedGateModel
           ? `${selectedGateModel.name} (${selectedGateModel.code})`
           : formData.style;
-    const fulfillmentLabel = formData.fulfillmentOption === "installation"
-      ? (isEs ? "Medición e instalación" : "Measurement and installation")
-      : formData.fulfillmentOption === "fabrication_delivery"
-        ? (isEs ? "Fabricación y entrega" : "Fabrication and delivery")
-        : (isEs ? "Fabricación y recogida en el taller" : "Fabrication and workshop pickup");
     const quoteReceiptItems = [
       { label: t("quote.summary_type"), value: formData.projectType },
       { label: isEs ? "Diseño o modelo" : "Design or model", value: catalogSelection },
@@ -1299,16 +1175,13 @@ export default function QuoteConfigurator() {
       ...(projectLocation
         ? [{ label: t("quote.summary_location"), value: projectLocation }]
         : []),
-      { label: isEs ? "Cómo continuar" : "Fulfillment", value: fulfillmentLabel },
       { label: isEs ? "Nombre" : "Name", value: formData.customerName },
       { label: isEs ? "Correo electrónico" : "Email", value: formData.customerEmail },
       { label: isEs ? "Teléfono" : "Phone", value: formData.customerPhone },
       { label: isEs ? "Contacto preferido" : "Preferred contact", value: `${contactLabel} · ${contactDetail}` },
       { label: isEs ? "Notas" : "Notes", value: formData.notes },
-      { label: isEs ? "Aviso de zona de servicio" : "Service-area note", value: serviceAreaNotice },
-      { label: isEs ? "Detalles del desplazamiento" : "Travel details", value: serviceAreaDetails },
       ...(formData.fulfillmentOption === "fabrication_pickup"
-        ? [{ label: isEs ? "Visita al lugar" : "Site visit", value: isEs ? "No se necesita visita; coordinaremos el proyecto y la recogida en el taller." : "No site visit is needed; we will coordinate the project and workshop pickup." }]
+        ? [{ label: isEs ? "Visita al lugar" : "Site visit", value: isEs ? "No se necesita una visita al lugar; coordinaremos el proyecto y la recogida en el taller." : "No site visit is needed; we will coordinate the project and workshop pickup." }]
         : []),
     ].filter(({ value }) => value !== "" && value !== null && value !== undefined);
     const quoteReceiptImages = [
@@ -1441,20 +1314,9 @@ export default function QuoteConfigurator() {
           <div className="text-[9px] font-bold uppercase tracking-[0.24em] text-[#a07c5c]">{t("quote.brief_label")}</div>
           <h1 className="mt-5 max-w-[150px] font-display text-4xl font-bold leading-[0.92] tracking-[-0.06em]">{t("quote.brief_title")}</h1>
           <p className="mt-5 text-xs leading-5 text-muted-foreground">{t("quote.brief_sub")}</p>
-          <div className="mt-14 space-y-7">
-            {quoteStepLabels.map(({ step: stepNumber, label }, index) => (
-              <button key={stepNumber} type="button" onClick={() => {
-                setStep(stepNumber);
-                if (stepNumber === 2) {
-                  document.getElementById("quote-contact-section")?.scrollIntoView({ behavior: "smooth", block: "start" });
-                } else {
-                  window.scrollTo({ top: 0, behavior: "smooth" });
-                }
-              }} className={`group flex w-full items-start gap-3 text-left ${step === stepNumber ? "text-foreground" : "text-[#9c9588]"}`}>
-                <span className={`flex h-7 w-7 shrink-0 items-center justify-center border text-[10px] font-bold ${step === stepNumber ? "border-primary bg-primary text-primary-foreground" : "border-[#cfc5b6]"}`}>{String(index + 1).padStart(2, "0")}</span>
-                <span className="pt-1 text-[10px] font-bold uppercase tracking-[0.15em]">{label}</span>
-              </button>
-            ))}
+          <div className="mt-14 border-t border-[#d2c8b9] pt-5">
+            <div className="text-[9px] font-bold uppercase tracking-[0.2em] text-[#a07c5c]">{isEs ? "Una sola página" : "One page"}</div>
+            <p className="mt-3 text-xs leading-5 text-muted-foreground">{isEs ? "Completa el proyecto y tus datos aquí mismo. Los detalles adicionales son opcionales." : "Share your project and contact details here. Additional details are optional."}</p>
           </div>
           <div className="mt-16 border-t border-[#d2c8b9] pt-5">
             <div className="text-[9px] font-bold uppercase tracking-[0.2em] text-[#a07c5c]">{t("quote.studio_note_label")}</div>
@@ -1467,19 +1329,6 @@ export default function QuoteConfigurator() {
           <div className="flex items-center justify-between">
             <div className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#a07c5c]">{t("quote.quieter_way")}</div>
             <div className="font-mono text-[11px] font-bold tracking-[0.14em] text-muted-foreground">{progress}</div>
-          </div>
-          <div className="mt-3 h-[3px] w-full bg-[#d8d0c2]"><div className={`h-full bg-primary transition-all duration-500 ${step === 1 ? "w-1/2" : "w-full"}`} /></div>
-          <div className={`mt-3 grid gap-2 xl:hidden ${quoteStepLabels.length === 1 ? "grid-cols-1" : "grid-cols-2"}`} aria-label={isEs ? "Pasos de cotización" : "Quote steps"}>
-            {quoteStepLabels.map(({ step: stepNumber, label }, index) => {
-              const active = step === stepNumber;
-              const completed = step > stepNumber;
-              return (
-                <div key={stepNumber} aria-current={active ? "step" : undefined} className={`flex min-w-0 items-center gap-2 text-[9px] font-bold uppercase tracking-[0.08em] ${active ? "text-foreground" : completed ? "text-primary" : "text-muted-foreground"}`}>
-                  <span className={`flex h-6 w-6 shrink-0 items-center justify-center border text-[9px] ${active ? "border-primary bg-primary text-primary-foreground" : completed ? "border-primary text-primary" : "border-border"}`}>{index + 1}</span>
-                  <span className="min-w-0 leading-tight">{label}</span>
-                </div>
-              );
-            })}
           </div>
 
           {isDirectDoorQuote && (
@@ -1705,34 +1554,6 @@ export default function QuoteConfigurator() {
                 >
                   {t("quote.quick_request_button")} <ArrowRight className="ml-2 h-4 w-4" />
                 </Button>
-              </div>
-
-              <div className="mt-5 hidden items-center justify-between gap-4 border-t border-[#d8d0c2] pt-5 xl:flex">
-                <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.15em] text-muted-foreground">
-                  <Clock3 className="h-4 w-4 text-primary" />
-                  {t("quote.time_note")}
-                </div>
-                <div className="flex items-center gap-3">
-                  <Button
-                    type="button"
-                    size="lg"
-                    className="h-14 rounded-none px-8 text-[11px] font-bold uppercase tracking-[0.12em]"
-                    onClick={scrollToContact}
-                    disabled={!formData.projectType}
-                  >
-                    {t("quote.continue_btn")} <ArrowRight className="ml-2 h-4 w-4" />
-                  </Button>
-                  <Button
-                    type="button"
-                    size="lg"
-                    variant="outline"
-                    className="h-14 rounded-none text-[11px] font-bold uppercase tracking-[0.12em]"
-                    onClick={openQuoteHelp}
-                  >
-                    <CircleHelp className="mr-2 h-4 w-4 text-primary" />
-                    {isEs ? "Pregúntale a Mía" : "Ask Mía"}
-                  </Button>
-                </div>
               </div>
 
               <Accordion type="single" collapsible className="mt-5 border border-border bg-card px-4 sm:px-5">
@@ -2025,62 +1846,7 @@ export default function QuoteConfigurator() {
                  <p className="mt-2 text-xs leading-5 text-muted-foreground">{t("quote.contact_call_desc")}</p>
                )}
 
-               <div className="mt-6 border border-[#d8d0c2] bg-[#f5f1e9] p-5">
-                  <p className="text-[10px] font-bold uppercase tracking-[0.15em] text-muted-foreground">{isEs ? "¿Cómo quieres continuar?" : "How would you like to continue?"}</p>
-                 <div className="mt-3 flex flex-col gap-3 sm:flex-row">
-                   {[
-                     ["installation", isEs ? "Sí, medición e instalación" : "Yes, measurement and installation"],
-                     ["fabrication_delivery", isEs ? "Solo fabricación y entrega" : "Fabrication and delivery only"],
-                      ["fabrication_pickup", isEs ? "Fabricación y recogida en el taller" : "Fabrication and workshop pickup"],
-                   ].map(([value, label]) => (
-                      <button
-                        key={value}
-                        type="button"
-                        onClick={() => {
-                          updateForm("fulfillmentOption", value as typeof formData.fulfillmentOption);
-                          setVisitPlan("coordinate");
-                          setVisitDate("");
-                          setVisitStartTime("");
-                        }}
-                        className={`border px-4 py-3 text-left text-xs font-bold uppercase tracking-wider transition-colors ${formData.fulfillmentOption === value ? "border-primary bg-[#e7e1d6] text-primary" : "border-[#d8d0c2] text-muted-foreground hover:border-primary"}`}
-                      >
-                        {label}
-                      </button>
-                   ))}
-                 </div>
-                  {serviceArea?.serviceZone === "extended" ? (
-                    <div className="mt-4 border border-amber-500/40 bg-amber-500/10 p-4" role="status" aria-live="polite">
-                      <div className="flex items-start gap-3">
-                        <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" />
-                        <div>
-                          <p className="text-xs font-bold leading-5 text-foreground">{serviceAreaNotice}</p>
-                          <p className="mt-2 text-[11px] leading-5 text-muted-foreground">{serviceAreaDetails}</p>
-                        </div>
-                      </div>
-                    </div>
-                  ) : (
-                  <p className="mt-3 text-xs leading-5 text-muted-foreground">
-                   {serviceAreaLoading
-                     ? (isEs ? "Calculando el área de servicio…" : "Checking the service area…")
-                      : serviceAreaNotice
-                        ?? (formData.zipCode.trim()
-                          ? t("quote.location_zip_notice")
-                          : t("quote.location_short_notice"))
-                   }
-                 </p>
-                  )}
-               </div>
-
               {contactValidation && !contactReady && <p className="mt-4 text-xs font-semibold text-destructive">{t(isQuickRequest ? "quote.quick_contact_required" : "quote.contact_required")}</p>}
-              <div className="mt-5 border border-border bg-card p-4 text-xs leading-5 text-muted-foreground" role="note" data-testid="quote-next-steps">
-                {t("quote.next_steps_explainer")}
-              </div>
-              <PublicConsentFields
-                idPrefix="quote-configurator"
-                className="mt-5 border-b border-border pb-5"
-                transactionalSmsConsent={formData.transactionalSmsConsent}
-                onTransactionalSmsConsentChange={(checked) => updateForm("transactionalSmsConsent", checked)}
-              />
 
               <div className="mt-12 border-t border-[#d8d0c2] pt-8">
                 <button
@@ -2374,25 +2140,6 @@ export default function QuoteConfigurator() {
               </section>
             )}
 
-          <div className="mt-14 hidden items-center justify-between border-t border-[#d8d0c2] pt-6 xl:flex">
-            <button
-              type="button"
-              onClick={handleQuoteBack}
-              disabled={!isDirectDoorQuote && !isDirectGateQuote && !isDirectFenceQuote && !isDirectStairRailingQuote && step === 1}
-              className={`flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.16em] ${!isDirectDoorQuote && !isDirectGateQuote && !isDirectFenceQuote && !isDirectStairRailingQuote && step === 1 ? "invisible" : "text-muted-foreground hover:text-foreground"}`}
-            >
-              <ArrowLeft className="h-4 w-4" />
-              {step === 3
-                ? (isEs ? "Volver a contacto" : "Back to contact")
-                : isDirectDoorQuote
-                  ? (isEs ? "Cambiar puerta" : "Change door")
-                  : isDirectGateQuote
-                    ? (isEs ? "Cambiar portón" : "Change gate")
-                    : isDirectStairRailingQuote
-                      ? (isEs ? "Cambiar barandal" : "Change railing")
-                      : t("quote.btn_back")}
-            </button>
-          </div>
         </section>
 
          <aside className="hidden border-l border-[#d8d0c2] bg-[#e7e1d6] px-7 py-10 xl:block">
@@ -2480,45 +2227,19 @@ export default function QuoteConfigurator() {
               data-testid="quote-mobile-actions"
             >
               <div className="mx-auto flex max-w-[1640px] items-center gap-3">
-                {showProjectStep ? (
-                  <button
-                    type="button"
-                    onClick={openQuoteHelp}
-                    aria-label={isEs ? "Abrir el chat con Mía" : "Open chat with Mía"}
-                    className="inline-flex min-h-12 shrink-0 items-center justify-center gap-2 border border-border px-3 text-[10px] font-bold uppercase tracking-widest text-muted-foreground"
-                  >
-                    <CircleHelp className="h-4 w-4 text-primary" />
-                    <span>Mía</span>
-                  </button>
-                ) : (
-                  <button type="button" onClick={handleQuoteBack} className="inline-flex min-h-12 min-w-12 shrink-0 items-center justify-center gap-2 border border-border px-3 text-[10px] font-bold uppercase tracking-widest text-muted-foreground" aria-label={quoteBackLabel}>
-                    <ArrowLeft className="h-4 w-4" />
-                    <span className="hidden sm:inline">{quoteBackLabel}</span>
-                  </button>
-                )}
-                {showProjectStep && (
-                  <button type="button" onClick={scrollToContact} disabled={!formData.projectType} className="inline-flex min-h-12 min-w-0 flex-1 items-center justify-center gap-2 bg-primary px-3 text-center text-[10px] font-bold uppercase tracking-[0.12em] text-primary-foreground disabled:opacity-50">
-                    <span>{t("quote.continue_btn")}</span>
-                    <ArrowRight className="h-4 w-4 shrink-0" />
-                  </button>
-                )}
-                {showContactStep && (
-                  <button type="submit" form="quote-configurator-form" disabled={createQuote.isPending || isUploading || (isDirectFenceQuote && (fenceSelection.isLoading || !selectedFence)) || (isDirectStairRailingQuote && (stairRailingSelection.isLoading || !selectedStairRailing))} className="inline-flex min-h-12 min-w-0 flex-1 items-center justify-center gap-2 bg-primary px-3 text-center text-[10px] font-bold uppercase tracking-[0.12em] text-primary-foreground disabled:opacity-50">
-                    <span>{createQuote.isPending ? t("quote.submitting") : t("quote.submit_btn")}</span>
-                    <ArrowRight className="h-4 w-4 shrink-0" />
-                  </button>
-                )}
-                {showAppointmentStep && (
-                  <button
-                    type="submit"
-                    form="quote-configurator-form"
-                    disabled={createQuote.isPending || isUploading || (isDirectFenceQuote && (fenceSelection.isLoading || !selectedFence)) || (isDirectStairRailingQuote && (stairRailingSelection.isLoading || !selectedStairRailing)) || (visitPlan === "book" && formData.fulfillmentOption !== "fabrication_pickup" && appointmentAvailability.isLoading)}
-                    className="inline-flex min-h-12 min-w-0 flex-1 items-center justify-center gap-2 bg-primary px-3 text-center text-[10px] font-bold uppercase tracking-[0.12em] text-primary-foreground disabled:opacity-50"
-                  >
-                    <span>{createQuote.isPending ? t("quote.submitting") : t("quote.submit_btn")}</span>
-                    {!createQuote.isPending && <ArrowRight className="h-4 w-4 shrink-0" />}
-                  </button>
-                )}
+                <button
+                  type="button"
+                  onClick={openQuoteHelp}
+                  aria-label={isEs ? "Abrir el chat con Mía" : "Open chat with Mía"}
+                  className="inline-flex min-h-12 shrink-0 items-center justify-center gap-2 border border-border px-3 text-[10px] font-bold uppercase tracking-widest text-muted-foreground"
+                >
+                  <CircleHelp className="h-4 w-4 text-primary" />
+                  <span>Mía</span>
+                </button>
+                <button type="submit" form="quote-configurator-form" disabled={createQuote.isPending || isUploading || (isDirectFenceQuote && (fenceSelection.isLoading || !selectedFence)) || (isDirectStairRailingQuote && (stairRailingSelection.isLoading || !selectedStairRailing))} className="inline-flex min-h-12 min-w-0 flex-1 items-center justify-center gap-2 bg-primary px-3 text-center text-[10px] font-bold uppercase tracking-[0.12em] text-primary-foreground disabled:opacity-50">
+                  <span>{createQuote.isPending ? t("quote.submitting") : t("quote.submit_btn")}</span>
+                  <ArrowRight className="h-4 w-4 shrink-0" />
+                </button>
               </div>
             </nav>,
             document.body,
