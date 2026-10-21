@@ -8,6 +8,7 @@
 
 export interface AdminStats {
   pendingQuotes: number;
+  activePendingQuotes: number;
   activeProjects: number;
   totalCustomers: number;
   chatLeads: number;

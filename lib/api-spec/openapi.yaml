@@ -6755,6 +6755,8 @@ components:
       properties:
         pendingQuotes:
           type: number
+        activePendingQuotes:
+          type: number
         activeProjects:
           type: number
         totalCustomers:
@@ -6763,7 +6765,7 @@ components:
           type: number
         completedProjects:
           type: number
-      required: [pendingQuotes, activeProjects, totalCustomers, chatLeads, completedProjects]
+      required: [pendingQuotes, activePendingQuotes, activeProjects, totalCustomers, chatLeads, completedProjects]
 
     ProjectDossierCustomer:
       type: object

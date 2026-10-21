@@ -2,12 +2,13 @@ import { Router, type IRouter } from "express";
 import { createHash } from "node:crypto";
 import { db, quotesTable, ordersTable, customersTable } from "@workspace/db";
 import { adminUsersTable } from "@workspace/db";
-import { and, eq, count, ne, desc, isNull } from "drizzle-orm";
+import { and, eq, count, ne, desc, isNull, gte } from "drizzle-orm";
 import rateLimit from "express-rate-limit";
 import { z } from "zod";
 import { adminAuth, fullAdminAuth, getAdminSession } from "../middleware/adminAuth";
 import { hashAdminPassword, verifyAdminPassword } from "../lib/adminPasswords";
 import { requestSocketIpKey } from "../lib/requestIp";
+import { getQuoteNotificationRetentionCutoff } from "../lib/adminNotificationRetention";
 
 const router: IRouter = Router();
 
@@ -268,10 +269,19 @@ router.patch("/admin/users/:id", fullAdminAuth, async (req, res): Promise<void> 
 // ── Stats & pipeline (require auth) ───────────────────────────────────────
 
 router.get("/admin/stats", adminAuth, async (_req, res): Promise<void> => {
-  const [pendingQuotesResult] = await db
-    .select({ count: count() })
-    .from(quotesTable)
-    .where(eq(quotesTable.status, "pending"));
+  const [[pendingQuotesResult], [activePendingQuotesResult]] = await Promise.all([
+    db
+      .select({ count: count() })
+      .from(quotesTable)
+      .where(eq(quotesTable.status, "pending")),
+    db
+      .select({ count: count() })
+      .from(quotesTable)
+      .where(and(
+        eq(quotesTable.status, "pending"),
+        gte(quotesTable.createdAt, getQuoteNotificationRetentionCutoff()),
+      )),
+  ]);
 
   const [activeProjectsResult] = await db
     .select({ count: count() })
@@ -294,6 +304,7 @@ router.get("/admin/stats", adminAuth, async (_req, res): Promise<void> => {
 
   res.json({
     pendingQuotes: pendingQuotesResult?.count ?? 0,
+    activePendingQuotes: activePendingQuotesResult?.count ?? 0,
     activeProjects: activeProjectsResult?.count ?? 0,
     totalCustomers: totalCustomersResult?.count ?? 0,
     chatLeads: chatLeadsResult?.count ?? 0,

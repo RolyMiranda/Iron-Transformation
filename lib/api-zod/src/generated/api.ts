@@ -5406,6 +5406,7 @@ export const UpdateLauraVoiceCallFollowUpResponse = zod.object({
  */
 export const GetAdminStatsResponse = zod.object({
   "pendingQuotes": zod.number(),
+  "activePendingQuotes": zod.number(),
   "activeProjects": zod.number(),
   "totalCustomers": zod.number(),
   "chatLeads": zod.number(),

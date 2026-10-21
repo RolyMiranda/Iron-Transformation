@@ -26,7 +26,7 @@ export default function PendingQuotesAlert({ embedded = false }: { embedded?: bo
     type AlertLink = { href: string; label: string };
     type AlertItem = { key: string; message: string; detail?: string; links: AlertLink[] };
     const items: AlertItem[] = [];
-    const pendingQuotes = statsQuery.data?.pendingQuotes ?? 0;
+    const pendingQuotes = statsQuery.data?.activePendingQuotes ?? 0;
     if (pendingQuotes > 0) {
       items.push({
         key: `pending:${pendingQuotes}`,
