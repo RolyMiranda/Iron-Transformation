@@ -13,7 +13,6 @@ import {
   getListStairRailingCatalogQueryKey,
   useListStairRailingCatalog,
   useGetPublicQuoteAppointmentAvailability,
-  useCreateQuoteCallbackRequest,
 } from "@workspace/api-client-react";
 import {
   ArrowLeft,
@@ -42,8 +41,6 @@ import {
 import { Input } from "@workspace/iron-transformation-design-system/components/ui/input";
 import { Button } from "@workspace/iron-transformation-design-system/components/ui/button";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@workspace/iron-transformation-design-system/components/ui/accordion";
-import { Checkbox } from "@workspace/iron-transformation-design-system/components/ui/checkbox";
-import { Label } from "@workspace/iron-transformation-design-system/components/ui/label";
 import PublicConsentFields from "@/components/PublicConsentFields";
 import { useSEO } from "@/hooks/useSEO";
 import { useTranslation } from "react-i18next";
@@ -253,7 +250,6 @@ export default function QuoteConfigurator() {
   const [appointmentBookingPath, setAppointmentBookingPath] = useState("");
   const [, setLocation] = useLocation();
   const createQuote = useCreateQuote();
-  const createQuoteCallbackRequest = useCreateQuoteCallbackRequest();
   const quoteColorPaletteQuery = useGetQuoteColorPalette({
     query: {
       queryKey: getGetQuoteColorPaletteQueryKey(),
@@ -337,9 +333,6 @@ export default function QuoteConfigurator() {
     quickRequestMode: false,
     quickProjectType: "",
   });
-  const [callbackConsent, setCallbackConsent] = useState(false);
-  const [callbackRequestSent, setCallbackRequestSent] = useState(false);
-  const [callbackRequestError, setCallbackRequestError] = useState("");
   useEffect(() => {
     if (!availableFinishColors.length) return;
     setFormData((previous) => {
@@ -939,69 +932,6 @@ export default function QuoteConfigurator() {
     (!formData.siteAddress.trim() || formData.siteAddress.trim().length >= 3) &&
     (!formData.siteState.trim() || formData.siteState.trim().length >= 2) &&
     (!formData.zipCode.trim() || /^\d{5}(?:-\d{4})?$/.test(formData.zipCode.trim()));
-  const handleQuoteCallbackRequest = () => {
-    setCallbackRequestError("");
-    const name = formData.customerName.trim();
-    const phone = formData.customerPhone.trim();
-    const phoneDigits = phone.replace(/\D/g, "");
-    if (
-      name.length < 2 ||
-      phoneDigits.length < 7 ||
-      phoneDigits.length > 15 ||
-      !/^[+\d\s().-]+$/.test(phone) ||
-      !callbackConsent
-    ) {
-      setCallbackRequestError(t("quote.callback_validation"));
-      return;
-    }
-
-    createQuoteCallbackRequest.mutate(
-      {
-        data: {
-          name,
-          phone,
-          ...(isValidQuoteContactEmail(formData.customerEmail) ? { email: formData.customerEmail.trim() } : {}),
-          ...(formData.city.trim() ? { city: formData.city.trim() } : {}),
-          ...(formData.siteAddress.trim() ? { address: formData.siteAddress.trim() } : {}),
-          ...(formData.siteState.trim() ? { state: formData.siteState.trim() } : {}),
-          ...(formData.zipCode.trim() ? { zip: formData.zipCode.trim() } : {}),
-          projectType: formData.projectType.trim() || undefined,
-          draftDetails: [
-            `Servicio: ${projectId}`,
-            `Proyecto: ${formData.projectType.trim()}`,
-            formData.gateCatalogName ? `Modelo de portón: ${formData.gateCatalogName}` : "",
-            formData.fenceCatalogName ? `Diseño de cerca: ${formData.fenceCatalogName}` : "",
-            formData.stairRailingCatalogName ? `Diseño de barandal: ${formData.stairRailingCatalogName}` : "",
-            formData.style.trim() ? `Estilo: ${formData.style.trim()}` : "",
-            formData.material.trim() ? `Material: ${formData.material.trim()}` : "",
-            formData.finish.trim() ? `Acabado: ${formData.finish.trim()}` : "",
-            formData.width.trim() || formData.height.trim()
-              ? `Medidas: ${formData.width.trim() || "—"} × ${formData.height.trim() || "—"}`
-              : "",
-            formData.sections.trim() ? `Secciones: ${formData.sections.trim()}` : "",
-            `Preferencia de contacto: ${formData.contactPreference === "email" ? "email" : "llamada"}`,
-            formData.customerEmail.trim() && !isValidQuoteContactEmail(formData.customerEmail)
-              ? `Correo escrito (revisar): ${formData.customerEmail.trim()}`
-              : "",
-            `Entrega: ${formData.fulfillmentOption}`,
-            formData.notes.trim() ? `Notas del cliente: ${formData.notes.trim()}` : "",
-          ].filter(Boolean).join("\n").slice(0, 6000),
-          callbackConsent: true,
-          consentLanguage: isEs ? "es" : "en",
-        },
-      },
-      {
-        onSuccess: () => {
-          removeServerQuoteDraft();
-          clearQuoteDraft();
-          setCallbackRequestSent(true);
-          setCallbackRequestError("");
-        },
-        onError: () => setCallbackRequestError(t("quote.callback_error")),
-      },
-    );
-  };
-
   const updateForm = <K extends keyof typeof formData>(field: K, value: (typeof formData)[K]) => {
     setFormData((previous) => ({ ...previous, [field]: value }));
   };
@@ -1984,37 +1914,6 @@ export default function QuoteConfigurator() {
                   <span className="mb-2 block text-[10px] font-bold uppercase tracking-[0.15em] text-muted-foreground">{t("quote.contact_req_phone")} *</span>
                   <Input required type="tel" maxLength={40} aria-invalid={contactValidation && !isValidQuoteContactPhone(formData.customerPhone)} value={formData.customerPhone} onChange={(event) => updateForm("customerPhone", event.target.value)} placeholder="(813) 000-0000" className="h-12 rounded-none" />
                 </label>
-                {!isQuickRequest && <section className="order-last border border-border bg-card p-3 sm:col-span-2 lg:col-span-3" aria-labelledby="quote-callback-title">
-                  <h3 id="quote-callback-title" className="text-xs font-bold text-foreground">{t("quote.callback_title")}</h3>
-                  <p className="mt-1 max-w-2xl text-xs leading-5 text-muted-foreground">{t("quote.callback_description")}</p>
-                  <div className="mt-2 flex items-start gap-3">
-                    <Checkbox
-                      id="quote-callback-consent"
-                      checked={callbackConsent}
-                      onCheckedChange={(checked) => {
-                        setCallbackConsent(checked === true);
-                        setCallbackRequestError("");
-                      }}
-                      aria-invalid={Boolean(callbackRequestError) && !callbackConsent}
-                    />
-                    <Label htmlFor="quote-callback-consent" className="cursor-pointer text-sm leading-6 text-foreground">
-                      {t("quote.callback_consent")}
-                    </Label>
-                  </div>
-                  <Button
-                    type="button"
-                    className="mt-2 min-h-9 rounded-none"
-                    disabled={createQuoteCallbackRequest.isPending || callbackRequestSent}
-                    onClick={handleQuoteCallbackRequest}
-                  >
-                    {createQuoteCallbackRequest.isPending
-                      ? <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                      : <Phone className="mr-2 h-4 w-4" />}
-                    {callbackRequestSent ? t("quote.callback_sent_button") : t("quote.callback_button")}
-                  </Button>
-                  {callbackRequestError && <p className="mt-3 text-sm text-destructive" role="alert">{callbackRequestError}</p>}
-                  {callbackRequestSent && <p className="mt-3 text-sm text-primary" role="status">{t("quote.callback_success")}</p>}
-                </section>}
                 {!isQuickRequest && <label className="block">
                   <span className="mb-2 block text-[10px] font-bold uppercase tracking-[0.15em] text-muted-foreground">{t("quote.contact_city_label")} *</span>
                   <Input required minLength={1} maxLength={120} aria-invalid={contactValidation && !formData.city.trim()} value={formData.city} onChange={(event) => updateForm("city", event.target.value)} placeholder={t("quote.contact_city_ph")} autoComplete="address-level2" className="h-12 rounded-none" />
