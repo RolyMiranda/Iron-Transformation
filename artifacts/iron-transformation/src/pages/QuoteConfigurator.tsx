@@ -48,7 +48,6 @@ import { hasAnalyticsConsent } from "@/lib/cookieConsent";
 import { requestMiaChatOpen, type MiaQuoteHelpProject, type MiaQuoteHelpStep } from "@/lib/publicAssistantEvents";
 import { wasQuoteSubmissionFiltered } from "@/lib/quoteSubmission";
 import { clearQuoteDraft, QUOTE_DRAFT_STORAGE_KEY, readQuoteDraft, type QuoteDraft } from "@/components/QuoteRecoveryPrompt";
-import DesignLanguageExplorer, { type DesignLanguageId } from "@/components/DesignLanguageExplorer";
 import { QuoteSubmissionSummary } from "@/components/QuoteSubmissionSummary";
 import { StairRailingQuoteSuggestions, type StairRailingQuoteDesign } from "@/components/StairRailingQuoteSuggestions";
 
@@ -94,13 +93,6 @@ type GateCatalogSelection = {
 
 type ContactPreference = "call" | "email";
 type BriefContext = "home" | "builder" | "commercial";
-
-type DesignRecommendation = {
-  id: DesignLanguageId;
-  name: string;
-  descriptor: string;
-  reason: string;
-};
 
 type GateModelRecommendation = {
   id: number;
@@ -343,7 +335,7 @@ export default function QuoteConfigurator() {
     isPdf?: boolean;
   }[]>([]);
   const [measurementsUnknown, setMeasurementsUnknown] = useState(false);
-  const [showOptional, setShowOptional] = useState(true);
+  const [showOptional, setShowOptional] = useState(false);
   const [contactValidation, setContactValidation] = useState(false);
   const [draftReady, setDraftReady] = useState(false);
   const [draftSyncState, setDraftSyncState] = useState<"idle" | "saving" | "saved" | "error">("idle");
@@ -410,7 +402,6 @@ export default function QuoteConfigurator() {
   const selectedQuotedStairRailingImages = selectedQuotedStairRailing
     ? [selectedQuotedStairRailing.imageUrl, ...selectedQuotedStairRailing.detailImageUrls].filter(Boolean)
     : [];
-  const [recommendations, setRecommendations] = useState<DesignRecommendation[]>([]);
   const [gateModelRecommendations, setGateModelRecommendations] = useState<GateModelRecommendation[]>([]);
   const [selectedGateModel, setSelectedGateModel] = useState<GateModelRecommendation | null>(null);
   const [recommendationsLoading, setRecommendationsLoading] = useState(false);
@@ -552,7 +543,6 @@ export default function QuoteConfigurator() {
 
   useEffect(() => {
     if (isDirectDoorQuote || isDirectGateQuote || isDirectFenceQuote || isDirectStairRailingQuote || (isStairsQuote && projectId === "balcony") || !projectId) {
-      setRecommendations([]);
       setGateModelRecommendations([]);
       setRecommendationsLoading(false);
       return;
@@ -571,9 +561,8 @@ export default function QuoteConfigurator() {
       }),
     })
       .then((response) => response.ok ? response.json() : Promise.reject(new Error("Recommendations unavailable")))
-      .then((payload: { recommendations?: DesignRecommendation[]; gateModels?: GateModelRecommendation[] }) => {
+      .then((payload: { gateModels?: GateModelRecommendation[] }) => {
         if (!controller.signal.aborted) {
-          setRecommendations(payload.recommendations ?? []);
           setGateModelRecommendations(payload.gateModels ?? []);
           const savedGateCode = formData.gateCatalogCode;
           const savedGateModel = (payload.gateModels ?? []).find((model) => model.code === savedGateCode);
@@ -582,7 +571,6 @@ export default function QuoteConfigurator() {
       })
       .catch(() => {
         if (!controller.signal.aborted) {
-          setRecommendations([]);
           setGateModelRecommendations([]);
         }
       })
@@ -827,15 +815,6 @@ export default function QuoteConfigurator() {
     (!formData.zipCode.trim() || /^\d{5}(?:-\d{4})?$/.test(formData.zipCode.trim()));
   const updateForm = <K extends keyof typeof formData>(field: K, value: (typeof formData)[K]) => {
     setFormData((previous) => ({ ...previous, [field]: value }));
-  };
-  const selectStyle = (value: string) => {
-    setFormData((previous) => ({
-      ...previous,
-      style: value,
-      ...(isFreeStairRailingQuote
-        ? { stairRailingCatalogCode: "", stairRailingCatalogName: "" }
-        : {}),
-    }));
   };
   const selectStairRailingRecommendation = (design: StairRailingQuoteDesign) => {
     const name = isEs
@@ -1602,7 +1581,7 @@ export default function QuoteConfigurator() {
                 />
               )}
 
-              <div className={`mt-8 border border-[#292a26] bg-[#292a26] p-5 text-[#f5f1e9] sm:p-6 ${isFreeStairRailingQuote ? "hidden" : ""}`} aria-live="polite">
+              <div className={`mt-8 border border-[#292a26] bg-[#292a26] p-5 text-[#f5f1e9] sm:p-6 ${isFreeStairRailingQuote || projectId !== "gate" ? "hidden" : ""}`} aria-live="polite">
                   <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.18em] text-[#e5a05e]">
                   <Sparkles className="h-3.5 w-3.5" />
                     {projectId === "gate" && gateModelRecommendations.length > 0
@@ -1657,30 +1636,6 @@ export default function QuoteConfigurator() {
                         </button>
                       );
                     })}
-                  </div>
-                )}
-                {!recommendationsLoading && projectId !== "gate" && recommendations.length > 0 && (
-                  <div className="mt-5 grid gap-3 md:grid-cols-2">
-                    {recommendations.map((recommendation) => (
-                      <button
-                        key={recommendation.id}
-                        type="button"
-                        onClick={() => {
-                          selectStyle(recommendation.id);
-                          trackQuoteEvent("quote_step_completed", { step: "design_recommendation", stage: "project", project_type: projectId });
-                        }}
-                        className={`border p-4 text-left transition-colors ${formData.style === recommendation.id ? "border-[#e5a05e] bg-[#484a42]" : "border-[#484a42] hover:border-[#e5a05e]"}`}
-                      >
-                        <div className="flex items-start justify-between gap-3">
-                          <div>
-                            <div className="text-[9px] font-bold uppercase tracking-[0.15em] text-[#e5a05e]">{recommendation.descriptor}</div>
-                            <div className="mt-2 font-display text-xl font-bold">{recommendation.name}</div>
-                          </div>
-                          {formData.style === recommendation.id && <Check className="mt-1 h-4 w-4 shrink-0 text-[#e5a05e]" />}
-                        </div>
-                        <p className="mt-2 text-xs leading-5 text-[#c8c2b8]">{recommendation.reason}</p>
-                      </button>
-                    ))}
                   </div>
                 )}
               </div>
@@ -1927,18 +1882,6 @@ export default function QuoteConfigurator() {
                           </p>
                         )}
                       </div>
-                    </div>
-
-                    <div>
-                      <div className="mb-4 text-[10px] font-bold uppercase tracking-[0.18em] text-[#a07c5c]"><Compass className="inline-block h-3.5 w-3.5 mr-1" /> {t("quote.summary_style")}</div>
-                      <DesignLanguageExplorer
-                        compact
-                        selectedId={formData.style === t("quote.style_not_sure") ? "" : formData.style}
-                        onSelect={(id: DesignLanguageId) => selectStyle(id)}
-                      />
-                      <button type="button" className="mt-3 border border-border px-3 py-2 text-xs text-muted-foreground hover:border-primary hover:text-primary" aria-pressed={formData.style === t("quote.style_not_sure")} onClick={() => updateForm("style", t("quote.style_not_sure"))} data-testid="button-design-unknown">
-                        {t("quote.style_not_sure")}
-                      </button>
                     </div>
 
                     <div className="grid gap-3 sm:grid-cols-2">
