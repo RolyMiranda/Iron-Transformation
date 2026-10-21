@@ -1411,7 +1411,14 @@ export default function AdminQuotes() {
                 : "No indicada";
             const entries = Object.entries(selectedQuoteDraft.formData)
               .map(([key, value]) => ({ key, value: formatQuoteDraftFieldValue(value) }))
-              .filter(({ key, value }) => value.length > 0 && !["customerPhone", "customerEmail", "contactPreference"].includes(key));
+              .filter(({ key, value }) => {
+                if (!value.length || ["customerPhone", "customerEmail", "contactPreference", "style", "fulfillmentOption", "finishColorId"].includes(key)) return false;
+                if (key === "sections" && value === "1") return false;
+                if (key === "quickRequestMode" && value === "No") return false;
+                if (key === "material" && ["Iron", "Hierro"].includes(value)) return false;
+                if (key === "finish" && ["Black", "Negro"].includes(value)) return false;
+                return true;
+              });
             const photos = selectedQuoteDraft.uploadedPhotos ?? [];
             return (
               <div className="space-y-5">
@@ -1423,10 +1430,6 @@ export default function AdminQuotes() {
                   <div>
                     <dt className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Origen</dt>
                     <dd className="mt-1 text-sm font-medium">{quoteDraftContextLabels[selectedQuoteDraft.contextId] ?? selectedQuoteDraft.contextId}</dd>
-                  </div>
-                  <div>
-                    <dt className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Paso guardado</dt>
-                    <dd className="mt-1 text-sm font-medium">{selectedQuoteDraft.step} de 3</dd>
                   </div>
                   <div>
                     <dt className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Última actividad</dt>

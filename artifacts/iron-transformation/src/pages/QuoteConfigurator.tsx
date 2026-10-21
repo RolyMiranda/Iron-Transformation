@@ -583,7 +583,7 @@ export default function QuoteConfigurator() {
   useEffect(() => {
     const draft = shouldRecover ? readQuoteDraft() : null;
     if (draft) {
-      setStep(draft.step);
+      setStep(1);
       setProjectId(draft.projectId);
       setContextId(draft.contextId);
       setIsQuickRequest(draft.formData.quickRequestMode === true);
@@ -608,7 +608,7 @@ export default function QuoteConfigurator() {
       version: 1,
       flowId: quoteFlowId,
       savedAt: Date.now(),
-      step,
+      step: 1,
       projectId,
       contextId,
       formData,
@@ -640,7 +640,7 @@ export default function QuoteConfigurator() {
           flowId: quoteFlowId,
           projectId,
           contextId,
-          step,
+          step: 1,
           formData,
           uploadedPhotos: uploadedPhotos.map(({ name, url }) => ({ name, url })),
         }),
