@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useState } from "react";
 import { useDeleteQuote, useGetQuoteAppointmentConfig, useListQuotes, useSendQuoteReviewEmail, useUpdateQuote, type Quote } from "@workspace/api-client-react";
-import { AlertCircle, ArrowLeft, CheckCircle2, ChevronDown, ChevronUp, Clock3, Download, FolderKanban, Image as ImageIcon, Mail, MapPin, MessageSquare, Phone, Save, Send, Trash2 } from "lucide-react";
+import { AlertCircle, ArrowLeft, CheckCircle2, ChevronDown, ChevronUp, Clock3, Download, Eye, FileText, FolderKanban, Image as ImageIcon, Mail, MapPin, MessageSquare, Phone, Save, Send, Trash2 } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   AlertDialog,
@@ -14,6 +14,13 @@ import {
 } from "@workspace/iron-transformation-design-system/components/ui/alert-dialog";
 import { Button } from "@workspace/iron-transformation-design-system/components/ui/button";
 import { Badge } from "@workspace/iron-transformation-design-system/components/ui/badge";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@workspace/iron-transformation-design-system/components/ui/dialog";
 import GoogleVoiceActions from "@/components/admin/GoogleVoiceActions";
 import { QuoteFinishDisplay } from "@/components/admin/QuoteFinishDisplay";
 import QuoteCommercialStageControl from "@/components/admin/QuoteCommercialStageControl";
@@ -31,10 +38,66 @@ type QuoteChatMessage = NonNullable<Quote["chatHistory"]>[number];
 type QuoteDraftRecord = {
   id: number;
   projectId: string;
+  contextId: string;
   step: number;
   formData: Record<string, string | boolean>;
+  uploadedPhotos?: Array<{ name: string; url: string }>;
   updatedAt: string;
 };
+
+const quoteDraftFieldLabels: Record<string, string> = {
+  customerName: "Nombre",
+  customerPhone: "Teléfono",
+  customerEmail: "Correo electrónico",
+  city: "Ciudad",
+  zipCode: "Código postal",
+  siteAddress: "Dirección del proyecto",
+  siteState: "Estado",
+  projectType: "Tipo de proyecto",
+  quickProjectType: "Tipo de proyecto",
+  quickRequestMode: "Tipo de solicitud",
+  width: "Ancho",
+  height: "Alto",
+  sections: "Secciones",
+  style: "Estilo",
+  material: "Material",
+  finish: "Acabado",
+  finishColorId: "Color",
+  notes: "Detalles del proyecto",
+  fulfillmentOption: "Entrega o recogida",
+  contactPreference: "Preferencia de contacto",
+  gateCatalogCode: "Código de portón",
+  gateCatalogName: "Diseño de portón",
+  fenceCatalogCode: "Código de cerca",
+  fenceCatalogName: "Diseño de cerca",
+  stairRailingCatalogCode: "Código de barandal",
+  stairRailingCatalogName: "Diseño de barandal",
+};
+
+const quoteDraftProjectLabels: Record<string, string> = {
+  gate: "Portón",
+  rail: "Barandal",
+  door: "Puerta",
+  fence: "Cerca",
+  balcony: "Balcón",
+  ornament: "Ornamento",
+};
+
+const quoteDraftContextLabels: Record<string, string> = {
+  home: "Página principal",
+  builder: "Configurador",
+  commercial: "Comercial",
+};
+
+function formatQuoteDraftFieldLabel(field: string) {
+  return quoteDraftFieldLabels[field]
+    ?? field.replace(/([A-Z])/g, " $1").replace(/[_-]/g, " ").replace(/^./, (letter) => letter.toLocaleUpperCase());
+}
+
+function formatQuoteDraftFieldValue(value: string | boolean) {
+  if (typeof value === "boolean") return value ? "Sí" : "No";
+  return value.trim();
+}
 
 function quoteAttachmentUrl(quoteId: number, index: number, storedUrl: string): string {
   if (storedUrl.includes("/objects/")) {
@@ -551,6 +614,7 @@ export default function AdminQuotes() {
   const [deletingQuoteId, setDeletingQuoteId] = useState<number | null>(null);
   const [deleteQuoteError, setDeleteQuoteError] = useState<string | null>(null);
   const [quoteDrafts, setQuoteDrafts] = useState<QuoteDraftRecord[]>([]);
+  const [selectedQuoteDraft, setSelectedQuoteDraft] = useState<QuoteDraftRecord | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -780,18 +844,27 @@ export default function AdminQuotes() {
               const phone = typeof form.customerPhone === "string" ? form.customerPhone.trim() : "";
               const city = typeof form.city === "string" ? form.city.trim() : "";
               const project = typeof form.projectType === "string" ? form.projectType.trim() : draft.projectId;
+              const draftName = name || "Nombre pendiente";
               return (
-                <div key={draft.id} className="grid gap-2 px-4 py-3 sm:grid-cols-[1fr_auto] sm:items-center">
-                  <div className="min-w-0">
-                    <p className="truncate text-sm font-semibold">{name || "Nombre pendiente"} · {project || "Proyecto pendiente"}</p>
-                    <p className="mt-1 text-xs text-muted-foreground">
+                <button
+                  key={draft.id}
+                  type="button"
+                  onClick={() => setSelectedQuoteDraft(draft)}
+                  className="grid w-full gap-2 px-4 py-3 text-left transition-colors hover:bg-secondary/50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary sm:grid-cols-[1fr_auto] sm:items-center"
+                  aria-label={`Ver datos del borrador de ${draftName}`}
+                  data-testid={`button-open-quote-draft-${draft.id}`}
+                >
+                  <span className="min-w-0">
+                    <span className="block truncate text-sm font-semibold">{draftName} · {project || "Proyecto pendiente"}</span>
+                    <span className="mt-1 block text-xs text-muted-foreground">
                       {[phone, city].filter(Boolean).join(" · ") || "Contacto pendiente"}
-                    </p>
-                  </div>
-                  <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+                    </span>
+                  </span>
+                  <span className="flex items-center justify-between gap-3 text-[10px] font-bold uppercase tracking-wider text-muted-foreground sm:justify-end">
                     {formatDateTimeInTimeZone(draft.updatedAt, appointmentTimezone)}
-                  </p>
-                </div>
+                    <span className="inline-flex items-center gap-1 text-primary"><Eye className="h-3.5 w-3.5" /> Ver datos</span>
+                  </span>
+                </button>
               );
             })}
           </div>
@@ -1290,6 +1363,74 @@ export default function AdminQuotes() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+      <Dialog open={selectedQuoteDraft !== null} onOpenChange={(open) => { if (!open) setSelectedQuoteDraft(null); }}>
+        <DialogContent className="max-h-[85vh] max-w-2xl overflow-y-auto border-border bg-card">
+          <DialogHeader>
+            <DialogTitle>
+              {selectedQuoteDraft
+                ? (typeof selectedQuoteDraft.formData.customerName === "string" && selectedQuoteDraft.formData.customerName.trim())
+                  || "Borrador de cotización"
+                : "Borrador de cotización"}
+            </DialogTitle>
+            <DialogDescription>
+              Información guardada automáticamente. Este borrador todavía no se ha enviado como cotización.
+            </DialogDescription>
+          </DialogHeader>
+          {selectedQuoteDraft && (() => {
+            const entries = Object.entries(selectedQuoteDraft.formData)
+              .map(([key, value]) => ({ key, value: formatQuoteDraftFieldValue(value) }))
+              .filter(({ value }) => value.length > 0);
+            const photos = selectedQuoteDraft.uploadedPhotos ?? [];
+            return (
+              <div className="space-y-5">
+                <dl className="grid gap-3 border-y border-border py-4 sm:grid-cols-2">
+                  <div>
+                    <dt className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Proyecto</dt>
+                    <dd className="mt-1 text-sm font-medium">{quoteDraftProjectLabels[selectedQuoteDraft.projectId] ?? selectedQuoteDraft.projectId}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Origen</dt>
+                    <dd className="mt-1 text-sm font-medium">{quoteDraftContextLabels[selectedQuoteDraft.contextId] ?? selectedQuoteDraft.contextId}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Paso guardado</dt>
+                    <dd className="mt-1 text-sm font-medium">{selectedQuoteDraft.step} de 3</dd>
+                  </div>
+                  <div>
+                    <dt className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Última actividad</dt>
+                    <dd className="mt-1 text-sm font-medium">{formatDateTimeInTimeZone(selectedQuoteDraft.updatedAt, appointmentTimezone)}</dd>
+                  </div>
+                </dl>
+                {entries.length > 0 ? (
+                  <dl className="grid gap-4 sm:grid-cols-2">
+                    {entries.map(({ key, value }) => (
+                      <div key={key} className="min-w-0">
+                        <dt className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">{formatQuoteDraftFieldLabel(key)}</dt>
+                        <dd className="mt-1 whitespace-pre-wrap break-words text-sm">{value}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                ) : (
+                  <p className="text-sm text-muted-foreground">Todavía no hay información de contacto o detalles guardados.</p>
+                )}
+                {photos.length > 0 && (
+                  <section className="border-t border-border pt-4" aria-label="Archivos adjuntos">
+                    <h3 className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Archivos adjuntos ({photos.length})</h3>
+                    <ul className="mt-2 space-y-2">
+                      {photos.map((photo, index) => (
+                        <li key={`${photo.name}-${index}`} className="flex items-center gap-2 text-sm">
+                          <FileText className="h-4 w-4 shrink-0 text-primary" />
+                          <span className="break-all">{photo.name}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </section>
+                )}
+              </div>
+            );
+          })()}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
