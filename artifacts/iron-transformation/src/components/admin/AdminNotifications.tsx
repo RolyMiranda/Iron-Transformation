@@ -299,7 +299,9 @@ export default function AdminNotifications() {
                 <h2 id="admin-notifications-title" className="text-xs font-bold uppercase tracking-[0.18em]">{activeMeta.label}</h2>
               </div>
               <p className="mt-1 text-xs text-muted-foreground">
-                {unreadCount ? `${unreadCount} pendientes de revisar` : activeMeta.description}
+                {activeCategory === "quotes"
+                  ? "Se conservan las de hoy y ayer; las anteriores se marcan como leídas."
+                  : unreadCount ? `${unreadCount} pendientes de revisar` : activeMeta.description}
               </p>
             </div>
             <div className="flex items-center gap-1">

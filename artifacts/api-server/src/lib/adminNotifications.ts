@@ -1,4 +1,4 @@
-import { and, desc, eq, inArray, isNull } from "drizzle-orm";
+import { and, desc, eq, inArray, isNull, lt } from "drizzle-orm";
 import { adminNotificationsTable, db } from "@workspace/db";
 import { sendAdminPushForNotification } from "./pushNotifications";
 import {
@@ -7,6 +7,10 @@ import {
   type AdminNotificationCategory,
   type AdminNotificationFilter,
 } from "./adminNotificationCategories";
+import {
+  getQuoteNotificationRetentionCutoff,
+  isQuoteAdminNotification,
+} from "./adminNotificationRetention";
 
 export { ADMIN_NOTIFICATION_CATEGORIES, getAdminNotificationCategory };
 export type { AdminNotificationCategory, AdminNotificationFilter };
@@ -55,26 +59,55 @@ export async function notifyAdmin(input: AdminNotificationInput) {
 
 export async function listAdminNotifications(limit = 25, category: AdminNotificationFilter = "all") {
   const safeLimit = Math.min(Math.max(Math.trunc(limit), 1), 100);
+  const retentionCutoff = getQuoteNotificationRetentionCutoff();
+  const unreadQuotes = await db.select({
+    id: adminNotificationsTable.id,
+    type: adminNotificationsTable.type,
+  })
+    .from(adminNotificationsTable)
+    .where(and(
+      isNull(adminNotificationsTable.readAt),
+      lt(adminNotificationsTable.createdAt, retentionCutoff),
+    ));
+  const expiredQuoteIds = unreadQuotes
+    .filter((notification) => isQuoteAdminNotification(notification.type))
+    .map((notification) => notification.id);
+  if (expiredQuoteIds.length) {
+    await db.update(adminNotificationsTable)
+      .set({ readAt: new Date() })
+      .where(and(
+        inArray(adminNotificationsTable.id, expiredQuoteIds),
+        isNull(adminNotificationsTable.readAt),
+      ));
+  }
+
   const [allNotifications, unread] = await Promise.all([
     db.select().from(adminNotificationsTable)
       .orderBy(desc(adminNotificationsTable.createdAt))
-      .limit(500),
+      .limit(1000),
     db.select({
       id: adminNotificationsTable.id,
       type: adminNotificationsTable.type,
       metadata: adminNotificationsTable.metadata,
+      createdAt: adminNotificationsTable.createdAt,
     })
       .from(adminNotificationsTable)
       .where(isNull(adminNotificationsTable.readAt)),
   ]);
+  const visibleNotifications = allNotifications.filter((notification) =>
+    !isQuoteAdminNotification(notification.type)
+      || notification.createdAt >= retentionCutoff,
+  );
   const notifications = category === "all"
-    ? allNotifications.slice(0, safeLimit)
-    : allNotifications.filter((notification) =>
+    ? visibleNotifications.slice(0, safeLimit)
+    : visibleNotifications.filter((notification) =>
       getAdminNotificationCategory(notification.type, notification.metadata) === category,
     ).slice(0, safeLimit);
   const unreadByCategory = ADMIN_NOTIFICATION_CATEGORIES.reduce<Record<AdminNotificationCategory, number>>((counts, item) => {
     counts[item] = unread.filter((notification) =>
-      getAdminNotificationCategory(notification.type, notification.metadata) === item,
+      getAdminNotificationCategory(notification.type, notification.metadata) === item
+        && (!isQuoteAdminNotification(notification.type)
+          || notification.createdAt >= retentionCutoff),
     ).length;
     return counts;
   }, { general: 0, calls: 0, quotes: 0, laura: 0, email: 0 });
