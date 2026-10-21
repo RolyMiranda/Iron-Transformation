@@ -4073,6 +4073,12 @@ limit?: number;
  * Return all inbound calls that ended in under 30 seconds and have a known caller number.
  */
 filter?: ListLauraVoiceCallsFilter;
+/**
+ * Case-insensitive search. Every word must appear in the transcript or call details; searches the full stored call history before applying the result limit.
+ * @minLength 2
+ * @maxLength 160
+ */
+search?: string;
 };
 
 export type ListLauraVoiceCallsFilter = typeof ListLauraVoiceCallsFilter[keyof typeof ListLauraVoiceCallsFilter];

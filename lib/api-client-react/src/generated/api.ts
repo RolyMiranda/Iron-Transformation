@@ -10304,8 +10304,8 @@ export const getListLauraVoiceCallsUrl = (params?: ListLauraVoiceCallsParams,) =
 }
 
 /**
- * Full administrator access is required. Returns transcript text and call metadata only; audio and provider artifact URLs are never returned. Use filter=quick-callbacks to return all inbound calls that ended in under 30 seconds and have a known caller number.
- * @summary List recent Laura voice calls
+ * Full administrator access is required. Returns transcript text and call metadata only; audio and provider artifact URLs are never returned. Search matches every supplied word across all stored calls, including older calls. Use filter=quick-callbacks to return all inbound calls that ended in under 30 seconds and have a known caller number.
+ * @summary List and search Laura voice calls
  */
 export const listLauraVoiceCalls = async (params?: ListLauraVoiceCallsParams, options?: Parameters<typeof customFetch>[1]): Promise<LauraVoiceCall[]> => {
 
@@ -10352,7 +10352,7 @@ export type ListLauraVoiceCallsQueryError = ErrorType<void>
 
 
 /**
- * @summary List recent Laura voice calls
+ * @summary List and search Laura voice calls
  */
 
 export function useListLauraVoiceCalls<TData = Awaited<ReturnType<typeof listLauraVoiceCalls>>, TError = ErrorType<void>>(

@@ -83,8 +83,8 @@ router.get("/admin/voice/calls", fullAdminAuth, async (req, res): Promise<void> 
     return;
   }
   const calls = parsedQuery.data.filter === "quick-callbacks"
-    ? await listQuickCallbackLauraVoiceCalls()
-    : await listRecentLauraVoiceCalls(parsedQuery.data.limit);
+    ? await listQuickCallbackLauraVoiceCalls(parsedQuery.data.search)
+    : await listRecentLauraVoiceCalls(parsedQuery.data.limit, parsedQuery.data.search);
   const response = calls.map((call) => ({
     ...call,
     startedAt: call.startedAt?.toISOString() ?? null,

@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, gte, inArray, isNull, lte, lt, ne, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gte, ilike, inArray, isNull, lte, lt, ne, sql } from "drizzle-orm";
 import { randomUUID } from "node:crypto";
 import {
   customersTable,
@@ -1164,16 +1164,16 @@ export async function updateLauraVoiceCallFollowUp(callId: number, dueAt: Date |
   return affected.length;
 }
 
-export async function listRecentLauraVoiceCalls(limit = 50) {
-  return listLauraVoiceCalls(limit, false);
+export async function listRecentLauraVoiceCalls(limit = 50, search?: string) {
+  return listLauraVoiceCalls(limit, false, search);
 }
 
-export async function listQuickCallbackLauraVoiceCalls() {
-  return listLauraVoiceCalls(undefined, true);
+export async function listQuickCallbackLauraVoiceCalls(search?: string) {
+  return listLauraVoiceCalls(undefined, true, search);
 }
 
-async function listLauraVoiceCalls(limit: number | undefined, quickCallbacksOnly: boolean) {
-  const conditions = quickCallbacksOnly
+async function listLauraVoiceCalls(limit: number | undefined, quickCallbacksOnly: boolean, search?: string) {
+  const baseConditions = quickCallbacksOnly
     ? and(
       isNull(lauraVoiceCallsTable.deletedAt),
       eq(lauraVoiceCallsTable.direction, "inbound"),
@@ -1183,6 +1183,27 @@ async function listLauraVoiceCalls(limit: number | undefined, quickCallbacksOnly
       ne(lauraVoiceCallsTable.phone, "unknown"),
     )
     : isNull(lauraVoiceCallsTable.deletedAt);
+  const searchTerms = search?.trim().split(/\s+/).filter(Boolean) ?? [];
+  const searchableText = sql`concat_ws(' ',
+    ${lauraVoiceCallsTable.transcript},
+    ${lauraVoiceCallsTable.summary},
+    ${lauraVoiceCallsTable.summaryEs},
+    ${lauraVoiceCallsTable.outcome},
+    ${lauraVoiceCallsTable.phone},
+    ${lauraVoiceCallsTable.leadDraft}::text,
+    ${quotesTable.customerName},
+    ${quotesTable.projectType},
+    ${quotesTable.siteAddress},
+    ${quotesTable.city},
+    ${quotesTable.notes}
+  )`;
+  const searchCondition = searchTerms.length
+    ? and(...searchTerms.map((term) => {
+      const escapedTerm = term.replace(/[\\%_]/g, "\\$&");
+      return ilike(searchableText, `%${escapedTerm}%`);
+    }))
+    : undefined;
+  const conditions = searchCondition ? and(baseConditions, searchCondition) : baseConditions;
   const query = db.select({
     id: lauraVoiceCallsTable.id,
     providerCallId: lauraVoiceCallsTable.providerCallId,

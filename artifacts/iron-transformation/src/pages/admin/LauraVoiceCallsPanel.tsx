@@ -202,15 +202,25 @@ export default function LauraVoiceCallsPanel({
   initiallyExpanded?: boolean;
 } = {}) {
   const queryClient = useQueryClient();
-  const callQuery = useListLauraVoiceCalls(CALL_QUERY_PARAMS, {
+  const [search, setSearch] = useState("");
+  const searchQuery = search.trim().length >= 2 ? search.trim() : undefined;
+  const callQueryParams = useMemo(
+    () => ({ ...CALL_QUERY_PARAMS, ...(searchQuery ? { search: searchQuery } : {}) }),
+    [searchQuery],
+  );
+  const quickCallbackQueryParams = useMemo(
+    () => ({ ...QUICK_CALLBACK_QUERY_PARAMS, ...(searchQuery ? { search: searchQuery } : {}) }),
+    [searchQuery],
+  );
+  const callQuery = useListLauraVoiceCalls(callQueryParams, {
     query: {
-      queryKey: getListLauraVoiceCallsQueryKey(CALL_QUERY_PARAMS),
+      queryKey: getListLauraVoiceCallsQueryKey(callQueryParams),
       refetchInterval: 30_000,
     },
   });
-  const quickCallbackQuery = useListLauraVoiceCalls(QUICK_CALLBACK_QUERY_PARAMS, {
+  const quickCallbackQuery = useListLauraVoiceCalls(quickCallbackQueryParams, {
     query: {
-      queryKey: getListLauraVoiceCallsQueryKey(QUICK_CALLBACK_QUERY_PARAMS),
+      queryKey: getListLauraVoiceCallsQueryKey(quickCallbackQueryParams),
       refetchInterval: 30_000,
     },
   });
@@ -228,7 +238,6 @@ export default function LauraVoiceCallsPanel({
   const createQuote = useCreateLauraVoiceCallQuote();
   const autoTranslateAttempted = useRef(new Map<number, string>());
   const [filter, setFilter] = useState<CallFilter>(initialFilter);
-  const [search, setSearch] = useState("");
   const [showAll, setShowAll] = useState(false);
   const [showAdditionalFilters, setShowAdditionalFilters] = useState(false);
   const [detailsOpen, setDetailsOpen] = useState(initiallyExpanded);
@@ -270,7 +279,7 @@ export default function LauraVoiceCallsPanel({
   });
 
   const filteredCalls = useMemo(() => {
-    const term = search.trim().toLocaleLowerCase();
+      const terms = search.trim().toLocaleLowerCase().split(/\s+/).filter(Boolean);
     const filtered = activeCalls.filter((call) => {
       if (callDataBucket === "with-info" && !hasCustomerInformation(call)) return false;
       if (callDataBucket === "no-data" && hasCustomerInformation(call)) return false;
@@ -282,13 +291,14 @@ export default function LauraVoiceCallsPanel({
       if (filter === "important" && !call.isImportant) return false;
       if (filter === "missing-quote" && call.quoteId !== null) return false;
       if (filter === "proposed" && (!call.proposedAppointment || call.appointment?.status === "booked")) return false;
-      if (!term) return true;
+       if (terms.length === 0) return true;
       const lead = call.lead;
       const searchable = [
         call.phone,
         call.summary,
         call.summaryEs,
         call.outcome,
+         call.transcript,
         lead?.customerName,
         lead?.projectType,
         lead?.phone,
@@ -298,7 +308,7 @@ export default function LauraVoiceCallsPanel({
         lead?.zipCode,
         lead?.notes,
       ].filter(Boolean).join(" ").toLocaleLowerCase();
-      return searchable.includes(term);
+       return terms.every((term) => searchable.includes(term));
     });
     return filtered.sort((left, right) => {
       const leftDate = left.startedAt ?? left.createdAt;
@@ -376,14 +386,14 @@ export default function LauraVoiceCallsPanel({
           : result.translatedCount > 0
             ? `Se tradujeron ${result.translatedCount} resúmenes al español.`
             : "No había resúmenes pendientes para traducir.");
-        void queryClient.invalidateQueries({ queryKey: getListLauraVoiceCallsQueryKey(CALL_QUERY_PARAMS) });
+        void queryClient.invalidateQueries({ queryKey: getListLauraVoiceCallsQueryKey(callQueryParams) });
       },
       onError: (failure) => {
         setTranslationErrors((ids) => Array.from(new Set([...ids, ...callIds])));
         setActionError(errorMessage(failure, "No se pudieron traducir los resúmenes."));
       },
     });
-  }, [hasLoadedCalls, missingTranslationCalls, queryClient, translationPending]);
+  }, [callQueryParams, hasLoadedCalls, missingTranslationCalls, queryClient, translationPending]);
 
   useEffect(() => {
     setSelectedIds((current) => current.filter((id) => callIdSet.has(id)));
@@ -398,8 +408,8 @@ export default function LauraVoiceCallsPanel({
   }, []);
 
   const refreshCalls = () => {
-    void queryClient.invalidateQueries({ queryKey: getListLauraVoiceCallsQueryKey(CALL_QUERY_PARAMS) });
-    void queryClient.invalidateQueries({ queryKey: getListLauraVoiceCallsQueryKey(QUICK_CALLBACK_QUERY_PARAMS) });
+    void queryClient.invalidateQueries({ queryKey: getListLauraVoiceCallsQueryKey(callQueryParams) });
+    void queryClient.invalidateQueries({ queryKey: getListLauraVoiceCallsQueryKey(quickCallbackQueryParams) });
   };
   const handleSync = () => {
     setActionError("");
@@ -635,7 +645,7 @@ export default function LauraVoiceCallsPanel({
           <div className="min-w-0">
             <p className="text-xs font-bold uppercase tracking-widest text-primary">Actividad telefónica</p>
             <h2 id="dashboard-laura-calls-title" className="mt-1 text-xl font-semibold tracking-tight">Bandeja de llamadas</h2>
-            <p className="mt-1 text-sm text-muted-foreground">Revisa cada llamada, consulta sus datos y registra el siguiente paso.</p>
+            <p className="mt-1 text-sm text-muted-foreground">Busca palabras en todas las transcripciones y revisa cada llamada.</p>
             <div className="mt-3 flex flex-wrap gap-2" aria-label="Notificaciones de llamadas">
               <Badge variant={unreviewedCount > 0 ? "default" : "secondary"} data-testid="badge-laura-calls-unreviewed">
                 {hasLoadedCalls ? unreviewedCount : "—"} sin revisar
@@ -704,7 +714,21 @@ export default function LauraVoiceCallsPanel({
               <div className="flex w-full flex-col gap-2 sm:flex-row md:w-auto md:items-center">
                 <div className="relative w-full md:w-72">
                   <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-                  <Input value={search} onChange={(event) => { setSearch(event.target.value); setSelectedIds([]); }} placeholder="Buscar nombre, teléfono o solicitud" aria-label="Buscar llamadas" data-testid="input-search-laura-calls" className="pl-9" />
+                  <Input
+                    value={search}
+                    onChange={(event) => {
+                      const nextSearch = event.target.value;
+                      setSearch(nextSearch);
+                      setFilter("all");
+                      setCallDataBucket("all");
+                      setShowAll(Boolean(nextSearch.trim()));
+                      setSelectedIds([]);
+                    }}
+                    placeholder="Buscar en transcripciones: barandillas taller dirección"
+                    aria-label="Buscar en todas las transcripciones de llamadas"
+                    data-testid="input-search-laura-calls"
+                    className="pl-9"
+                  />
                 </div>
                 <p className="shrink-0 font-mono text-xs text-muted-foreground" aria-live="polite">{filteredCalls.length} de {activeCalls.length} llamadas</p>
               </div>
