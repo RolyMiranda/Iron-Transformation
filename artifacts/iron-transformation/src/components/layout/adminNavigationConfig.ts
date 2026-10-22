@@ -75,6 +75,7 @@ export const ADMIN_ROUTE_CONFIG: AdminRouteConfig[] = [
   { href: "/admin/orders", label: "Órdenes", section: "Negocio", group: "Producción y entrega", icon: Package, mobilePrimaryLabel: "Órdenes", description: "Revisa órdenes de proyectos y de tienda sin mezclar sus estados comerciales, de producción ni de envío.", actionLabel: "Abrir órdenes" },
   { href: "/admin/production-colors", label: "Colores de producción", section: "Negocio", group: "Producción y entrega", icon: Palette, description: "Configura los acabados disponibles para nuevos trabajos del taller.", actionLabel: "Configurar colores" },
   { href: "/admin/projects", label: "Expedientes", section: "Negocio", group: "Producción y entrega", icon: FolderKanban, description: "Consulta expedientes, seguimiento y líneas de fabricación importadas.", actionLabel: "Abrir tablero" },
+  { href: "/admin/installations", label: "Montajes", section: "Negocio", group: "Producción y entrega", icon: Wrench, mobilePrimaryLabel: "Montajes", description: "Registra avances, lista de verificación y evidencia privada de cada montaje.", actionLabel: "Abrir montajes" },
   { href: "/admin/customers", label: "Clientes", section: "Negocio", group: "Clientes y ventas", icon: Users, description: "Consulta contactos y relaciones verificables con cotizaciones, órdenes y expedientes.", actionLabel: "Ver clientes" },
   { href: "/admin/client-uploads", label: "Recepción de archivos", section: "Negocio", group: "Clientes y ventas", icon: UploadCloud, description: "Genera enlaces protegidos para recibir fotos y documentos de clientes.", actionLabel: "Abrir recepción" },
   { href: "/admin/products", label: "Productos y adornos", section: "Negocio", group: "Catálogos", icon: Package, description: "Administra productos, fichas técnicas y disponibilidad de tienda.", actionLabel: "Abrir catálogo" },
@@ -119,6 +120,7 @@ export const MOBILE_PRIMARY_ROUTE_HREFS = new Set([
   "/admin/appointments",
   "/admin/laura-calls",
   "/admin/orders",
+  "/admin/installations",
 ]);
 export const MOBILE_PRIMARY_ROUTES = ADMIN_ROUTE_CONFIG.filter((route) => MOBILE_PRIMARY_ROUTE_HREFS.has(route.href));
 

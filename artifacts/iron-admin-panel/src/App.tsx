@@ -44,7 +44,6 @@ import GateDesigner from "@/components/gate-designer";
 import SitePageManagement from "@/components/site-page-management";
 import SeoAutopilotManagement from "@/components/seo-autopilot-management";
 import AdminAssistant from "@/components/admin-assistant";
-import InstallerModule from "@/components/installer-module";
 import { getAdminSession, logoutAdmin, type AdminAccount } from "@/lib/admin-api";
 import ConfettiCelebration from "@/components/confetti-celebration";
 import { Button } from "@workspace/iron-transformation-design-system/components/ui/button";
@@ -84,7 +83,6 @@ const destinations: Record<Section, Destination[]> = {
   Operaciones: [
     { title: "Centro de operaciones", description: "Producción, productos y catálogo", icon: LayoutDashboard },
     { title: "Expedientes", description: "Tabla central de producción", icon: ClipboardList },
-    { title: "Montajes", description: "Cronología de campo y evidencia fotográfica", icon: Wrench },
     { title: "Productos", description: "Catálogo activo", icon: Package },
     { title: "Catálogo de portones", description: "Diseños y detalles técnicos", icon: Wrench },
     { title: "Diseñador CAD", description: "Planos paramétricos y exportación DXF", icon: Wrench },
@@ -115,13 +113,6 @@ const SUPER_ADMIN_ONLY_DESTINATIONS = new Set([
   "Copias de seguridad",
   "Diseñador CAD",
 ]);
-
-const INSTALLER_DESTINATIONS: Record<Section, Destination[]> = {
-  Comercial: [],
-  Operaciones: [{ title: "Montajes", description: "Cronología de campo y evidencia fotográfica", icon: Wrench }],
-  Contenido: [],
-  Sistema: [],
-};
 
 const initialNotifications: Notification[] = [
   {
@@ -162,11 +153,11 @@ function App() {
     void getAdminSession()
       .then((session) => {
         if (!active) return;
-        setAdminAccount(session?.account ?? null);
         if (session?.account !== "master" && session?.account.role === "installer") {
-          setSection("Operaciones");
-          setCurrentPage("Montajes");
+          window.location.replace("/admin/installations");
+          return;
         }
+        setAdminAccount(session?.account ?? null);
         setAuthState(session ? "authenticated" : "unauthenticated");
       })
       .catch(() => {
@@ -183,7 +174,7 @@ function App() {
   const hasFullAdminAccess = adminAccount === "master" || adminAccount?.role === "admin";
   const isInstallerAccount = adminAccount !== "master" && adminAccount?.role === "installer";
   const visibleDestinations = useMemo(() => {
-    if (isInstallerAccount) return INSTALLER_DESTINATIONS;
+    if (isInstallerAccount) return { Comercial: [], Operaciones: [], Contenido: [], Sistema: [] };
     if (hasFullAdminAccess) return destinations;
 
     return {
@@ -578,8 +569,6 @@ function App() {
           <DataBackups onSessionExpired={handleSessionExpired} />
         ) : currentPage === "Expedientes" ? (
           <ProjectProductionBoard onSessionExpired={handleSessionExpired} />
-        ) : currentPage === "Montajes" ? (
-          <InstallerModule onSessionExpired={handleSessionExpired} />
         ) : currentPage === "Usuarios y acceso" ? (
           <AdminUserManagement onSessionExpired={handleSessionExpired} />
         ) : currentPage === "Catálogo de portones" ? (

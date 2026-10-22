@@ -48,6 +48,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
   const [authState, setAuthState] = useState<AuthState>("loading");
   const [isMasterAdmin, setIsMasterAdmin] = useState(false);
   const [isFullAdmin, setIsFullAdmin] = useState(false);
+  const [isInstaller, setIsInstaller] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [adminSearchOpen, setAdminSearchOpen] = useState(false);
   const [showConfetti, setShowConfetti] = useState(false);
@@ -75,8 +76,10 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
           const payload = await res.json().catch(() => null) as { account?: unknown } | null;
           const account = payload?.account as "master" | { role?: string } | undefined;
           const fullAdmin = account === "master" || account?.role === "admin";
+          const installer = account !== "master" && account?.role === "installer";
           setIsMasterAdmin(account === "master");
           setIsFullAdmin(fullAdmin);
+          setIsInstaller(installer);
           setAuthState("authenticated");
         }
       })
@@ -91,7 +94,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
   }, [location, setLocation]);
 
   useEffect(() => {
-    if (authState !== "authenticated") return;
+    if (authState !== "authenticated" || isInstaller) return;
     const eventSource = new EventSource(`${BASE}/api/project-dossiers/events`, {
       withCredentials: true,
     });
@@ -120,7 +123,13 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
       eventSource.close();
       announceConnection(false);
     };
-  }, [authState]);
+  }, [authState, isInstaller]);
+
+  useEffect(() => {
+    if (authState === "authenticated" && isInstaller && location !== "/admin/installations") {
+      setLocation("/admin/installations");
+    }
+  }, [authState, isInstaller, location, setLocation]);
 
   useEffect(() => {
     if (window.sessionStorage.getItem("iron-admin-just-authenticated") !== "1") return;
@@ -149,8 +158,10 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
 
   const activeSection = activeRoute.section;
   const visibleRoutes = useMemo(
-    () => ADMIN_ROUTE_CONFIG.filter((route) => isFullAdmin || !route.masterOnly),
-    [isFullAdmin],
+    () => isInstaller
+      ? ADMIN_ROUTE_CONFIG.filter((route) => route.href === "/admin/installations")
+      : ADMIN_ROUTE_CONFIG.filter((route) => isFullAdmin || !route.masterOnly),
+    [isFullAdmin, isInstaller],
   );
   const mobilePrimaryRoutes = useMemo(
     () => visibleRoutes.filter((route) => MOBILE_PRIMARY_ROUTE_HREFS.has(route.href)),
@@ -178,12 +189,19 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
   if (authState === "unauthenticated") {
     return null;
   }
+  if (isInstaller && location !== "/admin/installations") {
+    return (
+      <div className="admin-shell min-h-screen bg-background flex items-center justify-center">
+        <p className="text-sm uppercase tracking-widest text-muted-foreground">Abriendo Montajes…</p>
+      </div>
+    );
+  }
 
   return (
     <AdminAccessProvider isMasterAdmin={isMasterAdmin} isFullAdmin={isFullAdmin}>
       <>
-      <AdminActivityAlertSound />
-      {showConfetti && <AdminConfettiCelebration onDone={dismissConfetti} />}
+      {!isInstaller && <AdminActivityAlertSound />}
+      {!isInstaller && showConfetti && <AdminConfettiCelebration onDone={dismissConfetti} />}
       <div className="admin-shell min-h-dvh bg-background text-foreground">
       {/* ── Top Navbar ─────────────────────────────────────────────── */}
       <header className="admin-shell-topbar fixed inset-x-0 top-0 z-50 h-[calc(3.5rem+env(safe-area-inset-top))] border-b border-border bg-card/95 pt-[env(safe-area-inset-top)] backdrop-blur-sm">
@@ -211,7 +229,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
 
           {/* Right actions */}
           <div className="relative z-40 flex shrink-0 items-center gap-1 sm:gap-2">
-            {location !== "/admin" && (
+            {!isInstaller && location !== "/admin" && (
               <Button
                 asChild
                 variant="outline"
@@ -225,7 +243,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
                 </Link>
               </Button>
             )}
-            <Button
+            {!isInstaller && <Button
               type="button"
               variant="outline"
               size="sm"
@@ -238,16 +256,16 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
               <Search className="h-4 w-4" aria-hidden="true" />
               <span className="hidden sm:inline">Buscar</span>
               <kbd className="hidden border border-border px-1 py-0.5 font-mono text-[9px] text-muted-foreground md:inline">⌘K</kbd>
-            </Button>
-            {isMasterAdmin && (
+            </Button>}
+            {!isInstaller && isMasterAdmin && (
               <span className="hidden xl:block">
                 <AdminLiveVisitorsWidget />
               </span>
             )}
-            <span className="max-[380px]:hidden">
+            {!isInstaller && <span className="max-[380px]:hidden">
               <AdminPushNotifications />
-            </span>
-            <AdminNotifications />
+            </span>}
+            {!isInstaller && <AdminNotifications />}
             <Link
               href="/"
               className="hidden text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground hover:text-foreground transition-colors xl:block"
@@ -397,17 +415,17 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
         </div>
       </nav>
 
-      {location !== "/admin" && (
+      {!isInstaller && location !== "/admin" && (
         <div className="pointer-events-none fixed bottom-[calc(8.75rem+env(safe-area-inset-bottom))] right-4 z-[45] flex max-h-[calc(100vh-10rem)] w-[min(360px,calc(100vw-2rem))] flex-col gap-3 overflow-y-auto [&>*]:pointer-events-auto sm:bottom-[5.25rem] sm:right-6 sm:max-h-[calc(100vh-7rem)]">
           <PendingQuotesAlert embedded />
         </div>
       )}
-      <AdminAssistant />
-      <AdminGlobalSearch
+      {!isInstaller && <AdminAssistant />}
+      {!isInstaller && <AdminGlobalSearch
         open={adminSearchOpen}
         onOpenChange={setAdminSearchOpen}
         isFullAdmin={isFullAdmin}
-      />
+      />}
       </div>
       </>
     </AdminAccessProvider>

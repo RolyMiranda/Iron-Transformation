@@ -85,6 +85,7 @@ import ShopAvailabilityGate from '@/components/ShopAvailabilityGate';
 import CareersWelders from '@/pages/CareersWelders';
 import AdminHiring from '@/pages/admin/AdminHiring';
 import AdminDirectWorkers from '@/pages/admin/AdminDirectWorkers';
+import InstallerModule from '../../iron-admin-panel/src/components/installer-module';
 import BrandLoader from '@/components/BrandLoader';
 import CookieConsent from '@/components/CookieConsent';
 import CallIntentModal from '@/components/CallIntentModal';
@@ -124,6 +125,7 @@ const LayoutWrapper = ({ children, path }: { children: React.ReactNode; path: st
 };
 
 function Router() {
+  const [, setLocation] = useLocation();
   return (
     <Switch>
       {/* Admin Routes */}
@@ -186,6 +188,9 @@ function Router() {
       </Route>
       <Route path="/admin/projects">
         {() => <LayoutWrapper path="/admin"><AdminProjects /></LayoutWrapper>}
+      </Route>
+      <Route path="/admin/installations">
+        {() => <LayoutWrapper path="/admin"><InstallerModule onSessionExpired={() => setLocation("/admin/login?returnTo=%2Fadmin%2Finstallations")} /></LayoutWrapper>}
       </Route>
       <Route path="/admin/customers">
         {() => <LayoutWrapper path="/admin"><AdminCustomers /></LayoutWrapper>}

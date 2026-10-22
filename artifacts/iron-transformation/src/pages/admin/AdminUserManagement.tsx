@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { Check, Edit3, KeyRound, ShieldCheck, UserCog, UserPlus, UsersRound, X } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { Check, Copy, Edit3, KeyRound, ShieldCheck, UserCog, UserPlus, UsersRound, X } from "lucide-react";
+import { Badge } from "@workspace/iron-transformation-design-system/components/ui/badge";
+import { Button } from "@workspace/iron-transformation-design-system/components/ui/button";
+import { Input } from "@workspace/iron-transformation-design-system/components/ui/input";
+import { Label } from "@workspace/iron-transformation-design-system/components/ui/label";
 
 const BASE = import.meta.env.BASE_URL?.replace(/\/$/, "") || "";
 
@@ -53,6 +53,10 @@ export default function AdminUserManagement() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [installerName, setInstallerName] = useState("Orlando");
+  const [installerEmail, setInstallerEmail] = useState("orlando@irontransformation.com");
+  const [installerSetupLink, setInstallerSetupLink] = useState("");
+  const [invitingInstaller, setInvitingInstaller] = useState(false);
 
   const loadUsers = useCallback(async () => {
     setLoading(true);
@@ -63,13 +67,40 @@ export default function AdminUserManagement() {
         cache: "no-store",
       });
       if (!response.ok) throw new Error(await responseError(response, "No se pudieron cargar los usuarios."));
-      setUsers(await response.json() as AdminUser[]);
+      const loadedUsers = await response.json() as (Omit<AdminUser, "role"> & { role: AdminRole | "installer" })[];
+      setUsers(loadedUsers.filter((user) => user.role !== "installer") as AdminUser[]);
     } catch (loadError) {
       setError(loadError instanceof Error ? loadError.message : "No se pudieron cargar los usuarios.");
     } finally {
       setLoading(false);
     }
   }, []);
+
+  const inviteInstaller = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setInvitingInstaller(true);
+    setError("");
+    setNotice("");
+    setInstallerSetupLink("");
+    try {
+      const response = await fetch(`${BASE}/api/admin/users/invite-installer`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ name: installerName, email: installerEmail }),
+      });
+      if (!response.ok) throw new Error(await responseError(response, "No se pudo generar el enlace de acceso."));
+      const result = await response.json() as { setupToken: string; expiresInHours: number };
+      const link = new URL(`${BASE}/admin/login`, window.location.origin);
+      link.searchParams.set("setup", result.setupToken);
+      setInstallerSetupLink(link.toString());
+      setNotice(`Enlace de activación generado. Vence en ${result.expiresInHours} horas. Compártelo directamente con el montador.`);
+    } catch (inviteError) {
+      setError(inviteError instanceof Error ? inviteError.message : "No se pudo generar el enlace de acceso.");
+    } finally {
+      setInvitingInstaller(false);
+    }
+  };
 
   useEffect(() => {
     void loadUsers();
@@ -161,6 +192,26 @@ export default function AdminUserManagement() {
             </Button>
           )}
         </div>
+      </section>
+
+      <section className="border border-border bg-card p-5 sm:p-6" data-testid="installer-invitation">
+        <div className="mb-5">
+          <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-primary">Acceso de campo</p>
+          <h2 className="mt-1 text-lg font-bold">Invitar a un montador</h2>
+          <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">La cuenta solo podrá entrar a Montajes. Se genera un enlace privado de un solo uso que vence en 48 horas; no se envía por correo.</p>
+        </div>
+        <form onSubmit={inviteInstaller} className="grid gap-4 sm:grid-cols-2">
+          <div className="space-y-2"><Label htmlFor="installer-name">Nombre</Label><Input id="installer-name" required minLength={2} value={installerName} onChange={(event) => setInstallerName(event.target.value)} className="rounded-none" /></div>
+          <div className="space-y-2"><Label htmlFor="installer-email">Correo</Label><Input id="installer-email" required type="email" value={installerEmail} onChange={(event) => setInstallerEmail(event.target.value)} className="rounded-none" /></div>
+          <Button type="submit" disabled={invitingInstaller} className="h-11 rounded-none sm:col-span-2">{invitingInstaller ? "Generando enlace…" : "Generar enlace de activación"}</Button>
+        </form>
+        {installerSetupLink && <div className="mt-4 space-y-3 border border-border bg-background p-4">
+          <Label htmlFor="installer-setup-link">Enlace de activación</Label>
+          <Input id="installer-setup-link" readOnly value={installerSetupLink} onFocus={(event) => event.currentTarget.select()} className="rounded-none font-mono text-xs" />
+          <Button type="button" variant="outline" onClick={() => void navigator.clipboard.writeText(installerSetupLink)} className="rounded-none"><Copy className="mr-2 h-4 w-4" />Copiar enlace</Button>
+        </div>}
+        {notice && <p className="mt-4 text-sm text-primary" role="status">{notice}</p>}
+        {error && <p className="mt-4 text-sm text-destructive" role="alert">{error}</p>}
       </section>
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)]">
