@@ -6,6 +6,8 @@ import { Grouped } from './mockups/admin-navigation/Grouped';
 import { AllVisibleDropdown } from './mockups/admin-navigation/AllVisibleDropdown';
 import { Current as CurrentQuoteFlow } from './mockups/quote-flow/Current';
 import { FastStart as FastStartQuoteFlow } from './mockups/quote-flow/FastStart';
+import { ContactCurrent } from './mockups/quote-flow/ContactCurrent';
+import { ContactFocused } from './mockups/quote-flow/ContactFocused';
 import { Current as CurrentLauraCalls } from './mockups/laura-calls/Current';
 import { Sectioned as SectionedLauraCalls } from './mockups/laura-calls/Sectioned';
 import { Current as CurrentMobileAdmin } from './mockups/mobile-admin/Current';
@@ -19,6 +21,8 @@ const previews = {
   'admin-navigation/AllVisibleDropdown': AllVisibleDropdown,
   'quote-flow/Current': CurrentQuoteFlow,
   'quote-flow/FastStart': FastStartQuoteFlow,
+  'quote-flow/ContactCurrent': ContactCurrent,
+  'quote-flow/ContactFocused': ContactFocused,
   'laura-calls/Current': CurrentLauraCalls,
   'laura-calls/Sectioned': SectionedLauraCalls,
   'mobile-admin/Current': CurrentMobileAdmin,

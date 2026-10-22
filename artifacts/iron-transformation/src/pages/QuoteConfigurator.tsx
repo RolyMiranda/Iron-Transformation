@@ -1647,20 +1647,25 @@ export default function QuoteConfigurator() {
           )}
 
             {showContactStep && (
-             <div id="quote-contact-section" className="mt-12 scroll-mt-24 animate-[fadein_.35s_ease-out]">
-              <div className="flex items-center gap-3 text-[10px] font-bold uppercase tracking-[0.18em] text-[#a07c5c]"><Mail className="h-4 w-4" /> {t("quote.contact_eyebrow")}</div>
-               <h2 className="mt-4 max-w-2xl font-display text-4xl font-bold leading-[0.95] tracking-[-0.065em] sm:text-5xl lg:text-6xl">{isQuickRequest ? t("quote.quick_request_title") : <>{t("quote.contact_title_1")}<br /><em className="font-normal text-primary">{t("quote.contact_title_2")}</em></>}</h2>
-               <p className="mt-5 max-w-lg text-sm leading-6 text-muted-foreground">{isQuickRequest ? t("quote.quick_request_sub") : t("quote.contact_sub")}</p>
-              <div className="mt-5 border border-border bg-card px-4 py-3 text-xs leading-5 text-muted-foreground" role="note">
-                {t("quote.draft_saved_notice")}
-                {draftSyncState !== "idle" && (
-                  <span className="mt-1 block" role="status">
-                    {t(`quote.draft_sync_${draftSyncState}`)}
-                  </span>
-                )}
+             <div
+               id="quote-contact-section"
+               className={`mt-12 scroll-mt-24 animate-[fadein_.35s_ease-out] ${isQuickRequest ? "border border-border border-t-4 border-t-primary bg-card p-5 shadow-lg sm:p-8 lg:p-10" : ""}`}
+             >
+              <div className={isQuickRequest ? "-mx-5 -mt-5 mb-8 bg-foreground p-5 text-background sm:-mx-8 sm:-mt-8 sm:p-8 lg:-mx-10 lg:-mt-10" : ""}>
+                <div className={`flex items-center gap-3 text-[10px] font-bold uppercase tracking-[0.18em] ${isQuickRequest ? "text-primary" : "text-[#a07c5c]"}`}><Mail className="h-4 w-4" /> {isQuickRequest ? (isEs ? "COTIZACIÓN PERSONALIZADA" : "YOUR CUSTOM QUOTE") : t("quote.contact_eyebrow")}</div>
+                <h2 className={`mt-4 max-w-2xl font-display text-4xl font-bold leading-[0.95] tracking-[-0.065em] sm:text-5xl lg:text-6xl ${isQuickRequest ? "text-background" : ""}`}>{isQuickRequest ? t("quote.quick_request_title") : <>{t("quote.contact_title_1")}<br /><em className="font-normal text-primary">{t("quote.contact_title_2")}</em></>}</h2>
+                <p className={`mt-5 max-w-lg text-sm leading-6 ${isQuickRequest ? "text-background/75" : "text-muted-foreground"}`}>{isQuickRequest ? t("quote.quick_request_sub") : t("quote.contact_sub")}</p>
+                <div className={`mt-5 px-4 py-3 text-xs leading-5 ${isQuickRequest ? "border-t border-background/20 pt-4 text-background/75" : "border border-border bg-card text-muted-foreground"}`} role="note">
+                  {t("quote.draft_saved_notice")}
+                  {draftSyncState !== "idle" && (
+                    <span className="mt-1 block" role="status">
+                      {t(`quote.draft_sync_${draftSyncState}`)}
+                    </span>
+                  )}
+                </div>
               </div>
 
-              <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+              <div className={`mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3 ${isQuickRequest ? "[&_label>span]:text-xs" : ""}`}>
                 {isQuickRequest && (
                   <label className="block">
                     <span className="mb-2 block text-[10px] font-bold uppercase tracking-[0.15em] text-muted-foreground">{t("quote.quick_request_work_type")} *</span>
@@ -1801,6 +1806,23 @@ export default function QuoteConfigurator() {
                  <p className="mt-2 text-xs leading-5 text-muted-foreground">{t("quote.contact_call_desc")}</p>
                )}
 
+                {isQuickRequest && (
+                  <div className="mt-7 border-t border-border pt-6">
+                    <Button
+                      type="submit"
+                      size="lg"
+                      disabled={createQuote.isPending || isUploading || (isDirectFenceQuote && (fenceSelection.isLoading || !selectedFence)) || (isDirectStairRailingQuote && (stairRailingSelection.isLoading || !selectedStairRailing))}
+                      className="min-h-14 w-full sm:w-auto"
+                    >
+                      {createQuote.isPending ? t("quote.submitting") : t("quote.submit_btn")}
+                      <ArrowRight className="h-4 w-4" />
+                    </Button>
+                    <p className="mt-3 text-xs leading-5 text-muted-foreground">
+                      {isEs ? "Solo necesitas completar los campos marcados con *." : "Just complete the fields marked with * to get started."}
+                    </p>
+                  </div>
+                )}
+
               {contactValidation && !contactReady && <p className="mt-4 text-xs font-semibold text-destructive">{t(isQuickRequest ? "quote.quick_contact_required" : "quote.contact_required")}</p>}
 
               <div className="mt-12 border-t border-[#d8d0c2] pt-8">
@@ -1918,14 +1940,15 @@ export default function QuoteConfigurator() {
                     <CheckCircle2 className="h-4 w-4 text-emerald-600" />
                     {t("quote.privacy_note")}
                   </div>
-                    <button
-                    type="submit"
-                    disabled={createQuote.isPending || isUploading || (isDirectFenceQuote && (fenceSelection.isLoading || !selectedFence)) || (isDirectStairRailingQuote && (stairRailingSelection.isLoading || !selectedStairRailing))}
-                    className="hidden h-14 w-full items-center justify-center bg-primary px-10 text-[11px] font-bold uppercase tracking-[0.15em] text-primary-foreground transition-all hover:bg-primary/90 disabled:opacity-50 xl:inline-flex xl:w-auto"
-                  >
-                    {createQuote.isPending ? t("quote.submitting") : t("quote.submit_btn")}
-                    <ArrowRight className="ml-2 h-4 w-4" />
-                  </button>
+                    <Button
+                      type="submit"
+                      disabled={createQuote.isPending || isUploading || (isDirectFenceQuote && (fenceSelection.isLoading || !selectedFence)) || (isDirectStairRailingQuote && (stairRailingSelection.isLoading || !selectedStairRailing))}
+                      size="lg"
+                    className="min-h-14 w-full px-8 sm:w-auto"
+                    >
+                      {createQuote.isPending ? t("quote.submitting") : t("quote.submit_btn")}
+                      <ArrowRight className="h-4 w-4" />
+                    </Button>
                 </div>
                 {submitError && <div className="mt-4 text-xs font-bold text-destructive">{submitError}</div>}
               </div>
