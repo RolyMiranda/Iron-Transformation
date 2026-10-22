@@ -1,6 +1,9 @@
 import { useState } from "react";
 import { Eye, EyeOff, LockKeyhole, ShieldCheck } from "lucide-react";
 import { loginAdmin } from "@/lib/admin-api";
+import { adminApiUrl } from "@/lib/admin-api";
+import { Button } from "@workspace/iron-transformation-design-system/components/ui/button";
+import { Input } from "@workspace/iron-transformation-design-system/components/ui/input";
 
 type AdminAuthScreenProps = {
   onAuthenticated: () => void;
@@ -24,6 +27,10 @@ export default function AdminAuthScreen({ onAuthenticated, notice }: AdminAuthSc
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const setupToken = new URLSearchParams(window.location.search).get("setup");
+  const [setupPassword, setSetupPassword] = useState("");
+  const [setupPasswordAgain, setSetupPasswordAgain] = useState("");
+  const [setupComplete, setSetupComplete] = useState(false);
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -40,8 +47,32 @@ export default function AdminAuthScreen({ onAuthenticated, notice }: AdminAuthSc
     }
   };
 
+  const handleSetup = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setError("");
+    if (setupPassword !== setupPasswordAgain) {
+      setError("Las contraseñas no coinciden.");
+      return;
+    }
+    setLoading(true);
+    try {
+      const response = await fetch(adminApiUrl("/admin/setup-password"), {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ token: setupToken, password: setupPassword }),
+      });
+      const payload = await response.json().catch(() => ({})) as { error?: string };
+      if (!response.ok) throw new Error(payload.error ?? "No se pudo activar la cuenta.");
+      setSetupComplete(true);
+    } catch (setupError) {
+      setError(setupError instanceof Error ? setupError.message : "No se pudo activar la cuenta.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
   return (
-    <main className="admin-noise flex min-h-[100dvh] items-center justify-center bg-[#1a1714] px-5 py-10 text-[#f4ede3] sm:px-8">
+    <main className="dark admin-noise flex min-h-[100dvh] items-center justify-center bg-[#1a1714] px-5 py-10 text-[#f4ede3] sm:px-8">
       <div className="w-full max-w-[430px]">
         <div className="mb-8 flex items-center gap-3 border-b border-[#38342e] pb-5">
           <div className="flex h-11 w-11 shrink-0 items-center justify-center bg-[#c9a66b] text-[#1a1714]">
@@ -59,9 +90,9 @@ export default function AdminAuthScreen({ onAuthenticated, notice }: AdminAuthSc
               <ShieldCheck className="h-4 w-4" strokeWidth={1.6} />
               <p className="text-[9px] font-bold uppercase tracking-[0.2em]">Acceso privado</p>
             </div>
-            <h1 className="mt-3 text-2xl font-medium tracking-[-0.04em] text-[#f4ede3]">Inicia sesión para continuar</h1>
+            <h1 className="mt-3 text-2xl font-medium tracking-[-0.04em] text-[#f4ede3]">{setupToken ? "Activa tu acceso de montador" : "Inicia sesión para continuar"}</h1>
             <p className="mt-2 text-[12px] leading-5 text-[#8a8070]">
-              Este espacio contiene herramientas internas del estudio y actividad anónima del sitio.
+              {setupToken ? "Crea una contraseña segura para acceder al módulo de montajes." : "Este espacio contiene herramientas internas del estudio y actividad anónima del sitio."}
             </p>
           </div>
 
@@ -71,7 +102,17 @@ export default function AdminAuthScreen({ onAuthenticated, notice }: AdminAuthSc
             </div>
           )}
 
-          <form onSubmit={handleSubmit} className="space-y-5">
+          {setupToken ? setupComplete ? (
+            <div className="space-y-4 text-sm">
+              <p className="border border-primary/40 bg-secondary p-4 text-foreground" role="status">Cuenta activada. Ya puedes iniciar sesión con tu correo y contraseña.</p>
+              <Button type="button" onClick={() => { const target = new URL(window.location.href); target.searchParams.delete("setup"); window.location.assign(target.toString()); }} className="h-11 w-full rounded-none text-xs font-bold uppercase tracking-[0.16em]">Ir a iniciar sesión</Button>
+            </div>
+          ) : <form onSubmit={handleSetup} className="space-y-5">
+            <label className="block"><span className="mb-2 block text-sm font-semibold text-foreground">Nueva contraseña</span><Input required type="password" minLength={12} autoComplete="new-password" value={setupPassword} onChange={(event) => setSetupPassword(event.target.value)} className="h-12 rounded-none bg-background text-base text-foreground" data-testid="input-installer-new-password" /><span className="mt-2 block text-xs leading-5 text-muted-foreground">Usa al menos 12 caracteres. No reutilices una contraseña personal.</span></label>
+            <label className="block"><span className="mb-2 block text-sm font-semibold text-foreground">Confirma la contraseña</span><Input required type="password" minLength={12} autoComplete="new-password" value={setupPasswordAgain} onChange={(event) => setSetupPasswordAgain(event.target.value)} className="h-12 rounded-none bg-background text-base text-foreground" data-testid="input-installer-confirm-password" /></label>
+            {error && <p className="border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive" role="alert">{error}</p>}
+            <Button disabled={loading} className="h-12 w-full rounded-none text-sm font-bold" data-testid="button-activate-installer">{loading ? "Activando…" : "Activar cuenta"}</Button>
+          </form> : <form onSubmit={handleSubmit} className="space-y-5">
             <label className="block">
               <span className="mb-2 block text-[9px] font-bold uppercase tracking-[0.17em] text-[#8a8070]">
                 Correo del administrador
@@ -128,7 +169,7 @@ export default function AdminAuthScreen({ onAuthenticated, notice }: AdminAuthSc
             >
               {loading ? "Iniciando sesión..." : "Ingresar al panel"}
             </button>
-          </form>
+          </form>}
         </section>
 
         <p className="mt-5 text-center font-mono text-[9px] uppercase tracking-[0.15em] text-[#5d574e]">

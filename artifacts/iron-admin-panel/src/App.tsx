@@ -44,6 +44,7 @@ import GateDesigner from "@/components/gate-designer";
 import SitePageManagement from "@/components/site-page-management";
 import SeoAutopilotManagement from "@/components/seo-autopilot-management";
 import AdminAssistant from "@/components/admin-assistant";
+import InstallerModule from "@/components/installer-module";
 import { getAdminSession, logoutAdmin, type AdminAccount } from "@/lib/admin-api";
 import ConfettiCelebration from "@/components/confetti-celebration";
 import { Button } from "@workspace/iron-transformation-design-system/components/ui/button";
@@ -83,6 +84,7 @@ const destinations: Record<Section, Destination[]> = {
   Operaciones: [
     { title: "Centro de operaciones", description: "Producción, productos y catálogo", icon: LayoutDashboard },
     { title: "Expedientes", description: "Tabla central de producción", icon: ClipboardList },
+    { title: "Montajes", description: "Cronología de campo y evidencia fotográfica", icon: Wrench },
     { title: "Productos", description: "Catálogo activo", icon: Package },
     { title: "Catálogo de portones", description: "Diseños y detalles técnicos", icon: Wrench },
     { title: "Diseñador CAD", description: "Planos paramétricos y exportación DXF", icon: Wrench },
@@ -113,6 +115,13 @@ const SUPER_ADMIN_ONLY_DESTINATIONS = new Set([
   "Copias de seguridad",
   "Diseñador CAD",
 ]);
+
+const INSTALLER_DESTINATIONS: Record<Section, Destination[]> = {
+  Comercial: [],
+  Operaciones: [{ title: "Montajes", description: "Cronología de campo y evidencia fotográfica", icon: Wrench }],
+  Contenido: [],
+  Sistema: [],
+};
 
 const initialNotifications: Notification[] = [
   {
@@ -154,6 +163,10 @@ function App() {
       .then((session) => {
         if (!active) return;
         setAdminAccount(session?.account ?? null);
+        if (session?.account !== "master" && session?.account.role === "installer") {
+          setSection("Operaciones");
+          setCurrentPage("Montajes");
+        }
         setAuthState(session ? "authenticated" : "unauthenticated");
       })
       .catch(() => {
@@ -168,7 +181,9 @@ function App() {
   }, []);
 
   const hasFullAdminAccess = adminAccount === "master" || adminAccount?.role === "admin";
+  const isInstallerAccount = adminAccount !== "master" && adminAccount?.role === "installer";
   const visibleDestinations = useMemo(() => {
+    if (isInstallerAccount) return INSTALLER_DESTINATIONS;
     if (hasFullAdminAccess) return destinations;
 
     return {
@@ -181,7 +196,7 @@ function App() {
       ),
       Sistema: [],
     };
-  }, [hasFullAdminAccess]);
+  }, [adminAccount, hasFullAdminAccess, isInstallerAccount]);
 
   const visibleSections = useMemo(
     () => (Object.keys(visibleDestinations) as Section[]).filter(
@@ -279,7 +294,10 @@ function App() {
                 return;
               }
               setAdminAccount(session.account);
-              if (session.account !== "master") {
+              if (session.account !== "master" && session.account.role === "installer") {
+                setSection("Operaciones");
+                setCurrentPage("Montajes");
+              } else if (session.account !== "master") {
                 setSection("Comercial");
                 setCurrentPage("Dashboard");
               }
@@ -299,8 +317,8 @@ function App() {
 
   return (
     <>
-      <QuoteAlertSound />
-      {showConfetti && <ConfettiCelebration onDone={dismissConfetti} />}
+      {(adminAccount === "master" || adminAccount?.role !== "installer") && <QuoteAlertSound />}
+      {showConfetti && adminAccount !== "master" && adminAccount?.role !== "installer" && <ConfettiCelebration onDone={dismissConfetti} />}
       <div className="dark admin-noise relative min-h-[100dvh] overflow-hidden bg-background text-foreground">
       <div className="admin-grid pointer-events-none absolute inset-x-0 top-14 h-[520px] opacity-70" aria-hidden="true" />
 
@@ -363,8 +381,8 @@ function App() {
                 <span className="hidden sm:inline">Usuarios</span>
               </button>
             )}
-            <AdminLiveVisitorsWidget onSessionExpired={handleSessionExpired} />
-            <button
+            {!isInstallerAccount && <AdminLiveVisitorsWidget onSessionExpired={handleSessionExpired} />}
+            {!isInstallerAccount && <button
               type="button"
               data-testid="button-notifications"
               onClick={() => setNotificationsOpen((open) => !open)}
@@ -379,7 +397,7 @@ function App() {
                   {notifications.length}
                 </span>
               )}
-            </button>
+            </button>}
             <button
               type="button"
               data-testid="button-exit"
@@ -392,7 +410,7 @@ function App() {
               <LogOut className="h-3.5 w-3.5 sm:hidden" strokeWidth={1.8} />
               <span className="hidden sm:inline">{loggingOut ? "Cerrando..." : "Salir"}</span>
             </button>
-            <button
+            {!isInstallerAccount && <button
               type="button"
               data-testid="button-lock"
               onClick={toggleLock}
@@ -404,9 +422,9 @@ function App() {
               title={locked ? "Panel bloqueado" : "Bloquear panel"}
             >
               {locked ? <Lock className="h-[15px] w-[15px]" strokeWidth={1.8} /> : <LockKeyholeOpen className="h-[15px] w-[15px]" strokeWidth={1.8} />}
-            </button>
+            </button>}
 
-            {notificationsOpen && (
+            {!isInstallerAccount && notificationsOpen && (
               <div
                 id="notifications-panel"
                 data-testid="panel-notifications"
@@ -490,7 +508,7 @@ function App() {
             <h1 className={`${currentPage === "Dashboard" ? "text-2xl sm:text-3xl" : "text-[32px] sm:text-[40px]"} font-medium tracking-tight text-foreground`} data-testid="text-section-heading">
               {section === "Comercial" && currentPage === "Dashboard"
                 ? "Comercial"
-                : currentPage === "Dashboard" ? "Dashboard" : section}
+                : currentPage === "Dashboard" ? "Dashboard" : currentPage === "Montajes" ? "Montajes" : section}
             </h1>
             <p className={`max-w-md text-sm leading-5 text-muted-foreground ${currentPage === "Dashboard" ? "mt-1" : "mt-3 leading-6"}`}>
               {currentPage === "Dashboard"
@@ -560,6 +578,8 @@ function App() {
           <DataBackups onSessionExpired={handleSessionExpired} />
         ) : currentPage === "Expedientes" ? (
           <ProjectProductionBoard onSessionExpired={handleSessionExpired} />
+        ) : currentPage === "Montajes" ? (
+          <InstallerModule onSessionExpired={handleSessionExpired} />
         ) : currentPage === "Usuarios y acceso" ? (
           <AdminUserManagement onSessionExpired={handleSessionExpired} />
         ) : currentPage === "Catálogo de portones" ? (

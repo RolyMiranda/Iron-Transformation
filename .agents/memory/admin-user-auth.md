@@ -7,4 +7,4 @@ Las cuentas adicionales del panel se almacenan con contraseñas derivadas median
 
 **Why:** El panel necesita permitir nuevos administradores sin exponer contraseñas ni dejar el acceso existente inutilizable.
 
-**How to apply:** Mantener la creación y desactivación de administradores detrás de `adminAuth`; para endpoints mixtos público/admin usar el verificador compartido; no guardar contraseñas en texto plano ni eliminar el último administrador activo.
+**How to apply:** Mantener la creación y desactivación de administradores detrás de `adminAuth`; para endpoints mixtos público/admin usar el verificador compartido; no guardar contraseñas en texto plano ni eliminar el último administrador activo. Las cuentas `installer` solo acceden al grupo de rutas de Montajes: la navegación oculta no sustituye el rechazo explícito en el middleware general.

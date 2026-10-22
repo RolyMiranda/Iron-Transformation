@@ -1,8 +1,7 @@
 import { Router, type IRouter } from "express";
-import { createHash } from "node:crypto";
-import { db, quotesTable, ordersTable, customersTable } from "@workspace/db";
-import { adminUsersTable } from "@workspace/db";
-import { and, eq, count, ne, desc, isNull, gte } from "drizzle-orm";
+import { createHash, randomBytes } from "node:crypto";
+import { db, quotesTable, ordersTable, customersTable, adminUsersTable, adminPasswordSetupTokensTable } from "@workspace/db";
+import { and, eq, count, ne, desc, isNull, gte, gt } from "drizzle-orm";
 import rateLimit from "express-rate-limit";
 import { z } from "zod";
 import { adminAuth, fullAdminAuth, getAdminSession } from "../middleware/adminAuth";
@@ -130,7 +129,7 @@ router.post(
         id: admin.id,
         name: admin.name,
         email: admin.email,
-        role: admin.role === "editor" ? "editor" : "admin",
+        role: admin.role === "editor" || admin.role === "installer" ? admin.role : "admin",
       },
     });
   })().catch(() => res.status(500).json({ error: "Unable to sign in right now." }));
@@ -264,6 +263,75 @@ router.patch("/admin/users/:id", fullAdminAuth, async (req, res): Promise<void> 
     lastLoginAt: updated.lastLoginAt?.toISOString() ?? null,
     createdAt: updated.createdAt.toISOString(),
   });
+});
+
+router.post("/admin/users/invite-installer", fullAdminAuth, async (req, res): Promise<void> => {
+  const parsed = z.object({
+    name: z.string().trim().min(2).max(120),
+    email: z.string().trim().email().max(254).transform((value) => value.toLowerCase()),
+  }).safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.issues[0]?.message ?? "Datos del montador no válidos." });
+    return;
+  }
+  const [existing] = await db.select().from(adminUsersTable).where(eq(adminUsersTable.email, parsed.data.email)).limit(1);
+  if (existing && existing.role !== "installer") {
+    res.status(409).json({ error: "Ese correo ya pertenece a una cuenta con otro nivel de acceso." });
+    return;
+  }
+  const token = randomBytes(32).toString("base64url");
+  const tokenHash = createHash("sha256").update(token).digest("hex");
+  const user = existing
+    ? existing
+    : (await db.insert(adminUsersTable).values({
+        name: parsed.data.name,
+        email: parsed.data.email,
+        passwordHash: await hashAdminPassword(randomBytes(48).toString("base64url")),
+        role: "installer",
+        isActive: false,
+      }).returning())[0]!;
+  await db.delete(adminPasswordSetupTokensTable).where(eq(adminPasswordSetupTokensTable.adminUserId, user.id));
+  await db.insert(adminPasswordSetupTokensTable).values({
+    adminUserId: user.id,
+    tokenHash,
+    expiresAt: new Date(Date.now() + 48 * 60 * 60 * 1000),
+  });
+  res.status(201).json({ id: user.id, name: user.name, email: user.email, role: "installer", setupToken: token, expiresInHours: 48 });
+});
+
+router.post("/admin/setup-password", async (req, res): Promise<void> => {
+  const parsed = z.object({
+    token: z.string().min(32).max(128),
+    password: z.string().min(12).max(200),
+  }).safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: "Enlace o contraseña no válidos." });
+    return;
+  }
+  const tokenHash = createHash("sha256").update(parsed.data.token).digest("hex");
+  const activated = await db.transaction(async (tx) => {
+    const now = new Date();
+    const [setup] = await tx.update(adminPasswordSetupTokensTable)
+      .set({ usedAt: now })
+      .where(and(
+        eq(adminPasswordSetupTokensTable.tokenHash, tokenHash),
+        isNull(adminPasswordSetupTokensTable.usedAt),
+        gt(adminPasswordSetupTokensTable.expiresAt, now),
+      ))
+      .returning({ adminUserId: adminPasswordSetupTokensTable.adminUserId });
+    if (!setup) return false;
+    await tx.update(adminUsersTable).set({
+      passwordHash: await hashAdminPassword(parsed.data.password),
+      isActive: true,
+      updatedAt: now,
+    }).where(eq(adminUsersTable.id, setup.adminUserId));
+    return true;
+  });
+  if (!activated) {
+    res.status(410).json({ error: "El enlace venció o ya fue utilizado. Solicita uno nuevo al administrador." });
+    return;
+  }
+  res.json({ ok: true });
 });
 
 // ── Stats & pipeline (require auth) ───────────────────────────────────────

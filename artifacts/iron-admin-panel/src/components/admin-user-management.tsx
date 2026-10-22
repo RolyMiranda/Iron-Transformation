@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
 import { Check, KeyRound, ShieldCheck, UserPlus, UserRound, UsersRound, X } from "lucide-react";
 import { adminApiUrl, type AdminRole } from "@/lib/admin-api";
+import { Button } from "@workspace/iron-transformation-design-system/components/ui/button";
+import { Input } from "@workspace/iron-transformation-design-system/components/ui/input";
 
 type AdminUser = {
   id: number;
@@ -43,6 +45,9 @@ export default function AdminUserManagement({ onSessionExpired }: AdminUserManag
   const [updatingId, setUpdatingId] = useState<number | null>(null);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [installerName, setInstallerName] = useState("Orlando");
+  const [installerEmail, setInstallerEmail] = useState("orlando@irontransformation.com");
+  const [installerSetupLink, setInstallerSetupLink] = useState("");
 
   const loadUsers = useCallback(async () => {
     setLoading(true);
@@ -126,8 +131,51 @@ export default function AdminUserManagement({ onSessionExpired }: AdminUserManag
     }
   };
 
+  const inviteInstaller = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setSaving(true);
+    setError("");
+    setNotice("");
+    try {
+      const response = await fetch(adminApiUrl("/admin/users/invite-installer"), {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ name: installerName, email: installerEmail }),
+      });
+      if (response.status === 401) { onSessionExpired(); return; }
+      if (!response.ok) throw new Error(await readError(response, "No se pudo crear la invitación."));
+      const created = await response.json() as { id: number; name: string; email: string; setupToken: string };
+      setUsers((current) => current.some((user) => user.id === created.id) ? current : [{ id: created.id, name: created.name, email: created.email, role: "installer", isActive: false, lastLoginAt: null, createdAt: new Date().toISOString() }, ...current]);
+      const setupUrl = new URL(window.location.href);
+      setupUrl.searchParams.set("setup", created.setupToken);
+      setInstallerSetupLink(setupUrl.toString());
+      setNotice("Cuenta de montador creada. Comparte este enlace de activación; vence en 48 horas.");
+    } catch (inviteError) {
+      setError(inviteError instanceof Error ? inviteError.message : "No se pudo crear la invitación.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
   return (
     <div className="space-y-5" data-testid="admin-user-management">
+      <section className="border border-primary/40 bg-card p-4 text-card-foreground sm:p-6">
+        <div className="flex items-start gap-3">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center border border-primary/40 bg-secondary text-primary"><UserPlus className="h-4 w-4" /></div>
+          <div className="min-w-0"><p className="font-mono text-xs uppercase tracking-wide text-primary">Acceso de campo</p><h2 className="mt-1 text-lg font-semibold">Invitar a un montador</h2><p className="mt-1 text-sm leading-5 text-muted-foreground">La cuenta solo podrá abrir Montajes. El enlace privado de activación vence en 48 horas.</p></div>
+        </div>
+        <form onSubmit={inviteInstaller} className="mt-5 grid gap-3 sm:grid-cols-[1fr_1fr_auto]">
+          <label className="block"><span className="mb-2 block text-sm font-semibold">Nombre</span><Input required minLength={2} value={installerName} onChange={(event) => setInstallerName(event.target.value)} placeholder="Nombre del montador" autoComplete="name" className="h-12 rounded-none text-sm" data-testid="input-installer-name" /></label>
+          <label className="block"><span className="mb-2 block text-sm font-semibold">Correo de trabajo</span><Input required type="email" value={installerEmail} onChange={(event) => setInstallerEmail(event.target.value)} placeholder="correo@empresa.com" autoComplete="email" className="h-12 rounded-none text-sm" data-testid="input-installer-email" /></label>
+          <div className="flex items-end"><Button disabled={saving} className="h-12 w-full rounded-none px-4 text-xs font-bold sm:w-auto" data-testid="button-invite-installer">{saving ? "Creando…" : "Crear invitación"}</Button></div>
+        </form>
+        {installerSetupLink && <div className="mt-4 space-y-3 border border-primary/40 bg-secondary p-3">
+          <div><p className="text-sm font-semibold">Invitación lista para compartir</p><p className="mt-1 text-xs leading-5 text-muted-foreground">Este enlace es de un solo uso y vence en 48 horas. Compártelo de forma privada.</p></div>
+          <Input readOnly value={installerSetupLink} className="h-12 rounded-none bg-background text-xs" aria-label="Enlace de activación" data-testid="input-installer-setup-link" />
+          <Button type="button" variant="outline" onClick={() => void navigator.clipboard.writeText(installerSetupLink)} className="h-11 w-full rounded-none px-3 text-xs sm:w-auto" data-testid="button-copy-installer-link">Copiar enlace</Button>
+        </div>}
+      </section>
       <div className="grid gap-5 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
         <section className="border border-[#38342e] bg-[#242321] p-5 sm:p-6">
           <div className="flex items-center gap-3">
@@ -254,7 +302,7 @@ export default function AdminUserManagement({ onSessionExpired }: AdminUserManag
                     </div>
                     <div className="flex shrink-0 items-center gap-2">
                       <ShieldCheck className={`h-3.5 w-3.5 ${user.role === "admin" ? "text-[#c9a66b]" : "text-[#8a8070]"}`} />
-                      <span className="text-[9px] font-bold uppercase tracking-[0.14em] text-[#c9a66b]">{user.role === "admin" ? "Administrador" : "Editor"}</span>
+                    <span className="text-[9px] font-bold uppercase tracking-[0.14em] text-[#c9a66b]">{user.role === "admin" ? "Administrador" : user.role === "installer" ? "Montador" : "Editor"}</span>
                     </div>
                   </div>
 
@@ -264,6 +312,7 @@ export default function AdminUserManagement({ onSessionExpired }: AdminUserManag
                       disabled={updatingId === user.id}
                       onClick={() => void updateUser(user, { role: user.role === "admin" ? "editor" : "admin" })}
                       className="border border-[#38342e] px-3 py-2 text-[9px] font-bold uppercase tracking-[0.12em] text-[#c9a66b] transition-colors hover:border-[#c9a66b] disabled:opacity-50"
+                      hidden={user.role === "installer"}
                     >
                       Cambiar a {user.role === "admin" ? "editor" : "administrador"}
                     </button>

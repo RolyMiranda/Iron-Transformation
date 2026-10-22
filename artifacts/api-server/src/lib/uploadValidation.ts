@@ -226,10 +226,13 @@ export function normalizeStoredObjectPath(value: string): string | null {
 export function safeObjectDisposition(
   detectedMimeType: string,
   filename: string,
-  inlineImage = false,
+  inlineMedia = false,
 ): string {
   const safeName = filename.replace(/[\r\n"\\]/g, "_").slice(0, 120) || "download";
-  const disposition = inlineImage && detectedMimeType.startsWith("image/")
+  const disposition = inlineMedia && (
+    detectedMimeType.startsWith("image/") ||
+    detectedMimeType.startsWith("video/")
+  )
     ? "inline"
     : "attachment";
   return `${disposition}; filename="${safeName}"`;

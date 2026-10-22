@@ -1,4 +1,4 @@
-export type AdminRole = "admin" | "editor";
+export type AdminRole = "admin" | "editor" | "installer";
 
 export type AdminAccount =
   | "master"

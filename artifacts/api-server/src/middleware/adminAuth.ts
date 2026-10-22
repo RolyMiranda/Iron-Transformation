@@ -4,7 +4,7 @@ import { adminUsersTable, db } from "@workspace/db";
 
 const COOKIE_NAME = "admin_session";
 
-export type AdminRole = "admin" | "editor";
+export type AdminRole = "admin" | "editor" | "installer";
 
 export type AdminSession =
   | { kind: "master"; account: "master" }
@@ -45,7 +45,7 @@ export async function getAdminSession(req: Request): Promise<AdminSession | null
       kind: "admin",
       account: {
         ...admin,
-        role: admin.role === "editor" ? "editor" : "admin",
+        role: admin.role === "editor" || admin.role === "installer" ? admin.role : "admin",
       },
     };
   } catch {
@@ -74,8 +74,18 @@ export async function isFullAdminRequest(req: Request): Promise<boolean> {
  * Returns 401 if the cookie is absent or the signature is invalid.
  */
 export function adminAuth(req: Request, res: Response, next: NextFunction): void {
-  void isAdminRequest(req).then((isAdmin) => {
-    if (!isAdmin) {
+  void getAdminSession(req).then((session) => {
+    if (!session || (session.kind === "admin" && session.account.role === "installer")) {
+      res.status(401).json({ error: "Authentication required" });
+      return;
+    }
+    next();
+  });
+}
+
+export function installerModuleAuth(req: Request, res: Response, next: NextFunction): void {
+  void isAdminRequest(req).then((authorized) => {
+    if (!authorized) {
       res.status(401).json({ error: "Authentication required" });
       return;
     }

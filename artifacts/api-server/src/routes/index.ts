@@ -50,6 +50,7 @@ import catalogExportRouter from "./catalogExport";
 import sessionReplayRouter from "./sessionReplay";
 import voiceRouter from "./voice";
 import twilioMessagingRouter from "./twilioMessaging";
+import installationsRouter from "./installations";
 
 const router: IRouter = Router();
 
@@ -104,5 +105,6 @@ router.use(clientUploadsRouter);
 router.use(hiringRouter);
 router.use(searchRouter);
 router.use(projectDossiersRouter);
+router.use(installationsRouter);
 
 export default router;

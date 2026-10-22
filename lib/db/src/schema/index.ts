@@ -28,6 +28,7 @@ export * from "./marketingPosts";
 export * from "./settings";
 export * from "./redirects";
 export * from "./adminUsers";
+export * from "./installations";
 export * from "./marketing";
 export * from "./adminNotifications";
 export * from "./siteContent";

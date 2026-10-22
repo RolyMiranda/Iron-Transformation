@@ -1592,6 +1592,67 @@ const MIGRATIONS: { name: string; sql: string }[] = [
           CREATE INDEX IF NOT EXISTS seo_content_draft_versions_page_created_idx
             ON seo_content_draft_versions(page_slug, created_at DESC);`,
   },
+  {
+    name: "add_installer_module",
+    sql: `CREATE TABLE IF NOT EXISTS admin_password_setup_tokens (
+            id SERIAL PRIMARY KEY,
+            admin_user_id INTEGER NOT NULL REFERENCES admin_users(id) ON DELETE CASCADE,
+            token_hash TEXT NOT NULL UNIQUE,
+            expires_at TIMESTAMPTZ NOT NULL,
+            used_at TIMESTAMPTZ,
+            created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+          );
+          CREATE UNIQUE INDEX IF NOT EXISTS admin_password_setup_tokens_user_idx
+            ON admin_password_setup_tokens(admin_user_id);
+          CREATE TABLE IF NOT EXISTS installation_jobs (
+            id SERIAL PRIMARY KEY,
+            job_number TEXT NOT NULL UNIQUE,
+            project_dossier_id INTEGER REFERENCES project_dossiers(id) ON DELETE SET NULL,
+            project_title TEXT NOT NULL,
+            customer_name TEXT,
+            site_address TEXT,
+            scheduled_at TIMESTAMPTZ,
+            status TEXT NOT NULL DEFAULT 'scheduled',
+            checklist JSONB NOT NULL DEFAULT '[]'::jsonb,
+            created_by_admin_id INTEGER REFERENCES admin_users(id) ON DELETE SET NULL,
+            created_by_name TEXT NOT NULL,
+            created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+            updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+          );
+          CREATE INDEX IF NOT EXISTS installation_jobs_dossier_idx ON installation_jobs(project_dossier_id);
+          CREATE INDEX IF NOT EXISTS installation_jobs_status_idx ON installation_jobs(status);
+          CREATE TABLE IF NOT EXISTS installation_events (
+            id SERIAL PRIMARY KEY,
+            installation_job_id INTEGER NOT NULL REFERENCES installation_jobs(id) ON DELETE CASCADE,
+            event_type TEXT NOT NULL,
+            status TEXT NOT NULL,
+            notes TEXT,
+            event_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+            created_by_admin_id INTEGER REFERENCES admin_users(id) ON DELETE SET NULL,
+            created_by_name TEXT NOT NULL,
+            created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+          );
+          CREATE INDEX IF NOT EXISTS installation_events_job_idx ON installation_events(installation_job_id, event_at);
+          CREATE TABLE IF NOT EXISTS installation_event_media (
+            id SERIAL PRIMARY KEY,
+            installation_event_id INTEGER NOT NULL REFERENCES installation_events(id) ON DELETE CASCADE,
+            original_filename TEXT NOT NULL,
+            content_type TEXT NOT NULL,
+            size INTEGER NOT NULL,
+            object_path TEXT NOT NULL,
+            uploaded_by_admin_id INTEGER REFERENCES admin_users(id) ON DELETE SET NULL,
+            created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+          );
+          CREATE INDEX IF NOT EXISTS installation_event_media_event_idx ON installation_event_media(installation_event_id);`,
+  },
+  {
+    name: "seed_orlando_installer_access",
+    sql: `INSERT INTO admin_users (name, email, password_hash, role, is_active)
+          SELECT 'Orlando', 'orlando@irontransformation.com', 'pending-one-time-setup', 'installer', false
+          WHERE NOT EXISTS (
+            SELECT 1 FROM admin_users WHERE lower(email) = 'orlando@irontransformation.com'
+          );`,
+  },
 ];
 
 export async function runStartupMigrations(): Promise<void> {
