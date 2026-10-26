@@ -337,8 +337,6 @@ export default function QuoteConfigurator() {
   const [measurementsUnknown, setMeasurementsUnknown] = useState(false);
   const [showOptional, setShowOptional] = useState(false);
   const [contactValidation, setContactValidation] = useState(false);
-  const [earlyContactValidation, setEarlyContactValidation] = useState(false);
-  const [hasStartedQuote, setHasStartedQuote] = useState(false);
   const [draftReady, setDraftReady] = useState(false);
   const [submitError, setSubmitError] = useState("");
   const [doorSelection, setDoorSelection] = useState<DoorCatalogSelection | null>(null);
@@ -589,9 +587,6 @@ export default function QuoteConfigurator() {
       setContextId(draft.contextId);
       setIsQuickRequest(draft.formData.quickRequestMode === true);
       setQuickProjectType(typeof draft.formData.quickProjectType === "string" ? draft.formData.quickProjectType : "");
-      const savedName = typeof draft.formData.customerName === "string" ? draft.formData.customerName : "";
-      const savedPhone = typeof draft.formData.customerPhone === "string" ? draft.formData.customerPhone : "";
-      setHasStartedQuote(savedName.trim().length >= 2 && isValidQuoteContactPhone(savedPhone));
       setFormData((previous) => ({
         ...previous,
         ...Object.fromEntries(Object.entries(draft.formData).filter(([key]) => key in previous)),
@@ -815,16 +810,6 @@ export default function QuoteConfigurator() {
     (!formData.siteAddress.trim() || formData.siteAddress.trim().length >= 3) &&
     (!formData.siteState.trim() || formData.siteState.trim().length >= 2) &&
     (!formData.zipCode.trim() || /^\d{5}(?:-\d{4})?$/.test(formData.zipCode.trim()));
-  const earlyContactReady =
-    formData.customerName.trim().length >= 2 &&
-    isValidQuoteContactPhone(formData.customerPhone);
-  const handleBeginQuote = (event: React.FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    setEarlyContactValidation(true);
-    if (!earlyContactReady) return;
-    setHasStartedQuote(true);
-    handleFirstResponse();
-  };
   const updateForm = <K extends keyof typeof formData>(field: K, value: (typeof formData)[K]) => {
     setFormData((previous) => ({ ...previous, [field]: value }));
   };
@@ -1287,70 +1272,6 @@ export default function QuoteConfigurator() {
     );
   }
 
-  if (!hasStartedQuote) {
-    return (
-      <div className="min-h-dvh bg-background px-3 pb-3 pt-24 text-foreground sm:px-6 sm:pb-16 sm:pt-28">
-        <form
-          onSubmit={handleBeginQuote}
-          noValidate
-          className="mx-auto w-full max-w-2xl border border-border bg-card p-4 shadow-sm sm:p-9"
-          data-testid="quote-start-contact-form"
-        >
-          <h1 className="font-display text-2xl font-bold leading-tight tracking-[-0.04em] sm:text-4xl">
-            {t("quote.start_contact_title")}
-          </h1>
-
-          <div className="mt-5 grid grid-cols-2 gap-3 max-[360px]:grid-cols-1 sm:mt-6 sm:gap-4">
-            <label className="block">
-              <span className="mb-2 block text-[10px] font-bold uppercase tracking-[0.15em] text-muted-foreground">
-                {t("quote.contact_req_name")} *
-              </span>
-              <Input
-                required
-                minLength={2}
-                maxLength={160}
-                autoComplete="name"
-                aria-invalid={earlyContactValidation && formData.customerName.trim().length < 2}
-                value={formData.customerName}
-                onChange={(event) => updateForm("customerName", event.target.value)}
-                placeholder={t("quote.contact_name")}
-                className="h-11 rounded-none sm:h-12"
-                data-testid="input-quote-start-name"
-              />
-            </label>
-            <label className="block">
-              <span className="mb-2 block text-[10px] font-bold uppercase tracking-[0.15em] text-muted-foreground">
-                {t("quote.contact_req_phone")} *
-              </span>
-              <Input
-                required
-                type="tel"
-                maxLength={40}
-                autoComplete="tel"
-                aria-invalid={earlyContactValidation && !isValidQuoteContactPhone(formData.customerPhone)}
-                value={formData.customerPhone}
-                onChange={(event) => updateForm("customerPhone", event.target.value)}
-                placeholder="(813) 000-0000"
-                className="h-11 rounded-none sm:h-12"
-                data-testid="input-quote-start-phone"
-              />
-            </label>
-          </div>
-
-          {earlyContactValidation && !earlyContactReady && (
-            <p className="mt-4 text-sm font-semibold text-destructive" role="alert">
-              {t("quote.start_contact_error")}
-            </p>
-          )}
-          <Button type="submit" className="mt-5 min-h-11 w-full rounded-none text-xs font-bold uppercase tracking-widest sm:mt-6 sm:min-h-12">
-            {t("quote.start_contact_action")}
-            <ArrowRight className="ml-2 h-4 w-4" aria-hidden="true" />
-          </Button>
-        </form>
-      </div>
-    );
-  }
-
   return (
     <div className="min-h-screen overflow-x-clip bg-[#eee9df] pb-[calc(5.5rem+env(safe-area-inset-bottom))] pt-24 text-foreground xl:pb-0 xl:pt-28">
       <div className="border-y border-[#d8d0c2] bg-[#f5f1e9] px-6 py-3 sm:px-10 lg:px-14">
@@ -1385,6 +1306,48 @@ export default function QuoteConfigurator() {
             <div className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#a07c5c]">{t("quote.quieter_way")}</div>
             <div className="font-mono text-[11px] font-bold tracking-[0.14em] text-muted-foreground">{progress}</div>
           </div>
+
+          <section className="mt-6 border border-border bg-card p-4 sm:p-5" aria-label={isEs ? "Datos de contacto" : "Contact information"} data-testid="quote-contact-fields">
+            <h2 className="text-[10px] font-bold uppercase tracking-[0.15em] text-muted-foreground">
+              {isEs ? "Datos de contacto" : "Contact information"}
+            </h2>
+            <div className="mt-3 grid gap-3 sm:grid-cols-2 sm:gap-4">
+              <label className="block">
+                <span className="mb-2 block text-[10px] font-bold uppercase tracking-[0.15em] text-muted-foreground">
+                  {t("quote.contact_req_name")} *
+                </span>
+                <Input
+                  required
+                  minLength={2}
+                  maxLength={160}
+                  autoComplete="name"
+                  aria-invalid={contactValidation && formData.customerName.trim().length < 2}
+                  value={formData.customerName}
+                  onChange={(event) => updateForm("customerName", event.target.value)}
+                  placeholder={t("quote.contact_name")}
+                  className="h-11 rounded-none sm:h-12"
+                  data-testid="input-quote-start-name"
+                />
+              </label>
+              <label className="block">
+                <span className="mb-2 block text-[10px] font-bold uppercase tracking-[0.15em] text-muted-foreground">
+                  {t("quote.contact_req_phone")} *
+                </span>
+                <Input
+                  required
+                  type="tel"
+                  maxLength={40}
+                  autoComplete="tel"
+                  aria-invalid={contactValidation && !isValidQuoteContactPhone(formData.customerPhone)}
+                  value={formData.customerPhone}
+                  onChange={(event) => updateForm("customerPhone", event.target.value)}
+                  placeholder="(813) 000-0000"
+                  className="h-11 rounded-none sm:h-12"
+                  data-testid="input-quote-start-phone"
+                />
+              </label>
+            </div>
+          </section>
 
           {isDirectDoorQuote && (
             <div className="mt-10 border border-[#d8d0c2] bg-[#e7e1d6] p-4 sm:p-5">
@@ -1755,14 +1718,6 @@ export default function QuoteConfigurator() {
                     </select>
                   </label>
                 )}
-                <label className="block">
-                  <span className="mb-2 block text-[10px] font-bold uppercase tracking-[0.15em] text-muted-foreground">{t("quote.contact_req_name")} *</span>
-                  <Input required minLength={2} maxLength={160} aria-invalid={contactValidation && formData.customerName.trim().length < 2} value={formData.customerName} onChange={(event) => updateForm("customerName", event.target.value)} placeholder={t("quote.contact_name")} className="h-12 rounded-none" />
-                </label>
-                <label className="block">
-                  <span className="mb-2 block text-[10px] font-bold uppercase tracking-[0.15em] text-muted-foreground">{t("quote.contact_req_phone")} *</span>
-                  <Input required type="tel" maxLength={40} aria-invalid={contactValidation && !isValidQuoteContactPhone(formData.customerPhone)} value={formData.customerPhone} onChange={(event) => updateForm("customerPhone", event.target.value)} placeholder="(813) 000-0000" className="h-12 rounded-none" />
-                </label>
                 {!isQuickRequest && <label className="block">
                   <span className="mb-2 block text-[10px] font-bold uppercase tracking-[0.15em] text-muted-foreground">{t("quote.contact_city_label")} *</span>
                   <Input required minLength={1} maxLength={120} aria-invalid={contactValidation && !formData.city.trim()} value={formData.city} onChange={(event) => updateForm("city", event.target.value)} placeholder={t("quote.contact_city_ph")} autoComplete="address-level2" className="h-12 rounded-none" />
