@@ -13,6 +13,7 @@ import AdminLayout from '@/components/layout/AdminLayout';
 
 import Home from '@/pages/Home';
 import Catalog from '@/pages/Catalog';
+import VirtualShowroom from '@/pages/VirtualShowroom';
 import ProductDetail from '@/pages/ProductDetail';
 import Portfolio from '@/pages/Portfolio';
 import DoorPortfolio from '@/pages/DoorPortfolio';
@@ -126,6 +127,13 @@ const LayoutWrapper = ({ children, path }: { children: React.ReactNode; path: st
 
 function Router() {
   const [, setLocation] = useLocation();
+  const [currentPath] = useLocation();
+  if (
+    currentPath.split("?")[0].replace(/\/+$/, "") === "/virtual-showroom"
+    || (typeof window !== "undefined" && window.location.pathname.replace(/\/+$/, "").endsWith("/virtual-showroom"))
+  ) {
+    return <LayoutWrapper path="/virtual-showroom"><VirtualShowroom /></LayoutWrapper>;
+  }
   return (
     <Switch>
       {/* Admin Routes */}
@@ -289,6 +297,9 @@ function Router() {
       </Route>
       <Route path="/careers/welders">
         {() => <LayoutWrapper path="/careers/welders"><CareersWelders /></LayoutWrapper>}
+      </Route>
+      <Route path="/virtual-showroom">
+        {() => <LayoutWrapper path="/virtual-showroom"><VirtualShowroom /></LayoutWrapper>}
       </Route>
       <Route path="/">
         {() => <LayoutWrapper path="/"><Home /></LayoutWrapper>}

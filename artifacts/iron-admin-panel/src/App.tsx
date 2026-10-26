@@ -36,6 +36,7 @@ import AdminAuthScreen, { AdminAuthLoading } from "@/components/admin-auth-scree
 import OperationsDashboard from "@/components/operations-dashboard";
 import QuoteAlertSound from "@/components/quote-alert-sound";
 import StoreManagement from "@/components/store-management";
+import ShowroomManagement from "@/components/showroom-management";
 import DataBackups from "@/components/data-backups";
 import ProjectProductionBoard from "@/components/project-production-board";
 import AdminUserManagement from "@/components/admin-user-management";
@@ -90,6 +91,7 @@ const destinations: Record<Section, Destination[]> = {
   Contenido: [
     { title: "Diapositivas", description: "Hero principal", icon: Layers },
     { title: "Galería de inicio", description: "Trabajos recientes", icon: ImageIcon },
+    { title: "Showroom virtual", description: "Escenas, puntos interactivos y publicación", icon: ImageIcon },
     { title: "Páginas del sitio", description: "Portadas de servicios", icon: ImageIcon },
     { title: "Portafolio", description: "Trabajos publicados", icon: Image },
     { title: "SEO", description: "Metadata y sitemap", icon: Search },
@@ -577,6 +579,8 @@ function App() {
           <GateDesigner onSessionExpired={handleSessionExpired} />
         ) : currentPage === "Páginas del sitio" ? (
           <SitePageManagement onSessionExpired={handleSessionExpired} />
+        ) : currentPage === "Showroom virtual" ? (
+          <ShowroomManagement onSessionExpired={handleSessionExpired} />
         ) : currentPage === "SEO" ? (
           <SeoAutopilotManagement onSessionExpired={handleSessionExpired} />
         ) : (

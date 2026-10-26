@@ -69,9 +69,11 @@ import type {
   FenceCatalogListResponse,
   FenceCatalogUpdate,
   FetchReplaySessionEventsParams,
+  GetAdminShowroom200,
   GetAnalyticsSummary200,
   GetCatalogCrossReferencesParams,
   GetCustomerTimeline200,
+  GetShowroom200,
   GoogleAdsCredentialsUpdate,
   GoogleAdsStatus,
   GoogleAppointmentCalendar,
@@ -159,12 +161,15 @@ import type {
   ReplayConsentRevokedInput,
   ReplayEventsResponse,
   ReplaySession,
+  RestoreShowroomVersionBody,
+  SaveShowroomDraftBody,
   SearchAdminRecords200,
   SearchAdminRecordsParams,
   SendQuoteReviewEmail200,
   SeoContentDraft,
   SeoContentDraftInput,
   SeoContentDraftUpdate,
+  SetShowroomEnabledBody,
   ShippingConfig,
   ShippingConfigInput,
   ShippingLabelInput,
@@ -1635,6 +1640,498 @@ export const useAiSearch = <TError = ErrorType<void>,
         TContext
       > => {
       return useMutation(getAiSearchMutationOptions(options));
+    }
+
+export const getGetShowroomUrl = () => {
+
+
+
+
+  return `/api/showroom`
+}
+
+/**
+ * @summary Get the published showroom configuration
+ */
+export const getShowroom = async ( options?: Parameters<typeof customFetch>[1]): Promise<GetShowroom200> => {
+
+  return customFetch<GetShowroom200>(getGetShowroomUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetShowroomQueryKey = () => {
+    return [
+    `/api/showroom`
+    ] as const;
+    }
+
+
+export const getGetShowroomQueryOptions = <TData = Awaited<ReturnType<typeof getShowroom>>, TError = ErrorType<void>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getShowroom>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetShowroomQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getShowroom>>> = ({ signal }) => getShowroom({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getShowroom>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetShowroomQueryResult = NonNullable<Awaited<ReturnType<typeof getShowroom>>>
+export type GetShowroomQueryError = ErrorType<void>
+
+
+/**
+ * @summary Get the published showroom configuration
+ */
+
+export function useGetShowroom<TData = Awaited<ReturnType<typeof getShowroom>>, TError = ErrorType<void>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getShowroom>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetShowroomQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetAdminShowroomUrl = () => {
+
+
+
+
+  return `/api/admin/showroom`
+}
+
+/**
+ * @summary Get showroom draft, published configuration, and versions
+ */
+export const getAdminShowroom = async ( options?: Parameters<typeof customFetch>[1]): Promise<GetAdminShowroom200> => {
+
+  return customFetch<GetAdminShowroom200>(getGetAdminShowroomUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetAdminShowroomQueryKey = () => {
+    return [
+    `/api/admin/showroom`
+    ] as const;
+    }
+
+
+export const getGetAdminShowroomQueryOptions = <TData = Awaited<ReturnType<typeof getAdminShowroom>>, TError = ErrorType<void>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getAdminShowroom>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetAdminShowroomQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getAdminShowroom>>> = ({ signal }) => getAdminShowroom({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAdminShowroom>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetAdminShowroomQueryResult = NonNullable<Awaited<ReturnType<typeof getAdminShowroom>>>
+export type GetAdminShowroomQueryError = ErrorType<void>
+
+
+/**
+ * @summary Get showroom draft, published configuration, and versions
+ */
+
+export function useGetAdminShowroom<TData = Awaited<ReturnType<typeof getAdminShowroom>>, TError = ErrorType<void>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getAdminShowroom>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetAdminShowroomQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getSaveShowroomDraftUrl = () => {
+
+
+
+
+  return `/api/admin/showroom`
+}
+
+/**
+ * @summary Save a showroom draft
+ */
+export const saveShowroomDraft = async (saveShowroomDraftBody: SaveShowroomDraftBody, options?: Parameters<typeof customFetch>[1]): Promise<void> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<void>(getSaveShowroomDraftUrl(),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(saveShowroomDraftBody)
+  }
+);}
+
+
+
+
+
+export const getSaveShowroomDraftMutationKey = () => ['saveShowroomDraft'] as const;
+
+export const getSaveShowroomDraftMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof saveShowroomDraft>>, TError,SaveShowroomDraftMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof saveShowroomDraft>>, TError,SaveShowroomDraftMutationVariables, TContext> => {
+
+const mutationKey = getSaveShowroomDraftMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof saveShowroomDraft>>, SaveShowroomDraftMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  saveShowroomDraft(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SaveShowroomDraftMutationResult = NonNullable<Awaited<ReturnType<typeof saveShowroomDraft>>>
+    export type SaveShowroomDraftMutationBody = BodyType<SaveShowroomDraftBody>
+    export type SaveShowroomDraftMutationError = ErrorType<unknown>
+    export type SaveShowroomDraftMutationVariables = {data: BodyType<SaveShowroomDraftBody>}
+
+    /**
+ * @summary Save a showroom draft
+ */
+export const useSaveShowroomDraft = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof saveShowroomDraft>>, TError,SaveShowroomDraftMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof saveShowroomDraft>>,
+        TError,
+        SaveShowroomDraftMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSaveShowroomDraftMutationOptions(options));
+    }
+
+export const getPublishShowroomUrl = () => {
+
+
+
+
+  return `/api/admin/showroom/publish`
+}
+
+/**
+ * @summary Publish the current showroom draft
+ */
+export const publishShowroom = async ( options?: Parameters<typeof customFetch>[1]): Promise<void> => {
+
+  return customFetch<void>(getPublishShowroomUrl(),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getPublishShowroomMutationKey = () => ['publishShowroom'] as const;
+
+export const getPublishShowroomMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof publishShowroom>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof publishShowroom>>, TError,void, TContext> => {
+
+const mutationKey = getPublishShowroomMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof publishShowroom>>, void> = () => {
+
+
+          return  publishShowroom(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PublishShowroomMutationResult = NonNullable<Awaited<ReturnType<typeof publishShowroom>>>
+
+    export type PublishShowroomMutationError = ErrorType<unknown>
+
+
+    /**
+ * @summary Publish the current showroom draft
+ */
+export const usePublishShowroom = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof publishShowroom>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof publishShowroom>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getPublishShowroomMutationOptions(options));
+    }
+
+export const getRestoreShowroomVersionUrl = () => {
+
+
+
+
+  return `/api/admin/showroom/restore`
+}
+
+/**
+ * @summary Restore a previously published showroom version
+ */
+export const restoreShowroomVersion = async (restoreShowroomVersionBody: RestoreShowroomVersionBody, options?: Parameters<typeof customFetch>[1]): Promise<void> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<void>(getRestoreShowroomVersionUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(restoreShowroomVersionBody)
+  }
+);}
+
+
+
+
+
+export const getRestoreShowroomVersionMutationKey = () => ['restoreShowroomVersion'] as const;
+
+export const getRestoreShowroomVersionMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof restoreShowroomVersion>>, TError,RestoreShowroomVersionMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof restoreShowroomVersion>>, TError,RestoreShowroomVersionMutationVariables, TContext> => {
+
+const mutationKey = getRestoreShowroomVersionMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof restoreShowroomVersion>>, RestoreShowroomVersionMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  restoreShowroomVersion(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RestoreShowroomVersionMutationResult = NonNullable<Awaited<ReturnType<typeof restoreShowroomVersion>>>
+    export type RestoreShowroomVersionMutationBody = BodyType<RestoreShowroomVersionBody>
+    export type RestoreShowroomVersionMutationError = ErrorType<unknown>
+    export type RestoreShowroomVersionMutationVariables = {data: BodyType<RestoreShowroomVersionBody>}
+
+    /**
+ * @summary Restore a previously published showroom version
+ */
+export const useRestoreShowroomVersion = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof restoreShowroomVersion>>, TError,RestoreShowroomVersionMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof restoreShowroomVersion>>,
+        TError,
+        RestoreShowroomVersionMutationVariables,
+        TContext
+      > => {
+      return useMutation(getRestoreShowroomVersionMutationOptions(options));
+    }
+
+export const getSetShowroomEnabledUrl = () => {
+
+
+
+
+  return `/api/admin/showroom/status`
+}
+
+/**
+ * @summary Enable or disable the published showroom
+ */
+export const setShowroomEnabled = async (setShowroomEnabledBody: SetShowroomEnabledBody, options?: Parameters<typeof customFetch>[1]): Promise<void> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<void>(getSetShowroomEnabledUrl(),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(setShowroomEnabledBody)
+  }
+);}
+
+
+
+
+
+export const getSetShowroomEnabledMutationKey = () => ['setShowroomEnabled'] as const;
+
+export const getSetShowroomEnabledMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setShowroomEnabled>>, TError,SetShowroomEnabledMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof setShowroomEnabled>>, TError,SetShowroomEnabledMutationVariables, TContext> => {
+
+const mutationKey = getSetShowroomEnabledMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof setShowroomEnabled>>, SetShowroomEnabledMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  setShowroomEnabled(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SetShowroomEnabledMutationResult = NonNullable<Awaited<ReturnType<typeof setShowroomEnabled>>>
+    export type SetShowroomEnabledMutationBody = BodyType<SetShowroomEnabledBody>
+    export type SetShowroomEnabledMutationError = ErrorType<unknown>
+    export type SetShowroomEnabledMutationVariables = {data: BodyType<SetShowroomEnabledBody>}
+
+    /**
+ * @summary Enable or disable the published showroom
+ */
+export const useSetShowroomEnabled = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setShowroomEnabled>>, TError,SetShowroomEnabledMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof setShowroomEnabled>>,
+        TError,
+        SetShowroomEnabledMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSetShowroomEnabledMutationOptions(options));
     }
 
 export const getListProductsUrl = (params?: ListProductsParams,) => {

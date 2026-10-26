@@ -11,6 +11,7 @@ import SessionReplayRecorder from "@/components/SessionReplayRecorder";
 import PageTransition from "@/components/PageTransition";
 import { hasAnalyticsConsent, requestCookiePreferences } from "@/lib/cookieConsent";
 import { useShopStatus } from "@/hooks/useShopStatus";
+import { useGetShowroom } from "@workspace/api-client-react";
 import QuoteRecoveryPrompt from "@/components/QuoteRecoveryPrompt";
 import { resolveBrandAssetUrl, useBrandSettings } from "@/context/BrandSettingsContext";
 import { PRODUCT_CATALOG_DOWNLOADS } from "@/lib/productCatalogDownload";
@@ -104,6 +105,7 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
   const serviceAreaText = isSpanish ? SERVICE_AREA_SUMMARY_ES : SERVICE_AREA_SUMMARY_EN;
   const { data: shopSettings } = useShopStatus();
   const shopEnabled = shopSettings?.shopEnabled !== false;
+  const showroomEnabled = useGetShowroom().isSuccess;
   const [profile, setProfile] = useState<BusinessProfile>(FALLBACK_PROFILE);
   const [socialLinks, setSocialLinks] = useState<SocialLinks>({
     facebookUrl: null,
@@ -303,6 +305,7 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
     { href: "/", label: t("nav.home") },
     { href: "/about", label: t("nav.about") },
     { href: "/contact", label: t("nav.contact") },
+    ...(showroomEnabled ? [{ href: "/virtual-showroom", label: "Showroom" }] : []),
     ...(shopEnabled ? [{ href: "/shop", label: t("nav.shop") }] : []),
     { href: "/help", label: t("nav.help") },
   ];

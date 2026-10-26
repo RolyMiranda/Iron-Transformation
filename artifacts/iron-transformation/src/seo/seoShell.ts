@@ -242,6 +242,18 @@ const STATIC_PAGES: Record<string, SeoPage> = {
       { heading: "Need something made for the property?", text: "Custom gates, doors, fences, railings, and staircases are quoted after we learn about the opening, materials, finish, and installation conditions." },
     ],
   },
+  "/virtual-showroom": {
+    title: "Virtual Showroom | Iron Transformation",
+    description: "Explore Iron Transformation's custom gates, doors, railings, and ironwork in an interactive showroom.",
+    h1: "Explore the Iron Transformation showroom.",
+    eyebrow: "Virtual showroom · Custom ironwork",
+    lead: "Explore real pieces from our current catalog and continue to product details, quotes, or checkout.",
+    image: "/images/showroom-entrance.png",
+    sections: [
+      { heading: "Explore the current catalog", text: "Browse available products and open each item to see its existing details, quote options, and purchase options." },
+      { heading: "Made for your property", text: "Custom gates, doors, railings, and fences are reviewed with your project details before a quote is prepared." },
+    ],
+  },
   "/catalog": {
     title: "Iron Railings, Gates & Doors Catalog | Iron Transformation",
     description: "Browse the Iron Transformation catalog of ready-to-order iron railings, gates, doors, and architectural pieces.",

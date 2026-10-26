@@ -10,6 +10,8 @@ servers:
 tags:
   - name: health
   - name: products
+  - name: showroom
+    description: Published virtual showroom and administrative draft/version controls.
   - name: portfolio
   - name: completed-projects
   - name: site-content
@@ -421,6 +423,98 @@ paths:
           description: Too many search requests
         "503":
           description: AI search is temporarily unavailable
+
+  # ── Virtual showroom ──────────────────────────────────────────────────────
+  /showroom:
+    get:
+      operationId: getShowroom
+      tags: [showroom]
+      summary: Get the published showroom configuration
+      responses:
+        "200":
+          description: Published showroom
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "404":
+          description: Showroom is not published or is disabled
+
+  /admin/showroom:
+    get:
+      operationId: getAdminShowroom
+      tags: [showroom]
+      summary: Get showroom draft, published configuration, and versions
+      responses:
+        "200":
+          description: Administrative showroom state
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "401":
+          description: Authentication required
+    put:
+      operationId: saveShowroomDraft
+      tags: [showroom]
+      summary: Save a showroom draft
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+      responses:
+        "200":
+          description: Draft saved
+
+  /admin/showroom/publish:
+    post:
+      operationId: publishShowroom
+      tags: [showroom]
+      summary: Publish the current showroom draft
+      responses:
+        "200":
+          description: Published version
+
+  /admin/showroom/restore:
+    post:
+      operationId: restoreShowroomVersion
+      tags: [showroom]
+      summary: Restore a previously published showroom version
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [versionId]
+              properties:
+                versionId: { type: string }
+      responses:
+        "200":
+          description: Version restored
+
+  /admin/showroom/status:
+    patch:
+      operationId: setShowroomEnabled
+      tags: [showroom]
+      summary: Enable or disable the published showroom
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [enabled]
+              properties:
+                enabled: { type: boolean }
+      responses:
+        "200":
+          description: Showroom status updated
 
   # ── Products ──────────────────────────────────────────────────────────────
   /products:

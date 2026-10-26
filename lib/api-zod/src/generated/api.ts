@@ -699,6 +699,52 @@ export const AiSearchResponse = zod.object({
 
 
 /**
+ * @summary Get the published showroom configuration
+ */
+export const GetShowroomResponse = zod.record(zod.string(), zod.unknown())
+
+
+/**
+ * @summary Get showroom draft, published configuration, and versions
+ */
+export const GetAdminShowroomResponse = zod.record(zod.string(), zod.unknown())
+
+
+/**
+ * @summary Save a showroom draft
+ */
+export const SaveShowroomDraftBody = zod.record(zod.string(), zod.unknown())
+
+export const SaveShowroomDraftResponse = zod.unknown()
+
+
+/**
+ * @summary Publish the current showroom draft
+ */
+export const PublishShowroomResponse = zod.unknown()
+
+
+/**
+ * @summary Restore a previously published showroom version
+ */
+export const RestoreShowroomVersionBody = zod.object({
+  "versionId": zod.string()
+})
+
+export const RestoreShowroomVersionResponse = zod.unknown()
+
+
+/**
+ * @summary Enable or disable the published showroom
+ */
+export const SetShowroomEnabledBody = zod.object({
+  "enabled": zod.boolean()
+})
+
+export const SetShowroomEnabledResponse = zod.unknown()
+
+
+/**
  * @summary List products
  */
 export const ListProductsQueryParams = zod.object({

@@ -3914,6 +3914,20 @@ export interface AdminGateDesignerDesignResponse {
   design: AdminGateDesignerDesign;
 }
 
+export type GetShowroom200 = { [key: string]: unknown };
+
+export type GetAdminShowroom200 = { [key: string]: unknown };
+
+export type SaveShowroomDraftBody = { [key: string]: unknown };
+
+export type RestoreShowroomVersionBody = {
+  versionId: string;
+};
+
+export type SetShowroomEnabledBody = {
+  enabled: boolean;
+};
+
 export type ListProductsParams = {
 search?: string;
 category?: string;
